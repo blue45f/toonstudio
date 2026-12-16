@@ -63,7 +63,7 @@ describe("실제 renderer와 명시적 재질 backend", () => {
     expect(removed).toEqual([webgpu]);
   });
   it("실제 레거시 동적 호스트는 root·animations·metrics를 가진 기존 full 반환 타입을 유지한다", () => {
-    const result = readLegacySceneGraphCache({ modelRootCacheRef: { current: new Map<string, StudioBg3dModelRootCacheEntry>() } });
+    const result = readLegacySceneGraphCache({ modelRootCacheRef: { current: new Map<string, StudioBg3dModelRootCacheEntry>() } } as unknown as Parameters<typeof bindStudioBg3dEditorSceneGraph>[0]);
     expectTypeOf(result.entry).toEqualTypeOf<StudioBg3dModelRootCacheEntry | undefined>();
     expectTypeOf(result.entry?.root).toEqualTypeOf<StudioBg3dModelRootCacheEntry["root"] | undefined>();
     expectTypeOf(result.entry?.animations).toEqualTypeOf<StudioBg3dModelRootCacheEntry["animations"] | undefined>();

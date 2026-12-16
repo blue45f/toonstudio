@@ -44,7 +44,7 @@ pnpm run tripo3d -- plan --prompt "A painted low-poly fishing boat with an orang
 
 ### 계정 없이 연결 방식 검증하기
 
-[연동 검사](../.github/workflows/integration-runtime-connectors.yml)는 [공식 배포본 v0.7.0](https://github.com/google-gemini/gemini-api-cli/releases/tag/v0.7.0)의 해시를 대조한 뒤 임시 폴더에서 실행한다. 빈 홈 폴더에 인증 설정이 없는지 확인하고 위 예시 두 개의 요청 형식을 검사한다. 이 결과로 개인 계정의 로그인 상태나 잔액을 판단할 수 없다. 별도로 공식 문서 MCP에 공개 도구 목록을 요청한다. 문서 서버에 닿지 않으면 경고를 표시하고 계정과 생성 서비스는 호출하지 않는다.
+[연동 검사](../.github/workflows/studio-collaboration-sync.yml)는 [공식 배포본 v0.7.0](https://github.com/google-gemini/gemini-api-cli/releases/tag/v0.7.0)의 해시를 대조한 뒤 임시 폴더에서 실행한다. 빈 홈 폴더에 인증 설정이 없는지 확인하고 위 예시 두 개의 요청 형식을 검사한다. 이 결과로 개인 계정의 로그인 상태나 잔액을 판단할 수 없다. 별도로 공식 문서 MCP에 공개 도구 목록을 요청한다. 문서 서버에 닿지 않으면 경고를 표시하고 계정과 생성 서비스는 호출하지 않는다.
 
 [툰스튜디오의 Google 연결 안내 화면](design/ink-tide-20261212/google-guide.webp)에서 배경·콘티·영상을 선택하면 작업에 맞는 확인 위치가 바뀐다.
 

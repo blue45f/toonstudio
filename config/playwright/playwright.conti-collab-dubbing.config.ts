@@ -1,11 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "5339");
 const SINGLE_PROCESS_ARGS =
   process.env.PLAYWRIGHT_SINGLE_PROCESS === "1"
     ? ["--single-process", "--no-zygote", "--no-sandbox"]
     : undefined;
 const PREVIEW_OUT_DIR = process.env.PLAYWRIGHT_PREVIEW_OUT_DIR;
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",
@@ -39,7 +42,9 @@ export default defineConfig({
     cwd: "../..",
     command: PREVIEW_OUT_DIR
       ? `vite preview --config apps/web/vite.config.ts --outDir "${PREVIEW_OUT_DIR}" --host 127.0.0.1 --port ${PORT} --strictPort`
-      : `vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+      : HAS_DIST_BUNDLE
+        ? `vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${PORT} --strictPort`
+        : `vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}/studio/generate`,
     reuseExistingServer: false,
     timeout: 120_000,

@@ -163,7 +163,16 @@ fn wave2_xpbd_coincident_vertices_recover_along_deterministic_x_axis() {
     let mut lam = [0.0f32; 1];
 
     let solved = xpbd_cloth_distance_step(
-        &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 4, 0.0, 1.0 / 60.0,
+        &mut pos,
+        &inv_mass,
+        &edges,
+        &rest,
+        &mut lam,
+        2,
+        1,
+        4,
+        0.0,
+        1.0 / 60.0,
     )
     .expect("coincident recovery ok");
     assert_eq!(solved, 4);
@@ -250,9 +259,7 @@ fn wave2_xpbd_distance_step_rejects_nan_inf_oob_and_negative_mass_without_mutati
     assert_eq!(lam, [7.0f32]);
 
     assert_eq!(
-        xpbd_cloth_distance_step(
-            &mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 1, 0.0, 0.0
-        ),
+        xpbd_cloth_distance_step(&mut pos, &inv_mass, &edges, &rest, &mut lam, 2, 1, 1, 0.0, 0.0),
         Err(FastKernelError::InvalidParameter)
     );
     assert_eq!(
@@ -278,7 +285,16 @@ fn wave2_xpbd_distance_step_rejects_nan_inf_oob_and_negative_mass_without_mutati
     );
     assert_eq!(
         xpbd_cloth_distance_step(
-            &mut pos, &inv_mass, &[0, 9], &rest, &mut lam, 2, 1, 1, 0.0, 0.016
+            &mut pos,
+            &inv_mass,
+            &[0, 9],
+            &rest,
+            &mut lam,
+            2,
+            1,
+            1,
+            0.0,
+            0.016
         ),
         Err(FastKernelError::OutOfBoundsSeed)
     );
@@ -350,8 +366,12 @@ fn wave2_wet_paper_capillary_conserves_pigment_mass_and_forms_coffee_ring_backru
     }
 
     // 모든 출력이 [0.0, 1.0] 유한 범위이고 안료 총 질량이 보존되어야 한다.
-    assert!(pigment.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
-    assert!(wetness.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    assert!(pigment
+        .iter()
+        .all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    assert!(wetness
+        .iter()
+        .all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
     let final_mass: f64 = pigment.iter().step_by(4).map(|&v| f64::from(v)).sum();
     assert!(
         (final_mass - init_mass).abs() < 1.0e-3,
@@ -359,7 +379,10 @@ fn wave2_wet_paper_capillary_conserves_pigment_mass_and_forms_coffee_ring_backru
     );
     // 커피링 역류(backrun)로 바깥 테두리(x=4, y=8) 농도가 초기(0.20)보다 뚜렷하게 증가해야 한다.
     let rim_conc = pigment[(8 * w + 4) * 4];
-    assert!(rim_conc > 0.24, "expected coffee-ring rim buildup, got {rim_conc}");
+    assert!(
+        rim_conc > 0.24,
+        "expected coffee-ring rim buildup, got {rim_conc}"
+    );
 }
 
 #[test]
@@ -380,9 +403,8 @@ fn wave2_wet_paper_saturation_conserves_total_pigment_mass() {
         }
     }
 
-    let before_mass: [f64; 4] = core::array::from_fn(|ch| {
-        (0..n).map(|p| f64::from(pig_in[p * 4 + ch])).sum()
-    });
+    let before_mass: [f64; 4] =
+        core::array::from_fn(|ch| (0..n).map(|p| f64::from(pig_in[p * 4 + ch])).sum());
     let mut pig_out = vec![0.0f32; n * 4];
     let mut wet_out = vec![0.0f32; n];
 
@@ -400,7 +422,9 @@ fn wave2_wet_paper_saturation_conserves_total_pigment_mass() {
     )
     .expect("saturation step ok");
     assert_eq!(processed, n);
-    assert!(pig_out.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    assert!(pig_out
+        .iter()
+        .all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
     for ch in 0..4 {
         let after: f64 = (0..n).map(|p| f64::from(pig_out[p * 4 + ch])).sum();
         assert!(
@@ -543,525 +567,6 @@ fn wave2_wet_paper_capillary_rejects_non_finite_and_out_of_range_params() {
     );
 }
 
-#[test]
-fn wave2_photo_sketch_removes_uneven_paper_shadow_and_extracts_crisp_lineart() {
-    let w = 48usize;
-    let h = 32usize;
-    let mut src = vec![0u8; w * h * 4];
+mod sketch_and_foley;
 
-    // 좌측 밝은 조명(240) -> 우측 깊은 그림자(100)로 기울어진 종이 배경 + 중앙(y=15..16) 2px 진한 펜선
-    for y in 0..h {
-        for x in 0..w {
-            let paper = 240u32 - ((x as u32) * 140) / (w as u32 - 1);
-            let is_line = (y == 15 || y == 16) && (4..44).contains(&x);
-            let v = if is_line { (paper * 32) / 100 } else { paper } as u8;
-            let off = (y * w + x) * 4;
-            src[off] = v;
-            src[off + 1] = v;
-            src[off + 2] = v;
-            src[off + 3] = 255;
-        }
-    }
-
-    let mut dst = vec![0u8; src.len()];
-    let ink_pixels = photo_sketch_extract_lines(&src, &mut dst, w, h, 6, 1.5, 0.2)
-        .expect("photo sketch ok");
-    assert!(ink_pixels >= 60, "expected extracted line pixels, got {ink_pixels}");
-
-    // 밝은 종이(x=6, y=4)와 그림자 속 종이(x=42, y=4) 모두 그림자가 제거되어 깨끗한 투명 배경(A=0)이어야 한다.
-    assert_eq!(dst[(4 * w + 6) * 4 + 3], 0);
-    assert_eq!(dst[(4 * w + 42) * 4 + 3], 0);
-
-    // 밝은 쪽 펜선(x=10, y=15)과 그림자 속 펜선(x=38, y=15) 모두 선명하게 추출(A >= 180)되어야 한다.
-    assert!(dst[(15 * w + 10) * 4 + 3] >= 180);
-    assert!(dst[(15 * w + 38) * 4 + 3] >= 180);
-}
-
-#[test]
-fn wave2_photo_sketch_sensitivity_black_point_and_1x1_nonsquare_safety() {
-    // 1x1 단색 종이 -> 잉크 0
-    let one = [200u8, 200, 200, 255];
-    let mut one_out = [0u8; 4];
-    let one_ink = photo_sketch_extract_lines(&one, &mut one_out, 1, 1, 4, 1.5, 0.15)
-        .expect("1x1 ok");
-    assert_eq!(one_ink, 0);
-    assert_eq!(one_out, [255, 255, 255, 0]);
-
-    // 옅은 연필선: sensitivity를 올리면 더 많은 선화 픽셀/알파가 살아나야 한다.
-    let w = 23usize;
-    let h = 13usize;
-    let mut src = vec![240u8; w * h * 4];
-    for p in 0..(w * h) {
-        src[p * 4 + 3] = 255;
-    }
-    for x in 3..20 {
-        let off = (6 * w + x) * 4;
-        src[off] = 205;
-        src[off + 1] = 205;
-        src[off + 2] = 205;
-    }
-    let mut out_low = vec![0u8; src.len()];
-    let mut out_high = vec![0u8; src.len()];
-    let ink_low = photo_sketch_extract_lines(&src, &mut out_low, w, h, 3, 0.8, 0.1)
-        .expect("low sens ok");
-    let ink_high = photo_sketch_extract_lines(&src, &mut out_high, w, h, 3, 4.0, 0.1)
-        .expect("high sens ok");
-    assert!(ink_high > ink_low, "ink_high={ink_high}, ink_low={ink_low}");
-}
-
-#[test]
-fn wave2_photo_sketch_rejects_invalid_radius_sensitivity_black_point_and_dims() {
-    let src = vec![255u8; 4 * 4 * 4];
-    let mut dst = vec![0u8; 4 * 4 * 4];
-    assert_eq!(
-        photo_sketch_extract_lines(&src, &mut dst, 0, 4, 3, 1.5, 0.15),
-        Err(FastKernelError::InvalidDimensions)
-    );
-    assert_eq!(
-        photo_sketch_extract_lines(&src, &mut dst, 4, 4, 0, 1.5, 0.15),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        photo_sketch_extract_lines(&src, &mut dst, 4, 4, 65, 1.5, 0.15),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        photo_sketch_extract_lines(&src, &mut dst, 4, 4, 3, f32::NAN, 0.15),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        photo_sketch_extract_lines(&src, &mut dst, 4, 4, 3, 1.5, 0.99),
-        Err(FastKernelError::InvalidParameter)
-    );
-}
-
-#[test]
-fn wave2_foley_biquad_block_split_continuity_is_bit_exact_and_hard_limited() {
-    // 256프레임 단일 호출 == 128프레임 + 128프레임 분할 호출 (8-float 상태 경계 클릭 0, 비트 완전 일치)
-    let mut full = vec![0.0f32; 256];
-    let mut state_full = [0.0f32; FOLEY_STATE_LEN];
-    let n_full = foley_biquad_friction_block(
-        &mut full,
-        &mut state_full,
-        256,
-        1,
-        1.2,
-        0.75,
-        0.35,
-        0.72,
-        48_000.0,
-    )
-    .expect("full ok");
-    assert_eq!(n_full, 256);
-
-    let mut part1 = vec![0.0f32; 128];
-    let mut part2 = vec![0.0f32; 128];
-    let mut state_split = [0.0f32; FOLEY_STATE_LEN];
-    foley_biquad_friction_block(
-        &mut part1,
-        &mut state_split,
-        128,
-        1,
-        1.2,
-        0.75,
-        0.35,
-        0.72,
-        48_000.0,
-    )
-    .expect("part1 ok");
-    foley_biquad_friction_block(
-        &mut part2,
-        &mut state_split,
-        128,
-        1,
-        1.2,
-        0.75,
-        0.35,
-        0.72,
-        48_000.0,
-    )
-    .expect("part2 ok");
-
-    for i in 0..128 {
-        assert_eq!(part1[i].to_bits(), full[i].to_bits(), "part1 mismatch at {i}");
-        assert_eq!(
-            part2[i].to_bits(),
-            full[128 + i].to_bits(),
-            "part2 mismatch at {i}"
-        );
-    }
-    assert_eq!(state_split, state_full);
-    assert!(full.iter().all(|&s| s.is_finite() && (-1.0..=1.0).contains(&s)));
-    assert!(full.iter().any(|&s| s.abs() > 1.0e-3));
-}
-
-#[test]
-fn wave2_foley_biquad_stereo_tilt_pan_pressure_energy_and_determinism() {
-    let mut stereo_a = vec![0.0f32; 256 * 2];
-    let mut stereo_b = vec![0.0f32; 256 * 2];
-    let mut st_a = [0.0f32; FOLEY_STATE_LEN];
-    let mut st_b = [0.0f32; FOLEY_STATE_LEN];
-
-    foley_biquad_friction_block(&mut stereo_a, &mut st_a, 256, 2, 1.5, 0.85, 1.2, 0.8, 44_100.0)
-        .expect("stereo a ok");
-    foley_biquad_friction_block(&mut stereo_b, &mut st_b, 256, 2, 1.5, 0.85, 1.2, 0.8, 44_100.0)
-        .expect("stereo b ok");
-    assert_eq!(stereo_a, stereo_b);
-    assert!(stereo_a.iter().all(|&s| s.is_finite() && (-1.0..=1.0).contains(&s)));
-
-    // 무압(pressure=0)이면 출력 에너지가 0이어야 하고, 강한 필압이면 양의 에너지가 나와야 한다.
-    let mut silent = vec![0.0f32; 128];
-    let mut st_silent = [0.0f32; FOLEY_STATE_LEN];
-    foley_biquad_friction_block(&mut silent, &mut st_silent, 128, 1, 1.0, 0.0, 0.2, 0.5, 48_000.0)
-        .expect("silent ok");
-    assert!(silent.iter().all(|&s| s == 0.0));
-}
-
-#[test]
-fn wave2_foley_biquad_rejects_invalid_params_nan_state_and_oversized_block() {
-    let mut out = vec![0.0f32; 128];
-    let mut st = [0.0f32; FOLEY_STATE_LEN];
-
-    assert_eq!(
-        foley_biquad_friction_block(&mut out, &mut st, 0, 1, 1.0, 0.5, 0.2, 0.5, 48_000.0),
-        Err(FastKernelError::InvalidDimensions)
-    );
-    let mut big = vec![0.0f32; FOLEY_MAX_SAMPLES + 1];
-    assert_eq!(
-        foley_biquad_friction_block(
-            &mut big,
-            &mut st,
-            FOLEY_MAX_SAMPLES + 1,
-            1,
-            1.0,
-            0.5,
-            0.2,
-            0.5,
-            48_000.0
-        ),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        foley_biquad_friction_block(&mut out, &mut st, 128, 3, 1.0, 0.5, 0.2, 0.5, 48_000.0),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        foley_biquad_friction_block(&mut out, &mut st, 128, 1, f32::NAN, 0.5, 0.2, 0.5, 48_000.0),
-        Err(FastKernelError::InvalidParameter)
-    );
-    assert_eq!(
-        foley_biquad_friction_block(&mut out, &mut st, 128, 1, 1.0, 0.5, 0.2, 0.5, 4_000.0),
-        Err(FastKernelError::InvalidParameter)
-    );
-    st[2] = f32::INFINITY;
-    assert_eq!(
-        foley_biquad_friction_block(&mut out, &mut st, 128, 1, 1.0, 0.5, 0.2, 0.5, 48_000.0),
-        Err(FastKernelError::InvalidParameter)
-    );
-}
-
-#[test]
-#[allow(unsafe_code)]
-fn wave2_ffi_entrypoints_enforce_null_align_alias_oob_and_capabilities() {
-    // 기존 Wave-54/Track-2 기능 마스크 하위 호환 100% 보존 + Wave-2 마스크 검증
-    assert_eq!(wasm_ffi::wasm_fast_kernels_capabilities(), FAST_KERNELS_CAPABILITIES);
-    assert_eq!(wasm_ffi::wasm_fast_kernels_ext_capabilities(), FAST_KERNELS_EXT_CAPABILITIES);
-    let w2_caps = wasm_ffi::wasm_fast_kernels_wave2_capabilities();
-    assert_eq!(w2_caps, FAST_KERNELS_WAVE2_CAPABILITIES);
-    assert_eq!(w2_caps & CAP_WAVE2_KERNELS, CAP_WAVE2_KERNELS);
-
-    unsafe {
-        // 1) XPBD null / alias / lambdas alias / OOB
-        let mut pos = [0.0f32, 0.0, 0.0, 2.0, 0.0, 0.0];
-        let inv_m = [1.0f32, 1.0];
-        let edges = [0u32, 1];
-        let rest = [1.0f32];
-        let mut lambdas = [0.0f32; 1];
-        assert_eq!(
-            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-                core::ptr::null_mut(),
-                inv_m.as_ptr(),
-                edges.as_ptr(),
-                rest.as_ptr(),
-                lambdas.as_mut_ptr(),
-                2,
-                1,
-                1,
-                0.0,
-                0.016
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-                pos.as_mut_ptr(),
-                inv_m.as_ptr(),
-                edges.as_ptr(),
-                rest.as_ptr(),
-                core::ptr::null_mut(),
-                2,
-                1,
-                1,
-                0.0,
-                0.016
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-                pos.as_mut_ptr(),
-                pos.as_ptr(),
-                edges.as_ptr(),
-                rest.as_ptr(),
-                lambdas.as_mut_ptr(),
-                2,
-                1,
-                1,
-                0.0,
-                0.016
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-                pos.as_mut_ptr(),
-                inv_m.as_ptr(),
-                edges.as_ptr(),
-                rest.as_ptr(),
-                pos.as_mut_ptr(),
-                2,
-                1,
-                1,
-                0.0,
-                0.016
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        let bad_edges = [0u32, 7];
-        assert_eq!(
-            wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-                pos.as_mut_ptr(),
-                inv_m.as_ptr(),
-                bad_edges.as_ptr(),
-                rest.as_ptr(),
-                lambdas.as_mut_ptr(),
-                2,
-                1,
-                1,
-                0.0,
-                0.016
-            ),
-            FFI_ERR_OUT_OF_BOUNDS
-        );
-
-        // 2) Wet-Paper alias / null
-        let mut pig_a = vec![0.5f32; 4 * 4 * 4];
-        let mut wet_a = vec![0.5f32; 16];
-        let grain = vec![0.3f32; 16];
-        let mut pig_b = vec![0.0f32; 4 * 4 * 4];
-        let mut wet_b = vec![0.0f32; 16];
-        assert_eq!(
-            wasm_ffi::toonstudio_wet_paper_capillary_step(
-                pig_a.as_ptr(),
-                wet_a.as_ptr(),
-                grain.as_ptr(),
-                pig_a.as_mut_ptr(),
-                wet_b.as_mut_ptr(),
-                4,
-                4,
-                0.3,
-                0.1,
-                0.4
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_wet_paper_capillary_step(
-                pig_a.as_ptr(),
-                wet_a.as_ptr(),
-                grain.as_ptr(),
-                pig_b.as_mut_ptr(),
-                wet_a.as_mut_ptr(),
-                4,
-                4,
-                0.3,
-                0.1,
-                0.4
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-
-        // 3) Photo-Sketch alias / null / invalid dim
-        let mut rgba = vec![200u8; 4 * 4 * 4];
-        let mut dst = vec![0u8; 4 * 4 * 4];
-        assert_eq!(
-            wasm_ffi::toonstudio_photo_sketch_extract_lines(
-                rgba.as_ptr(),
-                rgba.as_mut_ptr(),
-                4,
-                4,
-                2,
-                1.5,
-                0.15
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_photo_sketch_extract_lines(
-                rgba.as_ptr(),
-                dst.as_mut_ptr(),
-                0,
-                4,
-                2,
-                1.5,
-                0.15
-            ),
-            FFI_ERR_INVALID_DIMENSIONS
-        );
-
-        // 4) Foley alias / invalid sample count / unaligned pointer
-        let mut audio = vec![0.0f32; 32];
-        let mut state = [0.0f32; FOLEY_STATE_LEN];
-        assert_eq!(
-            wasm_ffi::toonstudio_foley_biquad_friction_block(
-                audio.as_mut_ptr(),
-                audio.as_mut_ptr(),
-                16,
-                1,
-                1.0,
-                0.5,
-                0.2,
-                0.5,
-                48_000.0
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-        assert_eq!(
-            wasm_ffi::toonstudio_foley_biquad_friction_block(
-                audio.as_mut_ptr(),
-                state.as_mut_ptr(),
-                5_000,
-                1,
-                1.0,
-                0.5,
-                0.2,
-                0.5,
-                48_000.0
-            ),
-            FFI_ERR_INVALID_PARAMETER
-        );
-        let unaligned = (audio.as_mut_ptr() as *mut u8).add(1) as *mut f32;
-        assert_eq!(
-            wasm_ffi::toonstudio_foley_biquad_friction_block(
-                unaligned,
-                state.as_mut_ptr(),
-                4,
-                1,
-                1.0,
-                0.5,
-                0.2,
-                0.5,
-                48_000.0
-            ),
-            FFI_ERR_NULL_OR_ALIAS
-        );
-    }
-}
-
-#[test]
-#[allow(unsafe_code)]
-fn wave2_ffi_entrypoints_execute_end_to_end_matching_safe_kernels() {
-    unsafe {
-        let mut pos_ffi = [0.0f32, 0.0, 0.0, 2.5, 0.0, 0.0];
-        let mut pos_safe = pos_ffi;
-        let inv_m = [0.0f32, 1.0];
-        let edges = [0u32, 1];
-        let rest = [1.0f32];
-        let mut lam_ffi = [0.0f32; 1];
-        let mut lam_safe = [0.0f32; 1];
-        let rc_xpbd = wasm_ffi::toonstudio_xpbd_cloth_distance_step(
-            pos_ffi.as_mut_ptr(),
-            inv_m.as_ptr(),
-            edges.as_ptr(),
-            rest.as_ptr(),
-            lam_ffi.as_mut_ptr(),
-            2,
-            1,
-            4,
-            1.0e-4,
-            1.0 / 60.0,
-        );
-        let ok_xpbd = xpbd_cloth_distance_step(
-            &mut pos_safe,
-            &inv_m,
-            &edges,
-            &rest,
-            &mut lam_safe,
-            2,
-            1,
-            4,
-            1.0e-4,
-            1.0 / 60.0,
-        )
-        .expect("safe xpbd");
-        assert_eq!(rc_xpbd as usize, ok_xpbd);
-        assert_eq!(pos_ffi, pos_safe);
-        assert_eq!(lam_ffi, lam_safe);
-
-        let pig_in = vec![0.4f32; 16 * 4];
-        let wet_in = vec![0.7f32; 16];
-        let grain = vec![0.25f32; 16];
-        let mut pig_ffi = vec![0.0f32; 16 * 4];
-        let mut wet_ffi = vec![0.0f32; 16];
-        let rc_wet = wasm_ffi::toonstudio_wet_paper_capillary_step(
-            pig_in.as_ptr(),
-            wet_in.as_ptr(),
-            grain.as_ptr(),
-            pig_ffi.as_mut_ptr(),
-            wet_ffi.as_mut_ptr(),
-            4,
-            4,
-            0.3,
-            0.1,
-            0.5,
-        );
-        assert_eq!(rc_wet, 16);
-
-        let mut photo = vec![235u8; 8 * 8 * 4];
-        for p in 0..64 {
-            photo[p * 4 + 3] = 255;
-        }
-        for x in 1..7 {
-            let off = (4 * 8 + x) * 4;
-            photo[off] = 40;
-            photo[off + 1] = 40;
-            photo[off + 2] = 40;
-        }
-        let mut line_ffi = vec![0u8; photo.len()];
-        let rc_sketch = wasm_ffi::toonstudio_photo_sketch_extract_lines(
-            photo.as_ptr(),
-            line_ffi.as_mut_ptr(),
-            8,
-            8,
-            2,
-            1.5,
-            0.2,
-        );
-        assert!(rc_sketch >= 6);
-
-        let mut pcm = vec![0.0f32; 64];
-        let mut state = [0.0f32; FOLEY_STATE_LEN];
-        let rc_foley = wasm_ffi::toonstudio_foley_biquad_friction_block(
-            pcm.as_mut_ptr(),
-            state.as_mut_ptr(),
-            64,
-            1,
-            1.0,
-            0.6,
-            0.3,
-            0.6,
-            48_000.0,
-        );
-        assert_eq!(rc_foley, 64);
-    }
-}
+mod ffi_guards;

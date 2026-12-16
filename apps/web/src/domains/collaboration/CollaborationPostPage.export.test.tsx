@@ -8,7 +8,7 @@ import { CollaborationPostPage } from "./CollaborationPostPage";
 import { buildCollaborationPostSpecCsv } from "./collaboration-post-spec-csv";
 import { collaborationTemplate } from "./collaboration-draft";
 
-import type { CollaborationDetail, CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationDetail, CollaborationPost } from "@toonstudio/contracts/collaboration";
 
 import { collaborationClient } from "@/platform/collaboration-client";
 import { copyText } from "@/shared/lib/copy-text";

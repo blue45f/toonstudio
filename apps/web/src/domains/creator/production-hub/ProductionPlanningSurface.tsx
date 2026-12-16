@@ -6,7 +6,7 @@ import {
   ScrollText,
 } from "lucide-react";
 
-import type { AssetRequirement, DecisionAuthorityRule, ProductionProjectAggregate, ProductionRiskStatus } from "@toonstudio/core/production";
+import type { AssetRequirement, DecisionAuthorityRule, ProductionProjectAggregate, ProductionRiskStatus } from "@toonstudio/contracts/production";
 
 import { ProductionBriefAudienceSettings } from "./ProductionBriefAudienceSettings";
 import type { ProductionCommandExecutor } from "./production-command-execution";

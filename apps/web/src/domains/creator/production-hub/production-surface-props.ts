@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import type { ProductionClientCommand } from "./production-api";
 import type { ProductionProjectAccess } from "./production-dashboard-api";

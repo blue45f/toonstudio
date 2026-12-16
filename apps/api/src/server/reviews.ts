@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm";
 
 import { fromDb } from "@toonstudio/contracts/api-helpers";
-import { getTitle } from "../../../../packages/core/src/catalog/catalog-store";
+import { getTitle } from "@toonstudio/contracts/catalog/catalog-store";
 import { withDatabaseCapability } from "../platform/http/service-availability";
 import { db, reviewLikes, reviews, users } from "../platform/database";
 import { communityMemberVisibilityCondition } from "../modules/community/community-member-visibility";

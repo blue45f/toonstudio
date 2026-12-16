@@ -1,3 +1,4 @@
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { unzipSync, zipSync } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 
@@ -28,7 +29,6 @@ import {
 
 import type { CharacterPartPresetV1 } from "../presets/character-part-preset";
 import type { CharacterProjectSurfacePaintPlan } from "./character-project-decode";
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const DEVICE_B_MODEL_ID = "device-b-model-9";
 
@@ -48,13 +48,13 @@ async function deviceA() {
     fixturePreset("eyes:applied", "other-model", "eyes:cat"),
     fixturePreset("eyes:unrelated", "other-model", "eyes:sleepy"),
   ];
-  const h: StudioVrmPoserHost = {
+  const h = poserTestHost({
     activeModelId: FIXTURE_MODEL_ID,
     status: "ready",
     vrm: {},
     libraryEntries: [{ id: FIXTURE_MODEL_ID, name: "폴리봇 (내 모델)", source: "sqlite-opfs", thumbnail: null, createdAt: 0, updatedAt: 0, contentHash: `sha256:${await sha256Hex(model)}`, byteSize: model.byteLength }],
     avatarForgeState: forge,
-  };
+  });
   const dependencies: CharacterProjectSaveDependencies = {
     fetchBundledModel: async () => null,
     readStoredModel: async () => new Blob([model.slice()]),
@@ -71,7 +71,7 @@ function deviceB(options: { readonly forgeSupported?: boolean } = {}) {
   let installed: Uint8Array | null = null;
   const presets: CharacterPartPresetV1[] = [];
   const paintRuntime = { kind: "fake-paint-runtime" };
-  const h: StudioVrmPoserHost = {
+  const h = poserTestHost({
     activeModelId: "",
     status: "empty",
     vrm: null,
@@ -84,13 +84,13 @@ function deviceB(options: { readonly forgeSupported?: boolean } = {}) {
       installed = new Uint8Array(await file.arrayBuffer());
       h.libraryEntries = [{ id: DEVICE_B_MODEL_ID, name: file.name, source: "sqlite-opfs", thumbnail: null, createdAt: 1, updatedAt: 1, contentHash: `sha256:${await sha256Hex(installed)}`, byteSize: installed.byteLength }];
       Object.assign(h, { activeModelId: DEVICE_B_MODEL_ID, status: "ready", vrm: {}, proportionRigStatus: "ready", avatarForgeState: sanitizeAvatarForgeState({}) });
-      h.texturePaintRuntimeRef = { current: paintRuntime };
+      Object.assign(h, { texturePaintRuntimeRef: { current: paintRuntime } });
       authority = new CharacterAuthoringAuthority(freshDocument(DEVICE_B_MODEL_ID));
     },
     loadModelFromLibraryEntry: vi.fn((entry: { id: string }) => {
       calls.push(`load:${entry.id}`);
       Object.assign(h, { activeModelId: entry.id, status: "ready", vrm: {}, proportionRigStatus: "ready" });
-      h.texturePaintRuntimeRef = { current: paintRuntime };
+      Object.assign(h, { texturePaintRuntimeRef: { current: paintRuntime } });
       authority = new CharacterAuthoringAuthority(freshDocument(entry.id));
     }),
     handleAvatarForgeChange(state: unknown) {
@@ -99,7 +99,7 @@ function deviceB(options: { readonly forgeSupported?: boolean } = {}) {
       h.avatarForgeState = options.forgeSupported === false ? { ...next, proportions: sanitizeAvatarForgeState({}).proportions } : next;
       if (options.forgeSupported === false) h.error = "이 VRM은 안전한 관절 비율 편집을 지원하지 않아요.";
     },
-  };
+  });
   const read = (): CharacterProjectRestoreLive => {
     const current = authority;
     return {
@@ -137,7 +137,7 @@ function deviceB(options: { readonly forgeSupported?: boolean } = {}) {
   /** 사용자가 다른 캐릭터를 고른 것처럼 호스트·권위·페인트 런타임을 바꾼다(기록에는 남기지 않는다). */
   const switchTo = (modelId: string) => {
     Object.assign(h, { activeModelId: modelId, status: "ready", vrm: {}, proportionRigStatus: "ready" });
-    h.texturePaintRuntimeRef = { current: { kind: "other-paint-runtime" } };
+    Object.assign(h, { texturePaintRuntimeRef: { current: { kind: "other-paint-runtime" } } });
     authority = new CharacterAuthoringAuthority(freshDocument(modelId));
   };
   return { h, read, calls, presets, painted, dependencies, paintRuntime, switchTo, installed: () => installed, authority: () => authority };
@@ -239,7 +239,7 @@ describe("character project file — save on one device, open on another", () =>
 
   it("prefers the bundled catalog entry when the embedded bytes match the bundled file", async () => {
     const a = await deviceA();
-    const bundledHost = { ...a.h, activeModelId: "polybot", libraryEntries: [{ id: "polybot", name: "폴리봇 (로봇)", source: "sample", thumbnail: null, createdAt: 0, updatedAt: 0 }] };
+    const bundledHost = { ...a.h, activeModelId: "polybot", libraryEntries: [{ id: "polybot", name: "폴리봇 (로봇)", source: "sample" as const, thumbnail: null, createdAt: 0, updatedAt: 0 }] };
     const saved = await buildCharacterProjectFile({
       h: bundledHost, document: fixtureDocument("polybot"), presets: [], projectId: "project-bundled-1", createdAt: "2026-12-01T00:00:00.000Z",
       dependencies: { ...a.dependencies, fetchBundledModel: async () => a.model },
@@ -283,7 +283,7 @@ describe("character project file — a save reads one consistent snapshot", () =
     // 런타임·장면의 내용은 보지 않고 어느 객체가 쓰였는지만 본다.
     const clickRuntime = { kind: "click-time-runtime" } as unknown as CharacterProjectSavePaintRuntime;
     const clickCapture = { kind: "click-time-capture" } as unknown as CharacterProjectSaveCapture;
-    const h: StudioVrmPoserHost = { ...a.h, texturePaintRuntimeRef: { current: clickRuntime }, captureRef: { current: clickCapture } };
+    const h = poserTestHost({ ...a.h, texturePaintRuntimeRef: { current: clickRuntime }, captureRef: { current: clickCapture } });
     const seen: unknown[] = [];
     await buildCharacterProjectFile({
       h, document: a.document, presets: [], projectId: "project-snapshot-1", createdAt: "2026-12-01T00:00:00.000Z",
@@ -291,8 +291,8 @@ describe("character project file — a save reads one consistent snapshot", () =
       dependencies: {
         ...a.dependencies,
         readStoredModel: async () => {
-          h.texturePaintRuntimeRef = { current: { kind: "later-runtime" } };
-          h.captureRef = { current: { kind: "later-capture" } };
+          Object.assign(h, { texturePaintRuntimeRef: { current: { kind: "later-runtime" } } });
+          Object.assign(h, { captureRef: { current: { kind: "later-capture" } } });
           return new Blob([a.model.slice()]);
         },
         collectPaint: async (runtime) => { seen.push(runtime); return null; },
@@ -375,14 +375,14 @@ describe("character project file — the open stays on the character it restored
 
   it("restores into the loaded model without reloading it when that model is already active", async () => {
     const a = await deviceA();
-    const bundledHost = { ...a.h, activeModelId: "polybot", libraryEntries: [{ id: "polybot", name: "폴리봇 (로봇)", source: "sample", thumbnail: null, createdAt: 0, updatedAt: 0 }] };
+    const bundledHost = { ...a.h, activeModelId: "polybot", libraryEntries: [{ id: "polybot", name: "폴리봇 (로봇)", source: "sample" as const, thumbnail: null, createdAt: 0, updatedAt: 0 }] };
     const saved = await buildCharacterProjectFile({
       h: bundledHost, document: fixtureDocument("polybot"), presets: [], projectId: "project-bundled-2", createdAt: "2026-12-01T00:00:00.000Z",
       dependencies: { ...a.dependencies, fetchBundledModel: async () => a.model },
     });
     const plan = await openCharacterProjectFile(new File([saved.bytes], saved.fileName));
     const b = deviceB();
-    b.h.loadModelFromLibraryEntry({ id: "polybot" });
+    b.h.loadModelFromLibraryEntry(bundledHost.libraryEntries[0]);
     b.calls.length = 0;
     const report = await restoreCharacterProject(plan, { read: b.read, dependencies: { ...b.dependencies, fetchBundledModel: async () => a.model } });
     expect(b.h.loadModelFromLibraryEntry).toHaveBeenCalledTimes(1);
@@ -395,16 +395,17 @@ describe("character project file — the open stays on the character it restored
     const plan = await savedPlan();
     const b = deviceB();
     // 이 기기에 같은 모델이 이미 떠 있지만 라이브러리 행에 해시가 없어 같은 모델인지 알 수 없다 → 설치 경로로 다시 불러온다.
-    const previousVrm = {};
+    const previousVrm = poserTestHost({ vrm: {} }).vrm;
     Object.assign(b.h, { activeModelId: DEVICE_B_MODEL_ID, status: "ready", vrm: previousVrm, proportionRigStatus: "ready" });
     b.h.libraryEntries = [{ id: DEVICE_B_MODEL_ID, name: "폴리봇", source: "sqlite-opfs", thumbnail: null, createdAt: 0, updatedAt: 0 }];
     const install = b.h.handleGeneratedVrmFile;
-    let pending: { readonly vrm: unknown; sleeps: number } | null = null;
+    let pending: { readonly vrm: typeof previousVrm; sleeps: number } | null = null;
     b.h.handleGeneratedVrmFile = async (file: File) => {
-      await install(file);
+      const result = await install(file);
       // 렌더가 아직 커밋되지 않아 이전 VRM이 보인다. 두 번 쉰 뒤에 새 VRM이 커밋된다.
       pending = { vrm: b.h.vrm, sleeps: 2 };
       b.h.vrm = previousVrm;
+      return result;
     };
     const report = await restoreCharacterProject(plan, {
       read: b.read,

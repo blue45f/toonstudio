@@ -203,7 +203,7 @@ fn generate_music(
                 ("Authorization".into(), format!("Bearer {redis_token}")),
                 ("Content-Type".into(), "application/json".into()),
             ],
-            body: Some(serde_json::to_vec(&command).unwrap_or_default()),
+            body: Some(serde_json::to_vec(&command).unwrap_or_default().into()),
             timeout_ms: 4_000,
             max_response_bytes: 64 * 1024,
         })
@@ -274,7 +274,11 @@ fn generate_music(
                 ("Content-Type".into(), "application/json".into()),
                 ("Accept".into(), "audio/mpeg".into()),
             ],
-            body: Some(serde_json::to_vec(&provider_body).unwrap_or_default()),
+            body: Some(
+                serde_json::to_vec(&provider_body)
+                    .unwrap_or_default()
+                    .into(),
+            ),
             timeout_ms: 48_000,
             max_response_bytes: MUSIC_MAX_BYTES,
         })
@@ -402,7 +406,7 @@ mod tests {
                 return Ok(OutboundResponse {
                     status: 200,
                     headers: vec![("content-type".into(), "application/json".into())],
-                    body: br#"{"result":"accepted"}"#.to_vec(),
+                    body: br#"{"result":"accepted"}"#.to_vec().into(),
                 });
             }
             assert!(req.url.starts_with("https://api.elevenlabs.io/v1/music"));
@@ -412,7 +416,9 @@ mod tests {
                     ("content-type".into(), "audio/mpeg".into()),
                     ("song-id".into(), "song_abc123".into()),
                 ],
-                body: b"ID3\x04\x00\x00\x00\x00\x00\x00testmp3payload".to_vec(),
+                body: b"ID3\x04\x00\x00\x00\x00\x00\x00testmp3payload"
+                    .to_vec()
+                    .into(),
             })
         }
     }

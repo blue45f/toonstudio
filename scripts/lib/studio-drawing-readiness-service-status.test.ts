@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
+import { suiteSource } from "./ci-suite-source.mjs";
+import { readVerifierSource } from "./read-verifier-source";
 import { verifyStudioServiceStatusAccess } from "./studio-drawing-readiness-service-status";
 
 import type { Page } from "playwright";
@@ -161,12 +163,12 @@ describe("브러시 검증의 실제 연결 안내 진입", () => {
   });
 
   it("새 helper와 test는 기존 PR 경로 범위에 들어가며 원래 브러시 gate가 호출한다", () => {
-    const workflow: unknown = parse(readFileSync(resolve(__dirname, "../../.github/workflows/studio-brush-filter-stability.yml"), "utf8"));
+    const workflow: unknown = parse(suiteSource("studio-brush-filter-stability"));
     expect(workflow).toMatchObject({ on: {
       pull_request: { paths: expect.arrayContaining(["scripts/lib/studio-drawing-readiness*"]) },
     } });
     expect((workflow as { on: Record<string, unknown> }).on.push).toBeUndefined();
-    const source = readFileSync(resolve(__dirname, "../verify-studio-brushes.mts"), "utf8");
+    const source = readVerifierSource(resolve(__dirname, "../verify-studio-brushes.mts"));
     expect(source).toContain("await verifyStudioServiceStatusAccess(page)");
     expect(source).not.toContain('page.locator("[data-service-degraded-banner]").first().waitFor');
   });

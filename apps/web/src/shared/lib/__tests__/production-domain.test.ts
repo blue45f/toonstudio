@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { SITE_URL, siteUrl } from "../../../../../../packages/core/src/business";
+import { SITE_URL, siteUrl } from "@toonstudio/contracts/business";
+
+import { resolveSeoRoutePolicy } from "../seo-route-policy";
 
 const ROOT = process.cwd();
 const CANONICAL_ORIGIN = "https://www.toonstudio.cloud";
@@ -22,7 +24,11 @@ describe("toonstudio.cloud production domain", () => {
 
   it("publishes canonical, OG, JSON-LD, robots and LLM links on the www origin", () => {
     const html = read("apps/web/index.html");
-    expect(html).toContain(`<link rel="canonical" href="${CANONICAL_ORIGIN}/"`);
+    // 공용 SPA 문서에 홈을 고정하지 않고 라우트별 canonical을 생성한다.
+    expect(html).not.toMatch(/<link\s+rel="canonical"/u);
+    for (const path of ["/", "/about"]) {
+      expect(siteUrl(resolveSeoRoutePolicy(path).canonicalPath)).toBe(`${CANONICAL_ORIGIN}${path}`);
+    }
     expect(html).toContain(`<meta property="og:url" content="${CANONICAL_ORIGIN}/"`);
     expect(html).toContain(`"@id": "${CANONICAL_ORIGIN}/#website"`);
     expect(html).toContain(`"urlTemplate": "${CANONICAL_ORIGIN}/search?q={search_term_string}"`);
@@ -101,6 +107,6 @@ describe("toonstudio.cloud production domain", () => {
     ]));
     expect(cloudflareGateway).toContain('"/api/*"');
     expect(cloudflareGateway).toContain('"/socket.io/*"');
-    expect(cloudflareGateway).toContain('"not_found_handling": "single-page-application"');
+    expect(cloudflareGateway).toContain('"not_found_handling": "none"');
   });
 });

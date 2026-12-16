@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -14,10 +15,7 @@ import { validateAdminQaTarget } from "./seed/admin-qa-seed.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const source = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-const productionIntegritySource = readFileSync(
-  new URL("../.github/workflows/studio-production-integrity.yml", import.meta.url),
-  "utf8",
-);
+const productionIntegritySource = suiteSource("studio-production-integrity");
 const requiredTargets = readFileSync(
   new URL("./ci-required-vitest-targets.txt", import.meta.url),
   "utf8",
@@ -111,9 +109,7 @@ test("production integrity follows the real menu verifier and its CI bootstrap",
       + "        run: pnpm exec tsx scripts/verify-studio-menus-ci.mjs\n",
   ));
   assert.doesNotMatch(productionIntegritySource, /run: pnpm run verify:studio-menus/u);
-  const finishingQualitySource = readFileSync(
-    new URL("../.github/workflows/studio-finishing-quality.yml", import.meta.url), "utf8",
-  );
+  const finishingQualitySource = suiteSource("studio-finishing-quality");
   for (const workflow of [productionIntegritySource, finishingQualitySource]) {
     // 메뉴 검증기의 대기 로직이 도우미 파일로 나뉘어 있으므로, 도우미만 바뀌어도 브라우저 메뉴 검증이 돌아야 한다.
     assert.equal(
@@ -189,7 +185,7 @@ test("core retains every mandatory quality lane without a bypass", () => {
 test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 실행기로 경계·실패·입력 보존을 검증한다", () => {
   const stepName = "체크아웃 전 미사용 SDK 정리와 디스크 여유 확인";
   const removal = "sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk";
-  const market = readFileSync(new URL("../.github/workflows/market-cc0-delivery.yml", import.meta.url), "utf8");
+  const market = suiteSource("market-cc0-delivery");
   const marketJob = market.slice(market.indexOf("\n  verify:\n"));
   const bodies = [];
   const blocks = [...["build", "database", "a11y", "serial"].map((name) => [name, job(name)]), ["market verify", marketJob]];
@@ -201,8 +197,12 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
     assert.ok(step.includes("TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}"));
     assert.ok(step.includes("TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}"));
     assert.ok(block.indexOf(step) < block.indexOf("uses: actions/checkout@"));
-    assert.match(block, /uses: actions\/setup-node@[0-9a-f]{40}(?: # v7)?\n {8}with:\n {10}node-version: 24\n {10}cache: pnpm/u);
-    assert.ok(block.includes("run: pnpm install --frozen-lockfile --prefer-offline"));
+    if (name === "market verify") {
+      assert.match(block, /uses: \.\/\.github\/actions\/setup-toonstudio/u);
+    } else {
+      assert.match(block, /uses: actions\/setup-node@[0-9a-f]{40}(?: # v7)?\n {8}with:\n {10}node-version: 24\n {10}cache: pnpm/u);
+      assert.ok(block.includes("run: pnpm install --frozen-lockfile --prefer-offline"));
+    }
     assert.doesNotMatch(block.replace(step, ""), /android|dotnet|sdkmanager|gradlew/u, "이 검사에는 제거 대상 SDK 소비자가 없어야 합니다.");
     const body = step.match(/^ {8}run: \|\n((?: {10}[^\n]*\n)+)/mu)?.[1].replace(/^ {10}/gmu, "");
     assert.ok(body);
@@ -368,9 +368,7 @@ test("protected core aggregates every lane without another checkout", () => {
 });
 
 test("admin 회귀는 bootstrap한 제한 runtime 역할을 실제 workspace DB suite에 전달한다", () => {
-  const workflow = readFileSync(
-    new URL("../.github/workflows/admin-hardening-regression.yml", import.meta.url), "utf8",
-  );
+  const workflow = suiteSource("admin-hardening-regression");
   const steps = workflow.split(/(?=^ {6}- (?:name|uses):)/mu);
   const bootstrap = steps.find((step) => step.includes("name: Bootstrap disposable loopback QA database\n"));
   const regression = steps.find((step) => step.includes("name: Actual repository admin regression suite\n"));
@@ -386,12 +384,12 @@ test("admin 회귀는 bootstrap한 제한 runtime 역할을 실제 workspace DB 
   const testUrl = workflow.match(/^ {6}TEST_DATABASE_URL: (\S+)$/mu)?.[1];
   assert.ok(testUrl);
   assert.notEqual(runtimeRole, new URL(testUrl).username, "runtime 역할은 DB 소유자와 달라야 합니다.");
-  assert.match(regression, /pnpm exec vitest run apps\/web\/src\/domains\/admin apps\/api\/src\/modules\/admin/u);
+  assert.match(regression, /pnpm exec vitest run apps\/admin-web\/src\/domains\/console apps\/web\/src\/domains\/admin apps\/api\/src\/modules\/admin/u);
   assert.doesNotMatch(regression, /continue-on-error|\|\| true/u);
 });
 
 test("admin 일회성 DB의 생성·연결·QA와 NestJS 격리 guard가 같은 안전한 대상을 사용한다", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/admin-hardening-regression.yml", import.meta.url), "utf8");
+  const workflow = suiteSource("admin-hardening-regression");
   const databaseName = workflow.match(/^ {10}POSTGRES_DB: ([a-z0-9_]+)$/mu)?.[1];
   const health = workflow.match(/pg_isready -U ([a-z0-9_]+) -d ([a-z0-9_]+)/u);
   const urls = Object.fromEntries([...workflow.matchAll(/^\s+(DATABASE_URL|TEST_DATABASE_URL|MIGRATION_DATABASE_URL): (\S+)$/gmu)]
@@ -801,7 +799,7 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
   const checkouts = [
     ...SHARD_NAMES.map((shard) => ({ label: shard, patterns: sparsePatterns(job("static"), { shard }) })),
     ...["lint", "typecheck"].map((name) => ({ label: name, patterns: sparsePatterns(job(name)) })),
-    { label: "mesh application typecheck", patterns: sparsePatterns(readFileSync(new URL("../.github/workflows/studio-mesh-sync-repair.yml", import.meta.url), "utf8")) },
+    { label: "mesh application typecheck", patterns: sparsePatterns(suiteSource("studio-mesh-sync-repair")) },
   ];
   for (const { label, patterns } of checkouts) assertUniqueEnvironmentManifests(patterns, label);
   const manifests = [...new Set([
@@ -884,7 +882,7 @@ test("번들 sparse checkout은 작은 manifest와 실제 회귀가 읽는 래�
     }
     apply(job("static"), { shard: "studio-foundation" });
     for (const file of [...manifests, ...metadata, ...rasters]) assert.ok(existsSync(join(scratch, file)), `foundation 입력 누락 ${file}`);
-    const focused = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+    const focused = suiteSource("toonstudio-session-goals");
     apply(focused);
     for (const file of [...rasters, ...relatedOriginalInputs]) assert.equal(existsSync(join(scratch, file)), false, `manual smoke의 불필요한 번들 본문 ${file}`);
     assert.doesNotMatch(focused, /git sparse-checkout add/u, "PR 본문도 인증 범위 안에서 최초 checkout해야 합니다.");
@@ -943,10 +941,7 @@ test("semantic regression lanes delegate ownership to the shard runner", () => {
 });
 
 test("production visual audit and protected core share the Vitest policy suite", () => {
-  const audit = readFileSync(
-    new URL("../.github/workflows/studio-3d-production-visual-audit.yml", import.meta.url),
-    "utf8",
-  );
+  const audit = suiteSource("studio-3d-production-visual-audit");
   assert.ok(audit.includes("      - name: Verify audit policy\n        run: pnpm exec vitest run scripts/lib/studio-3d-production-audit-policy.test.mjs\n"));
   assert.doesNotMatch(audit, /node\s+--test\s+scripts\/lib\/studio-3d-production-audit-policy\.test\.mjs/);
   assert.ok(requiredTargets.includes("scripts/lib/studio-3d-production-audit-policy.test.mjs"));
@@ -963,10 +958,7 @@ test("manual validation cannot cancel push validation and retries retain evidenc
 });
 
 test("ToonStudio session validation shares one setup and delegates full gates to protected core", () => {
-  const session = readFileSync(
-    new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url),
-    "utf8",
-  );
+  const session = suiteSource("toonstudio-session-goals");
   const sessionJobs = session.slice(session.indexOf("\njobs:\n") + 7)
     .split(/(?=^ {2}[a-z][a-z0-9-]*:\n)/m)
     .filter((entry) => /^ {2}[a-z][a-z0-9-]*:\n/.test(entry));
@@ -980,7 +972,7 @@ test("ToonStudio session validation shares one setup and delegates full gates to
 });
 
 test("PR 전체 이력의 filtered merge checkout은 추가 인증 없이 기준 tree와 현재 변경 경로를 읽는다", () => {
-  const focused = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+  const focused = suiteSource("toonstudio-session-goals");
   assert.ok(focused.includes("fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}"));
   assert.match(focused, /persist-credentials: false/u);
   assert.doesNotMatch(focused, /git fetch/u, "인증이 끝난 뒤 원격에서 기준 커밋을 다시 받으면 안 됩니다.");
@@ -1053,10 +1045,7 @@ test("PR 전체 이력의 filtered merge checkout은 추가 인증 없이 기준
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 test("focused integration checks cannot collide with the protected core status", () => {
-  const integration = readFileSync(
-    new URL("../.github/workflows/toonstudio-integration.yml", import.meta.url),
-    "utf8",
-  );
+  const integration = suiteSource("toonstudio-integration");
   const start = integration.indexOf("\n  validate:\n");
   assert.ok(start >= 0, "missing focused integration validation job");
   const validation = integration.slice(start);
@@ -1075,7 +1064,7 @@ test("focused integration checks cannot collide with the protected core status",
 });
 
 test("focused ToonStudio checkout includes imported metadata, validated artwork and fault evidence without unrelated inputs", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+  const workflow = suiteSource("toonstudio-session-goals");
   const patterns = sparsePatterns(workflow);
   for (const eventName of ["pull_request", "workflow_dispatch"]) {
     assertUniqueEnvironmentManifests(sparsePatterns(workflow, { eventName }), `focused ToonStudio ${eventName}`);
@@ -1127,7 +1116,7 @@ test("focused ToonStudio checkout includes imported metadata, validated artwork 
 });
 
 test("reference-project certification executes the real entrypoint and emits its receipt", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/studio-competitor-replacement-certification.yml", import.meta.url), "utf8");
+  const workflow = suiteSource("studio-competitor-replacement-certification");
   assert.ok(workflow.includes("node scripts/verify-studio-reference-projects.mjs --run --receipt qa-results/studio-reference-projects/receipt.json"));
   assert.doesNotMatch(workflow, /pnpm run verify:studio-reference-projects\b/u);
   assert.ok(existsSync(join(repoRoot, "scripts/verify-studio-reference-projects.mjs")));
@@ -1136,7 +1125,7 @@ test("reference-project certification executes the real entrypoint and emits its
 });
 
 test("focused session checkout retains every non-brand route-purpose image", () => {
-  const focused = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+  const focused = suiteSource("toonstudio-session-goals");
   const profiles = readFileSync(new URL("../apps/web/src/shared/lib/site-route-visual.ts", import.meta.url), "utf8");
   const images = [...new Set([...profiles.matchAll(/image:\s*"(\/assets\/[^"\n]+)"/gu)].map((match) => match[1]))];
   assert.ok(images.length >= 2, "route-purpose fixture must include both spatial and review artwork");

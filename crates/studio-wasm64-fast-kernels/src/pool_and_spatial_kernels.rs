@@ -73,7 +73,11 @@ impl RingSlabOffsetPool {
 
 #[inline]
 fn f32_abs(v: f32) -> f32 {
-    if v < 0.0 { -v } else { v }
+    if v < 0.0 {
+        -v
+    } else {
+        v
+    }
 }
 
 #[inline]
@@ -94,12 +98,20 @@ fn f32_sqrt_nr(x: f32) -> f32 {
 #[inline]
 fn f32_floor(x: f32) -> i32 {
     let t = x as i32;
-    if (t as f32) > x { t - 1 } else { t }
+    if (t as f32) > x {
+        t - 1
+    } else {
+        t
+    }
 }
 
 #[inline]
 fn safe_finite(v: f32, fallback: f32) -> f32 {
-    if v.is_finite() { v } else { fallback }
+    if v.is_finite() {
+        v
+    } else {
+        fallback
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -120,18 +132,16 @@ fn sat_obb_overlap(a: &Obb3, b: &Obb3) -> bool {
             ar[i][j] = f32_abs(d) + 1e-5;
         }
     }
-    for i in 0..3 {
-        let proj = f32_abs(t[0] * a.u[i][0] + t[1] * a.u[i][1] + t[2] * a.u[i][2]);
-        let ra = a.e[i];
-        let rb = b.e[0] * ar[i][0] + b.e[1] * ar[i][1] + b.e[2] * ar[i][2];
+    for ((axis, &ra), ar_row) in a.u.iter().zip(a.e.iter()).zip(ar.iter()) {
+        let proj = f32_abs(t[0] * axis[0] + t[1] * axis[1] + t[2] * axis[2]);
+        let rb = b.e[0] * ar_row[0] + b.e[1] * ar_row[1] + b.e[2] * ar_row[2];
         if proj > ra + rb {
             return false;
         }
     }
-    for j in 0..3 {
-        let proj = f32_abs(t[0] * b.u[j][0] + t[1] * b.u[j][1] + t[2] * b.u[j][2]);
+    for (j, (axis, &rb)) in b.u.iter().zip(b.e.iter()).enumerate() {
+        let proj = f32_abs(t[0] * axis[0] + t[1] * axis[1] + t[2] * axis[2]);
         let ra = a.e[0] * ar[0][j] + a.e[1] * ar[1][j] + a.e[2] * ar[2][j];
-        let rb = b.e[j];
         if proj > ra + rb {
             return false;
         }
@@ -301,7 +311,8 @@ pub fn spatial_hash_hit_test_2d(
     if points_xy.len() < point_count * 2 {
         return Err(PoolSpatialError::BufferLengthMismatch);
     }
-    if point_count == 0 || !qx.is_finite() || !qy.is_finite() || !radius.is_finite() || radius < 0.0 {
+    if point_count == 0 || !qx.is_finite() || !qy.is_finite() || !radius.is_finite() || radius < 0.0
+    {
         return Ok(0);
     }
     let cell = safe_finite(cell_size, radius.max(1.0)).max(1e-3);
@@ -365,14 +376,15 @@ mod tests {
     #[test]
     fn batch_trs_obb_detects_overlap_and_snaps_y() {
         let mut trs = vec![
-            0.0, 2.0, 0.0, 0.0, 0.70710677, 0.0, 0.70710677, 1.0, 1.0, 1.0,
-            0.3, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0,
+            0.0, 2.0, 0.0, 0.0, 0.70710677, 0.0, 0.70710677, 1.0, 1.0, 1.0, 0.3, 2.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 1.0, 1.0, 1.0,
         ];
         let he = vec![0.4, 0.9, 0.3, 0.4, 0.9, 0.3];
         let mut mats = vec![0.0_f32; 32];
         let mut flags = vec![0_u32; 2];
 
-        let overlaps = batch_trs_obb_3d(&mut trs, &he, 2, true, &mut mats, &mut flags).expect("obb");
+        let overlaps =
+            batch_trs_obb_3d(&mut trs, &he, 2, true, &mut mats, &mut flags).expect("obb");
         assert_eq!(overlaps, 1);
         assert_eq!(flags, [1, 1]);
         assert!((trs[1] - 0.9).abs() < 1e-3);

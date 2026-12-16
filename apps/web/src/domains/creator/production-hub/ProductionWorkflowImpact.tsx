@@ -1,5 +1,5 @@
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import type { ProductionWorkflowProfile, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionWorkflowProfile, ProductionTask } from "@toonstudio/contracts/production";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionWorkflowImpact({ previous, draft, tasks }: {

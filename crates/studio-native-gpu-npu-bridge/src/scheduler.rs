@@ -114,8 +114,10 @@ impl ZeroCopyRingScheduler {
     pub fn sweep_expired(&mut self, now_us: u64) -> usize {
         let mut dropped = 0usize;
         for slot in &mut self.slots {
-            if matches!(slot.state, RingSlotState::Reserved | RingSlotState::InFlightGpu)
-                && slot.deadline_us > 0
+            if matches!(
+                slot.state,
+                RingSlotState::Reserved | RingSlotState::InFlightGpu
+            ) && slot.deadline_us > 0
                 && now_us > slot.deadline_us
             {
                 slot.state = RingSlotState::Free;
@@ -166,7 +168,11 @@ impl ZeroCopyRingScheduler {
         Err(RingAcquireRejectReason::BackpressureRingFull)
     }
 
-    pub fn mark_submitted_gpu(&mut self, slot_index: usize, sequence: u64) -> Result<(), BridgeError> {
+    pub fn mark_submitted_gpu(
+        &mut self,
+        slot_index: usize,
+        sequence: u64,
+    ) -> Result<(), BridgeError> {
         let slot = self
             .slots
             .get_mut(slot_index)
@@ -190,8 +196,10 @@ impl ZeroCopyRingScheduler {
             .slots
             .get_mut(slot_index)
             .ok_or(BridgeError::InvalidSequenceNumber { sequence })?;
-        if !matches!(slot.state, RingSlotState::Reserved | RingSlotState::InFlightGpu)
-            || slot.sequence != sequence
+        if !matches!(
+            slot.state,
+            RingSlotState::Reserved | RingSlotState::InFlightGpu
+        ) || slot.sequence != sequence
         {
             return Err(BridgeError::InvalidSequenceNumber { sequence });
         }
@@ -332,7 +340,8 @@ impl LatencyHistogram {
             cumulative += count as u128;
             if cumulative >= target_rank {
                 return if idx < HISTOGRAM_BUCKET_UPPER_US.len() {
-                    HISTOGRAM_BUCKET_UPPER_US[idx].min(self.max_us.max(HISTOGRAM_BUCKET_UPPER_US[idx]))
+                    HISTOGRAM_BUCKET_UPPER_US[idx]
+                        .min(self.max_us.max(HISTOGRAM_BUCKET_UPPER_US[idx]))
                 } else {
                     self.max_us
                 };
@@ -356,7 +365,11 @@ impl LatencyHistogram {
             sample_count: self.sample_count,
             overrun_count: self.overrun_count,
             overrun_ratio_ppm,
-            min_us: if self.sample_count == 0 { 0 } else { self.min_us },
+            min_us: if self.sample_count == 0 {
+                0
+            } else {
+                self.min_us
+            },
             max_us: self.max_us,
             mean_us,
             p50_us: self.percentile_us(500),
@@ -511,13 +524,12 @@ pub fn select_backend_priority_plan(
 
     let selected_gpu = gpu_candidates[0].backend;
     let selected_npu = npu_candidates[0].backend;
-    let selected_zero_copy = if selected_gpu == GraphicsBackend::WebGpuWgsl
-        && probe.os == HostOs::BrowserSandbox
-    {
-        ZeroCopyTransport::BrowserArrayBufferCopy
-    } else {
-        session.transport
-    };
+    let selected_zero_copy =
+        if selected_gpu == GraphicsBackend::WebGpuWgsl && probe.os == HostOs::BrowserSandbox {
+            ZeroCopyTransport::BrowserArrayBufferCopy
+        } else {
+            session.transport
+        };
 
     Ok(BackendPriorityPlan {
         ordered_gpu_backends: gpu_candidates,

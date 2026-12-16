@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
 } from "react";
 
 import {
@@ -41,6 +42,7 @@ import {
 import {
   selectSharedPoseAssets,
 } from "./studio-vrm-shared-pose-library";
+import type { StudioVrmTexturePaintRendererLike } from "./studio-vrm-texture-paint-gpu-upload";
 import {
   createStudioVrmTexturePaintRuntime,
 } from "./studio-vrm-texture-paint-runtime";
@@ -61,7 +63,7 @@ import {
 } from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterNotice } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
 import type { VrmLibraryEntry } from "./vrm-library";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -75,7 +77,7 @@ import {
 } from "@/platform/creator-client";
 import { useT } from "@/shared/lib/i18n";
 
-export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserAfterNotice) {
   const {
     open,
     initialScene,
@@ -222,6 +224,8 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     };
   }, []);
 
+  // 캔버스만 복구되더라도 기존 페인트 세션은 새 렌더러를 사용한다.
+  const rendererRef = useRef<StudioVrmTexturePaintRendererLike | null>(null);
   useEffect(() => {
     texturePaintRuntimeRef.current = null;
     texturePaintSnapshotRef.current = null;
@@ -232,7 +236,13 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
 
     const runtime = createStudioVrmTexturePaintRuntime(
       vrm.scene,
-      texturePaintDevicePlan.runtimeOptions,
+      {
+        ...texturePaintDevicePlan.runtimeOptions,
+        renderer: {
+          getContext: () => rendererRef.current?.getContext?.(),
+          get properties() { return rendererRef.current?.properties; },
+        },
+      },
     );
     texturePaintRuntimeRef.current = runtime;
     setTexturePaintRuntime(runtime);
@@ -461,7 +471,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
         return;
       }
 
-      const ok = h.loadHandlers.handleSelectSharedPose(content);
+      const ok = h.loadHandlers?.handleSelectSharedPose(content);
       if (!ok) return;
       if (
         controller.signal.aborted ||
@@ -562,7 +572,8 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
   }, []);
 
   const handleTexturePaintInvalidateReady = useCallback(
-    (requestFrame: (() => void) | null) => {
+    (requestFrame: (() => void) | null, renderer: StudioVrmTexturePaintRendererLike | null) => {
+      rendererRef.current = renderer;
       texturePaintInvalidateRef.current = requestFrame;
     },
     [],
@@ -744,7 +755,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
   }, [avatarForgeFaceController, avatarForgeReferencePreviewActive]);
 
 
-  Object.assign(h, {
+  return Object.assign(h, {
     acquireVrmCaptureOperation,
     releaseVrmCaptureOperation,
     readVrmCaptureCameraIdentity,

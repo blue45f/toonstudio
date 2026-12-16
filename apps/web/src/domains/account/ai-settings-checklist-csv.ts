@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export type AiSettingsSectionId = "unified" | "assist";
 
 export interface AiSettingsChecklistCsvInput {
@@ -8,8 +10,7 @@ export interface AiSettingsChecklistCsvInput {
 }
 
 export function escapeAiSettingsCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildAiSettingsChecklistCsv(input: AiSettingsChecklistCsvInput): string {

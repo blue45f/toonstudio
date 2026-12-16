@@ -9,7 +9,7 @@
  */
 import "./ai-assist-i18n";
 
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { Eye, EyeOff, ImageIcon, KeyRound, LoaderCircle, ShieldCheck, Compass, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 

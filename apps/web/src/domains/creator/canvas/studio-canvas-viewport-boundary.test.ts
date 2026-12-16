@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly dynamicImports: readonly string[];
   readonly exportedDeclarations: ReadonlySet<string>;
@@ -13,7 +15,9 @@ interface ModuleShape {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -288,20 +292,27 @@ describe("Studio canvas viewport module boundary", () => {
   });
 
   it("preserves the neutral optional-UI registry instead of flattening lazy chunks", () => {
+    const overlays = moduleShape("./StudioCanvasViewportDomOverlays.tsx");
     const hosts = [
       moduleShape("./StudioCanvasViewport.tsx"),
       moduleShape("./StudioCanvasViewportStageHost.tsx"),
       moduleShape("./StudioCanvasViewportDocumentLayer.tsx"),
       moduleShape("./StudioCanvasViewportToolLayers.tsx"),
-      moduleShape("./StudioCanvasViewportDomOverlays.tsx"),
+      overlays,
       moduleShape("./StudioCanvasViewportHudOverlays.tsx"),
     ];
 
     expect(
       hosts.flatMap((host) => host.runtimeImports.filter((specifier) => specifier === "../studio-page-lazy-ui")),
     ).not.toEqual([]);
+    const offscreenLayer = "../render/StudioOffscreenPaintRasterLayer";
+    const overlayLoaders = moduleShape("./studio-canvas-overlay-loaders.ts");
+    expect(overlays.runtimeImports).toContain("./studio-canvas-overlay-loaders");
+    expect(overlayLoaders.runtimeImports).toEqual(["react"]);
+    expect(overlayLoaders.dynamicImports).toEqual([offscreenLayer]);
     for (const host of hosts) {
       expect(host.dynamicImports).toEqual([]);
+      expect(host.runtimeImports).not.toContain(offscreenLayer);
       for (const specifier of OPTIONAL_VIEWPORT_SURFACES) {
         expect(
           host.runtimeImports,
@@ -329,7 +340,7 @@ describe("Studio canvas viewport module boundary", () => {
 
   it("routes paper-grain visibility through one authority, never an inline predicate", () => {
     // Both call sites used to read `=== true` independently, so a page that had chosen a paper
-    // still rendered nothing. The rule now lives in `studio-paper-grain-visibility-v1` alone:
+    // still rendered nothing. The rule now lives in `studio-paper-grain-visibility` alone:
     // an explicit toggle wins, otherwise the sheet shows iff the page carries an authored
     // `paperSurface` — which never repaints a page that never opted in.
     const page = moduleShape("../studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx");
@@ -345,7 +356,7 @@ describe("Studio canvas viewport module boundary", () => {
       expect(shape.source).not.toContain("activePage.paperGrainVisible === true");
       expect(shape.source).not.toContain("activePage.paperGrainVisible !== false");
       expect(shape.runtimeImports).toContain(
-        "../brush/studio-paper-grain-visibility-v1",
+        "../brush/studio-paper-grain-visibility",
       );
     }
   });
@@ -361,7 +372,7 @@ describe("Studio canvas viewport module boundary", () => {
     // A 256² procedural surface costs ~1s on this repo's CPU. It must never run inline, and its
     // failure path must keep the paper visible rather than turning it off.
     const liveSurfaces = moduleShape("./studio-canvas-viewport-live-surfaces.ts");
-    expect(liveSurfaces.runtimeImports).toContain("../brush/studio-paper-substrate-tile-host-v1");
+    expect(liveSurfaces.runtimeImports).toContain("../brush/studio-paper-substrate-tile-host");
     expect(liveSurfaces.source).toContain("requestStudioPaperSubstrateTileHeightsV1");
     expect(liveSurfaces.source).toContain("substrateTile ?? paperGrainFallbackImage");
     // The synchronous baker must not be pulled into the viewport bundle path.

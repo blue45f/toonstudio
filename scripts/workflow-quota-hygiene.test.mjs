@@ -127,25 +127,30 @@ describe("GitHub Actions 스토리지 쿼터·동시 실행 위생 정책", () =
     );
   });
 
-  test("cloud-production-deploy.yml의 웹 빌드는 검증된 typecheck-shards 체크포인트 캐시를 읽기 전용으로 복원한다", () => {
+  test("cloud-production-deploy.yml의 웹 빌드는 verify-release-gate 이후 typecheck 중복 없이 build:bundle을 실행한다", () => {
     const { parsed } = loadWorkflow("cloud-production-deploy.yml");
-    const steps = parsed?.jobs?.["cloudflare-web"]?.steps ?? [];
-    const keyStep = steps.find((step) => step.id === "typecheck-shards-key");
-    const restoreStep = steps.find(
-      (step) =>
-        typeof step?.uses === "string"
-        && step.uses.startsWith("actions/cache/restore@")
-        && step?.with?.path === "node_modules/.cache/typecheck-shards/report.json",
-    );
-    const buildStep = steps.find((step) => typeof step?.run === "string" && step.run.includes("pnpm run build"));
+    const webJob = parsed?.jobs?.["cloudflare-web"];
+    const needs = Array.isArray(webJob?.needs) ? webJob.needs : [webJob?.needs];
+    assert.ok(needs.includes("verify-release-gate"), "cloudflare-web은 verify-release-gate에 의존해야 합니다");
 
-    assert.ok(keyStep, "typecheck-shards 캐시 키 계산 단계가 필요합니다");
-    assert.match(String(keyStep.run), /core-typecheck-shards-v1-/u);
-    assert.match(String(keyStep.run), /scripts\/typecheck-shards\.mjs --print-cache-key/u);
-    assert.ok(restoreStep, "typecheck-shards 체크포인트 캐시 복원 단계가 필요합니다");
-    assert.ok(buildStep, "웹 빌드 단계가 필요합니다");
-    assert.ok(steps.indexOf(keyStep) < steps.indexOf(restoreStep));
-    assert.ok(steps.indexOf(restoreStep) < steps.indexOf(buildStep));
+    const steps = webJob?.steps ?? [];
+    const buildStep = steps.find(
+      (step) => typeof step?.run === "string" && /(?:^|\n)\s*pnpm run build:bundle(?:\s|$)/u.test(step.run),
+    );
+    assert.ok(buildStep, "cloudflare-web은 pnpm run build:bundle 단계를 실행해야 합니다");
+
+    const redundantTypecheckStep = steps.find(
+      (step) =>
+        step.id === "typecheck-shards-key"
+        || step?.with?.path === "node_modules/.cache/typecheck-shards/report.json"
+        || (typeof step?.run === "string"
+          && (/(?:^|\n)\s*pnpm run build(?:\s|$)/u.test(step.run) || /typecheck(?::web|-shards)/u.test(step.run))),
+    );
+    assert.equal(
+      redundantTypecheckStep,
+      undefined,
+      "cloudflare-web은 이미 verify-release-gate에서 검증된 typecheck를 중복 실행하거나 캐시하지 않아야 합니다",
+    );
   });
 
   test("모든 워크플로의 외부 GitHub Action 참조는 불변 40자리 커밋 SHA로 고정한다", () => {

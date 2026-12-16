@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
 //! `TableSchema` 및 `SqlExpr` 결정적 바이너리 코덱.
 
+use crate::fk_constraint::{decode_fk_fields, encode_fk_fields, ForeignKeyConstraint};
 use crate::record_codec::{decode_row, encode_row, ColumnType, DbValue};
 use crate::sql_ast::{BinaryOp, LiteralValue, SqlExpr, UnaryOp};
-use crate::storage_traits::{PageId, ToonDbError};
+use crate::storage_traits::{PageId, ToonDbError, TxnId};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TableColumnSchema {
@@ -20,7 +21,9 @@ pub struct TableIndexSchema {
     pub name: String,
     pub unique: bool,
     pub columns: Vec<String>,
+    pub descending: Vec<bool>,
     pub root_page: PageId,
+    pub created_txn_id: TxnId,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +33,7 @@ pub struct TableSchema {
     pub primary_key: Vec<String>,
     pub unique_sets: Vec<Vec<String>>,
     pub table_checks: Vec<(Option<String>, SqlExpr)>,
+    pub foreign_keys: Vec<ForeignKeyConstraint>,
     pub indexes: Vec<TableIndexSchema>,
     pub root_page: PageId,
     pub next_rowid: i64,
@@ -83,11 +87,18 @@ impl TableSchema {
             fields.push(DbValue::Text(idx.name.clone()));
             fields.push(DbValue::Int64(i64::from(idx.unique)));
             fields.push(DbValue::Int64(i64::from(idx.root_page)));
+            let created_i64 = i64::try_from(idx.created_txn_id).map_err(|_| {
+                ToonDbError::Serialization("인덱스 created_txn_id 범위 초과".into())
+            })?;
+            fields.push(DbValue::Int64(created_i64));
             fields.push(DbValue::Int64(idx.columns.len() as i64));
-            for c in &idx.columns {
+            for (pos, c) in idx.columns.iter().enumerate() {
                 fields.push(DbValue::Text(c.clone()));
+                let desc = idx.descending.get(pos).copied().unwrap_or(false);
+                fields.push(DbValue::Int64(i64::from(desc)));
             }
         }
+        encode_fk_fields(&self.foreign_keys, &mut fields);
         encode_row(&fields)
     }
 
@@ -161,24 +172,39 @@ impl TableSchema {
             let iname = next_text(&fields, &mut idx)?;
             let unique = next_int(&fields, &mut idx)? != 0;
             let root_page = next_int(&fields, &mut idx)? as PageId;
+            let raw_created = next_int(&fields, &mut idx)?;
+            let created_txn_id =
+                u64::try_from(raw_created).map_err(|_| ToonDbError::Corrupted {
+                    context: format!("손상된 인덱스 created_txn_id 음수 값: {raw_created}"),
+                })?;
             let n = next_bounded_count(&fields, &mut idx, 1_024, "인덱스 컬럼 수")?;
             let mut cols = Vec::with_capacity(n);
+            let mut desc = Vec::with_capacity(n);
             for _ in 0..n {
                 cols.push(next_text(&fields, &mut idx)?);
+                desc.push(next_int(&fields, &mut idx)? != 0);
             }
             indexes.push(TableIndexSchema {
                 name: iname,
                 unique,
                 columns: cols,
+                descending: desc,
                 root_page,
+                created_txn_id,
             });
         }
+        let foreign_keys = if idx < fields.len() {
+            decode_fk_fields(&fields, &mut idx)?
+        } else {
+            Vec::new()
+        };
         Ok(Self {
             name,
             columns,
             primary_key,
             unique_sets,
             table_checks,
+            foreign_keys,
             indexes,
             root_page,
             next_rowid,
@@ -190,6 +216,9 @@ fn encode_col_type(ty: &ColumnType) -> String {
         ColumnType::Text => "TEXT".into(),
         ColumnType::Integer => "INTEGER".into(),
         ColumnType::Real => "REAL".into(),
+        ColumnType::Decimal(Some((p, s))) => format!("DECIMAL:{p},{s}"),
+        ColumnType::Decimal(None) => "DECIMAL".into(),
+        ColumnType::Jsonb => "JSONB".into(),
         ColumnType::Blob => "BLOB".into(),
         ColumnType::F32Vec(Some(dim)) => format!("F32_VEC:{dim}"),
         ColumnType::F32Vec(None) => "F32_VEC".into(),
@@ -203,6 +232,21 @@ fn decode_col_type(s: &str) -> Result<ColumnType, ToonDbError> {
         Ok(ColumnType::Integer)
     } else if s == "REAL" {
         Ok(ColumnType::Real)
+    } else if s == "DECIMAL" {
+        Ok(ColumnType::Decimal(None))
+    } else if let Some(ps) = s.strip_prefix("DECIMAL:") {
+        let (p_s, s_s) = ps.split_once(',').ok_or_else(|| ToonDbError::Corrupted {
+            context: "DECIMAL 정밀도 디코딩 오류".into(),
+        })?;
+        let p = p_s.parse::<u16>().map_err(|_| ToonDbError::Corrupted {
+            context: "DECIMAL p 오류".into(),
+        })?;
+        let sc = s_s.parse::<u16>().map_err(|_| ToonDbError::Corrupted {
+            context: "DECIMAL s 오류".into(),
+        })?;
+        Ok(ColumnType::Decimal(Some((p, sc))))
+    } else if s == "JSONB" {
+        Ok(ColumnType::Jsonb)
     } else if s == "BLOB" {
         Ok(ColumnType::Blob)
     } else if s == "F32_VEC" {
@@ -427,6 +471,11 @@ fn encode_expr_into(expr: &SqlExpr, out: &mut Vec<u8>) {
                 encode_expr_into(arg, out);
             }
         }
+        SqlExpr::Cast { expr, target_type } => {
+            out.push(11);
+            push_str(target_type, out);
+            encode_expr_into(expr, out);
+        }
     }
 }
 fn push_str(s: &str, out: &mut Vec<u8>) {
@@ -575,6 +624,14 @@ fn decode_expr_at(bytes: &[u8], c: &mut usize, depth: usize) -> Result<SqlExpr, 
                 args.push(decode_expr_at(bytes, c, depth + 1)?);
             }
             Ok(SqlExpr::Function { name, args, star })
+        }
+        11 => {
+            let target_type = take_str(bytes, c)?;
+            let inner = decode_expr_at(bytes, c, depth + 1)?;
+            Ok(SqlExpr::Cast {
+                expr: Box::new(inner),
+                target_type,
+            })
         }
         _ => Err(ToonDbError::Corrupted {
             context: "표현식 태그 오류".into(),

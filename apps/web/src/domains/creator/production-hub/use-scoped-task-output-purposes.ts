@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { getStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
 import { scopedTaskOutputPurposes, type TaskOutputScopedPurpose } from "./production-task-output-scoped-purpose";

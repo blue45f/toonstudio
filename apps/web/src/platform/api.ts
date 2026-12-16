@@ -4,7 +4,7 @@ import ky, { HTTPError, type ResponsePromise, type Options } from "ky";
 import {
   getAuthSessionRevision,
   handleUnauthorizedSession,
-} from "@/domains/auth/public/session/auth-session-state";
+} from "@/platform/auth-session-bridge";
 import {
   AppApiError,
   apiErrorMessage,

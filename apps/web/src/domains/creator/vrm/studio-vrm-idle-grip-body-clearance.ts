@@ -1,6 +1,7 @@
-import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { gripIntersectsBody, bookSolids, gripBodySurface, turnGripBodySurface, type GripBodySurface, type GripBodyCollisionSolid } from "./studio-vrm-grip-body-surface";
 import { mugCollisionSolid, mugFrontClearance } from "./studio-vrm-mug-collision-shape";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
@@ -10,6 +11,8 @@ import { propDefById, type PropInstance } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 import type { Object3D } from "three";
 import type { VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+
+const _idleScratch = STUDIO_VRM_MATH_SCRATCH_LANES.idleClearance;
 
 function supportsIdleGrip(item: PropInstance) {
   return item.propId === "book" || item.propId === "mug";
@@ -37,17 +40,22 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
   const mug = item.propId === "mug";
   let solids: GripBodyCollisionSolid[] | null = null;
   const rig = { hand, upper, lower, leg, other, hips, spine };
-  const rotation = new Quaternion().setFromEuler(new Euler(...fit.rotationDeg.map(MathUtils.degToRad)));
+  const rotEuler = _idleScratch.euler[0]!.set(
+    MathUtils.degToRad(fit.rotationDeg[0]),
+    MathUtils.degToRad(fit.rotationDeg[1]),
+    MathUtils.degToRad(fit.rotationDeg[2]),
+  );
+  const rotation = new Quaternion().setFromEuler(rotEuler);
   const size = new Vector3().setScalar(fit.scale);
   const state = createVrmTwoBoneGripState();
-  const basis = new Matrix4(), comparison = new Matrix4();
+  const basis = _idleScratch.mat4[0]!, comparison = _idleScratch.mat4[1]!;
   const key = () => {
     hips.updateWorldMatrix(true, false);
     basis.copy(hips.matrixWorld).invert();
     return [hand, leg, other].flatMap(bone => {
       bone.updateWorldMatrix(true, false);
       return [...comparison.multiplyMatrices(basis, bone.matrixWorld).elements];
-    }).concat(hips.getWorldScale(new Vector3()).toArray());
+    }).concat(hips.getWorldScale(_idleScratch.vec3[0]!).toArray());
   };
   let previous: number[] | null = null;
   let pending: Generator<void> | null = null;
@@ -79,18 +87,26 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
     if (!(yield* gripIntersectsBody(surface, shapes, offset))) return;
     const shoulder = upper.getWorldPosition(new Vector3()), elbow = lower.getWorldPosition(new Vector3());
     function reachableTarget(axis: Vector3, distance: number) {
-      const requested = wrist.clone().addScaledVector(axis, distance * fit.scale);
+      const requested = _idleScratch.vec3[1]!.copy(wrist).addScaledVector(axis, distance * fit.scale);
       return solveTwoBoneTarget(shoulder, elbow, wrist, requested, elbow)?.end ?? wrist;
     }
     const gripPivot = wrist.clone().applyMatrix4(inverseGrip);
-    const orientedFaces = (turn: Quaternion) => turnGripBodySurface(surface, gripPivot,
-      inverseRotation.clone().multiply(turn.clone().invert()).multiply(orientation));
+    const orientedFaces = (turn: Quaternion) => {
+      const qInv = _idleScratch.quat[1]!.copy(turn).invert();
+      return turnGripBodySurface(
+        surface,
+        gripPivot,
+        _idleScratch.quat[0]!.copy(inverseRotation).multiply(qInv).multiply(orientation),
+      );
+    };
     type Solution = { axis: Vector3; distance: number; turn: Quaternion; faces: GripBodySurface };
     const best: { score: number; solution?: Solution } = { score: Infinity };
+    const coroutineAxis = new Vector3();
+    const coroutineGripInverse = new Quaternion();
     function* tryDirection(axis: Vector3, turn: Quaternion, angle: number, candidates: GripBodySurface) {
-      const gripInverse = inverseRotation.clone().multiply(turn.clone().invert());
+      coroutineGripInverse.copy(inverseRotation).multiply(_idleScratch.quat[1]!.copy(turn).invert());
       const occupied = (distance: number) => gripIntersectsBody(candidates, shapes, offset.copy(reachableTarget(axis, distance))
-        .sub(wrist).applyQuaternion(gripInverse).divideScalar(fit.scale));
+        .sub(wrist).applyQuaternion(coroutineGripInverse).divideScalar(fit.scale));
       const turnCost = Math.abs(angle) * metrics.hand * 0.6;
       const ceiling = Math.min(maxShift, (best.score - turnCost) / fit.scale);
       if (ceiling <= 0) return;
@@ -102,13 +118,16 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
         if (yield* occupied(mid)) lo = mid; else hi = mid;
       }
       const score = hi * fit.scale + turnCost;
-      if (score < best.score) { best.score = score; best.solution = { axis, distance: hi, turn, faces: candidates }; }
+      if (score < best.score) {
+        best.score = score;
+        best.solution = { axis: axis.clone(), distance: hi, turn: turn.clone(), faces: candidates };
+      }
     }
     const identity = new Quaternion();
     for (const lift of [0, 0.55, 1.5]) for (const yaw of [0, 40, -40, 75, -75]) {
       const angle = MathUtils.degToRad(yaw);
-      const axis = outward.clone().multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)).addScaledVector(up, lift).normalize();
-      yield* tryDirection(axis, identity, 0, surface);
+      coroutineAxis.copy(outward).multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)).addScaledVector(up, lift).normalize();
+      yield* tryDirection(coroutineAxis, identity, 0, surface);
     }
     const alternative = best.solution?.axis ?? outward;
     // 몸에서 멀리 뻗어야 할 때만 손목을 조금 돌려 더 가까운 탈출 방향을 비교한다.
@@ -139,12 +158,12 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
     const chosen = best.solution;
     if (!chosen) return;
     const targetRotation = chosen.turn.clone().multiply(wristRotation);
-    const gripInverse = inverseRotation.clone().multiply(chosen.turn.clone().invert());
+    const gripInverse = _idleScratch.quat[0]!.copy(inverseRotation).multiply(_idleScratch.quat[1]!.copy(chosen.turn).invert());
     const target = chosen.distance ? reachableTarget(chosen.axis, chosen.distance + 0.001 / fit.scale) : wrist.clone();
     let clear = false;
     for (let attempt = 0; attempt < 4; attempt++) {
       if (!applyVrmTwoBoneGrip(vrm, side, target, 1, undefined, { targetQuaternion: targetRotation, state })) break;
-      const actual = hand.getWorldPosition(new Vector3()).sub(wrist).applyQuaternion(gripInverse).divideScalar(fit.scale);
+      const actual = hand.getWorldPosition(_idleScratch.vec3[2]!).sub(wrist).applyQuaternion(gripInverse).divideScalar(fit.scale);
       const check = gripIntersectsBody(chosen.faces, shapes, actual);
       let result = check.next();
       while (!result.done) result = check.next();

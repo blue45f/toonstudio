@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const CREATOR_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MODEL_PATH = resolve(CREATOR_DIR, "studio-menu-session-model.ts");
-const PAGE_PATH = resolve(CREATOR_DIR, "StudioCuttoonEditorHost.tsx");
 
 function modelSource() {
   const source = readFileSync(MODEL_PATH, "utf8");
@@ -80,7 +81,7 @@ describe("studio menu session model boundary", () => {
   });
 
   it("owns the Page mappings and one mutually-exclusive app-menu session", () => {
-    const page = readFileSync(PAGE_PATH, "utf8");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     // 컴패니언 도구 매핑은 추출된 컴패니언 런타임 훅이 소유한다 (2026-08-20 B-04 추출).
     const companionRuntime = readFileSync(
       resolve(CREATOR_DIR, "studio-page-companion-runtime.ts"),

@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CLOUDFLARE_LARGE_ASSET_CACHE_CONTROL,
   CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
+  CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL,
   CLOUDFLARE_STATIC_MAX_FILE_BYTES,
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
@@ -192,6 +193,41 @@ describe("Cloudflare R2 large asset synchronization", () => {
       contentType: "application/octet-stream",
       cacheControl: CLOUDFLARE_R2_MEDIA_CACHE_CONTROL,
     });
+  });
+
+  it("includes only reviewed range objects even below 25 MiB and leaves WASM CAS to its own sync", () => {
+    const dist = temporaryDist();
+    const digest = "a".repeat(64);
+    const index = `assets/search/catalog-range-${digest}.bin`;
+    const manifest = "assets/search/catalog-range-manifest.json";
+    smallFile(join(dist, index), "index");
+    smallFile(join(dist, manifest), "{}");
+    smallFile(join(dist, "assets/search/catalog-range-invalid.bin"), "invalid");
+    smallFile(join(dist, `assets/studio/wasm-cas/${digest}.wasm`), "wasm");
+    sparseFile(join(dist, `assets/studio/wasm-cas/${"b".repeat(64)}.wasm`), CLOUDFLARE_STATIC_MAX_FILE_BYTES + 1);
+
+    expect(discoverR2LargeAssets(dist)).toMatchObject([
+      { key: index, contentType: "application/octet-stream", cacheControl: "public, max-age=31536000, immutable" },
+      { key: manifest, contentType: "application/json", cacheControl: CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL },
+    ]);
+  });
+
+  it("does not publish the range manifest if the index upload fails", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "range-fixture");
+    const dist = temporaryDist();
+    const index = `assets/search/catalog-range-${"a".repeat(64)}.bin`;
+    smallFile(join(dist, index), "index");
+    smallFile(join(dist, "assets/search/catalog-range-manifest.json"), "{}");
+    const puts: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (init.method !== "PUT") return Response.json({ success: true, result: [] });
+      puts.push(url);
+      return new Response(null, { status: 403 });
+    });
+    await expect(syncCloudflareR2Assets("production", dist, false, { hashCachePath: null }))
+      .rejects.toThrow(`R2 upload failed for ${index}`);
+    expect(puts).toEqual([expect.stringContaining(`/objects/${index}`)]);
   });
 
   it("fails closed for an unreviewed file above the platform limit", () => {

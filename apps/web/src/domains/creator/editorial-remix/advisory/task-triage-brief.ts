@@ -5,7 +5,7 @@
  * 2) ProductionTaskBriefEditor (Assistant/Artist Task Brief -> 10m Micro-Starter + 5-Advisor Clarity Audit + Voice Polish)
  */
 
-import type { ProductionTaskBriefBlock } from "@toonstudio/core/production";
+import type { ProductionTaskBriefBlock } from "@toonstudio/contracts/production";
 
 import type { MyReviewTriageItem } from "../../production-hub/production-my-review-triage-model";
 import {

@@ -39,6 +39,7 @@ import { admitAndCacheStudioBg3dModel, attachmentMatchesRecord, bindModelAttachm
 import { isStudioBg3dPhysicsTransientPhase } from "./studio-bg3d-physics-ui";
 import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { createDefaultStudioBg3dSceneDocument, STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS, STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, type StudioBg3dModelAttachment, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { hydrateStudioBg3dDocumentToRuntime, tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 
 const storage = vi.hoisted(
@@ -261,7 +262,7 @@ function templateHost(value: Awaited<ReturnType<typeof storedTemplateFixture>>) 
     setApplyingTemplateId: vi.fn<(id: string | null) => void>(),
     setError,
   };
-  attachStudioBg3dEditorPlacementHost(h);
+  attachStudioBg3dEditorPlacementHost(h as unknown as StudioBg3dEditorHostBag);
   return { h, current, cache, pending, pendingCamera, commitImmediateHistoryTransition, attachments, reverse, replacement, setError,
     instantiate, match, admit, bind, hydrate, resolve };
 }
@@ -292,14 +293,14 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
       setGenericModelSourceFormats: vi.fn(), setPlacementSession: vi.fn(), setPlacementPreviewAsset: preview,
       setSurfaceSnapStatus: vi.fn(),
     });
-    attachStudioBg3dEditorPlacementHost(host.h);
+    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
     expect(await host.h.addCustomModelToScene?.(value.local.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
     expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: temporary.id }));
     expect(host.admit).toHaveBeenCalledWith(expect.objectContaining({ record: temporary, cumulativeUsedBytes: 0 }));
     expect(host.cache.has(studioBg3dModelCacheKey(temporary.id, "webgl"))).toBe(true);
     expect(host.cache.has(studioBg3dModelCacheKey(value.local.id, "webgl"))).toBe(false);
     // 실제 편집기에서 미리보기 상태 갱신으로 새 호스트가 연결되는 순서다.
-    attachStudioBg3dEditorPlacementHost(host.h);
+    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
     host.h.commitCustomModelPlacement?.();
     expect(host.current.customModels.map(model => model.modelId)).toEqual([temporary.id, temporary.id]);
     expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();

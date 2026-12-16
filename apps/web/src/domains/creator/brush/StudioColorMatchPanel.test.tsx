@@ -22,10 +22,11 @@ describe("StudioColorMatchPanel", () => {
     16,
   );
 
-  it("renders atmospheric presets correctly", () => {
+  it("renders atmospheric presets and live comparison preview correctly", () => {
     render(<StudioColorMatchPanel sourceImage={sampleSourceImage} />);
 
     expect(screen.getByText("색감 맞추기")).toBeDefined();
+    expect(screen.getByTestId("studio-color-match-preview")).toBeDefined();
     for (const preset of COLOR_MATCH_PRESETS) {
       expect(screen.getByText(preset.name)).toBeDefined();
     }

@@ -1,4 +1,4 @@
-import { fortuneMajorArcanaCatalog, fortuneTarotCatalog, seededRandom } from "@toonstudio/core/fortune";
+import { fortuneMajorArcanaCatalog, fortuneTarotCatalog, seededRandom } from "@toonstudio/contracts/fortune";
 
 // 착지 히어로의 "오늘의 카드" — KST 날짜를 시드로 메이저 아르카나에서 뽑는
 // 결정적 드로우. 같은 날짜면 방문자·새로고침과 무관하게 같은 4장이 나오고,

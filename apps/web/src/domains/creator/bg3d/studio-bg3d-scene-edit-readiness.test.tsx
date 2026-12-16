@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
 
 const runtime = vi.hoisted(() => ({ wait: vi.fn<() => Promise<void>>() }));
@@ -43,16 +44,28 @@ function deferred() {
   return { promise, resolve };
 }
 
+interface SceneEditReadinessHost {
+  open: boolean;
+  modelRenderer: object | null;
+  isRestoringScene: boolean;
+  primitives: object[];
+  modalAssetSessionRef: { current: object };
+  isModalAssetSessionCurrent: (candidate: object) => boolean;
+  physicsRuntimeSourceRef: { current: { primitives: object[]; customModels: object[]; document: { camera: object; attachments: never[]; budgets: { complexity: { maxNodes: number } } }; revision: number } | null };
+  replaceCanonicalDocumentState: (mutation: { primitives?: readonly object[]; customModels?: readonly object[]; document?: { camera: object; attachments: never[]; budgets: { complexity: { maxNodes: number } } } }) => unknown;
+  addPrimitive: NonNullable<StudioBg3dEditorHostBag["addPrimitive"]>;
+}
+
 function useEditorFixture(renderer: object | null, session: object, open = true) {
   const [primitives, setPrimitives] = useState<object[]>([]);
   const [customModels, setCustomModels] = useState<object[]>([]);
-  const [document, setSceneBaseDocument] = useState({ camera: {}, attachments: [], budgets: { complexity: { maxNodes: 100 } } });
+  const [document, setSceneBaseDocument] = useState<{ camera: object; attachments: never[]; budgets: { complexity: { maxNodes: number } } }>({ camera: {}, attachments: [], budgets: { complexity: { maxNodes: 100 } } });
   const [isRestoringScene, setIsRestoringScene] = useState(true);
   const [selectedIds, setSelectedIds] = useState(new Set<string>());
   const [, setCanUndo] = useState(false);
   const [, setCanRedo] = useState(false);
   const [, setRefTick] = useState(0);
-  const host = useRef<(Record<string, any> & { open: boolean; modelRenderer: object | null; isRestoringScene: boolean }) | null>(null);
+  const host = useRef<SceneEditReadinessHost | null>(null);
   if (!host.current) {
     const ref = (current: unknown = null) => ({ current });
     host.current = {
@@ -70,7 +83,7 @@ function useEditorFixture(renderer: object | null, session: object, open = true)
       setPhysicsPhase: vi.fn(), setPhysicsProgress: vi.fn(), setPhysicsCurrentSeconds: vi.fn(),
       setPhysicsError: vi.fn(), setFailedCloneIds: vi.fn(), setReadyCloneIds: vi.fn(),
       setSceneRecoveryError: vi.fn(), setError: vi.fn(),
-    };
+    } as unknown as SceneEditReadinessHost;
   }
   const h = host.current;
   Object.assign(h, { open, modelRenderer: renderer, primitives, customModels, sceneBaseDocument: document,
@@ -80,12 +93,8 @@ function useEditorFixture(renderer: object | null, session: object, open = true)
   h.isModalAssetSessionCurrent = (candidate: object) => candidate === session;
   const previousRevision = h.physicsRuntimeSourceRef.current?.revision ?? 0;
   h.physicsRuntimeSourceRef.current = { primitives, customModels, document, revision: previousRevision };
-  h.replaceCanonicalDocumentState = (mutation: {
-    primitives?: readonly object[];
-    customModels?: readonly object[];
-    document?: typeof document;
-  }) => {
-    const current = h.physicsRuntimeSourceRef.current;
+  h.replaceCanonicalDocumentState = (mutation) => {
+    const current = h.physicsRuntimeSourceRef.current!;
     const next = {
       primitives: mutation.primitives !== undefined ? [...mutation.primitives] : current.primitives,
       customModels: mutation.customModels !== undefined ? [...mutation.customModels] : current.customModels,
@@ -98,8 +107,8 @@ function useEditorFixture(renderer: object | null, session: object, open = true)
     if (mutation.document !== undefined) setSceneBaseDocument(next.document);
     return next;
   };
-  attachStudioBg3dEditorSceneOpsHost(h);
-  useStudioBg3dEditorRestoreEffects(h);
+  attachStudioBg3dEditorSceneOpsHost(h as unknown as StudioBg3dEditorHostBag);
+  useStudioBg3dEditorRestoreEffects(h as unknown as StudioBg3dEditorHostBag);
   return h;
 }
 

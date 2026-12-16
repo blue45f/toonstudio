@@ -1,15 +1,44 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "composite": true,
+    "incremental": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/ts-project-refs/studio-brush-platform",
+    "tsBuildInfoFile": "../../node_modules/.cache/ts-project-refs/studio-brush-platform/tsconfig.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/__tests__",
+    "src/**/*.test.*",
+    "src/**/*.spec.*"
+  ],
+  "references": [
+    {
+      "path": "../studio-project-model"
+    },
+    {
+      "path": "../studio-engine-registry"
+    },
+    {
+      "path": "../studio-format-gateway"
+    }
+  ]
 }

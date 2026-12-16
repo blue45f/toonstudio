@@ -1,6 +1,6 @@
 import "./production-hub-i18n";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { executeProductionCommand, getProductionProject, recoverProductionCommand, type ProductionClientCommand, type ProductionProjectAccess, type ProductionProjectRecord } from "./production-api";

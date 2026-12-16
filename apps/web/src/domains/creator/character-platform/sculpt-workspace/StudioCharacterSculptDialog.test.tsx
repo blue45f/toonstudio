@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { DirectionalLight, PerspectiveCamera, Scene } from "three";
@@ -223,7 +224,7 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
 }
 
 function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
-  return {
+  return poserTestHost({
     status: "ready",
     error: "",
     vrm: {},
@@ -260,7 +261,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     cancelActiveTexturePaintStroke: vi.fn(),
     cancelPendingPoseShare: vi.fn(),
     ...overrides,
-  };
+  });
 }
 
 function installMatchMedia(width: number, height = 900, coarse = false) {
@@ -289,17 +290,17 @@ function installMatchMedia(width: number, height = 900, coarse = false) {
  * character section, which the tab/section handlers update on the next render.
  */
 function HostHarness({ base, binding, onOpenAdvanced }: { base: StudioVrmPoserHost; binding: CharacterShaperBinding; onOpenAdvanced?: () => void }) {
-  const [panel, setPanel] = useState({ tab: "pose", section: "forge" });
+  const [panel, setPanel] = useState<{ tab: typeof base.activePanelTab; section: typeof base.activeCharacterSection }>({ tab: "pose", section: "forge" });
   const h: StudioVrmPoserHost = {
     ...base,
     activePanelTab: panel.tab,
     activeCharacterSection: panel.section,
     texturePaintModeSelected: panel.tab === "character" && panel.section === "surface",
-    handlePanelTabChange: (tab: string) => {
+    handlePanelTabChange: (tab) => {
       base.handlePanelTabChange(tab);
       setPanel((current) => ({ ...current, tab }));
     },
-    handleCharacterSectionChange: (section: string) => {
+    handleCharacterSectionChange: (section) => {
       base.handleCharacterSectionChange(section);
       setPanel((current) => ({ ...current, section }));
     },

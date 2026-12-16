@@ -1,7 +1,7 @@
 import {
   allTitles,
   getTitle,
-} from "../../../../../packages/core/src/catalog/catalog-store";
+} from "@toonstudio/contracts/catalog/catalog-store";
 import { loadTitleEpisodeEntries } from "../catalog/title-episodes";
 
 import type {

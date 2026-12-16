@@ -11,7 +11,7 @@ import {
   type ProductionRoleType,
   type ReviewDecision,
   type ReviewLane,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   addStudioCommentReply,

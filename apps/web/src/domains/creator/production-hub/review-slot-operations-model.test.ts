@@ -4,7 +4,7 @@ import type {
   ReviewDecision,
   ReviewPolicy,
   ScopeRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   buildReviewSlot,

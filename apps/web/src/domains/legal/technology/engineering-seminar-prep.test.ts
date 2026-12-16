@@ -299,7 +299,7 @@ const PREP_FACTS: readonly PrepFact[] = [
   {
     atlasId: "payment-idempotency-webhook-reconcile", needles: ["미확인", "판매가 꺼져", "예약"],
     check: () => {
-      expect(readText("packages", "core", "src", "membership-wallet.ts")).toContain("creditPurchasesEnabled: false,");
+      expect(readText("packages", "contracts", "src", "membership-wallet.ts")).toContain("creditPurchasesEnabled: false,");
       const card = cardText("payment-idempotency-webhook-reconcile");
       expect(card).toContain("마켓 승인");
       expect(card).toContain("재조회");

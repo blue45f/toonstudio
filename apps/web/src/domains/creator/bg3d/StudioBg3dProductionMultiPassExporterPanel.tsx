@@ -22,7 +22,7 @@ import {
 
 import type { StudioBg3dProductionBatchRuntime } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
 import { resolveStudioBg3dShotBatchRecoveryDegradedReason } from "../status-i18n/studio-producer-error-i18n-shot-batch-recovery";

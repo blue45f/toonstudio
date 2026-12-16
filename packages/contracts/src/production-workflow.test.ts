@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createProductionProjectAggregate } from "../../core/src/production/aggregate";
-import { episodeScope, projectScope } from "../../core/src/production/scope";
-
+import { createProductionProjectAggregate } from "./production/aggregate";
+import { episodeScope, projectScope } from "./production/scope";
 import {
   buildProductionWorkflowTasks,
   countOpenProductionTasksForStep,
@@ -14,7 +13,7 @@ import {
   validateProductionWorkflowProfile,
 } from "./production-workflow";
 
-import type { ProductionProjectAggregate, ProductionTask } from "../../core/src/production/types";
+import type { ProductionProjectAggregate, ProductionTask } from "./production/types";
 
 const at = "2026-09-27T09:00:00.000Z";
 function base(): ProductionProjectAggregate {

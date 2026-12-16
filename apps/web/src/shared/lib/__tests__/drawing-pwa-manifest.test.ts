@@ -117,7 +117,7 @@ describe("ToonStudio Draw PWA", () => {
     const presentation = source("apps/web/src/domains/creator/drawing/drawing-presentation.ts");
     const switcher = source("apps/web/src/domains/creator/studio-shell/StudioDocumentWorkspaceSwitcher.tsx");
     const appBar = source("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.tsx");
-    const host = source("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx");
+    const host = source("apps/web/src/domains/creator/cuttoon-editor/slices/useCanvasInsertionSlice.ts");
     const gestures = source("apps/web/src/domains/creator/hardware/mobile-history-touch-gesture-host.ts");
 
     expect(view).toContain("useStudioDrawingPresentation");

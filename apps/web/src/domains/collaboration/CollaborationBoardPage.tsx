@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS, collaborationDeadline } from "../../../../../packages/core/src/collaboration";
+import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS, collaborationDeadline } from "@toonstudio/contracts/collaboration";
 
 import { CollaborationActiveFilterBar } from "./CollaborationActiveFilterBar";
 import { CollaborationCrewDivisionPlanner } from "./CollaborationCrewDivisionPlanner";
@@ -23,7 +23,7 @@ import {
 import { CollaborationCard, CollaborationRow, CollaborationSafety, CollabLogin, CollabNotice, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
 import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 
-import type { CollaborationList, CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";

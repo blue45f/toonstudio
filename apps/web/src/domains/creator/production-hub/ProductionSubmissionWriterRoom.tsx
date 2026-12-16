@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { ProductionProjectAggregate, Submission } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, Submission } from "@toonstudio/contracts/production";
 import { STUDIO_WRITER_ROOM_STAGES, type StudioWriterRoomCaptureResponse, type StudioWriterRoomDocument, type StudioWriterRoomStage } from "@toonstudio/contracts/studio-writer-room";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";

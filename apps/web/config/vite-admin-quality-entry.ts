@@ -9,6 +9,31 @@ export const ADMIN_WORKSPACE_BASE = "/admin/workspace/";
 export const ADMIN_BUSINESS_PLAN_BASE = "/admin/growth/business-plan/";
 export const ADMIN_PRODUCTION_CHANGES_BASE = "/admin/production/changes/";
 
+const ADMIN_CONSOLE_ENTRY_BASES = [
+  "/admin/",
+  "/admin/overview/",
+  "/admin/analytics/traffic/",
+  "/admin/analytics/web-vitals/",
+  "/admin/users/members/",
+  "/admin/trust/cases/",
+  "/admin/trust/community/",
+  "/admin/monetization/plans/",
+  "/admin/monetization/revenue/",
+  "/admin/monetization/supporters/",
+  "/admin/monetization/creator-support/",
+  "/admin/monetization/funding/",
+  "/admin/growth/inquiries/",
+  "/admin/growth/promotions/",
+  "/admin/engagement/announcements/",
+  "/admin/platform/operations/",
+  "/admin/security/access/",
+  "/admin/security/audit/",
+  "/admin/members/",
+  "/admin/community/",
+  "/admin/integrations/",
+  "/admin/web-vitals/",
+] as const;
+
 interface AdminQualityEntryOptions {
   readonly repositoryRoot: string;
   readonly buildAdmin?: (config: InlineConfig) => Promise<unknown>;
@@ -38,7 +63,13 @@ export function adminQualityEntryPlugin({ repositoryRoot, buildAdmin = build }: 
       });
       // 같은 관리자 번들을 한 번만 만들고 경로별 문서 진입점을 제공한다.
       // 절대 자산 경로는 quality/assets를 유지하므로 Web·Studio 자산과 충돌하지 않는다.
-      for (const base of [ADMIN_WORKSPACE_BASE, ADMIN_BUSINESS_PLAN_BASE, ADMIN_AI_OPERATIONS_BASE, ADMIN_PRODUCTION_CHANGES_BASE]) {
+      for (const base of [
+        ADMIN_WORKSPACE_BASE,
+        ADMIN_BUSINESS_PLAN_BASE,
+        ADMIN_AI_OPERATIONS_BASE,
+        ADMIN_PRODUCTION_CHANGES_BASE,
+        ...ADMIN_CONSOLE_ENTRY_BASES,
+      ]) {
         const entryDirectory = path.join(outputDirectory, base.slice(1));
         await mkdir(entryDirectory, { recursive: true });
         await copyFile(path.join(outputDirectory, "admin/platform/quality/index.html"), path.join(entryDirectory, "index.html"));

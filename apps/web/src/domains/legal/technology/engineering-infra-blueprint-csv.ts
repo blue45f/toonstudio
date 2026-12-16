@@ -1,15 +1,10 @@
 import { COMMERCIAL_FREE_INFRA_CATALOG } from "@/domains/creator/public/studio-zero-overage-infra";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type InfraCatalogItem = (typeof COMMERCIAL_FREE_INFRA_CATALOG)[number];
 
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/u;
-
 export function escapeEngineeringInfraCsvCell(raw: string): string {
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/u.test(safe)) {
-    return `"${safe.replace(/"/gu, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildEngineeringInfraCatalogCsv(
@@ -38,14 +33,5 @@ export function downloadEngineeringInfraCatalogCsv(
   filename = "toonstudio-infrastructure-blueprint.csv",
 ): void {
   const csv = buildEngineeringInfraCatalogCsv(providers);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  downloadCsvFile(filename, csv);
 }

@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -15,7 +15,7 @@ import { recoverStudioBg3dRendererModels } from "./studio-bg3d-renderer-model-re
 
 const MODEL_RECOVERY_ERROR = "일부 3D 모델의 원본 또는 무결성을 확인하지 못했어요. 기존 PNG를 보존하기 위해 업데이트를 막았어요.";
 
-export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
+export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
   const {
     Canvas, useEffect, useLayoutEffect, useRef, parseBg3dSceneWithModelsFromDataUrl, canonicalSceneDocument,
     createStudioBg3dHistorySnapshot, resolveDeviceQuality, studioBg3dModalOperationCoordinator,
@@ -303,7 +303,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
       let recoveryFailed = false;
       if (nextModels.length > 0) {
         const quality = resolveDeviceQuality(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, viewportHostRef.current, "edit", h.recoveryQuality?.active === true);
-        const uniqueStorageIds = [...new Set<string>(nextModels.map((model: any) => model.modelId))];
+        const uniqueStorageIds = [...new Set<string>(nextModels.map((model) => model.modelId))];
         for (const storageId of uniqueStorageIds) {
           if (!isCurrent()) return;
           try {

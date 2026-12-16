@@ -19,6 +19,7 @@ import { applyUnifiedSceneLayoutAction } from "./studio-unified-scene-graph-cont
 import { arrangeCharactersFaceToFaceOnHost, turnStageDialoguePairOnHost } from "./studio-stage-actor-spawner";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { commitStageFormationOnHost, type StageFormation } from "./studio-stage-formation";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => ({
@@ -65,7 +66,7 @@ function setup(
     const status = useStudioBg3dSharedCharacterStatus({ ...props, selectedObjectIds: host.selectedIds },
       change => host.recordSharedPlacementHistory(change));
     Object.assign(host, { ...status, sceneBaseDocument: live.current.document, customModels: live.current.customModels });
-    attachStudioBg3dEditorSceneOpsHost(host);
+    attachStudioBg3dEditorSceneOpsHost(host as unknown as StudioBg3dEditorHostBag);
     return status;
   }, { initialProps: input });
   const actor = () => {

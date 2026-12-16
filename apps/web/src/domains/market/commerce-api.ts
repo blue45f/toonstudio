@@ -4,7 +4,7 @@ import type {
   CommerceProvider,
   CommerceProviderMode,
   MarketplaceCommerceQuote,
-} from "@toonstudio/core/commerce";
+} from "@toonstudio/contracts/commerce";
 
 import { api } from "@/platform/api";
 

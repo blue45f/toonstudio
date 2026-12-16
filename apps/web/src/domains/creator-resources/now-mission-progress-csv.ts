@@ -14,16 +14,10 @@ import {
   type SessionPreset,
   type SessionPresetId,
 } from "./now-page/config";
-
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeNowCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseSessionPresetParam(raw: string | null): SessionPresetId {

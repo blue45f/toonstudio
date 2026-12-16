@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import type { ProductionTaskOutputSubject } from "@toonstudio/core/production";
+import type { ProductionTaskOutputSubject } from "@toonstudio/contracts/production";
 import { PRIVATE_OBJECT_STORAGE_CONTRACT_VERSION } from "../../platform/adapters/private-object-storage/private-object-storage.contract";
 import { studioReviewResolutionCaptureQuery } from "../studio-project-graph/studio-review-capture-attestation";
 import { studioReviewPreviewDigest, studioReviewPreviewIntentKey } from "../studio-project-graph/studio-review-preview-producer.contract";

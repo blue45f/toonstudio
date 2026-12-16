@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import type { FeedbackEntry } from "../packages/core/src/feedback";
+import type { FeedbackEntry } from "@toonstudio/contracts/feedback";
 
 const entry: FeedbackEntry = {
   id: "contract-post", category: "bug", title: "응답 계약 회귀 검증",

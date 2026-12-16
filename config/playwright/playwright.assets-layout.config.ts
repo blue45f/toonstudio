@@ -1,13 +1,17 @@
 import { defineConfig } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
 const baseURL = "http://127.0.0.1:5388";
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "studio-assets-layout.spec.ts",
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  workers: 1,
+  workers: process.env.CI ? 2 : 3,
   retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
@@ -19,9 +23,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  // Exercise this checkout's CSS chunks, never a reused development server.
+  // Exercise this checkout's CSS chunks when built, with a dev fallback if dist is absent.
   webServer: {
-    command: "pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 5388 --strictPort",
+    command: hasDistBundle
+      ? "pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 5388 --strictPort"
+      : "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5388 --strictPort",
     cwd: "../..",
     url: baseURL,
     reuseExistingServer: false,

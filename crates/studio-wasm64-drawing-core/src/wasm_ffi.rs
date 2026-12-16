@@ -629,8 +629,8 @@ pub use pro_raster_tools::{
     wasm_render_halftone_screentone, wasm_rgba_to_cmyk_batch, wasm_rgba_to_oklch_batch,
     wasm_vectorize_stroke_cubic, wasm_warp_mesh_rigid_mls, DIRTY_RECT_FFI_U32_LEN,
     HALFTONE_FFI_PARAM_COUNT, LIQUIFY_FFI_PARAM_COUNT, MARCHING_ANT_SEGMENT_STRIDE,
-    MLS_WARP_PIN_STRIDE, PSD_HEADER_FFI_U64_LEN, VECTORIZE_POINT_STRIDE,
-    VECTORIZE_SEGMENT_STRIDE, VECTORIZE_STATS_LEN,
+    MLS_WARP_PIN_STRIDE, PSD_HEADER_FFI_U64_LEN, VECTORIZE_POINT_STRIDE, VECTORIZE_SEGMENT_STRIDE,
+    VECTORIZE_STATS_LEN,
 };
 
 /// 확장 스위트(`extended-3d` / `virtual-3d-physics` / `pro-raster-tools`) 통합 기능 비트마스크.
@@ -671,16 +671,16 @@ pub extern "C" fn wasm_extended_capabilities() -> u32 {
 
 #[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
 mod packbits_bvh_ik_kernels;
-#[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
-pub use packbits_bvh_ik_kernels::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
 #[cfg(feature = "pro-raster-tools")]
 pub use packbits_bvh_ik_kernels::{wasm_packbits_rle_decode, wasm_packbits_rle_encode};
 #[cfg(feature = "extended-3d")]
 pub use packbits_bvh_ik_kernels::{
     wasm_raycast_mesh_sah_bvh_3d, wasm_solve_ccd_spine_ik_3d, wasm_solve_two_bone_ik_3d,
-    CCD_SPINE_IK_FFI_PARAM_LEN, SAH_BVH_HIT_FFI_LEN, SAH_BVH_RAY_FFI_LEN,
-    TWO_BONE_IK_FFI_OUT_LEN, TWO_BONE_IK_FFI_PARAM_LEN,
+    CCD_SPINE_IK_FFI_PARAM_LEN, SAH_BVH_HIT_FFI_LEN, SAH_BVH_RAY_FFI_LEN, TWO_BONE_IK_FFI_OUT_LEN,
+    TWO_BONE_IK_FFI_PARAM_LEN,
 };
+#[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
+pub use packbits_bvh_ik_kernels::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
 
 #[cfg(feature = "extended-suite")]
 mod audio_vector_kernels;
@@ -757,13 +757,15 @@ mod wet_media_pixel_qa;
 pub use natural_media_ink::{
     wasm_dip_pen_nib_flex_batch, wasm_dip_pen_railroad_lut, wasm_impasto_bingham_and_normals,
     wasm_impasto_oil_deposit_and_push, wasm_linked_ink_barycentric_eval,
-    wasm_natural_media_qa_capabilities, wasm_project_world_points_screen, WASM_NATURAL_MEDIA_QA_CAPABILITIES,
+    wasm_natural_media_qa_capabilities, wasm_project_world_points_screen,
+    WASM_NATURAL_MEDIA_QA_CAPABILITIES,
 };
 #[cfg(feature = "pro-raster-tools")]
 pub use wet_media_pixel_qa::{
-    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba, wasm_composite_dual_brush_f32,
-    wasm_deposit_impasto_bristle_ridge, wasm_generate_dual_brush_texture_tile,
-    wasm_scan_and_seal_pinhole_bleed_rgba, wasm_simulate_capillary_soak_rgba,
+    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba,
+    wasm_composite_dual_brush_f32, wasm_deposit_impasto_bristle_ridge,
+    wasm_generate_dual_brush_texture_tile, wasm_scan_and_seal_pinhole_bleed_rgba,
+    wasm_simulate_capillary_soak_rgba,
 };
 
 #[cfg(feature = "virtual-3d-physics")]
@@ -774,7 +776,7 @@ pub use virtual_space_sim::{
     wasm_interpolate_stroke_path_2d, wasm_reset_slab_arena, wasm_slab_arena_used_bytes,
     wasm_solve_multi_actor_stage_aabb_3d, wasm_spatial_hash_hit_test_2d,
     wasm_step_office2d_physics_soa, wasm_step_virtual_space_npc_steering,
-    wasm_virtual_space_sim_capabilities, NPC_STEER_FFI_PARAM_LEN,
-    OFFICE2D_PHYSICS_FFI_PARAM_LEN, OFFICE2D_PHYSICS_FFI_STATS_LEN, SPATIAL_AUDIO_FFI_PARAM_LEN,
-    STAGE_3D_FFI_STATS_LEN, WASM_VIRTUAL_SPACE_SIM_CAPABILITIES,
+    wasm_virtual_space_sim_capabilities, NPC_STEER_FFI_PARAM_LEN, OFFICE2D_PHYSICS_FFI_PARAM_LEN,
+    OFFICE2D_PHYSICS_FFI_STATS_LEN, SPATIAL_AUDIO_FFI_PARAM_LEN, STAGE_3D_FFI_STATS_LEN,
+    WASM_VIRTUAL_SPACE_SIM_CAPABILITIES,
 };

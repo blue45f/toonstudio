@@ -27,7 +27,11 @@ fn check_range(v: f32, lo: f32, hi: f32, name: &'static str) -> Result<(), Drawi
 
 #[inline]
 fn clean_sample(x: f32) -> f32 {
-    if x.is_finite() { x } else { 0.0 }
+    if x.is_finite() {
+        x
+    } else {
+        0.0
+    }
 }
 
 #[inline]
@@ -84,7 +88,12 @@ impl BiquadCoeffs {
         q: f32,
         gain_db: f32,
     ) -> Result<Self, DrawingCoreError> {
-        check_range(sample_rate, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE, "sample_rate")?;
+        check_range(
+            sample_rate,
+            MIN_AUDIO_SAMPLE_RATE,
+            MAX_AUDIO_SAMPLE_RATE,
+            "sample_rate",
+        )?;
         if !freq_hz.is_finite() || freq_hz <= 0.0 || freq_hz >= sample_rate * 0.495 {
             return Err(DrawingCoreError::InvalidParameter { name: "freq_hz" });
         }
@@ -98,11 +107,25 @@ impl BiquadCoeffs {
         let (b0, b1, b2, a0, a1, a2) = match kind {
             BiquadFilterKind::Lowpass => {
                 let om = 1.0 - cos_w0;
-                (om * 0.5, om, om * 0.5, 1.0 + alpha, -2.0 * cos_w0, 1.0 - alpha)
+                (
+                    om * 0.5,
+                    om,
+                    om * 0.5,
+                    1.0 + alpha,
+                    -2.0 * cos_w0,
+                    1.0 - alpha,
+                )
             }
             BiquadFilterKind::Highpass => {
                 let op = 1.0 + cos_w0;
-                (op * 0.5, -op, op * 0.5, 1.0 + alpha, -2.0 * cos_w0, 1.0 - alpha)
+                (
+                    op * 0.5,
+                    -op,
+                    op * 0.5,
+                    1.0 + alpha,
+                    -2.0 * cos_w0,
+                    1.0 - alpha,
+                )
             }
             BiquadFilterKind::Peaking => {
                 let amp = 10.0_f64.powf(f64::from(gain_db) / 40.0);
@@ -179,7 +202,11 @@ impl BiquadState {
 }
 
 /// 단일 채널 버퍼에 Biquad EQ를 제자리 적용한다.
-pub fn process_biquad_in_place(samples: &mut [f32], coeffs: &BiquadCoeffs, state: &mut BiquadState) {
+pub fn process_biquad_in_place(
+    samples: &mut [f32],
+    coeffs: &BiquadCoeffs,
+    state: &mut BiquadState,
+) {
     let (mut z1, mut z2) = (state.z1, state.z2);
     let (b0, b1, b2, a1, a2) = (coeffs.b0, coeffs.b1, coeffs.b2, coeffs.a1, coeffs.a2);
     for sample in samples.iter_mut() {
@@ -239,9 +266,17 @@ fn channel_true_peak_4x(samples: &[f32]) -> (f32, f32) {
         sp = sp.max(a0);
         tp = tp.max(a0);
         if i + 1 < n {
-            let xm1 = if i > 0 { clean_sample(samples[i - 1]) } else { x0 };
+            let xm1 = if i > 0 {
+                clean_sample(samples[i - 1])
+            } else {
+                x0
+            };
             let x1 = clean_sample(samples[i + 1]);
-            let x2 = if i + 2 < n { clean_sample(samples[i + 2]) } else { x1 };
+            let x2 = if i + 2 < n {
+                clean_sample(samples[i + 2])
+            } else {
+                x1
+            };
             // Catmull-Rom 르베그 상수 상계(1.25): 상계가 현재 true_peak 이하이면 보간 피크 갱신 불가(수학적 동등)
             let local_max = xm1.abs().max(a0).max(x1.abs()).max(x2.abs());
             if local_max * 1.25 > tp {
@@ -260,7 +295,12 @@ pub fn measure_loudness_true_peak(
     right: &[f32],
     sample_rate: f32,
 ) -> Result<LoudnessMetrics, DrawingCoreError> {
-    check_range(sample_rate, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE, "sample_rate")?;
+    check_range(
+        sample_rate,
+        MIN_AUDIO_SAMPLE_RATE,
+        MAX_AUDIO_SAMPLE_RATE,
+        "sample_rate",
+    )?;
     if left.len() != right.len() {
         return Err(DrawingCoreError::BufferLengthMismatch {
             expected: left.len(),
@@ -365,7 +405,12 @@ pub fn process_dynamics_stereo(
     cfg: &DynamicsConfig,
     state: &mut DynamicsState,
 ) -> Result<DynamicsStats, DrawingCoreError> {
-    check_range(cfg.sample_rate, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE, "sample_rate")?;
+    check_range(
+        cfg.sample_rate,
+        MIN_AUDIO_SAMPLE_RATE,
+        MAX_AUDIO_SAMPLE_RATE,
+        "sample_rate",
+    )?;
     if left.len() != right.len() {
         return Err(DrawingCoreError::BufferLengthMismatch {
             expected: left.len(),
@@ -451,122 +496,8 @@ pub fn process_dynamics_stereo(
     })
 }
 
-/// Schroeder 알고리즘 리버브 설정.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SchroederReverbConfig {
-    pub sample_rate: f32,
-    pub room_size: f32,
-    pub damping: f32,
-    pub wet: f32,
-    pub dry: f32,
-}
-
-impl Default for SchroederReverbConfig {
-    fn default() -> Self {
-        Self {
-            sample_rate: 48_000.0,
-            room_size: 0.65,
-            damping: 0.35,
-            wet: 0.30,
-            dry: 0.85,
-        }
-    }
-}
-
-struct CombDelay {
-    buf: Vec<f32>,
-    idx: usize,
-    store: f32,
-}
-
-impl CombDelay {
-    fn new(len: usize) -> Self {
-        Self { buf: vec![0.0; len.max(1)], idx: 0, store: 0.0 }
-    }
-    #[inline]
-    fn tick(&mut self, input: f32, feedback: f32, damp1: f32, damp2: f32) -> f32 {
-        let out = self.buf[self.idx];
-        self.store = out * damp2 + self.store * damp1;
-        self.buf[self.idx] = input + self.store * feedback;
-        self.idx = (self.idx + 1) % self.buf.len();
-        out
-    }
-}
-
-struct AllpassDelay {
-    buf: Vec<f32>,
-    idx: usize,
-}
-
-impl AllpassDelay {
-    fn new(len: usize) -> Self {
-        Self { buf: vec![0.0; len.max(1)], idx: 0 }
-    }
-    #[inline]
-    fn tick(&mut self, input: f32) -> f32 {
-        let buf_out = self.buf[self.idx];
-        self.buf[self.idx] = input + buf_out * 0.5;
-        self.idx = (self.idx + 1) % self.buf.len();
-        buf_out - input
-    }
-}
-
-/// 4 병렬 댐핑 콤 필터 + 2 직렬 올패스 디퓨저 기반 Schroeder 스테레오 리버브를 렌더링한다.
-pub fn process_schroeder_reverb_stereo(
-    in_left: &[f32],
-    in_right: &[f32],
-    out_left: &mut [f32],
-    out_right: &mut [f32],
-    cfg: &SchroederReverbConfig,
-) -> Result<usize, DrawingCoreError> {
-    check_range(cfg.sample_rate, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE, "sample_rate")?;
-    let n = in_left.len();
-    if in_right.len() != n || out_left.len() != n || out_right.len() != n {
-        return Err(DrawingCoreError::BufferLengthMismatch {
-            expected: n,
-            actual: in_right.len().min(out_left.len()).min(out_right.len()),
-        });
-    }
-    check_range(cfg.room_size, 0.0, 1.0, "room_size")?;
-    check_range(cfg.damping, 0.0, 1.0, "damping")?;
-    check_range(cfg.wet, 0.0, 2.0, "wet")?;
-    check_range(cfg.dry, 0.0, 2.0, "dry")?;
-
-    let scale = f64::from(cfg.sample_rate) / 44_100.0;
-    let sc = |base: usize, extra: usize| (((base + extra) as f64) * scale).round().max(1.0) as usize;
-    let mut combs_l = [CombDelay::new(sc(1116, 0)), CombDelay::new(sc(1188, 0)), CombDelay::new(sc(1277, 0)), CombDelay::new(sc(1356, 0))];
-    let mut combs_r = [CombDelay::new(sc(1116, 23)), CombDelay::new(sc(1188, 23)), CombDelay::new(sc(1277, 23)), CombDelay::new(sc(1356, 23))];
-    let mut ap_l = [AllpassDelay::new(sc(225, 0)), AllpassDelay::new(sc(556, 0))];
-    let mut ap_r = [AllpassDelay::new(sc(225, 23)), AllpassDelay::new(sc(556, 23))];
-
-    let feedback = 0.70 + cfg.room_size * 0.28;
-    let damp1 = cfg.damping * 0.65;
-    let damp2 = 1.0 - damp1;
-
-    for i in 0..n {
-        let il = clean_sample(in_left[i]);
-        let ir = clean_sample(in_right[i]);
-        let feed = (il + ir) * 0.125;
-        let mut acc_l = 0.0_f32;
-        let mut acc_r = 0.0_f32;
-        for c in &mut combs_l {
-            acc_l += c.tick(feed, feedback, damp1, damp2);
-        }
-        for c in &mut combs_r {
-            acc_r += c.tick(feed, feedback, damp1, damp2);
-        }
-        for a in &mut ap_l {
-            acc_l = a.tick(acc_l);
-        }
-        for a in &mut ap_r {
-            acc_r = a.tick(acc_r);
-        }
-        out_left[i] = il * cfg.dry + acc_l * cfg.wet;
-        out_right[i] = ir * cfg.dry + acc_r * cfg.wet;
-    }
-    Ok(n)
-}
-
+mod schroeder_reverb;
+pub use schroeder_reverb::*;
 /// 피치-타임 리샘플링 보간 모드.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -611,9 +542,13 @@ pub fn resample_mono(
         let x1 = input[(idx + 1).min(last)];
         *dst = match mode {
             ResampleInterpolation::Linear => x0 + (x1 - x0) * frac,
-            ResampleInterpolation::CubicHermite => {
-                cubic_hermite(input[idx.saturating_sub(1)], x0, x1, input[(idx + 2).min(last)], frac)
-            }
+            ResampleInterpolation::CubicHermite => cubic_hermite(
+                input[idx.saturating_sub(1)],
+                x0,
+                x1,
+                input[(idx + 2).min(last)],
+                frac,
+            ),
         };
     }
     Ok(output.len())
@@ -629,7 +564,11 @@ pub struct MixTrackParams {
 
 impl Default for MixTrackParams {
     fn default() -> Self {
-        Self { gain: 1.0, pan: 0.0, mute: false }
+        Self {
+            gain: 1.0,
+            pan: 0.0,
+            mute: false,
+        }
     }
 }
 
@@ -652,12 +591,20 @@ pub fn mix_tracks_stereo(
 ) -> Result<usize, DrawingCoreError> {
     let expected = track_count
         .checked_mul(frames)
-        .ok_or(DrawingCoreError::InvalidParameter { name: "track_count" })?;
+        .ok_or(DrawingCoreError::InvalidParameter {
+            name: "track_count",
+        })?;
     if tracks_planar.len() != expected {
-        return Err(DrawingCoreError::BufferLengthMismatch { expected, actual: tracks_planar.len() });
+        return Err(DrawingCoreError::BufferLengthMismatch {
+            expected,
+            actual: tracks_planar.len(),
+        });
     }
     if params.len() != track_count {
-        return Err(DrawingCoreError::BufferLengthMismatch { expected: track_count, actual: params.len() });
+        return Err(DrawingCoreError::BufferLengthMismatch {
+            expected: track_count,
+            actual: params.len(),
+        });
     }
     if out_left.len() != frames || out_right.len() != frames {
         return Err(DrawingCoreError::BufferLengthMismatch {
@@ -682,7 +629,11 @@ pub fn mix_tracks_stereo(
         let gl = p.gain * angle.cos() * norm;
         let gr = p.gain * angle.sin() * norm;
         let src = &tracks_planar[t * frames..(t + 1) * frames];
-        for ((l, r), &s) in out_left.iter_mut().zip(out_right.iter_mut()).zip(src.iter()) {
+        for ((l, r), &s) in out_left
+            .iter_mut()
+            .zip(out_right.iter_mut())
+            .zip(src.iter())
+        {
             *l += s * gl;
             *r += s * gr;
         }
@@ -700,9 +651,24 @@ pub fn mix_and_master_stereo(
     out_left: &mut [f32],
     out_right: &mut [f32],
 ) -> Result<MixMasterReport, DrawingCoreError> {
-    let active_tracks = mix_tracks_stereo(tracks_planar, track_count, frames, params, out_left, out_right)?;
-    let mut state = DynamicsState { env_linear: 0.0, limiter_gain: 1.0 };
+    let active_tracks = mix_tracks_stereo(
+        tracks_planar,
+        track_count,
+        frames,
+        params,
+        out_left,
+        out_right,
+    )?;
+    let mut state = DynamicsState {
+        env_linear: 0.0,
+        limiter_gain: 1.0,
+    };
     let dynamics = process_dynamics_stereo(out_left, out_right, dynamics_cfg, &mut state)?;
     let loudness = measure_loudness_true_peak(out_left, out_right, dynamics_cfg.sample_rate)?;
-    Ok(MixMasterReport { frames, active_tracks, loudness, dynamics })
+    Ok(MixMasterReport {
+        frames,
+        active_tracks,
+        loudness,
+        dynamics,
+    })
 }

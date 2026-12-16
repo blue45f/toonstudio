@@ -118,7 +118,7 @@ impl HttpRequest {
     }
 }
 pub enum ResponseBody {
-    Bytes(Vec<u8>),
+    Bytes(Bytes),
     SseFrames(Vec<String>),
     SseChannel(Receiver<String>),
 }
@@ -138,11 +138,11 @@ impl HttpResponse {
                 "Content-Type".to_string(),
                 "application/json; charset=utf-8".to_string(),
             )],
-            body: ResponseBody::Bytes(payload),
+            body: ResponseBody::Bytes(payload.into()),
         }
     }
 
-    pub fn text(status: u16, content_type: &str, body: impl Into<Vec<u8>>) -> Self {
+    pub fn text(status: u16, content_type: &str, body: impl Into<Bytes>) -> Self {
         Self {
             status,
             headers: vec![("Content-Type".to_string(), content_type.to_string())],
@@ -154,8 +154,15 @@ impl HttpResponse {
         Self {
             status,
             headers: Vec::new(),
-            body: ResponseBody::Bytes(Vec::new()),
+            body: ResponseBody::Bytes(Bytes::new()),
         }
+    }
+
+    pub fn redirect(location: &str) -> Self {
+        let mut res = Self::empty(302);
+        res.set_header("Location", location);
+        res.set_header("Cache-Control", "no-store, max-age=0");
+        res
     }
     pub fn set_header(&mut self, name: &str, value: &str) {
         if let Some((_, v)) = self
@@ -196,6 +203,8 @@ pub fn reason_phrase(status: u16) -> &'static str {
         201 => "Created",
         202 => "Accepted",
         204 => "No Content",
+        302 => "Found",
+        303 => "See Other",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
@@ -302,7 +311,7 @@ fn percent_decode_bytes(bytes: &[u8], plus_as_space: bool) -> Option<String> {
     }
     String::from_utf8(out).ok()
 }
-pub fn extract_multipart_chunk(content_type: &str, body: &[u8]) -> Option<Vec<u8>> {
+pub fn extract_multipart_chunk(content_type: &str, body: &Bytes) -> Option<Bytes> {
     let boundary = content_type.split(';').find_map(|part| {
         let trimmed = part.trim();
         trimmed
@@ -338,7 +347,7 @@ pub fn extract_multipart_chunk(content_type: &str, body: &[u8]) -> Option<Vec<u8
             data_end -= 2;
         }
         if hdr_str.contains("name=\"chunk\"") {
-            return Some(body[data_start..data_end].to_vec());
+            return Some(body.slice(data_start..data_end));
         }
         cursor = data_start + next_pos;
     }
@@ -360,6 +369,36 @@ pub fn percent_encode_component(raw: &str) -> String {
     out
 }
 
+/// Read directly into the growable wire buffer. Restore its length on all errors.
+pub(crate) fn read_into_buffer(
+    reader: &mut impl std::io::Read,
+    buf: &mut bytes::BytesMut,
+) -> std::io::Result<usize> {
+    let offset = buf.len();
+    buf.resize(offset + 8192, 0);
+    let result = reader.read(&mut buf[offset..]);
+    buf.truncate(offset + result.as_ref().copied().unwrap_or(0));
+    result
+}
+
+/// Send headers and payload without coalescing them, including on short writes.
+pub(crate) fn write_pair(
+    writer: &mut impl std::io::Write,
+    head: &[u8],
+    body: &[u8],
+) -> std::io::Result<()> {
+    use std::io::{ErrorKind, IoSlice};
+    let mut parts = &mut [IoSlice::new(head), IoSlice::new(body)][..];
+    while !parts.is_empty() {
+        match writer.write_vectored(parts) {
+            Ok(0) => return Err(ErrorKind::WriteZero.into()),
+            Ok(n) => IoSlice::advance_slices(&mut parts, n),
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -368,12 +407,15 @@ mod tests {
     fn extract_multipart_chunk_handles_empty_part_without_panic() {
         let ct = "multipart/form-data; boundary=----ToonBoundary";
         let empty = b"------ToonBoundary\r\nContent-Disposition: form-data; name=\"chunk\"\r\n\r\n------ToonBoundary--\r\n";
-        assert_eq!(extract_multipart_chunk(ct, empty), Some(Vec::new()));
+        assert_eq!(
+            extract_multipart_chunk(ct, &Bytes::from_static(empty)),
+            Some(Bytes::new())
+        );
 
         let non_empty = b"------ToonBoundary\r\nContent-Disposition: form-data; name=\"chunk\"\r\n\r\nABC\r\n------ToonBoundary--\r\n";
         assert_eq!(
-            extract_multipart_chunk(ct, non_empty),
-            Some(b"ABC".to_vec())
+            extract_multipart_chunk(ct, &Bytes::from_static(non_empty)),
+            Some(Bytes::from_static(b"ABC"))
         );
     }
 }

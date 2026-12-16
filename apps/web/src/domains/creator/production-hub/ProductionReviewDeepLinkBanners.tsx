@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/core/production";
+import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

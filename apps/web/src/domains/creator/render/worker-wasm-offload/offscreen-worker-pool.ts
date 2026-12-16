@@ -8,6 +8,9 @@
  *   환경의 비동기 마이크로태스크 완전 동치 폴백을 제공한다.
  */
 
+import { StudioRasterWorkerClient } from "../studio-raster-worker-client";
+import type { RasterRequest } from "../studio-raster-protocol";
+import { createWorkerRing, prepareWorkerBinary, type WorkerBinarySource, type SabByteRingBuffer } from "@/shared/runtime/zero-copy-transport-buffers";
 import {
   STUDIO_COMPUTE_WORKER_PROTOCOL_VERSION,
   collectInputTransferables,
@@ -82,6 +85,8 @@ interface WorkerSlot {
   cancellingJobId: number | null;
   cancelGraceTimer: ReturnType<typeof setTimeout> | null;
   respawnCount: number;
+  ring: SabByteRingBuffer | null;
+  points: SabByteRingBuffer | null;
 }
 
 function nowMs(): number {
@@ -106,6 +111,16 @@ export class StudioComputeWorkerPool {
   private readonly slots: WorkerSlot[] = [];
   private readonly queue: PendingJob[] = [];
   private readonly inlineOffscreenSurfaces = new Map<string, OffscreenCanvas>();
+
+  private raster?: StudioRasterWorkerClient;
+
+  runRaster(request: RasterRequest, bytes?: WorkerBinarySource) {
+    if (this.disposed || !this.useWorkerMode) {
+      return Promise.reject(new StudioWorkerPoolError(this.disposed ? "disposed" : "execution-failed", "raster-worker-unavailable"));
+    }
+    this.raster ??= new StudioRasterWorkerClient();
+    return this.raster.run(request, bytes);
+  }
 
   private nextJobId = 1;
   private inlineActiveCount = 0;
@@ -155,6 +170,8 @@ export class StudioComputeWorkerPool {
         cancellingJobId: null,
         cancelGraceTimer: null,
         respawnCount: 0,
+        ring: null,
+        points: null,
       });
     }
   }
@@ -355,6 +372,7 @@ export class StudioComputeWorkerPool {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.raster?.dispose();
 
     const disposedError = new StudioWorkerPoolError(
       "disposed",
@@ -469,6 +487,8 @@ export class StudioComputeWorkerPool {
     if (!slot.worker) return;
     const target = slot.worker;
     slot.worker = null;
+    slot.ring = null;
+    slot.points = null;
     target.onmessage = null;
     target.onerror = null;
     if ("onmessageerror" in target) target.onmessageerror = null;
@@ -577,6 +597,8 @@ export class StudioComputeWorkerPool {
         slot.cancelGraceTimer = null;
       }
       slot.cancellingJobId = null;
+      slot.ring?.release(slot.ring.usedBytes());
+      slot.points?.release(slot.points.usedBytes());
       this.pumpQueue();
       return;
     }
@@ -584,6 +606,8 @@ export class StudioComputeWorkerPool {
     const active = slot.activeJob;
     if (!active || active.jobId !== message.jobId) return;
     slot.activeJob = null;
+    slot.ring?.release(slot.ring.usedBytes());
+    slot.points?.release(slot.points.usedBytes());
 
     if (message.kind === "job-result") {
       const returnedBytes =
@@ -615,7 +639,11 @@ export class StudioComputeWorkerPool {
       if (slot.activeJob !== null || slot.cancellingJobId !== null) continue;
       if (!slot.worker && !this.spawnSlotWorker(slot, false)) continue;
 
-      const job = this.queue.shift();
+      // 표시 캔버스의 제어권을 받은 슬롯 0 밖에서 그리면 결과를 표시할 수 없다.
+      const index = slot.slotIndex === 0 ? 0 : this.queue.findIndex(({ input }) =>
+        input.type !== "offscreen-stroke-raster" || !input.targetSurfaceId);
+      if (index < 0) continue;
+      const [job] = this.queue.splice(index, 1);
       if (!job || job.settled) continue;
       this.dispatchJobToWorkerSlot(slot, job);
     }
@@ -644,19 +672,45 @@ export class StudioComputeWorkerPool {
       this.respawnSlotAfterFault(slot);
     }, job.timeoutMs);
 
-    const payloadInput = job.transferInput
-      ? job.input
-      : cloneJobInputForNonTransfer(job.input);
-    const transfers = collectInputTransferables(payloadInput);
-    const transferBytes = measureTransferableBytes(transfers);
-
     try {
+      const input = job.input;
+      const rgba = input.type === "offscreen-stroke-raster" ? input.baseRgba : input.rgba;
+      const capacity = 4 * 1024 * 1024;
+      if (rgba && rgba.byteLength <= capacity && globalThis.crossOriginIsolated === true) {
+        slot.ring ??= createWorkerRing(capacity);
+      }
+      const packet = rgba && slot.ring ? slot.ring.publish(new Uint8Array(rgba)) : null;
+      const owned = packet || job.transferInput ? input : cloneJobInputForNonTransfer(input);
+      const payloadInput = !packet ? owned : input.type === "offscreen-stroke-raster"
+        ? { ...input, baseRgba: packet } : { ...input, rgba: packet };
+      const transfers = packet ? [] : collectInputTransferables(owned);
+      // 획 표본은 원본 객체 그래프를 복제하지 않고 공유 구간에 바로 인코딩한다.
+      const points = input.type === "offscreen-stroke-raster" ? input.points : null;
+      if (points?.length && globalThis.crossOriginIsolated === true) slot.points ??= createWorkerRing(96 * 1024);
+      const strokePacket = points?.length ? prepareWorkerBinary({
+        byteLength: points.length * 24,
+        writeInto(bytes) {
+          const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          let offset = 0;
+          for (const point of points) {
+            data.setFloat64(offset, point.x, true);
+            data.setFloat64(offset + 8, point.y, true);
+            data.setFloat64(offset + 16, point.pressure ?? 1, true);
+            offset += 24;
+          }
+        },
+      }, slot.points) : undefined;
+      const transferBytes = (packet?.binaryBytes.byteLength ?? measureTransferableBytes(transfers))
+        + (strokePacket?.binaryBytes.byteLength ?? 0);
+      if (strokePacket?.binaryBytes.buffer instanceof ArrayBuffer) transfers.push(strokePacket.binaryBytes.buffer);
       worker.postMessage(
         {
           version: STUDIO_COMPUTE_WORKER_PROTOCOL_VERSION,
           kind: "run-job",
           jobId: job.jobId,
-          input: payloadInput,
+          input: payloadInput.type === "offscreen-stroke-raster" && strokePacket
+            ? { ...payloadInput, points: [] } : payloadInput,
+          strokePacket,
         },
         transfers,
       );

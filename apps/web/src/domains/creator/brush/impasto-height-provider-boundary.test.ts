@@ -53,7 +53,7 @@ visit(file);
 
 describe("Studio impasto height provider AST boundary", () => {
   it("keeps a single dependency-free integrity edge and no dynamic loader", () => {
-    expect(staticImports).toEqual(["./studio-sha256"]);
+    expect(staticImports).toEqual(["../studio-sha256"]);
     expect(dynamicImports).toEqual([]);
   });
 

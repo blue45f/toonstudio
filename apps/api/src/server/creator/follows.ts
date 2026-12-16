@@ -7,7 +7,7 @@ import {
   type CreatorRoleId,
   type CreatorSpecialtyId,
   type PublicCreatorRoleProfile,
-} from "@toonstudio/core/creator-role";
+} from "@toonstudio/contracts/creator-role";
 import { creatorFollows, creatorSeries, creatorWorks, db, users } from "../../platform/database";
 import { withDatabaseCapability } from "../../platform/http/service-availability";
 

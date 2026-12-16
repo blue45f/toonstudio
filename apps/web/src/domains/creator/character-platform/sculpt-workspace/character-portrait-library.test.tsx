@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterShaperLibrary } from "./CharacterSculptLibrary";
 import type { CharacterAssetLibraryActions } from "./CharacterAssetLibraryControls";
 import type { VrmLibraryEntry } from "../../vrm/vrm-library";
@@ -32,7 +33,7 @@ function fixture() {
   } satisfies CharacterAssetLibraryActions;
   const onCreate = vi.fn();
   const view = (overrides: Partial<CharacterAssetLibraryActions> = {}) =>
-    <CharacterShaperLibrary h={h} binding={binding} assets={{ ...assets, ...overrides }} onCreate={onCreate} />;
+    <CharacterShaperLibrary h={vrmPoserHostFixture(h)} binding={binding} assets={{ ...assets, ...overrides }} onCreate={onCreate} />;
   return { assets, binding, h, lumi, shion, onCreate, view };
 }
 
@@ -110,7 +111,7 @@ describe("캐릭터 작업실 라이브러리", () => {
   it("내 캐릭터에 저장한 변형만 남아도 빈 목록으로 잘못 안내하지 않는다", () => {
     const f = fixture();
     const h = { ...f.h, savedFullStates: { 여름방학: { modelId: f.lumi.id } } };
-    render(<CharacterShaperLibrary h={h} binding={f.binding} assets={f.assets} onCreate={f.onCreate} />);
+    render(<CharacterShaperLibrary h={vrmPoserHostFixture(h)} binding={f.binding} assets={f.assets} onCreate={f.onCreate} />);
     fireEvent.click(button("내 캐릭터"));
     expect(screen.getByRole("option", { name: "여름방학" })).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();

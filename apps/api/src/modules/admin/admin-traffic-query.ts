@@ -1,5 +1,5 @@
 export const ADMIN_TRAFFIC_OVERVIEW_QUERY = `
-  WITH events AS (
+  WITH events AS MATERIALIZED (
     SELECT
       occurred_at,
       visitor_hash,
@@ -18,7 +18,7 @@ export const ADMIN_TRAFFIC_OVERVIEW_QUERY = `
       AND occurred_at <= $3::timestamptz
       AND NOT is_bot
   ),
-  share_events AS (
+  share_events AS MATERIALIZED (
     SELECT
       occurred_at,
       visitor_hash,
@@ -33,7 +33,7 @@ export const ADMIN_TRAFFIC_OVERVIEW_QUERY = `
     WHERE occurred_at >= $1::timestamptz
       AND occurred_at <= $3::timestamptz
   ),
-  sessions AS (
+  sessions AS MATERIALIZED (
     SELECT
       visitor_hash,
       session_hash,
@@ -431,7 +431,7 @@ export const ADMIN_TRAFFIC_PULSE_QUERY = `
     WHERE last_seen_at >= $1::timestamptz
       AND NOT is_bot
   ),
-  recent_page_views AS (
+  recent_page_views AS MATERIALIZED (
     SELECT occurred_at, visitor_hash
     FROM public.traffic_page_view
     WHERE occurred_at >= $2::timestamptz

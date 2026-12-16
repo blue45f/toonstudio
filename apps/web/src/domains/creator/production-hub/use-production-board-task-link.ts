@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { SetURLSearchParams } from "react-router-dom";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import { clearProductionBoardTaskLink, isProductionHandoffTaskLink, readProductionBoardTaskLink } from "./production-handoff-task-link-model";
 

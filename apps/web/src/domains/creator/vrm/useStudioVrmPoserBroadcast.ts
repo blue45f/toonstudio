@@ -53,9 +53,9 @@ import {
 import type {
   StudioPoseMaterial,
 } from "../character-platform/pose-material";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
 
-export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
   const {
     open,
     onClose,
@@ -207,7 +207,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
         broadcastFocusFrameRef.current = null;
         const previousFocus = broadcastPreviousFocusRef.current;
         const dialogEl = dialogRef.current instanceof HTMLElement ? dialogRef.current : null;
-        const fallback = dialogEl?.querySelector('[data-studio-vrm-broadcast-enter="true"]') ?? null;
+        const fallback = dialogEl?.querySelector<HTMLElement>('[data-studio-vrm-broadcast-enter="true"]') ?? null;
         if (previousFocus?.isConnected && previousFocus.getClientRects().length > 0) {
           previousFocus.focus({ preventScroll: true });
         } else {
@@ -554,7 +554,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     fingerEdits, createAutoGripFingerOverrides(vrmPropItems, propDefById, effectivePropRigMetrics),
   ), [fingerEdits, vrmPropItems, effectivePropRigMetrics]);
 
-  Object.assign(h, {
+  return Object.assign(h, {
     currentBroadcastPreviewBlockers,
     broadcastPreviewAvailability,
     broadcastPreviewDisabledReason,
@@ -575,7 +575,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
 }
 
 /** 소재와 내 포즈, 붙여넣기 모두 고정점 보정이 성공한 상태만 한 번 기록한다. */
-export function commitStudioVrmPoseCommand(h: StudioVrmPoserHost, before: FullVrmState, after: FullVrmState) {
+export function commitStudioVrmPoseCommand(h: StudioVrmPoserAfterRuntimeB, before: FullVrmState, after: FullVrmState) {
   const {
     activeModelId, bodyScale, currentPersistentIkSignature,
     persistentIkResolvedSignatureRef, pendingPersistentIkCommandRef, setPersistentIkReconciling,
@@ -618,7 +618,7 @@ export function commitStudioVrmPoseCommand(h: StudioVrmPoserHost, before: FullVr
       effectivePropRigMetrics,
     ),
   );
-  applyPoserVisualState(vrmRef.current, {
+  if (vrmRef.current) applyPoserVisualState(vrmRef.current, {
     bones: result.bones,
     yOffset: after.yOffset,
     poseTranslations: after.poseTranslations,

@@ -14,7 +14,7 @@ import Link from "@/shared/navigation/router-link";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { StudioEpisodeOpeningHandoff } from "./StudioEpisodeOpeningHandoff";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 import {
   deriveSynopsisDraftFromBeats,
   episodeStoryCard,

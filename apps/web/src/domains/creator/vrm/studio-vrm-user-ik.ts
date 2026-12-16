@@ -6,6 +6,7 @@ import {
   dampStudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
 import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { solveTwoBoneTarget } from "./studio-vrm-prop-ik";
 import {
   STUDIO_VRM_RIG_PROFILES,
@@ -32,6 +33,8 @@ const ROTATION_EPSILON = 1e-9;
 const MATRIX_DETERMINANT_EPSILON = 1e-12;
 const MIN_FLOOR_HEIGHT = -10;
 const MAX_FLOOR_HEIGHT = 10;
+const _userScratch = STUDIO_VRM_MATH_SCRATCH_LANES.userIk;
+const _userPoleScratch = new THREE.Vector3();
 
 /** Bounds ancestor walks performed synchronously during pointer-driven IK previews. */
 export const STUDIO_VRM_IK_MAX_CHAIN_NODES = 128;
@@ -200,15 +203,22 @@ function isFiniteQuaternion(
     && value!.lengthSq() > VECTOR_EPSILON;
 }
 
-function normalizedDirection(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 | null {
-  const direction = to.clone().sub(from);
-  if (!isFiniteVector(direction) || direction.lengthSq() <= VECTOR_EPSILON) return null;
-  direction.normalize();
-  return isFiniteVector(direction) ? direction : null;
+function normalizedDirection(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  out: THREE.Vector3 = _userScratch.vec3[3]!,
+): THREE.Vector3 | null {
+  out.copy(to).sub(from);
+  if (!isFiniteVector(out) || out.lengthSq() <= VECTOR_EPSILON) return null;
+  out.normalize();
+  return isFiniteVector(out) ? out : null;
 }
 
-function readWorldPosition(node: THREE.Object3D): THREE.Vector3 | null {
-  const value = node.getWorldPosition(new THREE.Vector3());
+function readWorldPosition(
+  node: THREE.Object3D,
+  out: THREE.Vector3 = _userScratch.vec3[3]!,
+): THREE.Vector3 | null {
+  const value = node.getWorldPosition(out);
   return isFiniteVector(value) ? value : null;
 }
 
@@ -235,41 +245,51 @@ function isFiniteMatrix(value: THREE.Matrix4): boolean {
   return value.elements.every(Number.isFinite);
 }
 
-function invertMatrix(value: THREE.Matrix4): THREE.Matrix4 | null {
+function invertMatrix(
+  value: THREE.Matrix4,
+  out: THREE.Matrix4 = _userScratch.mat4[0]!,
+): THREE.Matrix4 | null {
   const determinant = value.determinant();
   if (!Number.isFinite(determinant) || Math.abs(determinant) <= MATRIX_DETERMINANT_EPSILON) {
     return null;
   }
-  const inverse = value.clone().invert();
-  return isFiniteMatrix(inverse) ? inverse : null;
+  out.copy(value).invert();
+  return isFiniteMatrix(out) ? out : null;
 }
 
-function transformPoint(matrix: THREE.Matrix4, value: THREE.Vector3): THREE.Vector3 | null {
-  const transformed = value.clone().applyMatrix4(matrix);
-  return isFiniteVector(transformed) ? transformed : null;
+function transformPoint(
+  matrix: THREE.Matrix4,
+  value: THREE.Vector3,
+  out: THREE.Vector3 = _userScratch.vec3[3]!,
+): THREE.Vector3 | null {
+  out.copy(value).applyMatrix4(matrix);
+  return isFiniteVector(out) ? out : null;
 }
 
-function transformDirection(matrix: THREE.Matrix4, value: THREE.Vector3): THREE.Vector3 | null {
-  const origin = new THREE.Vector3().applyMatrix4(matrix);
-  const endpoint = value.clone().applyMatrix4(matrix);
-  return normalizedDirection(origin, endpoint);
+function transformDirection(
+  matrix: THREE.Matrix4,
+  value: THREE.Vector3,
+): THREE.Vector3 | null {
+  const origin = _userScratch.vec3[0]!.set(0, 0, 0).applyMatrix4(matrix);
+  const endpoint = _userScratch.vec3[1]!.copy(value).applyMatrix4(matrix);
+  return normalizedDirection(origin, endpoint, _userScratch.vec3[2]!);
 }
 
 function readSceneSpaceQuaternion(
   scene: THREE.Object3D,
   sceneWorldInverse: THREE.Matrix4,
   node: THREE.Object3D | null,
+  out: THREE.Quaternion,
 ): THREE.Quaternion | null {
-  if (!node || node === scene) return new THREE.Quaternion();
+  if (!node || node === scene) return out.identity();
   if (!isDescendantOf(node, scene)) return null;
-  const relative = sceneWorldInverse.clone().multiply(node.matrixWorld);
+  const relative = _userScratch.mat4[1]!.copy(sceneWorldInverse).multiply(node.matrixWorld);
   if (!isFiniteMatrix(relative)) return null;
-  const position = new THREE.Vector3();
-  const quaternion = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-  relative.decompose(position, quaternion, scale);
-  return isFiniteVector(position) && isFiniteVector(scale) && isFiniteQuaternion(quaternion)
-    ? quaternion.normalize()
+  const position = _userScratch.vec3[0]!;
+  const scale = _userScratch.vec3[1]!;
+  relative.decompose(position, out, scale);
+  return isFiniteVector(position) && isFiniteVector(scale) && isFiniteQuaternion(out)
+    ? out.normalize()
     : null;
 }
 
@@ -282,11 +302,11 @@ function composeLocalMatrix(
     || !isFiniteVector(node.scale)
     || !isFiniteQuaternion(node.quaternion)
   ) return null;
-  const quaternion = rotation
-    ? new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, "XYZ"))
-    : node.quaternion.clone();
-  if (!isFiniteQuaternion(quaternion)) return null;
-  const matrix = new THREE.Matrix4().compose(node.position, quaternion.normalize(), node.scale);
+  const quat = rotation
+    ? _userScratch.quat[0]!.setFromEuler(_userScratch.euler[0]!.set(rotation[0], rotation[1], rotation[2], "XYZ"))
+    : _userScratch.quat[0]!.copy(node.quaternion);
+  if (!isFiniteQuaternion(quat)) return null;
+  const matrix = _userScratch.mat4[2]!.compose(node.position, quat.normalize(), node.scale);
   return isFiniteMatrix(matrix) ? matrix : null;
 }
 
@@ -297,13 +317,11 @@ function composeSceneWorldMatrix(scene: THREE.Object3D, yOffset: number): THREE.
     || !isFiniteVector(scene.scale)
     || !isFiniteQuaternion(scene.quaternion)
   ) return null;
-  const position = scene.position.clone();
+  const position = _userScratch.vec3[0]!.copy(scene.position);
   position.y = yOffset;
-  const local = new THREE.Matrix4().compose(position, scene.quaternion, scene.scale);
-  const world = scene.parent
-    ? scene.parent.matrixWorld.clone().multiply(local)
-    : local;
-  return isFiniteMatrix(world) ? world : null;
+  const local = _userScratch.mat4[1]!.compose(position, scene.quaternion, scene.scale);
+  if (scene.parent) local.premultiply(scene.parent.matrixWorld);
+  return isFiniteMatrix(local) ? local : null;
 }
 
 function virtualNodeWorldPosition(
@@ -311,6 +329,7 @@ function virtualNodeWorldPosition(
   node: THREE.Object3D,
   rotations: ReadonlyMap<THREE.Object3D, StudioVrmJointRotation>,
   yOffset: number,
+  out: THREE.Vector3 = _userScratch.vec3[2]!,
 ): THREE.Vector3 | null {
   const path: THREE.Object3D[] = [];
   let cursor: THREE.Object3D | null = node;
@@ -328,7 +347,7 @@ function virtualNodeWorldPosition(
     if (!local) return null;
     world.multiply(local);
   }
-  const position = new THREE.Vector3().setFromMatrixPosition(world);
+  const position = out.setFromMatrixPosition(world);
   return isFiniteVector(position) ? position : null;
 }
 
@@ -352,15 +371,16 @@ function resolveChain(
 function desiredLocalRotation(
   desiredSpace: THREE.Quaternion,
   desiredParentSpace: THREE.Quaternion,
+  out: THREE.Quaternion = _userScratch.quat[0]!,
 ): THREE.Quaternion | null {
   if (!isFiniteQuaternion(desiredSpace) || !isFiniteQuaternion(desiredParentSpace)) return null;
-  const local = desiredParentSpace.clone().invert().multiply(desiredSpace).normalize();
-  return isFiniteQuaternion(local) ? local : null;
+  out.copy(desiredParentSpace).invert().multiply(desiredSpace).normalize();
+  return isFiniteQuaternion(out) ? out : null;
 }
 
 function rotationFromQuaternion(value: THREE.Quaternion): StudioVrmJointRotation | null {
   if (!isFiniteQuaternion(value)) return null;
-  const euler = new THREE.Euler().setFromQuaternion(value, "XYZ");
+  const euler = _userScratch.euler[0]!.setFromQuaternion(value, "XYZ");
   const rotation: StudioVrmJointRotation = [euler.x, euler.y, euler.z];
   return rotation.every(Number.isFinite) ? rotation : null;
 }
@@ -399,6 +419,7 @@ function prepareFloorContact(
   bakedYOffset: number,
   profile: StudioVrmRigProfile | null,
   solveFloorContact: typeof solveStudioVrmFloorContact,
+  outTarget: THREE.Vector3 = _userScratch.vec3[2]!,
 ): PreparedFloorContact | null {
   const floorHeight = request.floorHeight ?? 0;
   if (
@@ -410,9 +431,9 @@ function prepareFloorContact(
   const leftFoot = source.humanoid.getNormalizedBoneNode("leftFoot");
   const rightFoot = source.humanoid.getNormalizedBoneNode("rightFoot");
   if (!hips || !leftFoot || !rightFoot) return null;
-  const hipsWorld = readWorldPosition(hips);
-  const leftFootWorld = readWorldPosition(leftFoot);
-  const rightFootWorld = readWorldPosition(rightFoot);
+  const hipsWorld = readWorldPosition(hips, _userScratch.vec3[0]!);
+  const leftFootWorld = readWorldPosition(leftFoot, _userScratch.vec3[1]!);
+  const rightFootWorld = readWorldPosition(rightFoot, _userScratch.vec3[2]!);
   if (!hipsWorld || !leftFootWorld || !rightFootWorld) return null;
 
   const contact: StudioVrmFloorContactResult | null = solveFloorContact({
@@ -433,22 +454,22 @@ function prepareFloorContact(
   // root translation so the existing rotation-only two-bone solve lands there after yOffset moves.
   const contactTargetY = activeFoot.movedWithHipsWorld[1]
     + activeFoot.residualIkTranslation[1];
-  const target = new THREE.Vector3(
+  const target = outTarget.set(
     request.targetWorld.x,
     contactTargetY - appliedHipsY,
     request.targetWorld.z,
   );
-  const residualLegIkTranslation = tuple(new THREE.Vector3(
+  const residualLegIkTranslation = Object.freeze([
     request.targetWorld.x - endWorld.x,
     contactTargetY - (endWorld.y + appliedHipsY),
     request.targetWorld.z - endWorld.z,
-  ));
+  ]) as Vec3;
   return {
     target,
     yOffset: bakedYOffset + appliedHipsY,
     result: Object.freeze({
       floorHeight,
-      hipsTranslation: tuple(new THREE.Vector3(0, appliedHipsY, 0)),
+      hipsTranslation: Object.freeze([0, appliedHipsY, 0]) as Vec3,
       residualLegIkTranslation,
       contactClamped: contact.clamped,
     }),
@@ -509,17 +530,9 @@ export function solveStudioVrmUserIk(
       || Array.isArray(baked.bones)
     ) return null;
 
-    const startWorld = readWorldPosition(resolved.upper);
-    const middleWorld = readWorldPosition(resolved.lower);
-    const endWorld = readWorldPosition(resolved.end);
-    if (!startWorld || !middleWorld || !endWorld) return null;
-    const start = transformPoint(sceneWorldInverse, startWorld);
-    const middle = transformPoint(sceneWorldInverse, middleWorld);
-    const end = transformPoint(sceneWorldInverse, endWorld);
-    if (!start || !middle || !end) return null;
-
-    const requestedTarget = request.targetWorld.clone();
-    let preparedTargetWorld = requestedTarget.clone();
+    const endWorld = readWorldPosition(resolved.end, _userScratch.vec3[3]!);
+    if (!endWorld) return null;
+    let preparedTargetWorld = _userScratch.vec3[2]!.copy(request.targetWorld);
     let resultYOffset = baked.yOffset;
     let floorContact: StudioVrmUserIkFloorContact | undefined;
     if (chain.kind === "foot" && request.footPlant === true) {
@@ -530,90 +543,117 @@ export function solveStudioVrmUserIk(
         baked.yOffset,
         profile,
         dependencies.solveFloorContact ?? solveStudioVrmFloorContact,
+        _userScratch.vec3[2]!,
       );
       if (!prepared) return null;
       preparedTargetWorld = prepared.target;
       resultYOffset = prepared.yOffset;
       floorContact = prepared.result;
     }
-    const target = transformPoint(sceneWorldInverse, preparedTargetWorld);
+    const target = transformPoint(sceneWorldInverse, preparedTargetWorld, _userScratch.vec3[2]!);
+    const end = transformPoint(sceneWorldInverse, endWorld, _userScratch.vec3[3]!);
+    const startWorld = readWorldPosition(resolved.upper, _userScratch.vec3[0]!);
+    const start = startWorld ? transformPoint(sceneWorldInverse, startWorld, _userScratch.vec3[0]!) : null;
+    const middleWorld = readWorldPosition(resolved.lower, _userScratch.vec3[1]!);
+    const middle = middleWorld ? transformPoint(sceneWorldInverse, middleWorld, _userScratch.vec3[1]!) : null;
     const pole = request.poleWorld
-      ? transformPoint(sceneWorldInverse, request.poleWorld)
+      ? transformPoint(sceneWorldInverse, request.poleWorld, _userPoleScratch)
       : undefined;
-    if (!target || (request.poleWorld && !pole)) return null;
+    if (!start || !middle || !end || !target || (request.poleWorld && !pole)) return null;
     const solution = dependencies.solveTarget(start, middle, end, target, pole ?? undefined);
     if (!solution) return null;
 
-    const currentUpperDirection = normalizedDirection(start, middle);
-    const desiredUpperDirection = normalizedDirection(start, solution.elbow);
+    const currentUpperDirection = normalizedDirection(start, middle, _userScratch.vec3[2]!);
+    const desiredUpperDirection = normalizedDirection(start, solution.elbow, _userPoleScratch);
+    if (!currentUpperDirection || !desiredUpperDirection) return null;
+    const upperSpaceDelta = _userScratch.quat[2]!.setFromUnitVectors(
+      currentUpperDirection,
+      desiredUpperDirection,
+    );
+    if (!isFiniteQuaternion(upperSpaceDelta)) return null;
+
+    // Rotating the upper joint rigidly moves the lower segment before its own solve.
+    const movedEnd = _userScratch.vec3[2]!.copy(end).sub(middle)
+      .applyQuaternion(upperSpaceDelta)
+      .add(solution.elbow);
+    const desiredLowerDirection = normalizedDirection(
+      solution.elbow,
+      solution.end,
+      _userScratch.vec3[0]!,
+    );
+    const movedLowerDirection = normalizedDirection(
+      solution.elbow,
+      movedEnd,
+      _userPoleScratch,
+    );
+    if (!movedLowerDirection || !desiredLowerDirection) return null;
+    // Save rotated lower direction components temporarily without colliding with quat[3] before upper solve.
+    const movedLx = movedLowerDirection.x;
+    const movedLy = movedLowerDirection.y;
+    const movedLz = movedLowerDirection.z;
+    const desLx = desiredLowerDirection.x;
+    const desLy = desiredLowerDirection.y;
+    const desLz = desiredLowerDirection.z;
+
     const currentUpperSpace = readSceneSpaceQuaternion(
       source.scene,
       sceneWorldInverse,
       resolved.upper,
+      _userScratch.quat[0]!,
     );
     const currentUpperParentSpace = readSceneSpaceQuaternion(
       source.scene,
       sceneWorldInverse,
       resolved.upper.parent,
+      _userScratch.quat[1]!,
     );
-    if (
-      !currentUpperDirection
-      || !desiredUpperDirection
-      || !currentUpperSpace
-      || !currentUpperParentSpace
-    ) return null;
-
-    const upperSpaceDelta = new THREE.Quaternion().setFromUnitVectors(
-      currentUpperDirection,
-      desiredUpperDirection,
-    );
-    if (!isFiniteQuaternion(upperSpaceDelta)) return null;
-    const desiredUpperSpace = upperSpaceDelta.clone().multiply(currentUpperSpace).normalize();
+    if (!currentUpperSpace || !currentUpperParentSpace) return null;
+    const desiredUpperSpace = _userScratch.quat[3]!
+      .copy(currentUpperSpace)
+      .premultiply(upperSpaceDelta)
+      .normalize();
     const desiredUpperLocal = desiredLocalRotation(
       desiredUpperSpace,
       currentUpperParentSpace,
+      _userScratch.quat[0]!,
     );
     if (!desiredUpperLocal) return null;
+    const rawUpper = rotationFromQuaternion(desiredUpperLocal);
 
-    // Rotating the upper joint rigidly moves the lower segment before its own solve.
-    const movedEnd = end.clone().sub(middle).applyQuaternion(upperSpaceDelta).add(solution.elbow);
-    const movedLowerDirection = normalizedDirection(solution.elbow, movedEnd);
-    const desiredLowerDirection = normalizedDirection(solution.elbow, solution.end);
+    const lowerSpaceDelta = _userScratch.quat[3]!.setFromUnitVectors(
+      _userPoleScratch.set(movedLx, movedLy, movedLz),
+      _userScratch.vec3[0]!.set(desLx, desLy, desLz),
+    );
+    if (!isFiniteQuaternion(lowerSpaceDelta)) return null;
+
     const currentLowerSpace = readSceneSpaceQuaternion(
       source.scene,
       sceneWorldInverse,
       resolved.lower,
+      _userScratch.quat[0]!,
     );
     const currentLowerParentSpace = readSceneSpaceQuaternion(
       source.scene,
       sceneWorldInverse,
       resolved.lower.parent,
+      _userScratch.quat[1]!,
     );
-    if (
-      !movedLowerDirection
-      || !desiredLowerDirection
-      || !currentLowerSpace
-      || !currentLowerParentSpace
-    ) return null;
-
-    const lowerSpaceDelta = new THREE.Quaternion().setFromUnitVectors(
-      movedLowerDirection,
-      desiredLowerDirection,
-    );
-    if (!isFiniteQuaternion(lowerSpaceDelta)) return null;
-    const movedLowerSpace = upperSpaceDelta.clone().multiply(currentLowerSpace).normalize();
-    const desiredLowerSpace = lowerSpaceDelta.clone().multiply(movedLowerSpace).normalize();
-    const desiredLowerParentSpace = upperSpaceDelta
-      .clone()
-      .multiply(currentLowerParentSpace)
+    if (!currentLowerSpace || !currentLowerParentSpace) return null;
+    const desiredLowerSpace = _userScratch.quat[0]!
+      .premultiply(upperSpaceDelta)
+      .normalize()
+      .premultiply(lowerSpaceDelta)
+      .normalize();
+    const desiredLowerParentSpace = _userScratch.quat[1]!
+      .premultiply(upperSpaceDelta)
       .normalize();
     const desiredLowerLocal = desiredLocalRotation(
       desiredLowerSpace,
       desiredLowerParentSpace,
+      _userScratch.quat[2]!,
     );
     if (!desiredLowerLocal) return null;
 
-    const rawUpper = rotationFromQuaternion(desiredUpperLocal);
     const rawLower = rotationFromQuaternion(desiredLowerLocal);
     if (!rawUpper || !rawLower) return null;
     const dampRotation = (
@@ -645,25 +685,29 @@ export function solveStudioVrmUserIk(
       virtualRotations,
       resultYOffset,
     );
+    if (!effectiveTargetWorld) return null;
+    const effectiveTargetWorldTuple = tuple(effectiveTargetWorld);
     const solvedMiddleWorld = virtualNodeWorldPosition(
       source.scene,
       resolved.lower,
       virtualRotations,
       resultYOffset,
     );
+    if (!solvedMiddleWorld) return null;
+    const solvedMiddleWorldTuple = tuple(solvedMiddleWorld);
     const poleDirectionWorld = transformDirection(
       source.scene.matrixWorld,
       solution.poleDirection,
     );
-    if (!effectiveTargetWorld || !solvedMiddleWorld || !poleDirectionWorld) return null;
+    if (!poleDirectionWorld) return null;
     const baseResult = {
       effector: request.effector,
       chain,
       bones,
       yOffset: resultYOffset,
-      requestedTargetWorld: tuple(requestedTarget),
-      effectiveTargetWorld: tuple(effectiveTargetWorld),
-      solvedMiddleWorld: tuple(solvedMiddleWorld),
+      requestedTargetWorld: tuple(request.targetWorld),
+      effectiveTargetWorld: effectiveTargetWorldTuple,
+      solvedMiddleWorld: solvedMiddleWorldTuple,
       poleDirectionWorld: tuple(poleDirectionWorld),
       reachable: solution.reachable,
       clamped: solution.clamped || floorContact?.contactClamped === true,

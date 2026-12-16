@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { users } from "./auth.schema";
-import type { PromotionInput } from "../../../../../../packages/core/src/promotion";
+import type { PromotionInput } from "@toonstudio/contracts/promotion";
 
 export const promotionPosts = pgTable("creator_promotion_post", {
   id: text("id").primaryKey(),

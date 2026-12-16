@@ -4,14 +4,19 @@ use serde_json::{json, Value};
 
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 20] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 39] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
+    ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
+    ("commerce", "/api/commerce/*, /api/admin/commerce/*"),
+    ("creator", "/api/creator/*"),
+    ("studio-live", "/socket.io/*, /studio-live/*, /studio-live-collab/*"),
     ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover,kmas/references}"),
     ("studio-project-library", "/api/studio-project-library"),
     ("studio-project-graph", "/api/studio-project-graph/*"),
@@ -30,61 +35,65 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 20] = [
     ("research", "/api/research/*"),
     ("creator-resources", "/api/creator-resources/*"),
     ("studio-music", "/api/studio-music/*"),
+    ("admin-nestjs-quality", "/api/admin/quality/nestjs/*"),
+    ("creator-support", "/api/creator-support/*, /api/admin/creator-support/applications/*"),
+    ("submission-review", "/api/admin/final-submission/*"),
+    ("promotion", "/api/promotions/*"),
+    ("studio-team-trash", "/api/creator/trash, /api/creator/works/:id/{trash,restore,permanent}, /api/admin/trash/purge-expired"),
+    ("business-plan", "/api/admin/business-plan/*"),
+    ("creator-ecosystem", "/api/creator-ecosystem/*, /api/admin/creator-ecosystem/*"),
+    ("studio-virtual-space-booking", "/api/studio/space/{bookings,waitlist,gallery-likes}/*"),
+    ("ip-governance", "/api/ip-governance/*"),
+    ("studio-virtual-space-access", "/api/studio/space/access/*"),
+    ("studio-virtual-space-decoration", "/api/studio/space/{decoration,furniture}/*"),
+    ("supporter-payment", "/api/supporter-payments/*, /api/admin/supporter-payments/*"),
+    ("team-subscription-billing", "/api/team-subscriptions/*"),
+    ("marketplace-settlement", "/api/marketplace/settlements/*, /api/admin/marketplace/settlements/*"),
+    (
+        "incident-alerts",
+        "/api/admin/{incident-status,incident-monitor,incidents}/*",
+    ),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 41] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 23] = [
     ("admin", "/api/admin/*"),
-    ("admin-nestjs-quality", "/api/admin/nestjs-quality/*"),
     (
         "admin-production-changes",
         "/api/admin/production-changes/*",
     ),
-    ("admin-workspace", "/api/admin/workspace/*"),
-    ("business-plan", "/api/business-plan/*"),
+    ("admin-workspace", "/api/admin/workspaces/toonstudio/*"),
     ("collaboration", "/api/collaborations/*"),
-    ("commerce", "/api/commerce/*"),
     ("community", "/api/community/*"),
-    ("corporate-billing", "/api/corporate-billing/*"),
-    ("corporate-quotation", "/api/corporate-quotation/*"),
-    ("creator", "/api/creator/*"),
-    ("creator-ecosystem", "/api/creator-ecosystem/*"),
+    ("corporate-billing", "/api/organizations/:id/{corporate-billing,tax-invoices,corporate-payments}/*, /api/admin/corporate-billing/*"),
+    ("corporate-quotation", "/api/organizations/:id/quotations/*, /api/admin/corporate-quotations/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
-    ("creator-support", "/api/creator-support/*"),
     (
         "customer-support",
         "/api/customer-support/*, /api/support/*",
     ),
     ("education", "/api/education/*"),
-    ("education-lti", "/api/education-lti/*"),
-    ("final-submission", "/api/final-submission/*"),
+    ("education-lti", "/api/education/{lti,lti-platforms,institutions,submissions}/*"),
     ("fortune", "/api/fortune/*"),
-    ("incident-alerts", "/api/incident-alerts/*"),
     ("integration-platform", "/api/integrations/*"),
-    ("ip-governance", "/api/ip-governance/*"),
-    ("marketplace-settlement", "/api/marketplace/settlements/*"),
-    ("meeting", "/api/meeting/*"),
+    ("meeting", "/api/collaborations/rooms/*"),
     ("membership-operations", "/api/membership/operations/*"),
     ("membership-wallet", "/api/membership/*"),
     ("messaging", "/api/messages/*"),
-    ("organization-sso", "/api/auth/sso/*"),
     ("personal-cloud", "/api/personal-cloud/*"),
     ("production-collaboration", "/api/production/*"),
-    ("promotion", "/api/promotions/*"),
-    ("recruitment", "/api/recruitment/*"),
+    (
+        "recruitment",
+        "/api/collaborations/{career,career-confirmations,teams}/*",
+    ),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
     ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
-    ("studio-team-trash", "/api/studio-team-trash/*"),
-    ("studio-virtual-space-access", "/api/studio/space/access/*"),
-    ("studio-virtual-space-booking", "/api/studio/space/*"),
-    ("studio-virtual-space-decoration", "/api/studio/space/*"),
-    ("supporter-payment", "/api/supporter-payments/*"),
-    ("team-subscription-billing", "/api/team-subscriptions/*"),
 ];
 pub fn handle(
     req: &HttpRequest,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
+    pg_read: Option<&PgReadPool>,
     rust_db_backend: &str,
     rust_db_authoritative: bool,
     outbound: &dyn OutboundHttpClient,
@@ -98,26 +107,37 @@ pub fn handle(
         }
         "/api/health/ready" => {
             if !storage.is_ready() {
-                return Err(ApiError::new(
-                    503,
-                    json!({
-                        "code": "SERVICE_NOT_READY",
-                        "status": "not_ready",
-                        "error": "service_not_ready",
-                        "capability": "service.readiness",
-                        "retryable": true,
-                        "retryAfterSeconds": 30,
-                        "incidentId": "inc_core_storage_not_ready",
-                        "message": "This feature is temporarily unavailable",
-                    }),
-                ));
+                return Err(not_ready_error("inc_core_storage_not_ready", 30));
+            }
+            if let Some(pg) = pg_read {
+                if pg.ping().is_err() {
+                    return Err(not_ready_error("inc_core_pg_not_ready", 10));
+                }
             }
             if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
-                probe_upstream_ready(upstream, config, outbound)?;
+                probe_upstream_ready(upstream, config, outbound, 2000)?;
             }
             Ok(Some(no_store_json(200, &json!({ "status": "ready" }))))
         }
-        "/api/health/capabilities" => Ok(Some(capabilities_response(config, storage))),
+        "/api/health/capabilities" => {
+            if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
+                return forward_upstream_capabilities(
+                    req.single_header("x-request-id"),
+                    upstream,
+                    config,
+                    outbound,
+                    2000,
+                )
+                .map(Some);
+            }
+            Ok(Some(no_store_json(
+                200,
+                &capabilities(
+                    config,
+                    storage.is_ready() && pg_read.is_none_or(|pg| pg.ping().is_ok()),
+                ),
+            )))
+        }
         "/api/health/migration-ledger" => Ok(Some(migration_ledger_response(
             config,
             rust_db_backend,
@@ -127,10 +147,84 @@ pub fn handle(
     }
 }
 
+fn not_ready_error(incident_id: &str, retry_after_seconds: u64) -> ApiError {
+    ApiError::new(
+        503,
+        json!({
+            "code": "SERVICE_NOT_READY",
+            "status": "not_ready",
+            "error": "service_not_ready",
+            "capability": "service.readiness",
+            "retryable": true,
+            "retryAfterSeconds": retry_after_seconds,
+            "incidentId": incident_id,
+            "message": "This feature is temporarily unavailable",
+        }),
+    )
+}
+
+fn forward_upstream_capabilities(
+    request_id: Option<&str>,
+    upstream: &str,
+    config: &ServerConfig,
+    outbound: &dyn OutboundHttpClient,
+    timeout_ms: u64,
+) -> Result<HttpResponse, ApiError> {
+    let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
+    if let Some(rid) = request_id {
+        headers.push(("x-request-id".to_string(), rid.to_string()));
+    }
+    if let Some(secret) = config.edge_origin_secret.as_deref() {
+        headers.push((
+            EDGE_ORIGIN_AUTH_HEADER.to_string(),
+            String::from_utf8_lossy(secret).into_owned(),
+        ));
+    }
+    let res = outbound.execute(&OutboundRequest {
+        method: "GET".into(),
+        url: format!("{}/api/health/capabilities", upstream.trim_end_matches('/')),
+        headers,
+        body: None,
+        timeout_ms,
+        max_response_bytes: 128 * 1024,
+    });
+    match res {
+        Ok(r)
+            if ((200..300).contains(&r.status) || r.status == 503)
+                && serde_json::from_slice::<Value>(&r.body).is_ok() =>
+        {
+            let mut out = HttpResponse {
+                status: r.status,
+                headers: vec![(
+                    "Content-Type".to_string(),
+                    "application/json; charset=utf-8".to_string(),
+                )],
+                body: ResponseBody::Bytes(r.body),
+            };
+            out.set_header("Cache-Control", "no-store, max-age=0");
+            out.set_header("Pragma", "no-cache");
+            Ok(out)
+        }
+        _ => Err(ApiError::new(
+            503,
+            json!({
+                "code": "SERVICE_UNAVAILABLE",
+                "status": "unavailable",
+                "error": "service_unavailable",
+                "capability": "health.capabilities",
+                "retryable": true,
+                "retryAfterSeconds": 10,
+                "message": "This feature is temporarily unavailable",
+            }),
+        )),
+    }
+}
+
 fn probe_upstream_ready(
     upstream: &str,
     config: &ServerConfig,
     outbound: &dyn OutboundHttpClient,
+    timeout_ms: u64,
 ) -> Result<(), ApiError> {
     let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
     if let Some(secret) = config.edge_origin_secret.as_deref() {
@@ -141,10 +235,10 @@ fn probe_upstream_ready(
     }
     let res = outbound.execute(&OutboundRequest {
         method: "GET".into(),
-        url: format!("{upstream}/api/health/ready"),
+        url: format!("{}/api/health/ready", upstream.trim_end_matches('/')),
         headers,
         body: None,
-        timeout_ms: 2_000,
+        timeout_ms,
         max_response_bytes: 32 * 1024,
     });
     match res {
@@ -172,14 +266,46 @@ fn no_store_json(status: u16, body: &Value) -> HttpResponse {
     res
 }
 
-fn capabilities_response(config: &ServerConfig, storage: &dyn CoreStorage) -> HttpResponse {
-    let ready = storage.is_ready();
+pub(super) fn probe(state: &super::CoreState, timeout: u64) -> Result<(bool, Value), &'static str> {
+    let start = std::time::Instant::now();
+    let config = &state.config;
+    let ready =
+        state.storage.is_ready() && state.pg_read.as_ref().is_none_or(|pg| pg.ping().is_ok());
+    let Some(upstream) = config.legacy_api_upstream_url.as_deref() else {
+        if start.elapsed().as_millis() >= u128::from(timeout) {
+            return Err("probe-timeout");
+        }
+        return Ok((ready, capabilities(config, ready)["capabilities"].take()));
+    };
+    let client = state.trusted_upstream_outbound.as_ref();
+    let left = || {
+        timeout
+            .saturating_sub(start.elapsed().as_millis() as u64)
+            .max(1)
+    };
+    let response = forward_upstream_capabilities(None, upstream, config, client, left());
+    let ready = ready && probe_upstream_ready(upstream, config, client, left()).is_ok();
+    if start.elapsed().as_millis() >= u128::from(timeout) {
+        return Err("probe-timeout");
+    }
+    let ResponseBody::Bytes(bytes) = response.map_err(|_| "probe-failed")?.body else {
+        return Err("probe-failed");
+    };
+    let mut body: Value = serde_json::from_slice(&bytes).map_err(|_| "probe-failed")?;
+    let caps = body
+        .get_mut("capabilities")
+        .filter(|v| v.is_object())
+        .ok_or("probe-failed")?
+        .take();
+    Ok((ready, caps))
+}
+fn capabilities(config: &ServerConfig, ready: bool) -> Value {
     let legacy_up = config.legacy_api_upstream_url.is_some();
     let wave_bc_state = if legacy_up { "available" } else { "degraded" };
     let db_state = if ready { "available" } else { "unavailable" };
     let overall_degraded = !ready || !legacy_up;
 
-    let body = json!({
+    json!({
         "status": if overall_degraded { "degraded" } else { "available" },
         "incidentId": if overall_degraded { json!("inc_strangler_partial_migration") } else { Value::Null },
         "retryAfterSeconds": if overall_degraded { json!(30) } else { Value::Null },
@@ -198,8 +324,7 @@ fn capabilities_response(config: &ServerConfig, storage: &dyn CoreStorage) -> Ht
             "publishing": wave_bc_state,
             "serverAi": "available",
         }
-    });
-    no_store_json(200, &body)
+    })
 }
 
 fn migration_ledger_response(
@@ -210,9 +335,23 @@ fn migration_ledger_response(
     let migrated: Vec<Value> = MIGRATED_RUST_MODULES
         .iter()
         .map(|(name, prefix)| {
+            let wave = match *name {
+                "admin-nestjs-quality"
+                | "submission-review"
+                | "studio-team-trash"
+                | "promotion"
+                | "creator-support"
+                | "studio-virtual-space-access"
+                | "studio-virtual-space-decoration"
+                | "supporter-payment"
+                | "team-subscription-billing"
+                | "marketplace-settlement"
+                | "incident-alerts" => "4C",
+                _ => "A",
+            };
             json!({
                 "module": name,
-                "wave": "A",
+                "wave": wave,
                 "runtime": "rust-native",
                 "routePrefix": prefix,
                 "status": "implemented",
@@ -244,7 +383,8 @@ fn migration_ledger_response(
             "rustDbAdapter": rust_db_backend,
             "rustDbAuthoritative": rust_db_authoritative,
             "stranglerUpstreamConfigured": config.legacy_api_upstream_url.is_some(),
-            "totalModules": MIGRATED_RUST_MODULES.len() + REMAINING_NEST_MODULES.len(),
+            // studio-live is a capability of the creator Nest module, not a separate directory.
+            "totalModules": MIGRATED_RUST_MODULES.iter().filter(|(name,_)|*name!="studio-live").count()+REMAINING_NEST_MODULES.len(),
             "migratedCount": MIGRATED_RUST_MODULES.len(),
             "remainingCount": REMAINING_NEST_MODULES.len(),
             "migratedModules": migrated,

@@ -1,3 +1,4 @@
+import { TITLES } from "@toonstudio/contracts/catalog/catalog-store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -6,7 +7,6 @@ import {
   KMAS_LOOKUP_CACHE_MAX_ENTRIES,
   kmasLookupCacheStats,
 } from "../../../../../apps/api/src/server/kmas";
-import { TITLES } from "../../../../../packages/core/src/catalog/catalog-store";
 
 
 import type { Title } from "../../../../../apps/web/src/shared/lib/types";

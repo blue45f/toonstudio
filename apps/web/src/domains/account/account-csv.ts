@@ -1,10 +1,5 @@
 import type { CreatorRoleProfile } from "@/shared/lib/creator-role-contract";
-
-function escapeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildAccountProfileSnapshotCsv(input: {
   readonly userId: string;

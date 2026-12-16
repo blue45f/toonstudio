@@ -8,7 +8,7 @@ import {
   BaselineError, evaluateSizes, RefusedError, rewriteBaseline, validateBaseline,
 } from "./lib/source-file-size-ratchet.mjs";
 import {
-  countLines, hasTsNoCheckDirective, isTargetSourceFile,
+  countLines, hasTsNoCheckDirective, isTargetRustSourceFile, isTargetSourceFile,
 } from "./lib/source-file-size-scan.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -319,4 +319,55 @@ test("저장소에 커밋된 기준선은 형식이 유효하고 상한 정책�
   assert.deepEqual(baseline.tsNoCheck, [...baseline.tsNoCheck].sort(), "tsNoCheck 목록은 정렬된 상태를 유지한다");
   assert.deepEqual(Object.keys(baseline.files), Object.keys(baseline.files).sort(), "files 키는 정렬된 상태를 유지한다");
   for (const file of Object.keys(baseline.files)) assert.equal(isTargetSourceFile(file), true, `${file} 는 측정 대상이어야 합니다`);
+});
+
+test("Rust(crates/**/*.rs) 대상 필터는 벤더·target을 제외하고 non-vendor .rs를 포함한다", () => {
+  const included = [
+    "crates/studio-wasm64-fast-kernels/src/lib.rs",
+    "crates/toonstudio-core-api/tests/integration_migrated_domains.rs",
+  ];
+  const excluded = [
+    "crates/vendor/wgpu-toon/src/lib.rs",
+    "crates/foo/target/debug/build.rs",
+    "crates/foo/Cargo.toml",
+    "apps/web/src/lib.rs",
+  ];
+  for (const file of included) assert.equal(isTargetRustSourceFile(file), true, file);
+  for (const file of excluded) assert.equal(isTargetRustSourceFile(file), false, file);
+});
+
+test("CLI: Rust 파일 크기 래칫이 신규 초과·기존 증가를 차단하고 vendor 는 무시하며 --rust --tighten 으로 잠근다", (t) => {
+  const root = createRepository(t, {
+    "apps/web/src/ok.ts": linesOf(10),
+    "crates/engine/src/legacy.rs": linesOf(900),
+    "crates/vendor/third/huge.rs": linesOf(2500),
+  });
+  assert.equal(runCli(SCRIPT, root, ["--update-baseline", "--reason", "JS"]).status, 0);
+  assert.equal(runCli(SCRIPT, root, ["--rust", "--update-baseline", "--reason", "Rust"]).status, 0);
+  assert.equal(runCli(SCRIPT, root).status, 0);
+
+  writeTree(root, { "crates/engine/src/new-big.rs": linesOf(801) });
+  const over = runCli(SCRIPT, root);
+  assert.equal(over.status, 1, over.output);
+  assert.match(over.stdout, /new-big\.rs/u);
+
+  rmSync(path.join(root, "crates/engine/src/new-big.rs"));
+  appendFileSync(path.join(root, "crates/engine/src/legacy.rs"), "fn extra() {}\n");
+  const grew = runCli(SCRIPT, root);
+  assert.equal(grew.status, 1, grew.output);
+  assert.match(grew.stdout, /legacy\.rs/u);
+
+  writeFileSync(path.join(root, "crates/engine/src/legacy.rs"), linesOf(820));
+  assert.equal(runCli(SCRIPT, root, ["--rust", "--tighten"]).status, 0);
+  const rustBaseline = JSON.parse(readFileSync(path.join(root, "config/rust-source-file-size-baseline.json"), "utf8"));
+  assert.deepEqual(rustBaseline.files, { "crates/engine/src/legacy.rs": 820 });
+});
+
+test("저장소에 커밋된 Rust 기준선은 형식이 유효하고 모든 키가 non-vendor crates/**/*.rs 대상이다", () => {
+  const baseline = JSON.parse(readFileSync(new URL("../config/rust-source-file-size-baseline.json", import.meta.url), "utf8"));
+  assert.doesNotThrow(() => validateBaseline(baseline));
+  assert.equal(baseline.limit, 800);
+  assert.deepEqual(baseline.tsNoCheck, []);
+  assert.deepEqual(Object.keys(baseline.files), Object.keys(baseline.files).sort(), "files 키는 정렬된 상태를 유지한다");
+  for (const file of Object.keys(baseline.files)) assert.equal(isTargetRustSourceFile(file), true, `${file} 는 Rust 측정 대상이어야 합니다`);
 });

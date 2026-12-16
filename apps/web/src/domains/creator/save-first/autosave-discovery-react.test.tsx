@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
-import { URL as NodeURL } from "node:url";
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   createStudioAutosaveDiscoveryFence,
   discoverStudioAutosaveRecovery,
@@ -306,7 +305,7 @@ describe("최초 복구의 세션 교체와 React 생명주기", () => {
 });
 
 describe("bare /studio/canvas의 지연된 실제 복구", () => {
-  const host = readFileSync(new NodeURL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const host = readStudioCuttoonEditorHostSource();
   const expression = host.match(/const initialRecoveryLocalDraft = ([\s\S]*?);/)?.[1];
   if (!expression) throw new Error("Host eligibility expression missing");
   // 별도 정책을 복제하지 않고 실제 Host의 대상 조건을 실행한다.

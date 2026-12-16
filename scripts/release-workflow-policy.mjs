@@ -279,6 +279,7 @@ const RESOLVED_PUBLISHER_GUARDS = {
     provider: "Onpod",
     job: [
       "always() && github.ref == 'refs/heads/main' && needs.verify-release-gate.result == 'success' &&",
+      "(needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&",
       "(needs.build-api-container.result == 'success' || needs.build-api-container.result == 'skipped') &&",
       "(needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true' || needs.verify-release-gate.outputs.effective_sync_api_env_onpod == 'true') &&",
       "inputs.onpod_confirm == 'CONFIRM-ONPOD-TOONSTUDIO-API'",

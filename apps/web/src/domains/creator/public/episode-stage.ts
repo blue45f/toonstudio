@@ -12,7 +12,7 @@
  * 표면이 이 합성을 각자 다시 쓰면 QC 유무만으로 식자·검수 판정이 갈려
  * "같은 회차가 표면을 옮기면 다른 단계"가 되므로, 합성은 여기 한 곳뿐이다.
  */
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { deriveEpisodeQcChecklist } from "../production-hub/production-episode-qc";
 import {

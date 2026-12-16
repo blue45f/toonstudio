@@ -1,16 +1,15 @@
 #![cfg(feature = "pro-raster-tools")]
 
 use studio_wasm64_drawing_core::{
-    apply_cube_lut_3d_in_place, apply_heal_clone_dabs_rgba,
-    apply_liquify_displacement_field_rgba, apply_raster_adjustment_in_place,
-    delaunay_triangulate_2d, dodge_burn_stroke_rgba_in_place, scan_flood_region_mask_euclidean,
-    smudge_stroke_rgba_in_place, stabilize_stroke_samples_xyt, wasm_apply_cube_lut_3d_rgba,
-    wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d, wasm_dodge_burn_stroke_rgba,
-    wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba, wasm_liquify_field_rgba,
-    wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba, wasm_stabilize_stroke_samples,
-    DodgeBurnKernelMode, DodgeBurnStrokeConfig, DodgeBurnTonalRange, HealCloneDabSpec,
-    LiquifyFieldApplySpec, RasterAdjustmentKind, SmudgeStrokeConfig, StabilizerKernelMode,
-    RASTER_ADJUST_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
+    apply_cube_lut_3d_in_place, apply_heal_clone_dabs_rgba, apply_liquify_displacement_field_rgba,
+    apply_raster_adjustment_in_place, delaunay_triangulate_2d, dodge_burn_stroke_rgba_in_place,
+    scan_flood_region_mask_euclidean, smudge_stroke_rgba_in_place, stabilize_stroke_samples_xyt,
+    wasm_apply_cube_lut_3d_rgba, wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d,
+    wasm_dodge_burn_stroke_rgba, wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba,
+    wasm_liquify_field_rgba, wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba,
+    wasm_stabilize_stroke_samples, DodgeBurnKernelMode, DodgeBurnStrokeConfig, DodgeBurnTonalRange,
+    HealCloneDabSpec, LiquifyFieldApplySpec, RasterAdjustmentKind, SmudgeStrokeConfig,
+    StabilizerKernelMode, RASTER_ADJUST_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
 };
 
 #[test]
@@ -59,7 +58,7 @@ fn smudge_stroke_blends_and_supports_finger_painting() {
 fn dodge_burn_sponge_and_glow_shift_preserve_alpha() {
     let (w, h) = (24u32, 24u32);
     let mut rgba = vec![0u8; (w * h * 4) as usize];
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0 {
         px.copy_from_slice(&[120, 90, 160, 200]);
     }
     let pts = [[12.0_f32, 12.0], [14.0, 12.0]];
@@ -113,10 +112,9 @@ fn heal_clone_and_liquify_field_and_euclidean_flood_mask_work() {
         dest_x: 12.0,
         dest_y: 8.0,
     }];
-    let stamped = apply_heal_clone_dabs_rgba(
-        &src, w, h, &mut dst, w, h, &dabs, 3.0, 0.7, 1.0, true, true,
-    )
-    .expect("heal ok");
+    let stamped =
+        apply_heal_clone_dabs_rgba(&src, w, h, &mut dst, w, h, &dabs, 3.0, 0.7, 1.0, true, true)
+            .expect("heal ok");
     assert_eq!(stamped, 1);
 
     let raw_dabs = [3.0_f32, 8.0, 12.0, 8.0];
@@ -175,9 +173,8 @@ fn heal_clone_and_liquify_field_and_euclidean_flood_mask_work() {
     let matched = scan_flood_region_mask_euclidean(&src, w, h, 2, 2, 10, &mut mask).unwrap();
     assert_eq!(matched, 8 * 16);
     let mut mask_ffi = vec![0u8; (w * h) as usize];
-    let m_rc = unsafe {
-        wasm_scan_flood_region_mask(src.as_ptr(), mask_ffi.as_mut_ptr(), w, h, 2, 2, 10)
-    };
+    let m_rc =
+        unsafe { wasm_scan_flood_region_mask(src.as_ptr(), mask_ffi.as_mut_ptr(), w, h, 2, 2, 10) };
     assert_eq!(m_rc, 128);
     assert_eq!(mask, mask_ffi);
 }

@@ -1,9 +1,10 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const workflow = readFileSync(new URL("../.github/workflows/main-full-qa-fast-diagnostics.yml", import.meta.url), "utf8");
+const workflow = suiteSource("main-full-qa-fast-diagnostics");
 const probes = [
   { name: "In-app route matrix", variable: "TOONSPECTRUM_INAPP_VERIFY_DIR", script: "verify-studio-inapp-browser.mts", command: "pnpm run verify:studio-inapp-browser" },
   { name: "In-app feature sweep", variable: "TOONSPECTRUM_SWEEP_VERIFY_DIR", script: "verify-studio-inapp-feature-sweep.mts", command: "pnpm run verify:studio-inapp-feature-sweep" },

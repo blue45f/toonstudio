@@ -22,7 +22,7 @@ describe("Living Ink Studio wiring boundary", () => {
   it("uses the same effective scope for pointer admission, actions, and displayed controls", () => {
     const pointerStart = studioPageSource.indexOf("function beginStudioLivingInkStroke");
     const pointerEnd = studioPageSource.indexOf(
-      "function appendStudioLivingInkAuthoritativeSuffix",
+      "const liveDynamicBrushOverlayRendererRef =",
       pointerStart,
     );
     const actionStart = studioPageSource.indexOf("async function applyStudioLivingInkAction");

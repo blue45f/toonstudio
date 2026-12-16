@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const fileUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
-const source = readFileSync(fileUrl, "utf8");
+const source = readStudioCuttoonEditorHostSource("host-relative");
 const modalsSource = readFileSync(
   new URL("../canvas/StudioCanvasModalsBody.tsx", import.meta.url),
   "utf8",
@@ -21,7 +23,8 @@ const sourceFiles = [
 
 function functionSource(name: string): string {
   function find(node: ts.Node): ts.FunctionDeclaration | undefined {
-    if (ts.isFunctionDeclaration(node) && node.name?.text === name) return node;
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name
+      && !node.parameters[0]?.type?.getText(node.getSourceFile()).includes("EditorForwardSlots")) return node;
     return ts.forEachChild(node, find);
   }
   for (const file of sourceFiles) {

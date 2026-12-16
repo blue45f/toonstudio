@@ -1,4 +1,4 @@
-import type { FortuneReading } from "@toonstudio/core/fortune";
+import type { FortuneReading } from "@toonstudio/contracts/fortune";
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId, ComicMood } from "@/shared/components/comic/comic-cast";
 

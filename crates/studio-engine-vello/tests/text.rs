@@ -115,7 +115,9 @@ fn korean_outline_scene_roundtrip_keeps_cpu_pixels() {
     assert_eq!(before, after, "글리프 PathIR 직렬화 후 픽셀이 바뀜");
     assert!(
         before
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|pixel| pixel[0] < 200 && pixel[3] == 255)
             .count()
             > 300
@@ -175,7 +177,9 @@ fn glyph_paths_render_through_vello_cpu() {
     let scene = parse_scene(&scene_json).unwrap();
     let pixels = render_scene(&scene).unwrap();
     let inked = pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| px[0] < 200 && px[3] == 255)
         .count();
     assert!(
@@ -592,7 +596,9 @@ fn vertical_glyph_paths_render_through_vello_cpu() {
     let scene = parse_scene(&scene_json).unwrap();
     let pixels = render_scene(&scene).unwrap();
     let inked = pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| px[0] < 200 && px[3] == 255)
         .count();
     assert!(

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 
 
@@ -11,7 +12,7 @@ function source(path: string): string {
 }
 
 function liveSurfaceStartSource(): string {
-  const host = source("../StudioCuttoonEditorHost.tsx");
+  const host = readStudioCuttoonEditorHostSource("host-relative");
   expect(host).toContain('import { bindStudioDrawLiveSurfaces } from "./studio-cuttoon-editor/studio-live-surface-start"');
   expect(host).toContain("const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({");
   expect(host).toContain("    beginStudioDrawLiveSurfaces,");
@@ -22,7 +23,7 @@ function liveSurfaceStartSource(): string {
 
 describe("Studio native live-surface quality integration", () => {
   it("lets only a native-DPR Canvas overlay with a successful begin own the draft", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     const surfaceStart = liveSurfaceStartSource();
     const begin = surfaceStart.indexOf("const overlayCandidate =");
     const end = surfaceStart.indexOf("const predictionTailEligible =", begin);
@@ -60,7 +61,7 @@ describe("Studio native live-surface quality integration", () => {
   });
 
   it("paints the live eraser draft on the main layer with destination-out for real pixel lifting", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     const viewport = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
     const flushStart = page.indexOf("const flushDirectLiveDraft =");
     const flushEnd = page.indexOf("const flushDirectLiveDraftNow =", flushStart);
@@ -79,7 +80,7 @@ describe("Studio native live-surface quality integration", () => {
   });
 
   it("does not admit prediction or block the exact dynamic fallback from a mere candidate", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     const surfaceStart = liveSurfaceStartSource();
     const begin = surfaceStart.indexOf("const overlayCandidate =");
     const end = surfaceStart.indexOf("armTransientPenInkSurfaces({", begin);

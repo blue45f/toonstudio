@@ -1,0 +1,39 @@
+name: e2e verification
+on:
+  workflow_call:
+    inputs:
+      suite: { required: true, type: string }
+      timeout: { required: true, type: number }
+      runner: { required: true, type: string }
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.run_id }}-${{ inputs.suite }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout }}
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - if: inputs.suite == 'studio-manual'
+        uses: ./.github/actions/studio-manual
+        env:
+          VITE_CATALOG_SOURCE: static
+      - if: inputs.suite == 'studio-editor-client-runtime'
+        uses: ./.github/actions/studio-editor-client-runtime
+      - if: inputs.suite == 'studio-promo-video'
+        uses: ./.github/actions/studio-promo-video
+        env:
+          PLAYWRIGHT_CHANNEL: ""
+      - if: inputs.suite == 'studio-brush-quality-portfolio'
+        uses: ./.github/actions/studio-brush-quality-portfolio
+      - if: inputs.suite == 'studio-brush-semantic-quality'
+        uses: ./.github/actions/studio-brush-semantic-quality
+      - if: inputs.suite == 'studio-2d-asset-quality'
+        uses: ./.github/actions/studio-2d-asset-quality

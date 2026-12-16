@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import { FortuneBirthProfileFields } from "./FortuneBirthProfileFields";
 import { TarotSpreadPicker } from "./TarotSpreadPicker";
 
-import type { TarotSpreadId } from "@toonstudio/core/fortune";
+import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
 import type { Character, FortuneTab } from "./fortune-page-data";
 
 /**

@@ -2,6 +2,7 @@ import { creatorRestStatusText } from "../creator-rest-status-i18n";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { getSharedThreeTextureLoader } from "../bg3d/studio-bg3d-cc0-pbr-texture-loader";
 import type { StudioLift3dRenderBuffers } from "./studio-lift3d-render-buffers";
 
 /**
@@ -264,7 +265,7 @@ export function StudioLift3dPreview({ buffers, textureUrl, unlit }: StudioLift3d
     let nextTexture: THREE.Texture | null = null;
     if (textureUrl !== null) {
       // 텍스처는 비동기로 도착한다. 도착을 알리지 않으면 온디맨드 루프가 그리지 않아 무채색으로 남는다.
-      nextTexture = new THREE.TextureLoader().load(textureUrl, () => {
+      nextTexture = getSharedThreeTextureLoader().load(textureUrl, () => {
         if (!cancelled) active.scheduleRender();
       });
       nextTexture.colorSpace = THREE.SRGBColorSpace;

@@ -4,10 +4,11 @@ import { defineConfig } from "@playwright/test";
 
 import baseConfig from "../../playwright.config";
 
+const isListing = process.argv.includes("--list");
 if (process.env.STUDIO_BG3D_WEBGPU_GIZMO !== "1") {
   throw new Error("BG3D runtime verification requires STUDIO_BG3D_WEBGPU_GIZMO=1.");
 }
-if (!existsSync("dist/index.html")) {
+if (!isListing && !existsSync("dist/index.html")) {
   throw new Error("Missing production build. Run pnpm run build:bundle before the BG3D runtime gate.");
 }
 
@@ -25,12 +26,14 @@ export default defineConfig({
   workers: 1,
   globalSetup: "../../scripts/studio-bg3d-runtime-setup.mts",
   outputDir: "../../test-results/bg3d-runtime",
-  reporter: [
-    ["list"],
-    ["html", { outputFolder: "../../test-results/bg3d-runtime-report", open: "never" }],
-    ["json", { outputFile: "../../test-results/bg3d-runtime-results.json" }],
-    ["../../scripts/studio-bg3d-runtime-reporter.ts"],
-  ],
+  reporter: isListing
+    ? [["list"]]
+    : [
+        ["list"],
+        ["html", { outputFolder: "../../test-results/bg3d-runtime-report", open: "never" }],
+        ["json", { outputFile: "../../test-results/bg3d-runtime-results.json" }],
+        ["../../scripts/studio-bg3d-runtime-reporter.ts"],
+      ],
   use: {
     ...baseConfig.use,
     baseURL,

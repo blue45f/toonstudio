@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProductionTaskOutputEvidence, SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import type { ProductionTaskOutputEvidence, SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import { ProductionCommandSchema } from "./production-collaboration.dto";
 import { ProductionTaskOutputEvidenceSchema, SubmissionSchema, SubmitProductionTaskOutputCommandSchema } from "./production-submission.dto";
 

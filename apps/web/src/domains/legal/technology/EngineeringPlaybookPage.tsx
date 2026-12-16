@@ -1,15 +1,10 @@
-import { ArrowRight, Bot, Boxes, Brush, Check, CheckCircle2, Copy, Cuboid, Database, Download, ExternalLink, Film, Gauge, Globe2, Layers3, LibraryBig, Presentation, Share2, ShieldCheck, Sparkles, UsersRound, Workflow, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bot, Boxes, Brush, Check, CheckCircle2, Compass, Copy, Cuboid, Database, Download, ExternalLink, Film, Gauge, Globe2, Layers3, LibraryBig, Presentation, Share2, ShieldCheck, UsersRound, Workflow, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
 import { downloadEngineeringPlaybookCsv } from "./engineering-playbook-csv";
-import {
-  ENGINEERING_AI_WORKBENCH,
-  ENGINEERING_BENCHMARK_GROUPS,
-  ENGINEERING_PLAYBOOK_DOSSIERS,
-  ENGINEERING_PLAYBOOK_PRINCIPLES,
-} from "./engineering-playbook-content";
+import { useEngineeringPlaybookData } from "./engineering-technology-hooks";
 import type { EngineeringStatus } from "./engineering-story-content";
 import {
   EngineeringDisclosure,
@@ -155,9 +150,15 @@ export function EngineeringPlaybookPage() {
     setCopied(true);
   };
 
+  const {
+    principles,
+    dossiers,
+    benchmarkGroups,
+    aiWorkbench,
+  } = useEngineeringPlaybookData();
   const visibleDossiers = statusFilter === "all"
-    ? ENGINEERING_PLAYBOOK_DOSSIERS
-    : ENGINEERING_PLAYBOOK_DOSSIERS.filter((item) => item.status === statusFilter);
+    ? dossiers
+    : dossiers.filter((item) => item.status === statusFilter);
 
   useDocumentTitle(
     bi("ToonStudio 기술 플레이북 · 설계 원칙과 아키텍처 결정", "ToonStudio engineering playbook · Principles and architecture decisions"),
@@ -231,9 +232,9 @@ export function EngineeringPlaybookPage() {
         ]}
         meta={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("원칙 {value0}", "{value0} principles")), { value0: ENGINEERING_PLAYBOOK_PRINCIPLES.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("결정 {value0}", "{value0} decisions")), { value0: ENGINEERING_PLAYBOOK_DOSSIERS.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("벤치마크군 {value0}", "{value0} benchmark groups")), { value0: ENGINEERING_BENCHMARK_GROUPS.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("원칙 {value0}", "{value0} principles")), { value0: principles.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("결정 {value0}", "{value0} decisions")), { value0: dossiers.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("벤치마크군 {value0}", "{value0} benchmark groups")), { value0: benchmarkGroups.length })}</EngineeringMetaChip>
           </>
         )}
       />
@@ -251,7 +252,7 @@ export function EngineeringPlaybookPage() {
               )}
             />
             <ol className="grid gap-3 md:grid-cols-2 2xl:grid-cols-5">
-              {ENGINEERING_PLAYBOOK_PRINCIPLES.map((principle, index) => (
+              {principles.map((principle, index) => (
                 <li key={principle.id} className="rounded-3xl border border-line/70 bg-card/65 p-5 shadow-sm">
                   <span className="flex items-center justify-between gap-3">
                     <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
@@ -335,7 +336,7 @@ export function EngineeringPlaybookPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <BulletList icon={Workflow} title={bi("구조와 선택", "Architecture and decisions")} items={dossier.architecture.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={CheckCircle2} title={bi("기술적 성과", "Engineering achievements")} items={dossier.achievements.map((item) => bi(item.ko, item.en))} />
-                      <BulletList icon={Sparkles} title={bi("다른 서비스에 적용", "Apply elsewhere")} items={dossier.portability.map((item) => bi(item.ko, item.en))} />
+                      <BulletList icon={Compass} title={bi("다른 서비스에 적용", "Apply elsewhere")} items={dossier.portability.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={ShieldCheck} title={bi("한계와 금지된 주장", "Limits and prohibited claims")} items={dossier.limits.map((item) => bi(item.ko, item.en))} />
                     </div>
                     <h4 className="mt-5 flex items-center gap-2 text-sm font-bold text-fg">
@@ -364,7 +365,7 @@ export function EngineeringPlaybookPage() {
               )}
             />
             <div className="grid gap-4 xl:grid-cols-2">
-              {ENGINEERING_BENCHMARK_GROUPS.map((group) => (
+              {benchmarkGroups.map((group) => (
                 <article key={group.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
                   <h3 className="text-lg font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("비교 제품", "Compared products")}>
@@ -381,7 +382,7 @@ export function EngineeringPlaybookPage() {
                       <BulletList icon={LibraryBig} title={bi("공식 자료에서 확인한 패턴", "Patterns observed in official material")} items={group.observedPatterns.map((item) => bi(item.ko, item.en))} />
                     ) : null}
                     <div className="mt-3 grid gap-3 md:grid-cols-3">
-                      <BulletList icon={Sparkles} title={bi("배운 점", "Learned")} items={group.learned.map((item) => bi(item.ko, item.en))} />
+                      <BulletList icon={Layers3} title={bi("배운 점", "Learned")} items={group.learned.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={CheckCircle2} title={bi("적용", "Applied")} items={group.applied.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={ShieldCheck} title={bi("주장하지 않음", "Do not claim")} items={group.doNotClaim.map((item) => bi(item.ko, item.en))} />
                     </div>
@@ -412,7 +413,7 @@ export function EngineeringPlaybookPage() {
               )}
             />
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-              {ENGINEERING_AI_WORKBENCH.map((item) => (
+              {aiWorkbench.map((item) => (
                 <article key={item.id} className="rounded-3xl border border-line/70 bg-panel/60 p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-4">
                     <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">

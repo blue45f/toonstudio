@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { useSyncExternalStore } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { Bone, Euler, Group, Quaternion, Vector3 } from "three";
@@ -38,8 +39,8 @@ function fixture() {
   const document = { ...base, pose: captureCharacterPoseRuntimeV3({ source: vrm, poseId: "pose:initial", generationId: 1 }) };
   const authority = new CharacterAuthoringAuthority(document);
   const setCustomBones = vi.fn(); const setCustomYOffset = vi.fn(); const setPoseTranslations = vi.fn(); const setBodyRotation = vi.fn();
-  const h: StudioVrmPoserHost = { vrm, status: "ready", customBones: { leftIndexProximal: { rotation: [0.1, 0.2, 0.3] } }, customYOffset: 0,
-    poseTranslations: { root: [0, 0, 0], bones: {} }, bodyRotation: 0, setCustomBones, setCustomYOffset, setPoseTranslations, setBodyRotation };
+  const h = poserTestHost({ vrm, status: "ready", customBones: { leftIndexProximal: { rotation: [0.1, 0.2, 0.3] } }, customYOffset: 0,
+    poseTranslations: { root: [0, 0, 0], bones: {} }, bodyRotation: 0, setCustomBones, setCustomYOffset, setPoseTranslations, setBodyRotation });
   const setRuntimeSyncPending = vi.fn();
   function authoring(): CharacterAuthoringAuthorityHookResult {
     return { authority, snapshot: authority.getSnapshot(), hydrated: true, persistenceStatus: "ready", persistenceError: null,
@@ -101,7 +102,7 @@ describe("Pose V3 화면 적용 영수증", () => {
     { playback: "idleAnimation", settles: 0 },
   ])("V3 포즈의 뼈대 반영 후 정지 상태에서만 치맛단을 정착시킨다 ($playback)", ({ playback, settles }) => {
     const f = fixture();
-    if (playback) f.h[playback] = true;
+    if (playback) Reflect.set(f.h, playback, true);
     const resettlePhysics = vi.fn(() => expect(f.vrm.humanoid.update).toHaveBeenCalled());
     f.h.resettlePhysics = resettlePhysics;
     const hook = renderHook(() => f.useRuntime());
@@ -253,7 +254,7 @@ describe("Pose V3 화면 적용 영수증", () => {
     expect(hook.result.current.pending).toBe(false);
     expect(hook.result.current.runtimeError).toContain("정규화 rest");
     expect(f.setCustomBones).not.toHaveBeenCalled();
-    hook.rerender({ host: { ...f.h, vrm: { scene: new Group() } }, owner: f.authority });
+    hook.rerender({ host: poserTestHost({ ...f.h, vrm: { scene: new Group() } }), owner: f.authority });
     expect(hook.result.current.pending).toBe(false);
     expect(hook.result.current.runtimeError).toBeNull();
   });

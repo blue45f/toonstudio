@@ -1,11 +1,12 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { FORBIDDEN, buildManuscriptArt, maxBytesFor } from "./generate-manuscript-cards.mjs";
+import { FORBIDDEN, buildManuscriptArt, maxBytesFor, runManuscriptCardsGen } from "./generate-manuscript-cards.mjs";
 import { GLYPHS } from "./lib/manuscript-cards/glyphs.mjs";
 import { KINDS } from "./lib/manuscript-cards/kinds.mjs";
 import { slotProblems } from "./lib/manuscript-cards/labels.mjs";
@@ -110,4 +111,56 @@ describe("원고 그림 생성기", () => {
     expect(markup).not.toMatch(/#[0-9a-f]{6}/iu);
     expect(markup).not.toMatch(HANGUL);
   });
+
+  it("caches generated assets by input digest, skips unchanged writes, recovers tampering, and honors check/force", () => {
+    const tempRoot = mkdtempSync(joinTempRoot("manuscript-cards-cache-"));
+    const cacheFile = path.join(tempRoot, "cache-stamp.json");
+    const noop = () => {};
+    try {
+      const initial = runManuscriptCardsGen({ rootDir: tempRoot, cacheFile, log: noop, errorLog: noop });
+      expect(initial.skipped).toBe(false);
+      expect(initial.wrote.length).toBeGreaterThan(0);
+
+      const cached = runManuscriptCardsGen({ rootDir: tempRoot, cacheFile, log: noop, errorLog: noop });
+      expect(cached.skipped).toBe(true);
+      expect(cached.reason).toBe("cache-hit");
+      expect(cached.wrote).toEqual([]);
+
+      const sampleRel = initial.wrote[0];
+      const sampleFile = path.join(tempRoot, sampleRel);
+      const canonical = readFileSync(sampleFile, "utf8");
+      const past = new Date("2020-01-01T00:00:00.000Z");
+      utimesSync(sampleFile, past, past);
+      rmSync(cacheFile);
+
+      const unchangedRun = runManuscriptCardsGen({ rootDir: tempRoot, cacheFile, log: noop, errorLog: noop });
+      expect(unchangedRun.skipped).toBe(false);
+      expect(unchangedRun.wrote).toEqual([]);
+      expect(unchangedRun.unchanged).toContain(sampleRel);
+      expect(statSync(sampleFile).mtimeMs).toBe(past.getTime());
+
+      writeFileSync(sampleFile, "// tampered", "utf8");
+      const checkRun = runManuscriptCardsGen({ rootDir: tempRoot, check: true, cacheFile, log: noop, errorLog: noop });
+      expect(checkRun.skipped).toBe(false);
+      expect(checkRun.stale).toContain(sampleRel);
+
+      const recovered = runManuscriptCardsGen({ rootDir: tempRoot, cacheFile, log: noop, errorLog: noop });
+      expect(recovered.skipped).toBe(false);
+      expect(recovered.wrote).toContain(sampleRel);
+      expect(readFileSync(sampleFile, "utf8")).toBe(canonical);
+
+      utimesSync(sampleFile, past, past);
+      const forced = runManuscriptCardsGen({ rootDir: tempRoot, force: true, cacheFile, log: noop, errorLog: noop });
+      expect(forced.skipped).toBe(false);
+      expect(forced.reason).toBe("forced");
+      expect(forced.wrote).toContain(sampleRel);
+      expect(statSync(sampleFile).mtimeMs).toBeGreaterThan(past.getTime());
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
 });
+
+function joinTempRoot(prefix) {
+  return path.join(tmpdir(), prefix);
+}

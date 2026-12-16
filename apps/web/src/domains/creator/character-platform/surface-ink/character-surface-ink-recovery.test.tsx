@@ -50,6 +50,7 @@ describe("surface ink topology on real mesh recovery", () => {
     camera.position.z = 2;
     camera.updateMatrixWorld();
     f.scene.updateMatrixWorld(true);
+    if (!capture.gl) throw new Error("렌더러 대역 누락");
     const canvas = capture.gl.domElement;
     canvas.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
     const hook = f.start();
@@ -289,6 +290,7 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
     if (!capture) throw new Error("장면이 없습니다.");
     const camera = capture.camera as PerspectiveCamera;
     camera.position.z = 2; camera.updateMatrixWorld(); f.scene.updateMatrixWorld(true);
+    if (!capture.gl) throw new Error("렌더러 대역 누락");
     const canvas = capture.gl.domElement;
     canvas.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
     const hook = renderHook(() => useCharacterSurfaceInkRuntime({

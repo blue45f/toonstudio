@@ -30,7 +30,7 @@ import {
   type CreatorMarketplaceAuthoringKind,
   type CreatorMarketplaceBrushEngineKind,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { useT } from "@/shared/lib/i18n";
 
 const INPUT_CLASS =

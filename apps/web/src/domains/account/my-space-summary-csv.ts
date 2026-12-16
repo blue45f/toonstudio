@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export interface MySpaceSummaryCsvInput {
   exportedAt: string;
   roleFilter: string;
@@ -10,8 +12,7 @@ export interface MySpaceSummaryCsvInput {
 }
 
 export function escapeMySpaceCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildMySpaceSummaryCsv(input: MySpaceSummaryCsvInput): string {

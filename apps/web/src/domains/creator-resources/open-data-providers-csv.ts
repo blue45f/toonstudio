@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export type OpenDataAccessFilter = "all" | "keyless" | "keyed";
 
 export interface OpenDataProviderCatalogRow {
@@ -12,15 +14,8 @@ export interface OpenDataProviderCatalogRow {
   readonly searchPath: string;
 }
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeOpenDataCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseOpenDataAccessFilter(raw: string | null): OpenDataAccessFilter {

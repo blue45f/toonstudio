@@ -9,7 +9,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import "./production-hub-i18n";
 import {
   deriveProductionOperationsOverview,

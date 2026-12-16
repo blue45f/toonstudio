@@ -2,6 +2,14 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  BUILD_GENERATED_EARLY_HINT_TARGETS,
+  CROSS_ORIGIN_ISOLATED_ROUTE_PREFIXES,
+  MATERIALIZED_WASM_EARLY_HINT_TARGETS,
+  MAX_ROUTE_SPECIFIC_EARLY_HINTS,
+  ROUTE_EARLY_HINT_RULES,
+  resolveRouteEarlyHintLinks,
+} from "./route-early-hints";
 import { applyDocumentRouteHeaders, applyRootHintHeaders, resolveConfiguredRootPreloadLinks, serveStaticNavigation } from "./static-navigation";
 
 import { createCloudflareStaticGateway } from "./index";
@@ -189,5 +197,72 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
     expect(linkHeader.match(/bootstrap-theme-deadbeef\.js/gu)).toHaveLength(1);
     expect(linkHeader.match(/SpectrumNavIcon-css123\.css/gu)).toHaveLength(1);
     expect(headers.get("speculation-rules")).toBe('"/speculation-rules.json"');
+  });
+
+  it("경로별 103 Early Hints Link를 분기하고 공통 루트 힌트와 중복 없이 합친다", async () => {
+    const { request } = setup();
+    const navigate = { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } };
+    const studio = await request("/studio/works/draft_1", navigate);
+    expect(studio.headers.get("link")).toContain("</wasm/studio-wasm64-drawing-core.wasm>; rel=preload; as=fetch");
+    expect(studio.headers.get("link")).not.toContain("/data/catalog/manifest.json");
+
+    const search = await request("/search", navigate);
+    expect(search.headers.get("link")).toContain('</data/catalog/manifest.json>; rel=preload; as=fetch; type="application/json"; crossorigin');
+    expect(search.headers.get("link")).not.toContain("studio-wasm64");
+    expect(search.headers.get("link")?.match(/space-grotesk/gu)).toHaveLength(1);
+
+    const market = await request("/market/library", navigate);
+    expect(market.headers.get("link")).not.toContain("as=fetch");
+
+    // 프리렌더된 문서(존재하는 HTML)도 같은 경로 계약을 받는다.
+    const prerendered = await serveStaticNavigation(
+      new Request(`${ORIGIN}/draw-app`, navigate),
+      new URL(`${ORIGIN}/draw-app`),
+      { fetch: vi.fn(async () => new Response(SHELL, { headers: { "content-type": "text/html; charset=utf-8" } })) },
+    );
+    expect(prerendered.headers.get("cross-origin-opener-policy")).toBe("same-origin");
+    expect(prerendered.headers.get("cross-origin-embedder-policy")).toBe("credentialless");
+  });
+
+  it("경로 전용 힌트는 상한 이하이고 fetch 힌트는 모두 crossorigin이며 대상 파일이 저장소에 있다", () => {
+    for (const rule of ROUTE_EARLY_HINT_RULES) {
+      const links = resolveRouteEarlyHintLinks(rule.prefix);
+      expect(links.length).toBeGreaterThan(0);
+      expect(links.length).toBeLessThanOrEqual(MAX_ROUTE_SPECIFIC_EARLY_HINTS);
+      for (const link of links) {
+        if (link.includes("as=fetch")) expect(link).toMatch(/; crossorigin$/u);
+        const target = /<([^>]+)>/u.exec(link)?.[1] ?? "";
+        if (BUILD_GENERATED_EARLY_HINT_TARGETS.includes(target)) {
+          const generator = readFileSync(new URL("../../../scripts/build-static-catalog.ts", import.meta.url), "utf8");
+          expect(generator, target).toContain(`"${target.replace(/^\/data\//u, "")}"`);
+          continue;
+        }
+        if (MATERIALIZED_WASM_EARLY_HINT_TARGETS.includes(target)) {
+          const artifacts = readFileSync(new URL("../../../config/studio-wasm-artifacts.json", import.meta.url), "utf8");
+          expect(artifacts, target).toContain(`"path": "apps/web/public${target}"`);
+          continue;
+        }
+        expect(() => readFileSync(new URL(`../../../apps/web/public${target}`, import.meta.url)), target).not.toThrow();
+      }
+    }
+    expect(resolveRouteEarlyHintLinks("/studios")).toEqual([]);
+    expect(resolveRouteEarlyHintLinks("/search/")).toEqual(resolveRouteEarlyHintLinks("/search"));
+  });
+
+  it.each(CROSS_ORIGIN_ISOLATED_ROUTE_PREFIXES)("%s는 SharedArrayBuffer용 COOP/COEP를 _headers·응답 모두에서 고정한다", async (prefix) => {
+    const staticHeaders = readFileSync(new URL("../../../apps/web/public/_headers", import.meta.url), "utf8");
+    for (const block of [prefix, `${prefix}/*`]) {
+      const section = staticHeaders.split(/\r?\n(?=\S)/u).find((candidate) => candidate.split(/\r?\n/u)[0] === block) ?? "";
+      expect(section, block).toContain("Cross-Origin-Opener-Policy: same-origin");
+      expect(section, block).toContain("Cross-Origin-Embedder-Policy: credentialless");
+    }
+    const { request } = setup();
+    for (const path of [prefix, `${prefix}/nested/route`]) {
+      const response = await request(path, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
+      expect(response.headers.get("cross-origin-opener-policy")).toBe("same-origin");
+      expect(response.headers.get("cross-origin-embedder-policy")).toBe("credentialless");
+    }
+    const sibling = await request(`${prefix}x`, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
+    expect(sibling.headers.get("cross-origin-opener-policy")).toBeNull();
   });
 });

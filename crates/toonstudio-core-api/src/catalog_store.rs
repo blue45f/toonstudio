@@ -105,6 +105,8 @@ pub struct CatalogTitle {
     pub featured: bool,
     #[serde(default)]
     pub adapted_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_episodes: Option<u32>,
 }
 
 fn default_status() -> String {

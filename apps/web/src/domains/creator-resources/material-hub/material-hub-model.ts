@@ -1,7 +1,7 @@
 /**
  * 문장으로 소재 찾기 허브의 순수 모델 — React 의존성이 없다.
  *
- * 계획기(@toonstudio/core/material-intent-plan)가 낸 계획에 사용자의 조정(칩 켜기·끄기·검색어 편집)을
+ * 계획기(@/domains/creator/public/material-intent-plan)가 낸 계획에 사용자의 조정(칩 켜기·끄기·검색어 편집)을
  * 얹어 "어느 제공처에 어떤 검색어를 보낼지"를 정하고, 결과를 장면 보드·스튜디오·브리프로 넘기는 데
  * 필요한 변환을 둔다. 제공처 호출은 여기서 하지 않는다 — 호출은 사용자의 명시적 행동(제출·다시 시도·
  * 더 보기·다른 제공처 찾기)에서만 일어난다.
@@ -10,7 +10,7 @@ import {
   MATERIAL_INTENT_MAX_LENGTH,
   materialLensDefinition,
   materialMarketParams,
-} from "@toonstudio/core/material-intent-plan";
+} from "@/domains/creator/public/material-intent-plan";
 
 import { polyHavenKindOf } from "../polyhaven-resource";
 import { RESOURCE_SEARCH_CONFIG } from "../resource-search-config";
@@ -21,7 +21,7 @@ import type {
   MaterialIntentPlan,
   MaterialLensId,
   MaterialLensProvider,
-} from "@toonstudio/core/material-intent-plan";
+} from "@/domains/creator/public/material-intent-plan";
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 
 import { attributionMarkdown, RESOURCE_LABELS } from "@/shared/lib/creator-resources";

@@ -7,7 +7,7 @@ import {
   type ProductionProjectAggregate,
   type RevisionRef,
   type ScopeRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { createDemoRisk, PRODUCTION_DEMO_BASE_AT } from "./production-demo-risk";
 import { buildDemoSubmissionsAndRevisionLinks } from "./production-demo-submissions";

@@ -39,7 +39,7 @@ import {
   type SupporterFundingSummary,
   type SupporterPaymentPublicEntry,
   type SupporterPaymentStatus,
-} from "../../../../../packages/core/src/supporter-payment";
+} from "@toonstudio/contracts/supporter-payment";
 import {
   db,
   supporterFundingSettings,

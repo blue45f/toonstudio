@@ -3,7 +3,7 @@ import { ChevronDown, Globe2, Network, RefreshCw } from "lucide-react";
 import { Suspense, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
 import { ProductionProjectNav } from "./ProductionProjectNav";

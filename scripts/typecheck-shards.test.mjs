@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import "./typecheck-shards-worker-memory.test.mjs";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -20,12 +20,19 @@ import {
   mergeRunnerShardReports,
   parseArguments,
   parseDarwinVmStatAvailableBytes,
+  parseTsgoOutput,
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
+  resolveTsgoExecutable,
+  resolveTsgoRuntimeBudget,
+  runTsgoTypecheck,
+  SUPPORTED_TYPECHECK_ENGINES,
   verifyInShards,
   verifyInShardsAsync,
+  withTsgoHostLock,
 } from "./typecheck-shards.mjs";
+import { runGuardedTsgoCli } from "./run-tsgo-guarded.mjs";
 import {
   loadFullProgram,
   runWorker,
@@ -184,7 +191,7 @@ test("CLI는 독립 프로세스로 검사해 manifest와 진단 실패 종료 �
   try {
     const reportPath = join(context.root, "report.json");
     const result = spawnSync(process.execPath, [fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url)),
-      "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], { encoding: "utf8" });
+      "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], { encoding: "utf8" });
     assert.equal(result.status, 1, result.stderr);
     const report = JSON.parse(readFileSync(reportPath));
     assert.equal(report.complete, true);
@@ -400,7 +407,7 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
   try {
     const reportPath = join(context.root, "report.json");
     const scriptPath = fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url));
-    const cold = spawnSync(process.execPath, [scriptPath, "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
+    const cold = spawnSync(process.execPath, [scriptPath, "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
       encoding: "utf8",
     });
     assert.equal(cold.status, 0, cold.stderr);
@@ -408,7 +415,7 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
     assert.equal(coldReport.complete, true);
     assert.equal(coldReport.cacheReuse, undefined);
 
-    const warm = spawnSync(process.execPath, [scriptPath, "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
+    const warm = spawnSync(process.execPath, [scriptPath, "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
       encoding: "utf8",
     });
     assert.equal(warm.status, 0, warm.stderr);
@@ -687,7 +694,7 @@ test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·
     "postcss.config.mjs",
     "apps/web/src/app/main.tsx",
     "apps/web/public/assets/3d/environments/refined-v6/manifest.json",
-    "packages/core/src/index.ts",
+    "packages/contracts/src/index.ts",
     "crates/studio-engine-vello/pkg/studio_engine_vello.d.ts",
     "config/studio-production-toolchain.json",
     "scripts/verify-studio-menus.mts",
@@ -1581,4 +1588,345 @@ test("--max-active-files와 TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES는 1 이상 �
   );
   assert.equal(shardA.maxActiveFiles, 40);
   assert.equal(shardB.maxActiveFiles, 40);
+});
+
+test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed 실행을 검증한다", () => {
+  assert.deepEqual(SUPPORTED_TYPECHECK_ENGINES, ["tsc", "tsgo"]);
+  const installed = { isTsgoExecutable: () => true };
+  assert.equal(parseArguments([], installed).engine, "tsgo");
+  assert.equal(parseArguments([], { isTsgoExecutable: () => false }).engine, "tsgo");
+  assert.equal(parseArguments(["--runner-shard", "1/2"], installed).engine, "tsc");
+  assert.equal(parseArguments(["--engine=tsc"], installed).engine, "tsc");
+  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => true }).engine, "tsgo");
+  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => false }).engine, "tsgo");
+  assert.equal(
+    parseArguments(["--changed-only"], { TOONSTUDIO_TYPECHECK_ENGINE: "tsc", isTsgoExecutable: () => true }).engine,
+    "tsc",
+  );
+  assert.equal(
+    parseArguments(["--changed-only", "--engine=tsc"], { isTsgoExecutable: () => true }).engine,
+    "tsc",
+  );
+  assert.equal(parseArguments(["--changed-only", "--list"], { isTsgoExecutable: () => true }).engine, "tsc");
+  assert.equal(parseArguments(["--engine=tsgo"], {}).engine, "tsgo");
+  assert.equal(parseArguments(["--engine", "tsgo"], {}).engine, "tsgo");
+  assert.equal(parseArguments(["--engine=tsc"], { TOONSTUDIO_TYPECHECK_ENGINE: "tsgo" }).engine, "tsc");
+  assert.equal(parseArguments([], { TOONSTUDIO_TYPECHECK_ENGINE: "tsgo" }).engine, "tsgo");
+  assert.equal(
+    parseArguments([], { env: { TOONSTUDIO_TYPECHECK_ENGINE: "tsgo" }, isCi: false, totalMemoryBytes: 16 * GIB }).engine,
+    "tsgo",
+  );
+
+  for (const bad of ["swc", "babel", "TSGO", ""]) {
+    assert.throws(() => parseArguments([`--engine=${bad}`], {}), /--engine/u);
+    assert.throws(() => parseArguments(["--engine", bad], {}), /--engine/u);
+    assert.throws(
+      () => parseArguments([], { TOONSTUDIO_TYPECHECK_ENGINE: bad }),
+      /TOONSTUDIO_TYPECHECK_ENGINE/u,
+    );
+  }
+  assert.throws(() => parseArguments(["--engine"], {}), /--engine/u);
+  assert.throws(() => parseArguments(["--engine", "--list"], {}), /--engine/u);
+  assert.throws(
+    () => parseArguments(["--engine=tsc"], { TOONSTUDIO_TYPECHECK_ENGINE: "invalid" }),
+    /TOONSTUDIO_TYPECHECK_ENGINE/u,
+  );
+  assert.throws(() => parseArguments(["--engine=bad", "--engine=tsc"], {}), /--engine/u);
+
+  const root = mkdtempSync(join(tmpdir(), "toonstudio-tsgo-engine-"));
+  try {
+    const missingLocal = join(root, "no-such-bin", "tsgo");
+    const binDir = join(root, "bin");
+    mkdirSync(binDir, { recursive: true });
+    assert.equal(resolveTsgoExecutable({ env: { PATH: binDir }, localBin: missingLocal }), null);
+
+    const tsgoBin = join(binDir, "tsgo");
+    writeFileSync(
+      tsgoBin,
+      [
+        "#!/usr/bin/env node",
+        'const fs = require("node:fs");',
+        'const path = require("node:path");',
+        'const args = process.argv.slice(2);',
+        'const idx = args.indexOf("--project");',
+        'const cfg = JSON.parse(fs.readFileSync(args[idx + 1], "utf8"));',
+        'const entry = path.join(path.dirname(args[idx + 1]), cfg.files[0]);',
+        'const src = fs.readFileSync(entry, "utf8");',
+        'if (src.includes("BROKEN")) {',
+        '  process.stdout.write(`${entry}(1,7): error TS2322: Type \'string\' is not assignable to type \'number\'.\\n`);',
+        '  process.exit(2);',
+        '}',
+        'process.exit(0);',
+      ].join("\n"),
+    );
+    if (process.platform !== "win32") {
+      chmodSync(tsgoBin, 0o644);
+      assert.equal(resolveTsgoExecutable({ env: { PATH: binDir }, localBin: missingLocal }), null);
+      chmodSync(tsgoBin, 0o755);
+    }
+    assert.equal(resolveTsgoExecutable({ env: { PATH: binDir }, localBin: missingLocal }), tsgoBin);
+
+    const parsedDiag = parseTsgoOutput(
+      "entry.ts(3,5): error TS2322: Type 'string' is not assignable to type 'number'.\n  Detail line.\nerror TS6046: Invalid option.\n",
+      root,
+    );
+    assert.equal(parsedDiag.length, 2);
+    assert.deepEqual(parsedDiag[0], {
+      code: 2322,
+      category: 1,
+      message: "Type 'string' is not assignable to type 'number'.\nDetail line.",
+      file: join(root, "entry.ts"),
+      line: 3,
+      column: 5,
+    });
+    assert.deepEqual(parsedDiag[1], {
+      code: 6046,
+      category: 1,
+      message: "Invalid option.",
+    });
+
+    assert.throws(
+      () => runTsgoTypecheck({ project: join(root, "tsconfig.json") }, { executable: null }),
+      /tsgo 실행 파일/u,
+    );
+    assert.throws(
+      () => runTsgoTypecheck(
+        { project: join(root, "tsconfig.json") },
+        { executable: tsgoBin, spawnSyncFn: () => ({ status: 1, signal: null, stdout: "", stderr: "boom" }) },
+      ),
+      /비정상 종료/u,
+    );
+    assert.throws(
+      () => runTsgoTypecheck(
+        { project: join(root, "tsconfig.json") },
+        { executable: tsgoBin, spawnSyncFn: () => ({ status: null, signal: "SIGKILL", stdout: "", stderr: "" }) },
+      ),
+      /SIGKILL/u,
+    );
+
+    const context = fixture({ "entry.ts": "export const ok: number = 1;" }, { skipLibCheck: true });
+    try {
+      const scriptPath = fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url));
+      const missingReport = join(context.root, "tsgo-missing.json");
+      const missingRes = spawnSync(
+        process.execPath,
+        [scriptPath, "--engine=tsgo", "--project", context.project, "--report", missingReport],
+        { encoding: "utf8", env: { ...process.env, TOONSTUDIO_TSGO_BIN: "", PATH: join(root, "empty-path") } },
+      );
+      assert.equal(missingRes.status, 2, `${missingRes.stdout}\n${missingRes.stderr}`);
+      assert.match(missingRes.stderr, /tsgo 실행 파일/u);
+      assert.equal(JSON.parse(readFileSync(missingReport, "utf8")).complete, false);
+
+      const shardConflict = spawnSync(
+        process.execPath,
+        [scriptPath, "--engine=tsgo", "--runner-shard", "1/2", "--project", context.project, "--report", missingReport],
+        { encoding: "utf8", env: { ...process.env, TOONSTUDIO_TSGO_BIN: "", PATH: binDir } },
+      );
+      assert.equal(shardConflict.status, 2);
+
+      const okReportPath = join(context.root, "tsgo-ok.json");
+      const testLockDir = join(context.root, "tsgo-test.lock");
+      const okRes = spawnSync(
+        process.execPath,
+        [scriptPath, "--engine=tsgo", "--project", context.project, "--report", okReportPath],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            TOONSTUDIO_TSGO_BIN: "",
+            TOONSTUDIO_TSGO_LOCK_DIR: testLockDir,
+            PATH: `${binDir}:${process.env.PATH ?? ""}`,
+          },
+        },
+      );
+      assert.equal(okRes.status, 0, `${okRes.stdout}\n${okRes.stderr}`);
+      const okReport = JSON.parse(readFileSync(okReportPath, "utf8"));
+      assert.equal(okReport.engine, "tsgo");
+      assert.equal(okReport.complete, true);
+      assert.deepEqual(okReport.diagnostics, []);
+      assert.equal(typeof okReport.budget?.gomemlimit, "string");
+
+      writeFileSync(join(context.root, "entry.ts"), 'export const BROKEN: number = "oops";');
+      const errReportPath = join(context.root, "tsgo-err.json");
+      const errRes = spawnSync(
+        process.execPath,
+        [scriptPath, "--project", context.project, "--report", errReportPath],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            TOONSTUDIO_TYPECHECK_ENGINE: "tsgo",
+            TOONSTUDIO_TSGO_BIN: "",
+            TOONSTUDIO_TSGO_LOCK_DIR: testLockDir,
+            PATH: `${binDir}:${process.env.PATH ?? ""}`,
+          },
+        },
+      );
+      assert.equal(errRes.status, 1, `${errRes.stdout}\n${errRes.stderr}`);
+      const errReport = JSON.parse(readFileSync(errReportPath, "utf8"));
+      assert.equal(errReport.engine, "tsgo");
+      assert.equal(errReport.complete, false);
+      assert.equal(errReport.diagnostics.length, 1);
+      assert.equal(errReport.diagnostics[0].code, 2322);
+    } finally {
+      context.dispose();
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-tsgo-guarded CLI 래퍼를 검증한다", () => {
+  const fullLocal = resolveTsgoRuntimeBudget({
+    env: {},
+    isCi: false,
+    totalMemoryBytes: 32 * GIB,
+    availableMemoryBytes: 12 * GIB,
+    cpuCount: 12,
+    scope: "full",
+  });
+  assert.deepEqual(
+    {
+      gomemlimit: fullLocal.gomemlimit,
+      gogc: fullLocal.gogc,
+      gomaxprocs: fullLocal.gomaxprocs,
+      checkers: fullLocal.checkers,
+      singleThreaded: fullLocal.singleThreaded,
+    },
+    { gomemlimit: "4608MiB", gogc: "75", gomaxprocs: "4", checkers: 2, singleThreaded: false },
+  );
+
+  const changedLocal = resolveTsgoRuntimeBudget({
+    env: {},
+    isCi: false,
+    totalMemoryBytes: 32 * GIB,
+    availableMemoryBytes: 12 * GIB,
+    cpuCount: 12,
+    scope: "changed-only",
+  });
+  assert.equal(changedLocal.gomemlimit, "2048MiB");
+  assert.equal(changedLocal.singleThreaded, true);
+
+  const tightLocal = resolveTsgoRuntimeBudget({
+    env: {},
+    isCi: false,
+    totalMemoryBytes: 16 * GIB,
+    availableMemoryBytes: 3 * GIB,
+    cpuCount: 8,
+    scope: "full",
+  });
+  assert.equal(tightLocal.gomemlimit, "1382MiB");
+  assert.equal(tightLocal.singleThreaded, true);
+
+  const customEnvBudget = resolveTsgoRuntimeBudget({
+    env: { GOMEMLIMIT: "4096MiB", GOGC: "80", GOMAXPROCS: "3", TOONSTUDIO_TSGO_CHECKERS: "2" },
+    isCi: false,
+    totalMemoryBytes: 32 * GIB,
+    availableMemoryBytes: 16 * GIB,
+    cpuCount: 12,
+    scope: "full",
+  });
+  assert.equal(customEnvBudget.gomemlimit, "4096MiB");
+  assert.equal(customEnvBudget.gogc, "80");
+  assert.equal(customEnvBudget.gomaxprocs, "3");
+  assert.equal(customEnvBudget.checkers, 2);
+
+  let capturedCall = null;
+  runTsgoTypecheck(
+    { project: "/tmp/example/tsconfig.json", scope: "changed-only" },
+    {
+      executable: "/tmp/fake-tsgo",
+      env: {},
+      budget: changedLocal,
+      spawnSyncFn: (exe, args, opts) => {
+        capturedCall = { exe, args, opts };
+        return { status: 0, signal: null, stdout: "", stderr: "" };
+      },
+    },
+  );
+  assert.equal(capturedCall.exe, "/tmp/fake-tsgo");
+  assert.ok(capturedCall.args.includes("--singleThreaded"));
+  assert.equal(capturedCall.args.includes("--checkers"), false);
+  assert.equal(capturedCall.opts.env.GOMEMLIMIT, "2048MiB");
+  assert.equal(capturedCall.opts.env.GOGC, "50");
+  assert.equal(capturedCall.opts.env.GOMAXPROCS, "2");
+
+  const cliCalls = [];
+  const exitDefault = runGuardedTsgoCli(["-p", "tsconfig.json", "--noEmit"], {
+    executable: "/tmp/fake-tsgo",
+    env: {},
+    budget: fullLocal,
+    spawnSyncFn: (exe, args, opts) => {
+      cliCalls.push({ exe, args, opts });
+      return { status: 0, signal: null };
+    },
+  });
+  assert.equal(exitDefault, 0);
+  assert.deepEqual(cliCalls[0].args, ["-p", "tsconfig.json", "--noEmit", "--checkers", "2"]);
+  assert.equal(cliCalls[0].opts.env.GOMEMLIMIT, "4608MiB");
+
+  runGuardedTsgoCli(["-p", "tsconfig.json", "--singleThreaded", "--noEmit"], {
+    executable: "/tmp/fake-tsgo",
+    env: {},
+    budget: fullLocal,
+    spawnSyncFn: (exe, args, opts) => {
+      cliCalls.push({ exe, args, opts });
+      return { status: 0, signal: null };
+    },
+  });
+  assert.deepEqual(cliCalls[1].args, ["-p", "tsconfig.json", "--singleThreaded", "--noEmit"]);
+
+  runGuardedTsgoCli(["--help"], {
+    executable: "/tmp/fake-tsgo",
+    env: {},
+    budget: fullLocal,
+    spawnSyncFn: (exe, args, opts) => {
+      cliCalls.push({ exe, args, opts });
+      return { status: 0, signal: null };
+    },
+  });
+  assert.deepEqual(cliCalls[2].args, ["--help"]);
+
+  const lockRoot = mkdtempSync(join(tmpdir(), "toonstudio-tsgo-lock-test-"));
+  const lockDir = join(lockRoot, "host.lock");
+  try {
+    mkdirSync(lockDir, { recursive: true });
+    writeFileSync(join(lockDir, "owner.json"), JSON.stringify({ pid: 99999999 }), "utf8");
+    const reclaimedResult = withTsgoHostLock(
+      (ctx) => {
+        const owner = JSON.parse(readFileSync(join(lockDir, "owner.json"), "utf8"));
+        assert.equal(owner.pid, process.pid);
+        assert.equal(ctx.bypassed, false);
+        return "reclaimed-ok";
+      },
+      { lockDir, isAliveFn: (pid) => pid === process.pid },
+    );
+    assert.equal(reclaimedResult, "reclaimed-ok");
+
+    assert.throws(
+      () => withTsgoHostLock(() => {
+        throw new Error("inner-fail");
+      }, { lockDir }),
+      /inner-fail/u,
+    );
+    mkdirSync(lockDir, { recursive: false });
+    writeFileSync(join(lockDir, "owner.json"), JSON.stringify({ pid: 424242 }), "utf8");
+    assert.throws(
+      () => withTsgoHostLock(() => "never", {
+        lockDir,
+        timeoutMs: 25,
+        pollMs: 5,
+        isAliveFn: () => true,
+      }),
+      /락.*초과/u,
+    );
+
+    const bypassed = withTsgoHostLock((ctx) => ctx.bypassed, {
+      env: { TOONSTUDIO_TSGO_NO_LOCK: "1" },
+      lockDir,
+    });
+    assert.equal(bypassed, true);
+  } finally {
+    rmSync(lockRoot, { recursive: true, force: true });
+  }
 });

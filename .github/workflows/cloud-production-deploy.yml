@@ -90,6 +90,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /deploy/DEPLOY_MANIFEST.json
+            /deploy/STANDING_APPROVAL.json
 
       - name: Lock exact origin/main SHA and verify required CI checks
         id: gate
@@ -145,11 +151,54 @@ jobs:
             echo "- **실행 유형:** $([[ "$ANY_LIVE" == "true" ]] && echo "운영 반영(선택된 단위만)" || echo "안전 드라이런/무변경 건너뛰기(운영 미변경)")"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  cloudflare-web:
-    name: Build & deploy Cloudflare static web + R2
+  # 웹 배포(effective_deploy_web == 'true')가 포함된 실행에서만 R2 Read 사전 프로브를 수행해
+  # 권한/만료 오류를 빌드 전에 빠르게 차단한다(API 단독 배포 시에는 skipped 되어 API 경로를 막지 않음).
+  # 또한 혼합 배포(smart-release)에서는 release-workflow-policy.mjs 계약과 중복 GHCR 태그 발행 방지를 위해
+  # build-api-container/deploy-onpod-api가 이 사전 검증 통과(또는 skipped)를 함께 확인한다.
+  verify-cloudflare-r2-precheck:
+    name: Verify Cloudflare R2 permission before build & deploy
     needs: verify-release-gate
     if: >-
       github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      needs.verify-release-gate.outputs.effective_deploy_web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production-deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.verify-release-gate.outputs.release_sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.16.0'
+
+      - name: Cloudflare R2 버킷 읽기 권한 사전 검증 (Read 프로브 200/403, 업로드에는 R2 Edit 필요)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: node scripts/check-cloud-deploy-credentials.mjs cloudflare --verify-r2
+
+  cloudflare-web:
+    name: Build & deploy Cloudflare static web + R2
+    needs:
+      - verify-release-gate
+      - verify-cloudflare-r2-precheck
+    if: >-
+      always() &&
+      !cancelled() &&
+      github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_deploy_web == 'true' ||
         (needs.verify-release-gate.outputs.any_live_deploy == 'false' && needs.verify-release-gate.outputs.smart_noop != 'true')
@@ -170,6 +219,16 @@ jobs:
         with:
           ref: ${{ needs.verify-release-gate.outputs.release_sha }}
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            /docs/third-party/opencascade-lgpl.md
+            !/data/character-studio-assets/
+            !/tests/
+            !/e2e/
+            !/artifacts/
 
       - name: 빌드 전 운영 웹 배포 인증 설정 확인
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
@@ -195,23 +254,28 @@ jobs:
           test -z "$(git status --porcelain)"
           node scripts/deployment-preflight.mjs --profile onpod-current --sha "$RELEASE_SHA" --operation runtime-config --unit build
 
-      - name: Compute typecheck-shards cache key
-        id: typecheck-shards-key
+      - name: Compute static catalog cache key
+        id: static-catalog-key
         shell: bash
         run: |
           set -euo pipefail
-          digest="$(node scripts/typecheck-shards.mjs --print-cache-key 2>/dev/null || true)"
+          digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null || true)"
           if [[ -n "$digest" ]]; then
-            printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            printf 'key=%s-%s-static-catalog-v1-%s\n' \
               "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Restore typecheck-shards checkpoint cache
-        if: ${{ steps.typecheck-shards-key.outputs.key != '' }}
+      - name: Restore static catalog generator cache
+        id: static-catalog-cache
+        if: ${{ steps.static-catalog-key.outputs.key != '' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}
+          path: |
+            apps/web/public/data
+            apps/web/public/sitemap.xml
+            apps/web/public/sitemaps
+            node_modules/.cache/toonstudio-gen/static-catalog.json
+          key: ${{ steps.static-catalog-key.outputs.key }}
 
       - name: Restore Cloudflare static asset sidecar cache
         id: cf-sidecar-cache
@@ -234,7 +298,7 @@ jobs:
           VITE_KAKAO_JAVASCRIPT_KEY: ${{ secrets.VITE_KAKAO_JAVASCRIPT_KEY }}
         run: |
           set -euo pipefail
-          pnpm run build
+          pnpm run build:bundle
           pnpm run check:studio-bundle
           pnpm run check:product-tour-remotion-chunks
           TOONSTUDIO_SIDECAR_CACHE_DIR="$HOME/.cache/toonstudio-cf-sidecars" pnpm run prepare:cloudflare-static-assets
@@ -261,6 +325,17 @@ jobs:
         with:
           path: ~/.cache/toonstudio-cf-sidecars
           key: ${{ runner.os }}-${{ runner.arch }}-cf-sidecars-v1-${{ hashFiles('pnpm-lock.yaml', 'scripts/prepare-cloudflare-static-assets.mts', 'deploy/cloudflare-static/src/large-static-assets.ts', 'apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb') }}
+
+      - name: Save static catalog generator cache on main
+        if: github.ref == 'refs/heads/main' && steps.static-catalog-key.outputs.key != '' && steps.static-catalog-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            apps/web/public/data
+            apps/web/public/sitemap.xml
+            apps/web/public/sitemaps
+            node_modules/.cache/toonstudio-gen/static-catalog.json
+          key: ${{ steps.static-catalog-key.outputs.key }}
 
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}
@@ -380,6 +455,17 @@ jobs:
         with:
           ref: ${{ needs.verify-release-gate.outputs.release_sha }}
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/
+            !/artifacts/
+            !/data/
+            !/docs/
+            !/crates/
+            !/tests/
+            !/e2e/
 
       - name: 도구 설치 전 apex 배포 인증 설정 확인
         env:
@@ -405,9 +491,15 @@ jobs:
 
   build-api-container:
     name: Build & publish immutable Core API GHCR image
-    needs: verify-release-gate
+    needs:
+      - verify-release-gate
+      - verify-cloudflare-r2-precheck
     if: >-
+      always() &&
+      !cancelled() &&
       github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_build_api_image == 'true' ||
         needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true'
@@ -436,7 +528,10 @@ jobs:
             /*
             !/apps/web/public/
             !/artifacts/
+            !/data/
             !/docs/
+            !/tests/
+            !/e2e/
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -474,7 +569,7 @@ jobs:
       - name: Restore or cache deployed API production dependencies
         id: api-package-cache
         if: ${{ steps.check_existing.outputs.exists == 'false' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/toonstudio-api-package
           key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
@@ -522,6 +617,7 @@ jobs:
             mkdir -p ".release/image/crates/$crate"
             tar -C "crates/$crate" --exclude=target -cf - . | tar -C ".release/image/crates/$crate" -xf -
           done
+          find .release/image/crates -exec touch -h -d '@0' {} +
           test -s .release/image/crates/toonstudio-core-api/Cargo.lock
           printf '%s\n' "$RELEASE_SHA" > .release/image/RELEASE_SHA
           test -s .release/image/apps/api/dist/apps/api/src/main.js
@@ -549,15 +645,24 @@ jobs:
           docker logout ghcr.io || true
           docker buildx imagetools inspect "${IMAGE_NAME}:${RELEASE_SHA}"
 
+      - name: Save api-package-cache after successful validation
+        if: steps.api-package-cache.outcome == 'success' && steps.api-package-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-api-package
+          key: ${{ steps.api-package-cache.outputs.cache-primary-key }}
+
   deploy-onpod-api:
     name: Deploy Core API to Seoul onpod (toonstudio-api)
     needs:
       - verify-release-gate
+      - verify-cloudflare-r2-precheck
       - build-api-container
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (needs.build-api-container.result == 'success' || needs.build-api-container.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true' ||
@@ -583,10 +688,10 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/apps/web/public/
-            !/artifacts/
-            !/docs/
+            /scripts/
+            /apps/api/src/platform/database/migrations/
+            /deploy/
+            /config/deployment/
 
       - name: 도구 설치 전 onpod 배포 인증 설정 확인
         env:
@@ -649,6 +754,7 @@ jobs:
     name: Post-deploy smoke & unified release summary
     needs:
       - verify-release-gate
+      - verify-cloudflare-r2-precheck
       - cloudflare-web
       - deploy-cloudflare-apex
       - build-api-container
@@ -664,6 +770,13 @@ jobs:
         with:
           ref: ${{ needs.verify-release-gate.outputs.release_sha }}
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /config/deployment/
+            /deploy/
+            /.github/workflows/cloud-production-deploy.yml
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -705,6 +818,11 @@ jobs:
           SMOKE_STATUS: ${{ steps.post_smoke.outcome }}
           SMART_NOOP: ${{ needs.verify-release-gate.outputs.smart_noop }}
           SCOPE_SUMMARY: ${{ needs.verify-release-gate.outputs.scope_summary }}
+          JOB_R2_PRECHECK_RESULT: ${{ needs.verify-cloudflare-r2-precheck.result }}
+          JOB_CLOUDFLARE_WEB_RESULT: ${{ needs.cloudflare-web.result }}
+          JOB_APEX_RESULT: ${{ needs.deploy-cloudflare-apex.result }}
+          JOB_BUILD_API_RESULT: ${{ needs.build-api-container.result }}
+          JOB_DEPLOY_ONPOD_RESULT: ${{ needs.deploy-onpod-api.result }}
         run: |
           set -euo pipefail
           node scripts/lib/deploy-manifest-briefing.mjs --write-step-summary

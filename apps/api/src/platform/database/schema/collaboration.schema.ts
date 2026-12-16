@@ -2,7 +2,7 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, u
 
 import { users } from "./auth.schema";
 
-import type { CollaborationDetails } from "../../../../../../packages/core/src/collaboration";
+import type { CollaborationDetails } from "@toonstudio/contracts/collaboration";
 
 export const collaborationPosts = pgTable("creator_collab_post", {
   id: text("id").primaryKey(),

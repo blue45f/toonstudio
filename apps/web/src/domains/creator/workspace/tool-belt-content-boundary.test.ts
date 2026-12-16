@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -22,7 +24,9 @@ function declarationIsExported(node: ts.Node): boolean {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource()
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,

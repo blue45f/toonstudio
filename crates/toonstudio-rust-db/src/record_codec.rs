@@ -21,6 +21,8 @@ pub enum ColumnType {
     Text,
     Integer,
     Real,
+    Decimal(Option<(u16, u16)>),
+    Jsonb,
     Blob,
     F32Vec(Option<usize>),
 }

@@ -1,10 +1,10 @@
-import { materialMarketParams, planMaterialIntent } from "@toonstudio/core/material-intent-plan";
+import { materialMarketParams, planMaterialIntent } from "@/domains/creator/public/material-intent-plan";
 
 import type {
   MaterialIntentConflict,
   MaterialMarketKind,
   MaterialMarketParams,
-} from "@toonstudio/core/material-intent-plan";
+} from "@/domains/creator/public/material-intent-plan";
 
 /**
  * 문장으로 마켓 찾기 — 계획기가 읽은 마켓 조건을 기존 `/market/browse` URL 필터로 바꾸는 순수 변환.

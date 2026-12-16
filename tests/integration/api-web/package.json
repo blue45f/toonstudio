@@ -4,7 +4,7 @@
   "type": "module",
   "devDependencies": {
     "@nestjs/common": "^12.6.3",
-    "@toonstudio/core": "workspace:*",
+    "@toonstudio/contracts": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "image-js": "^1.7.1",
     "js-base64": "^3.9.9",

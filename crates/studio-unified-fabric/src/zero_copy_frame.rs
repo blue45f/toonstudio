@@ -81,20 +81,51 @@ impl FrameFlags {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FrameError {
-    UnalignedMemoryAddress { address: usize },
-    UnalignedFrameOffset { offset: usize },
-    UnalignedBufferLength { length: usize },
-    TruncatedHeader { available: usize },
-    InvalidMagic { found: u32 },
-    UnknownStreamLane { raw_lane: u8 },
-    UnsupportedFlags { raw_flags: u8 },
-    NonZeroReservedField { raw_reserved: u16 },
+    UnalignedMemoryAddress {
+        address: usize,
+    },
+    UnalignedFrameOffset {
+        offset: usize,
+    },
+    UnalignedBufferLength {
+        length: usize,
+    },
+    TruncatedHeader {
+        available: usize,
+    },
+    InvalidMagic {
+        found: u32,
+    },
+    UnknownStreamLane {
+        raw_lane: u8,
+    },
+    UnsupportedFlags {
+        raw_flags: u8,
+    },
+    NonZeroReservedField {
+        raw_reserved: u16,
+    },
     ZeroStreamId,
-    PayloadTooLarge { payload_len: u32, max_allowed: u32 },
-    TruncatedFrame { required_bytes: usize, available_bytes: usize },
-    NonZeroAlignmentPadding { offset: usize, value: u8 },
-    ChecksumMismatch { expected: u32, computed: u32 },
-    TargetSliceTooSmall { required_bytes: usize, capacity_bytes: usize },
+    PayloadTooLarge {
+        payload_len: u32,
+        max_allowed: u32,
+    },
+    TruncatedFrame {
+        required_bytes: usize,
+        available_bytes: usize,
+    },
+    NonZeroAlignmentPadding {
+        offset: usize,
+        value: u8,
+    },
+    ChecksumMismatch {
+        expected: u32,
+        computed: u32,
+    },
+    TargetSliceTooSmall {
+        required_bytes: usize,
+        capacity_bytes: usize,
+    },
 }
 
 impl fmt::Display for FrameError {
@@ -197,10 +228,7 @@ pub fn crc32_ieee(data: &[u8]) -> u32 {
 }
 
 #[inline]
-pub fn compute_frame_crc32(
-    header_prefix: &[u8; HEADER_CRC_PREFIX_BYTES],
-    payload: &[u8],
-) -> u32 {
+pub fn compute_frame_crc32(header_prefix: &[u8; HEADER_CRC_PREFIX_BYTES], payload: &[u8]) -> u32 {
     let after_header = crc32_ieee_update(0xFFFF_FFFF, header_prefix);
     !crc32_ieee_update(after_header, payload)
 }

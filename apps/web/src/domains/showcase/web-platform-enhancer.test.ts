@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as settings from "@/shared/lib/experimental-feature-settings";
-import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
+import {
+  buildSpeculationRulesJson,
+  CATALOG_PRERENDER_URLS,
+  STUDIO_PREFETCH_URLS,
+} from "@/shared/lib/speculation-rules";
 
 import { installSpeculationRulesOnce } from "./web-platform-enhancer";
 
@@ -14,7 +18,7 @@ function isolatedDocument(): Document {
 function addCanonicalRule(doc: Document): HTMLScriptElement {
   const script = doc.createElement("script");
   script.type = "speculationrules";
-  script.textContent = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  script.textContent = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
   doc.head.appendChild(script);
   return script;
 }
@@ -44,10 +48,10 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
 
     vi.mocked(settings.getExperimentalFeatureSettingsSnapshot).mockReturnValue(settings.EXPERIMENTAL_FEATURE_DEFAULTS);
     expect(installSpeculationRulesOnce({ doc, scriptSupports: supports })).toEqual({
-      installed: true, status: "installed", urls: ["/studio"],
+      installed: true, status: "installed", urls: ["/studio", "/studio/*"],
     });
     expect(doc.head.querySelector('script[type="speculationrules"]')?.textContent)
-      .toBe(buildSpeculationRulesJson(STUDIO_PRERENDER_URLS));
+      .toBe(buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS));
     expect(settings.getExperimentalFeatureSettingsSnapshot).toHaveBeenCalledTimes(2);
   });
 
@@ -59,15 +63,15 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
     expect(doc.head.querySelector('script[type="speculationrules"]')).toBeNull();
   });
 
-  it("기존 canonical은 중복 생성하지 않고 요청 목록 대신 실제 기존 /studio URL을 반환한다", () => {
+  it("기존 canonical은 중복 생성하지 않고 요청 목록 대신 실제 기존 URL을 반환한다", () => {
     const doc = isolatedDocument();
     const canonical = addCanonicalRule(doc);
     expect(installSpeculationRulesOnce({ doc, scriptSupports: () => true })).toEqual({
-      installed: true, status: "already-installed", urls: ["/studio"],
+      installed: true, status: "already-installed", urls: ["/studio", "/studio/*", "/catalog/*"],
     });
     expect(installSpeculationRulesOnce({
       doc, urls: ["/compare"], scriptSupports: () => true,
-    })).toEqual({ installed: true, status: "already-installed", urls: ["/studio"] });
+    })).toEqual({ installed: true, status: "already-installed", urls: ["/studio", "/studio/*", "/catalog/*"] });
     expect(doc.head.querySelectorAll('script[type="speculationrules"]')).toHaveLength(1);
     expect(doc.head.querySelector('script[type="speculationrules"]')).toBe(canonical);
   });

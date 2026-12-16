@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   characterAccessoryEntry, projectCharacterAccessories, readCharacterAccessoryItems,
 } from "../sculpt-workspace/character-accessory-settings";
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
@@ -43,7 +44,7 @@ function useAccessoryHost(initial: PropInstance[] = [], supported = true, failSe
     const scene = new Group();
     return { scene, ...(supported ? { humanoid: { humanBones: { hips: { node: scene } } } } : {}) };
   }, [supported]);
-  return {
+  return vrmPoserHostFixture({
     activeModelId: "user:story-actor", status: "ready", vrm, avatarForgeState, handleAvatarForgeChange,
     transparentBackground: true, vrmPropItems, setVrmPropItems, selectedVrmPropUid,
     setSelectedVrmPropUid: (uid: string | null) => {
@@ -54,7 +55,7 @@ function useAccessoryHost(initial: PropInstance[] = [], supported = true, failSe
       setVrmPropItems(items => items.filter(prop => prop.uid !== uid));
       select(current => current === uid ? null : current);
     },
-  };
+  });
 }
 
 function useFixture(initial?: PropInstance[], supported?: boolean, failSelection?: boolean) {

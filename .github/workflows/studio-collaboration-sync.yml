@@ -1,79 +1,61 @@
-name: Studio collaboration document sync
+name: studio-collaboration-sync
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main]
-    paths:
-      - ".github/workflows/studio-collaboration-sync.yml"
-      - "scripts/verify-studio-collaboration-sync.mts"
-      - "scripts/studio-collaboration-workflow-paths.test.mjs"
-      - "scripts/verify-studio-drawing-sync-ui.mts"
-      - "scripts/verify-studio-service-recovery.mts"
-      - "scripts/lib/studio-collaboration-readiness*"
-      - "apps/web/tools/browser-harnesses/service-capability-recovery.*"
-      - "apps/web/src/platform/service-capability-state*"
-      - "apps/web/src/app/service-state/**"
-      - "scripts/studio-canvas-preview-budget.test.ts"
-      - "scripts/generate-studio-canvas-previews.py"
-      - "apps/web/public/brand/studio-canvas-previews/**"
-      - "apps/web/tools/browser-harnesses/drawing-sync-safety.*"
-      - "apps/web/src/domains/creator/live/StudioDraftOperationSyncAssistant*"
-      - "apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome*"
-      - "scripts/verify-studio-collaboration-entry.test.ts"
-      - "scripts/lib/studio-collaboration-preview-session.ts"
-      - "scripts/lib/studio-composited-canvas-fingerprint.ts"
-      - "scripts/lib/studio-composited-canvas-fingerprint.test.ts"
-      - "scripts/lib/studio-verify-preview-harness.mjs"
-      - "scripts/lib/studio-verify-preview-harness.mts"
-      - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/live/**"
-      - "apps/web/src/domains/creator/studio-cuttoon-editor/**"
-      - "apps/web/src/domains/creator/studio-router/**"
-
+    paths: [".github/workflows/studio-collaboration-sync.yml","scripts/verify-studio-collaboration-sync.mts","scripts/studio-collaboration-workflow-paths.test.mjs","scripts/verify-studio-drawing-sync-ui.mts","scripts/verify-studio-service-recovery.mts","scripts/lib/studio-collaboration-readiness*","apps/web/tools/browser-harnesses/service-capability-recovery.*","apps/web/src/platform/service-capability-state*","apps/web/src/app/service-state/**","scripts/studio-canvas-preview-budget.test.ts","scripts/generate-studio-canvas-previews.py","apps/web/public/brand/studio-canvas-previews/**","apps/web/tools/browser-harnesses/drawing-sync-safety.*","apps/web/src/domains/creator/live/**","apps/web/src/domains/creator/canvas/**","scripts/verify-studio-collaboration-entry.test.ts","scripts/lib/studio-collaboration-preview-session.ts","scripts/lib/studio-composited-canvas-fingerprint.ts","scripts/lib/studio-composited-canvas-fingerprint.test.ts","scripts/lib/studio-verify-preview-harness.mjs","scripts/lib/studio-verify-preview-harness.mts","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/domains/creator/studio-router/**",".github/ci/studio-collaboration-sync.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","scripts/verify-studio-p2p-channel-lifecycle.mjs","playwright.config.ts","e2e/studio-creative-lineart-durable.spec.ts","e2e/helpers/studio-ai-drawing-layer-*.ts","e2e/helpers/studio-project-backup.ts","e2e/helpers/studio-editor-a11y.ts","scripts/lib/studio-shell-interactions.ts","scripts/lib/studio-verify-history-controls.mts","scripts/lib/studio-verify-durable-autosave.mts","scripts/lib/studio-offline-preview-fixture.mjs","apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx","apps/web/src/domains/creator/generative/**","apps/web/src/domains/creator/ai/**","apps/web/src/shared/components/workspace/workspace-appearance.css","apps/web/src/domains/creator/bg3d/**","apps/web/src/domains/creator/easy-comic/**","apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts","apps/web/src/domains/creator/__fixtures__/**","apps/web/src/domains/creator/studio-image-trace*","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/export/**","apps/web/src/domains/creator/studio-autosave*","apps/web/src/domains/creator/project/**","apps/web/src/domains/creator/studio-local-document*","apps/web/src/domains/creator/assets/**","apps/web/src/shared/lib/site-background-music*.ts","scripts/creative-workspace-browser.mjs","scripts/lib/creative-workspace-feature-browser.mjs","scripts/lib/creative-workspace-storage-browser.mjs","scripts/lib/creative-workspace-lineart-browser.mjs","scripts/lib/creative-workspace-story-browser.mjs","scripts/lib/studio-preview-navigation-settlement*.ts","pnpm-lock.yaml","pnpm-workspace.yaml","apps/web/src/shared/lib/creator-resources.ts","apps/web/src/shared/lib/creator-resource-workflow.ts","apps/web/src/shared/lib/creator-workspace-persistence.ts","apps/web/src/domains/creator-resources/**","apps/web/src/app/routes/**","apps/api/src/modules/creator-resources/**","packages/contracts/src/creator-resources.ts","packages/contracts/src/reference-query-language.ts","packages/contracts/src/creator-resource-workflow.ts","packages/contracts/src/reference-assets.ts","packages/contracts/package.json","apps/api/package.json","apps/api/src/app.module.ts","tests/creator-resources*","tests/creator-resource-workflow*","tests/creator-workspace-persistence*","scripts/check-creator-resources.mjs","scripts/lib/compile-creator-resource-cases.mjs","scripts/lib/compile-creator-resource-cases.test.mjs","scripts/verify-creator-workspace-browser.mjs","scripts/verify-typechecked-build-inputs.mjs","scripts/verify-typechecked-build-inputs.test.mjs","apps/api/src/modules/collaboration/**","apps/api/src/modules/recruitment/**","apps/api/src/modules/meeting/**","apps/api/src/platform/database/migrations/**","apps/web/src/domains/collaboration/**","packages/contracts/src/creator-*","scripts/creator-*","scripts/production-database-migrations.manifest","scripts/run-production-database-migrations*","scripts/bootstrap-empty-production-database*","apps/api/src/modules/integration-platform/**","apps/api/src/modules/production-collaboration/**","apps/api/src/platform/database/schema/production.schema.ts","apps/web/src/domains/integrations/**","packages/toonstudio-cli/src/commands/design-tools.mjs","packages/toonstudio-cli/src/cli.test.mjs","docs/studio-3d-mcp-cli.md",".codex/config.toml","apps/web/src/platform/api.ts","deploy/integration-runtime-connectors.env.example","docs/integration-runtime-connectors.md","eslint.config.mjs","tsconfig.json","packages/contracts/src/promotion.ts","packages/contracts/src/collaboration*","apps/api/src/platform/database/schema/collaboration.schema.ts","apps/api/src/platform/database/migrations/0047_creator_collaboration_board.sql","apps/web/src/platform/collaboration-client.ts","e2e/creator-hub.spec.ts","config/playwright/playwright.creator-hub.config.ts","apps/api/src/modules/promotion/**","apps/api/src/platform/database/schema/promotion.schema.ts","apps/api/src/platform/database/migrations/0046_creator_promotion_community.sql","apps/web/src/domains/promotion/**","apps/web/src/platform/promotion-client.ts","scripts/verify-promotion-contract.mjs","apps/admin-web/**","apps/brush-lab/**","config/studio-wasm-artifacts.json","scripts/materialize-studio-wasm.mjs","apps/web/src/**","apps/api/src/**","apps/api/tsconfig.json","packages/contracts/**","packages/studio-project-model/**","package.json","config/architecture-boundary-ratchet.json","scripts/validate-app-boundaries.mjs","apps/admin-web/vite.config.ts"]
   push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/studio-collaboration-sync.yml"
-      - "scripts/verify-studio-collaboration-sync.mts"
-      - "scripts/studio-collaboration-workflow-paths.test.mjs"
-      - "scripts/verify-studio-drawing-sync-ui.mts"
-      - "scripts/verify-studio-service-recovery.mts"
-      - "scripts/lib/studio-collaboration-readiness*"
-      - "apps/web/tools/browser-harnesses/service-capability-recovery.*"
-      - "apps/web/src/platform/service-capability-state*"
-      - "apps/web/src/app/service-state/**"
-      - "scripts/studio-canvas-preview-budget.test.ts"
-      - "scripts/generate-studio-canvas-previews.py"
-      - "apps/web/public/brand/studio-canvas-previews/**"
-      - "apps/web/tools/browser-harnesses/drawing-sync-safety.*"
-      - "apps/web/src/domains/creator/live/StudioDraftOperationSyncAssistant*"
-      - "apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome*"
-      - "scripts/verify-studio-collaboration-entry.test.ts"
-      - "scripts/lib/studio-collaboration-preview-session.ts"
-      - "scripts/lib/studio-composited-canvas-fingerprint.ts"
-      - "scripts/lib/studio-composited-canvas-fingerprint.test.ts"
-      - "scripts/lib/studio-verify-preview-harness.mjs"
-      - "scripts/lib/studio-verify-preview-harness.mts"
-      - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/live/**"
-      - "apps/web/src/domains/creator/studio-cuttoon-editor/**"
-      - "apps/web/src/domains/creator/studio-router/**"
+    branches: [main]
+    paths: [".github/workflows/studio-collaboration-sync.yml","scripts/verify-studio-collaboration-sync.mts","scripts/studio-collaboration-workflow-paths.test.mjs","scripts/verify-studio-drawing-sync-ui.mts","scripts/verify-studio-service-recovery.mts","scripts/lib/studio-collaboration-readiness*","apps/web/tools/browser-harnesses/service-capability-recovery.*","apps/web/src/platform/service-capability-state*","apps/web/src/app/service-state/**","scripts/studio-canvas-preview-budget.test.ts","scripts/generate-studio-canvas-previews.py","apps/web/public/brand/studio-canvas-previews/**","apps/web/tools/browser-harnesses/drawing-sync-safety.*","apps/web/src/domains/creator/live/**","apps/web/src/domains/creator/canvas/**","scripts/verify-studio-collaboration-entry.test.ts","scripts/lib/studio-collaboration-preview-session.ts","scripts/lib/studio-composited-canvas-fingerprint.ts","scripts/lib/studio-composited-canvas-fingerprint.test.ts","scripts/lib/studio-verify-preview-harness.mjs","scripts/lib/studio-verify-preview-harness.mts","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/domains/creator/studio-router/**",".github/ci/studio-collaboration-sync.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","scripts/verify-studio-p2p-channel-lifecycle.mjs","playwright.config.ts","e2e/studio-creative-lineart-durable.spec.ts","e2e/helpers/studio-ai-drawing-layer-*.ts","e2e/helpers/studio-project-backup.ts","e2e/helpers/studio-editor-a11y.ts","scripts/lib/studio-shell-interactions.ts","scripts/lib/studio-verify-history-controls.mts","scripts/lib/studio-verify-durable-autosave.mts","scripts/lib/studio-offline-preview-fixture.mjs","apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx","apps/web/src/domains/creator/generative/**","apps/web/src/domains/creator/ai/**","apps/web/src/shared/components/workspace/workspace-appearance.css","apps/web/src/domains/creator/bg3d/**","apps/web/src/domains/creator/easy-comic/**","apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts","apps/web/src/domains/creator/__fixtures__/**","apps/web/src/domains/creator/studio-image-trace*","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/export/**","apps/web/src/domains/creator/studio-autosave*","apps/web/src/domains/creator/project/**","apps/web/src/domains/creator/studio-local-document*","apps/web/src/domains/creator/assets/**","apps/web/src/shared/lib/site-background-music*.ts","scripts/creative-workspace-browser.mjs","scripts/lib/creative-workspace-feature-browser.mjs","scripts/lib/creative-workspace-storage-browser.mjs","scripts/lib/creative-workspace-lineart-browser.mjs","scripts/lib/creative-workspace-story-browser.mjs","scripts/lib/studio-preview-navigation-settlement*.ts","pnpm-lock.yaml","pnpm-workspace.yaml","apps/web/src/shared/lib/creator-resources.ts","apps/web/src/shared/lib/creator-resource-workflow.ts","apps/web/src/shared/lib/creator-workspace-persistence.ts","apps/web/src/domains/creator-resources/**","apps/web/src/app/routes/**","apps/api/src/modules/creator-resources/**","packages/contracts/src/creator-resources.ts","packages/contracts/src/reference-query-language.ts","packages/contracts/src/creator-resource-workflow.ts","packages/contracts/src/reference-assets.ts","packages/contracts/package.json","apps/api/package.json","apps/api/src/app.module.ts","tests/creator-resources*","tests/creator-resource-workflow*","tests/creator-workspace-persistence*","scripts/check-creator-resources.mjs","scripts/lib/compile-creator-resource-cases.mjs","scripts/lib/compile-creator-resource-cases.test.mjs","scripts/verify-creator-workspace-browser.mjs","scripts/verify-typechecked-build-inputs.mjs","scripts/verify-typechecked-build-inputs.test.mjs","apps/admin-web/**","apps/brush-lab/**","config/studio-wasm-artifacts.json","scripts/materialize-studio-wasm.mjs","apps/web/src/**","apps/api/src/**","apps/api/tsconfig.json","packages/contracts/**","packages/studio-project-model/**","package.json","config/architecture-boundary-ratchet.json","scripts/validate-app-boundaries.mjs","apps/admin-web/vite.config.ts"]
   workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - studio-collaboration-sync
+          - studio-mesh-sync-repair
+          - creative-workspace
+          - creator-resources
+          - creator-hiring-platform
+          - integration-runtime-connectors
+          - creator-promotion-validation
 
-  workflow_call:
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-env:
-  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs studio-collaboration-sync
+
+  # suite: studio-collaboration-sync
   document-convergence:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-collaboration-sync') }}
     name: two-tab-document-convergence
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
@@ -154,7 +136,7 @@ jobs:
             "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs --microsoft-sources-only
       - name: Cache Playwright Chromium
         id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -220,3 +202,560 @@ jobs:
           path: ${{ runner.temp }}/toonstudio-verification/studio-collaboration-sync
           if-no-files-found: warn
           retention-days: 5
+      - name: Save playwright-cache after successful validation
+        if: steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+  # suite: studio-mesh-sync-repair
+  linux-sync-contracts:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-mesh-sync-repair') }}
+    name: Linux 동기화 계약
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Verify channel lifecycle independently
+        run: node --experimental-strip-types --test scripts/verify-studio-p2p-channel-lifecycle.mjs
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Verify collaboration synchronization and reconnects
+        run: pnpm exec vitest run apps/web/src/domains/creator/live/studio-crdt-room-binding.test.ts apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.test.ts apps/web/src/domains/creator/live/studio-live-p2p-reconnect.test.ts apps/web/src/domains/creator/live/studio-live-collaboration-transport.test.ts apps/web/src/domains/creator/live/studio-live-signaling-server-transport.test.ts apps/web/src/domains/creator/live/studio-live-collaboration-room.ink.test.ts apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts apps/web/src/domains/creator/live/studio-mesh-sync-regression.test.ts
+      - name: Lint collaboration changes
+        run: pnpm exec eslint apps/web/src/domains/creator/live/studio-crdt-room-binding.ts apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.ts apps/web/src/domains/creator/live/studio-live-p2p-channel-lifecycle.ts apps/web/src/domains/creator/live/studio-live-p2p-reconnect.test.ts apps/web/src/domains/creator/live/studio-mesh-sync-regression.test.ts
+  application-typecheck:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-mesh-sync-repair') }}
+    name: 전체 웹·API 타입 검사
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/
+            /apps/web/public/assets/virtual-studio/world/
+            /apps/web/public/assets/3d/environments/refined-v6/manifest.json
+            /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
+            /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
+            /apps/web/public/assets/3d/environments/expansion-v2/manifest.json
+            /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
+            /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
+            /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
+            /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
+            /apps/web/public/assets/3d/environments/coast-v1/manifest.json
+            /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
+            /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
+            /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
+            !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
+            !/artifacts/
+            !/docs/
+            /docs/AGENTS.md
+            /docs/operations/agent-harness.md
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 전체 타입 입력과 두 플랫폼 집계 계약 검사
+        run: node --test scripts/studio-mesh-sync-typecheck-policy.test.mjs
+      - name: 웹·API 전체 타입 검사
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: pnpm run typecheck
+  collaboration-sync:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: [select, linux-sync-contracts, application-typecheck]
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-mesh-sync-repair') && (always()) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Linux 동기화와 전체 타입 검사 모두 성공해야 통과
+        env:
+          LINUX_RESULT: ${{ needs['linux-sync-contracts'].result }}
+          TYPECHECK_RESULT: ${{ needs['application-typecheck'].result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$LINUX_RESULT" = success
+          test "$TYPECHECK_RESULT" = success
+
+  # suite: creative-workspace
+  creative-workspace:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creative-workspace') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/**/*.jpg
+            !/apps/web/public/assets/3d/**/*.png
+            !/apps/web/public/assets/3d/**/*.webp
+            !/apps/web/public/assets/3d/**/*.hdr
+            !/apps/web/public/assets/studio/**/*.jpg
+            !/apps/web/public/assets/studio/**/*.png
+            !/apps/web/public/assets/studio/**/*.webp
+            !/apps/web/public/assets/studio/**/*.hdr
+            /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 생성·픽셀 편집·저장·보드·레시피 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-workspace apps/web/src/domains/creator/generative/StudioGenerativePage.test.tsx apps/web/src/domains/creator/generative/StudioGenerativePage.export.test.tsx apps/web/src/domains/creator/generative/use-media-inference.test.tsx apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx apps/web/src/shared/lib/site-background-music.test.ts apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx scripts/lib/studio-preview-navigation-settlement.test.ts --maxWorkers=2
+      - name: 마스크·원본 보관·영상 제작 흐름 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/generative/creative-tools apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts --maxWorkers=2
+      - name: 스토리·도구 저장 정합성과 권한 경계 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/ai/__tests__/story-workspace-storage.test.ts apps/web/src/domains/creator/ai/__tests__/story-workspace-close.test.ts apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx apps/web/src/domains/creator/easy-comic/easy-comic-storage-authority.test.ts apps/web/src/domains/creator/easy-comic/easy-comic-project-recovery.test.ts apps/web/src/domains/creator/easy-comic/easy-comic-project-retry.test.ts apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts --maxWorkers=2
+      - name: 선화 전달·트레이싱 예산·기존 Worker 계약 회귀 검사
+        run: pnpm exec vitest run apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts apps/web/src/domains/creator/studio-image-trace.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-worker-client.test.ts --maxWorkers=2
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-shell-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: 고정된 Chromium 실행 환경 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-shell-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: 실제 생성 경로의 데스크톱·모바일·세 가지 테마 검증
+        run: node scripts/creative-workspace-browser.mjs
+      - name: 실제 원고의 선화 편집·실행취소·영구 저장 검증
+        env:
+          PLAYWRIGHT_CHANNEL: ""
+          TOONSTUDIO_E2E_PREVIEW: "0"
+          STUDIO_BG3D_WEBGPU_GIZMO: "0"
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_HTML_OUTPUT_DIR: artifacts/creative-lineart-durable/html
+          PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/creative-lineart-durable/results.json
+        run: >-
+          pnpm exec playwright test
+          --config=playwright.config.ts
+          e2e/studio-creative-lineart-durable.spec.ts
+          --project=chromium
+          --workers=1
+          --retries=0
+          --trace=retain-on-failure
+          --reporter=list,json,html
+          --output=artifacts/creative-lineart-durable/test-results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creative-workspace-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/creative-workspace-browser
+            artifacts/creative-lineart-durable
+          retention-days: 7
+          if-no-files-found: warn
+
+  # suite: creator-resources
+  regression:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-resources') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install isolated TypeScript checker
+        run: |
+          mkdir -p "$RUNNER_TEMP/creator-checker"
+          cp .github/ci-tools/creator-checker/package.json .github/ci-tools/creator-checker/package-lock.json "$RUNNER_TEMP/creator-checker/"
+          cd "$RUNNER_TEMP/creator-checker"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Strict types and provider/storage/export regression cases
+        run: NODE_PATH="$RUNNER_TEMP/creator-checker/node_modules" node scripts/check-creator-resources.mjs
+      - name: Install Chromium for real cross-tab persistence checks
+        run: node "$RUNNER_TEMP/creator-checker/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Shared browser cases and real Web Locks persistence scenarios
+        run: NODE_PATH="$RUNNER_TEMP/creator-checker/node_modules" node scripts/verify-creator-workspace-browser.mjs
+  integration:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-resources') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Focused lint
+        run: pnpm exec eslint apps/web/src/shared/lib/creator-resources.ts apps/web/src/shared/lib/creator-resource-workflow.ts apps/web/src/shared/lib/creator-workspace-persistence.ts apps/api/src/modules/creator-resources apps/web/src/domains/creator-resources apps/web/src/app/routes/groups/creator-resources.routes.tsx apps/web/src/app/routes/groups/app-routes.tsx apps/web/src/app/routes/groups/catalog.routes.tsx apps/web/src/app/routes/route-titles.ts apps/api/src/app.module.ts tests/creator-resources*.ts tests/creator-resource-workflow*.ts tests/creator-workspace-persistence*.ts scripts/check-creator-resources.mjs scripts/lib/compile-creator-resource-cases.mjs scripts/verify-creator-workspace-browser.mjs --max-warnings=0
+      - run: pnpm exec vitest run tests/creator-resources.test.ts tests/creator-resource-workflow.test.ts tests/creator-workspace-persistence.test.ts
+      - name: Full frontend and API type checks
+        id: types
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          # 여유가 부족하면 기존 6MiB 단위로 검사한다.
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm typecheck
+      - name: Production build after verified types
+        if: ${{ success() && steps.types.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
+        run: |
+          set -euo pipefail
+          pnpm run prebuild
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm run build:bundle
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+
+  # suite: creator-hiring-platform
+  hiring:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-hiring-platform') }}
+    name: Creator hiring database and UI invariants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: creator_hiring_test
+          POSTGRES_PASSWORD: creator_hiring_test
+          POSTGRES_DB: creator_hiring_disposable_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U creator_hiring_test -d creator_hiring_disposable_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "1"
+      DATABASE_URL: postgresql://creator_hiring_test:creator_hiring_test@127.0.0.1:5432/creator_hiring_disposable_ci
+      CREATOR_HIRING_TEST_DATABASE_URL: postgresql://creator_hiring_test:creator_hiring_test@127.0.0.1:5432/creator_hiring_disposable_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Verify real runtime ACLs, races, privacy, lifecycle and UI
+        run: >-
+          pnpm exec vitest run --maxWorkers=1 --no-file-parallelism
+          apps/api/src/nest-explicit-injection-boundary.test.ts
+          apps/web/src/app/app-shell-main-ownership.test.ts
+          apps/web/src/domains/legal/SitemapPage.test.ts
+          apps/api/src/modules/collaboration/hiring-
+          apps/api/src/modules/collaboration/collaboration.repository.test.ts
+          apps/api/src/modules/recruitment/
+          apps/api/src/modules/meeting/
+          apps/api/src/session-middleware.test.ts
+          apps/api/src/csrf-middleware.integration.test.ts
+          apps/web/src/domains/collaboration/hiring/
+          scripts/creator-hiring-database-contract.test.mjs
+          scripts/creator-hiring-automation-database-contract.test.mjs
+          scripts/creator-career-confirmation-database-contract.test.mjs
+          scripts/bootstrap-empty-production-database.test.mjs
+          scripts/run-production-database-migrations.test.mjs
+          scripts/verify-production-database-capabilities.test.mjs
+      - name: Install PostgreSQL client for the empty-fixture migration gate
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Verify the complete managed migration chain on this disposable database
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          BOOTSTRAP_RUNTIME_DATABASE_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          export BOOTSTRAP_RUNTIME_DATABASE_PASSWORD
+          node scripts/bootstrap-empty-production-database.mjs --execute --allow-loopback \
+            --runtime-database-role creator_hiring_pipeline_runtime --release-sha "$GITHUB_SHA" \
+            --confirmation BOOTSTRAP-EMPTY-TOONSPECTRUM-DATABASE
+
+  # suite: integration-runtime-connectors
+  validate:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'integration-runtime-connectors') }}
+    name: Runtime contracts, UI and type safety
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "true"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Lint runtime connector surfaces
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          apps/api/src/modules/integration-platform
+          apps/web/src/domains/integrations
+      - name: Run focused runtime and integration-platform tests
+        run: >-
+          pnpm exec vitest run --maxWorkers=2
+          apps/api/src/modules/integration-platform/integration-platform.controller.test.ts
+          apps/api/src/modules/integration-platform/integration-platform.service.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.access.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.controller.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.dto.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.providers.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.repository.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.service.test.ts
+          apps/api/src/modules/integration-platform/integration-runtime.transport.test.ts
+          apps/web/src/domains/integrations/integration-platform-storage.test.ts
+          apps/web/src/domains/integrations/IntegrationRuntimeWorkbench.test.tsx
+          apps/web/src/domains/integrations/IntegrationCenterPage.guide.test.tsx
+          packages/toonstudio-cli/src/cli.test.mjs
+          apps/web/src/domains/integrations/integration-runtime-workbench-model.test.ts
+      - name: Gemini 공식 문서 MCP에 공개 도구 목록만 요청
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          # 외부 문서 서비스의 가용성과 별도의 필수 오프라인 검증은 구별한다.
+          if ! env -i PATH="/usr/bin:/bin" "$(command -v node)" packages/toonstudio-cli/bin/toonstudio.mjs design-tools --check gemini-docs; then
+            echo "::warning::공식 문서 MCP의 도구 목록을 확인하지 못했습니다. 계정과 생성 서비스는 호출하지 않았습니다."
+          fi
+      - name: Gemini API CLI의 실제 오프라인 요청 형식 확인
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/cli-probe.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 1 --max-time 25 --output "$work/cli.tar.gz" \
+            'https://github.com/google-gemini/gemini-api-cli/releases/download/v0.7.0/gemini-api_Linux_x86_64.tar.gz'
+          printf '%s  %s\n' 'fa328d2e0118f71cf0dbc03b049577a2d7d47ed498fac9d2f1460ebf31e0cabd' "$work/cli.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$work/cli.tar.gz" --directory "$work" --no-same-owner gemini-api
+          mkdir "$work/empty"
+          env -i HOME="$work/empty" PATH="$work" "$(command -v node)" --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { runCli } from './packages/toonstudio-cli/src/index.mjs';
+          const guide = readFileSync('docs/studio-3d-mcp-cli.md', 'utf8');
+          // 문서에서 모델 ID만 읽는다. 셸 명령이나 추가 인자를 그대로 실행하지 않는다.
+          const models = [...guide.matchAll(/^node packages\/toonstudio-cli\/bin\/toonstudio\.mjs design-tools --(image|video)-dry-run --model (gemini-[a-z0-9][a-z0-9.-]{0,70})$/gmu)];
+          assert.deepEqual(models.map((match) => match[1]), ['image', 'video']);
+          const failures = [];
+          for (const [target, args] of [
+            ['flow', ['--check', 'flow']], ['ai-studio', ['--check', 'ai-studio']],
+            ...models.map(([, type, model]) => [type, ['--' + type + '-dry-run', '--model', model]]),
+          ]) {
+            let output = '';
+            const code = await runCli(['design-tools', ...args], { stdout: (value) => { output += value; } });
+            const result = JSON.parse(output);
+            assert.equal(result.generationAllowed, false);
+            assert.equal(result.target, target);
+            if (code !== 0 || !result.ok) {
+              failures.push(target);
+              continue;
+            }
+            if (target === 'flow') assert.equal(result.credits, null);
+            else if (target === 'ai-studio') assert.equal(result.localCredentialConfigured, false);
+            else {
+              assert.equal(result.dryRun, true);
+              assert.equal(result.model, args[2]);
+              assert.equal(result.aspectRatio, '16:9');
+              if (target === 'image') assert.equal(result.imageSize, '1K');
+              else assert.equal(result.resolution, '720p');
+            }
+            console.log('오프라인 검증 완료', target, result.model ?? '계정 확인 없음');
+          }
+          assert.deepEqual(failures, [], '오프라인 검증 미완료 · ' + failures.join(', '));
+          NODE
+      - name: Type-check API
+        run: pnpm --filter @webtoon-nest/api typecheck
+      - name: Type-check Web
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+        run: pnpm run typecheck:web
+      - name: Scan changed source for committed secrets
+        run: pnpm run quality:secrets:changed
+
+  # suite: creator-promotion-validation
+  contract:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-promotion-validation') }}
+    name: Promotion contract and integration guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packages/contracts/src/promotion.ts
+            scripts/verify-promotion-contract.mjs
+            scripts/production-database-migrations.manifest
+            apps/web/src/app/routes/groups/community.routes.tsx
+            apps/api/src/platform/database/migrations/0046_creator_promotion_community.sql
+            config/http-response-headers.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Validate inputs, responses, routes and additive migration
+        run: node --experimental-strip-types --test scripts/verify-promotion-contract.mjs
+  types-and-components:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-promotion-validation') }}
+    name: Creator hub types and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      # 한 번에 도는 tsc --noEmit은 25분 상한을 넘겨 취소됐다(11-13, 11-26, 12-01).
+      # Core와 같은 샤드 타입 검사로 웹·API 전체를 그대로 검사한다.
+      - name: Web and API typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: pnpm run typecheck
+      - name: Recruitment, privacy and video regressions
+        run: pnpm exec vitest run packages/contracts/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Desktop and mobile checks with explicit API fixtures
+        run: pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts
+
+  # suite: architecture-boundaries
+  boundaries:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'architecture-boundaries') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Materialize Studio WASM artifacts
+        run: node scripts/materialize-studio-wasm.mjs
+      - name: Validate application import ratchets
+        run: node scripts/validate-app-boundaries.mjs
+      - name: Type-check shared contracts
+        run: pnpm --filter @toonstudio/contracts run typecheck
+      - name: Type-check Admin boundary
+        run: pnpm --filter @toonstudio/admin-web typecheck
+      - name: Build Admin boundary
+        run: pnpm --filter @toonstudio/admin-web build
+      - name: Type-check Studio Project Model (Character Kit & Art-Style contracts)
+        run: pnpm --filter @toonstudio/studio-project-model typecheck
+      - name: Type-check Brush Lab boundary
+        run: pnpm --filter @toonstudio/brush-lab typecheck
+      - name: Build Brush Lab boundary
+        run: pnpm --filter @toonstudio/brush-lab build
+      # 커밋된 wasm 커널(.wasm)은 소스에서 바이트 재현돼야 한다(ADR-0026 §21). ubuntu 러너는 rustup만 있고 wasm32 타깃과 봉인된
+      # 버전이 없어, 재현 테스트가 실행되지 않은 채 녹색이 될 수 있었다. 봉인된 1.97.0과 타깃을 설치하고 재현 빌드를 필수 단계로 둔다
+      # (wasm-kernel-reproducible.test.ts는 CI에서 툴체인이 없으면 skip하지 않고 실패한다).
+      - name: Install Rust 1.97.0 with wasm32 target (wasm kernel reproducible build)
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.0
+      - name: Verify wasm kernel reproducible build
+        run: bash apps/brush-lab/wasm/sumi-kernel/build.sh --check
+      - name: Test Brush Lab (CPU 참조·fake GPUDevice·벤치·wasm 재현 빌드)
+        run: pnpm --filter @toonstudio/brush-lab test

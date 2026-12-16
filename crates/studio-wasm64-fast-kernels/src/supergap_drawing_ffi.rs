@@ -66,7 +66,8 @@ pub unsafe extern "C" fn wasm_polyline_intersect_erase_spans_f32(
     let Some(pts_bytes) = pts_f32_len.checked_mul(mem::size_of::<f32>()) else {
         return FFI_ERR_INVALID_DIMENSIONS;
     };
-    let Some(meta_u32_len) = (stroke_count as usize).checked_mul(POLYLINE_STROKE_META_STRIDE) else {
+    let Some(meta_u32_len) = (stroke_count as usize).checked_mul(POLYLINE_STROKE_META_STRIDE)
+    else {
         return FFI_ERR_INVALID_DIMENSIONS;
     };
     let Some(meta_bytes) = meta_u32_len.checked_mul(mem::size_of::<u32>()) else {
@@ -99,10 +100,16 @@ pub unsafe extern "C" fn wasm_polyline_intersect_erase_spans_f32(
     if (pts_bytes > 0 && !ffi_range_valid(pts_xy_ptr as usize, pts_bytes))
         || (meta_bytes > 0 && !ffi_range_valid(stroke_meta_ptr as usize, meta_bytes))
         || (er_bytes > 0 && !ffi_range_valid(eraser_xy_ptr as usize, er_bytes))
-        || (!half_widths_ptr.is_null() && hw_bytes > 0 && !ffi_range_valid(half_widths_ptr as usize, hw_bytes))
+        || (!half_widths_ptr.is_null()
+            && hw_bytes > 0
+            && !ffi_range_valid(half_widths_ptr as usize, hw_bytes))
         || !ffi_range_valid(params_ptr as usize, param_bytes)
-        || (!out_spans_ptr.is_null() && span_bytes > 0 && !ffi_range_valid(out_spans_ptr as usize, span_bytes))
-        || (!out_ix_ptr.is_null() && ix_bytes > 0 && !ffi_range_valid(out_ix_ptr as usize, ix_bytes))
+        || (!out_spans_ptr.is_null()
+            && span_bytes > 0
+            && !ffi_range_valid(out_spans_ptr as usize, span_bytes))
+        || (!out_ix_ptr.is_null()
+            && ix_bytes > 0
+            && !ffi_range_valid(out_ix_ptr as usize, ix_bytes))
         || (!out_stats_ptr.is_null() && !ffi_range_valid(out_stats_ptr as usize, stats_bytes))
     {
         return FFI_ERR_OUT_OF_BOUNDS;
@@ -112,38 +119,107 @@ pub unsafe extern "C" fn wasm_polyline_intersect_erase_spans_f32(
         (pts_xy_ptr as usize, pts_bytes),
         (stroke_meta_ptr as usize, meta_bytes),
         (eraser_xy_ptr as usize, er_bytes),
-        (if half_widths_ptr.is_null() { 0 } else { half_widths_ptr as usize }, if half_widths_ptr.is_null() { 0 } else { hw_bytes }),
+        (
+            if half_widths_ptr.is_null() {
+                0
+            } else {
+                half_widths_ptr as usize
+            },
+            if half_widths_ptr.is_null() {
+                0
+            } else {
+                hw_bytes
+            },
+        ),
         (params_ptr as usize, param_bytes),
     ];
     let out_ranges = [
-        (if out_spans_ptr.is_null() { 0 } else { out_spans_ptr as usize }, if out_spans_ptr.is_null() { 0 } else { span_bytes }),
-        (if out_ix_ptr.is_null() { 0 } else { out_ix_ptr as usize }, if out_ix_ptr.is_null() { 0 } else { ix_bytes }),
-        (if out_stats_ptr.is_null() { 0 } else { out_stats_ptr as usize }, if out_stats_ptr.is_null() { 0 } else { stats_bytes }),
+        (
+            if out_spans_ptr.is_null() {
+                0
+            } else {
+                out_spans_ptr as usize
+            },
+            if out_spans_ptr.is_null() {
+                0
+            } else {
+                span_bytes
+            },
+        ),
+        (
+            if out_ix_ptr.is_null() {
+                0
+            } else {
+                out_ix_ptr as usize
+            },
+            if out_ix_ptr.is_null() { 0 } else { ix_bytes },
+        ),
+        (
+            if out_stats_ptr.is_null() {
+                0
+            } else {
+                out_stats_ptr as usize
+            },
+            if out_stats_ptr.is_null() {
+                0
+            } else {
+                stats_bytes
+            },
+        ),
     ];
     for &(oa, ol) in &out_ranges {
-        if ol == 0 { continue; }
+        if ol == 0 {
+            continue;
+        }
         for &(ia, il) in &in_ranges {
             if ranges_overlap(ia, il, oa, ol) {
                 return FFI_ERR_NULL_OR_ALIAS;
             }
         }
     }
-    if ranges_overlap(out_ranges[0].0, out_ranges[0].1, out_ranges[1].0, out_ranges[1].1)
-        || ranges_overlap(out_ranges[0].0, out_ranges[0].1, out_ranges[2].0, out_ranges[2].1)
-        || ranges_overlap(out_ranges[1].0, out_ranges[1].1, out_ranges[2].0, out_ranges[2].1)
-    {
+    if ranges_overlap(
+        out_ranges[0].0,
+        out_ranges[0].1,
+        out_ranges[1].0,
+        out_ranges[1].1,
+    ) || ranges_overlap(
+        out_ranges[0].0,
+        out_ranges[0].1,
+        out_ranges[2].0,
+        out_ranges[2].1,
+    ) || ranges_overlap(
+        out_ranges[1].0,
+        out_ranges[1].1,
+        out_ranges[2].0,
+        out_ranges[2].1,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
 
     // SAFETY: 모든 포인터의 null·정렬·범위·비중첩을 검증했다.
     let (pts, meta, eraser, hw, params, out_spans, out_ix, out_stats) = unsafe {
-        let pts = if pts_f32_len == 0 { &[][..] } else { slice::from_raw_parts(pts_xy_ptr, pts_f32_len) };
-        let meta = if meta_u32_len == 0 { &[][..] } else { slice::from_raw_parts(stroke_meta_ptr, meta_u32_len) };
-        let eraser = if er_f32_len == 0 { &[][..] } else { slice::from_raw_parts(eraser_xy_ptr, er_f32_len) };
+        let pts = if pts_f32_len == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(pts_xy_ptr, pts_f32_len)
+        };
+        let meta = if meta_u32_len == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(stroke_meta_ptr, meta_u32_len)
+        };
+        let eraser = if er_f32_len == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(eraser_xy_ptr, er_f32_len)
+        };
         let hw = if half_widths_ptr.is_null() || total_points == 0 {
             None
         } else {
-            Some(slice::from_raw_parts(half_widths_ptr, total_points as usize))
+            Some(slice::from_raw_parts(
+                half_widths_ptr,
+                total_points as usize,
+            ))
         };
         let params = &*(params_ptr.cast::<[f32; POLYLINE_ERASE_PARAM_LEN]>());
         let out_spans = if out_spans_ptr.is_null() {
@@ -159,20 +235,29 @@ pub unsafe extern "C" fn wasm_polyline_intersect_erase_spans_f32(
         let out_stats = if out_stats_ptr.is_null() {
             None
         } else {
-            Some(slice::from_raw_parts_mut(out_stats_ptr, POLYLINE_OUT_STATS_LEN))
+            Some(slice::from_raw_parts_mut(
+                out_stats_ptr,
+                POLYLINE_OUT_STATS_LEN,
+            ))
         };
         (pts, meta, eraser, hw, params, out_spans, out_ix, out_stats)
     };
 
     match polyline_intersect_erase_spans_f32(
-        pts, meta, stroke_count, eraser, hw, params, out_spans, out_ix, out_stats,
+        pts,
+        meta,
+        stroke_count,
+        eraser,
+        hw,
+        params,
+        out_spans,
+        out_ix,
+        out_stats,
     ) {
         Ok(n) => count_to_i32(n),
         Err(err) => map_kernel_error(err),
     }
 }
-
-
 
 /// 2. O(W×H) 4사분면 Kuwahara 엣지 보존 평활 필터 C-ABI 진입점.
 ///
@@ -203,7 +288,12 @@ pub unsafe extern "C" fn wasm_kuwahara_ink_smooth_rgba(
     {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
-    if ranges_overlap(src_rgba_ptr as usize, byte_len, dst_rgba_ptr as usize, byte_len) {
+    if ranges_overlap(
+        src_rgba_ptr as usize,
+        byte_len,
+        dst_rgba_ptr as usize,
+        byte_len,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·길이·범위·비중첩 검증 완료.
@@ -218,8 +308,6 @@ pub unsafe extern "C" fn wasm_kuwahara_ink_smooth_rgba(
         Err(err) => map_kernel_error(err),
     }
 }
-
-
 
 /// 3. 흰 종이 알파 합성 GCR 100% + 선택적 TAC(240~400%) RGBA->CMYK 배치 변환 C-ABI 진입점.
 ///
@@ -262,8 +350,6 @@ pub unsafe extern "C" fn wasm_rgba_to_cmyk_gcr_u8(
     }
 }
 
-
-
 /// 4. 회전 격자 셀 평균 + 1px AA 망점 스크린 C-ABI 진입점.
 ///
 /// # Safety
@@ -297,7 +383,12 @@ pub unsafe extern "C" fn wasm_halftone_rot_screen_u8(
     {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
-    if ranges_overlap(src_rgba_ptr as usize, byte_len, dst_rgba_ptr as usize, byte_len) {
+    if ranges_overlap(
+        src_rgba_ptr as usize,
+        byte_len,
+        dst_rgba_ptr as usize,
+        byte_len,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·길이·범위·비중첩 검증 완료.
@@ -324,16 +415,36 @@ pub unsafe extern "C" fn wasm_halftone_rot_screen_u8(
 
 #[cfg(test)]
 mod tests {
-    use alloc::vec;
     use crate::supergap_drawing_kernels::*;
+    use alloc::vec;
 
     #[test]
     fn polyline_eraser_trims_overhang_at_intersection() {
         let pts = [0.0f32, 50.0, 100.0, 50.0, 50.0, 0.0, 50.0, 100.0];
-        let meta = [0u32, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0, 2, 2, POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER, 0];
+        let meta = [
+            0u32,
+            2,
+            POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER,
+            0,
+            2,
+            2,
+            POLYLINE_FLAG_TARGET | POLYLINE_FLAG_REFER_OTHER,
+            0,
+        ];
         let (eraser, params) = ([80.0f32, 50.0], [4.0f32, 1e-6, 1e-3, 0.5, 0.0, 0.0]);
         let (mut out_spans, mut out_ix, mut stats) = ([0.0f32; 16], [0.0f32; 20], [0u32; 8]);
-        let kept = polyline_intersect_erase_spans_f32(&pts, &meta, 2, &eraser, None, &params, Some(&mut out_spans), Some(&mut out_ix), Some(&mut stats)).unwrap();
+        let kept = polyline_intersect_erase_spans_f32(
+            &pts,
+            &meta,
+            2,
+            &eraser,
+            None,
+            &params,
+            Some(&mut out_spans),
+            Some(&mut out_ix),
+            Some(&mut stats),
+        )
+        .unwrap();
         assert_eq!((kept, stats[1], stats[2]), (2, 1, 1));
         assert!((out_spans[2] - 50.0).abs() < 1e-4);
     }
@@ -348,28 +459,65 @@ mod tests {
             }
         }
         let mut dst = vec![0u8; src.len()];
-        assert_eq!(kuwahara_ink_smooth_rgba(&src, &mut dst, 8, 8, 2).unwrap(), 64);
+        assert_eq!(
+            kuwahara_ink_smooth_rgba(&src, &mut dst, 8, 8, 2).unwrap(),
+            64
+        );
         assert_eq!((dst[(4 * 8 + 3) * 4], dst[(4 * 8 + 4) * 4]), (30, 220));
     }
 
     #[test]
     fn rgba_to_cmyk_gcr_and_tac_behave_exactly() {
-        let rgba = [255u8, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 128, 20, 60, 120, 255];
+        let rgba = [
+            255u8, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 128, 20, 60, 120, 255,
+        ];
         let (mut out400, mut out240) = ([0u8; 16], [0u8; 16]);
         assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out400, 4, 400).unwrap(), 4);
         assert_eq!(&out400[0..8], &[0, 0, 0, 0, 0, 0, 0, 255]);
         assert_eq!(rgba_to_cmyk_gcr_u8(&rgba, &mut out240, 4, 240).unwrap(), 4);
-        assert!((out240[12] as u32 + out240[13] as u32 + out240[14] as u32 + out240[15] as u32) * 100 / 255 <= 241);
+        assert!(
+            (out240[12] as u32 + out240[13] as u32 + out240[14] as u32 + out240[15] as u32) * 100
+                / 255
+                <= 241
+        );
     }
 
     #[test]
     fn halftone_supports_all_five_patterns_and_invert() {
         let mut src = vec![0u8; 256 * 4];
-        for i in 0..256usize { src[i * 4..i * 4 + 4].copy_from_slice(&[120, 120, 120, 255]); }
+        for i in 0..256usize {
+            src[i * 4..i * 4 + 4].copy_from_slice(&[120, 120, 120, 255]);
+        }
         let (mut dst, mut dst_inv) = (vec![0u8; src.len()], vec![0u8; src.len()]);
         for pat in 0..=4u32 {
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO).unwrap(), 256);
-            assert_eq!(halftone_rot_screen_u8(&src, &mut dst_inv, 16, 16, 4.0, 15.0, 100.0, pat | HALFTONE_FLAG_MONO | HALFTONE_FLAG_INVERT).unwrap(), 256);
+            assert_eq!(
+                halftone_rot_screen_u8(
+                    &src,
+                    &mut dst,
+                    16,
+                    16,
+                    4.0,
+                    15.0,
+                    100.0,
+                    pat | HALFTONE_FLAG_MONO
+                )
+                .unwrap(),
+                256
+            );
+            assert_eq!(
+                halftone_rot_screen_u8(
+                    &src,
+                    &mut dst_inv,
+                    16,
+                    16,
+                    4.0,
+                    15.0,
+                    100.0,
+                    pat | HALFTONE_FLAG_MONO | HALFTONE_FLAG_INVERT
+                )
+                .unwrap(),
+                256
+            );
             assert_eq!(dst[0] as u16 + dst_inv[0] as u16, 255);
         }
     }

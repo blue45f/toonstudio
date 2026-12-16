@@ -1,4 +1,4 @@
-import { SITE_URL } from "@toonstudio/core/business";
+import { SITE_URL } from "@toonstudio/contracts/business";
 import { useEffect } from "react";
 
 import {

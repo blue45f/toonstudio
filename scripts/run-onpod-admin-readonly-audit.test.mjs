@@ -1,11 +1,12 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 import { ADMIN_BOARD_RELATIONS, ONPOD_ADMIN_DB_AUDIT_PREFIX } from "./onpod-admin-db-audit-payload.mjs";
 import {
-  ROOT, formatAuditSummary, inspectCloudflareMetadata, parseOnpodAuditResult,
+  formatAuditSummary, inspectCloudflareMetadata, parseOnpodAuditResult,
   parseOnpodAuditStatus, readAuditManifest, runOnpodAdminReadonlyAudit,
 } from "./run-onpod-admin-readonly-audit.mjs";
 
@@ -382,13 +383,16 @@ test("Cloudflare 토큰이 없으면 호출하지 않고 있으면 고정된 Wor
 });
 
 test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주입만 허용한다", () => {
-  const source = readFileSync(resolve(ROOT, ".github/workflows/onpod-admin-readonly-audit.yml"), "utf8");
+  const source = suiteSource("onpod-admin-readonly-audit");
   const trigger = source.split("on:\n")[1].split("\npermissions:")[0];
   assert.match(trigger, /^ {2}workflow_dispatch:/mu);
   assert.doesNotMatch(trigger, /^ {2}(?:push|pull_request|pull_request_target|workflow_run|schedule):/mu);
-  assert.deepEqual([...trigger.matchAll(/^ {6}([a-z_]+):$/gmu)].map((match) => match[1]), ["release_sha", "allow_paid_running_app"]);
-  assert.match(trigger, /allow_paid_running_app:\n {8}description: "[^"\n]+"\n {8}required: false\n {8}type: boolean\n {8}default: false/u);
-  assert.match(source, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/u);
+  // 통합 operations 워크플로의 수동 입력은 스위트 공용 `target`·`url`·`phase_minutes`와 이 감사의 두 입력뿐이다.
+  assert.deepEqual([...trigger.matchAll(/^ {6}([a-z_]+):$/gmu)].map((match) => match[1]),
+    ["target", "url", "phase_minutes", "release_sha", "allow_paid_running_app"]);
+  assert.match(trigger, /^ {10}- onpod-admin-readonly-audit$/mu);
+  assert.match(trigger, /allow_paid_running_app:\n {8}description: "?[^"\n]+"?\n {8}required: false\n {8}type: boolean\n {8}default: false/u);
+  assert.match(source, /if: \$\{\{ contains\(fromJSON\(needs\.select\.outputs\.jobs\), 'onpod-admin-readonly-audit'\) && \(github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'\) \}\}/u);
   assert.match(source, /permissions:\n {2}contents: read\n/u);
   assert.match(source, /runs-on: ubuntu-24\.04\n/u);
   assert.match(source, /timeout-minutes: 10\n/u);
@@ -397,10 +401,13 @@ test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주
   assert.match(source, /fetch-depth: 1\n/u);
   assert.match(source, /filter: blob:none\n/u);
   assert.match(source, /sparse-checkout-cone-mode: false\n/u);
-  const checkoutPaths = source.split("          sparse-checkout: |\n")[1].split("\n\n")[0]
-    .trim().split("\n").map((line) => line.trim());
+  const checkoutPaths = [];
+  for (const line of source.split("          sparse-checkout: |\n")[1].split("\n")) {
+    if (!line.trim().startsWith("/")) break;
+    checkoutPaths.push(line.trim());
+  }
   assert.deepEqual(checkoutPaths, [
-    "/.github/workflows/onpod-admin-readonly-audit.yml",
+    "/.github/workflows/operations.yml",
     "/scripts/run-onpod-admin-readonly-audit.mjs",
     "/scripts/run-onpod-admin-readonly-audit.test.mjs",
     "/scripts/onpod-admin-db-audit-payload.mjs",

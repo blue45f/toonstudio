@@ -2,8 +2,8 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, u
 
 import { users } from "./auth.schema";
 
-import type { FeedbackDetails } from "../../../../../../packages/core/src/feedback";
-import type { CommunityCafeRule } from "../../../../../../packages/core/src/types";
+import type { FeedbackDetails } from "@toonstudio/contracts/feedback";
+import type { CommunityCafeRule } from "@toonstudio/contracts/types";
 
 export const fanPosts = pgTable(
   "fan_post",

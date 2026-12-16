@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 describe("source hydration recovery ownership", () => {
-  const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const host = readStudioCuttoonEditorHostSource();
   const start = host.indexOf("const [sourceHydrationAttempt,");
   const end = host.indexOf("sourceHydrationAttempt,", start + 60);
   const hydration = host.slice(start, end + 200);

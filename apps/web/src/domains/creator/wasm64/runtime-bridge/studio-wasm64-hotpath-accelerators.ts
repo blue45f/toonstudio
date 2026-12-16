@@ -218,6 +218,65 @@ export function tryWasmGaussianBlurRgba(
   });
 }
 
+export function tryWasmUnsharpMaskRgba(
+  srcRgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  sigma: number,
+  amount: number,
+  threshold = 0,
+): Uint8ClampedArray | null {
+  const suite = getReadySuite();
+  const px = width * height, byteLen = px * 4;
+  if (
+    !suite ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isFinite(sigma) ||
+    sigma < 0 ||
+    !Number.isFinite(amount) ||
+    amount < 0 ||
+    !Number.isFinite(threshold) ||
+    srcRgba.length < byteLen
+  ) {
+    return null;
+  }
+  const threshU8 = Math.max(0, Math.min(255, Math.round(threshold)));
+  return withSuiteRawAlloc(suite, "wasm_unsharp_mask_rgba", (memory, ptrArg, alloc, callI32) => {
+    const srcPtr = alloc(byteLen), dstPtr = alloc(byteLen);
+    new Uint8Array(memory.buffer, srcPtr, byteLen).set(srcRgba.subarray(0, byteLen));
+    if (callI32(ptrArg(srcPtr), ptrArg(dstPtr), width >>> 0, height >>> 0, sigma, amount, threshU8) < 0) return null;
+    const out = new Uint8ClampedArray(byteLen);
+    out.set(new Uint8Array(memory.buffer, dstPtr, byteLen));
+    return out;
+  });
+}
+
+export function tryWasmCompositeRgbaFixedSimd(
+  dstRgba: Uint8Array | Uint8ClampedArray,
+  srcRgba: Uint8Array | Uint8ClampedArray,
+  blendMode = 0,
+  opacityU8 = 255,
+): number | null {
+  const fast = getReadyFast();
+  const len = Math.min(dstRgba.length, srcRgba.length) & ~3;
+  const mode = Math.trunc(blendMode);
+  if (!fast || typeof fast.compositeRgbaFixedSimd !== "function" || !Number.isInteger(mode) || mode < 0 || mode > 3) {
+    return null;
+  }
+  if (len === 0) return 0;
+  const op = Math.max(0, Math.min(255, Math.round(opacityU8)));
+  if (op === 0) return 0;
+  try {
+    const count = fast.compositeRgbaFixedSimd(dstRgba.subarray(0, len), srcRgba.subarray(0, len), mode, op);
+    return count >= 0 ? count : null;
+  } catch {
+    return null;
+  }
+}
+
 export function tryWasmExtractLtLineartFromGbuffer(
   normalXyz: Float32Array, depth: Float32Array, width: number, height: number, params?: WasmLtLineartParams,
 ): WasmLtLineartResult | null {

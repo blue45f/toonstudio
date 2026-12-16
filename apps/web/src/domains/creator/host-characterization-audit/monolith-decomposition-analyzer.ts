@@ -76,37 +76,28 @@ export function analyzeMonolithDecomposition(
   const topBindings = new Set<string>();
   const topUnits = extractScopeUnits(tokens, 0, tokens.length - 1, 0, statePairs, refNames, topBindings);
 
-  let hostEntry: ExtractedUnit | null = null;
-  for (const u of topUnits) {
-    if (
-      u.kind === "function"
-      && !u.isAsync
-      && u.invokedHooks.length > 0
-      && u.lineCount >= 200
-      && (hostEntry === null || u.lineCount > hostEntry.lineCount)
-    ) {
-      hostEntry = u;
+  // 훅으로 분리한 경우 가장 긴 함수가 진입점이 아니다. 컴포넌트와 직접 호출하는
+  // 슬라이스의 본문을 각각 한 번씩 펼쳐 상태·참조·훅 호출을 원래 단위로 분석한다.
+  const candidates = topUnits.filter((unit) =>
+    unit.kind === "function" && !unit.isAsync && unit.invokedHooks.length > 0 && unit.lineCount >= 200,
+  ).sort((a, b) => b.lineCount - a.lineCount);
+  const hostEntry = candidates.find((unit) => /^[A-Z]/u.test(unit.name)) ?? candidates[0] ?? null;
+  const hostBindings = new Set<string>();
+  const containers = new Set<ExtractedUnit>();
+  if (hostEntry) {
+    containers.add(hostEntry);
+    for (const hook of hostEntry.invokedHooks) {
+      const slice = topUnits.find((unit) => unit.kind === "function" && unit.name === hook && hook.endsWith("Slice"));
+      if (slice) containers.add(slice);
     }
   }
-
-  const hostBindings = new Set<string>();
-  let innerUnits: ExtractedUnit[] = [];
-  if (hostEntry !== null) {
-    for (const p of hostEntry.paramNames) hostBindings.add(p);
-    innerUnits = extractScopeUnits(
-      tokens,
-      hostEntry.bodyStartTokenIdx,
-      hostEntry.bodyEndTokenIdx,
-      1,
-      statePairs,
-      refNames,
-      hostBindings,
-    );
+  const activeUnits = topUnits.filter((unit) => !containers.has(unit));
+  for (const unit of containers) {
+    for (const p of unit.paramNames) hostBindings.add(p);
+    activeUnits.push(...extractScopeUnits(
+      tokens, unit.bodyStartTokenIdx, unit.bodyEndTokenIdx, 1, statePairs, refNames, hostBindings,
+    ));
   }
-
-  const activeUnits = hostEntry !== null
-    ? [...topUnits.filter((u) => u.id !== hostEntry.id), ...innerUnits]
-    : topUnits;
 
   const unitNameMap = new Map<string, ExtractedUnit>();
   for (const u of activeUnits) {

@@ -160,10 +160,8 @@ export type StudioOcctRuntime = {
 };
 
 /** Minimal surface of the Embind module we use. */
-export type StudioOcctModule = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly [key: string]: any;
-};
+export type StudioOcctEmbindHandle = { new (...args: unknown[]): StudioOcctEmbindHandle; (...args: unknown[]): StudioOcctEmbindHandle; readonly [key: string]: StudioOcctEmbindHandle };
+export type StudioOcctModule = Record<string, StudioOcctEmbindHandle>;
 
 export type StudioOcctSolidResult = {
   readonly ok: true;
@@ -265,13 +263,13 @@ async function runStudioOcctOwnedOperation(
   }
 }
 
+type GlobalWithNodeProcess = { readonly process?: { readonly versions?: { readonly node?: string } } };
 function isBrowserEnvironment(): boolean {
   // Product path includes both Window and DedicatedWorker globals. Node 18+
   // also exposes fetch, so explicitly exclude a Node host before accepting it.
   if (!isCallable(globalThis.fetch)) return false;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const nodeVersion = (globalThis as any).process?.versions?.node;
+    const nodeVersion = (globalThis as unknown as GlobalWithNodeProcess).process?.versions?.node;
     if (typeof nodeVersion === "string" && nodeVersion.length > 0) {
       // Running under Node (Vitest/jsdom/CI). Use node-loader for the same real WASM binary.
       return false;
@@ -1344,7 +1342,7 @@ export async function occtStepRoundTripBox(
     writer.Write(fileName);
     let stepText = "";
     try {
-      stepText = oc.FS.readFile(fileName, { encoding: "utf8" }) as string;
+      stepText = oc.FS.readFile(fileName, { encoding: "utf8" }) as unknown as string;
     } catch (error) {
       return {
         ok: false,

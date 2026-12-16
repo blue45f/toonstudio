@@ -213,8 +213,15 @@ export async function assertCancelledNormalRefinement(page: Page, depth: number)
     await expect(page.getByText("노멀맵 · 다중 광원에서 조명을 확인하고 적용해 주세요.", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "노멀맵 해제 · 평면 사용", exact: true })).toHaveCount(0);
     expect(await historyDepth(page)).toBe(depth);
-    // 입력 크기 96×80의 비동기 변환보다 긴 관찰 창. 엔진·시계·상태를 바꾸지 않는다.
-    await page.waitForTimeout(50);
+    // 입력 크기 96×80의 비동기 변환보다 긴 관찰 창(3프레임×12회). 엔진·시계·상태를 바꾸지 않는다.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+        ),
+    );
   }
 }
 

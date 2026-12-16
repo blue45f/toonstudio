@@ -152,11 +152,20 @@ pub mod wasm_ffi {
                 WASM_ALLOC_MIN_ALIGN
             };
             let mask = eff_align - 1;
-            let grow_target = self.high_water_bytes.max(byte_len).clamp(SLAB_INITIAL_BYTES, SLAB_MAX_BYTES);
+            let grow_target = self
+                .high_water_bytes
+                .max(byte_len)
+                .clamp(SLAB_INITIAL_BYTES, SLAB_MAX_BYTES);
 
-            if self.primary_ptr == 0 || (self.cursor == 0 && self.overflow_chunks.is_empty() && grow_target > self.primary_cap) {
+            if self.primary_ptr == 0
+                || (self.cursor == 0
+                    && self.overflow_chunks.is_empty()
+                    && grow_target > self.primary_cap)
+            {
                 if self.primary_ptr != 0 {
-                    if let Ok(old_layout) = Layout::from_size_align(self.primary_cap, WASM_ALLOC_MIN_ALIGN) {
+                    if let Ok(old_layout) =
+                        Layout::from_size_align(self.primary_cap, WASM_ALLOC_MIN_ALIGN)
+                    {
                         // SAFETY: `cursor == 0`이고 `overflow_chunks`가 비어 있어 활성 슬랩 포인터가 없다.
                         unsafe { raw_dealloc(self.primary_ptr as *mut u8, old_layout) };
                     }
@@ -197,11 +206,14 @@ pub mod wasm_ffi {
             if chunk_ptr.is_null() {
                 return ptr::null_mut();
             }
-            self.overflow_chunks.push((chunk_ptr as usize, chunk_layout));
+            self.overflow_chunks
+                .push((chunk_ptr as usize, chunk_layout));
             self.overflow_bytes = self.overflow_bytes.saturating_add(byte_len);
-            self.high_water_bytes = self
-                .high_water_bytes
-                .max(self.cursor.saturating_add(self.overflow_bytes).min(SLAB_MAX_BYTES));
+            self.high_water_bytes = self.high_water_bytes.max(
+                self.cursor
+                    .saturating_add(self.overflow_bytes)
+                    .min(SLAB_MAX_BYTES),
+            );
             chunk_ptr
         }
 
@@ -303,6 +315,8 @@ pub mod wasm_ffi {
     }
 
     /// 영속 범프/프레임 슬랩 아레나에서 `align` 정렬된 `byte_len` 바이트를 할당한다.
+    /// # Safety
+    /// Check for null; never free the result or use it after an arena reset.
     #[no_mangle]
     pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
         lock_slab();

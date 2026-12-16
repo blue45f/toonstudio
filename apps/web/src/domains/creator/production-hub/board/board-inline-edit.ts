@@ -4,7 +4,7 @@
  * 기한은 날짜 단위로 읽는 표면(배지의 D-day 계산이 로컬 날짜 기준)이라, 카드의 날짜 입력도
  * 로컬 날짜 하나로 주고받는다. 시각까지 다루는 정밀 편집은 작업 에디터가 맡는다.
  */
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 /** ISO 시각 → 날짜 입력(`type="date"`)에 넣을 로컬 `YYYY-MM-DD`. 없거나 잘못된 값이면 빈 문자열. */
 export function localDateInputValue(iso: string | null): string {

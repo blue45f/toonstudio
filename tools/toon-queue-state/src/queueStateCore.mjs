@@ -63,7 +63,7 @@ export function isTerminalStatus(status) {
 }
 
 /**
- * ToonStudio `packages/core/src/production/automation-execution.ts` 패턴과 호환되는
+ * ToonStudio `packages/contracts/src/production/automation-execution.ts` 패턴과 호환되는
  * 32비트 FNV-1a 결정론적 해시 유틸리티입니다.
  * @param {string} value
  * @param {number} [seed=0x811c9dc5]

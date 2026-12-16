@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -127,7 +128,7 @@ test("CI 퍼블리셔 정책은 새 deploy:web 진입점을 차단하고 검증�
 
 test("운영 준비 감사는 현재 매니페스트 원점과 실제 엣지 API 경로를 확인한다", async () => {
   const manifest = JSON.parse(read("deploy/DEPLOY_MANIFEST.json"));
-  const workflow = read(".github/workflows/production-readiness.yml");
+  const workflow = suiteSource("production-readiness");
   const { API_LANE_HEADER, classifyApiLane } = await import("../deploy/cloudflare-static/edge-api-lane-router.mjs");
   const webOrigin = manifest.activeInfra["cloudflare-static"].url;
   const lane = classifyApiLane(new Request(`${webOrigin}/api/auth/providers`));

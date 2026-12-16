@@ -1,5 +1,6 @@
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import { MANUAL_QUERY_LIMIT, manualReadingMinutes } from "./studio-manual-search";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export interface ManualInitialQuery {
   readonly query: string;
@@ -18,8 +19,7 @@ export function parseManualSearchParams(search: string): ManualInitialQuery {
 }
 
 export function escapeManualCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 스튜디오 매뉴얼 문서 카탈로그와 예상 읽기 시간·작업실 경로를 UTF-8 BOM CSV로 직렬화한다. */

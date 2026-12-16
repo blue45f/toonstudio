@@ -7,9 +7,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { StudioMusicPage } from "./StudioMusicPage";
 
 import type { LocalMusicTrack } from "./studio-music-client";
-import type { MusicBrief, MusicProviderId } from "@toonstudio/core/studio-music";
+import type { MusicBrief, MusicProviderId } from "@toonstudio/contracts/studio-music";
 
-import { defaultMusicBrief, MUSIC_TERMS_URL } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_TERMS_URL } from "@toonstudio/contracts/studio-music";
 
 const mocks = vi.hoisted(() => ({
   ownerId: "owner-a",

@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import type {
   PublicSupporterWallEntry,
   SupporterFundingSummary,
-} from "@toonstudio/core/supporter-payment";
+} from "@toonstudio/contracts/supporter-payment";
 
 import {
   getPublicSupporters,

@@ -76,7 +76,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(root, "apps/web/src"),
-      "@toonstudio/core/creator-role": path.resolve(root, "packages/core/src/creator-role.ts"),
     },
   },
   test: {

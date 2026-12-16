@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { PromotionPost } from "../../../../../packages/core/src/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import { PromotionCard } from "./PromotionCard";
 
 const post: PromotionPost = {

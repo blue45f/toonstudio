@@ -33,6 +33,7 @@ import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
@@ -398,7 +399,7 @@ export function StudioUnifiedStageInspector({
           </button>
         </div>
         <div className="flex min-h-0 flex-1">
-          <StudioBg3dEditorSidebar h={h} experienceMode="pro" />
+          <StudioBg3dEditorSidebar h={h as unknown as StudioBg3dEditorHostBag} experienceMode="pro" />
         </div>
       </div>
     );

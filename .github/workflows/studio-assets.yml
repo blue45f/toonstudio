@@ -1,0 +1,769 @@
+name: studio-assets
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: ["apps/web/src/domains/creator/studio-bg*","apps/web/src/domains/creator/studio-2d*","apps/web/src/domains/creator/Studio2d*","apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx","apps/web/src/domains/creator/studio-page-lazy-ui.ts","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/StudioToolBeltContent.tsx","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","scripts/studio-2d*","apps/web/public/assets/studio/backgrounds/**",".github/workflows/studio-assets.yml",".github/ci/studio-assets.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/domains/creator/catalog/**","apps/web/src/domains/creator/studio-shell/**","e2e/studio-assets-layout.spec.ts","config/playwright/playwright.assets-layout.config.ts","apps/web/src/domains/creator/StudioElementsPanel*","apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx","scripts/verify-studio-catalog-browser.mjs","scripts/pack_studio_curated_gltf.py","scripts/tests/test_studio_*.py","apps/web/tests/browser-fixtures/studio-catalog/**","apps/web/src/domains/creator/*Asset*.tsx","apps/web/src/domains/creator/studio-asset-*","apps/web/src/domains/creator/studio-generated-2d-*","scripts/verify-studio-vector-environments.mjs","apps/web/src/domains/creator/studio-unified-asset-*","apps/web/src/domains/creator/studio-template-*","scripts/verify-studio-asset-workspace.mts","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/domains/creator/bg3d/**","scripts/upload-toonstudio-3d-assets.mts","scripts/upload-toonstudio-3d-assets.test.mjs","apps/web/src/domains/creator/planning/**","apps/web/src/domains/creator/StudioContinuityPanel.test.tsx","apps/web/src/domains/creator/StudioContinuityPanel.tsx","apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx","apps/web/src/domains/creator/assets/**","scripts/studio-cc0-lifecycle-checks.mjs","scripts/verify-studio-cc0-curated-ui.mjs","scripts/*premium*.mts","apps/web/public/assets/studio/cc0-20260906/**","pnpm-lock.yaml","scripts/*premium*","scripts/*diversity*","scripts/studio_asset_acquisition_plan.py","scripts/acquire_studio_pbr_assets.py","scripts/tests/test_studio_asset_acquisition_plan.py","data/studio-assets/diversity-curated-*","scripts/tests/test_studio_premium_assets.py","data/studio-assets/premium-curated-decisions.json","apps/web/public/assets/3d/characters/**","apps/web/public/assets/3d/models/**","apps/web/public/vrm/**","apps/web/src/domains/creator/vrm/**","apps/web/src/shared/types/vendor/gltf-validator.d.ts","scripts/generate-vrm-model-technical-denylist.ts","scripts/generate-vrm-thumbnail-technical-denylist.ts","scripts/repair-studio-vrm-models.ts","scripts/repair-studio-vrm-models.test.ts","apps/web/public/assets/3d/hair-accessory-manifest.json","apps/web/public/assets/3d/*_hair_clip.*","apps/web/public/assets/3d/meshy-painted-v1/**","apps/web/public/assets/3d/tripo*","scripts/verify-studio-hair-stack.mts","scripts/studio-hair-stack/**","scripts/studio-wearable-motion-*.mjs","scripts/studio-wearable-review-preview.mjs","scripts/studio-wearable-review-page.mjs","scripts/verify-studio-wearable.mts","scripts/import-acon-assets.mjs","scripts/verify-acon-asset-intake.mjs","docs/acon-authorized-asset-intake.md","scripts/dontdraw/**","docs/studio/dontdraw-authorized-import.md","docs/studio/dontdraw-upload-handoff.md","apps/web/public/assets/reference-rebuild/**","scripts/*reference-rebuild*"]
+  push:
+    branches: [main]
+    paths: ["apps/web/src/domains/creator/studio-bg*","apps/web/src/domains/creator/studio-2d*","apps/web/src/domains/creator/Studio2d*","apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx","apps/web/src/domains/creator/studio-page-lazy-ui.ts","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/StudioToolBeltContent.tsx","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","scripts/studio-2d*","apps/web/public/assets/studio/backgrounds/**",".github/workflows/studio-assets.yml",".github/ci/studio-assets.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx","apps/web/src/domains/creator/assets/**","scripts/studio-cc0-lifecycle-checks.mjs","scripts/verify-studio-cc0-curated-ui.mjs","scripts/*premium*.mts","apps/web/public/assets/studio/cc0-20260906/**","pnpm-lock.yaml","apps/web/public/assets/3d/characters/**","apps/web/public/assets/3d/models/**","apps/web/public/vrm/**","apps/web/src/domains/creator/vrm/**","apps/web/src/shared/types/vendor/gltf-validator.d.ts","scripts/generate-vrm-model-technical-denylist.ts","scripts/generate-vrm-thumbnail-technical-denylist.ts","scripts/repair-studio-vrm-models.ts","scripts/repair-studio-vrm-models.test.ts"]
+  schedule:
+    - cron: "23 15 * * 4"
+    - cron: "29 16 * * 4"
+    - cron: "31 20 * * 4"
+    - cron: "37 21 * * 4"
+    - cron: "19 21 * * 0"
+    - cron: "23 21 * * 1"
+    - cron: "29 21 * * 2"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - studio-2d-asset-quality
+          - studio-asset-browser
+          - studio-asset-library-regression
+          - studio-asset-upload-integrity
+          - studio-asset-curation-pilot
+          - studio-cc0-library
+          - studio-premium-assets-quality
+          - studio-vrm-asset-quality
+          - studio-wearable-quality-audit
+          - acon-asset-intake
+          - dontdraw-intake
+          - reference-rebuild
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      node: ${{ steps.plan.outputs.node }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs studio-assets
+
+  node-checks:
+    needs: select
+    if: needs.select.outputs.node != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.node) }}
+    uses: ./.github/workflows/_reusable-node-check.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  e2e-checks:
+    needs: select
+    if: needs.select.outputs.e2e != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.e2e) }}
+    uses: ./.github/workflows/_reusable-e2e.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  # suite: studio-asset-browser
+  catalog-regressions:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-asset-browser') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+      - name: Install locked dependencies
+        id: install
+        run: |
+          mkdir -p artifacts/studio-catalog-browser
+          git rev-parse HEAD > artifacts/studio-catalog-browser/tested-head.txt
+          pnpm install --frozen-lockfile --prefer-offline
+      - name: Real catalog and native insertion regression tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          pnpm exec vitest run apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/workspace/tool-belt-lazy-ui-boundary.test.ts apps/web/src/domains/creator/StudioElementsPanel.test.tsx apps/web/src/domains/creator/studio-elements-catalog.test.ts apps/web/src/domains/creator/workspace/scene-templates.test.ts apps/web/src/domains/creator/workspace/quick-comic-assembly.test.ts apps/web/src/domains/creator/studio-comipo-insert.test.ts 2>&1 | tee artifacts/studio-catalog-browser/tests.log
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        with:
+          python-version: '3.11'
+      - name: Install Python image verification dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r .github/requirements/studio-image-verification.txt
+      - name: Offline asset packaging and curation unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          python3 -m unittest discover -s scripts/tests -p 'test_studio_*.py' -v 2>&1 | tee artifacts/studio-catalog-browser/python-tests.log
+      - name: Strict changed-product lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/StudioElementsPanel.tsx apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx apps/web/src/domains/creator/workspace/scene-templates.ts apps/web/src/domains/creator/workspace/scene-templates.test.ts 2>&1 | tee artifacts/studio-catalog-browser/lint.log
+      - name: Repository architecture validation
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          pnpm run validate:architecture 2>&1 | tee artifacts/studio-catalog-browser/architecture.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: studio-catalog-regressions-${{ github.run_id }}
+          path: artifacts/studio-catalog-browser/
+          retention-days: 7
+  catalog-production-browser:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-asset-browser') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+      - name: Install locked dependencies
+        id: install
+        run: |
+          mkdir -p artifacts/studio-catalog-browser
+          git rev-parse HEAD > artifacts/studio-catalog-browser/tested-head.txt
+          pnpm install --frozen-lockfile --prefer-offline
+      - name: Compute typecheck-shards cache key
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        id: typecheck-shards-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            "${RUNNER_OS}" "${RUNNER_ARCH}" \
+            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore typecheck-shards checkpoint cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
+      - name: Production build and Studio bundle budget
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          set -o pipefail
+          pnpm run build 2>&1 | tee artifacts/studio-catalog-browser/build.log
+          pnpm run check:studio-bundle 2>&1 | tee artifacts/studio-catalog-browser/bundle.log
+      - name: Restore Playwright Chromium cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Chromium setup
+        id: browser
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Asset hub responsive layout and keyboard regression
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        env:
+          PLAYWRIGHT_CHANNEL: ''
+        run: pnpm exec playwright test --config config/playwright/playwright.assets-layout.config.ts
+      - name: Actual component layout, keyboard and SQLite checks
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: pnpm exec node scripts/verify-studio-catalog-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: studio-catalog-browser-${{ github.run_id }}
+          path: |
+            artifacts/studio-catalog-browser/
+            test-results/
+          retention-days: 7
+
+  # suite: studio-asset-upload-integrity
+  upload-integrity:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-asset-upload-integrity') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Syntax and native Node contracts including loopback multipart
+        run: |
+          node --experimental-strip-types --check scripts/upload-toonstudio-3d-assets.mts
+          node --check scripts/upload-toonstudio-3d-assets.test.mjs
+          node --experimental-strip-types --test scripts/upload-toonstudio-3d-assets.test.mjs
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Scoped zero-warning lint
+        run: pnpm exec eslint scripts/upload-toonstudio-3d-assets.mts scripts/upload-toonstudio-3d-assets.test.mjs apps/web/src/domains/creator/planning/StudioContinuityPanel.hardening.test.tsx apps/web/src/domains/creator/StudioContinuityPanel.test.tsx apps/web/src/domains/creator/workspace/quality-review-store.ts --max-warnings=0
+      - name: Register and execute the same contracts with root Vitest
+        run: pnpm exec vitest run scripts/upload-toonstudio-3d-assets.test.mjs
+      - name: Repeat quality-review teardown and upload regressions in shuffled order
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-results/upload-review
+          for seed in 7791 7792 7793 7794 7795; do
+            pnpm exec vitest run \
+              scripts/upload-toonstudio-3d-assets.test.mjs \
+              apps/web/src/domains/creator/StudioContinuityPanel.test.tsx \
+              apps/web/src/domains/creator/planning/StudioContinuityPanel.hardening.test.tsx \
+              --sequence.shuffle --sequence.seed="$seed" \
+              --reporter=default --reporter=json \
+              --outputFile="test-results/upload-review/seed-$seed.json"
+          done
+      - name: Retain actual per-seed results, including failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upload-review-regressions-${{ github.sha }}
+          path: test-results/upload-review/*.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  # suite: studio-asset-curation-pilot
+  quarantine-pilot:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-asset-curation-pilot') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test evidence gates and safe extraction (synthetic fixtures)
+        run: python3 -m unittest discover -s scripts/tests -p 'test_studio_asset_*.py' -v
+      - name: Acquire only the five explicitly selected free CC0 packs
+        run: >-
+          python3 scripts/acquire_studio_asset_pilot.py
+          data/studio-assets/acquisition-plan.json
+          --output "$RUNNER_TEMP/studio-asset-quarantine"
+      - name: Embed texture dependencies without changing geometry
+        run: >-
+          python3 scripts/normalize_studio_asset_glb.py
+          "$RUNNER_TEMP/studio-asset-quarantine"
+          --output "$RUNNER_TEMP/studio-asset-normalized"
+      - name: Report actual acquisition state, never approval
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP']) / 'studio-asset-quarantine/quarantine-index.json'
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('## Quarantine acquisition only\n\n')
+              if p.exists():
+                  data = json.loads(p.read_text())
+                  f.write('```json\n' + json.dumps(data, ensure_ascii=False, indent=2)[:16000] + '\n```\n')
+              else:
+                  f.write('No acquisition report exists. No successful acquisition is claimed.\n')
+              f.write('\nFiles and packs are not approved originals. No editor integration or production publishing occurred.\n')
+          PY
+      - name: Retain quarantine evidence (not a production release)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-asset-quarantine-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/studio-asset-quarantine/
+            ${{ runner.temp }}/studio-asset-normalized/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0
+
+  # suite: studio-cc0-library
+  cc0-library-runtime:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-cc0-library') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      HUSKY: "0"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install the locked dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+      - name: Lint the focused asset implementation without rewriting source
+        run: |
+          # Repository-wide typecheck and build are required once by CI/core.
+          # Keeping this lane focused prevents unrelated domain errors from fanning out here.
+          pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/assets/cc0-curation.ts apps/web/src/domains/creator/assets/cc0-curation.test.ts apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx scripts/verify-studio-cc0-curated-ui.mjs scripts/studio-cc0-lifecycle-checks.mjs
+      - name: Verify the catalog and existing asset contracts
+        run: |
+          pnpm exec vitest run apps/web/src/domains/creator/assets/cc0-curation.test.ts apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts apps/web/src/domains/creator/vrm/studio-original-free-asset-packs.test.ts apps/web/src/domains/creator/StudioOriginalAssetMarketplacePanel.test.tsx apps/web/src/domains/creator/workspace/shared-asset-drag.test.ts apps/web/src/domains/creator/vrm/studio-vrm-outfit-static-asset-audit.test.ts
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Exercise actual assets and cancelled insertion recovery
+        run: |
+          node scripts/verify-studio-cc0-curated-ui.mjs "$RUNNER_TEMP/studio-cc0-ui"
+      - name: Preserve the exact tested revision
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio-cc0-ui"
+          git rev-parse HEAD > "$RUNNER_TEMP/studio-cc0-ui/tested-revision.txt"
+          git diff --exit-code -- apps/web/src/domains/creator scripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: studio-cc0-library-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/studio-cc0-ui/
+          retention-days: 5
+          if-no-files-found: error
+
+  # suite: studio-premium-assets-quality
+  quality:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-premium-assets-quality') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.11'
+      - name: Restore Playwright Chromium cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install isolated verification tools with the repository package manager
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: --require-hashes -r .github/requirements/studio-image-verification.txt
+          mkdir -p /tmp/toon-asset-tools
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          fs.writeFileSync('/tmp/toon-asset-tools/package.json', JSON.stringify({name:'studio-asset-verification',private:true,packageManager:pkg.packageManager,dependencies:{three:pkg.dependencies.three,react:pkg.dependencies.react,'react-dom':pkg.dependencies['react-dom'],zustand:pkg.dependencies.zustand,playwright:pkg.devDependencies.playwright,tsx:pkg.devDependencies.tsx,vitest:pkg.devDependencies.vitest,vite:pkg.devDependencies.vite}}));
+          fs.writeFileSync('/tmp/toon-asset-tools/vitest.config.mts', `import {defineConfig} from 'vitest/config'; export default defineConfig({resolve:{alias:[{find:'@',replacement:process.cwd()+'/apps/web/src'},{find:'@toonstudio/contracts',replacement:process.cwd()+'/packages/contracts/src'}]},test:{include:['apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts','apps/web/src/domains/creator/assets/cc0-original-delivery.test.ts','apps/web/src/domains/creator/assets/cc0-catalog-cache.test.ts','apps/web/src/domains/creator/assets/asset-expansion.test.ts'],environment:'node'}});`);
+          JS
+          pnpm --dir /tmp/toon-asset-tools install --ignore-scripts --config.node-linker=hoisted --no-frozen-lockfile
+          ln -s /tmp/toon-asset-tools/node_modules node_modules
+          /tmp/toon-asset-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: New and legacy regression tests
+        run: |
+          set -euo pipefail
+          /tmp/toon-asset-tools/node_modules/.bin/tsx --test scripts/studio-premium-catalog.test.mts
+          python -m unittest discover -s scripts/tests -p test_studio_premium_assets.py -v
+          python -m unittest discover -s scripts/tests -p test_studio_asset_acquisition_plan.py -v
+          /tmp/toon-asset-tools/node_modules/.bin/vitest run --config /tmp/toon-asset-tools/vitest.config.mts
+      - name: Shipped bytes and actual library component
+        run: |
+          set -euo pipefail
+          node scripts/verify-studio-premium-release.mjs /tmp/toon-asset-tools
+          node scripts/verify-studio-premium-release.mjs /tmp/toon-asset-tools diversity-curated
+      - name: Upload read-only QA evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-premium-release-qa-${{ github.run_id }}
+          path: |
+            artifacts/studio-premium-release-qa/
+            artifacts/studio-diversity-release-qa/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # suite: studio-vrm-asset-quality
+  studio-vrm-asset-quality-quality:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-vrm-asset-quality') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          lfs: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Reproduce thumbnail and model admission evidence
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          pnpm exec tsx scripts/repair-studio-vrm-models.ts --check
+          pnpm exec tsx scripts/generate-vrm-thumbnail-technical-denylist.ts
+          pnpm exec tsx scripts/generate-vrm-model-technical-denylist.ts
+          git diff --exit-code -- \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-technical-denylist.generated.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-model-technical-denylist.generated.ts
+      - name: Run focused VRM quality tests
+        run: |
+          set -euo pipefail
+          tests=(
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality.test.ts
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality-security.test.ts
+            apps/web/src/domains/creator/vrm/studio-vrm-production-thumbnail-files.test.ts
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality-integration.test.ts
+            apps/web/src/domains/creator/vrm/studio-vrm-model-quality.test.ts
+            apps/web/src/domains/creator/vrm/studio-vrm-model-quality-integration.test.ts
+            apps/web/src/domains/creator/vrm/vrm-library.test.ts
+            scripts/repair-studio-vrm-models.test.ts
+          )
+          if [[ -f apps/web/src/domains/creator/vrm/studio-vrm-production-catalog.test.ts ]]; then
+            tests+=(apps/web/src/domains/creator/vrm/studio-vrm-production-catalog.test.ts)
+          fi
+          pnpm exec vitest run "${tests[@]}"
+      - name: Lint and validate architecture
+        run: |
+          set -euo pipefail
+          # Repository-wide typecheck and production build are required once by CI/core.
+          # This lane owns VRM asset admission, focused regressions, lint, and generated drift only.
+          pnpm exec eslint --max-warnings=0 --no-warn-ignored \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality-security.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-production-thumbnail-files.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-quality-integration.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-thumbnail-technical-denylist.generated.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-model-quality.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-model-quality.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-model-quality-integration.test.ts \
+            apps/web/src/domains/creator/vrm/studio-vrm-model-technical-denylist.generated.ts \
+            apps/web/src/domains/creator/vrm/vrm-library.ts \
+            apps/web/src/shared/types/vendor/gltf-validator.d.ts \
+            scripts/generate-vrm-thumbnail-technical-denylist.ts \
+            scripts/generate-vrm-model-technical-denylist.ts \
+            scripts/repair-studio-vrm-models.ts \
+            scripts/repair-studio-vrm-models.test.ts
+          node scripts/validate-architecture.mjs
+      - name: Upload exact asset audit reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-vrm-asset-quality-${{ github.run_id }}
+          path: artifacts/studio-vrm-*-quality-report.json
+          if-no-files-found: warn
+          retention-days: 5
+
+  # suite: studio-wearable-quality-audit
+  review:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-wearable-quality-audit') }}
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: review
+            mode: catalog
+          - job: Wearable motion
+            mode: motion
+          - job: Hair and headwear fit
+            mode: hair
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ matrix.mode == 'hair' && 2 || 1 }}
+      - name: 헤어 비교에 사용할 PR 기준 커밋 확보
+        if: matrix.mode == 'hair' && github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          # main이 전진하면 이벤트의 기준 커밋이 합성 병합 커밋의 두 부모에 없을 수 있다.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+              fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA"
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Validate committed GLB bytes and catalogue sources
+        if: matrix.mode == 'catalog'
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import validator from 'gltf-validator';
+          // 매니페스트의 file은 그 매니페스트가 있는 폴더 기준이다.
+          const assets=['wearable-v5-manifest.json','hair-accessory-manifest.json','meshy-painted-v1/painted-prop-manifest.json','tripo-prop-manifest.json']
+            .flatMap((manifest)=>JSON.parse(fs.readFileSync('apps/web/public/assets/3d/'+manifest,'utf8')).assets
+              .map((asset)=>({...asset,file:manifest.slice(0,manifest.lastIndexOf('/')+1)+asset.file})));
+          const reports=[];
+          for(const asset of assets){
+            const bytes=fs.readFileSync('apps/web/public/assets/3d/'+asset.file);
+            if(createHash('sha256').update(bytes).digest('hex')!==asset.sha256)throw new Error('Committed asset hash mismatch: '+asset.id);
+            const result=await validator.validateBytes(new Uint8Array(bytes),{uri:asset.file,maxIssues:30});
+            reports.push({id:asset.id,issues:result.issues,info:result.info});
+          }
+          fs.mkdirSync('.artifacts',{recursive:true});
+          fs.writeFileSync('.artifacts/wearable-glb-validation.json',JSON.stringify(reports,null,2));
+          if(reports.some(report=>report.issues.numErrors))throw new Error('GLB validation errors');
+          EOF
+          pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-wearable.test.ts apps/web/src/domains/creator/vrm/studio-vrm-props.test.ts apps/web/src/domains/creator/workspace/everyday-props-pack.test.ts apps/web/src/domains/creator/vrm/studio-vrm-painted-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-tripo-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-petal-hair-clip.test.ts
+      - name: Inspect standalone and worn production renderers
+        if: matrix.mode == 'catalog'
+        run: pnpm exec tsx scripts/verify-studio-wearable.mts ${{ github.event_name == 'pull_request' && '--headwear-only' || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.mode == 'catalog'
+        with:
+          name: wearable-v5-review-${{ github.sha }}
+          path: |
+            .artifacts/studio-wearable-v5/contact-sheet-*.jpg
+            .artifacts/studio-wearable-v5/review.json
+            .artifacts/wearable-glb-validation.json
+          retention-days: 7
+          include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.mode == 'catalog'
+        with:
+          name: wearable-v5-closeups-${{ github.sha }}
+          path: .artifacts/studio-wearable-v5/screenshots/*.png
+          retention-days: 7
+          include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.mode == 'catalog'
+        with:
+          name: wearable-v5-runtime-${{ github.sha }}
+          path: |
+            .artifacts/studio-wearable-v5/runtime/
+            .artifacts/studio-wearable-v5/page.mjs
+            .artifacts/studio-wearable-v5/index.html
+          retention-days: 7
+          include-hidden-files: true
+      - name: Check microphone contact and authored thumb controls
+        if: matrix.mode == 'motion'
+        run: pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-microphone-thumb-contact.test.ts
+      - name: Measure worn prop motion on both VRM rigs
+        if: matrix.mode == 'motion'
+        run: pnpm exec tsx scripts/verify-studio-wearable.mts --motion-only
+      - name: Verify ponytail root contact across measured head profiles
+        if: matrix.mode == 'hair'
+        run: pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-ponytail-fit.test.ts
+      - name: Measure hairstyle and simultaneous headwear fit
+        if: matrix.mode == 'hair'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=()
+          if [[ -n "$BASE_SHA" ]]; then
+            # PR 체크아웃은 병합 커밋과 그 부모까지만 받는다(fetch-depth 2). PR 을 연 뒤 base 가 움직이면 기록된
+            # base.sha 는 체크아웃에 없으므로, 병합 커밋의 첫 부모(이 병합이 기준으로 삼은 base 끝)를 기준선으로 쓴다.
+            if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+              BASE_SHA="$(git rev-parse HEAD^1)"
+            fi
+            args+=(--baseline-ref "$BASE_SHA")
+          fi
+          pnpm exec tsx scripts/verify-studio-hair-stack.mts "${args[@]}"
+      - name: Make review previews from bundled fixtures
+        if: matrix.mode != 'catalog' && !cancelled()
+        env:
+          MODE: ${{ matrix.mode }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=()
+          if [[ "$MODE" == "hair" && -n "$BASE_SHA" ]]; then args+=(--baseline); fi
+          node scripts/studio-wearable-review-preview.mjs "$MODE" "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.mode == 'motion'
+        with:
+          name: wearable-motion-${{ github.sha }}
+          path: |
+            .artifacts/studio-wearable-v5/review.json
+            .artifacts/studio-wearable-v5/contact-sheet-*.jpg
+            .artifacts/studio-wearable-v5/screenshots/*.png
+            .artifacts/studio-wearable-v5/preview-*.webp
+          retention-days: 7
+          include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.mode == 'hair'
+        with:
+          name: hair-stack-${{ github.sha }}
+          path: |
+            .artifacts/studio-hair-stack/review.json
+            .artifacts/studio-hair-stack/contact-sheet-*.jpg
+            .artifacts/studio-hair-stack/screenshots/*.png
+            .artifacts/studio-hair-stack/preview-*.webp
+            .artifacts/studio-hair-stack-baseline/review.json
+            .artifacts/studio-hair-stack-baseline/contact-sheet-*.jpg
+            .artifacts/studio-hair-stack-baseline/screenshots/*.png
+          retention-days: 7
+          include-hidden-files: true
+
+  # suite: acon-asset-intake
+  offline-intake:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'acon-asset-intake') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/import-acon-assets.mjs
+            scripts/verify-acon-asset-intake.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Check syntax
+        run: |
+          node --check scripts/import-acon-assets.mjs
+          node --check scripts/verify-acon-asset-intake.mjs
+      - name: Test synthetic fixtures without credentials or asset downloads
+        run: node --test scripts/verify-acon-asset-intake.mjs
+
+  # suite: dontdraw-intake
+  intake-node24:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'dontdraw-intake') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Check syntax and run real offline intake contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in scripts/dontdraw/*.mjs; do node --check "$source"; done
+          node --check scripts/upload-toonstudio-3d-assets.mts
+          node --test scripts/dontdraw/*.test.mjs | tee dontdraw-intake-tests.tap
+      - name: Retain actual test output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dontdraw-intake-node24-${{ github.run_id }}
+          path: dontdraw-intake-tests.tap
+          if-no-files-found: warn
+          retention-days: 5
+
+  # suite: reference-rebuild
+  generated-glb:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'reference-rebuild') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/public/assets/reference-rebuild
+            scripts/export-reference-rebuild.mjs
+            scripts/verify-reference-rebuild.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: node --test scripts/verify-reference-rebuild.mjs
+      - run: node scripts/export-reference-rebuild.mjs reference-rebuild-output
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reference-rebuilt-glb-six-files
+          path: reference-rebuild-output
+          if-no-files-found: error
+          retention-days: 7

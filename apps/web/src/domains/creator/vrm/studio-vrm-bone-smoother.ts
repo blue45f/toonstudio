@@ -14,6 +14,10 @@
 
 import * as THREE from "three";
 
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+
+const _smootherScratch = STUDIO_VRM_MATH_SCRATCH_LANES.boneSmoother;
+
 export interface BoneSmootherOptions {
   /** One-Euro 최소 컷오프(Hz). 낮을수록 정지 시 더 부드럽고 느리다. */
   minCutoff: number;
@@ -54,25 +58,34 @@ export function oneEuroAlpha(speed: number, dt: number, minCutoff: number, beta:
  * 이전 스무딩 quaternion에서 raw Euler 회전으로 한 스텝 보간한다(slerp).
  * prev 가 없으면 raw 를 그대로(첫 프레임 스냅).
  */
+function smoothQuaternionStepInto(
+  prev: THREE.Quaternion | null,
+  rawEuler: readonly [number, number, number],
+  dt: number,
+  opts: BoneSmootherOptions,
+  out: THREE.Quaternion,
+): THREE.Quaternion {
+  const euler = _smootherScratch.euler[0]!.set(rawEuler[0], rawEuler[1], rawEuler[2], "XYZ");
+  const raw = _smootherScratch.quat[0]!.setFromEuler(euler);
+  if (!prev) return out.copy(raw);
+  // 반구 정렬: q 와 -q 는 같은 회전이므로 prev 와 가까운 쪽으로 맞춘다(slerp 최단경로).
+  if (prev.dot(raw) < 0) raw.set(-raw.x, -raw.y, -raw.z, -raw.w);
+  const dot = clamp(prev.dot(raw), -1, 1);
+  const angle = 2 * Math.acos(dot); // 측지 각도(rad)
+  if (angle < opts.deadBand) return out.copy(prev); // 미세 지터 무시
+  const speed = angle / Math.max(dt, 1e-4);
+  let t = oneEuroAlpha(speed, dt, opts.minCutoff, opts.beta);
+  if (angle * t > opts.maxStep) t = opts.maxStep / angle; // 프레임당 최대 회전 제한
+  return out.copy(prev).slerp(raw, t);
+}
+
 export function smoothQuaternionStep(
   prev: THREE.Quaternion | null,
   rawEuler: readonly [number, number, number],
   dt: number,
   opts: BoneSmootherOptions
 ): THREE.Quaternion {
-  const raw = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(rawEuler[0], rawEuler[1], rawEuler[2], "XYZ")
-  );
-  if (!prev) return raw;
-  // 반구 정렬: q 와 -q 는 같은 회전이므로 prev 와 가까운 쪽으로 맞춘다(slerp 최단경로).
-  if (prev.dot(raw) < 0) raw.set(-raw.x, -raw.y, -raw.z, -raw.w);
-  const dot = clamp(prev.dot(raw), -1, 1);
-  const angle = 2 * Math.acos(dot); // 측지 각도(rad)
-  if (angle < opts.deadBand) return prev.clone(); // 미세 지터 무시
-  const speed = angle / Math.max(dt, 1e-4);
-  let t = oneEuroAlpha(speed, dt, opts.minCutoff, opts.beta);
-  if (angle * t > opts.maxStep) t = opts.maxStep / angle; // 프레임당 최대 회전 제한
-  return prev.clone().slerp(raw, t);
+  return smoothQuaternionStepInto(prev, rawEuler, dt, opts, new THREE.Quaternion());
 }
 
 /** 본 이름별 스무딩 상태를 보관하는 래퍼. useRef 에 보관해 프레임 간 유지한다. */
@@ -86,9 +99,13 @@ export class VrmBoneSmoother {
 
   /** 본의 raw Euler 를 스무딩한 quaternion 으로 반환(상태 갱신). */
   smooth(boneName: string, rawEuler: readonly [number, number, number], dt: number): THREE.Quaternion {
-    const next = smoothQuaternionStep(this.states.get(boneName) ?? null, rawEuler, dt, this.opts);
-    this.states.set(boneName, next);
-    return next;
+    const existing = this.states.get(boneName);
+    if (existing) {
+      return smoothQuaternionStepInto(existing, rawEuler, dt, this.opts, existing);
+    }
+    const created = smoothQuaternionStep(null, rawEuler, dt, this.opts);
+    this.states.set(boneName, created);
+    return created;
   }
 
   /**
@@ -105,19 +122,17 @@ export class VrmBoneSmoother {
   ): THREE.Quaternion | null {
     const cur = this.states.get(boneName);
     if (!cur) return null;
-    const target = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(targetEuler[0], targetEuler[1], targetEuler[2], "XYZ")
-    );
+    const euler = _smootherScratch.euler[1]!.set(targetEuler[0], targetEuler[1], targetEuler[2], "XYZ");
+    const target = _smootherScratch.quat[1]!.setFromEuler(euler);
     if (cur.dot(target) < 0) target.set(-target.x, -target.y, -target.z, -target.w);
     const alpha = 1 - Math.pow(0.5, Math.max(dt, 1e-4) / Math.max(halfLifeSec, 1e-3));
-    const next = cur.clone().slerp(target, alpha);
-    const remaining = 2 * Math.acos(clamp(Math.abs(next.dot(target)), -1, 1));
+    cur.slerp(target, alpha);
+    const remaining = 2 * Math.acos(clamp(Math.abs(cur.dot(target)), -1, 1));
     if (remaining < 0.01) {
       this.states.delete(boneName);
       return null;
     }
-    this.states.set(boneName, next);
-    return next;
+    return cur;
   }
 
   /** 이번 프레임에 미검출된 본의 상태 제거(재검출 시 stale 보간 대신 즉시 스냅). */

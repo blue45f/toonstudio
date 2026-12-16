@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -14,7 +16,9 @@ interface ModuleShape {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -86,10 +90,10 @@ describe("Studio inspector module boundary", () => {
 
     expect(page.valueImports).not.toContain("./StudioInspectorAside");
     expect(page.allImports).toContain("./StudioInspectorAside");
-    expect(editorView.valueImports).toContain("../studio-inspector-aside-loader");
+    expect(editorView.valueImports).toContain("../inspector/inspector-aside-loader");
     expect(page.dynamicImports).not.toContain("./StudioInspectorAside");
-    expect(loader.dynamicImports).toEqual(["./StudioInspectorAside"]);
-    expect(loader.valueImports).toContain("./studio-page-lazy-ui");
+    expect(loader.dynamicImports).toEqual(["../StudioInspectorAside"]);
+    expect(loader.valueImports).toContain("../studio-page-lazy-ui");
     expect(loader.source).toContain("preloadStudioInspectorDrawingSurface");
     expect(loader.source).toMatch(
       /preloadStudioInspectorDrawingSurface\(\): void \{\s*studioInspectorAsideLoader\.preload\(\);\s*preloadStudioDrawingPaletteStack\(\);\s*\}/u,
@@ -103,8 +107,8 @@ describe("Studio inspector module boundary", () => {
   it("warms the always-visible desktop inspector beside the editor without taxing mobile startup", () => {
     const router = moduleShape("../studio-router/routes/StudioEditorRoute.tsx");
 
-    expect(router.dynamicImports).toContain("../../studio-inspector-aside-loader");
-    expect(router.valueImports).not.toContain("../../studio-inspector-aside-loader");
+    expect(router.dynamicImports).toContain("../../inspector/inspector-aside-loader");
+    expect(router.valueImports).not.toContain("../../inspector/inspector-aside-loader");
     expect(router.source).toContain('typeof window.matchMedia !== "function"');
     expect(router.source).toContain('window.matchMedia("(max-width: 1023px)").matches');
     expect(router.source).toContain("preloadStudioInspectorAside())");

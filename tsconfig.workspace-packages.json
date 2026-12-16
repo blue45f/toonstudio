@@ -1,0 +1,41 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/play-core"
+    },
+    {
+      "path": "./packages/product-tour-film"
+    },
+    {
+      "path": "./packages/studio-command-registry"
+    },
+    {
+      "path": "./packages/studio-engine-thorvg"
+    },
+    {
+      "path": "./packages/studio-project-model"
+    },
+    {
+      "path": "./packages/studio-engine-registry"
+    },
+    {
+      "path": "./packages/studio-engine-skia"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./packages/studio-format-gateway"
+    },
+    {
+      "path": "./packages/studio-brush-platform"
+    },
+    {
+      "path": "./packages/studio-engine-vello"
+    },
+    {
+      "path": "./packages/toonstudio-cli"
+    }
+  ]
+}

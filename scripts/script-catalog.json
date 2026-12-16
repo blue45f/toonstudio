@@ -23,6 +23,7 @@
       "entrypoints": [
         "scripts/dispatch-cloud-deploy.mjs",
         "scripts/deploy-cloudflare-static.mjs",
+        "scripts/verify-early-hints.mts",
         "scripts/setup-deploy-auth.mjs",
         "scripts/deployment-preflight.mjs",
         "scripts/verify-free-infrastructure-policy.mjs",
@@ -43,12 +44,15 @@
       ],
       "entrypoints": [
         "scripts/validate-architecture.mjs",
+        "scripts/assert-no-core.mts",
+        "scripts/codemods/rewrite-core-imports.mts",
         "scripts/validate-source-layout.mjs",
         "scripts/validate-app-boundaries.mjs",
         "scripts/check-source-file-size.mjs",
         "scripts/check-studio-eager-graph.mjs",
         "scripts/check-dynamic-import-consistency.mjs",
         "scripts/check-derived-code-isolation.mjs",
+        "scripts/check-circular-and-barrels.mjs",
         "scripts/check-unconnected-code.mjs",
         "scripts/check-orphan-surfaces.mjs",
         "scripts/check-package-scripts-catalog.mjs",
@@ -151,6 +155,12 @@
     }
   ],
   "directories": [
+    {
+      "path": "scripts/codemods/",
+      "category": "architecture-ratchet",
+      "status": "active",
+      "purpose": "폐기한 코어 진입점을 계약 패키지의 세부 진입점으로 전환하는 AST 기반 도구와 매핑"
+    },
     {
       "path": "scripts/lib/",
       "category": "architecture-ratchet",

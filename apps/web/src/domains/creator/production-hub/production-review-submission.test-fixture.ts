@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ReviewDecision, ReviewPolicy, Submission } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ReviewDecision, ReviewPolicy, Submission } from "@toonstudio/contracts/production";
 import { createProductionDemoProject } from "./production-demo";
 
 export const REVIEW_TEST_AT = "2026-10-28T00:00:00.000Z";

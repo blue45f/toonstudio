@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { applyOptimisticOps, type OptimisticBoardOp, type ProductionTaskPatch } from "./board-optimistic";

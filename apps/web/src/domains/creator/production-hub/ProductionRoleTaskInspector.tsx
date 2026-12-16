@@ -9,7 +9,7 @@ import {
   type ProductionTask,
   type ProductionTaskGate,
   type ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { previewProductionBoardMove } from "./production-board-move-preview";

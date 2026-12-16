@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
 const sources = [
-  "packages/core/src/studio-music.ts",
+  "packages/contracts/src/studio-music.ts",
   "apps/api/src/modules/studio-music/music-composition.ts",
   "apps/api/src/modules/studio-music/studio-music.module.ts",
 ];
@@ -37,6 +37,16 @@ describe("compiled Studio Music package boundary", () => {
         }
       }
     }
+    writeFileSync(
+      resolve(artifact, "packages/contracts/package.json"),
+      JSON.stringify({ name: "@toonstudio/contracts", exports: { "./studio-music": "./src/studio-music.js" } }),
+    );
+    mkdirSync(resolve(artifact, "node_modules/@toonstudio"), { recursive: true });
+    symlinkSync(
+      resolve(artifact, "packages/contracts"),
+      resolve(artifact, "node_modules/@toonstudio/contracts"),
+      "dir",
+    );
     expect(sharedDependencies).toHaveLength(2);
     // Plain Node resolution exposes the export-path failure hidden by Vitest's TS aliases.
     const result = execFileSync(process.execPath, ["-e", `
@@ -46,7 +56,7 @@ describe("compiled Studio Music package boundary", () => {
       const root = fs.realpathSync(process.argv[1]);
       for (const dependency of JSON.parse(process.argv[2])) {
         const fromConsumer = createRequire(dependency.consumer);
-        assert.equal(fromConsumer.resolve(dependency.specifier), root + '/packages/core/src/studio-music.js');
+        assert.equal(fromConsumer.resolve(dependency.specifier), root + '/packages/contracts/src/studio-music.js');
         assert.equal(fromConsumer(dependency.specifier).MUSIC_MAX_BYTES, 2500000);
       }
       const api = require(root + '/apps/api/src/modules/studio-music/music-composition.js');

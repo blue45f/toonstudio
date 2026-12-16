@@ -171,6 +171,7 @@ fn box_pass_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, e
 }
 
 /// 분리형 형태학적 닫기(`dilate(r)` → `erode(r)`)로 `<= 2*r` 폭의 선화 틈새를 외곽선 팽창 없이 봉합한다.
+#[allow(clippy::too_many_arguments)]
 fn build_closed_barrier_map_into(
     rgba_px: &[[u8; 4]],
     boundary_mask: Option<&[u8]>,

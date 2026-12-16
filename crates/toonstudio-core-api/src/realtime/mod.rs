@@ -1,0 +1,158 @@
+#![forbid(unsafe_code)]
+//! 순수 Rust 실시간 스택 (RFC 6455 WebSocket, Engine.IO v4, Socket.IO v5, WebRTC 시그널 릴레이, TSCR CRDT 브리지).
+
+pub mod crdt_bridge;
+pub mod signal;
+pub mod sio;
+pub mod ws;
+
+use std::collections::BTreeSet;
+use std::io::Write;
+use std::net::TcpStream;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
+
+use serde_json::json;
+
+use crate::config::ServerConfig;
+use crate::http_types::{HttpRequest, HttpResponse};
+use crate::security_middleware::{apply_security_headers, ApiError};
+use sio::server::RealtimeHub;
+use sio::transport::{handle_eio_polling_request, run_websocket_session};
+use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
+
+pub const MAX_NATIVE_WS_CONNECTIONS: usize = 512;
+
+fn matches_segment(path: &str, prefix: &str) -> bool {
+    path == prefix || path.starts_with(&format!("{prefix}/"))
+}
+
+pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
+    if matches_segment(path, "/studio-live") || matches_segment(path, "/studio-live-collab") {
+        return true;
+    }
+    if matches_segment(path, "/socket.io") {
+        return config.use_native_realtime();
+    }
+    false
+}
+
+pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) -> bool {
+    if !is_native_realtime_path(&req.normalized_lower_path, config) {
+        return false;
+    }
+    let has_ws_upgrade = req
+        .single_header("upgrade")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("websocket"));
+    let has_conn_upgrade = req.headers.iter().any(|(k, v)| {
+        k == "connection"
+            && v.split(',')
+                .any(|tok| tok.trim().eq_ignore_ascii_case("upgrade"))
+    });
+    has_ws_upgrade && has_conn_upgrade
+}
+
+pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
+    handle_eio_polling_request(hub, req)
+}
+
+pub struct WsUpgradeContext<'a> {
+    pub config: &'a ServerConfig,
+    pub request_id: &'a str,
+    pub stop: &'a Arc<AtomicBool>,
+    pub active_ws: &'a Arc<AtomicUsize>,
+}
+
+pub fn handle_websocket_upgrade(
+    hub: &Arc<RealtimeHub>,
+    req: &HttpRequest,
+    mut stream: TcpStream,
+    buffered_tail: &[u8],
+    ws_ctx: WsUpgradeContext<'_>,
+) {
+    let config = ws_ctx.config;
+    let request_id = ws_ctx.request_id;
+    let stop = ws_ctx.stop;
+    let active_ws = ws_ctx.active_ws;
+    let allowed = build_effective_ws_origins(req, config);
+    let accept = match validate_ws_upgrade_request(req, &allowed) {
+        Ok(ok) => ok,
+        Err(err) => {
+            let api_err = ApiError::new(
+                err.status(),
+                json!({
+                    "statusCode": err.status(),
+                    "error": if err.status() == 403 { "Forbidden" } else { "Bad Request" },
+                    "message": err.message(),
+                    "requestId": request_id,
+                }),
+            );
+            let mut res = HttpResponse::json(api_err.status, &api_err.body);
+            apply_security_headers(&mut res, config, request_id);
+            let body_bytes = match &res.body {
+                crate::http_types::ResponseBody::Bytes(b) => b.as_ref(),
+                _ => &[],
+            };
+            let wire = format!(
+                "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                res.status,
+                crate::http_types::reason_phrase(res.status),
+                body_bytes.len()
+            );
+            let _ = stream.write_all(wire.as_bytes());
+            let _ = stream.write_all(body_bytes);
+            return;
+        }
+    };
+
+    if active_ws.fetch_add(1, Ordering::SeqCst) >= MAX_NATIVE_WS_CONNECTIONS {
+        active_ws.fetch_sub(1, Ordering::SeqCst);
+        let _ = stream.write_all(
+            b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        return;
+    }
+
+    let upgrade_bytes = format_ws_switching_protocols(&accept.accept_key);
+    if stream.write_all(&upgrade_bytes).is_err() || stream.flush().is_err() {
+        active_ws.fetch_sub(1, Ordering::SeqCst);
+        return;
+    }
+
+    let is_eio = req.query.contains_key("EIO")
+        || matches_segment(&req.normalized_lower_path, "/socket.io")
+        || req.query_first("transport") == Some("websocket");
+    let default_nsp = if matches_segment(&req.normalized_lower_path, "/studio-live-collab") {
+        "/studio-live-collab"
+    } else if matches_segment(&req.normalized_lower_path, "/studio-live") {
+        "/studio-live"
+    } else {
+        "/"
+    };
+
+    run_websocket_session(
+        hub,
+        stream,
+        buffered_tail,
+        is_eio,
+        default_nsp,
+        stop,
+        Arc::clone(active_ws),
+    );
+}
+
+fn build_effective_ws_origins(req: &HttpRequest, config: &ServerConfig) -> BTreeSet<String> {
+    let mut allowed = config.cors_allowed_origins.clone();
+    if !config.is_production() {
+        if let Some(host) = req
+            .single_header("host")
+            .map(str::trim)
+            .filter(|h| !h.is_empty())
+        {
+            let lower = host.to_ascii_lowercase();
+            allowed.insert(format!("http://{lower}"));
+            allowed.insert(format!("https://{lower}"));
+        }
+    }
+    allowed
+}

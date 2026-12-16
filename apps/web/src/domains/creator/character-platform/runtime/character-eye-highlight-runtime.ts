@@ -173,7 +173,7 @@ function createOverlayMaterial(shared: SharedUniforms, draw: CharacterEyeSurface
 /** 원본의 지오메트리 · 모프 배열을 접근자로 따른다(적응형 조형이 지오메트리를 바꿔 끼워도 같은 면을 그린다). */
 function followSource(overlay: THREE.Mesh, source: THREE.Mesh): void {
   const follow = (key: "geometry" | "morphTargetInfluences" | "morphTargetDictionary") =>
-    Object.defineProperty(overlay, key, { configurable: true, enumerable: true, get: () => source[key], set: () => undefined });
+    Object.defineProperty(overlay, key, { configurable: true, enumerable: true, get: () => source[key], set: () => {} });
   follow("geometry");
   follow("morphTargetInfluences");
   follow("morphTargetDictionary");

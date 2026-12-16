@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -18,7 +18,7 @@ import { persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE } from "./st
 import { clearStudioBg3dUnappliedDraft, studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
 import { recoverStudioBg3dCaptureOrRethrow, resolveEffectiveBg3dLtSettings, resolveStudioBg3dInsertFailureMessage } from "./studio-bg3d-fallback-raster";
 
-export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
   const {
     Canvas, createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot,
     resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings,
@@ -335,7 +335,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       }
       if (
         magicSelectionSnapshot &&
-        !rendered.layers.some((layer: any) => layer.role === "color" || layer.role === "tone")
+        !rendered.layers.some((layer) => layer.role === "color" || layer.role === "tone")
       ) {
         setError("매직 마스크를 붙일 컬러 또는 톤 베이스 레이어가 만들어지지 않았어요. 베이스 출력을 켜고 다시 시도해 주세요.");
         return;
@@ -374,7 +374,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           jobId: `magic-${insertSceneEpoch}-${ltMagicCaptureGenerationRef.current}`,
           backends: magicBackends,
           createCanvas: () => document.createElement("canvas"),
-          createRuntime: ({ backend, canvas, capabilities, settings }: any) => {
+          createRuntime: ({ backend, canvas, capabilities, settings }) => {
             if (!(canvas instanceof HTMLCanvasElement)) {
               throw new Error("Magic Layer canvas owner is unavailable.");
             }
@@ -428,7 +428,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         captureFrameCameraSettings,
         rendered.width,
         rendered.height,
-      ).map((point: any) => ({
+      ).map((point) => ({
         axis: point.axis,
         x: point.x / rendered.width,
         y: point.y / rendered.height,

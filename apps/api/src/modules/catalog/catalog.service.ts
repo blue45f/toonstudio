@@ -1,4 +1,4 @@
-import { parseSearchPageQuery, searchPageItems, searchPagination, type SearchPageQuery } from "../../../../../packages/core/src/search-pagination";
+import { parseSearchPageQuery, searchPageItems, searchPagination, type SearchPageQuery } from "@toonstudio/contracts/search-pagination";
 import "reflect-metadata";
 import {
   BadRequestException,
@@ -22,7 +22,7 @@ import {
   getRandomData,
   getTitle,
   TITLES,
-} from "../../../../../packages/core/src/catalog";
+} from "@toonstudio/contracts/catalog";
 import { isDatabaseAvailabilityError } from "../../platform/http/database-availability";
 import { withDatabaseCapability } from "../../platform/http/service-availability";
 import { db, reviewLikes, reviews, users } from "../../platform/database";
@@ -41,7 +41,7 @@ import {
 import { getReviewGlobalStats } from "../../server/reviews";
 import { getTitleDetail as getTitleDetailFromLib } from "../../server/title";
 import { communityMemberVisibilityCondition } from "../community/community-member-visibility";
-// 브라우저-세이프 카탈로그 read-model 7종은 @toonstudio/core 패키지(packages/core/src/catalog)로 이전됨
+// 브라우저-세이프 카탈로그 read-model 7종은 @toonstudio/contracts 패키지(packages/contracts/src/catalog)로 이전됨
 // (웹 앱·API가 공유). API 는 lib/* 와 동일한 deep-climb(rootDir=레포루트) 로 참조한다 — tsc 가 dist 로 함께
 // 컴파일해 상대 require 로 런타임 해석되도록(bare 패키지 지정자는 plain-node 가 .ts exports 를 못 풀어 부적합).
 

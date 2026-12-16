@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { COLLABORATION_MODELS, type CollaborationModel } from "@toonstudio/core/production";
+import { COLLABORATION_MODELS, type CollaborationModel } from "@toonstudio/contracts/production";
 import type { WorkSummary } from "@/platform/creator-client";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";

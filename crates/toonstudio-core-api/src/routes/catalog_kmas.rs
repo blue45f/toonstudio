@@ -393,7 +393,8 @@ mod tests {
                         "outline": "줄거리"
                     }]
                 }))
-                .unwrap(),
+                .unwrap()
+                .into(),
             })
         }
     }

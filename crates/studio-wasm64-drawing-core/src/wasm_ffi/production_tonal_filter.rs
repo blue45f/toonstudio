@@ -3,12 +3,12 @@
 use std::mem;
 use std::slice;
 
+use crate::checked_rgba_len;
 use crate::production_spatial_filter_kernel::apply_spatial_pixel_filter;
 use crate::production_tonal_filter_kernel::{
     apply_rgb_lut256_in_place, apply_tonal_color_op_in_place, box_blur_rgb_stride4,
     cielab_to_srgb_rgba_batch, compute_histogram_256, srgb_rgba_to_cielab_batch,
 };
-use crate::checked_rgba_len;
 
 use super::{
     count_to_i32, error_to_ffi_code, ranges_overlap, FFI_ERR_INVALID_PARAMETER,
@@ -83,7 +83,8 @@ pub unsafe extern "C" fn wasm_apply_tonal_color_op_rgba(
     };
     let p_bytes = (params_len as usize) * 4;
     if p_bytes > isize::MAX as usize
-        || (p_bytes > 0 && ranges_overlap(rgba_ptr as usize, rgba_len, params_ptr as usize, p_bytes))
+        || (p_bytes > 0
+            && ranges_overlap(rgba_ptr as usize, rgba_len, params_ptr as usize, p_bytes))
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }

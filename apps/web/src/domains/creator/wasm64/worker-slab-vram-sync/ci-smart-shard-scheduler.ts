@@ -62,14 +62,14 @@ export interface CiSmartSchedulePlan {
 
 /** 모노레포 내부 패키지 정방향 의존성(key가 의존하는 하위 패키지 목록). */
 const WORKSPACE_FORWARD_DEPS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  "apps/web": ["packages/core", "packages/studio-wasm64", "docs"],
-  "apps/admin-web": ["packages/core"],
-  "apps/api": ["packages/core"],
+  "apps/web": ["packages/contracts", "packages/studio-wasm64", "docs"],
+  "apps/admin-web": ["packages/contracts"],
+  "apps/api": ["packages/contracts"],
   "deploy/cloudflare-static": ["apps/web"],
-  "deploy/cloudflare-realtime": ["packages/core"],
+  "deploy/cloudflare-realtime": ["packages/contracts"],
   "e2e/market": ["apps/web", "apps/api"],
   "packages/studio-wasm64": [],
-  "packages/core": [],
+  "packages/contracts": [],
   "scripts/ci-root": [],
   docs: [],
 });
@@ -81,7 +81,7 @@ export const DEFAULT_CI_WORKFLOW_CATALOG: readonly CiWorkflowSpec[] = Object.fre
     id: "web-studio-unit",
     mandatory: false,
     baselineRunnerMinutes: 6.0,
-    dependsOnPackages: ["apps/web", "packages/core", "packages/studio-wasm64", "scripts/ci-root"],
+    dependsOnPackages: ["apps/web", "packages/contracts", "packages/studio-wasm64", "scripts/ci-root"],
   },
   {
     id: "web-3d-bg3d-e2e",
@@ -93,7 +93,7 @@ export const DEFAULT_CI_WORKFLOW_CATALOG: readonly CiWorkflowSpec[] = Object.fre
     id: "api-postgres-integration",
     mandatory: false,
     baselineRunnerMinutes: 8.5,
-    dependsOnPackages: ["apps/api", "packages/core", "scripts/ci-root"],
+    dependsOnPackages: ["apps/api", "packages/contracts", "scripts/ci-root"],
   },
   {
     id: "cloudflare-static-worker",
@@ -105,7 +105,7 @@ export const DEFAULT_CI_WORKFLOW_CATALOG: readonly CiWorkflowSpec[] = Object.fre
     id: "cloudflare-realtime-do",
     mandatory: false,
     baselineRunnerMinutes: 3.5,
-    dependsOnPackages: ["deploy/cloudflare-realtime", "packages/core", "scripts/ci-root"],
+    dependsOnPackages: ["deploy/cloudflare-realtime", "packages/contracts", "scripts/ci-root"],
   },
   {
     id: "market-playwright-e2e",
@@ -156,7 +156,7 @@ export function classifyChangedFileNode(rawPath: string): readonly string[] {
     return ["packages/studio-wasm64"];
   }
   if (path.startsWith("packages/")) {
-    return ["packages/core"];
+    return ["packages/contracts"];
   }
   if (path.startsWith("apps/api/")) {
     return ["apps/api"];

@@ -67,7 +67,7 @@ import {
   parseMusicBrief,
   type MusicBrief,
   type MusicStatus,
-} from "@toonstudio/core/studio-music";
+} from "@toonstudio/contracts/studio-music";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getApiErrorMessage } from "@/platform/api";
 import { completeAutomaticFreeText } from "@/domains/creator/workspace/server-ai-client";

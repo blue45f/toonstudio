@@ -223,8 +223,9 @@ pub unsafe extern "C" fn wasm_simulate_capillary_soak_rgba(
     let Ok(p7) = <&[f32; 7]>::try_from(params_slice) else {
         return FFI_ERR_INVALID_PARAMETER;
     };
-    match simulate_capillary_soak_rgba(src, ph, iw, width, height, iterations, p7, out_rgba, out_wet)
-    {
+    match simulate_capillary_soak_rgba(
+        src, ph, iw, width, height, iterations, p7, out_rgba, out_wet,
+    ) {
         Ok(metrics) => {
             out_m.copy_from_slice(&metrics);
             count_to_i32(pixel_count)

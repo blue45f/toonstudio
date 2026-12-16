@@ -2,7 +2,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronRight, 
 import { Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import {
   buildStageDeadlinePlan,

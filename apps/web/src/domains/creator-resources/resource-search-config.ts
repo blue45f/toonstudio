@@ -1,6 +1,6 @@
 // ContentPacksPage·research-query-translation과 같은 상대 경로 import —
 // 이 브랜치의 core를 그대로 바인딩하기 위한 기존 도메인 관례다.
-import { resolveGbifSpeciesAlias } from "../../../../../packages/core/src/reference-query-language";
+import { resolveGbifSpeciesAlias } from "@toonstudio/contracts/reference-query-language";
 
 import type { ResourceProvider } from "@/shared/lib/creator-resources";
 

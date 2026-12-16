@@ -107,7 +107,10 @@ export class SabByteRingBuffer {
     if (typeof SharedArrayBuffer !== "function") {
       throw new Error("SharedArrayBuffer is not available in this runtime");
     }
-    this.capacityBytes = Math.max(1024, Math.floor(capacityBytes));
+    if (!Number.isSafeInteger(capacityBytes) || capacityBytes > 0x3fff_ffff || capacityBytes <= 0) {
+      throw new RangeError("invalid-ring-capacity");
+    }
+    this.capacityBytes = Math.max(1024, capacityBytes);
     this.buffer = new SharedArrayBuffer(SAB_HEADER_BYTES + this.capacityBytes);
     this.ctrl = new Int32Array(this.buffer, 0, SAB_HEADER_INT32_COUNT);
     this.data = new Uint8Array(this.buffer, SAB_HEADER_BYTES, this.capacityBytes);
@@ -120,7 +123,8 @@ export class SabByteRingBuffer {
   usedBytes(): number {
     const writePos = Atomics.load(this.ctrl, 0);
     const readPos = Atomics.load(this.ctrl, 1);
-    return Math.max(0, writePos - readPos);
+    const span = 2 * this.capacityBytes;
+    return (span + writePos - readPos) % span;
   }
 
   write(bytes: Uint8Array): { readonly ok: boolean; readonly offset: number; readonly seq: number } {
@@ -128,18 +132,17 @@ export class SabByteRingBuffer {
       return { ok: false, offset: 0, seq: 0 };
     }
     const writePos = Atomics.load(this.ctrl, 0);
-    const readPos = Atomics.load(this.ctrl, 1);
-    if (writePos - readPos + bytes.byteLength > this.capacityBytes) {
+    if (this.usedBytes() + bytes.byteLength > this.capacityBytes) {
       return { ok: false, offset: 0, seq: 0 };
     }
-    const startOffset = writePos % this.capacityBytes;
+    const startOffset = (writePos >>> 0) % this.capacityBytes;
     const firstChunk = Math.min(bytes.byteLength, this.capacityBytes - startOffset);
     this.data.set(bytes.subarray(0, firstChunk), startOffset);
     if (firstChunk < bytes.byteLength) {
       this.data.set(bytes.subarray(firstChunk), 0);
     }
-    Atomics.store(this.ctrl, 0, writePos + bytes.byteLength);
-    const seq = Atomics.add(this.ctrl, 3, 1) + 1;
+    Atomics.store(this.ctrl, 0, (writePos + bytes.byteLength) % (2 * this.capacityBytes));
+    const seq = (Atomics.add(this.ctrl, 3, 1) + 1) | 0;
     return { ok: true, offset: startOffset, seq };
   }
 
@@ -155,8 +158,75 @@ export class SabByteRingBuffer {
 
   release(byteLength: number): void {
     const readPos = Atomics.load(this.ctrl, 1);
-    const writePos = Atomics.load(this.ctrl, 0);
-    const nextRead = Math.min(writePos, readPos + Math.max(0, byteLength));
-    Atomics.store(this.ctrl, 1, nextRead);
+    if (!Number.isFinite(byteLength)) throw new RangeError("invalid-ring-release");
+    const count = Math.min(this.usedBytes(), Math.max(0, Math.trunc(byteLength)));
+    Atomics.store(this.ctrl, 1, (readPos + count) % (2 * this.capacityBytes));
   }
+
+  /** 슬롯당 한 작업만 진행한다. 빈 링에서만 연속 구간을 예약해 랩 복사를 피한다. */
+  publish(source: WorkerBinarySource): WorkerBinaryPacket | null {
+    const size = source.byteLength;
+    if (!Number.isSafeInteger(size) || size < 0 || size > this.capacityBytes || this.usedBytes() !== 0) return null;
+    const cursor = (Atomics.load(this.ctrl, 0) >>> 0) % this.capacityBytes;
+    const offset = cursor + size <= this.capacityBytes ? cursor : 0;
+    const bytes = this.data.subarray(offset, offset + size);
+    if (source instanceof Uint8Array) bytes.set(source);
+    else source.writeInto(bytes);
+    Atomics.store(this.ctrl, 1, offset);
+    Atomics.store(this.ctrl, 0, offset + size);
+    const seq = (Atomics.add(this.ctrl, 3, 1) + 1) | 0;
+    return { binaryBytes: bytes, sabHeader: { seq, byteOffset: bytes.byteOffset, byteLength: size } };
+  }
+}
+
+/** writeInto는 동기 인코더 전용이다. 게시한 뷰는 보관하거나 다시 쓰지 않는다. */
+export type WorkerBinarySource = Uint8Array | {
+  readonly byteLength: number;
+  writeInto(target: Uint8Array): void;
+};
+
+export interface WorkerBinaryPacket {
+  readonly binaryBytes: Uint8Array;
+  readonly sabHeader?: { readonly seq: number; readonly byteOffset: number; readonly byteLength: number };
+}
+
+/** 워커는 작업 완료 응답을 보낼 때까지 뷰를 대여한다. SAB 자체는 transfer 목록에 넣지 않는다. */
+export function readWorkerBinary(packet: WorkerBinaryPacket): Uint8Array {
+  const { binaryBytes: bytes, sabHeader } = packet;
+  if (sabHeader) {
+    if (typeof SharedArrayBuffer !== "function" || !(bytes.buffer instanceof SharedArrayBuffer)
+      || bytes.byteLength !== sabHeader.byteLength || bytes.byteOffset !== sabHeader.byteOffset
+      || bytes.byteOffset < SAB_HEADER_BYTES) throw new Error("invalid-worker-binary");
+    const ctrl = new Int32Array(bytes.buffer, 0, SAB_HEADER_INT32_COUNT);
+    if (Atomics.load(ctrl, 3) !== sabHeader.seq
+      || Atomics.load(ctrl, 1) !== bytes.byteOffset - SAB_HEADER_BYTES
+      || Atomics.load(ctrl, 0) !== bytes.byteOffset - SAB_HEADER_BYTES + bytes.byteLength) {
+      throw new Error("stale-worker-binary");
+    }
+  } else if (!(bytes.buffer instanceof ArrayBuffer)) throw new Error("missing-worker-binary-header");
+  return bytes;
+}
+
+export function createWorkerRing(capacity: number, isolated = globalThis.crossOriginIsolated): SabByteRingBuffer | null {
+  if (isolated !== true || typeof Atomics !== "object" || typeof SharedArrayBuffer !== "function") return null;
+  try {
+    return new SabByteRingBuffer(capacity);
+  } catch {
+    return null; // 격리 환경에서도 메모리 한도·정책에 따라 생성이 거절될 수 있다.
+  }
+}
+
+export function prepareWorkerBinary(source: WorkerBinarySource, ring: SabByteRingBuffer | null): WorkerBinaryPacket {
+  if (!Number.isSafeInteger(source.byteLength) || source.byteLength < 0) throw new RangeError("invalid-worker-size");
+  const shared = ring?.publish(source);
+  if (shared) return shared;
+  if (source instanceof Uint8Array) {
+    const ownsFullBuffer = source.buffer instanceof ArrayBuffer
+      && source.byteOffset === 0
+      && source.byteLength === source.buffer.byteLength;
+    return { binaryBytes: ownsFullBuffer ? source : new Uint8Array(source) };
+  }
+  const binaryBytes = new Uint8Array(source.byteLength);
+  source.writeInto(binaryBytes);
+  return { binaryBytes };
 }

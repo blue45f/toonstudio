@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   applyStudioClouds,
@@ -13,7 +16,17 @@ import {
   normalizeStudioMorphology,
   normalizeStudioPixelOffset,
   normalizeStudioUnsharpMask,
+  unsharpMaskKonvaFilter,
 } from "../studio-advanced-pixel-filters";
+import { tryWasmUnsharpMaskRgba } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
+import {
+  attachStudioWasmSuiteAcceleratorFromBytes,
+  resetStudioWasm64SuiteBootstrapForTests,
+} from "../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap";
+
+afterEach(() => {
+  resetStudioWasm64SuiteBootstrapForTests();
+});
 
 function image(
   width: number,
@@ -224,5 +237,35 @@ describe("studio advanced pixel filters", () => {
     expect(Array.from(first.data)).not.toEqual(Array.from(different.data));
     expect(Array.from(first.data.filter((_, index) => index % 4 === 3)))
       .toEqual(Array.from({ length: 32 }, () => 173));
+  });
+
+  it("unsharpMaskKonvaFilter falls back to JS when cold and matches WASM64 when warm", async () => {
+    const pixels = Array.from({ length: 64 }, (_, i): [number, number, number, number] => [
+      (i % 8) < 4 ? 32 : 212,
+      (i * 19 + 40) & 0xff,
+      (i * 37 + 12) & 0xff,
+      i % 5 === 0 ? 173 : 255,
+    ]);
+    const attrs = { unsharpAmount: 1.5, unsharpRadius: 2, unsharpThreshold: 8 };
+
+    const coldKonva = image(8, 8, pixels);
+    const jsExpected = image(8, 8, pixels);
+    unsharpMaskKonvaFilter.call({ attrs }, coldKonva);
+    applyStudioUnsharpMask(jsExpected, normalizeStudioUnsharpMask({ amount: 1.5, radius: 2, threshold: 8 }));
+    expect(Array.from(coldKonva.data)).toEqual(Array.from(jsExpected.data));
+
+    const suite64Path = path.resolve(
+      process.cwd(),
+      "apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+    );
+    await attachStudioWasmSuiteAcceleratorFromBytes(readFileSync(suite64Path));
+
+    const warmKonva = image(8, 8, pixels);
+    const directWasm = tryWasmUnsharpMaskRgba(new Uint8ClampedArray(pixels.flat()), 8, 8, 2, 1.5, 8);
+    expect(directWasm).not.toBeNull();
+    unsharpMaskKonvaFilter.call({ attrs }, warmKonva);
+    expect(Array.from(warmKonva.data)).toEqual(Array.from(directWasm!));
+    expect(Array.from(warmKonva.data.filter((_, idx) => idx % 4 === 3)))
+      .toEqual(pixels.map(([, , , a]) => a));
   });
 });

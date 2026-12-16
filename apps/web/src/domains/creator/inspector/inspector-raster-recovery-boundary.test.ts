@@ -15,7 +15,11 @@ const railSource = readFileSync(
 );
 
 function functionBody(source: string, name: string): string {
-  const start = source.indexOf(`function ${name}(`);
+  const declaration = `function ${name}(`;
+  let start = source.indexOf(declaration);
+  while (start >= 0 && source.startsWith("...args: Parameters<EditorForwardSlots", start + declaration.length)) {
+    start = source.indexOf(declaration, start + declaration.length);
+  }
   if (start < 0) return "";
   const nextFunction = source.indexOf("\n  function ", start + 1);
   return source.slice(start, nextFunction < 0 ? undefined : nextFunction);

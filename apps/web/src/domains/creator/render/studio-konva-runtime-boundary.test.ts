@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleEdges {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -12,7 +14,9 @@ interface ModuleEdges {
 
 function moduleEdges(relativePath: string): ModuleEdges {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -115,20 +119,20 @@ describe("studio Konva runtime ownership boundary", () => {
 
     expect(runtime.dynamicImports).toEqual([]);
     expect(runtime.allImports).not.toContain("./studio-konva-filters");
-    expect(runtime.allImports).not.toContain("../studio-image-filter-worker-client");
+    expect(runtime.allImports).not.toContain("../workspace/image-filter-worker-client");
     expect(runtime.allImports.some((specifier) => specifier.startsWith("react-konva"))).toBe(false);
     expect(runtime.allImports).not.toContain("../StudioPage");
     expect(
       page.dynamicImports.filter((specifier) =>
         specifier === "./studio-konva-filters"
-        || specifier === "../studio-image-filter-worker-client"
+        || specifier === "../workspace/image-filter-worker-client"
       ),
     ).toEqual([]);
     expect(imageNode.dynamicImports).toEqual([
       "./render/studio-konva-filters",
       // Linked-pass OPFS/CAS locators are verified only when an image actually needs them.
       "./render/studio-raster-source-lease",
-      "./studio-image-filter-worker-client",
+      "./workspace/image-filter-worker-client",
       // M1 GPU 필터 경로 — Worker 앞에서 시도하는 지연 청크(폴백은 기존 Worker/Konva).
       "./render/studio-gpu-filter-apply",
     ]);

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CollaborationRepository } from "./collaboration.repository";
 import { CollaborationService, parseCollaborationQuery } from "./collaboration.service";
-import type { CollaborationInput } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationInput } from "@toonstudio/contracts/collaboration";
 import type { Pool } from "pg";
 
 const ID = "11111111-1111-4111-8111-111111111111";

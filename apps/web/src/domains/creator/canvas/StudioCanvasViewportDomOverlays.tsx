@@ -21,6 +21,8 @@ import {
 import { StudioInkMeshLivePreviewHost } from "../brush/StudioInkMeshLivePreviewHost";
 import { StudioPixiSceneOverlayHost } from "../workspace/StudioPixiSceneOverlayHost";
 
+import { LazyStudioOffscreenPaintRasterLayer } from "./studio-canvas-overlay-loaders";
+
 import type { StudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import type {
@@ -300,6 +302,17 @@ export function StudioCanvasViewportDomOverlays({
             elements={elements}
             selectedIds={acceleratedSceneSelectedIds}
           />
+          {webGpuViewportSurface ? (
+            <Suspense fallback={null}>
+              <LazyStudioOffscreenPaintRasterLayer
+                enabled={!isExporting && velloDocumentSurfaceEnabled}
+                documentWidth={canvasW}
+                documentHeight={canvasH}
+                surfaceBounds={webGpuViewportSurface.surface}
+                strokes={webGpuPreviewStrokes}
+              />
+            </Suspense>
+          ) : null}
           {webGpuViewportSurface ? (
             <canvas
               ref={livingInkCanvasRef}

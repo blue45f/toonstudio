@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   analyzeMonolithDecomposition,
   auditLegacyDependencyRatchet,
@@ -90,7 +91,8 @@ let resolvedManifestInfo: { manifestPath: string; manifest: PackageManifestInput
 let allWebFiles: readonly string[] = [];
 
 beforeAll(() => {
-  hostSourceText = readFileSync(HOST_MONOLITH_PATH, "utf8");
+  expect(countSourceLines(readFileSync(HOST_MONOLITH_PATH, "utf8"))).toBeLessThanOrEqual(450);
+  hostSourceText = readStudioCuttoonEditorHostSource();
   hostReport = analyzeMonolithDecomposition({
     filePath: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
     sourceText: hostSourceText,
@@ -231,11 +233,16 @@ describe("host-characterization-audit: Wave 1~2 레거시 npm 7종 프로덕션 
       expect(status?.prodImportCount).toBe(0);
       expect(status?.prodImportFiles).toEqual([]);
       expect(status?.ratchetClean).toBe(true);
-      expect(status?.manifestSection).toBe("dependencies");
-      expect(status?.manifestVersion).toBeTruthy();
+      if (pkgName === "bezier-js") {
+        expect(status?.manifestSection).toBe("unlisted");
+        expect(status?.manifestVersion).toBeNull();
+      } else {
+        expect(status?.manifestSection).toBe("dependencies");
+        expect(status?.manifestVersion).toBeTruthy();
+      }
     }
 
-    // bezier-js와 lazy-brush는 프로덕션·테스트 모두 0건이어서 즉시 매니페스트 제거 준비 상태다
+    // 제거한 bezier-js와 제거 후보 lazy-brush는 프로덕션·테스트 모두 0건이다.
     const bezierStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "bezier-js");
     const lazyBrushStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "lazy-brush");
     expect(bezierStatus?.readyForManifestRemoval).toBe(true);
@@ -308,7 +315,7 @@ describe("host-characterization-audit: Wave 1~2 레거시 npm 7종 프로덕션 
     ]);
 
     expect(normalizeBarePackageName("colormix/dist/index.mjs")).toBe("colormix");
-    expect(normalizeBarePackageName("@toonstudio/core/math")).toBe("@toonstudio/core");
+    expect(normalizeBarePackageName("@toonstudio/contracts/math")).toBe("@toonstudio/contracts");
     expect(normalizeBarePackageName("./local-module")).toBeNull();
     expect(classifySourceFileRole("apps/web/src/domains/creator/foo.ts")).toBe("production");
     expect(classifySourceFileRole("apps/web/src/domains/creator/__tests__/foo.ts")).toBe("test");

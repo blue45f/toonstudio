@@ -20,7 +20,7 @@ describe("Studio companion tool-command integration boundary", () => {
     const handler = companionCommandHandlerSource();
 
     expect(pageSource).toContain(
-      'import { executeStudioCompanionToolCommand } from "./studio-companion-tool-command-executor";',
+      'import { executeStudioCompanionToolCommand } from "./workspace/companion-tool-command-executor";',
     );
     expect(handler).toContain("executeStudioCompanionToolCommand(command, {");
     expect(handler).toContain("activatePrimaryCanvasTool: (tool, drawMode) => {");

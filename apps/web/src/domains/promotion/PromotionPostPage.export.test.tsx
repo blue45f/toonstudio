@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PromotionComment,
   PromotionPost,
-} from "../../../../../packages/core/src/promotion";
+} from "@toonstudio/contracts/promotion";
 import {
   buildPromotionPostSummaryCsv,
   filterPromotionComments,

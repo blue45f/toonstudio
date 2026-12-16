@@ -30,7 +30,7 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   signOut: sessionMocks.signOut,
 }));
 
-vi.mock("@/domains/admin/components/admin-client", () => ({
+vi.mock("@/domains/admin/public/admin-client", () => ({
   adminFetch: vi.fn().mockRejectedValue(new Error("not an admin")),
 }));
 

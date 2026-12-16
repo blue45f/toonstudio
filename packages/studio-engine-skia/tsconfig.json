@@ -5,12 +5,22 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true,
+    "composite": true,
+    "incremental": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/ts-project-refs/studio-engine-skia",
+    "tsBuildInfoFile": "../../node_modules/.cache/ts-project-refs/studio-engine-skia/tsconfig.tsbuildinfo",
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    { "path": "../studio-project-model" },
+    { "path": "../studio-engine-registry" }
+  ]
 }

@@ -1,6 +1,5 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
@@ -8,7 +7,6 @@ const { describe, test } = process.env.VITEST
   ? await import("vitest")
   : await import("node:test");
 
-const root = fileURLToPath(new URL("../", import.meta.url));
 
 /**
  * 장기 시크릿(외부 API 키·이슈 트래커 토큰)을 잡 전체 env 에 두면 의존성 설치 스크립트,
@@ -37,7 +35,7 @@ function secretNames(env) {
 }
 
 function loadJobs(relativePath) {
-  const document = parse(readFileSync(`${root}${relativePath}`, "utf8"));
+  const document = parse(suiteSource(relativePath));
   return Object.entries(document.jobs ?? {});
 }
 

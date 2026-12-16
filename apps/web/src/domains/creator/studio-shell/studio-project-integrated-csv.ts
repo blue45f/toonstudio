@@ -1,4 +1,5 @@
 import type { StudioProjectSection } from "./StudioProjectShellPage";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface ProjectIntegrityExportSummary {
   readonly artifactId: string;
@@ -9,16 +10,10 @@ export interface ProjectIntegrityExportSummary {
   readonly checkedAt: string;
 }
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 const SENSITIVE_QUERY_KEYS = new Set(["token", "sharedReview", "invite"]);
 
 export function escapeProjectIntegratedCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildProjectSectionSafeShareHref(
@@ -89,12 +84,6 @@ export function downloadProjectIntegratedIntegrityCsv(options: {
   readonly summary: ProjectIntegrityCheckSummaryLike | null;
 }): void {
   const csv = buildProjectIntegratedIntegrityCsv(options);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
   const safeId = options.projectId.replace(/[^a-zA-Z0-9_-]/g, "-") || "project";
-  anchor.download = `toonstudio-project-integrity-${safeId}-${options.section}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-project-integrity-${safeId}-${options.section}.csv`, csv, { revokeDelayMs: 1000 });
 }

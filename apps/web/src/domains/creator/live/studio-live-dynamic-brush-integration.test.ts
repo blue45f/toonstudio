@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 
 
@@ -12,7 +13,7 @@ function source(path: string): string {
 
 describe("Studio live dynamic brush integration boundary", () => {
   it("arms the suffix renderer at pointer-down and routes pointer frames through appendFrom", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const surfaceStart = source("../studio-cuttoon-editor/studio-live-surface-start.ts");
     const pointerStart = surfaceStart.slice(
       surfaceStart.indexOf("const wetInkOverlayStarted ="),
@@ -42,7 +43,7 @@ describe("Studio live dynamic brush integration boundary", () => {
   });
 
   it("seals exact material on the overlay until the committed-draw receipt", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     // 포인터 종료 처리 본문은 -finish-handler.ts 로 옮겨졌다(-finish.ts 는 핸들러를 만들어 돌려준다).
     const finish = source("../studio-cuttoon-editor/studio-cuttoon-stage-pointers-finish-handler.ts");
     const seal = finish.indexOf("liveDynamicBrushOverlayRendererRef.current.end(finished)");
@@ -73,7 +74,7 @@ describe("Studio live dynamic brush integration boundary", () => {
   });
 
   it("seals stamp overlay pixels before the draft FIFO so pointer-up cannot blank the stroke", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const clear = page.slice(
       page.indexOf("const clearDraftPreview ="),
       page.indexOf("const DEFERRED_STROKE_COMMIT_IDLE_MS"),

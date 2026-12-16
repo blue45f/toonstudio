@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 
 import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readVerifierSource } from "./read-verifier-source";
 import {
   measureStudioSmartShapeCanvasSpace, placeStudioSmartShapeGrid,
   requiresStudioSmartShapeOfflinePanel, studioSmartShapeFloatingReady, waitForStudioSmartShapeFloatingReady,
@@ -317,7 +317,7 @@ function preparationStage(states: readonly StudioSmartShapeFloatingReadiness[]) 
 
 describe("Smart Shape 초기 배치는 기존 deadline 안의 실제 연속 프레임만 채택한다", () => {
   it("응답 listener는 prepare 전에 설치하고 준비 완료 뒤 최종 stageBox와 그리드를 한 번만 결정한다", () => {
-    const source = readFileSync(new URL("../verify-studio-brushes.mts", import.meta.url), "utf8");
+    const source = readVerifierSource(new URL("../verify-studio-brushes.mts", import.meta.url));
     const start = source.indexOf("async function runSmartShapeMatrix(");
     const end = source.indexOf("async function runMobileTouchAudit(", start);
     expect(start).toBeGreaterThan(-1);

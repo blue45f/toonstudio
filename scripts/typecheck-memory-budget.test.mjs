@@ -1,5 +1,5 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   evaluateWorkerMemoryHeadroom,
   resolveAdaptiveTypecheckLimits,
@@ -162,8 +162,8 @@ test("창작자 홈·자료·연결·의견·마무리 화면 검사는 기존 �
     ["feedback-community-validation", "node scripts/ci-shared-typecheck.mjs reuse-or-run"],
     ["studio-finishing-quality", "node scripts/ci-shared-typecheck.mjs reuse-or-run", 2],
   ]) {
-    const file = new URL(`../.github/workflows/${name}.yml`, import.meta.url);
-    const steps = readFileSync(file, "utf8").split(/\n {6}- /u);
+    const file = name;
+    const steps = suiteSource(file).split(/\n {6}- /u);
     const checks = steps.filter((block) => block.includes(command));
     assert.equal(checks.length, count, `${name} 타입 검사 수`);
     for (const step of checks) {

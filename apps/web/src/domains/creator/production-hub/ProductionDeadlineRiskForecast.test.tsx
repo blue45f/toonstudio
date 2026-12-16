@@ -8,7 +8,7 @@ import {
   type EpisodeCollaboration,
   type ProductionProjectAggregate,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { ProductionDeadlineRiskForecast } from "./ProductionDeadlineRiskForecast";
 

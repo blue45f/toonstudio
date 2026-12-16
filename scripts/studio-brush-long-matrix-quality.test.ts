@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +8,7 @@ import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creat
 import { STUDIO_MATERIAL_BRUSH_DEFINITIONS } from "../apps/web/src/domains/creator/brush/studio-material-brush-catalog";
 import { studioWetInkBrushDepositsPigment } from "../apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime";
 
+import { readVerifierSource } from "./lib/read-verifier-source";
 import { studioLongBrushHasSettledDiffusion } from "./lib/studio-brush-wet-paper-evidence";
 import {
   analyzeStudioLongBrushQuality,
@@ -284,10 +284,7 @@ describe("Studio exhaustive long-brush quality policy", () => {
   });
 
   it("installs cursor-free Studio settings before navigation while preserving four frames", () => {
-    const verifierSource = readFileSync(
-      new URL("./verify-studio-brushes.mts", import.meta.url),
-      "utf8",
-    );
+    const verifierSource = readVerifierSource(new URL("./verify-studio-brushes.mts", import.meta.url));
     const initStart = verifierSource.indexOf("async function installCleanStudioState");
     const cursorPreference = verifierSource.indexOf(
       'brushCursorStyle: "none"',

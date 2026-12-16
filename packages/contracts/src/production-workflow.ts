@@ -1,5 +1,5 @@
-import { activeAssignments } from "../../core/src/production/collaboration";
-import { episodeScope, productionScopeKey, scopeContains } from "../../core/src/production/scope";
+import { activeAssignments } from "./production/collaboration";
+import { episodeScope, productionScopeKey, scopeContains } from "./production/scope";
 import {
   PRODUCTION_ROLE_TYPES,
   type ProductionProjectAggregate,
@@ -9,8 +9,8 @@ import {
   type ProductionRoleType,
   type ProductionTask,
   type ProductionTaskStatus,
-} from "../../core/src/production/types";
-import { createProductionTaskWorkflowReader, detectTaskDependencyCycles, transitionProductionTask } from "../../core/src/production/workflow";
+} from "./production/types";
+import { createProductionTaskWorkflowReader, detectTaskDependencyCycles, transitionProductionTask } from "./production/workflow";
 
 export const PRODUCTION_BOARD_STATUSES = [
   "draft",

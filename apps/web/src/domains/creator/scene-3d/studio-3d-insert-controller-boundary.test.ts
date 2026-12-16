@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -14,7 +16,9 @@ interface ModuleShape {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -80,7 +84,7 @@ describe("Studio 3D insert controller boundary", () => {
 
     expect(controller.allImports).toEqual([
       "../scene-3d/studio-3d-insert-contract",
-      "../studio-editor-scope",
+      "../workspace/editor-scope",
     ]);
     expect(controller.wholeClauseTypeImports).toEqual(controller.allImports);
     expect(controller.valueImports).toEqual([]);
@@ -105,9 +109,9 @@ describe("Studio 3D insert controller boundary", () => {
     const typeDependencies = [...contract.allImports, ...contract.inlineTypeImports].sort();
     expect(typeDependencies).toEqual([
       "../bg3d/studio-bg3d-scene-document",
-      "../scene3d/studio-team-vrm-cut-assets",
-      "../studio-shared-3d-insert-contract",
       "../vrm/studio-vrm-scene-document",
+      "../workspace/shared-3d-insert-contract",
+      "./core-runtime/studio-team-vrm-cut-assets",
     ]);
     expect(contract.wholeClauseTypeImports).toEqual(contract.allImports);
     expect(contract.valueImports).toEqual([]);

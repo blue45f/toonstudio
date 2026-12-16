@@ -1,4 +1,4 @@
-import { resumeBgmForContext, suspendBgmForContext } from "@toonstudio/core/fx";
+import { resumeBgmForContext, suspendBgmForContext } from "@/shared/fx";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { AudioLines, LoaderCircle, Play, RotateCcw } from "lucide-react";
 import type { KeyboardEvent, Ref } from "react";

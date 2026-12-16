@@ -145,7 +145,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         });
         let pixels = render_scene(&parse_scene(&scene_json.to_string())?)?;
         if !pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .any(|pixel| pixel[0] < 200 && pixel[3] == 255)
         {
             return Err(format!("{}: 윤곽이 CPU 화면에 그려지지 않았습니다", case.id).into());

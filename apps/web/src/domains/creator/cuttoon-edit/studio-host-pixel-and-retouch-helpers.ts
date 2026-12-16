@@ -35,15 +35,11 @@ import type {
   StudioPixelDragSession,
 } from "./studio-host-liquify-and-selection-pointer-helpers";
 
+import type { StudioQueuedRasterRetouchReplay } from "./studio-host-pixel-stroke-helpers";
+
 type StudioPixelSelectionHistory = ReturnType<typeof createPixelSelectionHistory>;
 type StudioAdvancedFillRunHostInput = Parameters<typeof bindStudioAdvancedFillRun>[0];
-interface StudioQueuedRasterRetouchReplayItem {
-  readonly liquifyMode: StudioLiquifyMode;
-  readonly pageId: string;
-  readonly points: readonly StudioRasterRetouchNormalizedPoint[];
-  readonly targetId: string;
-  readonly tool: StudioRasterRetouchGestureTool;
-}
+type StudioQueuedRasterRetouchReplayItem = StudioQueuedRasterRetouchReplay;
 
 export function runStudioSelectionOwnerResetEffect({
   pixelSelectionAutoTargetRef, selectedImageElementId, cancelLiquifyPointerSession,

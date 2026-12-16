@@ -172,6 +172,9 @@ function postTrafficEvent(
   endpoint: "page-view" | "heartbeat" | "share-event" | "web-vitals",
   body: Record<string, unknown>,
 ): boolean {
+  if ((typeof document !== "undefined" && (document as Document & { readonly prerendering?: boolean }).prerendering === true)) {
+    return false;
+  }
   ensureTrafficCircuitListeners();
   const init = withCsrfProtection({
     method: "POST",

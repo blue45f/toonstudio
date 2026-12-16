@@ -6,7 +6,7 @@ import { readStudioVrmFingerSpreadDegrees, studioVrmFingerSpreadControl } from "
 import { CharacterRangeControl } from "./CharacterSculptControls";
 import { InspectorSection } from "./CharacterSculptInspectorParts";
 
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -15,7 +15,7 @@ type Side = "left" | "right";
 
 /** 선택한 손가락만 펼쳐 좁은 화면에서도 양손의 같은 마디를 나란히 확인한다. */
 export function CharacterFingerSpreadControl({ h, sides, disabled }: {
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly sides: readonly Side[];
   readonly disabled: boolean;
 }) {
@@ -48,7 +48,7 @@ export function CharacterFingerSpreadControl({ h, sides, disabled }: {
         value={readStudioVrmFingerSpreadDegrees(h.fingerEdits ?? {}, side, finger)}
         min={min} max={max} step={1} defaultValue={0} unit="°" disabled={locked || !available}
         hint={available ? undefined : bt("잠긴 관절이거나 이 모델에 없는 마디예요.", "This joint is locked or missing on this model.")}
-        onCommit={value => h.updateFingerSpread(side, value, finger)} />;
+        onCommit={value => h.updateFingerSpread?.(side, value, finger)} />;
     })}
   </InspectorSection>;
 }

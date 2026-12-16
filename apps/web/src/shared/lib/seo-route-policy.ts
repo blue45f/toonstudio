@@ -1,4 +1,4 @@
-import { canonicalCatalogSlug, parsePublicSharePath } from "@toonstudio/core/public-share-path";
+import { canonicalCatalogSlug, parsePublicSharePath } from "@toonstudio/contracts/public-share-path";
 
 import { canonicalSitePath } from "./site-route-authority";
 

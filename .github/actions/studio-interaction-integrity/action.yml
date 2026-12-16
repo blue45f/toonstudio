@@ -1,0 +1,11 @@
+name: Studio interaction integrity
+description: Run studio-interaction-integrity checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Check focus-return source and regression tests
+      run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/workspace/dialog-focus-return.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-integrity.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-nested.test.ts
+      shell: bash
+    - name: Run existing and extended focus-return contracts
+      run: pnpm exec vitest run apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-integrity.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-dialog-focus-return-nested.test.ts
+      shell: bash

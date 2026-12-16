@@ -82,13 +82,13 @@ pub mod webtoon_slicer_dedup_kernel;
 
 #[cfg(feature = "extended-3d")]
 pub use atelier_stage_3d_kernel::{
-    build_stage_view_proj_rh, cull_scene_frustum_and_hiz, cull_scene_frustum_and_hiz_into,
-    evaluate_stage_acoustics_and_lighting, hash_cell_3d, resolve_sphere_overlaps, AtelierAudioEval,
-    AtelierAudioSource, AtelierCastSample, AtelierLightKind, AtelierLightingEval,
-    AtelierListenerPose, AtelierSphereBody, AtelierStageLight, SpatialHashGrid3D,
-    SphereOverlapStats, StageAcousticsLightingStats, StageCullingConfig, StageCullingResult,
-    StageCullingStats, StageDepthRange, StageObjectAabb, cull_raw_aabbs_frustum_and_hiz_into,
-    evaluate_raw_stage_acoustics_and_lighting, resolve_raw_sphere_overlaps_reused,
+    build_stage_view_proj_rh, cull_raw_aabbs_frustum_and_hiz_into, cull_scene_frustum_and_hiz,
+    cull_scene_frustum_and_hiz_into, evaluate_raw_stage_acoustics_and_lighting,
+    evaluate_stage_acoustics_and_lighting, hash_cell_3d, resolve_raw_sphere_overlaps_reused,
+    resolve_sphere_overlaps, AtelierAudioEval, AtelierAudioSource, AtelierCastSample,
+    AtelierLightKind, AtelierLightingEval, AtelierListenerPose, AtelierSphereBody,
+    AtelierStageLight, SpatialHashGrid3D, SphereOverlapStats, StageAcousticsLightingStats,
+    StageCullingConfig, StageCullingResult, StageCullingStats, StageDepthRange, StageObjectAabb,
     DEFAULT_SPATIAL_BUCKET_COUNT, DEFAULT_SPATIAL_CELL_SIZE, HIZ_CELLS, HIZ_HEIGHT, HIZ_LEVELS,
     HIZ_WIDTH, MAX_STAGE_AUDIO_SOURCES, MAX_STAGE_CAST_SAMPLES, MAX_STAGE_LIGHTS,
     MAX_STAGE_OBJECTS, MAX_STAGE_OCCLUDERS,
@@ -245,6 +245,19 @@ pub(crate) fn checked_rgba_len(width: u32, height: u32) -> Result<usize, Drawing
         .ok_or(DrawingCoreError::InvalidDimensions { width, height })
 }
 
+#[cfg(feature = "pro-raster-tools")]
+pub use color_halftone_kernel::{
+    liquify_displace_rgba, oklch_to_rgba_batch, render_halftone_screentone_rgba,
+    rgba_to_cmyk_u8_batch, rgba_to_oklch_batch, HalftoneConfig, HalftonePattern,
+    LiquifyBrushConfig, LiquifyMode, LiquifyStats, MAX_HALFTONE_PITCH_PX, MIN_HALFTONE_PITCH_PX,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use flood_fill_selection_kernel::{
+    extract_marching_ants_segments, extract_marching_ants_segments_with_threshold,
+    flood_fill_rgba_scanline, magic_wand_select_mask, magic_wand_select_mask_into, FloodFillConfig,
+    FloodFillResult, MagicWandConfig, MagicWandSelection, MagicWandStats, MarchingAntSegment,
+    EMPTY_DIRTY_RECT, MAX_GAP_CLOSING_RADIUS,
+};
 #[cfg(feature = "virtual-3d-physics")]
 pub use virtual_3d_physics_kernel::{
     render_foley_biquad_block, solve_finger_fabrik_chain, solve_hand_fabrik_15joints,
@@ -278,19 +291,12 @@ pub use wasm_ffi::{
     SPATIAL_AUDIO_FFI_PARAM_LEN, STAGE_3D_FFI_STATS_LEN, VERLET_SPRING_FFI_PARAM_COUNT,
     WASM_VIRTUAL_SPACE_SIM_CAPABILITIES,
 };
-#[cfg(feature = "pro-raster-tools")]
-pub use color_halftone_kernel::{
-    liquify_displace_rgba, oklch_to_rgba_batch, render_halftone_screentone_rgba,
-    rgba_to_cmyk_u8_batch, rgba_to_oklch_batch, HalftoneConfig, HalftonePattern,
-    LiquifyBrushConfig, LiquifyMode, LiquifyStats, MAX_HALFTONE_PITCH_PX, MIN_HALFTONE_PITCH_PX,
-};
-#[cfg(feature = "pro-raster-tools")]
-pub use flood_fill_selection_kernel::{
-    extract_marching_ants_segments, extract_marching_ants_segments_with_threshold,
-    flood_fill_rgba_scanline, magic_wand_select_mask, magic_wand_select_mask_into,
-    FloodFillConfig, FloodFillResult, MagicWandConfig, MagicWandSelection, MagicWandStats,
-    MarchingAntSegment, EMPTY_DIRTY_RECT, MAX_GAP_CLOSING_RADIUS,
-};
+#[cfg(any(
+    feature = "extended-3d",
+    feature = "virtual-3d-physics",
+    feature = "pro-raster-tools"
+))]
+pub use wasm_ffi::{wasm_extended_capabilities, WASM_EXTENDED_CAPABILITIES};
 #[cfg(feature = "pro-raster-tools")]
 pub use wasm_ffi::{
     wasm_extract_marching_ants_segments, wasm_flood_fill_rgba, wasm_liquify_displace_rgba,
@@ -298,16 +304,51 @@ pub use wasm_ffi::{
     wasm_render_halftone_screentone, wasm_rgba_to_cmyk_batch, wasm_rgba_to_oklch_batch,
     wasm_vectorize_stroke_cubic, wasm_warp_mesh_rigid_mls, DIRTY_RECT_FFI_U32_LEN,
     HALFTONE_FFI_PARAM_COUNT, LIQUIFY_FFI_PARAM_COUNT, MARCHING_ANT_SEGMENT_STRIDE,
-    MLS_WARP_PIN_STRIDE, PSD_HEADER_FFI_U64_LEN, VECTORIZE_POINT_STRIDE,
-    VECTORIZE_SEGMENT_STRIDE, VECTORIZE_STATS_LEN,
+    MLS_WARP_PIN_STRIDE, PSD_HEADER_FFI_U64_LEN, VECTORIZE_POINT_STRIDE, VECTORIZE_SEGMENT_STRIDE,
+    VECTORIZE_STATS_LEN,
 };
-#[cfg(any(
-    feature = "extended-3d",
-    feature = "virtual-3d-physics",
-    feature = "pro-raster-tools"
-))]
-pub use wasm_ffi::{wasm_extended_capabilities, WASM_EXTENDED_CAPABILITIES};
 
+#[cfg(feature = "extended-suite")]
+pub use audio_dsp_mixer_kernel::{
+    measure_loudness_true_peak, mix_and_master_stereo, mix_tracks_stereo, process_biquad_in_place,
+    process_biquad_stereo_in_place, process_dynamics_stereo, process_schroeder_reverb_stereo,
+    resample_mono, BiquadCoeffs, BiquadFilterKind, BiquadState, DynamicsConfig, DynamicsState,
+    DynamicsStats, LoudnessMetrics, MixMasterReport, MixTrackParams, ResampleInterpolation,
+    SchroederReverbConfig, MAX_AUDIO_SAMPLE_RATE, MIN_AUDIO_SAMPLE_RATE, SILENCE_LUFS_FLOOR,
+};
+#[cfg(feature = "extended-3d")]
+pub use bvh3d_sah_raycast_kernel::{
+    build_sah_bvh_3d, closest_point_on_triangle_3d, query_sphere_sah_bvh_3d, raycast_sah_bvh_3d,
+    Aabb3D, Ray3D, RaycastHit3D, SahBvh3D, SahBvhConfig, SahBvhNode3D, SphereOverlapHit3D,
+    SphereQueryResult3D, BVH3D_DEFAULT_LEAF_TRIANGLES, BVH3D_MAX_DEPTH, SAH_BIN_COUNT,
+};
+#[cfg(feature = "extended-suite")]
+pub use color_cmyk_oklch_kernel::{
+    cmyk_to_rgba_proof_batch, display_p3_to_oklch_batch, display_p3_to_srgb_rgba_batch,
+    extract_palette_median_cut, oklch_f32_to_srgb_rgba_batch, oklch_to_display_p3_batch,
+    rgba_to_cmyk_tac_batch, srgb_rgba_to_display_p3_batch, srgb_rgba_to_oklch_f32_batch,
+    CmykTacConfig, CmykTacStats, PaletteSwatch, DEFAULT_CMYK_TAC_LIMIT_PCT, MAX_MEDIAN_CUT_COLORS,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use drawing_tools_pro_adjust::{
+    apply_cube_lut_3d_in_place, apply_raster_adjustment_in_place, RasterAdjustmentKind,
+    RASTER_ADJUST_PARAM_LEN,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use drawing_tools_pro_kernel::{
+    apply_heal_clone_dabs_rgba, apply_liquify_displacement_field_rgba, delaunay_triangulate_2d,
+    dodge_burn_stroke_rgba_in_place, resample_polyline_uniform, scan_flood_region_mask_euclidean,
+    smudge_stroke_rgba_in_place, stabilize_stroke_samples_xyt, DodgeBurnKernelMode,
+    DodgeBurnStrokeConfig, DodgeBurnTonalRange, HealCloneDabSpec, LiquifyFieldApplySpec,
+    SmudgeStrokeConfig, StabilizerKernelMode,
+};
+#[cfg(feature = "extended-3d")]
+pub use humanoid_body_ik_kernel::{
+    clamp_foot_contact_floor_3d, solve_ccd_chain_3d, solve_ccd_chain_batch_flat,
+    solve_two_bone_ik_3d, solve_two_bone_ik_batch_flat, CcdChainConfig, CcdChainResult,
+    TwoBoneIkConfig, TwoBoneIkResult, MAX_CCD_CHAIN_JOINTS, MAX_CCD_ITERATIONS,
+    MIN_CCD_CHAIN_JOINTS,
+};
 #[cfg(feature = "pro-raster-tools")]
 pub use psd_psb_codec_kernel::{
     decode_packbits_rle, decode_packbits_rle_into, decode_psd_layer_channel_8bit,
@@ -317,44 +358,6 @@ pub use psd_psb_codec_kernel::{
     PsdLayerChannelInput, PsdLayerMetadata, PsdLayerWriteSpec, PSB_V2_MAX_DIM, PSD_CHANNEL_ALPHA,
     PSD_CHANNEL_BLUE, PSD_CHANNEL_GREEN, PSD_CHANNEL_RED, PSD_CHANNEL_USER_MASK, PSD_V1_MAX_DIM,
 };
-#[cfg(feature = "extended-3d")]
-pub use bvh3d_sah_raycast_kernel::{
-    build_sah_bvh_3d, closest_point_on_triangle_3d, query_sphere_sah_bvh_3d, raycast_sah_bvh_3d,
-    Aabb3D, Ray3D, RaycastHit3D, SahBvh3D, SahBvhConfig, SahBvhNode3D, SphereOverlapHit3D,
-    SphereQueryResult3D, BVH3D_DEFAULT_LEAF_TRIANGLES, BVH3D_MAX_DEPTH, SAH_BIN_COUNT,
-};
-#[cfg(feature = "extended-3d")]
-pub use humanoid_body_ik_kernel::{
-    clamp_foot_contact_floor_3d, solve_ccd_chain_3d, solve_ccd_chain_batch_flat,
-    solve_two_bone_ik_3d, solve_two_bone_ik_batch_flat, CcdChainConfig, CcdChainResult,
-    TwoBoneIkConfig, TwoBoneIkResult, MAX_CCD_CHAIN_JOINTS, MAX_CCD_ITERATIONS,
-    MIN_CCD_CHAIN_JOINTS,
-};
-#[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
-pub use wasm_ffi::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
-#[cfg(feature = "pro-raster-tools")]
-pub use wasm_ffi::{wasm_packbits_rle_decode, wasm_packbits_rle_encode};
-#[cfg(feature = "extended-3d")]
-pub use wasm_ffi::{
-    wasm_raycast_mesh_sah_bvh_3d, wasm_solve_ccd_spine_ik_3d, wasm_solve_two_bone_ik_3d,
-    CCD_SPINE_IK_FFI_PARAM_LEN, SAH_BVH_HIT_FFI_LEN, SAH_BVH_RAY_FFI_LEN,
-    TWO_BONE_IK_FFI_OUT_LEN, TWO_BONE_IK_FFI_PARAM_LEN,
-};
-#[cfg(feature = "extended-suite")]
-pub use audio_dsp_mixer_kernel::{
-    measure_loudness_true_peak, mix_and_master_stereo, mix_tracks_stereo, process_biquad_in_place,
-    process_biquad_stereo_in_place, process_dynamics_stereo, process_schroeder_reverb_stereo,
-    resample_mono, BiquadCoeffs, BiquadFilterKind, BiquadState, DynamicsConfig, DynamicsState,
-    DynamicsStats, LoudnessMetrics, MixMasterReport, MixTrackParams, ResampleInterpolation,
-    SchroederReverbConfig, MAX_AUDIO_SAMPLE_RATE, MIN_AUDIO_SAMPLE_RATE, SILENCE_LUFS_FLOOR,
-};
-#[cfg(feature = "extended-suite")]
-pub use color_cmyk_oklch_kernel::{
-    cmyk_to_rgba_proof_batch, display_p3_to_oklch_batch, display_p3_to_srgb_rgba_batch,
-    extract_palette_median_cut, oklch_f32_to_srgb_rgba_batch, oklch_to_display_p3_batch,
-    rgba_to_cmyk_tac_batch, srgb_rgba_to_display_p3_batch, srgb_rgba_to_oklch_f32_batch,
-    CmykTacConfig, CmykTacStats, PaletteSwatch, DEFAULT_CMYK_TAC_LIMIT_PCT, MAX_MEDIAN_CUT_COLORS,
-};
 #[cfg(feature = "extended-suite")]
 pub use vector_path_kernel::{
     build_arc_length_table, expand_variable_width_stroke, flatten_cubic_bezier_adaptive,
@@ -362,6 +365,14 @@ pub use vector_path_kernel::{
     sample_polyline_at_arc_length, simplify_polyline_rdp, simplify_polyline_rdp_indices,
     smooth_polyline_chaikin, ExpandedStrokeOutline, FlattenedBezierCurve, StrokeJoinStyle,
     WindingFillRule, MAX_BEZIER_SUBDIV_DEPTH, MAX_CHAIKIN_ITERATIONS,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use wasm_ffi::{
+    wasm_apply_cube_lut_3d_rgba, wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d,
+    wasm_dodge_burn_stroke_rgba, wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba,
+    wasm_liquify_field_rgba, wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba,
+    wasm_stabilize_stroke_samples, DODGE_BURN_FFI_PARAM_LEN, HEAL_CLONE_DAB_STRIDE,
+    LIQUIFY_FIELD_SPEC_LEN, SMUDGE_FFI_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
 };
 #[cfg(feature = "extended-suite")]
 pub use wasm_ffi::{
@@ -377,34 +388,46 @@ pub use wasm_ffi::{
     WAVE3_MIX_TRACK_STRIDE, WAVE3_PALETTE_SWATCH_U32_STRIDE, WAVE3_REVERB_PARAM_LEN,
     WAVE3_SLICE_PARAM_LEN, WAVE3_SLICE_SPAN_STRIDE,
 };
+#[cfg(feature = "pro-raster-tools")]
+pub use wasm_ffi::{wasm_packbits_rle_decode, wasm_packbits_rle_encode};
+#[cfg(feature = "extended-3d")]
+pub use wasm_ffi::{
+    wasm_raycast_mesh_sah_bvh_3d, wasm_solve_ccd_spine_ik_3d, wasm_solve_two_bone_ik_3d,
+    CCD_SPINE_IK_FFI_PARAM_LEN, SAH_BVH_HIT_FFI_LEN, SAH_BVH_RAY_FFI_LEN, TWO_BONE_IK_FFI_OUT_LEN,
+    TWO_BONE_IK_FFI_PARAM_LEN,
+};
+#[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
+pub use wasm_ffi::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
 #[cfg(feature = "extended-suite")]
 pub use webtoon_slicer_dedup_kernel::{
     analyze_webtoon_row_energies, classify_and_dedup_tiles, fnv1a_hash_64,
     plan_webtoon_smart_slices, RowCutMetrics, TileClass, TileDedupEntry, TileDedupReport,
     WebtoonSliceConfig, WebtoonSliceSpan, FNV1A_64_OFFSET_BASIS, FNV1A_64_PRIME,
 };
-#[cfg(feature = "pro-raster-tools")]
-pub use drawing_tools_pro_adjust::{
-    apply_cube_lut_3d_in_place, apply_raster_adjustment_in_place, RasterAdjustmentKind,
-    RASTER_ADJUST_PARAM_LEN,
-};
-#[cfg(feature = "pro-raster-tools")]
-pub use drawing_tools_pro_kernel::{
-    apply_heal_clone_dabs_rgba, apply_liquify_displacement_field_rgba, delaunay_triangulate_2d,
-    dodge_burn_stroke_rgba_in_place, resample_polyline_uniform, scan_flood_region_mask_euclidean,
-    smudge_stroke_rgba_in_place, stabilize_stroke_samples_xyt, DodgeBurnKernelMode,
-    DodgeBurnStrokeConfig, DodgeBurnTonalRange, HealCloneDabSpec, LiquifyFieldApplySpec,
-    SmudgeStrokeConfig, StabilizerKernelMode,
-};
-#[cfg(feature = "pro-raster-tools")]
-pub use wasm_ffi::{
-    wasm_apply_cube_lut_3d_rgba, wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d,
-    wasm_dodge_burn_stroke_rgba, wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba,
-    wasm_liquify_field_rgba, wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba,
-    wasm_stabilize_stroke_samples, DODGE_BURN_FFI_PARAM_LEN, HEAL_CLONE_DAB_STRIDE,
-    LIQUIFY_FIELD_SPEC_LEN, SMUDGE_FFI_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
-};
 
+#[cfg(feature = "pro-raster-tools")]
+pub use dip_pen_impasto_kernel::{
+    compute_dip_pen_nib_target, compute_impasto_relief_normals, deposit_impasto_oil_window,
+    evaluate_dip_pen_railroading_profile, push_impasto_oil_window,
+    sample_dip_pen_cross_section_lut, scrape_impasto_palette_knife, step_dip_pen_nib_flex_batch,
+    step_impasto_bingham_leveling, DipPenNibSpec,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use dual_brush_soak_kernel::{
+    composite_dual_brush_f32, generate_dual_brush_texture_tile, simulate_capillary_soak_rgba,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use impasto_cross_media_kernel::{
+    apply_cross_media_rgba, apply_impasto_sobel_relief_rgba, deposit_impasto_bristle_ridge,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use linked_ink_barycentric_kernel::{
+    evaluate_linked_ink_barycentric_batch, project_world_points_screen_batch,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use pinhole_bleed_qa_kernel::{
+    scan_and_seal_pinhole_bleed_rgba, PINHOLE_BLEED_RECORD_STRIDE, PINHOLE_BLEED_SUMMARY_LEN,
+};
 #[cfg(feature = "pro-raster-tools")]
 pub use production_brush_promotion_kernel::{
     mix_pigments_km38, mix_pigments_km38_batch, promoted_sumi_bin_dabs, promoted_sumi_coverage,
@@ -435,39 +458,24 @@ pub use production_vector_trace_kernel::{
 };
 #[cfg(feature = "pro-raster-tools")]
 pub use wasm_ffi::{
-    wasm_apply_alpha_lock_rgba, wasm_apply_color_to_alpha_rgba,
-    wasm_apply_geometric_distort_rgba, wasm_apply_mesh_liquify_points,
-    wasm_apply_rgb_lut256_rgba, wasm_apply_spatial_pixel_filter_rgba,
-    wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32, wasm_cielab_batch_convert,
-    wasm_color_range_mask_redmean, wasm_compute_histogram_256,
-    wasm_expand_dihedral_symmetry_points, wasm_grabcut_potts_segment,
-    wasm_mix_pigments_km38_batch, wasm_mix_pigments_km38_packed,
-    wasm_production_wave5_capabilities, wasm_promoted_brush_bin_dabs,
-    wasm_promoted_brush_raster_tile, wasm_quantize_image_trace_layers,
-    wasm_rasterize_lasso_polygon_mask, wasm_rasterize_soft_falloff_stamp_rgba,
-    wasm_shrink_selection_inward_mask, wasm_smooth_polyline_around_anchor,
-    WASM_PRODUCTION_WAVE5_CAPABILITIES,
+    wasm_apply_alpha_lock_rgba, wasm_apply_color_to_alpha_rgba, wasm_apply_geometric_distort_rgba,
+    wasm_apply_mesh_liquify_points, wasm_apply_rgb_lut256_rgba,
+    wasm_apply_spatial_pixel_filter_rgba, wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32,
+    wasm_cielab_batch_convert, wasm_color_range_mask_redmean, wasm_compute_histogram_256,
+    wasm_expand_dihedral_symmetry_points, wasm_grabcut_potts_segment, wasm_mix_pigments_km38_batch,
+    wasm_mix_pigments_km38_packed, wasm_production_wave5_capabilities,
+    wasm_promoted_brush_bin_dabs, wasm_promoted_brush_raster_tile,
+    wasm_quantize_image_trace_layers, wasm_rasterize_lasso_polygon_mask,
+    wasm_rasterize_soft_falloff_stamp_rgba, wasm_shrink_selection_inward_mask,
+    wasm_smooth_polyline_around_anchor, WASM_PRODUCTION_WAVE5_CAPABILITIES,
 };
-#[cfg(feature = "pro-raster-tools")]
-pub use dip_pen_impasto_kernel::{
-    compute_dip_pen_nib_target, compute_impasto_relief_normals, deposit_impasto_oil_window,
-    evaluate_dip_pen_railroading_profile, push_impasto_oil_window,
-    sample_dip_pen_cross_section_lut, scrape_impasto_palette_knife, step_dip_pen_nib_flex_batch,
-    step_impasto_bingham_leveling, DipPenNibSpec,
-};
-#[cfg(feature = "pro-raster-tools")]
-pub use dual_brush_soak_kernel::{composite_dual_brush_f32, generate_dual_brush_texture_tile, simulate_capillary_soak_rgba};
-#[cfg(feature = "pro-raster-tools")]
-pub use impasto_cross_media_kernel::{apply_cross_media_rgba, apply_impasto_sobel_relief_rgba, deposit_impasto_bristle_ridge};
-#[cfg(feature = "pro-raster-tools")]
-pub use linked_ink_barycentric_kernel::{evaluate_linked_ink_barycentric_batch, project_world_points_screen_batch};
-#[cfg(feature = "pro-raster-tools")]
-pub use pinhole_bleed_qa_kernel::{scan_and_seal_pinhole_bleed_rgba, PINHOLE_BLEED_RECORD_STRIDE, PINHOLE_BLEED_SUMMARY_LEN};
 #[cfg(feature = "pro-raster-tools")]
 pub use wasm_ffi::{
-    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba, wasm_composite_dual_brush_f32,
-    wasm_deposit_impasto_bristle_ridge, wasm_dip_pen_nib_flex_batch, wasm_dip_pen_railroad_lut,
-    wasm_generate_dual_brush_texture_tile, wasm_impasto_bingham_and_normals, wasm_impasto_oil_deposit_and_push,
-    wasm_linked_ink_barycentric_eval, wasm_natural_media_qa_capabilities, wasm_project_world_points_screen,
-    wasm_scan_and_seal_pinhole_bleed_rgba, wasm_simulate_capillary_soak_rgba, WASM_NATURAL_MEDIA_QA_CAPABILITIES,
+    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba,
+    wasm_composite_dual_brush_f32, wasm_deposit_impasto_bristle_ridge, wasm_dip_pen_nib_flex_batch,
+    wasm_dip_pen_railroad_lut, wasm_generate_dual_brush_texture_tile,
+    wasm_impasto_bingham_and_normals, wasm_impasto_oil_deposit_and_push,
+    wasm_linked_ink_barycentric_eval, wasm_natural_media_qa_capabilities,
+    wasm_project_world_points_screen, wasm_scan_and_seal_pinhole_bleed_rgba,
+    wasm_simulate_capillary_soak_rgba, WASM_NATURAL_MEDIA_QA_CAPABILITIES,
 };

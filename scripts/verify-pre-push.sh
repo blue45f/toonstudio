@@ -2,6 +2,8 @@
 # 푸시 검사는 빠른 구조·린트·시크릿 검사를 선행하고, 문서 전용 푸시는 전체 typecheck를 안전하게 생략한다.
 set -e
 cd "$(dirname "$0")/.."
+# git push 훅(특히 linked worktree)이 주입한 GIT_DIR 등이 하위 git 작업·임시 저장소 테스트를 오염시키지 않게 해제한다.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX
 
 node --test scripts/agent-harness.test.mjs scripts/verify-ui-ux-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs
 node scripts/verify-pnpm-lockfile.mjs

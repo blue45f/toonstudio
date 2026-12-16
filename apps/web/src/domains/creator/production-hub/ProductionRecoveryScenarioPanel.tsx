@@ -1,5 +1,5 @@
 import "./production-hub-i18n";
-import { stableProductionFingerprint } from "@toonstudio/core/production";
+import { stableProductionFingerprint } from "@toonstudio/contracts/production";
 import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import {
@@ -24,7 +24,7 @@ import { Link } from "react-router-dom";
 import type {
   ProductionProjectAggregate,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import type { ProductionRiskIntelligence, ProductionRiskIntelligenceTranslate } from "./production-risk-intelligence";

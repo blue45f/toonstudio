@@ -89,7 +89,7 @@ export interface CharacterShaperHostState {
   readonly activePoseId: string;
   readonly customBones: Readonly<Record<string, unknown>>;
   readonly customYOffset: number;
-  readonly poseTranslations: unknown;
+  readonly poseTranslations: StudioVrmPoserHost["poseTranslations"];
   readonly fingerEdits: Readonly<Record<string, unknown>>;
   readonly activeExpressionId: string;
   readonly expressionWeights: Readonly<Record<string, number>>;
@@ -914,7 +914,7 @@ export function useCharacterShaperBinding(
     let prepared: ReturnType<typeof planCharacterPresetApplication>;
     try {
       prepared = planCharacterPresetApplication(document, preset, profile, planContext);
-      const missing = prepared.requiredHostMethods.find((name) => typeof host[name] !== "function");
+      const missing = prepared.requiredHostMethods.find((name) => typeof Reflect.get(host, name) !== "function");
       if (missing) throw new Error("프리셋의 모든 변경을 적용할 수 있는 편집기가 필요해요.");
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.shaper.presetApplyUnavailable", "프리셋을 적용할 수 없어요.") };

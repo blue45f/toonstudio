@@ -57,10 +57,9 @@ describe("Studio SQLite UI preferences", () => {
     expect(fixture.values.has("app-settings")).toBe(true);
   });
 
-  it("normalizes malformed schema-1 settings while keeping the schema-1 input behavior", async () => {
-    // A record without `schemaVersion` was saved before input settings schema 2. Missing input
-    // fields are filled from the schema-1 behavior (wheel zoom, two-finger tap undo — it always
-    // undid in the draw tool — and three-finger undo) so an existing user's hands keep working.
+  it("normalizes malformed version-less settings onto the current input defaults", async () => {
+    // 출시 전 레거시 정리(#3636)로 schema-1 입력 호환 분기가 제거됐다. `schemaVersion`이 없는 기록도
+    // 손상 필드만 버리고 현재 기본 입력(휠 이동·세 손가락 다시 실행)으로 정규화한다.
     const fixture = memoryStore({
       "app-settings": JSON.stringify({
         general: { densityMode: "unknown" },
@@ -73,8 +72,6 @@ describe("Studio SQLite UI preferences", () => {
     const defaults = defaultStudioAppSettings();
     await expect(repository.loadAppSettings()).resolves.toEqual({
       ...defaults,
-      mouse: { ...defaults.mouse, wheel: "zoom" },
-      touch: { ...defaults.touch, twoFingerTap: "undo", threeFinger: "undo" },
       toolbar: { ...defaults.toolbar, configured: true, archivedIds: ["not-a-tool"] },
     });
   });

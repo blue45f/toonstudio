@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle } from "lucide-react";
-import { PROMOTION_KINDS, safePromotionUrl, validPromotionCover } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_KINDS, safePromotionUrl, validPromotionCover } from "@toonstudio/contracts/promotion";
 import type { PromotionDraft } from "./promotion-draft";
 import { promotionReadiness } from "./promotion-readiness";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

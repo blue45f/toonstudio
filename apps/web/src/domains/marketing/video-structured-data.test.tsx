@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render } from "@testing-library/react";
-import { SITE_URL } from "@toonstudio/core/business";
+import { SITE_URL } from "@toonstudio/contracts/business";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 

@@ -1,6 +1,6 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { eligibleProductionReviewAssignments, episodeScope, projectScope, validateProductionReviewPolicy,
-  type ProductionProjectAggregate, type ReviewPolicy, type ScopeRef } from "@toonstudio/core/production";
+  type ProductionProjectAggregate, type ReviewPolicy, type ScopeRef } from "@toonstudio/contracts/production";
 
 export interface ProductionReviewPolicyScope { readonly key: string; readonly scope: ScopeRef; readonly label: string }
 export function productionReviewPolicyScopes(aggregate: ProductionProjectAggregate): readonly ProductionReviewPolicyScope[] {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import { taskStatusLabel } from "../production-labels";
 

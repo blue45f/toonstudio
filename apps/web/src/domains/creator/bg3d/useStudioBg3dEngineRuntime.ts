@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type * as THREE from "three";
 import { useStudioBg3dWebGpuModule } from "./useStudioBg3dWebGpuModule";
 import { observeStudioBg3dWebGl2FirstFrame, type StudioBg3dFrameRenderer } from "./studio-bg3d-canvas-renderer-admission";
 
@@ -45,8 +46,8 @@ import type { StudioBg3dWebGpuProbeResult } from "./studio-bg3d-webgpu-capabilit
 
 /** Renderer factory shape R3F accepts for its `gl` prop. */
 export type StudioBg3dRendererFactory = (
-  props: { readonly canvas: HTMLCanvasElement },
-) => Promise<{ render: (scene: never, camera: never) => unknown }>;
+  props: { readonly canvas: unknown },
+) => Promise<{ render: (scene: THREE.Object3D, camera: THREE.Camera) => unknown }>;
 
 export type StudioBg3dEngineRuntimePhase = "probing" | "ready";
 
@@ -460,7 +461,11 @@ export function useStudioBg3dEngineRuntime(
   );
   const glFactory = useMemo<StudioBg3dRendererFactory | null>(() => {
     if (!createRenderer) return null;
-    return async ({ canvas }) => {
+    return async ({ canvas: rawCanvas }) => {
+      if (!(rawCanvas instanceof HTMLCanvasElement)) {
+        throw new Error("invalid-canvas");
+      }
+      const canvas = rawCanvas;
       activeCanvasRef.current = canvas;
       const startedInDocument = canvas.isConnected;
       const isCurrent = () => activeCanvasRef.current === canvas
@@ -482,7 +487,7 @@ export function useStudioBg3dEngineRuntime(
         if (isCurrent()) setCanvasProgress((current) =>
           current?.canvas === canvas && current.stage !== "starting-device"
             ? current : { canvas, stage: "waiting-for-frame" });
-        return runtime.renderer as unknown as { render: (scene: never, camera: never) => unknown };
+        return runtime.renderer as unknown as { render: (scene: THREE.Object3D, camera: THREE.Camera) => unknown };
       } catch (error) {
         if (isCurrent()) handleWebGpuFailure(webGpuStartupFailureReason(error));
         throw error;

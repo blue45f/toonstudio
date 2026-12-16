@@ -4,7 +4,7 @@
  *
  * 값의 원천과 이중화 방지:
  *  - 단가 키·단가표·등급별 제공량·일 한도의 숫자 원천은
- *    `packages/core/src/membership-wallet.ts`이다 (웹 가격 페이지도 같은
+ *    `packages/contracts/src/membership-wallet.ts`이다 (웹 가격 페이지도 같은
  *    원천을 import한다). 이 모듈은 숫자를 복사하지 않고 재노출한다.
  *    단가를 바꾸려면 원천 한 곳만 바꾸면 되며, 이 파일의 숫자는
  *    P2에서 새로 정한 정책(수수료율·환산율)뿐이다.
@@ -34,7 +34,7 @@ import {
   type CreditFeatureKey,
   type CreditCostPolicy,
   type MembershipPlanId,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 export {
   CREDIT_COST_POLICIES,

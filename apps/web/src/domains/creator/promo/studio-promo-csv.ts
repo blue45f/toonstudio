@@ -1,5 +1,6 @@
 import { PROMO_FPS, promoTimeline, type PromoProject } from "./promo-model";
 import type { PromoPreflightIssue } from "./promo-preflight";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type PromoHookArchetypeId =
   | "cliffhanger-0to3s"
@@ -7,17 +8,10 @@ export type PromoHookArchetypeId =
   | "character-voice-tease"
   | "action-beat-drop";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeStudioPromoCsvCell(
   raw: string | number | boolean | null | undefined,
 ): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parsePromoHookParam(raw: string | null): PromoHookArchetypeId {
@@ -93,12 +87,5 @@ export function buildStudioPromoTimelineCsv(
 }
 
 export function downloadStudioPromoCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  downloadCsvFile(filename, csvContent, { revokeDelayMs: 10000 });
 }

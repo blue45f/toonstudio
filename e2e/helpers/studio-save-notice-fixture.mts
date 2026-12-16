@@ -9,7 +9,7 @@ export async function buildStudioSaveNoticeFixture(): Promise<string> {
     import { createPortal } from "react-dom";
     import { createRoot } from "react-dom/client";
     import { StudioSaveSyncStatusCenter } from "./domains/creator/StudioSaveSyncStatusCenter";
-    import { createEmptyOperationJournal } from "./domains/creator/studio-operation-recovery-coordinator";
+    import { createEmptyOperationJournal } from "./domains/creator/workspace/operation-recovery-coordinator";
     import { useEditorStatusSlot, useServiceStatusSlot } from "./shared/lib/modal-status-slot";
 
     const journal = createEmptyOperationJournal("chrome-layout-fixture");

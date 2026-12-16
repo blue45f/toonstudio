@@ -38,7 +38,8 @@ import {
   ENGINEERING_STATUS_META,
   type EngineeringStatus,
 } from "./technology/engineering-story-content";
-import { PUBLISHED_ENGINEERING_CHAPTERS as ENGINEERING_CHAPTERS } from "./technology/engineering-story-published-content";
+import { usePublishedEngineeringChapters } from "./technology/engineering-technology-hooks";
+import { TECHNOLOGY_SUMMARY_INDEX } from "./technology/engineering-technology-index";
 import {
   ENGINEERING_PATH_PAGES,
   findEngineeringPage,
@@ -138,11 +139,15 @@ export function TechnologyPage() {
     () => parseTechHubStatusParam(searchParams.get("status")),
   );
   const [copiedLink, setCopiedLink] = useState(false);
+  const engineeringChapters = usePublishedEngineeringChapters();
 
-  const statusCounts = ENGINEERING_CHAPTERS.reduce<Partial<Record<EngineeringStatus, number>>>(
-    (counts, chapter) => ({ ...counts, [chapter.status]: (counts[chapter.status] ?? 0) + 1 }),
-    {},
-  );
+  const statusCounts =
+    engineeringChapters.length > 0
+      ? engineeringChapters.reduce<Partial<Record<EngineeringStatus, number>>>(
+          (counts, chapter) => ({ ...counts, [chapter.status]: (counts[chapter.status] ?? 0) + 1 }),
+          {},
+        )
+      : (TECHNOLOGY_SUMMARY_INDEX.chapterStatusCounts as Partial<Record<EngineeringStatus, number>>);
 
   const handleToggleStatus = (status: EngineeringStatus) => {
     const nextStatus = activeStatus === status ? "all" : status;
@@ -172,8 +177,8 @@ export function TechnologyPage() {
   const handleExportHubCsv = () => {
     const chapters =
       activeStatus === "all"
-        ? ENGINEERING_CHAPTERS
-        : ENGINEERING_CHAPTERS.filter((ch) => ch.status === activeStatus);
+        ? engineeringChapters
+        : engineeringChapters.filter((ch) => ch.status === activeStatus);
     downloadTechnologyHubCsv(
       `toonstudio-technology-hub-${locale}.csv`,
       buildTechnologyHubCsv(ENGINEERING_PATH_PAGES, chapters, locale),
@@ -246,7 +251,7 @@ export function TechnologyPage() {
             </button>
             <p className="text-xs font-bold text-fg-3">
               {formatI18nTemplate(String(bi("챕터 {value0}개 · 전체 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
-                value0: ENGINEERING_CHAPTERS.length,
+                value0: engineeringChapters.length || TECHNOLOGY_SUMMARY_INDEX.storyChapterCount,
                 value1: STORY_READING_MINUTES,
               })}
             </p>
@@ -464,7 +469,7 @@ export function TechnologyPage() {
               {formatI18nTemplate(String(bi(
                 "챕터 {value0}개를 운영 경로, 설정 필요, 실험, 문서화의 네 단계로 나누고 코드나 테스트, 워크플로, 문서를 근거로 붙입니다. 아래 챕터 카드의 상태 배지도 이 기준을 따릅니다.",
                 "{value0} chapters are labelled live, setup required, experimental or documented and connected to code, tests, workflows or documents. The status badges on the chapter cards below follow this rule.",
-              )), { value0: ENGINEERING_CHAPTERS.length })}
+              )), { value0: engineeringChapters.length || TECHNOLOGY_SUMMARY_INDEX.storyChapterCount })}
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

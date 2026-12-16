@@ -1,10 +1,5 @@
 import { resolvePreviewCutCount, type EarlyAccessPolicy } from "../models/paywall-model";
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildEarlyAccessPoliciesCsv(
   rows: readonly EarlyAccessPolicy[],

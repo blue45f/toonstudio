@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleEdges {
   readonly dynamicImports: readonly string[];
   readonly source: string;
@@ -12,7 +14,9 @@ interface ModuleEdges {
 
 function moduleEdges(relativePath: string): ModuleEdges {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -82,7 +86,7 @@ describe("CanvasKit PathOps product entry boundary", () => {
   it("keeps the heavy Worker client graph behind one analyzable dynamic import", () => {
     const page = moduleEdges("../StudioCuttoonEditorHost.tsx");
     const vectorOps = moduleEdges("../studio-page-vector-ops.ts");
-    const workerClient = "./studio-quality-worker-client";
+    const workerClient = "./workspace/quality-worker-client";
 
     expect(vectorOps.valueImports).toContain(
       "./render/studio-canvaskit-path-boolean-document-adapter",
@@ -102,7 +106,7 @@ describe("CanvasKit PathOps product entry boundary", () => {
     const flushAt = handler.indexOf("flushPendingStrokeCommitsRef.current()");
     const ticketAt = handler.indexOf("captureStudioMutationTicket()");
     const importAt = handler.indexOf(
-      'await import("./studio-quality-worker-client")',
+      'await import("./workspace/quality-worker-client")',
     );
     const pathOpsAt = handler.indexOf(
       "await combineStudioShapesWithCanvasKit(",
@@ -149,7 +153,7 @@ describe("CanvasKit PathOps product entry boundary", () => {
     expect(vectorOps).toMatch(FACTORY_RETURN);
     expect(sync).toContain("combineStudioShapesSync(");
     expect(sync).not.toContain("combineStudioShapesWithCanvasKit");
-    expect(sync).not.toContain("studio-quality-worker-client");
+    expect(sync).not.toContain("workspace/quality-worker-client");
     expect(sync).not.toContain("pathBooleanClientRef.current =");
     // 단일 commit, Undo 규율은 기본 결합과 같다 — 정점 상한을 넘으면 아무것도 선점하지 않고 기존 경로로 위임한다.
     expect(sync.match(/\bcommit\(/gu)).toHaveLength(1);

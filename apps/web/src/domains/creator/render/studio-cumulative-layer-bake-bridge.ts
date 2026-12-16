@@ -11,6 +11,7 @@ import type {
   DirtyTileFlushResult,
   TileLayerBlendMode,
 } from "../brush/paper-wet-physics/dirty-tile-compositor";
+import { tryWasmCompositeRgbaFixedSimd } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 export const DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT = 24 as const;
 export const DEFAULT_INCREMENTAL_BAKE_BUDGET_MS = 4.5 as const;
@@ -90,6 +91,10 @@ export function compositeTilePremulFast(
   const len = Math.min(dstRgba.length, srcRgba.length) & ~3;
   if (len === 0 || opacityU8 <= 0) return 0;
   const op = Math.min(255, Math.max(0, Math.round(opacityU8)));
+  if (len >= 4096) {
+    const wasmCount = tryWasmCompositeRgbaFixedSimd(dstRgba, srcRgba, 0, op);
+    if (wasmCount !== null) return wasmCount;
+  }
   for (let i = 0; i < len; i += 4) {
     const sa0 = srcRgba[i + 3]!;
     if (sa0 === 0) continue;

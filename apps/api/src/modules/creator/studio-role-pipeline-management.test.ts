@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
-import type { Deliverable, ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/core/production";
+import type { Deliverable, ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/contracts/production";
 import { STUDIO_ROLE_PIPELINE_STAGES, StudioRolePipelineStateSchema, type StudioRolePipelineConfiguration,
   type StudioRolePipelineManagement, type StudioRolePipelineState } from "@toonstudio/contracts/studio-role-pipeline";
 import type { StudioScopedWriteManagementCommand } from "@toonstudio/contracts/studio-scoped-write";

@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleFacts {
   imports: string[];
@@ -12,7 +15,9 @@ interface ModuleFacts {
 
 function moduleFacts(fileName: string): ModuleFacts {
   const fileUrl = new URL(fileName, import.meta.url);
-  const rawSource = readFileSync(fileUrl, "utf8");
+  const rawSource = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const source = fileName.endsWith("StudioPage.tsx") || fileName.endsWith("StudioCuttoonEditorHost.tsx")
     ? readStudioCuttoonEditorSource()
     : rawSource;
@@ -49,8 +54,8 @@ describe("studio pointer-release endpoint planning ownership boundary", () => {
       "../brush/studio-brush-dynamics",
       "../brush/studio-brush-velocity-pressure",
       "../brush/studio-ink-pressure-model",
-      "../studio-brush",
-      "../studio-persisted-pointer-channels",
+      "../brush/brush",
+      "../workspace/persisted-pointer-channels",
       "../studio-element-model",
       "@/shared/lib/studio-ink-input-contract",
     ]);

@@ -1151,6 +1151,8 @@ export class StudioLivingInkWebGl2Runtime {
   private fixSelectionEnabled = false;
   /** Avoid allocating and uploading a full 1024² mask for the overwhelmingly common no-selection stroke. */
   private selectionTextureHasFullCoverage = true;
+  private selectionPixelScratch: Uint8Array | null = null;
+  private lastSelectionGlBounds: StudioLivingInkBounds | null = null;
   /** Active brush footprint in field-cell space; radiusCells <= 0 disables scrubbing boost. */
   private brushFootprint: Readonly<{ x: number; y: number; radiusCells: number }> = Object.freeze({
     x: 0,
@@ -1366,65 +1368,51 @@ export class StudioLivingInkWebGl2Runtime {
     this.clearSurface(this.resources.curl);
     this.clearSurface(this.resources.selection, 1);
     this.selectionTextureHasFullCoverage = true;
+    this.lastSelectionGlBounds = null;
     this.dirtyBounds = null;
     this.lastInkMark = null;
   }
 
   private uploadSelection(selection: StudioLivingInkSelectionMask | null): boolean {
-    const gl = this.gl;
-    const width = this.config.fieldWidth;
-    const height = this.config.fieldHeight;
-    // Full coverage is the steady-state path for ordinary strokes. Avoid allocating and uploading
-    // the same width×height 255 mask for every operation; selected edits still invalidate this bit.
+    const gl = this.gl, width = this.config.fieldWidth, height = this.config.fieldHeight;
     if (!selection && this.selectionTextureHasFullCoverage) return false;
-    const pixels = new Uint8Array(width * height);
-    if (!selection) {
-      pixels.fill(255);
-    } else {
-      boundsForSelection(selection, width, height);
-      for (let row = 0; row < selection.bounds.height; row += 1) {
-        for (let column = 0; column < selection.bounds.width; column += 1) {
-          const sourceIndex = row * selection.bounds.width + column;
-          // Selection coverage is top-to-bottom document order while WebGL upload row zero is the
-          // bottom texture row. This explicit flip is required for non-symmetric masks.
-          const textureRow = height - 1 - (selection.bounds.y + row);
-          const destination = textureRow * width + selection.bounds.x + column;
-          pixels[destination] = Math.round(clamp(selection.coverage[sourceIndex] ?? 0, 0, 1) * 255);
-        }
+    if (!selection) { this.clearSurface(this.resources.selection, 1); this.lastSelectionGlBounds = null; this.selectionTextureHasFullCoverage = true; return false; }
+    boundsForSelection(selection, width, height);
+    const curGlY = height - (selection.bounds.y + selection.bounds.height);
+    const curBounds = Object.freeze({ x: selection.bounds.x, y: curGlY, width: selection.bounds.width, height: selection.bounds.height });
+    if (this.selectionTextureHasFullCoverage) this.clearSurface(this.resources.selection, 0);
+    const prev = this.selectionTextureHasFullCoverage ? null : this.lastSelectionGlBounds;
+    const glX = prev ? Math.min(prev.x, curBounds.x) : curBounds.x;
+    const glY = prev ? Math.min(prev.y, curBounds.y) : curBounds.y;
+    const uploadW = (prev ? Math.max(prev.x + prev.width, curBounds.x + curBounds.width) : curBounds.x + curBounds.width) - glX;
+    const uploadH = (prev ? Math.max(prev.y + prev.height, curBounds.y + curBounds.height) : curBounds.y + curBounds.height) - glY;
+    const needed = uploadW * uploadH;
+    if (!this.selectionPixelScratch || this.selectionPixelScratch.byteLength < needed) this.selectionPixelScratch = new Uint8Array(needed);
+    const pixels = this.selectionPixelScratch.subarray(0, needed);
+    pixels.fill(0);
+    for (let row = 0; row < selection.bounds.height; row += 1) {
+      for (let column = 0; column < selection.bounds.width; column += 1) {
+        const textureRow = height - 1 - (selection.bounds.y + row);
+        pixels[(textureRow - glY) * uploadW + (selection.bounds.x + column - glX)] = Math.round(clamp(selection.coverage[row * selection.bounds.width + column] ?? 0, 0, 1) * 255);
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, this.resources.selection.texture);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RED, gl.UNSIGNED_BYTE, pixels);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, glX, glY, uploadW, uploadH, gl.RED, gl.UNSIGNED_BYTE, pixels);
+    this.lastSelectionGlBounds = curBounds;
     this.selectionTextureHasFullCoverage = selection === null;
     return selection !== null;
   }
 
   private markDirty(bounds: StudioLivingInkBounds): void {
-    this.dirtyBounds = unionBounds(
-      this.dirtyBounds,
-      expandBounds(bounds, 12, this.config.fieldWidth, this.config.fieldHeight),
-      this.config.fieldWidth,
-      this.config.fieldHeight,
-    );
+    this.dirtyBounds = unionBounds(this.dirtyBounds, expandBounds(bounds, 12, this.config.fieldWidth, this.config.fieldHeight), this.config.fieldWidth, this.config.fieldHeight);
   }
 
   private advanceDirtyHalo(): void {
     if (!this.dirtyBounds) return;
-    // One fine-grid texel is not enough: coarse velocity/vorticity samples, semi-Lagrangian
-    // transport, four-neighbour capillary creep and display edge reads all cross the dirty edge.
-    // Expanding every fixed tick prevents a stale ping-pong boundary from clipping a bloom.
-    const coarseFootprint = Math.max(
-      this.config.fieldWidth / this.coarseWidth,
-      this.config.fieldHeight / this.coarseHeight,
-    );
-    const halo = Math.max(4, Math.ceil(coarseFootprint * 2 + 2));
-    this.dirtyBounds = expandBounds(
-      this.dirtyBounds,
-      halo,
-      this.config.fieldWidth,
-      this.config.fieldHeight,
-    );
+    // Expanding every fixed tick keeps coarse transport & capillary creep from clipping at the dirty edge.
+    const coarseFootprint = Math.max(this.config.fieldWidth / this.coarseWidth, this.config.fieldHeight / this.coarseHeight);
+    this.dirtyBounds = expandBounds(this.dirtyBounds, Math.max(4, Math.ceil(coarseFootprint * 2 + 2)), this.config.fieldWidth, this.config.fieldHeight);
   }
 
   private markBounds(x: number, y: number, radius: number): StudioLivingInkBounds {

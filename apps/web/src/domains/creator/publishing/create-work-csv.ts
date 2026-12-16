@@ -1,14 +1,8 @@
 import type { WorkDetail } from "@/platform/creator-client";
-
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeCreateWorkCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildCreateWorkMetadataCsv(work: WorkDetail, sharePath: string): string {
@@ -52,12 +46,6 @@ export function buildCreateWorkMetadataCsv(work: WorkDetail, sharePath: string):
 
 export function downloadCreateWorkMetadataCsv(work: WorkDetail, sharePath: string): void {
   const csv = buildCreateWorkMetadataCsv(work, sharePath);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
   const safeId = work.id.replace(/[^a-zA-Z0-9_-]/g, "-") || "work";
-  anchor.download = `toonstudio-work-${safeId}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-work-${safeId}.csv`, csv, { revokeDelayMs: 1000 });
 }

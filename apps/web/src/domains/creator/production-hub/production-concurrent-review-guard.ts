@@ -5,7 +5,7 @@ import type {
   RoleAssignment,
   ScopeRef,
   Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export type ProductionRoleLens = "story" | "art" | "producer";
 
@@ -81,7 +81,7 @@ export function uniqueId(prefix: string): string {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`;
 }
 
-export { latestProductionCuts as latestCuts } from "@toonstudio/core/production";
+export { latestProductionCuts as latestCuts } from "@toonstudio/contracts/production";
 
 export function partyLabel(aggregate: ProductionProjectAggregate, assignmentId: string): string {
   const assignment = aggregate.assignments.find((entry) => entry.id === assignmentId);

@@ -1,5 +1,5 @@
-import { getTitle } from "../../../../../packages/core/src/catalog";
-import { canonicalCatalogSlug } from "../../../../../packages/core/src/public-share-path";
+import { getTitle } from "@toonstudio/contracts/catalog";
+import { canonicalCatalogSlug } from "@toonstudio/contracts/public-share-path";
 import { publicShareImageUrl } from "@toonstudio/contracts/public-share-policy";
 
 import {

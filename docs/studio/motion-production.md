@@ -219,7 +219,7 @@ API 집중 검증에 사용한 `vitest.motion-api.config.ts`와 `tsconfig.motion
 
 ### 집중 워크플로
 
-[`.github/workflows/motion-production.yml`](../../.github/workflows/motion-production.yml)은 관련 PR 변경과 수동 실행에 대해 모션 API와 웹 모션 테스트, 이미지→모션 페이지 연결 회귀, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트와 `StudioGenerativePage.motion.test.tsx`를 포함한다. 수동 실행은 병합된 main에서도 같은 검사를 재현할 수 있도록 제공하며 배포를 실행하지 않는다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
+[`.github/workflows/studio-ai-comic-director-complete.yml`](../../.github/workflows/studio-ai-comic-director-complete.yml)의 `motion-production` 스위트는 관련 PR 변경과 수동 실행에 대해 모션 API와 웹 모션 테스트, 이미지→모션 페이지 연결 회귀, 웹·서버 입력 계약 통합 테스트를 실행한다. `MotionProductionPanel`, `MotionWorkflowPanel`, `MotionProductionWorkspace`의 컴포넌트 테스트와 `StudioGenerativePage.motion.test.tsx`를 포함한다. 수동 실행은 병합된 main에서도 같은 검사를 재현할 수 있도록 제공하며 배포를 실행하지 않는다. Node.js 24, 고정된 액션 SHA, 잠금 파일 기준 의존성 설치, 읽기 전용 저장소 권한을 사용한다. 배포 단계나 공급자 시크릿은 없다. 기존 `core`·`verify` 필수 게이트를 유지하며 전체 타입·번들 게이트를 중복 실행하거나 대체하지 않는다.
 
 브라우저 단계는 [`verify-motion-production-browser.mjs`](../../scripts/verify-motion-production-browser.mjs)와 [`vite.motion-production.config.mts`](../../config/vite/vite.motion-production.config.mts), [`motion-production` 검증 페이지](../../apps/web/tools/motion-production/)를 사용한다. 실제 작업 공간 컴포넌트와 정본 CSS를 렌더링하되 인증·저장·API 경계는 모의 구현이다. 이 결과는 데스크톱·모바일의 컴포넌트 화면 증거이며 **전체 운영 사이트의 로그인·권한·네트워크·실제 생성에 대한 E2E 증거는 아니다.**
 

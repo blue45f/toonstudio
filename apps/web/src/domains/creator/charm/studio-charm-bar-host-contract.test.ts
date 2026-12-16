@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioBubbleSpawnSize } from "../lettering/studio-bubble-spawn-size";
 import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isStudioUndoRedoChord, shouldHandleStudioEditEvent } from "../studio-edit-controls";
@@ -11,6 +12,7 @@ import {
   analyzeHostCommand,
   historyWritesOf,
   indexHostFunctions,
+  isHostForwarder,
   parseHostSource,
   withDeclarationBefore,
   withStatementInFunction,
@@ -92,7 +94,7 @@ function sourceFileOf(relativePath: string): ts.SourceFile {
   const url = new URL(relativePath, import.meta.url);
   return ts.createSourceFile(
     url.pathname,
-    readFileSync(url, "utf8"),
+    url.pathname.endsWith("/StudioCuttoonEditorHost.tsx") ? readStudioCuttoonEditorHostSource("host-relative") : readFileSync(url, "utf8"),
     ts.ScriptTarget.Latest,
     false,
     relativePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
@@ -102,7 +104,7 @@ function sourceFileOf(relativePath: string): ts.SourceFile {
 function findFunctions(file: ts.SourceFile, name: string): ts.FunctionDeclaration[] {
   const found: ts.FunctionDeclaration[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name?.text === name) found.push(node);
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name && !isHostForwarder(node, file)) found.push(node);
     ts.forEachChild(node, visit);
   };
   visit(file);
@@ -147,7 +149,7 @@ let hostIndex: HostFunctionIndex;
 
 describe("참 바 호스트 계약: 삽입 한 번 = 되돌리기 한 단계", () => {
   beforeAll(() => {
-    hostSource = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
+    hostSource = readStudioCuttoonEditorHostSource("host-relative");
     hostIndex = indexHostFunctions(host);
   });
 
@@ -289,7 +291,7 @@ describe("참 바 호스트 계약: 명령 전달과 놓기", () => {
   });
 
   it("호스트는 슬롯이 읽는 선택과 요소 목록을 뷰 세션에 그대로 넘긴다(연달아 붙일 때 선택 이어 받기의 전제)", () => {
-    const source = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
+    const source = readStudioCuttoonEditorHostSource("host-relative");
     // 호스트의 addEl 은 새 요소를 문서에 넣고 곧바로 선택한다. 슬롯은 이 둘을 비교해 "방금 붙인 요소"를 알아본다.
     expect(source).toMatch(/\n\s+selected=\{selected\}\n/u);
     expect(source).toMatch(/\n\s+elements=\{elements\}\n/u);
@@ -364,7 +366,7 @@ describe("참 바 호스트 계약: 슬롯이 읽는 세션 필드", () => {
   ];
 
   it("슬롯이 읽는 세션 필드는 모두 호스트가 뷰에 넘기는 속성이다", () => {
-    const source = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
+    const source = readStudioCuttoonEditorHostSource("host-relative");
     const fields = sessionFields();
     expect(fields.length).toBeGreaterThan(15);
     expect(new Set(fields).size, "필드 이름은 겹치지 않는다").toBe(fields.length);
@@ -382,7 +384,7 @@ describe("참 바 호스트 계약: 슬롯이 읽는 세션 필드", () => {
 describe("참 바 호스트 계약: 편집 잠금 값", () => {
   // 참 바는 호스트가 파생한 잠금 값만 읽는다(`studioCharmLock`). 시험 픽스처(`deriveHostLockFields`)가 같은 식을 쓴다.
   it("호스트가 잠금 값을 파생하는 식이 시험 픽스처와 같고, 공동 편집 안내는 함수다", () => {
-    const source = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
+    const source = readStudioCuttoonEditorHostSource("host-relative");
     expect(source).toMatch(/const pageEditLocked = reviewBoundPage && isPageReviewLocked\(activePage\.review\);/u);
     expect(source).toMatch(
       /const activeSurfaceReviewLocked =\s*collaborationDocumentLocked \|\| \(pageEditLocked && !masterEditMode\);/u,
@@ -391,7 +393,7 @@ describe("참 바 호스트 계약: 편집 잠금 값", () => {
   });
 
   it("호스트는 잠금 값을 뷰 세션에 같은 이름으로 넘긴다", () => {
-    const source = readFileSync(new URL(HOST_SOURCE, import.meta.url), "utf8");
+    const source = readStudioCuttoonEditorHostSource("host-relative");
     for (const name of [
       "activeSurfaceReviewLocked",
       "collaborationDocumentLocked",

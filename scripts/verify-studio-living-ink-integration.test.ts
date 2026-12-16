@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readVerifierSource } from "./lib/read-verifier-source";
 import {
   expectedStudioLivingInkVerifierDiagnostic,
   STUDIO_LIVING_INK_INTEGRATION_REPORT_SCHEMA_VERSION,
@@ -400,10 +399,7 @@ describe("Studio Living Ink production-preview integration evidence", () => {
   });
 
   it("drives shipped UI without upload, page-module injection, implicit build, or mocked receipts", () => {
-    const source = readFileSync(
-      new URL("./verify-studio-living-ink-integration.mts", import.meta.url),
-      "utf8",
-    );
+    const source = readVerifierSource(new URL("./verify-studio-living-ink-integration.mts", import.meta.url));
     expect(source).toContain("Array.from({ length: 81 }");
     expect(source).toContain("page.mouse.down()");
     expect(source).toContain("page.mouse.up()");

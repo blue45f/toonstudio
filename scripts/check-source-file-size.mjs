@@ -21,22 +21,27 @@ import { fileURLToPath } from "node:url";
 
 import { fixGuideLines, formatSummary, formatViolations } from "./lib/source-file-size-report.mjs";
 import {
-  BaselineError, evaluateSizes, RefusedError, rewriteBaseline, validateBaseline,
+  BASELINE_SCHEMA, BaselineError, evaluateSizes, RefusedError, rewriteBaseline, validateBaseline,
 } from "./lib/source-file-size-ratchet.mjs";
-import { listCandidateFiles, measureSourceFiles, SOURCE_FILE_SIZE_LIMIT } from "./lib/source-file-size-scan.mjs";
+import {
+  listCandidateFiles, listCandidateRustFiles, measureSourceFiles, SOURCE_FILE_SIZE_LIMIT,
+} from "./lib/source-file-size-scan.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_BASELINE = "scripts/source-file-size-baseline.json";
+const DEFAULT_RUST_BASELINE = "config/rust-source-file-size-baseline.json";
 const USAGE = [
   "사용법: node scripts/check-source-file-size.mjs [--tighten | --update-baseline --reason \"<사유>\"]",
-  "        [--dry-run] [--json] [--root <dir>] [--baseline <path>]",
+  "        [--rust] [--dry-run] [--json] [--root <dir>] [--baseline <path>] [--rust-baseline <path>]",
 ].join("\n");
 
 class UsageError extends Error {}
 
 export function parseArguments(argv) {
   const options = {
-    update: false, tighten: false, dryRun: false, json: false, reason: "", root: DEFAULT_ROOT, baseline: DEFAULT_BASELINE,
+    update: false, tighten: false, dryRun: false, json: false, rust: false,
+    reason: "", root: DEFAULT_ROOT, baseline: DEFAULT_BASELINE, baselineSpecified: false,
+    rustBaseline: DEFAULT_RUST_BASELINE, rustBaselineSpecified: false,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -50,9 +55,11 @@ export function parseArguments(argv) {
     else if (argument === "--tighten") options.tighten = true;
     else if (argument === "--dry-run") options.dryRun = true;
     else if (argument === "--json") options.json = true;
+    else if (argument === "--rust") options.rust = true;
     else if (argument === "--reason") options.reason = takeValue();
     else if (argument === "--root") options.root = path.resolve(takeValue());
-    else if (argument === "--baseline") options.baseline = takeValue();
+    else if (argument === "--baseline") { options.baseline = takeValue(); options.baselineSpecified = true; }
+    else if (argument === "--rust-baseline") { options.rustBaseline = takeValue(); options.rustBaselineSpecified = true; }
     else if (argument === "--help" || argument === "-h") options.help = true;
     else throw new UsageError(`알 수 없는 인자: ${argument}`);
   }
@@ -77,34 +84,55 @@ function writeBaseline(file, baseline) {
   fs.writeFileSync(file, `${JSON.stringify(baseline, null, 2)}\n`);
 }
 
-function run(options, log) {
-  const started = performance.now();
-  const baselinePath = path.resolve(options.root, options.baseline);
-  const measurements = measureSourceFiles(options.root, listCandidateFiles(options.root));
+function emptyBaseline() {
+  return { schema: BASELINE_SCHEMA, limit: SOURCE_FILE_SIZE_LIMIT, files: {}, tsNoCheck: [] };
+}
+
+function updateBaselineTarget(root, baselineRel, measurements, options, log) {
+  const baselinePath = path.resolve(root, baselineRel);
   let baseline = readBaseline(baselinePath);
-  const relativeBaseline = path.relative(options.root, baselinePath) || options.baseline;
-
-  if (options.update || options.tighten) {
-    if (!baseline && !options.update) {
-      throw new BaselineError(`기준선이 없습니다: ${relativeBaseline}\n  최초 기록: node scripts/check-source-file-size.mjs --update-baseline --reason "최초 기준선"`);
-    }
-    const result = rewriteBaseline({
-      baseline, measurements, mode: options.update ? "update" : "tighten", reason: options.reason, limit: SOURCE_FILE_SIZE_LIMIT,
-    });
-    if (!options.dryRun) writeBaseline(baselinePath, result.baseline);
-    baseline = result.baseline;
-    log([
-      `기준선을 ${options.update ? "갱신" : "낮춤"}${options.dryRun ? "(dry-run: 파일은 쓰지 않았습니다)" : "했습니다"}: ${relativeBaseline}`,
-      `  낮춘 파일 ${result.lowered.length}개 · 정리한 항목 ${result.dropped.length}개 · 새로 등록 ${result.registered.length}개`,
-      ...result.lowered.slice(0, 10).map((item) => `    ↓ ${item.file}: ${item.from.toLocaleString("en-US")} → ${item.to.toLocaleString("en-US")}줄`),
-      ...result.registered.slice(0, 10).map((file) => `    + ${file}`),
-    ].join("\n"));
-    if (options.update) return 0;
+  const relativeBaseline = path.relative(root, baselinePath) || baselineRel;
+  const flagHint = options.rust ? " --rust" : "";
+  if (!baseline && !options.update) {
+    throw new BaselineError(`기준선이 없습니다: ${relativeBaseline}\n  최초 기록: node scripts/check-source-file-size.mjs${flagHint} --update-baseline --reason "최초 기준선"`);
   }
+  const result = rewriteBaseline({
+    baseline, measurements, mode: options.update ? "update" : "tighten", reason: options.reason, limit: SOURCE_FILE_SIZE_LIMIT,
+  });
+  if (!options.dryRun) writeBaseline(baselinePath, result.baseline);
+  baseline = result.baseline;
+  log([
+    `기준선을 ${options.update ? "갱신" : "낮춤"}${options.dryRun ? "(dry-run: 파일은 쓰지 않았습니다)" : "했습니다"}: ${relativeBaseline}`,
+    `  낮춘 파일 ${result.lowered.length}개 · 정리한 항목 ${result.dropped.length}개 · 새로 등록 ${result.registered.length}개`,
+    ...result.lowered.slice(0, 10).map((item) => `    ↓ ${item.file}: ${item.from.toLocaleString("en-US")} → ${item.to.toLocaleString("en-US")}줄`),
+    ...result.registered.slice(0, 10).map((file) => `    + ${file}`),
+  ].join("\n"));
+  return baseline;
+}
+
+function formatSectionReport(label, evaluation, elapsedMs) {
+  const failed = evaluation.violations.length > 0;
+  const lines = [
+    `${label} ${failed ? "실패" : "통과"} (상한 ${evaluation.summary.limit}줄 · 대상 ${evaluation.summary.scanned.toLocaleString("en-US")}개 · ${elapsedMs}ms)`,
+  ];
+  if (failed) {
+    lines.push("", `위반 ${evaluation.violations.length}건`, ...formatViolations(evaluation.violations), "", ...fixGuideLines(evaluation.summary.limit));
+  }
+  lines.push("", ...formatSummary(evaluation));
+  return lines;
+}
+
+function runRustOnly(options, log, started) {
+  const measurements = measureSourceFiles(options.root, listCandidateRustFiles(options.root), { checkTsNoCheck: false });
+  const baselinePath = path.resolve(options.root, options.rustBaseline);
+  const relativeBaseline = path.relative(options.root, baselinePath) || options.rustBaseline;
+  const baseline = (options.update || options.tighten)
+    ? updateBaselineTarget(options.root, options.rustBaseline, measurements, options, log)
+    : readBaseline(baselinePath);
+  if (options.update) return 0;
   if (!baseline) {
-    throw new BaselineError(`기준선이 없습니다: ${relativeBaseline}\n  최초 기록: node scripts/check-source-file-size.mjs --update-baseline --reason "최초 기준선"`);
+    throw new BaselineError(`기준선이 없습니다: ${relativeBaseline}\n  최초 기록: node scripts/check-source-file-size.mjs --rust --update-baseline --reason "최초 기준선"`);
   }
-
   const evaluation = evaluateSizes({ measurements, baseline });
   const elapsedMs = Math.round(performance.now() - started);
   const failed = evaluation.violations.length > 0;
@@ -112,14 +140,48 @@ function run(options, log) {
     log(JSON.stringify({ ok: !failed, elapsedMs, ...evaluation }, null, 2));
     return failed ? 1 : 0;
   }
+  log(formatSectionReport("Rust(crates/**/*.rs) 파일 크기 래칫", evaluation, elapsedMs).join("\n"));
+  return failed ? 1 : 0;
+}
 
-  const lines = [
-    `소스 파일 크기 래칫 ${failed ? "실패" : "통과"} (상한 ${baseline.limit}줄 · 대상 ${evaluation.summary.scanned.toLocaleString("en-US")}개 · ${elapsedMs}ms)`,
-  ];
-  if (failed) {
-    lines.push("", `위반 ${evaluation.violations.length}건`, ...formatViolations(evaluation.violations), "", ...fixGuideLines(baseline.limit));
+function run(options, log) {
+  const started = performance.now();
+  if (options.rust) return runRustOnly(options, log, started);
+
+  const baselinePath = path.resolve(options.root, options.baseline);
+  const measurements = measureSourceFiles(options.root, listCandidateFiles(options.root));
+  const relativeBaseline = path.relative(options.root, baselinePath) || options.baseline;
+  const baseline = (options.update || options.tighten)
+    ? updateBaselineTarget(options.root, options.baseline, measurements, options, log)
+    : readBaseline(baselinePath);
+  if (options.update) return 0;
+  if (!baseline) {
+    throw new BaselineError(`기준선이 없습니다: ${relativeBaseline}\n  최초 기록: node scripts/check-source-file-size.mjs --update-baseline --reason "최초 기준선"`);
   }
-  lines.push("", ...formatSummary(evaluation));
+
+  const evaluation = evaluateSizes({ measurements, baseline });
+  const rustFiles = options.baselineSpecified || options.tighten ? [] : listCandidateRustFiles(options.root);
+  const rustBaselinePath = path.resolve(options.root, options.rustBaseline);
+  const rustBaseline = readBaseline(rustBaselinePath);
+  if (!options.baselineSpecified && !options.tighten && options.rustBaselineSpecified && !rustBaseline) {
+    throw new BaselineError(`Rust 기준선이 없습니다: ${options.rustBaseline}`);
+  }
+  const checkRust = !options.baselineSpecified && !options.tighten && (rustBaseline !== null || rustFiles.length > 0);
+  const rustEvaluation = checkRust
+    ? evaluateSizes({ measurements: measureSourceFiles(options.root, rustFiles, { checkTsNoCheck: false }), baseline: rustBaseline ?? emptyBaseline() })
+    : null;
+
+  const elapsedMs = Math.round(performance.now() - started);
+  const failed = evaluation.violations.length > 0 || (rustEvaluation?.violations.length ?? 0) > 0;
+  if (options.json) {
+    log(JSON.stringify({ ok: !failed, elapsedMs, ...evaluation, ...(rustEvaluation ? { rust: rustEvaluation } : {}) }, null, 2));
+    return failed ? 1 : 0;
+  }
+
+  const lines = formatSectionReport("소스 파일 크기 래칫", evaluation, elapsedMs);
+  if (rustEvaluation) {
+    lines.push("", ...formatSectionReport("Rust(crates/**/*.rs) 파일 크기 래칫", rustEvaluation, elapsedMs));
+  }
   log(lines.join("\n"));
   return failed ? 1 : 0;
 }

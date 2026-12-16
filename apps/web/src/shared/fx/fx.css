@@ -1,0 +1,483 @@
+/*
+ * @/shared/fx/fx.css — 프레임워크 비종속 공용 fx 키프레임/유틸.
+ *
+ * 클래스 1개만 붙이면 동작하도록 keyframes + .pf-* 헬퍼를 함께 제공합니다.
+ *   - pf-jelly-pop  : 탭 스프링(눌렀다 통 튀는 젤리감) — 1회성
+ *   - pf-flip-pop   : 아이콘이 한 바퀴 도는 3D 플립(서재 담기 성공) — 1회성
+ *   - pf-bell-ring  : 종이 좌우로 흔들리는 링(연재 알림 구독 성공) — 1회성
+ *   - pf-sparkle    : 연속 반짝임(밝기/스케일 미세 펄스)
+ *   - pf-aurora     : 아주 느린 배경 그라데이션 흐름(오로라)
+ *   - pf-glow       : 부드러운 발광 펄스(그림자 호흡)
+ *   - shimmer-title : 강조 타이틀(솔리드 액센트 잉크 + 절제된 글로우). 탭=파티클+사운드.
+ *   - count-pop     : 숫자가 "톡" 솟구쳤다 안착(카운트업과 함께). .is-revealed 로 opt-in.
+ *   - reveal / reveal-soft : 스크롤-진입 모션(IO 가 .is-revealed 부여). 가시성은 모션과 분리(CLS 0).
+ *   - pulse-dot     : 라이브/실시간 신호 표시점(안정적인 실시간 링 신호).
+ *   - sheen-sweep   : 표면을 한 번 가로지르는 빛 띠(히어로/피처 카드 프리미엄 질감).
+ *   - fx-lift       : 카드·타일 호버 리프트(2px 상승 + 그림자 심화). 가는 포인터+모션 허용에서만.
+ *   - fx-press      : 행·칩·타일의 프레스 피드백(누르는 동안 0.98 축소).
+ *
+ * 색은 토큰(--ts-fx-glow 등)으로 빼서 앱별 브랜드 색을 주입할 수 있게 했어요.
+ * 미지정 시 웹툰 웜 액센트(oklch ~42 hue)로 폴백합니다.
+ * prefers-reduced-motion 사용자는 모든 fx 애니메이션을 정지(접근성).
+ *
+ * easing 토큰(--ts-ease-*)은 앱 전역 var(--ease-out-expo 등)를 폴백 체인으로 흡수하되,
+ * 전역 변수가 없어도 동작하도록 cubic-bezier 리터럴로 끝맺습니다(self-contained).
+ */
+
+:root {
+  --ts-fx-glow: oklch(0.72 0.185 42);
+  --ts-fx-aurora-1: oklch(0.72 0.185 42 / 0.5);
+  --ts-fx-aurora-2: oklch(0.78 0.15 72 / 0.42);
+  --ts-fx-aurora-3: oklch(0.8 0.11 198 / 0.4);
+
+  /* 라이브 표시점 펄스 색(웜 퍼시몬). 앱이 --ts-fx-pulse 로 덮어쓸 수 있어요. */
+  --ts-fx-pulse: oklch(0.72 0.185 42);
+  /* 시머 타이틀 글로우 색(drop-shadow). 기본은 웜 액센트. */
+  --ts-fx-shimmer-glow: oklch(0.72 0.185 42 / 0.5);
+  /* 카드 리프트 그림자 색. 앱이 --ts-fx-lift-shadow 로 덮어쓸 수 있어요. */
+  --ts-fx-lift-shadow: oklch(0.16 0.02 60 / 0.3);
+
+  /* easing — 앱 전역 변수가 있으면 그걸 쓰고, 없으면 리터럴로 폴백합니다. */
+  --ts-ease-out-expo: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  --ts-ease-out-quint: var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
+  --ts-ease-out-quart: var(--ease-out-quart, cubic-bezier(0.25, 1, 0.5, 1));
+}
+
+/* ── pf-jelly-pop — 탭 스프링(눌렀다 통 튀는 젤리) ─────────────────────────── */
+@keyframes pf-jelly-pop {
+  0% {
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(0.86, 1.12);
+  }
+  52% {
+    transform: scale(1.1, 0.9);
+  }
+  74% {
+    transform: scale(0.97, 1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pf-jelly-pop {
+  animation: pf-jelly-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center;
+}
+
+/* ── pf-flip-pop — 아이콘이 한 바퀴 도는 3D 플립(서재 담기 성공) ─────────────── */
+@keyframes pf-flip-pop {
+  0% {
+    transform: perspective(240px) rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: perspective(240px) rotateY(180deg) scale(1.28);
+  }
+  100% {
+    transform: perspective(240px) rotateY(360deg) scale(1);
+  }
+}
+
+.pf-flip-pop {
+  animation: pf-flip-pop 0.5s var(--ts-ease-out-quint) both;
+  transform-origin: center;
+}
+
+/* ── pf-bell-ring — 종이 좌우로 흔들리는 1회성 링(연재 알림 구독 성공) ─────────── */
+@keyframes pf-bell-ring {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-12deg);
+  }
+  62% {
+    transform: rotate(8deg);
+  }
+  82% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.pf-bell-ring {
+  animation: pf-bell-ring 0.55s var(--ts-ease-out-quint) both;
+  /* 종 손잡이(윗부분)를 축으로 흔들려야 자연스럽다. */
+  transform-origin: 50% 12%;
+}
+
+/* ── pf-sparkle — 연속 반짝임(밝기/스케일 미세 펄스) ────────────────────────── */
+@keyframes pf-sparkle {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.18) rotate(8deg);
+    filter: brightness(1.35);
+  }
+  70% {
+    opacity: 0.92;
+    transform: scale(0.96) rotate(-6deg);
+    filter: brightness(1.1);
+  }
+}
+
+.pf-sparkle {
+  animation: pf-sparkle 1.8s ease-in-out infinite;
+}
+
+/* ── pf-aurora — 아주 느린 배경 그라데이션 흐름 ──────────────────────────────── */
+@keyframes pf-aurora {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.pf-aurora {
+  background-image: linear-gradient(
+    120deg,
+    var(--ts-fx-aurora-1),
+    var(--ts-fx-aurora-2),
+    var(--ts-fx-aurora-3),
+    var(--ts-fx-aurora-1)
+  );
+  background-size: 300% 300%;
+  animation: pf-aurora 18s ease-in-out infinite;
+}
+
+/* ── pf-glow — 부드러운 발광 펄스(그림자 호흡) ──────────────────────────────── */
+@keyframes pf-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in oklch, var(--ts-fx-glow) 55%, transparent),
+      0 0 12px 0 color-mix(in oklch, var(--ts-fx-glow) 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px color-mix(in oklch, var(--ts-fx-glow) 0%, transparent),
+      0 0 28px 4px color-mix(in oklch, var(--ts-fx-glow) 55%, transparent);
+  }
+}
+
+.pf-glow {
+  animation: pf-glow 2.4s ease-in-out infinite;
+}
+
+/* ── shimmer-title — 강조 타이틀(고대비 솔리드 액센트 잉크 + 절제된 글로우) ──────
+ * 그라디언트 텍스트 클립 없이 솔리드 웜 액센트 잉크로 가독성을 지키며,
+ * 탭 시 ShimmerTitle 컴포넌트가 파티클 버스트 + 'pop' 사운드를 발화(active=scale).
+ */
+@keyframes ts-shimmer-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px color-mix(in oklch, var(--ts-fx-shimmer-glow) 35%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px color-mix(in oklch, var(--ts-fx-shimmer-glow) 60%, transparent));
+  }
+}
+.shimmer-title {
+  display: inline-block;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--color-accent, oklch(0.55 0.16 42));
+  animation: ts-shimmer-glow 2.4s ease-in-out infinite;
+  transition: transform 0.12s var(--ts-ease-out-quint);
+}
+.shimmer-title:active {
+  transform: scale(0.97);
+}
+
+/* ── count-pop — 숫자가 "톡" 솟구쳤다 안착(카운트업과 함께) ─────────────────────── */
+.count-pop {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.count-pop.is-revealed {
+  animation: ts-count-pop 0.55s var(--ts-ease-out-expo) both;
+}
+@keyframes ts-count-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  60% {
+    transform: translateY(-2px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── reveal / reveal-soft — 스크롤-진입 모션(IO 가 .is-revealed 부여) ─────────────
+ * 핵심: 기본 상태는 **항상 보임**(opacity:1). 콘텐츠 가시성을 모션에 의존시키지 않는다.
+ * IO 가 진입을 감지하면 .is-revealed 가 붙어 "투명→불투명" 키프레임을 *덧입혀* 진입 모션만 추가한다.
+ * 빠른 플링·앵커 점프·뷰포트보다 큰 섹션·headless·IO 미지원·reduced-motion 에서 IO 가 안 터져도
+ * 콘텐츠는 그냥 보인다(검은 공백 방지, CLS 0). --reveal-delay(ms)로 형제 목록 스태거.
+ */
+.reveal {
+  opacity: 1;
+}
+.reveal.is-revealed {
+  animation: ts-reveal-up 0.62s var(--ts-ease-out-quint) both;
+  animation-delay: calc(var(--reveal-delay, 0) * 1ms);
+}
+.reveal-soft {
+  opacity: 1;
+}
+.reveal-soft.is-revealed {
+  animation: ts-reveal-fade 0.6s var(--ts-ease-out-quart) both;
+  animation-delay: calc(var(--reveal-delay, 0) * 1ms);
+}
+@keyframes ts-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ts-reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── pulse-dot — 라이브/실시간 신호 표시점 ───────────────────────────────────
+ * 실제 실시간 갱신 데이터 옆에서만 상태를 표시하며, reduced-motion 에선 정적 점으로 멈춥니다.
+ */
+.pulse-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ts-fx-pulse);
+  box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-pulse) 55%, transparent);
+  animation: ts-live-signal 2.4s var(--ts-ease-out-quint) infinite;
+}
+@keyframes ts-live-signal {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-pulse) 50%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px color-mix(in oklch, var(--ts-fx-pulse) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-pulse) 0%, transparent);
+  }
+}
+
+/* ── sheen-sweep — 표면을 한 번 가로지르는 빛 띠(프리미엄 질감) ─────────────────────
+ * 비스듬한 반투명 띠가 표면을 가로질러 '빛이 스치는' 느낌. 포인터 호버에서만 1회(루프 금지),
+ * 터치 기기엔 발화하지 않습니다. 부모에 position/overflow:hidden 이 필요해요.
+ */
+.sheen-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.sheen-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform: translate3d(-125%, 0, 0) skewX(-16deg);
+  background: linear-gradient(
+    90deg,
+    transparent 24%,
+    color-mix(in oklch, white 16%, transparent) 50%,
+    transparent 76%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .sheen-sweep:hover::after {
+    animation: ts-sheen 0.85s var(--ts-ease-out-quart);
+  }
+}
+@keyframes ts-sheen {
+  0% {
+    transform: translate3d(-125%, 0, 0) skewX(-16deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(125%, 0, 0) skewX(-16deg);
+    opacity: 1;
+  }
+}
+
+/* ── fx-lift / fx-press — 카드·행 마이크로 인터랙션 ──────────────────────────────
+ * fx-lift: 포인터 호버에서 2px 떠오르고 그림자가 깊어진다(카드·타일 공용 리프트).
+ * fx-press: 누르는 동안 살짝 눌린다(행·칩·타일 공용 프레스 피드백).
+ * transform·box-shadow 만 애니메이트한다(레이아웃 스래시 없음). 호버 리프트는
+ * 가는 포인터 + 모션 허용 환경에서만 켜고, reduced-motion 에서는 아래 블록이
+ * 트랜지션과 프레스 변형을 모두 무효화한다.
+ */
+.fx-lift {
+  transition:
+    transform 0.25s var(--ts-ease-out-quart),
+    box-shadow 0.25s var(--ts-ease-out-quart);
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .fx-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -16px var(--ts-fx-lift-shadow);
+  }
+}
+.fx-press {
+  transition: transform 0.15s var(--ts-ease-out-quart);
+}
+.fx-press:active {
+  transform: scale(0.98);
+}
+
+/* ── pf-click-ripple — 클릭시 방사형 후광 리플 ──────────────────────────────── */
+@keyframes pf-click-ripple-anim {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-glow) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 16px color-mix(in oklch, var(--ts-fx-glow) 0%, transparent);
+  }
+}
+.pf-click-ripple:active {
+  animation: pf-click-ripple-anim 0.4s ease-out;
+}
+
+/* ── pf-popup-open / pf-popup-close — 팝업/모달 개폐 모션 (GPU 합성 전용) ─────── */
+@keyframes pf-popup-open-anim {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  70% {
+    transform: scale(1.01) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.pf-popup-open {
+  animation: pf-popup-open-anim 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pf-popup-close-anim {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+.pf-popup-close {
+  animation: pf-popup-close-anim 0.2s cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+/* ── pf-menu-expand / pf-menu-collapse — 메뉴/드롭다운 펼침/닫힘 ────────────── */
+@keyframes pf-menu-expand-anim {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.92);
+    transform-origin: top center;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+.pf-menu-expand {
+  animation: pf-menu-expand-anim 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── pf-neon-border — 아틀리에 액센트 강조 테두리 (Zero-Violet) ───────────────── */
+@keyframes pf-neon-border-anim {
+  0%, 100% {
+    border-color: color-mix(in oklch, var(--ts-fx-glow) 65%, transparent);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--ts-fx-glow) 22%, transparent);
+  }
+  50% {
+    border-color: color-mix(in oklch, var(--ts-fx-glow) 88%, transparent);
+    box-shadow: 0 0 16px color-mix(in oklch, var(--ts-fx-glow) 34%, transparent);
+  }
+}
+.pf-neon-border {
+  animation: pf-neon-border-anim 3s ease-in-out infinite;
+}
+
+/* 접근성 — 모션 최소화 사용자에겐 fx 애니메이션을 멈춥니다. */
+@media (prefers-reduced-motion: reduce) {
+  .pf-jelly-pop,
+  .pf-flip-pop,
+  .pf-bell-ring,
+  .pf-sparkle,
+  .pf-aurora,
+  .pf-glow,
+  .pf-click-ripple,
+  .pf-popup-open,
+  .pf-popup-close,
+  .pf-menu-expand,
+  .pf-neon-border {
+    animation: none;
+    transition: none;
+  }
+  /* 시머 off → 정적 솔리드 강조 상태로 유지. */
+  .shimmer-title {
+    animation: none;
+    filter: none;
+    transition: none;
+  }
+  /* 진입 모션 — 모션을 끄고 from-state(투명/이동)를 무효화해 콘텐츠가 항상 또렷이 보이게. */
+  .reveal,
+  .reveal-soft {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .count-pop.is-revealed {
+    animation: none;
+  }
+  /* 라이브 점은 확산 링을 멈추고 정적 점으로 유지. */
+  .pulse-dot {
+    animation: none;
+  }
+  /* 호버 시머는 멈춥니다. */
+  .sheen-sweep:hover::after {
+    animation: none;
+  }
+  /* 마이크로 인터랙션 — 트랜지션을 끄고 프레스 변형을 무효화해 표면을 정지 상태로 유지. */
+  .fx-lift,
+  .fx-press {
+    transition: none;
+  }
+  .fx-press:active {
+    transform: none;
+  }
+}

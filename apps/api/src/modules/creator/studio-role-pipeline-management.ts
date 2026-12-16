@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException } from "@nes
 import { sql } from "drizzle-orm";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { productionTaskHasCurrentApprovedOutputs, productionTaskHasCurrentDependencyInputs, scopeContains,
-  type ProductionProjectAggregate } from "@toonstudio/core/production";
+  type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { StudioRolePipelineManagementSchema, STUDIO_ROLE_PIPELINE_STAGE_IDS, studioRolePipelineGroupStage,
   studioRolePipelineGrantTargetIds, type StudioRolePipelineConfiguration, type StudioRolePipelineManagement,
   type StudioRolePipelineState } from "@toonstudio/contracts/studio-role-pipeline";

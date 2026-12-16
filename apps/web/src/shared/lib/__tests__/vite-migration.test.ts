@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -63,18 +63,23 @@ describe("vite migration", () => {
   });
 
   it("keeps optional Studio asset packs out of the Studio route entry chunk", () => {
-    const studio = readFileSync(join(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"), "utf8");
+    const creator = join(process.cwd(), "apps/web/src/domains/creator");
+    const slices = join(creator, "cuttoon-editor/slices");
+    const studio = [
+      readFileSync(join(creator, "StudioCuttoonEditorHost.tsx"), "utf8"),
+      ...readdirSync(slices).sort().map((file) => readFileSync(join(slices, file), "utf8")),
+    ].join("\n");
     const optionalAssetModules = [
       "studio-bg-scenes",
-      "studio-bg-scenes-extra",
-      "studio-fx-assets",
-      "studio-creature-stickers",
-      "studio-prop-stickers",
+      "workspace/bg-scenes-extra",
+      "workspace/fx-assets",
+      "workspace/creature-stickers",
+      "workspace/prop-stickers",
     ];
 
     for (const moduleName of optionalAssetModules) {
-      expect(studio).not.toMatch(new RegExp(`from\\s+["']\\./${moduleName}["']`));
-      expect(studio).toContain(`import("./${moduleName}")`);
+      expect(studio).not.toMatch(new RegExp(`(?:from|import)\\s*["'](?:[^"']*/)?${moduleName}["']`));
+      expect(studio).toContain(`import("../../${moduleName}")`);
     }
   });
 

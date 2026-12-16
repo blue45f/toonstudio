@@ -1,5 +1,9 @@
 import { getExperimentalFeatureSettingsSnapshot } from "@/shared/lib/experimental-feature-settings";
-import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
+import {
+  buildSpeculationRulesJson,
+  CATALOG_PRERENDER_URLS,
+  STUDIO_PREFETCH_URLS,
+} from "@/shared/lib/speculation-rules";
 
 /**
  * 최신 크롬 웹 플랫폼 API 점진적 향상 헬퍼:
@@ -176,9 +180,18 @@ function readExistingSpeculationUrls(script: Element): readonly string[] {
       if (!Array.isArray(entries)) continue;
       for (const entry of entries) {
         if (typeof entry !== "object" || entry === null) continue;
-        const targets: unknown = (entry as Record<string, unknown>).urls;
-        if (!Array.isArray(targets)) continue;
-        for (const url of targets) if (typeof url === "string") urls.add(url);
+        const record = entry as Record<string, unknown>;
+        const targets: unknown = record.urls;
+        if (Array.isArray(targets)) {
+          for (const url of targets) if (typeof url === "string") urls.add(url);
+        }
+        const where = record.where as { readonly and?: readonly Record<string, unknown>[] } | undefined;
+        const hrefMatches = where?.and?.[0]?.href_matches;
+        if (typeof hrefMatches === "string") {
+          urls.add(hrefMatches);
+        } else if (Array.isArray(hrefMatches)) {
+          for (const url of hrefMatches) if (typeof url === "string") urls.add(url);
+        }
       }
     }
     return [...urls];
@@ -188,12 +201,12 @@ function readExistingSpeculationUrls(script: Element): readonly string[] {
 }
 
 /**
- * 기본 동작은 사용자 설정을 따르는 정본 /studio prerender이며 명시한 urls는 기존 prefetch를 유지한다.
+ * 기본 동작은 사용자 설정을 따르는 정본 /studio/* prefetch + /catalog/* prerender 규칙을 주입한다.
  */
 export function installSpeculationRulesOnce(
   options?: SpeculationRulesOptions,
 ): SpeculationRulesInstallResult {
-  const urls = options?.urls ?? STUDIO_PRERENDER_URLS;
+  const urls = options?.urls ?? STUDIO_PREFETCH_URLS;
   const eagerness = options?.eagerness ?? "moderate";
   const targetDoc = options?.doc ?? (typeof document !== "undefined" ? document : undefined);
 
@@ -229,14 +242,14 @@ export function installSpeculationRulesOnce(
     return { installed: true, status: "already-installed", urls: readExistingSpeculationUrls(existing) };
   }
 
-  const canonicalJson = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  const canonicalJson = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
   const customJson = options?.urls
     ? JSON.stringify({ prefetch: [{ source: "list", urls: [...urls], eagerness }] })
     : canonicalJson;
   const matchesCanonical =
     !options?.urls
     || customJson === canonicalJson
-    || (eagerness === "moderate" && buildSpeculationRulesJson(urls) === canonicalJson);
+    || (eagerness === "moderate" && buildSpeculationRulesJson(urls, CATALOG_PRERENDER_URLS) === canonicalJson);
 
   if (!matchesCanonical) {
     const existingLinks = Array.from(

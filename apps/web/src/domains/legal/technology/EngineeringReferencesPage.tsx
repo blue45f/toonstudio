@@ -3,17 +3,17 @@ import { useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
-import {
-  ENGINEERING_REFERENCE_PRODUCTS,
-  ENGINEERING_REFERENCE_ROLE_META,
-} from "./engineering-field-notes-content";
+import { ENGINEERING_REFERENCE_ROLE_META } from "./engineering-field-notes-content";
 import { downloadEngineeringReferencesCsv } from "./engineering-references-csv";
 import type { EngineeringEvidenceKind } from "./engineering-story-content";
 import {
-  ENGINEERING_REFERENCES,
   ENGINEERING_REFERENCE_RELATION_META,
   type EngineeringReferenceRelation,
 } from "./engineering-story-deep-dive-content";
+import {
+  useEngineeringFieldNotesData,
+  useEngineeringStoryData,
+} from "./engineering-technology-hooks";
 import { EngineeringFreeAiTokenGuide } from "./EngineeringFreeAiTokenGuide";
 import { EngineeringSeminarResources } from "./EngineeringSeminarResources";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
@@ -101,8 +101,11 @@ export function EngineeringReferencesPage() {
 
   useDocumentTitle(bi("ToonStudio 기술 참고 자료 · 쓴 것, 검토한 것, 참고한 것", "ToonStudio technical references · Used, evaluated and inspired"));
 
+  const { references: allReferences } = useEngineeringStoryData();
+  const { referenceProducts } = useEngineeringFieldNotesData();
+
   const references = useMemo(
-    () => ENGINEERING_REFERENCES.filter((reference) => {
+    () => allReferences.filter((reference) => {
       if (relation !== "all" && reference.relation !== relation) return false;
       if (!search) return true;
       return normalized([
@@ -114,17 +117,17 @@ export function EngineeringReferencesPage() {
         ...reference.evidence.map((item) => `${bi(item.label.ko, item.label.en)} ${item.path}`),
       ].join(" ")).includes(search);
     }),
-    [relation, search],
+    [allReferences, relation, search],
   );
 
   const products = useMemo(
-    () => ENGINEERING_REFERENCE_PRODUCTS.filter((product) => !search || normalized([
+    () => referenceProducts.filter((product) => !search || normalized([
       product.name,
       bi(product.lesson.ko, product.lesson.en),
       bi(product.applied.ko, product.applied.en),
       bi(product.boundary.ko, product.boundary.en),
     ].join(" ")).includes(search)),
-    [search],
+    [referenceProducts, search],
   );
 
   return (
@@ -177,8 +180,8 @@ export function EngineeringReferencesPage() {
         ]}
         meta={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 항목 {value0}", "{value0} references")), { value0: ENGINEERING_REFERENCES.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 제품 {value0}", "{value0} products")), { value0: ENGINEERING_REFERENCE_PRODUCTS.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 항목 {value0}", "{value0} references")), { value0: allReferences.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("참고 제품 {value0}", "{value0} products")), { value0: referenceProducts.length })}</EngineeringMetaChip>
           </>
         )}
       />

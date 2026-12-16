@@ -214,14 +214,18 @@ function extractPathCandidates(command) {
   const tokens = command.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/gu) ?? [];
   const paths = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    const prev = tokens[i - 1];
-    if (prev === "--output" || prev === "--out" || prev === ">") continue;
+    const prev = tokens[i - 1]?.replace(/^['"]|['"]$/gu, "").toLowerCase();
+    if (
+      prev === "--output" || prev === "--out" || prev === "--tsbuildinfofile"
+      || prev === "--outdir" || prev === "--declarationdir" || prev === ">"
+    ) continue;
     let tok = tokens[i].replace(/^['"]|['"]$/gu, "");
     if (tok.startsWith("--config=")) tok = tok.slice("--config=".length);
     if (
       tok.startsWith("--") || tok.startsWith("http://") || tok.startsWith("https://")
       || tok.startsWith("/tmp/") || tok.startsWith("dist/") || tok.startsWith("node_modules/")
-      || tok.startsWith(".tstrace") || tok.includes("*") || tok.includes("$")
+      || tok.startsWith(".tstrace") || tok.toLowerCase().endsWith(".tsbuildinfo")
+      || tok.includes("*") || tok.includes("$")
     ) {
       continue;
     }
@@ -300,8 +304,14 @@ export function auditPackageScripts(root, files, contents) {
     const wsDir = path.dirname(ws.file);
     for (const [scriptName, rawCmd] of Object.entries(ws.pkg.scripts ?? {})) {
       const tokens = String(rawCmd).match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/gu) ?? [];
-      for (const rawTok of tokens) {
-        const tok = rawTok.replace(/^['"]|['"]$/gu, "");
+      for (let i = 0; i < tokens.length; i += 1) {
+        const prev = tokens[i - 1]?.replace(/^['"]|['"]$/gu, "").toLowerCase();
+        if (
+          prev === "--tsbuildinfofile" || prev === "--output" || prev === "--out"
+          || prev === "--outdir" || prev === "--declarationdir" || prev === ">"
+        ) continue;
+        const tok = tokens[i].replace(/^['"]|['"]$/gu, "");
+        if (tok.toLowerCase().startsWith("--tsbuildinfofile=") || tok.toLowerCase().endsWith(".tsbuildinfo")) continue;
         if (tok.includes("*") || tok.includes("$") || tok.startsWith("http")) continue;
         if (/^(?:scripts|src|tools|tests|e2e)\/[A-Za-z0-9._/-]+\.[a-z]+$/u.test(tok)) {
           if (!existsSync(path.join(root, wsDir, tok)) && !existsSync(path.join(root, tok))) {
@@ -403,7 +413,7 @@ export function auditOrphanScripts(root, files, contents) {
     if (!text) continue;
     const isScriptFile = src.startsWith("scripts/");
     const hasScriptsMention = text.includes("scripts/");
-    if (!isScriptFile && !hasScriptsMention) continue;
+
 
     const hits = new Set();
     if (hasScriptsMention) {
@@ -414,7 +424,7 @@ export function auditOrphanScripts(root, files, contents) {
         if (candidate.endsWith(".mjs") && scriptSet.has(`${candidate.slice(0, -4)}.mts`)) hits.add(`${candidate.slice(0, -4)}.mts`);
       }
     }
-    if (isScriptFile || src === "package.json" || src.startsWith(".github/") || src.startsWith("config/")) {
+    if (text.includes(".")) {
       for (const match of text.matchAll(SCRIPT_BASE_REF_RE)) {
         const base = match[0];
         if (GENERIC_BASENAMES.has(base)) continue;

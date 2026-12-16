@@ -16,6 +16,7 @@ import {
 import { DEFAULT_STUDIO_BG3D_SNAP_SETTINGS } from "./studio-bg3d-object-ops";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 
 // 큰 에디터 배럴 대신 변환 경로가 실제 소비하는 순수 구현만 제공한다. 정본 훅은 교체하지 않는다.
@@ -81,7 +82,7 @@ function fixture(options: Partial<EditorOptions> = {}) {
       snapSettings: { ...DEFAULT_STUDIO_BG3D_SNAP_SETTINGS, enabled: props.snap },
       commitImmediateHistoryTransition: immediateHistory,
     };
-    attachStudioBg3dEditorTransformHost(host);
+    attachStudioBg3dEditorTransformHost(host as unknown as StudioBg3dEditorHostBag);
     return { canonical, host };
   }, { initialProps });
   act(() => { view.result.current.canonical.replaceCanonicalDocumentState({ customModels: [model] }); });

@@ -1,4 +1,4 @@
-import { assertScopeRef, scopeContains, type ProductionProjectAggregate, type ScopeRef } from "@toonstudio/core/production";
+import { assertScopeRef, scopeContains, type ProductionProjectAggregate, type ScopeRef } from "@toonstudio/contracts/production";
 import type { StudioScopedEntity, StudioScopedWriteManagementCommand } from "@toonstudio/contracts/studio-scoped-write";
 
 export interface ScopedSavedEntity extends StudioScopedEntity { readonly label: string; readonly type: string; readonly groupId: string | null; readonly consumerKeys?: readonly string[] }

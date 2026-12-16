@@ -8,7 +8,7 @@ import {
   scopeContains,
   type ProductionProjectAggregate,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { PRODUCTION_DEFAULT_PROCESS_ORDER, productionProcessLabel, type ProductionLocalize } from "../production-labels";
 import { createProductionTaskDraft, type ProductionBoardFilters } from "../production-workboard-model";

@@ -8,7 +8,7 @@ import {
 } from "./collaboration-moderation-csv";
 import { CollabField, CollabLogin, CollabNotice, collabButton, collabInput } from "./collaboration-ui";
 import { useAdminGate } from "../admin/public/admin-client";
-import type { CollaborationReport } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationReport } from "@toonstudio/contracts/collaboration";
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

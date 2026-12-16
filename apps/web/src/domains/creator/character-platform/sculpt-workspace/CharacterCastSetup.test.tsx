@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterCastSetup } from "./CharacterCastSetup";
 import { buildCharacterStageCast, createDefaultDuoSceneState } from "./character-sculpt-duo-scene";
 
@@ -16,7 +17,7 @@ it("주연의 현재 자세를 보존하며 세 사람의 배역과 방향을 �
     const [state, update] = useState(createDefaultDuoSceneState);
     const cast = buildCharacterStageCast(state);
     return <>
-      <CharacterCastSetup h={{ castSetup: { state, update } }}
+      <CharacterCastSetup h={vrmPoserHostFixture({ castSetup: { state, update } })}
         binding={{ commit, compareActive: comparing, busyReason: null }} locked={false} />
       <output data-testid="placement">{JSON.stringify(cast?.guests.map(g => [g.modelId, g.position[0]]))}</output>
     </>;

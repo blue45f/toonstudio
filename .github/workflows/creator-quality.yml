@@ -1,0 +1,775 @@
+name: creator-quality
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: ["apps/web/src/domains/marketing/**","apps/web/src/domains/creator-resources/CreatorHomePage.tsx","apps/web/src/domains/creator-resources/ProductIntentStart.tsx","apps/web/src/shared/components/site-header*","apps/web/src/shared/components/site-public-routes*","apps/web/src/shared/components/use-site-header-height*","apps/web/src/shared/components/public-site-*","apps/web/src/shared/components/public-story-*","apps/web/src/shared/components/site-footer.tsx","apps/web/src/shared/components/pwa-install-nudge*","apps/web/src/shared/lib/creator-continuity*","apps/web/src/shared/lib/pwa-install-store*","apps/web/src/app/AppShell.tsx","apps/web/src/app/main.tsx","apps/web/src/app/routes/groups/catalog.routes.tsx","apps/web/public/brand/**","apps/web/public/i18n/app/**","apps/web/public/manifest.webmanifest","tools/media/brand-film/**","tools/automation/n8n/**","scripts/verify-purpose-first-home.mjs","scripts/lib/studio-workspace-browser-contract.mjs","scripts/verify-creator-home.mjs","scripts/verify-creator-film-upgrades.mjs","scripts/verify-creator-home-navigation.mjs","scripts/lib/public-page-event-gate.mjs","scripts/verify-creator-continuity.mjs","scripts/creator-film-automation.test.mjs","scripts/creator-home-checkout-policy.test.mjs",".github/workflows/creator-quality.yml",".github/ci/creator-quality.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/index.html","apps/web/public/_headers","apps/web/public/llms.txt","apps/web/public/**/*.webmanifest","apps/web/public/i18n/app/footer/**","apps/web/src/app/routes/AppRouter.tsx","apps/web/src/app/routes/groups/creator-route-pages.ts","apps/web/src/app/routes/route-fallback.tsx","apps/web/src/domains/creator-resources/**","apps/web/src/domains/creator/studio-shell/**","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/shared/components/SiteRouteExperienceBoundary*","apps/web/src/shared/components/WorkflowTrustBadge*","apps/web/src/shared/lib/product-identity*","apps/web/src/shared/lib/site-route-ux*","apps/web/src/shared/lib/site-route-experience*","apps/web/src/shared/lib/speculation-rules.ts","apps/web/src/shared/lib/workflow-trust*","apps/api/src/modules/creator-resources/**","config/http-response-headers.json","scripts/cloudflare-static-rules.mjs","scripts/cloudflare-static-rules.test.mjs","deploy/cloudflare-static/src/index.ts","packages/contracts/**","tests/creator-flagship-contracts.test.ts","tools/verify-creator-flagship.mjs","e2e/creator-flagship.spec.ts","e2e/fixtures/non-studio-test.ts","e2e/open-creation.spec.ts","e2e/helpers/capture-page-evidence.ts","config/playwright/playwright.non-studio.config.ts","apps/web/src/domains/creator/generative/**","apps/web/src/domains/creator/ai/**","apps/web/src/domains/creator/studio-webcodecs-*","apps/web/src/domains/creator/export/**","apps/web/src/domains/creator/planning/**","apps/web/src/domains/creator/ai-assist/**","apps/web/src/domains/market/components/MarketAcquisition*","apps/web/src/domains/market/components/MarketPointPurchaseOption*","apps/web/src/domains/market/components/MarketReviewCuration*","apps/web/src/domains/market/hooks/use-market-library*","apps/web/src/domains/account/asset-points/**","packages/studio-format-gateway/src/layered-psd*","scripts/creator-handoff-browser.mjs","scripts/lib/creator-handoff-workflow-browser.mjs","scripts/lib/creator-handoff-browser-evidence.mjs","scripts/creator-handoff-browser-evidence.test.mjs","apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png","e2e/fixtures/creator-handoff-browser*","e2e/fixtures/creator-handoff-workflow.ts","pnpm-lock.yaml","apps/web/public/offline-draw/**","apps/api/src/modules/legal/**","apps/web/src/domains/legal/**","packages/contracts/src/legal-policy.ts","apps/web/src/domains/creator/studio-editor-document-source*","apps/web/src/domains/creator/project/**","apps/web/src/domains/creator/studio-router/**"]
+  schedule:
+    - cron: "23 16 * * 3"
+    - cron: "53 11 * * 2"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - creator-home-quality
+          - creator-flagship-quality
+          - creator-handoff
+          - toonstudio-qa-stabilization-regressions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      node: ${{ steps.plan.outputs.node }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs creator-quality
+
+  node-checks:
+    needs: select
+    if: needs.select.outputs.node != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.node) }}
+    uses: ./.github/workflows/_reusable-node-check.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  # suite: creator-home-quality
+  creator-home:
+    permissions:
+      contents: read
+      pull-requests: read
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-home-quality') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "true"
+      HUSKY: "0"
+    steps:
+      # This job bundles the whole application, including shared engines and protocols.
+      - name: Checkout production source tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Detect changed verification scope
+        id: scope
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          install=true
+          unit=true
+          purpose=true
+          navigation=true
+          continuity=true
+          film=true
+
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            install=false
+            unit=false
+            purpose=false
+            navigation=false
+            continuity=false
+            film=false
+
+            changed_file_path="$RUNNER_TEMP/creator-home-changed-files.txt"
+            : > "$changed_file_path"
+            page=1
+            while :; do
+              response="$(curl --fail-with-body --silent --show-error --retry 3 \
+                -H "Authorization: Bearer $GITHUB_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=$page")"
+              count="$(jq 'length' <<< "$response")"
+              jq -r '.[].filename' <<< "$response" >> "$changed_file_path"
+              (( count < 100 )) && break
+              ((page += 1))
+            done
+
+            mapfile -t changed < "$changed_file_path"
+            for file in "${changed[@]}"; do
+              case "$file" in
+                .github/workflows/creator-quality.yml)
+                  ;;
+                scripts/creator-film-automation.test.mjs)
+                  install=true
+                  film=true
+                  ;;
+                tools/media/brand-film/*|tools/automation/n8n/*|scripts/verify-creator-film-upgrades.mjs)
+                  install=true
+                  purpose=true
+                  film=true
+                  ;;
+                apps/web/src/domains/marketing/*)
+                  install=true
+                  unit=true
+                  purpose=true
+                  navigation=true
+                  continuity=true
+                  film=true
+                  ;;
+                apps/web/src/domains/creator-resources/CreatorHomePage.tsx)
+                  install=true
+                  unit=true
+                  purpose=true
+                  navigation=true
+                  continuity=true
+                  ;;
+                apps/web/src/domains/creator-resources/ProductIntentStart.tsx)
+                  install=true
+                  unit=true
+                  purpose=true
+                  continuity=true
+                  ;;
+                apps/web/src/shared/components/site-header*|\
+                apps/web/src/shared/components/site-footer.tsx|\
+                apps/web/src/shared/components/site-public-routes*|\
+                apps/web/src/shared/components/use-site-header-height*|\
+                apps/web/src/shared/components/public-site-*|\
+                apps/web/src/shared/components/public-story-*|\
+                apps/web/src/app/routes/groups/catalog.routes.tsx)
+                  install=true
+                  unit=true
+                  purpose=true
+                  navigation=true
+                  ;;
+                apps/web/src/shared/components/pwa-install-nudge*|\
+                apps/web/src/shared/lib/creator-continuity*|\
+                apps/web/src/shared/lib/pwa-install-store*)
+                  install=true
+                  unit=true
+                  purpose=true
+                  continuity=true
+                  ;;
+                apps/web/src/app/AppShell.tsx|apps/web/src/app/main.tsx)
+                  install=true
+                  unit=true
+                  purpose=true
+                  navigation=true
+                  continuity=true
+                  ;;
+                apps/web/public/brand/*|\
+                apps/web/public/i18n/app/*|\
+                apps/web/public/manifest.webmanifest|\
+                scripts/verify-purpose-first-home.mjs|\
+                scripts/verify-creator-home.mjs|\
+                scripts/lib/studio-workspace-browser-contract.mjs)
+                  install=true
+                  purpose=true
+                  ;;
+                scripts/verify-creator-home-navigation.mjs)
+                  install=true
+                  navigation=true
+                  ;;
+                scripts/lib/public-page-event-gate.mjs)
+                  install=true
+                  navigation=true
+                  continuity=true
+                  ;;
+                scripts/verify-creator-continuity.mjs)
+                  install=true
+                  continuity=true
+                  ;;
+                *)
+                  install=true
+                  unit=true
+                  purpose=true
+                  navigation=true
+                  continuity=true
+                  film=true
+                  ;;
+              esac
+            done
+          fi
+
+          browser=false
+          if [[ "$purpose" == "true" || "$navigation" == "true" || "$continuity" == "true" || "$film" == "true" ]]; then
+            browser=true
+          fi
+
+          {
+            echo "install=$install"
+            echo "unit=$unit"
+            echo "browser=$browser"
+            echo "purpose=$purpose"
+            echo "navigation=$navigation"
+            echo "continuity=$continuity"
+            echo "film=$film"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Creator homepage validation scope"
+            echo
+            echo "- install: $install"
+            echo "- unit: $unit"
+            echo "- browser build: $browser"
+            echo "- purpose verifier: $purpose"
+            echo "- navigation verifier: $navigation"
+            echo "- continuity verifier: $continuity"
+            echo "- film verifier: $film"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install pnpm
+        if: steps.scope.outputs.install == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+      - name: Set up Node
+        if: steps.scope.outputs.install == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Restore homepage lint cache
+        if: steps.scope.outputs.install == 'true'
+        id: analysis-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/ci/creator-home/eslint
+          key: creator-home-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
+          restore-keys: |
+            creator-home-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-
+      - name: Install dependencies
+        if: steps.scope.outputs.install == 'true'
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Lint changed homepage files
+        if: steps.scope.outputs.install == 'true' && github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changed_file_path="$RUNNER_TEMP/creator-home-lint-files.txt"
+          : > "$changed_file_path"
+          page=1
+          while :; do
+            response="$(curl --fail-with-body --silent --show-error --retry 3 \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=$page")"
+            count="$(jq 'length' <<< "$response")"
+            jq -r '.[].filename' <<< "$response" >> "$changed_file_path"
+            (( count < 100 )) && break
+            ((page += 1))
+          done
+
+          files=()
+          while IFS= read -r file; do
+            [[ -f "$file" ]] || continue
+            case "$file" in
+              *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts) ;;
+              *) continue ;;
+            esac
+            case "$file" in
+              apps/web/src/domains/marketing/*|\
+              apps/web/src/domains/creator-resources/CreatorHomePage.tsx|\
+              apps/web/src/domains/creator-resources/ProductIntentStart.tsx|\
+              apps/web/src/shared/components/site-header*|\
+              apps/web/src/shared/components/site-footer.tsx|\
+              apps/web/src/shared/components/site-public-routes*|\
+              apps/web/src/shared/components/use-site-header-height*|\
+              apps/web/src/shared/components/public-site-*|\
+              apps/web/src/shared/components/public-story-*|\
+              apps/web/src/shared/components/pwa-install-nudge*|\
+              apps/web/src/shared/lib/creator-continuity*|\
+              apps/web/src/shared/lib/pwa-install-store*|\
+              apps/web/src/app/AppShell.tsx|\
+              apps/web/src/app/main.tsx|\
+              apps/web/src/app/routes/groups/catalog.routes.tsx|\
+              scripts/verify-purpose-first-home.mjs|\
+              scripts/lib/studio-workspace-browser-contract.mjs|\
+              scripts/verify-creator-home.mjs|\
+              scripts/verify-creator-film-upgrades.mjs|\
+              scripts/verify-creator-home-navigation.mjs|\
+              scripts/lib/public-page-event-gate.mjs|\
+              scripts/verify-creator-continuity.mjs|\
+              scripts/creator-film-automation.test.mjs|\
+              scripts/creator-home-checkout-policy.test.mjs|\
+              tools/media/brand-film/src/*|\
+              tools/media/brand-film/render.mjs)
+                files+=("$file")
+                ;;
+            esac
+          done < "$changed_file_path"
+
+          if ((${#files[@]} == 0)); then
+            echo "No changed creator-home JavaScript or TypeScript files require lint."
+            exit 0
+          fi
+
+          pnpm exec eslint --max-warnings=0 --no-warn-ignored \
+            --cache --cache-strategy content \
+            --cache-location .cache/ci/creator-home/eslint/ \
+            -- "${files[@]}"
+      - name: Lint all homepage surfaces
+        if: steps.scope.outputs.install == 'true' && github.event_name != 'pull_request'
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          --cache --cache-strategy content
+          --cache-location .cache/ci/creator-home/eslint/
+          apps/web/src/domains/marketing
+          apps/web/src/domains/creator-resources/CreatorHomePage.tsx
+          apps/web/src/domains/creator-resources/ProductIntentStart.tsx
+          apps/web/src/shared/components/site-header.tsx
+          apps/web/src/shared/components/site-header-mobile-nav.tsx
+          apps/web/src/shared/components/site-footer.tsx
+          apps/web/src/shared/components/site-public-routes.ts
+          apps/web/src/shared/components/use-site-header-height.ts
+          apps/web/src/shared/components/public-story-hero.tsx
+          apps/web/src/shared/components/pwa-install-nudge.tsx
+          apps/web/src/shared/lib/creator-continuity.ts
+          apps/web/src/shared/lib/creator-continuity-model.ts
+          apps/web/src/shared/lib/creator-continuity-destinations.ts
+          apps/web/src/shared/lib/creator-continuity-plan.ts
+          apps/web/src/shared/lib/creator-continuity-reducer.ts
+          apps/web/src/shared/lib/creator-continuity-codec.ts
+          apps/web/src/shared/lib/creator-continuity-store.ts
+          apps/web/src/shared/lib/pwa-install-store.ts
+          apps/web/src/app/AppShell.tsx
+          apps/web/src/app/main.tsx
+          scripts/verify-purpose-first-home.mjs
+          scripts/lib/studio-workspace-browser-contract.mjs
+          scripts/verify-creator-film-upgrades.mjs
+          scripts/verify-creator-home-navigation.mjs
+          scripts/lib/public-page-event-gate.mjs
+          scripts/verify-creator-continuity.mjs
+          scripts/creator-home-checkout-policy.test.mjs
+          scripts/creator-film-automation.test.mjs
+          tools/media/brand-film/src
+          tools/media/brand-film/render.mjs
+      - name: Prepare verified Studio WASM for homepage contracts
+        if: steps.scope.outputs.unit == 'true'
+        run: node scripts/materialize-studio-wasm.mjs
+      - name: Focused homepage unit contracts
+        if: steps.scope.outputs.unit == 'true'
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/marketing
+          apps/web/src/shared/components/pwa-install-nudge.test.tsx
+          apps/web/src/shared/components/site-public-routes.test.ts
+          apps/web/src/shared/components/use-site-header-height.test.tsx
+          apps/web/src/shared/lib/creator-continuity.test.ts
+          apps/web/src/shared/lib/pwa-install-store.test.ts
+          scripts/creator-home-checkout-policy.test.mjs
+      - name: Verify film automation contract
+        if: steps.scope.outputs.film == 'true'
+        run: node --test scripts/creator-film-automation.test.mjs
+      - name: Build production homepage assets
+        if: steps.scope.outputs.browser == 'true'
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build:bundle
+      - name: Ensure ffmpeg is available
+        if: steps.scope.outputs.film == 'true'
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Cache Playwright Chromium
+        if: steps.scope.outputs.browser == 'true'
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium browser
+        if: steps.scope.outputs.browser == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+      - name: Install Chromium system dependencies
+        if: steps.scope.outputs.browser == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: Verify selected homepage contracts
+        if: steps.scope.outputs.browser == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 4173 --strictPort > /tmp/creator-home-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+
+          preview_ready=false
+          preview_deadline=$((SECONDS + 60))
+          while (( SECONDS < preview_deadline )); do
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              echo "Preview process exited before becoming ready." >&2
+              cat /tmp/creator-home-preview.log
+              exit 1
+            fi
+            preview_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 1 http://127.0.0.1:4173/ || true)"
+            if [[ "$preview_status" == "200" ]]; then
+              preview_ready=true
+              break
+            fi
+            if (( SECONDS < preview_deadline )); then sleep 1; fi
+          done
+          if [[ "$preview_ready" != "true" ]]; then
+            echo "Preview did not return HTTP 200 within 60 seconds." >&2
+            cat /tmp/creator-home-preview.log
+            exit 1
+          fi
+
+          if [[ "${{ steps.scope.outputs.purpose }}" == "true" ]]; then
+            node scripts/verify-purpose-first-home.mjs
+          fi
+          if [[ "${{ steps.scope.outputs.film }}" == "true" ]]; then
+            node scripts/verify-creator-film-upgrades.mjs
+          fi
+          if [[ "${{ steps.scope.outputs.navigation }}" == "true" ]]; then
+            node scripts/verify-creator-home-navigation.mjs
+          fi
+          if [[ "${{ steps.scope.outputs.continuity }}" == "true" ]]; then
+            node scripts/verify-creator-continuity.mjs
+          fi
+      - name: Upload failure artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: creator-home-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/creator-home/
+            artifacts/creator-continuity/
+            /tmp/creator-home-preview.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Explain skipped validation
+        if: steps.scope.outputs.install != 'true'
+        run: echo "Only workflow metadata changed; dependency installation and product validation were skipped."
+      - name: Explain global gate ownership
+        if: always()
+        run: echo "Repository-wide typecheck and release build remain owned once by required CI/core."
+      - name: Save analysis-cache after successful validation
+        if: steps.analysis-cache.outcome == 'success' && steps.analysis-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .cache/ci/creator-home/eslint
+          key: ${{ steps.analysis-cache.outputs.cache-primary-key }}
+      - name: Save playwright-cache after successful validation
+        if: steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+  # suite: creator-flagship-quality
+  flagship:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-flagship-quality') }}
+    name: Flagship build and browser regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Deterministic language, storage and mode contracts
+        run: node tools/verify-creator-flagship.mjs
+      - name: React, product identity and navigation regressions
+        run: >-
+          pnpm exec vitest run
+          tests/creator-flagship-contracts.test.ts
+          apps/web/src/domains/creator-resources/open-creation.test.ts
+          apps/web/src/domains/creator/studio-shell/StudioDeferredSaveProjectCreatePage.contract.test.ts
+          apps/web/src/domains/creator/studio-shell/StudioFrontDoorPages.contract.test.ts
+          apps/web/src/domains/creator/studio-shell/StudioTaskFlow.contract.test.ts
+          apps/web/src/domains/creator/studio-shell/studio-creator-lobby-layout.contract.test.ts
+          apps/web/src/domains/marketing/CreatorReferenceSearch.test.tsx
+          apps/web/src/domains/marketing/CreatorHomeExperience.test.ts
+          apps/web/src/domains/marketing/creator-home-navigation.test.ts
+          apps/web/src/shared/lib/product-identity.test.ts
+          apps/web/src/shared/lib/site-route-ux.test.ts
+          apps/web/src/shared/lib/site-route-experience.test.ts
+          apps/web/src/shared/lib/workflow-trust.test.ts
+          scripts/cloudflare-static-rules.test.mjs
+      - name: Response policy generation contract
+        run: node scripts/cloudflare-static-rules.mjs --check
+      - name: Full application typecheck (exact Core receipt or full execution)
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
+      - name: Production bundle and CSP
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build:bundle
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Actual application browser regression
+        env:
+          PLAYWRIGHT_CHANNEL: ''
+        run: pnpm exec playwright test e2e/creator-flagship.spec.ts e2e/open-creation.spec.ts --config config/playwright/playwright.non-studio.config.ts
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: creator-flagship-browser-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 5
+
+# Exercise the built public bundle; leave the independent Studio GPU harness unchanged.
+# This gate does not replace or relax any existing protected check.
+
+  # suite: creator-handoff
+  creator-handoff:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-handoff') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/
+            !/apps/web/public/assets/studio/
+            /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 요청 수명·스크롤 클립 판정의 반례 검사
+        run: node --test scripts/creator-handoff-browser-evidence.test.mjs
+      - name: 원고·레이어·부분 영상·취득 경계 회귀 검사
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/creator/planning/story-beats
+          apps/web/src/domains/creator/generative/creative-tools
+          apps/web/src/domains/creator/generative/LayeredStageIncomingPsdBanner.test.tsx
+          apps/web/src/domains/creator/generative/layered-stage-import-group.test.ts
+          apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
+          apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
+          apps/web/src/domains/creator/generative/LayeredStageProjectSession.test.tsx
+          apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge.test.ts
+          apps/web/src/domains/creator/generative/generated-video-frame.test.ts
+          apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
+          apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx
+          apps/web/src/domains/creator/generative/StudioCreativeImageWorkspace.test.tsx
+          apps/web/src/domains/creator/generative/motion-workflow
+          apps/web/src/domains/creator/generative/motion-production
+          apps/web/src/domains/creator/generative/MotionProduction
+          apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx
+          apps/web/src/domains/creator/ai-assist/modeler-image-handoff
+          apps/web/src/domains/creator/ai-assist/AiAssistDock.handoff.test.tsx
+          apps/web/src/domains/creator/ai-assist/StudioWebtoonModelerImageGenPanel.test.tsx
+          apps/web/src/domains/market/components/MarketAcquisitionModal.scope.test.tsx
+          apps/web/src/domains/market/components/MarketPointPurchaseOption.test.tsx
+          apps/web/src/domains/market/components/MarketReviewCurationControl.test.tsx
+          apps/web/src/domains/market/hooks/use-market-library
+          apps/web/src/domains/account/asset-points/asset-points-store.test.ts
+          packages/studio-format-gateway/src/__tests__/layered-psd
+          --maxWorkers=2
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-shell-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Chromium 실행 환경 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-shell-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: 실제 Worker·픽셀·영상 코덱과 전달 화면 검증
+        run: node scripts/creator-handoff-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creator-handoff-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/creator-handoff-browser
+          retention-days: 7
+          if-no-files-found: warn
+
+  # suite: creator-portable-quality
+  portable-browser:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-portable-quality') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/public/offline-draw
+            .github/requirements
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: --require-hashes -r .github/requirements/playwright-1.57.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Actual file URL, network disconnected, mobile viewport and storage denial
+        shell: python
+        run: |
+          import json, pathlib, time
+          from playwright.sync_api import sync_playwright, expect
+          root = pathlib.Path.cwd()
+          results = []
+          def record(name):
+              results.append(name)
+              print('PASS', name, flush=True)
+          def ink(page):
+              return page.evaluate("() => document.getElementById('canvas').toDataURL('image/png')")
+          def expect_ink(page, expected):
+              # Painting uses requestAnimationFrame; wait for exact pixels rather
+              # than assuming a busy browser renders within a fixed 100 ms.
+              deadline = time.monotonic() + 5
+              while ink(page) != expected and time.monotonic() < deadline:
+                  page.wait_for_timeout(50)
+              assert ink(page) == expected
+          def draw(page):
+              box = page.locator('#canvas').bounding_box()
+              page.mouse.move(box['x'] + 20, box['y'] + 30)
+              page.mouse.down()
+              page.mouse.move(box['x'] + 90, box['y'] + 80, steps=10)
+              page.mouse.up()
+              page.wait_for_timeout(600)
+          try:
+              with sync_playwright() as p:
+                  browser = p.chromium.launch(headless=True, args=['--no-sandbox'])
+                  for denied in [False, True]:
+                      suffix = ' with blocked storage' if denied else ''
+                      context = browser.new_context(offline=True, accept_downloads=True, viewport={'width': 390, 'height': 844})
+                      if denied:
+                          context.add_init_script("Object.defineProperty(window,'indexedDB',{get(){throw new DOMException('storage denied','SecurityError')}})")
+                      page = context.new_page()
+                      requests, errors = [], []
+                      page.on('request', lambda r: requests.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
+                      page.on('pageerror', lambda e: errors.append(str(e)))
+                      page.goto((root / 'apps/web/public/offline-draw/portable.html').as_uri())
+                      page.wait_for_selector('html[data-local-drawing-ready="true"]')
+                      assert '휴대용 파일' in page.locator('#offline-state').inner_text()
+                      blank = ink(page)
+                      draw(page)
+                      painted = ink(page)
+                      assert painted != blank
+                      record('file:// mobile drawing without any origin' + suffix)
+                      page.locator('#undo').click()
+                      expect_ink(page, blank)
+                      page.locator('#redo').click()
+                      expect_ink(page, painted)
+                      record('portable pixel-exact undo/redo' + suffix)
+                      with page.expect_download() as downloaded:
+                          page.locator('#export-json').click()
+                      document = json.loads(pathlib.Path(downloaded.value.path()).read_text())
+                      assert document['format'] == 'toonstudio-local-drawing'
+                      assert document['layers'][0]['strokes']
+                      with page.expect_download() as downloaded:
+                          page.locator('#export-png').click()
+                      assert pathlib.Path(downloaded.value.path()).read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+                      record('portable editable backup and actual PNG export' + suffix)
+                      if denied:
+                          # Undo/redo starts a fresh autosave debounce. Wait for the actual
+                          # failed transaction with a CSP-safe locator assertion, not eval.
+                          expect(page.locator('#save-status')).to_contain_text('실패')
+                          assert '실패' in page.locator('#save-status').inner_text()
+                      assert not requests, requests
+                      assert not errors, errors
+                      record('zero external requests and zero uncaught browser exceptions' + suffix)
+                      if not denied:
+                          page.screenshot(path=str(root / 'portable-mobile.png'), full_page=True)
+                      context.close()
+                  browser.close()
+          finally:
+              (root / 'creator-portable-test-results.json').write_text(json.dumps({'passed': len(results), 'checks': results, 'serverStarted': False}, ensure_ascii=False, indent=2))
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creator-portable-evidence
+          path: |
+            creator-portable-test-results.json
+            portable-mobile.png
+          retention-days: 7

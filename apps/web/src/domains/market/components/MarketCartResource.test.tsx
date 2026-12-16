@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketCartResource } from "./MarketCartResource";
 
-import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { MarketResourceDetail } from "../hooks/use-market-resource-detail";
 import type { ResolvedMarketAcquisitionRecord } from "../models/market-acquisition-target";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";

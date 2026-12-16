@@ -9,7 +9,7 @@ import { deriveStudioReviewPageMapping } from "@toonstudio/studio-project-model"
 import { submissionVisualFixture } from "../apps/web/src/domains/creator/production-hub/production-submission-visual-review.test-fixture";
 
 import type { StudioProjectRecord, StudioReviewSummary, StudioRevisionRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 // 브라우저는 명시적인 API·이미지 fixture로 고정 버전 연결을 검사한다. 실제 저장·인가는 별도 DB HTTP 검증을 사용한다.
 async function prepareProject(page: Page, mappingStatus: "mapped" | "unmapped" = "mapped") {

@@ -115,7 +115,7 @@ export function evaluateUiUxContracts(root = DEFAULT_ROOT) {
     "apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.tsx",
     "apps/web/src/domains/creator/CreateStartPage.tsx",
     "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx",
-    "apps/web/src/domains/admin/shell/AdminShell.tsx",
+    "apps/admin-web/src/domains/console/shell/AdminShell.tsx",
     "apps/web/src/domains/legal/technology/EngineeringStoryUi.tsx",
     "apps/web/src/shared/components/site-header-mobile-nav.tsx",
   ];
@@ -189,7 +189,7 @@ export function evaluateUiUxContracts(root = DEFAULT_ROOT) {
     ["apps/web/src/domains/creator/export/StudioExportOutputSummary.tsx", "data-studio-export-size-guidance"],
     // 내부 보존 방식 대신 사용자가 판단할 실제 이용 조건 표시를 유지한다.
     ["apps/web/src/domains/market/components/MarketResourceCard.tsx", "data-market-license-badge"],
-    ["apps/web/src/domains/admin/shell/AdminShell.tsx", "Edge Gate"],
+    ["apps/admin-web/src/domains/console/shell/AdminShell.tsx", "Edge Gate"],
     // 문서별 본문을 먼저 보여 주는 단일 목차 진입점이 남아야 한다.
     ["apps/web/src/domains/legal/technology/EngineeringStoryUi.tsx", "data-engineering-catalog-menu"],
   ];

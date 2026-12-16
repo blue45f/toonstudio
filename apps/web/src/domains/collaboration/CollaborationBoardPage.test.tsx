@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLLABORATION_LIST_TIMEOUT_MS, CollaborationBoardPage } from "./CollaborationBoardPage";
 import { collabButton, collabPrimary } from "./collaboration-ui";
 
-import type { CollaborationList, CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
 
 const list = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<CollaborationList>>());
 const plazaApi = vi.hoisted(() => ({ listPlazaParties: vi.fn(async () => ({ items: [] })) }));

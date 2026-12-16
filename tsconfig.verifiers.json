@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "apps/web/src/vite-env.d.ts",
+    "apps/web/src/shared/types/vendor/**/*.d.ts",
+    "scripts/verify-studio-brushes.mts",
+    "scripts/verify-studio-groups.mts",
+    "scripts/verify-studio-native-raster-tools.mts",
+    "scripts/verify-studio-living-ink-integration.mts",
+    "scripts/verify-studio-3d-console.mts"
+  ]
+}

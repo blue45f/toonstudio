@@ -27,12 +27,17 @@ import { useStudioDrawingPreviewContext } from "./studio-drawing-preview-context
 import { useStudioMobileOptionCommandBindings } from "./use-studio-mobile-option-command-bindings";
 import type { StudioMobileOptionCommandSession } from "./use-studio-mobile-option-command-bindings";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import { StudioThumbArcDock } from "./StudioThumbArcDock";
+import type { ThumbArcSide } from "./studio-thumb-arc-geometry";
 import "./StudioDrawingMobileWorkspace.css";
 
 export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopoverSession, "studioMenubarContentHandlers"> & Pick<StudioCuttoonEditorViewSession,
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
+  & Partial<Pick<StudioCuttoonEditorViewSession,
+    "tool" | "drawMode" | "menuEditUndoDisabled" | "colorWheelOpen" | "undo"
+    | "activatePrimaryCanvasTool" | "setColorWheelOpen" | "studioLeftToolRailHandlers">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
@@ -62,6 +67,41 @@ export function StudioDrawingClarityMobileBar({
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const previewCtx = useStudioDrawingPreviewContext();
   const moreRef = useRef<HTMLElement>(null);
+  const persistedSide = s.appSettings.general.workspaceControlSide;
+  const resolvedControlSide: ThumbArcSide = persistedSide ?? (s.workspaceControlSide === "left" ? "left" : "right");
+  const [thumbArcSide, setThumbArcSide] = useState<ThumbArcSide>(resolvedControlSide);
+  useEffect(() => {
+    setThumbArcSide(resolvedControlSide);
+  }, [resolvedControlSide]);
+  const [mobileDockSheetOpen, setMobileDockSheetOpen] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const syncDockSheetFromDom = () => {
+      setMobileDockSheetOpen(
+        Boolean(document.querySelector('[data-studio-mobile-editing-dock="true"][data-studio-mobile-sheet-open="true"]')),
+      );
+    };
+    syncDockSheetFromDom();
+    const onSheetState = (event: Event) => {
+      const detail = (event as CustomEvent<{ readonly open?: boolean } | undefined>).detail;
+      setMobileDockSheetOpen(Boolean(detail?.open));
+    };
+    window.addEventListener("studio:mobile-dock-sheet-state", onSheetState);
+    const observer = typeof MutationObserver === "function"
+      ? new MutationObserver(syncDockSheetFromDom)
+      : null;
+    observer?.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-studio-mobile-sheet-open"],
+    });
+    return () => {
+      window.removeEventListener("studio:mobile-dock-sheet-state", onSheetState);
+      observer?.disconnect();
+    };
+  }, []);
+  const thumbArcActiveTool = s.tool === "draw" && s.drawMode === "eraser" ? "eraser" : (s.tool ?? "draw");
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
@@ -165,5 +205,34 @@ export function StudioDrawingClarityMobileBar({
       ]} />
     </div>
     {helpOpen ? <StudioDrawingClarityMobileHelp touch={s.appSettings.touch} onClose={closeHelp} onTutorial={() => { setHelpOpen(false); s.setTutorialHubOpen(true); }} /> : null}
+    {clarity.active && !s.mobileSheet && !mobileDockSheetOpen ? (
+      <StudioThumbArcDock
+        side={thumbArcSide}
+        activeTool={thumbArcActiveTool}
+        canUndo={!s.menuEditUndoDisabled}
+        onSelectBrush={() => {
+          s.activatePrimaryCanvasTool?.("draw", "pen");
+        }}
+        onSelectEraser={() => {
+          s.activatePrimaryCanvasTool?.("draw", "eraser");
+        }}
+        onToggleColor={() => {
+          s.setColorWheelOpen?.(!s.colorWheelOpen);
+        }}
+        onUndo={() => {
+          s.undo?.();
+        }}
+        onOpenMore={() => {
+          if (moreRef.current) moreRef.current.click();
+        }}
+        onToggleSide={(next) => {
+          setThumbArcSide(next);
+          s.studioLeftToolRailHandlers?.commitAppSettings?.({
+            ...s.appSettings,
+            general: { ...s.appSettings.general, workspaceControlSide: next },
+          });
+        }}
+      />
+    ) : null}
   </>;
 }

@@ -1,7 +1,7 @@
 import type {
   ActivityPointKey,
   RewardMilestoneKey,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 export const MEMBERSHIP_REWARD_SERVICE = Symbol("MEMBERSHIP_REWARD_SERVICE");
 

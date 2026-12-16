@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod aes_gcm;
+pub mod catalog_episodes;
 pub mod catalog_store;
 pub mod config;
 pub mod crypto;
@@ -11,6 +12,11 @@ pub mod http_server;
 pub mod http_types;
 pub mod operation_policy_logic;
 pub mod outbound_http;
+pub mod pg_read;
+pub mod pg_read_queries;
+pub mod pg_tls;
+mod pg_write;
+pub mod realtime;
 pub mod routes;
 pub mod rust_db_adapter;
 pub mod rust_db_community_ops;
@@ -44,10 +50,30 @@ pub struct CoreApiApp {
 }
 
 impl CoreApiApp {
+    pub fn try_new(config: ServerConfig) -> Result<Self, String> {
+        Ok(Self {
+            state: Arc::new(CoreState::try_new(config)?),
+        })
+    }
+
     pub fn new(config: ServerConfig) -> Self {
         Self {
             state: Arc::new(CoreState::new(config)),
         }
+    }
+
+    pub fn try_with_storage(
+        config: ServerConfig,
+        storage: Arc<dyn CoreStorage>,
+        rust_db_backend: impl Into<String>,
+    ) -> Result<Self, String> {
+        Ok(Self {
+            state: Arc::new(CoreState::try_with_storage(
+                config,
+                storage,
+                rust_db_backend,
+            )?),
+        })
     }
 
     pub fn with_storage(

@@ -315,7 +315,7 @@ pub(crate) fn init_and_hydrate(
                 chunk_index: cidx,
                 byte_length: len.max(0) as usize,
                 sha256: sha.to_string(),
-                bytes: bytes.to_vec(),
+                bytes: bytes::Bytes::copy_from_slice(bytes),
             },
         );
     }

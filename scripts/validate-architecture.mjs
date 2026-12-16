@@ -352,14 +352,14 @@ for (const [script, configPath] of Object.entries(appOwnedConfigCommands)) {
 
 for (const reference of [
   {
-    file: ".github/workflows/studio-asset-browser.yml",
-    required: "      - apps/web/tests/browser-fixtures/studio-catalog/**",
-    forbidden: "\n      - tests/browser-fixtures/studio-catalog/**",
+    file: ".github/ci/studio-assets.suites.json",
+    required: "apps/web/tests/browser-fixtures/studio-catalog/**",
+    forbidden: "\"tests/browser-fixtures/studio-catalog/**",
   },
   {
-    file: ".github/workflows/studio-promo-video.yml",
+    file: ".github/ci/studio-ai-comic-director-complete.suites.json",
     required: "apps/web/tools/browser-harnesses/promo-e2e.html",
-    forbidden: "\n      - 'tools/browser-harnesses/promo-e2e.html'",
+    forbidden: "\"tools/browser-harnesses/promo-e2e.html\"",
   },
 ]) {
   validateWorkflowReference(reference);

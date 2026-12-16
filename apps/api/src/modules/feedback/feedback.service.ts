@@ -2,7 +2,7 @@ import { BadRequestException, HttpException, Injectable, UnauthorizedException }
 
 import {
   feedbackPageLimit, feedbackText, isFeedbackProgress,
-} from "../../../../../packages/core/src/feedback";
+} from "@toonstudio/contracts/feedback";
 import {
   createFeedbackPost, createFeedbackReply, FeedbackError, getFeedbackPost, isOfficialUser,
   listFeedbackPosts, listFeedbackReplies, parseFeedbackCategoryFilter, parseFeedbackStatusFilter,

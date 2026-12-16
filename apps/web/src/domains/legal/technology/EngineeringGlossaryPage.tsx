@@ -8,7 +8,8 @@ import {
   type GlossaryCategoryId,
 } from "./engineering-glossary-content";
 import { downloadEngineeringGlossaryCsv } from "./engineering-glossary-csv";
-import { GLOSSARY_LINK_PAGE_LABELS, resolveGlossaryLink, type GlossaryLinkTarget } from "./engineering-glossary-links";
+import { GLOSSARY_LINK_PAGE_LABELS, buildGlossaryLinkMapFromStory, resolveGlossaryLink, type GlossaryLinkTarget } from "./engineering-glossary-links";
+import { isTechnologyTestEnvironment, loadTechnologyDataset } from "./engineering-technology-loader";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
@@ -33,23 +34,53 @@ function parseGlossaryCategory(raw: string | null): "all" | GlossaryCategoryId {
   return CATEGORY_BY_ID.has(raw as GlossaryCategoryId) ? (raw as GlossaryCategoryId) : "all";
 }
 
-/** 용어별 ‘더 읽기’ 도착지. 찾을 수 없는 id는 링크를 만들지 않는다(테스트로 전부 연결됨을 확인). */
-const LINKS_BY_TERM = new Map(ENGINEERING_GLOSSARY.map((term) => [
-  term.id,
-  term.chapters.flatMap((id): GlossaryLinkTarget[] => {
-    const target = resolveGlossaryLink(id);
-    return target ? [target] : [];
-  }),
-]));
+function buildLinksByTerm(
+  lookup: (id: string) => GlossaryLinkTarget | undefined,
+): ReadonlyMap<string, readonly GlossaryLinkTarget[]> {
+  return new Map(ENGINEERING_GLOSSARY.map((term) => [
+    term.id,
+    term.chapters.flatMap((id): GlossaryLinkTarget[] => {
+      const target = lookup(id);
+      return target ? [target] : [];
+    }),
+  ]));
+}
+
+const SYNC_LINKS_BY_TERM = buildLinksByTerm(resolveGlossaryLink);
+
+function useGlossaryTermLinks(): ReadonlyMap<string, readonly GlossaryLinkTarget[]> {
+  const [linksByTerm, setLinksByTerm] = useState<ReadonlyMap<string, readonly GlossaryLinkTarget[]>>(
+    () => SYNC_LINKS_BY_TERM,
+  );
+  useEffect(() => {
+    if (isTechnologyTestEnvironment()) return undefined;
+    let cancelled = false;
+    void loadTechnologyDataset("story")
+      .then((story) => {
+        if (cancelled) return;
+        const map = buildGlossaryLinkMapFromStory(story);
+        setLinksByTerm(buildLinksByTerm((id) => map.get(id)));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return linksByTerm;
+}
 
 function useAtlasCardNames(): ReadonlyMap<string, string> | null {
   const [names, setNames] = useState<ReadonlyMap<string, string> | null>(null);
   useEffect(() => {
     let cancelled = false;
     void import("./engineering-atlas-content")
-      .then(({ ENGINEERING_ATLAS_ENTRIES }) => {
+      .then(async ({ ENGINEERING_ATLAS_ENTRIES }) => {
+        const entries =
+          ENGINEERING_ATLAS_ENTRIES.length > 0 || isTechnologyTestEnvironment()
+            ? ENGINEERING_ATLAS_ENTRIES
+            : (await loadTechnologyDataset("atlas")).entries;
         if (cancelled) return;
-        setNames(new Map(ENGINEERING_ATLAS_ENTRIES.map((entry) => [entry.id, entry.name])));
+        setNames(new Map(entries.map((entry) => [entry.id, entry.name])));
       })
       .catch(() => undefined);
     return () => {
@@ -73,6 +104,7 @@ export function EngineeringGlossaryPage() {
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE);
   const [copied, setCopied] = useState(false);
   const atlasNames = useAtlasCardNames();
+  const LINKS_BY_TERM = useGlossaryTermLinks();
 
   const syncUrl = (nextQuery: string, nextCategory: "all" | GlossaryCategoryId) => {
     const next = new URLSearchParams(searchParams);

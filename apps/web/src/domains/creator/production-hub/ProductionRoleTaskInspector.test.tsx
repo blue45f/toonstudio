@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildProductionRoleWorkcellBoard, type ProductionTaskStatus } from "@toonstudio/core/production";
+import { buildProductionRoleWorkcellBoard, type ProductionTaskStatus } from "@toonstudio/contracts/production";
 import { createProductionDemoProject } from "./production-demo";
 import { ProductionRoleTaskInspector } from "./ProductionRoleTaskInspector";
 import type { ProductionClientCommand } from "./production-api";

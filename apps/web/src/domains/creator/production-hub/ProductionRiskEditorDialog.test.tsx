@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   evaluateProductionRisks,
   type ProductionRisk,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "./production-demo";
 import { ProductionRiskEditorDialog } from "./ProductionRiskEditorDialog";

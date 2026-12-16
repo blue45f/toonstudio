@@ -15,7 +15,7 @@ vi.mock("./use-seekable-media-asset", () => ({
   useSeekableMediaAsset: (source: string | null) => ({ source, url: source, error: null, loading: false }),
 }));
 
-vi.mock("@toonstudio/core/fx", () => ({
+vi.mock("@/shared/fx", () => ({
   suspendBgmForContext,
   resumeBgmForContext,
 }));

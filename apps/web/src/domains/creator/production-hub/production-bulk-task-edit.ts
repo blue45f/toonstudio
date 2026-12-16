@@ -5,7 +5,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 /**
  * 모델 문구 번역자. 컴포넌트/훅이 `useT()` 기반 번역자를 주입하면 사전 키로 해소하고,

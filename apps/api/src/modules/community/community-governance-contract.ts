@@ -20,7 +20,7 @@ import {
   COMMUNITY_CAFE_POSTING_POLICIES,
   COMMUNITY_CAFE_ROLES,
   COMMUNITY_CAFE_VISIBILITIES,
-} from "../../../../../packages/core/src/community-governance";
+} from "@toonstudio/contracts/community-governance";
 import {
   communityCafeBans,
   communityCafeJoinRequests,
@@ -40,7 +40,7 @@ import type {
   CommunityCafeRole,
   CommunityCafeRule,
   CommunityCafeVisibility,
-} from "../../../../../packages/core/src/types";
+} from "@toonstudio/contracts/types";
 import type { SQL } from "drizzle-orm";
 
 export type CommunityGovernanceErrorCode =

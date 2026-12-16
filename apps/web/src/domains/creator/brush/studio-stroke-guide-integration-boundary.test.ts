@@ -98,11 +98,11 @@ describe("studio stroke guide integration boundary", () => {
     const release = between(
       pageSource,
       "function releaseDrawingPointerSession()",
-      "function discardDrawingPointerSession()",
+      "const onStageDown = guardStudioInitialRecoveryPointer(",
     );
     const primaryToolTransition = between(
       pageSource,
-      "function activatePrimaryCanvasTool(",
+      "function activatePrimaryCanvasTool(\n",
       "function readActiveStrokeLifecycleRecovery()",
     );
     const viewportCursor = between(

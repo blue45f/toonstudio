@@ -1,5 +1,5 @@
 import { createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate, type ProductionTask, type ReviewPolicy,
-  type RevisionRef, type Submission } from "@toonstudio/core/production";
+  type RevisionRef, type Submission } from "@toonstudio/contracts/production";
 
 export const REVIEW_FLOW_AT = "2026-10-29T00:00:00.000Z";
 /** 실제 공개 aggregate 계약을 사용하는 단위 fixture이며 브라우저·DB 증거가 아니다. */

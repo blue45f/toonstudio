@@ -51,7 +51,7 @@ import type {
   CollaborationParty,
   SubmitProductionTaskOutputCommand,
   ResubmitForReviewCommand,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
@@ -140,11 +140,11 @@ export interface ProductionMutationResponse {
 export type ProductionClientCommand =
   | SubmitProductionTaskOutputClientCommand
   | ResubmitForReviewCommand
-  | { readonly type: "configure-workflow"; readonly profile: import("@toonstudio/core/production").ProductionWorkflowProfile; readonly expectedWorkflowRevision: number }
+  | { readonly type: "configure-workflow"; readonly profile: import("@toonstudio/contracts/production").ProductionWorkflowProfile; readonly expectedWorkflowRevision: number }
   | { readonly type: "instantiate-workflow"; readonly episodeId: string; readonly workflowRevision: number; readonly instanceId: string }
-  | { readonly type: "transition-task-batch"; readonly transitions: readonly import("@toonstudio/core/production").ProductionTaskTransition[] }
+  | { readonly type: "transition-task-batch"; readonly transitions: readonly import("@toonstudio/contracts/production").ProductionTaskTransition[] }
   | { readonly type: "upsert-planning-record"; readonly record: ProductionPlanningRecord }
-  | { readonly type: "create-planning-snapshot"; readonly snapshot: Omit<import("@toonstudio/core/production").PlanningSnapshot, "digest"> }
+  | { readonly type: "create-planning-snapshot"; readonly snapshot: Omit<import("@toonstudio/contracts/production").PlanningSnapshot, "digest"> }
   | { readonly type: "upsert-commercial-record"; readonly record: ProductionCommercialRecord }
   | {
       readonly type: "configure-collaboration";
@@ -170,7 +170,7 @@ export type ProductionClientCommand =
       readonly expectedTasks?: readonly ProductionTask[];
       readonly expectedAbsentTaskIds?: readonly string[];
     }
-  | { readonly type: "upsert-operations-record"; readonly record: ProductionOperationsRecord; readonly expectedNotificationPolicy?: import("@toonstudio/core/production").ProductionNotificationPolicy | null }
+  | { readonly type: "upsert-operations-record"; readonly record: ProductionOperationsRecord; readonly expectedNotificationPolicy?: import("@toonstudio/contracts/production").ProductionNotificationPolicy | null }
   | {
       readonly type: "apply-automation-execution";
       readonly tasks: readonly ProductionTask[];

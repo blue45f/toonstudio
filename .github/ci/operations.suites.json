@@ -1,0 +1,23 @@
+{
+  "studio-3d-production-visual-audit": {
+    "cron": [
+      "17 21 * * *"
+    ],
+    "manual": true
+  },
+  "studio-rodin-3d-live-acceptance": {
+    "manual": true
+  },
+  "studio-soak-10h": {
+    "manual": true
+  },
+  "onpod-admin-readonly-audit": {
+    "manual": true
+  },
+  "openwiki-update": {
+    "cron": [
+      "30 21 * * 0"
+    ],
+    "manual": true
+  }
+}

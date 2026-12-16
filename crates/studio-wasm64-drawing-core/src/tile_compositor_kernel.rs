@@ -101,8 +101,14 @@ impl DirtyRect {
 mod simd;
 
 #[allow(dead_code)]
-#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
-#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
+#[cfg_attr(
+    all(target_family = "wasm", not(target_feature = "simd128")),
+    inline(never)
+)]
+#[cfg_attr(
+    not(all(target_family = "wasm", not(target_feature = "simd128"))),
+    inline(always)
+)]
 fn to_u8_clamped(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
@@ -119,8 +125,14 @@ fn blend_overlay(base: f32, top: f32) -> f32 {
 
 /// 12종 웹툰·일러스트 블렌드 수식(W3C Compositing & Blending Level 1 기준).
 #[allow(dead_code)]
-#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
-#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
+#[cfg_attr(
+    all(target_family = "wasm", not(target_feature = "simd128")),
+    inline(never)
+)]
+#[cfg_attr(
+    not(all(target_family = "wasm", not(target_feature = "simd128"))),
+    inline(always)
+)]
 fn blend_channel(mode: TileBlendMode, b: f32, s: f32) -> f32 {
     match mode {
         TileBlendMode::Normal => s,
@@ -166,8 +178,14 @@ fn blend_channel(mode: TileBlendMode, b: f32, s: f32) -> f32 {
 }
 
 #[allow(dead_code)]
-#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
-#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
+#[cfg_attr(
+    all(target_family = "wasm", not(target_feature = "simd128")),
+    inline(never)
+)]
+#[cfg_attr(
+    not(all(target_family = "wasm", not(target_feature = "simd128"))),
+    inline(always)
+)]
 fn compose_channel(
     cb: u8,
     cs: u8,

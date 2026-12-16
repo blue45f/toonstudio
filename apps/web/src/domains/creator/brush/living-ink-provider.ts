@@ -1,3 +1,5 @@
+import { createWorkerRing } from "@/shared/runtime/zero-copy-transport-buffers";
+import { MARK_RING_BYTES, packLivingInkMarks } from "./living-ink-mark-transport";
 import {
   isStudioLivingInkExecutionReadbackProvenance,
   STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION,
@@ -123,6 +125,8 @@ export class StudioLivingInkExecutionProvider {
   private readonly pending = new Map<number, PendingRequest>();
   private worker: StudioLivingInkWorkerLike | null = null;
   private requestId = 0;
+  private markRing = createWorkerRing(MARK_RING_BYTES);
+  private ringOwner: number | null = null;
   private epoch = 1;
   private operationQueue = Promise.resolve();
   private disposed = false;
@@ -183,6 +187,10 @@ export class StudioLivingInkExecutionProvider {
       if (response.type === "living-ink/frame") response.frame.image.close();
       return;
     }
+    if (response.requestId === this.ringOwner) {
+      this.markRing?.release(this.markRing.usedBytes());
+      this.ringOwner = null;
+    }
     if (response.type === "living-ink/fatal") {
       this.failEpoch(boundEpoch, new StudioLivingInkExecutionError(response.code, response.message));
       return;
@@ -236,6 +244,8 @@ export class StudioLivingInkExecutionProvider {
     this.initialized = false;
     this.epoch += 1;
     failedWorker?.terminate();
+    this.ringOwner = null;
+    this.markRing = createWorkerRing(MARK_RING_BYTES);
     for (const requestId of [...this.pending.keys()]) {
       this.finishPending(requestId)?.reject(error);
     }
@@ -275,7 +285,22 @@ export class StudioLivingInkExecutionProvider {
         abortListener,
       });
       signal?.addEventListener("abort", abortListener!, { once: true });
-      worker.postMessage(request);
+      try {
+        if (request.type === "living-ink/apply" && !this.options.workerFactory
+          && typeof Worker === "function" && worker instanceof Worker) {
+          const packet = packLivingInkMarks(request.operation, this.markRing);
+          if (packet) {
+            if (packet.sabHeader) this.ringOwner = request.requestId;
+            const buffer = packet.binaryBytes.buffer;
+            worker.postMessage({ ...request, operation: { ...request.operation, marks: packet } },
+              buffer instanceof ArrayBuffer ? [buffer] : []);
+            return;
+          }
+        }
+        worker.postMessage(request);
+      } catch (error) {
+        this.failEpoch(epoch, error instanceof Error ? error : new Error(String(error)));
+      }
     });
   }
 
@@ -371,6 +396,8 @@ export class StudioLivingInkExecutionProvider {
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.disposed = true;
+    this.markRing = null;
+    this.ringOwner = null;
     this.epoch += 1;
     const worker = this.worker;
     this.worker = null;

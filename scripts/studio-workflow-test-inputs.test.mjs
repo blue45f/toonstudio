@@ -1,5 +1,6 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -7,7 +8,7 @@ const root = new URL("../", import.meta.url);
 
 for (const name of ["market-cc0-delivery", "studio-local-document-regressions", "non-studio-experience-quality", "studio-finishing-quality", "studio-collaboration-sync"]) {
   test(`${name}의 실제 검사 명령은 존재하는 소스·시험 파일만 참조한다`, () => {
-    const workflow = parse(readFileSync(new URL(`.github/workflows/${name}.yml`, root), "utf8"));
+    const workflow = parse(suiteSource(name));
     let inputs = 0;
     for (const job of Object.values(workflow.jobs)) {
       for (const step of job.steps ?? []) {

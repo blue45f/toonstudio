@@ -9,7 +9,7 @@
  * 카테고리 볼륨(ts_fx_interaction JSON의 volume, 기본 0.25)은 playSfx의
  * 호출별 볼륨으로 곱해진다. 카테고리 볼륨이 0이면 재생하지 않는다.
  *
- * 오디오 엔진(@toonstudio/core/fx)은 첫 활성 인터랙션 재생 시점에 지연 로드해
+ * 오디오 엔진(@/shared/fx)은 첫 활성 인터랙션 재생 시점에 지연 로드해
  * Studio 첫 청크에 83 KiB 오디오 합성이 동기로 묶이지 않게 한다.
  */
 import { createStudioIntentLazyLoader } from "./intent-lazy-loader";
@@ -24,10 +24,10 @@ import {
   type StudioInteractionSfxEvent,
 } from "./interaction-sfx";
 
-type CoreFxModule = typeof import("@toonstudio/core/fx");
+type CoreFxModule = typeof import("@/shared/fx");
 let cachedCoreFx: CoreFxModule | null = null;
 const coreFxLoader = createStudioIntentLazyLoader<CoreFxModule>(() =>
-  import("@toonstudio/core/fx").then((mod) => {
+  import("@/shared/fx").then((mod) => {
     cachedCoreFx = mod;
     return mod;
   }),

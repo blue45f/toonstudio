@@ -1,4 +1,4 @@
-import { createProductionProjectAggregate, episodeScope, type ProductionTask } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, episodeScope, type ProductionTask } from "@toonstudio/contracts/production";
 import { deriveStudioReviewPageMapping } from "@toonstudio/studio-project-model";
 import type { StudioScopedWritePolicy, StudioScopedWriteTarget } from "@toonstudio/contracts/studio-scoped-write";
 import type { TaskOutputCaptureChoice, TaskOutputCapturePages } from "./production-task-output-source";

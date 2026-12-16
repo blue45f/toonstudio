@@ -1,7 +1,7 @@
 import { productionText, useProductionCopy } from "./production-workboard-copy";
 import { ArrowDown, ArrowUp, GripVertical, ListChecks, Pilcrow, Quote, Trash2, Type } from "lucide-react";
 import { useState } from "react";
-import type { ProductionTaskBriefBlock } from "@toonstudio/core/production";
+import type { ProductionTaskBriefBlock } from "@toonstudio/contracts/production";
 import { ProductionTaskBriefEnergyVoiceBar } from "./ProductionTaskBriefEnergyVoiceBar";
 import { moveProductionItem } from "./production-workboard-model";
 import { buttonClass } from "@/shared/components/ui/button-utils";

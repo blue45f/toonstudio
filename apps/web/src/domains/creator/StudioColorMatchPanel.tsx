@@ -31,6 +31,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { StudioColorMatchPreview } from "./image-adjustments/StudioColorMatchPreview";
 
 export interface StudioColorMatchPanelProps {
   readonly sourceImage?: StudioAdvancedColorRgbaImage | null;
@@ -269,6 +270,14 @@ export function StudioColorMatchPanel({
           })}
         </div>
       </div>
+
+      {sourceImage && matchResult ? (
+        <StudioColorMatchPreview
+          source={sourceImage}
+          result={matchResult}
+          splitPercent={showSplitView ? splitPercent : null}
+        />
+      ) : null}
 
       {/* Adjustments Controls */}
       <div className="flex flex-col gap-2.5 border-t border-line/60 pt-2">

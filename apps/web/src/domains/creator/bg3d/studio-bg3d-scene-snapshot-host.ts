@@ -6,6 +6,7 @@ import {
   applyOrDeferStudioBg3dHistoryCamera,
   collectStudioBg3dEffectivelyVisibleEntityIds,
   createStudioBg3dHistorySnapshot,
+  type StudioBg3dHistorySnapshot,
   type StudioBg3dCameraSettings,
   type StudioBg3dModelAttachment,
   type StudioBg3dSceneDocument,
@@ -45,12 +46,12 @@ export interface StudioBg3dSceneSnapshotHostBag {
     nextPrimitives: readonly BgPrimitive[],
     nextCustomModels: readonly BgCustomModelInstance[],
     nextDocument: StudioBg3dSceneDocument,
-    beforeSnapshot: unknown,
+    beforeSnapshot?: StudioBg3dHistorySnapshot,
     options?: {
       readonly preserveBeforeCamera?: boolean;
       readonly commandId?: string;
       readonly label?: string;
-      readonly source?: "inspector" | "menu" | "viewport" | "shortcut";
+      readonly source?: "canvas" | "inspector" | "keyboard" | "menu" | "palette" | "system";
     },
   ) => void;
   readonly replaceCanonicalDocumentState?: (

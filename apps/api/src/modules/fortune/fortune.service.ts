@@ -6,8 +6,8 @@ import {
   drawZodiac,
   getCharacters,
   type FortuneCharacter,
-} from "../../../../../packages/core/src/fortune";
-import { TITLES } from "../../../../../packages/core/src/catalog";
+} from "@toonstudio/contracts/fortune";
+import { TITLES } from "@toonstudio/contracts/catalog";
 import { loadBundledCatalog } from "../../server/catalog-loader";
 import { ensureLazyCatalogLoaded } from "../catalog/catalog-load-mode";
 
@@ -31,7 +31,7 @@ export class FortuneService {
     return drawTarot(TITLES, characterId, cardIdx, spread);
   }
 
-  // 오늘·사주·궁합은 웹이 @toonstudio/core 엔진으로 기기에서 직접 계산한다
+  // 오늘·사주·궁합은 웹이 @toonstudio/contracts 엔진으로 기기에서 직접 계산한다
   // (2026-10-08, F-B10-1 — 생년월일 서버 전송 제거). 서버 계산 메서드는 두지 않는다.
   // drawZodiac은 provenance 프로바이더의 내부 폴백 계산용으로만 남긴다.
 

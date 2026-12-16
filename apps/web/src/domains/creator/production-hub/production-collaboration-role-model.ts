@@ -1,6 +1,6 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { isProductionIdentity, PRODUCTION_ROLE_TYPES, projectScope, scopeContains, validateCollaborationGraph,
-  type CollaborationParty, type ProductionProjectAggregate, type ProductionRoleType, type RoleAssignment, type ScopeRef } from "@toonstudio/core/production";
+  type CollaborationParty, type ProductionProjectAggregate, type ProductionRoleType, type RoleAssignment, type ScopeRef } from "@toonstudio/contracts/production";
 import type { StudioTeamMember } from "../workspace/team-client";
 import type { ProductionClientCommand } from "./production-api";
 import { productionReviewPolicyScopes } from "./production-review-policy-model";

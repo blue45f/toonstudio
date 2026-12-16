@@ -171,7 +171,7 @@ function restoreCast(scope: DraftSource, cast: DraftCast) {
   return changes.size ? null : Object.freeze({ ...session, characters: Object.freeze(characters) });
 }
 
-export function resolveStudioBg3dPropsWithUnappliedDraft<T extends Record<string, unknown> & DraftSource>(
+export function resolveStudioBg3dPropsWithUnappliedDraft<T extends DraftSource>(
   props: T,
   snapshot?: StudioBg3dUnappliedDraftEntry | null,
 ): {

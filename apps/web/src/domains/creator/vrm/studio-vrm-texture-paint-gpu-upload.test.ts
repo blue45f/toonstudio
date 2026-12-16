@@ -6,6 +6,8 @@ import {
   DEFAULT_STUDIO_VRM_TEXTURE_PAINT_FULL_UPLOAD_THRESHOLD,
   STUDIO_VRM_TEXTURE_PAINT_GPU_ROW_ALIGNMENT,
   STUDIO_VRM_TEXTURE_PAINT_GPU_UPLOAD_LIMITS,
+  computeStudioBg3dStrokeDirtyRect,
+  createStudioVrmTexturePaintDirtyRectSync,
   createStudioVrmTexturePaintGpuUploadPlan,
   executeStudioVrmTexturePaintGpuUpload,
   type StudioVrmTexturePaintGpuDeviceLike,
@@ -391,5 +393,228 @@ describe("studio VRM texture-paint WebGPU upload", () => {
       texture: {},
       getCurrentGeneration: () => 1,
     })).resolves.toEqual({ status: "rejected", reason: "upload-failed" });
+  });
+});
+
+describe("createStudioVrmTexturePaintDirtyRectSync & computeStudioBg3dStrokeDirtyRect", () => {
+  function createMockGl() {
+    const texSubImage2D = vi.fn();
+    return {
+      gl: {
+        TEXTURE_2D: 0x0de1,
+        RGBA: 0x1908,
+        UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        UNPACK_FLIP_Y_WEBGL: 0x9240,
+        bindTexture: vi.fn(),
+        pixelStorei: vi.fn(),
+        texSubImage2D,
+      },
+      texSubImage2D,
+    };
+  }
+
+  it("uploads subsequent dirtyRect updates via WebGL2 texSubImage2D with flipY row inversion and leaves needsUpdate false", () => {
+    const syncer = createStudioVrmTexturePaintDirtyRectSync();
+    const pixels = rgba(8, 8);
+    const texture = { needsUpdate: false, flipY: true };
+    const glHandle = { id: "gl-tex-1" };
+    const { gl, texSubImage2D } = createMockGl();
+
+    const first = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 2, y: 1, width: 2, height: 2 },
+      rgba: pixels,
+      gl,
+      glTexture: glHandle,
+    });
+    expect(first).toEqual({
+      mode: "full",
+      backend: "needs-update",
+      uploadRect: { x: 0, y: 0, width: 8, height: 8 },
+    });
+    expect(texture.needsUpdate).toBe(true);
+    expect(texSubImage2D).not.toHaveBeenCalled();
+
+    texture.needsUpdate = false;
+    const partial = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 2, y: 1, width: 2, height: 2 },
+      rgba: pixels,
+      gl,
+      glTexture: glHandle,
+    });
+
+    const expectedGlY = 8 - (1 + 2);
+    expect(partial).toEqual({
+      mode: "partial",
+      backend: "webgl2",
+      uploadRect: { x: 2, y: expectedGlY, width: 2, height: 2 },
+    });
+    expect(texture.needsUpdate).toBe(false);
+    expect(gl.bindTexture).toHaveBeenCalledWith(gl.TEXTURE_2D, glHandle);
+    expect(gl.pixelStorei).toHaveBeenCalledWith(gl.UNPACK_ALIGNMENT, 1);
+    expect(gl.pixelStorei).toHaveBeenCalledWith(gl.UNPACK_FLIP_Y_WEBGL, 0);
+    expect(texSubImage2D).toHaveBeenCalledTimes(1);
+    const uploadedBytes = new Uint8Array(texSubImage2D.mock.calls[0][8] as Uint8Array);
+    // flipY=true uploads canvas row (y=2) first, then canvas row (y=1).
+    const row2Offset = (2 * 8 + 2) * 4;
+    const row1Offset = (1 * 8 + 2) * 4;
+    expect(Array.from(uploadedBytes.slice(0, 8))).toEqual(Array.from(pixels.slice(row2Offset, row2Offset + 8)));
+    expect(Array.from(uploadedBytes.slice(8, 16))).toEqual(Array.from(pixels.slice(row1Offset, row1Offset + 8)));
+  });
+
+  it("부분 전송 실패 시 GL 바인딩과 unpack 설정을 복원하고 전체 전송을 예약한다", () => {
+    const syncer = createStudioVrmTexturePaintDirtyRectSync();
+    const { gl, texSubImage2D } = createMockGl();
+    const previous = {};
+    const input = {
+      texture: { needsUpdate: false, generateMipmaps: true }, textureWidth: 8, textureHeight: 8,
+      dirtyRect: { x: 1, y: 2, width: 2, height: 2 }, rgba: rgba(8, 8), glTexture: {},
+      gl: { ...gl, TEXTURE_BINDING_2D: 0x8069, generateMipmap: vi.fn(),
+        getParameter: (key: number) => key === gl.UNPACK_ALIGNMENT ? 4 : key === gl.UNPACK_FLIP_Y_WEBGL ? true : previous },
+    };
+    syncer.sync(input);
+    input.texture.needsUpdate = false;
+    expect(syncer.sync(input).mode).toBe("partial");
+    expect(input.gl.generateMipmap).toHaveBeenCalledOnce();
+    texSubImage2D.mockImplementationOnce(() => { throw new Error("upload"); });
+    expect(syncer.sync(input).mode).toBe("full");
+    expect(input.texture.needsUpdate).toBe(true);
+    expect(gl.bindTexture).toHaveBeenLastCalledWith(gl.TEXTURE_2D, previous);
+    expect(gl.pixelStorei).toHaveBeenCalledWith(gl.UNPACK_FLIP_Y_WEBGL, true);
+    expect(gl.pixelStorei).toHaveBeenLastCalledWith(gl.UNPACK_ALIGNMENT, 4);
+  });
+
+  it("supports flipY=false, renderer properties lookup, readDirtyRectRgba, threshold fallback, and reset", () => {
+    const syncer = createStudioVrmTexturePaintDirtyRectSync();
+    const texture = { needsUpdate: false, flipY: false };
+    const glHandle = { id: "gl-tex-2" };
+    const { gl, texSubImage2D } = createMockGl();
+    const renderer = {
+      getContext: () => gl,
+      properties: { get: (target: object) => (target === texture ? { __webglTexture: glHandle } : undefined) },
+    };
+
+    syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 1, y: 2, width: 2, height: 2 },
+      readDirtyRectRgba: () => new Uint8ClampedArray(2 * 2 * 4).fill(99),
+      renderer,
+    });
+    texture.needsUpdate = false;
+
+    const subRead = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 1, y: 2, width: 2, height: 2 },
+      readDirtyRectRgba: () => new Uint8ClampedArray([
+        1, 2, 3, 4, 5, 6, 7, 8,
+        9, 10, 11, 12, 13, 14, 15, 16,
+      ]),
+      renderer,
+    });
+    expect(subRead).toEqual({
+      mode: "partial",
+      backend: "webgl2",
+      uploadRect: { x: 1, y: 2, width: 2, height: 2 },
+    });
+    expect(texture.needsUpdate).toBe(false);
+    expect(Array.from(texSubImage2D.mock.calls[0][8] as Uint8Array)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+      9, 10, 11, 12, 13, 14, 15, 16,
+    ]);
+
+    const aboveThreshold = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 0, y: 0, width: 6, height: 6 },
+      readDirtyRectRgba: () => new Uint8ClampedArray(6 * 6 * 4),
+      renderer,
+      fullUploadThreshold: 0.5,
+    });
+    expect(aboveThreshold).toEqual({
+      mode: "full",
+      backend: "needs-update",
+      uploadRect: { x: 0, y: 0, width: 8, height: 8 },
+    });
+    expect(texture.needsUpdate).toBe(true);
+
+    texture.needsUpdate = false;
+    syncer.reset(texture);
+    const afterReset = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 1, y: 2, width: 2, height: 2 },
+      readDirtyRectRgba: () => new Uint8ClampedArray(16),
+      renderer,
+    });
+    expect(afterReset.mode).toBe("full");
+    expect(texture.needsUpdate).toBe(true);
+  });
+
+  it("routes partial dirtyRect updates through WebGPU writeTexture when device and gpuTexture are supplied", async () => {
+    const syncer = createStudioVrmTexturePaintDirtyRectSync();
+    const pixels = rgba(8, 8);
+    const texture = { needsUpdate: false };
+    const gpuTexture = { label: "vrm-paint-target" };
+    const writeTexture = vi.fn();
+    const device = { queue: { writeTexture } };
+
+    const first = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 2, y: 2, width: 2, height: 2 },
+      rgba: pixels,
+      device,
+      gpuTexture,
+    });
+    expect(first).toEqual({
+      mode: "full",
+      backend: "webgpu",
+      uploadRect: { x: 0, y: 0, width: 8, height: 8 },
+    });
+    expect(texture.needsUpdate).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    texture.needsUpdate = false;
+    const second = syncer.sync({
+      texture,
+      textureWidth: 8,
+      textureHeight: 8,
+      dirtyRect: { x: 2, y: 2, width: 2, height: 2 },
+      rgba: pixels,
+      device,
+      gpuTexture,
+    });
+    expect(second).toEqual({
+      mode: "partial",
+      backend: "webgpu",
+      uploadRect: { x: 2, y: 2, width: 2, height: 2 },
+    });
+    expect(texture.needsUpdate).toBe(false);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(writeTexture).toHaveBeenCalledTimes(2);
+  });
+
+  it("computes clamped canvas dirtyRect from normalized UV stroke points", () => {
+    expect(computeStudioBg3dStrokeDirtyRect([], 0.1, 256, 256)).toBeNull();
+    expect(computeStudioBg3dStrokeDirtyRect([[0.5, 0.5]], 0.1, 0, 256)).toBeNull();
+
+    // UV v=0.75 maps to canvas top-origin y=(1 - 0.75)*100 = 25
+    const rect = computeStudioBg3dStrokeDirtyRect([[0.5, 0.75]], 0.04, 100, 100, 2);
+    expect(rect).toEqual({ x: 46, y: 21, width: 8, height: 8 });
   });
 });

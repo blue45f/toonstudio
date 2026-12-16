@@ -1,4 +1,4 @@
-import type { Deliverable, ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/core/production";
+import type { Deliverable, ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/contracts/production";
 import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 import { createProductionDemoProject } from "./production-demo";
 

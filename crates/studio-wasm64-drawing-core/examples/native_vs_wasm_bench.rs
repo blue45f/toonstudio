@@ -63,9 +63,15 @@ fn main() {
     let expected_fnv1a = fnv1a_checksum_32(&prev);
     let expected_changed =
         xor_tile_delta_bytes(&prev, &next, &mut delta).expect("xor_tile_delta_bytes");
-    let expected_pixels =
-        gaussian_blur_rgba_into(&prev, None, &mut blurred, TILE_WIDTH, TILE_HEIGHT, BLUR_SIGMA)
-            .expect("gaussian_blur_rgba_into");
+    let expected_pixels = gaussian_blur_rgba_into(
+        &prev,
+        None,
+        &mut blurred,
+        TILE_WIDTH,
+        TILE_HEIGHT,
+        BLUR_SIGMA,
+    )
+    .expect("gaussian_blur_rgba_into");
     let expected_blur_hash = fnv1a_checksum_32(&blurred);
 
     let (fnv1a_ms, sink_a) = bench_ms(50, 500, || u64::from(fnv1a_checksum_32(black_box(&prev))));

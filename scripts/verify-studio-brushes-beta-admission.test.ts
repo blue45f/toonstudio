@@ -2,10 +2,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync(
-  new URL("./verify-studio-brushes.mts", import.meta.url),
-  "utf8",
-);
+import { readVerifierSource } from "./lib/read-verifier-source";
+
+const source = readVerifierSource(new URL("./verify-studio-brushes.mts", import.meta.url));
 const readiness = readFileSync(
   new URL("./lib/studio-drawing-readiness.ts", import.meta.url),
   "utf8",
@@ -65,7 +64,7 @@ describe("Studio brush browser beta admission", () => {
 
   it("저장된 복구 사본 삭제를 현재 문서 초기화로 보고하지 않는다", () => {
     const start = source.indexOf("async function clearRecoveryNoticeIfPresent");
-    const end = source.indexOf("async function clearStudioVerifierOriginStorage", start);
+    const end = source.indexOf("export async function clearStudioVerifierOriginStorage", start);
     const clearRecovery = source.slice(start, end);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);

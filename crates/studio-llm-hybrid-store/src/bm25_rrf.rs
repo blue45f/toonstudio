@@ -26,7 +26,10 @@ pub fn tokenize_ko_en(text: &str) -> Vec<String> {
         let chars: Vec<char> = word.chars().collect();
         out.push(word.clone());
         // 한글 2음절 이상 어절은 조사 결합("강민우가", "강민우의")에도 어간이 매칭되도록 바이그램을 추가한다.
-        let hangul_only: Vec<char> = chars.into_iter().filter(|&c| is_hangul_syllable(c)).collect();
+        let hangul_only: Vec<char> = chars
+            .into_iter()
+            .filter(|&c| is_hangul_syllable(c))
+            .collect();
         if hangul_only.len() >= 2 {
             for win in hangul_only.windows(2) {
                 let mut bg = String::with_capacity(6);
@@ -136,7 +139,8 @@ impl Bm25LexicalIndex {
             for &(doc_id, tf_u32) in postings {
                 let tf = tf_u32 as f32;
                 let dl = *self.doc_lengths.get(&doc_id).unwrap_or(&1) as f32;
-                let denom = tf + self.config.k1 * (1.0 - self.config.b + self.config.b * (dl / avg_dl));
+                let denom =
+                    tf + self.config.k1 * (1.0 - self.config.b + self.config.b * (dl / avg_dl));
                 let term_score = idf * ((tf * (self.config.k1 + 1.0)) / denom.max(1e-6));
                 *scores.entry(doc_id).or_insert(0.0) += term_score;
             }

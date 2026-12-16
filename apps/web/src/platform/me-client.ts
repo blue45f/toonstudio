@@ -2,10 +2,10 @@
 // 공유 클라이언트가 HttpOnly 세션 쿠키와 CSRF 헤더를 처리한다.
 import {
   getAuthSession,
-  listeners as authSessionListeners,
-  type Session,
   mergeCurrentSessionProfile,
-} from "@/domains/auth/public/session/auth-session-state";
+  subscribeAuthSession,
+  type AuthBridgeSession,
+} from "@/platform/auth-session-bridge";
 import {
   normalizeCreatorRoleProfile,
   type CreatorRoleProfile,
@@ -65,7 +65,7 @@ function resetProfileCache(): void {
   notifyProfileListeners(null);
 }
 
-function handleProfileSessionChange(session: Session): void {
+function handleProfileSessionChange(session: AuthBridgeSession): void {
   const nextId = session?.user.id ?? null;
   if (profileOwnerId === nextId) return;
   profileOwnerId = nextId;
@@ -73,10 +73,10 @@ function handleProfileSessionChange(session: Session): void {
   resetProfileCache();
 }
 
-authSessionListeners.add(handleProfileSessionChange);
+const unsubscribeProfileSession = subscribeAuthSession(handleProfileSessionChange);
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
-    authSessionListeners.delete(handleProfileSessionChange);
+    unsubscribeProfileSession();
     profileChannel?.close();
   });
 }

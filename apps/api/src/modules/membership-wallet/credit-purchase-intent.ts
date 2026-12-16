@@ -29,7 +29,7 @@
  *    `purchasedCreditExpiryDays: null` — 확정 아님, 구매 경로 미검증).
  *    보상 크레딧의 90일 만료와 다르며, 이 차등을 코드로 명시한다.
  */
-import { MEMBERSHIP_ECONOMY_POLICY } from "../../../../../packages/core/src/membership-wallet";
+import { MEMBERSHIP_ECONOMY_POLICY } from "@toonstudio/contracts/membership-wallet";
 
 import {
   findCreditPack,

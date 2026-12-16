@@ -220,7 +220,8 @@ fn hybrid_cutover_prevents_postgres_split_brain_and_verifies_upstream_session() 
 
     let mut cfg = base_config();
     cfg.legacy_api_upstream_url = Some(format!("http://{up_addr}"));
-    let (_app, handle) = spawn_server(cfg);
+    let (app, handle) = spawn_server(cfg);
+    app.state().catalog.seed_for_test(Vec::new());
     let mut client = KeepAliveClient::connect(handle.addr());
 
     let ledger = client.send("GET", "/api/health/migration-ledger", &[], &[]);
@@ -252,11 +253,17 @@ fn hybrid_cutover_prevents_postgres_split_brain_and_verifies_upstream_session() 
         assert_eq!(res.json()["upstreamHandled"], json!(path));
     }
 
-    // 잘못된/미정의 경로는 fail-closed 404 유지
+    // 잘못된/미정의 경로는 fail-closed 404 유지 (완전 이관된 6개 prefix의 미정의 하위 경로 포함)
     for bad in [
         "/api/titles/reviews",
         "/api/titles//reviews",
         "/api/unknown-domain/test",
+        "/api/go/a/b",
+        "/api/recommend/extra",
+        "/api/creator-resources/unknown",
+        "/api/learning/unknown",
+        "/api/research/unknown",
+        "/api/studio-music/unknown",
     ] {
         let res = client.send("GET", bad, &[], &[]);
         assert_eq!(
@@ -392,5 +399,167 @@ fn stateless_migrated_routes_roundtrip_over_http() {
     assert_eq!(kmas_missing.status, 503);
     assert_eq!(kmas_missing.json()["code"], json!("KMAS_NOT_CONFIGURED"));
 
+    let csrf_hdrs = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let exist_res = client.send(
+        "POST",
+        "/api/research/existence-check",
+        &csrf_hdrs,
+        "{\"title\":\"테스트\"}".as_bytes(),
+    );
+    assert_eq!(exist_res.status, 401);
+    assert_eq!(exist_res.json()["code"], json!("RESEARCH_LOGIN_REQUIRED"));
+
+    let digest_res = client.send(
+        "POST",
+        "/api/research/trend-digest",
+        &csrf_hdrs,
+        "{\"genre\":\"판타지\"}".as_bytes(),
+    );
+    assert_eq!(digest_res.status, 401);
+    assert_eq!(digest_res.json()["code"], json!("RESEARCH_LOGIN_REQUIRED"));
+
+    let music_gen = client.send(
+        "POST",
+        "/api/studio-music/generate",
+        &csrf_hdrs,
+        "{\"prompt\":\"calm atelier\"}".as_bytes(),
+    );
+    assert_eq!(music_gen.status, 401);
+    assert_eq!(music_gen.json()["statusCode"], json!(401));
+
     handle.shutdown();
+}
+
+#[test]
+fn outbound_keeps_ssrf_strict_while_trusted_upstream_allows_legacy_and_keepalive_does_not_hang() {
+    use std::time::Instant;
+    use toonstudio_core_api::outbound_http::{OutboundError, OutboundRequest};
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind keepalive upstream");
+    let up_addr = listener.local_addr().unwrap();
+    let hold_stop = Arc::new(AtomicBool::new(false));
+    let hold_stop_srv = Arc::clone(&hold_stop);
+
+    let up_thread = thread::spawn(move || {
+        let mut held = Vec::new();
+        for _ in 0..3 {
+            let Ok((mut s, _)) = listener.accept() else {
+                break;
+            };
+            let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+            let mut req_buf = [0u8; 4096];
+            let n = s.read(&mut req_buf).unwrap_or(0);
+            let txt = String::from_utf8_lossy(&req_buf[..n]);
+            let target = txt
+                .lines()
+                .next()
+                .and_then(|l| l.split_whitespace().nth(1))
+                .unwrap_or("/");
+            if target == "/api/health/ready" {
+                let _ = s.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 16\r\nConnection: close\r\n\r\n{\"status\":\"ok!\"}",
+                );
+                let _ = s.flush();
+            } else if target.starts_with("/socket.io") {
+                let _ = s.write_all(
+                    b"HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: 18\r\nConnection: keep-alive\r\n\r\n{\"error\":\"denied\"}",
+                );
+                let _ = s.flush();
+                held.push(s);
+            } else {
+                let _ = s.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 10\r\nConnection: keep-alive\r\n\r\n{\"ka\":123}",
+                );
+                let _ = s.flush();
+                held.push(s);
+            }
+        }
+        while !hold_stop_srv.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(20));
+        }
+        drop(held);
+    });
+
+    let mut cfg = base_config();
+    cfg.legacy_api_upstream_url = Some(format!("http://{up_addr}/"));
+    let (app, handle) = spawn_server(cfg);
+
+    // 1. 일반 state.outbound는 legacy_api_upstream_url(사설/루프백 IP)을 절대 신뢰하지 않는다.
+    let ssrf_err = app
+        .state()
+        .outbound
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{up_addr}/api/health/ready"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_500,
+            max_response_bytes: 4096,
+        })
+        .unwrap_err();
+    assert!(
+        matches!(ssrf_err, OutboundError::InvalidUrl(_)),
+        "general outbound must reject loopback legacy upstream, got {ssrf_err:?}"
+    );
+
+    // 2. trusted_upstream_outbound만 legacy_api_upstream_url 헬스/세션 확인을 허용한다.
+    let trusted_ok = app
+        .state()
+        .trusted_upstream_outbound
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{up_addr}/api/health/ready"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_500,
+            max_response_bytes: 4096,
+        })
+        .expect("trusted upstream outbound succeeds");
+    assert_eq!(trusted_ok.status, 200);
+
+    // 3. Strangler HTTP keep-alive + Content-Length 응답이 EOF 대기 없이 즉시 반환된다.
+    let mut client = KeepAliveClient::connect(handle.addr());
+    let t0 = Instant::now();
+    let ka_res = client.send("GET", "/api/creator/keepalive-check", &[], &[]);
+    assert!(
+        t0.elapsed() < Duration::from_secs(2),
+        "keep-alive HTTP response hung for {:?}",
+        t0.elapsed()
+    );
+    assert_eq!(ka_res.status, 200);
+    assert_eq!(ka_res.json(), json!({ "ka": 123 }));
+
+    // 4. WebSocket 비-101 응답(401 + keep-alive + Content-Length)이 10초 타임아웃 없이 즉시 반환된다.
+    let mut ws_sock = TcpStream::connect(handle.addr()).expect("connect ws");
+    let _ = ws_sock.set_read_timeout(Some(Duration::from_secs(3)));
+    let t1 = Instant::now();
+    ws_sock
+        .write_all(
+            b"GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\n\
+Host: 127.0.0.1\r\n\
+Upgrade: websocket\r\n\
+Connection: Upgrade\r\n\
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+Sec-WebSocket-Version: 13\r\n\r\n",
+        )
+        .unwrap();
+    ws_sock.flush().unwrap();
+    let mut raw_ws_resp = Vec::new();
+    ws_sock.read_to_end(&mut raw_ws_resp).unwrap();
+    assert!(
+        t1.elapsed() < Duration::from_secs(2),
+        "non-101 WS response hung for {:?}",
+        t1.elapsed()
+    );
+    let resp_str = String::from_utf8_lossy(&raw_ws_resp);
+    assert!(resp_str.starts_with("HTTP/1.1 401 Unauthorized\r\n"));
+    assert!(resp_str.ends_with("{\"error\":\"denied\"}"));
+
+    hold_stop.store(true, Ordering::SeqCst);
+    drop(client);
+    handle.shutdown();
+    up_thread.join().unwrap();
 }

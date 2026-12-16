@@ -2,13 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
 
 const backgroundSource = readStudioBg3dEditorSource();
-const pageSource = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+const pageSource = readStudioCuttoonEditorHostSource();
 const previewStackSource = readFileSync(
   new URL("../StudioThreeDPreviewPanelStack.tsx", import.meta.url),
   "utf8",

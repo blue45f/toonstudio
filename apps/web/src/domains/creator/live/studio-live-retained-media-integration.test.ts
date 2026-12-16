@@ -1,16 +1,13 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-
-function source(path: string): string {
-  return readFileSync(new URL(path, import.meta.url), "utf8");
-}
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 describe("Studio live retained-media overlay integration", () => {
   it("seals oil/pencil before commit and waits for the committed-draw receipt", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const editor = readStudioCuttoonEditorSource();
     const finish = editor.slice(
       editor.indexOf("function finishDrawingPointer("),
@@ -52,7 +49,7 @@ describe("Studio live retained-media overlay integration", () => {
 
     const queue = page.slice(
       page.indexOf("function queueCommittedStrokeSurfaceHandoff"),
-      page.indexOf("function queueDeferredStrokeCommit"),
+      page.indexOf("function applyWriterRoomCanvasPlan"),
     );
     expect(queue).toContain("liveRetainedMediaOverlayRendererRef.current.settledStrokeCount");
 

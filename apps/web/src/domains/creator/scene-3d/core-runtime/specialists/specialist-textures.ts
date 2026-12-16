@@ -9,6 +9,7 @@ import {
 } from "@gltf-transform/functions";
 import { encodeToKTX2 } from "ktx2-encoder";
 import { inspectStudioBg3dBasisKtx2 } from "../../../bg3d/studio-bg3d-ktx2-validation";
+import { chooseTextureFormat } from "../../../wasm64/worker-pipeline/gpu-asset-transcoder";
 import { inspectSpecialistImage } from "./specialist-image-budget";
 import {
   decodeSpecialistTexture,
@@ -166,6 +167,11 @@ export async function processTextureDerivatives(
       action: "encoded",
       slots,
       mode,
+      runtimeFormat: chooseTextureFormat({
+        isColorSrgb: srgb,
+        isNormalOrDataMap: normal || !srgb,
+        supportedFeatures: new Set<string>(mode === "uastc" ? ["texture-compression-bc"] : ["texture-compression-etc2"]),
+      }),
       transfer: srgb ? "srgb" : "linear",
       normal,
       originalWidth: info.width,

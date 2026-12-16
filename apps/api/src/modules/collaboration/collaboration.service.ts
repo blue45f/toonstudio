@@ -4,7 +4,7 @@ import {
   APPLICATION_STATUS, COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES,
   COLLABORATION_STATUS, COLLABORATION_TYPES, collaborationRecord, collaborationText,
   isCollaborationKey, validateCollaborationApplication, validateCollaborationInput,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
 import { CollaborationRepository } from "./collaboration.repository";
 

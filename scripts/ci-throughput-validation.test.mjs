@@ -1,9 +1,9 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const source = readFileSync(new URL("../.github/workflows/ci-throughput-validation.yml", import.meta.url), "utf8");
+const source = suiteSource("ci-throughput-validation");
 const workflow = parse(source);
 
 function validate(candidate) {

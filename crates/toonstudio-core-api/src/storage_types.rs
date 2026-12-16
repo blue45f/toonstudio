@@ -251,7 +251,7 @@ pub struct UploadChunkRecord {
     pub chunk_index: u32,
     pub byte_length: usize,
     pub sha256: String,
-    pub bytes: Vec<u8>,
+    pub bytes: bytes::Bytes,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

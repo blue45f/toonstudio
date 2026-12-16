@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTask, RoleAssignment } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask, RoleAssignment } from "@toonstudio/contracts/production";
 import { taskOutputActorAssignments } from "./production-task-output-model";
 import { useProductionReviewClock } from "./use-production-review-clock";
 

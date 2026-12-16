@@ -1,8 +1,8 @@
 import { Clapperboard } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PROMOTION_KINDS, PROMOTION_STAGES } from "../../../../../packages/core/src/promotion";
-import type { PromotionPost } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_KINDS, PROMOTION_STAGES } from "@toonstudio/contracts/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import { GENRE_EN, KIND_EN, STAGE_EN } from "./promotion-labels";
 
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";

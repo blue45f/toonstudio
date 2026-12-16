@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpException, NotFoundException } from "@nestjs/common";
 
-import { allTitles, getCatalogState, replaceCatalogData, resetCatalogToEmpty } from "../../../../../packages/core/src/catalog";
+import { allTitles, getCatalogState, replaceCatalogData, resetCatalogToEmpty } from "@toonstudio/contracts/catalog";
 
 import { renderOgPage } from "./og-page";
 

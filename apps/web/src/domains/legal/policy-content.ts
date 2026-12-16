@@ -3,9 +3,9 @@
 import {
   getStaticPolicyDocument,
   isPolicySlug,
-} from "../../../../../packages/core/src/legal-policy";
+} from "@toonstudio/contracts/legal-policy";
 
-import type { PolicyDocument } from "../../../../../packages/core/src/legal-policy";
+import type { PolicyDocument } from "@toonstudio/contracts/legal-policy";
 
 import { apiPath } from "@/platform/api";
 
@@ -13,7 +13,7 @@ export {
   getStaticPolicyDocument,
   type PolicyDocument,
   type PolicySlug,
-} from "../../../../../packages/core/src/legal-policy";
+} from "@toonstudio/contracts/legal-policy";
 
 /** Same-origin JSON endpoint for non-React clients and operational checks. */
 export function policyApiUrl(slug: string): string {

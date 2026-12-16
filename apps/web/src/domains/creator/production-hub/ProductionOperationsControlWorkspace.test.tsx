@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProductionDemoProject } from "./production-demo";
 import { ProductionOperationsControlWorkspace } from "./ProductionOperationsControlWorkspace";
 
-import type { ExternalReviewAccess } from "@toonstudio/core/production";
+import type { ExternalReviewAccess } from "@toonstudio/contracts/production";
 import type { ProductionClientCommand } from "./production-api";
 
 afterEach(() => cleanup());

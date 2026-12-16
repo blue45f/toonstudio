@@ -1,7 +1,7 @@
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { ProductionTask } from "@toonstudio/core/production";
+import type { ProductionTask } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

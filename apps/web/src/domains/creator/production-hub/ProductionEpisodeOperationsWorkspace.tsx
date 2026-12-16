@@ -23,7 +23,7 @@ import type {
   EpisodeCollaboration,
   EpisodePlan,
   ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   buildEpisodePipelinePlan,

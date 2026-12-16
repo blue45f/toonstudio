@@ -7,6 +7,7 @@
  *   3회 연속 실패 서킷브레이커 및 무중단 WebGPU WGSL 자동 폴백을 단일 런타임으로 통합한다.
  */
 
+import { ShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
 import {
   LatencyHistogram,
   ZeroCopyRingScheduler,
@@ -284,6 +285,7 @@ export class WebGpuShaderPsoPrewarmer {
 
   private readonly cache = new Map<string, CompiledPsoEntry>();
   private readonly inflight = new Map<string, Promise<CompiledPsoEntry>>();
+  private readonly modules = new Map<string, WebGpuShaderModuleLike>();
   private readonly queue: PsoShaderDescriptor[] = [];
   private readonly queuedKeys = new Set<string>();
 
@@ -384,6 +386,29 @@ export class WebGpuShaderPsoPrewarmer {
     };
   }
 
+  /** 120Hz 프레임의 유휴 구간마다 하나씩 컴파일하고 즉시 요청과 PSO를 공유한다. */
+  scheduleIdle(descriptors: ReadonlyMap<string, PsoShaderDescriptor>) {
+    const idle = new ShaderPipelinePrewarmer({
+      sliceBudgetMs: 2,
+      compiler: {
+        backend: "webgpu",
+        compile: async (spec, _key, signal) => {
+          signal.throwIfAborted();
+          const descriptor = descriptors.get(spec.id);
+          if (!descriptor) throw new Error("unknown-studio-shader");
+          const key = computePsoCacheKey(descriptor, this.defaultTargetFormat);
+          if (!this.cache.has(key)) await this.compileOrJoin(descriptor, key, true);
+        },
+      },
+    });
+    idle.scheduleIdlePrewarm(Array.from(descriptors.values(), (spec) => ({
+      id: spec.shaderId, labelKo: spec.shaderId, category: "pigment-2d" as const,
+      priority: spec.priority, shaderSource: spec.wgslSource, entryPoint: spec.entryPoint,
+      estimatedCompileMs: spec.estimatedColdCompileMs,
+    })));
+    return idle;
+  }
+
   hasCached(descriptor: PsoShaderDescriptor): boolean {
     return this.cache.has(computePsoCacheKey(descriptor, this.defaultTargetFormat));
   }
@@ -457,10 +482,18 @@ export class WebGpuShaderPsoPrewarmer {
     isPrewarm: boolean,
   ): Promise<CompiledPsoEntry> {
     const startedMs = this.nowMs();
-    const shaderModule = this.device.createShaderModule({
-      label: `toonstudio:${descriptor.shaderId}`,
-      code: descriptor.wgslSource,
-    });
+    let shaderModule = this.modules.get(descriptor.wgslSource);
+    if (!shaderModule) {
+      shaderModule = this.device.createShaderModule({
+        label: `toonstudio:${descriptor.shaderId}`,
+        code: descriptor.wgslSource,
+      });
+      if (this.modules.size >= this.maxCacheSize) {
+        const oldest = this.modules.keys().next();
+        if (!oldest.done) this.modules.delete(oldest.value);
+      }
+      this.modules.set(descriptor.wgslSource, shaderModule);
+    }
 
     let pipeline: WebGpuPipelineLike;
     if (descriptor.pipelineKind === "render") {
@@ -575,6 +608,7 @@ export class StudioGpuNpuBridgeRuntime {
   private nativeFramesDispatched = 0;
   private fallbackFramesDispatched = 0;
   private ringSequence = 0;
+  private idle?: ShaderPipelinePrewarmer;
 
   constructor(options: StudioGpuNpuBridgeRuntimeOptions) {
     this.nowMs = options.nowMs ?? (() => Date.now());
@@ -607,6 +641,11 @@ export class StudioGpuNpuBridgeRuntime {
     options?: { readonly prewarmAllShaders?: boolean },
   ): Promise<NativeBridgeSessionPlan> {
     this.sessionPlan = negotiateNativeBridgeSession(probe);
+    this.idle?.dispose();
+    if (options?.prewarmAllShaders === undefined && typeof globalThis.requestIdleCallback === "function") {
+      this.idle = this.prewarmer.scheduleIdle(this.shaderCatalog);
+      return this.sessionPlan;
+    }
     const allShaders = Array.from(this.shaderCatalog.values());
     this.prewarmer.enqueue(allShaders);
     if (options?.prewarmAllShaders !== false) {

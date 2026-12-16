@@ -2,6 +2,36 @@ import { resolveStudioBg3dRotationRing } from "../../scripts/lib/studio-bg3d-rot
 
 import type { Locator, Page } from "@playwright/test";
 
+/**
+ * 최소 정착 프레임을 보장하되 SwiftShader 같은 저속 소프트웨어 렌더러에서는
+ * 경과 시간 상한(performance.now())에 도달하면 조기 종료해 장시간 정체를 막는다.
+ */
+export async function waitBg3dFrames(
+  page: Page,
+  frames: number,
+  maxMs: number = frames * 25,
+): Promise<void> {
+  if (frames <= 0) return;
+  await page.evaluate(
+    ({ count, ceilingMs }) =>
+      new Promise<void>((resolve) => {
+        const startedAt = performance.now();
+        const minFrames = Math.min(count, 2);
+        let completed = 0;
+        const tick = () => {
+          completed += 1;
+          if (completed >= count || (completed >= minFrames && performance.now() - startedAt >= ceilingMs)) {
+            resolve();
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { count: frames, ceilingMs: maxMs },
+  );
+}
+
 /** PNG는 선택 좌표의 관측에만 쓰고 앱의 객체·카메라·gizmo 상태는 변경하지 않는다. */
 export async function readStudioBg3dRotationRing(page: Page, canvas: Locator, png?: Buffer) {
   const shot = png ?? await canvas.screenshot();

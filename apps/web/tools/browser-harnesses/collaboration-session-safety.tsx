@@ -6,7 +6,7 @@ import { ProductionReviewWorkspace } from "../../src/domains/creator/production-
 import { ProductionSessionStatus } from "../../src/domains/creator/production-hub/ProductionSessionStatus";
 import { useProductionProjectSession } from "../../src/domains/creator/production-hub/use-production-project-session";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import "../../src/app/styles/globals.css";
 
 // 실제 프로젝트 훅과 HTTP client를 사용하지만 브라우저 검사는 합성 API 응답을 주입한다.

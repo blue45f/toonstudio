@@ -7,35 +7,6 @@ import { runtimeSpecifiers } from "./verify-api-runtime-imports.mjs";
 
 const WORKSPACE_RUNTIME_PACKAGES = Object.freeze([
   {
-    name: "@toonstudio/core",
-    sourceManifest: new URL("../packages/core/package.json", import.meta.url),
-    compiledDirectory: "packages/core",
-    exports: {
-      "./creator-role": "./creator-role.js",
-      "./creator-resources": "./creator-resources.js",
-      "./infrastructure-fabric": "./infrastructure-fabric.js",
-      "./production": "./production/index.js",
-    },
-    subpathEntries: [
-      {
-        target: "creator-role.js",
-        compiledEntry: "packages/core/src/creator-role.js",
-      },
-      {
-        target: "infrastructure-fabric.js",
-        compiledEntry: "packages/core/src/infrastructure-fabric.js",
-      },
-      {
-        target: "production/index.js",
-        compiledEntry: "packages/core/src/production/index.js",
-      },
-      {
-        target: "creator-resources.js",
-        compiledEntry: "packages/core/src/creator-resources.js",
-      },
-    ],
-  },
-  {
     name: "@toonstudio/studio-project-model",
     sourceManifest: new URL("../packages/studio-project-model/package.json", import.meta.url),
     compiledDirectory: "packages/studio-project-model",

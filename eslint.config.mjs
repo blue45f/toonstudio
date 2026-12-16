@@ -222,7 +222,7 @@ export default defineConfig(
   // AdminAnnouncements 의 활성 토글은 가시 텍스트와 checkbox 를 감싸는 유효한 wrapping label 이다.
   // 현재 jsx-a11y 판정이 이 동적 편집 폼의 중첩 연결을 놓치므로 해당 파일의 이 규칙만 제한적으로 끈다.
   {
-    files: ['apps/web/src/domains/admin/components/AdminAnnouncements.tsx'],
+    files: ['apps/admin-web/src/domains/console/components/AdminAnnouncements.tsx'],
     rules: {
       'jsx-a11y/label-has-associated-control': 'off',
     },
@@ -298,19 +298,6 @@ export default defineConfig(
     settings: {
       'import/resolver': { typescript: { project: 'tsconfig.json' }, node: true },
     },
-  },
-  // 기존 platform client 일부가 인증·Creator 도메인 구현을 직접 참조하는 migration debt.
-  // 새 platform 파일에는 예외를 추가하지 않으며, capability별 API client 이전과 함께 이 목록을 줄인다.
-  {
-    files: [
-      'apps/web/src/platform/api.ts',
-      'apps/web/src/platform/api.test.ts',
-      'apps/web/src/platform/creator-client.ts',
-      'apps/web/src/platform/creator-client.test.ts',
-      'apps/web/src/platform/me-client.ts',
-      'apps/web/src/platform/me-client.test.ts',
-    ],
-    rules: { 'boundaries/element-types': 'off' },
   },
 
   // apps/api — NestJS (Node). 데코레이터 + 빈 생성자/클래스 관용.
@@ -411,6 +398,39 @@ export default defineConfig(
       'apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.tsx',
     ],
     rules: { 'jsx-a11y/label-has-associated-control': 'off' },
+  },
+
+  // @toonstudio/core 패키지 폐기 영구 가드 — import / require / import() 재도입 차단.
+  {
+    files: ['**/*.{ts,tsx,mts,cts,js,mjs,cjs}'],
+    ignores: [
+      'scripts/assert-no-core.mts',
+      'scripts/codemods/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@toonstudio/core', '@toonstudio/core/*', '**/packages/core', '**/packages/core/**'],
+              message: '@toonstudio/core 패키지는 폐기되었습니다. @toonstudio/contracts/* 또는 앱 도메인 모듈을 사용하세요.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportExpression[source.value=/^(?:@toonstudio\\/core(?:\\/|$)|.*packages\\/core(?:\\/|$))/]",
+          message: '@toonstudio/core 동적 import는 금지됩니다. @toonstudio/contracts/* 를 사용하세요.',
+        },
+        {
+          selector: "CallExpression[callee.name='require'][arguments.0.value=/^(?:@toonstudio\\/core(?:\\/|$)|.*packages\\/core(?:\\/|$))/]",
+          message: '@toonstudio/core require 호출은 금지됩니다. @toonstudio/contracts/* 를 사용하세요.',
+        },
+      ],
+    },
   },
 
 )

@@ -35,7 +35,7 @@ import {
   ProductionVisualFlowBoard,
 } from "./ProductionVisualFlowBoard";
 import { openProductionDemoSession } from "./production-demo-adapter";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { reviewInboxItemHref } from "./review-request-model";
 import { ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";

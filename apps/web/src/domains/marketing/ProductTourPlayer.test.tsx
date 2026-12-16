@@ -95,7 +95,7 @@ const { suspendBgmForContext, resumeBgmForContext } = vi.hoisted(() => ({
   resumeBgmForContext: vi.fn(),
 }));
 
-vi.mock("@toonstudio/core/fx", () => ({
+vi.mock("@/shared/fx", () => ({
   suspendBgmForContext,
   resumeBgmForContext,
 }));

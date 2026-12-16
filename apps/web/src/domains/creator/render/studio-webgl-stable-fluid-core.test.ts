@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  resolveStudioFluidDemoAdoptionPlan,
-  studioFluidDemoEvaluationById,
-} from "../workspace/fluid-demo-evaluation";
-
-import {
   createStudioStableFluidState,
   splatStudioStableFluid,
   stepStudioStableFluid,
@@ -62,31 +57,5 @@ describe("studio webgl stable fluid core (MIT fluid lineage)", () => {
     expect(studioStableFluidMaxSpeed(wet)).toBeGreaterThan(
       studioStableFluidMaxSpeed(dry) * 1.5,
     );
-  });
-});
-
-describe("studio fluid demo evaluation", () => {
-  it("allows MIT fluid as supporting kernel and blocks unlicensed inkwash vendoring", () => {
-    const plan = resolveStudioFluidDemoAdoptionPlan();
-    expect(plan.wetPinPolicy.primaryPin).toBe(
-      "living-ink-and-wet-ink-runtime",
-    );
-    expect(plan.wetPinPolicy.supportingKernel).toBe(
-      "studio-webgl-stable-fluid-core",
-    );
-    expect(plan.wetPinPolicy.crossEngineFallback).toBe(false);
-
-    const pavel = studioFluidDemoEvaluationById(
-      "pavel-webgl-fluid-simulation",
-    );
-    expect(pavel?.mayVendorSource).toBe(true);
-    expect(pavel?.verdict).toBe("adopt-as-supporting-kernel");
-
-    const inkwash = studioFluidDemoEvaluationById("johnowhitaker-inkwash");
-    expect(inkwash?.mayVendorSource).toBe(false);
-    expect(inkwash?.verdict).toBe("inspire-living-ink-only");
-
-    const paint = studioFluidDemoEvaluationById("piellardj-paint-webgl");
-    expect(paint?.verdict).toBe("reference-not-product");
   });
 });

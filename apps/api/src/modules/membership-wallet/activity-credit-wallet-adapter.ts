@@ -17,7 +17,7 @@
 import type {
   ActivityPointKey,
   RewardMilestoneKey,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import type {
   CreditActivityCategory,
   CreditActivityRewardWallet,

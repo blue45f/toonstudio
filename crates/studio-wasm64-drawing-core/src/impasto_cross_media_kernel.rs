@@ -9,15 +9,29 @@ use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 #[inline]
 fn clamp01(v: f64) -> f64 {
-    if !v.is_finite() || v <= 0.0 { 0.0 } else if v >= 1.0 { 1.0 } else { v }
+    if !v.is_finite() || v <= 0.0 {
+        0.0
+    } else if v >= 1.0 {
+        1.0
+    } else {
+        v
+    }
 }
 #[inline]
 fn js_clamp_byte(v: f64) -> u8 {
-    if !v.is_finite() || v <= 0.0 { 0 } else if v >= 255.0 { 255 } else { (v + 0.5).floor() as u8 }
+    if !v.is_finite() || v <= 0.0 {
+        0
+    } else if v >= 255.0 {
+        255
+    } else {
+        (v + 0.5).floor() as u8
+    }
 }
 #[inline]
 fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
-    if edge1 <= edge0 { return if x >= edge1 { 1.0 } else { 0.0 }; }
+    if edge1 <= edge0 {
+        return if x >= edge1 { 1.0 } else { 0.0 };
+    }
     let t = clamp01((x - edge0) / (edge1 - edge0));
     t * t * (3.0 - 2.0 * t)
 }
@@ -90,12 +104,10 @@ pub fn deposit_impasto_bristle_ridge(
                     continue;
                 }
                 let norm = dist / radius;
-                let furrow =
-                    0.62 + 0.38 * (((rx * nx + ry * ny) / radius) * PI * bristles).cos();
+                let furrow = 0.62 + 0.38 * (((rx * nx + ry * ny) / radius) * PI * bristles).cos();
                 let shoulder = 1.0 - norm * norm * 0.55
                     + (-(((norm - 0.72) / 0.16) * ((norm - 0.72) / 0.16))).exp() * 0.45;
-                let local_h =
-                    thickness * shoulder * furrow * (1.0 - smoothstep(0.86, 1.0, norm));
+                let local_h = thickness * shoulder * furrow * (1.0 - smoothstep(0.86, 1.0, norm));
                 let alpha = opacity * (1.0 - smoothstep(0.78, 1.0, norm));
                 if alpha <= 0.01 {
                     continue;
@@ -182,15 +194,19 @@ pub fn apply_impasto_sobel_relief_rgba(
         let src_row = &src_rgba[rgba_row_off..rgba_row_off + w_u * 4];
         let out_row = &mut out_rgba[rgba_row_off..rgba_row_off + w_u * 4];
         for (x, (sr_px, out_px)) in src_row
-            .chunks_exact(4)
-            .zip(out_row.chunks_exact_mut(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(out_row.as_chunks_mut::<4>().0.iter_mut())
             .enumerate()
         {
             let center_h = raw_row[x];
             let xm = x.saturating_sub(1);
             let xp = (x + 1).min(w_u - 1);
-            let gx = top_h[xp] + 2.0 * mid_h[xp] + bot_h[xp] - (top_h[xm] + 2.0 * mid_h[xm] + bot_h[xm]);
-            let gy = bot_h[xm] + 2.0 * bot_h[x] + bot_h[xp] - (top_h[xm] + 2.0 * top_h[x] + top_h[xp]);
+            let gx =
+                top_h[xp] + 2.0 * mid_h[xp] + bot_h[xp] - (top_h[xm] + 2.0 * mid_h[xm] + bot_h[xm]);
+            let gy =
+                bot_h[xm] + 2.0 * bot_h[x] + bot_h[xp] - (top_h[xm] + 2.0 * top_h[x] + top_h[xp]);
             let slope_sq = gx * gx + gy * gy;
             // slope_mag <= 0.002 동치 임계값으로 평탄 픽셀 제곱근 계산 자체를 건너뛴다.
             if center_h <= 0.002 && slope_sq <= 4.0e-6 {
@@ -265,9 +281,7 @@ pub fn apply_cross_media_rgba(
 ) -> Result<[f32; 9], DrawingCoreError> {
     let pixel_count = checked_pixel_count(width, height)?;
     let rgba_len = checked_rgba_len(width, height)?;
-    if base_rgba.len() < rgba_len
-        || out_rgba.len() < rgba_len
-        || paper_heights.len() < pixel_count
+    if base_rgba.len() < rgba_len || out_rgba.len() < rgba_len || paper_heights.len() < pixel_count
     {
         return Err(DrawingCoreError::BufferLengthMismatch {
             expected: rgba_len,
@@ -342,8 +356,7 @@ pub fn apply_cross_media_rgba(
                         )
                     }
                     None => {
-                        let cov = watercolor_mask
-                            .map_or(def_cov, |wm| clamp01(f64::from(wm[idx])));
+                        let cov = watercolor_mask.map_or(def_cov, |wm| clamp01(f64::from(wm[idx])));
                         (def_rgb[0], def_rgb[1], def_rgb[2], cov)
                     }
                 };
@@ -645,4 +658,3 @@ pub fn apply_cross_media_rgba(
         ])
     })
 }
-

@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 
 import { errors, type Locator, type Page } from "playwright";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 
+import { suiteSource } from "./ci-suite-source.mjs";
 import {
   clickStudioControlAfterReadiness,
   prepareStudioDrawingUi,
@@ -14,7 +14,7 @@ type Surface = "comic" | "notice" | "beta" | "welcome" | "quickstart" | "viewpor
 
 it("모바일 브러시 helper 단독 변경도 PR과 스케줄·수동 화면 검사를 실행한다", () => {
   const helper = "scripts/lib/studio-mobile-brush-settings.ts";
-  const workflow: unknown = parse(readFileSync(new URL("../../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow: unknown = parse(suiteSource("studio-brush-filter-stability"));
   expect(workflow).toMatchObject({ on: {
     pull_request: { paths: expect.arrayContaining([helper]) },
   } });

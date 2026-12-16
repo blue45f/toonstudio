@@ -11,9 +11,71 @@ use crate::crypto::{
     unix_timestamp_ms, verify_password,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::{fetch_linked_accounts, PgAuthUser};
+use crate::security_middleware::{
+    database_unavailable_503, session_cookie_name, ApiError, RequestContext,
+};
 use crate::storage::CoreStorage;
 use crate::storage_types::UserRecord;
+
+pub fn handle_pg_read(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    pg: &PgReadPool,
+    pg_auth_user: Option<&PgAuthUser>,
+) -> Result<Option<HttpResponse>, ApiError> {
+    match (&req.method, req.normalized_lower_path.as_str()) {
+        (HttpMethod::Get, "/api/auth/session") => Ok(Some(get_session_pg(config, pg_auth_user))),
+        (HttpMethod::Get, "/api/auth/accounts") => get_accounts_pg(ctx, pg).map(Some),
+        _ => Ok(None),
+    }
+}
+
+fn get_session_pg(config: &ServerConfig, pg_auth_user: Option<&PgAuthUser>) -> HttpResponse {
+    let mut res = match pg_auth_user {
+        Some(user) => HttpResponse::json(
+            200,
+            &json!({ "authenticated": true, "user": user.to_json_profile() }),
+        ),
+        None => {
+            let mut r =
+                HttpResponse::json(200, &json!({ "authenticated": false, "user": Value::Null }));
+            r.clear_cookie(session_cookie_name(config), config.is_production());
+            r
+        }
+    };
+    res.set_header("Cache-Control", "private, no-store, max-age=0");
+    res.set_header("Pragma", "no-cache");
+    res
+}
+
+fn get_accounts_pg(ctx: &RequestContext, pg: &PgReadPool) -> Result<HttpResponse, ApiError> {
+    let Some(principal) = &ctx.auth_user else {
+        return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
+    };
+    let acct_opt = fetch_linked_accounts(pg, &principal.user_id)
+        .map_err(|_| database_unavailable_503("auth.accounts"))?;
+    let Some(acct) = acct_opt else {
+        return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
+    };
+    if !acct.active {
+        return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
+    }
+    let method_count = acct.providers.len() + usize::from(acct.password);
+    let mut res = HttpResponse::json(
+        200,
+        &json!({
+            "password": acct.password,
+            "emailVerified": acct.email_verified,
+            "providers": acct.providers,
+            "loginMethodCount": method_count,
+        }),
+    );
+    res.set_header("Cache-Control", "no-store, max-age=0");
+    Ok(res)
+}
 
 pub fn handle(
     req: &HttpRequest,
@@ -21,17 +83,27 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    handle_with_ext(req, ctx, config, storage, None)
+}
+
+pub fn handle_with_ext(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    ext: Option<&crate::routes::auth_extended::AuthExtendedState>,
+) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.normalized_lower_path.as_str()) {
         (HttpMethod::Get, "/api/auth/providers") => Ok(Some(get_providers(config, storage))),
-        (HttpMethod::Get, "/api/auth/session") => Ok(Some(get_session(ctx, config, storage))),
+        (HttpMethod::Get, "/api/auth/session") => Ok(Some(get_session(ctx, config, storage, ext))),
         (HttpMethod::Post, "/api/auth/signup") => signup(req, config, storage).map(Some),
         (HttpMethod::Post, "/api/auth/email/verify") => verify_email(req, storage).map(Some),
-        (HttpMethod::Post, "/api/auth/login") => login(req, config, storage).map(Some),
+        (HttpMethod::Post, "/api/auth/login") => login(req, config, storage, ext).map(Some),
         (HttpMethod::Post, "/api/auth/logout") => logout(ctx, config, storage).map(Some),
-        (HttpMethod::Get, "/api/auth/accounts") => get_accounts(ctx, storage).map(Some),
+        (HttpMethod::Get, "/api/auth/accounts") => get_accounts(ctx, storage, ext).map(Some),
         (HttpMethod::Delete, path) if path.starts_with("/api/auth/accounts/") => {
             let provider = path.trim_start_matches("/api/auth/accounts/");
-            unlink_account(provider, ctx, config, storage).map(Some)
+            unlink_account(provider, ctx, config, storage, ext).map(Some)
         }
         _ => Ok(None),
     }
@@ -115,23 +187,26 @@ fn get_session(
     ctx: &RequestContext,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
+    ext: Option<&crate::routes::auth_extended::AuthExtendedState>,
 ) -> HttpResponse {
     let mut res = match &ctx.auth_user {
-        Some(principal) => match storage.find_user_by_id(&principal.user_id) {
-            Some(user) if user.status == "active" => HttpResponse::json(
-                200,
-                &json!({ "authenticated": true, "user": user_projection(&user) }),
-            ),
-            _ => {
-                let mut r = HttpResponse::json(
+        Some(principal) if !ext.is_some_and(|e| e.is_user_merged(&principal.user_id)) => {
+            match storage.find_user_by_id(&principal.user_id) {
+                Some(user) if user.status == "active" => HttpResponse::json(
                     200,
-                    &json!({ "authenticated": false, "user": Value::Null }),
-                );
-                r.clear_cookie(session_cookie_name(config), config.is_production());
-                r
+                    &json!({ "authenticated": true, "user": user_projection(&user) }),
+                ),
+                _ => {
+                    let mut r = HttpResponse::json(
+                        200,
+                        &json!({ "authenticated": false, "user": Value::Null }),
+                    );
+                    r.clear_cookie(session_cookie_name(config), config.is_production());
+                    r
+                }
             }
-        },
-        None => {
+        }
+        _ => {
             let mut r =
                 HttpResponse::json(200, &json!({ "authenticated": false, "user": Value::Null }));
             r.clear_cookie(session_cookie_name(config), config.is_production());
@@ -290,6 +365,7 @@ fn login(
     req: &HttpRequest,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
+    ext: Option<&crate::routes::auth_extended::AuthExtendedState>,
 ) -> Result<HttpResponse, ApiError> {
     let body: Value = serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("요청 본문 JSON 형식이 올바르지 않아요."))?;
@@ -317,7 +393,12 @@ fn login(
     };
 
     let user_opt = storage.find_user_by_email(&email);
-    let stored_hash = user_opt.as_ref().and_then(|u| u.password_hash.as_deref());
+    let override_hash = user_opt
+        .as_ref()
+        .and_then(|u| ext.and_then(|e| e.effective_password_hash(u)));
+    let stored_hash = override_hash
+        .as_deref()
+        .or_else(|| user_opt.as_ref().and_then(|u| u.password_hash.as_deref()));
     let valid = verify_password(password, stored_hash);
     let Some(user) = user_opt else {
         return Err(ApiError::unauthorized(
@@ -331,7 +412,7 @@ fn login(
             "이메일 또는 비밀번호를 확인해 주세요.",
         ));
     }
-    if user.status != "active" {
+    if user.status != "active" || ext.is_some_and(|e| e.is_user_merged(&user.id)) {
         return Err(ApiError::forbidden("사용할 수 없는 계정이에요."));
     }
     if user.email_verified_at.is_none() {
@@ -360,24 +441,34 @@ fn logout(
     Ok(res)
 }
 
-fn get_accounts(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn get_accounts(
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+    ext: Option<&crate::routes::auth_extended::AuthExtendedState>,
+) -> Result<HttpResponse, ApiError> {
     let Some(principal) = &ctx.auth_user else {
         return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
     };
     let Some(user) = storage.find_user_by_id(&principal.user_id) else {
         return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
     };
-    if user.status != "active" {
+    if user.status != "active" || ext.is_some_and(|e| e.is_user_merged(&user.id)) {
         return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
     }
-    let providers: Vec<&String> = user.linked_providers.iter().collect();
-    let method_count = providers.len() + usize::from(user.password_hash.is_some());
+    let providers = ext
+        .map(|e| e.linked_providers_for(&user))
+        .unwrap_or_else(|| user.linked_providers.clone());
+    let has_pw = ext
+        .and_then(|e| e.effective_password_hash(&user))
+        .or_else(|| user.password_hash.clone())
+        .is_some();
+    let method_count = providers.len() + usize::from(has_pw);
     Ok(HttpResponse::json(
         200,
         &json!({
-            "password": user.password_hash.is_some(),
+            "password": has_pw,
             "emailVerified": user.email_verified_at.is_some(),
-            "providers": providers,
+            "providers": providers.into_iter().collect::<Vec<_>>(),
             "loginMethodCount": method_count,
         }),
     ))
@@ -388,6 +479,7 @@ fn unlink_account(
     ctx: &RequestContext,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
+    ext: Option<&crate::routes::auth_extended::AuthExtendedState>,
 ) -> Result<HttpResponse, ApiError> {
     let Some(principal) = &ctx.auth_user else {
         return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
@@ -397,6 +489,30 @@ fn unlink_account(
             400,
             json!({ "error": "지원하지 않는 제공자예요." }),
         ));
+    }
+    if let Some(e) = ext {
+        if let Some(user) = storage.find_user_by_id(&principal.user_id) {
+            let providers = e.linked_providers_for(&user);
+            let has_pw = e.effective_password_hash(&user).is_some();
+            if providers.contains(provider) && (providers.len() + usize::from(has_pw)) <= 1 {
+                return Err(ApiError::conflict(
+                    "LAST_LOGIN_METHOD",
+                    "마지막 로그인 수단은 해제할 수 없어요.",
+                    None,
+                ));
+            }
+            if !user.linked_providers.contains(provider)
+                && e.unlink_extra_provider(&principal.user_id, provider)
+            {
+                let _ = storage.revoke_user_sessions(&principal.user_id);
+                let mut res = HttpResponse::json(
+                    200,
+                    &json!({ "ok": true, "provider": provider, "reauthenticationRequired": true }),
+                );
+                res.clear_cookie(session_cookie_name(config), config.is_production());
+                return Ok(res);
+            }
+        }
     }
     let (changed, _) = storage
         .unlink_provider(&principal.user_id, provider)

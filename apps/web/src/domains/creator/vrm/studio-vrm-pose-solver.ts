@@ -14,6 +14,8 @@
 
 import * as THREE from "three";
 
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+
 export interface PoseLandmark {
   x: number;
   y: number;
@@ -86,11 +88,22 @@ const EULER_ORDER = "XYZ" as const;
  * MediaPipe(Y-down, Z-전방) → three/VRM(Y-up, Z-후방) 좌표 변환.
  * 미러 시 x 부호를 뒤집고, z(깊이)는 노이즈 억제를 위해 감쇠한다.
  */
-const _frameA = new THREE.Vector3();
-const _frameB = new THREE.Vector3();
-const _frameZ = new THREE.Vector3();
-const _frameBasisMat = new THREE.Matrix4();
-const _scratchEuler = new THREE.Euler();
+const _solverScratch = STUDIO_VRM_MATH_SCRATCH_LANES.poseSolver;
+const _frameA = _solverScratch.vec3[0]!;
+const _frameB = _solverScratch.vec3[1]!;
+const _frameZ = _solverScratch.vec3[2]!;
+const _poseTmpVecA = _solverScratch.vec3[3]!;
+const _poseTmpVecB = _solverScratch.vec3[4]!;
+const _poseTmpVecC = _solverScratch.vec3[5]!;
+const _frameBasisMat = _solverScratch.mat4[0]!;
+const _scratchEuler = _solverScratch.euler[0]!;
+const _poseQuat = _solverScratch.quat;
+const _identQuat = new THREE.Quaternion();
+const _twoBoneResult = {
+  parent: new THREE.Quaternion(),
+  child: new THREE.Quaternion(),
+  childWorld: new THREE.Quaternion(),
+};
 const MAX_CACHED_POSE_LANDMARKS = 33;
 const _lmCache: THREE.Vector3[] = Array.from({ length: MAX_CACHED_POSE_LANDMARKS }, () => new THREE.Vector3());
 const _lmValid = new Uint8Array(MAX_CACHED_POSE_LANDMARKS);
@@ -126,6 +139,7 @@ function frameFromAxes(
   primary: THREE.Vector3,
   primaryAxis: "x" | "y",
   hint: THREE.Vector3,
+  out: THREE.Quaternion,
 ): THREE.Quaternion | null {
   const aLenSq = _frameA.copy(primary).lengthSq();
   if (!Number.isFinite(aLenSq) || aLenSq < 1e-8) return null;
@@ -138,27 +152,27 @@ function frameFromAxes(
   const x = primaryAxis === "x" ? _frameA : _frameB;
   const y = primaryAxis === "x" ? _frameB : _frameA;
   _frameZ.crossVectors(x, y);
-  return new THREE.Quaternion().setFromRotationMatrix(_frameBasisMat.makeBasis(x, y, _frameZ));
+  return out.setFromRotationMatrix(_frameBasisMat.makeBasis(x, y, _frameZ));
 }
 
 /** `q` 에서 `axis` 둘레의 비틀림 성분(swing-twist 분해의 twist). 반 바퀴 swing 처럼 정의되지 않으면 항등. */
-function twistAbout(q: THREE.Quaternion, axis: THREE.Vector3): THREE.Quaternion {
+function twistAbout(q: THREE.Quaternion, axis: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
   const dotVal = q.x * axis.x + q.y * axis.y + q.z * axis.z;
-  const twist = new THREE.Quaternion(axis.x * dotVal, axis.y * dotVal, axis.z * dotVal, q.w);
-  if (!Number.isFinite(twist.lengthSq()) || twist.lengthSq() < 1e-12) return new THREE.Quaternion();
-  return twist.normalize();
+  out.set(axis.x * dotVal, axis.y * dotVal, axis.z * dotVal, q.w);
+  if (!Number.isFinite(out.lengthSq()) || out.lengthSq() < 1e-12) return out.identity();
+  return out.normalize();
 }
 
 /** 각도가 `max` 를 넘으면 같은 축으로 `max` 까지만 돌린다. */
-function clampAngle(q: THREE.Quaternion, max: number): THREE.Quaternion {
+function clampAngle(q: THREE.Quaternion, max: number, out: THREE.Quaternion): THREE.Quaternion {
   const sinHalf = Math.hypot(q.x, q.y, q.z);
   const cosHalf = Math.abs(q.w);
   if (!Number.isFinite(sinHalf) || !Number.isFinite(cosHalf) || !Number.isFinite(max) || max <= 0) {
-    return new THREE.Quaternion();
+    return out.identity();
   }
   const angle = 2 * Math.atan2(sinHalf, cosHalf);
-  if (angle <= max) return q;
-  return new THREE.Quaternion().slerp(q, max / angle);
+  if (angle <= max) return out.copy(q);
+  return out.identity().slerp(q, max / angle);
 }
 
 function quatToEuler(q: THREE.Quaternion): readonly [number, number, number] {
@@ -182,14 +196,16 @@ function solveTwoBone(
   const upperDir = dir(root, mid);
   const lowerDir = dir(mid, tip);
   if (!upperDir || !lowerDir) return null;
-  // 각 마디의 최소 회전은 부모 프레임 안에서 잡는다. 몸 전체가 돌면 팔다리도 같이 돌아(무릎이 몸과 같은 쪽을 본다)
-  // 부모 상대 회전은 그대로다. 월드에서 잡으면 몸을 돌린 만큼 팔다리가 거꾸로 비틀린다.
-  const frame = parentWorld ?? new THREE.Quaternion();
-  const parentLocal = new THREE.Quaternion().setFromUnitVectors(rest, upperDir.clone().applyQuaternion(frame.clone().invert()));
-  const qParentWorld = frame.clone().multiply(parentLocal);
-  const qChildLocal = new THREE.Quaternion().setFromUnitVectors(rest, lowerDir.clone().applyQuaternion(qParentWorld.clone().invert()));
-  const qChildWorld = qParentWorld.clone().multiply(qChildLocal);
-  return { parent: parentLocal, child: qChildLocal, childWorld: qChildWorld };
+  const frame = parentWorld ?? _poseQuat[2]!.identity();
+  const invFrame = _poseQuat[3]!.copy(frame).invert();
+  const localUpper = _poseTmpVecA.copy(upperDir).applyQuaternion(invFrame);
+  _twoBoneResult.parent.setFromUnitVectors(rest, localUpper);
+  const qParentWorld = _poseQuat[3]!.copy(frame).multiply(_twoBoneResult.parent);
+  const invParentWorld = _poseQuat[2]!.copy(qParentWorld).invert();
+  const localLower = _poseTmpVecB.copy(lowerDir).applyQuaternion(invParentWorld);
+  _twoBoneResult.child.setFromUnitVectors(rest, localLower);
+  _twoBoneResult.childWorld.copy(qParentWorld).multiply(_twoBoneResult.child);
+  return _twoBoneResult;
 }
 
 /** 단일 본(발 등) 월드 방향 회전. */
@@ -197,12 +213,13 @@ function solveOneBone(
   from: THREE.Vector3,
   to: THREE.Vector3,
   parentWorld: THREE.Quaternion,
-  rest: THREE.Vector3
+  rest: THREE.Vector3,
+  out: THREE.Quaternion,
 ): THREE.Quaternion | null {
   const d = dir(from, to);
   if (!d) return null;
-  const world = new THREE.Quaternion().setFromUnitVectors(rest, d);
-  return parentWorld.clone().invert().multiply(world);
+  out.setFromUnitVectors(rest, d);
+  return _poseQuat[3]!.copy(parentWorld).invert().multiply(out);
 }
 
 /**
@@ -255,10 +272,10 @@ export function solvePoseToVrmBones(
   // ── 골반(hips) ───────────────────────────────────────────────
   // 좌우 골반을 잇는 선이 골반의 좌우 축이다. 몸을 돌리면(yaw) 그 선이 돌고, 한쪽 골반이 올라가면(roll) 기운다.
   // 앞뒤 기울기는 랜드마크로 따로 보이지 않으므로 상체에 맡긴다. 다리와 상체는 이 골반 프레임 상대로 푼다.
-  let hipsWorld = new THREE.Quaternion();
+  let hipsWorld = _poseQuat[0]!.identity();
   if (visOk(POSE_LM.leftHip, POSE_LM.rightHip)) {
     const hipAxis = dir(vec(POSE_LM.rightHip), vec(POSE_LM.leftHip));
-    const hips = hipAxis ? frameFromAxes(hipAxis, "x", TORSO_UP) : null;
+    const hips = hipAxis ? frameFromAxes(hipAxis, "x", TORSO_UP, _poseQuat[0]!) : null;
     if (hips) {
       hipsWorld = hips;
       out.hips = quatToEuler(hips);
@@ -275,13 +292,13 @@ export function solvePoseToVrmBones(
     const spineDir = dir(hipC, shoulderC);
     if (spineDir) {
       const shoulderAxis = dir(vec(POSE_LM.rightShoulder), vec(POSE_LM.leftShoulder));
-      const chestFull = (shoulderAxis ? frameFromAxes(spineDir, "y", shoulderAxis) : null)
-        ?? new THREE.Quaternion().setFromUnitVectors(TORSO_UP, spineDir);
-      const relative = hipsWorld.clone().invert().multiply(chestFull);
-      const damped = new THREE.Quaternion().slerp(relative, TORSO_LEAN);
-      torsoWorld = hipsWorld.clone().multiply(damped);
-      out.spine = quatToEuler(new THREE.Quaternion().slerp(damped, 0.6));
-      out.chest = quatToEuler(new THREE.Quaternion().slerp(damped, 0.4));
+      const chestFull = (shoulderAxis ? frameFromAxes(spineDir, "y", shoulderAxis, _poseQuat[1]!) : null)
+        ?? _poseQuat[1]!.setFromUnitVectors(TORSO_UP, spineDir);
+      const relative = _poseQuat[2]!.copy(hipsWorld).invert().multiply(chestFull);
+      const damped = _poseQuat[3]!.copy(_identQuat).slerp(relative, TORSO_LEAN);
+      torsoWorld = _poseQuat[1]!.copy(hipsWorld).multiply(damped);
+      out.spine = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.6));
+      out.chest = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.4));
     }
   }
   const upperBodyWorld = torsoWorld ?? hipsWorld;
@@ -292,14 +309,21 @@ export function solvePoseToVrmBones(
     const earAxis = dir(vec(POSE_LM.rightEar), vec(POSE_LM.leftEar));
     const earMid = vec(POSE_LM.leftEar).add(vec(POSE_LM.rightEar)).multiplyScalar(0.5);
     const facing = dir(earMid, vec(POSE_LM.nose));
-    const observed = earAxis && facing ? frameFromAxes(earAxis, "x", new THREE.Vector3().crossVectors(facing, earAxis)) : null;
-    const rest = frameFromAxes(new THREE.Vector3(1, 0, 0), "x", new THREE.Vector3().crossVectors(REST_NOSE_DIRECTION, new THREE.Vector3(1, 0, 0)));
+    const observed = earAxis && facing
+      ? frameFromAxes(earAxis, "x", _poseTmpVecA.crossVectors(facing, earAxis), _poseQuat[2]!)
+      : null;
+    const rest = frameFromAxes(
+      _poseTmpVecA.set(1, 0, 0),
+      "x",
+      _poseTmpVecB.crossVectors(REST_NOSE_DIRECTION, _poseTmpVecA),
+      _poseQuat[3]!,
+    );
     if (observed && rest) {
       const headWorld = observed.multiply(rest.invert());
-      const relative = upperBodyWorld.clone().invert().multiply(headWorld);
-      const damped = new THREE.Quaternion().slerp(relative, HEAD_FOLLOW);
-      out.neck = quatToEuler(new THREE.Quaternion().slerp(damped, 0.4));
-      out.head = quatToEuler(new THREE.Quaternion().slerp(damped, 0.6));
+      const relative = _poseQuat[3]!.copy(upperBodyWorld).invert().multiply(headWorld);
+      const damped = _poseQuat[2]!.copy(_identQuat).slerp(relative, HEAD_FOLLOW);
+      out.neck = quatToEuler(_poseQuat[3]!.copy(_identQuat).slerp(damped, 0.4));
+      out.head = quatToEuler(_poseQuat[3]!.copy(_identQuat).slerp(damped, 0.6));
     }
   }
 
@@ -324,15 +348,29 @@ export function solvePoseToVrmBones(
     const knuckles = vec(pinkyIdx).add(vec(indexIdx)).multiplyScalar(0.5);
     const fingers = dir(vec(wIdx), knuckles);
     const across = dir(vec(pinkyIdx), vec(indexIdx));
-    const observed = fingers && across ? frameFromAxes(fingers, "x", new THREE.Vector3().crossVectors(across, fingers)) : null;
-    const restFrame = frameFromAxes(rest, "x", new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), rest));
+    const observed = fingers && across
+      ? frameFromAxes(fingers, "x", _poseTmpVecA.crossVectors(across, fingers), _poseQuat[2]!)
+      : null;
+    const restFrame = frameFromAxes(
+      rest,
+      "x",
+      _poseTmpVecB.crossVectors(_poseTmpVecC.set(0, 0, 1), rest),
+      _poseQuat[3]!,
+    );
     if (!observed || !restFrame) return;
     const handWorld = observed.multiply(restFrame.invert());
-    const handFull = r.childWorld.clone().invert().multiply(handWorld);
-    const forearmTwist = clampAngle(
-      new THREE.Quaternion().slerp(twistAbout(handFull, rest), FOREARM_TWIST_SHARE), FOREARM_TWIST_MAX);
-    out[`${sideName(side)}LowerArm`] = quatToEuler(r.child.clone().multiply(forearmTwist));
-    out[`${sideName(side)}Hand`] = quatToEuler(clampAngle(forearmTwist.clone().invert().multiply(handFull), HAND_MAX_ANGLE));
+    const handFull = _poseQuat[3]!.copy(r.childWorld).invert().multiply(handWorld);
+    const twisted = twistAbout(handFull, rest, _twoBoneResult.parent);
+    const sharedTwist = _poseQuat[2]!.copy(_identQuat).slerp(twisted, FOREARM_TWIST_SHARE);
+    // Keep clamped forearm twist in _twoBoneResult.parent (no longer used for this arm), freeing _poseQuat[2].
+    const forearmTwist = clampAngle(sharedTwist, FOREARM_TWIST_MAX, _twoBoneResult.parent);
+    out[`${sideName(side)}LowerArm`] = quatToEuler(_poseQuat[2]!.copy(r.child).multiply(forearmTwist));
+    const clampedHand = clampAngle(
+      _poseQuat[2]!.copy(forearmTwist).invert().multiply(handFull),
+      HAND_MAX_ANGLE,
+      _poseQuat[3]!,
+    );
+    out[`${sideName(side)}Hand`] = quatToEuler(clampedHand);
   };
   arm("left", POSE_LM.leftShoulder, POSE_LM.leftElbow, POSE_LM.leftWrist, POSE_LM.leftPinky, POSE_LM.leftIndex, REST_ARM_LEFT);
   arm("right", POSE_LM.rightShoulder, POSE_LM.rightElbow, POSE_LM.rightWrist, POSE_LM.rightPinky, POSE_LM.rightIndex, REST_ARM_RIGHT);
@@ -352,7 +390,7 @@ export function solvePoseToVrmBones(
     out[`${sideName(side)}LowerLeg`] = quatToEuler(r.child);
     // 발: 부모(하퇴)의 월드 회전을 제거한 부모상대 회전.
     if (visOk(heelIdx)) {
-      const foot = solveOneBone(vec(aIdx), vec(heelIdx), r.childWorld, REST_FOOT);
+      const foot = solveOneBone(vec(aIdx), vec(heelIdx), r.childWorld, REST_FOOT, _poseQuat[2]!);
       if (foot) out[`${sideName(side)}Foot`] = quatToEuler(foot);
     }
   };

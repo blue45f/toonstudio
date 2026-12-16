@@ -74,10 +74,7 @@ describe("provider-neutral static security headers", () => {
     expect(connections).toContain("https://api.anthropic.com");
     // Gemini(BYOK)도 브라우저가 사용자 키로 공식 API를 직접 호출할 수 있도록 허용한다.
     expect(connections).toContain("https://generativelanguage.googleapis.com");
-    expect(connections).toContain(
-      "https://ybsgfhofuvkhywbpytnl.supabase.co",
-    );
-    expect(connections).not.toContain("https://*.supabase.co");
+    expect(connections).not.toContain("supabase.co");
     // Pretendard CSS ships a sourceMappingURL on jsDelivr; DevTools fetches it via connect-src.
     expect(connections).toContain("https://cdn.jsdelivr.net");
     expect(connections).toContain(

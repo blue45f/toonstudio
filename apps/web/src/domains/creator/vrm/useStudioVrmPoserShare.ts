@@ -52,7 +52,7 @@ import {
 } from "./StudioVrmPoserTypes";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterPoseLibrary } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
 import type {
   VRM,
@@ -66,7 +66,7 @@ import {
 } from "@/platform/creator-client";
 import { useT } from "@/shared/lib/i18n";
 
-export function useStudioVrmPoserShare(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
   const {
     setError,
     modelName,
@@ -430,7 +430,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserHost): void {
     }
   }
 
-  Object.assign(h, {
+  return Object.assign(h, {
     handleSharePoseToServer,
   });
 }

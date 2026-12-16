@@ -3,7 +3,7 @@ import { validateProductionWorkflowMutation } from "@toonstudio/contracts/produc
 import {
   isProductionIdentity, isProductionResubmissionEvidenceRef, planProductionReviewResubmission, ProductionResubmissionError,
   type ProductionProjectAggregate, type ProductionTaskOutputCaptures, type Submission,
-} from "../../../../../packages/core/src/production";
+} from "@toonstudio/contracts/production";
 
 import { assertProductionSubmissionActor, assertProductionTaskMutationSafety } from "./production-approval-command";
 import { ProductionCommandSchema, type ProductionCommand } from "./production-collaboration.dto";

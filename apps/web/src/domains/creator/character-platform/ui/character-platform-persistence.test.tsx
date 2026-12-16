@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost, type PoserTestPorts } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Bone, Group, Vector3 } from "three";
@@ -293,8 +294,8 @@ describe("character SQLite persistence", () => {
 });
 
 describe("workbench document and pose actions", () => {
-  function readyWorkbench(overrides: Partial<StudioVrmPoserHost> = {}) {
-    const h = { ...host(), ...overrides } as StudioVrmPoserHost;
+  function readyWorkbench(overrides: PoserTestPorts = {}) {
+    const h = poserTestHost({ ...host(), ...overrides });
     return renderHook(() => {
       const binding = useCharacterShaperBinding(h);
       return useCharacterPlatformWorkbench(h, {
@@ -421,12 +422,12 @@ describe("workbench document and pose actions", () => {
     }
     scene.updateMatrixWorld(true);
     const armBefore = arm.quaternion.clone();
-    const h: StudioVrmPoserHost = { ...host(), status: "ready", customBones: { spine: { rotation: [0.1, 0.2, 0.3] }, leftUpperArm: { rotation: [0.1, 0.2, 0] } }, customYOffset: -0.02,
+    const h = poserTestHost({ ...host(), status: "ready", customBones: { spine: { rotation: [0.1, 0.2, 0.3] }, leftUpperArm: { rotation: [0.1, 0.2, 0] } }, customYOffset: -0.02,
       bodyRotation: 0, poseTranslations: { version: 1, root: [0, 0, 0], hips: [0, 0, 0], spine: [0, 0, 0] }, handlePhotoPoseApply: apply,
       vrm: { scene, humanoid: { getNormalizedBoneNode: (name: string) => nodes.get(name) ?? null, update: () => {} } },
-      setCustomBones: (value: unknown) => { h.customBones = value; }, setCustomYOffset: (value: number) => { h.customYOffset = value; },
-      setPoseTranslations: (value: unknown) => { h.poseTranslations = value; }, setBodyRotation: (value: number) => { h.bodyRotation = value; },
-    };
+      setCustomBones: (value: StudioVrmPoserHost["customBones"]) => { h.customBones = value; }, setCustomYOffset: (value: number) => { h.customYOffset = value; },
+      setPoseTranslations: (value: StudioVrmPoserHost["poseTranslations"]) => { h.poseTranslations = value; }, setBodyRotation: (value: number) => { h.bodyRotation = value; },
+    });
     const hook = renderHook(() => useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h))); await act(async () => {});
     act(() => hook.result.current.setSelectedPoseRegions(["torso"]));
     expect(hook.result.current.selectedPoseRegions).toEqual(["torso"]);

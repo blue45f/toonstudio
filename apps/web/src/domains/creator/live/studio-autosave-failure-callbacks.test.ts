@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioAutosaveDocumentBusy, StudioAutosaveDocumentBusyError } from "../storage/autosave-opfs-error";
 import {
   createStudioAutosaveMonotonicGate,
@@ -11,7 +11,7 @@ import {
 } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
 
 type FailurePath = "normal" | "lifecycle";
-const hostSource = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+const hostSource = readStudioCuttoonEditorHostSource();
 const host = ts.createSourceFile("StudioCuttoonEditorHost.tsx", hostSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const callbacks = new Map<FailurePath, string>();
 const markers: Readonly<Record<FailurePath, string>> = {

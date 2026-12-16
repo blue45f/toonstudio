@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import type { SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import type { StudioScopedAuthorization } from "./studio-scoped-write-store";
 import { scopedEntityKey } from "./studio-scoped-write-effects";
 import { assertStudioScopedTaskOutputAuthorization } from "./studio-scoped-write-purpose";

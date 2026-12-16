@@ -160,7 +160,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
         id: "cta-changed-state",
         clauses: [
           {
-            file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+            file: "apps/web/src/domains/creator/cuttoon-editor/slices/useMainMenuSlice.ts",
             allOf: [
               "materializeStudioEditableRasterCopy",
               "setSelectedId(composite.id)",
@@ -173,7 +173,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
         id: "target-selectable-after-cta",
         clauses: [
           {
-            file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+            file: "apps/web/src/domains/creator/cuttoon-editor/slices/useMainMenuSlice.ts",
             allOf: [
               'case "activate-selection"',
               "applyPixelSelectionActivation(resumePlan.selectionTool)",
@@ -186,7 +186,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
         id: "entry-visible-after-target-selection",
         clauses: [
           {
-            file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+            file: "apps/web/src/domains/creator/cuttoon-editor/slices/useMainMenuSlice.ts",
             allOf: [
               'case "arm-retouch"',
               "openInspectorRoute(",
@@ -218,7 +218,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "prerequisite-explained",
         clauses: [{
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/useCompanionLayerSelectionSlice.ts",
           allOf: ["자유선 펜 획 하나를 선택하세요.", "paperVectorRefinementUnavailableReason"],
         }],
       },
@@ -319,10 +319,14 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
             "Esc로 취소",
           ],
         }, {
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/usePanelHandlersSlice.ts",
           allOf: [
-            'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"',
+            'from "../../cuttoon-edit/studio-host-surface-and-comment-helpers"',
             "buildStudioLeftToolRailHandlers({",
+          ],
+        }, {
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/useEditorSurfaceRenderSlice.tsx",
+          allOf: [
             "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],
         }],
@@ -337,7 +341,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "entry-visible-after-target-selection",
         clauses: [{
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/useRasterFilterDialogSlice.ts",
           allOf: ["openPixelSelectionTransform", "openInspectorRoute("],
         }],
       },
@@ -376,10 +380,14 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
             "프레임 애니메이션으로 편집할 이미지를 선택하세요 · Esc로 취소",
           ],
         }, {
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/usePanelHandlersSlice.ts",
           allOf: [
-            'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"',
+            'from "../../cuttoon-edit/studio-host-surface-and-comment-helpers"',
             "buildStudioLeftToolRailHandlers({",
+          ],
+        }, {
+          file: "apps/web/src/domains/creator/cuttoon-editor/slices/useEditorSurfaceRenderSlice.tsx",
+          allOf: [
             "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],
         }],

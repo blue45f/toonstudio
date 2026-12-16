@@ -11,8 +11,6 @@ import { planGroupClickSelection } from "../workspace/group-selection";
 import { useStudioVectorNodeBubbleEdit } from "../vector/studio-node-bubble-edit-controller";
 
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
-import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
-import { studioCanvasDocumentSelectionEnabled } from "./studio-canvas-selection-authority";
 
 import type { StudioCuttoonStagePointersApi } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-api";
 import type { StudioCuttoonStagePointersHost } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-types";
@@ -103,7 +101,6 @@ describe("Skia 문서 선택의 도구 권위 경계", () => {
     expect(source).toContain("commentPinArmed: viewport.commentPinArmed,");
     expect(source).toContain("autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,");
     expect(source).toContain("selectionState={documentLayerProps}");
-    expect(studioCanvasDocumentSelectionEnabled).toBe(canSelectStudioCanvasElement);
   });
   it.each(Object.keys(idleSelection).filter((key) => key !== "tool"))(
     "%s 동안 요소 선택을 바꾸지 않고 상위 포인터 이벤트를 보존한다",

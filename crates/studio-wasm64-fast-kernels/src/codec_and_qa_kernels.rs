@@ -54,8 +54,8 @@ pub fn crc32_ieee_u8(data: &[u8], seed_crc: u32) -> u32 {
         return seed_crc;
     }
     let mut crc = !seed_crc;
-    let mut chunks = data.chunks_exact(8);
-    for chunk in &mut chunks {
+    let (chunks, remainder) = data.as_chunks::<8>();
+    for chunk in chunks {
         let d0 = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) ^ crc;
         let d1 = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
         crc = CRC32_TABLES[7][(d0 & 0xFF) as usize]
@@ -67,7 +67,7 @@ pub fn crc32_ieee_u8(data: &[u8], seed_crc: u32) -> u32 {
             ^ CRC32_TABLES[1][((d1 >> 16) & 0xFF) as usize]
             ^ CRC32_TABLES[0][(d1 >> 24) as usize];
     }
-    for &byte in chunks.remainder() {
+    for &byte in remainder {
         let idx = ((crc ^ u32::from(byte)) & 0xFF) as usize;
         crc = (crc >> 8) ^ CRC32_TABLES[0][idx];
     }
@@ -192,7 +192,7 @@ pub fn png_unfilter_scanlines_u8(
 
 #[inline]
 fn sqrt_f64_no_std(x: f64) -> f64 {
-    if !(x > 0.0) || !x.is_finite() {
+    if !x.is_finite() || x <= 0.0 {
         return 0.0;
     }
     let mut y = f64::from_bits((x.to_bits() >> 1) + 0x1ff8_0000_0000_0000);
@@ -318,9 +318,7 @@ pub fn ycbcr_ssim_windowed_f32(
     }
     let w = width as usize;
     let h = height as usize;
-    let pixel_count = w
-        .checked_mul(h)
-        .ok_or(FastKernelError::InvalidDimensions)?;
+    let pixel_count = w.checked_mul(h).ok_or(FastKernelError::InvalidDimensions)?;
     let byte_len = pixel_count
         .checked_mul(4)
         .ok_or(FastKernelError::InvalidDimensions)?;
@@ -404,9 +402,7 @@ pub fn tile_ssd_inpaint_match_rgba(
     }
     let w = width as usize;
     let h = height as usize;
-    let pixel_count = w
-        .checked_mul(h)
-        .ok_or(FastKernelError::InvalidDimensions)?;
+    let pixel_count = w.checked_mul(h).ok_or(FastKernelError::InvalidDimensions)?;
     let rgba_len = pixel_count
         .checked_mul(4)
         .ok_or(FastKernelError::InvalidDimensions)?;
@@ -554,7 +550,11 @@ mod tests {
         }
         for len in 0..=97 {
             let slice = &payload[..len];
-            assert_eq!(crc32_ieee_u8(slice, 0), crc32_bit_reference(slice, 0), "len={len}");
+            assert_eq!(
+                crc32_ieee_u8(slice, 0),
+                crc32_bit_reference(slice, 0),
+                "len={len}"
+            );
             assert_eq!(
                 crc32_ieee_u8(slice, 0xA5A5_5A5A),
                 crc32_bit_reference(slice, 0xA5A5_5A5A),
@@ -585,7 +585,11 @@ mod tests {
                 None
             };
             for x in 0..row_bytes {
-                let left = if x >= bpp as usize { cur[x - bpp as usize] } else { 0 };
+                let left = if x >= bpp as usize {
+                    cur[x - bpp as usize]
+                } else {
+                    0
+                };
                 let up = prev.map_or(0, |p| p[x]);
                 let up_left = if x >= bpp as usize {
                     prev.map_or(0, |p| p[x - bpp as usize])
@@ -611,18 +615,25 @@ mod tests {
 
         // Paeth wrap-around edge case (high bytes wrapping mod 256)
         let wrap_scanlines = [
-            4u8, 250, 10, 240, 20, // row 0: a=0/prev=0 -> [250, 250+10=4, 4+240=244, 244+20=8]
+            4u8, 250, 10, 240,
+            20, // row 0: a=0/prev=0 -> [250, 250+10=4, 4+240=244, 244+20=8]
             4u8, 200, 100, 50, 10, // row 1: Paeth with u8 wrap
         ];
         let mut wrap_out = [0u8; 8];
-        assert_eq!(png_unfilter_scanlines_u8(&wrap_scanlines, &mut wrap_out, 4, 2, 1), Ok(8));
+        assert_eq!(
+            png_unfilter_scanlines_u8(&wrap_scanlines, &mut wrap_out, 4, 2, 1),
+            Ok(8)
+        );
         assert_eq!(wrap_out[..4], [250, 4, 244, 8]);
         assert_eq!(wrap_out[4], 250u8.wrapping_add(200));
 
         // Sub-byte unaligned width passed via stride with bpp=1
         let subbyte_scanlines = [0u8, 0xAB, 0xCD, 1u8, 0x01, 0x02];
         let mut subbyte_out = [0u8; 4];
-        assert_eq!(png_unfilter_scanlines_u8(&subbyte_scanlines, &mut subbyte_out, 2, 2, 1), Ok(4));
+        assert_eq!(
+            png_unfilter_scanlines_u8(&subbyte_scanlines, &mut subbyte_out, 2, 2, 1),
+            Ok(4)
+        );
         assert_eq!(subbyte_out, [0xAB, 0xCD, 0x01, 0x03]);
 
         // Reject invalid filter type (>4)
@@ -667,7 +678,11 @@ mod tests {
 
         let inv_windows = ycbcr_ssim_windowed_f32(&img_a, &img_inv, w, h, &mut metrics).unwrap();
         assert_eq!(inv_windows, windows);
-        assert!(metrics[0] < 0.05, "expected near-zero inverted SSIM, got {}", metrics[0]);
+        assert!(
+            metrics[0] < 0.05,
+            "expected near-zero inverted SSIM, got {}",
+            metrics[0]
+        );
         assert!(metrics[1] > 10.0);
         assert!(metrics[2] > 200.0);
 
@@ -704,7 +719,7 @@ mod tests {
                     let y = (cy as i32 + dy) as u32;
                     let off = ((y * w + x) * 4) as usize;
                     let c = if (dx.abs() == 2) || (dy.abs() == 2) {
-                        (x * 0 + (dy + 2) as u32 * 50) as u8
+                        ((dy + 2) as u32 * 50) as u8
                     } else {
                         120
                     };
@@ -731,14 +746,16 @@ mod tests {
         }
 
         let mut out_xy = [0i32; 2];
-        let hit = tile_ssd_inpaint_match_rgba(&rgba, &mask, w, h, 6, 6, 2, 16, &mut out_xy).unwrap();
+        let hit =
+            tile_ssd_inpaint_match_rgba(&rgba, &mask, w, h, 6, 6, 2, 16, &mut out_xy).unwrap();
         assert_eq!(hit, 1);
         assert_eq!(out_xy, [18, 6]);
 
         // Ensure candidate patch contains zero masked pixels
         for dy in -2i32..=2 {
             for dx in -2i32..=2 {
-                let idx = (((out_xy[1] + dy) as usize) * (w as usize)) + ((out_xy[0] + dx) as usize);
+                let idx =
+                    (((out_xy[1] + dy) as usize) * (w as usize)) + ((out_xy[0] + dx) as usize);
                 assert_eq!(mask[idx], 0);
             }
         }

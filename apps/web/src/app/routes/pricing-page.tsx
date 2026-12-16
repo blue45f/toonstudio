@@ -1,7 +1,7 @@
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 
-import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
+import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/contracts/membership-wallet";
 
 import { CountUp, PulseCta, TiltCard } from "@/domains/marketing/PricingPolish";
 import { BusinessPlanPricingSection } from "@/domains/marketing/membership/BusinessPlanPricingSection";

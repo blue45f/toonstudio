@@ -1,8 +1,4 @@
 import {
-  getStaticPolicyDocument,
-  isPolicySlug,
-} from "../../../packages/core/src/legal-policy";
-import {
   API_LANE_HEADER,
   EDGE_CACHE_HEADER,
   EDGE_FALLBACK_HEADER,
@@ -41,6 +37,7 @@ import {
   type EdgeErrorDiagnosticsEnv,
   type EdgeErrorReporter,
 } from "./edge-error-diagnostics";
+import { handleEdgePolicyOrAnalyticsPrefetch } from "./edge-policy-routes";
 import {
   isPublicReadPath,
   runWithStaticPublicReadFallback,
@@ -72,6 +69,7 @@ import {
   serveR2LargeAsset,
 } from "./r2-edge-cache";
 import { serveStaticNavigation } from "./static-navigation";
+import { isTurboRemoteCachePath, serveTurboRemoteCache } from "./turbo-remote-cache";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
@@ -92,6 +90,8 @@ export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv 
   readonly LARGE_ASSET_ORIGIN?: string;
   /** Server-only key for the NEIS creator-resource edge adapter. */
   readonly NEIS_API_KEY?: string;
+  /** Turborepo 원격 캐시 Bearer 토큰(Wrangler secret, 32자 이상). 없으면 `/v8/artifacts`는 404. */
+  readonly TURBO_REMOTE_CACHE_TOKEN?: string;
   /** Mirrors Core API COVER_IMAGE_POLICY ("off" disables edge cover proxy fallback, REL-001). */
   readonly COVER_IMAGE_POLICY?: string;
 }
@@ -131,7 +131,7 @@ export const COMMON_SECURITY_HEADERS = Object.freeze({
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-kkze54nwx8aU+CDWMFLW/eV19THEZ3TOHmx9yfUkHhs=' 'sha256-GrX39s3Az4qEddGQLCYCCB+jrL9X7dvOAVgBXB8l6nM=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://api.open-meteo.com https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://openidconnect.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://1drv.com https://*.1drv.com https://storage.live.com https://*.storage.live.com https://onedrive.live.com https://*.onedrive.live.com https://sharepoint.com https://*.sharepoint.com https://sharepoint-df.com https://*.sharepoint-df.com https://queue.fal.run https://fal.media https://*.fal.media https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://api.groq.com/openai/v1/audio/transcriptions https://generativelanguage.googleapis.com https://openrouter.ai https://eu.openrouter.ai https://us.openrouter.ai https://api.z.ai https://api.deepseek.com https://ybsgfhofuvkhywbpytnl.supabase.co https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-kkze54nwx8aU+CDWMFLW/eV19THEZ3TOHmx9yfUkHhs=' 'sha256-UC+dRrL5SKCMzn7uXv1SSzg7gv7LaHiBER9mP5hOy9A=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://api.open-meteo.com https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://openidconnect.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://1drv.com https://*.1drv.com https://storage.live.com https://*.storage.live.com https://onedrive.live.com https://*.onedrive.live.com https://sharepoint.com https://*.sharepoint.com https://sharepoint-df.com https://*.sharepoint-df.com https://queue.fal.run https://fal.media https://*.fal.media https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://api.groq.com/openai/v1/audio/transcriptions https://generativelanguage.googleapis.com https://openrouter.ai https://eu.openrouter.ai https://us.openrouter.ai https://api.z.ai https://api.deepseek.com https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
   "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), cross-origin-isolated=(self)",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
 } as const);
@@ -168,31 +168,6 @@ function edgeLivenessResponse(request: Request): Response {
       ...COMMON_SECURITY_HEADERS,
     },
   });
-}
-
-function edgePolicyResponse(request: Request, requestUrl: URL): Response | null {
-  const prefix = "/api/legal/policies/";
-  if (!requestUrl.pathname.startsWith(prefix)) return null;
-  const method = request.method.toUpperCase();
-  if (method !== "GET" && method !== "HEAD") {
-    return withSecurityHeaders(new Response(null, {
-      status: 405,
-      headers: { allow: "GET, HEAD" },
-    }));
-  }
-  const slug = requestUrl.pathname.slice(prefix.length);
-  if (!isPolicySlug(slug) || slug.includes("/")) {
-    return jsonError(404, "policy_not_found");
-  }
-  const body = JSON.stringify(getStaticPolicyDocument(slug));
-  return withSecurityHeaders(new Response(method === "HEAD" ? null : body, {
-    status: 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=300, s-maxage=86400",
-      "x-toonstudio-policy-source": "first-party-release",
-    },
-  }));
 }
 
 const UTF8_ENCODER = new TextEncoder();
@@ -561,6 +536,9 @@ export function createCloudflareStaticGateway(
       const rejection = jsonError(404, "WASM_CAS_NOT_FOUND");
       return request.method === "HEAD" ? new Response(null, rejection) : rejection;
     }
+    if (isTurboRemoteCachePath(requestUrl.pathname)) {
+      return withSecurityHeaders(await serveTurboRemoteCache(request, requestUrl, env));
+    }
     if (!isDynamicPath(requestUrl.pathname)) {
       if (isNegotiableImageRequest(request, requestUrl)) {
         return withSecurityHeaders(await serveNegotiatedStaticImage(
@@ -579,7 +557,10 @@ export function createCloudflareStaticGateway(
       return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
 
-    const policyResponse = edgePolicyResponse(request, requestUrl);
+    const policyResponse = handleEdgePolicyOrAnalyticsPrefetch(request, requestUrl, {
+      withSecurityHeaders,
+      jsonError,
+    });
     if (policyResponse) return policyResponse;
 
     const neisResponse = await neisCreatorResources.search(request, env);
@@ -612,7 +593,7 @@ export function createCloudflareStaticGateway(
         return request.method === "HEAD" ? new Response(null, unavailable) : unavailable;
       }
       if (largeAsset?.r2Only) {
-        const missing = jsonError(404, "WASM_CAS_NOT_FOUND");
+        const missing = jsonError(404, largeAsset.missingCode ?? "WASM_CAS_NOT_FOUND");
         return request.method === "HEAD" ? new Response(null, missing) : missing;
       }
     }

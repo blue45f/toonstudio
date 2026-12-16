@@ -7,6 +7,8 @@ use crate::config::{is_canonical_browser_origin, ApiRuntimeRole, ServerConfig};
 use crate::crypto::{constant_time_eq, format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::{demo_session_profile, fetch_auth_user, PgAuthUser};
 use crate::storage::CoreStorage;
 
 pub const EDGE_ORIGIN_AUTH_HEADER: &str = "x-toonstudio-origin-secret";
@@ -93,6 +95,21 @@ impl ApiError {
         }
         Self::new(409, Value::Object(map))
     }
+}
+
+pub fn database_unavailable_503(capability: &str) -> ApiError {
+    ApiError::new(
+        503,
+        json!({
+            "statusCode": 503,
+            "error": "Service Unavailable",
+            "code": "DATABASE_UNAVAILABLE",
+            "status": "degraded",
+            "capability": capability,
+            "retryable": true,
+            "retryAfterSeconds": 30,
+        }),
+    )
 }
 pub fn session_cookie_name(config: &ServerConfig) -> &'static str {
     if config.is_production() {
@@ -328,7 +345,12 @@ pub fn check_runtime_role_guard(
             if matches!(req.path.as_str(), "/api/health/live" | "/api/health/ready") {
                 req.method.is_read_only()
             } else {
-                (req.path == "/socket.io" || req.path.starts_with("/socket.io/"))
+                (req.path == "/socket.io"
+                    || req.path.starts_with("/socket.io/")
+                    || req.path == "/studio-live"
+                    || req.path.starts_with("/studio-live/")
+                    || req.path == "/studio-live-collab"
+                    || req.path.starts_with("/studio-live-collab/"))
                     && matches!(
                         req.method,
                         HttpMethod::Get | HttpMethod::Post | HttpMethod::Options
@@ -361,6 +383,12 @@ pub fn authenticate_session(
     authenticate_session_with_mode(req, config, storage, now_ms, true)
 }
 
+pub struct ResolvedAuthSession {
+    pub session: Option<VerifiedSession>,
+    pub source: Option<AuthSource>,
+    pub pg_user: Option<PgAuthUser>,
+}
+
 pub fn authenticate_session_with_mode(
     req: &HttpRequest,
     config: &ServerConfig,
@@ -368,40 +396,86 @@ pub fn authenticate_session_with_mode(
     now_ms: u64,
     rust_db_authoritative: bool,
 ) -> (Option<VerifiedSession>, Option<AuthSource>) {
-    if config.runtime_role == ApiRuntimeRole::CapabilityWorker {
-        return (None, None);
+    match authenticate_session_with_pg(req, config, storage, None, now_ms, rust_db_authoritative) {
+        Ok(resolved) => (resolved.session, resolved.source),
+        Err(_) => (None, None),
     }
-    if let Some(raw_header) = req.single_header("x-user-id") {
-        if let Some(session) = verify_session_token(raw_header, &config.auth_session_secret, now_ms)
-        {
-            if !rust_db_authoritative
-                || storage.is_session_allowed(&session.user_id, session.session_version)
-            {
-                return (Some(session), Some(AuthSource::Header));
-            }
+}
+
+pub fn authenticate_session_with_pg(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    pg_read: Option<&PgReadPool>,
+    now_ms: u64,
+    rust_db_authoritative: bool,
+) -> Result<ResolvedAuthSession, ApiError> {
+    let empty = || ResolvedAuthSession {
+        session: None,
+        source: None,
+        pg_user: None,
+    };
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker
+        || is_edge_health_probe(req)
+        || (req.method.is_read_only() && req.path == "/api/health/capabilities")
+    {
+        return Ok(empty());
+    }
+    let Some((session, source)) = extract_verified_session_candidate(req, config, now_ms) else {
+        return Ok(empty());
+    };
+    if let Some(pg) = pg_read {
+        if let Some(demo) = demo_session_profile(&session.user_id, session.session_version) {
+            return Ok(ResolvedAuthSession {
+                session: Some(session),
+                source: Some(source),
+                pg_user: Some(demo),
+            });
         }
-        return (None, None);
+        let user_opt = fetch_auth_user(pg, &session.user_id)
+            .map_err(|_| database_unavailable_503("auth.session"))?;
+        let Some(user) = user_opt else {
+            return Ok(empty());
+        };
+        if user.is_active() && user.session_version == session.session_version.max(1) {
+            return Ok(ResolvedAuthSession {
+                session: Some(session),
+                source: Some(source),
+                pg_user: Some(user),
+            });
+        }
+        return Ok(empty());
+    }
+    if !rust_db_authoritative
+        || storage.is_session_allowed(&session.user_id, session.session_version)
+    {
+        return Ok(ResolvedAuthSession {
+            session: Some(session),
+            source: Some(source),
+            pg_user: None,
+        });
+    }
+    Ok(empty())
+}
+
+fn extract_verified_session_candidate(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    now_ms: u64,
+) -> Option<(VerifiedSession, AuthSource)> {
+    if let Some(raw_header) = req.single_header("x-user-id") {
+        let session = verify_session_token(raw_header, &config.auth_session_secret, now_ms)?;
+        return Some((session, AuthSource::Header));
     }
     let header_count = req.headers.iter().filter(|(k, _)| k == "x-user-id").count();
     if header_count > 1 {
-        return (None, None);
+        return None;
     }
-
     let cookie_name = session_cookie_name(config);
-    let Some(raw_cookie) = req.cookie_value(cookie_name) else {
-        return (None, None);
-    };
-    let Some(token) = decrypt_session_cookie_token(&raw_cookie, &config.auth_session_secret) else {
-        return (None, None);
-    };
-    if let Some(session) = verify_session_token(&token, &config.auth_session_secret, now_ms) {
-        if !rust_db_authoritative
-            || storage.is_session_allowed(&session.user_id, session.session_version)
-        {
-            return (Some(session), Some(AuthSource::Cookie));
-        }
-    }
-    (None, None)
+    let raw_cookie = req.cookie_value(cookie_name)?;
+    let token = decrypt_session_cookie_token(&raw_cookie, &config.auth_session_secret)?;
+    let session = verify_session_token(&token, &config.auth_session_secret, now_ms)?;
+    Some((session, AuthSource::Cookie))
 }
 
 pub fn verify_upstream_session(
@@ -431,7 +505,7 @@ pub fn verify_upstream_session(
     }
     let Ok(res) = outbound.execute(&OutboundRequest {
         method: "GET".into(),
-        url: format!("{upstream}/api/auth/session"),
+        url: format!("{}/api/auth/session", upstream.trim_end_matches('/')),
         headers,
         body: None,
         timeout_ms: 1_500,

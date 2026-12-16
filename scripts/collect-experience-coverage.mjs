@@ -98,10 +98,14 @@ const uniquePatterns = [...new Set(declared.records.map((entry) => entry.pattern
   const contentInstance = records.every((entry) => entry.kind === "learning-content-id");
   return { pattern, kind: pattern.includes("*") ? "wildcard-owner" : explicitAliasPatterns.has(pattern) ? "declared-alias-or-redirect" : contentInstance ? "learning-content-instance" : "canonical-registration", dynamic: pattern.includes(":"), records };
 });
-const adminModule = await load("apps/web/src/domains/admin/router/admin-route-manifest.ts");
+const adminModule = await load("packages/contracts/src/admin-routes.ts");
 const independentAdminModule = await load("apps/admin-web/src/domains/navigation/admin-route-manifest.ts");
 const adminRoutes = value(declaration(adminModule, "ADMIN_ROUTES"));
-const independentAdminRoutes = value(declaration(independentAdminModule, "ADMIN_ROUTES"));
+const independentAdminReexported = independentAdminModule.text.includes("@toonstudio/contracts/admin-routes")
+  && independentAdminModule.text.includes("ADMIN_ROUTES");
+const independentAdminRoutes = independentAdminReexported
+  ? adminRoutes
+  : value(declaration(independentAdminModule, "ADMIN_ROUTES"));
 const adminBuild = await load("apps/web/config/vite-admin-quality-entry.ts");
 const documentEntries = [...adminBuild.variables].filter(([name, node]) => name.startsWith("ADMIN_") && name.endsWith("_BASE") && literal(node)).map(([name, node]) => ({ id: name, path: literal(node), ...at(adminBuild, node) }));
 const adminApp = await load("apps/admin-web/src/app/shell/AdminApp.tsx");
@@ -170,7 +174,7 @@ const report = {
     featureGraphNodes: graph.STUDIO_FEATURE_NODES.length, featureGraphEntryRoots: graph.STUDIO_FEATURE_ENTRY_ROOTS.length,
   },
   appEntries, patterns: uniquePatterns, routeInventory: expanded, navigation: governance,
-  admin: { routes: adminRoutes, independentManifestMatches: JSON.stringify(adminRoutes) === JSON.stringify(independentAdminRoutes), documentEntries, navigationStates: [...adminNavigation.values()], webGate: "apps/web/src/domains/admin/router/AdminRouter.tsx#AdminAuthorizedRouter", independentGate: "apps/admin-web/src/app/shell/AdminAccess.tsx#loadAdminIdentity", existingWebRunnerGap: "독립 관리자 문서 조립은 apply:build이므로 Web Vite의 /admin/* 방문으로 별도 앱 본문을 검증할 수 없다." },
+  admin: { routes: adminRoutes, independentManifestMatches: JSON.stringify(adminRoutes) === JSON.stringify(independentAdminRoutes), documentEntries, navigationStates: [...adminNavigation.values()], webGate: "apps/web/src/domains/admin/router/AdminRouter.tsx#AdminRouter", independentGate: "apps/admin-web/src/app/shell/AdminAccess.tsx#loadAdminIdentity", existingWebRunnerGap: "독립 관리자 문서 조립은 apply:build이므로 Web Vite의 /admin/* 방문으로 별도 앱 본문을 검증할 수 없다." },
   settings: { tabs: settingTabs, hashes: settingHashes, relatedPages: relatedSettings, searchSections: settingsSearch },
   commands, commandSurfaceInventory: catalog.STUDIO_COMMAND_INVENTORY, declaredCommandConflicts: catalog.COMMAND_CONFLICTS,
   featureGraph: { nodes: graph.STUDIO_FEATURE_NODES, entryRoots: graph.STUDIO_FEATURE_ENTRY_ROOTS, integrity: graph.verifyFeatureGraphIntegrity() },

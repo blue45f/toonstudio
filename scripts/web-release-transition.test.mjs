@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import {
+  DEFAULT_BUILD_META_RETRY_DELAYS_MS,
+  DEFAULT_CONCURRENCY,
   auditLiveRelease,
   buildLocalRelease,
   captureLiveRelease,
@@ -394,5 +396,177 @@ test("Cloudflare 프록시의 Web Analytics beacon 스크립트 1건 삽입만 �
     const failVerdict = await verifyWebReleaseTransition({ ...options, preview: false });
     assert.equal(failVerdict.ok, false);
     assert.match(failVerdict.error, /배포 전\/빌드 산출물과 실제 응답 바이트가 다릅니다/u);
+  } finally { await fixture.close(); }
+});
+
+test("build-meta.json 전파 지연 재시도는 readLiveLayout 및 canonical HIT에서 수렴하고 stale ok:false를 남기지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    let revalidatedReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+      revalidatedReads += 1;
+      if (revalidatedReads > 2) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const convergedLive = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [10, 20, 30, 40],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(convergedLive.ok, true, convergedLive.error ?? "");
+    assert.deepEqual(sleepCalls, [10, 20]);
+    assert.ok(convergedLive.checks.every(({ ok }) => ok === true));
+    assert.ok(convergedLive.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === "revalidated" && c.ok === true && c.propagationRetries === 2));
+
+    sleepCalls.length = 0;
+    let canonicalReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || url.search) return false;
+      canonicalReads += 1;
+      if (canonicalReads > 2) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "HIT" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const convergedCanonical = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [15, 25, 35, 45],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(convergedCanonical.ok, true, convergedCanonical.error ?? "");
+    assert.deepEqual(sleepCalls, [15, 25]);
+    assert.ok(convergedCanonical.checks.every(({ ok }) => ok === true));
+    assert.ok(convergedCanonical.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === "canonical" && c.edgeCache === "HIT" && c.ok === true && c.propagationRetries === 2));
+  } finally { await fixture.close(); }
+});
+
+test("build-meta.json 재시도 한도 소진 및 비이전 SHA·비HIT·preview 불일치는 fail-closed로 즉시 또는 한도 후 실패한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    // 1) readLiveLayout 재시도 소진
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const exhaustedLive = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [5, 5],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(exhaustedLive.ok, false);
+    assert.deepEqual(sleepCalls, [5, 5]);
+    assert.ok(exhaustedLive.checks.some((c) => c.path === "/.vite/build-meta.json" && c.ok === false && c.propagationRetries === 2));
+
+    // 2) canonical HIT 재시도 소진
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || url.search) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "HIT" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const exhaustedCanonical = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [7, 8],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(exhaustedCanonical.ok, false);
+    assert.deepEqual(sleepCalls, [7, 8]);
+    assert.ok(exhaustedCanonical.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === "canonical" && c.ok === false && c.propagationRetries === 2));
+
+    // 3) 제3 SHA 불일치 / canonical MISS / canonical HIT 변조 / preview 모드는 재시도 없이 즉시 실패
+    const immediateCases = [
+      ({ url, response }) => {
+        if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+        response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache" });
+        response.end(JSON.stringify({ gitSha: shaFor("c"), buildId: buildFor("b") }));
+        return true;
+      },
+      ({ url, response }) => {
+        if (url.pathname !== "/.vite/build-meta.json" || url.search) return false;
+        response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+        response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+        return true;
+      },
+      ({ url, response }) => {
+        if (url.pathname !== "/.vite/build-meta.json" || url.search) return false;
+        response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "HIT" });
+        response.end(JSON.stringify({ gitSha: shaFor("c"), buildId: buildFor("b") }));
+        return true;
+      },
+    ];
+    for (const fault of immediateCases) {
+      sleepCalls.length = 0;
+      fixture.state.fault = fault;
+      const immediateFail = await verifyWebReleaseTransition({
+        ...options,
+        preview: false,
+        buildMetaRetryDelaysMs: [10, 10],
+        sleepImpl: async (ms) => { sleepCalls.push(ms); },
+      });
+      assert.equal(immediateFail.ok, false);
+      assert.deepEqual(sleepCalls, []);
+    }
+
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "HIT" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const previewFail = await verifyWebReleaseTransition({
+      ...options,
+      preview: true,
+      buildMetaRetryDelaysMs: [10, 10],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(previewFail.ok, false);
+    assert.deepEqual(sleepCalls, []);
+  } finally { await fixture.close(); }
+});
+
+test("동시성 기본값(24)·1..64 클램핑 및 병렬 실행 한도를 지킨다", async () => {
+  assert.equal(DEFAULT_CONCURRENCY, 24);
+  assert.deepEqual(DEFAULT_BUILD_META_RETRY_DELAYS_MS, [2000, 2000, 3000, 4000]);
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    let inFlight = 0;
+    let peakInFlight = 0;
+    const delayedFetch = async (url, init) => {
+      inFlight += 1;
+      peakInFlight = Math.max(peakInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      try { return await fetch(url, init); }
+      finally { inFlight -= 1; }
+    };
+
+    const cappedLow = await verifyWebReleaseTransition({ ...options, concurrency: 2, fetchImpl: delayedFetch });
+    assert.equal(cappedLow.ok, true, cappedLow.error ?? "");
+    assert.ok(peakInFlight <= 2 && peakInFlight >= 1, `expected peak <= 2, got ${peakInFlight}`);
+
+    peakInFlight = 0;
+    const cappedZero = await verifyWebReleaseTransition({ ...options, concurrency: 0, fetchImpl: delayedFetch });
+    assert.equal(cappedZero.ok, true, cappedZero.error ?? "");
+    assert.equal(peakInFlight, 1, "concurrency=0은 1로 클램핑되어야 한다");
+
+    peakInFlight = 0;
+    const clampedHigh = await verifyWebReleaseTransition({ ...options, concurrency: 200, fetchImpl: delayedFetch });
+    assert.equal(clampedHigh.ok, true, clampedHigh.error ?? "");
+    assert.ok(peakInFlight > 6 && peakInFlight <= 64, `expected 6 < peak <= 64, got ${peakInFlight}`);
   } finally { await fixture.close(); }
 });

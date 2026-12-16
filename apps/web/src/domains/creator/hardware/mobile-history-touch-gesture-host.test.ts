@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { defaultStudioAppSettings, normalizeStudioAppSettings } from "../studio-app-settings";
 import {
   isStudioTouchStartOnControl,
@@ -98,7 +99,7 @@ afterEach(() => {
 describe("useStudioMobileHistoryTouchGestures", () => {
   it("통합 Studio와 Draw 화면은 캔버스 호스트의 단일 터치 처리기만 연결한다", () => {
     const viewSource = readFileSync(join(process.cwd(), "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx"), "utf8");
-    const hostSource = readFileSync(join(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"), "utf8");
+    const hostSource = readStudioCuttoonEditorHostSource();
     expect(viewSource).not.toContain("StudioDrawingGestureBridge");
     expect(hostSource.match(/useStudioMobileHistoryTouchGestures\(\{/gu)).toHaveLength(1);
   });

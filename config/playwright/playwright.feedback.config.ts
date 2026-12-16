@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "feedback-community*.spec.ts",
-  workers: 1,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
   retries: 0,
   forbidOnly: !!process.env.CI,
   timeout: 45_000,
@@ -14,7 +15,7 @@ export default defineConfig({
     command: "pnpm exec vite --config vite.feedback-review.config.ts --host 127.0.0.1 --port 5198 --strictPort",
     cwd: "../..",
     url: "http://127.0.0.1:5198/__feedback-review-ready",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

@@ -2,7 +2,7 @@ import { AlertTriangle, BarChart3, Bot, CalendarDays, ChevronDown, Coins, CheckC
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import "./production-hub-i18n";
-import { deriveCriticalPathSchedule, derivePersonalProductionInbox, deriveProductionFinancialForecast, deriveProductionFlowAnalytics, deriveScheduleRecoveryScenarios, evaluateReleaseReadiness, type EpisodeReleasePlan, type ExternalReviewAccess, type ExternalReviewPermission, type ProductionAutomationRule, type ProductionNotification, type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ResourceCalendar, type ScheduleBaseline, type ScheduleRecoveryScenario } from "@toonstudio/core/production";
+import { deriveCriticalPathSchedule, derivePersonalProductionInbox, deriveProductionFinancialForecast, deriveProductionFlowAnalytics, deriveScheduleRecoveryScenarios, evaluateReleaseReadiness, type EpisodeReleasePlan, type ExternalReviewAccess, type ExternalReviewPermission, type ProductionAutomationRule, type ProductionNotification, type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ResourceCalendar, type ScheduleBaseline, type ScheduleRecoveryScenario } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";

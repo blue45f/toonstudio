@@ -1,13 +1,4 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface SitemapHubCsvRow {
   groupTitle: string;
@@ -37,14 +28,14 @@ export function buildSitemapHubCsv(
     locale === "en"
       ? ["Purpose Group", "Feature", "Description", "Path"]
       : ["목적 분류", "기능 이름", "설명", "이동 경로"];
-  const csvRows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const csvRows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const row of rows) {
     csvRows.push([
-      sanitizeCsvCell(row.groupTitle),
-      sanitizeCsvCell(row.title),
-      sanitizeCsvCell(row.description),
-      sanitizeCsvCell(row.href),
+      escapeCsvCell(row.groupTitle),
+      escapeCsvCell(row.title),
+      escapeCsvCell(row.description),
+      escapeCsvCell(row.href),
     ]);
   }
 
@@ -53,14 +44,5 @@ export function buildSitemapHubCsv(
 
 export function downloadSitemapHubCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

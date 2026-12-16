@@ -27,7 +27,7 @@ import type { VrmTrackingData } from "../../vrm/studio-vrm-webcam-tracking";
 export function useCharacterAuthoringInputs(
   h: StudioVrmPoserHost, authoring: CharacterAuthoringAuthorityHookResult, enabled: boolean,
   originalCutFingers?: FingerRotationMap,
-): StudioVrmPoserHost {
+): import("../sculpt-workspace/character-sculpt-ui-contract").CharacterOutputHost {
   const bt = useBilingual("CharacterAuthoringInputs");
   const latest = useRef({ h, authoring, enabled });
   latest.current = { h, authoring, enabled };

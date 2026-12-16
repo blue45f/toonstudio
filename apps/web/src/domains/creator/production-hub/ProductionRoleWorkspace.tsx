@@ -38,7 +38,7 @@ import {
   type ProductionTaskGate,
   type ProductionTaskStatus,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { ProductionRoleTaskInspector } from "./ProductionRoleTaskInspector";

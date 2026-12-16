@@ -1,7 +1,7 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
 
-import { promotionVideo } from "../../../../../packages/core/src/promotion";
+import { promotionVideo } from "@toonstudio/contracts/promotion";
 
 export function PromotionVideo({ url, title }: { url: string; title: string }) {
   const media = promotionVideo(url);

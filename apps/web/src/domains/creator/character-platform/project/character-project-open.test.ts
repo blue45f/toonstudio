@@ -1,3 +1,4 @@
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { describe, expect, it } from "vitest";
 
 import { inspectVrmGlbBytes } from "../../vrm/vrm-library";
@@ -33,11 +34,11 @@ const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value
 const LONG_TITLE = "T".repeat(512);
 
 async function libraryHost(model: Uint8Array): Promise<StudioVrmPoserHost> {
-  return {
+  return poserTestHost({
     activeModelId: FIXTURE_MODEL_ID, status: "ready", vrm: {},
     libraryEntries: [{ id: FIXTURE_MODEL_ID, name: "긴 제목 모델", source: "sqlite-opfs", thumbnail: null, createdAt: 0, updatedAt: 0, contentHash: `sha256:${await sha256Hex(model)}`, byteSize: model.byteLength }],
     avatarForgeState: fixtureAvatarForge(),
-  };
+  });
 }
 
 async function saveWith(model: Uint8Array) {

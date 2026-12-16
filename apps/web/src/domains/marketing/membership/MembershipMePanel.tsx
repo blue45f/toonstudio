@@ -2,7 +2,7 @@
 import { ensureMonetizationI18n } from "@/domains/monetization/public/i18n";
 import { BadgeCheck, Coins, Gauge, Wallet } from "lucide-react";
 
-import { CREATOR_LEVEL_AUTO_POLICIES } from "@toonstudio/core/membership-wallet";
+import { CREATOR_LEVEL_AUTO_POLICIES } from "@toonstudio/contracts/membership-wallet";
 
 import type { MembershipOverview } from "@/platform/membership-wallet-client";
 import { useT } from "@/shared/lib/i18n";

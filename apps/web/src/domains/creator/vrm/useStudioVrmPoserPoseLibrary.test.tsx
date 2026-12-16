@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "./studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { Euler, Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +21,6 @@ import {
 import { StudioVrmPoseClipboard } from "./StudioVrmPoseClipboard";
 import { useStudioVrmPoserPoseLibrary } from "./useStudioVrmPoserPoseLibrary";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { CustomPose } from "./StudioVrmPoserTypes";
 
 // 실제 클립보드 명령, 검증, 저장 포즈 병합과 이력을 함께 사용하고 모델 출력만 관찰한다.
@@ -67,7 +67,7 @@ function fixture({ preserve = false, locked = [], pinned = false }: {
   } });
   const vrm = { humanoid: { getNormalizedBoneNode: vi.fn((_name: string) => true) } };
   const history = { current: createStudioVrmFullStateHistory() };
-  const h: StudioVrmPoserHost = {
+  const h = poserTestHost({
     open: true, status: "ready", vrm, vrmRef: { current: vrm },
     activeModelId: before.modelId, captureFullState: () => before, lockedPoseBones: locked,
     customBones: body, fingerEdits: hands, expressionWeights: saved.expressionWeights,
@@ -79,7 +79,7 @@ function fixture({ preserve = false, locked = [], pinned = false }: {
     jointIkTransactionRef: { current: null }, setPersistentIkReconciling: vi.fn(),
     setCustomBones: vi.fn(), setFingerEdits: vi.fn(), setPoseTranslations: vi.fn(), setCustomYOffset: vi.fn(),
     setActivePoseId: vi.fn(), setActiveExpressionId: vi.fn(), setExpressionWeights: vi.fn(), notify: vi.fn(),
-  };
+  });
   const hook = renderHook(() => useStudioVrmPoserPoseLibrary(h));
   return { before, clipboard, h, history, hook, vrm };
 }

@@ -1,0 +1,24 @@
+name: Set up ToonStudio
+description: Install the pinned workspace tools and frozen dependencies
+inputs:
+  node-version:
+    description: Node.js version for this verification lane
+    default: '24'
+runs:
+  using: composite
+  steps:
+    - name: Require a supported CI runner
+      shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          Linux|Windows) ;;
+          *) echo "::error::Unsupported runner: $RUNNER_OS"; exit 1 ;;
+        esac
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6, reads packageManager
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline

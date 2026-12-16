@@ -94,7 +94,6 @@ const REFINED_CHROME_TSX_FILES = [
   "apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx",
   "apps/web/src/domains/creator/CreateStartPage.tsx",
   "apps/web/src/domains/creator/drawing/StudioTextureToneLab.tsx",
-  "apps/web/src/domains/creator/StudioArtifactIntakeTray.tsx",
   "apps/web/src/domains/creator/reader-preview/ReaderPreviewPanel.tsx",
   "apps/web/src/domains/creator/text/StudioCircularTextPanel.tsx",
   // T-UX-12 잔여 (production-hub/, triage-cycles/ 제외)

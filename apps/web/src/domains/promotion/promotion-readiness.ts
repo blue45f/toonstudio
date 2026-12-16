@@ -1,4 +1,4 @@
-import { validatePromotion } from "../../../../../packages/core/src/promotion";
+import { validatePromotion } from "@toonstudio/contracts/promotion";
 import { initialPromotionDraft, type PromotionDraft } from "./promotion-draft";
 
 /** 게시 API와 같은 검증기를 그룹별로 적용해 UI와 서버 규칙의 불일치를 막는다. */

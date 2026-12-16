@@ -5,8 +5,7 @@ import {
   type BenchmarkRow,
   type BenchmarkToolProfile,
 } from "./benchmark-types";
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/u;
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export function parseBenchmarkLevelFilter(raw: string | null): "all" | "full" | "watch" {
   if (raw === "full" || raw === "watch") return raw;
@@ -14,11 +13,7 @@ export function parseBenchmarkLevelFilter(raw: string | null): "all" | "full" | 
 }
 
 export function escapeBenchmarkDetailCsvCell(raw: string): string {
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/u.test(safe)) {
-    return `"${safe.replace(/"/gu, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildBenchmarkDetailCsv(
@@ -60,14 +55,5 @@ export function downloadBenchmarkDetailCsv(
   locale: BenchmarkLocale,
 ): void {
   const csv = buildBenchmarkDetailCsv(rows, tools, locale);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `toonstudio-benchmark-${dataset.id}.csv`;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  downloadCsvFile(`toonstudio-benchmark-${dataset.id}.csv`, csv);
 }

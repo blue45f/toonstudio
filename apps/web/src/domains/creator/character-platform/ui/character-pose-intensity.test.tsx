@@ -4,6 +4,7 @@ import { createRef, useImperativeHandle, useState } from "react";
 import { Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterPoseIntensityControl } from "../sculpt-workspace/CharacterPoseIntensityControl";
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
@@ -52,10 +53,10 @@ async function fixture(poseId = "wave", pinLeft = true) {
     const [bodyRotation, setBodyRotation] = useState(0);
     const [activePoseId, setActivePoseId] = useState(poseId);
     const [poseTranslations, setPoseTranslations] = useState(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
-    const h = {
+    const h = vrmPoserHostFixture({
       vrm, status: "ready", activeModelId: "hero", activePoseId, setActivePoseId, customBones, setCustomBones,
       bodyRotation, setBodyRotation, customYOffset, setCustomYOffset, poseTranslations, setPoseTranslations, lockedPoseBones,
-    };
+    });
     const authoring = useCharacterAuthoringAuthority(initial, "pose-strength", { repository, autosave: false, synchronizeProjection: false });
     const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
     const binding = useCharacterDocumentBinding(runtime, authoring, h);
@@ -189,8 +190,8 @@ describe("원고 포즈 강도", () => {
     const changed = vi.fn();
     function Controls({ model }: { model: string }) {
       const [customBones, set] = useState(base);
-      const h = { status: "ready", activeModelId: model, activePoseId: model, lockedPoseBones: ["leftUpperLeg"], customBones,
-        setCustomBones: (bones: PoseBoneMap) => { changed(bones); set(bones); } };
+      const h = vrmPoserHostFixture({ status: "ready", activeModelId: model, activePoseId: model, lockedPoseBones: ["leftUpperLeg"], customBones,
+        setCustomBones: (bones: PoseBoneMap) => { changed(bones); set(bones); } });
       const binding = useCharacterShaperBinding(h);
       return <><button type="button" onClick={() => set(next)}>다른 자세</button>
         <CharacterPoseIntensityControl h={h} binding={binding} locked={false} /></>;

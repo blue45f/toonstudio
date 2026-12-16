@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const read = (fileName: string) =>
   readFileSync(new URL(fileName, import.meta.url), "utf8");
 
@@ -52,7 +54,7 @@ describe("Studio asset placement UI boundary", () => {
   });
 
   it("routes click, touch, and native drop placement through the same safe target contract", () => {
-    const studioPage = read("../StudioCuttoonEditorHost.tsx");
+    const studioPage = readStudioCuttoonEditorHostSource();
     const viewHelpers = read("../cuttoon-edit/studio-host-view-and-resize-helpers.ts");
     const combined = `${studioPage}\n${viewHelpers}`;
 

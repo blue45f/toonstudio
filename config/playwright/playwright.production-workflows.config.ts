@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: ["production-workflows.spec.ts", "production-submission-visual-review.spec.ts", "production-voice-review.spec.ts", "studio-manuscript-offline-chrome.spec.ts"],
-  workers: 1,
-  fullyParallel: false,
+  workers: process.env.CI ? 2 : 4,
+  fullyParallel: true,
   timeout: 120_000,
   expect: { timeout: 15_000 },
   outputDir: "../../.qa/production-workflows/results",
@@ -24,7 +24,7 @@ export default defineConfig({
     env: { TOONSTUDIO_VITE_STUDIO_HEADER_WARMUP: "1" },
     cwd: "../..",
     url: "http://127.0.0.1:5347",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

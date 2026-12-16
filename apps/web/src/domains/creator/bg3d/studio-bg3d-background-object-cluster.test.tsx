@@ -48,6 +48,7 @@ import {
   adaptStudioBg3dRuntimeToDocument,
   hydrateStudioBg3dDocumentToRuntime,
 } from "./studio-bg3d-scene-runtime";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { createStudioBg3dWorkbenchInsertionFromHost } from "./studio-bg3d-workbench-insertion";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
@@ -103,19 +104,40 @@ function computeThreeWorldBox(primitives: readonly BgPrimitive[]): THREE.Box3 {
   return total;
 }
 
+interface ClusterTestHost {
+  open: boolean;
+  modelRenderer: object;
+  isRestoringScene: boolean;
+  primitives: readonly BgPrimitive[];
+  customModels: { readonly id: string }[];
+  sceneBaseDocument: StudioBg3dSceneDocument;
+  selectedIds: Set<string>;
+  canUndo: boolean;
+  canRedo: boolean;
+  physicsRuntimeSourceRef: { current: { primitives: readonly BgPrimitive[]; customModels: { readonly id: string }[]; document: StudioBg3dSceneDocument; revision: number } };
+  replaceCanonicalDocumentState?: (mutation: {
+    primitives?: readonly BgPrimitive[];
+    customModels?: readonly { readonly id: string }[];
+    document?: StudioBg3dSceneDocument;
+  }) => { primitives: readonly BgPrimitive[]; customModels: { readonly id: string }[]; document: StudioBg3dSceneDocument; revision: number };
+  addGeneratedParts: NonNullable<StudioBg3dEditorHostBag["addGeneratedParts"]>;
+  doUndo: () => void;
+  doRedo: () => void;
+}
+
 function useLiveBg3dOpsHost(
   seedPrimitives: readonly BgPrimitive[] = [],
   seedDocument?: StudioBg3dSceneDocument,
 ) {
   const initialDoc = seedDocument ?? createDefaultStudioBg3dSceneDocument();
   const [primitives, setPrimitives] = useState<readonly BgPrimitive[]>(seedPrimitives);
-  const [customModels, setCustomModels] = useState<object[]>([]);
+  const [customModels, setCustomModels] = useState<{ readonly id: string }[]>([]);
   const [document, setSceneBaseDocument] = useState(initialDoc);
   const [selectedIds, setSelectedIds] = useState(new Set<string>());
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  const hostRef = useRef<Record<string, unknown> | null>(null);
+  const hostRef = useRef<ClusterTestHost | null>(null);
   if (!hostRef.current) {
     hostRef.current = {
       open: true,
@@ -142,9 +164,9 @@ function useLiveBg3dOpsHost(
       historyIndexRef: { current: -1 },
       historyCommandTimelineRef: { current: null },
       setError: vi.fn(),
-    };
+    } as unknown as ClusterTestHost;
   }
-  const h = hostRef.current as Record<string, any>;
+  const h = hostRef.current;
   Object.assign(h, {
     primitives,
     customModels,
@@ -166,11 +188,7 @@ function useLiveBg3dOpsHost(
     document,
     revision: h.physicsRuntimeSourceRef.current?.revision ?? 0,
   };
-  h.replaceCanonicalDocumentState = (mutation: {
-    primitives?: readonly BgPrimitive[];
-    customModels?: readonly object[];
-    document?: StudioBg3dSceneDocument;
-  }) => {
+  h.replaceCanonicalDocumentState = (mutation) => {
     const cur = h.physicsRuntimeSourceRef.current;
     const next = {
       primitives: mutation.primitives !== undefined ? [...mutation.primitives] : cur.primitives,
@@ -185,7 +203,7 @@ function useLiveBg3dOpsHost(
     if (mutation.document !== undefined) setSceneBaseDocument(mutation.document);
     return next;
   };
-  attachStudioBg3dEditorSceneOpsHost(h);
+  attachStudioBg3dEditorSceneOpsHost(h as unknown as StudioBg3dEditorHostBag);
   return h;
 }
 

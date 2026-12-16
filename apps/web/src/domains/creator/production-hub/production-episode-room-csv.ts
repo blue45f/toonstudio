@@ -6,7 +6,7 @@ import {
 import type {
   ChangeRequest,
   ClarificationThread,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export type RedlineLayerId =
   | "anatomical-pose-fix"

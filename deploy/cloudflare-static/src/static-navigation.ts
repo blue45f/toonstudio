@@ -1,3 +1,12 @@
+import {
+  CROSS_ORIGIN_ISOLATION_HEADERS,
+  isCrossOriginIsolatedRoute,
+  matchesRoutePrefix,
+  normalizeDocumentPath,
+  readEarlyHintTarget,
+  resolveRouteEarlyHintLinks,
+} from "./route-early-hints";
+
 import type { AssetsBinding } from "./large-static-assets";
 
 const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|speculation-rules\.json|vrm|wasm)(?:\/|$)/iu;
@@ -30,7 +39,6 @@ export function resolveConfiguredRootPreloadLinks(): readonly string[] {
     : [ROOT_FONT_PRELOAD_LINK, ...configured];
 }
 
-const COOP_COEP_PREFIXES = ["/studio", "/draw-app"] as const;
 const NOINDEX_NOFOLLOW_PREFIXES = [
   "/studio",
   "/admin",
@@ -55,15 +63,6 @@ const NOINDEX_FOLLOW_EXACT = new Set([
   "/market/compare",
 ]);
 
-function matchesRoutePrefix(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
-function readLinkTarget(linkValue: string): string | null {
-  const match = linkValue.match(/<([^>]+)>/u);
-  return match ? match[1] ?? null : null;
-}
-
 function collectExistingLinkInfo(existingHeader: string | null): {
   readonly targets: Set<string>;
   readonly entries: Set<string>;
@@ -75,7 +74,7 @@ function collectExistingLinkInfo(existingHeader: string | null): {
     const trimmed = rawEntry.trim();
     if (!trimmed) continue;
     entries.add(trimmed);
-    const target = readLinkTarget(trimmed);
+    const target = readEarlyHintTarget(trimmed);
     if (target) targets.add(target);
   }
   return { targets, entries };
@@ -89,7 +88,7 @@ export function applyRootHintHeaders(
   for (const link of preloadLinks) {
     const trimmed = link.trim();
     if (!trimmed) continue;
-    const target = readLinkTarget(trimmed);
+    const target = readEarlyHintTarget(trimmed);
     if (entries.has(trimmed) || (target !== null && targets.has(target))) {
       continue;
     }
@@ -105,15 +104,17 @@ export function applyRootHintHeaders(
 /**
  * 루트(`/`) 셸을 폴백으로 재사용할 때도 `config/http-response-headers.json`의
  * 경로별 격리 헤더(COOP/COEP)와 검색엔진 색인 제어(X-Robots-Tag), 초기 힌트를 동일하게 보존한다.
+ * 초기 힌트는 빌드 동기화된 루트 공통 힌트 뒤에 경로 전용 힌트(`route-early-hints.ts`)를 덧붙여
+ * Cloudflare가 경로마다 다른 `103 Early Hints`를 내보내게 한다.
  */
 export function applyDocumentRouteHeaders(pathname: string, headers: Headers): void {
-  const normalizedPath = pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-  applyRootHintHeaders(headers);
-  if (COOP_COEP_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))) {
-    headers.set("cross-origin-opener-policy", "same-origin");
-    headers.set("cross-origin-embedder-policy", "credentialless");
+  const normalizedPath = normalizeDocumentPath(pathname);
+  applyRootHintHeaders(headers, [
+    ...resolveConfiguredRootPreloadLinks(),
+    ...resolveRouteEarlyHintLinks(normalizedPath),
+  ]);
+  if (isCrossOriginIsolatedRoute(normalizedPath)) {
+    for (const [name, value] of Object.entries(CROSS_ORIGIN_ISOLATION_HEADERS)) headers.set(name, value);
   }
   if (
     NOINDEX_NOFOLLOW_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))
@@ -167,7 +168,8 @@ export async function serveStaticNavigation(
     const isDocumentPath = decodedPath !== null && !FILE_NAMESPACE.test(decodedPath) && !FILE_SUFFIX.test(decodedPath);
     if (response.ok && isHtml && isDocumentPath && (request.method === "GET" || request.method === "HEAD")) {
       const headers = new Headers(response.headers);
-      applyRootHintHeaders(headers);
+      // 프리렌더된 문서도 SPA 셸 폴백과 같은 경로별 힌트·격리·색인 계약을 받는다.
+      applyDocumentRouteHeaders(decodedPath, headers);
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,

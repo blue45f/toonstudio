@@ -1,0 +1,468 @@
+{
+  "studio-production-integrity": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "scripts/verify-studio-menus.mts",
+        "scripts/verify-studio-menus-ci.mjs",
+        "scripts/verify-studio-menus.test.ts",
+        "scripts/lib/studio-verify-render-settle*",
+        "apps/web/src/domains/creator/offline/branch-merge/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts",
+        "apps/web/src/domains/creator/StudioBetaNoticeGate.tsx",
+        "apps/web/src/domains/creator/workspace/beta-notice-storage.ts",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/src/domains/creator/production-workflow/**",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*",
+        "apps/web/src/domains/creator/StudioInspector*",
+        "apps/web/src/domains/creator/workspace/batch-rename*",
+        ".github/workflows/ci.yml",
+        ".github/workflows/studio-production-integrity.yml",
+        "scripts/ci-executed-gates.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "scripts/verify-studio-menus.mts",
+        "scripts/verify-studio-menus-ci.mjs",
+        "scripts/verify-studio-menus.test.ts",
+        "scripts/lib/studio-verify-render-settle*",
+        "apps/web/src/domains/creator/offline/branch-merge/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts",
+        "apps/web/src/domains/creator/StudioBetaNoticeGate.tsx",
+        "apps/web/src/domains/creator/workspace/beta-notice-storage.ts",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/src/domains/creator/production-workflow/**",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*",
+        "apps/web/src/domains/creator/StudioInspector*",
+        "apps/web/src/domains/creator/workspace/batch-rename*",
+        ".github/workflows/ci.yml",
+        ".github/workflows/studio-production-integrity.yml",
+        "scripts/ci-executed-gates.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-finishing-quality": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "vitest.setup.ts",
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-quality-*.ts",
+        "apps/web/src/domains/creator/studio-finish-quality*.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-finish-quality*.ts",
+        "apps/web/src/domains/creator/StudioContinuityPanel*.tsx",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioFinishQualityView*.tsx",
+        "apps/web/src/domains/creator/StudioLazyPanelStack*.tsx",
+        "apps/web/src/domains/creator/StudioMenubarContent*.tsx",
+        "apps/web/src/domains/creator/inspector/StudioMenubarContent.test-fixture.tsx",
+        "apps/web/src/domains/creator/workspace/main-menu-items-production.ts",
+        "apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccCameraRig*.tsx",
+        "scripts/verify-studio-menus.mts",
+        "scripts/verify-studio-menus-ci.mjs",
+        "scripts/verify-studio-menus.test.ts",
+        "scripts/lib/studio-verify-render-settle*",
+        "apps/web/src/domains/creator/offline/branch-merge/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts",
+        "scripts/ci-executed-gates.test.mjs",
+        "scripts/studio-quality-bundle-leaves.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        "scripts/ci-shared-typecheck.mjs",
+        "scripts/ci-shared-typecheck.test.mjs",
+        "scripts/ci-typecheck-receipt.mjs",
+        "scripts/ci-typecheck-receipt.test.mjs",
+        "scripts/ci-typecheck-lookup.mjs",
+        "scripts/ci-typecheck-lookup.test.mjs",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "vitest.setup.ts",
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-quality-*.ts",
+        "apps/web/src/domains/creator/studio-finish-quality*.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-finish-quality*.ts",
+        "apps/web/src/domains/creator/StudioContinuityPanel*.tsx",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioFinishQualityView*.tsx",
+        "apps/web/src/domains/creator/StudioLazyPanelStack*.tsx",
+        "apps/web/src/domains/creator/StudioMenubarContent*.tsx",
+        "apps/web/src/domains/creator/inspector/StudioMenubarContent.test-fixture.tsx",
+        "apps/web/src/domains/creator/workspace/main-menu-items-production.ts",
+        "apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccCameraRig*.tsx",
+        "scripts/verify-studio-menus.mts",
+        "scripts/verify-studio-menus-ci.mjs",
+        "scripts/verify-studio-menus.test.ts",
+        "scripts/lib/studio-verify-render-settle*",
+        "apps/web/src/domains/creator/offline/branch-merge/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts",
+        "scripts/ci-executed-gates.test.mjs",
+        "scripts/studio-quality-bundle-leaves.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        "scripts/ci-shared-typecheck.mjs",
+        "scripts/ci-shared-typecheck.test.mjs",
+        "scripts/ci-typecheck-receipt.mjs",
+        "scripts/ci-typecheck-receipt.test.mjs",
+        "scripts/ci-typecheck-lookup.mjs",
+        "scripts/ci-typecheck-lookup.test.mjs",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-manuscript-delivery-acceptance": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/verify-review-delivery-workflow*.mjs",
+        "scripts/review-delivery-acceptance-ci.test.mjs",
+        "scripts/verify-production-manuscript-workspace.mjs",
+        "apps/api/src/modules/studio-project-graph/review-delivery/**",
+        "apps/api/src/modules/studio-project-graph/studio-review-preview-producer*",
+        "apps/web/src/domains/auth/public/session/use-auth-actor-id.ts",
+        "apps/web/src/domains/creator/production-hub/*Manuscript*",
+        "apps/web/src/domains/creator/production-hub/production-manuscript-*",
+        "apps/web/src/domains/creator/review/export/**",
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager*",
+        "apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel*",
+        "apps/web/tools/browser-harnesses/virtual-studio-review-export*",
+        "apps/web/tools/browser-harnesses/production-manuscript-workspace*",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/verify-review-delivery-workflow*.mjs",
+        "scripts/review-delivery-acceptance-ci.test.mjs",
+        "scripts/verify-production-manuscript-workspace.mjs",
+        "apps/api/src/modules/studio-project-graph/review-delivery/**",
+        "apps/api/src/modules/studio-project-graph/studio-review-preview-producer*",
+        "apps/web/src/domains/auth/public/session/use-auth-actor-id.ts",
+        "apps/web/src/domains/creator/production-hub/*Manuscript*",
+        "apps/web/src/domains/creator/production-hub/production-manuscript-*",
+        "apps/web/src/domains/creator/review/export/**",
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager*",
+        "apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel*",
+        "apps/web/tools/browser-harnesses/virtual-studio-review-export*",
+        "apps/web/tools/browser-harnesses/production-manuscript-workspace*",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-manual": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/manual/**",
+        "apps/web/src/domains/creator/studio-help-menu-items*",
+        "apps/web/src/domains/creator/live/studio-help-menu-items*.test.ts",
+        "apps/web/src/domains/creator/studio-command-catalog*",
+        "apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts",
+        "apps/web/src/app/routes/groups/creator.routes.tsx",
+        "apps/web/src/app/routes/groups/studio-manual.routes.test.tsx",
+        "apps/web/src/app/routes/app-route-title-ownership.ts",
+        "scripts/verify-studio-manual.mjs",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/manual/**",
+        "apps/web/src/domains/creator/studio-help-menu-items*",
+        "apps/web/src/domains/creator/live/studio-help-menu-items*.test.ts",
+        "apps/web/src/domains/creator/studio-command-catalog*",
+        "apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts",
+        "apps/web/src/app/routes/groups/creator.routes.tsx",
+        "apps/web/src/app/routes/groups/studio-manual.routes.test.tsx",
+        "apps/web/src/app/routes/app-route-title-ownership.ts",
+        "scripts/verify-studio-manual.mjs",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true,
+    "matrix": "e2e",
+    "timeout": 25,
+    "runner": "ubuntu-latest"
+  },
+  "studio-material-morphology": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/brush/**",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/**",
+        "apps/web/src/domains/creator/studio-dynamic-brush-*.ts",
+        "apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay*",
+        "apps/web/config/vite-manual-chunks.ts",
+        "scripts/generate-studio-material-tip-atlas.mts",
+        "scripts/studio-material-morphology-browser.ts",
+        "scripts/verify-studio-material-morphology.mjs",
+        "scripts/verify-studio-material-atlas-boundary.mjs",
+        "scripts/studio-material-atlas-boundary.test.ts",
+        "scripts/studio-hybrid-topology-browser.ts",
+        "scripts/verify-studio-hybrid-topology.mjs",
+        "scripts/verify-studio-chemy-original-linux-reference.mjs",
+        "scripts/fixtures/studio-chemy-v1-pressure/original-source-manifest.json",
+        "scripts/lib/studio-chemy-pressure-baselines.ts",
+        "scripts/lib/studio-chemy-toolchain.mjs",
+        "scripts/lib/studio-chemy-toolchain.test.mjs",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/low.png",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/high.png",
+        "scripts/lib/studio-chemy-pressure-policy.ts",
+        "scripts/fixtures/studio-chemy-v1-pressure/baseline.json",
+        "scripts/fixtures/studio-chemy-v1-pressure/low.png",
+        "scripts/fixtures/studio-chemy-v1-pressure/high.png",
+        "scripts/studio-brush-pixel-quality.test.ts",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/brush/**",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/**",
+        "apps/web/config/vite-manual-chunks.ts",
+        "scripts/*studio-material*",
+        "scripts/studio-hybrid-topology-browser.ts",
+        "scripts/verify-studio-hybrid-topology.mjs",
+        "scripts/verify-studio-chemy-original-linux-reference.mjs",
+        "scripts/fixtures/studio-chemy-v1-pressure/original-source-manifest.json",
+        "scripts/lib/studio-chemy-pressure-baselines.ts",
+        "scripts/lib/studio-chemy-toolchain.mjs",
+        "scripts/lib/studio-chemy-toolchain.test.mjs",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/low.png",
+        "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/high.png",
+        "scripts/lib/studio-chemy-pressure-policy.ts",
+        "scripts/fixtures/studio-chemy-v1-pressure/baseline.json",
+        "scripts/fixtures/studio-chemy-v1-pressure/low.png",
+        "scripts/fixtures/studio-chemy-v1-pressure/high.png",
+        "scripts/studio-brush-pixel-quality.test.ts",
+        ".github/workflows/studio-production-integrity.yml",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-competitor-replacement-certification": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-production-integrity.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/desktop-sync/**",
+        "apps/web/src/domains/creator/**",
+        "apps/api/src/modules/creator/**",
+        "apps/api/src/modules/personal-cloud/**",
+        "apps/api/src/modules/production-collaboration/**",
+        "apps/api/src/modules/studio-project-graph/**",
+        "apps/api/src/platform/database/schema/studio-project-graph.schema.ts",
+        "packages/contracts/src/production/**",
+        "packages/studio-project-model/**",
+        "packages/studio-format-gateway/**",
+        "scripts/verify-studio-competitor-replacement*",
+        "scripts/verify-studio-reference-projects*",
+        "scripts/verify-studio-professional-validation*",
+        "scripts/verify-security-advisory-exceptions*",
+        "scripts/verify-studio-operational-validation*",
+        "scripts/verify-studio-publishing-lifecycle*",
+        "scripts/verify-studio-psd-original-quality*",
+        "scripts/verify-studio-publish-package-goldens*",
+        "scripts/studio-competitor-replacement-certification-workflow.test.mjs",
+        "scripts/*desktop-sync-release*",
+        ".github/workflows/desktop-sync-release.yml",
+        "docs/operations/toonstudio-desktop-folder-sync.md",
+        "docs/product/ALL_IN_ONE_IMPLEMENTATION_STATUS.md",
+        "docs/benchmarks/studio-competitor-registry.json",
+        "docs/benchmarks/studio-competitor-replacement-program.json",
+        "docs/benchmarks/studio-operational-validation-certification.json",
+        "docs/benchmarks/studio-publishing-lifecycle-certification.json",
+        "docs/benchmarks/studio-reference-project-certification.json",
+        "docs/validation/studio-professional-creator-validation*",
+        "tests/benchmarks/**",
+        "tests/fault-injection/**",
+        "tests/visual/recovery-package-cas-contract.test.ts",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-production-integrity.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/desktop-sync/**",
+        "apps/web/src/domains/creator/**",
+        "apps/api/src/modules/creator/**",
+        "apps/api/src/modules/personal-cloud/**",
+        "apps/api/src/modules/production-collaboration/**",
+        "apps/api/src/modules/studio-project-graph/**",
+        "apps/api/src/platform/database/schema/studio-project-graph.schema.ts",
+        "packages/contracts/src/production/**",
+        "packages/studio-project-model/**",
+        "packages/studio-format-gateway/**",
+        "scripts/verify-studio-competitor-replacement*",
+        "scripts/verify-studio-reference-projects*",
+        "scripts/verify-studio-professional-validation*",
+        "scripts/verify-security-advisory-exceptions*",
+        "scripts/verify-studio-operational-validation*",
+        "scripts/verify-studio-publishing-lifecycle*",
+        "scripts/verify-studio-psd-original-quality*",
+        "scripts/verify-studio-publish-package-goldens*",
+        "scripts/studio-competitor-replacement-certification-workflow.test.mjs",
+        "scripts/*desktop-sync-release*",
+        ".github/workflows/desktop-sync-release.yml",
+        "docs/operations/toonstudio-desktop-folder-sync.md",
+        "docs/product/ALL_IN_ONE_IMPLEMENTATION_STATUS.md",
+        "docs/benchmarks/studio-competitor-registry.json",
+        "docs/benchmarks/studio-competitor-replacement-program.json",
+        "docs/benchmarks/studio-operational-validation-certification.json",
+        "docs/benchmarks/studio-publishing-lifecycle-certification.json",
+        "docs/benchmarks/studio-reference-project-certification.json",
+        "docs/validation/studio-professional-creator-validation*",
+        "tests/benchmarks/**",
+        "tests/fault-injection/**",
+        "tests/visual/recovery-package-cas-contract.test.ts",
+        ".github/ci/studio-production-integrity.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true,
+    "matrix": "node",
+    "timeout": 45,
+    "runner": "ubuntu-24.04"
+  }
+}

@@ -26,7 +26,7 @@ import {
 } from "../membership-wallet/membership-wallet.tokens";
 
 // 2026-10-08 (F-B10-1): 생년월일을 받던 POST today/saju/compatibility/zodiac
-// 엔드포인트를 제거했다. 유일한 소비자였던 웹 운세 페이지가 @toonstudio/core
+// 엔드포인트를 제거했다. 유일한 소비자였던 웹 운세 페이지가 @toonstudio/contracts
 // 엔진으로 기기에서 직접 계산하도록 이관됐고(민감정보 로컬 전용 정책 — 생년월일은
 // 서버로 전송하지 않는다), 서버에는 리워드 기록용 POST used(mode만)만 남는다.
 // FortuneService의 drawSaju/drawTodayFortune/drawCompatibility도 함께 제거했다.

@@ -23,7 +23,7 @@ import type {
   StudioBg3dToneOutputSettings,
 } from "./studio-bg3d-scene-document";
 import type { CSSProperties } from "react";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 type LtUserPresetLibraryStatus = "idle" | "ready" | "saving" | "memory-only";
 type LtUserPresetNotice = Readonly<{

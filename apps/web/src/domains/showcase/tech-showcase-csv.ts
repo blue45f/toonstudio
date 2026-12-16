@@ -5,6 +5,7 @@ import {
   type TECH_ARCHITECTURE_CARDS,
   type TechTabId,
 } from "./modern-tech-showcase-data";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export const VALID_TECH_SHOWCASE_TABS: readonly TechTabId[] = [
   "presentation",
@@ -15,17 +16,6 @@ export const VALID_TECH_SHOWCASE_TABS: readonly TechTabId[] = [
   "llm-mcp-api",
   "papers-rd",
 ];
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
 
 function pickLocale(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "en" ? text.en : text.ko;
@@ -55,7 +45,7 @@ export function buildTechShowcaseCsv(
       ? ["Section", "ID", "Title", "Status", "Detail", "Reference"]
       : ["구분", "식별자", "항목명", "상태", "핵심 설명", "근거 경로"];
 
-  const rows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const rows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const card of cards) {
     const statusLabel =
@@ -67,12 +57,12 @@ export function buildTechShowcaseCsv(
           ? "현재 지원"
           : "확장 중";
     rows.push([
-      sanitizeCsvCell(locale === "en" ? "Architecture" : "아키텍처"),
-      sanitizeCsvCell(card.id),
-      sanitizeCsvCell(pickLocale(card.title, locale)),
-      sanitizeCsvCell(statusLabel),
-      sanitizeCsvCell(pickLocale(card.subtitle, locale)),
-      sanitizeCsvCell(card.repoPaths.join(" | ")),
+      escapeCsvCell(locale === "en" ? "Architecture" : "아키텍처"),
+      escapeCsvCell(card.id),
+      escapeCsvCell(pickLocale(card.title, locale)),
+      escapeCsvCell(statusLabel),
+      escapeCsvCell(pickLocale(card.subtitle, locale)),
+      escapeCsvCell(card.repoPaths.join(" | ")),
     ]);
   }
 
@@ -86,12 +76,12 @@ export function buildTechShowcaseCsv(
           ? "브라우저 지원"
           : "폴백 동작";
     rows.push([
-      sanitizeCsvCell(locale === "en" ? "Web API Probe" : "웹 API 진단"),
-      sanitizeCsvCell(api.id),
-      sanitizeCsvCell(api.name),
-      sanitizeCsvCell(statusLabel),
-      sanitizeCsvCell(pickLocale(api.useInToonStudio, locale)),
-      sanitizeCsvCell(`${api.chromeSince} · ${api.detail}`),
+      escapeCsvCell(locale === "en" ? "Web API Probe" : "웹 API 진단"),
+      escapeCsvCell(api.id),
+      escapeCsvCell(api.name),
+      escapeCsvCell(statusLabel),
+      escapeCsvCell(pickLocale(api.useInToonStudio, locale)),
+      escapeCsvCell(`${api.chromeSince} · ${api.detail}`),
     ]);
   }
 
@@ -100,14 +90,5 @@ export function buildTechShowcaseCsv(
 
 export function downloadTechShowcaseCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

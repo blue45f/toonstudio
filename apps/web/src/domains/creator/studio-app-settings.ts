@@ -195,6 +195,7 @@ export type StudioAppSettings = {
     showStrokeGuide: boolean;
     confirmBeforeClearLayer: boolean;
     toolIconStyle?: StudioToolIconStyle;
+    workspaceControlSide?: "right" | "left";
   };
   /** actionId → key chord string (e.g. "Mod+Shift+Z", "B"). Empty = unbound. */
   shortcuts: Record<StudioShortcutActionId, string>;
@@ -581,6 +582,10 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
   const nearest = PIXEL_GRID_SIZES.reduce((best, size) =>
     Math.abs(size - pixelSize) < Math.abs(best - pixelSize) ? size : best
   );
+  const workspaceControlSide =
+    general.workspaceControlSide === "left" || general.workspaceControlSide === "right"
+      ? general.workspaceControlSide
+      : undefined;
 
   return {
     schemaVersion: STUDIO_APP_SETTINGS_SCHEMA_VERSION,
@@ -600,6 +605,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
         defaults.general.confirmBeforeClearLayer
       ),
       toolIconStyle: "line",
+      ...(workspaceControlSide ? { workspaceControlSide } : {}),
     },
     shortcuts: normalizeStudioShortcuts(record.shortcuts),
     mouse: {

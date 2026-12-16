@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 
-import { buildMusicCompositionPlan, buildMusicPrompt, isMp3, MUSIC_MAX_BYTES, MUSIC_OUTPUT_FORMAT_REQUEST, parseMusicBrief } from "../../../../../packages/core/src/studio-music";
+import { buildMusicCompositionPlan, buildMusicPrompt, isMp3, MUSIC_MAX_BYTES, MUSIC_OUTPUT_FORMAT_REQUEST, parseMusicBrief } from "@toonstudio/contracts/studio-music";
 
-import type { MusicBrief, MusicStatus } from "../../../../../packages/core/src/studio-music";
+import type { MusicBrief, MusicStatus } from "@toonstudio/contracts/studio-music";
 
 export class MusicError extends Error {
   constructor(readonly status: number, message: string) { super(message); this.name = "MusicError"; }

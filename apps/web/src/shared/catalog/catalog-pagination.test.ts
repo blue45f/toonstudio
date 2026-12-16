@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { searchFixture } from "../../../../../packages/core/src/__tests__/search-fixture";
+import { searchFixture } from "../../../../../packages/contracts/src/__tests__/search-fixture";
 
 beforeEach(() => { vi.resetModules(); vi.stubEnv("KMAS_PRV_KEY", ""); });
 afterEach(() => vi.unstubAllEnvs());

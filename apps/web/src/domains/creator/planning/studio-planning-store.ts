@@ -6,12 +6,12 @@
  * 이 모듈이 그 경로다 — 진단 소스 스토어와 같은 방식(프로젝트별 localStorage 키,
  * 파서로 검증한 스냅샷, 업데이트 이벤트)으로 기획 상태를 보관한다.
  *
- * - 정본 데이터 모양은 @toonstudio/core/production 의 SeasonPlan / EpisodePlan 을
+ * - 정본 데이터 모양은 @toonstudio/contracts/production 의 SeasonPlan / EpisodePlan 을
  *   그대로 쓴다 (goal·synopsis·emotionalArc 는 core 에 합류한 optional 필드).
  * - production-hub 의 운영 aggregate 와는 별개 저장소다. 스튜디오 프로젝트는
  *   production 프로젝트와 id 공간·수명주기가 달라, aggregate 를 끌어오지 않는다.
  */
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 
 import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";

@@ -129,7 +129,13 @@ fn decision_wire_name(decision: FrameBudgetDecision) -> &'static str {
 
 fn sanitize_kv_value(raw: &str) -> String {
     raw.chars()
-        .map(|ch| if matches!(ch, ';' | '=' | '\n' | '\r') { ' ' } else { ch })
+        .map(|ch| {
+            if matches!(ch, ';' | '=' | '\n' | '\r') {
+                ' '
+            } else {
+                ch
+            }
+        })
         .collect::<String>()
         .trim()
         .to_string()
@@ -156,7 +162,11 @@ fn probe_linux_mem_mb() -> u32 {
         .ok()
         .and_then(|info| {
             info.lines().find_map(|line| {
-                line.strip_prefix("MemTotal:")?.split_whitespace().next()?.parse::<u64>().ok()
+                line.strip_prefix("MemTotal:")?
+                    .split_whitespace()
+                    .next()?
+                    .parse::<u64>()
+                    .ok()
             })
         })
         .map(|kb| u32::try_from(kb / 1024).unwrap_or(u32::MAX))
@@ -181,8 +191,22 @@ fn probe_linux_drm_vendor() -> Option<GpuVendor> {
     None
 }
 
-fn base_probe(os: HostOs, vendor: GpuVendor, device_name: String, driver_version: String, vram_mb: u32) -> HostHardwareProbe {
-    HostHardwareProbe { os, vendor, device_name, driver_version, vram_mb, target_fps: 120, ..HostHardwareProbe::default() }
+fn base_probe(
+    os: HostOs,
+    vendor: GpuVendor,
+    device_name: String,
+    driver_version: String,
+    vram_mb: u32,
+) -> HostHardwareProbe {
+    HostHardwareProbe {
+        os,
+        vendor,
+        device_name,
+        driver_version,
+        vram_mb,
+        target_fps: 120,
+        ..HostHardwareProbe::default()
+    }
 }
 
 /// 실제 실행 중인 호스트 OS·CPU·메모리를 안전하게 프로브해 `HostHardwareProbe`를 구성한다.
@@ -191,7 +215,13 @@ fn detect_real_host_probe() -> HostHardwareProbe {
     match os_const {
         "macos" => {
             let brand = run_command_trimmed("sysctl", &["-n", "machdep.cpu.brand_string"])
-                .unwrap_or_else(|| if arch == "aarch64" { String::from("Apple Silicon") } else { format!("macOS {arch} CPU") });
+                .unwrap_or_else(|| {
+                    if arch == "aarch64" {
+                        String::from("Apple Silicon")
+                    } else {
+                        format!("macOS {arch} CPU")
+                    }
+                });
             let mem_mb = run_command_trimmed("sysctl", &["-n", "hw.memsize"])
                 .and_then(|s| s.parse::<u64>().ok())
                 .map(|bytes| u32::try_from(bytes / (1024 * 1024)).unwrap_or(u32::MAX))
@@ -200,7 +230,17 @@ fn detect_real_host_probe() -> HostHardwareProbe {
                 .map(|v| format!("macOS-{v}"))
                 .unwrap_or_else(|| String::from("macOS-unknown"));
             let apple = arch == "aarch64" || brand.contains("Apple");
-            let mut probe = base_probe(HostOs::MacOs, if apple { GpuVendor::Apple } else { GpuVendor::WebGpuFallback }, brand, driver, mem_mb);
+            let mut probe = base_probe(
+                HostOs::MacOs,
+                if apple {
+                    GpuVendor::Apple
+                } else {
+                    GpuVendor::WebGpuFallback
+                },
+                brand,
+                driver,
+                mem_mb,
+            );
             probe.unified_memory = apple;
             probe.allow_multi_frame_gen = apple;
             probe.supports_metal3 = apple;
@@ -210,7 +250,9 @@ fn detect_real_host_probe() -> HostHardwareProbe {
             probe
         }
         "linux" => {
-            let driver = run_command_trimmed("uname", &["-r"]).map(|v| format!("Linux-{v}")).unwrap_or_else(|| String::from("Linux-unknown"));
+            let driver = run_command_trimmed("uname", &["-r"])
+                .map(|v| format!("Linux-{v}"))
+                .unwrap_or_else(|| String::from("Linux-unknown"));
             let vendor = probe_linux_drm_vendor().unwrap_or(GpuVendor::WebGpuFallback);
             let name = match vendor {
                 GpuVendor::Nvidia => format!("Linux {arch} NVIDIA DRM Adapter"),
@@ -220,8 +262,20 @@ fn detect_real_host_probe() -> HostHardwareProbe {
             };
             base_probe(HostOs::Linux, vendor, name, driver, probe_linux_mem_mb())
         }
-        "windows" => base_probe(HostOs::Windows, GpuVendor::WebGpuFallback, format!("Windows {arch} Adapter"), String::from("Windows-unknown"), 8_192),
-        _ => base_probe(HostOs::BrowserSandbox, GpuVendor::WebGpuFallback, format!("{os_const} {arch} Fallback Adapter"), String::from("0.0.0"), 2_048),
+        "windows" => base_probe(
+            HostOs::Windows,
+            GpuVendor::WebGpuFallback,
+            format!("Windows {arch} Adapter"),
+            String::from("Windows-unknown"),
+            8_192,
+        ),
+        _ => base_probe(
+            HostOs::BrowserSandbox,
+            GpuVendor::WebGpuFallback,
+            format!("{os_const} {arch} Fallback Adapter"),
+            String::from("0.0.0"),
+            2_048,
+        ),
     }
 }
 
@@ -311,7 +365,13 @@ impl DaemonSessionState {
         (seq > 0).then_some(seq)
     }
 
-    fn reply_packet(&self, kind: IpcPacketKind, seq: u64, latency_us: u32, payload: Vec<u8>) -> IpcFramePacket {
+    fn reply_packet(
+        &self,
+        kind: IpcPacketKind,
+        seq: u64,
+        latency_us: u32,
+        payload: Vec<u8>,
+    ) -> IpcFramePacket {
         IpcFramePacket {
             version: IPC_PROTOCOL_VERSION,
             kind,
@@ -339,42 +399,68 @@ impl DaemonSessionState {
         self.dynamic_scale_pct = match decision {
             FrameBudgetDecision::WithinBudget => self.dynamic_scale_pct.saturating_add(10).min(100),
             FrameBudgetDecision::NearBudgetWarning => self.dynamic_scale_pct.min(90),
-            FrameBudgetDecision::DowngradeUpscalerTier => match self.budget_guard.consecutive_overruns() {
-                1 => 80,
-                2 => 67,
-                _ => 50,
-            },
+            FrameBudgetDecision::DowngradeUpscalerTier => {
+                match self.budget_guard.consecutive_overruns() {
+                    1 => 80,
+                    2 => 67,
+                    _ => 50,
+                }
+            }
             FrameBudgetDecision::FallbackToWebGpu => 50,
         };
         self.dynamic_scale_pct
     }
 
-    fn handle_decoded_packet(&mut self, packet: IpcFramePacket, started: Instant) -> Result<IpcFramePacket, BridgeError> {
+    fn handle_decoded_packet(
+        &mut self,
+        packet: IpcFramePacket,
+        started: Instant,
+    ) -> Result<IpcFramePacket, BridgeError> {
         let elapsed_us = || u32::try_from(started.elapsed().as_micros().max(1)).unwrap_or(u32::MAX);
         match packet.kind {
             IpcPacketKind::HandshakeRequest => {
                 let probe = if packet.payload.is_empty() {
                     self.host_probe.clone()
                 } else {
-                    let text = std::str::from_utf8(&packet.payload).map_err(|_| BridgeError::InvalidProbeDescriptor {
-                        field: String::from("payload"),
-                        reason: String::from("유효한 UTF-8 프로브 서술자가 아닙니다"),
+                    let text = std::str::from_utf8(&packet.payload).map_err(|_| {
+                        BridgeError::InvalidProbeDescriptor {
+                            field: String::from("payload"),
+                            reason: String::from("유효한 UTF-8 프로브 서술자가 아닙니다"),
+                        }
                     })?;
-                    if text.trim().is_empty() { self.host_probe.clone() } else { parse_host_probe_descriptor(text)? }
+                    if text.trim().is_empty() {
+                        self.host_probe.clone()
+                    } else {
+                        parse_host_probe_descriptor(text)?
+                    }
                 };
                 let plan = negotiate_native_bridge_session(&probe)?;
                 let summary = format_plan_summary(&probe, &plan);
                 self.active_plan = plan;
-                self.budget_guard = FrameLatencyBudgetGuard::new(DEFAULT_OVERRUN_FALLBACK_THRESHOLD);
+                self.budget_guard =
+                    FrameLatencyBudgetGuard::new(DEFAULT_OVERRUN_FALLBACK_THRESHOLD);
                 self.dynamic_scale_pct = 100;
-                Ok(self.reply_packet(IpcPacketKind::HandshakeResponse, packet.sequence, elapsed_us(), summary.into_bytes()))
+                Ok(self.reply_packet(
+                    IpcPacketKind::HandshakeResponse,
+                    packet.sequence,
+                    elapsed_us(),
+                    summary.into_bytes(),
+                ))
             }
             IpcPacketKind::FrameSubmit => {
-                packet.shm.validate((packet.flags & FLAG_ZERO_COPY_SHM) != 0)?;
-                let budget_us = if packet.frame_budget_us > 0 { packet.frame_budget_us } else { self.active_plan.frame_budget_us };
+                packet
+                    .shm
+                    .validate((packet.flags & FLAG_ZERO_COPY_SHM) != 0)?;
+                let budget_us = if packet.frame_budget_us > 0 {
+                    packet.frame_budget_us
+                } else {
+                    self.active_plan.frame_budget_us
+                };
                 let measured_us = elapsed_us();
                 let latency_us = packet.actual_latency_us.max(measured_us);
-                let decision = self.budget_guard.evaluate_frame(packet.sequence, budget_us, latency_us)?;
+                let decision =
+                    self.budget_guard
+                        .evaluate_frame(packet.sequence, budget_us, latency_us)?;
                 let scale_pct = self.update_dynamic_scale(decision);
                 let mut flags = packet.flags;
                 if packet.shm.handle_id == 0 || packet.shm.byte_length == 0 {
@@ -404,19 +490,38 @@ impl DaemonSessionState {
                 self.prewarm_count = self.prewarm_count.saturating_add(1);
                 let payload = format!(
                     "pso_prewarm=ok;bytes={};prewarm_count={};vendor={}",
-                    packet.payload.len(), self.prewarm_count, self.active_plan.vendor.as_str(),
+                    packet.payload.len(),
+                    self.prewarm_count,
+                    self.active_plan.vendor.as_str(),
                 );
-                Ok(self.reply_packet(IpcPacketKind::FrameComplete, packet.sequence, elapsed_us(), payload.into_bytes()))
+                Ok(self.reply_packet(
+                    IpcPacketKind::FrameComplete,
+                    packet.sequence,
+                    elapsed_us(),
+                    payload.into_bytes(),
+                ))
             }
             IpcPacketKind::Heartbeat => {
                 let payload = format!(
                     "alive=true;frames={};overruns={};prewarms={};errors={};vendor={};scale_pct={}",
-                    self.budget_guard.total_frames(), self.budget_guard.total_overruns(),
-                    self.prewarm_count, self.error_count, self.active_plan.vendor.as_str(), self.dynamic_scale_pct,
+                    self.budget_guard.total_frames(),
+                    self.budget_guard.total_overruns(),
+                    self.prewarm_count,
+                    self.error_count,
+                    self.active_plan.vendor.as_str(),
+                    self.dynamic_scale_pct,
                 );
-                Ok(self.reply_packet(IpcPacketKind::Heartbeat, packet.sequence, elapsed_us(), payload.into_bytes()))
+                Ok(self.reply_packet(
+                    IpcPacketKind::Heartbeat,
+                    packet.sequence,
+                    elapsed_us(),
+                    payload.into_bytes(),
+                ))
             }
-            other => Ok(self.build_error_packet(Some(packet.sequence), &format!("지원하지 않는 요청 패킷 종류: {other:?}"))),
+            other => Ok(self.build_error_packet(
+                Some(packet.sequence),
+                &format!("지원하지 않는 요청 패킷 종류: {other:?}"),
+            )),
         }
     }
 
@@ -424,7 +529,9 @@ impl DaemonSessionState {
         let started = Instant::now();
         let seq_hint = Self::extract_sequence_hint(raw);
         let response = match decode_ipc_packet(raw) {
-            Ok(pkt) => self.handle_decoded_packet(pkt, started).unwrap_or_else(|e| self.build_error_packet(seq_hint, &e.to_string())),
+            Ok(pkt) => self
+                .handle_decoded_packet(pkt, started)
+                .unwrap_or_else(|e| self.build_error_packet(seq_hint, &e.to_string())),
             Err(err) => self.build_error_packet(seq_hint, &err.to_string()),
         };
         encode_ipc_packet(&response).unwrap_or_else(|_| {
@@ -449,24 +556,32 @@ fn read_exact_or_eof<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<bool
 }
 
 fn write_framed_packet<W: Write>(writer: &mut W, packet: &[u8]) -> io::Result<()> {
-    let len = u32::try_from(packet.len()).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "응답 길이 u32 초과"))?;
+    let len = u32::try_from(packet.len())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "응답 길이 u32 초과"))?;
     writer.write_all(&len.to_le_bytes())?;
     writer.write_all(packet)?;
     writer.flush()
 }
 
-fn run_stdio_daemon_loop<R: Read, W: Write>(reader: &mut R, writer: &mut W, state: &mut DaemonSessionState) -> io::Result<()> {
+fn run_stdio_daemon_loop<R: Read, W: Write>(
+    reader: &mut R,
+    writer: &mut W,
+    state: &mut DaemonSessionState,
+) -> io::Result<()> {
     let mut len_buf = [0u8; 4];
     while read_exact_or_eof(reader, &mut len_buf)? {
         let frame_len = u32::from_le_bytes(len_buf) as usize;
         if frame_len == 0 {
-            if let Ok(enc) = encode_ipc_packet(&state.build_error_packet(None, "빈 IPC 프레임(0B)은 처리할 수 없습니다")) {
+            if let Ok(enc) = encode_ipc_packet(
+                &state.build_error_packet(None, "빈 IPC 프레임(0B)은 처리할 수 없습니다"),
+            ) {
                 write_framed_packet(writer, &enc)?;
             }
             continue;
         }
         if frame_len > MAX_FRAMED_PACKET_BYTES {
-            let msg = format!("프레임 길이({frame_len}B)가 허용 상한({MAX_FRAMED_PACKET_BYTES}B) 초과");
+            let msg =
+                format!("프레임 길이({frame_len}B)가 허용 상한({MAX_FRAMED_PACKET_BYTES}B) 초과");
             if let Ok(enc) = encode_ipc_packet(&state.build_error_packet(None, &msg)) {
                 write_framed_packet(writer, &enc)?;
             }
@@ -485,14 +600,20 @@ fn run_stdio_daemon_loop<R: Read, W: Write>(reader: &mut R, writer: &mut W, stat
 fn run_cli() -> Result<(), String> {
     let host_probe = detect_real_host_probe();
     if env::args().skip(1).any(|arg| arg == "--probe-host") {
-        let plan = negotiate_native_bridge_session(&host_probe).map_err(|e| format!("호스트 세션 협상 실패: {e}"))?;
+        let plan = negotiate_native_bridge_session(&host_probe)
+            .map_err(|e| format!("호스트 세션 협상 실패: {e}"))?;
         let mut stdout = io::stdout().lock();
-        writeln!(stdout, "{}", format_probe_host_json(&host_probe, &plan)).map_err(|e| format!("stdout 출력 실패: {e}"))?;
-        return stdout.flush().map_err(|e| format!("stdout flush 실패: {e}"));
+        writeln!(stdout, "{}", format_probe_host_json(&host_probe, &plan))
+            .map_err(|e| format!("stdout 출력 실패: {e}"))?;
+        return stdout
+            .flush()
+            .map_err(|e| format!("stdout flush 실패: {e}"));
     }
-    let mut state = DaemonSessionState::new(host_probe).map_err(|e| format!("데몬 세션 초기화 실패: {e}"))?;
+    let mut state =
+        DaemonSessionState::new(host_probe).map_err(|e| format!("데몬 세션 초기화 실패: {e}"))?;
     let (mut stdin, mut stdout) = (io::stdin().lock(), io::stdout().lock());
-    run_stdio_daemon_loop(&mut stdin, &mut stdout, &mut state).map_err(|e| format!("stdio IPC 루프 오류: {e}"))
+    run_stdio_daemon_loop(&mut stdin, &mut stdout, &mut state)
+        .map_err(|e| format!("stdio IPC 루프 오류: {e}"))
 }
 
 fn main() -> ExitCode {
@@ -510,26 +631,50 @@ mod tests {
     use super::*;
     use std::io::Cursor;
 
-    fn make_packet(kind: IpcPacketKind, seq: u64, budget: u32, actual: u32, payload: &[u8]) -> Vec<u8> {
+    fn make_packet(
+        kind: IpcPacketKind,
+        seq: u64,
+        budget: u32,
+        actual: u32,
+        payload: &[u8],
+    ) -> Vec<u8> {
         encode_ipc_packet(&IpcFramePacket {
-            version: IPC_PROTOCOL_VERSION, kind, vendor: GpuVendor::WebGpuFallback, sequence: seq,
-            shm: SharedMemoryHandleMeta::default(), flags: 0, frame_budget_us: budget,
-            actual_latency_us: actual, payload: payload.to_vec(),
+            version: IPC_PROTOCOL_VERSION,
+            kind,
+            vendor: GpuVendor::WebGpuFallback,
+            sequence: seq,
+            shm: SharedMemoryHandleMeta::default(),
+            flags: 0,
+            frame_budget_us: budget,
+            actual_latency_us: actual,
+            payload: payload.to_vec(),
         })
         .expect("테스트 패킷 인코딩")
     }
 
     #[test]
     fn probe_host_json_is_valid_and_escapes_special_characters() {
-        let mut probe = base_probe(HostOs::MacOs, GpuVendor::Apple, String::from("Apple \"M4\" Max\\Lab"), String::from("macOS-15.4"), 65_536);
+        let mut probe = base_probe(
+            HostOs::MacOs,
+            GpuVendor::Apple,
+            String::from("Apple \"M4\" Max\\Lab"),
+            String::from("macOS-15.4"),
+            65_536,
+        );
         probe.unified_memory = true;
         probe.supports_metal3 = true;
         probe.supports_metalfx_temporal = true;
         probe.supports_apple_ane = true;
         let plan = negotiate_native_bridge_session(&probe).expect("협상 성공");
         let json = format_probe_host_json(&probe, &plan);
-        assert!(json.contains("\"backend\":\"metal3\"") && json.contains("\"upscaler\":\"metal_fx_temporal\""));
-        assert!(json.contains("\"npu\":\"apple_neural_engine\"") && json.contains("Apple \\\"M4\\\" Max\\\\Lab"));
+        assert!(
+            json.contains("\"backend\":\"metal3\"")
+                && json.contains("\"upscaler\":\"metal_fx_temporal\"")
+        );
+        assert!(
+            json.contains("\"npu\":\"apple_neural_engine\"")
+                && json.contains("Apple \\\"M4\\\" Max\\\\Lab")
+        );
     }
 
     #[test]

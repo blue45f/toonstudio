@@ -4,7 +4,7 @@
  * 줄은 보기 방식일 뿐이다. 카드를 다른 줄로 끌어도 회차나 담당이 바뀌지 않으므로,
  * 끌어 옮기기는 같은 줄 안에서만 허용한다.
  */
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "../production-labels";
 import { roleTypeLabel } from "../production-labels";

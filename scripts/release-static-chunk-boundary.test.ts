@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import ts from "typescript";
@@ -125,7 +125,12 @@ describe("release static chunk isolation", () => {
     }
   });
   it("loads the project archive builder after the user-activation file picker, not at editor boot", () => {
-    const host = readFileSync("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "utf8");
+    const creator = resolve("apps/web/src/domains/creator");
+    const slices = resolve(creator, "cuttoon-editor/slices");
+    const host = [
+      readFileSync(resolve(creator, "StudioCuttoonEditorHost.tsx"), "utf8"),
+      ...readdirSync(slices).sort().map((file) => readFileSync(resolve(slices, file), "utf8")),
+    ].join("\n");
     const saveHelper = readFileSync(
       "apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers.ts",
       "utf8",

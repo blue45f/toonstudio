@@ -54,7 +54,15 @@ import { resolveStudioBg3dPrimitiveSurfaceMaterialProps } from "./studio-bg3d-su
 import {
   StudioBg3dTexturePaintSurface,
   type StudioBg3dPaintCanvas,
+  type StudioBg3dTexturePaintStroke,
 } from "./studio-bg3d-texture-paint";
+import {
+  computeStudioBg3dStrokeDirtyRect,
+  createStudioVrmTexturePaintDirtyRectSync,
+  type StudioVrmTexturePaintDirtyRectSync,
+  type StudioVrmTexturePaintGpuDirtyRect,
+  type StudioVrmTexturePaintRendererLike,
+} from "../vrm/studio-vrm-texture-paint-gpu-upload";
 import {
   createStudioBg3dThreeStaticInstanceBatch,
   type StudioBg3dThreeInstancingSuccess,
@@ -463,12 +471,83 @@ interface BgPrimitiveMeshProps {
  * 업로드되어 그림이 그대로 돌아온다(device lost 복구는 엔진의 recover 계약과 짝).
  * 페인트가 없으면 null — 기존 단색 재질 경로를 그대로 쓴다.
  */
+function readBg3dCanvasDirtyRgba(
+  canvas: StudioBg3dPaintCanvas,
+  rect: StudioVrmTexturePaintGpuDirtyRect,
+): Uint8Array | Uint8ClampedArray | null {
+  const ctx = canvas.getContext("2d") as {
+    getImageData?: (x: number, y: number, w: number, h: number) => { data: Uint8ClampedArray };
+  } | null;
+  return ctx?.getImageData?.(rect.x, rect.y, rect.width, rect.height)?.data ?? null;
+}
+
+function sameStrokePrefix(
+  previous: readonly StudioBg3dTexturePaintStroke[],
+  next: readonly StudioBg3dTexturePaintStroke[],
+): boolean {
+  return next.length === previous.length + 1 && previous.every((stroke, i) => next[i] === stroke);
+}
+
 function useStudioBg3dPrimitivePaintTexture(prim: BgPrimitive): THREE.CanvasTexture | null {
   const paint = prim.texturePaint ?? null;
-  const texture = useMemo(() => {
-    if (!paint) return null;
+  const gl = useThree((state) => state.gl) as StudioVrmTexturePaintRendererLike | null;
+  const dirtySyncRef = useRef<StudioVrmTexturePaintDirtyRectSync | null>(null);
+  const cacheRef = useRef<{
+    surface: StudioBg3dTexturePaintSurface;
+    canvas: HTMLCanvasElement;
+    texture: THREE.CanvasTexture;
+    baseColor: string;
+    strokes: readonly StudioBg3dTexturePaintStroke[];
+  } | null>(null);
+  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+
+  useLayoutEffect(() => {
+    const sync = dirtySyncRef.current ?? (dirtySyncRef.current = createStudioVrmTexturePaintDirtyRectSync());
+    const cached = cacheRef.current;
+    if (!paint) {
+      if (cached) {
+        sync.reset(cached.texture);
+        cached.texture.dispose();
+        cacheRef.current = null;
+      }
+      setTexture(null);
+      return;
+    }
+    if (cached && cached.baseColor === prim.color) {
+      if (!sameStrokePrefix(cached.strokes, paint.strokes)) {
+        cached.surface.setPaint(paint);
+        cached.strokes = paint.strokes;
+        cached.texture.needsUpdate = true;
+        return;
+      }
+      const lastStroke = paint.strokes[paint.strokes.length - 1]!;
+      if (!cached.surface.commitStroke(lastStroke)) {
+        cached.surface.setPaint(paint);
+        cached.strokes = paint.strokes;
+        cached.texture.needsUpdate = true;
+        return;
+      }
+      cached.strokes = paint.strokes;
+      const size = cached.surface.size;
+      const rect = computeStudioBg3dStrokeDirtyRect(lastStroke.points, lastStroke.size, size, size)
+        ?? { x: 0, y: 0, width: size, height: size };
+      sync.sync({
+        texture: cached.texture,
+        textureWidth: size,
+        textureHeight: size,
+        dirtyRect: rect,
+        renderer: gl,
+        readDirtyRectRgba: (r) => readBg3dCanvasDirtyRgba(cached.canvas as unknown as StudioBg3dPaintCanvas, r),
+      });
+      setTexture(cached.texture);
+      return;
+    }
+    if (cached) {
+      sync.reset(cached.texture);
+      cached.texture.dispose();
+    }
     const canvas = document.createElement("canvas");
-    new StudioBg3dTexturePaintSurface({
+    const surface = new StudioBg3dTexturePaintSurface({
       createCanvas: (width, height) => {
         canvas.width = width;
         canvas.height = height;
@@ -480,13 +559,24 @@ function useStudioBg3dPrimitivePaintTexture(prim: BgPrimitive): THREE.CanvasText
     const created = new THREE.CanvasTexture(canvas);
     created.colorSpace = THREE.SRGBColorSpace;
     created.anisotropy = 4;
-    return created;
-  }, [paint, prim.color]);
-  useEffect(() => {
-    return () => {
-      texture?.dispose();
-    };
-  }, [texture]);
+    cacheRef.current = { surface, canvas, texture: created, baseColor: prim.color, strokes: paint.strokes };
+    sync.sync({
+      texture: created,
+      textureWidth: surface.size,
+      textureHeight: surface.size,
+      dirtyRect: { x: 0, y: 0, width: 0, height: 0 },
+      renderer: gl,
+    });
+    setTexture(created);
+  }, [paint, prim.color, gl]);
+
+  useEffect(() => () => {
+    if (cacheRef.current) {
+      dirtySyncRef.current?.reset(cacheRef.current.texture);
+      cacheRef.current.texture.dispose();
+      cacheRef.current = null;
+    }
+  }, []);
   return texture;
 }
 

@@ -221,7 +221,8 @@ export function CharacterShaperOutputDock({
     if (sizeIssue) { fail(describeSizeIssue(sizeIssue)); return; }
     const capture = readCapture();
     if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았어요.")); return; }
-    if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없어요.")); return; }
+    const vrm = h.vrm;
+    if (!vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없어요.")); return; }
     let session: CharacterExportSession;
     try {
       session = acquireCharacterExportSession(h, () => hostRef.current);
@@ -244,7 +245,7 @@ export function CharacterShaperOutputDock({
         await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
         session.assertCurrent();
         // Finish the frozen raw-bone pose and cloth solve before taking the first layer.
-        h.vrm.update?.(0);
+        vrm.update?.(0);
         for (const sync of h.wardrobeXpbdCaptureSyncRef?.current?.values() ?? []) {
           if (!sync().ok) throw new Error(t("studio.r3c04Status.shaper.outputDock.clothSyncFailed", "의상 천 물리를 현재 포즈에 맞추지 못했어요. 다시 시도해 주세요."));
         }
@@ -306,7 +307,7 @@ export function CharacterShaperOutputDock({
           try {
             result = await exportCharacterSemanticPsd({
               capture: { gl: capture.gl as never, scene: capture.scene as never, camera: exportCamera },
-              vrm: h.vrm, width: size.width, height: size.height, title: modelName,
+              vrm, width: size.width, height: size.height, title: modelName,
               createHairLayer: psdHairLayerSplit,
               screenOutlineScale: framed.screenOutlineScale,
               garmentRoots: sceneInputs.garmentRoots,

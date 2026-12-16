@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ProductionClientCommand } from "../production-api";

@@ -236,10 +236,10 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       source: "config/architecture-source-ratchet.json",
     },
     {
-      value: "24",
+      value: "25",
       label: t(
-        "PR마다 도는 접근성 스모크 시험 수(데스크톱 10 · 모바일 4 · 상호작용 4 · CSS 6, 그중 axe 15)",
-        "Accessibility smoke tests per PR (10 desktop, 4 mobile, 4 interaction, 6 CSS; 15 of them run axe)",
+        "PR마다 도는 접근성 스모크 시험 수(데스크톱 11 · 모바일 4 · 상호작용 4 · CSS 6, 그중 axe 16)",
+        "Accessibility smoke tests per PR (11 desktop, 4 mobile, 4 interaction, 6 CSS; 16 of them run axe)",
       ),
       source: "e2e/a11y-smoke.spec.ts",
     },

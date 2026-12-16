@@ -490,7 +490,7 @@ mod tests {
 
     fn unpremultiply_reference(premul: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(premul.len());
-        for pixel in premul.chunks_exact(4) {
+        for pixel in premul.as_chunks::<4>().0 {
             let a = pixel[3] as u32;
             if a == 0 {
                 out.extend_from_slice(&[0, 0, 0, 0]);

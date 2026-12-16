@@ -54,6 +54,14 @@ function unwrapFunction(expression: ts.Expression): FunctionLike | null {
   return null;
 }
 
+/** 명령을 그대로 전달하는 전방 참조는 구현이 아니다. 본문에 쓰기가 추가되면 제외하지 않는다. */
+export function isHostForwarder(node: ts.FunctionDeclaration, file: ts.SourceFile): boolean {
+  const name = node.name?.text;
+  const statements = node.body?.statements;
+  return !!name && statements?.length === 1
+    && statements[0]?.getText(file) === `return forwardSlots.${name}(...args);`;
+}
+
 /** 파일 안의 모든 함수(중첩 포함)를 이름으로 모은다. 같은 이름이 여럿이면 모두 가진다. */
 export function indexHostFunctions(file: ts.SourceFile): HostFunctionIndex {
   const index = new Map<string, FunctionLike[]>();
@@ -63,7 +71,7 @@ export function indexHostFunctions(file: ts.SourceFile): HostFunctionIndex {
     else index.set(name, [fn]);
   };
   const visit = (node: ts.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name) add(node.name.text, node);
+    if (ts.isFunctionDeclaration(node) && node.name && !isHostForwarder(node, file)) add(node.name.text, node);
     else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const fn = unwrapFunction(node.initializer);
       if (fn) add(node.name.text, fn);

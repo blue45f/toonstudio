@@ -26,7 +26,7 @@ import type {
   ProductionProjectAggregate,
   ProductionTask,
   ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   WEBTOON_EPISODE_PIPELINE,

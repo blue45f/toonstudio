@@ -1,0 +1,94 @@
+{
+  "toonstudio-integration": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/app/routes/groups/**",
+        "apps/web/src/domains/creator/**",
+        "apps/web/src/shared/components/**",
+        "apps/web/src/platform/**",
+        "apps/web/public/i18n/**",
+        "packages/contracts/**",
+        "packages/play-core/**",
+        "packages/studio-*/**",
+        "patches/**",
+        "scripts/verify-toonstudio-integration.sh",
+        "eslint.config.mjs",
+        "tsconfig.json",
+        "tsconfig.toonstudio-core.json",
+        "tsconfig.toonstudio-ui.json",
+        "vitest.config.*",
+        ".github/workflows/toonstudio-integration.yml",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/ci/toonstudio-integration.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-scene3d-next": {
+    "pull_request": {
+      "paths": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "patches/**",
+        "apps/web/src/domains/creator/scene-3d/core-runtime/**",
+        "apps/web/src/domains/creator/bg3d/*inplace*",
+        "apps/web/src/domains/creator/bg3d/useStudioBg3dInplaceTools.ts",
+        "apps/web/src/domains/creator/bg3d/useStudioBg3dEditor.ts",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel*.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSidebarExtras.tsx",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx",
+        "apps/web/tools/browser-harnesses/studio-scene3d-inplace.tsx",
+        "scripts/verify-studio-scene3d-inplace.mjs",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanelContent.tsx",
+        "apps/web/tools/browser-harnesses/studio-scene3d-specialists.tsx",
+        "apps/web/tools/browser-harnesses/studio-scene3d-recipe-reuse.tsx",
+        "scripts/verify-studio-scene3d-recipe-reuse.mjs",
+        "scripts/verify-studio-scene3d-specialists.mjs",
+        "scripts/lib/scene3d-review-browser-proof.mjs",
+        "scripts/verify-scene3d-specialist-bundle*.mjs",
+        "apps/web/src/domains/creator/bg3d/*capture*",
+        "apps/web/src/domains/creator/bg3d/*readback*",
+        "apps/web/src/domains/creator/bg3d/*lt-*",
+        "apps/web/src/domains/creator/bg3d/*shot-*",
+        "scripts/scene3d-output-ci-policy.test.mjs",
+        ".github/workflows/ci.yml",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dCaptureBridge.tsx",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgpu-renderer*",
+        "apps/web/tools/browser-harnesses/studio-scene3d-capture-resources.ts",
+        "scripts/verify-studio-scene3d-capture-resources.mjs",
+        "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+        "docs/studio/studio-3d-next-platform-architecture-2026-09-10.md",
+        "docs/studio/studio-3d-platform-evolution-2026-09-19.md",
+        ".github/workflows/toonstudio-integration.yml",
+        ".github/ci/toonstudio-integration.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-mixed-viewport-benchmark": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/toonstudio-integration.yml",
+        "scripts/benchmark-studio-mixed-viewport.mts",
+        "apps/web/tools/browser-harnesses/studio-mixed-viewport.js",
+        ".github/ci/toonstudio-integration.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  }
+}

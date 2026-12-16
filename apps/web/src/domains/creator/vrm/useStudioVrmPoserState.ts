@@ -189,7 +189,6 @@ import {
 import type {
   StudioToolHintSpec,
 } from "../studio-tool-hints";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type {
   StudioMediaPipeVisionFaceLandmarker as FaceLandmarker,
   StudioMediaPipeVisionHandLandmarker as HandLandmarker,
@@ -214,7 +213,7 @@ export function useStudioVrmPoserState({
   onSeedObjectInsertConsumed,
   creativeRepository: creativeRepositoryOverride,
   trackingCalibrationRepository: trackingCalibrationRepositoryOverride,
-}: StudioVrmPoserProps): StudioVrmPoserHost {
+}: StudioVrmPoserProps) {
   const dialogTitleId = useId();
   const dialogDescriptionId = useId();
   const viewportInstructionsId = useId();
@@ -612,8 +611,7 @@ export function useStudioVrmPoserState({
   const captureHelperLeaseCountRef = useRef(0);
 
 
-  const h: StudioVrmPoserHost = {};
-  Object.assign(h, {
+  return {
     dialogTitleId,
     dialogDescriptionId,
     viewportInstructionsId,
@@ -1006,6 +1004,5 @@ export function useStudioVrmPoserState({
     onSeedObjectInsertConsumed,
     creativeRepositoryOverride,
     trackingCalibrationRepositoryOverride,
-  });
-  return h;
+  };
 }

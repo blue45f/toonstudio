@@ -1,6 +1,3 @@
-[workspace]
-resolver = "2"
-
 [package]
 name = "studio-wasm64-workflow-kernels"
 version = "0.1.0"
@@ -13,9 +10,3 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-
-[profile.release]
-opt-level = "z"
-lto = true
-codegen-units = 1
-panic = "abort"

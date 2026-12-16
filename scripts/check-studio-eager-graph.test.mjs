@@ -32,9 +32,9 @@ const FIXTURE_FILES = {
     },
   }),
   "package.json": JSON.stringify({ name: "fixture-root", private: true }),
-  "packages/core/package.json": JSON.stringify({ name: "@toonstudio/core", main: "./src/index.ts", types: "./src/index.ts" }),
-  "packages/core/src/index.ts": 'export * from "./util";\n',
-  "packages/core/src/util.ts": "export const util = 1;\n",
+  "packages/contracts/package.json": JSON.stringify({ name: "@toonstudio/contracts", main: "./src/index.ts", types: "./src/index.ts" }),
+  "packages/contracts/src/index.ts": 'export * from "./util";\n',
+  "packages/contracts/src/util.ts": "export const util = 1;\n",
   "apps/web/index.html": '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/app/main.tsx"></script></body></html>\n',
   "apps/web/src/app/main.tsx": [
     'import "./styles.css";',
@@ -55,7 +55,7 @@ const FIXTURE_FILES = {
   "apps/web/src/domains/market/heavy.ts": `export interface Heavy { id: string }\nexport const marketOnly = ${JSON.stringify("x".repeat(400))};\n`,
   [`${CREATOR}/studio-legacy-editor-adapter.tsx`]: [
     'import { host } from "./host";',
-    'import { util } from "@toonstudio/core";',
+    'import { util } from "@toonstudio/contracts";',
     'import shader from "./shader.wgsl?raw";',
     'import WorkerCtor from "./worker.ts?worker";',
     'import icon from "./icon.svg";',
@@ -95,7 +95,7 @@ function createFixture(t, extra = {}) {
   (t.onTestFinished ?? t.after.bind(t))(() => rmSync(root, { force: true, recursive: true }));
   writeTree(root, { ...FIXTURE_FILES, ...extra });
   mkdirSync(path.join(root, "node_modules/@toonstudio"), { recursive: true });
-  symlinkSync("../../packages/core", path.join(root, "node_modules/@toonstudio/core"), "dir");
+  symlinkSync("../../packages/contracts", path.join(root, "node_modules/@toonstudio/contracts"), "dir");
   return root;
 }
 
@@ -153,7 +153,7 @@ test("모듈 해석: 상대·별칭·워크스페이스·디렉터리 index·JSO
   assert.deepEqual(resolve("./pure.js", from), { kind: "module", file: `${CREATOR}/pure.ts` });
   assert.deepEqual(resolve("./registry", from), { kind: "module", file: `${CREATOR}/registry/index.ts` });
   assert.deepEqual(resolve("@/shared/data.json", from), { kind: "data", file: "apps/web/src/shared/data.json" });
-  assert.deepEqual(resolve("@toonstudio/core", from), { kind: "module", file: "packages/core/src/index.ts" });
+  assert.deepEqual(resolve("@toonstudio/contracts", from), { kind: "module", file: "packages/contracts/src/index.ts" });
   assert.deepEqual(resolve("./shader.wgsl?raw", from), { kind: "data", file: `${CREATOR}/shader.wgsl` });
   assert.deepEqual(resolve("./worker.ts?worker", from), { kind: "worker" });
   assert.deepEqual(resolve("./icon.svg", from), { kind: "asset" });
@@ -185,8 +185,8 @@ test("그래프: index.html 의 module script 와 Studio 어댑터에서 정적 
     `${CREATOR}/shader.wgsl`,
     `${CREATOR}/studio-legacy-editor-adapter.tsx`,
     `${CREATOR}/vrm/hint.ts`,
-    "packages/core/src/index.ts",
-    "packages/core/src/util.ts",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/util.ts",
   ].sort());
   for (const lazyOnly of [`${CREATOR}/lazy-panel.ts`, "apps/web/src/domains/charts/chart.ts", "apps/web/src/domains/market/heavy.ts", `${CREATOR}/worker.ts`]) {
     assert.equal(graph.modules.has(lazyOnly), false, `${lazyOnly} 는 정적 그래프에 없어야 합니다`);
@@ -352,7 +352,7 @@ test("기준선 modules 는 진입점 소속 비트를 기록한다(1=앱 셸, 2
 
 test("래칫: 앱 셸이 Studio 모듈을 정적으로 끌어오면 합집합 크기가 그대로여도 앱 셸 폐포 위반이다", (t) => {
   // 합집합 크기에 비해 main.tsx 의 한 줄 증가는 +1% 미만이 되도록 Studio 쪽 모듈을 크게 만든다.
-  const root = createFixture(t, { "packages/core/src/util.ts": `export const util = ${JSON.stringify("u".repeat(30_000))};\n` });
+  const root = createFixture(t, { "packages/contracts/src/util.ts": `export const util = ${JSON.stringify("u".repeat(30_000))};\n` });
   const { baseline } = baselineFor(root);
   writeTree(root, {
     "apps/web/src/app/main.tsx": `import "../domains/creator/host";\n${readFileSync(path.join(root, "apps/web/src/app/main.tsx"), "utf8")}`,

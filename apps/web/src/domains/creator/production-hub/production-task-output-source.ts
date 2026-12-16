@@ -1,4 +1,4 @@
-import type { ProductionTaskOutputSubject } from "@toonstudio/core/production";
+import type { ProductionTaskOutputSubject } from "@toonstudio/contracts/production";
 import { canonicalJson, studioReviewPageMappingSchema, type StudioReviewPageMapping } from "@toonstudio/studio-project-model";
 import { z } from "zod";
 import { getStudioProjectByWork, getStudioReviewPreviews, listStudioArtifactRevisions, listStudioReviews } from "../project-graph/studio-project-graph-client";

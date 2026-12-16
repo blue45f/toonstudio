@@ -24,27 +24,29 @@ import {
 } from "./role-cockpit-types";
 
 export {
-  MAX_WATERMARK_SESSION_TTL_SECONDS,
-  MIN_WATERMARK_SESSION_TTL_SECONDS,
   compileProductionCreditsAndPayout,
-  createWatermarkNonceReplayGuard,
-  issueWatermarkedReviewSession,
-  verifyWatermarkedReviewSession,
   type CompileProductionCreditsInput,
   type ContributorPayoutRow,
-  type IssueWatermarkedReviewSessionInput,
   type ProductionCreditsAndPayoutResult,
   type ProductionCreditsServerPolicy,
   type RoleCreditSummaryRow,
+  type WalContributionLogEntry,
+} from "./production-credits-engine";
+export {
+  MAX_WATERMARK_SESSION_TTL_SECONDS,
+  MIN_WATERMARK_SESSION_TTL_SECONDS,
+  createWatermarkNonceReplayGuard,
+  issueWatermarkedReviewSession,
+  verifyWatermarkedReviewSession,
+  type IssueWatermarkedReviewSessionInput,
   type VerifyWatermarkedReviewSessionInput,
   type VerifyWatermarkedReviewSessionResult,
-  type WalContributionLogEntry,
   type WatermarkNonceConsumeFn,
   type WatermarkOverlaySpec,
   type WatermarkRevocationCheckFn,
   type WatermarkVerificationReasonCode,
   type WatermarkedReviewSessionToken,
-} from "./watermark-stream-and-credits-engine";
+} from "./watermark-review-session-engine";
 
 export interface TitleWorkerAssignmentInput {
   readonly memberId: string;

@@ -1,6 +1,10 @@
 import * as THREE from "three";
 
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "../vrm/studio-vrm-math-scratch-pool";
+
 const LENGTH_EPSILON = 1e-6;
+const _ikScratchVec3 = STUDIO_VRM_MATH_SCRATCH_LANES.rigTwoBoneIk.vec3;
+const _unitScratch = new THREE.Vector3();
 
 export type TwoBoneLengths = readonly [upper: number, lower: number];
 
@@ -33,7 +37,10 @@ function validLength(value: number): boolean {
 }
 
 /** Normalizes without squaring the original magnitude, avoiding overflow for large finite inputs. */
-function safeUnitDirection(candidate: THREE.Vector3): THREE.Vector3 | null {
+function safeUnitDirection(
+  candidate: THREE.Vector3,
+  target: THREE.Vector3 = _ikScratchVec3[2]!,
+): THREE.Vector3 | null {
   if (!isFiniteVector(candidate)) return null;
   const largestComponent = Math.max(
     Math.abs(candidate.x),
@@ -41,33 +48,37 @@ function safeUnitDirection(candidate: THREE.Vector3): THREE.Vector3 | null {
     Math.abs(candidate.z),
   );
   if (!Number.isFinite(largestComponent) || largestComponent === 0) return null;
-  const normalized = candidate.clone().multiplyScalar(1 / largestComponent);
-  const length = Math.hypot(normalized.x, normalized.y, normalized.z);
+  target.copy(candidate).multiplyScalar(1 / largestComponent);
+  const length = Math.hypot(target.x, target.y, target.z);
   if (!Number.isFinite(length) || length === 0) return null;
-  return normalized.multiplyScalar(1 / length);
+  return target.multiplyScalar(1 / length);
 }
 
 function perpendicularUnitDirection(
   candidate: THREE.Vector3,
   axis: THREE.Vector3,
+  target: THREE.Vector3 = _ikScratchVec3[2]!,
 ): THREE.Vector3 | null {
-  const scaled = safeUnitDirection(candidate);
+  const scaled = safeUnitDirection(candidate, _unitScratch);
   if (!scaled) return null;
-  scaled.addScaledVector(axis, -scaled.dot(axis));
-  const perpendicularLength = Math.hypot(scaled.x, scaled.y, scaled.z);
+  target.copy(scaled).addScaledVector(axis, -scaled.dot(axis));
+  const perpendicularLength = Math.hypot(target.x, target.y, target.z);
   if (!Number.isFinite(perpendicularLength) || perpendicularLength <= 1e-10) return null;
-  return scaled.multiplyScalar(1 / perpendicularLength);
+  return target.multiplyScalar(1 / perpendicularLength);
 }
 
 /** Chooses a deterministic world axis least parallel to the target direction. */
-function deterministicPerpendicular(axis: THREE.Vector3): THREE.Vector3 {
-  const abs = [Math.abs(axis.x), Math.abs(axis.y), Math.abs(axis.z)] as const;
-  const seed = abs[0] <= abs[1] && abs[0] <= abs[2]
-    ? new THREE.Vector3(1, 0, 0)
-    : abs[1] <= abs[2]
-      ? new THREE.Vector3(0, 1, 0)
-      : new THREE.Vector3(0, 0, 1);
-  return perpendicularUnitDirection(seed, axis) ?? new THREE.Vector3(0, 1, 0);
+function deterministicPerpendicular(
+  axis: THREE.Vector3,
+  target: THREE.Vector3 = _ikScratchVec3[2]!,
+): THREE.Vector3 {
+  const ax = Math.abs(axis.x);
+  const ay = Math.abs(axis.y);
+  const az = Math.abs(axis.z);
+  if (ax <= ay && ax <= az) _unitScratch.set(1, 0, 0);
+  else if (ay <= az) _unitScratch.set(0, 1, 0);
+  else _unitScratch.set(0, 0, 1);
+  return perpendicularUnitDirection(_unitScratch, axis, target) ?? target.set(0, 1, 0);
 }
 
 /**
@@ -80,24 +91,29 @@ export function createTwoBoneDefaultPoleTarget(
   middle: readonly [number, number, number],
   end: readonly [number, number, number],
 ): [number, number, number] {
-  const startPoint = new THREE.Vector3(...start);
-  const middlePoint = new THREE.Vector3(...middle);
-  const endPoint = new THREE.Vector3(...end);
+  const startPoint = _ikScratchVec3[0]!.set(start[0], start[1], start[2]);
+  const middlePoint = _ikScratchVec3[1]!.set(middle[0], middle[1], middle[2]);
+  const endPoint = _ikScratchVec3[2]!.set(end[0], end[1], end[2]);
   if (![startPoint, middlePoint, endPoint].every(isFiniteVector)) return [0, 0, 1];
-  const axis = safeUnitDirection(endPoint.clone().sub(startPoint))
-    ?? safeUnitDirection(middlePoint.clone().sub(startPoint))
-    ?? new THREE.Vector3(1, 0, 0);
-  const bendDirection = perpendicularUnitDirection(middlePoint.clone().sub(startPoint), axis)
-    ?? deterministicPerpendicular(axis);
   const upperLength = startPoint.distanceTo(middlePoint);
   const lowerLength = middlePoint.distanceTo(endPoint);
+  const axisDelta = endPoint.sub(startPoint);
+  const bendInput = _unitScratch.copy(middlePoint).sub(startPoint);
+  const axis = safeUnitDirection(axisDelta, _ikScratchVec3[0]!)
+    ?? safeUnitDirection(bendInput, _ikScratchVec3[0]!)
+    ?? _ikScratchVec3[0]!.set(1, 0, 0);
+  const bendDirection = perpendicularUnitDirection(bendInput, axis, _ikScratchVec3[2]!)
+    ?? deterministicPerpendicular(axis, _ikScratchVec3[2]!);
   const offset = Math.max(
     1,
     Number.isFinite(upperLength) ? upperLength : 0,
     Number.isFinite(lowerLength) ? lowerLength : 0,
   );
-  const pole = middlePoint.addScaledVector(bendDirection, offset);
-  return [pole.x, pole.y, pole.z];
+  return [
+    middlePoint.x + bendDirection.x * offset,
+    middlePoint.y + bendDirection.y * offset,
+    middlePoint.z + bendDirection.z * offset,
+  ];
 }
 
 function choosePoleDirection(
@@ -106,14 +122,19 @@ function choosePoleDirection(
   axis: THREE.Vector3,
   pole?: THREE.Vector3,
 ): THREE.Vector3 {
+  const offset = _ikScratchVec3[0]!;
   if (isFiniteVector(pole)) {
-    const fromPole = perpendicularUnitDirection(pole.clone().sub(start), axis);
+    const fromPole = perpendicularUnitDirection(offset.copy(pole).sub(start), axis, new THREE.Vector3());
     if (fromPole) return fromPole;
   }
 
-  const fromCurrentBend = perpendicularUnitDirection(currentElbow.clone().sub(start), axis);
+  const fromCurrentBend = perpendicularUnitDirection(
+    offset.copy(currentElbow).sub(start),
+    axis,
+    new THREE.Vector3(),
+  );
   if (fromCurrentBend) return fromCurrentBend;
-  return deterministicPerpendicular(axis);
+  return deterministicPerpendicular(axis, new THREE.Vector3());
 }
 
 /**
@@ -139,7 +160,7 @@ export function solveTwoBoneTarget(
   const lowerLength = lengths?.[1] ?? measuredLower;
   if (!validLength(upperLength) || !validLength(lowerLength)) return null;
 
-  const originalTargetOffset = target.clone().sub(start);
+  const originalTargetOffset = _ikScratchVec3[0]!.copy(target).sub(start);
   const inputDistance = Math.hypot(
     originalTargetOffset.x,
     originalTargetOffset.y,
@@ -147,10 +168,11 @@ export function solveTwoBoneTarget(
   );
   if (!Number.isFinite(inputDistance)) return null;
 
-  const targetAxis = safeUnitDirection(originalTargetOffset)
-    ?? safeUnitDirection(end.clone().sub(start))
-    ?? safeUnitDirection(elbow.clone().sub(start))
-    ?? new THREE.Vector3(1, 0, 0);
+  const fallbackDelta = _ikScratchVec3[2]!;
+  const targetAxis = safeUnitDirection(originalTargetOffset, _ikScratchVec3[1]!)
+    ?? safeUnitDirection(fallbackDelta.copy(end).sub(start), _ikScratchVec3[1]!)
+    ?? safeUnitDirection(fallbackDelta.copy(elbow).sub(start), _ikScratchVec3[1]!)
+    ?? _ikScratchVec3[1]!.set(1, 0, 0);
 
   const totalLength = upperLength + lowerLength;
   const rawMinimum = Math.abs(upperLength - lowerLength);

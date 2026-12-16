@@ -1,0 +1,434 @@
+{
+  "studio-collaboration-sync": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-collaboration-sync.yml",
+        "scripts/verify-studio-collaboration-sync.mts",
+        "scripts/studio-collaboration-workflow-paths.test.mjs",
+        "scripts/verify-studio-drawing-sync-ui.mts",
+        "scripts/verify-studio-service-recovery.mts",
+        "scripts/lib/studio-collaboration-readiness*",
+        "apps/web/tools/browser-harnesses/service-capability-recovery.*",
+        "apps/web/src/platform/service-capability-state*",
+        "apps/web/src/app/service-state/**",
+        "scripts/studio-canvas-preview-budget.test.ts",
+        "scripts/generate-studio-canvas-previews.py",
+        "apps/web/public/brand/studio-canvas-previews/**",
+        "apps/web/tools/browser-harnesses/drawing-sync-safety.*",
+        "apps/web/src/domains/creator/live/StudioDraftOperationSyncAssistant*",
+        "apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome*",
+        "scripts/verify-studio-collaboration-entry.test.ts",
+        "scripts/lib/studio-collaboration-preview-session.ts",
+        "scripts/lib/studio-composited-canvas-fingerprint.ts",
+        "scripts/lib/studio-composited-canvas-fingerprint.test.ts",
+        "scripts/lib/studio-verify-preview-harness.mjs",
+        "scripts/lib/studio-verify-preview-harness.mts",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/live/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/**",
+        "apps/web/src/domains/creator/studio-router/**",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-collaboration-sync.yml",
+        "scripts/verify-studio-collaboration-sync.mts",
+        "scripts/studio-collaboration-workflow-paths.test.mjs",
+        "scripts/verify-studio-drawing-sync-ui.mts",
+        "scripts/verify-studio-service-recovery.mts",
+        "scripts/lib/studio-collaboration-readiness*",
+        "apps/web/tools/browser-harnesses/service-capability-recovery.*",
+        "apps/web/src/platform/service-capability-state*",
+        "apps/web/src/app/service-state/**",
+        "scripts/studio-canvas-preview-budget.test.ts",
+        "scripts/generate-studio-canvas-previews.py",
+        "apps/web/public/brand/studio-canvas-previews/**",
+        "apps/web/tools/browser-harnesses/drawing-sync-safety.*",
+        "apps/web/src/domains/creator/live/StudioDraftOperationSyncAssistant*",
+        "apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome*",
+        "scripts/verify-studio-collaboration-entry.test.ts",
+        "scripts/lib/studio-collaboration-preview-session.ts",
+        "scripts/lib/studio-composited-canvas-fingerprint.ts",
+        "scripts/lib/studio-composited-canvas-fingerprint.test.ts",
+        "scripts/lib/studio-verify-preview-harness.mjs",
+        "scripts/lib/studio-verify-preview-harness.mts",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/live/**",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/**",
+        "apps/web/src/domains/creator/studio-router/**",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-mesh-sync-repair": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/live/**",
+        "scripts/verify-studio-p2p-channel-lifecycle.mjs",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/live/**",
+        "scripts/verify-studio-p2p-channel-lifecycle.mjs",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "creative-workspace": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/studio-collaboration-sync.yml",
+        "playwright.config.ts",
+        "e2e/studio-creative-lineart-durable.spec.ts",
+        "e2e/helpers/studio-ai-drawing-layer-*.ts",
+        "e2e/helpers/studio-project-backup.ts",
+        "e2e/helpers/studio-editor-a11y.ts",
+        "scripts/lib/studio-shell-interactions.ts",
+        "scripts/lib/studio-verify-history-controls.mts",
+        "scripts/lib/studio-verify-durable-autosave.mts",
+        "scripts/lib/studio-offline-preview-fixture.mjs",
+        "apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx",
+        "apps/web/src/domains/creator/generative/**",
+        "apps/web/src/domains/creator/ai/*StoryWorkspace*",
+        "apps/web/src/domains/creator/ai/StudioStoryPublication.tsx",
+        "apps/web/src/domains/creator/ai/StudioStorySelect*.tsx",
+        "apps/web/src/shared/components/workspace/workspace-appearance.css",
+        "apps/web/src/domains/creator/ai/story-workspace-*",
+        "apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*",
+        "apps/web/src/domains/creator/ai/__tests__/story-workspace-*",
+        "apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel*",
+        "apps/web/src/domains/creator/easy-comic/easy-comic-project-*",
+        "apps/web/src/domains/creator/easy-comic/easy-comic-storage-authority.test.ts",
+        "apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts",
+        "apps/web/src/domains/creator/__fixtures__/studio-browser-kv-*.ts",
+        "apps/web/src/domains/creator/__fixtures__/studio-creative-lineart-*.tsx",
+        "apps/web/src/domains/creator/studio-image-trace*",
+        "apps/web/src/domains/creator/workspace/node-edit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/*Lineart*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx",
+        "apps/web/src/domains/creator/export/studio-svg-export*",
+        "apps/web/src/domains/creator/workspace/local-database*",
+        "apps/web/src/domains/creator/studio-autosave*",
+        "apps/web/src/domains/creator/project/document-persistence-scope*",
+        "apps/web/src/domains/creator/project/workspace-route*",
+        "apps/web/src/domains/creator/studio-local-document*",
+        "apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts",
+        "apps/web/src/shared/lib/site-background-music*.ts",
+        "scripts/creative-workspace-browser.mjs",
+        "scripts/lib/creative-workspace-feature-browser.mjs",
+        "scripts/lib/creative-workspace-storage-browser.mjs",
+        "scripts/lib/creative-workspace-lineart-browser.mjs",
+        "scripts/lib/creative-workspace-story-browser.mjs",
+        "apps/web/src/domains/creator/ai/__fixtures__/story-workspace-browser-fixture.tsx",
+        "scripts/lib/studio-preview-navigation-settlement*.ts",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-collaboration-sync.yml",
+        "playwright.config.ts",
+        "e2e/studio-creative-lineart-durable.spec.ts",
+        "e2e/helpers/studio-ai-drawing-layer-*.ts",
+        "e2e/helpers/studio-project-backup.ts",
+        "e2e/helpers/studio-editor-a11y.ts",
+        "scripts/lib/studio-shell-interactions.ts",
+        "scripts/lib/studio-verify-history-controls.mts",
+        "scripts/lib/studio-verify-durable-autosave.mts",
+        "scripts/lib/studio-offline-preview-fixture.mjs",
+        "apps/web/src/app/routes/route-stage-generative-lifecycle.test.tsx",
+        "apps/web/src/domains/creator/generative/**",
+        "apps/web/src/domains/creator/ai/*StoryWorkspace*",
+        "apps/web/src/domains/creator/ai/StudioStoryPublication.tsx",
+        "apps/web/src/domains/creator/ai/StudioStorySelect*.tsx",
+        "apps/web/src/shared/components/workspace/workspace-appearance.css",
+        "apps/web/src/domains/creator/ai/story-workspace-*",
+        "apps/web/src/domains/creator/ai/__tests__/*StoryWorkspace*",
+        "apps/web/src/domains/creator/ai/__tests__/story-workspace-*",
+        "apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel*",
+        "apps/web/src/domains/creator/easy-comic/easy-comic-project-*",
+        "apps/web/src/domains/creator/easy-comic/easy-comic-storage-authority.test.ts",
+        "apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts",
+        "apps/web/src/domains/creator/__fixtures__/studio-browser-kv-*.ts",
+        "apps/web/src/domains/creator/__fixtures__/studio-creative-lineart-*.tsx",
+        "apps/web/src/domains/creator/studio-image-trace*",
+        "apps/web/src/domains/creator/workspace/node-edit*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/*Lineart*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx",
+        "apps/web/src/domains/creator/export/studio-svg-export*",
+        "apps/web/src/domains/creator/workspace/local-database*",
+        "apps/web/src/domains/creator/studio-autosave*",
+        "apps/web/src/domains/creator/project/document-persistence-scope*",
+        "apps/web/src/domains/creator/project/workspace-route*",
+        "apps/web/src/domains/creator/studio-local-document*",
+        "apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts",
+        "apps/web/src/shared/lib/site-background-music*.ts",
+        "scripts/creative-workspace-browser.mjs",
+        "scripts/lib/creative-workspace-feature-browser.mjs",
+        "scripts/lib/creative-workspace-storage-browser.mjs",
+        "scripts/lib/creative-workspace-lineart-browser.mjs",
+        "scripts/lib/creative-workspace-story-browser.mjs",
+        "apps/web/src/domains/creator/ai/__fixtures__/story-workspace-browser-fixture.tsx",
+        "scripts/lib/studio-preview-navigation-settlement*.ts",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "creator-resources": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/creator-resources.ts",
+        "apps/web/src/shared/lib/creator-resource-workflow.ts",
+        "apps/web/src/shared/lib/creator-workspace-persistence.ts",
+        "apps/web/src/domains/creator-resources/**",
+        "apps/web/src/app/routes/**",
+        "apps/api/src/modules/creator-resources/**",
+        "packages/contracts/src/creator-resources.ts",
+        "packages/contracts/src/reference-query-language.ts",
+        "packages/contracts/src/creator-resource-workflow.ts",
+        "packages/contracts/src/reference-assets.ts",
+        "packages/contracts/package.json",
+        "apps/api/package.json",
+        "apps/api/src/app.module.ts",
+        "tests/creator-resources*",
+        "tests/creator-resource-workflow*",
+        "tests/creator-workspace-persistence*",
+        "scripts/check-creator-resources.mjs",
+        "scripts/lib/compile-creator-resource-cases.mjs",
+        "scripts/lib/compile-creator-resource-cases.test.mjs",
+        "scripts/verify-creator-workspace-browser.mjs",
+        ".github/workflows/studio-collaboration-sync.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/creator-resources.ts",
+        "apps/web/src/shared/lib/creator-resource-workflow.ts",
+        "apps/web/src/shared/lib/creator-workspace-persistence.ts",
+        "apps/web/src/domains/creator-resources/**",
+        "apps/web/src/app/routes/**",
+        "apps/api/src/modules/creator-resources/**",
+        "packages/contracts/src/creator-resources.ts",
+        "packages/contracts/src/reference-query-language.ts",
+        "packages/contracts/src/creator-resource-workflow.ts",
+        "packages/contracts/src/reference-assets.ts",
+        "packages/contracts/package.json",
+        "apps/api/package.json",
+        "apps/api/src/app.module.ts",
+        "tests/creator-resources*",
+        "tests/creator-resource-workflow*",
+        "tests/creator-workspace-persistence*",
+        "scripts/check-creator-resources.mjs",
+        "scripts/lib/compile-creator-resource-cases.mjs",
+        "scripts/lib/compile-creator-resource-cases.test.mjs",
+        "scripts/verify-creator-workspace-browser.mjs",
+        ".github/workflows/studio-collaboration-sync.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "creator-hiring-platform": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/api/src/modules/collaboration/**",
+        "apps/api/src/modules/recruitment/**",
+        "apps/api/src/modules/meeting/**",
+        "apps/api/src/platform/database/migrations/**",
+        "apps/web/src/domains/collaboration/**",
+        "packages/contracts/src/creator-*",
+        "scripts/creator-*",
+        "scripts/production-database-migrations.manifest",
+        "scripts/run-production-database-migrations*",
+        "scripts/bootstrap-empty-production-database*",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "integration-runtime-connectors": {
+    "pull_request": {
+      "paths": [
+        "apps/api/src/modules/integration-platform/**",
+        "apps/api/src/modules/production-collaboration/**",
+        "apps/api/src/platform/database/schema/production.schema.ts",
+        "apps/web/src/domains/integrations/**",
+        "packages/toonstudio-cli/src/commands/design-tools.mjs",
+        "packages/toonstudio-cli/src/cli.test.mjs",
+        "docs/studio-3d-mcp-cli.md",
+        ".codex/config.toml",
+        "apps/web/src/platform/api.ts",
+        "deploy/integration-runtime-connectors.env.example",
+        "docs/integration-runtime-connectors.md",
+        ".github/workflows/studio-collaboration-sync.yml",
+        "eslint.config.mjs",
+        "tsconfig.json",
+        "pnpm-lock.yaml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "creator-promotion-validation": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "packages/contracts/src/promotion.ts",
+        "packages/contracts/src/collaboration*",
+        "apps/api/src/modules/collaboration/**",
+        "apps/api/src/platform/database/schema/collaboration.schema.ts",
+        "apps/api/src/platform/database/migrations/0047_creator_collaboration_board.sql",
+        "apps/web/src/domains/collaboration/**",
+        "apps/web/src/platform/collaboration-client.ts",
+        "e2e/creator-hub.spec.ts",
+        "config/playwright/playwright.creator-hub.config.ts",
+        "apps/api/src/modules/promotion/**",
+        "apps/api/src/platform/database/schema/promotion.schema.ts",
+        "apps/api/src/platform/database/migrations/0046_creator_promotion_community.sql",
+        "apps/web/src/domains/promotion/**",
+        "apps/web/src/platform/promotion-client.ts",
+        "scripts/verify-promotion-contract.mjs",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "architecture-boundaries": {
+    "pull_request": {
+      "paths": [
+        "apps/admin-web/**",
+        "apps/brush-lab/**",
+        "config/studio-wasm-artifacts.json",
+        "scripts/materialize-studio-wasm.mjs",
+        "apps/web/src/**",
+        "apps/api/src/**",
+        "apps/api/tsconfig.json",
+        "packages/contracts/**",
+        "packages/studio-project-model/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "config/architecture-boundary-ratchet.json",
+        "scripts/validate-app-boundaries.mjs",
+        "apps/admin-web/vite.config.ts",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/admin-web/**",
+        "apps/brush-lab/**",
+        "config/studio-wasm-artifacts.json",
+        "scripts/materialize-studio-wasm.mjs",
+        "apps/web/src/**",
+        "apps/api/src/**",
+        "apps/api/tsconfig.json",
+        "packages/contracts/**",
+        "packages/studio-project-model/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "config/architecture-boundary-ratchet.json",
+        "scripts/validate-app-boundaries.mjs",
+        "apps/admin-web/vite.config.ts",
+        ".github/workflows/studio-collaboration-sync.yml",
+        ".github/ci/studio-collaboration-sync.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    }
+  }
+}

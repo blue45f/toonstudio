@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { ProjectBrief } from "@toonstudio/core/production";
+import type { ProjectBrief } from "@toonstudio/contracts/production";
 
 import type { ProductionCommandExecutor } from "./production-command-execution";
 import { buttonClass } from "@/shared/components/ui/button-utils";

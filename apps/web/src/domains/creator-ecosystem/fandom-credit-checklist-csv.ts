@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export type FandomChecklistScope = "cosplay" | "photoshoot" | "event-meetup";
 
 const VALID_SCOPES: ReadonlySet<FandomChecklistScope> = new Set([
@@ -14,8 +16,7 @@ export function parseFandomChecklistScope(raw: string | null): FandomChecklistSc
 }
 
 export function escapeFandomCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export interface FandomChecklistRule {

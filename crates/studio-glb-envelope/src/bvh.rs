@@ -100,15 +100,19 @@ pub fn ray_triangle_moller_trumbore(
 
 /// 슬랩(Slab) 방식으로 레이와 AABB의 교차 진입 거리 `t_min`을 계산한다.
 #[inline]
-pub fn intersect_ray_aabb(ray: Ray, inv_dir: Vec3, bounds: &Aabb, max_distance: f32) -> Option<f32> {
+pub fn intersect_ray_aabb(
+    ray: Ray,
+    inv_dir: Vec3,
+    bounds: &Aabb,
+    max_distance: f32,
+) -> Option<f32> {
     if !bounds.is_valid() {
         return None;
     }
     let mut t_min = 0.0f32;
     let mut t_max = max_distance;
 
-    for axis in 0..3 {
-        let inv = inv_dir[axis];
+    for (axis, &inv) in inv_dir.iter().enumerate() {
         if !inv.is_finite() {
             if ray.origin[axis] < bounds.min[axis] || ray.origin[axis] > bounds.max[axis] {
                 return None;
@@ -130,16 +134,28 @@ pub fn intersect_ray_aabb(ray: Ray, inv_dir: Vec3, bounds: &Aabb, max_distance: 
 
 fn safe_inv_dir(dir: Vec3) -> Vec3 {
     [
-        if dir[0].abs() > 1e-12 { 1.0 / dir[0] } else { f32::INFINITY },
-        if dir[1].abs() > 1e-12 { 1.0 / dir[1] } else { f32::INFINITY },
-        if dir[2].abs() > 1e-12 { 1.0 / dir[2] } else { f32::INFINITY },
+        if dir[0].abs() > 1e-12 {
+            1.0 / dir[0]
+        } else {
+            f32::INFINITY
+        },
+        if dir[1].abs() > 1e-12 {
+            1.0 / dir[1]
+        } else {
+            f32::INFINITY
+        },
+        if dir[2].abs() > 1e-12 {
+            1.0 / dir[2]
+        } else {
+            f32::INFINITY
+        },
     ]
 }
 
 impl MeshBvh {
     pub fn build(positions: &[Vec3], indices: &[u32]) -> Self {
         let mut entries = Vec::with_capacity(indices.len() / 3);
-        for (tri_idx, tri) in indices.chunks_exact(3).enumerate() {
+        for (tri_idx, tri) in indices.as_chunks::<3>().0.iter().enumerate() {
             let a = tri[0] as usize;
             let b = tri[1] as usize;
             let c = tri[2] as usize;
@@ -301,8 +317,12 @@ impl MeshBvh {
                 let right_idx = node.count_or_right;
                 let t_left =
                     intersect_ray_aabb(ray, inv_dir, &self.nodes[left_idx as usize].bounds, best_t);
-                let t_right =
-                    intersect_ray_aabb(ray, inv_dir, &self.nodes[right_idx as usize].bounds, best_t);
+                let t_right = intersect_ray_aabb(
+                    ray,
+                    inv_dir,
+                    &self.nodes[right_idx as usize].bounds,
+                    best_t,
+                );
                 match (t_left, t_right) {
                     (Some(tl), Some(tr)) => {
                         // 가까운 자식을 스택 위에 올려 먼저 탐색

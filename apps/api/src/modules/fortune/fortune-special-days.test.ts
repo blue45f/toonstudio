@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { describe, expect, it, vi } from "vitest";
-import { FORTUNE_SPECIAL_DAY_CATEGORIES, validateFortuneSpecialDays } from "../../../../../packages/core/src/fortune";
+import { FORTUNE_SPECIAL_DAY_CATEGORIES, validateFortuneSpecialDays } from "@toonstudio/contracts/fortune";
 import type { UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { followupConfig, followupCoordination, followupNow, specialItem, specialXml } from "../../../test/fortune-followup-fixtures";
 import { FortuneSpecialDaysQuery } from "./fortune-enrichment.controller";

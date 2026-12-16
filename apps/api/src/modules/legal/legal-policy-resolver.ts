@@ -1,12 +1,12 @@
 import {
   getStaticPolicyDocument,
   isPolicySlug,
-} from "../../../../../packages/core/src/legal-policy";
+} from "@toonstudio/contracts/legal-policy";
 
 import type {
   PolicyDocument,
   PolicySlug,
-} from "../../../../../packages/core/src/legal-policy";
+} from "@toonstudio/contracts/legal-policy";
 
 /**
  * Legal policy authority is first-party and bundled with the release.

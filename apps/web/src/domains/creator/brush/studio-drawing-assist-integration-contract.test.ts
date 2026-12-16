@@ -94,10 +94,10 @@ describe("StudioPage drawing-assist integration contract", () => {
   });
 
   it("keeps heavy primitive geometry behind one literal activation-time import", () => {
-    expect(source).toContain('await import("./studio-isometric-solid")');
-    expect(source).not.toMatch(/from "\.\.\/studio-isometric-solid"/u);
-    expect(inspectorSource).not.toMatch(/from "\.\/studio-isometric-solid"/u);
-    expect(isometricPanelSource).not.toMatch(/from "\.\/studio-isometric-solid"/u);
-    expect(isometricPanelSource).toContain('from "./studio-isometric-primitive-contract"');
+    expect(source).toContain('await import("./workspace/isometric-solid")');
+    expect(source).not.toMatch(/from\s+["'][^"']*isometric-solid["']/u);
+    expect(inspectorSource).not.toMatch(/from\s+["'][^"']*isometric-solid["']/u);
+    expect(isometricPanelSource).not.toMatch(/from\s+["'][^"']*isometric-solid["']/u);
+    expect(isometricPanelSource).toContain('from "./workspace/isometric-primitive-contract"');
   });
 });

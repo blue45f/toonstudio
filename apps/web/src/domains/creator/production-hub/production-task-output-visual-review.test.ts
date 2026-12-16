@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { studioReviewPageMappingSchema } from "@toonstudio/studio-project-model";
-import { episodeScope, type ProductionTaskOutputEvidence, type Submission } from "@toonstudio/core/production";
+import { episodeScope, type ProductionTaskOutputEvidence, type Submission } from "@toonstudio/contracts/production";
 import type { StudioReviewPreviewRead } from "../project-graph/studio-project-graph-client";
 import { resolveSubmissionVisualReview } from "./production-submission-visual-review";
 import { submissionCaptureVisualFixture } from "./production-submission-visual-review.test-fixture";

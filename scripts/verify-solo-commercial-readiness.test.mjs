@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -322,7 +323,7 @@ describe("verify-solo-commercial-readiness (1인 기업 상용 라이선스·Ope
     const lock = JSON.parse(readFileSync(path.join(toolRoot, "package-lock.json"), "utf8"));
     const version = lock.packages["node_modules/better-sqlite3"].version;
     assert.deepEqual(pkg.allowScripts, { [`better-sqlite3@${version}`]: true });
-    const workflow = parseYaml(readFileSync(path.join(REPO_ROOT, ".github/workflows/openwiki-update.yml"), "utf8"));
+    const workflow = parseYaml(suiteSource("openwiki-update"));
     const steps = workflow.jobs.update.steps;
     assert.ok(steps.some((step) => /npm ci --ignore-scripts\b/u.test(step.run ?? "")));
     const build = steps.find((step) => (step.run ?? "").includes(`npm rebuild better-sqlite3@${version} `));

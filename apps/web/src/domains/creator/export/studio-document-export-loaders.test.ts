@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   loadStudioPsdExportModule,
   loadStudioWillExportModule,
@@ -53,7 +53,7 @@ it("loads WILL preparation only on demand and coalesces concurrent requests", as
 
 
 it("keeps WILL host snapshot and export admission ahead of the optional loader", () => {
-  const source = readFileSync("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "utf8");
+  const source = readStudioCuttoonEditorHostSource();
   expect(source).not.toContain('import { exportStudioPageToWillV1 }');
   const handler = source.slice(source.indexOf("  async function exportCurrentPageToWillV1()"),
     source.indexOf("  async function exportCurrentPageToPsd()"));

@@ -15,7 +15,7 @@ import { useCallback, useMemo, useRef, useState, type UIEvent as ReactUIEvent } 
 import type {
   ProductionProjectAggregate,
   ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

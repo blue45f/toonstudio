@@ -92,7 +92,8 @@ describe("Studio conditional-entry continuity contract", () => {
     "%s의 추출된 CTA 또는 Host 연결이 사라지면 상태 전환을 거부한다",
     (id) => {
       const helperPath = "apps/web/src/domains/creator/cuttoon-edit/studio-host-surface-and-comment-helpers.ts";
-      const hostPath = "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx";
+      const handlersPath = "apps/web/src/domains/creator/cuttoon-editor/slices/usePanelHandlersSlice.ts";
+      const renderPath = "apps/web/src/domains/creator/cuttoon-editor/slices/useEditorSurfaceRenderSlice.tsx";
       const contract = STUDIO_UX_ENTRY_CONTINUITY_CONTRACTS.find((candidate) => candidate.id === id);
       if (!contract) throw new Error(`진입 계약 누락: ${id}`);
       const handler = id === "pixel-transform-selection"
@@ -100,9 +101,9 @@ describe("Studio conditional-entry continuity contract", () => {
         : "onRequestSelectImage: () => {";
       for (const [file, needle] of [
         [helperPath, handler],
-        [hostPath, 'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"'],
-        [hostPath, "buildStudioLeftToolRailHandlers({"],
-        [hostPath, "studioLeftToolRailHandlers={studioLeftToolRailHandlers}"],
+        [handlersPath, 'from "../../cuttoon-edit/studio-host-surface-and-comment-helpers"'],
+        [handlersPath, "buildStudioLeftToolRailHandlers({"],
+        [renderPath, "studioLeftToolRailHandlers={studioLeftToolRailHandlers}"],
       ] as const) {
         const sources = new Map(sourceMap());
         const original = sources.get(file);

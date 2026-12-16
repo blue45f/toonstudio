@@ -7,6 +7,7 @@ import {
   TOOL_STATE_ORDER,
   type StudioToolState,
 } from "./studio-production-toolchain-labels";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type BridgeTrackId =
   | "flamenco-render-queue"
@@ -16,17 +17,10 @@ export type BridgeTrackId =
 
 export type ToolchainStateFilter = "all" | StudioToolState;
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeToolchainCsvCell(
   raw: string | number | boolean | null | undefined,
 ): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseBridgeTrackParam(raw: string | null): BridgeTrackId {
@@ -87,12 +81,5 @@ export function downloadStudioProductionToolchainCsv(
   filename: string,
   csvContent: string,
 ): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  downloadCsvFile(filename, csvContent, { revokeDelayMs: 10000 });
 }

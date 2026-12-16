@@ -166,8 +166,8 @@ export function CharacterShaperReferenceDrawer({
   useEffect(() => {
     if (mode !== "reference") return;
     const host = hostRef.current;
-    const previousTab: string = typeof host.activePanelTab === "string" ? host.activePanelTab : "character";
-    const previousSection: string =
+    const previousTab = typeof host.activePanelTab === "string" ? host.activePanelTab : "character";
+    const previousSection =
       typeof host.activeCharacterSection === "string" ? host.activeCharacterSection : "library";
     host.handlePanelTabChange?.("character");
     host.handleCharacterSectionChange?.("forge");

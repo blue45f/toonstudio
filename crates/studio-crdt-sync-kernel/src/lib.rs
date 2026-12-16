@@ -315,14 +315,11 @@ impl StudioCrdtDocument {
     /// 기준 물리 시각 이전의 삭제 툼스톤을 메모리에서 회수한다.
     pub fn compact_tombstones_before(&mut self, cutoff_physical_ms: u64) -> usize {
         let before = self.elements.len();
-        self.elements.retain(|_, op| {
-            op.value.is_some() || op.timestamp.physical_ms() >= cutoff_physical_ms
-        });
+        self.elements
+            .retain(|_, op| op.value.is_some() || op.timestamp.physical_ms() >= cutoff_physical_ms);
         before - self.elements.len()
     }
 }
-
-
 
 #[cfg(test)]
 mod tests {
@@ -335,19 +332,43 @@ mod tests {
         let mut peer_c = StudioCrdtDocument::new(3);
 
         let op_a = peer_a
-            .apply_local_edit("stroke-1".into(), "cut-01".into(), LayerDomainKind::Lineart, Some("ink-a".into()), 1_000)
+            .apply_local_edit(
+                "stroke-1".into(),
+                "cut-01".into(),
+                LayerDomainKind::Lineart,
+                Some("ink-a".into()),
+                1_000,
+            )
             .unwrap();
         let op_b = peer_b
-            .apply_local_edit("stroke-1".into(), "cut-01".into(), LayerDomainKind::Lineart, Some("ink-b".into()), 1_000)
+            .apply_local_edit(
+                "stroke-1".into(),
+                "cut-01".into(),
+                LayerDomainKind::Lineart,
+                Some("ink-b".into()),
+                1_000,
+            )
             .unwrap();
         let op_c = peer_c
-            .apply_local_edit("balloon-1".into(), "cut-01".into(), LayerDomainKind::Lettering, Some("대사!".into()), 1_005)
+            .apply_local_edit(
+                "balloon-1".into(),
+                "cut-01".into(),
+                LayerDomainKind::Lettering,
+                Some("대사!".into()),
+                1_005,
+            )
             .unwrap();
 
         // 서로 다른 순서로 브로드캐스트 수신 (교환·결합·멱등성 검증)
-        peer_a.apply_remote_delta_batch(&[op_b.clone(), op_c.clone(), op_b.clone()], 1_010).unwrap();
-        peer_b.apply_remote_delta_batch(&[op_c.clone(), op_a.clone()], 1_010).unwrap();
-        peer_c.apply_remote_delta_batch(&[op_a, op_b], 1_010).unwrap();
+        peer_a
+            .apply_remote_delta_batch(&[op_b.clone(), op_c.clone(), op_b.clone()], 1_010)
+            .unwrap();
+        peer_b
+            .apply_remote_delta_batch(&[op_c.clone(), op_a.clone()], 1_010)
+            .unwrap();
+        peer_c
+            .apply_remote_delta_batch(&[op_a, op_b], 1_010)
+            .unwrap();
 
         assert_eq!(peer_a.get_live_value("stroke-1"), Some("ink-b"));
         assert_eq!(peer_b.get_live_value("stroke-1"), Some("ink-b"));
@@ -361,15 +382,33 @@ mod tests {
         let mut letterer = StudioCrdtDocument::new(20);
 
         artist
-            .apply_local_edit("line-1".into(), "cut-02".into(), LayerDomainKind::Lineart, Some("v-first".into()), 100)
+            .apply_local_edit(
+                "line-1".into(),
+                "cut-02".into(),
+                LayerDomainKind::Lineart,
+                Some("v-first".into()),
+                100,
+            )
             .unwrap();
         artist
-            .apply_local_edit("line-1".into(), "cut-02".into(), LayerDomainKind::Lineart, Some("v-second".into()), 200)
+            .apply_local_edit(
+                "line-1".into(),
+                "cut-02".into(),
+                LayerDomainKind::Lineart,
+                Some("v-second".into()),
+                200,
+            )
             .unwrap();
 
         // 원격 식자 담당자의 대사 추가가 중간에 끼어듦
         let remote_op = letterer
-            .apply_local_edit("text-9".into(), "cut-02".into(), LayerDomainKind::Lettering, Some("쾅!".into()), 250)
+            .apply_local_edit(
+                "text-9".into(),
+                "cut-02".into(),
+                LayerDomainKind::Lettering,
+                Some("쾅!".into()),
+                250,
+            )
             .unwrap();
         artist.apply_remote_delta_batch(&[remote_op], 260).unwrap();
 
@@ -395,11 +434,27 @@ mod tests {
             timestamp: HlcTimestamp::new(500, 0, 50),
             value: Some("hack".into()),
         };
-        assert!(doc.apply_remote_delta_batch(&[unauthorized_lineart], 510).is_err());
+        assert!(doc
+            .apply_remote_delta_batch(&[unauthorized_lineart], 510)
+            .is_err());
 
-        doc.apply_local_edit("s1".into(), "cut-01".into(), LayerDomainKind::Coloring, Some("base".into()), 600).unwrap();
+        doc.apply_local_edit(
+            "s1".into(),
+            "cut-01".into(),
+            LayerDomainKind::Coloring,
+            Some("base".into()),
+            600,
+        )
+        .unwrap();
         let peer_sv = doc.state_vector().clone();
-        doc.apply_local_edit("s2".into(), "cut-01".into(), LayerDomainKind::Coloring, None, 700).unwrap();
+        doc.apply_local_edit(
+            "s2".into(),
+            "cut-01".into(),
+            LayerDomainKind::Coloring,
+            None,
+            700,
+        )
+        .unwrap();
 
         let delta = doc.encode_delta_since(&peer_sv);
         assert_eq!(delta.len(), 1);

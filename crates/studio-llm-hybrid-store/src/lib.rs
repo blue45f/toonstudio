@@ -29,9 +29,7 @@ pub use scalar_quantizer::ScalarQuantizedVectorStore;
 pub use semantic_cache::{
     SemanticCacheConfig, SemanticCacheHit, SemanticCacheWrite, SemanticPromptCache,
 };
-pub use vector_hnsw::{
-    dot_product_unrolled, normalize_l2, HnswConfig, HnswVectorIndex, VectorHit,
-};
+pub use vector_hnsw::{dot_product_unrolled, normalize_l2, HnswConfig, HnswVectorIndex, VectorHit};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -196,9 +194,6 @@ impl StudioHybridRagEngine {
     }
 }
 
-/// 브라우저 WebAssembly(`wasm32` / `wasm64`) 런타임에서 직접 인스턴스화해 온디바이스 RAG·시맨틱 캐시를 수행하는 핸들.
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,7 +256,9 @@ mod tests {
                     project_id: "ep-03".into(),
                     entity_kind: StoryEntityKind::StyleBible,
                     title: "누아르 우천 조명 규칙".into(),
-                    content: "림라이트 대비 4.5:1 유지, 차가운 청회색 톤과 젖은 아스팔트 반사광 적용".into(),
+                    content:
+                        "림라이트 대비 4.5:1 유지, 차가운 청회색 톤과 젖은 아스팔트 반사광 적용"
+                            .into(),
                     estimated_tokens: 50,
                 },
                 &[0.05, 0.05, 0.95, 0.1, 0.0, 0.0, 0.0, 0.0],
@@ -355,7 +352,9 @@ mod tests {
         })
         .unwrap();
 
-        let json_resp = engine.query_hybrid_rag_json(&json_req).expect("JSON 브리지 성공");
+        let json_resp = engine
+            .query_hybrid_rag_json(&json_req)
+            .expect("JSON 브리지 성공");
         let parsed: HybridRagResponse = serde_json::from_str(&json_resp).unwrap();
         assert!(parsed.graph_context.total_tokens <= 105);
         assert!(parsed.graph_context.truncated_by_budget);
@@ -433,29 +432,52 @@ mod tests {
         store.fork_branch("main", "plan-b-noir-closeup").unwrap();
 
         store
-            .put_fact("plan-a-fast-pacing", "protagonist_mood".into(), "\"enraged\"".into())
+            .put_fact(
+                "plan-a-fast-pacing",
+                "protagonist_mood".into(),
+                "\"enraged\"".into(),
+            )
             .unwrap();
         store
-            .put_fact("plan-b-noir-closeup", "camera_lens".into(), "\"85mm\"".into())
+            .put_fact(
+                "plan-b-noir-closeup",
+                "camera_lens".into(),
+                "\"85mm\"".into(),
+            )
             .unwrap();
 
         // 브랜치 격리 확인
         assert_eq!(
-            store.get_fact("main", "protagonist_mood").unwrap().unwrap().value_json,
+            store
+                .get_fact("main", "protagonist_mood")
+                .unwrap()
+                .unwrap()
+                .value_json,
             "\"calm\""
         );
-        assert!(store.get_fact("plan-a-fast-pacing", "camera_lens").unwrap().is_none());
+        assert!(store
+            .get_fact("plan-a-fast-pacing", "camera_lens")
+            .unwrap()
+            .is_none());
 
         // A안 폐기(rollback) 및 B안 채택(merge)
         store.rollback_branch("plan-a-fast-pacing").unwrap();
         store.merge_into_parent("plan-b-noir-closeup").unwrap();
 
         assert_eq!(
-            store.get_fact("main", "protagonist_mood").unwrap().unwrap().value_json,
+            store
+                .get_fact("main", "protagonist_mood")
+                .unwrap()
+                .unwrap()
+                .value_json,
             "\"calm\""
         );
         assert_eq!(
-            store.get_fact("main", "camera_lens").unwrap().unwrap().value_json,
+            store
+                .get_fact("main", "camera_lens")
+                .unwrap()
+                .unwrap()
+                .value_json,
             "\"85mm\""
         );
     }

@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { createStudioDrawingWorkbenchRestoreActions, type StudioDrawingWorkbenchRestoreInputs } from "./drawing-workbench-restore";
 import { DEFAULT_STUDIO_WORKSPACE_STATE } from "../studio-workspaces";
 
@@ -46,10 +47,10 @@ describe("drawing workspace restoration boundary", () => {
 
 
 it("loads named-palette codecs only for an explicit live save", () => {
-  const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
-  expect(host).not.toContain('import { createPalette } from "./studio-palette-library";');
+  const host = readStudioCuttoonEditorHostSource("host-relative");
+  expect(host).not.toContain('import { createPalette } from "./color/palette-library";');
   const save = host.slice(host.indexOf("async function saveSuggestedPaletteToLibrary"), host.indexOf("  function addFrame()"));
-  expect(save).toContain('import("./studio-palette-library")');
+  expect(save).toContain('import("./color/palette-library")');
   const load = save.indexOf("await Promise.all");
   const guard = save.indexOf("if (!editorMountedRef.current || generation !== aiPaletteSaveGenerationRef.current) return;", load);
   const write = save.indexOf("await getProductStudioPaletteSqliteRepository().save(palette)");

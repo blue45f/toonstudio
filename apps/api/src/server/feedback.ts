@@ -4,13 +4,13 @@ import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import {
   cleanFeedbackTags, feedbackPageLimit, feedbackText, FEEDBACK_PROGRESS_LABELS,
   isFeedbackKind, isFeedbackProgress, parseFeedbackCursor, validateFeedbackInput,
-} from "../../../../packages/core/src/feedback";
+} from "@toonstudio/contracts/feedback";
 import { db, feedbackPosts, feedbackReplies, feedbackVotes, users } from "../platform/database";
 
 import type {
   FeedbackComment, FeedbackEntry, FeedbackInput, FeedbackKind, FeedbackPageResult,
   FeedbackProgress,
-} from "../../../../packages/core/src/feedback";
+} from "@toonstudio/contracts/feedback";
 import type { SQL } from "drizzle-orm";
 
 export type FeedbackCategoryFilter = FeedbackKind | "all";

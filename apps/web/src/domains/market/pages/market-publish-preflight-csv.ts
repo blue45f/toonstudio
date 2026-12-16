@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export type MarketPublishValidatorTrackId =
   | "csp-layer-lt-compat"
   | "unity-fab-package-hash"
@@ -23,8 +25,7 @@ export interface PublishPreflightCsvInput {
 }
 
 export function escapePublishPreflightCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildPublishPreflightCsv(input: PublishPreflightCsvInput): string {

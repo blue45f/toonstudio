@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export interface CheckoutQuoteCsvInput {
   exportedAt: string;
   resourceId: string;
@@ -14,8 +16,7 @@ export interface CheckoutQuoteCsvInput {
 }
 
 export function escapeCheckoutCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildCheckoutQuoteCsv(input: CheckoutQuoteCsvInput): string {

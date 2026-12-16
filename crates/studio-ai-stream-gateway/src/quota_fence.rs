@@ -117,7 +117,10 @@ impl AtomicQuotaFenceGate {
         self.next_fence += 1;
 
         self.global_tokens_used += reserve_u64;
-        *self.user_tokens_used.entry(user_id.to_string()).or_insert(0) += reserve_u64;
+        *self
+            .user_tokens_used
+            .entry(user_id.to_string())
+            .or_insert(0) += reserve_u64;
         self.active_leases.insert(user_id.to_string(), fence);
         self.receipts.insert(
             receipt_key,
@@ -183,7 +186,10 @@ impl AtomicQuotaFenceGate {
         } else if charged > reserved {
             let extra = charged - reserved;
             self.global_tokens_used = self.global_tokens_used.saturating_add(extra);
-            *self.user_tokens_used.entry(user_id.to_string()).or_insert(0) += extra;
+            *self
+                .user_tokens_used
+                .entry(user_id.to_string())
+                .or_insert(0) += extra;
         }
 
         let key = (user_id.to_string(), idempotency_key.to_string());

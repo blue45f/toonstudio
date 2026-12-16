@@ -3,7 +3,7 @@ import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { SITE_URL } from "@toonstudio/core/business";
+import { SITE_URL } from "@toonstudio/contracts/business";
 import { ArrowLeftRight, Check, Link2, PenLine, Search, X } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
 

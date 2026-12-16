@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "./studio-vrm-poser-host.test-fixture";
 import type { VRM } from "@pixiv/three-vrm";
 import { act, renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -29,6 +30,7 @@ it("같은 리그에서 책과 머그를 장착하고 캡처 상태를 갱신해
   const { result, unmount } = renderHook(() => useStudioVrmPoserState(props));
   const book = createPropInstance("book", "left-book");
   const mug = createPropInstance("mug", "right-mug");
+  if (!book || !mug) throw new Error("책과 머그를 장착하지 못했습니다.");
   expect(book?.bone).toBe("leftHand");
   expect(mug?.bone).toBe("rightHand");
 
@@ -57,6 +59,7 @@ it("소품 준비 중 캡처 상태 갱신은 같은 요청을 유지하고 사�
   });
   const book = createPropInstance("book", "left-book");
   const mug = createPropInstance("mug", "right-mug");
+  if (!book || !mug) throw new Error("책과 머그를 장착하지 못했습니다.");
   act(() => {
     result.current.setActivePoseId("ni_weight_left");
     result.current.setVrmPropItems([book]);
@@ -78,8 +81,7 @@ it("캡처 상태 변경에도 양손 소품의 그립 입력을 유지하고 �
   const props = { open: false, onClose: vi.fn(), onInsert: vi.fn() };
   const { result, unmount } = renderHook(() => {
     const host = useStudioVrmPoserState(props);
-    useStudioVrmPoserBroadcast(host);
-    return host;
+    return useStudioVrmPoserBroadcast(poserTestHost(host));
   });
   const book = createPropInstance("book", "left-book");
   const mug = createPropInstance("mug", "right-mug");
@@ -92,7 +94,7 @@ it("캡처 상태 변경에도 양손 소품의 그립 입력을 유지하고 �
   expect(result.current.effectiveFingerEdits).toBe(equipped);
   act(() => { result.current.setVrmPropItems([]); });
   expect(result.current.effectiveFingerEdits).not.toBe(equipped);
-  const fingers = { rightIndexProximal: [0, 0, 0.65] };
+  const fingers = { rightIndexProximal: [0, 0, 0.65] as const };
   act(() => { result.current.setFingerEdits(fingers); });
   expect(result.current.effectiveFingerEdits).toEqual(fingers);
   unmount();

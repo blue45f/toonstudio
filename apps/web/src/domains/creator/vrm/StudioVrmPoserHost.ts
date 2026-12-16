@@ -1,11 +1,8 @@
-/**
- * Shared mutable host bag for extracted StudioVrmPoser slices.
- *
- * The open bag keeps the extracted-hook pattern compiling without a full rewrite.
- * Character-shaper call sites should go through `StudioVrmPoserShaperSurface` /
- * `readStudioVrmPoserShaperSurface` so hand-pose / pose / wardrobe entry points are typed.
- */
+import type { VRM } from "@pixiv/three-vrm";
 
+import type { createStudioVrmProportionPoseTransaction } from "./StudioVrmViewportUtils";
+import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
+import type { FullVrmState } from "./studio-vrm-poser-utils";
 import type {
   VrmActionSilhouetteId,
   VrmLookAtPin,
@@ -59,7 +56,7 @@ function pickFn<K extends keyof StudioVrmPoserShaperSurface>(
   host: StudioVrmPoserHost,
   key: K,
 ): StudioVrmPoserShaperSurface[K] {
-  const value = host[key as string];
+  const value = host[key];
   return (typeof value === "function" ? value : undefined) as StudioVrmPoserShaperSurface[K];
 }
 
@@ -97,14 +94,48 @@ export function readStudioVrmPoserShaperSurface(host: StudioVrmPoserHost): Studi
   });
 }
 
-/** Open host bag — residual `any` confined to this type alias (extracted-slice pattern). */
-export type StudioVrmPoserHost = Record<string, any> & {
-  invalidateViewport?: () => void;
-  onApplyCutPaint?: import("./StudioVrmPoserTypes").StudioVrmPoserProps["onApplyCutPaint"];
-  cutPaintSession?: import("./studio-vrm-cut-paint-session").StudioVrmCutPaintSession;
-  pngSessionRef?: { readonly current: import("./studio-vrm-png-worker-session").StudioVrmPngWorkerSession | null };
-  __impl?: Record<string, (...args: any[]) => any>;
-  notice?: import("./useStudioVrmPoserNotice").StudioVrmPoserNotice | null;
-  notify?: import("./useStudioVrmPoserNotice").StudioVrmPoserNotify;
-  dismissNotice?: () => void;
+export interface StudioVrmPoserImpl {
+  commitFullStateRestore: (
+    s: FullVrmState,
+    vrm: VRM | null,
+    options?: { trustPersistentIkPose?: boolean; installingModel?: boolean },
+  ) => boolean;
+  applyProportionRigState: (
+    nextVrm: VRM,
+    proportions: AvatarForgeState["proportions"],
+    transaction: ReturnType<typeof createStudioVrmProportionPoseTransaction>,
+  ) => "unavailable" | "reload-required" | "recovered" | "stale" | "committed";
+  rememberCharacterSelection: (modelId: string) => void;
+  clearCurrentVrm: () => void;
+  installVrm: (nextVrm: VRM, nextModelName: string, nextModelId: string, modelHash?: string) => void;
+}
+
+/** 상태와 지연 호출 포트에서 시작해 각 훅이 실제로 등록한 필드만 다음 훅에 넘긴다. */
+export type StudioVrmPoserInitialHost = ReturnType<typeof import("./useStudioVrmPoserState").useStudioVrmPoserState>
+  & StudioVrmPoserImpl & {
+    __impl: Partial<StudioVrmPoserImpl>;
+    pngSessionRef: { readonly current: import("./studio-vrm-png-worker-session").StudioVrmPngWorkerSession | null };
+    // 이 두 함수는 훅 조립 이후의 이벤트에서만 호출한다.
+    loadHandlers?: ReturnType<typeof import("./studio-vrm-poser-utils").createFullStateLoadHandlers>;
+    captureFullState?: () => FullVrmState;
+  };
+export type StudioVrmPoserAfterNotice = ReturnType<typeof import("./useStudioVrmPoserNotice").useStudioVrmPoserNotice>;
+export type StudioVrmPoserAfterRuntimeA = ReturnType<typeof import("./useStudioVrmPoserRuntimeA").useStudioVrmPoserRuntimeA>;
+export type StudioVrmPoserAfterIk = ReturnType<typeof import("./useStudioVrmPoserIk").useStudioVrmPoserIk>;
+export type StudioVrmPoserAfterRuntimeB = ReturnType<typeof import("./useStudioVrmPoserRuntimeB").useStudioVrmPoserRuntimeB>;
+export type StudioVrmPoserAfterBroadcast = ReturnType<typeof import("./useStudioVrmPoserBroadcast").useStudioVrmPoserBroadcast>;
+export type StudioVrmPoserAfterRuntimeC = ReturnType<typeof import("./useStudioVrmPoserRuntimeC").useStudioVrmPoserRuntimeC>;
+export type StudioVrmPoserAfterPoseLibrary = ReturnType<typeof import("./useStudioVrmPoserPoseLibrary").useStudioVrmPoserPoseLibrary>;
+export type StudioVrmPoserAfterShare = ReturnType<typeof import("./useStudioVrmPoserShare").useStudioVrmPoserShare>;
+export type StudioVrmPoserAfterRuntimeD = ReturnType<typeof import("./useStudioVrmPoserRuntimeD").useStudioVrmPoserRuntimeD>;
+export type StudioVrmPoserAfterInstall = ReturnType<typeof import("./useStudioVrmPoserInstall").useStudioVrmPoserInstall>;
+export type StudioVrmPoserAfterPoseEdit = ReturnType<typeof import("./useStudioVrmPoserPoseEdit").useStudioVrmPoserPoseEdit>;
+export type StudioVrmPoserAfterRuntimeE = ReturnType<typeof import("./useStudioVrmPoserRuntimeE").useStudioVrmPoserRuntimeE>;
+export type StudioVrmPoserFullHost = ReturnType<typeof import("./useStudioVrmContextRecovery").useStudioVrmContextRecovery>;
+/** 작화 화면에서만 주입되는 프리뷰 및 연결 컷 콜백. */
+export type StudioVrmPoserHost = Omit<StudioVrmPoserFullHost, "handleLoadFullLocal"> & {
+  handleLoadFullLocal(name: string): boolean | Promise<boolean>;
+  thumbnailHair?: AvatarForgeState["hair"];
+  onLinkedCutPropStatus?: Parameters<typeof import("./StudioVrmWardrobePropsProjection").StudioVrmPropAttachment>[0]["onAttachmentStatus"];
+  onLinkedCutWardrobeStatus?: Parameters<typeof import("./StudioVrmWardrobePropsProjection").StudioVrmWardrobeAttachment>[0]["onAttachmentStatus"];
 };

@@ -1,0 +1,810 @@
+name: site-experience
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: [".github/workflows/site-experience.yml","scripts/*public-site-experience.mjs","scripts/verify-public-webtoon-experience.mjs","scripts/lib/ink-tide-browser-contract.mjs","scripts/lib/public-opening-browser-contract.mjs","scripts/lib/webtoon-steps-browser.mjs","scripts/lib/public-home-browser-contract.mjs","apps/web/src/domains/marketing/home-bands/HomeTourDialog*","apps/web/src/shared/components/manuscript/structure/ProofSheet.tsx","apps/web/src/shared/components/manuscript/structure/structure.css","apps/web/src/shared/navigation/webtoon-stages.ts","apps/web/src/domains/creator/studio-shell/**","scripts/lib/public-navigation-browser-contract.mjs","apps/web/src/shared/components/site-navigation.ts","apps/web/src/shared/components/SiteMenuDestinations.tsx","apps/web/src/domains/marketing/StudioIntroNarrative.tsx","apps/web/src/domains/marketing/studio-episode-strip.css","apps/web/src/domains/creator/production-hub/**","apps/web/src/domains/legal/WebtoonWorkflowPage*","apps/web/src/domains/marketing/public/workflow-stages.ts","apps/web/src/domains/marketing/home-scene-reel/**","apps/web/src/domains/creator/studio-router/**","apps/web/src/domains/creator/workspace/**","scripts/public-site-observation-policy*","apps/web/src/shared/components/public-site-*","apps/web/src/shared/components/site-public-routes.ts","apps/web/src/app/PublicSite*","apps/web/src/app/public-site-*","apps/web/src/app/App.tsx","apps/web/src/app/AppShell.tsx","apps/web/src/domains/catalog/SearchPage*","apps/web/src/shared/components/feedback/NotFoundPage.tsx",".github/ci/site-experience.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/shared/components/site-experience/**","apps/web/src/shared/lib/library-backup.ts","apps/web/src/shared/lib/browser-preferences.ts","apps/web/src/shared/lib/navigation-memory.ts","apps/web/src/app/RouteScrollRestoration.tsx","apps/web/src/domains/community/CommunityPage.tsx","apps/web/src/domains/community/components/community-scope-directory*","scripts/*nonstudio*","apps/web/public/offline-draw/**","apps/web/public/offline-drawing/**","apps/web/public/offline-drawing.html","apps/web/public/spatial-reader/**","apps/web/src/app/service-worker/**","apps/web/src/shared/lib/studio-offline-protocol.ts","apps/web/src/domains/creator/ai/**","apps/api/src/modules/studio-ai/**","services/creator-inference/**","tools/creator-runtime/**","scripts/verify-typechecked-build-inputs.mjs","scripts/verify-typechecked-build-inputs.test.mjs"]
+  schedule:
+    - cron: "43 14 * * 5"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - public-site-experience
+          - sitewide-theme-exhaustive-matrix
+          - creator-runtime-quality
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.schedule || inputs.target || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs site-experience
+
+  # suite: public-site-experience
+  production-observation:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'public-site-experience') }}
+    name: Read-only production browser observation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: public-site-production-observation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            apps/web/src/app/routes/groups
+            .github/ci-tools/playwright
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select this PR, SHA and hourly observation window
+        id: observation-window
+        env:
+          OBSERVATION_SHA: ${{ github.sha }}
+          OBSERVATION_PR: ${{ github.event.pull_request.number }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { buildObservationKey } from './scripts/public-site-observation-policy.mjs';
+          const key = buildObservationKey({ sha: process.env.OBSERVATION_SHA, pullRequest: process.env.OBSERVATION_PR });
+          appendFileSync(process.env.GITHUB_OUTPUT, `key=${key}\n`);
+          NODE
+      - name: Reuse only a completed observation from the same window
+        id: observation-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/public-site-observation-receipt
+          key: ${{ steps.observation-window.outputs.key }}
+      - name: Record reused observation evidence
+        if: steps.observation-cache.outputs.cache-hit == 'true'
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import path from 'node:path';
+          const receipt = JSON.parse(readFileSync(path.join(process.env.RUNNER_TEMP, 'public-site-observation-receipt/receipt.json'), 'utf8'));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `같은 PR·SHA·1시간 관측 구간의 완료 기록을 재사용했습니다. 후보 회귀 게이트는 별도로 실행합니다.\n\n이전 관측: ${receipt.runUrl}\n\n관측 완료: ${receipt.completedAt}\n`);
+          NODE
+      - name: Install isolated, pinned browser tooling
+        if: steps.observation-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/public-site-browser"
+          cp .github/ci-tools/playwright/package.json .github/ci-tools/playwright/package-lock.json "$RUNNER_TEMP/public-site-browser/"
+          (cd "$RUNNER_TEMP/public-site-browser" && npm ci --ignore-scripts --no-audit --no-fund)
+          node "$RUNNER_TEMP/public-site-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          cp scripts/audit-public-site-experience.mjs "$RUNNER_TEMP/public-site-browser/audit.mjs"
+          cp scripts/public-site-observation-policy.mjs "$RUNNER_TEMP/public-site-browser/public-site-observation-policy.mjs"
+      - name: Observe public routes without submitting forms or entering Studio
+        if: steps.observation-cache.outputs.cache-hit != 'true'
+        env:
+          AUDIT_REPOSITORY: ${{ github.workspace }}
+          AUDIT_OUTPUT: ${{ github.workspace }}/public-site-audit
+          AUDIT_BASE_URL: https://www.toonstudio.cloud
+        run: node "$RUNNER_TEMP/public-site-browser/audit.mjs"
+      - name: Record completed observation receipt
+        if: steps.observation-cache.outputs.cache-hit != 'true'
+        env:
+          OBSERVATION_KEY: ${{ steps.observation-window.outputs.key }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { mkdirSync, writeFileSync } from 'node:fs';
+          import path from 'node:path';
+          const directory = path.join(process.env.RUNNER_TEMP, 'public-site-observation-receipt');
+          mkdirSync(directory, { recursive: true });
+          writeFileSync(path.join(directory, 'receipt.json'), JSON.stringify({
+            key: process.env.OBSERVATION_KEY,
+            runUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+            completedAt: new Date().toISOString(),
+          }));
+          NODE
+      - name: Keep screenshots and complete coverage inventory
+        if: always() && steps.observation-cache.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: public-site-production-observation
+          path: public-site-audit
+          retention-days: 7
+      - name: Save completed observation for this window only
+        if: success() && steps.observation-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/public-site-observation-receipt
+          key: ${{ steps.observation-window.outputs.key }}
+  candidate-regression:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'public-site-experience') }}
+    name: Public site candidate regression gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Production observation budget and freshness contracts
+        run: node --test scripts/public-site-observation-policy.test.mjs
+      - name: Navigation, search, storage and public boundary regressions
+        run: |
+          pnpm exec vitest run \
+            apps/web/src/app/public-site-scroll.test.ts \
+            apps/web/src/app/RouteScrollRestoration.fragment.test.tsx \
+            apps/web/src/app/public-site-storage.test.ts \
+            apps/web/src/app/public-site-wiring.test.ts \
+            apps/web/src/app/after-public-first-paint.test.ts \
+            apps/web/src/shared/components/public-site-pathways.test.ts \
+            apps/web/src/shared/components/public-site-experience.test.tsx \
+            apps/web/src/domains/catalog/SearchPage.navigation.test.tsx \
+            apps/web/src/domains/catalog/SearchPage.fragment-navigation.test.tsx
+      - name: Build the exact candidate production bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build:bundle
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Real browser layout, keyboard, history and recovery checks
+        run: |
+          set -euo pipefail
+          pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 5281 > /tmp/public-site-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5281/ > /dev/null; then break; fi
+            sleep 1
+          done
+          failed=0
+          node scripts/verify-public-site-experience.mjs || failed=1
+          node scripts/verify-public-webtoon-experience.mjs || failed=1
+          AUDIT_BASE_URL=http://127.0.0.1:5281 AUDIT_OUTPUT=artifacts/public-site-candidate-inventory node scripts/audit-public-site-experience.mjs || failed=1
+          exit "$failed"
+      - name: Check workflow links, selected work and series account boundaries
+        if: success() || failure()
+        run: |
+          pnpm exec vitest run \
+            apps/web/src/domains/legal/WebtoonWorkflowPage.export.test.tsx \
+            apps/web/src/shared/components/site-header-density.test.tsx \
+            apps/web/src/app/site-header-single-current.test.tsx \
+            apps/web/src/app/styles/site-shell-chrome.contract.test.ts \
+            apps/web/src/shared/components/site-header-mobile-nav.test.tsx \
+            apps/web/src/shared/components/site-navigation.test.ts \
+            apps/web/src/shared/components/mobile-route-density-contract.test.ts \
+            apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceNavigation.test.tsx \
+            apps/web/src/shared/components/SiteMenuDestinations.test.tsx \
+            apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.test.tsx \
+            apps/web/src/shared/components/workspace/WorkspaceTaskFrame.test.tsx \
+            apps/web/src/shared/components/workspace/workspace-task-route.test.ts \
+            apps/web/src/shared/components/workspace/WorkspaceMenuNavigation.test.tsx \
+            apps/web/src/shared/components/workspace/workspace-navigation-model.test.ts \
+            apps/web/src/shared/components/site-mobile-purpose.test.ts \
+            scripts/lib/public-navigation-browser-contract.test.ts \
+            apps/web/src/shared/components/site-navigation-renderer-equivalence.test.ts \
+            apps/web/src/shared/components/workspace/WorkspaceChrome.menu-boundary.test.tsx \
+            apps/web/src/shared/lib/__tests__/header-width-budget.test.ts \
+            apps/web/src/shared/navigation/site-navigation-continuity.test.tsx \
+            apps/web/src/domains/marketing/technical-document-downloads.test.ts \
+            apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx \
+            apps/web/src/app/routes/route-titles.test.ts \
+            apps/web/src/domains/marketing/features-overview-data.test.ts \
+            apps/web/src/domains/marketing/FeaturesOverviewPage.test.tsx \
+            apps/web/src/domains/marketing/FeaturesOverviewPage.export.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.test.tsx \
+            apps/web/src/domains/integrations/PublishCenterPage.readiness.test.tsx \
+            apps/web/src/domains/integrations/SerialCenterOverview.test.tsx \
+            apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx \
+            apps/web/src/domains/marketing/HomeNowCard.test.tsx \
+            apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.test.tsx \
+            apps/web/src/domains/creator/studio-shell/manuscript-return.test.tsx \
+            apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.test.tsx \
+            apps/web/src/domains/creator/studio-shell/studio-production-handoff.test.ts \
+            apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx \
+            apps/web/src/domains/creator/studio-shell/StudioProjectLibraryWorkflowDrawer.test.tsx \
+            apps/web/src/domains/creator/studio-shell/studio-intuitive-workflow-map.test.ts \
+            apps/web/src/domains/creator/studio-shell/CreateStartDeferredTools.test.tsx \
+            apps/web/src/domains/creator/studio-shell/CreateStartPipeline.test.tsx \
+            apps/web/src/domains/creator/export/CreateStartPage.test.tsx \
+            apps/web/src/domains/marketing/home-bands/HomeTourDialog.test.tsx \
+            apps/web/src/domains/catalog/DiscoverHubPage.layout.test.tsx \
+            apps/web/src/domains/catalog/NightMailExcerpt.test.tsx \
+            apps/web/src/app/serif-webfont.test.ts \
+            apps/web/src/app/public-site-wiring.test.ts \
+            apps/web/src/domains/marketing/home-editorial-redesign.test.tsx \
+            apps/web/src/domains/marketing/events/beta-open-event-gate-policy.test.ts \
+            apps/web/src/domains/creator/workspace/StudioWorkspacePage.continuity.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionLandingOverview.test.tsx \
+            apps/web/src/domains/creator/production-hub/production-format.test.ts \
+            apps/web/src/domains/creator/production-hub/ProductionHubPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/next-todo-guide-model.test.ts \
+            apps/web/src/domains/creator/production-hub/episode-pipeline-rail-model.test.ts \
+            apps/web/src/domains/creator/studio-shell/guided-flow/StudioGuidedContinueAndPlanUsability.test.tsx \
+            apps/web/src/domains/creator/production-hub/team-join-welcome-model.test.ts \
+            apps/web/src/domains/creator/production-hub/ProductionProjectStatusStrip.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionProjectNav.test.tsx \
+            apps/web/src/shared/ui/vibrant-identity/vibrant-page-audit.test.tsx \
+            apps/web/src/shared/components/site-experience/SiteArtSurfaceSpotlight.test.tsx \
+            apps/web/src/shared/components/site-experience/site-art-ui-pack.test.ts \
+            apps/web/src/shared/components/production-surface-guide.test.ts \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.export.test.tsx \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.test.tsx \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.behavior.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionSampleJourneyGuide.test.tsx \
+            apps/web/src/domains/creator/publishing/StudioFileExportChoice.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeQcChecklist.test.tsx \
+            apps/web/src/domains/creator/production-hub/production-episode-qc.test.ts \
+            apps/web/src/domains/creator/production-hub/production-publish-qc-link.test.ts \
+            apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.export.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionPortfolioLanding.test.tsx \
+            apps/web/src/domains/creator/production-hub/ProductionLandingPage.export.test.tsx \
+            apps/web/src/domains/creator/production-hub/collab-notification-model.test.ts \
+            apps/web/src/domains/creator/studio-cuttoon-editor/studio-visual-widgets.smoke.test.tsx \
+            apps/web/src/domains/creator/studio-shell/StudioExportPanel.test.tsx \
+            apps/web/src/domains/creator/project/project-export-snapshot.test.ts \
+            apps/web/src/domains/creator/promo/google-flow-bridge.test.ts \
+            apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx \
+            apps/web/src/domains/creator/promo/google-flow-ecosystem-packs.test.ts \
+            apps/web/src/domains/marketing/BrandFilmPage.test.tsx \
+            apps/web/src/domains/marketing/CreatorHomeExperience.test.ts \
+            apps/web/src/shared/components/manuscript/structure/structure.test.tsx \
+            apps/web/src/domains/marketing/CreatorHomeExperience.tour.test.tsx \
+            apps/web/src/domains/marketing/marketing-destinations.test.ts \
+            apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts \
+            apps/web/src/shared/lib/product-identity.test.ts
+      - name: Keep candidate screenshots and check results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: public-site-candidate-evidence
+          path: |
+            artifacts/public-webtoon-experience
+            artifacts/public-site-experience
+            artifacts/public-site-candidate-inventory
+          retention-days: 7
+
+  # suite: nonstudio-journey-audit
+  focused-regressions:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'nonstudio-journey-audit') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
+        shell: bash
+        env:
+          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
+            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
+            printf '절대 작업공간 경로가 필요합니다.\n' >&2
+            exit 1
+          fi
+          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            component=$target
+            while [[ "$component" != / ]]; do
+              if test -L "$component"; then
+                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
+                exit 1
+              fi
+              component=${component%/*}
+              component=${component:-/}
+            done
+          done
+          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
+              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
+              exit 1
+            fi
+          done
+          report_disk() {
+            local disk_usage disk_row
+            disk_usage=$(df -P -B1 "$workspace")
+            printf '%s\n' "$disk_usage"
+            df -Pi "$workspace"
+            disk_row=${disk_usage#*$'\n'}
+            if [[ "$disk_row" == "$disk_usage" ]]; then
+              printf '디스크 여유 측정 행이 없습니다.\n' >&2
+              exit 1
+            fi
+            read -r _ _ _ available_bytes _ <<< "$disk_row"
+            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
+              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
+              exit 1
+            fi
+            available_bytes=$((10#$available_bytes))
+            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+              if test -e "$target"; then
+                du -s -B1 -- "$target"
+              else
+                printf 'SDK 경로 없음: %s\n' "$target"
+              fi
+            done
+          }
+          printf 'SDK 정리 전 디스크 상태\n'
+          report_disk
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
+          printf 'SDK 정리 후 디스크 상태\n'
+          report_disk
+          if (( available_bytes < 21474836480 )); then
+            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Storage, backup and destination contracts
+        run: node --test scripts/nonstudio-journey-contract.test.mjs
+      - name: Component and existing policy regressions
+        run: pnpm exec vitest run apps/web/src/shared/components/site-experience/site-experience.test.tsx apps/web/src/domains/community/components/community-scope-directory.test.tsx apps/web/src/domains/legal/policy-page.test.tsx apps/web/src/shared/components/site-public-routes.test.ts apps/web/src/app/app-shell-no-splash.test.ts apps/web/src/app/StudioRouterDocumentNavigationBoundary.test.tsx
+      - name: Strict lint of modified public surfaces
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          apps/web/src/shared/components/site-experience
+          apps/web/src/shared/lib/library-backup.ts
+          apps/web/src/shared/lib/browser-preferences.ts
+          apps/web/src/shared/lib/navigation-memory.ts
+          apps/web/src/shared/lib/safe-route-text.ts
+          apps/web/src/app/App.tsx
+          apps/web/src/app/AppShell.tsx
+          apps/web/src/app/RouteScrollRestoration.tsx
+          apps/web/src/app/routes/route-titles.ts
+          apps/web/src/domains/account/SettingsPage.tsx
+          apps/web/src/domains/legal/PolicyPage.tsx
+          apps/web/src/domains/community/CommunityPage.tsx
+          apps/web/src/domains/community/components/community-scope-directory.tsx
+          apps/web/src/domains/community/components/community-scope-directory.test.tsx
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install component browser
+        if: github.event_name == 'push'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Actual branch component browser checks with synthetic fixtures
+        if: github.event_name == 'push'
+        run: node scripts/verify-nonstudio-components.mjs
+      - name: Upload branch component evidence
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nonstudio-component-evidence-${{ github.run_id }}
+          path: artifacts/nonstudio-components
+          retention-days: 7
+  public-browser-audit:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'nonstudio-journey-audit') && (github.event_name == 'push') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/src
+            scripts
+            .github/ci-tools/playwright
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Install isolated browser audit dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/nonstudio-browser"
+          cp .github/ci-tools/playwright/package.json .github/ci-tools/playwright/package-lock.json "$RUNNER_TEMP/nonstudio-browser/"
+          cd "$RUNNER_TEMP/nonstudio-browser"
+          npm ci --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/nonstudio-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Public production navigation and CSS preview audit
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/nonstudio-browser/node_modules/playwright/index.mjs
+          NONSTUDIO_BASE_URL: https://www.toonstudio.cloud
+        run: node scripts/verify-nonstudio-live.mjs
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nonstudio-browser-evidence-${{ github.run_id }}
+          path: artifacts/nonstudio-audit
+          retention-days: 7
+
+  # suite: sitewide-theme-exhaustive-matrix
+  audit:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'sitewide-theme-exhaustive-matrix') }}
+    name: ${{ matrix.profile }} · ${{ matrix.viewport }} · shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        profile:
+          - standard
+          - preferred-contrast
+          - forced-colors
+        viewport:
+          - desktop
+          - mobile
+        shard:
+          - 0
+          - 1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+          run_install: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Start audited application
+        env:
+          PROFILE: ${{ matrix.profile }}
+          VIEWPORT: ${{ matrix.viewport }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          mkdir -p .qa/visual-ux
+          LOG_FILE=".qa/visual-ux/vite-${PROFILE}-${VIEWPORT}-${SHARD}.log"
+          PID_FILE=".qa/visual-ux/vite-${PROFILE}-${VIEWPORT}-${SHARD}.pid"
+          nohup pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5276 --strictPort >"${LOG_FILE}" 2>&1 &
+          echo $! >"${PID_FILE}"
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --show-error http://127.0.0.1:5276/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "${LOG_FILE}"
+          exit 1
+      - name: Resolve deterministic route shard
+        env:
+          PROFILE: ${{ matrix.profile }}
+          VIEWPORT: ${{ matrix.viewport }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: 2
+        run: |
+          set -euo pipefail
+          CELL_DIR=".qa/visual-ux/${PROFILE}-${VIEWPORT}-shard-${SHARD_INDEX}"
+          mkdir -p "${CELL_DIR}"
+          AUDIT_LIST_ROUTES=1 node scripts/audit-sitewide-visual-ux.mjs >"${CELL_DIR}/routes-all.json"
+          ROUTE_FILE="${CELL_DIR}/routes-shard.txt"
+          ROUTE_META="${CELL_DIR}/routes-shard.json"
+          export CELL_DIR ROUTE_FILE ROUTE_META
+          node <<'NODE'
+          const fs = require("node:fs");
+          const all = JSON.parse(fs.readFileSync(`${process.env.CELL_DIR}/routes-all.json`, "utf8")).routes;
+          const shardIndex = Number(process.env.SHARD_INDEX);
+          const shardTotal = Number(process.env.SHARD_TOTAL);
+          if (!Number.isInteger(shardIndex) || !Number.isInteger(shardTotal)
+            || shardIndex < 0 || shardIndex >= shardTotal || shardTotal < 1) {
+            throw new Error(`Invalid route shard ${shardIndex}/${shardTotal}`);
+          }
+          const routes = all.filter((_, index) => index % shardTotal === shardIndex);
+          fs.writeFileSync(process.env.ROUTE_FILE, routes.join(","));
+          fs.writeFileSync(process.env.ROUTE_META, JSON.stringify({
+            allRouteCount: all.length,
+            shardIndex,
+            shardTotal,
+            routeCount: routes.length,
+            routes,
+          }, null, 2));
+          console.log(`Selected ${routes.length}/${all.length} routes for shard ${shardIndex}/${shardTotal}`);
+          NODE
+      - name: Audit every selected page and theme
+        env:
+          PROFILE: ${{ matrix.profile }}
+          VIEWPORT: ${{ matrix.viewport }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          AUDIT_BASE_URL: http://127.0.0.1:5276
+          AUDIT_WORKERS: 2
+          AUDIT_VIEWPORT_MODE: ${{ matrix.viewport }}
+          AUDIT_SCENE_CHECK: 0
+          AUDIT_SCROLL_SWEEP: 1
+          AUDIT_STRICT: 1
+          AUDIT_CAPTURE: issues
+          AUDIT_NAVIGATION_RETRIES: 1
+        run: |
+          set -euo pipefail
+          CELL_DIR=".qa/visual-ux/${PROFILE}-${VIEWPORT}-shard-${SHARD_INDEX}"
+          export AUDIT_OUTPUT="${CELL_DIR}/report"
+          export AUDIT_ROUTES="$(cat "${CELL_DIR}/routes-shard.txt")"
+          case "${PROFILE}" in
+            standard)
+              export AUDIT_THEME_MODE=all
+              export AUDIT_MEDIA_CONTRAST=no-preference
+              export AUDIT_FORCED_COLORS=none
+              export AUDIT_AXE=1
+              ;;
+            preferred-contrast)
+              export AUDIT_THEME_MODE=all
+              export AUDIT_MEDIA_CONTRAST=more
+              export AUDIT_FORCED_COLORS=none
+              export AUDIT_AXE=1
+              ;;
+            forced-colors)
+              export AUDIT_THEMES=contrast
+              export AUDIT_MEDIA_CONTRAST=more
+              export AUDIT_FORCED_COLORS=active
+              # System colors replace authored colors, so axe color-contrast ratios are not meaningful here.
+              export AUDIT_AXE=0
+              ;;
+            *)
+              echo "Unknown profile: ${PROFILE}" >&2
+              exit 2
+              ;;
+          esac
+          node scripts/audit-sitewide-visual-ux.mjs
+      - name: Write audit summary
+        if: always()
+        env:
+          PROFILE: ${{ matrix.profile }}
+          VIEWPORT: ${{ matrix.viewport }}
+          SHARD_INDEX: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          CELL_DIR=".qa/visual-ux/${PROFILE}-${VIEWPORT}-shard-${SHARD_INDEX}"
+          export CELL_DIR PROFILE VIEWPORT SHARD_INDEX
+          node <<'NODE' >>"${GITHUB_STEP_SUMMARY}"
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const metaPath = path.join(process.env.CELL_DIR, "routes-shard.json");
+          const reportPath = path.join(process.env.CELL_DIR, "report", "report.json");
+          const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, "utf8")) : null;
+          const report = fs.existsSync(reportPath) ? JSON.parse(fs.readFileSync(reportPath, "utf8")) : null;
+          console.log(`## ${process.env.PROFILE} · ${process.env.VIEWPORT} · shard ${process.env.SHARD_INDEX}`);
+          if (meta) console.log(`- Routes: ${meta.routeCount}/${meta.allRouteCount}`);
+          if (report) {
+            console.log(`- Themes: ${report.themes.join(", ")}`);
+            console.log(`- Observations: ${report.totals.observations}`);
+            console.log(`- Blocking issues: ${report.totals.failed}`);
+            console.log(`- Warnings: ${report.totals.warned}`);
+          } else {
+            console.log("- Report was not produced; inspect the uploaded Vite and job logs.");
+          }
+          NODE
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sitewide-theme-${{ matrix.profile }}-${{ matrix.viewport }}-${{ matrix.shard }}
+          path: .qa/visual-ux
+          if-no-files-found: warn
+          retention-days: 5
+      - name: Stop audited application
+        if: always()
+        env:
+          PROFILE: ${{ matrix.profile }}
+          VIEWPORT: ${{ matrix.viewport }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          PID_FILE=".qa/visual-ux/vite-${PROFILE}-${VIEWPORT}-${SHARD}.pid"
+          if test -f "${PID_FILE}"; then
+            kill "$(cat "${PID_FILE}")" 2>/dev/null || true
+          fi
+
+  # suite: creator-runtime-quality
+  contracts-and-browser:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-runtime-quality') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/public/offline-draw
+            apps/web/public/offline-drawing
+            apps/web/public/spatial-reader
+            apps/web/src/app/service-worker
+            apps/web/src/shared/lib
+            services/creator-inference
+            tools/creator-runtime
+            .github/ci-tools/typescript
+            .github/requirements
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install locked TypeScript toolchain
+        run: |
+          mkdir -p /tmp/creator-test
+          cp .github/ci-tools/typescript/package.json .github/ci-tools/typescript/package-lock.json /tmp/creator-test/
+          cd /tmp/creator-test
+          npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          python -m pip install --only-binary=:all: --require-hashes -r .github/requirements/creator-runtime-test.txt
+      - name: 모델 의존성 해석 검증
+        run: python services/creator-inference/check_model_resolution.py --report creator-model-resolution.json
+      - run: python -m playwright install --with-deps chromium
+      - name: Actual pure contracts and worker test bundle
+        env:
+          NODE_PATH: /tmp/creator-test/node_modules
+        run: |
+          node --test tools/creator-runtime/contracts.test.mjs
+          node tools/creator-runtime/build-portable.mjs --check
+          node tools/creator-runtime/compile-worker.mjs
+      - name: CPU API validation (not real model generation)
+        run: python -m pytest services/creator-inference/test_runtime.py -q --junitxml=creator-cpu-tests.xml
+      - name: Chromium offline drawing and origin outage
+        run: python tools/creator-runtime/offline-browser.py
+      - name: Chromium spatial reader and unsupported XR fallback
+        if: '!cancelled()'
+        run: python tools/creator-runtime/spatial-browser.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: creator-runtime-evidence
+          path: |
+            creator-*-test-results.json
+            creator-cpu-tests.xml
+            creator-model-resolution.json
+            creator-runtime-results/
+          retention-days: 7
+  integration:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'creator-runtime-quality') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 의존성 보안·라이선스 감사
+        run: |
+          set -euo pipefail
+          node scripts/materialize-studio-wasm.mjs
+          pnpm run audit:security
+          pnpm run audit:licenses
+      - name: 전체 타입 검사와 빌드 입력 기록
+        id: types
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          # 12MiB 샤드가 메모리 한도로 재시도됐을 때 성공한 절반 크기로 시작한다.
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '6291456'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm typecheck
+      - name: 타입 검사가 성공한 동일 입력으로 프로덕션 빌드
+        if: ${{ success() && steps.types.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
+        run: |
+          set -euo pipefail
+          pnpm run prebuild
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm run build:bundle
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"

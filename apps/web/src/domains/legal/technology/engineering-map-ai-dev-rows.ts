@@ -481,8 +481,8 @@ export const AI_DEV_GATE_ROWS: readonly EngineeringMapRow[] = [
         "UI changes, whether written by AI or people, meet the same bar: serious or critical axe violations fail the build, and hard-coded colors trigger a warning to use design tokens.",
       ),
       where: t(
-        "UI 변경 · e2e/a11y-smoke.spec.ts(데스크톱 10개·모바일 4개 경로), eslint.config.mjs, DESIGN.md, apps/web/AGENTS.md",
-        "UI changes: e2e/a11y-smoke.spec.ts (10 desktop and 4 mobile routes), eslint.config.mjs, DESIGN.md and apps/web/AGENTS.md.",
+        "UI 변경 · e2e/a11y-smoke.spec.ts(데스크톱 11개·모바일 4개 경로), eslint.config.mjs, DESIGN.md, apps/web/AGENTS.md",
+        "UI changes: e2e/a11y-smoke.spec.ts (11 desktop and 4 mobile routes), eslint.config.mjs, DESIGN.md and apps/web/AGENTS.md.",
       ),
       guard: t(
         "자동 검사는 일부 문제만 잡습니다. 색 규칙은 경고 수준이며, 예외는 사유와 함께 docs/SHADCN_RAW_COLORS_EXCEPTIONS.md 원장에 등재해야 합니다.",

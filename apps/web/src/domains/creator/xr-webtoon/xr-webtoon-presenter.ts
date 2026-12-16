@@ -290,7 +290,10 @@ export async function createXrWebtoonPresenter(input: {
   scene.add(grid);
 
   // 컷 평면: 호 형태로 배치 (최대 5장).
-  const loader = new THREE.TextureLoader();
+  const { getSharedThreeTextureLoader } = await import(
+    "../bg3d/studio-bg3d-cc0-pbr-texture-loader"
+  );
+  const loader = getSharedThreeTextureLoader();
   const cutPlanes: InstanceType<ThreeModule["Mesh"]>[] = [];
   const shown = input.cuts.slice(0, 5);
   const textures = await Promise.all(

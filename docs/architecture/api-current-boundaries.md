@@ -56,7 +56,7 @@ DDL은 기존과 같이 `platform/database/migrations`의 순차 migration으로
 
 ## Core 경계
 
-`packages/core/src/server`는 서버 전용 계층이 아니라 브라우저/API가 공유하는 catalog read-model이었다. 현재 `packages/core/src/catalog`으로 통합했으며 소비자는 `@toonstudio/core/catalog`을 사용한다.
+브라우저와 API가 공유하는 카탈로그 읽기 모델은 `packages/contracts/src/catalog`에 두고, `@toonstudio/contracts/catalog` 또는 세부 진입점에서 가져온다.
 
 ## 검증
 

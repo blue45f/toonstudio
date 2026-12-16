@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { createProductionDemoProject } from "./production-demo";
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import { ProductionTeamInviteAndGuideSection } from "./ProductionTeamInviteAndGuideSection";

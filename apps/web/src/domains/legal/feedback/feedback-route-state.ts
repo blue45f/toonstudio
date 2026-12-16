@@ -1,7 +1,7 @@
 import {
   isFeedbackKind,
   type FeedbackKind,
-} from "@toonstudio/core/feedback";
+} from "@toonstudio/contracts/feedback";
 
 import type { FeedbackFilters } from "./use-feedback-feed";
 

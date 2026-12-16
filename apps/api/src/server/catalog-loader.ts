@@ -2,7 +2,7 @@ import {
   getCatalogState,
   replaceCatalogData,
   resetCatalogToEmpty,
-} from "../../../../packages/core/src/catalog/catalog-store";
+} from "@toonstudio/contracts/catalog/catalog-store";
 
 import { loadCatalogTitlesFromFile } from "./catalog-file";
 

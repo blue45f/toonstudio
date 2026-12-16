@@ -162,17 +162,21 @@ fn tts_chunk_framer_streams_fixed_16kib_slices_and_blocks_korean_on_deepgram_aur
         validate_tts_synthesis_input(TtsVoiceProvider::Deepgram, "안녕하세요", Some("en")),
         Err(TtsStreamError::NonEnglishOnDeepgramAura)
     );
-    assert!(
-        validate_tts_synthesis_input(TtsVoiceProvider::Gemini, "강민우의 독백 대사", Some("ko"))
-            .is_ok()
-    );
+    assert!(validate_tts_synthesis_input(
+        TtsVoiceProvider::Gemini,
+        "강민우의 독백 대사",
+        Some("ko")
+    )
+    .is_ok());
 
     let mut framer = TtsChunkFramer::new(TtsVoiceProvider::Gemini);
     let mut fake_wav = Vec::with_capacity(40_000);
     fake_wav.extend_from_slice(b"RIFF\x24\x9C\x00\x00WAVE");
     fake_wav.resize(40_000, 0x55);
 
-    let emitted = framer.push_audio_bytes(&fake_wav).expect("WAV 청크 분할 성공");
+    let emitted = framer
+        .push_audio_bytes(&fake_wav)
+        .expect("WAV 청크 분할 성공");
     assert_eq!(emitted.len(), 2);
     assert_eq!(emitted[0].len(), TTS_STREAM_CHUNK_BYTES);
     assert_eq!(emitted[1].len(), TTS_STREAM_CHUNK_BYTES);

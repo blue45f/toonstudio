@@ -340,3 +340,61 @@ fn deeply_nested_json_and_sql_expressions_hit_depth_limit() {
         Err(ToonDbError::SqlSyntax(_))
     ));
 }
+
+#[test]
+fn no_steal_keeps_dirty_pages_until_flush_and_clock_evicts_clean() {
+    let dev = InMemoryPageDevice::new();
+    let mut pool = PagerBufferPool::new(dev, 4).unwrap();
+    let mut pages = Vec::new();
+    for i in 1..=6u32 {
+        let pid = pool.allocate_page().unwrap();
+        let mut buf = [0u8; PAGE_SIZE];
+        buf[0] = i as u8;
+        pool.write_page(pid, &buf).unwrap();
+        pages.push(pid);
+    }
+    assert_eq!(pool.stats().flushes, 0);
+    assert_eq!(pool.dirty_pages_snapshot().len(), 6);
+    assert_eq!(pool.device().raw_pages()[1][0], 0);
+    pool.flush_all().unwrap();
+    for (idx, pid) in pages.iter().enumerate() {
+        let got = pool.read_page(*pid).unwrap();
+        assert_eq!(got[0], (idx + 1) as u8);
+    }
+    assert!(pool.stats().evictions >= 2);
+}
+
+#[test]
+fn freelist_reuses_freed_pages_and_persists() {
+    let dev = InMemoryPageDevice::new();
+    let mut pool = PagerBufferPool::new(dev, 8).unwrap();
+    let p1 = pool.allocate_page().unwrap();
+    let p2 = pool.allocate_page().unwrap();
+    pool.free_page(p1).unwrap();
+    pool.flush_all().unwrap();
+
+    let dev_after = pool.device().clone();
+    let mut reopened = PagerBufferPool::new(dev_after, 8).unwrap();
+    let reused = reopened.allocate_page().unwrap();
+    assert_eq!(reused, p1);
+    assert_ne!(reused, p2);
+}
+
+#[test]
+fn db_header_extension_roundtrip_and_crc_tamper_detection() {
+    let hdr = DbFileHeader {
+        timeline_id: [0xA5u8; 16],
+        checkpoint_seq: 42,
+        checkpoint_lsn: 9_001,
+        ..DbFileHeader::default()
+    };
+    let mut page = hdr.encode_page();
+    let decoded = DbFileHeader::decode_page(&page).unwrap();
+    assert_eq!(decoded, hdr);
+
+    page[60] ^= 0x01;
+    assert!(matches!(
+        DbFileHeader::decode_page(&page),
+        Err(ToonDbError::ChecksumMismatch { .. })
+    ));
+}

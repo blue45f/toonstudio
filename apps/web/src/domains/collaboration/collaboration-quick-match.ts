@@ -1,7 +1,7 @@
 import type {
   CollaborationRole,
   CollaborationType,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
 import type { CollaborationTemplateKind } from "./collaboration-draft";
 

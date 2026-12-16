@@ -1,9 +1,11 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { parse } from "yaml";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("the full creator typecheck retains the established core heap budget and all validation stages", () => {
-  const workflow = read("../.github/workflows/creator-promotion-validation.yml");
+  const workflow = suiteSource("creator-promotion-validation");
   const core = read("../.github/workflows/ci.yml");
   const heap = (text) => text.match(/NODE_OPTIONS: --max-old-space-size=(\d+)/u)?.[1];
   expect(heap(workflow)).toBe(heap(core));
@@ -13,9 +15,11 @@ test("the full creator typecheck retains the established core heap budget and al
   expect(workflow).not.toContain("pnpm exec tsc --noEmit");
   for (const stage of [
     "run: pnpm run typecheck",
-    "pnpm exec vitest run packages/core/src/collaboration.test.ts",
+    "pnpm exec vitest run packages/contracts/src/collaboration.test.ts",
     "pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts",
   ]) expect(workflow).toContain(stage);
-  expect(workflow).toContain("runs-on: ubuntu-latest");
-  expect(workflow).toContain("timeout-minutes: 50");
+  const typecheckJob = parse(workflow).jobs["types-and-components"];
+  expect(typecheckJob["runs-on"]).toBe("ubuntu-latest");
+  expect(typecheckJob["timeout-minutes"]).toBe(150);
+  expect(typecheckJob.steps.some(({ run }) => run === "pnpm run typecheck")).toBe(true);
 });

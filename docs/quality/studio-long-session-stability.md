@@ -200,5 +200,5 @@ gh workflow run studio-five-hour-soak.yml --ref main \
 - [메모리 정책](../../scripts/lib/studio-memory-growth-policy.mjs)
 - [시각 분석](../../scripts/analyze-studio-five-hour-visual.mts)
 - [workflow 입력 검증](../../scripts/studio-soak-workflow-plan.mjs)
-- [Actions workflow](../../.github/workflows/studio-five-hour-soak.yml)
+- [Actions workflow](../../.github/workflows/manual-verification.yml)
 - [기존 입력·소크 수락 기록](studio-pointer-and-soak-acceptance-20260923.md)

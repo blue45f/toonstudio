@@ -2,13 +2,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { buildMusicPrompt, parseMusicBrief } from "@toonstudio/contracts/studio-music";
+
 import {
   buildMusicProviderHandoff,
   findMusicProvider,
   MUSIC_PROVIDER_CATALOG,
   type MusicProviderId,
 } from "../apps/web/src/domains/creator/music/studio-music-provider-catalog";
-import { buildMusicPrompt, parseMusicBrief } from "../packages/core/src/studio-music";
 
 interface ParsedArguments {
   readonly command: string;

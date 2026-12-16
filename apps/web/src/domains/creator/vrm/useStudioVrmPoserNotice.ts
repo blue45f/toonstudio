@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserInitialHost } from "./StudioVrmPoserHost";
 
 export type StudioVrmPoserNoticeVariant = "success" | "error" | "info";
 
@@ -22,7 +22,7 @@ export type StudioVrmPoserNotify = (
   variant?: StudioVrmPoserNoticeVariant,
 ) => void;
 
-export function useStudioVrmPoserNotice(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserNotice(h: StudioVrmPoserInitialHost) {
   const [notice, setNotice] = useState<StudioVrmPoserNotice | null>(null);
 
   const notify = useCallback<StudioVrmPoserNotify>((message, variant = "info") => {
@@ -33,7 +33,7 @@ export function useStudioVrmPoserNotice(h: StudioVrmPoserHost): void {
     setNotice(null);
   }, []);
 
-  Object.assign(h, {
+  return Object.assign(h, {
     notice,
     notify,
     dismissNotice,

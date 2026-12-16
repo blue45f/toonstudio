@@ -6,8 +6,8 @@ import {
   CommunityParticipationSchema,
   type CommunityParticipationInput,
 } from "@toonstudio/contracts/community-participation";
+import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE } from "@toonstudio/contracts/security/csrf";
-import { createProductionProjectAggregate } from "@toonstudio/core/production";
 
 const PROJECT_ID = "collaboration-feedback-project";
 const ACTOR = { id: "collaboration-feedback-owner", name: "협업 검증 사용자", email: null, image: null, role: "user" };
@@ -125,7 +125,11 @@ async function flushBeforeHardNavigation(page: Page, errors: BrowserErrors) {
     }
     await Promise.all(heartbeatCompletions);
   });
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
+  await page.evaluate(async () => {
+    await document.fonts?.ready;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
   await expect.poll(() => [...errors.pendingApiRequests.values()]).toEqual([]);
 }
 
@@ -139,7 +143,7 @@ async function expectNoBrowserErrors(page: Page, errors: BrowserErrors, unexpect
     return route.fulfill({ status: 200, contentType: "text/html",
       body: '<!doctype html><html lang="ko"><head><title>검증 종료</title></head><body></body></html>' });
   });
-  await page.goto(terminalUrl, { waitUntil: "networkidle" });
+  await page.goto(terminalUrl, { waitUntil: "load" });
   await expect.poll(() => [...pendingApiRequests.values()]).toEqual([]);
   expect({ ...unexpectedErrors, unexpectedPaths }).toEqual({
     consoleErrors: [], pageErrors: [], failedRequests: [], httpErrors: [], unexpectedPaths: [],

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/platform/api";
 import * as Dialog from "@radix-ui/react-dialog";
-import { playSfx } from "@toonstudio/core/fx";
+import { playSfx } from "@/shared/fx";
 import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";

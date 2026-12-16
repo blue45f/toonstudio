@@ -1,4 +1,4 @@
-import type { ProductionTask } from "@toonstudio/core/production";
+import type { ProductionTask } from "@toonstudio/contracts/production";
 import { Armchair, ArrowUpRight, ClipboardList, Copy, RefreshCw, UsersRound, X } from "lucide-react";
 import { useState } from "react";
 

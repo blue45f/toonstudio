@@ -9,7 +9,7 @@ import type {
   ArtifactReviewSource,
 } from "./artifact-review-contract";
 import type { SpecialistArtifact } from "./specialist-contract";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const BUTTON =
   "min-h-11 rounded border border-line px-3 text-xs disabled:opacity-45";

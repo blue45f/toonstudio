@@ -5,13 +5,13 @@ import {
   COLLABORATION_STATUS,
   COLLABORATION_TYPES,
   collaborationBudget,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
-import type { CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationPost } from "@toonstudio/contracts/collaboration";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeCollaborationCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 공고 핵심 계약 조건과 마감·보수 기준을 스프레드시트 검토용 UTF-8 BOM CSV로 직렬화한다. */

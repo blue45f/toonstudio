@@ -1,4 +1,4 @@
-import { TAROT_SPREADS, type TarotSpreadId } from "@toonstudio/core/fortune";
+import { TAROT_SPREADS, type TarotSpreadId } from "@toonstudio/contracts/fortune";
 
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

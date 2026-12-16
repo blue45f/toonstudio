@@ -1,6 +1,6 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { productionStudioDocumentRoleLineage, sameProductionRevision, type ProductionProjectAggregate,
-  type RevisionRef, type Submission } from "@toonstudio/core/production";
+  type RevisionRef, type Submission } from "@toonstudio/contracts/production";
 import { getStudioProjectByWork, listStudioArtifactRevisions, listStudioReviews,
 } from "../project-graph/studio-project-graph-client";
 import type { StudioProjectRecord, StudioRevisionRecord, StudioReviewSummary } from "../project-graph/studio-project-graph-contract";

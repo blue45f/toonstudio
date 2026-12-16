@@ -1,9 +1,5 @@
 import { SHOWCASE_COLLABORATION_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
-
-function escapeShowcaseCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildShowcaseViewSpecCsv(input: {
   exportedAt: string;
@@ -25,5 +21,5 @@ export function buildShowcaseViewSpecCsv(input: {
   for (const track of SHOWCASE_COLLABORATION_TRACKS) {
     rows.push(["track", track.id, track.route, `${track.label} | ${track.ctaLabel}`]);
   }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeShowcaseCsvCell).join(",")).join("\r\n")}`;
+  return `\uFEFF${rows.map((cols) => cols.map(escapeCsvCell).join(",")).join("\r\n")}`;
 }

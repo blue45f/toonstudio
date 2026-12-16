@@ -26,7 +26,7 @@ describe.skipIf(!databaseUrl)("community member visibility: actual PostgreSQL an
   let messaging: import("../messaging/messaging.repository").PostgresMessagingRepository;
   let community: typeof import("../../server/community");
   let reviews: typeof import("../../server/reviews");
-  let core: typeof import("../../../../../packages/core/src/catalog/catalog-store");
+  let core: typeof import("@toonstudio/contracts/catalog/catalog-store");
   const userIds: string[] = [];
   const reverseActivity = vi.fn().mockResolvedValue({});
 
@@ -105,7 +105,7 @@ describe.skipIf(!databaseUrl)("community member visibility: actual PostgreSQL an
     vi.stubEnv("KMAS_MERGE_ON_ACCESS", "0");
     const [database, communityModule, reviewModule, coreModule, sessionModule, cookieModule, auth, csrf, communityController, communityService, messagingController, messagingService, messagingRepository, catalogController, catalogService, meController, meService, collectionRepository] = await Promise.all([
       import("../../platform/database"), import("../../server/community"), import("../../server/reviews"),
-      import("../../../../../packages/core/src/catalog/catalog-store"), import("../../server/session"), import("../../session-cookie"),
+      import("@toonstudio/contracts/catalog/catalog-store"), import("../../server/session"), import("../../session-cookie"),
       import("../../session-middleware"), import("../../csrf-middleware"), import("./community.controller"), import("./community.service"),
       import("../messaging/messaging.controller"), import("../messaging/messaging.service"), import("../messaging/messaging.repository"),
       import("../catalog/catalog.controller"), import("../catalog/catalog.service"), import("../me/me.controller"), import("../me/me.service"), import("../me/me-collection.repository"),

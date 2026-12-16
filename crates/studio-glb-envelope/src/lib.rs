@@ -96,7 +96,7 @@ pub fn inspect_glb_envelope(
     let mut json = None;
     let mut bin = None;
     while offset < bytes.len() {
-        if offset % 4 != 0 {
+        if !offset.is_multiple_of(4) {
             return Err(InvalidChunkAlignment);
         }
         let content = offset
@@ -174,16 +174,11 @@ mod tests {
         ];
         let indices = alloc::vec![
             // back (-Z)
-            0, 2, 1, 0, 3, 2,
-            // front (+Z)
-            4, 5, 6, 4, 6, 7,
-            // left (-X)
-            0, 4, 7, 0, 7, 3,
-            // right (+X)
-            1, 2, 6, 1, 6, 5,
-            // bottom (-Y)
-            0, 1, 5, 0, 5, 4,
-            // top (+Y)
+            0, 2, 1, 0, 3, 2, // front (+Z)
+            4, 5, 6, 4, 6, 7, // left (-X)
+            0, 4, 7, 0, 7, 3, // right (+X)
+            1, 2, 6, 1, 6, 5, // bottom (-Y)
+            0, 1, 5, 0, 5, 4, // top (+Y)
             3, 7, 6, 3, 6, 2,
         ];
         (positions, indices)
@@ -207,7 +202,10 @@ mod tests {
         assert_eq!(repaired.normals.len(), 8);
         for n in &repaired.normals {
             let len_sq = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
-            assert!((len_sq - 1.0).abs() < 1e-4, "법선 단위 길이 검증 실패: {n:?}");
+            assert!(
+                (len_sq - 1.0).abs() < 1e-4,
+                "법선 단위 길이 검증 실패: {n:?}"
+            );
         }
     }
 
@@ -255,9 +253,18 @@ mod tests {
         assert_eq!(verts, alloc::vec![[1.0, 2.0, -3.5], [0.0, 0.5, 4.0]]);
         assert!(decode_vec3_f32_le(&raw, 3).is_none());
 
-        let idx_raw = [0u16, 1, 2].iter().flat_map(|v| v.to_le_bytes()).collect::<alloc::vec::Vec<_>>();
-        assert_eq!(decode_u16_indices_le(&idx_raw, 3), Some(alloc::vec![0, 1, 2]));
-        assert_eq!(decode_u32_indices_le(&raw[..12], 3).map(|v| v.len()), Some(3));
+        let idx_raw = [0u16, 1, 2]
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<alloc::vec::Vec<_>>();
+        assert_eq!(
+            decode_u16_indices_le(&idx_raw, 3),
+            Some(alloc::vec![0, 1, 2])
+        );
+        assert_eq!(
+            decode_u32_indices_le(&raw[..12], 3).map(|v| v.len()),
+            Some(3)
+        );
     }
 
     #[test]
@@ -270,7 +277,9 @@ mod tests {
         assert!(stats.leaf_count >= 2);
 
         let ray = Ray::new([0.1, 0.2, 5.0], [0.0, 0.0, -1.0]);
-        let hit = bvh.raycast_closest(&positions, &indices, ray, 100.0).expect("전면 교차");
+        let hit = bvh
+            .raycast_closest(&positions, &indices, ray, 100.0)
+            .expect("전면 교차");
         assert!((hit.distance - 4.0).abs() < 1e-5);
         assert!((hit.position[2] - 1.0).abs() < 1e-5);
         assert!((hit.normal[2] - 1.0).abs() < 1e-5);
@@ -278,7 +287,9 @@ mod tests {
         assert!(!bvh.raycast_any(&positions, &indices, ray, 3.5));
 
         let miss = Ray::new([5.0, 5.0, 5.0], [0.0, 0.0, -1.0]);
-        assert!(bvh.raycast_closest(&positions, &indices, miss, 100.0).is_none());
+        assert!(bvh
+            .raycast_closest(&positions, &indices, miss, 100.0)
+            .is_none());
 
         // 무작위 그리드 레이 25개로 전수 조사(brute-force)와 BVH 결과 일치 확인
         for gx in -1..=1 {
@@ -286,7 +297,7 @@ mod tests {
                 let r = Ray::new([gx as f32 * 0.45, gy as f32 * 0.45, -4.0], [0.0, 0.0, 1.0]);
                 let bvh_hit = bvh.raycast_closest(&positions, &indices, r, 50.0);
                 let mut brute_best = f32::INFINITY;
-                for tri in indices.chunks_exact(3) {
+                for tri in indices.as_chunks::<3>().0 {
                     if let Some((t, _, _)) = ray_triangle_moller_trumbore(
                         r,
                         positions[tri[0] as usize],

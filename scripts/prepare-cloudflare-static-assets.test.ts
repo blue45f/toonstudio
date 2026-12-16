@@ -149,8 +149,20 @@ describe("Cloudflare static large asset preparation", () => {
     );
     expect(gunzipSync(readFileSync(gzipPath)).length).toBe(originalBytes);
     expect(readFileSync(join(dist, ".assetsignore"), "utf8")).toBe(
-      `${[...CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS, ...CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS].join("\n")}\n`,
+      `${[...CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS, ...CLOUDFLARE_R2_MEDIA_IGNORE_PATTERNS, "assets/search/**"].join("\n")}\n`,
     );
+  });
+
+  it("excludes the range index and its small manifest without compressing the byte ranges", async () => {
+    const dist = temporaryDist();
+    const index = `assets/search/catalog-range-${"a".repeat(64)}.bin`;
+    sparseFile(join(dist, index), CLOUDFLARE_STATIC_MAX_FILE_BYTES + 1);
+    sparseFile(join(dist, "assets/search/catalog-range-manifest.json"), 128);
+
+    await expect(prepareCloudflareStaticAssets(dist)).resolves.toEqual([index]);
+    expect(readFileSync(join(dist, ".assetsignore"), "utf8").split("\n")).toContain("assets/search/**");
+    expect(existsSync(join(dist, `${index}.br`))).toBe(false);
+    expect(existsSync(join(dist, `${index}.gz`))).toBe(false);
   });
 
   it("keeps the reviewed product tour video R2-only without static sidecars", async () => {

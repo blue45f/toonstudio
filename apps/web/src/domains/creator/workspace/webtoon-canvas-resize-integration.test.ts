@@ -2,10 +2,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const hostSource = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
+const hostSource = readStudioCuttoonEditorHostSource();
 const menuSource = readFileSync(
   new URL("./main-menu-items-authoring.ts", import.meta.url),
   "utf8",

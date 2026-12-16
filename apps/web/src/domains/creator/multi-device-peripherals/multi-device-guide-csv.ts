@@ -6,18 +6,12 @@ import {
   type PeripheralControlSlotId,
   type PeripheralPresetId,
 } from "./peripheral-bus-adapters";
-
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeMultiDeviceCsvCell(
   raw: string | number | boolean | null | undefined,
 ): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parsePeripheralPresetParam(raw: string | null): PeripheralPresetId {
@@ -92,12 +86,5 @@ export function buildMultiDeviceGuideCsv(
 }
 
 export function downloadMultiDeviceCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  downloadCsvFile(filename, csvContent, { revokeDelayMs: 10000 });
 }

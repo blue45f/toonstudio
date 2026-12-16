@@ -135,7 +135,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const restoreDrawerFocusRef = useRef(false);
   const paintReturnFocusRef = useRef<HTMLElement | null>(null);
   const restorePaintFocusRef = useRef(false);
-  const previousPanelRef = useRef<{ readonly tab: string; readonly section: string } | null>(null);
+  const previousPanelRef = useRef<{ readonly tab: typeof h.activePanelTab; readonly section: typeof h.activeCharacterSection } | null>(null);
   const keyHandlerRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
   const titleId: string = typeof h.dialogTitleId === "string" ? h.dialogTitleId : fallbackTitleId;
   const descriptionId: string = typeof h.dialogDescriptionId === "string" ? h.dialogDescriptionId : fallbackDescriptionId;

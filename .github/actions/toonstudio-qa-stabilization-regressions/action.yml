@@ -1,0 +1,13 @@
+name: QA stabilization regressions
+description: Run toonstudio-qa-stabilization-regressions checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Run policy display and local document regressions
+      run: |
+        set -euo pipefail
+        pnpm exec vitest run \
+          apps/web/src/domains/legal/policy-page.test.tsx \
+          apps/web/src/domains/legal/policy-recovery.test.tsx \
+          apps/web/src/domains/creator/studio-editor-document-source.test.ts
+      shell: bash

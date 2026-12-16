@@ -9,7 +9,7 @@ import {
   type RevisionRef,
   type ScopeRef as ProductionScopeRef,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type {
   StudioProjectArtifactRecord,

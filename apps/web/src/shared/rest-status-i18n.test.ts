@@ -46,7 +46,6 @@ const CONSUMERS = [
   "components/library-view-collections.tsx",
   "components/recommend-view.tsx",
   "components/availability.tsx",
-  "components/hero-banner-static.tsx",
   "components/title-fan-works.tsx",
   "../app/errors/error-boundary.tsx",
   "../app/errors/RuntimeRecoveryPanel.tsx",

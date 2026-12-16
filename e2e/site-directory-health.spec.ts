@@ -70,7 +70,10 @@ async function inspectRoute(page: Page, href: string): Promise<RouteHealthResult
       return state === "ready" || state === "degraded" || state === "blocked"
         || state === "error" || state === "stalled";
     }, undefined, { timeout: 20_000 }).catch(() => undefined);
-    await page.waitForTimeout(100);
+    await page.evaluate(async () => {
+      await document.fonts?.ready;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
     return await page.evaluate((routeHref) => {
       const body = document.body;
       const bodyText = body.innerText.replace(/\s+/gu, " ").trim();

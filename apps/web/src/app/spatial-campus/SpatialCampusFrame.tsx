@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CampusObjectPublisherContext } from "@/shared/components/spatial-campus/campus-object-context";
 import { CampusPaletteContext } from "@/shared/components/spatial-campus/campus-palette-context";
 import { campusSceneObjects, type CampusObject } from "@/shared/lib/spatial-campus/campus-objects";
@@ -123,10 +123,10 @@ export function SpatialCampusFrame({ binding, route, children }: {
       : preference === "virtual-studio"
         ? "scene"
         : "task";
-  const setMode = (next: CampusMode) => {
+  const setMode = useCallback((next: CampusMode) => {
     setFocusPath(next === "focus" ? pathname : null);
     if (next !== "focus") setPreference(next === "scene" ? "virtual-studio" : "classic");
-  };
+  }, [pathname, setPreference]);
   useEffect(() => {
     if (!memory) return;
     const remaining = CAMPUS_RETURN_TTL - (Date.now() - memory.savedAt);
@@ -139,28 +139,20 @@ export function SpatialCampusFrame({ binding, route, children }: {
   }, [memory]);
   const returnHref = !protectedRoute && session.ready && memory?.owner === owner ? memory.href : null;
   const district = binding ? campusDistrict(binding.districtId) : null;
-  const context = binding && district && !protectedRoute
-    ? {
-        binding,
-        district,
-        mode,
-        privacyMode: privacyActive,
-        privacySensitive,
-        returnHref,
-        setMode,
-        setPrivacyMode,
-      } : null;
+  const context = useMemo(
+    () => (binding && district && !protectedRoute ? { binding, district, mode, privacyMode: privacyActive, privacySensitive, returnHref, setMode, setPrivacyMode } : null),
+    [binding, district, mode, privacyActive, privacySensitive, protectedRoute, returnHref, setMode],
+  );
   const ownsRoom = binding?.surface === "room";
   const activeDistrictId = context?.district.id;
   useEffect(() => {
     if (!activeDistrictId) return;
-    document.documentElement.dataset.campusDistrict = activeDistrictId;
-    document.documentElement.dataset.campusMode = mode;
-    return () => {
-      delete document.documentElement.dataset.campusDistrict;
-      delete document.documentElement.dataset.campusMode;
-    };
+    const ds = document.documentElement.dataset;
+    ds.campusDistrict = activeDistrictId;
+    ds.campusMode = mode;
+    return () => { delete ds.campusDistrict; delete ds.campusMode; };
   }, [activeDistrictId, mode]);
+  const handleRevealPrivacy = useCallback(() => setPrivacyMode(false), []);
   const scene = ownsRoom && !readerFocus && mode === "scene" && district ? (
     <CampusSceneBoundary resetKey={district.id} fallback={<CampusSceneRecovery />}>
       <Suspense fallback={<div className="campus-room-loading" role="status">{lang.startsWith("en") ? district.label.en : district.label.ko}</div>}>
@@ -168,22 +160,21 @@ export function SpatialCampusFrame({ binding, route, children }: {
       </Suspense>
     </CampusSceneBoundary>
   ) : null;
+  const campusControls = useMemo(() => (ownsRoom && !readerFocus ? <CampusControls /> : undefined), [ownsRoom, readerFocus]);
   const domain = privacySensitive ? (
-    <CampusPrivacyCurtain key={owner} active={privacyActive} onReveal={() => setPrivacyMode(false)}>
-      {children}
-    </CampusPrivacyCurtain>
+    <CampusPrivacyCurtain key={owner} active={privacyActive} onReveal={handleRevealPrivacy}>{children}</CampusPrivacyCurtain>
   ) : children;
-  return <CampusContext.Provider value={context}>
-    <CampusPaletteContext.Provider value={!protectedRoute && districtId === "observatory" ? savePalette : null}>
-      <CampusObjectPublisherContext.Provider value={sceneObjectsAllowed ? publishObjects : null}>
-        <WorkspaceTaskFrame route={route}
-          owner={owner}
-          campusMode={ownsRoom ? mode : undefined}
-          campusControls={ownsRoom && !readerFocus ? <CampusControls /> : undefined}
-          campusScene={scene}>
-          {domain}
-        </WorkspaceTaskFrame>
-      </CampusObjectPublisherContext.Provider>
-    </CampusPaletteContext.Provider>
-  </CampusContext.Provider>;
+  const paletteProviderValue = !protectedRoute && districtId === "observatory" ? savePalette : null;
+  const objectPublisherValue = sceneObjectsAllowed ? publishObjects : null;
+  return (
+    <CampusContext.Provider value={context}>
+      <CampusPaletteContext.Provider value={paletteProviderValue}>
+        <CampusObjectPublisherContext.Provider value={objectPublisherValue}>
+          <WorkspaceTaskFrame route={route} owner={owner} campusMode={ownsRoom ? mode : undefined} campusControls={campusControls} campusScene={scene}>
+            {domain}
+          </WorkspaceTaskFrame>
+        </CampusObjectPublisherContext.Provider>
+      </CampusPaletteContext.Provider>
+    </CampusContext.Provider>
+  );
 }

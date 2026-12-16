@@ -51,21 +51,30 @@ export function prioritizeUbuntuAptMirrors(content) {
 
 function isHostedUbuntu24Base({ env, platform, euid, osRelease }) {
   return env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted'
-    && env.RUNNER_OS === 'Linux' && env.ImageOS === 'ubuntu24'
+    && env.RUNNER_OS === 'Linux'
     && platform === 'linux' && euid === 0
     && /^ID=(?:ubuntu|"ubuntu")$/mu.test(osRelease)
     && /^VERSION_ID=(?:24\.04|"24\.04")$/mu.test(osRelease);
 }
 
+function isHostedUbuntu24X64(env, arch) {
+  return env.RUNNER_ARCH === 'X64' && arch === 'x64' && env.ImageOS === 'ubuntu24';
+}
+
+function isHostedUbuntu24Arm64(env, arch) {
+  return env.RUNNER_ARCH === 'ARM64' && arch === 'arm64'
+    && (env.ImageOS === 'ubuntu24-arm64' || env.ImageOS === 'ubuntu24');
+}
+
 export function validateHostedUbuntu24({ env, platform, arch, euid, osRelease }) {
-  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease }) || env.RUNNER_ARCH !== 'X64' || arch !== 'x64') {
+  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease }) || !isHostedUbuntu24X64(env, arch)) {
     throw new Error('APT_MIRROR_RUNNER_UNSUPPORTED');
   }
 }
 
 function validateHostedUbuntu24AnyArch({ env, platform, arch, euid, osRelease }) {
-  const archPair = (env.RUNNER_ARCH === 'X64' && arch === 'x64') || (env.RUNNER_ARCH === 'ARM64' && arch === 'arm64');
-  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease }) || !archPair) {
+  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease })
+      || (!isHostedUbuntu24X64(env, arch) && !isHostedUbuntu24Arm64(env, arch))) {
     throw new Error('APT_MIRROR_RUNNER_UNSUPPORTED');
   }
 }

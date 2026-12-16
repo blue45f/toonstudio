@@ -5,6 +5,11 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import {
+  CUTTOON_EDITOR_SLICE_FILES_IN_ORDER,
+  readStudioCuttoonEditorHostSource,
+} from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 /**
  * Architecture contracts for the StudioCuttoonEditor host.
  *
@@ -15,8 +20,7 @@ import { describe, expect, it } from "vitest";
  * records the integrated first-save destination flow that landed before its first main CI run. The
  * 2026-09-26 ceiling records the drawing, PSD recovery and illustration insertion stability work
  * merged in #2117; future changes must move ownership out or lower this exact ceiling again.
- * 2026-10-26 기준 StudioCuttoonEditorHost.tsx 실측치(29,465줄, split("\\n").length 29,466)에 맞춰
- * HOST_MAX_LINES 상한을 29,712에서 29,466으로 조인다.
+ * 훅을 분리한 뒤 호스트 셸은 배선과 최상위 렌더링만 맡도록 450줄로 제한한다.
  */
 const CREATOR_DIR = fileURLToPath(new URL("./", import.meta.url));
 const SRC_DIR = path.resolve(CREATOR_DIR, "../..");
@@ -37,7 +41,7 @@ const SESSION_FILES = {
   ),
 } as const;
 
-const HOST_MAX_LINES = 29365;
+const HOST_MAX_LINES = 450;
 const LIVE_SURFACE_START_MAX_LINES = 561;
 const LIVE_SURFACE_START_FILE = path.join(
   CREATOR_DIR,
@@ -227,7 +231,27 @@ describe("studio host architecture ratchet", () => {
   it("keeps the editor host under the reduced live-surface decomposition ceiling", () => {
     const host = readFileSync(HOST_FILE, "utf8");
     expect(host.split("\n").length).toBeLessThanOrEqual(HOST_MAX_LINES);
-    expect(host).not.toContain("function beginStudioDrawLiveSurfaces(");
+    expect(readStudioCuttoonEditorHostSource()).not.toContain("function beginStudioDrawLiveSurfaces(");
+  });
+
+  it("합성 호스트는 실제 호출 순서대로 800줄 이하의 슬라이스를 모두 읽는다", () => {
+    const shell = readFileSync(HOST_FILE, "utf8");
+    const directory = path.join(CREATOR_DIR, "cuttoon-editor/slices");
+    const files = CUTTOON_EDITOR_SLICE_FILES_IN_ORDER.map((file) => path.basename(file));
+    expect(files).toHaveLength(50);
+    expect(readdirSync(directory).sort()).toEqual([...files].sort());
+    const calls = [...shell.matchAll(/\b(use\w+Slice)\(/gu)].map((match) => match[1]);
+    const hooks = files.map((file) => path.parse(file).name);
+    expect(calls).toEqual(hooks);
+    for (const hook of hooks) {
+      expect(shell).toContain(`import { ${hook} } from "./cuttoon-editor/slices/${hook}";`);
+    }
+    for (const file of files) {
+      const source = readFileSync(path.join(directory, file), "utf8");
+      expect(source.trimEnd().split("\n").length, file).toBeLessThanOrEqual(800);
+      expect(source, file).toMatch(/^"use no memo";/u);
+      expect(source, file).toContain(`export function ${path.parse(file).name}(`);
+    }
   });
 
   it("keeps the extracted live-surface admission seam focused", () => {

@@ -377,4 +377,50 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
     expect(caught).toContain(failure);
     expect(view.getByTestId("failed")).toBeTruthy();
   });
+
+  it("미인증 단독 게스트 즉석 방(work-instant-*)은 협업 본체를 지연하고, 초대/참여/인증/명시 공유 전환 시 즉시 활성화한다", async () => {
+    const soloInstantId = "work-instant-solo-1234";
+    window.sessionStorage.setItem("toonspectrum:studio-live-owner-room:v1", soloInstantId);
+    window.history.replaceState({}, "", `/studio?room=${soloInstantId}`);
+    try {
+      const f = compileLazyProvider(), r = runtimeFixture();
+      const soloProps: Omit<Props, "children"> = {
+        ...baseProps(),
+        workId: soloInstantId,
+        outboxScope: null,
+        serverRequired: true,
+      };
+      const view = render(<f.Provider {...soloProps}><div data-testid="editor" /></f.Provider>);
+      expect(view.getByTestId("editor")).toBeTruthy();
+      expect(f.loader).not.toHaveBeenCalled();
+
+      // 1) 명시적 공유 이벤트 시 즉시 활성화
+      act(() => {
+        window.dispatchEvent(new CustomEvent("toonstudio:studio-live-activate"));
+      });
+      expect(f.loader).toHaveBeenCalledTimes(1);
+      await act(async () => { f.resolve({ default: r.Runtime }); });
+      expect(r.control.mounts).toBe(1);
+
+      // 2) 다른 사람의 ?room= 초대 링크 입장 시 즉시 활성화
+      const fJoin = compileLazyProvider();
+      window.history.replaceState({}, "", "/studio?room=work-instant-friend-5678");
+      render(<fJoin.Provider {...soloProps} workId="work-instant-friend-5678"><div /></fJoin.Provider>);
+      expect(fJoin.loader).toHaveBeenCalledTimes(1);
+
+      // 3) viewer/commenter 초대 역할 시 즉시 활성화
+      const fInvite = compileLazyProvider();
+      window.history.replaceState({}, "", "/studio");
+      render(<fInvite.Provider {...soloProps} participant={{ displayName: "익명 게스트", role: "viewer" }}><div /></fInvite.Provider>);
+      expect(fInvite.loader).toHaveBeenCalledTimes(1);
+
+      // 4) 인증 세션(outboxScope) 보유 시 즉시 활성화
+      const fAuth = compileLazyProvider();
+      render(<fAuth.Provider {...soloProps} outboxScope="user-1"><div /></fAuth.Provider>);
+      expect(fAuth.loader).toHaveBeenCalledTimes(1);
+    } finally {
+      window.sessionStorage.removeItem("toonspectrum:studio-live-owner-room:v1");
+      window.history.replaceState({}, "", "/");
+    }
+  });
 });

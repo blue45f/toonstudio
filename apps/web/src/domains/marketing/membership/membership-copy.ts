@@ -2,7 +2,7 @@ import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 
 /**
  * 멤버십 정책 페이지의 한영 카피. 정적 정책 데이터(플랜 라벨·설명)는
- * packages/core의 정책 소스를 그대로 사용하고, UI 문구만 여기서 번역한다.
+ * packages/contracts의 정책 소스를 그대로 사용하고, UI 문구만 여기서 번역한다.
  */
 export const COPY = {
   docTitle: defineBilingualText(

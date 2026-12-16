@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const studioPage = [
   // 984251d8c 가 퀵슬롯 배선을 이 훅으로 빼냈다. 추출본을 앞에 둬야 거기서 시작한 순서 비교가
   // 호스트 쪽 토큰까지 그대로 이어진다.
@@ -10,7 +12,7 @@ const studioPage = [
   new URL("../project/page-editor-runtime-loaders.ts", import.meta.url),
   new URL("../project/page-shell-runtime.ts", import.meta.url),
 ]
-  .map((url) => readFileSync(url, "utf8"))
+  .map((url) => url.pathname.endsWith("/StudioCuttoonEditorHost.tsx") ? readStudioCuttoonEditorHostSource() : readFileSync(url, "utf8"))
   .join("\n");
 
 describe("StudioPage brush quick slots SQLite product boundary", () => {
@@ -24,12 +26,12 @@ describe("StudioPage brush quick slots SQLite product boundary", () => {
 
   it("loads the product singleton behind the lazy SQLite module boundary", () => {
     expect(studioPage).toMatch(
-      /import\(\s*"\.\/(?:brush\/)?studio-brush-slots-sqlite-repository"\s*\)/u,
+      /import\(\s*"\.\.?\/(?:brush\/)?studio-brush-slots-sqlite-repository"\s*\)/u,
     );
     expect(studioPage).toContain("getProductStudioBrushQuickSlotsSqliteRepository().load(");
     expect(studioPage).toContain("repository.save(");
-    expect(studioPage).not.toContain(
-      'from "./studio-brush-slots-sqlite-repository";',
+    expect(studioPage).not.toMatch(
+      /from\s+["'](?:\.\.?\/)?(?:brush\/)?studio-brush-slots-sqlite-repository["']/u,
     );
   });
 

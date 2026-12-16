@@ -4,7 +4,7 @@ import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";
 import { useStudioVrmPoserPoseEdit } from "./useStudioVrmPoserPoseEdit";
 
 import type { FingerRotationMap } from "./studio-vrm-poser-utils";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserFullHost } from "./StudioVrmPoserHost";
 
 // Exercise registered hand commands only; the unrelated costume/physics effects
 // are intentionally not mounted. Preserve React's other exports for dependencies.
@@ -39,7 +39,7 @@ function hostFixture({
     lockedPoseBones: locked,
     jointLimitsEnabled: false,
     setFingerEdits,
-  } as unknown as StudioVrmPoserHost;
+  } as unknown as StudioVrmPoserFullHost;
   useStudioVrmPoserPoseEdit(host);
   return { host, setFingerEdits, read: () => state };
 }

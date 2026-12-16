@@ -103,6 +103,8 @@ export interface DeckAtlasSlidePart {
 export interface DeckBuildOptions {
   /** 활성 로케일(예: `ko`, `en-US`). 없으면 한국어 원문을 쓴다. */
   readonly locale?: string;
+  /** 브라우저 지연 로드 시 전달하는 도감 카드 목록. 생략하면 기본 도감을 쓴다. */
+  readonly atlasEntries?: readonly EngineeringAtlasEntry[];
 }
 
 const t = (ko: string, en: string): LocalizedText => ({ ko, en });
@@ -175,8 +177,14 @@ export function atlasCardStartIndex(entryId: string, entries: readonly Engineeri
 }
 
 /** 도감에 없는 카드를 가리키면 조용히 넘어가지 않고 어느 슬라이드인지 밝혀 던진다(테스트가 잡는다). */
-export function requireAtlasEntry(entryId: string, context: string): EngineeringAtlasEntry {
-  const entry = findAtlasEntry(entryId);
+export function requireAtlasEntry(
+  entryId: string,
+  context: string,
+  entries: readonly EngineeringAtlasEntry[] = ENGINEERING_ATLAS_ENTRIES,
+): EngineeringAtlasEntry {
+  const entry = entries === ENGINEERING_ATLAS_ENTRIES
+    ? findAtlasEntry(entryId)
+    : entries.find((item) => item.id === entryId);
   if (!entry) throw new Error(`Unknown atlas entry "${entryId}" referenced by ${context}`);
   return entry;
 }

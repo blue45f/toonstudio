@@ -14,12 +14,29 @@ import {
   type loadStudioPixelEditImage,
 } from "../studio-legacy-editor-runtime-helpers";
 import { applyMagicWandRegionToSelection } from "../studio-magic-wand";
-import type { StudioMagneticLassoFieldState } from "../workspace/magnetic-lasso-authority";
+import {
+  resolveStudioMagneticLassoGesture,
+  studioMagneticLassoFieldKey,
+  type StudioMagneticLassoFieldState,
+  type StudioMagneticLassoGestureResolution,
+} from "../workspace/magnetic-lasso-authority";
+import type { PixelSelectionHistory } from "../studio-pixel-selection-history";
 import { loadStudioPixelEditBrushRuntime } from "../project/page-editor-runtime-loaders";
 import type { PageState } from "../project/page-state";
+import {
+  bindPixelSelectionHistory,
+  commitPixelSelectionHistory,
+  type PixelSelectionHistoryOperation,
+} from "../workspace/pixel-selection-session-history";
+import {
+  buildQuickMaskTintPixels,
+  quickMaskRasterSize,
+  selectionToMask,
+} from "../workspace/quick-mask";
 import { quickSelectionToleranceFromSlider } from "../studio-quick-selection";
 import {
   buildSelectionMaskPlan,
+  canvasPointToNormalized,
   isSelectionUsable,
   rasterizeSelectionMask,
   selectionCombineModeForOperation,
@@ -27,6 +44,7 @@ import {
   type PixelSelection,
   type SelectionFrame,
   type SelectionOperationMode,
+  type SelectionToolKind,
   type SelPoint,
 } from "../studio-selection-tools";
 
@@ -357,4 +375,180 @@ export function runStudioMagneticLassoFieldEffect({
       pixelMagneticFieldStateRef.current = { status: "unavailable", key: magneticLassoFieldKey, reason };
     }
   })();
+}
+
+export interface StudioQuickMaskSession {
+  elId: string;
+  maskW: number;
+  maskH: number;
+  featherScale: number;
+  mask: Uint8ClampedArray;
+}
+
+export type StudioPixelSelectionActivationKind =
+  | SelectionToolKind
+  | "circle"
+  | "wand"
+  | "quick-select"
+  | "color-range";
+
+export function runStudioCommitPixelSelectionState(input: {
+  readonly update: PixelSelection | null | ((current: PixelSelection | null) => PixelSelection | null);
+  readonly operation: PixelSelectionHistoryOperation;
+  readonly coalesceKey?: string;
+  readonly ownerElementId: string | null;
+  readonly historyRef: MutableRefObject<PixelSelectionHistory>;
+  readonly selectionRef: MutableRefObject<PixelSelection | null>;
+  readonly publishHistory: (history: PixelSelectionHistory, selection: PixelSelection | null) => void;
+}): boolean {
+  const bound = bindPixelSelectionHistory(
+    input.historyRef.current,
+    input.ownerElementId,
+    input.selectionRef.current,
+  );
+  const current = input.selectionRef.current;
+  const next = typeof input.update === "function" ? input.update(current) : input.update;
+  const transition = commitPixelSelectionHistory(bound, input.ownerElementId, next, {
+    operation: input.operation,
+    ...(input.coalesceKey ? { coalesceKey: input.coalesceKey } : {}),
+  });
+  if (!transition.applied) {
+    if (bound !== input.historyRef.current) input.publishHistory(bound, current);
+    return false;
+  }
+  input.publishHistory(transition.history, transition.selection);
+  return true;
+}
+
+export function resolveStudioCurrentMagneticLassoField(input: {
+  readonly target: ImageEl;
+  readonly pixelMagneticLasso: boolean;
+  readonly pixelTool: SelectionToolKind | "wand" | "quick-select" | null;
+  readonly fieldState: StudioMagneticLassoFieldState;
+}): StudioMagneticLassoGestureResolution {
+  const selectedKey = input.pixelMagneticLasso
+    && (input.pixelTool === "lasso" || input.pixelTool === "poly-lasso")
+    ? studioMagneticLassoFieldKey(
+        input.target.id,
+        input.target.src,
+        Boolean(input.target.flipped),
+        Boolean(input.target.flippedY),
+      )
+    : null;
+  return resolveStudioMagneticLassoGesture(selectedKey, input.fieldState);
+}
+
+export async function runStudioQuickSelectionStrokeStart<TTicket, TSession extends {
+  elId: string;
+  frame: SelectionFrame;
+  points: SelPoint[];
+  radiusNorm: number;
+  target: ImageEl & El;
+  base: PixelSelection | null;
+  combine: SelectionOperationMode;
+  mutationTicket: TTicket;
+  scanInFlight: boolean;
+  scanQueued: boolean;
+  finished: boolean;
+}>(input: {
+  readonly target: ImageEl & El;
+  readonly pos: { x: number; y: number };
+  readonly frame: SelectionFrame;
+  readonly immediate: boolean;
+  readonly reviewLocked: boolean;
+  readonly groups: LayerGroup[];
+  readonly pixelBrushRadius: number;
+  readonly currentSelection: PixelSelection | null;
+  readonly pixelCombine: SelectionOperationMode;
+  readonly quickSelectDragRef: MutableRefObject<TSession | null>;
+  readonly captureMutationTicket: () => TTicket;
+  readonly setError: (message: string) => void;
+  readonly setPixelBusy: (busy: boolean) => void;
+  readonly finishSession: (session: TSession) => Promise<void>;
+  readonly scanSession: (session: TSession) => Promise<void>;
+}): Promise<void> {
+  if (
+    input.reviewLocked
+    || isEffectivelyLocked(input.target, input.groups)
+    || isEffectivelyHidden(input.target, input.groups)
+  ) {
+    input.setError("빠른 선택 대상 레이어의 표시·잠금 상태를 확인해 주세요.");
+    return;
+  }
+  const start = canvasPointToNormalized(input.pos.x, input.pos.y, input.frame);
+  const session = {
+    elId: input.target.id,
+    frame: input.frame,
+    points: [start],
+    radiusNorm: input.pixelBrushRadius / Math.max(1, input.frame.width),
+    target: input.target,
+    base: selectionOperationBase(input.currentSelection, input.pixelCombine),
+    combine: input.pixelCombine,
+    mutationTicket: input.captureMutationTicket(),
+    scanInFlight: false,
+    scanQueued: false,
+    finished: false,
+  } as TSession;
+  if (input.immediate) {
+    await input.finishSession(session);
+    return;
+  }
+  input.quickSelectDragRef.current = session;
+  input.setPixelBusy(true);
+  await input.scanSession(session);
+}
+
+export function runStudioRefreshQuickMaskTint(input: {
+  readonly session: StudioQuickMaskSession | null;
+  readonly color: string;
+  readonly opacity: number;
+  readonly setTintCanvas: (canvas: HTMLCanvasElement | null) => void;
+}): void {
+  if (!input.session) {
+    input.setTintCanvas(null);
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = input.session.maskW;
+  canvas.height = input.session.maskH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const image = ctx.createImageData(input.session.maskW, input.session.maskH);
+  image.data.set(
+    buildQuickMaskTintPixels(input.session.mask, input.session.maskW, input.session.maskH, {
+      color: input.color,
+      opacity: input.opacity,
+    }),
+  );
+  ctx.putImageData(image, 0, 0);
+  input.setTintCanvas(canvas);
+}
+
+export function runStudioEnterQuickMask(input: {
+  readonly selected: El | null;
+  readonly selectedImageMutationLocked: boolean;
+  readonly currentSelection: PixelSelection | null;
+  readonly quickMaskSessionRef: MutableRefObject<StudioQuickMaskSession | null>;
+  readonly disarmAllPixelTools: () => void;
+  readonly setQuickMaskActive: (active: boolean) => void;
+  readonly refreshQuickMaskTint: () => void;
+  readonly announceDrawingShortcut: (message: string) => void;
+}): void {
+  if (input.selected?.type !== "image" || input.selectedImageMutationLocked) return;
+  input.disarmAllPixelTools();
+  const { width: maskW, height: maskH } = quickMaskRasterSize(
+    input.selected.width,
+    input.selected.height,
+  );
+  const featherScale = input.selected.width > 0 ? maskW / input.selected.width : 1;
+  input.quickMaskSessionRef.current = {
+    elId: input.selected.id,
+    maskW,
+    maskH,
+    featherScale,
+    mask: selectionToMask(input.currentSelection, maskW, maskH, { featherScale }),
+  };
+  input.setQuickMaskActive(true);
+  input.refreshQuickMaskTint();
+  input.announceDrawingShortcut("퀵 마스크 · 브러시로 선택 영역을 칠하세요 (Q로 완료)");
 }

@@ -1132,7 +1132,7 @@ describe("complete imported presets through the real workbench binding", () => {
     act(() => result.current.binding.undo());
     const before = structuredClone(fake.state);
     const top = firstWardrobeEntry();
-    delete fake.host[method];
+    Reflect.deleteProperty(fake.host, method);
     const preset = importedPreset(result.current.workbench, { slot: "top", selections: [{ entryId: top.id, entryVersion: "1", providerId: "toonstudio-builtin", catalogRevision: "character-slot-catalog-v1" }], colors: { skin: "#abcdef", top: "#345678" } });
     act(() => expect(result.current.workbench.applyPreset(preset)).toBe(false));
     expect(fake.state).toEqual(before);

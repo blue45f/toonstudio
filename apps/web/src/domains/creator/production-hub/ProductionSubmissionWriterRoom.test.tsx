@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyProductionTaskOutput, type SubmitProductionTaskOutputCommand, type VerifiedProductionTaskOutputCapture } from "@toonstudio/core/production";
+import { applyProductionTaskOutput, type SubmitProductionTaskOutputCommand, type VerifiedProductionTaskOutputCapture } from "@toonstudio/contracts/production";
 import { createEmptyStudioWriterRoomDocument } from "../studio-writer-room";
 import { getStudioWriterRoomCapture } from "../writer-room/studio-writer-room-capture-client";
 import { getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";

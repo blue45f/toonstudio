@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   drawTodayFortune as drawTodayEngine,
   drawZodiac as drawZodiacEngine,
-} from "@toonstudio/core/fortune";
+} from "@toonstudio/contracts/fortune";
 import { allTitles } from "@/shared/lib/server/catalog-store";
 
 import {

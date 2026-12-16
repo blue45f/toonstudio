@@ -3,7 +3,7 @@ import type {
   ProductionProjectAggregate,
   ProductionRoleType,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 /**
  * 공유 자원 우선순위 규칙과 라이선스 자동 검사.

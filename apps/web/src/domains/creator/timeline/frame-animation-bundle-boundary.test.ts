@@ -3,9 +3,13 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function moduleEdges(fileName: string) {
   const fileUrl = new URL(fileName, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -56,15 +60,15 @@ describe("Studio frame animation lazy export boundary", () => {
 
     expect(runtime.valueImports).toContain("./studio-motion-export");
     expect(runtime.valueImports).toContain("../studio-frame-animation-timing");
-    expect(runtime.valueImports).not.toContain("../studio-frame-animation");
-    expect(panel.valueImports).toContain("./studio-frame-animation");
+    expect(runtime.valueImports).not.toContain("../timeline/frame-animation");
+    expect(panel.valueImports).toContain("./timeline/frame-animation");
     expect(panel.valueImports).toContain("./export/studio-frame-animation-export");
   });
 
   it("does not import the export runtime from the Studio route entry", () => {
     const studio = moduleEdges("../StudioCuttoonEditorHost.tsx");
 
-    expect(studio.valueImports).toContain("./studio-frame-animation");
+    expect(studio.valueImports).toContain("./timeline/frame-animation");
     expect(studio.valueImports).not.toContain("./export/studio-frame-animation-export");
     expect(studio.valueImports).not.toContain("./export/studio-motion-export");
   });

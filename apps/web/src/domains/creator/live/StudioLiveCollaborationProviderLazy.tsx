@@ -103,6 +103,45 @@ const StudioLiveRuntime = memo(function StudioLiveRuntime({
   );
 });
 
+const STUDIO_LIVE_OWNER_ROOM_SESSION_KEY = "toonspectrum:studio-live-owner-room:v1";
+const STUDIO_LIVE_INSTANT_PREFIX = "work-instant-";
+const STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT = "toonstudio:studio-live-activate";
+
+function hasJoinedOrInvitedCollaborationRoom(workId: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const search = new URLSearchParams(window.location.search);
+    const inviteRole = search.get("role")?.trim() ?? "";
+    if (inviteRole === "viewer" || inviteRole === "commenter") return true;
+    const roomParam = search.get("room")?.trim() ?? "";
+    if (!roomParam) return false;
+    let ownerRoom: string | null = null;
+    try {
+      ownerRoom = window.sessionStorage?.getItem(STUDIO_LIVE_OWNER_ROOM_SESSION_KEY)?.trim() || null;
+    } catch {
+      ownerRoom = null;
+    }
+    return roomParam !== workId || ownerRoom !== workId;
+  } catch {
+    return false;
+  }
+}
+
+function shouldActivateStudioLiveRuntime(
+  props: RuntimeProps,
+  explicitActivation: boolean,
+): boolean {
+  if (!props.workId || !props.participant?.displayName || !props.participant?.role) {
+    return false;
+  }
+  if (explicitActivation) return true;
+  if (props.outboxScope && props.outboxScope.trim().length > 0) return true;
+  if (props.ephemeralOnly === true) return true;
+  if (props.participant.role !== "editor") return true;
+  if (!props.workId.startsWith(STUDIO_LIVE_INSTANT_PREFIX)) return true;
+  return hasJoinedOrInvitedCollaborationRoom(props.workId);
+}
+
 export function StudioLiveCollaborationProviderLazy({
   children, ...props
 }: StudioLiveCollaborationProviderProps) {
@@ -135,9 +174,11 @@ export function StudioLiveCollaborationProviderLazy({
   const publish = useCallback<PublishRuntimeSnapshot>((next) => {
     setSnapshot((current) => current?.scope === next.scope && current.value === next.value ? current : next);
   }, []);
-  const shouldActivate = Boolean(
+  const [explicitActivation, setExplicitActivation] = useState(false);
+  const hasParticipantSession = Boolean(
     props.workId && props.participant?.displayName && props.participant?.role,
   );
+  const shouldActivate = shouldActivateStudioLiveRuntime(props, explicitActivation);
   const [activated, setActivated] = useState(shouldActivate);
 
   useEffect(() => {
@@ -145,6 +186,17 @@ export function StudioLiveCollaborationProviderLazy({
       setActivated(true);
     }
   }, [activated, shouldActivate]);
+
+  useEffect(() => {
+    if (activated || !hasParticipantSession || typeof window === "undefined") return;
+    const handleExplicitActivate = () => {
+      setExplicitActivation(true);
+    };
+    window.addEventListener(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT, handleExplicitActivate);
+    return () => {
+      window.removeEventListener(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT, handleExplicitActivate);
+    };
+  }, [activated, hasParticipantSession]);
 
   // runtime의 props에서 editor children을 제외한다. context 전달로 바깥이 렌더되어도
   // memo 형제는 다시 실행되지 않아 매 render 새 value를 만드는 본체와 피드백 루프가 없다.

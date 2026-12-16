@@ -37,7 +37,7 @@ import {
   type StudioVipsExportRuntime,
   type StudioVipsRaster,
 } from "./studio-vips-export";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { validateCustomStripSlices } from "./studio-strip-slice-validation";
 import {
   executePresetSlicesLoop,

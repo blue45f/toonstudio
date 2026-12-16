@@ -33,8 +33,8 @@ const CIE_D65_WY: [f64; KM38_BANDS] = [
 const CIE_D65_WZ: [f64; KM38_BANDS] = [
     0.000305, 0.001038, 0.005318, 0.017970, 0.057126, 0.113748, 0.173506, 0.196373, 0.186240,
     0.140069, 0.089250, 0.047937, 0.028170, 0.016151, 0.007766, 0.004300, 0.002007, 0.000862,
-    0.000369, 0.000192, 0.000150, 0.000092, 0.000068, 0.000029, 0.000016, 0.000004, 0.000002,
-    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    0.000369, 0.000192, 0.000150, 0.000092, 0.000068, 0.000029, 0.000016, 0.000004, 0.000002, 0.0,
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 ];
 
 const BASIS_C: [f64; KM38_BANDS] = [
@@ -114,13 +114,8 @@ fn rgb_to_reflectance_38(rgb: [u8; 3]) -> [f64; KM38_BANDS] {
         let br = ((1.0 - BASIS_C[i]) * 1_000_000.0).round() / 1_000_000.0;
         let bg = ((1.0 - BASIS_M[i]) * 1_000_000.0).round() / 1_000_000.0;
         let bb = ((1.0 - BASIS_Y[i]) * 1_000_000.0).round() / 1_000_000.0;
-        let refl = w
-            + c * BASIS_C[i]
-            + m * BASIS_M[i]
-            + y * BASIS_Y[i]
-            + pr * br
-            + pg * bg
-            + pb * bb;
+        let refl =
+            w + c * BASIS_C[i] + m * BASIS_M[i] + y * BASIS_Y[i] + pr * br + pg * bg + pb * bb;
         out[i] = refl.clamp(KM_EPS, 1.0);
     }
     out
@@ -188,16 +183,13 @@ pub fn mix_pigments_km38(
         z += rm * CIE_D65_WZ[i];
     }
 
-    let lr = (3.240_969_941_904_521_3 * x
-        - 1.537_383_177_570_093_5 * y
-        - 0.498_610_760_293_003_3 * z)
-        .clamp(0.0, 1.0);
-    let lg = (-0.969_243_636_280_879_8 * x
-        + 1.875_967_501_507_720_6 * y
-        + 0.041_555_057_407_175_61 * z)
-        .clamp(0.0, 1.0);
-    let lb = (0.055_630_079_696_993_61 * x
-        - 0.203_976_958_888_976_57 * y
+    let lr =
+        (3.240_969_941_904_521_3 * x - 1.537_383_177_570_093_5 * y - 0.498_610_760_293_003_3 * z)
+            .clamp(0.0, 1.0);
+    let lg =
+        (-0.969_243_636_280_879_8 * x + 1.875_967_501_507_720_6 * y + 0.041_555_057_407_175_61 * z)
+            .clamp(0.0, 1.0);
+    let lb = (0.055_630_079_696_993_61 * x - 0.203_976_958_888_976_57 * y
         + 1.056_971_514_242_878_6 * z)
         .clamp(0.0, 1.0);
 
@@ -228,7 +220,7 @@ pub fn mix_pigments_km38_batch(
             actual: out_rgba.len().min(src_a_rgba.len()).min(src_b_rgba.len()),
         });
     }
-    for i in 0..count {
+    for (i, &ratio) in ratios[..count].iter().enumerate() {
         let off = i * 4;
         let mixed = mix_pigments_km38(
             [
@@ -243,7 +235,7 @@ pub fn mix_pigments_km38_batch(
                 src_b_rgba[off + 2],
                 src_b_rgba[off + 3],
             ],
-            ratios[i],
+            ratio,
             tint_a,
             tint_b,
         );
@@ -367,12 +359,12 @@ pub fn promoted_sumi_bin_dabs(
             height: tiles_y,
         });
     }
-    let tile_total = (tiles_x as usize)
-        .checked_mul(tiles_y as usize)
-        .ok_or(DrawingCoreError::InvalidDimensions {
+    let tile_total = (tiles_x as usize).checked_mul(tiles_y as usize).ok_or(
+        DrawingCoreError::InvalidDimensions {
             width: tiles_x,
             height: tiles_y,
-        })?;
+        },
+    )?;
     if tile_total > (1 << 20) || dab_count > (1 << 20) {
         return Err(DrawingCoreError::InvalidDimensions {
             width: tiles_x,
@@ -531,7 +523,8 @@ pub fn promoted_sumi_raster_tile_16x16(
         if dab_idx >= dab_total {
             continue;
         }
-        let d = &dabs_f32[dab_idx * PROMOTED_DAB_STRIDE_F32..(dab_idx + 1) * PROMOTED_DAB_STRIDE_F32];
+        let d =
+            &dabs_f32[dab_idx * PROMOTED_DAB_STRIDE_F32..(dab_idx + 1) * PROMOTED_DAB_STRIDE_F32];
         let cx = d[0];
         let cy = d[1];
         let radius = d[2].max(0.2);
@@ -588,7 +581,8 @@ pub fn promoted_sumi_raster_tile_16x16(
 
                 match model {
                     2 => {
-                        let drop = hash01(seed.wrapping_add(dab_idx_u32 * 131), px as i32, py as i32);
+                        let drop =
+                            hash01(seed.wrapping_add(dab_idx_u32 * 131), px as i32, py as i32);
                         let density = p0.clamp(0.05, 0.95);
                         if drop > density * cov {
                             continue;
@@ -734,7 +728,11 @@ pub fn rasterize_soft_falloff_mask_rgba(
         for x in 0..surface_size {
             let nx = (f64::from(x) + 0.5 - centre) / unit_radius;
             let r = nx.hypot(ny);
-            let cov = if r < 1.0 { (1.0 - r).powf(exp_f64) } else { 0.0 };
+            let cov = if r < 1.0 {
+                (1.0 - r).powf(exp_f64)
+            } else {
+                0.0
+            };
             let shaped = if linear_accumulation {
                 if cov <= 0.0 {
                     0.0

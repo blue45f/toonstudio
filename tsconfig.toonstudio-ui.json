@@ -6,7 +6,7 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": [],
+  "include": ["apps/web/src/shared/types/vendor/**/*.d.ts"],
   "files": [
     "apps/web/src/vite-env.d.ts",
     "apps/web/src/domains/creator/ai/StudioAiProjectHandoffHost.tsx",

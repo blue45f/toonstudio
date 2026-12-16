@@ -59,18 +59,18 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     ]);
   });
 
-  it(`monorepo-layout: 앱 7개·공유 패키지 16개·래칫 규칙 17개가 저장소와 같다 — ${hint}`, () => {
+  it(`monorepo-layout: 앱 7개·공유 패키지 15개·래칫 규칙 17개가 저장소와 같다 — ${hint}`, () => {
     const apps = directoriesIn("apps");
     const packages = directoriesIn("packages");
     const ratchetKeys = Object.keys(JSON.parse(read("config/architecture-boundary-ratchet.json")) as Record<string, number>);
     expect(apps).toHaveLength(7);
-    expect(packages).toHaveLength(16);
+    expect(packages).toHaveLength(15);
     expect(packages).toEqual(expect.arrayContaining(["product-tour-film", "toonstudio-cli"]));
     expect(ratchetKeys).toHaveLength(17);
-    expect(factValues("monorepo-layout")).toEqual(expect.arrayContaining(["7", "16", "17"]));
+    expect(factValues("monorepo-layout")).toEqual(expect.arrayContaining(["7", "15", "17"]));
     const text = diagramText("monorepo-layout");
     expect(text).toContain("앱 7개");
-    expect(text).toContain("공유 패키지 16개");
+    expect(text).toContain("공유 패키지 15개");
     expect(text).toContain("경계 래칫 17개 규칙");
     // 작업공간이 앱·패키지·교차 앱 시험을 한 곳에 묶는다.
     const workspace = read("pnpm-workspace.yaml");
@@ -161,16 +161,16 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     // CI core 의 typecheck 잡이 의존성 설치 전에 이 래칫을 돌린다.
     expect(read(".github/workflows/ci.yml")).toContain("run: node scripts/check-source-file-size.mjs");
     const spec = read("e2e/a11y-smoke.spec.ts");
-    expect(quotedItems(spec, /DESKTOP_A11Y_ROUTES = \[([^\]]*)\]/u)).toHaveLength(10);
+    expect(quotedItems(spec, /DESKTOP_A11Y_ROUTES = \[([^\]]*)\]/u)).toHaveLength(11);
     expect(quotedItems(spec, /MOBILE_A11Y_ROUTES = \[([^\]]*)\]/u)).toHaveLength(4);
-    // 라우트 반복 2곳, 독립 상호작용 4곳, CSS 모드별 2곳: 10 + 4 + 4 + (3 × 2) = 24.
+    // 라우트 반복 2곳, 독립 상호작용 4곳, CSS 모드별 2곳: 11 + 4 + 4 + (3 × 2) = 25.
     expect(spec.match(/^\s*test\(/gmu)).toHaveLength(8);
     expect(quotedItems(spec, /for \(const mode of \[([^\]]*)\]/u)).toEqual(["desktop", "touch", "contrast"]);
     expect(spec.split("for (const mode of")[1]?.match(/^\s*test\(/gmu)).toHaveLength(2);
     expect(spec.match(/await assertNoBlockingViolations\(/gu)).toHaveLength(3);
     const accessibilityFact = sectionOf("quality-gates").facts?.find((fact) => fact.source === "e2e/a11y-smoke.spec.ts");
-    expect(accessibilityFact?.value).toBe(String(10 + 4 + 4 + 3 * 2));
-    expect(accessibilityFact?.label.ko).toContain("그중 axe 15");
+    expect(accessibilityFact?.value).toBe(String(11 + 4 + 4 + 3 * 2));
+    expect(accessibilityFact?.label.ko).toContain("그중 axe 16");
     const source = JSON.parse(read("config/architecture-source-ratchet.json")) as { lintStrictMaxWarnings: number };
     expect(source.lintStrictMaxWarnings).toBeGreaterThan(0);
     expect(read("package.json")).toContain(`--max-warnings=${source.lintStrictMaxWarnings}`);

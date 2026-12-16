@@ -57,15 +57,14 @@
  * as test-only instead of being silently treated as shipped.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import fsp from "node:fs/promises";
-import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRepoIndex } from "./lib/repo-index.mjs";
+import { dirname, normalize, relative, resolve, sep } from "node:path";
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 const SOURCE_EXTENSION_SET = new Set(SOURCE_EXTENSIONS);
-const READ_CONCURRENCY = 8;
 const TEST_FILE_PATTERN =
-  /(?:\.test|\.spec|\.test\.helper|[.-]test-fixtures?|\.test-support|\.test-utils)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__)\//;
+  /(?:\.test|\.spec|\.test\.helper|[.-]test-(?:doubles|fixtures?|helpers?|hosts?|kits?|support|utils)|\.fixture|-browser-fixture)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__|test-fixtures)\/|(?:^|\/)read-studio-[^/]+-source\.[cm]?[tj]sx?$/u;
 
 function parseArgs(argv) {
   const args = {
@@ -95,29 +94,6 @@ function parseArgs(argv) {
     }
   }
   return args;
-}
-
-function walk(directory) {
-  const files = [];
-  let entries;
-  try {
-    entries = readdirSync(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error.code === "ENOENT") return files;
-    throw error;
-  }
-  for (const entry of entries) {
-    const fullPath = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...walk(fullPath));
-    } else if (entry.isFile()) {
-      if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
-    } else if (entry.isSymbolicLink()) {
-      if (statSync(fullPath).isDirectory()) files.push(...walk(fullPath));
-      else if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
-    }
-  }
-  return files;
 }
 
 function isTestFile(repoRelativePath) {
@@ -165,11 +141,7 @@ function resolveModule(fromFile, specifier, srcRoot, sourceFiles, aliasCache) {
   return null;
 }
 
-const BARE_IMPORT_RE = /(?:^|[\r\n;])\s*import\s+["']([^"']+)["']/gu;
 const FROM_SPECIFIER_RE = /\sfrom\s+["']([^"']+)["']/gu;
-const LINE_OR_SEMI_IMPORT_EXPORT_RE = /(?:^|[\r\n;])\s*(?:import|export)\s/;
-const START_IMPORT_EXPORT_RE = /^\s*(?:import|export)\s/;
-const DYNAMIC_IMPORT_RE = /import\(\s*["']([^"']+)["']\s*\)/gu;
 const IMPORT_KEYWORD_WS_RE = /import\s/gu;
 const IMPORT_FROM_ANCHOR_RE = /^import\s+(?:type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/u;
 const BARE_IMPORT_STRIP_RE = /import\s+["'][^"']+["'];?/gu;
@@ -185,41 +157,14 @@ const EXPORT_CONST_RE = /export\s+const\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=/gu;
 const EXPORT_CLASS_RE = /export\s+class\s+([A-Z][\w$]*)/gu;
 const EXPORT_LIST_RE = /export\s*\{([^}]*)\}/gu;
 
-function extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache) {
+function extractImportsAndDynamic(file, edges, srcRoot, sourceFiles, aliasCache) {
   const imports = new Set();
   const dynamicTargets = new Set();
-  if (!sourceText.includes("import") && !sourceText.includes("export")) {
-    return { imports, dynamicTargets };
-  }
-  BARE_IMPORT_RE.lastIndex = 0;
-  let match;
-  while ((match = BARE_IMPORT_RE.exec(sourceText)) !== null) {
-    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
-    if (resolved) imports.add(resolved);
-  }
-  FROM_SPECIFIER_RE.lastIndex = 0;
-  let minStart = 0;
-  while ((match = FROM_SPECIFIER_RE.exec(sourceText)) !== null) {
-    const idx = match.index;
-    const semi = idx > 0 ? sourceText.lastIndexOf(";", idx - 1) : -1;
-    const windowStart = Math.max(minStart, semi + 1);
-    const slice = sourceText.slice(windowStart, idx);
-    const hasPrefix =
-      windowStart === 0 || (semi >= minStart && semi === windowStart - 1)
-        ? START_IMPORT_EXPORT_RE.test(slice) || LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice)
-        : LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice);
-    if (hasPrefix) {
-      const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
-      if (resolved) imports.add(resolved);
-    }
-    minStart = idx + match[0].length;
-  }
-  DYNAMIC_IMPORT_RE.lastIndex = 0;
-  while ((match = DYNAMIC_IMPORT_RE.exec(sourceText)) !== null) {
-    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
+  for (const spec of [...edges.static, ...edges.typeOnly, ...edges.dynamic]) {
+    const resolved = resolveModule(file, spec, srcRoot, sourceFiles, aliasCache);
     if (resolved) {
       imports.add(resolved);
-      dynamicTargets.add(resolved);
+      if (edges.dynamic.includes(spec)) dynamicTargets.add(resolved);
     }
   }
   return { imports, dynamicTargets };
@@ -249,8 +194,8 @@ function exportedComponents(sourceText) {
   let match;
   while ((match = EXPORT_LIST_RE.exec(sourceText)) !== null) {
     for (const part of match[1].split(",")) {
-      const name = part.trim().replace(/^type\s+/u, "");
-      if (!name) continue;
+      const name = part.trim();
+      if (!name || /^type\s+/u.test(name)) continue;
       const exported = name.match(/\bas\s+([A-Z][\w$]*)$/u);
       const plain = name.match(/^([A-Z][\w$]*)$/u);
       if (exported && isPascalCaseComponentName(exported[1])) names.add(exported[1]);
@@ -258,6 +203,13 @@ function exportedComponents(sourceText) {
     }
   }
   return [...names];
+}
+
+function isSelfRenderedComponent(sourceText, component) {
+  return (
+    new RegExp(`<\\s*${component}(?=[\\s/>.])`, "u").test(sourceText) ||
+    new RegExp(`\\bcreateElement\\(\\s*${component}\\b`, "u").test(sourceText)
+  );
 }
 
 function parseImportClauseBindings(clause, bindings) {
@@ -445,8 +397,8 @@ function reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache) {
       const target = resolveModule(file, parsed[2], srcRoot, sourceFiles, aliasCache);
       if (target) {
         for (const part of parsed[1].split(",")) {
-          const name = part.trim().replace(/^type\s+/u, "");
-          if (!name) continue;
+          const name = part.trim();
+          if (!name || /^type\s+/u.test(name)) continue;
           const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
           if (alias) add(target, alias[2], alias[1]);
           else if (/^[A-Za-z_$][\w$]*$/u.test(name)) add(target, name, name);
@@ -468,7 +420,8 @@ function reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache) {
 
 export async function analyze({ root, src }) {
   const srcRoot = resolve(root, src);
-  const allFiles = walk(srcRoot);
+  const repo = createRepoIndex(root);
+  const allFiles = repo.under(srcRoot, SOURCE_EXTENSION_SET);
   const sourceFiles = new Set(allFiles);
   const fileIndexByPath = new Map(allFiles.map((file, index) => [file, index]));
   const fileCount = allFiles.length;
@@ -493,10 +446,12 @@ export async function analyze({ root, src }) {
   }
 
   const usedNamesByDependent = new Map();
+  const dynamicUsageByTarget = new Map();
   const reexportsByFile = new Map();
   const dependentsByTarget = new Map();
   const defaultExportName = new Map();
   const tsxExportedComponents = new Map();
+  const selfRenderedComponents = new Map();
   const aliasCache = new Map();
 
   const addDependent = (targetIdx, dependentIdx) => {
@@ -511,7 +466,7 @@ export async function analyze({ root, src }) {
   function processFile(fileIdx, sourceText) {
     const file = allFiles[fileIdx];
     const isTest = isTestFlags[fileIdx] === 1;
-    const { imports, dynamicTargets } = extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache);
+    const { imports, dynamicTargets } = extractImportsAndDynamic(file, repo.edges(repoPaths[fileIdx]), srcRoot, sourceFiles, aliasCache);
 
     for (const dependency of imports) {
       const depIdx = fileIndexByPath.get(dependency);
@@ -521,14 +476,21 @@ export async function analyze({ root, src }) {
     }
     if (isTest) return;
 
+    const { bindingsByTarget, stripSpans } = scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache);
+    const usageText = bindingsByTarget.size > 0 || dynamicTargets.size > 0
+      ? withoutImportStatements(sourceText, stripSpans)
+      : "";
+
     for (const target of dynamicTargets) {
       const targetIdx = fileIndexByPath.get(target);
-      if (targetIdx !== undefined && targetIdx !== fileIdx) hasDynamicImporter[targetIdx] = 1;
+      if (targetIdx === undefined || targetIdx === fileIdx) continue;
+      hasDynamicImporter[targetIdx] = 1;
+      const callers = dynamicUsageByTarget.get(targetIdx) ?? [];
+      if (callers.length === 0) dynamicUsageByTarget.set(targetIdx, callers);
+      callers.push(usageText);
     }
 
-    const { bindingsByTarget, stripSpans } = scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache);
     if (bindingsByTarget.size > 0) {
-      const usageText = withoutImportStatements(sourceText, stripSpans);
       const usedByTargetIdx = new Map();
       for (const [target, bindings] of bindingsByTarget) {
         const targetIdx = fileIndexByPath.get(target);
@@ -567,59 +529,61 @@ export async function analyze({ root, src }) {
       if (defMatch) defaultExportName.set(fileIdx, defMatch);
       if (file.endsWith(".tsx") && isConventionFlags[fileIdx] === 0) {
         const components = exportedComponents(sourceText);
-        if (components.length > 0) tsxExportedComponents.set(fileIdx, components);
+        if (components.length > 0) {
+          tsxExportedComponents.set(fileIdx, components);
+          const selfUsed = new Set(components.filter((name) => isSelfRenderedComponent(sourceText, name)));
+          if (selfUsed.size > 0) selfRenderedComponents.set(fileIdx, selfUsed);
+        }
       }
     }
   }
 
-  let nextIndex = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(READ_CONCURRENCY, fileCount) }, async () => {
-      while (nextIndex < fileCount) {
-        const idx = nextIndex;
-        nextIndex += 1;
-        const text = await fsp.readFile(allFiles[idx], "utf8");
-        processFile(idx, text);
-      }
-    }),
-  );
+  for (let i = 0; i < fileCount; i += 1) processFile(i, repo.buffer(repoPaths[i]).toString("utf8"));
 
-  function componentIsUsed(moduleIdx, component) {
+  function componentIsUsedExternally(moduleIdx, component) {
     const queue = [[moduleIdx, component]];
     const visited = new Set([`${moduleIdx}#${component}`]);
     for (let head = 0; head < queue.length; head += 1) {
       const [currentIdx, currentName] = queue[head];
+      if (currentIdx !== moduleIdx && hasDynamicImporter[currentIdx] === 1) {
+        const callers = dynamicUsageByTarget.get(currentIdx) ?? [];
+        const isDefault = defaultExportName.get(currentIdx) === currentName;
+        if (callers.some((text) => hasWordInText(text, currentName) || (isDefault && text.includes("import(")))) return true;
+      }
       const dependents = dependentsByTarget.get(currentIdx);
       if (!dependents) continue;
       for (const dependentIdx of dependents) {
         const reexports = reexportsByFile.get(dependentIdx)?.get(currentIdx);
         if (reexports) {
           for (const [exportedName, originalName] of reexports) {
-            const forwards =
-              originalName === currentName || (originalName === "*" && exportedName === "*")
-                ? exportedName === "*"
-                  ? currentName
-                  : exportedName
-                : null;
-            if (forwards !== null) {
-              const key = `${dependentIdx}#${forwards}`;
-              if (!visited.has(key)) {
-                visited.add(key);
-                queue.push([dependentIdx, forwards]);
-              }
-            }
+            const forwards = originalName === currentName ? exportedName : originalName === "*" && exportedName === "*" ? currentName : null;
+            if (forwards === null) continue;
+            const key = `${dependentIdx}#${forwards}`;
+            if (!visited.has(key)) { visited.add(key); queue.push([dependentIdx, forwards]); }
           }
         }
         const usedNames = usedNamesByDependent.get(dependentIdx)?.get(currentIdx);
-        if (
-          usedNames &&
-          (usedNames.has(currentName) || (usedNames.has("default") && defaultExportName.get(currentIdx) === currentName))
-        ) {
-          return true;
-        }
+        if (usedNames && (usedNames.has(currentName) || (usedNames.has("default") && defaultExportName.get(currentIdx) === currentName))) return true;
       }
     }
     return false;
+  }
+
+  function hasOtherExternalRuntimeConsumer(moduleIdx, excludedComponent) {
+    const components = tsxExportedComponents.get(moduleIdx) ?? [];
+    if (components.some((other) => other !== excludedComponent && componentIsUsedExternally(moduleIdx, other))) return true;
+    const componentSet = new Set(components);
+    for (const dependentIdx of dependentsByTarget.get(moduleIdx) ?? []) {
+      for (const name of usedNamesByDependent.get(dependentIdx)?.get(moduleIdx) ?? []) {
+        if (name !== excludedComponent && !componentSet.has(name)) return true;
+      }
+    }
+    return false;
+  }
+
+  function componentIsUsed(moduleIdx, component) {
+    return componentIsUsedExternally(moduleIdx, component) ||
+      Boolean(selfRenderedComponents.get(moduleIdx)?.has(component) && hasOtherExternalRuntimeConsumer(moduleIdx, component));
   }
 
   const findings = [];

@@ -11,7 +11,7 @@ import {
   MEMBERSHIP_PLAN_POLICIES,
   MEMBERSHIP_PLAN_RANK,
   type MembershipPlanId,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 export type PricingWorkstyleId =
   | "solo-starter"

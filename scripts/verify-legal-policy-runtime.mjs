@@ -9,7 +9,7 @@ const {
   getStaticPolicyDocument,
   isPolicySlug,
   parsePolicyDocument,
-} = require("../apps/api/dist/packages/core/src/legal-policy.js");
+} = require("../apps/api/dist/packages/contracts/src/legal-policy.js");
 const {
   createPolicyResolver,
 } = require("../apps/api/dist/apps/api/src/modules/legal/legal-policy-resolver.js");

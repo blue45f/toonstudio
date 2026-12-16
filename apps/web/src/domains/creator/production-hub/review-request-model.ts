@@ -14,7 +14,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type ReviewLane,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { policyForProductionSubmission } from "./production-review-submission";
 import type { ProductionClientCommand } from "./production-api";

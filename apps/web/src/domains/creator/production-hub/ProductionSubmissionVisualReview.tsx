@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { sameProductionRevision, type ProductionProjectAggregate, type Submission } from "@toonstudio/core/production";
+import { sameProductionRevision, type ProductionProjectAggregate, type Submission } from "@toonstudio/contracts/production";
 import type { ApprovedCutChange } from "@toonstudio/studio-project-model";
 import type { PinnedSubmissionPreview, PinnedSubmissionVisualSource, SubmissionVisualReviewData } from "./production-submission-visual-review";
 import { buttonClass } from "@/shared/components/ui/button-utils";

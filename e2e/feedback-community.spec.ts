@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import type { FeedbackComment, FeedbackEntry } from "../packages/core/src/feedback";
 import type { Page } from "@playwright/test";
+import type { FeedbackComment, FeedbackEntry } from "@toonstudio/contracts/feedback";
 
 const unavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.";
 // 읽기(GET) 실패 문구에는 입력 보존 문장이 없다. 그 문장은 쓰기 실패이거나 보내지 않은 글이 있을 때만 붙는다.

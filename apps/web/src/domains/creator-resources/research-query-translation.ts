@@ -1,13 +1,13 @@
 // ContentPacksPage와 같은 상대 경로 import: worktree에서도 이 브랜치의 core 사전을
 // 그대로 바인딩하기 위한 기존 도메인 관례다. 병합 뒤에는 패키지 import와 동일 파일이다.
-import { REFERENCE_QUERY_MAX_LENGTH, resolveReferenceQuery } from "../../../../../packages/core/src/reference-query-language";
+import { REFERENCE_QUERY_MAX_LENGTH, resolveReferenceQuery } from "@toonstudio/contracts/reference-query-language";
 import { loadOpusMtTranslator } from "./research-query-mt";
 
 /**
  * 리서치 데스크 공용 한→영 검색어 변환 계층.
  *
  * 사다리:
- * 1차 — 내장 용어 사전(@toonstudio/core reference-query-language). 즉답·오프라인.
+ * 1차 — 내장 용어 사전(@toonstudio/contracts reference-query-language). 즉답·오프라인.
  * 2차 — 클라이언트 ONNX 번역 모델(research-query-mt). 사전으로 풀리지 않은
  *       한글이 남았을 때만 lazy load 한다. 로드 실패·미지원 환경이면 조용히
  *       사전 결과(부분 변환 포함) 또는 원문으로 폴백하고, 검색 자체는 막지 않는다.

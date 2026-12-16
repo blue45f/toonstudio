@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export interface PublishingChecklistItem {
   readonly id: string;
   readonly group: PublishingChecklistGroup;
@@ -24,15 +26,8 @@ export const PUBLISHING_CHECKLIST: readonly PublishingChecklistItem[] = [
   { id: "receipt", group: "제출 준비", title: "접수 후 제출 파일과 접수 확인을 보관했어요.", detail: "접수 번호, 확인 메일과 최종 파일 버전을 남기세요." },
 ];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapePublishingCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parsePublishingGroupParam(raw: string | null): PublishingChecklistGroup | "all" {

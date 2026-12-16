@@ -13,7 +13,10 @@ import { workspaceTransformComponents } from "./studio-hybrid-dcc-component-tran
 import { hybridDccRegisterAsset } from "./studio-hybrid-dcc-document";
 import { exportStudioHybridDccMeshGlb } from "./studio-hybrid-dcc-glb-export";
 import { STUDIO_HYBRID_DCC_MAX_FACE_LOOP_VERTICES, validateStudioHybridDccFanPolygon, type StudioHybridDccPolygonPoint3 } from "./studio-hybrid-dcc-polygon-validation";
-import { canonicalStudioHybridDccFaceLoop, triangulateStudioHybridDccRenderQuad } from "./studio-hybrid-dcc-render-face";
+import {
+  canonicalStudioHybridDccFaceLoop,
+  triangulateStudioHybridDccRenderQuad,
+} from "../mesh-surface/studio-mesh-surface-face";
 import { createStudioHybridDccWorkspace, workspaceAddUnitCube, workspaceComponentSelectionSource } from "./studio-hybrid-dcc-workspace";
 import { deriveStudioHybridDccViewportSnapshot } from "./StudioHybridDccViewportCore";
 

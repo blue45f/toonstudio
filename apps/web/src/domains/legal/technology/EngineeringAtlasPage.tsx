@@ -5,7 +5,6 @@ import { flushSync } from "react-dom";
 import { EngineeringAtlasCard } from "./EngineeringAtlasCard";
 import { EngineeringAtlasMaps } from "./EngineeringAtlasMaps";
 import { downloadEngineeringAtlasCsv } from "./engineering-atlas-csv";
-import { ENGINEERING_ATLAS_ENTRIES } from "./engineering-atlas-content";
 import { ENGINEERING_ATLAS_CATEGORIES } from "./engineering-atlas-types";
 import { ENGINEERING_MAPS } from "./engineering-map-content";
 import { filterMapRows } from "./engineering-map-filter";
@@ -65,7 +64,7 @@ export function EngineeringAtlasPage() {
   useBilingualI18nRevision();
   const locale = useEngineeringLocale();
   const navigation = useAtlasNavigation();
-  const { category, status, query, page, pages, view, map, normalized, visible, targetId, update } = navigation;
+  const { atlasEntries, category, status, query, page, pages, view, map, normalized, visible, targetId, update } = navigation;
   const searchId = useId();
   const categoryId = useId();
   const statusId = useId();
@@ -86,15 +85,15 @@ export function EngineeringAtlasPage() {
     ? ENGINEERING_MAPS.map((item) => ({ map: item, rows: filterMapRows(item, normalized, status) })).filter((item) => item.rows.length > 0)
     : [], [category, normalized, status]);
   // 현재 페이지 밖 카드에도 지도 링크를 유지한다. 링크의 해시는 대상 페이지를 먼저 구성한다.
-  const visibleAtlas = useMemo(() => new Map((printing ? ENGINEERING_ATLAS_ENTRIES : visible).map((entry) => [entry.id, entry.name])), [printing, visible]);
-  const entries = printing ? ENGINEERING_ATLAS_ENTRIES : visible.slice((page - 1) * ATLAS_PAGE_SIZE, page * ATLAS_PAGE_SIZE);
+  const visibleAtlas = useMemo(() => new Map((printing ? atlasEntries : visible).map((entry) => [entry.id, entry.name])), [atlasEntries, printing, visible]);
+  const entries = printing ? atlasEntries : visible.slice((page - 1) * ATLAS_PAGE_SIZE, page * ATLAS_PAGE_SIZE);
   const maps = printing ? ENGINEERING_MAPS.map((item) => ({ map: item, rows: item.rows })) : visibleMaps;
   const total = visible.length;
   const start = total ? (page - 1) * ATLAS_PAGE_SIZE + 1 : 0;
   const end = Math.min(page * ATLAS_PAGE_SIZE, total);
-  const sampleCount = ENGINEERING_ATLAS_ENTRIES.reduce((sum, entry) => sum + entry.samples.length, 0);
-  const linkCount = ENGINEERING_ATLAS_ENTRIES.reduce((sum, entry) => sum + entry.links.length, 0);
-  const referencedChapters = new Set(ENGINEERING_ATLAS_ENTRIES.flatMap((entry) => entry.chapterIds)).size;
+  const sampleCount = atlasEntries.reduce((sum, entry) => sum + entry.samples.length, 0);
+  const linkCount = atlasEntries.reduce((sum, entry) => sum + entry.links.length, 0);
+  const referencedChapters = new Set(atlasEntries.flatMap((entry) => entry.chapterIds)).size;
   const setView = (next: AtlasView) => { if (next === view) return; moveFocus.current = true; update({ view: next }); };
   const changePage = (next: number) => { moveFocus.current = true; update({ page: next }); };
   const reset = () => update({ category: "all", status: "all", query: "", page: 1 }, true);
@@ -155,7 +154,7 @@ export function EngineeringAtlasPage() {
         </div>
         <p role="status" aria-live="polite" data-atlas-result-count="" className="text-xs font-bold text-fg-2">
           {view === "cards"
-            ? formatI18nTemplate(String(bi("{value0}–{value1} / 검색 결과 {value2}개 · 도감 전체 {value3}개", "{value0}–{value1} / {value2} matching cards · {value3} in the atlas")), { value0: start, value1: end, value2: total, value3: ENGINEERING_ATLAS_ENTRIES.length })
+            ? formatI18nTemplate(String(bi("{value0}–{value1} / 검색 결과 {value2}개 · 도감 전체 {value3}개", "{value0}–{value1} / {value2} matching cards · {value3} in the atlas")), { value0: start, value1: end, value2: total, value3: atlasEntries.length })
             : formatI18nTemplate(String(bi("지도 {value0}개 · 조건에 맞는 항목 {value1}개", "{value0} maps · {value1} matching rows")), { value0: visibleMaps.length, value1: visibleMaps.reduce((sum, item) => sum + item.rows.length, 0) })}
         </p>
       </section>
@@ -191,7 +190,7 @@ export function EngineeringAtlasPage() {
             ]}
             meta={(
               <>
-                <EngineeringMetaChip>{formatI18nTemplate(String(bi("카드 {value0}장", "{value0} cards")), { value0: ENGINEERING_ATLAS_ENTRIES.length })}</EngineeringMetaChip>
+                <EngineeringMetaChip>{formatI18nTemplate(String(bi("카드 {value0}장", "{value0} cards")), { value0: atlasEntries.length })}</EngineeringMetaChip>
                 {ENGINEERING_MAPS.length > 0 ? (
                   <EngineeringMetaChip>{formatI18nTemplate(String(bi("비교 지도 {value0}개", "{value0} maps")), { value0: ENGINEERING_MAPS.length })}</EngineeringMetaChip>
                 ) : null}

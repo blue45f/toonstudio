@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   parseStudioAutosave,
   serializeStudioAutosave,
@@ -47,7 +48,7 @@ const studioPageSource = [
   ),
   new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
 ]
-  .map((url) => readFileSync(url, "utf8"))
+  .map((url) => url.pathname.endsWith("/StudioCuttoonEditorHost.tsx") ? readStudioCuttoonEditorHostSource() : readFileSync(url, "utf8"))
   .join("\n");
 const legacyStorageSource = readFileSync(
   new URL("./studio-ai-image-reference-storage.ts", import.meta.url),

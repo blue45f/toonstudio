@@ -17,6 +17,7 @@ import {
 } from "@toonstudio/studio-brush-platform";
 
 import type { StudioCumulativeLayerBakeBridge } from "../../render/studio-cumulative-layer-bake-bridge";
+import { ShaderPipelineOpfsCache } from "../worker-pipeline/shader-pipeline-opfs-cache";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getLoadedStudioWasmSuiteRuntime,
@@ -91,6 +92,23 @@ async function ensureFastKernelsWarmed(
     });
   } catch {
     // fast-kernels 예열 실패 시에도 스위트 부트스트랩을 차단하지 않는다.
+  }
+}
+
+async function ensureWorkerPipelineWarmed(
+  options?: LoadStudioWasm64ExtendedSuiteOptions,
+): Promise<void> {
+  if (options?.fetchFn) return;
+  const hasHttp =
+    typeof fetch === "function"
+    && typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:");
+  if (!hasHttp) return;
+  try {
+    const cache = new ShaderPipelineOpfsCache();
+    await cache.loadRecipe("dirty-tile-integer-composite");
+  } catch {
+    // 워커 파이프라인/셰이더 캐시 예열 실패는 편집기 부팅을 차단하지 않는다.
   }
 }
 
@@ -361,6 +379,7 @@ export async function ensureStudioWasm64SuiteBootstrapped(
     warmStudioWasmDrawingToolsRuntime(options),
     ensureFastKernelsWarmed(options),
     ensureCumulativeBakeWarmed(),
+    ensureWorkerPipelineWarmed(options),
   ])
     .then(() => {
       const suite = getLoadedStudioWasmSuiteRuntime();

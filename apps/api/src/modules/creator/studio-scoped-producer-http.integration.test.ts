@@ -7,7 +7,7 @@ import type { Pool } from "pg";
 import { Image, encodePng } from "image-js";
 import * as Y from "yjs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 import { STUDIO_ROLE_PIPELINE_STAGE_IDS, type StudioRolePipelineConfiguration } from "@toonstudio/contracts/studio-role-pipeline";
 import type { StudioScopedWriteContext, StudioScopedWriteManagementCommand, StudioScopedWritePolicy,

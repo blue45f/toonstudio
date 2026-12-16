@@ -16,7 +16,7 @@ import type {
   ProductionTask,
   ReviewDecisionValue,
   ReviewLane,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { deriveProductionOperationsOverview, type EpisodeDeadlineHealth } from "./production-episode-operations";
 import {

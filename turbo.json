@@ -1,7 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "remoteCache": {
+    "signature": true
+  },
   "globalDependencies": [
     "pnpm-workspace.yaml",
+    "pnpm-lock.yaml",
     ".node-version",
     ".npmrc",
     "tsconfig.json",
@@ -74,7 +78,10 @@
         "!storybook-static/**"
       ],
       "outputs": [
-        "*.tsbuildinfo"
+        "*.tsbuildinfo",
+        ".tsbuildinfo",
+        ".tsbuild/**",
+        "../../node_modules/.cache/ts-project-refs/**"
       ],
       "passThroughEnv": [
         "TOONSTUDIO_TYPECHECK_*"

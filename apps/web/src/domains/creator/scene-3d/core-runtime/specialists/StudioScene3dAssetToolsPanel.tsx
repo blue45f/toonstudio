@@ -13,7 +13,7 @@ import { formatStudio3dByteLimit } from "../../../import-safety/studio-3d-upload
 import { SpecialistError, resolveSpecialistMaxInputBytes } from "./specialist-contract";
 import { runScene3dSpecialistInWorker } from "./specialist-client";
 import { parseNavigationInput } from "./specialist-navigation-input";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const Preview = lazy(() =>
   import("./StudioScene3dArtifactPreview").then((module) => ({

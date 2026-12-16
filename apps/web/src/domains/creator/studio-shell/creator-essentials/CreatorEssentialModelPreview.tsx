@@ -1,7 +1,6 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useEffect, useRef, useState } from "react";
 import { AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { fetchCreatorEssential } from "./creator-essentials-download";
 import type { CreatorEssential, EssentialsLocale } from "./creator-essentials-catalog";
@@ -41,8 +40,13 @@ export default function CreatorEssentialModelPreview({ asset, locale: _locale }:
     };
     void (async () => {
       try {
-        const bytes = await fetchCreatorEssential(asset, abort.signal);
-        const result = await new GLTFLoader().parseAsync(bytes, "");
+        const [bytes, { createStudioBg3dGltfLoader }] = await Promise.all([
+          fetchCreatorEssential(asset, abort.signal),
+          import("../../bg3d/studio-bg3d-gltf-loader"),
+        ]);
+        if (abort.signal.aborted) return;
+        const loader = await createStudioBg3dGltfLoader();
+        const result = await loader.parseAsync(bytes, "");
         if (abort.signal.aborted) { disposeModel(result.scene); return; }
         model = result.scene;
         const scene = new Scene(); scene.background = new Color(0xf4f1eb); scene.add(model);

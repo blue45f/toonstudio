@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { setMuted, setSfxEnabled } from "@toonstudio/core/fx";
+import { setMuted, setSfxEnabled } from "@/shared/fx";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

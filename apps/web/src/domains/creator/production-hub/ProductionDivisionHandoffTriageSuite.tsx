@@ -1,7 +1,7 @@
 import { ArrowRight, ClipboardCheck, LoaderCircle, Play, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-// 정적 카탈로그 생성기 — 커밋된 gz 스냅샷을 읽어 apps/web/public/data/*.json 을 만든다.
+// 정적 카탈로그 생성기 — 커밋된 gz 스냅샷을 읽어 apps/web/public/{data,assets/search} 를 만든다.
 //
 //   pnpm catalog:gen                       # apps/api/data/catalog.json.gz → apps/web/public/data/*
 //   pnpm catalog:gen -- --force            # 입력 해시 캐시를 무시하고 전체 재생성
@@ -9,11 +9,21 @@
 // 카탈로그 읽기에 Neon/DB 를 전혀 쓰지 않는다(순수 함수만). 리뷰·북마크·인증은 런타임 /api 담당.
 // apps/web/public/data 는 빌드 산출물(.gitignore) — git 소스는 2.3MB gz 하나만 유지한다.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
+import { canonicalCatalogSlug } from "@toonstudio/contracts/public-share-path";
+
+import {
+  CATALOG_RANGE_MANIFEST_URL,
+  collectCatalogRangeTitleKeys,
+} from "../apps/web/src/platform/catalog-range-search/catalog-range-index-client";
+import {
+  encodeCatalogRangeIndex,
+  parseCatalogRangeIndexManifest,
+} from "../apps/web/src/platform/catalog-range-search/catalog-range-index-format";
 import { buildResearchSnapshot } from "../apps/web/src/shared/lib/catalog-research";
 import {
   buildDetailExtra,
@@ -44,7 +54,6 @@ import { getInsightsData } from "../apps/web/src/shared/lib/server/insights";
 import { getRankingData } from "../apps/web/src/shared/lib/server/ranking-service";
 import { GENRES, WEEK_DAYS } from "../apps/web/src/shared/lib/taxonomy";
 import { kstDayOfWeek } from "../apps/web/src/shared/lib/utils";
-import { canonicalCatalogSlug } from "../packages/core/src/public-share-path";
 
 import {
   computeInputsDigest,
@@ -63,10 +72,14 @@ const STATIC_CATALOG_GENERATOR_ID = "static-catalog";
 
 export const CATALOG_INPUT_SCRIPT_PATHS: readonly string[] = [
   "scripts/build-static-catalog.ts",
-  "packages/core/src/public-share-path.ts",
-  "packages/core/src/catalog/catalog-store.ts",
+  "packages/contracts/src/public-share-path.ts",
+  "packages/contracts/src/catalog/catalog-store.ts",
+  "packages/contracts/src/search.ts",
   "scripts/news-gen.ts",
   "scripts/lib/static-gen-cache.mjs",
+  "apps/web/src/platform/catalog-range-search/catalog-range-index-client.ts",
+  "apps/web/src/platform/catalog-range-search/catalog-range-index-format.ts",
+  "apps/web/src/platform/catalog-range-search/hangul-search-grams.ts",
   "apps/web/src/shared/lib/catalog-research.ts",
   "apps/web/src/shared/lib/catalog-slim.ts",
   "apps/web/src/shared/lib/platforms.ts",
@@ -223,6 +236,28 @@ function createJsonWriter(outDir: string, log: (line: string) => void) {
   };
 }
 
+function writeCatalogRangeIndex(publicDir: string, log: (line: string) => void): void {
+  // 문서 ID는 인기순이다. 클라이언트와 동일한 필드별 collectHangulIndexKeys를 사용한다.
+  const { bytes, manifest } = encodeCatalogRangeIndex(
+    sortTitles(TITLES, "popular").map((row) => ({ row, keys: collectCatalogRangeTitleKeys(row) })),
+  );
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const name = `catalog-range-${digest}.bin`;
+  const objectPath = path.posix.join(path.posix.dirname(CATALOG_RANGE_MANIFEST_URL), name);
+  const manifestFile = path.join(publicDir, CATALOG_RANGE_MANIFEST_URL);
+  const directory = path.dirname(manifestFile);
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(path.join(directory, name), bytes);
+  writeFileSync(manifestFile, JSON.stringify({ ...manifest, objectPath }));
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name !== name && /^catalog-range-.*\.bin$/u.test(entry.name)) {
+      rmSync(path.join(directory, entry.name));
+    }
+  }
+  log(`  ${objectPath} (${manifest.objectBytes} bytes, ${manifest.docCount} docs)`);
+  log(`  ${CATALOG_RANGE_MANIFEST_URL} (${statSync(manifestFile).size} bytes)`);
+}
+
 function writeCatalogShards(
   outDir: string,
   titles: readonly Title[],
@@ -338,6 +373,21 @@ function collectCatalogExpectedOutputFiles(
     return { requiredFiles: [], hashedFiles: [], valid: false, reason: "invalid-manifest-schema" };
   }
 
+  const rangeManifestFile = path.join(publicDir, CATALOG_RANGE_MANIFEST_URL);
+  let rangeManifest;
+  try {
+    rangeManifest = parseCatalogRangeIndexManifest(JSON.parse(readFileSync(rangeManifestFile, "utf8")));
+  } catch {
+    return { requiredFiles: [], hashedFiles: [], valid: false, reason: "missing-or-invalid-range-manifest" };
+  }
+  if (!rangeManifest || rangeManifest.docCount !== manifest.count) {
+    return { requiredFiles: [], hashedFiles: [], valid: false, reason: "invalid-range-manifest" };
+  }
+  const rangeObjectFile = path.join(publicDir, rangeManifest.objectPath);
+  if (statSync(rangeObjectFile, { throwIfNoEntry: false })?.size !== rangeManifest.objectBytes) {
+    return { requiredFiles: [], hashedFiles: [], valid: false, reason: "missing-or-truncated-range-object" };
+  }
+
   const sitemapXml = readFileSync(sitemapIndexFile, "utf8");
   const sitemapMatches = [...sitemapXml.matchAll(/<loc>https:\/\/www\.toonstudio\.cloud\/(sitemaps\/[^<]+)<\/loc>/gu)];
   if (sitemapMatches.length === 0) {
@@ -353,13 +403,15 @@ function collectCatalogExpectedOutputFiles(
     ...RANK_AXES.flatMap((axis) =>
       RANK_TYPES.map((type) => path.join(outDir, `ranking/${axis.key}-${type}.json`)),
     ),
+    rangeManifestFile,
+    rangeObjectFile,
     sitemapIndexFile,
     ...sitemapMatches.map((match) => path.join(publicDir, match[1])),
   ];
 
   return {
     requiredFiles,
-    hashedFiles: [manifestFile, sitemapIndexFile],
+    hashedFiles: [manifestFile, rangeManifestFile, sitemapIndexFile],
     valid: true,
   };
 }
@@ -448,6 +500,7 @@ export async function runStaticCatalogBuild(
   // (시놉시스 원문·availability.url·ratingDist)는 detail/<bucket>.json 샤드로 별도 분리한다.
   // 메모리 스토어(TITLES)는 풀 데이터를 유지 — insights·뉴스 매칭 등 빌드 계산은 원본 사용.
   writeCatalogShards(outDir, TITLES, writeJson, log);
+  writeCatalogRangeIndex(publicDir, log);
   const sourceBytes = readFileSync(srcGz);
   const sourceMetadata: unknown = JSON.parse(gunzipSync(sourceBytes).toString("utf8"));
   const sourceHash = createHash("sha256").update(sourceBytes).digest("hex").slice(0, 16);
@@ -496,6 +549,7 @@ export async function runStaticCatalogBuild(
     rootDir,
     hashedFiles: [
       path.join(outDir, "catalog/manifest.json"),
+      path.join(publicDir, CATALOG_RANGE_MANIFEST_URL),
       path.join(publicDir, "sitemap.xml"),
     ],
   });
@@ -617,9 +671,13 @@ function isDirectExecution(): boolean {
 }
 
 if (isDirectExecution()) {
-  const force = process.argv.includes("--force") || process.env.TOONSTUDIO_FORCE_CATALOG_GEN === "1";
-  runStaticCatalogBuild({ force }).catch((error) => {
-    console.error("정적 카탈로그 생성 실패:", error?.message ?? error);
-    process.exit(1);
-  });
+  if (process.argv.includes("--print-cache-key")) {
+    process.stdout.write(`${computeCatalogInputsHash()}\n`);
+  } else {
+    const force = process.argv.includes("--force") || process.env.TOONSTUDIO_FORCE_CATALOG_GEN === "1";
+    runStaticCatalogBuild({ force }).catch((error) => {
+      console.error("정적 카탈로그 생성 실패:", error?.message ?? error);
+      process.exit(1);
+    });
+  }
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   STUDIO_WILL_V1_OPC_ASSURANCE,
 } from "../workspace/will-v1-opc-interchange";
@@ -59,7 +60,7 @@ beforeEach(() => {
 
 describe("Studio WILL v1 page export bridge", () => {
   it("keeps the Studio click path on a bounded retryable intent loader", () => {
-    const studioPage = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+    const studioPage = readStudioCuttoonEditorHostSource();
     const loader = readFileSync(new URL("./studio-document-export-loaders.ts", import.meta.url), "utf8");
     expect(studioPage).toContain("await loadStudioWillExportModule()");
     expect(loader).toContain('import("./studio-will-v1-export-bridge").then(resolve, reject)');

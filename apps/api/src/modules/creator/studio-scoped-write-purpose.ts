@@ -1,5 +1,5 @@
 import type { StudioScopedWriteContext, StudioScopedWriteTarget } from "@toonstudio/contracts/studio-scoped-write";
-import type { ProductionTaskOutputCaptures, SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import type { ProductionTaskOutputCaptures, SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { studioReviewCaptureFromOperation, studioReviewResolutionCaptureFromRows, studioReviewResolutionCaptureQuery } from "../studio-project-graph/studio-review-capture-attestation";
 import { projectStudioScopedAuthoringDocument, scopedEntityKey, scopedRecord, StudioScopedWriteDeniedError, validateStudioScopedWriteTarget } from "./studio-scoped-write-effects";

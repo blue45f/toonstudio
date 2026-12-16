@@ -1,5 +1,6 @@
 import type { PdfMetadataFormValue } from "./pdf-workbench-metadata";
 import type { PdfWorkbenchState } from "./pdf-workbench-model";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type PdfTrimSpecId =
   | "b5-manga-bleed3mm"
@@ -11,17 +12,10 @@ export type PdfInkProfileId =
   | "monochrome-600dpi-screentone"
   | "pdfx4-font-outline";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapePdfWorkbenchCsvCell(
   raw: string | number | boolean | null | undefined,
 ): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parsePdfTrimSpecParam(raw: string | null): PdfTrimSpecId {
@@ -113,12 +107,5 @@ export function buildPdfWorkbenchPlanCsv(
 }
 
 export function downloadPdfWorkbenchCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  downloadCsvFile(filename, csvContent, { revokeDelayMs: 10000 });
 }

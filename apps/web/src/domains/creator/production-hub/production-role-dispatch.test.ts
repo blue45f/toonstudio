@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProductionProjectAggregate, ProductionTask, RoleAssignment } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask, RoleAssignment } from "@toonstudio/contracts/production";
 import { createProductionDemoProject } from "./production-demo";
 import { buildProductionRoleDispatch } from "./production-role-dispatch";
 

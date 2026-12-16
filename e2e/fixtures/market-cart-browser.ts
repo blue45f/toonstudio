@@ -1,8 +1,87 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Frame, type Locator, type Page, type Request as BrowserRequest, type TestInfo } from "@playwright/test";
 
 import { createMarketCartRecords, installMarketCartApi } from "./market-cart-api";
 import { assessOpaqueTextContrastEvidence, collectOpaqueTextContrastEvidence } from "./market-cart-contrast-proof";
+
+interface TrackedRequest {
+  readonly startedAt: number;
+  readonly page: Page | null;
+  readonly frame: Frame | null;
+  readonly isNavigationDocument: boolean;
+}
+
+interface ContextInFlightTracker {
+  readonly allowedOrigin: string;
+  readonly requests: Map<BrowserRequest, TrackedRequest>;
+}
+
+const TRACKED_RESOURCE_TYPES = new Set(["document", "script", "stylesheet", "font", "fetch", "xhr"]);
+const inFlightByContext = new WeakMap<BrowserContext, ContextInFlightTracker>();
+
+function safeRequestFrame(request: BrowserRequest): Frame | null {
+  try { return request.frame(); } catch { return null; }
+}
+
+function safeFramePage(frame: Frame | null): Page | null {
+  if (!frame) return null;
+  try { return frame.page(); } catch { return null; }
+}
+
+function shouldTrackMarketRequest(request: BrowserRequest, allowedOrigin: string): boolean {
+  let parsed: URL;
+  try { parsed = new URL(request.url()); } catch { return false; }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+  const isSameOrigin = parsed.origin === allowedOrigin;
+  const isApi = parsed.pathname.startsWith("/api/");
+  if (request.isNavigationRequest() && request.resourceType() === "document") return isSameOrigin;
+  return isSameOrigin ? (isApi || TRACKED_RESOURCE_TYPES.has(request.resourceType())) : isApi;
+}
+
+function countActiveInFlight(tracker: ContextInFlightTracker, page: Page, staleMs?: number): number {
+  const now = Date.now();
+  let active = 0;
+  for (const [request, meta] of tracker.requests) {
+    const expired = staleMs !== undefined && now - meta.startedAt > staleMs;
+    if (request.failure() !== null || meta.frame?.isDetached() || meta.page?.isClosed() || expired) {
+      tracker.requests.delete(request);
+      continue;
+    }
+    if (meta.page === null || meta.page === page) active += 1;
+  }
+  return active;
+}
+
+function isTransientNavigationContextError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Execution context was destroyed|Cannot find context|Frame was detached|Target page, context or browser has been closed/u.test(message);
+}
+
+export async function waitForMarketSettled(page: Page, timeout = 20_000): Promise<void> {
+  if (page.isClosed()) return;
+  const deadline = Date.now() + timeout;
+  const tracker = inFlightByContext.get(page.context());
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (page.isClosed()) return;
+    try {
+      if (tracker) {
+        await expect.poll(() => countActiveInFlight(tracker, page, timeout), {
+          timeout: Math.max(1, deadline - Date.now()),
+        }).toBe(0);
+      }
+      await page.waitForLoadState("load", { timeout: Math.max(1, deadline - Date.now()) });
+      await page.evaluate(async () => {
+        await document.fonts?.ready;
+        await new Promise<void>((done) => { requestAnimationFrame(() => { requestAnimationFrame(() => { done(); }); }); });
+      });
+      return;
+    } catch (error) {
+      if (page.isClosed()) return;
+      if (!isTransientNavigationContextError(error) || attempt === 2 || Date.now() >= deadline) throw error;
+      await page.waitForLoadState("domcontentloaded", { timeout: Math.max(1, deadline - Date.now()) }).catch(() => undefined);
+    }
+  }
+}
 
 type MarketApi = Awaited<ReturnType<typeof installMarketCartApi>>;
 interface MarketFixture {
@@ -51,20 +130,52 @@ export const test = base.extend<{ market: MarketFixture }>({
     const pageErrors: string[] = [];
     const failedResponses: { url: string; status: number; method: string }[] = [];
     const unexpectedFailedRequests: { url: string; method: string; error: string | undefined }[] = [];
+    const allowedOrigin = new URL(baseURL).origin;
+    const inFlightRequests = new Map<BrowserRequest, TrackedRequest>();
+    inFlightByContext.set(context, { allowedOrigin, requests: inFlightRequests });
     const watchPage = (target: Page) => {
       target.on("console", (message) => {
         if (message.type() === "error") consoleErrors.push({ message: message.text(), url: message.location().url });
       });
       target.on("pageerror", (error) => pageErrors.push(error.message));
+      target.on("framenavigated", (frame) => {
+        const isMainFrame = frame === target.mainFrame();
+        for (const [request, meta] of inFlightRequests) {
+          if (request.failure() !== null || meta.frame?.isDetached()) {
+            inFlightRequests.delete(request);
+            continue;
+          }
+          if ((meta.frame === frame || (isMainFrame && meta.page === target)) && !meta.isNavigationDocument) {
+            inFlightRequests.delete(request);
+          }
+        }
+      });
+      target.on("close", () => {
+        for (const [request, meta] of inFlightRequests) {
+          if (meta.page === target) inFlightRequests.delete(request);
+        }
+      });
     };
     context.pages().forEach(watchPage);
     context.on("page", watchPage);
+    context.on("request", (request) => {
+      if (!shouldTrackMarketRequest(request, allowedOrigin)) return;
+      const frame = safeRequestFrame(request);
+      inFlightRequests.set(request, {
+        startedAt: Date.now(),
+        frame,
+        page: safeFramePage(frame),
+        isNavigationDocument: request.isNavigationRequest() && request.resourceType() === "document",
+      });
+    });
+    context.on("requestfinished", (request) => { inFlightRequests.delete(request); });
     context.on("response", (response) => {
       if (response.status() >= 400 && !api.isExpectedResponse(response)) failedResponses.push({
         url: response.url(), status: response.status(), method: response.request().method(),
       });
     });
     context.on("requestfailed", (request) => {
+      inFlightRequests.delete(request);
       // 다음 계정 전환 전에 요청이 실패한 시점의 소유자로 판정한다.
       if (!api.isExpectedRequestFailure(request)) unexpectedFailedRequests.push({
         url: request.url(), method: request.method(), error: request.failure()?.errorText,
@@ -96,8 +207,8 @@ export const test = base.extend<{ market: MarketFixture }>({
     } finally {
       // 검사가 시작한 reload/페이지 종료로 정상 자산 요청을 끊지 않는다.
       for (const target of context.pages()) {
-        if (!target.isClosed()) await target.waitForLoadState("networkidle", { timeout: 20_000 }).catch((error: unknown) => {
-          pageErrors.push(error instanceof Error ? error.message : String(error));
+        if (!target.isClosed()) await waitForMarketSettled(target, 20_000).catch((error: unknown) => {
+          if (!target.isClosed()) pageErrors.push(error instanceof Error ? error.message : String(error));
         });
         if (info.status !== info.expectedStatus && !target.isClosed()) {
           try {
@@ -142,7 +253,7 @@ export async function openMarket(page: Page, route: string) {
     ? page.getByRole("combobox", { name: "정렬 기준", exact: true })
     : page.getByRole("navigation", { name: "마켓 주요 내비게이션" });
   await ready.waitFor({ timeout: 120_000 });
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
 }
 
 /** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */
@@ -164,7 +275,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete)).toBe(true);
     }
-    await page.waitForLoadState("networkidle");
+    await waitForMarketSettled(page);
     if (pending === 0) break;
   }
   // 키보드 focus가 남긴 중간 스크롤에서 sticky 헤더가 본문을 덮지 않도록 원점에서 측정한다.

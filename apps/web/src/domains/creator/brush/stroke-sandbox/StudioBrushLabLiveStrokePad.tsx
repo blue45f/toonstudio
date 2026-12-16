@@ -1,10 +1,12 @@
 import { Activity, Eraser, Minus, Moon, Play, Plus, Sun } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
 import {
   refineStudioCompetitorFreehandStroke,
   type StudioStrokeRefinementResult,
 } from "../studio-competitor-stroke-refinement";
+import { StudioDrawingSurface } from "../../canvas/StudioDrawingSurface";
+import type { InkPreview } from "../../canvas/studio-ink-preview";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
 import { cn } from "@/shared/lib/utils";
@@ -204,6 +206,18 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
   ]);
   const [liveDraft, setLiveDraft] = useState<CommittedPadStroke | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const preview = useRef<InkPreview | null>(null);
+  const visibleSamples = useRef(0);
+  const draftFrame = useRef<number | null>(null);
+  const cancelDraft = () => {
+    if (draftFrame.current !== null) cancelAnimationFrame(draftFrame.current);
+    draftFrame.current = null;
+  };
+  useLayoutEffect(() => () => {
+    cancelDraft();
+    preview.current?.reset();
+  }, [preset, brushSize, paperTone, exitTaper]);
+
   const activePtrRef = useRef<{ id: number; pts: number[]; prs: number[]; tMs: number } | null>(null);
 
   const allStrokes = useMemo(
@@ -212,13 +226,18 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
   );
   const latest = allStrokes[allStrokes.length - 1] ?? null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ctx = getSafe2dContext(canvasRef.current);
     if (ctx) paintPadCanvas(ctx, allStrokes, paperTone);
-  }, [allStrokes, paperTone]);
+    visibleSamples.current = ctx && liveDraft ? liveDraft.rawCount : 0;
+  }, [allStrokes, paperTone, liveDraft]);
 
-  const toPadCoords = (e: PointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
-    const r = e.currentTarget.getBoundingClientRect();
+  const inkStyle = (height: number, pressure: number) => ({
+    color: paperTone === "dark" ? "rgb(226 232 240)" : rgbCss(preset.coreRgb),
+    diameterCss: brushSize * pressure * height / PAD_H,
+    previewAllowed: preset.mode === "razor",
+  });
+  const toPadCoords = (e: Pick<MouseEvent, "clientX" | "clientY">, r: DOMRect) => {
     if (r.width <= 0 || r.height <= 0) {
       return {
         x: Math.max(0, Math.min(PAD_W, e.clientX)),
@@ -232,43 +251,79 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (activePtrRef.current) return;
     try {
       e.currentTarget.setPointerCapture?.(e.pointerId);
     } catch {
       /* jsdom fallback */
     }
-    const pt = toPadCoords(e);
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const pt = toPadCoords(e, bounds);
     const p = e.pointerType === "pen" && e.pressure > 0 ? e.pressure : 0.42;
     const pts = [pt.x, pt.y];
     const prs = [p];
+    visibleSamples.current = 0;
     activePtrRef.current = { id: e.pointerId, pts, prs, tMs: e.timeStamp || 0 };
     setLiveDraft(buildStroke(pts, prs, preset, brushSize, exitTaper));
+    preview.current?.begin(String(e.pointerId), e.nativeEvent, inkStyle(bounds.height, p), false);
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const cur = activePtrRef.current;
     if (!cur || cur.id !== e.pointerId) return;
-    const pt = toPadCoords(e);
-    const dist = Math.hypot(
-      pt.x - (cur.pts[cur.pts.length - 2] ?? pt.x),
-      pt.y - (cur.pts[cur.pts.length - 1] ?? pt.y),
-    );
-    if (dist < 0.75) return;
-    const dt = Math.max(4, (e.timeStamp || cur.tMs + 8) - cur.tMs);
-    const p =
-      e.pointerType === "pen" && e.pressure > 0
-        ? e.pressure
-        : Math.max(0.16, Math.min(0.94, 0.86 - (dist / dt) * 0.22));
-    cur.pts.push(pt.x, pt.y);
-    cur.prs.push(p);
-    cur.tMs = e.timeStamp || cur.tMs + dt;
-    setLiveDraft(buildStroke(cur.pts, cur.prs, preset, brushSize, exitTaper));
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const before = cur.prs.length;
+    const accept = (sample: globalThis.PointerEvent) => {
+      if (sample.pointerId !== cur.id || !Number.isFinite(sample.clientX) || !Number.isFinite(sample.clientY)) return;
+      const pt = toPadCoords(sample, bounds);
+      const dist = Math.hypot(pt.x - (cur.pts.at(-2) ?? pt.x), pt.y - (cur.pts.at(-1) ?? pt.y));
+      if (dist < 0.75) return;
+      const dt = Math.max(4, (sample.timeStamp || cur.tMs + 8) - cur.tMs);
+      const pressure = sample.pointerType === "pen" && sample.pressure > 0
+        ? sample.pressure : Math.max(0.16, Math.min(0.94, 0.86 - (dist / dt) * 0.22));
+      cur.pts.push(pt.x, pt.y);
+      cur.prs.push(pressure);
+      cur.tMs = sample.timeStamp || cur.tMs + dt;
+      return sample;
+    };
+    let last: globalThis.PointerEvent | undefined;
+    try {
+      for (const sample of e.nativeEvent.getCoalescedEvents?.() ?? []) last = accept(sample) ?? last;
+    } catch {
+      // 일부 웹뷰는 보안 컨텍스트 밖에서 병합 이벤트 조회를 거부한다.
+    }
+    last = accept(e.nativeEvent) ?? last;
+    if (before === cur.prs.length || !last) return;
+    if (preset.mode === "razor" && e.pointerType === "pen") {
+      const start = visibleSamples.current - 1;
+      const length = cur.prs.length - 1 - start;
+      const tail = start >= 0 && length > 0 && length <= 32 ? Array.from({ length }, (_, i) => ({
+        clientX: bounds.left + (cur.pts[(start + i) * 2] ?? 0) * bounds.width / PAD_W,
+        clientY: bounds.top + (cur.pts[(start + i) * 2 + 1] ?? 0) * bounds.height / PAD_H,
+      })) : null;
+      // 병합된 마지막 표본과 외부 이벤트 좌표가 일치할 때만 그 이벤트의 예측을 사용한다.
+      const sameTip = last.clientX === e.clientX && last.clientY === e.clientY;
+      preview.current?.move(String(cur.id), e.nativeEvent, inkStyle(bounds.height, cur.prs.at(-1) ?? 1), sameTip ? tail : null);
+    }
+    // 실제 표본은 모두 남기되 스탬프 재계산은 디스플레이 프레임마다 한 번만 수행한다.
+    const paint = () => {
+      draftFrame.current = null;
+      if (activePtrRef.current === cur) setLiveDraft(buildStroke(cur.pts, cur.prs, preset, brushSize, exitTaper));
+    };
+    if (typeof requestAnimationFrame !== "function") paint();
+    else if (draftFrame.current === null) draftFrame.current = requestAnimationFrame(paint);
   };
 
   const finishStroke = (e: PointerEvent<HTMLCanvasElement>) => {
     const cur = activePtrRef.current;
     if (!cur || cur.id !== e.pointerId) return;
     activePtrRef.current = null;
+    cancelDraft();
+    preview.current?.end(String(cur.id), cur.id);
+    if (e.type !== "pointerup") {
+      setLiveDraft(null);
+      return;
+    }
     const committed = buildStroke(cur.pts, cur.prs, preset, brushSize, exitTaper);
     setLiveDraft(null);
     setStrokes((prev) => [...prev.slice(-5), committed]);
@@ -477,18 +532,21 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
             );
           })}
         </svg>
-        <canvas
-          ref={canvasRef}
-          width={PAD_W}
-          height={PAD_H}
-          data-testid="brush-lab-live-pad-canvas"
-          aria-label={pickLang("브러시 필감 테스트 드로잉 캔버스", "Brush pen-feel live test drawing canvas")}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
-          className="relative z-10 block h-44 w-full cursor-crosshair touch-none"
-        />
+        <StudioDrawingSurface preview={preview}>
+          <canvas
+            ref={canvasRef}
+            width={PAD_W}
+            height={PAD_H}
+            data-testid="brush-lab-live-pad-canvas"
+            aria-label={pickLang("브러시 필감 테스트 드로잉 캔버스", "Brush pen-feel live test drawing canvas")}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishStroke}
+            onPointerCancel={finishStroke}
+            onLostPointerCapture={finishStroke}
+            className="relative z-10 block h-44 w-full cursor-crosshair touch-none"
+          />
+        </StudioDrawingSurface>
       </div>
 
       <div

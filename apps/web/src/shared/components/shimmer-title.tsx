@@ -1,4 +1,4 @@
-import { playSfx, resumeAudio, triggerParticleBurst } from "@toonstudio/core/fx";
+import { playSfx, resumeAudio, triggerParticleBurst } from "@/shared/fx";
 
 import { cn } from "@/shared/lib/utils";
 

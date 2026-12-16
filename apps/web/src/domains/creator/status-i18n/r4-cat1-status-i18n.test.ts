@@ -41,7 +41,6 @@ const CONSUMERS = [
   "StoryBibleCrosslinkPanel.tsx",
   "StudioMasterPagePanel.tsx",
   "StudioStoryboardArtHandoffPanel.tsx",
-  "StudioArtifactIntakeTray.tsx",
   "StudioCommandSearchDialog.tsx",
   "StudioSaveSyncStatusCenter.tsx",
   "toolchain/StudioProductionToolchainPanel.tsx",
@@ -70,9 +69,9 @@ function placeholders(value: string): string[] {
 }
 
 describe("r4cat1.creator 사전 (4라운드 형제 등록 모듈)", () => {
-  it("ko/en 키가 패리티를 이루고 9키이며 en에 한글이 없다", () => {
+  it("ko/en 키가 패리티를 이루고 8키이며 en에 한글이 없다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(KEYS);
-    expect(KEYS).toHaveLength(9);
+    expect(KEYS).toHaveLength(8);
     for (const key of KEYS) {
       expect(key.startsWith("r4cat1.creator."), key).toBe(true);
       expect(DICTS.ko[key], `ko missing ${key}`).toBeTruthy();

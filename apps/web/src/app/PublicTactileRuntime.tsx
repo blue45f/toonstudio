@@ -1,4 +1,4 @@
-import { useFx } from "@toonstudio/core/fx";
+import { useFx } from "@/shared/fx";
 import { useEffect, useRef } from "react";
 
 import {

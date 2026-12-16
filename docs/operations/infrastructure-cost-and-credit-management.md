@@ -271,7 +271,7 @@ API 자원 복귀·이미지 복구·DB 복원을 구분한다. 현재 DB는 `mu
 
 - [Onpod 공개 플랜 JSON](https://api.onpod.ai/v1/plans), [요금·상한](https://console.onpod.ai/docs/billing), [조직 결제](https://console.onpod.ai/docs/org), [앱 안내](https://console.onpod.ai/docs/app), [OpenAPI](https://api.onpod.ai/v1/openapi.json), [한국어 매뉴얼](https://api.onpod.ai/v1/manual?lang=ko).
 - [인프라 지도](infrastructure-map.md): 과거 직접 관측·OOM·준비성·DB 한도·배포 증빙과 금지 명령.
-- [장시간 작화 안정성 계약](../quality/studio-long-session-stability.md), [판정 코드](../../scripts/lib/studio-soak-evidence.ts), [5시간 워크플로](../../.github/workflows/studio-five-hour-soak.yml): 실제 도구의 입력·산출물·수락 범위.
+- [장시간 작화 안정성 계약](../quality/studio-long-session-stability.md), [판정 코드](../../scripts/lib/studio-soak-evidence.ts), [5시간 워크플로](../../.github/workflows/manual-verification.yml): 실제 도구의 입력·산출물·수락 범위.
 - [최소 비용 배포 정책](minimum-cost-deployment-policy.md), [품질을 보존하는 비용 정책](quality-preserving-cost-policy.md): 운영 권위·복구·비용 경계.
 
 실행 결과를 추가할 때는 실행일, 담당자, API 이미지·웹 빌드 SHA, 기기·브라우저, 실제 시간·부하·샘플 수, 결과·산출물 위치와 보류 사유를 함께 남긴다. 계획 수치만으로 완료 체크를 바꾸지 않는다.

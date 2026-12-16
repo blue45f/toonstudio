@@ -10,7 +10,7 @@ const fxMocks = vi.hoisted(() => ({
   triggerParticleBurst: vi.fn(),
 }));
 
-vi.mock("@toonstudio/core/fx", () => fxMocks);
+vi.mock("@/shared/fx", () => fxMocks);
 
 function mockReducedMotion(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {

@@ -8,6 +8,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useMemo, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { createCharacterPartPreset, type CharacterPartPreset } from "../presets/character-part-preset";
 import {
@@ -80,11 +81,11 @@ function useHost() {
   const [expressionWeights, setExpressionWeights] = useState<Record<string, number>>({});
   const [activeExpressionId, setActiveExpressionId] = useState("");
   const captureRef = useMemo(() => ({ current: { scene: head.scene } }), []);
-  return {
+  return vrmPoserHostFixture({
     activeModelId: MODEL_ID, status: "ready", vrm: head.vrm, captureRef, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange,
     wardrobeMetrics: {}, wardrobeState: {}, setWardrobeState: () => undefined, setExpressionWeights, expressionWeights,
     activeExpressionId, setActiveExpressionId,
-  };
+  });
 }
 
 beforeEach(() => database.rows.clear());

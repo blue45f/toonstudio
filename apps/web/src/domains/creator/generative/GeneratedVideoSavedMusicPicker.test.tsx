@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defaultMusicBrief, MUSIC_TERMS_URL, type MusicTrackMetadata } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_TERMS_URL, type MusicTrackMetadata } from "@toonstudio/contracts/studio-music";
 import { GeneratedVideoSavedMusicPicker } from "./GeneratedVideoSavedMusicPicker";
 
 const mock = vi.hoisted(() => ({ owner: "owner", revision: 1, listeners: new Set<() => void>(), list: vi.fn<(ownerId: string) => Promise<MusicTrackMetadata[]>>() }));

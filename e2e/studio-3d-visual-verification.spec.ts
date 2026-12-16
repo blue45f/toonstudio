@@ -8,6 +8,7 @@ import { pinStudioRailToolInCatalog } from "../scripts/lib/studio-rail-tool-cata
 import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { findBg3dRotationGesture, readBg3dRotationFrame } from "./helpers/bg3d-rotation-ring";
+import { waitBg3dFrames } from "./helpers/studio-bg3d-rotation-ring";
 
 /**
  * 실 브라우저에서 렌더된 프레임을 근거로 하는 Studio 3D 표면 전수 검증.
@@ -187,7 +188,7 @@ async function waitForStableBg3dFrame(
   let samples = 1;
 
   while (Date.now() - startedAt < timeoutMs) {
-    await page.waitForTimeout(100);
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     finalPng = await readBg3dRotationFrame(viewport);
     finalFrame = await decodeFrameStats(page, finalPng.toString("base64"));
     finalSurface = await readBg3dRenderSurface(page);
@@ -353,7 +354,7 @@ async function forceBg3dWebGpu(page: Page): Promise<Bg3dWebGpuState> {
   await expect(page.locator(`${BG3D_VIEWPORT} canvas`).first()).toBeVisible({ timeout: 120_000 });
   await foldBg3dCutPanel(page);
   await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "shapes");
-  await page.waitForTimeout(1_000);
+  await waitBg3dFrames(page, 6);
   return "running";
 }
 
@@ -382,7 +383,7 @@ async function ensureBg3dWebGl2(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="studio-bg3d-engine-unavailable"]')).toHaveCount(0);
   await foldBg3dCutPanel(page);
   await selectStudioBg3dTaskTab(page.locator(BG3D_DIALOG), "shapes");
-  await page.waitForTimeout(1_000);
+  await waitBg3dFrames(page, 6);
 }
 
 /**
@@ -414,20 +415,20 @@ async function dragBg3dRotationRing(
   // 변한 실제 hit만 캡처에 사용하고, miss는 같은 좌표·시간 경로로 유한하게 재시도한다.
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await page.mouse.move(start.x, start.y);
-    await page.waitForTimeout(300);
+    await waitBg3dFrames(page, 4);
     await page.mouse.down();
     let capture: StableFrameCapture;
     try {
-      // 직접 경로도 마지막 move 전까지 같은 pointer-down 시간을 보내게 해, 두 경로 모두 마지막
-      // 자세를 present할 시간은 정확히 80ms로 맞춘다. 기존에는 연속 80ms, 직접 1,920ms였다.
-      if (steps === 1) await page.waitForTimeout(80 * 23);
+      // 직접 경로도 마지막 move 전까지 같은 pointer-down 프레임 수를 보내게 해, 두 경로 모두 마지막
+      // 자세를 present할 시간은 동일 프레임 수(4프레임)로 맞춘다.
+      if (steps === 1) await waitBg3dFrames(page, 4 * 23);
       for (let step = 1; step <= steps; step += 1) {
         const progress = step / steps;
         await page.mouse.move(
           start.x + (end.x - start.x) * progress,
           start.y + (end.y - start.y) * progress,
         );
-        await page.waitForTimeout(80);
+        await waitBg3dFrames(page, 4);
       }
       lastValues = await readRotationValues();
       const hitRotationRing = lastValues.some((value, index) => value !== initialValues[index]);
@@ -481,7 +482,7 @@ async function waitForFrameChange(
       ? peakColorTileDelta(latest, baseline)
       : peakTileDelta(latest, baseline);
     if (peak > 3) return latest;
-    await page.waitForTimeout(2_000);
+    await waitBg3dFrames(page, 12);
   }
   throw new Error(
     `${label}: 프레임이 바뀌지 않았습니다 `
@@ -507,9 +508,9 @@ async function dismissStudioStatusNotices(page: Page): Promise<void> {
   const dismiss = page.locator("[data-studio-status-notice-dismiss]");
   for (let attempt = 0; attempt < 5 && (await dismiss.count()) > 0; attempt += 1) {
     await dismiss.first().click();
-    await page.waitForTimeout(150);
+    await waitBg3dFrames(page, 6);
   }
-  await page.waitForTimeout(300);
+  await waitBg3dFrames(page, 4);
 }
 
 /**
@@ -532,7 +533,7 @@ async function waitForStableDocumentFrame(
   let stableIntervals = 0;
   let delta = Number.POSITIVE_INFINITY;
   while (Date.now() - startedAt < timeoutMs) {
-    await page.waitForTimeout(300);
+    await waitBg3dFrames(page, 6);
     latest = await frameStats(page, STUDIO_DOCUMENT_SCOPE);
     delta = peakColorTileDelta(latest, previous);
     const sameSurface = latest.width === previous.width && latest.height === previous.height;
@@ -633,8 +634,9 @@ async function openBg3d(page: Page): Promise<void> {
   await openStudio3dRailTool(page, "bg3d");
   await expect(page.locator(BG3D_DIALOG)).toBeVisible({ timeout: 120_000 });
   await selectBg3dProfessionalMode(page);
-  await expect(page.locator(BG3D_VIEWPORT)).toBeVisible({ timeout: 60_000 });
-  await page.waitForTimeout(6_000);
+  await expect(page.locator(`${BG3D_VIEWPORT} canvas`).first()).toBeVisible({ timeout: 60_000 });
+  await expect.poll(async () => { const box = await page.locator(`${BG3D_VIEWPORT} canvas`).first().boundingBox(); return Boolean(box && box.width > 0 && box.height > 0); }, { timeout: 60_000 }).toBe(true);
+  await waitBg3dFrames(page, 6);
 }
 
 test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
@@ -947,7 +949,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
       window.__studioRasterImagePresentationProbe?.expected?.src ?? ""
     ));
     expect(initialCompositeSrc).toMatch(/^data:image\/png;base64,/);
-    await page.waitForTimeout(4_000);
+    await waitBg3dFrames(page, 6);
 
     // 캔버스에 3D 배경 레이어가 선택된 채로 존재해야 한다.
     await expect(page.getByText("3D LT 배경", { exact: false }).first()).toBeVisible({
@@ -1190,13 +1192,11 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     const poserViewport = '[aria-label="3D 캐릭터 편집 뷰포트"]';
     await expect(page.locator(poserViewport)).toBeVisible({ timeout: 180_000 });
     let rendered: FrameStats | null = null;
-    for (let attempt = 0; attempt < 40; attempt += 1) {
+    const poserDeadline = Date.now() + 200_000;
+    while (Date.now() < poserDeadline) {
       const stats = await frameStats(page, poserViewport);
-      if (stats.distinctColors > 24) {
-        rendered = stats;
-        break;
-      }
-      await page.waitForTimeout(5_000);
+      if (stats.distinctColors > 24) { rendered = stats; break; }
+      await waitBg3dFrames(page, 15);
     }
     expect(rendered, "VRM 캐릭터가 뷰포트에 렌더되지 않았습니다.").not.toBeNull();
 
@@ -1211,12 +1211,10 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     let inserted = false;
     for (let attempt = 0; attempt < 3 && !inserted; attempt += 1) {
       await insert.click();
-      for (let waited = 0; waited < 12; waited += 1) {
-        await page.waitForTimeout(5_000);
-        if ((await poserDialog.count()) === 0) {
-          inserted = true;
-          break;
-        }
+      const closeDeadline = Date.now() + 60_000;
+      while (Date.now() < closeDeadline) {
+        if ((await poserDialog.count()) === 0) { inserted = true; break; }
+        await waitBg3dFrames(page, 15);
       }
     }
     if (!inserted) {
@@ -1241,17 +1239,19 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     const mannequinViewport = '[aria-label^="3D 데생 인형 뷰포트"]';
     await expect(page.locator(mannequinViewport)).toBeVisible({ timeout: 120_000 });
     let rendered = false;
-    for (let attempt = 0; attempt < 30 && !rendered; attempt += 1) {
+    const mannequinDeadline = Date.now() + 150_000;
+    while (Date.now() < mannequinDeadline && !rendered) {
       const stats = await frameStats(page, mannequinViewport);
       rendered = stats.distinctColors > 16;
-      if (!rendered) await page.waitForTimeout(5_000);
+      if (!rendered) await waitBg3dFrames(page, 15);
     }
     expect(rendered, "데생 인형이 뷰포트에 렌더되지 않았습니다.").toBe(true);
 
     // 캔버스 삽입은 "카메라·캡처" 섹션이 소유한다.
+    await expect(page.getByRole("button", { name: /카메라·캡처/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /카메라·캡처/ }).first().click();
-    await page.waitForTimeout(4_000);
     const capture = page.getByRole("button", { name: /캔버스로 캡처/ }).first();
+    await expect(capture).toBeVisible({ timeout: 60_000 });
     await expect(capture).toBeEnabled({ timeout: 60_000 });
     await capture.click();
     await expect(mannequinDialog).toHaveCount(0, { timeout: 120_000 });
@@ -1270,10 +1270,9 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     await openStudio(page);
 
     await openStudio3dRailTool(page, "hybrid-dcc");
-    await page.waitForTimeout(6_000);
-
-    const enteredDccRoute = page.url().includes("/dcc") || page.url().includes("surface=dcc");
     const notice = page.locator("[data-studio-status-notice-dismiss]").first();
+    await expect.poll(async () => page.url().includes("/dcc") || page.url().includes("surface=dcc") || (await notice.count()) > 0, { timeout: 10_000, intervals: [100, 250, 500] }).toBe(true);
+    const enteredDccRoute = page.url().includes("/dcc") || page.url().includes("surface=dcc");
     const explained = (await notice.count()) > 0;
 
     expect(enteredDccRoute || explained).toBe(true);

@@ -9,7 +9,6 @@ import { i18nDict } from "@/shared/lib/i18n";
 // (scripts/generate-i18n-builtins.mjs 의 LAZY_APP_BUILTIN_GROUPS 와 한 쌍이다). 분리 단계가
 // 늘어나면 이 목록에도 등록 모듈을 더해야 이 테스트가 그 키들을 계속 지켜 준다.
 import "@/domains/account/account-i18n";
-import "@/domains/admin/admin-i18n-loader";
 import "@/domains/catalog/guide-i18n";
 import "@/domains/creator/analytics/creator-analytics-i18n";
 import "@/domains/creator/production-hub/extreview-i18n";

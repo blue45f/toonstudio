@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import type { El } from "../studio-element-model";
 
 import {
@@ -117,8 +116,8 @@ describe("새 말풍선 기본 크기", () => {
     expect(studioBubbleSpawnSize("system")).toEqual({ width: 280, height: 150 });
     expect(studioBubbleSpawnSize("heart")).toEqual({ width: 200, height: 180 });
 
-    const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
-    const addBubble = host.slice(host.indexOf("  function addBubble("), host.indexOf("  function addSticker("));
+    const host = readStudioCuttoonEditorHostSource("host-relative");
+    const addBubble = host.slice(host.indexOf("  function addBubble(\n"), host.indexOf("  function addSticker(emoji:"));
     expect(addBubble).toContain("const { width, height } = studioBubbleSpawnSize(variant);");
     expect(addBubble).not.toMatch(/\b(?:width|height) = \d+;/u);
   });

@@ -1,5 +1,5 @@
 import { productionTaskAcceptsOutput, scopeContains, type ProductionProjectAggregate, type ProductionStudioDocumentRole, type ProductionTask,
-  type ProductionTaskOutputSelection, type RoleAssignment, type SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+  type ProductionTaskOutputSelection, type RoleAssignment, type SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import type { TaskOutputCapturePages } from "./production-task-output-source";
 
 const DOCUMENT_ROLES: Readonly<Record<ProductionStudioDocumentRole, { readonly ko: string; readonly en: string }>> = {

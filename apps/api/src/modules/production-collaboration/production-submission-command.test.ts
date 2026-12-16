@@ -13,7 +13,7 @@ import {
   type ProductionTaskOutputEvidence,
   type Submission,
   type SubmitProductionTaskOutputCommand,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { applyProductionSubmissionCommand } from "./production-submission-command";
 import { ProductionCollaborationRepository, type ProductionProjectAccess } from "./production-collaboration.repository";
 import { ProductionCollaborationService } from "./production-collaboration.service";

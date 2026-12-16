@@ -1,8 +1,8 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const read = (name) => readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8");
+const read = (name) => suiteSource(name);
 const source = read("nonstudio-journey-audit");
 const job = parse(source).jobs["focused-regressions"];
 const title = "체크아웃 전 미사용 SDK 정리와 디스크 여유 확인";

@@ -1,15 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
 const A11Y_PORT = Number(process.env.TOONSPECTRUM_A11Y_PORT ?? "5228");
 const baseURL = `http://127.0.0.1:${A11Y_PORT}`;
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "a11y-smoke.spec.ts",
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 4,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: [["list"]],
@@ -22,7 +25,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${A11Y_PORT} --strictPort`,
+    command: HAS_DIST_BUNDLE
+      ? `pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${A11Y_PORT} --strictPort`
+      : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${A11Y_PORT} --strictPort`,
     cwd: "../..",
     url: baseURL,
     reuseExistingServer: false,

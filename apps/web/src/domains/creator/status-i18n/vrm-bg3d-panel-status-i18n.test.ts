@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { listStudioBg3dProceduralSelections } from "../bg3d/studio-bg3d-procedural-selection";
+
 /**
  * VRM·bg3d 패널 로딩·실패·빈 상태 문구 i18n 키 이관 계약 (A4 잔여 배치 3).
  *
@@ -20,7 +22,7 @@ import { describe, expect, it } from "vitest";
 const HANGUL = /[가-힣]/;
 
 function readSource(relativePath: string): string {
-  return readFileSync(new URL(`./${relativePath}`, import.meta.url), "utf-8");
+  return readFileSync(new URL(`../${relativePath}`, import.meta.url), "utf-8");
 }
 
 /** 등록 모듈(registerI18nLocaleEntries)의 locale 블록을 파싱한다. */
@@ -93,6 +95,35 @@ const VRM_PANEL_STATUS_KEYS = [
 ] as const;
 
 const BG3D_PANEL_STATUS_KEYS = [
+  "studio.bg3dPanelStatus.bundled.propBadge",
+  "studio.bg3dPanelStatus.bundled.cc0Badge",
+  "studio.bg3dPanelStatus.bundled.providerBadge",
+  "studio.bg3dPanelStatus.bundled.cc0License",
+  "studio.bg3dPanelStatus.bundled.providerLicense",
+  "studio.bg3dPanelStatus.bundled.unreviewed",
+  "studio.bg3dPanelStatus.bundled.reviewCount",
+  "studio.bg3dPanelStatus.bundled.status",
+  "studio.bg3dPanelStatus.bundled.cc0Summary",
+  "studio.bg3dPanelStatus.bundled.quarantined",
+  "studio.bg3dPanelStatus.proceduralStarter.draftTitle",
+  "studio.bg3dPanelStatus.proceduralStarter.draftHelp",
+  "studio.bg3dPanelStatus.proceduralStarter.hideBlockouts",
+  "studio.bg3dPanelStatus.proceduralStarter.showBlockouts",
+  "studio.bg3dPanelStatus.proceduralStarter.blockoutHelp",
+  "studio.bg3dPanelStatus.proceduralStarter.reviewPending",
+  "studio.bg3dPanelStatus.proceduralStarter.blockoutLabel",
+  "studio.bg3dPanelStatus.proceduralStarter.drawCalls",
+  "studio.bg3dPanelStatus.proceduralStarter.modelerTitle",
+  "studio.bg3dPanelStatus.proceduralStarter.addTrim",
+  "studio.bg3dPanelStatus.proceduralStarter.insertBackgroundBlockout",
+  "studio.bg3dPanelStatus.proceduralStarter.insertCharacterBlockout",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-joinery-writing-desk.label",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-joinery-writing-desk.description",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-open-frame-window.label",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-open-frame-window.description",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-slatted-platform-bench.label",
+  "studio.bg3dPanelStatus.proceduralStarter.assets.ts3d-slatted-platform-bench.description",
+  "studio.bg3dPanelStatus.proceduralStarter.draftSearchPlaceholder",
   "studio.bg3dPanelStatus.editorSidebar.modelingLoading",
   "studio.bg3dPanelStatus.editorSidebar.compositeLoading",
   "studio.bg3dPanelStatus.editorSidebar.verifiedScenesLoading",
@@ -138,7 +169,8 @@ const BG3D_PANEL_STATUS_KEYS = [
   "studio.bg3dPanelStatus.sharedStage.backgroundOnlyLabel",
   "studio.bg3dPanelStatus.sharedStage.backgroundOnlyMessage",
   "studio.bg3dPanelStatus.sharedStage.checkNeededLabel",
-  "studio.bg3dPanelStatus.sharedStage.unavailableMessage",
+  "studio.bg3dPanelStatus.sharedStage.retryActor",
+  "studio.bg3dPanelStatus.sharedStage.previewOnlyItems",
   "studio.bg3dPanelStatus.sharedStage.preparingLabel",
   "studio.bg3dPanelStatus.sharedStage.preparingMessage",
   "studio.bg3dPanelStatus.sharedStage.previewOnlyMessage",
@@ -252,6 +284,10 @@ const VRM_CONSUMERS = [
 ] as const;
 
 const BG3D_CONSUMERS = [
+  "bg3d/studio-bg3d-bundled-environment-library.ts",
+  "bg3d/studio-bg3d-editor-recipe-run.ts",
+  "bg3d/StudioBg3dAuthoredEnvironmentCyclesPanel.tsx",
+  "bg3d/StudioBg3dKitbashCharacterModelerPanel.tsx",
   "bg3d/StudioBg3dEditorSidebar.tsx",
   "bg3d/StudioBg3dImmersivePanel.tsx",
   "bg3d/StudioReferenceRebuildPresets.tsx",
@@ -339,6 +375,11 @@ describe("studio vrm/bg3d panel status i18n batch3", () => {
       expect(blocks.en[key], `en missing ${key}`).toBeTruthy();
       expect(HANGUL.test(blocks.en[key] ?? ""), `en value has Hangul: ${key}`).toBe(false);
     }
+    for (const locale of [blocks.ko, blocks.en]) {
+      expect(locale["studio.bg3dPanelStatus.sharedStage.retryActor"]).toContain("{name}");
+      expect(locale["studio.bg3dPanelStatus.sharedStage.previewOnlyItems"]).toContain("{name}");
+      expect(locale["studio.bg3dPanelStatus.sharedStage.previewOnlyItems"]).toContain("{items}");
+    }
     expect(blocks.ko["studio.bg3dPanelStatus.sharedStage.processingLabel"]).toBe("장면 처리 중");
     expect(blocks.ko["studio.bg3dPanelStatus.sharedStage.preparingMessage"]).toBe(
       "캐릭터 렌더 {ready}/{total}명 준비됨 · 모두 준비되면 이 배경과 연결할 수 있어요.",
@@ -353,26 +394,28 @@ describe("studio vrm/bg3d panel status i18n batch3", () => {
 
   it("studio.bg3dPanelStatus 키가 소비 파일에서 실제로 참조되고 미등록 참조가 없다", () => {
     const consumerSource = BG3D_CONSUMERS.map((file) => readSource(file)).join("\n");
-    for (const key of BG3D_PANEL_STATUS_KEYS) {
-      if (/^studio\.bg3dPanelStatus\.measurement\.(?:document-rejected|measurement-invalid|scene-unavailable|source-changed)$/u.test(key)) {
-        const code = key.slice("studio.bg3dPanelStatus.measurement.".length);
-        const measurementPanel = readSource("bg3d/StudioBg3dMeasurementPanel.tsx");
-        expect(measurementPanel).toContain("t(`studio.bg3dPanelStatus.measurement.${committed.code}`, fallback)");
-        expect(measurementPanel).toContain(`"${code}":`);
-      } else {
-        expect(consumerSource.includes(`"${key}"`), `unreferenced key: ${key}`).toBe(true);
-      }
-    }
     const referenced = new Set(
-      [...consumerSource.matchAll(/"(studio\.bg3dPanelStatus\.[A-Za-z0-9.]+)"/g)].map(
+      [...consumerSource.matchAll(/"(studio\.bg3dPanelStatus\.[A-Za-z0-9.-]+)"/g)].map(
         (match) => match[1] ?? "",
       ),
     );
-    for (const key of referenced) {
-      expect(
-        (BG3D_PANEL_STATUS_KEYS as readonly string[]).includes(key),
-        `dangling key reference: ${key}`,
-      ).toBe(true);
+
+    const measurementPanel = readSource("bg3d/StudioBg3dMeasurementPanel.tsx");
+    expect(measurementPanel).toContain("t(`studio.bg3dPanelStatus.measurement.${committed.code}`, fallback)");
+    for (const code of ["document-rejected", "measurement-invalid", "scene-unavailable", "source-changed"]) {
+      expect(measurementPanel).toContain(`"${code}":`);
+      referenced.add(`studio.bg3dPanelStatus.measurement.${code}`);
     }
+
+    const starterPanel = readSource("bg3d/StudioBg3dProceduralStarterPanel.tsx");
+    for (const field of ["label", "description"]) {
+      expect(starterPanel).toContain(
+        `t(\`studio.bg3dPanelStatus.proceduralStarter.assets.\${asset.id}.${field}\`, asset.${field})`,
+      );
+      for (const asset of listStudioBg3dProceduralSelections()) {
+        referenced.add(`studio.bg3dPanelStatus.proceduralStarter.assets.${asset.id}.${field}`);
+      }
+    }
+    expect([...referenced].sort()).toEqual([...BG3D_PANEL_STATUS_KEYS].sort());
   });
 });

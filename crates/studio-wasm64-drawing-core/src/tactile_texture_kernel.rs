@@ -609,7 +609,8 @@ pub fn stamp_tactile_bristle_rgba(
             }
             let r_norm = r_sq.sqrt();
             let core_mask = smoothstep_inv(r_norm - 1.0, core_inv_span);
-            let paper_h = paper_lut.sample_bilinear_wrapped_inv(x as f32, y as f32, inv_paper_scale);
+            let paper_h =
+                paper_lut.sample_bilinear_wrapped_inv(x as f32, y as f32, inv_paper_scale);
             let tooth_factor = (1.0 - tooth_strength)
                 + tooth_strength * smoothstep_inv(paper_h - tooth_lo, INV_TOOTH_SPAN);
 
@@ -630,9 +631,8 @@ pub fn stamp_tactile_bristle_rgba(
             let bristle_factor = (1.0 - split_drive) + split_drive * bristle_peak;
             let rim_band = rational_bell(((r_norm - 0.84) * (1.0 / 0.11)).powi(2));
             let capillary = (1.0 - 0.36 * wetness * (1.0 - r_norm)) + 0.62 * wetness * rim_band;
-            let eff_a = clamp01(
-                eff_alpha_scale * core_mask * tooth_factor * bristle_factor * capillary,
-            );
+            let eff_a =
+                clamp01(eff_alpha_scale * core_mask * tooth_factor * bristle_factor * capillary);
             if eff_a <= 1e-4 {
                 continue;
             }

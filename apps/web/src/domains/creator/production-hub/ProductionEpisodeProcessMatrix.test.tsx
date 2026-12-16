@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { StudioArtifactRecord, StudioRevisionRecord } from "../project-graph/studio-project-graph-contract";
 import { createProductionDemoProject } from "./production-demo";

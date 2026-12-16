@@ -1,4 +1,5 @@
 import type { ContentIntensity } from "./engagement-model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type TasteFormat = "all" | "webtoon" | "webnovel";
 export type TasteStatus = "all" | "ongoing" | "completed";
@@ -16,11 +17,7 @@ export interface TasteSpectrumCsvInput {
 }
 
 export function escapeTasteCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildTasteSpectrumCsv(input: TasteSpectrumCsvInput): string {

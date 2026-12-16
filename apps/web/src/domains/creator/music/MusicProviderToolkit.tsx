@@ -16,7 +16,7 @@ import {
 } from "./studio-music-provider-catalog";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
-import type { MusicBrief } from "@toonstudio/core/studio-music";
+import type { MusicBrief } from "@toonstudio/contracts/studio-music";
 
 interface MusicProviderToolkitProps {
   readonly brief: MusicBrief;

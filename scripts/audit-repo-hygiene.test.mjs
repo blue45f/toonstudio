@@ -162,6 +162,10 @@ test("죽은 고아 스크립트(깨진 임포트·원샷 패처·구 src 경로
       "scripts/broken-import.mjs": "import { x } from './deleted-module.mjs';\nconsole.log(x);\n",
       "scripts/one-off-patcher.mjs": "import { writeFile } from 'node:fs/promises';\nasync function patch(f, a, b) { await writeFile(f, a.replace(a, b)); }\npatch('apps/web/src/a.ts', 'x', 'y');\n",
       "scripts/old-src-path.cjs": "const path = require('node:path');\nconst p = path.join(root, 'src/domains/creator/foo.ts');\nconsole.log(p);\n",
+      "tests/benchmarks/run.ts": `import "../../scripts/browser.ts";`,
+      "scripts/browser.ts": "export {};",
+      "docs/help.md": "Run helper.mjs from the script directory.",
+      "scripts/helper.mjs": "export {};",
       "scripts/manual-cli.mjs": "console.log('manual cli');\n",
     },
     async (root) => {

@@ -14,6 +14,7 @@
  */
 
 import type { StudioImageDataLike } from "../filter/filters";
+import { tryWasmBoxBlurRgbF32 } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위
@@ -106,6 +107,12 @@ function boxBlur(src: Uint8ClampedArray, width: number, height: number, radius: 
     // 반경 0이면 블러 없음 — 원본을 그대로 복사(고주파=0).
     for (let i = 0; i < src.length; i++) out[i] = src[i]!;
     return out;
+  }
+  if (width > 0 && height > 0 && r <= 128 && src.length === width * height * 4) {
+    if (tryWasmBoxBlurRgbF32(src, out, width, height, r)) {
+      for (let i = 3; i < out.length; i += 4) out[i] = src[i]!;
+      return out;
+    }
   }
   const inv = 1 / (2 * r + 1); // 창 평균 정규화 계수
   const tmp = new Float32Array(src.length); // 가로 패스 중간 버퍼

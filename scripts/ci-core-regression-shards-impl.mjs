@@ -108,7 +108,6 @@ export function shardForTarget(target) {
     || target === "scripts/run-postgres-integration-tests.test.mjs"
     || target === "apps/web/config/vite-admin-quality-entry.test.ts"
     || target === "apps/web/src/domains/admin/router/AdminRouter.test.tsx"
-    || target === "apps/web/src/domains/admin/admin-i18n-loader.test.ts"
     || target === "apps/web/src/domains/creator/production-hub"
     || target.startsWith("apps/web/src/domains/creator/production-hub/")
     || target === "packages/contracts/src/production-workflow.test.ts"
@@ -121,7 +120,7 @@ export function shardForTarget(target) {
     || target === "scripts/prepare-managed-database-bootstrap.test.mjs"
     || target === "scripts/provision-cloudflare-free-data-plane.test.mjs"
     || target === "scripts/provision-gcp-free-data-plane.test.mjs"
-    || target.startsWith("packages/core/")
+    || target.startsWith("packages/contracts/")
     // 기능 문서를 디스크에서 읽어 코드와 대조하는 시험은 문서를 내려받는 product 샤드에서만 돈다.
     || target === "apps/web/src/domains/creator/assistant/webtoon-tension-map-docs.test.ts"
     || target === "apps/web/src/domains/creator/charm/studio-charm-bar-host-contract.test.ts"

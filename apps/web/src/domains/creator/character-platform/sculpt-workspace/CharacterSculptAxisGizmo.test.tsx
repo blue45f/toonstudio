@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const BEHIND = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
 
 function host(elements: number[], status = "ready"): StudioVrmPoserHost {
-  return { status, captureRef: { current: { camera: { matrixWorldInverse: { elements } } } } };
+  return poserTestHost({ status, captureRef: { current: { camera: { matrixWorldInverse: { elements } } } } });
 }
 
 beforeEach(() => {

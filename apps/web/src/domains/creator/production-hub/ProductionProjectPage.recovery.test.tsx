@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ProductionProjectPage } from "./ProductionHubPage";
 import { createProductionDemoProject } from "./production-demo";
-import type { ScopeRef } from "@toonstudio/core/production";
+import type { ScopeRef } from "@toonstudio/contracts/production";
 import { useApp } from "@/shared/lib/store";
 import { AppApiError } from "@/platform/api-error";
 import { AUTH_MODAL_REQUEST_EVENT } from "@/shared/lib/auth-modal-intent";

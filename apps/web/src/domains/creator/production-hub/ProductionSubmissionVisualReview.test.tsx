@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProductionTaskOutputEvidence } from "@toonstudio/core/production";
+import type { ProductionTaskOutputEvidence } from "@toonstudio/contracts/production";
 import { deriveStudioReviewPageMapping } from "@toonstudio/studio-project-model";
 import { api } from "@/platform/api";
 import type { StudioReviewPreviewResult } from "../project-graph/studio-project-graph-client";

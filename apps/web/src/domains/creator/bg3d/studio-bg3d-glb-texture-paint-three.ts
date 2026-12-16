@@ -21,10 +21,18 @@ import {
   getStudioBg3dModelTexturePaintForTarget,
   resolveStudioBg3dGlbTexturePaintSize,
   resolveStudioBg3dSeamPaddingPasses,
+  resolveStudioBg3dSeamWrapOffsets,
   createStudioBg3dModelTexturePaintTargetKey,
   type StudioBg3dGlbPaintCanvas,
   type StudioBg3dModelTexturePaint,
 } from "./studio-bg3d-glb-texture-paint";
+import type { StudioBg3dTexturePaintStroke } from "./studio-bg3d-texture-paint";
+import {
+  computeStudioBg3dStrokeDirtyRect,
+  createStudioVrmTexturePaintDirtyRectSync,
+  type StudioVrmTexturePaintGpuDirtyRect,
+  type StudioVrmTexturePaintRendererLike,
+} from "../vrm/studio-vrm-texture-paint-gpu-upload";
 
 type PaintableMaterial = THREE.Material & {
   map?: THREE.Texture | null;
@@ -134,7 +142,32 @@ export interface StudioBg3dGlbTexturePaintApplication {
   readonly resolutionCapped: boolean;
   /** 픽셀 블리드가 실제로 적용된 대상 수(미지원 환경이면 0 — 거짓 완료를 막는 근거). */
   readonly seamBleedTargetCount: number;
+  update?(
+    nextPaint: StudioBg3dModelTexturePaint | null | undefined,
+    options?: { readonly renderer?: StudioVrmTexturePaintRendererLike | null },
+  ): boolean;
   dispose(): void;
+}
+
+function readGlbCanvasDirtyRgba(
+  canvas: StudioBg3dGlbPaintCanvas,
+  rect: StudioVrmTexturePaintGpuDirtyRect,
+): Uint8Array | Uint8ClampedArray | null {
+  const ctx = canvas.getContext("2d");
+  return ctx?.getImageData?.(rect.x, rect.y, rect.width, rect.height)?.data ?? null;
+}
+
+function unionDirtyRect(
+  left: StudioVrmTexturePaintGpuDirtyRect | null,
+  right: StudioVrmTexturePaintGpuDirtyRect | null,
+): StudioVrmTexturePaintGpuDirtyRect | null {
+  if (!left) return right;
+  if (!right) return left;
+  const x = Math.min(left.x, right.x);
+  const y = Math.min(left.y, right.y);
+  const farX = Math.max(left.x + left.width, right.x + right.width);
+  const farY = Math.max(left.y + left.height, right.y + right.height);
+  return { x, y, width: farX - x, height: farY - y };
 }
 
 /**
@@ -147,6 +180,7 @@ export function applyStudioBg3dGlbTexturePaint(
   paint: StudioBg3dModelTexturePaint | null | undefined,
   options: {
     readonly createCanvas?: (width: number, height: number) => StudioBg3dGlbPaintCanvas;
+    readonly renderer?: StudioVrmTexturePaintRendererLike | null;
   } = {},
 ): StudioBg3dGlbTexturePaintApplication {
   const createCanvas = options.createCanvas ?? ((width: number, height: number) => {
@@ -155,9 +189,20 @@ export function applyStudioBg3dGlbTexturePaint(
     canvas.height = height;
     return canvas as unknown as StudioBg3dGlbPaintCanvas;
   });
+  const dirtySync = createStudioVrmTexturePaintDirtyRectSync();
   const appliedTargetKeys: string[] = [];
   const paintedTextures: THREE.Texture[] = [];
   const touchedMaterials: { material: PaintableMaterial; originalMap: THREE.Texture }[] = [];
+  const entries: {
+    readonly targetKeys: readonly string[];
+    readonly surface: StudioBg3dGlbTexturePaintSurface;
+    readonly texture: THREE.CanvasTexture;
+    readonly width: number;
+    readonly height: number;
+    readonly seamPasses: number;
+    readonly wrap: boolean;
+    strokes: readonly StudioBg3dTexturePaintStroke[];
+  }[] = [];
   let resolutionCapped = false;
   let seamBleedTargetCount = 0;
 
@@ -179,6 +224,11 @@ export function applyStudioBg3dGlbTexturePaint(
         getStudioBg3dModelTexturePaintForTarget(paint, target.targetKey)?.strokes ?? []);
       if (strokes.length === 0) continue;
       const originalMap = first.originalMap;
+      const seamPasses = resolveStudioBg3dSeamPaddingPasses({
+        skinned: ordered.some((target) => target.skinned),
+        width: size.width,
+        height: size.height,
+      });
       const surface = new StudioBg3dGlbTexturePaintSurface({
         createCanvas,
         width: size.width,
@@ -188,11 +238,7 @@ export function applyStudioBg3dGlbTexturePaint(
           if (image) context.drawImage(image, 0, 0, size.width, size.height);
         },
         paint: { version: 1, strokes },
-        seamPasses: resolveStudioBg3dSeamPaddingPasses({
-          skinned: ordered.some((target) => target.skinned),
-          width: size.width,
-          height: size.height,
-        }),
+        seamPasses,
         wrapU: first.wrapRepeat,
         wrapV: first.wrapRepeat,
       });
@@ -212,11 +258,20 @@ export function applyStudioBg3dGlbTexturePaint(
       texture.matrixAutoUpdate = originalMap.matrixAutoUpdate;
       texture.matrix.copy(originalMap.matrix);
       texture.anisotropy = originalMap.anisotropy;
+      dirtySync.sync({
+        texture,
+        textureWidth: size.width,
+        textureHeight: size.height,
+        dirtyRect: { x: 0, y: 0, width: 0, height: 0 },
+        renderer: options.renderer,
+      });
       paintedTextures.push(texture);
       touchedMaterials.push({ material, originalMap });
+      const targetKeys = ordered.map((t) => t.targetKey);
+      entries.push({ targetKeys, surface, texture, width: size.width, height: size.height, seamPasses, wrap: first.wrapRepeat, strokes });
       material.map = texture;
       material.needsUpdate = true;
-      for (const target of ordered) appliedTargetKeys.push(target.targetKey);
+      for (const targetKey of targetKeys) appliedTargetKeys.push(targetKey);
     }
   }
 
@@ -225,6 +280,48 @@ export function applyStudioBg3dGlbTexturePaint(
     appliedTargetKeys,
     resolutionCapped,
     seamBleedTargetCount,
+    update(nextPaint, updateOptions = {}) {
+      if (disposed || !nextPaint || entries.length === 0) return false;
+      if (nextPaint.targets.length !== appliedTargetKeys.length
+        || nextPaint.targets.some(({ targetKey }) => !appliedTargetKeys.includes(targetKey))) return false;
+      for (const entry of entries) {
+        const nextStrokes = entry.targetKeys.flatMap((key) =>
+          getStudioBg3dModelTexturePaintForTarget(nextPaint, key)?.strokes ?? []);
+        if (nextStrokes.length === 0) return false;
+        const isAppend = nextStrokes.length >= entry.strokes.length
+          && entry.strokes.every((s, i) => nextStrokes[i] === s);
+        if (nextStrokes.length === entry.strokes.length && isAppend) continue;
+        if (isAppend) {
+          let dirty: StudioVrmTexturePaintGpuDirtyRect | null = null;
+          const pad = entry.seamPasses * 2 + 4;
+          for (let i = entry.strokes.length; i < nextStrokes.length; i += 1) {
+            const added = nextStrokes[i]!;
+            if (!entry.surface.commitStroke(added)) return false;
+            // 반복 텍스처의 반대편에도 획이 걸치면 양쪽을 모두 갱신한다.
+            if (entry.wrap && resolveStudioBg3dSeamWrapOffsets(added).length > 1) {
+              dirty = { x: 0, y: 0, width: entry.width, height: entry.height };
+              continue;
+            }
+            dirty = unionDirtyRect(dirty, computeStudioBg3dStrokeDirtyRect(added.points, added.size, entry.width, entry.height, pad));
+          }
+          entry.strokes = nextStrokes;
+          dirtySync.sync({
+            texture: entry.texture,
+            textureWidth: entry.width,
+            textureHeight: entry.height,
+            dirtyRect: dirty ?? { x: 0, y: 0, width: entry.width, height: entry.height },
+            renderer: updateOptions.renderer ?? options.renderer,
+            readDirtyRectRgba: (r) => readGlbCanvasDirtyRgba(entry.surface.canvas, r),
+          });
+        } else {
+          entry.surface.setPaint({ version: 1, strokes: nextStrokes });
+          entry.strokes = nextStrokes;
+          dirtySync.reset(entry.texture);
+          entry.texture.needsUpdate = true;
+        }
+      }
+      return true;
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -234,7 +331,10 @@ export function applyStudioBg3dGlbTexturePaint(
           material.needsUpdate = true;
         }
       }
-      for (const texture of paintedTextures) texture.dispose();
+      for (const texture of paintedTextures) {
+        dirtySync.reset(texture);
+        texture.dispose();
+      }
     },
   };
 }

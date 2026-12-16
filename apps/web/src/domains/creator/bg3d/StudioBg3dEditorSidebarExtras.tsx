@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -13,7 +13,7 @@ import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host
 import { createStudioBg3dPrimitiveEditHostPorts } from "./studio-bg3d-primitive-edit-host";
 import { createStudioBg3dSceneGlbHostPorts } from "./studio-bg3d-scene-glb-host"; import { useStudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-host"; import { createStudioBg3dRenderEffectsPorts } from "./studio-bg3d-render-effects-ports";
 
-export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> }) {
+export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBag }) {
   const {
     Aperture, Camera, ChevronDown, CircleDashed, Copy, Globe, Hexagon, Loader2, Move, PencilLine, RotateCcw,
     Ruler, Save, ScanLine, Scissors, Trash2, SunMoon, SlidersVertical, ZoomIn, ZoomOut, Suspense,
@@ -82,10 +82,10 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
     const viewportAspectRatio = viewportWidth > 0 && viewportHeight > 0
       ? viewportWidth / viewportHeight
       : sceneBaseDocument.output.exportAspectRatio;
-    const groundingReceipts = new Map<string, any>(sharedCharacters.flatMap((character: any) => {
-      const receipt = sharedCharacterGroundings[character.runtimeKey]
+    const groundingReceipts = new Map(sharedCharacters.flatMap((character) => {
+      const grounding = sharedCharacterGroundings[character.runtimeKey]
         ?? sharedCharacterGroundings[character.modelRuntimeKey];
-      return receipt ? [[character.elementId, receipt] as const] : [];
+      return grounding?.ok ? [[character.elementId, grounding.receipt] as const] : [];
     }));
     const runtimeFailure = engineRuntime.deviceLostMessage
       ? {
@@ -143,7 +143,9 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
     viewportBoxSize?.width,
   ]);
   /* eslint-enable react-hooks/preserve-manual-memoization */
-  const [professionalRuntimeReadiness, setProfessionalRuntimeReadiness] = useReactState<any>();
+  const [professionalRuntimeReadiness, setProfessionalRuntimeReadiness] = useReactState<
+    import("./studio-bg3d-professional-runtime-readiness").StudioBg3dProfessionalRuntimeReadiness
+  >();
   useReactEffect(() => {
     if (!open || viewEditorSection !== "prosuite") {
       setProfessionalRuntimeReadiness(undefined);
@@ -454,7 +456,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                   ltCaptureAspectPresetId,
                   ltCaptureAspectPresets,
                   updateLtExportAspectRatio,
-                  ltLineSettings, ltStylePreview: h.ltStylePreview,
+                  ltLineSettings, ltStylePreview: h.ltStylePreview ?? undefined,
                   LT_TONE_MODE_LABELS,
                   ltToneSettings,
                   LT_TONE_TYPE_LABELS,
@@ -536,7 +538,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                   </div>
                 )}
 
-                {modelsPanelActivated ? (
+                {modelsPanelActivated ? (LazyStudioBg3dAssetLibraryPanel ? (
                   <Suspense
                     fallback={(
                       <StudioPanelLoading labelKey="studio.canvas.panelLoading.assetLibrary3d" labelFallback="3D 소재 라이브러리를 불러오는 중이에요." />
@@ -557,7 +559,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                       onDelete={handleDeleteModelFromLibrary} onApplyWebtoonQuickLook={(look: import("./studio-bg3d-webtoon-asset-normalizer").WebtoonNprQuickLookPreset) => { h.setLineArtPreview?.(true); updateLtLineSettings(look.linePatch); updateLtToneSettings(look.tonePatch); if (look.atmospherePresetId) h.applyWebtoonAtmospherePreset?.(look.atmospherePresetId); }}
                     />
                   </Suspense>
-                ) : null}
+                ) : null) : null}
               </section>
     </>
   );

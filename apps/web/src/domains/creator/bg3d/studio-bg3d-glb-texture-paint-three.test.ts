@@ -131,4 +131,69 @@ describe("applyStudioBg3dGlbTexturePaint", () => {
     expect(application.resolutionCapped).toBe(true);
     application.dispose();
   });
+
+  it("획이 추가될 때 동일 텍스처를 유지하고 dirtyRect만 WebGL2 texSubImage2D로 부분 업로드한다", () => {
+    const root = new THREE.Group();
+    const mesh = fakeMesh({ map: fakeTexture(256, 256) });
+    root.add(mesh);
+    const material = (mesh as THREE.Mesh).material as THREE.MeshStandardMaterial;
+    const texSubImage2DCalls: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const glTextureToken = { id: "glb-gl-tex" };
+    const renderer = {
+      properties: { get: () => ({ __webglTexture: glTextureToken }) },
+      getContext: () => ({
+        TEXTURE_2D: 0x0de1,
+        RGBA: 0x1908,
+        UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        bindTexture: () => undefined,
+        pixelStorei: () => undefined,
+        texSubImage2D: (_t: number, _l: number, x: number, y: number, w: number, h: number) => {
+          texSubImage2DCalls.push({ x, y, w, h });
+        },
+      }),
+    };
+    const collection = collectStudioBg3dGlbTexturePaintTargets(root);
+    const application = applyStudioBg3dGlbTexturePaint(collection.targets, paint, {
+      renderer,
+      createCanvas: (width, height) => {
+        const base = stubContext();
+        const pixels = new Uint8ClampedArray(width * height * 4);
+        return {
+          width,
+          height,
+          getContext: () => ({
+            ...base,
+            getImageData: (_x: number, _y: number, w: number, h: number) => ({
+              data: pixels.subarray(0, w * h * 4),
+              width: w,
+              height: h,
+            }),
+          }),
+          toDataURL: () => "data:image/png;base64,x",
+        };
+      },
+    });
+    const firstTexture = material.map!;
+    const initialStroke = paint.targets[0]!.paint.strokes[0]!;
+    const nextPaint: StudioBg3dModelTexturePaint = {
+      version: 1,
+      targets: [{
+        targetKey: "mesh-0",
+        paint: {
+          version: 1,
+          strokes: [
+            initialStroke,
+            { color: "#00ff00", size: 0.04, opacity: 1, points: [[0.25, 0.25]] },
+          ],
+        },
+      }],
+    };
+    expect(application.update?.(nextPaint, { renderer })).toBe(true);
+    expect(material.map).toBe(firstTexture);
+    expect(texSubImage2DCalls).toHaveLength(1);
+    expect(texSubImage2DCalls[0]!.w).toBeLessThan(256);
+    expect(texSubImage2DCalls[0]!.h).toBeLessThan(256);
+    application.dispose();
+  });
 });

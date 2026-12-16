@@ -1,4 +1,4 @@
-import { MEMBERSHIP_PLAN_POLICIES, type MembershipPlanId } from "@toonstudio/core/membership-wallet";
+import { MEMBERSHIP_PLAN_POLICIES, type MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
 import { useReducedMotion } from "motion/react";
 
 import { formatPolicyNumber, formatPolicyStorage } from "@/domains/marketing/pricing-workstyle-matcher";

@@ -32,7 +32,7 @@ const toolBeltContractSource = readFileSync(
   "utf8",
 );
 const inspectorSource = readStudioInspectorAsideSurface();
-const canvasViewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const canvasViewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const companionToolExecutorSource = readFileSync(
   new URL("../workspace/companion-tool-command-executor.ts", import.meta.url),
   "utf8",
@@ -169,7 +169,7 @@ describe("StudioPage tool transition boundary", () => {
     expect(apply).toContain("colorRangeAbortRef.current?.abort();");
     expect(apply).toContain("const controller = new AbortController();");
     expect(apply).toContain(
-      'await import("./studio-color-range-browser")',
+      'await import("./color/color-range-browser")',
     );
     expect(apply).toContain("colorRangeSelectionFromImage(");
     expect(apply).toContain("signal: controller.signal");
@@ -297,7 +297,7 @@ describe("StudioPage tool transition boundary", () => {
   it("routes tutorial drawing actions through the stroke-safe primary transition", () => {
     const start = studioPageSource.indexOf("function handleTutorialTry(");
     const end = studioPageSource.indexOf(
-      "const [quickStartDismissed",
+      "function executeQuickAction(action:",
       start,
     );
     const tutorial = studioPageSource.slice(start, end);
@@ -366,7 +366,7 @@ describe("StudioPage tool transition boundary", () => {
 
   it("preserves independent paint and erase snapshots across explicit mode switches", () => {
     const transitionStart = studioPageSource.indexOf(
-      "function activatePrimaryCanvasTool(",
+      "function activatePrimaryCanvasTool(\n",
     );
     const transitionEnd = studioPageSource.indexOf(
       "activatePrimaryCanvasToolRef.current = activatePrimaryCanvasTool;",
@@ -507,7 +507,7 @@ describe("StudioPage tool transition boundary", () => {
 
   it("routes mobile and keyboard primary tools through one stroke-safe transition", () => {
     const transitionStart = studioPageSource.indexOf(
-      "function activatePrimaryCanvasTool(",
+      "function activatePrimaryCanvasTool(\n",
     );
     // Keep the pure stroke-safe transition free of inspector side effects; the
     // CSP properties reveal lives in activateDrawToolWithProperties immediately after.
@@ -611,8 +611,8 @@ describe("StudioPage tool transition boundary", () => {
 
   it("keeps the eyedropper a toggle on every surface, including the quick deck", () => {
     // 감사 근거: 키보드 I·툴레일은 토글인데 Quick Deck/라디얼만 "항상 켜기"였다.
-    const start = studioPageSource.indexOf('function executeQuickAction(');
-    const end = studioPageSource.indexOf("const mobileHistoryGestureRef", start);
+    const start = studioPageSource.indexOf('function executeQuickAction(action:');
+    const end = studioPageSource.indexOf("function ensurePixelToolTarget(", start);
     const quickAction = studioPageSource.slice(start, end);
 
     expect(start).toBeGreaterThanOrEqual(0);

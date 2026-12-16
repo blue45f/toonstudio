@@ -164,9 +164,8 @@ pub fn classify_upstream_rejection(
         };
     }
 
-    let cf_quota = provider == AiProviderId::Cloudflare
-        && http_status == 403
-        && business_code == Some("5035");
+    let cf_quota =
+        provider == AiProviderId::Cloudflare && http_status == 403 && business_code == Some("5035");
     let qwen_quota = provider == AiProviderId::Qwen
         && http_status == 403
         && business_code == Some("AllocationQuota.FreeTierOnly");

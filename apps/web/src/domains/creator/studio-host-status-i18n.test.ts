@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 /**
  * StudioCuttoonEditorHost 로딩·실패 문구 i18n 키 이관 계약 (A4 잔여 배치 2).
  *
@@ -263,14 +265,14 @@ describe("studio host status i18n batch2", () => {
   });
 
   it("studio.hostStatus 키가 호스트에서 실제로 참조되고 미등록 참조가 없다", () => {
-    const hostSource = readSource("StudioCuttoonEditorHost.tsx");
+    const hostSource = readStudioCuttoonEditorHostSource("host-relative");
     const source = [
       hostSource,
       readSource("cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
       readSource("cuttoon-edit/studio-image-ai-executors.ts"),
     ].join("\n");
     expect(hostSource.includes('import "./studio-host-status-i18n";')).toBe(true);
-    expect(hostSource).toContain('await import("./studio-cuttoon-edit/studio-image-ai-executors")');
+    expect(hostSource).toContain('await import("./cuttoon-edit/studio-image-ai-executors")');
     for (const key of HOST_STATUS_KEYS) {
       expect(source.includes(`"${key}"`), `unreferenced key: ${key}`).toBe(true);
     }

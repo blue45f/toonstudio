@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb, type StudioBg3dGlbFailureCode } from "../bg3d/studio-bg3d-glb-validation";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { sha256HexPortable } from "../studio-sha256";
@@ -65,7 +64,10 @@ export async function renderCharacterGlb(file: File, size: number, views: readon
   checkConversionAbort(signal);
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => { if (!url.startsWith("blob:")) throw new Error("외부 3D 리소스는 불러오지 않아요."); return url; });
-  const gltf = await new GLTFLoader(manager).parseAsync(new Uint8Array(validated.verifiedBytes).buffer, "");
+  const { createStudioBg3dGltfLoader } = await import("../bg3d/studio-bg3d-gltf-loader");
+  const loader = await createStudioBg3dGltfLoader({ manager });
+  checkConversionAbort(signal);
+  const gltf = await loader.parseAsync(new Uint8Array(validated.verifiedBytes).buffer, "");
   const root = gltf.scene; const allocated = new Set<THREE.Material>();
   const meshes: { mesh: THREE.Mesh; original: THREE.Material | THREE.Material[]; depth: THREE.Material[]; normal: THREE.Material[] }[] = [];
   let renderer: THREE.WebGLRenderer | undefined; let mixer: THREE.AnimationMixer | undefined;

@@ -406,7 +406,7 @@ mod tests {
             Ok(OutboundResponse {
                 status: 200,
                 headers: vec![],
-                body,
+                body: body.into(),
             })
         }
     }

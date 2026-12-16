@@ -1,13 +1,4 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface BusinessInquiryPathCsvRow {
   id: string;
@@ -29,14 +20,14 @@ export function buildBusinessInquiryPathsCsv(
     locale === "en"
       ? ["Type ID", "Inquiry Path", "Description", "Direct Path"]
       : ["유형 ID", "문의 경로", "안내 설명", "직접 경로"];
-  const csvRows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const csvRows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const row of rows) {
     csvRows.push([
-      sanitizeCsvCell(row.id),
-      sanitizeCsvCell(row.label),
-      sanitizeCsvCell(row.summary),
-      sanitizeCsvCell(row.href),
+      escapeCsvCell(row.id),
+      escapeCsvCell(row.label),
+      escapeCsvCell(row.summary),
+      escapeCsvCell(row.href),
     ]);
   }
 
@@ -45,14 +36,5 @@ export function buildBusinessInquiryPathsCsv(
 
 export function downloadBusinessInquiryCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

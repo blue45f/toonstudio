@@ -279,7 +279,7 @@ PY
 
 ### 6.5 배포 확인
 
-읽기 전용 운영 진단은 수동 전용 [`onpod-admin-readonly-audit.yml`](../../.github/workflows/onpod-admin-readonly-audit.yml)을 사용한다. 입력 `release_sha`는 실행 checkout과 현재 `origin/main`에 정확히 일치하는 소문자 40자리 SHA여야 한다. 현재 Standard 앱을 진단하려면 기본값이 `false`인 `allow_paid_running_app`을 명시적으로 `true`로 전달한다. 실행 시에도 알려진 유료 플랜·`running`·`single`·`always_on=true`·`sleeps_when_idle=false`를 모두 확인하며, `free_tier` 필드 누락은 `unknown`으로 남긴다. 워크플로는 운영 자격증명을 주입하기 전에 자체 읽기 전용 계약 테스트를 실행한다. 이 예외는 고정 읽기 전용 진단에만 적용되고 resume·재시작·플랜 변경·마이그레이션을 허용하지 않는다.
+읽기 전용 운영 진단은 수동 전용 [`operations.yml`](../../.github/workflows/operations.yml)의 `onpod-admin-readonly-audit` 스위트를 사용한다. 입력 `release_sha`는 실행 checkout과 현재 `origin/main`에 정확히 일치하는 소문자 40자리 SHA여야 한다. 현재 Standard 앱을 진단하려면 기본값이 `false`인 `allow_paid_running_app`을 명시적으로 `true`로 전달한다. 실행 시에도 알려진 유료 플랜·`running`·`single`·`always_on=true`·`sleeps_when_idle=false`를 모두 확인하며, `free_tier` 필드 누락은 `unknown`으로 남긴다. 워크플로는 운영 자격증명을 주입하기 전에 자체 읽기 전용 계약 테스트를 실행한다. 이 예외는 고정 읽기 전용 진단에만 적용되고 resume·재시작·플랜 변경·마이그레이션을 허용하지 않는다.
 
 ```sh
 # 전제: 변경된 읽기 전용 워크플로가 main에 반영됐고, 현재 origin/main의 정확한 SHA를 확인했다.

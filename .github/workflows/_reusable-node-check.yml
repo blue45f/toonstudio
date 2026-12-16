@@ -1,0 +1,51 @@
+name: node verification
+on:
+  workflow_call:
+    inputs:
+      suite: { required: true, type: string }
+      timeout: { required: true, type: number }
+      runner: { required: true, type: string }
+permissions:
+  contents: read
+concurrency:
+  group: node-${{ github.run_id }}-${{ inputs.suite }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ inputs.timeout }}
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - if: inputs.suite == 'studio-competitor-replacement-certification'
+        uses: ./.github/actions/studio-competitor-replacement-certification
+      - if: inputs.suite == 'studio-music-regression'
+        uses: ./.github/actions/studio-music-regression
+      - if: inputs.suite == 'studio-approachable-ux'
+        uses: ./.github/actions/studio-approachable-ux
+      - if: inputs.suite == 'studio-local-document-regressions'
+        uses: ./.github/actions/studio-local-document-regressions
+      - if: inputs.suite == 'studio-interaction-integrity'
+        uses: ./.github/actions/studio-interaction-integrity
+      - if: inputs.suite == 'studio-menu-viewport'
+        uses: ./.github/actions/studio-menu-viewport
+      - if: inputs.suite == 'studio-discovery-contracts'
+        uses: ./.github/actions/studio-discovery-contracts
+      - if: inputs.suite == 'webtoon-assistant-regression'
+        uses: ./.github/actions/webtoon-assistant-regression
+      - if: inputs.suite == 'legal-policy-recovery'
+        uses: ./.github/actions/legal-policy-recovery
+      - if: inputs.suite == 'studio-retouch-gesture-stability'
+        uses: ./.github/actions/studio-retouch-gesture-stability
+      - if: inputs.suite == 'studio-asset-library-regression'
+        uses: ./.github/actions/studio-asset-library-regression
+        env:
+          CI: "1"
+      - if: inputs.suite == 'toonstudio-qa-stabilization-regressions'
+        uses: ./.github/actions/toonstudio-qa-stabilization-regressions
+        env:
+          CI: "1"

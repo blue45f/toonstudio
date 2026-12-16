@@ -1,6 +1,6 @@
 import { HttpException } from "@nestjs/common";
 
-import { getCatalogState } from "../../../../../packages/core/src/catalog/catalog-store";
+import { getCatalogState } from "@toonstudio/contracts/catalog/catalog-store";
 
 const UNAVAILABLE_PUBLIC_STATUSES = new Set([400, 401, 403, 404, 410, 422]);
 

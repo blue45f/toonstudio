@@ -1,4 +1,5 @@
 import { tryWasmSpatialPixelFilterRgba } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmUnsharpMaskRgba } from "./wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 /**
  * Bounded, deterministic pixel filters shared by Konva and the module Worker.
  *
@@ -557,11 +558,26 @@ export function exposureAdjustmentKonvaFilter(
 }
 
 export function unsharpMaskKonvaFilter(this: FilterThis, image: StudioImageDataLike): void {
-  applyStudioUnsharpMask(image, normalizeStudioUnsharpMask({
+  const normalized = normalizeStudioUnsharpMask({
     amount: this.attrs?.unsharpAmount,
     radius: this.attrs?.unsharpRadius,
     threshold: this.attrs?.unsharpThreshold,
-  }));
+  });
+  if (normalized.amount > 0 && image.width > 0 && image.height > 0) {
+    const wasmOut = tryWasmUnsharpMaskRgba(
+      image.data,
+      image.width,
+      image.height,
+      normalized.radius,
+      normalized.amount,
+      normalized.threshold,
+    );
+    if (wasmOut) {
+      image.data.set(wasmOut);
+      return;
+    }
+  }
+  applyStudioUnsharpMask(image, normalized);
 }
 
 export function morphologyKonvaFilter(this: FilterThis, image: StudioImageDataLike): void {

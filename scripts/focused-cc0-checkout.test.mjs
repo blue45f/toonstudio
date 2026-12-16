@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -26,7 +27,7 @@ function fixtureGit(root, inheritedEnv = process.env) {
 }
 
 function focusedCheckoutStep() {
-  const source = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+  const source = suiteSource("toonstudio-session-goals");
   const checkout = parse(expandStageCheckoutInputs(source)).jobs["focused-validation"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   return { source, checkout };
 }

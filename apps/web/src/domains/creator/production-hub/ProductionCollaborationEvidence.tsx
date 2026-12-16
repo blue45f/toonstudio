@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ArrowRight, ChevronDown, Clock3 } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router-dom";

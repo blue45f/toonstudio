@@ -184,3 +184,17 @@ test("이미 목표 빌드로 전환한 뒤 capture를 실행하면 배포 전 �
     await assert.rejects(() => readFile(fixture.snapshot), { code: "ENOENT" });
   } finally { await fixture.close(); }
 });
+
+test("CLI --concurrency 옵션은 유효한 값을 전달하고 숫자가 아니면 실패한다", async () => {
+  const fixture = await createFixture();
+  try {
+    assert.equal((await runCli(fixture, "capture", ["--concurrency", "4"])).code, 0);
+    fixture.state.version = "b";
+    assert.equal((await runCli(fixture, "verify", ["--concurrency", "4"])).code, 0);
+    const bad = await runCli(fixture, "audit", ["--concurrency", "invalid"]);
+    assert.equal(bad.code, 1);
+    const report = JSON.parse(await readFile(fixture.report, "utf8"));
+    assert.equal(report.ok, false);
+    assert.match(report.error ?? "", /concurrency/u);
+  } finally { await fixture.close(); }
+});

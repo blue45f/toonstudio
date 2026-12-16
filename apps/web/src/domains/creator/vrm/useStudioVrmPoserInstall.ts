@@ -63,12 +63,12 @@ import {
 } from "./StudioVrmViewportUtils";
 
 import { readStudioVrmCutPresetSelection } from "./studio-vrm-cut-preset-selection";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterRuntimeD } from "./StudioVrmPoserHost";
 import type {
   VRM,
 } from "@pixiv/three-vrm";
 
-export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserInstall(h: StudioVrmPoserAfterRuntimeD) {
   const {
     setStatus,
     setError,
@@ -443,7 +443,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
   if (impl) impl.applyProportionRigState = applyProportionRigState;
   if (impl) impl.clearCurrentVrm = clearCurrentVrm;
   if (impl) impl.installVrm = installVrm;
-  Object.assign(h, {
+  return Object.assign(h, {
     initializeProportionRigRuntime,
     applyProportionRigState,
     clearCurrentVrm,

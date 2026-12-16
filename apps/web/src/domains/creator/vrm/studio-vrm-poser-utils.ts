@@ -33,6 +33,7 @@ import {
   normalizeStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
 import { canAutoOrientStudioVrmWrist, restoreStudioVrmBakedPose, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { parseVrmProps, type PropInstance } from "./studio-vrm-props";
 import {
   DEFAULT_STUDIO_VRM_LIGHTING_TONE,
@@ -784,12 +785,12 @@ function applyEulerRotation(humanoid: NonNullable<VRM["humanoid"]>, boneName: VR
   bone.updateMatrixWorld(true);
 }
 
+const _poserScratch = STUDIO_VRM_MATH_SCRATCH_LANES.poserUtils;
+
 function getBoneWorldDirection(bone: THREE.Object3D, child: THREE.Object3D, out: THREE.Vector3) {
-  const bonePosition = new THREE.Vector3();
-  const childPosition = new THREE.Vector3();
-  bone.getWorldPosition(bonePosition);
-  child.getWorldPosition(childPosition);
-  out.subVectors(childPosition, bonePosition);
+  bone.getWorldPosition(_poserScratch.vec3[0]!);
+  child.getWorldPosition(_poserScratch.vec3[1]!);
+  out.subVectors(_poserScratch.vec3[1]!, _poserScratch.vec3[0]!);
   return normalizeDirection(out);
 }
 
@@ -813,24 +814,24 @@ function aimBoneToWorldDirection(humanoid: NonNullable<VRM["humanoid"]>, boneNam
   const child = humanoid.getNormalizedBoneNode(LIMB_CHILD_BONE[boneName]);
   if (!bone || !child) return;
 
-  const restWorldDirection = new THREE.Vector3();
-  if (!getBoneWorldDirection(bone, child, restWorldDirection)) return;
+  const restParentDirection = _poserScratch.vec3[2]!;
+  if (!getBoneWorldDirection(bone, child, restParentDirection)) return;
 
-  const targetWorldDirection = new THREE.Vector3();
-  if (!resolveTargetWorldDirection(target, restWorldDirection, targetWorldDirection)) return;
+  const targetParentDirection = _poserScratch.vec3[3]!;
+  if (!resolveTargetWorldDirection(target, restParentDirection, targetParentDirection)) return;
 
-  const parentInverseWorldQuaternion = new THREE.Quaternion();
+  const parentInverseWorldQuaternion = _poserScratch.quat[0]!;
   if (bone.parent) {
     bone.parent.getWorldQuaternion(parentInverseWorldQuaternion).invert();
   } else {
     parentInverseWorldQuaternion.identity();
   }
 
-  const restParentDirection = restWorldDirection.clone().applyQuaternion(parentInverseWorldQuaternion);
-  const targetParentDirection = targetWorldDirection.clone().applyQuaternion(parentInverseWorldQuaternion);
+  restParentDirection.applyQuaternion(parentInverseWorldQuaternion);
+  targetParentDirection.applyQuaternion(parentInverseWorldQuaternion);
   if (!normalizeDirection(restParentDirection) || !normalizeDirection(targetParentDirection)) return;
 
-  const aimQuaternion = new THREE.Quaternion().setFromUnitVectors(restParentDirection, targetParentDirection);
+  const aimQuaternion = _poserScratch.quat[1]!.setFromUnitVectors(restParentDirection, targetParentDirection);
   bone.quaternion.premultiply(aimQuaternion);
   bone.updateMatrixWorld(true);
 }
@@ -851,25 +852,7 @@ export function estimateVrmPalmNormal(vrm: VRM, side: "left" | "right"): THREE.V
     humanoid.getNormalizedBoneNode(`${side}ThumbProximal`)
     ?? humanoid.getNormalizedBoneNode(`${side}ThumbMetacarpal`);
   if (!hand || !middle) return null;
-
-  const handPos = new THREE.Vector3();
-  const middlePos = new THREE.Vector3();
-  hand.getWorldPosition(handPos);
-  middle.getWorldPosition(middlePos);
-  const along = middlePos.clone().sub(handPos);
-  if (!normalizeDirection(along)) return null;
-
-  const thumbPos = new THREE.Vector3();
-  if (thumb) {
-    thumb.getWorldPosition(thumbPos);
-  } else {
-    // Degenerate fallback: slight side offset so a normal still exists.
-    thumbPos.copy(handPos).add(new THREE.Vector3(side === "left" ? -0.02 : 0.02, 0, 0));
-  }
-  const across = thumbPos.sub(handPos);
-  if (!normalizeDirection(across)) return null;
-
-  return palmNormalFromAlongAcross(along, across, side);
+  return measurePalmNormalFromBones(hand, middle, thumb, side);
 }
 
 /** Side-aware palm-out normal from finger axes (see estimateVrmPalmNormal). */
@@ -877,11 +860,12 @@ function palmNormalFromAlongAcross(
   along: THREE.Vector3,
   across: THREE.Vector3,
   side: "left" | "right",
+  out = new THREE.Vector3(),
 ): THREE.Vector3 | null {
-  const palm = side === "right"
-    ? new THREE.Vector3().crossVectors(across, along)
-    : new THREE.Vector3().crossVectors(along, across);
-  return normalizeDirection(palm) ? palm : null;
+  const scratch = _poserScratch.vec3[0]!;
+  if (side === "right") scratch.crossVectors(across, along);
+  else scratch.crossVectors(along, across);
+  return normalizeDirection(scratch) ? out.copy(scratch) : null;
 }
 
 /**
@@ -934,33 +918,32 @@ export function desiredRelaxedPalmNormal(
   side: "left" | "right",
   handWorldPos: THREE.Vector3,
   spineWorldPos: THREE.Vector3,
+  out = new THREE.Vector3(),
 ): THREE.Vector3 {
   // Medial: left hand (+X) wants -X, right hand (-X) wants +X. Fall back to side label
   // when the hand sits near the midplane.
   const sideSign = Math.abs(handWorldPos.x) > 0.04
     ? Math.sign(handWorldPos.x)
     : (side === "left" ? 1 : -1);
-  const medial = new THREE.Vector3(-sideSign, 0, 0);
 
   // Soft pull toward the torso (spine/chest) without letting a forward hand force -Z palms.
-  const towardTorso = spineWorldPos.clone().sub(handWorldPos);
-  if (normalizeDirection(towardTorso)) {
-    towardTorso.x *= 0.4;
-    towardTorso.y = Math.min(0, towardTorso.y) * 0.4;
-    towardTorso.z = Math.max(0, towardTorso.z) * 0.12;
+  out.subVectors(spineWorldPos, handWorldPos);
+  if (normalizeDirection(out)) {
+    out.x *= 0.4;
+    out.y = Math.min(0, out.y) * 0.4;
+    out.z = Math.max(0, out.z) * 0.12;
   } else {
-    towardTorso.set(0, 0, 0);
+    out.set(0, 0, 0);
   }
 
   // Mild down + mild forward — extreme targets force 100°+ twists that look like spun wrists.
-  const desired = medial
-    .multiplyScalar(0.72)
-    .add(towardTorso)
-    .add(new THREE.Vector3(0, -0.38, 0.32));
-  if (!normalizeDirection(desired)) {
-    return new THREE.Vector3(-sideSign, -0.38, 0.32).normalize();
+  out.x += -sideSign * 0.72;
+  out.y -= 0.38;
+  out.z += 0.32;
+  if (!normalizeDirection(out)) {
+    return out.set(-sideSign, -0.38, 0.32).normalize();
   }
-  return desired;
+  return out;
 }
 
 function measurePalmNormalFromBones(
@@ -968,22 +951,23 @@ function measurePalmNormalFromBones(
   middle: THREE.Object3D,
   thumb: THREE.Object3D | null,
   side: "left" | "right",
+  out = new THREE.Vector3(),
 ): THREE.Vector3 | null {
-  const handPos = new THREE.Vector3();
-  const middlePos = new THREE.Vector3();
+  const handPos = _poserScratch.vec3[0]!;
+  const along = _poserScratch.vec3[1]!;
   hand.getWorldPosition(handPos);
-  middle.getWorldPosition(middlePos);
-  const along = middlePos.clone().sub(handPos);
+  middle.getWorldPosition(along);
+  along.sub(handPos);
   if (!normalizeDirection(along)) return null;
-  const thumbPos = new THREE.Vector3();
   if (thumb) {
-    thumb.getWorldPosition(thumbPos);
+    thumb.getWorldPosition(out);
   } else {
-    thumbPos.copy(handPos).add(new THREE.Vector3(side === "left" ? -0.02 : 0.02, 0, 0));
+    // Degenerate fallback: slight side offset so a normal still exists.
+    out.set(handPos.x + (side === "left" ? -0.02 : 0.02), handPos.y, handPos.z);
   }
-  const across = thumbPos.sub(handPos);
-  if (!normalizeDirection(across)) return null;
-  return palmNormalFromAlongAcross(along, across, side);
+  out.sub(handPos);
+  if (!normalizeDirection(out)) return null;
+  return palmNormalFromAlongAcross(along, out, side, out);
 }
 
 function applyWorldTwistToHand(
@@ -994,13 +978,12 @@ function applyWorldTwistToHand(
   if (!hand.parent || !Number.isFinite(angle) || Math.abs(angle) < THREE.MathUtils.degToRad(1)) {
     return;
   }
-  const parentWorldQ = new THREE.Quaternion();
-  hand.parent.getWorldQuaternion(parentWorldQ);
-  const handWorldQ = new THREE.Quaternion();
+  const parentInverseWorldQ = _poserScratch.quat[0]!;
+  hand.parent.getWorldQuaternion(parentInverseWorldQ).invert();
+  const handWorldQ = _poserScratch.quat[1]!;
   hand.getWorldQuaternion(handWorldQ);
-  const twist = new THREE.Quaternion().setFromAxisAngle(worldAxis, angle);
-  const newWorldQ = twist.clone().multiply(handWorldQ);
-  hand.quaternion.copy(parentWorldQ.clone().invert().multiply(newWorldQ));
+  const twist = _poserScratch.quat[2]!.setFromAxisAngle(worldAxis, angle);
+  hand.quaternion.copy(twist).multiply(handWorldQ).premultiply(parentInverseWorldQ);
   hand.updateMatrixWorld(true);
 }
 
@@ -1020,46 +1003,40 @@ function orientRelaxedHandPalm(
     ?? humanoid.getNormalizedBoneNode("hips");
   if (!hand || !lowerArm || !middle || !spine || !hand.parent) return false;
 
-  const handPos = new THREE.Vector3();
-  const lowerPos = new THREE.Vector3();
+  const handPos = _poserScratch.vec3[0]!;
+  const lowerPos = _poserScratch.vec3[1]!;
   hand.getWorldPosition(handPos);
   lowerArm.getWorldPosition(lowerPos);
+  const medialSign = Math.abs(handPos.x) > 0.04 ? Math.sign(handPos.x) : (side === "left" ? 1 : -1);
 
   // Twist axis = forearm (lower arm → hand).
-  const forearmAxis = handPos.clone().sub(lowerPos);
-  if (!normalizeDirection(forearmAxis)) return false;
-  // Skip clearly raised arms. Allow slight forward hang (natural idle often has z>0).
-  if (forearmAxis.y > -0.15) return false;
+  const forearmAxis = _poserScratch.vec3[2]!.copy(handPos).sub(lowerPos);
+  if (!normalizeDirection(forearmAxis) || forearmAxis.y > -0.15) return false;
 
-  const palm = measurePalmNormalFromBones(hand, middle, thumb, side);
+  const palm = measurePalmNormalFromBones(hand, middle, thumb, side, _poserScratch.vec3[3]!);
   if (!palm) return false;
 
-  const spinePos = new THREE.Vector3();
+  hand.getWorldPosition(handPos);
+  const spinePos = _poserScratch.vec3[1]!;
   spine.getWorldPosition(spinePos);
-  const desired = desiredRelaxedPalmNormal(side, handPos, spinePos);
+  const desired = desiredRelaxedPalmNormal(side, handPos, spinePos, _poserScratch.vec3[4]!);
 
   // Already facing the body? Do not twist — residual limb-aim + side-aware winding
   // is already medial for most bundled VRoids; further twist reads as a reversed wrist.
-  const medialAxis = new THREE.Vector3(
-    -(Math.abs(handPos.x) > 0.04 ? Math.sign(handPos.x) : (side === "left" ? 1 : -1)),
-    0,
-    0,
-  );
-  const medialScore = palm.dot(medialAxis);
+  const medialScore = -medialSign * palm.x;
   let changed = false;
 
   if (medialScore < STUDIO_VRM_HANGING_PALM_ALREADY_MEDIAL || palm.z < -0.42) {
     // Pass 1 — small partial forearm twist only when clearly non-medial.
-    const palmProj = palm.clone().addScaledVector(forearmAxis, -palm.dot(forearmAxis));
-    const desiredProj = desired.clone().addScaledVector(forearmAxis, -desired.dot(forearmAxis));
+    const palmProj = _poserScratch.vec3[0]!.copy(palm).addScaledVector(forearmAxis, -palm.dot(forearmAxis));
+    const desiredProj = _poserScratch.vec3[1]!.copy(desired).addScaledVector(forearmAxis, -desired.dot(forearmAxis));
     if (normalizeDirection(palmProj) && normalizeDirection(desiredProj)) {
-      const sin = forearmAxis.dot(new THREE.Vector3().crossVectors(palmProj, desiredProj));
       const cos = palmProj.dot(desiredProj);
+      const sin = forearmAxis.dot(palmProj.cross(desiredProj));
       let angle = Math.atan2(sin, cos);
       if (Number.isFinite(angle)) {
-        angle *= STUDIO_VRM_HANGING_PALM_TWIST_BLEND;
         angle = THREE.MathUtils.clamp(
-          angle,
+          angle * STUDIO_VRM_HANGING_PALM_TWIST_BLEND,
           -STUDIO_VRM_HANGING_PALM_TWIST_MAX_RAD,
           STUDIO_VRM_HANGING_PALM_TWIST_MAX_RAD,
         );
@@ -1072,34 +1049,33 @@ function orientRelaxedHandPalm(
   }
 
   // Pass 2 — only kill obvious palm-up (never chase deep thigh targets).
-  const palmAfter = measurePalmNormalFromBones(hand, middle, thumb, side);
+  const palmAfter = measurePalmNormalFromBones(hand, middle, thumb, side, _poserScratch.vec3[3]!);
   if (!palmAfter) return changed;
   if (palmAfter.y > 0.18) {
-    const worldDown = new THREE.Vector3(0, -1, 0);
-    const pitchAxis = new THREE.Vector3().crossVectors(forearmAxis, worldDown);
+    // cross(forearmAxis, [0, -1, 0]) = (forearmAxis.z, 0, -forearmAxis.x)
+    const pitchAxis = _poserScratch.vec3[2]!.set(forearmAxis.z, 0, -forearmAxis.x);
     if (normalizeDirection(pitchAxis)) {
       const magnitude = THREE.MathUtils.clamp(
         (palmAfter.y - 0.08) * 0.85,
         THREE.MathUtils.degToRad(2),
         STUDIO_VRM_HANGING_PALM_PITCH_MAX_RAD,
       );
-      const parentWorldQ = new THREE.Quaternion();
-      hand.parent!.getWorldQuaternion(parentWorldQ);
-      const baseLocal = hand.quaternion.clone();
-      const handWorldQ = new THREE.Quaternion();
+      const parentInverseWorldQ = _poserScratch.quat[0]!;
+      hand.parent!.getWorldQuaternion(parentInverseWorldQ).invert();
+      const baseLocal = _poserScratch.quat[3]!.copy(hand.quaternion);
+      const handWorldQ = _poserScratch.quat[1]!;
       hand.getWorldQuaternion(handWorldQ);
+      const baseMedial = -medialSign * palmAfter.x;
       let bestAngle = 0;
       let bestY = palmAfter.y;
       for (const sign of [1, -1] as const) {
         const trial = magnitude * sign;
-        const twist = new THREE.Quaternion().setFromAxisAngle(pitchAxis, trial);
-        const newWorldQ = twist.clone().multiply(handWorldQ);
-        hand.quaternion.copy(parentWorldQ.clone().invert().multiply(newWorldQ));
+        const twist = _poserScratch.quat[2]!.setFromAxisAngle(pitchAxis, trial);
+        hand.quaternion.copy(twist).multiply(handWorldQ).premultiply(parentInverseWorldQ);
         hand.updateMatrixWorld(true);
-        const trialPalm = measurePalmNormalFromBones(hand, middle, thumb, side);
+        const trialPalm = measurePalmNormalFromBones(hand, middle, thumb, side, _poserScratch.vec3[4]!);
         const trialY = trialPalm?.y ?? Number.POSITIVE_INFINITY;
-        const trialMedial = trialPalm ? trialPalm.dot(medialAxis) : -1;
-        const baseMedial = palmAfter.dot(medialAxis);
+        const trialMedial = trialPalm ? -medialSign * trialPalm.x : -1;
         if (trialY < bestY - 0.02 && trialMedial > baseMedial - 0.12) {
           bestY = trialY;
           bestAngle = trial;
@@ -1138,13 +1114,11 @@ function sceneLocalTranslationToBoneLocal(
   if (!parent) return null;
   scene.updateMatrixWorld(true);
   parent.updateMatrixWorld(true);
-  const sceneOriginWorld = new THREE.Vector3(0, 0, 0).applyMatrix4(scene.matrixWorld);
-  const sceneEndpointWorld = new THREE.Vector3(...translation).applyMatrix4(scene.matrixWorld);
-  const worldDelta = sceneEndpointWorld.sub(sceneOriginWorld);
-  const parentInverse = parent.matrixWorld.clone().invert();
-  const parentOrigin = new THREE.Vector3(0, 0, 0).applyMatrix4(parentInverse);
-  const parentEndpoint = worldDelta.clone().applyMatrix4(parentInverse);
-  const result = parentEndpoint.sub(parentOrigin);
+  const sceneOriginWorld = _poserScratch.vec3[0]!.set(0, 0, 0).applyMatrix4(scene.matrixWorld);
+  const worldDelta = _poserScratch.vec3[1]!.set(...translation).applyMatrix4(scene.matrixWorld).sub(sceneOriginWorld);
+  const parentInverse = _poserScratch.mat4[0]!.copy(parent.matrixWorld).invert();
+  const parentOrigin = _poserScratch.vec3[0]!.set(0, 0, 0).applyMatrix4(parentInverse);
+  const result = _poserScratch.vec3[2]!.copy(worldDelta).applyMatrix4(parentInverse).sub(parentOrigin);
   return [result.x, result.y, result.z].every(Number.isFinite) ? result : null;
 }
 
@@ -1839,8 +1813,8 @@ function middleTipPalmDot(vrm: VRM, side: "left" | "right"): number | null {
   if (!hand || !tip) return null;
   const palm = estimateVrmPalmNormal(vrm, side);
   if (!palm) return null;
-  const tipDir = tip.getWorldPosition(new THREE.Vector3())
-    .sub(hand.getWorldPosition(new THREE.Vector3()));
+  const tipDir = tip.getWorldPosition(_poserScratch.vec3[0]!)
+    .sub(hand.getWorldPosition(_poserScratch.vec3[1]!));
   if (!normalizeDirection(tipDir)) return null;
   return tipDir.dot(palm);
 }
@@ -1997,7 +1971,8 @@ export function resolveFingerAdductPolarity(vrm: VRM, fingers: FingerRotationMap
     const index = humanoid.getNormalizedBoneNode(`${side}IndexDistal`) ?? humanoid.getNormalizedBoneNode(`${side}IndexIntermediate`) ?? humanoid.getNormalizedBoneNode(`${side}IndexProximal`);
     const little = humanoid.getNormalizedBoneNode(`${side}LittleDistal`) ?? humanoid.getNormalizedBoneNode(`${side}LittleIntermediate`) ?? humanoid.getNormalizedBoneNode(`${side}LittleProximal`);
     if (!hand || !index || !little) return null;
-    const span = index.getWorldPosition(new THREE.Vector3()).distanceTo(little.getWorldPosition(new THREE.Vector3()));
+    const span = index.getWorldPosition(_poserScratch.vec3[0]!)
+      .distanceTo(little.getWorldPosition(_poserScratch.vec3[1]!));
     // three MathUtils에는 EPSILON이 없다 — 비영속 길이 가드는 표준 Number.EPSILON으로.
     return Number.isFinite(span) && span > Number.EPSILON ? span : null;
   };
@@ -2101,7 +2076,7 @@ function gripWrapDistance(
       humanoid.getNormalizedBoneNode(`${side}${fingerName}Distal` as never)
       ?? humanoid.getNormalizedBoneNode(`${side}${fingerName}Intermediate` as never);
     if (!node) continue;
-    const distance = node.getWorldPosition(new THREE.Vector3()).distanceTo(target);
+    const distance = node.getWorldPosition(_poserScratch.vec3[0]!).distanceTo(target);
     farthest = farthest === null ? distance : Math.max(farthest, distance);
   }
   return farthest;
@@ -2167,7 +2142,7 @@ export type BodyScale = {
 export function applyBodyScale(vrm: VRM, scale: BodyScale) {
   const s = Math.max(0.5, Math.min(1.6, scale.height || 1));
   const w = Math.max(0.5, Math.min(1.6, scale.width || 1));
-  const sc = (vrm.scene as any).scale; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const sc = vrm.scene?.scale;
   if (sc && typeof sc.set === "function") sc.set(w, s, w);
   vrm.scene.updateMatrixWorld(true);
 }

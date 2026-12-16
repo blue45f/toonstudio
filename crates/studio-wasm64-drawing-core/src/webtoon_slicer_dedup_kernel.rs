@@ -254,7 +254,9 @@ pub fn plan_webtoon_smart_slices(
     height: u32,
     cfg: &WebtoonSliceConfig,
 ) -> Result<Vec<WebtoonSliceSpan>, DrawingCoreError> {
-    if cfg.min_height == 0 || cfg.target_height < cfg.min_height || cfg.max_height < cfg.target_height
+    if cfg.min_height == 0
+        || cfg.target_height < cfg.min_height
+        || cfg.max_height < cfg.target_height
     {
         return Err(DrawingCoreError::InvalidParameter {
             name: "slice_heights",

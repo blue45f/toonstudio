@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -101,7 +103,7 @@ describe("studio main-menu catalogue ownership boundary", () => {
   it("keeps the assembler an assembler — order and localization, no item literals", () => {
     const assembler = source("./studio-main-menu-groups.ts");
 
-    expect(assembler).toContain('from "./studio-main-menu-localization"');
+    expect(assembler).toContain('from "./workspace/main-menu-localization"');
     expect(assembler).toContain('from "./studio-main-menu-group-spec"');
     expect(assembler).not.toContain("function localizeText(");
     expect(assembler).not.toContain("translateItemUnavailableReason");
@@ -139,7 +141,7 @@ describe("studio main-menu catalogue ownership boundary", () => {
   });
 
   it("leaves only state projection and browser command composition in StudioPage", () => {
-    const page = source("./StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     // 2026-10-02 aab57e89c: window 열기·재사용·복구 정책 구현은 primary 모듈로 옮겨졌고
     // 프로토콜 파사드(studio-tools-companion.ts)는 같은 이름으로 재수출만 한다.
     const companionFacade = source("./studio-tools-companion.ts");

@@ -93,3 +93,5 @@ export {
   type ScoredNpuBackend,
   type ThermalPressureTier,
 } from "./frame-ring-scheduler";
+
+export { openBrowserAccelerator, openBrowserInference, type BrowserAccelerator, type BrowserProbe } from "./browser-accelerator";

@@ -40,4 +40,39 @@ describe("selectChangedUnitTestTargets", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("scripts·deploy의 .mts/.test.mts 및 __tests__ 대응 테스트도 탐지한다", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "changed-mts-tests-"));
+    try {
+      fs.mkdirSync(path.join(tmp, "scripts"), { recursive: true });
+      fs.mkdirSync(path.join(tmp, "deploy/cloudflare-static/src"), { recursive: true });
+      fs.mkdirSync(path.join(tmp, "apps/web/src/shared/lib/__tests__"), { recursive: true });
+      fs.writeFileSync(path.join(tmp, "scripts/sync-assets.mts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "scripts/sync-assets.test.ts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "scripts/prep.test.mts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "deploy/cloudflare-static/src/nav.ts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "deploy/cloudflare-static/src/nav.test.ts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "apps/web/src/shared/lib/helper.ts"), "export {};");
+      fs.writeFileSync(path.join(tmp, "apps/web/src/shared/lib/__tests__/helper.test.ts"), "export {};");
+
+      const plan = selectChangedUnitTestTargets(
+        [
+          "scripts/sync-assets.mts",
+          "scripts/prep.test.mts",
+          "deploy/cloudflare-static/src/nav.ts",
+          "apps/web/src/shared/lib/helper.ts",
+        ],
+        tmp,
+      );
+      assert.deepEqual(plan.vitestTargets, [
+        "apps/web/src/shared/lib/__tests__/helper.test.ts",
+        "deploy/cloudflare-static/src/nav.test.ts",
+        "scripts/prep.test.mts",
+        "scripts/sync-assets.test.ts",
+      ]);
+      assert.deepEqual(plan.nodeTestTargets, []);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

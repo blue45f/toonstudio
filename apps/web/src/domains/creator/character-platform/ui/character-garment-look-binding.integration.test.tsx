@@ -4,6 +4,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { applyWardrobeItemSelection } from "../../vrm/studio-vrm-wardrobe";
@@ -31,7 +32,7 @@ function useFixture() {
   const [wardrobeState, setWardrobeState] = useState<WardrobeState>(() => applyWardrobeItemSelection({}, "outer", "blazer"));
   const [costumeState, updateCostume] = useState<CostumeState>({ hidden: [], recolor: {} });
   const vrm = useMemo(() => { const scene = new Group(); scene.name = "garment-look"; return { scene }; }, []);
-  const h = { activeModelId: "garment-look", status: "ready", vrm, customColors, setCustomColors,
+  const h = vrmPoserHostFixture({ activeModelId: "garment-look", status: "ready", vrm, customColors, setCustomColors,
     transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange,
     wardrobeMetrics: {}, wardrobeState, setWardrobeState, costumeState, updateCostume, costumeMeshes: [],
     equipWardrobeItem: (slot: WardrobeSlot, itemId: string | null) => setWardrobeState((current) => applyWardrobeItemSelection(current, slot, itemId)),
@@ -39,7 +40,7 @@ function useFixture() {
       const equip = current[slot];
       return equip ? { ...current, [slot]: { ...equip, ...patch } } : current;
     }),
-  };
+  });
   const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
   const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true });
   return { workbench, binding: workbench.binding, h };

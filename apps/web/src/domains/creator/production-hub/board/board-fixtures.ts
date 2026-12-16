@@ -1,6 +1,6 @@
 /** 보드 테스트 전용 자료: 샘플 프로젝트에서 작은 보드(준비 2장)를 만들어 쓴다. */
 import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "../production-demo";
 

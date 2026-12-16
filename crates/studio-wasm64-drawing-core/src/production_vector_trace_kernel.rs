@@ -68,11 +68,9 @@ fn select_control_point_indices(lo: usize, hi: usize, anchor_index: usize) -> Ve
         return vec![lo];
     }
     let window_count = hi - lo + 1;
-    let desired_key_count = window_count.min(
-        NODE_SMOOTH_MIN_KEY_POINTS.max(js_math_round_usize(
-            (window_count as f64) / NODE_SMOOTH_KEY_DIVISOR,
-        )),
-    );
+    let desired_key_count = window_count.min(NODE_SMOOTH_MIN_KEY_POINTS.max(js_math_round_usize(
+        (window_count as f64) / NODE_SMOOTH_KEY_DIVISOR,
+    )));
     let interior_wanted = desired_key_count.saturating_sub(2);
     let mut candidates = Vec::with_capacity(window_count.saturating_sub(2));
     for i in (lo + 1)..hi {
@@ -206,7 +204,13 @@ pub fn smooth_polyline_around_anchor(
         let k0 = (if seg > 0 { key_indices[seg - 1] } else { a }) * 2;
         let k3 = (if seg + 2 < m { key_indices[seg + 2] } else { b }) * 2;
 
-        let tx = catmull_rom_1d(points_xy[k0], points_xy[k1], points_xy[k2], points_xy[k3], t);
+        let tx = catmull_rom_1d(
+            points_xy[k0],
+            points_xy[k1],
+            points_xy[k2],
+            points_xy[k3],
+            t,
+        );
         let ty = catmull_rom_1d(
             points_xy[k0 + 1],
             points_xy[k1 + 1],
@@ -239,7 +243,11 @@ pub fn expand_dihedral_symmetry_points(
     let pt_count = points_xy.len() / 2;
     let n = segments.clamp(1, 32) as usize;
     let arm_count = if include_primary {
-        if mirror { n * 2 } else { n }
+        if mirror {
+            n * 2
+        } else {
+            n
+        }
     } else if mirror {
         (n - 1) + n
     } else {
@@ -525,12 +533,12 @@ pub fn quantize_image_trace_layers(
         let mut sr = 0u64;
         let mut sg = 0u64;
         let mut sb = 0u64;
-        for p in 0..pixel_total {
+        for (p, mask_px) in out_masks[..pixel_total].iter_mut().enumerate() {
             let i = p * 4;
             let (r, g, b, a) = (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]);
             let lum = 0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b);
             if a >= 32 && (lum <= ink_luma_threshold || a < 245) {
-                out_masks[p] = 255;
+                *mask_px = 255;
                 count += 1;
                 sr += u64::from(r);
                 sg += u64::from(g);
@@ -574,10 +582,9 @@ pub fn quantize_image_trace_layers(
         }
         any_opaque = true;
         let (r, g, b) = (rgba[i], rgba[i + 1], rgba[i + 2]);
-        let key = (((usize::from(r) >> 4) << 8)
-            | ((usize::from(g) >> 4) << 4)
-            | (usize::from(b) >> 4))
-            & 0x0fff;
+        let key =
+            (((usize::from(r) >> 4) << 8) | ((usize::from(g) >> 4) << 4) | (usize::from(b) >> 4))
+                & 0x0fff;
         let bkt = &mut buckets[key];
         bkt.count += 1;
         bkt.sum_r += u64::from(r);
@@ -603,16 +610,16 @@ pub fn quantize_image_trace_layers(
     let mut temp_masks = vec![vec![0u8; pixel_total]; seed_len];
     let mut sums = vec![(0u32, 0u64, 0u64, 0u64); seed_len];
 
-    for p in 0..pixel_total {
-        let i = p * 4;
-        if rgba[i + 3] < 128 {
+    for (p, px) in rgba[..pixel_total * 4]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .enumerate()
+    {
+        if px[3] < 128 {
             continue;
         }
-        let (r, g, b) = (
-            f64::from(rgba[i]),
-            f64::from(rgba[i + 1]),
-            f64::from(rgba[i + 2]),
-        );
+        let (r, g, b) = (f64::from(px[0]), f64::from(px[1]), f64::from(px[2]));
         let mut best = 0usize;
         let mut best_d = f64::INFINITY;
         for (s_idx, &(sr, sg, sb)) in seeds.iter().enumerate() {
@@ -625,9 +632,9 @@ pub fn quantize_image_trace_layers(
         temp_masks[best][p] = 255;
         let entry = &mut sums[best];
         entry.0 += 1;
-        entry.1 += u64::from(rgba[i]);
-        entry.2 += u64::from(rgba[i + 1]);
-        entry.3 += u64::from(rgba[i + 2]);
+        entry.1 += u64::from(px[0]);
+        entry.2 += u64::from(px[1]);
+        entry.3 += u64::from(px[2]);
     }
 
     let mut layers: Vec<(usize, u32, [u8; 3])> = Vec::with_capacity(seed_len);
@@ -646,7 +653,7 @@ pub fn quantize_image_trace_layers(
             ],
         ));
     }
-    layers.sort_by(|a, b| b.1.cmp(&a.1));
+    layers.sort_by_key(|layer| core::cmp::Reverse(layer.1));
     let kept: Vec<(usize, u32, [u8; 3])> = layers
         .iter()
         .copied()

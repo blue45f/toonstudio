@@ -219,8 +219,8 @@ export function StudioBrowserCreationToolsHub({
     const nn = await probeWebNnRuntime();
     setWebNnResult(nn);
     const spec = buildStudioSpeculationRulesSpec({
-      prerenderPaths: ["/studio", "/market/browse"],
-      prefetchPaths: ["/studio/assets", "/learn"],
+      prerenderPaths: ["/catalog/browse", "/market/browse"],
+      prefetchPaths: ["/studio", "/studio/assets", "/learn"],
     });
     const applied = injectSpeculationRules(spec);
     setSpeculationApplied(applied.applied);

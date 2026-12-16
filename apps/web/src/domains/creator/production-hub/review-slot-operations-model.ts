@@ -24,7 +24,7 @@ import type {
   ReviewDecision,
   ReviewLane,
   ReviewPolicy,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   REVIEW_LANE_LABELS,

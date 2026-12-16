@@ -12,7 +12,7 @@
  *    렌더 URL은 잔여 배선 ②의 해석기를 그대로 재사용한다(없으면 플레이스홀더).
  */
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { poolItemFromPage, type ComparePoolItem } from "./compare-review-model";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";

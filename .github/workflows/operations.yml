@@ -1,0 +1,605 @@
+name: operations
+
+on:
+  schedule:
+    - cron: "17 21 * * *"
+    - cron: "30 21 * * 0"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - studio-3d-production-visual-audit
+          - studio-rodin-3d-live-acceptance
+          - studio-soak-10h
+          - onpod-admin-readonly-audit
+          - openwiki-update
+      url:
+        description: Production Studio URL to audit
+        required: false
+        default: https://www.toonstudio.cloud/studio
+        type: string
+      phase_minutes:
+        description: Minutes per phase. Two phases run sequentially.
+        required: false
+        default: "310"
+        type: string
+      release_sha:
+        description: "진단 기준: 현재 origin/main 소문자 40자리 SHA (운영 변경 없음)"
+        required: false
+        type: string
+      allow_paid_running_app:
+        description: 실행 중인 단일 상시 가동 유료 앱의 고정 읽기 전용 진단 허용 (플랜 변경·재기동 없음)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.schedule || inputs.target || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs operations
+
+  # suite: studio-3d-production-visual-audit
+  audit:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-3d-production-visual-audit') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      AUDIT_URL: ${{ inputs.url || 'https://www.toonstudio.cloud/studio' }}
+      OUTPUT_DIR: artifacts/studio-3d-production-audit
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install audit runtime
+        run: |
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Verify audit policy
+        run: pnpm exec vitest run scripts/lib/studio-3d-production-audit-policy.test.mjs
+      - name: Audit production Studio on desktop, retina and mobile
+        id: production-audit
+        continue-on-error: true
+        run: |
+          node scripts/audit-studio-3d-production.mjs \
+            --url "$AUDIT_URL" \
+            --output "$OUTPUT_DIR"
+      - name: Upload screenshots and machine-readable report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-3d-production-visual-audit
+          path: artifacts/studio-3d-production-audit
+          if-no-files-found: error
+          retention-days: 7
+      - name: Open, update or close the production quality issue
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          title='[3D QA] production visual quality regression'
+          existing=$(gh issue list --state open --search "$title in:title" \
+            --json number,title --jq ".[] | select(.title == \"${title}\") | .number" \
+            | head -n1)
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          if [[ "${{ steps.production-audit.outcome }}" == "success" ]]; then
+            if [[ -n "$existing" ]]; then
+              gh issue close "$existing" \
+                --comment "Production visual audit passed on all targets. Evidence: ${run_url}"
+            fi
+            exit 0
+          fi
+
+          if [[ -f "$OUTPUT_DIR/report.md" ]]; then
+            {
+              printf 'Automated production visual audit failed.\n\n'
+              cat "$OUTPUT_DIR/report.md"
+              printf '\n## Evidence\n\n- Workflow run: %s\n- Artifact: `studio-3d-production-visual-audit`\n' "$run_url"
+            } > "$RUNNER_TEMP/studio-3d-production-audit-issue.md"
+          else
+            printf 'The production audit failed before producing a report. Workflow run: %s\n' "$run_url" \
+              > "$RUNNER_TEMP/studio-3d-production-audit-issue.md"
+          fi
+
+          if [[ -n "$existing" ]]; then
+            gh issue edit "$existing" --body-file "$RUNNER_TEMP/studio-3d-production-audit-issue.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/studio-3d-production-audit-issue.md"
+          fi
+      - name: Enforce blocking findings
+        if: steps.production-audit.outcome != 'success'
+        run: exit 1
+
+  # suite: studio-rodin-3d-live-acceptance
+  live:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-rodin-3d-live-acceptance') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      NODE_OPTIONS: --max-old-space-size=2560
+      STUDIO_HYPER3D_LIVE_OUTPUT: artifacts/studio-hyper3d-live
+      STATUS_FILE: docs/automation/studio-hyper3d-live-acceptance.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Reuse an already merged green receipt
+        id: receipt
+        shell: bash
+        run: |
+          if node -e 'const fs=require("fs"); const p=process.env.STATUS_FILE; if(!fs.existsSync(p)) process.exit(1); const r=JSON.parse(fs.readFileSync(p,"utf8")); process.exit(r.passed===true?0:1)'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "A green live acceptance receipt already exists."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Require an available Hyper3D/Rodin credential
+        if: steps.receipt.outputs.skip != 'true'
+        env:
+          HYPER3D_API_KEY: ${{ secrets.HYPER3D_API_KEY || secrets.RODIN_API_KEY || secrets.HYPER3D_RODIN_API_KEY || secrets.STUDIO_HYPER3D_API_KEY || secrets.STUDIO_RODIN_API_KEY || secrets.HYPER3D_KEY || secrets.RODIN_KEY }}
+        run: |
+          if [ -z "${HYPER3D_API_KEY:-}" ]; then
+            echo "No recognized Hyper3D/Rodin repository secret is configured." >&2
+            exit 78
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: steps.receipt.outputs.skip != 'true'
+        with:
+          version: 11.4.0
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: steps.receipt.outputs.skip != 'true'
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+      - name: Install locked dependencies
+        if: steps.receipt.outputs.skip != 'true'
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Submit one minimal live Rodin generation
+        if: steps.receipt.outputs.skip != 'true'
+        env:
+          HYPER3D_API_KEY: ${{ secrets.HYPER3D_API_KEY || secrets.RODIN_API_KEY || secrets.HYPER3D_RODIN_API_KEY || secrets.STUDIO_HYPER3D_API_KEY || secrets.STUDIO_RODIN_API_KEY || secrets.HYPER3D_KEY || secrets.RODIN_KEY }}
+        run: pnpm exec tsx scripts/verify-studio-rodin-3d-live-smoke.mts
+      - name: Install Blender
+        if: steps.receipt.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+      - name: Apply a packed texture and re-import the generated GLB
+        if: steps.receipt.outputs.skip != 'true'
+        run: |
+          blender --background --factory-startup \
+            --python scripts/blender/studio-generated-model-texture-roundtrip.py -- \
+            --input artifacts/studio-hyper3d-live/generated.glb \
+            --output artifacts/studio-hyper3d-live/generated-painted-roundtrip.glb \
+            --receipt artifacts/studio-hyper3d-live/blender-roundtrip.json
+      - name: Validate GLB headers and prepare a non-secret receipt
+        if: steps.receipt.outputs.skip != 'true'
+        run: |
+          mkdir -p "$(dirname "$STATUS_FILE")"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const glbs = [
+            'artifacts/studio-hyper3d-live/generated.glb',
+            'artifacts/studio-hyper3d-live/generated-painted-roundtrip.glb',
+          ];
+          const verified = glbs.map((file) => {
+            const bytes = fs.readFileSync(file);
+            if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'glTF') {
+              throw new Error(`${file} is not GLB`);
+            }
+            if (bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
+              throw new Error(`${file} has an invalid GLB header`);
+            }
+            return {
+              filename: file.split('/').at(-1),
+              byteLength: bytes.length,
+              sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+            };
+          });
+          const hyper3d = JSON.parse(fs.readFileSync('artifacts/studio-hyper3d-live/receipt.json', 'utf8'));
+          const blender = JSON.parse(fs.readFileSync('artifacts/studio-hyper3d-live/blender-roundtrip.json', 'utf8'));
+          fs.writeFileSync(process.env.STATUS_FILE, JSON.stringify({
+            schemaVersion: 2,
+            passed: true,
+            runId: process.env.GITHUB_RUN_ID,
+            headSha: process.env.GITHUB_SHA,
+            completedAt: new Date().toISOString(),
+            hyper3d: {
+              provider: hyper3d.provider,
+              requestIdHash: hyper3d.requestIdHash,
+              promptHash: hyper3d.promptHash,
+              pollCount: hyper3d.pollCount,
+              model: hyper3d.model,
+            },
+            blender,
+            verifiedGlbs: verified,
+          }, null, 2) + '\n');
+          NODE
+      - name: Commit the green receipt with conflict-safe retries
+        if: steps.receipt.outputs.skip != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$STATUS_FILE"
+          git commit -m "test(studio): Hyper3D 및 Blender 실사용 검증 결과 기록 [skip ci]"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            if git rebase "origin/$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"; then exit 0; fi
+            git rebase --abort || true
+            sleep $((attempt * 6))
+          done
+          exit 1
+      - name: Upload short-lived private evidence
+        if: always() && steps.receipt.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-hyper3d-live-v2-${{ github.run_id }}
+          path: artifacts/studio-hyper3d-live
+          if-no-files-found: warn
+          retention-days: 7
+
+  # suite: studio-soak-10h
+  ux-persistence:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      SOAK_AUTO_FILE_ISSUES: "true"
+      SOAK_REPEAT_THRESHOLD: "2"
+      JIRA_BASE_URL: https://blue45f-1781926536822.atlassian.net
+      JIRA_PROJECT_KEY: KAN
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-soak-10h') }}
+    name: 1/2 UX · mobile · persistence soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-all-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium, Firefox and WebKit
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-all-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Validate soak orchestrator syntax
+        run: |
+          node --check scripts/qa/studio-soak-runner.mjs
+          node --check scripts/qa/verify-studio-cross-browser-matrix.mjs
+      - name: Build production Studio assets once
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build
+      - name: Run UX, mobile, lifecycle and persistence combinations
+        continue-on-error: true
+        # Jira 자격은 이슈를 올리는 이 단계에만 준다(설치·빌드 단계에는 노출하지 않는다).
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOAK_PHASE: ux-persistence
+          SOAK_RESULTS_DIR: artifacts/studio-soak/ux-persistence
+          SOAK_DURATION_MINUTES: ${{ inputs.phase_minutes || '310' }}
+        run: node scripts/qa/studio-soak-runner.mjs
+      - name: Upload UX soak evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-soak-ux-persistence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/studio-soak/ux-persistence
+          if-no-files-found: warn
+          retention-days: 7
+  rendering-brush-3d:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      SOAK_AUTO_FILE_ISSUES: "true"
+      SOAK_REPEAT_THRESHOLD: "2"
+      JIRA_BASE_URL: https://blue45f-1781926536822.atlassian.net
+      JIRA_PROJECT_KEY: KAN
+    needs: [select, ux-persistence]
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-soak-10h') && (always()) }}
+    name: 2/2 rendering · brush · 3D soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium and Linux browser dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Validate soak orchestrator syntax
+        run: node --check scripts/qa/studio-soak-runner.mjs
+      - name: Build production Studio assets once
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build
+      - name: Run rendering, brush engine, WebGPU, WebGL2 and 3D combinations
+        continue-on-error: true
+        # Jira 자격은 이슈를 올리는 이 단계에만 준다(설치·빌드 단계에는 노출하지 않는다).
+        env:
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOAK_PHASE: rendering-brush-3d
+          SOAK_RESULTS_DIR: artifacts/studio-soak/rendering-brush-3d
+          SOAK_DURATION_MINUTES: ${{ inputs.phase_minutes || '310' }}
+        run: node scripts/qa/studio-soak-runner.mjs
+      - name: Upload rendering soak evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-soak-rendering-brush-3d-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/studio-soak/rendering-brush-3d
+          if-no-files-found: warn
+          retention-days: 7
+
+  # suite: onpod-admin-readonly-audit
+  onpod-admin-readonly-audit-audit:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'onpod-admin-readonly-audit') && (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production-deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/operations.yml
+            /scripts/run-onpod-admin-readonly-audit.mjs
+            /scripts/run-onpod-admin-readonly-audit.test.mjs
+            /scripts/onpod-admin-db-audit-payload.mjs
+            /scripts/onpod-admin-db-audit-payload.test.mjs
+            /scripts/production-database-migrations.manifest
+            /apps/api/src/platform/database/migrations/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.16.0
+          package-manager-cache: false
+      - name: Verify exact current main SHA without production secrets
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" || "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::운영 읽기 전용 진단은 main의 수동 실행만 허용합니다."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::release_sha는 소문자 40자리 SHA여야 합니다."
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 --filter=blob:none origin main
+          if [[ "$RELEASE_SHA" != "$GITHUB_SHA" || "$RELEASE_SHA" != "$(git rev-parse HEAD)" || "$RELEASE_SHA" != "$(git rev-parse FETCH_HEAD)" ]]; then
+            echo "::error::진단 SHA가 실행 checkout 또는 현재 origin/main과 다릅니다. 최신 main SHA로 새 실행을 시작하세요."
+            exit 1
+          fi
+      - name: Test read-only audit contracts without production secrets
+        run: node --test scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+      - name: Install pinned official onpod CLI without production secrets
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
+            echo "::error::고정 Onpod CLI는 Linux x86_64에서만 설치할 수 있습니다. runner 플랫폼을 확인하세요."
+            exit 1
+          fi
+          cli_dir="$RUNNER_TEMP/onpod-readonly-cli/bin"
+          cli_download="$cli_dir/onpod.download"
+          mkdir -p "$cli_dir"
+          trap 'rm -f "$cli_download"' EXIT
+          if ! curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' \
+            --connect-timeout 10 --max-time 45 \
+            --retry 1 --retry-delay 2 --retry-max-time 90 \
+            --output "$cli_download" \
+            'https://github.com/onpod/homebrew-onpod/releases/download/v0.7.159/onpod-linux-amd64'; then
+            echo "::error::고정 Onpod CLI 다운로드에 실패했습니다. 공식 release 주소와 네트워크 연결을 확인하세요."
+            exit 1
+          fi
+          if ! printf '%s  %s\n' '2467eadf9c7d7309a2cec9d4031c635a7b5261e5928e14282e11f7b3737e5153' "$cli_download" | sha256sum --check --status; then
+            echo "::error::고정 Onpod CLI의 SHA-256이 일치하지 않습니다. v0.7.159 공식 release 자산을 확인하세요."
+            exit 1
+          fi
+          chmod 0755 "$cli_download"
+          mv "$cli_download" "$cli_dir/onpod"
+          echo "$cli_dir" >> "$GITHUB_PATH"
+      - name: Verify pinned CLI before production credentials
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(onpod --version)"
+          [[ "$version" == "onpod 0.7.159" ]]
+          onpod app status --help >/dev/null
+          onpod exec --help >/dev/null
+      - name: Read fixed app, migration ledger, and optional Worker metadata
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: ${{ inputs.allow_paid_running_app }}
+          ONPOD_DEPLOY_TOKEN: ${{ secrets.ONPOD_DEPLOY_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/run-onpod-admin-readonly-audit.mjs
+
+  # suite: openwiki-update
+  update:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'openwiki-update') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      OPENWIKI_TELEMETRY_DISABLED: "1"
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Check OpenWiki configuration
+        id: openwiki-config
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENWIKI_PR_TOKEN: ${{ secrets.OPENWIKI_PR_TOKEN }}
+          OPENWIKI_PROVIDER: ${{ vars.OPENWIKI_PROVIDER }}
+          OPENWIKI_MODEL_ID: ${{ vars.OPENWIKI_MODEL_ID }}
+        run: |
+          if [ -n "$OPENROUTER_API_KEY" ] && [ -n "$OPENWIKI_PR_TOKEN" ] && [ -n "$OPENWIKI_PROVIDER" ] && [ -n "$OPENWIKI_MODEL_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "OpenWiki generation skipped: configure OPENROUTER_API_KEY, OPENWIKI_PR_TOKEN, OPENWIKI_PROVIDER, and OPENWIKI_MODEL_ID."
+          fi
+      - name: Install OpenWiki
+        if: steps.openwiki-config.outputs.enabled == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/openwiki"
+          cp .github/ci-tools/openwiki/package.json .github/ci-tools/openwiki/package-lock.json "$RUNNER_TEMP/openwiki/"
+          cd "$RUNNER_TEMP/openwiki"
+          npm ci --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/openwiki/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "NODE_PATH=$RUNNER_TEMP/openwiki/node_modules" >> "$GITHUB_ENV"
+      - name: 잠긴 OpenWiki SQLite만 소스 빌드
+        if: steps.openwiki-config.outputs.enabled == 'true'
+        working-directory: ${{ runner.temp }}/openwiki
+        env:
+          npm_config_build_from_source: "true"
+        run: |
+          npm rebuild better-sqlite3@12.11.1 --ignore-scripts=false --strict-allow-scripts --no-audit --no-fund
+          node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); if (db.prepare('SELECT 42 AS value').get().value !== 42) throw new Error('SQLite 네이티브 실행 실패'); db.close();"
+      - name: Update repository wiki
+        if: steps.openwiki-config.outputs.enabled == 'true'
+        id: openwiki
+        continue-on-error: true
+        env:
+          OPENWIKI_PROVIDER: ${{ vars.OPENWIKI_PROVIDER }}
+          OPENWIKI_MODEL_ID: ${{ vars.OPENWIKI_MODEL_ID }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: openwiki --update --print
+      - name: Remove transient run state
+        if: steps.openwiki-config.outputs.enabled == 'true' && !cancelled()
+        run: rm -f -- openwiki/.run.json
+      - name: Create documentation pull request
+        if: steps.openwiki-config.outputs.enabled == 'true' && !cancelled()
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.OPENWIKI_PR_TOKEN }}
+          add-paths: |
+            openwiki
+            AGENTS.md
+            CLAUDE.md
+          branch: openwiki/update
+          commit-message: "docs(openwiki): OpenWiki 문서 갱신"
+          title: "docs: update OpenWiki"
+          body: |
+            Automated OpenWiki documentation update. This workflow never auto-merges.
+
+            OpenWiki result: ${{ steps.openwiki.outcome }}
+      - name: Propagate OpenWiki failure
+        if: steps.openwiki-config.outputs.enabled == 'true' && steps.openwiki.outcome == 'failure'
+        run: exit 1

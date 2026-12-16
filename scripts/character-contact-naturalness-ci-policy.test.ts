@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
+import { suiteSource } from "./lib/ci-suite-source.mjs";
+
 const workflow = parseYaml(
-  readFileSync(join(process.cwd(), ".github/workflows/character-contact-naturalness.yml"), "utf8"),
+  suiteSource("character-contact-naturalness"),
 ) as {
   on: { pull_request: { paths: string[] }; push: { paths: string[] } };
   jobs?: Record<string, { steps?: Array<{ uses?: string; run?: string; with?: Record<string, unknown> }> }>;

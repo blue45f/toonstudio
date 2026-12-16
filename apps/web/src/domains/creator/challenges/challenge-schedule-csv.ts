@@ -1,9 +1,5 @@
 import { challengeDday, type ChallengeSummary } from "@/platform/creator-client";
-
-function escapeChallengeCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildChallengesScheduleCsv(challenges: readonly ChallengeSummary[]): string {
   const rows: string[][] = [
@@ -23,5 +19,5 @@ export function buildChallengesScheduleCsv(challenges: readonly ChallengeSummary
       item.theme,
     ]);
   }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeChallengeCsvCell).join(",")).join("\r\n")}`;
+  return `\uFEFF${rows.map((cols) => cols.map(escapeCsvCell).join(",")).join("\r\n")}`;
 }

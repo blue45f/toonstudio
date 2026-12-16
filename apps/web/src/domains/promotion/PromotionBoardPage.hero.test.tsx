@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PromotionPost } from "@toonstudio/core/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import { PromotionBoardPage } from "./PromotionBoardPage";
 
 vi.mock("@/shared/lib/store", () => ({

@@ -2,7 +2,7 @@ import {
   ACTIVITY_POINT_POLICIES,
   MEMBERSHIP_PLAN_POLICIES,
   type MembershipPlanId,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 /** 단일 사용자가 월간 공용 GPU 풀에서 소비할 수 있는 최대 점유 비율(5% 독점 방지). */
 export const MAX_SINGLE_USER_GPU_POOL_SHARE = 0.05;

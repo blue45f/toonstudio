@@ -20,7 +20,7 @@ import {
   isCommerceOrderStatus,
   type CommerceOrderPublicEntry,
   type CommerceOrderStatus,
-} from "../../../../../packages/core/src/commerce";
+} from "@toonstudio/contracts/commerce";
 import {
   commerceEntitlements,
   commerceOrders,

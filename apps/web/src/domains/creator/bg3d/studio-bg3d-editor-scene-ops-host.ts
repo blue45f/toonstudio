@@ -1,5 +1,6 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag, StudioBg3dTemplateSource } from "./studio-bg3d-editor-host-bag";
+import type { StudioBg3dTemplateInstance } from "./studio-bg3d-template-instance"; import type { StudioBg3dTemplateOrganizerCommand } from "./studio-bg3d-template-organizer-runtime";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -29,7 +30,7 @@ import {
   resolveStudioBg3dTemplateSourceByKey,
 } from "./studio-bg3d-template-instance";
 import { readStudioBg3dTemplateStaticModelWorldBounds } from "./studio-bg3d-template-organizer-bounds";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { createStudioBg3dGeneratedPartsCommand } from "./studio-bg3d-generated-parts-command";
 import {
@@ -37,7 +38,7 @@ import {
 } from "./studio-bg3d-measurement-template";
 import type { StudioBg3dRuntimeToDocumentResult } from "./studio-bg3d-scene-runtime";
 
-export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   const {
     useRef, COMPOSITE_PRESETS, instantiateCompositePreset, cloneBgCustomModelInstances,
     duplicateBgCustomModelInstance, clonePrimitives, createPrimitive, duplicatePrimitive, BG_SCENE_TEMPLATES,
@@ -362,7 +363,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   // "숨긴 벽 되돌리기": 자동 단면이 숨긴 조각(id 목록)만 한 번의 상태 교체로 다시 보이게 한다.
   h.showSceneParts = (ids: readonly string[]) => replaceCanonicalDocumentState({ primitives: physicsRuntimeSourceRef.current.primitives.map((p: BgPrimitive) => (ids.includes(p.id) && p.visible === false ? { ...p, visible: true } : p)) });
   h.addComposite = (presetId: string) => {
-    const preset = COMPOSITE_PRESETS.find((p: any) => p.id === presetId);
+    const preset = COMPOSITE_PRESETS.find((p) => p.id === presetId);
     if (preset) runGeneratedBatchWithHistory(preset.label ?? "복합 도형 배치", () => addGeneratedParts((count: number) => instantiateCompositePreset(preset, count)));
   };
   const addProceduralStarterAsset = (assetId: string): StudioBg3dProceduralInsertionPlan => {
@@ -400,7 +401,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   };
   h.addProceduralStarterAsset = addProceduralStarterAsset;
   const addSceneTemplate = (templateId: string) => {
-    const template = BG_SCENE_TEMPLATES.find((t: any) => t.id === templateId);
+    const template = BG_SCENE_TEMPLATES.find((t) => t.id === templateId);
     if (!template) return false;
     const live = physicsRuntimeSourceRef.current;
     const rawParts = instantiateSceneTemplate(template, live.primitives.length);
@@ -544,17 +545,17 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     deleteSelected();
   }
   h.deleteSelectedEntity = deleteSelectedEntity;
-  const resolveTemplateInstanceSource = (instance: any): any => instance.sourceKind === "catalog"
+  const resolveTemplateInstanceSource = (instance: StudioBg3dTemplateInstance): StudioBg3dTemplateSource | null => instance.sourceKind === "catalog"
     ? resolveStudioBg3dTemplateSourceByKey(instance.sourceKey, BG_SCENE_TEMPLATES)
     : resolveStudioBg3dTemplateSourceByKey(instance.sourceKey, templateLibrary);
-  const templateSourceNodeCount = (instance: any, source: any) => instance.sourceKind === "catalog"
-    ? source.placements.reduce((count: number, placement: any) => count + (placement.type === "primitive"
+  const templateSourceNodeCount = (instance: StudioBg3dTemplateInstance, source: StudioBg3dTemplateSource) => instance.sourceKind === "catalog" && "placements" in source
+    ? source.placements.reduce((count: number, placement) => count + (placement.type === "primitive"
       ? 1
-      : COMPOSITE_PRESETS.find((preset: any) => preset.id === placement.presetId)?.parts.length ?? 0), 0)
-    : source.document.nodes.length;
-  const templateInstanceMatchesCompleteSource = (instance: any, source: any) =>
+      : COMPOSITE_PRESETS.find((preset) => preset.id === placement.presetId)?.parts.length ?? 0), 0)
+    : "document" in source ? source.document.nodes.length : 0;
+  const templateInstanceMatchesCompleteSource = (instance: StudioBg3dTemplateInstance, source: StudioBg3dTemplateSource) =>
     templateSourceNodeCount(instance, source) === instance.nodes.length &&
-    instance.nodes.every((node: any, ordinal: number) => node.ordinal === ordinal);
+    instance.nodes.every((node, ordinal) => node.ordinal === ordinal);
   const duplicateSelectedImpl = (linked: boolean) => {
     if (!canEditSelection()) return;
     const live = physicsRuntimeSourceRef.current;
@@ -571,7 +572,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       if (
         !source ||
         !templateInstanceMatchesCompleteSource(instance, source) ||
-        !instance.nodes.every((node: any) => selectedIds.has(node.id))
+        !instance.nodes.every((node) => selectedIds.has(node.id))
       ) continue;
       const allocation = allocateStudioBg3dTemplateInstanceNodeIds({
         sourceKind: instance.sourceKind,
@@ -590,7 +591,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
         setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.cloneBundleIdFailed", "템플릿 복제 묶음의 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요."));
         return;
       }
-      instance.nodes.forEach((node: any, ordinal: number) => {
+      instance.nodes.forEach((node, ordinal) => {
         const cloneId = allocation.nodeIds[ordinal];
         if (cloneId) {
           taggedCloneIdBySourceId.set(node.id, cloneId);
@@ -667,7 +668,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
 
   const templateInstances = collectStudioBg3dTemplateInstances(primitives, customModels);
   const templateInstanceById = new Map(
-    templateInstances.map((instance: any) => [instance.id, instance]),
+    templateInstances.map((instance) => [instance.id, instance]),
   );
   const templateOrganizationBlockedReason = isCapturing || isBatchRenderingShots
     ? "3D 장면을 캡처하는 중에는 템플릿을 정리할 수 없어요."
@@ -677,28 +678,28 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
         ? "배치, 물리, 변형 작업을 마친 뒤 템플릿을 정리해 주세요."
         : null;
 
-  const templateInstanceSummaries = templateInstances.map((instance: any, index: number) => {
+  const templateInstanceSummaries = templateInstances.map((instance, index) => {
     const source = resolveTemplateInstanceSource(instance);
-    const lockedNodeCount = instance.nodes.filter((node: any) => node.locked).length;
+    const lockedNodeCount = instance.nodes.filter((node) => node.locked).length;
     const completeNodeSet = source !== null &&
       templateInstanceMatchesCompleteSource(instance, source);
     return {
       id: instance.id,
-      label: source?.label ?? source?.name ?? `템플릿 배치 ${index + 1}`,
+      label: source ? ("label" in source ? source.label : source.name) : `템플릿 배치 ${index + 1}`,
       sourceKind: instance.sourceKind,
       nodeCount: instance.nodes.length,
       lockedNodeCount,
       selected: instance.nodes.length > 0 &&
-        instance.nodes.every((node: any) => selectedIds.has(node.id)),
+        instance.nodes.every((node) => selectedIds.has(node.id)),
       resetAvailable: completeNodeSet &&
         !instance.hasDuplicateOrdinals && lockedNodeCount === 0,
       sourceAvailable: source !== null,
     };
   });
 
-  const selectTemplateInstances = (instances: readonly any[]) => {
+  const selectTemplateInstances = (instances: readonly StudioBg3dTemplateInstance[]) => {
     if (instances.length === 0) return;
-    setSelectedIds(new Set(instances.flatMap((instance: any) =>
+    setSelectedIds(new Set(instances.flatMap((instance) =>
       orderStudioBg3dHierarchySelectionRootsFirst(instance.nodes)
     )));
     setError(null);
@@ -709,10 +710,10 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   };
   const selectAllTemplateInstances = () => selectTemplateInstances(templateInstances);
 
-  const runTemplateOrganizerCommand = (command: any, instanceId?: string) => {
+  const runTemplateOrganizerCommand = (command: StudioBg3dTemplateOrganizerCommand, instanceId?: string) => {
     if (h.templateOrganizerActionPending) return;
     const targetInstanceIds = command.endsWith("-all")
-      ? templateInstances.map((instance: any) => instance.id)
+      ? templateInstances.map((instance) => instance.id)
       : instanceId && templateInstanceById.has(instanceId)
         ? [instanceId]
         : [];
@@ -723,7 +724,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       command,
       targetInstanceIds: Object.freeze([...targetInstanceIds]),
       membershipInstanceIds: Object.freeze(
-        templateInstances.map((instance: any) => instance.id).sort(),
+        templateInstances.map((instance) => instance.id).sort(),
       ),
       session,
       sceneEpoch: ltInsertSceneEpochRef.current,

@@ -44,14 +44,13 @@ describe("Studio Hokusai live UI authority wiring", () => {
     const begin = sourceSection(
       PAGE_SOURCE,
       "function beginStudioHokusaiLiveStroke(",
-      "const [livingInkState, setLivingInkState]",
+      "function clearStudioLivingInkRetainedDraftPixels(",
     );
     expect(begin).toContain(
       "!studioHokusaiLiveStrokeSelected(element)",
     );
-    expect(begin).toContain(
-      "if (!studioHokusaiProductLivePreset(brush, activeCatalogBrush.id)) return;",
-    );
+    const selection = readFileSync(new URL("../live/studio-live-stroke-media-selection.ts", import.meta.url), "utf8");
+    expect(selection).toContain('Boolean(studioHokusaiProductLivePreset(element.brush ?? "pen", element.brushCatalogId))');
     expect(begin).toContain('if (route.status !== "ready") return false;');
     expect(begin).not.toContain("existing-exact-route");
   });
@@ -102,8 +101,8 @@ describe("Studio Hokusai live UI authority wiring", () => {
   it("keeps retained geometry hidden until an exact Hokusai material frame owns presentation", () => {
     const shadowLifecycle = sourceSection(
       PAGE_SOURCE,
-      "function clearStudioHokusaiRetainedDraftPixels(",
-      "function failStudioHokusaiLiveStroke(",
+      "function clearStudioHokusaiRetainedDraftPixels(\n",
+      "function beginStudioHokusaiLiveStroke(",
     );
     expect(shadowLifecycle).toContain(
       "if (liveDraftVisualRef.current?.id === state.strokeId)",

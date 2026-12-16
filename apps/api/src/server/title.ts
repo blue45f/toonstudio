@@ -7,8 +7,8 @@ import {
   adaptationsOf,
   getTitle,
   originalOf,
-} from "../../../../packages/core/src/catalog/catalog-store";
-import { canonicalCatalogSlug } from "../../../../packages/core/src/public-share-path";
+} from "@toonstudio/contracts/catalog/catalog-store";
+import { canonicalCatalogSlug } from "@toonstudio/contracts/public-share-path";
 import { isDatabaseAvailabilityError } from "../platform/http/database-availability";
 import { db, reviewLikes, reviews, users } from "../platform/database";
 import { loadTitleEpisodeEntries, withTitleEpisodes } from "../modules/catalog/title-episodes";

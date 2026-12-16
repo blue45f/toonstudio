@@ -54,6 +54,16 @@ const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: [
+    "**/*.test.*",
+    "helpers/**",
+    "fixtures/**",
+    "studio-qa-interactions.spec.mts",
+    "studio-qa-shell-interactions.spec.mts",
+    "studio-drawing-chrome-layout.spec.mts",
+    "studio-qa-ux-followup.spec.mts",
+    "studio-bg3d-qa-interactions.spec.mts",
+  ],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,

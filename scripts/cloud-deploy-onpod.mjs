@@ -347,130 +347,177 @@ async function main() {
   delete childEnv.ONPOD_DEPLOY_TOKEN;
   delete childEnv.ONPOD_API_ENV_JSON;
 
-  const beforeStatus = inspectOnpodAppStatus(appName, childEnv);
-  if (options.updateImage && !options.syncEnv && !options.applyAdditiveMigrations && beforeStatus.image === targetImage) {
-    let alreadyReadyAtTarget;
-    try {
-      const readyRes = await fetch(`${originUrl}/api/health/ready`, {
-        method: "GET",
-        redirect: "manual",
-        signal: AbortSignal.timeout(10_000),
-      });
-      void readyRes.body?.cancel().catch(() => undefined);
-      alreadyReadyAtTarget = readyRes.status === 200;
-    } catch {
-      alreadyReadyAtTarget = false;
-    }
-    if (alreadyReadyAtTarget) {
-      throw new Error(
-        `[cloud-deploy:onpod] 동일 SHA 중복 배포 차단: ${appName}에 이미 ${targetImage} 이미지가 정상 실행 중입니다.`,
+  let activeStep = "inspect-onpod-status";
+  let previousImage = null;
+  try {
+    const beforeStatus = inspectOnpodAppStatus(appName, childEnv);
+    previousImage = beforeStatus.image ?? null;
+    if (options.updateImage && !options.syncEnv && !options.applyAdditiveMigrations && beforeStatus.image === targetImage) {
+      activeStep = "check-duplicate-release";
+      let alreadyReadyAtTarget;
+      try {
+        const readyRes = await fetch(`${originUrl}/api/health/ready`, {
+          method: "GET",
+          redirect: "manual",
+          signal: AbortSignal.timeout(10_000),
+        });
+        void readyRes.body?.cancel().catch(() => undefined);
+        alreadyReadyAtTarget = readyRes.status === 200;
+      } catch {
+        alreadyReadyAtTarget = false;
+      }
+      if (alreadyReadyAtTarget) {
+        throw new Error(
+          `[cloud-deploy:onpod] 동일 SHA 중복 배포 차단: ${appName}에 이미 ${targetImage} 이미지가 정상 실행 중입니다.`,
+        );
+      }
+      console.log(
+        `⚠️ ${appName}은 이미 ${targetImage} 이미지지만 /api/health/ready가 비정상(미준비)이라 추가형 DB 마이그레이션 및 상태 복구를 계속 진행합니다.`,
       );
     }
-    console.log(
-      `⚠️ ${appName}은 이미 ${targetImage} 이미지지만 /api/health/ready가 비정상(미준비)이라 추가형 DB 마이그레이션 및 상태 복구를 계속 진행합니다.`,
+
+    const artifactDir = join(ROOT, "artifacts/cloud-deploy");
+    mkdirSync(artifactDir, { recursive: true });
+    writeFileSync(
+      join(artifactDir, "onpod-rollback.json"),
+      `${JSON.stringify(
+        {
+          app: appName,
+          targetImage,
+          previousLiveImage: beforeStatus.image,
+          previousRecordedImage: beforeStatus.previousImage,
+          plan: beforeStatus.plan,
+          freeTier: beforeStatus.freeTier,
+          recordedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
     );
-  }
 
-  const artifactDir = join(ROOT, "artifacts/cloud-deploy");
-  mkdirSync(artifactDir, { recursive: true });
-  writeFileSync(
-    join(artifactDir, "onpod-rollback.json"),
-    `${JSON.stringify(
-      {
-        app: appName,
-        targetImage,
-        previousLiveImage: beforeStatus.image,
-        previousRecordedImage: beforeStatus.previousImage,
-        plan: beforeStatus.plan,
-        freeTier: beforeStatus.freeTier,
-        recordedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
-
-  let migrationSummary = null;
-  if (!options.skipAdditiveMigrations && (options.updateImage || options.syncEnv || options.applyAdditiveMigrations)) {
-    migrationSummary = await inspectAndApplyOnpodAdditiveMigrations({
-      appName,
-      originUrl,
-      releaseSha,
-      childEnv,
-      root: ROOT,
-      dryRun: false,
-      appState: beforeStatus.state,
-    });
-    if (migrationSummary.status === "applied") {
-      console.log(
-        `✅ ${appName} 사전 추가형 DB 마이그레이션 ${migrationSummary.appliedIds.length}건 적용 완료 (누적 ${migrationSummary.appliedCount}건)`,
-      );
-    } else {
-      console.log(
-        `✅ ${appName} DB 마이그레이션 원장 최신 상태 확인 (적용 완료 ${migrationSummary.appliedCount}건, 미적용 0건)`,
-      );
-    }
-  }
-
-  let syncedKeyCount = 0;
-  if (options.syncEnv) {
-    const syncResult = applyOnpodEnvJson(appName, process.env.ONPOD_API_ENV_JSON || "", childEnv);
-    syncedKeyCount = syncResult.appliedKeyCount;
-    console.log(`✅ ${appName} 런타임 환경변수 ${syncedKeyCount}개 반영 완료 (DATABASE_URL 및 기존 시크릿 보존)`);
-  }
-
-  if (options.updateImage && beforeStatus.image !== targetImage) {
-    try {
-      const updateOut = execFileSync("onpod", ["app", "update", appName, "--image", targetImage], {
-        cwd: ROOT,
-        env: childEnv,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
+    let migrationSummary = null;
+    if (!options.skipAdditiveMigrations && (options.updateImage || options.syncEnv || options.applyAdditiveMigrations)) {
+      activeStep = "additive-db-migrations";
+      migrationSummary = await inspectAndApplyOnpodAdditiveMigrations({
+        appName,
+        originUrl,
+        releaseSha,
+        childEnv,
+        root: ROOT,
+        dryRun: false,
+        appState: beforeStatus.state,
       });
-      console.log(redactSensitiveText(updateOut));
-    } catch (error) {
-      throw new Error(
-        `[cloud-deploy:onpod] 이미지 교체 실패(${targetImage}). 롤백 대상: ${beforeStatus.image ?? "미확인"}`,
-        { cause: error },
-      );
+      if (migrationSummary.status === "applied") {
+        console.log(
+          `✅ ${appName} 사전 추가형 DB 마이그레이션 ${migrationSummary.appliedIds.length}건 적용 완료 (누적 ${migrationSummary.appliedCount}건)`,
+        );
+      } else {
+        console.log(
+          `✅ ${appName} DB 마이그레이션 원장 최신 상태 확인 (적용 완료 ${migrationSummary.appliedCount}건, 미적용 0건)`,
+        );
+      }
     }
+
+    let syncedKeyCount = 0;
+    if (options.syncEnv) {
+      activeStep = "onpod-env-sync";
+      const syncResult = applyOnpodEnvJson(appName, process.env.ONPOD_API_ENV_JSON || "", childEnv);
+      syncedKeyCount = syncResult.appliedKeyCount;
+      console.log(`✅ ${appName} 런타임 환경변수 ${syncedKeyCount}개 반영 완료 (DATABASE_URL 및 기존 시크릿 보존)`);
+    }
+
+    if (options.updateImage && beforeStatus.image !== targetImage) {
+      activeStep = "onpod-app-update";
+      try {
+        const updateOut = execFileSync("onpod", ["app", "update", appName, "--image", targetImage], {
+          cwd: ROOT,
+          env: childEnv,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        console.log(redactSensitiveText(updateOut));
+      } catch (error) {
+        throw new Error(
+          `[cloud-deploy:onpod] 이미지 교체 실패(${targetImage}). 롤백 대상: ${beforeStatus.image ?? "미확인"}`,
+          { cause: error },
+        );
+      }
+    }
+
+    activeStep = "verify-onpod-origin";
+    const { afterStatus, smoke } = await verifyOnpodDeployment({
+      appName, originUrl, targetImage, requireTargetImage: options.updateImage,
+      beforeStatus, childEnv,
+    });
+
+    appendStepOutput(
+      {
+        api_sha: options.updateImage ? releaseSha : "",
+        active_api_image: afterStatus.image ?? "",
+        previous_api_image: beforeStatus.image ?? "",
+      },
+      process.env,
+    );
+
+    appendStepSummary(
+      [
+        "### ✅ 서울 onpod Core API 배포 및 원점 사후 스모크 완료",
+        `- **대상 앱:** \`${appName}\` (\`${originUrl}\`, 플랜=\`${afterStatus.plan}\`, 무료=\`${afterStatus.freeTier}\`)`,
+        `- **현재 실행 이미지:** \`${afterStatus.image ?? "미확인"}\``,
+        `- **직전 정상 롤백 대상 이미지:** \`${beforeStatus.image ?? "미기록"}\` (복구 명령: \`onpod app update ${appName} --image ${beforeStatus.image ?? "<이전-SHA-이미지>"}\`, \`onpod app rollback\` 사용 금지)`,
+        ...(migrationSummary
+          ? [
+              `- **사전 추가형 DB 마이그레이션:** ${migrationSummary.status === "applied" ? `${migrationSummary.appliedIds.length}건 적용 완료` : "이미 최신 상태"} (총 ${migrationSummary.appliedCount}건 검증)`,
+            ]
+          : []),
+        ...(options.syncEnv ? [`- **동기화한 런타임 환경변수 수:** ${syncedKeyCount}개 (\`DATABASE_URL\` 보존)`] : []),
+        `- **원점 사후 스모크:** \`/api/health/live\` 200, \`/api/health/ready\` 200, 원점 무인증 직접 호출 HTTP ${smoke.directAuthStatus} 차단 확인`,
+      ],
+      process.env,
+    );
+  } catch (error) {
+    if (error && typeof error === "object") {
+      if (!error.step) error.step = activeStep;
+      if (!error.previousImage && previousImage) error.previousImage = previousImage;
+    }
+    throw error;
   }
+}
 
-  const { afterStatus, smoke } = await verifyOnpodDeployment({
-    appName, originUrl, targetImage, requireTargetImage: options.updateImage,
-    beforeStatus, childEnv,
-  });
-
-  appendStepOutput(
-    {
-      api_sha: options.updateImage ? releaseSha : "",
-      active_api_image: afterStatus.image ?? "",
-      previous_api_image: beforeStatus.image ?? "",
-    },
-    process.env,
-  );
-
-  appendStepSummary(
-    [
-      "### ✅ 서울 onpod Core API 배포 및 원점 사후 스모크 완료",
-      `- **대상 앱:** \`${appName}\` (\`${originUrl}\`, 플랜=\`${afterStatus.plan}\`, 무료=\`${afterStatus.freeTier}\`)`,
-      `- **현재 실행 이미지:** \`${afterStatus.image ?? "미확인"}\``,
-      `- **직전 정상 롤백 대상 이미지:** \`${beforeStatus.image ?? "미기록"}\` (복구 명령: \`onpod app update ${appName} --image ${beforeStatus.image ?? "<이전-SHA-이미지>"}\`, \`onpod app rollback\` 사용 금지)`,
-      ...(migrationSummary
-        ? [
-            `- **사전 추가형 DB 마이그레이션:** ${migrationSummary.status === "applied" ? `${migrationSummary.appliedIds.length}건 적용 완료` : "이미 최신 상태"} (총 ${migrationSummary.appliedCount}건 검증)`,
-          ]
-        : []),
-      ...(options.syncEnv ? [`- **동기화한 런타임 환경변수 수:** ${syncedKeyCount}개 (\`DATABASE_URL\` 보존)`] : []),
-      `- **원점 사후 스모크:** \`/api/health/live\` 200, \`/api/health/ready\` 200, 원점 무인증 직접 호출 HTTP ${smoke.directAuthStatus} 차단 확인`,
-    ],
-    process.env,
-  );
+export function writeOnpodFailureStepSummary({
+  appName = ONPOD_CANONICAL_APP,
+  step = "deploy-onpod-api",
+  error,
+  previousImage = null,
+  env = process.env,
+} = {}) {
+  if (!env?.GITHUB_STEP_SUMMARY) return "";
+  const rawMessage = error instanceof Error ? error.message : String(error ?? "알 수 없는 오류");
+  const safeMessage = redactSensitiveText(rawMessage).replace(/[\r\n]+/gu, " ").trim();
+  const statusMatch = rawMessage.match(/\bHTTP\s+(\d{3})\b/iu);
+  const httpStatus = statusMatch ? statusMatch[1] : "N/A";
+  const rollbackGuide = previousImage
+    ? `직전 정상 이미지 복구: \`onpod app update ${appName} --image ${previousImage}\` (\`onpod app rollback\` 사용 금지).`
+    : "onpod 대시보드·`ONPOD_DEPLOY_TOKEN` 권한 및 `/api/health/ready` 상태를 확인하세요 (`onpod app deploy --attach-db`·`rollback`·`rm` 금지).";
+  const lines = [
+    `### ❌ 서울 onpod ${appName} 배포 실패`,
+    `- **실패 단계:** \`${step}\``,
+    `- **HTTP 상태:** \`${httpStatus}\``,
+    `- **원인:** ${safeMessage}`,
+    `- **조치 방법:** ${rollbackGuide}`,
+  ];
+  appendStepSummary(lines, env);
+  return `${lines.join("\n")}\n`;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === MODULE_PATH) {
   main().catch((error) => {
+    const step = (error && typeof error === "object" && typeof error.step === "string") ? error.step : "deploy-onpod-api";
+    const previousImage = (error && typeof error === "object" && typeof error.previousImage === "string")
+      ? error.previousImage
+      : null;
+    writeOnpodFailureStepSummary({ step, error, previousImage, env: process.env });
     console.error(redactSensitiveText(error instanceof Error ? error.message : String(error)));
     process.exitCode = 1;
   });

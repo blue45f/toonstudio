@@ -1,5 +1,6 @@
-import base from "./playwright.mobile-ux.config";
 import { defineConfig } from "@playwright/test";
+
+import base from "./playwright.mobile-ux.config";
 
 export default defineConfig(base, {
   testMatch: "sitewide-task-journey.spec.ts",

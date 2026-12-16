@@ -33,8 +33,7 @@ export async function loadStudioOcctModuleFromNode(): Promise<{
     .replace(/export\s+default\s+opencascade\s*;?\s*$/mu, "module.exports = opencascade;");
   const moduleBag = { exports: {} as { default?: OcctFactory } };
   const dirname = path.dirname(jsPath);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const sandbox: Record<string, any> = {
+  const sandbox: Record<string, unknown> = {
     module: moduleBag,
     exports: moduleBag.exports,
     require,

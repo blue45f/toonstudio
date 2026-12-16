@@ -20,6 +20,7 @@ import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-
 import type { StudioBg3dPrimitiveEditRuntime } from "./studio-bg3d-primitive-edit-source";
 import type { StudioBg3dModelAttachment, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dMeasurementCommandHost } from "./studio-bg3d-measurement-command";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
 
 const ports = vi.hoisted(() => ({ wait: vi.fn<() => Promise<void>>(),
@@ -71,7 +72,7 @@ function useRestoreFixture(props: RestoreProps) {
     primitives, customModels, sceneBaseDocument: document, isRestoringScene: busy, isBatchRenderingShots: false,
     setPrimitives, setCustomModels, setSceneBaseDocument, setIsRestoringScene: setBusy, setSceneRecoveryError: setError, setError: vi.fn(),
     setSelectedIds, setCanUndo, setCanRedo, setRefTick });
-  useStudioBg3dEditorRestoreEffects(host.current);
+  useStudioBg3dEditorRestoreEffects(host.current as unknown as StudioBg3dEditorHostBag);
   return { primitives, customModels, document, base, busy, error, canUndo, history, restoreAbort, attachments,
     editX(x: number) {
       setPrimitives((current) => current.map((primitive, index) => index === 0 ? { ...primitive, position: [x, primitive.position[1], primitive.position[2]] } : primitive));

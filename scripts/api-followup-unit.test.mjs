@@ -6,7 +6,7 @@ import {
   searchPagination,
   searchPageQueryFromParams,
   searchParamsFromBody,
-} from "../packages/core/src/search-pagination.ts";
+} from "../packages/contracts/src/search-pagination.ts";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 

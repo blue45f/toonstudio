@@ -58,6 +58,8 @@ export interface StudioCloudflarePurposeRoutedFactoryOptions {
   readonly webTransportEndpoint?: string;
   readonly providerId?: string;
   readonly roomId?: (context: StudioLiveTransportContext) => string;
+  /** 멀티 윈도우 리더 중계 등으로 코디네이터를 감싼다(리더 창만 `create`로 업스트림 `ws_ticket`을 연다). */
+  readonly wrapCoordinator?: (context: StudioLiveTransportContext, scope: { workId: string; roomId: string }, create: () => StudioRealtimeWorkloadCoordinator) => StudioRealtimeCoordinatorPort;
 }
 
 const MAX_PENDING_PURPOSE_EVENTS = 128;
@@ -1015,12 +1017,9 @@ export function createStudioCloudflarePurposeRoutedLiveTransportFactory(
     resolveRoomId: (context) =>
       options.roomId?.(context) ?? context.workId,
     createCoordinator: (context) => {
-      const providerId = options.providerId ?? "cloudflare-realtime-v1";
-      return new StudioRealtimeWorkloadCoordinator({
-        scope: {
-          workId: context.workId,
-          roomId: options.roomId?.(context) ?? context.workId,
-        },
+      const scope = { workId: context.workId, roomId: options.roomId?.(context) ?? context.workId };
+      const create = () => new StudioRealtimeWorkloadCoordinator({
+        scope,
         clientInstanceId: context.participant.sessionId,
         sessionId: context.participant.sessionId,
         routes: [
@@ -1029,7 +1028,7 @@ export function createStudioCloudflarePurposeRoutedLiveTransportFactory(
             workloads: ["presence", "comments", "screen-signaling"],
             capabilities: [...STUDIO_REALTIME_CAPABILITIES],
             providers: createStudioRealtimeAdapterFactories({
-              providerId,
+              providerId: options.providerId ?? "cloudflare-realtime-v1",
               realtimeOrigin: options.realtimeOrigin,
               webTransportEndpoint: options.webTransportEndpoint,
             }),
@@ -1037,6 +1036,7 @@ export function createStudioCloudflarePurposeRoutedLiveTransportFactory(
         ],
         ticketIssuer: createStudioRealtimeHttpTicketIssuer({}),
       });
+      return options.wrapCoordinator ? options.wrapCoordinator(context, scope, create) : create();
     },
   });
 }

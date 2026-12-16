@@ -27,7 +27,7 @@
 | **`appRoutes` 통합 그룹** | [`apps/web/src/app/routes/groups/app-routes.tsx`](../../apps/web/src/app/routes/groups/app-routes.tsx) 외 11개 그룹 파일 | `314` (`309` 정적/동적 + `5` 위임) | `309` | `:id`, `:slug`, `:workId` 등 결정론적 합성 샘플 치환 |
 | **Studio Route Registry** | [`apps/web/src/domains/creator/workspace/route-registry.ts`](../../apps/web/src/domains/creator/workspace/route-registry.ts) | `57` | `55` (고유 구체 경로) | `/studio/*` 하위 3D·2D·보조 워크스페이스 |
 | **Studio Route Manifest** | [`apps/web/src/domains/creator/studio-router/studio-route-manifest.ts`](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts) | `47` | `47` | 워크스페이스 매니페스트 정합성 검증 |
-| **Admin Route Authority** | [`apps/web/src/domains/admin/router/admin-route-manifest.ts`](../../apps/web/src/domains/admin/router/admin-route-manifest.ts) | `15` (`6` 정식 + `9` 별칭) | `15` | `/admin/*` 권한 및 리다이렉트 경로 |
+| **Admin Route Authority** | [`apps/admin-web/src/domains/navigation/admin-route-manifest.ts`](../../apps/admin-web/src/domains/navigation/admin-route-manifest.ts) | `15` (`6` 정식 + `9` 별칭) | `15` | `/admin/*` 권한 및 리다이렉트 경로 |
 | **Learning Sub-Router** | [`apps/web/src/domains/learn/LearnPage.tsx`](../../apps/web/src/domains/learn/LearnPage.tsx), [`LearnContent.tsx`](../../apps/web/src/domains/learn/LearnContent.tsx), [`learning-content.ts`](../../apps/web/src/domains/learn/learning-content.ts), [`learning-paths.ts`](../../apps/web/src/domains/learn/learning-paths.ts) | `60` | `60` | `40`개 레슨 + `7`개 러닝패스 + 퀴즈/인덱스 |
 | **전체 고유 구체화 라우트 합계** | 17개 라우트 소스 파일 | **`314` (`appRoutes`)** | **`441` (고유 구체 경로)** | 와일드카드 위임 `5`개(`/learn/*`, `/studio/*` x2, `/admin/*`, `*`) 별도 검증 |
 

@@ -14,7 +14,7 @@
  */
 import { Suspense, lazy, useMemo, useState } from "react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioStoryCharacter, StudioStoryLocation } from "./story-bible";
 import type { DualSubwayTimelineDocument } from "./studio-dual-subway-timeline";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";

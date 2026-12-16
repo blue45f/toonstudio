@@ -1,10 +1,12 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const read = (name) => readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8");
+const read = (name) => suiteSource(name);
 const title = "체크아웃 전 미사용 SDK 정리와 디스크 여유 확인";
+const setup = parse(readFileSync(new URL("../.github/actions/setup-toonstudio/action.yml", import.meta.url), "utf8")).runs.steps;
 const approved = parse(read("ci")).jobs.build.steps.find((step) => step.name === title);
 for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
   ["studio-production-integrity", "production-integrity", 25],
@@ -43,13 +45,14 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
     }
     if (workflow === "kmas-reference-library") assert.equal(job.steps[checkout].with, undefined);
     else assert.deepEqual(job.steps[checkout].with, { "persist-credentials": false });
-    assert.equal(job.steps.find((step) => step.uses?.startsWith("actions/setup-node@")).with.cache, "pnpm");
-    assert(job.steps.some((step) => step.run === "pnpm install --frozen-lockfile --prefer-offline"));
+    const installed = job.steps.flatMap((step) => step.uses === "./.github/actions/setup-toonstudio" ? setup : [step]);
+    assert.equal(installed.find((step) => step.uses?.startsWith("actions/setup-node@")).with.cache, "pnpm");
+    assert(installed.some((step) => step.run === "pnpm install --frozen-lockfile --prefer-offline"));
     assert(job.steps.some((step) => step.run === "node --test scripts/ci-enospc-followup-policy.test.mjs"));
     if (workflow === "main-full-qa-studio") {
-      const install = job.steps.findIndex((step) => step.run === "pnpm install --frozen-lockfile --prefer-offline");
-      const policy = job.steps.findIndex((step) => step.run === "node --test scripts/ci-enospc-followup-policy.test.mjs");
-      assert(install < policy, "YAML 파서가 필요한 정책 검사는 의존성 설치 뒤에 실행한다");
+      const install = installed.findIndex((step) => step.run === "pnpm install --frozen-lockfile --prefer-offline");
+      const policy = installed.findIndex((step) => step.run === "node --test scripts/ci-enospc-followup-policy.test.mjs");
+      assert(install >= 0 && install < policy, "YAML 파서가 필요한 정책 검사는 의존성 설치 뒤에 실행한다");
     }
     // 피드백의 기존 결과 수집은 아래 엄격한 최종 집계 시험으로 검증한다.
     if (workflow !== "feedback-community-validation") assert.doesNotMatch(read(workflow), /continue-on-error/u);

@@ -4,7 +4,7 @@ import type {
   SupporterPaymentMode,
   SupporterPaymentStatus,
   SupporterVisibility,
-} from "../../../../../../packages/core/src/supporter-payment";
+} from "@toonstudio/contracts/supporter-payment";
 
 export const supporterPayments = pgTable(
   "supporter_payment",

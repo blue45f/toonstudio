@@ -54,7 +54,7 @@
         "apps/web/src/domains/creator/character-platform/assets/character-canonical-manifest.ts",
         "apps/web/src/domains/creator/export/studio-download-file-name.ts",
         "apps/web/src/domains/creator/export/studio-download-package.ts",
-        "apps/web/src/domains/creator/studio-insert-hub-model.ts",
+        "apps/web/src/domains/creator/workspace/insert-hub-model.ts",
         "apps/web/src/shared/lib/creator-publication-contract.ts",
         "apps/web/src/shared/lib/reference-assets.ts"
       ],

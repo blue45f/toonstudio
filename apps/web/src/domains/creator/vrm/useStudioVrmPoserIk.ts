@@ -71,9 +71,9 @@ import type {
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 
 import { reducedMotion } from "@/shared/hooks/use-in-view";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterRuntimeA } from "./StudioVrmPoserHost";
 
-export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
   const {
     status,
     vrm,
@@ -457,6 +457,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
       target: targetLocal,
       pole: poleLocal,
     });
+    if (!h.captureFullState) return false;
     const before = h.captureFullState();
     const after = serializeFullVrmState({
       ...before,
@@ -627,7 +628,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserHost): void {
     return normalizeVrmSceneForwardAxis(currentVrm);
   }
 
-  Object.assign(h, {
+  return Object.assign(h, {
     handleJointHandleSelect,
     handleJointHandlePoleSelect,
     cancelJointIkTransaction,

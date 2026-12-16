@@ -6,7 +6,7 @@ import {
   CREATOR_COLLABORATION_STATUSES,
   CREATOR_ROLE_IDS,
   CREATOR_SPECIALTY_IDS,
-} from "@toonstudio/core/creator-role";
+} from "@toonstudio/contracts/creator-role";
 
 import {
   CREATOR_ASSET_CATALOG_MAX_PAGE_SIZE,

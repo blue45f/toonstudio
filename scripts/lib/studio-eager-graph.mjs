@@ -11,8 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { createModuleResolver, toPosix } from "./studio-eager-graph-resolve.mjs";
-import { scanModuleEdges } from "./studio-eager-graph-scan.mjs";
+import { toPosix } from "./studio-eager-graph-resolve.mjs";
+import { createRepoIndex } from "./repo-index.mjs";
 
 /** 로캘과 무관한 코드 유닛 순서 비교. 정렬 결과가 ICU·OS 설정에 따라 달라지지 않게 한다. */
 export function compareText(left, right) {
@@ -88,9 +88,9 @@ export function isUnder(file, prefix) {
 /**
  * 정적 도달 그래프를 만든다.
  *
- * @param {{ root: string, entries?: string[], resolver?: ReturnType<typeof createModuleResolver> }} config
+ * @param {{ root: string, entries?: string[], resolver?: ReturnType<typeof createRepoIndex> }} config
  */
-export function buildEagerGraph({ root, entries = resolveStudioEntries(root), resolver = createModuleResolver({ root }) }) {
+export function buildEagerGraph({ root, entries = resolveStudioEntries(root), index = createRepoIndex(root), resolver = index }) {
   const nodes = new Map();
   const unresolved = [];
 
@@ -108,13 +108,13 @@ export function buildEagerGraph({ root, entries = resolveStudioEntries(root), re
   const loadNode = (file) => {
     const cached = nodes.get(file);
     if (cached) return cached;
-    const buffer = fs.readFileSync(path.join(root, file));
+    const buffer = index.buffer(file);
     const isData = !/\.[cm]?[jt]sx?$/u.test(file);
     const node = {
       file, bytes: normalizedByteLength(buffer), kind: isData ? "data" : "module", static: [], dynamic: [], externals: new Set(), opaqueDynamic: 0,
     };
     if (!isData) {
-      const edges = scanModuleEdges(buffer.toString("utf8"), file);
+      const edges = index.edges(file);
       node.static = resolveEdges(file, edges.static, node.externals);
       node.dynamic = resolveEdges(file, edges.dynamic, null);
       node.opaqueDynamic = edges.opaqueDynamic;

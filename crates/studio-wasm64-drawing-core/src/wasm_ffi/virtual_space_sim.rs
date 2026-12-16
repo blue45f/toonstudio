@@ -80,7 +80,9 @@ unsafe fn slice_from_raw_checked<'a, T>(ptr: *const T, len: usize) -> Result<&'a
     if ptr.is_null() {
         return Err(FFI_ERR_NULL_OR_ALIAS);
     }
-    let byte_len = len.checked_mul(core::mem::size_of::<T>()).ok_or(FFI_ERR_OVERFLOW)?;
+    let byte_len = len
+        .checked_mul(core::mem::size_of::<T>())
+        .ok_or(FFI_ERR_OVERFLOW)?;
     if byte_len > isize::MAX as usize {
         return Err(FFI_ERR_OVERFLOW);
     }
@@ -95,7 +97,9 @@ unsafe fn slice_from_raw_mut_checked<'a, T>(ptr: *mut T, len: usize) -> Result<&
     if ptr.is_null() {
         return Err(FFI_ERR_NULL_OR_ALIAS);
     }
-    let byte_len = len.checked_mul(core::mem::size_of::<T>()).ok_or(FFI_ERR_OVERFLOW)?;
+    let byte_len = len
+        .checked_mul(core::mem::size_of::<T>())
+        .ok_or(FFI_ERR_OVERFLOW)?;
     if byte_len > isize::MAX as usize {
         return Err(FFI_ERR_OVERFLOW);
     }
@@ -246,7 +250,12 @@ pub unsafe extern "C" fn wasm_eval_spatial_audio_occlusion_2d(
     }
 
     if peer_count_usize > 0
-        && ranges_overlap(peers_in_ptr as usize, peers_len * 4, out_audio_ptr as usize, needed_out * 4)
+        && ranges_overlap(
+            peers_in_ptr as usize,
+            peers_len * 4,
+            out_audio_ptr as usize,
+            needed_out * 4,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -379,7 +388,12 @@ pub unsafe extern "C" fn wasm_solve_multi_actor_stage_aabb_3d(
 
     if actor_count_usize > 0
         && prop_count_usize > 0
-        && ranges_overlap(actors_ptr as usize, actors_len * 4, props_ptr as usize, props_len * 4)
+        && ranges_overlap(
+            actors_ptr as usize,
+            actors_len * 4,
+            props_ptr as usize,
+            props_len * 4,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -484,7 +498,14 @@ pub unsafe extern "C" fn wasm_interpolate_stroke_path_2d(
         return FFI_ERR_OVERFLOW;
     };
     let out_cap = out_len as usize;
-    if pts > 0 && ranges_overlap(ctrl_xy_ptr as usize, in_len * 4, out_xy_ptr as usize, out_cap * 4) {
+    if pts > 0
+        && ranges_overlap(
+            ctrl_xy_ptr as usize,
+            in_len * 4,
+            out_xy_ptr as usize,
+            out_cap * 4,
+        )
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     let ctrl = match slice_from_raw_checked(ctrl_xy_ptr, in_len) {

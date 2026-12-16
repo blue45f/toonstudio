@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import { productionText, useProductionCopy } from "../production-workboard-copy";
 import { BOARD_MOVE_TARGETS, boardStatusLabel } from "../production-workboard-model";

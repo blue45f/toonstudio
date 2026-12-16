@@ -710,7 +710,12 @@ pub fn extract_palette_median_cut(
         let half_pop = target.population / 2;
         let mut acc = 0u64;
         let mut split = target.start + 1;
-        for (i, bin) in bins.iter().enumerate().take(target.end - 1).skip(target.start) {
+        for (i, bin) in bins
+            .iter()
+            .enumerate()
+            .take(target.end - 1)
+            .skip(target.start)
+        {
             acc += u64::from(bin.count);
             split = i + 1;
             if acc >= half_pop {

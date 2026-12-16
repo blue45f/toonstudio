@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { tap } from "rxjs";
 
-import { getCatalogState } from "@toonstudio/core/catalog";
+import { getCatalogState } from "@toonstudio/contracts/catalog";
 
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import type { Request, Response } from "express";

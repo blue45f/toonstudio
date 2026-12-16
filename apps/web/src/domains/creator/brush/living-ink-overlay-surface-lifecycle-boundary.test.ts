@@ -5,7 +5,7 @@ import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-view
 
 
 
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 
 describe("physical overlay surface lifecycle boundary", () => {
   it("does not transiently unmount Living Ink during dependency rerenders", () => {
@@ -28,7 +28,7 @@ describe("physical overlay surface lifecycle boundary", () => {
     // presents a full composite into the resized canvas, so clip dimensions are not field identity.
     expect(key).not.toContain("hokusaiSurfaceWidth");
     expect(key).not.toContain("hokusaiSurfaceHeight");
-    expect(key).toContain("CANVAS_W");
+    expect(key).toContain("canvasW");
     expect(key).toContain("canvasH");
   });
 

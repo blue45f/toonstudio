@@ -1,3 +1,5 @@
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
+
 export interface LearnCurriculumRouteItem {
   readonly href: string;
   readonly areaKo: string;
@@ -20,14 +22,8 @@ export const LEARN_CURRICULUM_ROUTES: readonly LearnCurriculumRouteItem[] = [
   { href: "/learn/records", areaKo: "기록", areaEn: "Records", titleKo: "내 학습 기록", titleEn: "My learning records" },
 ];
 
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/u;
-
 export function escapeLearnRoutesCsvCell(raw: string): string {
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/u.test(safe)) {
-    return `"${safe.replace(/"/gu, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildLearnCurriculumRoutesCsv(
@@ -52,14 +48,5 @@ export function downloadLearnCurriculumRoutesCsv(
   filename = "toonstudio-learning-curriculum-map.csv",
 ): void {
   const csv = buildLearnCurriculumRoutesCsv(locale);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  downloadCsvFile(filename, csv);
 }

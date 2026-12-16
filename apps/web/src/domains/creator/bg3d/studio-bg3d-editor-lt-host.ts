@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -30,7 +30,7 @@ import {
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 
-export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
   const {
     normalizeStudioBg3dCaptureAspectRatio, canonicalSceneDocument, generateLtUserPresetId,
     ltUserPresetFailureMessage, waitForStudioBg3dPaintFrame, createStudioBg3dLtUserPreset,
@@ -76,7 +76,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     setLtUserPresetPayload(result.payload);
     setLtUserPresetLibraryStatus("saving");
     setLtUserPresetNotice({ tone: "info", message: "SQLite/OPFS에 프리셋을 저장하는 중이에요." });
-    void ltUserPresetRepository.save(result.payload).then((persisted: any) => {
+    void ltUserPresetRepository.save(result.payload).then((persisted) => {
       if (
         !componentActiveRef.current ||
         ltUserPresetMutationGenerationRef.current !== generation
@@ -135,7 +135,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
   function updateManagedLtUserPreset() {
     if (
       !ltManagedUserPresetId ||
-      !ltUserPresetPayload.presets.some((preset: any) => preset.id === ltManagedUserPresetId)
+      !ltUserPresetPayload.presets.some((preset) => preset.id === ltManagedUserPresetId)
     ) {
       setLtUserPresetNotice({ tone: "error", message: "업데이트할 사용자 프리셋을 먼저 선택해 주세요." });
       return;
@@ -180,7 +180,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       return;
     }
     const deletingName = ltUserPresetPayload.presets.find(
-      (preset: any) => preset.id === ltManagedUserPresetId
+      (preset) => preset.id === ltManagedUserPresetId
     )?.name;
     const result = deleteStudioBg3dLtUserPreset(
       ltUserPresetPayload,
@@ -205,8 +205,8 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       setError("LT 프리셋을 장면 원본에 안전하게 적용하지 못했어요.");
       return;
     }
-    const userPreset = ltUserPresetPayload.presets.find((preset: any) => preset.id === presetId);
-    const builtInPreset = STUDIO_BG3D_LT_BUILT_IN_PRESETS.find((preset: any) => preset.id === presetId);
+    const userPreset = ltUserPresetPayload.presets.find((preset) => preset.id === presetId);
+    const builtInPreset = STUDIO_BG3D_LT_BUILT_IN_PRESETS.find((preset) => preset.id === presetId);
     setSceneBaseDocument(applied);
     setLineArtPreview(applied.output.line.enabled);
     setLtPreferredPresetId(presetId);
@@ -456,7 +456,6 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       ...sunRigConfig,
       timeOfDayHours: preset.weather.sunTimeHours,
       azimuthDeg: preset.weather.sunAzimuthDeg,
-      elevationDeg: preset.weather.sunElevationDeg,
     });
     commitImmediateHistoryTransition(primitives, customModels, applied);
     setSceneBaseDocument(applied);

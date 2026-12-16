@@ -1,5 +1,6 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import type { StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -11,7 +12,7 @@ import type {
   StudioBg3dConstraintLayer,
 } from "./studio-bg3d-editor-runtime-bindings";
 
-export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
+export function bindStudioBg3dEditorSelectionViewModel(h: StudioBg3dEditorHostBag) {
   const {
     isStudioBg3dThreeTwoBoneIkChainSupported, createStudioGeneric3dRightsFromAttachment,
     createStudioGeneric3dVerifiedManifest, createStudioGeneric3dPoseProxies, createTwoBoneDefaultPoleTarget,
@@ -65,7 +66,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
   const selectedGenericModelProxies = selectedGenericModelManifest
     ? createStudioGeneric3dPoseProxies({
         manifest: selectedGenericModelManifest,
-        nodes: selectedModelJoints.map((joint: any) => ({
+        nodes: selectedModelJoints.map((joint) => ({
           key: joint.key,
           name: joint.name,
           parentKey: joint.parentKey,
@@ -74,12 +75,12 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
       })
     : [];
   const effectiveGenericModelProxyId = selectedGenericModelProxies.some(
-    (proxy: any) => proxy.id === genericModelSelectedProxyId,
+    (proxy) => proxy.id === genericModelSelectedProxyId,
   )
     ? genericModelSelectedProxyId
     : selectedGenericModelProxies[0]?.id ?? null;
 
-  const selectedJointByKey = new Map<string, any>(selectedModelJoints.map((joint: any) => [joint.key, joint] as const));
+  const selectedJointByKey = new Map<string, StudioBg3dThreeJointDescriptor>(selectedModelJoints.map((joint) => [joint.key, joint] as const));
   const selectedPoseRigSelection = selectedCustomModel
     ? resolveStudioBg3dRigSelection({
         modelId: selectedCustomModel.id,
@@ -90,7 +91,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
   const selectedPoseJointKey = selectedPoseRigSelection?.key ?? "";
   const selectedPoseCanonicalKey = selectedPoseRigSelection?.canonicalKey ?? "";
   const selectedPoseJoint = selectedCustomModel?.pose?.joints.find(
-    (joint: any) => (
+    (joint) => (
       selectedJointByKey.get(joint.jointKey)?.canonicalKey ?? joint.jointKey
     ) === selectedPoseCanonicalKey,
   );
@@ -141,7 +142,7 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
   const selectedAimSuppressedByIk = selectedIkProtectedJointKeys.has(
     selectedJointByKey.get(selectedPoseJointKey)?.canonicalKey ?? selectedPoseJointKey,
   );
-  const selectedIkEndCandidates = selectedModelJoints.filter((end: any) => {
+  const selectedIkEndCandidates = selectedModelJoints.filter((end) => {
     const middle = end.parentKey ? selectedJointByKey.get(end.parentKey) : undefined;
     const upper = middle?.parentKey ? selectedJointByKey.get(middle.parentKey) : undefined;
     const upperLength = middle && upper
@@ -165,14 +166,14 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
     );
   });
   const savedIkEndJointKey = selectedTwoBoneIkConstraints.find((constraint) =>
-    selectedIkEndCandidates.some((joint: any) => joint.key === constraint.endJointKey)
+    selectedIkEndCandidates.some((joint) => joint.key === constraint.endJointKey)
   )?.endJointKey;
   const requestedIkEndJointKey = ikEndJointSelection &&
     ikEndJointSelection.modelId === selectedCustomModel?.id
     ? ikEndJointSelection.jointKey
     : "";
   const selectedIkEndJointKey = selectedIkEndCandidates.some(
-    (joint: any) => joint.key === requestedIkEndJointKey,
+    (joint) => joint.key === requestedIkEndJointKey,
   )
     ? requestedIkEndJointKey
     : (savedIkEndJointKey ?? selectedIkEndCandidates[0]?.key ?? "");
@@ -246,11 +247,11 @@ export function bindStudioBg3dEditorSelectionViewModel(h: Record<string, any>) {
     ? morphTargetSelection.key
     : null;
   const selectedMorphTargetKey = selectedMorphTargetCandidateKey !== null &&
-    selectedModelMorphTargets.some((target: any) => target.key === selectedMorphTargetCandidateKey)
+    selectedModelMorphTargets.some((target) => target.key === selectedMorphTargetCandidateKey)
     ? selectedMorphTargetCandidateKey
     : (selectedModelMorphTargets[0]?.key ?? "");
   const selectedMorphOverride = selectedCustomModel?.morph?.targets.find(
-    (target: any) => target.targetKey === selectedMorphTargetKey,
+    (target) => target.targetKey === selectedMorphTargetKey,
   );
   const selectedAnimationClip = selectedCustomModel?.animation
     ? (selectedModelAnimations[selectedCustomModel.animation.clipIndex] ?? selectedModelAnimations[0])

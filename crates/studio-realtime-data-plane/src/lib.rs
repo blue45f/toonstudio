@@ -1,6 +1,6 @@
 //! ToonStudio 64-bit Native 통합 실시간 데이터 플레인 (`studio-realtime-data-plane`).
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -197,7 +197,11 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
             } else if key == "content-type" {
                 content_type = val.to_ascii_lowercase();
             } else if key == "x-toonstudio-gateway-token" || key == "authorization" {
-                token = val.strip_prefix("Bearer ").unwrap_or(val).trim().to_string();
+                token = val
+                    .strip_prefix("Bearer ")
+                    .unwrap_or(val)
+                    .trim()
+                    .to_string();
             }
         }
     }
@@ -280,7 +284,11 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 ) {
                     Ok(op) => emitted_local.push(op),
                     Err(msg) => {
-                        let _ = write_json(&mut writer, 403, &json!({"error":"role_guard_denied","message": msg}));
+                        let _ = write_json(
+                            &mut writer,
+                            403,
+                            &json!({"error":"role_guard_denied","message": msg}),
+                        );
                         return;
                     }
                 }
@@ -292,7 +300,11 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 match doc.apply_remote_delta_batch(&req.remote_ops, req.wall_ms) {
                     Ok(n) => n,
                     Err(msg) => {
-                        let _ = write_json(&mut writer, 403, &json!({"error":"role_guard_denied","message": msg}));
+                        let _ = write_json(
+                            &mut writer,
+                            403,
+                            &json!({"error":"role_guard_denied","message": msg}),
+                        );
                         return;
                     }
                 }
@@ -326,7 +338,11 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 return;
             };
             let Some(doc) = shard.get(&req.room_id) else {
-                let _ = write_json(&mut writer, 200, &json!({"roomId": req.room_id, "deltaOps": []}));
+                let _ = write_json(
+                    &mut writer,
+                    200,
+                    &json!({"roomId": req.room_id, "deltaOps": []}),
+                );
                 return;
             };
             let delta = doc.encode_delta_since(&req.peer_state_vector);
@@ -465,9 +481,9 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 AgentBranchCommand::Merge { child } => store
                     .merge_into_parent(&child)
                     .map(|merged| json!({"ok": true, "mergedFacts": merged})),
-                AgentBranchCommand::Rollback { branch } => store
-                    .rollback_branch(&branch)
-                    .map(|()| json!({"ok": true})),
+                AgentBranchCommand::Rollback { branch } => {
+                    store.rollback_branch(&branch).map(|()| json!({"ok": true}))
+                }
             };
             match result {
                 Ok(val) => {

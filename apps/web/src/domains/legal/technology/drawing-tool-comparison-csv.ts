@@ -4,17 +4,7 @@ import {
   type DRAWING_COMPARISON_CATEGORIES,
   type DrawingToolId,
 } from "./drawing-tool-comparison-data";
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 function pickLocale(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "en" ? text.en : text.ko;
@@ -37,19 +27,19 @@ export function buildDrawingToolComparisonCsv(
       ? ["Domain", "Criterion ID", "Criterion"]
       : ["기술 영역", "항목 ID", "세부 비교 항목"];
   const toolHeaders = profiles.map((p) => p.name);
-  const rows: string[][] = [[...baseHeaders, ...toolHeaders].map((h) => sanitizeCsvCell(h))];
+  const rows: string[][] = [[...baseHeaders, ...toolHeaders].map((h) => escapeCsvCell(h))];
 
   for (const category of categories) {
     const domainName = pickLocale(category.title, locale);
     for (const criterion of category.criteria) {
       const cells = profiles.map((profile) => {
         const cell = criterion.cells[profile.id];
-        return sanitizeCsvCell(`${cell.status}: ${pickLocale(cell.label, locale)}`);
+        return escapeCsvCell(`${cell.status}: ${pickLocale(cell.label, locale)}`);
       });
       rows.push([
-        sanitizeCsvCell(domainName),
-        sanitizeCsvCell(criterion.id),
-        sanitizeCsvCell(pickLocale(criterion.title, locale)),
+        escapeCsvCell(domainName),
+        escapeCsvCell(criterion.id),
+        escapeCsvCell(pickLocale(criterion.title, locale)),
         ...cells,
       ]);
     }
@@ -60,14 +50,5 @@ export function buildDrawingToolComparisonCsv(
 
 export function downloadDrawingToolComparisonCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

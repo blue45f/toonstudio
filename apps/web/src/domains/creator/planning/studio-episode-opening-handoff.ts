@@ -1,4 +1,4 @@
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 
 import {
   deriveNextEpisodeHandoff,

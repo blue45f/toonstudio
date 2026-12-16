@@ -3,7 +3,7 @@
  * (2026-10-03 파일 크기 래칫 해소로 FortunePage에서 추출 — 동작 변경 없음.)
  */
 
-import type { TarotSpreadId } from "@toonstudio/core/fortune";
+import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
 
 import type { FortunePanel } from "./fortune-types";
 import type { Title } from "@/shared/lib/types";

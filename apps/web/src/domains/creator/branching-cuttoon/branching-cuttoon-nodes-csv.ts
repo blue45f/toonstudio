@@ -1,4 +1,5 @@
 import type { BranchingCuttoonGraph, BranchingValidationReport } from "./model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type BranchingTopologyModeId =
   | "diamond-convergence"
@@ -41,8 +42,7 @@ export function parseBranchingLabQuery(search: string): {
 }
 
 export function escapeBranchingCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildBranchingCuttoonNodesCsv(

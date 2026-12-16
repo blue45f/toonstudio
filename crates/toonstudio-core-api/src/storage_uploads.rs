@@ -49,7 +49,7 @@ pub(crate) fn put_upload_chunk(
     owner: &str,
     session_id: &str,
     chunk_index: u32,
-    bytes: Vec<u8>,
+    bytes: bytes::Bytes,
     now_ms: u64,
     ttl_ms: u64,
 ) -> Result<(bool, usize, u32, String), StorageError> {

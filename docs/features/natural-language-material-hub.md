@@ -8,7 +8,7 @@
 
 | 영역 | 상태 | 근거 |
 | --- | --- | --- |
-| 규칙 기반 계획기 `planMaterialIntent` | current | `packages/core/src/material-intent-plan.ts`, `material-intent-lexicon.ts`, `material-intent-plan.test.ts` |
+| 규칙 기반 계획기 `planMaterialIntent` | current | `apps/web/src/domains/creator/brush/material-intent/material-intent-plan.ts`, `material-intent-lexicon.ts`, `material-intent-plan.test.ts` (`apps/web/src/domains/creator/public/material-intent-plan.ts` 공개 진입점) |
 | `/research` "문장으로 소재 찾기" 패널 | current | `apps/web/src/domains/creator-resources/material-hub/` |
 | 마켓 "문장으로 찾기" | current | `apps/web/src/domains/market/components/MarketSentenceSearch.tsx`, `models/market-sentence.ts` |
 | "AI로 다듬기"(선택) | current, 앱 계층 주입 | `apps/web/src/app/routes/groups/research-home-route.tsx`, `research-material-refine.ts`, `material-hub-refine.ts` |
@@ -35,7 +35,7 @@
 
 ## 3. 계획기 계약 (current)
 
-위치: `packages/core/src/material-intent-plan.ts`(`@toonstudio/core/material-intent-plan` 으로 가져온다). 순수 함수이고 결정적이며 네트워크·AI·시간·난수를 쓰지 않는다. 단서 사전은 `material-intent-lexicon.ts` 이고, 한글 낱말의 영문 검색어는 기존 `reference-query-language` 어휘를 그대로 쓴다.
+위치: `apps/web/src/domains/creator/brush/material-intent/material-intent-plan.ts`(교차 도메인은 `@/domains/creator/public/material-intent-plan` 으로 가져온다). 순수 함수이고 결정적이며 네트워크·AI·시간·난수를 쓰지 않는다. 단서 사전은 `material-intent-lexicon.ts` 이고, 한글 낱말의 영문 검색어는 기존 `reference-query-language` 어휘를 그대로 쓴다.
 
 ```ts
 planMaterialIntent(input: string, options?: { exclude?: readonly string[] }): MaterialIntentPlan
@@ -145,7 +145,7 @@ planMaterialIntent(input: string, options?: { exclude?: readonly string[] }): Ma
 저장소 루트에서 실행한다. 모두 읽기 전용이며 네트워크를 쓰지 않는다(제공처 호출은 테스트에서 `fetch` 를 가로챈다).
 
 ```sh
-pnpm exec vitest run packages/core/src/material-intent-plan.test.ts \
+pnpm exec vitest run apps/web/src/domains/creator/brush/material-intent/material-intent-plan.test.ts \
   apps/web/src/domains/creator-resources/material-hub \
   apps/web/src/domains/creator-resources/CreatorHubPage.material-hub.test.tsx \
   apps/web/src/domains/market/models/market-sentence.test.ts \

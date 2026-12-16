@@ -1,4 +1,4 @@
-import { parsePublicSharePath } from "../../../../../packages/core/src/public-share-path";
+import { parsePublicSharePath } from "@toonstudio/contracts/public-share-path";
 import {
   createDefaultCreatorPublicationDirective,
   readCreatorPublicationDirective,

@@ -15,15 +15,9 @@ const LEGACY_SHARED_TO_APP_ALLOWLIST = new Set([
   "shared/components/site-header.tsx",
 ]);
 
-const LEGACY_PLATFORM_TO_DOMAIN_AUTH_ALLOWLIST = new Set([
-  "platform/api.ts",
-  "platform/me-client.ts",
-  "platform/creator-client.ts",
-]);
+const LEGACY_PLATFORM_TO_DOMAIN_AUTH_ALLOWLIST = new Set();
 
-const LEGACY_PLATFORM_TO_DOMAIN_EDGE_ALLOWLIST = new Set([
-  "platform/creator-client.ts->domains/creator/workspace/shared-asset-preview.ts",
-]);
+const LEGACY_PLATFORM_TO_DOMAIN_EDGE_ALLOWLIST = new Set();
 
 const LEGACY_AI_CYCLE_EDGE_ALLOWLIST = new Set([
   "domains/creator/ai/studio-ai-comic-director-media.ts->domains/creator/ai/studio-ai-free-image-repair.ts",

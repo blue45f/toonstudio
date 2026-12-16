@@ -1,5 +1,5 @@
 import {
-  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test,
+  ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test, waitForMarketSettled,
 } from "./fixtures/market-cart-browser";
 
 import type { MarketCartFixtureRequest } from "./fixtures/market-cart-api";
@@ -56,7 +56,7 @@ test("같은 상품의 견적 화면에서 계정을 바꾸면 가격과 구매 
   await cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
   await expect(page.getByRole("button", { name: /4,900 결제 준비$/u })).toBeDisabled();
   await page.getByRole("checkbox").check();
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   market.api.setQuote(record.id, { amount: 8_900 });
   const pending = market.api.holdQuote(record.id);
   try {
@@ -122,7 +122,7 @@ test("같은 상품에서 이전 계정의 지연 견적은 새 계정의 견적
     await pending.release();
     await expect.poll(() => requestSettled,
       { message: "정확한 이전 계정의 요청이 완료되거나 취소돼야 합니다.", timeout: 10_000 }).toBe(true);
-    await page.waitForLoadState("networkidle");
+    await waitForMarketSettled(page);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect(page.getByText("₩1,900", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /8,900 결제 준비$/u })).toBeDisabled();
@@ -225,7 +225,7 @@ test("저장소 읽기 거절 중에는 원본 ID를 지키고 권한 복구 후
   await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "장바구니", exact: true }).click();
   await expect(cartRow(page, first.name)).toBeVisible();
   await expect(cartRows(page)).toHaveCount(1);
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(cartRow(page, first.name)).toBeVisible();
   expect(await storedCart(page, "guest")).toEqual([first.id]);

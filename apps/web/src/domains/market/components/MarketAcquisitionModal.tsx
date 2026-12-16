@@ -9,7 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 
 import { getMarketplaceCommerceQuote } from "../commerce-api";
 import { MarketPointPurchaseOption } from "./MarketPointPurchaseOption";

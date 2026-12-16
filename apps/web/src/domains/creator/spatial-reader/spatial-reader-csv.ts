@@ -1,5 +1,6 @@
 import type { SpatialBook } from "./spatial-book";
 import type { SpatialFocus, SpatialSurface } from "./spatial-reader-surface";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export const SPATIAL_CURVATURE_MODES = [
   { id: "cylinder-90deg-canopy", ko: "90° 원통", en: "90° cylinder" },
@@ -13,15 +14,8 @@ export const SPATIAL_GAZE_FOCUSES = [
   { id: "current-panel", ko: "현재 컷만 보기", en: "Show current panel only" },
 ] as const satisfies readonly { id: SpatialFocus; ko: string; en: string }[];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeSpatialReaderCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseSpatialReaderSearch(search: string): {
@@ -95,12 +89,6 @@ export function downloadSpatialBookPanelsCsv(options: {
   readonly isKo: boolean;
 }): void {
   const csv = buildSpatialBookPanelsCsv(options);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
   const safeId = (options.book?.id ?? "preset").replace(/[^a-zA-Z0-9_-]/g, "-") || "spatial";
-  anchor.download = `toonstudio-spatial-cuesheet-${safeId}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-spatial-cuesheet-${safeId}.csv`, csv, { revokeDelayMs: 1000 });
 }

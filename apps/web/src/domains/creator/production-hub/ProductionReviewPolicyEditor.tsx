@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { canonicalJson } from "@toonstudio/studio-project-model";
-import { eligibleProductionReviewAssignments, REVIEW_LANES, type ProductionProjectAggregate, type ReviewPolicy, type ReviewPolicyLane } from "@toonstudio/core/production";
+import { eligibleProductionReviewAssignments, REVIEW_LANES, type ProductionProjectAggregate, type ReviewPolicy, type ReviewPolicyLane } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

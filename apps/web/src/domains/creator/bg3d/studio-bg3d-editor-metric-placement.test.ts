@@ -16,6 +16,7 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { readStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenance";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
@@ -83,7 +84,7 @@ function host(instanceScale?: readonly [number, number, number]) {
     commitImmediateHistoryTransition: history, replaceCanonicalDocumentState: replace, setError: error,
     setPlacementSession: vi.fn(), setSelectedIds: vi.fn(), setRefTick: vi.fn(), setPlacementPreviewAsset: vi.fn(), setSurfaceSnapStatus: vi.fn(),
   };
-  attachStudioBg3dEditorPlacementHost(bag);
+  attachStudioBg3dEditorPlacementHost(bag as unknown as StudioBg3dEditorHostBag);
   return { bag, replace, history, error };
 }
 

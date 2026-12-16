@@ -11,7 +11,7 @@ import { isMarketQuoteForRecord } from "../models/market-quote";
 import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { MarketResourceCover } from "./MarketResourceCover";
 
-import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";

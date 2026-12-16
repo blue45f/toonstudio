@@ -5,7 +5,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export const BOARD_STATUS_LABELS: Readonly<Record<ProductionTaskStatus, string>> = {
   draft: "초안",

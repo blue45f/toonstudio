@@ -3,7 +3,7 @@ import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
 import { useState } from "react";
 import { ArrowRight, BookOpen, ShieldCheck, Compass } from "lucide-react";
-import { FORTUNE_EXPERIENCES, fortuneKstDate } from "@toonstudio/core/fortune";
+import { FORTUNE_EXPERIENCES, fortuneKstDate } from "@toonstudio/contracts/fortune";
 import { FortuneSceneArt } from "./FortuneSceneArt";
 import { fortuneStatusText } from "./fortune-status-i18n";
 import { FORTUNE_INTENTS } from "./fortune-cinematic-model";

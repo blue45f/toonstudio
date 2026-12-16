@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { episodeScope, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/core/production";
+import { episodeScope, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";
 import { deriveProductionOperationsOverview } from "./production-episode-operations";

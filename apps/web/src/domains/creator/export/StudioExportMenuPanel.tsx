@@ -83,7 +83,7 @@ import { exportMenuText } from "./studio-export-menu-i18n";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const bi = (ko: string, en: string): string => translateBilingualValueForActiveLocale("StudioExportMenuPanel", ko, en);
 

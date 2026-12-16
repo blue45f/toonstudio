@@ -7,7 +7,7 @@
 import type {
   ExternalReviewAccess,
   ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { useMemo } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

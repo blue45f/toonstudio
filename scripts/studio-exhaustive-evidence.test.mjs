@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -5,7 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
-const workflow = readFileSync(new URL("../.github/workflows/main-full-qa-studio.yml", import.meta.url), "utf8");
+const workflow = suiteSource("main-full-qa-studio");
 
 test("생산 import graph는 숨김 디렉터리까지 전송하며 누락·빈 파일은 양쪽 경계에서 거부한다", () => {
   const upload = workflow.match(/name: Preserve production bundle[\s\S]*?(?=\n\n)/u)?.[0];

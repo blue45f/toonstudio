@@ -25,7 +25,7 @@ it("bundles the workspace carousel with its renderer's React through mount, upda
       import { createElement, useState } from ${JSON.stringify(require.resolve("react"))};
       import { createRoot } from ${JSON.stringify(require.resolve("react-dom/client"))};
       import { flushSync } from ${JSON.stringify(require.resolve("react-dom"))};
-      import { useCarousel } from ${JSON.stringify(path.join(root, "packages/core/src/carousel/use-carousel.ts"))};
+      import { useCarousel } from ${JSON.stringify(path.join(root, "apps/web/src/shared/hooks/use-carousel.ts"))};
       export const errors = [];
       function SingleItemCarousel() {
         const { selectedIndex, hasPagination } = useCarousel({ active: false });

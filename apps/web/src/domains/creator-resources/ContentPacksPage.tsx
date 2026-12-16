@@ -23,7 +23,7 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionEmptyState } from "@/shared/motion-assets";
-import { resolveReferenceQuery } from "../../../../../packages/core/src/reference-query-language";
+import { resolveReferenceQuery } from "@toonstudio/contracts/reference-query-language";
 
 const SCOPE = "domains.creator.resources.ContentPacksPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);

@@ -1,6 +1,6 @@
-// PostgreSQL 관리자 지표와 동일한 집계 계약. UTC bucket은 재귀 CTE로 빈 구간까지 생성한다.
+// PostgreSQL 관리자 지표와 동일한 집계 계약. 핵심 원천 CTE를 MATERIALIZED로 고정해 1회만 스캔한다.
 export const D1_TRAFFIC_OVERVIEW_QUERY = `
-  WITH RECURSIVE events AS (
+  WITH RECURSIVE events AS MATERIALIZED (
     SELECT
       occurred_at,
       visitor_hash,
@@ -19,7 +19,7 @@ export const D1_TRAFFIC_OVERVIEW_QUERY = `
       AND occurred_at <= ?3
       AND NOT is_bot
   ),
-  share_events AS (
+  share_events AS MATERIALIZED (
     SELECT
       occurred_at,
       visitor_hash,
@@ -34,7 +34,7 @@ export const D1_TRAFFIC_OVERVIEW_QUERY = `
     WHERE occurred_at >= ?1
       AND occurred_at <= ?3
   ),
-  sessions AS (
+  sessions AS MATERIALIZED (
     SELECT
       visitor_hash,
       session_hash,
@@ -422,7 +422,7 @@ export const D1_TRAFFIC_PULSE_QUERY = `
     WHERE last_seen_at >= ?1
       AND NOT is_bot
   ),
-  recent_page_views AS (
+  recent_page_views AS MATERIALIZED (
     SELECT occurred_at, visitor_hash
     FROM traffic_page_view
     WHERE occurred_at >= ?2

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { FORTUNE_SPECIAL_DAY_CATEGORIES, FORTUNE_ZODIAC_IDS, fortuneKstDate, fortuneMonthDays, fortunePeriodWindow, validateFortuneSpecialDays,
-  type FortuneCalendarEnrichment, type FortuneHoroscopeEnrichment, type FortuneSpecialDaysEnrichment } from "../../../../../packages/core/src/fortune";
+  type FortuneCalendarEnrichment, type FortuneHoroscopeEnrichment, type FortuneSpecialDaysEnrichment } from "@toonstudio/contracts/fortune";
 
 export type FortunePublicResult = FortuneCalendarEnrichment | FortuneHoroscopeEnrichment | FortuneSpecialDaysEnrichment;
 export type FortunePublicSnapshot = FortunePublicResult & { status: "external"; checkedAt: string; expiresAt: string };

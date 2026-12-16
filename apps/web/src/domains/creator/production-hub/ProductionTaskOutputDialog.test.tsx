@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { applyProductionTaskOutput, createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate, type ProductionTask,
-  type VerifiedProductionTaskOutputCapture } from "@toonstudio/core/production";
+  type VerifiedProductionTaskOutputCapture } from "@toonstudio/contracts/production";
 import { deriveStudioReviewPageMapping } from "@toonstudio/studio-project-model";
 import { api, AppApiError } from "@/platform/api";
 import ProductionTaskOutputDialog from "./ProductionTaskOutputDialog";

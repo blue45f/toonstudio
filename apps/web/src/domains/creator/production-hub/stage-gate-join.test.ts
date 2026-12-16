@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProductionProjectAggregate, RevisionRef } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, RevisionRef } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "./production-demo";
 import { buildEpisodePipelinePlan } from "./production-episode-operations";

@@ -4,7 +4,7 @@
  * 각 조작은 작업별 부분 변경(patch)과 새 카드를 덧씌움으로 등록하고, 저장이 끝나면(성공이든 실패든)
  * 덧씌움을 지운다. 성공하면 서버가 돌려준 실제 데이터가, 실패하면 원래 데이터가 그대로 보인다.
  */
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 export type ProductionTaskPatch = Partial<Omit<ProductionTask, "id" | "projectId">>;
 

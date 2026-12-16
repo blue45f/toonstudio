@@ -2,7 +2,7 @@
 // 실제 hook·복구 저장소를 사용하고 HTTP만 mock한다. DB·브라우저 E2E 증거는 아니다.
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate, projectScope } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, projectScope } from "@toonstudio/contracts/production";
 import { useI18n } from "@/shared/lib/i18n-core";
 import type { ProductionClientCommand, ProductionMutationResponse, ProductionProjectRecord } from "./production-api";
 import { loadProductionCommandRecovery, productionCommandRecoveryKey, PRODUCTION_COMMAND_RECOVERY_PREFIX,

@@ -17,7 +17,7 @@ export function isProtectedActionsRun(run) {
   // 판정하지 못한다(2026-10-22 기준 최근 main push 실행 30건 중 26건이 취소됨).
   if (isMainPush && (run.path === ".github/workflows/codeql.yml" || run.name === "CodeQL")) return true;
   // This workflow intentionally runs AFTER a PR closes. Closed is not stale here.
-  return run.path === ".github/workflows/cleanup-merged-pr-branches.yml" ||
+  return run.path === ".github/workflows/cleanup-merged-branches.yml" || run.path === ".github/workflows/cleanup-merged-pr-branches.yml" ||
     run.name === "Cleanup merged PR branches";
 }
 

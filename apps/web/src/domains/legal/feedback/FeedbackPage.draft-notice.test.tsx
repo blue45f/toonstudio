@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedbackPage } from "../FeedbackPage";
 import { withUnsentDraftNotice } from "./feedback-draft-notice";
 
-import type { FeedbackEntry, FeedbackPageResult } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackPageResult } from "@toonstudio/contracts/feedback";
 
 import { apiErrorMessage, observeApiResponse } from "@/platform/api-error";
 import { useI18n } from "@/shared/lib/i18n";

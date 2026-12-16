@@ -1,14 +1,21 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
+mod admin_boards;
 pub mod auth;
+pub mod auth_extended;
+pub mod auth_extended_oauth;
+pub mod auth_extended_sso;
 pub mod business_inquiry;
 pub mod catalog;
 pub mod catalog_cover;
 pub mod catalog_discovery;
 pub mod catalog_kmas;
 pub mod catalog_stateless;
+mod client_limits;
+pub mod commerce;
 pub mod community_participation;
 pub mod creator_analytics;
+mod creator_ecosystem;
 pub mod creator_resources;
 pub mod creator_resources_books_ref;
 pub mod creator_resources_contract;
@@ -18,8 +25,18 @@ pub mod creator_resources_locale;
 pub mod creator_resources_media_ext;
 pub mod creator_resources_providers;
 pub mod creator_resources_visual_ext;
+pub mod creator_studio;
+pub mod creator_studio_publishing;
+pub mod creator_studio_social;
+pub mod creator_studio_store;
+pub mod creator_studio_team;
+mod creator_support;
+pub mod domain_store;
+mod domain_users;
 pub mod feedback;
 pub mod health;
+pub mod incidents;
+mod ip_governance;
 pub mod learning;
 pub mod legal;
 pub mod me;
@@ -27,27 +44,39 @@ pub mod me_canon_world;
 pub mod me_validation;
 pub mod music_composition;
 pub mod operation_policy;
+mod promotion;
 pub mod research;
 pub mod research_provider;
+mod settlement;
+mod space_access;
+mod space_booking;
+pub mod space_decoration;
 pub mod strangler_proxy;
+mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
+mod studio_team_trash;
 pub mod studio_uploads;
+pub mod supporter_payment;
+mod team_billing;
 pub mod traffic_og;
 
 use std::sync::Arc;
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
+use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::PgAuthUser;
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
-    apply_cors_headers, apply_security_headers, authenticate_session_with_mode,
+    apply_cors_headers, apply_security_headers, authenticate_session_with_pg,
     check_csrf_protection, check_edge_origin_auth, check_runtime_role_guard,
     format_exception_response, handle_cors_preflight, resolve_request_id, verify_upstream_session,
     ApiError, RequestContext,
@@ -55,33 +84,57 @@ use crate::security_middleware::{
 use crate::storage::{CoreStorage, InMemoryStorage};
 
 pub struct CoreState {
+    journal: domain_store::Journal,
+    promotions: std::sync::Mutex<promotion::Feed>,
+    promotion_quotas: promotion::Quotas,
+    support: std::sync::Mutex<creator_support::Support>,
+    governance: std::sync::Mutex<ip_governance::Governance>,
+    ecosystem: std::sync::Mutex<creator_ecosystem::Ecosystem>,
+    library_limits: client_limits::ClientLimits,
+    order_limits: client_limits::ClientLimits,
+    access: std::sync::Mutex<space_access::Access>,
+    furniture_limits: space_decoration::Limits,
+    decoration: std::sync::Mutex<space_decoration::Decoration>,
+    subscriptions: std::sync::Mutex<team_billing::Subscriptions>,
+    settlements: std::sync::Mutex<settlement::Settlements>,
+    incidents: std::sync::Mutex<incidents::Monitor>,
+    checking: std::sync::Mutex<()>,
+    payments: std::sync::Mutex<supporter_payment::Payments>,
+    boards: admin_boards::Boards,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
+    pub episodes: TitleEpisodesStore,
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
     pub outbound: Arc<dyn OutboundHttpClient>,
+    pub trusted_upstream_outbound: Arc<dyn OutboundHttpClient>,
     pub learning: Arc<learning::LearningState>,
     pub research: Arc<research::ResearchState>,
     pub creator_resources: Arc<creator_resources::ResourceEngineState>,
     pub kmas: Arc<catalog_kmas::KmasCacheState>,
+    pub realtime_hub: Arc<crate::realtime::sio::server::RealtimeHub>,
+    pub auth_extended: Arc<auth_extended::AuthExtendedState>,
+    pub commerce: Arc<commerce::CommerceState>,
+    pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
+    pub pg_read: Option<Arc<PgReadPool>>,
     pub rust_db_backend: String,
 }
 
 impl CoreState {
-    pub fn new(config: ServerConfig) -> Self {
+    pub fn try_new(config: ServerConfig) -> Result<Self, String> {
         let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
             .ok()
             .is_some_and(|v| !v.trim().is_empty());
         match RustDbStorage::open_from_env() {
             Ok(db) => {
                 let label = db.backend_label().to_string();
-                Self::with_storage(config, Arc::new(db), label)
+                Self::try_with_storage(config, Arc::new(db), label)
             }
-            Err(err) if explicit_wal => {
-                panic!("TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}");
-            }
-            Err(_) => Self::with_storage(
+            Err(err) if explicit_wal => Err(format!(
+                "TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}"
+            )),
+            Err(_) => Self::try_with_storage(
                 config,
                 Arc::new(InMemoryStorage::new()),
                 "in-memory-fallback",
@@ -89,30 +142,87 @@ impl CoreState {
         }
     }
 
+    pub fn new(config: ServerConfig) -> Self {
+        Self::try_new(config).expect("CoreState initialization failed")
+    }
+
+    pub fn try_with_storage(
+        config: ServerConfig,
+        storage: Arc<dyn CoreStorage>,
+        rust_db_backend: impl Into<String>,
+    ) -> Result<Self, String> {
+        let pg_read = match config.pg_read_settings.as_ref() {
+            Some(settings) => Some(Arc::new(
+                PgReadPool::from_settings(settings).map_err(|e| e.to_string())?,
+            )),
+            None => None,
+        };
+        let realtime_plane =
+            RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
+        let outbound = Arc::new(SystemOutboundHttpClient::new());
+        let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
+            config.legacy_api_upstream_url.as_deref(),
+        ));
+        let state = Self {
+            journal: domain_store::Journal::new(&config)?,
+            promotions: Default::default(),
+            promotion_quotas: Default::default(),
+            support: Default::default(),
+            governance: Default::default(),
+            ecosystem: Default::default(),
+            library_limits: Default::default(),
+            order_limits: Default::default(),
+            access: Default::default(),
+            furniture_limits: Default::default(),
+            decoration: Default::default(),
+            subscriptions: Default::default(),
+            settlements: Default::default(),
+            incidents: Default::default(),
+            checking: Default::default(),
+            payments: Default::default(),
+            boards: Default::default(),
+            config,
+            storage,
+            catalog: CatalogStore::new(),
+            episodes: TitleEpisodesStore::default(),
+            ai: StudioAiRuntime::from_env(),
+            realtime_plane,
+            outbound,
+            trusted_upstream_outbound,
+            learning: Arc::new(learning::LearningState::new()),
+            research: Arc::new(research::ResearchState::new()),
+            creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
+            kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
+            realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
+            auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
+            commerce: Arc::new(commerce::CommerceState::new()),
+            creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
+            pg_read,
+            rust_db_backend: rust_db_backend.into(),
+        };
+        state
+            .journal
+            .hydrate(&state)
+            .map_err(|_| "domain hydration failed")?;
+        Ok(state)
+    }
+
     pub fn with_storage(
         config: ServerConfig,
         storage: Arc<dyn CoreStorage>,
         rust_db_backend: impl Into<String>,
     ) -> Self {
-        let realtime_plane =
-            RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
-        Self {
-            config,
-            storage,
-            catalog: CatalogStore::new(),
-            ai: StudioAiRuntime::from_env(),
-            realtime_plane,
-            outbound: Arc::new(SystemOutboundHttpClient::new()),
-            learning: Arc::new(learning::LearningState::new()),
-            research: Arc::new(research::ResearchState::new()),
-            creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
-            kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
-            rust_db_backend: rust_db_backend.into(),
-        }
+        Self::try_with_storage(config, storage, rust_db_backend)
+            .expect("CoreState initialization failed")
     }
 
     pub fn with_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
         self.outbound = outbound;
+        self
+    }
+
+    pub fn with_trusted_upstream_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
+        self.trusted_upstream_outbound = outbound;
         self
     }
 
@@ -122,14 +232,24 @@ impl CoreState {
         if self.config.legacy_api_upstream_url.is_none() {
             return true;
         }
-        let has_postgres = std::env::var("DATABASE_URL")
-            .map(|v| !v.trim().is_empty())
-            .unwrap_or(false);
+        let has_postgres = self.pg_read.is_some()
+            || self.config.pg_read_settings.is_some()
+            || std::env::var("DATABASE_URL")
+                .map(|v| !v.trim().is_empty())
+                .unwrap_or(false);
         !has_postgres && self.rust_db_backend.contains("file-wal")
     }
 }
 
 pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
+    dispatch_from_peer(req, state, None)
+}
+
+pub(crate) fn dispatch_from_peer(
+    req: &HttpRequest,
+    state: &CoreState,
+    peer: Option<std::net::IpAddr>,
+) -> HttpResponse {
     let request_id = resolve_request_id(req);
     if let Some(res) = check_edge_origin_auth(req, &state.config, &request_id) {
         return res;
@@ -143,24 +263,37 @@ pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
     }
     let now_ms = unix_timestamp_ms();
     let rust_auth = state.rust_db_authoritative();
-    let (auth_user, auth_source) = authenticate_session_with_mode(
+    let resolved = match authenticate_session_with_pg(
         req,
         &state.config,
         state.storage.as_ref(),
+        state.pg_read.as_deref(),
         now_ms,
         rust_auth,
-    );
+    ) {
+        Ok(resolved) => resolved,
+        Err(err) => {
+            let anon_ctx = RequestContext {
+                request_id,
+                auth_user: None,
+                auth_source: None,
+            };
+            let mut res = format_exception_response(err, &req.path, &anon_ctx, &state.config);
+            apply_cors_headers(req, &mut res, &state.config);
+            return res;
+        }
+    };
     let ctx = RequestContext {
         request_id,
-        auth_user,
-        auth_source,
+        auth_user: resolved.session,
+        auth_source: resolved.source,
     };
 
     if let Some(res) = check_csrf_protection(req, ctx.auth_source, &state.config, &ctx.request_id) {
         return res;
     }
 
-    match route_request(req, &ctx, state) {
+    match route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
         Ok(mut res) => {
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
@@ -187,7 +320,8 @@ fn resolve_live_auth_ctx<'a>(
     state: &CoreState,
     owned: &'a mut Option<RequestContext>,
 ) -> &'a RequestContext {
-    if state.rust_db_authoritative() || !needs_live_upstream_session(req) {
+    if state.rust_db_authoritative() || state.pg_read.is_some() || !needs_live_upstream_session(req)
+    {
         return ctx;
     }
     let Some(candidate) = ctx.auth_user.as_ref() else {
@@ -197,7 +331,7 @@ fn resolve_live_auth_ctx<'a>(
         req,
         candidate,
         &state.config,
-        state.outbound.as_ref(),
+        state.trusted_upstream_outbound.as_ref(),
         &ctx.request_id,
     ) {
         return ctx;
@@ -211,35 +345,66 @@ fn resolve_live_auth_ctx<'a>(
 fn route_request(
     req: &HttpRequest,
     ctx: &RequestContext,
+    pg_auth_user: Option<&PgAuthUser>,
+    peer: Option<std::net::IpAddr>,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     let db = state.storage.as_ref();
     let rust_db_auth = state.rust_db_authoritative();
     let outbound = state.outbound.as_ref();
+    let pg_read = state.pg_read.as_deref();
 
     if let Some(res) = health::handle(
         req,
         &state.config,
         db,
+        pg_read,
         &state.rust_db_backend,
         rust_db_auth,
-        outbound,
+        state.trusted_upstream_outbound.as_ref(),
     )? {
         return Ok(res);
     }
-    if rust_db_auth {
-        if let Some(res) = auth::handle(req, ctx, &state.config, db)? {
+    if let Some(pg) = pg_read {
+        if let Some(res) = auth::handle_pg_read(req, ctx, &state.config, pg, pg_auth_user)? {
+            return Ok(res);
+        }
+    }
+    let path = req.normalized_lower_path.as_str();
+    let in_domain = |root: &str| {
+        path == root
+            || path
+                .strip_prefix(root)
+                .is_some_and(|suffix| suffix.starts_with('/'))
+    };
+    if rust_db_auth && (in_domain("/api/auth") || strangler_proxy::is_org_sso(path)) {
+        let response = state
+            .journal
+            .run(state, state.auth_extended.as_ref(), false, || {
+                if let Some(res) =
+                    auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
+                {
+                    return Ok(Some(res));
+                }
+                auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
+            })?;
+        if let Some(res) = response {
             return Ok(res);
         }
     }
     if let Some(res) = catalog::handle(
         req,
-        &state.config,
-        db,
-        &state.catalog,
-        &state.kmas,
-        outbound,
-        rust_db_auth,
+        &catalog::CatalogDeps {
+            ctx,
+            config: &state.config,
+            storage: db,
+            catalog: &state.catalog,
+            episodes: &state.episodes,
+            kmas: &state.kmas,
+            pg_read,
+            outbound,
+            rust_db_authoritative: rust_db_auth,
+        },
     )? {
         return Ok(res);
     }
@@ -277,6 +442,44 @@ fn route_request(
     }
 
     if rust_db_auth {
+        if in_domain("/api/studio/space/access") {
+            return space_access::handle(req, ctx, state);
+        }
+        if in_domain("/api/studio/space/decoration") || in_domain("/api/studio/space/furniture") {
+            return space_decoration::handle(req, ctx, state);
+        }
+        if in_domain("/api/team-subscriptions") {
+            return team_billing::handle(req, ctx, state);
+        }
+        if in_domain("/api/marketplace/settlements")
+            || in_domain("/api/admin/marketplace/settlements")
+        {
+            return settlement::handle(req, ctx, state);
+        }
+        if in_domain("/api/admin/incident-status")
+            || in_domain("/api/admin/incidents")
+            || in_domain("/api/admin/incident-monitor")
+        {
+            return incidents::handle(req, ctx, state);
+        }
+        if in_domain("/api/supporter-payments") || in_domain("/api/admin/supporter-payments") {
+            return supporter_payment::handle(req, ctx, state, peer);
+        }
+        if let Some(res) = promotion::handle(req, ctx, state)? {
+            return Ok(res);
+        }
+        if let Some(res) = creator_support::handle(req, ctx, state)? {
+            return Ok(res);
+        }
+        if let Some(res) = creator_ecosystem::handle(req, ctx, state, peer)? {
+            return Ok(res);
+        }
+        if let Some(res) = ip_governance::handle(req, ctx, state)? {
+            return Ok(res);
+        }
+        if let Some(res) = admin_boards::handle(req, ctx, state)? {
+            return Ok(res);
+        }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(res);
         }
@@ -295,6 +498,37 @@ fn route_request(
         if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
             return Ok(res);
         }
+        if in_domain("/api/commerce") || in_domain("/api/admin/commerce") {
+            if let Some(res) = state.journal.run(
+                state,
+                state.commerce.as_ref(),
+                req.method.is_read_only(),
+                || commerce::handle(req, ctx, &state.config, db, &state.commerce),
+            )? {
+                return Ok(res);
+            }
+        }
+        if in_domain("/api/creator")
+            || path == studio_team_trash::PURGE
+            || space_booking::matches(path)
+        {
+            if let Some(res) = state.journal.run(
+                state,
+                state.creator_studio.as_ref(),
+                req.method.is_read_only(),
+                || {
+                    if space_booking::matches(path) {
+                        return space_booking::handle(req, ctx, state).map(Some);
+                    }
+                    if let Some(res) = studio_team_trash::handle(req, ctx, state)? {
+                        return Ok(Some(res));
+                    }
+                    creator_studio::handle(req, ctx, db, &state.creator_studio)
+                },
+            )? {
+                return Ok(res);
+            }
+        }
         if let Some(res) = operation_policy::handle(req, ctx, db)? {
             return Ok(res);
         }
@@ -303,5 +537,55 @@ fn route_request(
         }
     }
 
+    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
+        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
+    {
+        return Ok(crate::realtime::handle_polling_request(
+            &state.realtime_hub,
+            req,
+        ));
+    }
+
     strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn dispatch_websocket_upgrade(
+    req: &HttpRequest,
+    writer: std::net::TcpStream,
+    buffered_tail: &[u8],
+    state: &CoreState,
+    request_id: String,
+    stop: &Arc<std::sync::atomic::AtomicBool>,
+    active_ws: &Arc<std::sync::atomic::AtomicUsize>,
+) {
+    if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        crate::realtime::handle_websocket_upgrade(
+            &state.realtime_hub,
+            req,
+            writer,
+            buffered_tail,
+            crate::realtime::WsUpgradeContext {
+                config: &state.config,
+                request_id: &request_id,
+                stop,
+                active_ws,
+            },
+        );
+    } else {
+        let ctx = RequestContext {
+            request_id,
+            auth_user: None,
+            auth_source: None,
+        };
+        strangler_proxy::handle_websocket_upgrade(
+            req,
+            writer,
+            buffered_tail,
+            &state.config,
+            &ctx,
+            stop,
+            active_ws,
+        );
+    }
 }

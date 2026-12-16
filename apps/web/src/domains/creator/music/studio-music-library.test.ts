@@ -6,7 +6,7 @@ import { createMusicLibrary, MUSIC_LIBRARY_NAMESPACE, type MusicLibraryLock } fr
 
 import type { LocalMusicTrack } from "./studio-music-client";
 
-import { defaultMusicBrief, MUSIC_MAX_BYTES, MUSIC_TERMS_URL } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_MAX_BYTES, MUSIC_TERMS_URL } from "@toonstudio/contracts/studio-music";
 
 function track(index: number, ownerId = "owner-a"): LocalMusicTrack {
   return {
@@ -140,7 +140,7 @@ describe("music library shared SQLite authority", () => {
   });
   it("routes through the existing lazy product database and does not open another authority", () => {
     const source = readFileSync(new URL("./studio-music-library.ts", import.meta.url), "utf8");
-    expect(source).toContain('import("../studio-local-database-runtime")');
+    expect(source).toContain('import("../workspace/local-database-runtime")');
     expect(source).toContain("acquireStudioLocalDatabase()");
     expect(source).not.toMatch(/indexedDB|localStorage|sessionStorage|openDB/);
   });

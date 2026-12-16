@@ -1,13 +1,9 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioInspectorAsideSurface } from "../workspace/read-studio-inspector-aside-source";
 
-const pageSource = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+const pageSource = readStudioCuttoonEditorHostSource();
 const inspectorSource = readStudioInspectorAsideSurface();
 
 function sourceBetween(

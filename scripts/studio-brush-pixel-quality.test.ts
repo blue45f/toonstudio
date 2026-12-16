@@ -12,6 +12,7 @@ import { BRUSH_STUDIO_V6_TOPOLOGIES } from "../apps/web/src/domains/creator/brus
 import pressureBaseline from "./fixtures/studio-chemy-v1-pressure/baseline.json";
 import linuxPressureBaseline from "./fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json";
 import originalSourceManifest from "./fixtures/studio-chemy-v1-pressure/original-source-manifest.json";
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import { selectLegacyChemyV1PressureBaseline } from "./lib/studio-chemy-pressure-baselines";
 import { checkLegacyChemyV1Pressure, inspectLegacyChemyPrimitives, observeChemyPixels, type ChemyPressureBaseline, type ChemyPressureObservation } from "./lib/studio-chemy-pressure-policy";
 import { brushV6InkDistance, brushV6InkField, brushV6InkStatistics, brushV6RelativeInkError } from "./studio-brush-pixel-quality";
@@ -322,7 +323,7 @@ describe("원래 Chemy 진단의 실패·정리 전달", () => {
 
 describe("원래 Chemy Linux 참조의 CI 소비 경계", () => {
   it("PR·push의 원래 참조·OS별 입력과 failure-only 180초 참조 단계를 연결한다", () => {
-    const document = parseDocument(readFileSync(new URL("../.github/workflows/studio-material-morphology.yml", import.meta.url), "utf8"), { uniqueKeys: true });
+    const document = parseDocument(suiteSource("studio-material-morphology"), { uniqueKeys: true });
     expect(document.errors).toEqual([]);
     const workflow = document.toJS() as { on: Record<string, { paths: string[] }>; jobs: Record<string, { "runs-on": string; "timeout-minutes": number; steps: { name?: string; if?: string; run?: string; "timeout-minutes"?: number; "continue-on-error"?: boolean; with?: { path?: string } }[] }> };
     for (const event of ["pull_request", "push"]) {

@@ -15,7 +15,7 @@ import { withUnsentDraftNotice } from "./feedback/feedback-draft-notice";
 import "./feedback/feedback-community.css";
 
 import type { FeedbackFilters } from "./feedback/use-feedback-feed";
-import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/contracts/feedback";
 
 import { Container } from "@/shared/components/container";
 import { useI18n } from "@/shared/lib/i18n";
@@ -25,7 +25,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { FEEDBACK_KINDS, FEEDBACK_KIND_LABELS, FEEDBACK_PROGRESS, FEEDBACK_PROGRESS_LABELS } from "@toonstudio/core/feedback";
+import { FEEDBACK_KINDS, FEEDBACK_KIND_LABELS, FEEDBACK_PROGRESS, FEEDBACK_PROGRESS_LABELS } from "@toonstudio/contracts/feedback";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("FeedbackPage", ko, en);

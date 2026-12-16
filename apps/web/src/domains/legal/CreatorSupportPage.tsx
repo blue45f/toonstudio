@@ -19,7 +19,7 @@ import {
   type CreatorSupportNeed,
   type CreatorSupportOfferType,
   type CreatorSupportProject,
-} from "@toonstudio/core/creator-support";
+} from "@toonstudio/contracts/creator-support";
 
 import "./creator-support-i18n";
 import {

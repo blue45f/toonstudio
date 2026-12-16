@@ -78,7 +78,12 @@ pub unsafe extern "C" fn wasm_smudge_stroke_rgba(
     };
     let param_bytes = SMUDGE_FFI_PARAM_LEN * mem::size_of::<f32>();
     if ranges_overlap(rgba_ptr as usize, rgba_len, points_xy_ptr as usize, p_bytes)
-        || ranges_overlap(rgba_ptr as usize, rgba_len, params_ptr as usize, param_bytes)
+        || ranges_overlap(
+            rgba_ptr as usize,
+            rgba_len,
+            params_ptr as usize,
+            param_bytes,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -154,7 +159,12 @@ pub unsafe extern "C" fn wasm_dodge_burn_stroke_rgba(
     };
     let param_bytes = DODGE_BURN_FFI_PARAM_LEN * mem::size_of::<f32>();
     if ranges_overlap(rgba_ptr as usize, rgba_len, points_xy_ptr as usize, p_bytes)
-        || ranges_overlap(rgba_ptr as usize, rgba_len, params_ptr as usize, param_bytes)
+        || ranges_overlap(
+            rgba_ptr as usize,
+            rgba_len,
+            params_ptr as usize,
+            param_bytes,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -230,8 +240,12 @@ pub unsafe extern "C" fn wasm_heal_clone_dabs_rgba(
     let Ok(dab_bytes) = checked_bytes(dab_f32_len, mem::size_of::<f32>()) else {
         return FFI_ERR_OVERFLOW;
     };
-    if ranges_overlap(dst_rgba_ptr as usize, dst_len, src_rgba_ptr as usize, src_len)
-        || ranges_overlap(dst_rgba_ptr as usize, dst_len, dabs_ptr as usize, dab_bytes)
+    if ranges_overlap(
+        dst_rgba_ptr as usize,
+        dst_len,
+        src_rgba_ptr as usize,
+        src_len,
+    ) || ranges_overlap(dst_rgba_ptr as usize, dst_len, dabs_ptr as usize, dab_bytes)
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -331,10 +345,22 @@ pub unsafe extern "C" fn wasm_liquify_field_rgba(
         return FFI_ERR_OVERFLOW;
     };
     let spec_bytes = LIQUIFY_FIELD_SPEC_LEN * mem::size_of::<i32>();
-    if ranges_overlap(dst_rgba_ptr as usize, rgba_len, dx_ptr as usize, field_bytes)
-        || ranges_overlap(dst_rgba_ptr as usize, rgba_len, dy_ptr as usize, field_bytes)
-        || ranges_overlap(dst_rgba_ptr as usize, rgba_len, spec_i32_ptr as usize, spec_bytes)
-    {
+    if ranges_overlap(
+        dst_rgba_ptr as usize,
+        rgba_len,
+        dx_ptr as usize,
+        field_bytes,
+    ) || ranges_overlap(
+        dst_rgba_ptr as usize,
+        rgba_len,
+        dy_ptr as usize,
+        field_bytes,
+    ) || ranges_overlap(
+        dst_rgba_ptr as usize,
+        rgba_len,
+        spec_i32_ptr as usize,
+        spec_bytes,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
 
@@ -388,8 +414,9 @@ pub unsafe extern "C" fn wasm_scan_flood_region_mask(
             slice::from_raw_parts_mut(out_mask_ptr, pixels),
         )
     };
-    match scan_flood_region_mask_euclidean(rgba, width, height, start_x, start_y, tolerance, out_mask)
-    {
+    match scan_flood_region_mask_euclidean(
+        rgba, width, height, start_x, start_y, tolerance, out_mask,
+    ) {
         Ok(matched) => count_to_i32(matched),
         Err(ref err) => error_to_ffi_code(err),
     }
@@ -419,7 +446,12 @@ pub unsafe extern "C" fn wasm_apply_raster_adjustment_rgba(
         Err(ref e) => return error_to_ffi_code(e),
     };
     let param_bytes = RASTER_ADJUST_PARAM_LEN * mem::size_of::<f32>();
-    if ranges_overlap(rgba_ptr as usize, rgba_len, params_ptr as usize, param_bytes) {
+    if ranges_overlap(
+        rgba_ptr as usize,
+        rgba_len,
+        params_ptr as usize,
+        param_bytes,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·정렬·오버플로·비중첩 검증 완료.
@@ -600,7 +632,8 @@ pub unsafe extern "C" fn wasm_delaunay_triangulate_2d(
             }
             if !tris.is_empty() {
                 // SAFETY: `tris.len() <= cap`, 비중첩 검증 완료.
-                let out_u32 = unsafe { slice::from_raw_parts_mut(out_triangles_u32_ptr, tris.len() * 3) };
+                let out_u32 =
+                    unsafe { slice::from_raw_parts_mut(out_triangles_u32_ptr, tris.len() * 3) };
                 for (dst, src) in out_u32.as_chunks_mut::<3>().0.iter_mut().zip(tris.iter()) {
                     *dst = *src;
                 }

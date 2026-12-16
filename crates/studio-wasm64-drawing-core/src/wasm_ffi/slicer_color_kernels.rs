@@ -85,7 +85,12 @@ pub unsafe extern "C" fn wasm_webtoon_plan_smart_slices(
     let Ok(out_bytes) = checked_bytes(out_len, mem::size_of::<f32>()) else {
         return FFI_ERR_OVERFLOW;
     };
-    if ranges_overlap(out_spans_ptr as usize, out_bytes, rgba_ptr as usize, rgba_len) {
+    if ranges_overlap(
+        out_spans_ptr as usize,
+        out_bytes,
+        rgba_ptr as usize,
+        rgba_len,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: 정렬·길이·비중첩 검증 완료.
@@ -135,7 +140,12 @@ pub unsafe extern "C" fn wasm_webtoon_dedup_tiles_fnv64(
     };
     if !out_summary_ptr.is_null() {
         let sum_bytes = WAVE3_DEDUP_SUMMARY_LEN * mem::size_of::<u32>();
-        if ranges_overlap(out_summary_ptr as usize, sum_bytes, rgba_ptr as usize, rgba_len) {
+        if ranges_overlap(
+            out_summary_ptr as usize,
+            sum_bytes,
+            rgba_ptr as usize,
+            rgba_len,
+        ) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
         // SAFETY: 정렬·길이·비중첩 검증 완료.
@@ -160,7 +170,12 @@ pub unsafe extern "C" fn wasm_webtoon_dedup_tiles_fnv64(
         let Ok(u64_bytes) = checked_bytes(u64_len, mem::size_of::<u64>()) else {
             return FFI_ERR_OVERFLOW;
         };
-        if ranges_overlap(out_entries_u64_ptr as usize, u64_bytes, rgba_ptr as usize, rgba_len) {
+        if ranges_overlap(
+            out_entries_u64_ptr as usize,
+            u64_bytes,
+            rgba_ptr as usize,
+            rgba_len,
+        ) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
         // SAFETY: 정렬·길이·비중첩 검증 완료.
@@ -198,7 +213,12 @@ pub unsafe extern "C" fn wasm_color_srgb_to_p3_batch(
     };
     if srgb_rgba_ptr.is_null()
         || !is_aligned_non_null::<f32>(out_p3_f32_ptr as usize)
-        || ranges_overlap(srgb_rgba_ptr as usize, quads, out_p3_f32_ptr as usize, out_bytes)
+        || ranges_overlap(
+            srgb_rgba_ptr as usize,
+            quads,
+            out_p3_f32_ptr as usize,
+            out_bytes,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -237,7 +257,12 @@ pub unsafe extern "C" fn wasm_color_p3_to_srgb_batch(
     };
     if !is_aligned_non_null::<f32>(p3_f32_ptr as usize)
         || out_srgb_rgba_ptr.is_null()
-        || ranges_overlap(p3_f32_ptr as usize, in_bytes, out_srgb_rgba_ptr as usize, quads)
+        || ranges_overlap(
+            p3_f32_ptr as usize,
+            in_bytes,
+            out_srgb_rgba_ptr as usize,
+            quads,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -267,7 +292,8 @@ pub unsafe extern "C" fn wasm_color_rgba_to_cmyk_tac_batch(
     out_stats_ptr: *mut f32,
 ) -> i32 {
     let n = pixel_count as usize;
-    if !is_aligned_opt::<f32>(params_ptr as usize) || !is_aligned_opt::<f32>(out_stats_ptr as usize) {
+    if !is_aligned_opt::<f32>(params_ptr as usize) || !is_aligned_opt::<f32>(out_stats_ptr as usize)
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     let Some(bytes) = n.checked_mul(4) else {
@@ -289,16 +315,32 @@ pub unsafe extern "C" fn wasm_color_rgba_to_cmyk_tac_batch(
             CmykTacConfig::default()
         } else {
             let p = *params_ptr.cast::<[f32; WAVE3_CMYK_TAC_PARAM_LEN]>();
-            CmykTacConfig { gcr_strength: p[0], ucr_start: p[1], max_k: p[2], tac_limit_pct: p[3] }
+            CmykTacConfig {
+                gcr_strength: p[0],
+                ucr_start: p[1],
+                max_k: p[2],
+                tac_limit_pct: p[3],
+            }
         };
         let so = if out_stats_ptr.is_null() {
             None
         } else {
-            Some(slice::from_raw_parts_mut(out_stats_ptr, WAVE3_CMYK_TAC_STATS_LEN))
+            Some(slice::from_raw_parts_mut(
+                out_stats_ptr,
+                WAVE3_CMYK_TAC_STATS_LEN,
+            ))
         };
         (
-            if n == 0 { &[][..] } else { slice::from_raw_parts(rgba_ptr, bytes) },
-            if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_cmyk_ptr, bytes) },
+            if n == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(rgba_ptr, bytes)
+            },
+            if n == 0 {
+                &mut [][..]
+            } else {
+                slice::from_raw_parts_mut(out_cmyk_ptr, bytes)
+            },
             cfg,
             so,
         )
@@ -342,14 +384,24 @@ pub unsafe extern "C" fn wasm_color_extract_palette_median_cut(
     let out_bytes = out_len * mem::size_of::<u32>();
     if (n > 0 && rgba_ptr.is_null())
         || !is_aligned_non_null::<u32>(out_swatches_ptr as usize)
-        || (n > 0 && ranges_overlap(rgba_ptr as usize, bytes, out_swatches_ptr as usize, out_bytes))
+        || (n > 0
+            && ranges_overlap(
+                rgba_ptr as usize,
+                bytes,
+                out_swatches_ptr as usize,
+                out_bytes,
+            ))
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·정렬·길이·비중첩 검증 완료.
     let (src, dst) = unsafe {
         (
-            if n == 0 { &[][..] } else { slice::from_raw_parts(rgba_ptr, bytes) },
+            if n == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(rgba_ptr, bytes)
+            },
             slice::from_raw_parts_mut(out_swatches_ptr, out_len),
         )
     };

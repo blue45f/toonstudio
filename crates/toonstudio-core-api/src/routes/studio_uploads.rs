@@ -198,10 +198,10 @@ fn put_chunk(
             extract_multipart_chunk(ct, &req.body)
                 .ok_or_else(|| ApiError::bad_request("청크 파일을 보내주세요."))?
         } else {
-            req.body.to_vec()
+            req.body.clone()
         }
     } else {
-        req.body.to_vec()
+        req.body.clone()
     };
     if chunk_bytes.is_empty() {
         return Err(ApiError::bad_request("청크 파일을 보내주세요."));

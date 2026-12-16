@@ -1,7 +1,7 @@
 /**
  * studio-interaction-sfx.ts — 클릭·드로잉·드래그 인터랙션 효과음 매핑 (순수 모듈, fetch 없음).
  *
- * 전역 UI 효과음 엔진(packages/core/src/fx/audio.ts의 playSfx + SfxName 10종)과
+ * 전역 UI 효과음 엔진(apps/web/src/shared/fx/audio.ts의 playSfx + SfxName 10종)과
  * 스팅어 프리셋(domains/creator/studio-motion-fx.ts)은 이미 있다. 이 모듈은
  * 새 엔진을 만들지 않고, 캔버스·호스트 호출 지점에서 쓸 이벤트→기존 효과음
  * 매핑과 스로틀 정책만 담당한다. 실제 재생은 호출부가 playSfx로 수행한다.

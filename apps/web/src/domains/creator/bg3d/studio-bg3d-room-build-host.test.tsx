@@ -11,6 +11,7 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { commitStudioBg3dDebouncedHistory, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 // 실제 씬 연산 호스트를 붙이고, 런타임 바인딩만 필요한 만큼 대체한다(studio-bg3d-scene-edit-readiness 와 같은 방식).
@@ -40,16 +41,34 @@ interface FixtureOptions {
   readonly initialPrimitives?: readonly BgPrimitive[];
 }
 
+interface RoomBuildTestHost {
+  open: boolean;
+  modelRenderer: object;
+  isRestoringScene: boolean;
+  primitives: BgPrimitive[];
+  customModels: { readonly id: string }[];
+  sceneBaseDocument: { camera: { position: number[]; target: number[] }; attachments: unknown[]; budgets: { complexity: { maxNodes: number } } };
+  selectedIds: Set<string>;
+  physicsRuntimeSourceRef: { current: { primitives: BgPrimitive[]; customModels: { readonly id: string }[]; document: RoomBuildTestHost["sceneBaseDocument"]; revision: number } };
+  viewportApiRef: { current: { readView: () => FixtureOptions["liveView"] } | null };
+  setError: ReturnType<typeof vi.fn>;
+  replaceCanonicalDocumentState: (mutation: { primitives?: readonly BgPrimitive[] }) => unknown;
+  addRoomBuild: NonNullable<StudioBg3dEditorHostBag["addRoomBuild"]>;
+  addGeneratedParts: NonNullable<StudioBg3dEditorHostBag["addGeneratedParts"]>;
+  showSceneParts: NonNullable<StudioBg3dEditorHostBag["showSceneParts"]>;
+  addComposite: NonNullable<StudioBg3dEditorHostBag["addComposite"]>;
+}
+
 function useHostFixture({ spec, liveView, documentCamera = { position: [4, 3, 6], target: [0, 0.6, 0] }, initialPrimitives = [] }: FixtureOptions) {
   const [primitives, setPrimitives] = useState<readonly BgPrimitive[]>(initialPrimitives);
-  const [customModels, setCustomModels] = useState<object[]>([]);
+  const [customModels, setCustomModels] = useState<{ readonly id: string }[]>([]);
   const [document, setSceneBaseDocument] = useState({
     camera: documentCamera,
     attachments: [],
     budgets: { complexity: { maxNodes: 100 } },
   });
   const [selectedIds, setSelectedIds] = useState(new Set<string>());
-  const host = useRef<Record<string, any> | null>(null);
+  const host = useRef<RoomBuildTestHost | null>(null);
   if (!host.current) {
     const ref = (current: unknown = null) => ({ current });
     host.current = {
@@ -59,14 +78,14 @@ function useHostFixture({ spec, liveView, documentCamera = { position: [4, 3, 6]
       physicsRuntimeSourceRef: ref(),
       viewportApiRef: ref(null),
       setError: vi.fn(),
-    };
+    } as unknown as RoomBuildTestHost;
   }
   const h = host.current;
   Object.assign(h, { primitives, customModels, sceneBaseDocument: document, selectedIds, setPrimitives, setCustomModels, setSceneBaseDocument, setSelectedIds, roomBuilderSpec: spec });
   h.viewportApiRef.current = liveView ? { readView: () => liveView } : null;
-  h.physicsRuntimeSourceRef.current = { primitives, customModels, document, revision: h.physicsRuntimeSourceRef.current?.revision ?? 0 };
+  h.physicsRuntimeSourceRef.current = { primitives: [...primitives], customModels, document, revision: h.physicsRuntimeSourceRef.current?.revision ?? 0 };
   h.replaceCanonicalDocumentState = (mutation: { primitives?: readonly BgPrimitive[] }) => {
-    const current = h.physicsRuntimeSourceRef.current;
+    const current = h.physicsRuntimeSourceRef.current!;
     const next = {
       primitives: mutation.primitives !== undefined ? [...mutation.primitives] : current.primitives,
       customModels: current.customModels,
@@ -77,7 +96,7 @@ function useHostFixture({ spec, liveView, documentCamera = { position: [4, 3, 6]
     if (mutation.primitives !== undefined) setPrimitives(next.primitives);
     return next;
   };
-  attachStudioBg3dEditorSceneOpsHost(h);
+  attachStudioBg3dEditorSceneOpsHost(h as unknown as StudioBg3dEditorHostBag);
   return h;
 }
 
@@ -231,7 +250,7 @@ describe("씬 연산 호스트의 방 추가(addRoomBuild)와 공통 묶음 추�
 
   it("addGeneratedParts 는 빈 묶음이면 false 를 돌려주고 장면을 바꾸지 않는다", () => {
     const view = renderHost({ spec: classroom, liveView: OUTSIDE_SOUTH });
-    let accepted = true;
+    let accepted: unknown = true;
     act(() => { accepted = view.result.current.addGeneratedParts(() => []); });
     expect(accepted).toBe(false);
     expect(view.result.current.primitives).toEqual([]);

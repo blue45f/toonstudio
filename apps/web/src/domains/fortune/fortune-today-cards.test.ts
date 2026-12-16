@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fortuneMajorArcanaCatalog } from "@toonstudio/core/fortune";
+import { fortuneMajorArcanaCatalog } from "@toonstudio/contracts/fortune";
 import { drawFortuneTodayCards, fortuneTodayCardsText } from "./fortune-today-cards";
 
 describe("drawFortuneTodayCards", () => {

@@ -258,7 +258,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
           await expect(dialog.getByTestId("drawing-ai-generate")).toBeEnabled();
           // 응답을 풀어 준 뒤에도 대화상자를 열어 두고 늦은 미리보기를 관찰한다.
           for (let sample = 0; sample < 12; sample += 1) {
-            await page.waitForTimeout(50);
+            await page.evaluate(
+              () =>
+                new Promise<void>((resolve) =>
+                  requestAnimationFrame(() =>
+                    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+                  ),
+                ),
+            );
             await expect(dialog.getByTestId("drawing-ai-preview")).toHaveCount(0);
           }
           await closeDrawingDialog(page, dialog);

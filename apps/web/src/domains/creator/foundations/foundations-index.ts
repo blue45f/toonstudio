@@ -4,14 +4,22 @@
  * 전부 골격이다: 실행, 결제, 외부 호출, 자격 증명 보관은 포함하지 않는다.
  * 각 모델의 연결 조건은 docs/features/high-cost-foundations.md에 적는다.
  */
-export * from "./character-model-training";
-export * from "./external-publish";
-export * from "./frame-animation";
-export * from "./pose-scanner";
-export * from "./print-intake";
-export * from "./serial-platform";
-export * from "./shortform-conversion";
-export * from "./subscription-material-market";
+export { CHARACTER_TRAINING_MIN_IMAGES, CHARACTER_TRAINING_MAX_IMAGES, checkCharacterTrainingEligibility, CHARACTER_TRAINING_NOTICES, hasAcknowledgedAllNotices, estimateCharacterTrainingCost, canTransitionCharacterTraining, characterTrainingReadyGate } from "./character-model-training";
+export type { CharacterTrainingJobState, CharacterTrainingDataset, CharacterTrainingBlocker, CharacterTrainingEligibility, CharacterTrainingNotice, CharacterTrainingCostEstimate } from "./character-model-training";
+export { validateExternalPublishDraft, canTransitionExternalPublish, createDryRunOnlyAdapter } from "./external-publish";
+export type { ExternalPublishTargetKind, ExternalPublishTarget, ExternalPublishDraft, ExternalPublishBlocker, ExternalPublishJobState, ExternalPublishAdapter } from "./external-publish";
+export { frameAnimationDurationSeconds, validateFrameAnimationTimeline, onionSkinFrameIds, formatShotDuration } from "./frame-animation";
+export type { FrameCameraMove, AnimationFrame, FrameAnimationTimeline, FrameAnimationValidation } from "./frame-animation";
+export { POSE_SCAN_LIMITS, POSE_SCAN_MIN_CONFIDENCE, POSE_SCAN_CORE_JOINTS, validatePoseScanDraft, canTransitionPoseScan, poseScanConfirmGate } from "./pose-scanner";
+export type { PoseScanState, PoseScanLimit, PoseLandmark, PoseScanDraft, PoseScanValidation } from "./pose-scanner";
+export { PRINT_SPECS, requiredPrintPixels, checkPrintPage, buildPrintSubmissionPackage } from "./print-intake";
+export type { PrintSpec, PrintPageCheck, PrintIssueKind, PrintIssue, PrintSubmissionPackage } from "./print-intake";
+export { SERIAL_MAX_GENRES, SERIAL_MIN_SYNOPSIS_LENGTH, serialWorkPublishBlockers, serialEpisodePublishGate, canTransitionSerialEpisode, sortScheduledEpisodes } from "./serial-platform";
+export type { SerialWorkState, SerialEpisodeState, SerialAgeRating, SerialWork, SerialEpisode, SerialPublishBlocker } from "./serial-platform";
+export { SHORTFORM_TARGET_SECONDS, SHORTFORM_BASE_CUT_SECONDS, SHORTFORM_DIALOGUE_CUT_SECONDS, planShortformConversion, SHORTFORM_CAPTION_SAFE_BOTTOM_RATIO, SHORTFORM_CAPTION_SAFE_TOP_RATIO, shortformCaptionBand } from "./shortform-conversion";
+export type { ShortformSourceCut, ShortformPlanItem, ShortformPlan } from "./shortform-conversion";
+export { SUBSCRIPTION_PLAN_TIERS, SUBSCRIPTION_MONTHLY_DOWNLOAD_LIMIT, decideMaterialAccess, licenseCoversUse } from "./subscription-material-market";
+export type { SubscriptionPlanTierId, MaterialLicenseScope, SubscriptionMaterial, MaterialEntitlement, MaterialAccessDecision } from "./subscription-material-market";
 
 export const HIGH_COST_FOUNDATION_MODULES = [
   { id: "character-model-training", label: "캐릭터 모델 학습", gate: "자격·비용·권리 정책 확정" },

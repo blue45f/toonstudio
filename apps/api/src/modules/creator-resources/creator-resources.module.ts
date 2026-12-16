@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Header, HttpException, Inject, Module, Query, Req } from "@nestjs/common";
-import { localizeReferenceProviderQuery } from "../../../../../packages/core/src/reference-query-language";
+import { localizeReferenceProviderQuery } from "@toonstudio/contracts/reference-query-language";
 
 import { resolveRequestClientIp } from "../auth/auth-client-ip";
 import { createResourceEngine, ResourceBusyError, ResourceInputError } from "./resource-engine";

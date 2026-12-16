@@ -4,7 +4,7 @@ import type {
   ProductionTask,
   ProductionTaskBriefBlock,
   StoryToArtHandoffPackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { PRODUCTION_PROCESS_LABELS, type BilingualLabel } from "./production-labels";
 import { productionEpisodeRoomPath, productionSurfacePath } from "./production-project-surfaces";

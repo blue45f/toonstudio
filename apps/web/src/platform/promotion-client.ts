@@ -1,7 +1,7 @@
 import { api } from "./api";
-import { assertPromotionPage, isPromotionComment, isPromotionPost, promotionRecord } from "../../../../packages/core/src/promotion";
+import { assertPromotionPage, isPromotionComment, isPromotionPost, promotionRecord } from "@toonstudio/contracts/promotion";
 
-import type { PromotionComment, PromotionDetail, PromotionInput, PromotionReport } from "../../../../packages/core/src/promotion";
+import type { PromotionComment, PromotionDetail, PromotionInput, PromotionReport } from "@toonstudio/contracts/promotion";
 
 const root = "/promotions";
 const path = (id: string) => `${root}/posts/${encodeURIComponent(id)}`;

@@ -17,7 +17,6 @@ const SHARED_ROOT_FILES = new Set([
 
 const API_SHARED_PACKAGES = [
   "packages/contracts/",
-  "packages/core/",
   "packages/studio-format-gateway/",
   "packages/studio-project-model/",
 ];
@@ -325,7 +324,7 @@ export function resolveChangedFilesBetweenRefs({
   }
 
   try {
-    const out = execFileImpl("git", ["diff", "--name-only", `${baseSha}..${targetSha}`], {
+    const out = execFileImpl("git", ["diff", "--name-only", "--no-renames", `${baseSha}..${targetSha}`], {
       cwd: rootDir,
       env: execEnv,
       encoding: "utf8",

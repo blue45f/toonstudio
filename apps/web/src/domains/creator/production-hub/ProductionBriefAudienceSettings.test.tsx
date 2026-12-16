@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { validatePlanningRevision, validateProjectBrief, type ProjectBrief } from "@toonstudio/core/production";
+import { validatePlanningRevision, validateProjectBrief, type ProjectBrief } from "@toonstudio/contracts/production";
 import { ProductionBriefAudienceSettings } from "./ProductionBriefAudienceSettings";
 import type { ProductionCommandExecutor } from "./production-command-execution";
 import { createProductionDemoProject } from "./production-demo";

@@ -30,7 +30,7 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
+import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/contracts/membership-wallet";
 
 import { buildMembershipUsageCsv } from "./membership-usage-csv";
 

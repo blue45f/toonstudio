@@ -1,13 +1,13 @@
 //! ToonStudio 64-bit 네이티브 다중 LLM·TTS 제로포즈 스트리밍 게이트웨이 (`studio-ai-stream-gateway`).
 //!
-//! - `#![deny(unsafe_code)]` 기반 100% 메모리 안전 Rust로 구현된 초저지연 AI 프록시 및 RAG 오케스트레이터다.
+//! - `#![forbid(unsafe_code)]` 기반 100% 메모리 안전 Rust로 구현된 초저지연 AI 프록시 및 RAG 오케스트레이터다.
 //! - 기존 Node.js(`apps/api/src/modules/studio-ai`)의 두 가지 핵심 병목을 해결한다:
 //!   1. `stream: false` 전체 JSON 버퍼링 -> 추론 시작 전 확정 거절만 폴백하는 **제로포즈 SSE(`text/event-stream`) 증분 중계**
 //!   2. `creator-intelligence-core.ts`의 최대 `5.46 MiB` Base64 오디오 V8 힙 이중 복사 -> **고정 `16 KiB` 바이너리 오디오 청크 스트리밍**
 //! - `BackendCapabilityGatewayDispatcher`(`application/vnd.toonstudio.capability-gateway+json; version=1`)
 //!   프로토콜과 바이트-정확히 호환되어 `apps/api`가 무중단으로 사이드카 위임 호출할 수 있다.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod provider_router;
 pub mod quota_fence;
@@ -18,9 +18,7 @@ pub use provider_router::{
     classify_upstream_rejection, resolve_waterfall_candidates, AiProviderId, FailoverDecision,
     ProviderEndpointSpec, RoutingPolicyInput, DEFAULT_FREE_WATERFALL,
 };
-pub use quota_fence::{
-    AdmissionReject, AtomicQuotaFenceGate, FencedAdmissionTicket, ReceiptState,
-};
+pub use quota_fence::{AdmissionReject, AtomicQuotaFenceGate, FencedAdmissionTicket, ReceiptState};
 pub use sse_mux::{IncrementalSseTranscoder, NormalizedSseFrame, StreamTokenUsage};
 pub use tts_chunk_stream::{
     validate_tts_synthesis_input, TtsChunkFramer, TtsStreamError, TtsVoiceProvider,
@@ -153,7 +151,12 @@ pub fn handle_http_stream<R: Read, W: Write>(
     }
     let parts: Vec<&str> = request_line.split_whitespace().collect();
     if parts.len() < 2 {
-        let _ = write_json_response(&mut writer, 400, "application/json", &json!({"error":"bad_request"}));
+        let _ = write_json_response(
+            &mut writer,
+            400,
+            "application/json",
+            &json!({"error":"bad_request"}),
+        );
         return;
     }
     let method = parts[0];
@@ -176,7 +179,11 @@ pub fn handle_http_stream<R: Read, W: Write>(
             if key_lower == "content-length" {
                 content_length = val.parse::<usize>().unwrap_or(0);
             } else if key_lower == "x-toonstudio-gateway-token" || key_lower == "authorization" {
-                gateway_token = val.strip_prefix("Bearer ").unwrap_or(val).trim().to_string();
+                gateway_token = val
+                    .strip_prefix("Bearer ")
+                    .unwrap_or(val)
+                    .trim()
+                    .to_string();
             }
         }
     }
@@ -199,11 +206,21 @@ pub fn handle_http_stream<R: Read, W: Write>(
 
     // 게이트웨이 인증 검사 (최대 본문 4 MiB 제한)
     if !state.verify_gateway_token(&gateway_token) {
-        let _ = write_json_response(&mut writer, 401, "application/json", &json!({"error":"unauthorized"}));
+        let _ = write_json_response(
+            &mut writer,
+            401,
+            "application/json",
+            &json!({"error":"unauthorized"}),
+        );
         return;
     }
     if content_length > 4 * 1024 * 1024 {
-        let _ = write_json_response(&mut writer, 413, "application/json", &json!({"error":"payload_too_large"}));
+        let _ = write_json_response(
+            &mut writer,
+            413,
+            "application/json",
+            &json!({"error":"payload_too_large"}),
+        );
         return;
     }
 
@@ -215,11 +232,21 @@ pub fn handle_http_stream<R: Read, W: Write>(
     match (method, path) {
         ("POST", "/v1/rag/query") => {
             let Ok(body_str) = std::str::from_utf8(&body_bytes) else {
-                let _ = write_json_response(&mut writer, 400, "application/json", &json!({"error":"invalid_utf8"}));
+                let _ = write_json_response(
+                    &mut writer,
+                    400,
+                    "application/json",
+                    &json!({"error":"invalid_utf8"}),
+                );
                 return;
             };
             let Ok(req) = serde_json::from_str::<HybridRagQuery>(body_str) else {
-                let _ = write_json_response(&mut writer, 400, "application/json", &json!({"error":"invalid_query_schema"}));
+                let _ = write_json_response(
+                    &mut writer,
+                    400,
+                    "application/json",
+                    &json!({"error":"invalid_query_schema"}),
+                );
                 return;
             };
             let guard = match state.rag_engine.lock() {
@@ -236,13 +263,23 @@ pub fn handle_http_stream<R: Read, W: Write>(
                     );
                 }
                 Err(msg) => {
-                    let _ = write_json_response(&mut writer, 422, "application/json", &json!({"error": msg}));
+                    let _ = write_json_response(
+                        &mut writer,
+                        422,
+                        "application/json",
+                        &json!({"error": msg}),
+                    );
                 }
             }
         }
         ("POST", "/internal/v1/capability-gateway") => {
             let Ok(env) = serde_json::from_slice::<CapabilityGatewayEnvelope>(&body_bytes) else {
-                let _ = write_json_response(&mut writer, 400, CAPABILITY_GATEWAY_MEDIA_TYPE, &json!({"error":"invalid_envelope"}));
+                let _ = write_json_response(
+                    &mut writer,
+                    400,
+                    CAPABILITY_GATEWAY_MEDIA_TYPE,
+                    &json!({"error":"invalid_envelope"}),
+                );
                 return;
             };
             let req_hash = GatewaySharedState::hash_payload_64(&body_bytes);
@@ -313,7 +350,13 @@ pub fn handle_http_stream<R: Read, W: Write>(
 
             let Some(chosen) = candidates.first() else {
                 if let Ok(mut q) = state.quota_gate.lock() {
-                    let _ = q.settle_and_release(&env.tenant_id, &env.idempotency_key, ticket, Some(0), None);
+                    let _ = q.settle_and_release(
+                        &env.tenant_id,
+                        &env.idempotency_key,
+                        ticket,
+                        Some(0),
+                        None,
+                    );
                 }
                 let rej = CapabilityGatewayResponse {
                     version: 1,
@@ -379,7 +422,12 @@ pub fn handle_http_stream<R: Read, W: Write>(
                 },
             );
             let Some(chosen) = candidates.first() else {
-                let _ = write_json_response(&mut writer, 503, "application/json", &json!({"code":"FREE_AI_POOL_UNAVAILABLE"}));
+                let _ = write_json_response(
+                    &mut writer,
+                    503,
+                    "application/json",
+                    &json!({"code":"FREE_AI_POOL_UNAVAILABLE"}),
+                );
                 return;
             };
 
@@ -486,7 +534,12 @@ pub fn handle_http_stream<R: Read, W: Write>(
             };
 
             let Ok(mut chunks) = framer.push_audio_bytes(&synth_bytes) else {
-                let _ = write_json_response(&mut writer, 502, "application/json", &json!({"error":"tts_framing_error"}));
+                let _ = write_json_response(
+                    &mut writer,
+                    502,
+                    "application/json",
+                    &json!({"error":"tts_framing_error"}),
+                );
                 return;
             };
             if let Ok(Some(tail)) = framer.finish() {
@@ -508,7 +561,12 @@ pub fn handle_http_stream<R: Read, W: Write>(
             }
         }
         _ => {
-            let _ = write_json_response(&mut writer, 404, "application/json", &json!({"error":"not_found"}));
+            let _ = write_json_response(
+                &mut writer,
+                404,
+                "application/json",
+                &json!({"error":"not_found"}),
+            );
         }
     }
 }
@@ -567,4 +625,3 @@ pub fn spawn_gateway_listener(
     });
     Ok((local_addr, handle))
 }
-

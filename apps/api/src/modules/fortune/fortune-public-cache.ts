@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { fortuneKstDate } from "../../../../../packages/core/src/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import type { UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import type { FortuneEnrichmentConfig, FortuneEnrichmentRuntime } from "./fortune-enrichment.provider";
 import { parseFortuneSnapshot, type FortunePublicResult, type FortuneSnapshotPort } from "./fortune-snapshot";

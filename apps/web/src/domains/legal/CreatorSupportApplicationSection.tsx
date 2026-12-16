@@ -7,7 +7,7 @@ import {
   type CreatorSupportAgeBand,
   type CreatorSupportCategory,
   type CreatorSupportNeed,
-} from "@toonstudio/core/creator-support";
+} from "@toonstudio/contracts/creator-support";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useT } from "@/shared/lib/i18n";

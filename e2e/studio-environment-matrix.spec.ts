@@ -464,7 +464,19 @@ for (const environment of ENVIRONMENTS) {
             waitUntil: "domcontentloaded",
           });
           await expect(page.locator("body")).toBeVisible({ timeout: 30_000 });
-          await page.waitForTimeout(1_200);
+          await page.waitForFunction(() => {
+            const stage = document.querySelector("[data-route-stage-key]");
+            if (stage) {
+              const state = stage.getAttribute("data-route-state");
+              return state === "ready" || state === "degraded" || state === "blocked"
+                || state === "error" || state === "stalled";
+            }
+            return Boolean(document.querySelector("main, #main-content"));
+          }, undefined, { timeout: 20_000 }).catch(() => undefined);
+          await page.evaluate(async () => {
+            await document.fonts?.ready;
+            await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          });
 
           const audit = await auditPage(page, environment.hasTouch);
           const focusFailures = await collectFocusFailures(page);

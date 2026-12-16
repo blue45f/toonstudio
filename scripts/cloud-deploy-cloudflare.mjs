@@ -221,6 +221,46 @@ function runCommandOrThrow(executable, args, { cwd = ROOT, env = process.env, in
   }
 }
 
+function extractHttpStatus(error, outputText = "") {
+  if (error && typeof error === "object" && Number.isInteger(error.httpStatus)) {
+    return error.httpStatus;
+  }
+  const source = `${error instanceof Error ? error.message : String(error ?? "")}\n${outputText}`;
+  const match = source.match(/\bHTTP\s+(\d{3})\b/iu)
+    ?? source.match(/\[code:\s*(\d{3})\]/iu)
+    ?? source.match(/\bstatus[:=\s]+(\d{3})\b/iu);
+  return match ? Number(match[1]) : null;
+}
+
+export function writeCloudflareFailureStepSummary({
+  unit = "static-web",
+  step = "unknown",
+  error,
+  rollbackVersionId = null,
+  env = process.env,
+} = {}) {
+  if (!env?.GITHUB_STEP_SUMMARY) return "";
+  const safeMessage = redactSensitiveText(error instanceof Error ? error.message : String(error ?? "알 수 없는 오류"))
+    .replace(/[\r\n]+/gu, " ")
+    .trim();
+  const httpStatus = extractHttpStatus(error);
+  let remediation = "실패 로그와 GitHub Environment `production-deploy`의 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`를 확인하세요.";
+  if (step === "sync:cloudflare-r2-assets" || step === "verify-r2-permission" || httpStatus === 403) {
+    remediation = "CLOUDFLARE_API_TOKEN의 `Workers R2 Storage:Edit`·`Workers Scripts:Edit` 권한을 확인하고 `pnpm run deploy:auth -- --set-cloudflare-token --sync-github` 또는 `pnpm run deploy:auth:sync`로 갱신하세요.";
+  } else if (rollbackVersionId) {
+    remediation = `직전 정상 버전으로 복구하려면 \`pnpm exec wrangler versions deploy ${rollbackVersionId}@100 --name toonspectrum-web --yes\`를 실행하세요.`;
+  }
+  const lines = [
+    `### ❌ Cloudflare ${unit} 클라우드 배포 실패`,
+    `- **실패 단계:** \`${step}\``,
+    `- **HTTP 상태:** \`${httpStatus !== null ? String(httpStatus) : "N/A"}\``,
+    `- **원인:** ${safeMessage}`,
+    `- **조치 방법:** ${remediation}`,
+  ];
+  appendStepSummary(lines, env);
+  return `${lines.join("\n")}\n`;
+}
+
 function writeMissingAuthSummary(env = process.env) {
   appendStepSummary(
     [
@@ -290,21 +330,127 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
   const releaseSha = (env.RELEASE_SHA || "").trim();
   const coreOrigin = new URL((env.CORE_API_ORIGIN || ONPOD_CANONICAL_ORIGIN).trim()).origin;
 
-  verifyPrebuiltStaticDist(rootDir, releaseSha);
-  const run = (bin, args, options = {}) => runCommand(bin, args, { cwd: rootDir, env, ...options });
-  run("node", ["scripts/cloudflare-static-rules.mjs", "--check"]);
-  run("node", ["scripts/verify-static-illustration.mjs", "dist/index.html"]);
-  run("node", ["scripts/verify-static-service-worker.mjs"]);
+  let activeStep = "init";
+  let rollbackVersionId = null;
+  try {
+    activeStep = "verify-prebuilt-dist";
+    verifyPrebuiltStaticDist(rootDir, releaseSha);
+    const run = (bin, args, options = {}) => runCommand(bin, args, { cwd: rootDir, env, ...options });
+    activeStep = "cloudflare-static-rules";
+    run("node", ["scripts/cloudflare-static-rules.mjs", "--check"]);
+    activeStep = "verify-static-illustration";
+    run("node", ["scripts/verify-static-illustration.mjs", "dist/index.html"]);
+    activeStep = "verify-static-service-worker";
+    run("node", ["scripts/verify-static-service-worker.mjs"]);
 
-  if (dryRun) {
-    run("pnpm", ["run", "sync:cloudflare-r2-assets:dry-run"]);
+    if (dryRun) {
+      activeStep = "sync:cloudflare-r2-assets:dry-run";
+      run("pnpm", ["run", "sync:cloudflare-r2-assets:dry-run"]);
+      activeStep = "wrangler-deploy:dry-run";
+      run(
+        "pnpm",
+        [
+          "exec",
+          "wrangler",
+          "deploy",
+          "--dry-run",
+          "--config",
+          "deploy/cloudflare-static/wrangler.jsonc",
+          "--var",
+          `CORE_API_ORIGIN:${coreOrigin}`,
+          "--var",
+          `RELEASE_SHA:${releaseSha}`,
+        ],
+        { env },
+      );
+      appendStepSummary(
+        [
+          "### ✅ Cloudflare 정적 웹 + R2 클라우드 드라이런 통과",
+          `- **검증 SHA:** \`${releaseSha}\``,
+          `- **대상 Core API Origin:** \`${coreOrigin}\``,
+          "- **실제 운영 배포 여부:** 미실행 (`deployed: false`)",
+        ],
+        env,
+      );
+      return;
+    }
+
+    activeStep = "auth-config";
+    const token = (env.CLOUDFLARE_API_TOKEN || "").trim();
+    const accountId = (env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+    if (isPlaceholderCredentialValue(token) || !/^[0-9a-f]{32}$/iu.test(accountId)) {
+      writeMissingAuthSummary(env);
+      const authError = new Error("[cloud-deploy:cloudflare] CLOUDFLARE_API_TOKEN 및 CLOUDFLARE_ACCOUNT_ID가 필요합니다.");
+      authError.failureSummaryWritten = true;
+      throw authError;
+    }
+
+    activeStep = "read-worker-state";
+    const remoteState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
+    rollbackVersionId = remoteState.activeVersionId ?? null;
+    if (remoteState.activeReleaseSha && remoteState.activeReleaseSha === releaseSha) {
+      throw new Error(
+        `[cloud-deploy:cloudflare] 동일 SHA 중복 배포 차단: ${STATIC_WORKER_NAME}에 이미 RELEASE_SHA=${releaseSha}가 활성 배포되어 있습니다.`,
+      );
+    }
+    if (remoteState.activeVersionId?.startsWith(PRE_CUTOVER_VERSION_PREFIX)) {
+      throw new Error("[cloud-deploy:cloudflare] 컷오버 이전 Worker 버전이 감지되어 배포를 중단합니다.");
+    }
+
+    assertWorkerState(remoteState);
+    const artifactDir = join(rootDir, "artifacts/cloud-deploy");
+    mkdirSync(artifactDir, { recursive: true });
+    writeFileSync(
+      join(artifactDir, "cloudflare-rollback.json"),
+      `${JSON.stringify(
+        {
+          unit: STATIC_WORKER_NAME,
+          targetReleaseSha: releaseSha,
+          previousVersionId: remoteState.activeVersionId,
+          previousReleaseSha: remoteState.activeReleaseSha,
+          recordedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const transitionArgs = ["--dist", join(rootDir, "dist"), "--sha", releaseSha,
+      "--snapshot", join(artifactDir, "web-before.json")];
+    activeStep = "verify-web-release-transition:capture";
+    run("node", ["scripts/verify-web-release-transition.mjs", "capture", ...transitionArgs,
+      "--previous-sha", remoteState.activeReleaseSha, "--report", join(artifactDir, "web-capture.json")]);
+
+    if (syncWorkerSecrets) {
+      activeStep = "wrangler-secret-put";
+      const originSecret = (env.CORE_ORIGIN_SECRET || "").trim();
+      if (!isPlaceholderCredentialValue(originSecret) && Buffer.byteLength(originSecret, "utf8") >= 32) {
+        run(
+          "pnpm",
+          ["exec", "wrangler", "secret", "put", "CORE_ORIGIN_SECRET", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
+          { env, input: originSecret },
+        );
+      }
+      const neisKey = (env.NEIS_API_KEY || "").trim();
+      if (!isPlaceholderCredentialValue(neisKey)) {
+        run(
+          "pnpm",
+          ["exec", "wrangler", "secret", "put", "NEIS_API_KEY", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
+          { env, input: neisKey },
+        );
+      }
+    }
+
+    activeStep = "sync:cloudflare-r2-assets";
+    run("pnpm", ["run", "sync:cloudflare-r2-assets"]);
+    activeStep = "wrangler-deploy";
     run(
       "pnpm",
       [
         "exec",
         "wrangler",
         "deploy",
-        "--dry-run",
         "--config",
         "deploy/cloudflare-static/wrangler.jsonc",
         "--var",
@@ -314,136 +460,80 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
       ],
       { env },
     );
+
+    activeStep = "verify-worker-release-transition";
+    const postDeployState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
+    // 원격 상태 불일치도 사후 HTTP 검사와 같은 증거 보관 정책으로 남긴다.
+    writeFileSync(join(artifactDir, "web-worker-state.json"), `${JSON.stringify({
+      targetReleaseSha: releaseSha, previous: remoteState, current: postDeployState,
+    }, null, 2)}\n`, "utf8");
+    assertWorkerReleaseTransition(remoteState, postDeployState, releaseSha);
+    run("node", ["scripts/verify-web-release-transition.mjs", "verify", ...transitionArgs,
+      "--report", join(artifactDir, "web-transition.json")]);
+
+    activeStep = "post-deploy-smoke";
+    const smoke = await verifySmoke(DEFAULT_WEB_URL);
+
+    appendStepOutput(
+      {
+        web_sha: releaseSha,
+        worker_version_id: postDeployState.activeVersionId ?? "",
+        previous_worker_version_id: remoteState.activeVersionId ?? "",
+      },
+      env,
+    );
+
     appendStepSummary(
       [
-        "### ✅ Cloudflare 정적 웹 + R2 클라우드 드라이런 통과",
-        `- **검증 SHA:** \`${releaseSha}\``,
-        `- **대상 Core API Origin:** \`${coreOrigin}\``,
-        "- **실제 운영 배포 여부:** 미실행 (`deployed: false`)",
+        "### ✅ Cloudflare 정적 웹 + R2 운영 배포 및 사후 스모크 완료",
+        `- **승인·반영 SHA (\`RELEASE_SHA\`):** \`${releaseSha}\``,
+        `- **신규 활성 Worker Version ID:** \`${postDeployState.activeVersionId ?? "확인 필요"}\``,
+        `- **직전 정상 롤백 대상 Version ID:** \`${remoteState.activeVersionId ?? "미기록"}\` (복구 명령: \`pnpm exec wrangler versions deploy ${remoteState.activeVersionId ?? "<version-id>"}@100 --name toonspectrum-web --yes\`)`,
+        `- **사후 스모크:** \`/studio\` HTTP ${smoke.studioStatus} (\`COOP=${smoke.coop}\`, \`COEP=${smoke.coep}\`), \`/api/auth/providers\` HTTP ${smoke.providersStatus}, \`edgeOriginAuth=${smoke.edgeOriginAuth}\``,
+        "- **웹 전환 검사:** 승인 SHA·SW/manifest·신규/이전 JS/CSS 바이트 및 누락 자산 404 검증 통과. 브라우저·원고 복원 검증은 별도입니다.",
       ],
       env,
     );
-    return;
-  }
-
-  const token = (env.CLOUDFLARE_API_TOKEN || "").trim();
-  const accountId = (env.CLOUDFLARE_ACCOUNT_ID || "").trim();
-  if (isPlaceholderCredentialValue(token) || !/^[0-9a-f]{32}$/iu.test(accountId)) {
-    writeMissingAuthSummary(env);
-    throw new Error("[cloud-deploy:cloudflare] CLOUDFLARE_API_TOKEN 및 CLOUDFLARE_ACCOUNT_ID가 필요합니다.");
-  }
-
-  const remoteState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
-  if (remoteState.activeReleaseSha && remoteState.activeReleaseSha === releaseSha) {
-    throw new Error(
-      `[cloud-deploy:cloudflare] 동일 SHA 중복 배포 차단: ${STATIC_WORKER_NAME}에 이미 RELEASE_SHA=${releaseSha}가 활성 배포되어 있습니다.`,
-    );
-  }
-  if (remoteState.activeVersionId?.startsWith(PRE_CUTOVER_VERSION_PREFIX)) {
-    throw new Error("[cloud-deploy:cloudflare] 컷오버 이전 Worker 버전이 감지되어 배포를 중단합니다.");
-  }
-
-  assertWorkerState(remoteState);
-  const artifactDir = join(rootDir, "artifacts/cloud-deploy");
-  mkdirSync(artifactDir, { recursive: true });
-  writeFileSync(
-    join(artifactDir, "cloudflare-rollback.json"),
-    `${JSON.stringify(
-      {
-        unit: STATIC_WORKER_NAME,
-        targetReleaseSha: releaseSha,
-        previousVersionId: remoteState.activeVersionId,
-        previousReleaseSha: remoteState.activeReleaseSha,
-        recordedAt: new Date().toISOString(),
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  );
-
-  const transitionArgs = ["--dist", join(rootDir, "dist"), "--sha", releaseSha,
-    "--snapshot", join(artifactDir, "web-before.json")];
-  run("node", ["scripts/verify-web-release-transition.mjs", "capture", ...transitionArgs,
-    "--previous-sha", remoteState.activeReleaseSha, "--report", join(artifactDir, "web-capture.json")]);
-
-  if (syncWorkerSecrets) {
-    const originSecret = (env.CORE_ORIGIN_SECRET || "").trim();
-    if (!isPlaceholderCredentialValue(originSecret) && Buffer.byteLength(originSecret, "utf8") >= 32) {
-      run(
-        "pnpm",
-        ["exec", "wrangler", "secret", "put", "CORE_ORIGIN_SECRET", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
-        { env, input: originSecret },
-      );
+  } catch (error) {
+    if (error && typeof error === "object" && !error.step) {
+      error.step = activeStep;
     }
-    const neisKey = (env.NEIS_API_KEY || "").trim();
-    if (!isPlaceholderCredentialValue(neisKey)) {
-      run(
-        "pnpm",
-        ["exec", "wrangler", "secret", "put", "NEIS_API_KEY", "--config", "deploy/cloudflare-static/wrangler.jsonc"],
-        { env, input: neisKey },
-      );
+    if (error && typeof error === "object" && !error.rollbackVersionId && rollbackVersionId) {
+      error.rollbackVersionId = rollbackVersionId;
     }
+    if (!(error && typeof error === "object" && error.failureSummaryWritten)) {
+      writeCloudflareFailureStepSummary({
+        unit: "static-web",
+        step: activeStep,
+        error,
+        rollbackVersionId,
+        env,
+      });
+      if (error && typeof error === "object") {
+        error.failureSummaryWritten = true;
+      }
+    }
+    throw error;
   }
-
-  run("pnpm", ["run", "sync:cloudflare-r2-assets"], {
-    env: {
-      ...env,
-      TOONSTUDIO_R2_LIVE_EDGE_ORIGIN: (env.TOONSTUDIO_R2_LIVE_EDGE_ORIGIN || DEFAULT_WEB_URL).trim(),
-    },
-  });
-  run(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "deploy",
-      "--config",
-      "deploy/cloudflare-static/wrangler.jsonc",
-      "--var",
-      `CORE_API_ORIGIN:${coreOrigin}`,
-      "--var",
-      `RELEASE_SHA:${releaseSha}`,
-    ],
-    { env },
-  );
-
-  const postDeployState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
-  // 원격 상태 불일치도 사후 HTTP 검사와 같은 증거 보관 정책으로 남긴다.
-  writeFileSync(join(artifactDir, "web-worker-state.json"), `${JSON.stringify({
-    targetReleaseSha: releaseSha, previous: remoteState, current: postDeployState,
-  }, null, 2)}\n`, "utf8");
-  assertWorkerReleaseTransition(remoteState, postDeployState, releaseSha);
-  run("node", ["scripts/verify-web-release-transition.mjs", "verify", ...transitionArgs,
-    "--report", join(artifactDir, "web-transition.json")]);
-  const smoke = await verifySmoke("https://www.toonstudio.cloud");
-
-  appendStepOutput(
-    {
-      web_sha: releaseSha,
-      worker_version_id: postDeployState.activeVersionId ?? "",
-      previous_worker_version_id: remoteState.activeVersionId ?? "",
-    },
-    env,
-  );
-
-  appendStepSummary(
-    [
-      "### ✅ Cloudflare 정적 웹 + R2 운영 배포 및 사후 스모크 완료",
-      `- **승인·반영 SHA (\`RELEASE_SHA\`):** \`${releaseSha}\``,
-      `- **신규 활성 Worker Version ID:** \`${postDeployState.activeVersionId ?? "확인 필요"}\``,
-      `- **직전 정상 롤백 대상 Version ID:** \`${remoteState.activeVersionId ?? "미기록"}\` (복구 명령: \`pnpm exec wrangler versions deploy ${remoteState.activeVersionId ?? "<version-id>"}@100 --name toonspectrum-web --yes\`)`,
-      `- **사후 스모크:** \`/studio\` HTTP ${smoke.studioStatus} (\`COOP=${smoke.coop}\`, \`COEP=${smoke.coep}\`), \`/api/auth/providers\` HTTP ${smoke.providersStatus}, \`edgeOriginAuth=${smoke.edgeOriginAuth}\``,
-      "- **웹 전환 검사:** 승인 SHA·SW/manifest·신규/이전 JS/CSS 바이트 및 누락 자산 404 검증 통과. 브라우저·원고 복원 검증은 별도입니다.",
-    ],
-    env,
-  );
 }
 
 async function main() {
   const options = parseCloudflareDeployArgs(process.argv.slice(2));
   if (options.unit === "apex-redirect") {
-    await runApexRedirect({ dryRun: options.dryRun, env: process.env });
+    try {
+      await runApexRedirect({ dryRun: options.dryRun, env: process.env });
+    } catch (error) {
+      if (!(error && typeof error === "object" && error.failureSummaryWritten)) {
+        writeCloudflareFailureStepSummary({
+          unit: "apex-redirect",
+          step: (error && typeof error === "object" && typeof error.step === "string") ? error.step : "apex-redirect",
+          error,
+          env: process.env,
+        });
+        if (error && typeof error === "object") error.failureSummaryWritten = true;
+      }
+      throw error;
+    }
     return;
   }
   await runStaticWeb({
@@ -455,6 +545,17 @@ async function main() {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === MODULE_PATH) {
   main().catch((error) => {
+    if (!(error && typeof error === "object" && error.failureSummaryWritten)) {
+      writeCloudflareFailureStepSummary({
+        unit: "cloudflare",
+        step: (error && typeof error === "object" && typeof error.step === "string") ? error.step : "cli",
+        error,
+        rollbackVersionId: (error && typeof error === "object" && typeof error.rollbackVersionId === "string")
+          ? error.rollbackVersionId
+          : null,
+        env: process.env,
+      });
+    }
     console.error(redactSensitiveText(error instanceof Error ? error.message : String(error)));
     process.exitCode = 1;
   });

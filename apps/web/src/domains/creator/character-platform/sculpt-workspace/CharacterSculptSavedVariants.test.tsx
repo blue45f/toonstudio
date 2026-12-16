@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { createCharacterVariantRequests } from "./character-saved-appearance";
 import { CharacterShaperSavedVariants } from "./CharacterSculptSavedVariants";
 
@@ -17,12 +18,12 @@ function setup() {
   const close = vi.fn();
   function Source({ overrides = {} }: { overrides?: Record<string, unknown> }) {
     const [model, setModel] = useState({ activeModelId: "first", status: "ready" });
-    return <CharacterShaperSavedVariants h={{ ...host, ...model, ...overrides,
+    return <CharacterShaperSavedVariants h={vrmPoserHostFixture({ ...host, ...model, ...overrides,
       loadModelFromLibraryEntry: (entry: { id: string }) => {
         host.loadModelFromLibraryEntry(entry);
         setModel({ activeModelId: entry.id, status: "loading" });
       },
-    }} disabled={false} onRestore={close} />;
+    })} disabled={false} onRestore={close} />;
   }
   const view = render(<Source />);
   const select = screen.getByRole("combobox");
@@ -69,7 +70,7 @@ it("전체는 바로 열고 외형만은 원본 모델 전환 없이 현재 인�
     handleLoadFullLocal: vi.fn(), loadModelFromLibraryEntry: vi.fn(), recallAppearance: vi.fn(() => "applied"),
   };
   const restored = vi.fn();
-  render(<CharacterShaperSavedVariants h={host} disabled={false} onRestore={restored} />);
+  render(<CharacterShaperSavedVariants h={vrmPoserHostFixture(host)} disabled={false} onRestore={restored} />);
   const select = screen.getByRole("combobox", { name: "저장한 변형 열기" });
   expect(screen.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("option", { name: /원본교체/u })).toHaveProperty("disabled", false);
@@ -96,7 +97,7 @@ it.each([["헤어만", "hair"], ["의상만", "outfit"]] as const)("%s 선택은
     handleLoadFullLocal: vi.fn(), loadModelFromLibraryEntry: vi.fn(),
   };
   const restored = vi.fn();
-  const panel = render(<CharacterShaperSavedVariants h={host} disabled={false} onRestore={restored} />);
+  const panel = render(<CharacterShaperSavedVariants h={vrmPoserHostFixture(host)} disabled={false} onRestore={restored} />);
   const select = screen.getByRole("combobox", { name: "저장한 변형 열기" });
   const scopeButton = screen.getByRole("button", { name: label });
   fireEvent.click(scopeButton);
@@ -114,7 +115,7 @@ it.each([["헤어만", "hair"], ["의상만", "outfit"]] as const)("%s 선택은
   expect(host.handleLoadFullLocal).not.toHaveBeenCalled();
   expect(host.loadModelFromLibraryEntry).not.toHaveBeenCalled();
   expect(restored).toHaveBeenCalledOnce();
-  panel.rerender(<CharacterShaperSavedVariants h={host} disabled onRestore={restored} />);
+  panel.rerender(<CharacterShaperSavedVariants h={vrmPoserHostFixture(host)} disabled onRestore={restored} />);
   expect(scopeButton).toHaveProperty("disabled", true);
   expect(select).toHaveProperty("disabled", true);
 });
@@ -129,7 +130,7 @@ it("다른 메뉴의 전체 복원 중이거나 저장 중이면 외형 적용�
   const h = { status: "ready", activeModelId: "lumi", savedFullStates: { 봄: { modelId: "lumi", characterDocumentV3: "{}" } },
     variantRequests, recallAppearance: vi.fn(() => "incompatible") };
   const close = vi.fn();
-  const view = (saving: boolean) => <CharacterShaperSavedVariants h={{ ...h, appearanceSaving: saving }} disabled={false} onRestore={close} />;
+  const view = (saving: boolean) => <CharacterShaperSavedVariants h={vrmPoserHostFixture({ ...h, appearanceSaving: saving })} disabled={false} onRestore={close} />;
   const panel = render(view(false));
   const select = screen.getByRole("combobox");
   fireEvent.click(screen.getByRole("button", { name: "외형만" }));

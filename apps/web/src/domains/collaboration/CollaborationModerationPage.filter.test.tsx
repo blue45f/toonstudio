@@ -11,7 +11,7 @@ import {
   parseModerationVisibilityFilter,
 } from "./collaboration-moderation-csv";
 
-import type { CollaborationReport } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationReport } from "@toonstudio/contracts/collaboration";
 
 import { collaborationClient } from "@/platform/collaboration-client";
 

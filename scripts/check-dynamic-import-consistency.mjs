@@ -8,32 +8,20 @@
  *   node scripts/check-dynamic-import-consistency.mjs --write-baseline
  *   node scripts/check-dynamic-import-consistency.mjs --root <dir>
  */
-import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { buildEagerGraph, resolveStudioEntries } from "./lib/studio-eager-graph.mjs";
-import { createModuleResolver, toPosix } from "./lib/studio-eager-graph-resolve.mjs";
-import { scanModuleEdges, scriptKindFor } from "./lib/studio-eager-graph-scan.mjs";
+import { createRepoIndex } from "./lib/repo-index.mjs";
+import { scriptKindFor } from "./lib/studio-eager-graph-scan.mjs";
 
 export const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_BASELINE_REL = "config/dynamic-import-ratchet.json";
 const SOURCE_EXT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
-const TEST_FILE_RE = /(?:^|\/)__tests__\/|(?:\.(?:test|spec)|[.-]test-(?:helper|fixture))\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
+const TEST_FILE_RE = /(?:^|\/)(?:__tests__|__fixtures__|test-fixtures)\/|(?:\.(?:test|spec|test\.helper)|[.-]test-(?:helpers?|fixtures?|support|utils)|-browser-fixture)\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 const LAZY_RETRY_HELPER = "apps/web/src/shared/lib/lazy-retry.ts";
-
-function collectSourceFiles(root, relDir, out = []) {
-  const absDir = path.join(root, relDir);
-  if (!existsSync(absDir)) return out;
-  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
-    const rel = toPosix(path.join(relDir, entry.name));
-    if (entry.isDirectory()) collectSourceFiles(root, rel, out);
-    else if (entry.isFile() && SOURCE_EXT_RE.test(entry.name) && !TEST_FILE_RE.test(rel)) out.push(rel);
-  }
-  return out;
-}
 
 function countLazyCallsAst(text, fileName) {
   if (!text.includes("lazy")) return { rawLazyCalls: 0, lazyRetryCalls: 0 };
@@ -64,8 +52,9 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
   const resolvedRoot = path.resolve(root);
   const absBaseline = path.join(resolvedRoot, baselinePath);
   const baseline = inlineBaseline ?? JSON.parse(readFileSync(absBaseline, "utf8"));
-  const files = collectSourceFiles(resolvedRoot, "apps/web/src").sort();
-  const resolver = hasTsConfig(resolvedRoot) ? createModuleResolver({ root: resolvedRoot }) : null;
+  const index = createRepoIndex(resolvedRoot);
+  const files = index.files.filter((f) => f.startsWith("apps/web/src/") && SOURCE_EXT_RE.test(f) && !TEST_FILE_RE.test(f));
+  const resolver = hasTsConfig(resolvedRoot) ? index : null;
 
   let rawLazyCalls = 0;
   let rawLazyFiles = 0;
@@ -75,7 +64,7 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
   const dynamicTargets = new Set();
 
   for (const rel of files) {
-    const text = readFileSync(path.join(resolvedRoot, rel), "utf8");
+    const text = index.buffer(rel).toString("utf8");
     const counts = countLazyCallsAst(text, rel);
     byFileCounts.set(rel, counts);
     lazyRetryCalls += counts.lazyRetryCalls;
@@ -84,7 +73,7 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
       rawLazyFiles += 1;
     }
     if (resolver) {
-      const edges = scanModuleEdges(text, rel);
+      const edges = index.edges(rel);
       for (const spec of edges.static) {
         const res = resolver.resolve(spec, rel);
         if (res.kind === "module") staticTargets.add(res.file);
@@ -109,7 +98,7 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
   if (resolver && existsSync(path.join(resolvedRoot, "apps/web/index.html"))) {
     const entries = resolveStudioEntries(resolvedRoot);
     if (entries.length > 0 && entries.every((entry) => existsSync(path.join(resolvedRoot, entry)))) {
-      const eager = buildEagerGraph({ root: resolvedRoot, entries, resolver });
+      const eager = buildEagerGraph({ root: resolvedRoot, entries, resolver, index });
       for (const boundary of baseline.criticalLazyBoundaries ?? []) {
         if (eager.modules.has(boundary)) {
           violations.push(`핵심 지연 경계가 초기 진입 그래프에 정적으로 포함되었습니다: ${boundary}`);

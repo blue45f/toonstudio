@@ -178,7 +178,7 @@ describe("Studio canvas cursor integration boundary", () => {
 
   it("keeps transient disarm inside the shared primary tool transition", () => {
     const transition = studioPageSourceBetween(
-      "function activatePrimaryCanvasTool(",
+      "function activatePrimaryCanvasTool(\n",
       "function activateDrawToolWithProperties(",
     );
 

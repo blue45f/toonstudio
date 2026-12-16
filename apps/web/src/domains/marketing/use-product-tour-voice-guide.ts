@@ -1,4 +1,4 @@
-import { resumeBgmForContext, suspendBgmForContext } from "@toonstudio/core/fx";
+import { resumeBgmForContext, suspendBgmForContext } from "@/shared/fx";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {

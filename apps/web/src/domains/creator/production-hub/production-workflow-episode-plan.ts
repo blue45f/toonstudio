@@ -1,5 +1,5 @@
 import { buildProductionWorkflowTasks, canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import { type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type {
   BuildEpisodePipelineInput,
   EpisodePipelinePlan,

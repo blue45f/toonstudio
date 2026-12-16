@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 
@@ -37,11 +38,11 @@ function useHost() {
   const [expressionWeights, setExpressionWeights] = useState<Record<string, number>>({});
   const [activeExpressionId, setActiveExpressionId] = useState("");
   const vrm = useMemo(() => ({ scene: new Group() }), []);
-  return {
+  return vrmPoserHostFixture({
     activeModelId: "face-match", status: "ready", vrm, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange,
     wardrobeMetrics: {}, wardrobeState: {}, setWardrobeState: () => undefined, setExpressionWeights, expressionWeights,
     activeExpressionId, setActiveExpressionId,
-  };
+  });
 }
 
 beforeEach(() => database.rows.clear());

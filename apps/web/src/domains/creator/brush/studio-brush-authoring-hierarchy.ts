@@ -75,22 +75,6 @@ export const STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES: readonly StudioRetiredBrus
       replacedByTier: "full-studio-v6",
       retirementNoteKo: "V6 통합 워크벤치(StudioBrushV6Workbench)로 대체 완료. 라우트 및 진입 버튼에서 제거됨.",
     }),
-    Object.freeze({
-      modulePath: "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx",
-      symbolName: "StudioBrushV5QualityWorkbench",
-      active: false,
-      mountedInRoutes: false,
-      replacedByTier: "full-studio-v6",
-      retirementNoteKo: "구형 V5 품질 워크벤치 — StudioBrushLabPage에서 완전 분리됨.",
-    }),
-    Object.freeze({
-      modulePath: "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushRuntimeWorkbench.tsx",
-      symbolName: "StudioBrushV5RuntimeWorkbench",
-      active: false,
-      mountedInRoutes: false,
-      replacedByTier: "full-studio-v6",
-      retirementNoteKo: "구형 V5 런타임 워크벤치 — StudioBrushLabPage에서 완전 분리됨.",
-    }),
   ]);
 
 const TIER_BY_ID = new Map<StudioBrushAuthoringTierId, StudioBrushAuthoringTierSpec>(

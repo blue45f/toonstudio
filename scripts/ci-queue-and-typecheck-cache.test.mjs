@@ -1,3 +1,4 @@
+import { suiteSources } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,7 @@ const workflows = Object.fromEntries(
     .map((name) => [name, readFileSync(`${WORKFLOW_DIR}/${name}`, "utf8")]),
 );
 
+Object.assign(workflows, suiteSources());
 const DECOUPLED_PUSH_WORKFLOWS = Object.freeze([
   ["acon-asset-intake.yml", true],
   ["brand-icon-quality.yml", true],
@@ -95,7 +97,7 @@ function assertDecoupledPushTriggers(workflowMap) {
     const [minute, hour] = parts;
     assert.notEqual(minute, "0", `${filename}: 정시(:00) 집중 실행을 피해야 합니다 (${cron})`);
     if (filename === "cleanup-merged-branches.yml") {
-      assert.equal(cron, "7 * * * *", `${filename}: 시간별 분기 정리 주기를 유지해야 합니다 (${cron})`);
+      assert.equal(cron, "7 0-16,20-23 * * *", `${filename}: 시간별 분기 정리 주기를 유지해야 합니다 (${cron})`);
     } else if (filename !== "webtoon-ci-failure-summary.yml") {
       const hourNum = Number(hour);
       assert.ok(

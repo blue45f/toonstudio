@@ -14,7 +14,7 @@
  *   나머지는 바이블 순서를 따른다. 행 순서는 seasonArcView 와 같은 규칙
  *   (episodeOrder 우선, 나머지는 회차 번호순)이라 줄거리 표면과 어긋나지 않는다.
  */
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioStoryCharacter } from "./story-bible";
 import type { StudioStoryBeat } from "./storyboard-planner";
 import { seasonArcView, type EpisodePlanWithSynopsis } from "./studio-episode-synopsis";

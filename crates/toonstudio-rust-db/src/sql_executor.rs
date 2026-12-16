@@ -39,6 +39,10 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
         &mut self.storage
     }
 
+    pub fn into_inner(self) -> MvccStorageEngine<D, W> {
+        self.storage
+    }
+
     pub fn execute_with_sink(
         &mut self,
         sql: &str,
@@ -162,6 +166,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             SqlStatement::Select(sel) => self.exec_select(Some(txn_id), sel, params),
             SqlStatement::Update(upd) => self.exec_update(txn_id, upd, params, sink),
             SqlStatement::Delete(del) => self.exec_delete(txn_id, del, params, sink),
+            SqlStatement::Explain(inner) => self.exec_explain(Some(txn_id), *inner, params),
             SqlStatement::Pragma => Ok(ExecuteOutput::empty()),
             SqlStatement::Begin => Err(ToonDbError::TransactionAlreadyActive),
             SqlStatement::Commit | SqlStatement::Rollback => Err(ToonDbError::SqlSyntax(
@@ -202,6 +207,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             primary_key: ct.primary_key,
             unique_sets: ct.unique_sets,
             table_checks: ct.table_checks,
+            foreign_keys: ct.foreign_keys,
             indexes: Vec::new(),
             root_page: 0,
             next_rowid: 1,
@@ -233,11 +239,25 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 ci.name
             )));
         }
+        for col in &ci.columns {
+            if schema.col_index(col).is_none() {
+                return Err(ToonDbError::UnknownColumn(format!(
+                    "{}.{}",
+                    schema.name, col
+                )));
+            }
+        }
+        if ci.unique {
+            let rows = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+            check_unique_tuple_slice(&schema, &ci.columns, &rows)?;
+        }
         schema.indexes.push(TableIndexSchema {
             name: ci.name,
             unique: ci.unique,
             columns: ci.columns,
+            descending: ci.descending,
             root_page: 0,
+            created_txn_id: txn_id,
         });
         self.storage.put_table(txn_id, schema)?;
         Ok(ExecuteOutput::empty())
@@ -258,6 +278,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .ok_or_else(|| ToonDbError::UnknownTable(ins.table.clone()))?;
         let col_positions = resolve_insert_columns(&schema, ins.columns.as_deref())?;
         let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
@@ -270,8 +291,15 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     expr_row.len()
                 )));
             }
-            let new_row = build_insert_row(&mut schema, &col_positions, expr_row, params)?;
-            validate_row_constraints(&schema, &new_row, params)?;
+            let new_row =
+                build_insert_row(&mut schema, &col_positions, expr_row, params, txn_ts_ms)?;
+            validate_row_constraints(&schema, &new_row, params, txn_ts_ms)?;
+            crate::foreign_key_enforce::validate_row_foreign_keys(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                &new_row,
+            )?;
             let pk_bytes = compute_pk_bytes(&mut schema, &new_row)?;
             let conflict = find_conflict_row(&schema, &existing, &pk_bytes, &new_row)?;
 
@@ -300,6 +328,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                             &new_row,
                             &ins.returning,
                             params,
+                            txn_ts_ms,
                         )?);
                     }
                     continue;
@@ -320,15 +349,22 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     assignments,
                                     where_clause.as_ref(),
                                     params,
+                                    txn_ts_ms,
                                 )?;
                                 let Some(updated_row) = updated else {
                                     continue;
                                 };
-                                validate_row_constraints(&schema, &updated_row, params)?;
+                                validate_row_constraints(&schema, &updated_row, params, txn_ts_ms)?;
                                 check_unique_excluding(
                                     &schema,
                                     &existing,
                                     conflict_idx,
+                                    &updated_row,
+                                )?;
+                                crate::foreign_key_enforce::validate_row_foreign_keys(
+                                    &mut self.storage,
+                                    txn_id,
+                                    &schema,
                                     &updated_row,
                                 )?;
                                 self.storage.stage_row_write(
@@ -336,6 +372,17 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     &schema.name,
                                     conflict_pk.clone(),
                                     updated_row.clone(),
+                                )?;
+                                crate::foreign_key_enforce::enforce_parent_update(
+                                    &mut self.storage,
+                                    txn_id,
+                                    &schema,
+                                    &conflict_pk,
+                                    &old_row,
+                                    &updated_row,
+                                    sink,
+                                    txn_ts_ms,
+                                    params,
                                 )?;
                                 emit_rag_hook_for_row(txn_id, &schema, &updated_row, false, sink)?;
                                 existing[conflict_idx].1 = updated_row.clone();
@@ -346,6 +393,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                         &updated_row,
                                         &ins.returning,
                                         params,
+                                        txn_ts_ms,
                                     )?);
                                 }
                             }
@@ -378,6 +426,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                         &new_row,
                         &ins.returning,
                         params,
+                        txn_ts_ms,
                     )?);
                 }
             }
@@ -420,11 +469,13 @@ fn build_insert_row(
     col_positions: &[usize],
     exprs: &[SqlExpr],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<Vec<DbValue>, ToonDbError> {
     let mut row = vec![DbValue::Null; schema.columns.len()];
     let empty_scope = EvalScope {
         columns: &[],
         excluded: None,
+        txn_ts_ms,
     };
     let mut provided = vec![false; schema.columns.len()];
     for (&col_idx, expr) in col_positions.iter().zip(exprs.iter()) {
@@ -459,6 +510,7 @@ pub(crate) fn validate_row_constraints(
     schema: &TableSchema,
     row: &[DbValue],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<(), ToonDbError> {
     let named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
@@ -469,6 +521,7 @@ pub(crate) fn validate_row_constraints(
     let scope = EvalScope {
         columns: &named,
         excluded: None,
+        txn_ts_ms,
     };
     for (col, val) in schema.columns.iter().zip(row.iter()) {
         if col.not_null && val.is_null() {
@@ -601,6 +654,28 @@ fn rows_match_any_unique(unique_sets: &[Vec<usize>], a: &[DbValue], b: &[DbValue
     }
     false
 }
+fn check_unique_tuple_slice(
+    schema: &TableSchema,
+    cols: &[String],
+    rows: &[(Vec<u8>, Vec<DbValue>)],
+) -> Result<(), ToonDbError> {
+    let idxs: Vec<usize> = cols.iter().filter_map(|c| schema.col_index(c)).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    for (_, row) in rows {
+        let vals: Vec<DbValue> = idxs.iter().map(|&i| row[i].clone()).collect();
+        if vals.iter().any(DbValue::is_null) {
+            continue;
+        }
+        if !seen.insert(encode_composite_key(&vals)?) {
+            return Err(ToonDbError::ConstraintViolation(format!(
+                "테이블 '{}' UNIQUE 인덱스 기존 데이터 중복",
+                schema.name
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn apply_conflict_update(
     schema: &TableSchema,
     old_row: &[DbValue],
@@ -608,6 +683,7 @@ fn apply_conflict_update(
     assignments: &[(String, SqlExpr)],
     where_clause: Option<&SqlExpr>,
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<Option<Vec<DbValue>>, ToonDbError> {
     let existing_named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
@@ -624,6 +700,7 @@ fn apply_conflict_update(
     let scope = EvalScope {
         columns: &existing_named,
         excluded: Some(&excluded_named),
+        txn_ts_ms,
     };
     if let Some(cond) = where_clause {
         if !is_db_truthy(&eval_expr(cond, &scope, params)?) {
@@ -652,33 +729,19 @@ pub(crate) fn emit_rag_hook_for_row(
         return Ok(());
     };
     let lower = schema.name.to_ascii_lowercase();
-    let field =
-        |name: &str| -> Option<&DbValue> { schema.col_index(name).and_then(|idx| row.get(idx)) };
+    let field = |name: &str| schema.col_index(name).and_then(|idx| row.get(idx));
+    let txt = |name: &str| {
+        field(name)
+            .and_then(DbValue::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let opt_txt = |name: &str| field(name).and_then(DbValue::as_str).map(str::to_string);
     if lower == "studio_llm_knowledge_chunks" {
         let chunk_id = field("chunk_id")
             .and_then(DbValue::as_i64)
             .unwrap_or(0)
             .max(0) as u64;
-        let tenant_id = field("tenant_id")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let project_id = field("project_id")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let entity_kind = field("entity_kind")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let title = field("title")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let content_text = field("content_text")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
         let estimated_tokens = field("estimated_tokens")
             .and_then(DbValue::as_i64)
             .unwrap_or(0)
@@ -691,30 +754,24 @@ pub(crate) fn emit_rag_hook_for_row(
             txn_id,
             KnowledgeChunkEvent {
                 chunk_id,
-                tenant_id,
-                project_id,
-                entity_kind,
-                title,
-                content_text,
+                tenant_id: txt("tenant_id"),
+                project_id: txt("project_id"),
+                entity_kind: txt("entity_kind"),
+                title: txt("title"),
+                content_text: txt("content_text"),
                 estimated_tokens,
                 embedding,
                 deleted,
             },
         )?;
     } else if lower == "agent_memory_branches" {
-        let branch_name = field("branch_name")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let parent_branch = field("parent_branch")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
+        let branch_name = txt("branch_name");
         if !branch_name.is_empty() {
             s.stage_memory_fact(
                 txn_id,
                 MemoryFactEvent {
                     branch_name,
-                    parent_branch,
+                    parent_branch: opt_txt("parent_branch"),
                     fact_key: None,
                     payload_json: None,
                     tombstone: deleted,
@@ -722,16 +779,7 @@ pub(crate) fn emit_rag_hook_for_row(
             )?;
         }
     } else if lower == "agent_memory_facts" {
-        let branch_name = field("branch_name")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let fact_key = field("fact_key")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
-        let payload_json = field("payload_json")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
+        let branch_name = txt("branch_name");
         let tomb = field("tombstone").and_then(DbValue::as_i64).unwrap_or(0) != 0;
         if !branch_name.is_empty() {
             s.stage_memory_fact(
@@ -739,8 +787,8 @@ pub(crate) fn emit_rag_hook_for_row(
                 MemoryFactEvent {
                     branch_name,
                     parent_branch: None,
-                    fact_key,
-                    payload_json,
+                    fact_key: opt_txt("fact_key"),
+                    payload_json: opt_txt("payload_json"),
                     tombstone: deleted || tomb,
                 },
             )?;

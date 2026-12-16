@@ -11,7 +11,7 @@ import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translatio
 import { commitStudioVrmFullStateHistoryTransaction } from "./studio-vrm-state-history";
 import { useStudioVrmPoserPoseEdit } from "./useStudioVrmPoserPoseEdit";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserFullHost } from "./StudioVrmPoserHost";
 
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
@@ -100,7 +100,7 @@ function fixture({ locked = [] }: { locked?: string[] } = {}) {
     setCanUndo: vi.fn(),
     setCanRedo: vi.fn(),
     setPersistentIkReconciling: vi.fn(),
-  } as unknown as StudioVrmPoserHost;
+  } as unknown as StudioVrmPoserFullHost;
   useStudioVrmPoserPoseEdit(host);
   return { host, before, currentVrm, directJointRotationTransactionRef };
 }

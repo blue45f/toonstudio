@@ -174,7 +174,7 @@ pub fn apply_raster_adjustment_in_place(
     params: &[f32],
 ) -> Result<usize, DrawingCoreError> {
     let pixels = validate_rgba_slice(rgba, width, height)?;
-    for px in rgba[..pixels * 4].chunks_exact_mut(4) {
+    for px in rgba[..pixels * 4].as_chunks_mut::<4>().0 {
         let (r, g, b) = (f64::from(px[0]), f64::from(px[1]), f64::from(px[2]));
         let [nr, ng, nb] = match kind {
             RasterAdjustmentKind::BrightnessContrast => {
@@ -198,7 +198,10 @@ pub fn apply_raster_adjustment_in_place(
                 let offset = param_at(params, 2);
                 let map = |c: f64| {
                     f64_to_u8_clamped_ties_even(
-                        255.0 * ((c / 255.0) * mult + offset).clamp(0.0, 1.0).powf(inv_gamma),
+                        255.0
+                            * ((c / 255.0) * mult + offset)
+                                .clamp(0.0, 1.0)
+                                .powf(inv_gamma),
                     )
                 };
                 [map(r), map(g), map(b)]
@@ -233,7 +236,11 @@ pub fn apply_raster_adjustment_in_place(
             }
             RasterAdjustmentKind::BlackWhite => apply_black_white_pixel(r, g, b, params),
             RasterAdjustmentKind::PhotoFilter => {
-                let (fr, fg, fb) = (param_at(params, 0), param_at(params, 1), param_at(params, 2));
+                let (fr, fg, fb) = (
+                    param_at(params, 0),
+                    param_at(params, 1),
+                    param_at(params, 2),
+                );
                 let d = (param_at(params, 3) / 100.0).clamp(0.0, 1.0);
                 let preserve_lum = param_at(params, 4) > 0.5;
                 let mut nr = r * ((1.0 - d) + (fr / 255.0) * d);
@@ -299,7 +306,7 @@ pub fn apply_cube_lut_3d_in_place(
             0.0
         }
     };
-    for px in rgba[..pixels * 4].chunks_exact_mut(4) {
+    for px in rgba[..pixels * 4].as_chunks_mut::<4>().0 {
         let (in0, in1, in2) = if bgr_order {
             (f64::from(px[2]), f64::from(px[1]), f64::from(px[0]))
         } else {

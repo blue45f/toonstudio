@@ -185,22 +185,48 @@ test('symlink·비안전 권한·부모 symlink 상태의 Microsoft APT source �
     assert.deepEqual(truncated, []);
   }
 });
-test('ARM64·X64 호스팅 Ubuntu 24 러너에서 disableHostedMicrosoftAptSources가 Microsoft source만 안전하게 비활성화한다', () => {
+test('ARM64(ubuntu24-arm64/ubuntu24)·X64 호스팅 Ubuntu 24 러너에서 disableHostedMicrosoftAptSources가 Microsoft source만 안전하게 비활성화하고 ubuntu22-arm64 등은 거부한다', () => {
   const msFiles = {
     '/etc/apt/sources.list.d/microsoft-prod.sources': 'Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\n',
   };
+  for (const imageOs of ['ubuntu24-arm64', 'ubuntu24']) {
+    const { fs, truncated } = fakeFs(desired, {}, msFiles);
+    assert.deepEqual(
+      disableHostedMicrosoftAptSources({
+        fs,
+        env: { ...env, RUNNER_ARCH: 'ARM64', ImageOS: imageOs },
+        platform: 'linux',
+        arch: 'arm64',
+        euid: 0,
+      }),
+      { changed: true, reason: 'microsoft-sources-disabled' },
+    );
+    assert.deepEqual(truncated, [{ path: '/etc/apt/sources.list.d/microsoft-prod.sources', length: 0 }]);
+    assert.deepEqual(
+      disableHostedMicrosoftAptSources({
+        fs,
+        env: { ...env, RUNNER_ARCH: 'ARM64', ImageOS: imageOs },
+        platform: 'linux',
+        arch: 'arm64',
+        euid: 0,
+      }),
+      { changed: false, reason: 'microsoft-sources-already-clean' },
+    );
+  }
   const { fs, truncated } = fakeFs(desired, {}, msFiles);
-  assert.deepEqual(
-    disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ARCH: 'ARM64' }, platform: 'linux', arch: 'arm64', euid: 0 }),
-    { changed: true, reason: 'microsoft-sources-disabled' },
-  );
-  assert.deepEqual(truncated, [{ path: '/etc/apt/sources.list.d/microsoft-prod.sources', length: 0 }]);
-  assert.deepEqual(
-    disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ARCH: 'ARM64' }, platform: 'linux', arch: 'arm64', euid: 0 }),
-    { changed: false, reason: 'microsoft-sources-already-clean' },
-  );
+  for (const [overrideEnv, overrideArch] of [
+    [{ ...env, RUNNER_ENVIRONMENT: 'self-hosted' }, 'x64'],
+    [{ ...env, RUNNER_ARCH: 'ARM64', ImageOS: 'ubuntu22-arm64' }, 'arm64'],
+    [{ ...env, RUNNER_ARCH: 'X64', ImageOS: 'ubuntu24-arm64' }, 'x64'],
+  ]) {
+    assert.throws(
+      () => disableHostedMicrosoftAptSources({ fs, env: overrideEnv, platform: 'linux', arch: overrideArch, euid: 0 }),
+      /APT_MIRROR_RUNNER_UNSUPPORTED/u,
+    );
+  }
   assert.throws(
-    () => disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ENVIRONMENT: 'self-hosted' }, platform: 'linux', arch: 'x64', euid: 0 }),
+    () => run(fs, { env: { ...env, RUNNER_ARCH: 'ARM64', ImageOS: 'ubuntu24-arm64' }, arch: 'arm64' }),
     /APT_MIRROR_RUNNER_UNSUPPORTED/u,
   );
+  assert.deepEqual(truncated, []);
 });

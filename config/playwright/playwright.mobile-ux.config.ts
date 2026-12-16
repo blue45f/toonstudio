@@ -1,13 +1,17 @@
 import { defineConfig } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
+const hasDistBundle = shouldUsePreviewBundle();
+
 /** 메뉴 분리의 실제 브라우저 동선과 모바일·PC 접근성을 같은 앱에서 검사한다. */
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "mobile-menu-journey.spec.ts",
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 4,
   timeout: 120_000,
   expect: { timeout: 20_000 },
   outputDir: "../../.qa/mobile-ux-browser/artifacts",
@@ -25,10 +29,12 @@ export default defineConfig({
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5213 --strictPort",
+    command: hasDistBundle
+      ? "pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port 5213 --strictPort"
+      : "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5213 --strictPort",
     cwd: "../..",
     url: "http://127.0.0.1:5213",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

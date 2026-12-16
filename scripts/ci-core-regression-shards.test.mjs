@@ -68,7 +68,7 @@ test("장시간 명령 기록의 중복 판정과 기록 탐색·복구 회귀�
 test("semantic sharding keeps expensive domains isolated", () => {
   const fixtures = new Map([
     ["apps/api/src/runtime/runtime-boundary.test.ts", "product"],
-    ["packages/core/src/catalog/home.cpu-cache.test.ts", "product"],
+    ["packages/contracts/src/catalog/home.cpu-cache.test.ts", "product"],
     ["apps/web/src/domains/creator/assistant/webtoon-tension-map-docs.test.ts", "product"],
     ["apps/web/src/domains/creator/ecosystem/reader-feedback-docs.test.ts", "product"],
     // 기능 문서를 디스크에서 읽는 시험: 문서는 product 샤드에서만 내려받는다(나머지 샤드는 /docs/ 를 스파스 제외).
@@ -349,12 +349,12 @@ test("원고 제출·귀속·승인과 잠금 회귀는 실제 product 선택에
     "apps/api/src/modules/studio-project-graph/studio-review-comment-store.test.ts",
     "apps/api/src/modules/studio-project-graph/studio-review-pen-strokes.migration.test.ts",
     "apps/api/src/modules/studio-project-graph/studio-review-source-map.test.ts",
-    "packages/core/src/production/production.test.ts",
-    "packages/core/src/production/review-policy.test.ts",
-    "packages/core/src/production/role-workflow.test.ts",
-    "packages/core/src/production/studio-revision-coverage.test.ts",
-    "packages/core/src/production/studio-revision.test.ts",
-    "packages/core/src/production/task-output.test.ts",
+    "packages/contracts/src/production/production.test.ts",
+    "packages/contracts/src/production/review-policy.test.ts",
+    "packages/contracts/src/production/role-workflow.test.ts",
+    "packages/contracts/src/production/studio-revision-coverage.test.ts",
+    "packages/contracts/src/production/studio-revision.test.ts",
+    "packages/contracts/src/production/task-output.test.ts",
   ]) {
     assert.equal(shardForTarget(target), "product", target);
     assert.ok(executed.includes(target), `필수 원고 회귀를 실제 실행하지 않는 선택자: ${target}`);
@@ -406,7 +406,7 @@ test("AI 고객센터·사용자·관리자·권한 회귀는 필수 정적 실�
     "apps/api/src/modules/customer-support/customer-support.service.test.ts",
     "apps/web/src/domains/legal/CustomerSupportChat.test.tsx",
     "apps/web/src/domains/legal/SupportPage.test.tsx",
-    "apps/web/src/domains/admin/components/AdminBusinessInquiries.test.tsx",
+    "apps/admin-web/src/domains/console/components/AdminBusinessInquiries.test.tsx",
     "scripts/customer-support-database-contract.test.mjs",
   ]) {
     const owner = shardForTarget(target);

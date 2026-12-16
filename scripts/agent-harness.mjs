@@ -152,6 +152,40 @@ export function resolveTypecheckCommands(
   ];
 }
 
+export const OXLINT_CORRECTNESS_RULES = Object.freeze([
+  "no-dupe-keys",
+  "no-unreachable",
+  "no-setter-return",
+  "const-comparisons",
+  "no-await-in-promise-methods",
+]);
+
+const OXLINT_TARGETS = Object.freeze(["apps", "packages", "scripts", "deploy"]);
+
+export function resolveQualityGateCommands(classification) {
+  if (classification.docsOnly) return [];
+  const commands = [];
+  if (classification.needsArchitecture || classification.source || classification.ui) {
+    commands.push(["pnpm", ["run", "check:orphan-surfaces:gate"]]);
+  }
+  if (classification.needsArchitecture || classification.source) {
+    commands.push(["pnpm", ["run", "check:circular-and-barrels"]]);
+  }
+  commands.push([
+    "pnpm",
+    [
+      "exec",
+      "oxlint",
+      "--quiet",
+      "-c",
+      ".oxlintrc.json",
+      ...OXLINT_CORRECTNESS_RULES.flatMap((rule) => ["--deny", rule]),
+      ...OXLINT_TARGETS,
+    ],
+  ]);
+  return commands;
+}
+
 export function classifyChangedFiles(files, options = {}) {
   const manifest = files.some((file) =>
     /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u.test(file),
@@ -423,6 +457,9 @@ function verify(options) {
     base: options.base,
   });
   if (classification.needsArchitecture) run("pnpm", ["run", "validate:architecture"]);
+  for (const [command, commandArgs] of resolveQualityGateCommands(classification)) {
+    run(command, commandArgs);
+  }
   const fullTypecheckEnv = !isCi && totalmem() >= 28 * 1024 ** 3
     ? {
         ...process.env,

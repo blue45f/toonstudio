@@ -1,4 +1,4 @@
-import { activeTags, TITLES } from "@toonstudio/core/catalog";
+import { activeTags, TITLES } from "@toonstudio/contracts/catalog";
 
 import type { PlatformId, Title } from "@toonstudio/contracts/types";
 

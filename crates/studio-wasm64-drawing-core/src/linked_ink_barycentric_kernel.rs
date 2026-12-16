@@ -111,8 +111,11 @@ impl CameraBasis {
         let z_cam = dot3(rel, self.forward).max(self.near);
         let ndc_x = x_cam / (z_cam * self.tan_half_fov_y * self.aspect);
         let ndc_y = y_cam / (z_cam * self.tan_half_fov_y);
-        let ndc_z =
-            clamp_finite((z_cam - self.near) / (self.far - self.near).max(1e-6), 0.0, 1.0);
+        let ndc_z = clamp_finite(
+            (z_cam - self.near) / (self.far - self.near).max(1e-6),
+            0.0,
+            1.0,
+        );
         [
             (ndc_x * 0.5 + 0.5) * self.viewport_w,
             (0.5 - ndc_y * 0.5) * self.viewport_h,
@@ -215,11 +218,12 @@ pub fn evaluate_linked_ink_barycentric_batch(
     }
     let tri_count = triangles_9.len() / 9;
     let anchor_count = anchors_8.len() / 8;
-    let expected_samples = anchor_count
-        .checked_mul(7)
-        .ok_or(DrawingCoreError::InvalidParameter {
-            name: "anchor_count",
-        })?;
+    let expected_samples =
+        anchor_count
+            .checked_mul(7)
+            .ok_or(DrawingCoreError::InvalidParameter {
+                name: "anchor_count",
+            })?;
     if out_samples_7.len() < expected_samples {
         return Err(DrawingCoreError::BufferLengthMismatch {
             expected: expected_samples,
@@ -291,14 +295,16 @@ pub fn evaluate_linked_ink_barycentric_batch(
         let proj = basis.project(world_pt);
         let gt_x = proj[0];
         let gt_y = proj[1];
-        let (obs_x, obs_y) = if a[4] > 0.5 { (a[5], a[6]) } else { (gt_x, gt_y) };
+        let (obs_x, obs_y) = if a[4] > 0.5 {
+            (a[5], a[6])
+        } else {
+            (gt_x, gt_y)
+        };
         let err_px = (obs_x - gt_x).hypot(obs_y - gt_y);
 
         let ray_vec = sub3(world_pt, basis.eye);
-        let anchor_dist = (ray_vec[0] * ray_vec[0]
-            + ray_vec[1] * ray_vec[1]
-            + ray_vec[2] * ray_vec[2])
-            .sqrt();
+        let anchor_dist =
+            (ray_vec[0] * ray_vec[0] + ray_vec[1] * ray_vec[1] + ray_vec[2] * ray_vec[2]).sqrt();
         let ray_dir = normalize3(ray_vec);
 
         let mut occluded = false;
@@ -329,11 +335,7 @@ pub fn evaluate_linked_ink_barycentric_batch(
             }
         }
 
-        let drawn_visible = if a[7] < -0.5 {
-            !occluded
-        } else {
-            a[7] > 0.5
-        };
+        let drawn_visible = if a[7] < -0.5 { !occluded } else { a[7] > 0.5 };
         let leaked = occluded && drawn_visible;
         if occluded {
             occluded_count += 1;
@@ -371,9 +373,8 @@ pub fn evaluate_linked_ink_barycentric_batch(
     };
     let eff_err = (mean_err - SUBPIXEL_LOCK_DEADBAND_PX).max(0.0);
     let eff_tau = (sync_latency_ms - SYNC_SUBQUARTER_FRAME_DEADBAND_MS).max(0.0);
-    let exponent = -BRI_ALPHA * eff_err
-        - BRI_BETA * leak_ratio
-        - BRI_GAMMA * (eff_tau / BRI_TAU_LIMIT_MS);
+    let exponent =
+        -BRI_ALPHA * eff_err - BRI_BETA * leak_ratio - BRI_GAMMA * (eff_tau / BRI_TAU_LIMIT_MS);
     let bri = round_dp(clamp_finite(100.0 * exponent.exp(), 0.0, 100.0), 10.0);
     let mode_code = if bri >= 90.0 {
         0.0

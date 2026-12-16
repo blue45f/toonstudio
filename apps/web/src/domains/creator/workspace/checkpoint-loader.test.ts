@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioCheckpointKey } from "./checkpoint-loader";
 import {
   studioCheckpointKey as durableStudioCheckpointKey,
@@ -17,7 +18,7 @@ describe("Studio checkpoint lazy product boundary", () => {
     // The checkpoint import moved into a host runtime hook when the routes were layered, so the
     // surface spans both files and the specifier is now "../../" rather than "./". Match the
     // module rather than the relative depth — the boundary is which module is imported.
-    const page = source("../StudioCuttoonEditorHost.tsx")
+    const page = readStudioCuttoonEditorHostSource()
       + source("../studio-cuttoon-editor/runtime/useStudioDocumentAccessRuntime.ts");
 
     expect(loader).toContain('import("../studio-checkpoints")');

@@ -80,6 +80,7 @@ export function scanModuleEdges(text, fileName) {
   const sourceFile = ts.createSourceFile(
     fileName, text, ts.ScriptTarget.Latest, false, scriptKindFor(fileName),
   );
+  let hasWildcardBarrel = false;
   const staticSpecifiers = new Set();
   const typeOnlySpecifiers = new Set();
 
@@ -91,6 +92,7 @@ export function scanModuleEdges(text, fileName) {
     } else if (ts.isExportDeclaration(statement)) {
       const specifier = stringLiteralText(statement.moduleSpecifier);
       if (specifier === null) continue;
+      if (!statement.isTypeOnly && !statement.exportClause) hasWildcardBarrel = true;
       (isTypeOnlyExportDeclaration(statement) ? typeOnlySpecifiers : staticSpecifiers).add(specifier);
     } else if (
       ts.isImportEqualsDeclaration(statement)
@@ -110,5 +112,6 @@ export function scanModuleEdges(text, fileName) {
     dynamic: [...new Set(dynamic.specifiers)],
     typeOnly: [...typeOnlySpecifiers],
     opaqueDynamic: dynamic.opaque,
+    hasWildcardBarrel,
   };
 }

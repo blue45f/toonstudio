@@ -1,6 +1,5 @@
 import { pickDeckText, type TechDeckSlide } from "./tech-presentation-deck-data";
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/u;
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export function parseInitialPptSlideIndex(raw: string | null, totalSlides: number): number {
   if (!raw) return 0;
@@ -10,11 +9,7 @@ export function parseInitialPptSlideIndex(raw: string | null, totalSlides: numbe
 }
 
 export function escapeTechPresentationDeckCsvCell(raw: string): string {
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/u.test(safe)) {
-    return `"${safe.replace(/"/gu, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildTechPresentationDeckCsv(
@@ -49,14 +44,5 @@ export function downloadTechPresentationDeckCsv(
   filename = "toonstudio-architecture-ppt-deck.csv",
 ): void {
   const csv = buildTechPresentationDeckCsv(slides, locale);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  downloadCsvFile(filename, csv);
 }

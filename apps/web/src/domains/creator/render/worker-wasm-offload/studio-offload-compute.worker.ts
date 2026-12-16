@@ -109,6 +109,7 @@ export function bindStudioOffloadComputeWorkerScope(
     }
 
     void executeStudioComputeJob(input, {
+      strokePacket: message.strokePacket,
       isCancelled: () => cancelledJobIds.has(jobId),
       offscreenSurfaces,
     })

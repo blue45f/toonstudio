@@ -5,7 +5,7 @@ import {
   type InfrastructureProviderPolicy,
   type InfrastructureProviderSnapshot,
   type InfrastructureWorkloadPolicy,
-} from "@toonstudio/core/infrastructure-fabric";
+} from "@toonstudio/contracts/infrastructure-fabric";
 
 import type {
   FederatedDataPlanePolicyDefinition,

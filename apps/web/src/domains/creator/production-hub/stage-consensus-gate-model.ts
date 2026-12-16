@@ -25,7 +25,7 @@
  * React·저장소에 의존하지 않는다 — 게이트 레코드는 호스트가 보관하고,
  * 이 모델은 도출·검증·후속 작업 생성만 맡는다.
  */
-import type { ReviewDecisionValue } from "@toonstudio/core/production";
+import type { ReviewDecisionValue } from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "./production-labels";
 import type { EpisodeStageId } from "./production-project-surfaces";

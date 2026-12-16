@@ -9,6 +9,7 @@ import {
   STUDIO_BG3D_STABLE_ID_PROFILE,
 } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture";
 
+import { readVerifierSource } from "./lib/read-verifier-source";
 import {
   BABYLON_ALIGNED_RASTER_SMOKE_SIZE,
   BABYLON_STABLE_ID_PARITY_HEIGHT,
@@ -40,12 +41,12 @@ import {
 const PREVIEW_URL = "http://127.0.0.1:51758/studio";
 describe("3D entry-mode contract", () => {
   it("checks the imported model in the visible scene dock instead of a collapsed duplicate", () => {
-    const source = readFileSync(new URL("./verify-studio-3d-console.mts", import.meta.url), "utf8");
+    const source = readVerifierSource(new URL("./verify-studio-3d-console.mts", import.meta.url));
     expect(source).toContain('backgroundDialog.locator(\'[data-studio-bg3d-outliner="dock"]\')');
     expect(source).not.toContain('backgroundDialog.getByText(`${KTX2_SMOKE_MODEL_LABEL} 1`');
   });
   it("selects professional tools through the shipped mode switch before view diagnostics", () => {
-    const source = readFileSync(new URL("./verify-studio-3d-console.mts", import.meta.url), "utf8");
+    const source = readVerifierSource(new URL("./verify-studio-3d-console.mts", import.meta.url));
     const activate = source.indexOf("await openStudioBg3dProfessionalMode(backgroundDialog)");
     const view = source.indexOf("await openStudioBg3dEnginePanel(backgroundDialog)");
     expect(activate).toBeGreaterThan(0);
@@ -60,7 +61,7 @@ describe("3D PNG worker identities", () => {
   it("keeps dedicated VRM single-image proof separate from the shared BG3D layered worker", () => {
     expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-vrm-png.worker-Ab12.js")).toBe("vrm");
     expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-bg3d-shot-png.worker-Cd34.js")).toBe("bg3d");
-    expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-local-database.worker-X.js")).toBeNull();
+    expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/local-database.worker-X.js")).toBeNull();
   });
 });
 const EXPECTED_HANDSHAKE_CLOSE = [
@@ -68,10 +69,7 @@ const EXPECTED_HANDSHAKE_CLOSE = [
   "'ws://127.0.0.1:51758/socket.io/?EIO=4&transport=websocket' failed: ",
   "Connection closed before receiving a handshake response",
 ].join("");
-const verifierSource = readFileSync(
-  new URL("./verify-studio-3d-console.mts", import.meta.url),
-  "utf8",
-);
+const verifierSource = readVerifierSource(new URL("./verify-studio-3d-console.mts", import.meta.url));
 const magicProductionProofSource = readFileSync(
   new URL("../apps/web/src/domains/creator/bg3d/studio-bg3d-magic-production-proof.ts",
     import.meta.url,

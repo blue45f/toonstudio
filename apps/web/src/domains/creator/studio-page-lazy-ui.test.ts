@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonEditorSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleEdges {
   readonly dynamicImports: readonly string[];
@@ -13,7 +16,9 @@ interface ModuleEdges {
 
 function moduleEdges(relativePath: string): ModuleEdges {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -59,19 +64,19 @@ const REPRESENTATIVE_OPTIONAL_SURFACES = [
   "./filter/StudioFilterDialog",
   "./StudioFloodFillPanel",
   "./StudioFrameAnimationPanel",
-  "./StudioImageAdjustmentsPanel",
+  "./workspace/StudioImageAdjustmentsPanel",
   "./layer/StudioLayerNavigator",
-  "./StudioPanelSplitTool",
+  "./canvas/StudioPanelSplitTool",
   "./StudioPageThumbnails",
-  "./StudioQuickStartPanel",
+  "./workspace/StudioQuickStartPanel",
   "./StudioTeamPanel",
   "./lettering/StudioTextEditOverlay",
-  "./StudioWebGpuCanvas",
+  "./workspace/StudioWebGpuCanvas",
 ] as const;
 
 const USER_TRIGGERED_STUDIO_RUNTIMES = [
-  "./studio-capture-readiness",
-  "./studio-save-payload",
+  "./workspace/capture-readiness",
+  "./workspace/save-payload",
 ] as const;
 
 describe("StudioPage optional UI registry", () => {
@@ -117,9 +122,9 @@ describe("StudioPage optional UI registry", () => {
     expect(page.dynamicImports).not.toContain("./filter/StudioFilterDialog");
     for (const [consumerPath, intentOwner] of [
       ["./StudioMobileEditingDock.tsx", "./filter/StudioMobileFilterSelect"],
-      ["./filter/StudioMobileFilterSelect.tsx", "../studio-filter-dialog-intent"],
-      ["./StudioRasterToolRecoveryPanel.tsx", "./studio-filter-dialog-intent"],
-      ["./workspace/StudioMainMenu.tsx", "./studio-filter-dialog-intent"],
+      ["./filter/StudioMobileFilterSelect.tsx", "./filter-dialog-intent"],
+      ["./StudioRasterToolRecoveryPanel.tsx", "./filter/filter-dialog-intent"],
+      ["./workspace/StudioMainMenu.tsx", "../filter/filter-dialog-intent"],
     ] as const) {
       const consumer = moduleEdges(consumerPath);
       expect(consumer.valueImports).toContain(intentOwner);
@@ -202,7 +207,8 @@ describe("StudioPage optional UI registry", () => {
 
     // The Host owns the import, explicit command and context value. In particular, idle
     // callbacks/timers must not quietly pull the optional dialog back into startup.
-    expect(page.match(/\bpreloadStudioFilterDialog\b/gu)).toHaveLength(3);
+    expect(page.match(/\bpreloadStudioFilterDialog\b/gu)).toHaveLength(4);
+    expect(page.match(/\bpreloadStudioFilterDialog\(\)/gu)).toHaveLength(1);
     expect(openStart).toBeGreaterThan(0);
     expect(intentPreload).toBeGreaterThan(openStart);
     expect(intentPreload).toBeLessThan(firstAwait);

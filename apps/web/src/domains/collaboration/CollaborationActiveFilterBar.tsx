@@ -1,7 +1,7 @@
 import { Check, Link2, X } from "lucide-react";
 import { useState } from "react";
 
-import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_STATUS } from "../../../../../packages/core/src/collaboration";
+import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_STATUS } from "@toonstudio/contracts/collaboration";
 import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

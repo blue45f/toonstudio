@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
-import { productionRolePermissionProfile, scopeContains, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { productionRolePermissionProfile, scopeContains, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { StudioScopedWriteManagementCommandSchema, type StudioScopedEntity, type StudioScopedWriteManagementCommand,
   type StudioScopedWritePolicy } from "@toonstudio/contracts/studio-scoped-write";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";

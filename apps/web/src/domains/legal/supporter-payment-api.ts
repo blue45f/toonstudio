@@ -4,7 +4,7 @@ import type {
   SupporterPaymentMode,
   SupporterPaymentPublicEntry,
   SupporterVisibility,
-} from "@toonstudio/core/supporter-payment";
+} from "@toonstudio/contracts/supporter-payment";
 
 import { api } from "@/platform/api";
 

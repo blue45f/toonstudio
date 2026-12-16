@@ -1,4 +1,5 @@
 import { RESOURCE_LABELS, type CreatorResource, type ResourceProvider } from "@/shared/lib/creator-resources";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type BookProviderFilter = "all" | "openlibrary" | "googlebooks" | "openbd";
 
@@ -9,15 +10,8 @@ export const BOOK_PROVIDER_FILTERS: readonly { id: BookProviderFilter; provider?
   { id: "openbd", provider: "openbd" },
 ];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeGlobalBooksCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseBookProviderFilter(raw: string | null): BookProviderFilter {

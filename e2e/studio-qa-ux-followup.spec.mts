@@ -42,8 +42,10 @@ async function tooltipFixture(page: Page, edge: "left" | "right") {
 
 for (const edge of ["left", "right"] as const) {
   test(`${edge} 세로 도구막대 도움말이 떠 있어도 다음 도구를 첫 클릭으로 선택한다`, async ({ page }) => {
+    await page.clock.install({ time: Date.now() });
     await tooltipFixture(page, edge);
     await page.getByRole("button", { name: "선택", exact: true }).hover();
+    await page.clock.runFor(400);
     const tooltip = page.getByRole("tooltip"), pen = page.getByRole("button", { name: "펜", exact: true });
     await expect(tooltip).toHaveAttribute("data-side", edge === "left" ? "right" : "left");
     const helpBox = await tooltip.boundingBox(), penBox = await pen.boundingBox();
@@ -51,7 +53,7 @@ for (const edge of ["left", "right"] as const) {
     if (!helpBox || !penBox) throw new Error("도움말 또는 펜의 실측 상자가 없습니다.");
     expect(helpBox.x + helpBox.width <= penBox.x || helpBox.x >= penBox.x + penBox.width).toBe(true);
     await tooltip.hover();
-    await page.waitForTimeout(250);
+    await page.clock.runFor(250);
     await expect(tooltip).toBeVisible();
     await pen.click();
     await expect(pen).toHaveAttribute("aria-pressed", "true");

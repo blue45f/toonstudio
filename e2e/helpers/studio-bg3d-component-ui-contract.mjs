@@ -106,7 +106,7 @@ export function summarizeBg3dComponentUi(report) {
     if (!["StudioBackground3D.tsx", "useStudioBg3dEditor.ts"].every(name => urls.some(url => url.includes(`/${name}`)))) {
       failures.push(`${prefix}실제 BG3D 편집기 모듈 요청을 확인하지 못했어요.`);
     }
-    if (!(device.workerUrls ?? []).some(url => url.includes("studio-local-database.worker"))) {
+    if (!(device.workerUrls ?? []).some(url => url.includes("local-database.worker"))) {
       failures.push(`${prefix}제품 SQLite Worker 실행을 확인하지 못했어요.`);
     }
     if (!device.storage?.secureContext || !device.storage?.crossOriginIsolated || !device.storage?.opfs || !device.storage?.webLocks) {

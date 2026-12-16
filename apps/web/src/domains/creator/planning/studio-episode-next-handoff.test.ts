@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EpisodePlan, SeasonPlan } from "@toonstudio/core/production";
+import type { EpisodePlan, SeasonPlan } from "@toonstudio/contracts/production";
 import {
   applyNextEpisodeOpeningDraft,
   deriveNextEpisodeHandoff,

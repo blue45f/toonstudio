@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
-import { APPLICATION_STATUS, validateCollaborationApplication } from "../../../../../packages/core/src/collaboration";
+import { APPLICATION_STATUS, validateCollaborationApplication } from "@toonstudio/contracts/collaboration";
 import { CollabField, CollabLogin, CollabNotice, PortfolioLink, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
-import type { ApplicationStatus, CollaborationApplication, CollaborationDetail } from "../../../../../packages/core/src/collaboration";
+import type { ApplicationStatus, CollaborationApplication, CollaborationDetail } from "@toonstudio/contracts/collaboration";
 import { getApiErrorMessage } from "@/platform/api";
 import { collaborationClient } from "@/platform/collaboration-client";
 import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";

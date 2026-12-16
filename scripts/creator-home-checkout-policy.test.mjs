@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ import { parse as parseYaml } from "yaml";
 import { EMBEDDED_FIRST_PARTY_PORT_NOTICES } from "./generate-third-party-notices.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
-const workflow = parseYaml(readFileSync(new URL("../.github/workflows/creator-home-quality.yml", import.meta.url), "utf8"));
+const workflow = parseYaml(suiteSource("creator-home-quality"));
 const steps = workflow.jobs["creator-home"].steps;
 const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
 const browserCommands = steps.find((step) => step.name === "Verify selected homepage contracts").run;

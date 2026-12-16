@@ -8,7 +8,7 @@ import {
   WEBTOON_PRODUCTION_PIPELINE,
   type ProductionProjectAggregate,
   type ProductionSavedView,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import {
   BOARD_DUE_OPTIONS,
   BOARD_FOCUS_OPTIONS,

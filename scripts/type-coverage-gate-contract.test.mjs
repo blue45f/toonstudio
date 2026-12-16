@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -232,7 +233,7 @@ test("shardOf puts every path in exactly one shard and keeps lookalike directori
     "apps/web/src/domains/creator/live-jam/x.ts": "studio-rest",
     "apps/web/src/domains/creator-resources/x.ts": "core",
     "apps/web/src/shared/x.ts": "core",
-    "packages/core/src/x.ts": "core",
+    "packages/contracts/src/x.ts": "core",
     "scripts/x.mts": "core",
   };
   for (const [file, shard] of Object.entries(expected)) {
@@ -495,10 +496,7 @@ test("PR core keeps the scoped gate; the full-scope measurement runs in the nigh
   assert.equal(packageJson.scripts?.["check:type-coverage:full"], "node scripts/type-coverage-shards.mjs");
   // 약 30분이 드는 전체 측정은 PR 필수 경로에 넣지 않는다.
   assert.doesNotMatch(ciSource, /check:type-coverage:full|type-coverage-shards/u);
-  const nightly = readFileSync(
-    new URL("../.github/workflows/main-full-qa-fast-diagnostics.yml", import.meta.url),
-    "utf8",
-  );
+  const nightly = suiteSource("main-full-qa-fast-diagnostics");
   assert.match(nightly, /- gate: type-coverage-full\n\s+command: pnpm run check:type-coverage:full\n/u);
 });
 

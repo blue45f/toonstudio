@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(path: string): string {
   return readFileSync(resolve(process.cwd(), path), "utf8");
 }
@@ -43,7 +45,7 @@ describe("Studio Scene3D professional integration boundary", () => {
     const proSuite = source(
       "apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanelContent.tsx",
     );
-    expect(sidebar).toContain('import("./studio-bg3d-professional-runtime-readiness")');
+    expect(sidebar).toContain('void import("./studio-bg3d-professional-runtime-readiness").then(');
     expect(sidebar).toContain("resolveStudioBg3dProfessionalRuntimeReadiness");
     expect(sidebar).not.toContain('from "./studio-bg3d-professional-runtime-readiness"');
     expect(sidebar).toContain("attachmentByStorageModelId: attachmentByStorageModelIdRef.current");
@@ -52,9 +54,7 @@ describe("Studio Scene3D professional integration boundary", () => {
     expect(sidebar).toContain("professionalReadiness={professionalRuntimeReadiness}");
     expect(viewPanel).toContain("professionalReadiness: props.professionalReadiness");
     expect(proSuite).toContain("StudioBg3dProfessionalReadinessPanel");
-    const editorHost = source(
-      "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
-    );
+    const editorHost = readStudioCuttoonEditorHostSource("host-relative");
     const layerResume = source("apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-bg3d-layer-resume.ts");
     expect(editorHost).toContain("studioBg3dLayerEditSource(");
     expect(layerResume).toContain("resolveStudioScene3dLinkedLayerEditSource(");

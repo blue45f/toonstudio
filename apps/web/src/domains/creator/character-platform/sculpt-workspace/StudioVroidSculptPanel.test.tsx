@@ -220,7 +220,8 @@ describe("StudioVroidShaperProPanel", () => {
     const snapshot = { ...original.snapshot, expressionWeights: { happy: 0.35, aa: 0.25, ih: 0.6, u: 0.5 } };
     const commitExpression = vi.fn();
     const h = makeHost(createTestVrm().vrm);
-    h.vrm.meta = { metaVersion: "1" };
+    if (!h.vrm) throw new Error("VRM 대역 누락");
+    Object.assign(h.vrm, { meta: { metaVersion: "1" } });
     h.expressionWeights = {};
     render(<StudioVroidShaperProPanel h={h} binding={{ ...original, profile, snapshot, commitExpression }} slot="expression" />);
     expect(screen.getByRole("button", { name: "행복" }).getAttribute("aria-pressed")).toBe("true");
@@ -317,7 +318,7 @@ describe("StudioVroidShaperProPanel", () => {
     expect(h.handlePoseSelect).toHaveBeenCalledWith("reach");
 
     fireEvent.click(screen.getByRole("button", { name: "18mm" }));
-    expect((h.captureRef.current.camera.updateProjectionMatrix as ReturnType<typeof vi.fn>)).toHaveBeenCalled();
+    expect(Reflect.get(h.captureRef.current.camera ?? {}, "updateProjectionMatrix")).toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("vroid-pro-bg3d-handoff-btn"));
     expect(onHandoffReady).toHaveBeenCalledTimes(1);

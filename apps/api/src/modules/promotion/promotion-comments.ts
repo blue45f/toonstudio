@@ -16,7 +16,7 @@ import {
   promotionRecord,
   promotionText,
   type PromotionComment,
-} from "../../../../../packages/core/src/promotion";
+} from "@toonstudio/contracts/promotion";
 
 const MAX_COMMENT_LENGTH = 1000;
 

@@ -169,6 +169,9 @@ describe("Cloudflare static gateway", () => {
       "/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
       "/assets/studio/bundle-v2/*",
       "/assets/studio/wasm-cas/*",
+      "/assets/search/*",
+      "/v8/artifacts",
+      "/v8/artifacts/*",
       "/brand/toonstudio-product-tour.mp4",
       ...CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
     ]);
@@ -2955,5 +2958,21 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       ok: true,
       outputText: "REST 무료 AI 초안입니다.",
     });
+
+    // Sec-Purpose: prefetch requests hitting analytics ingestion skip origin writes with 204
+    const prefetchAnalyticsRes = await gateway(
+      new Request("https://www.toonstudio.cloud/api/analytics/traffic/page-view", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "sec-purpose": "prefetch",
+        },
+        body: JSON.stringify({ pathname: "/catalog/demo" }),
+      }),
+      environment(),
+    );
+    expect(prefetchAnalyticsRes.status).toBe(204);
+    expect(prefetchAnalyticsRes.headers.get("x-toonstudio-analytics-skipped")).toBe("prefetch");
+    expect(prefetchAnalyticsRes.headers.get("cache-control")).toBe("no-store, max-age=0");
   });
 });

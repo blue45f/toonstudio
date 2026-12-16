@@ -13,7 +13,7 @@
  *   없는 소스를 변환해 지어내지 않고 비워 두면, 카드가 missing으로
  *   정직하게 안내한다.
  */
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { EpisodePlanWithSynopsis } from "../planning/studio-episode-synopsis";
 import {

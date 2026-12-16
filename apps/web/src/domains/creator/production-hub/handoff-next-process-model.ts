@@ -14,7 +14,7 @@
  *   쓴다. 공정별 보기에서 해당 공정 열이 그 회차 작업으로 채워져 열린다.
  */
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import type { EpisodeCollaboration, ProductionProjectAggregate, ProductionTask, StoryToArtHandoffPackage } from "@toonstudio/core/production";
+import type { EpisodeCollaboration, ProductionProjectAggregate, ProductionTask, StoryToArtHandoffPackage } from "@toonstudio/contracts/production";
 
 import { PRODUCTION_DEFAULT_PROCESS_ORDER } from "./production-labels";
 import { productionSurfacePath } from "./production-project-surfaces";

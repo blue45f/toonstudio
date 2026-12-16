@@ -3,7 +3,7 @@ import { webcrypto } from "node:crypto";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type { WorkListParams, WorkSummary } from "@/platform/creator-client";
 import type { StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionMutationResponse, ProductionProjectRecord } from "./production-api";

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { getSharedThreeTextureLoader } from "../../bg3d/studio-bg3d-cc0-pbr-texture-loader";
 import type { StudioThreeMural } from "./studio-virtual-space-three-surface-art";
 
 export type StudioThreeArtTextureLoader = (url: string, signal?: AbortSignal) => Promise<THREE.Texture>;
@@ -38,7 +39,7 @@ export function createStudioThreeDeferredArtLoader(murals: readonly StudioThreeM
       if (promise) return promise;
       if (murals.length === 0) { promise = Promise.resolve(); return promise; }
       if (!loadTexture && typeof document === "undefined") return Promise.reject(new Error("3D 표면 아트를 읽을 이미지 로더가 없어요."));
-      const load: StudioThreeArtTextureLoader = loadTexture ?? ((url: string) => new THREE.TextureLoader().loadAsync(url));
+      const load: StudioThreeArtTextureLoader = loadTexture ?? ((url: string) => getSharedThreeTextureLoader().loadAsync(url));
       promise = new Promise<void>((resolve, reject) => {
         let settled = false;
         let inactive = false;

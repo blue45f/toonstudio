@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { cleanup, render } from "@testing-library/react";
 import { StrictMode, useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   acquireStudioStagePointerFrameMapperCache,
   type StudioStagePointerFrameMapperCacheLease,
@@ -84,10 +83,7 @@ describe("Studio stage pointer mapper React lifecycle", () => {
   });
 
   it("keeps StudioPage cache acquisition in effect setup instead of render", () => {
-    const source = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"),
-      "utf8"
-    );
+    const source = readStudioCuttoonEditorHostSource();
 
     expect(source).toContain("const mapperCacheLease = acquireStudioStagePointerFrameMapperCache(");
     expect(source).toContain("mapperCacheLease.release();");

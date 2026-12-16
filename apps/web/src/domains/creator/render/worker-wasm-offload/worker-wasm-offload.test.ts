@@ -733,3 +733,49 @@ describe("StudioComputeWorkerPool + 실제 워커 엔트리 병렬 큐잉 · 제
     }
   });
 });
+
+describe("격리된 드로잉 워커", () => {
+  it("필터 입력의 연속 SAB 구간을 읽고 전송 목록에 SAB를 넣지 않는다", async () => {
+    vi.stubGlobal("crossOriginIsolated", true);
+    const bridge = createRealWorkerBridge({ slotIndex: 0 });
+    const pool = new StudioComputeWorkerPool({ maxWorkers: 1, workerFactory: () => bridge.worker });
+    try {
+      for (const alpha of [0, 255]) {
+        const rgba = new Uint8Array([1, 2, 3, alpha]).buffer;
+        const result = await pool.runJob({ type: "wasm-alpha-threshold", width: 1, height: 1, rgba });
+        expect(result.matchedPixelCount).toBe(alpha ? 1 : 0);
+      }
+      expect(bridge.inboundTransferCounts).toEqual([0, 0]);
+    } finally {
+      pool.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("표시 전용 획은 OffscreenCanvas를 소유한 워커만 그리고 픽셀을 읽지 않는다", async () => {
+    const getImageData = vi.fn();
+    const fill = vi.fn();
+    class Surface {
+      width = 8;
+      height = 8;
+      getContext() {
+        return { getImageData, clearRect: vi.fn(), beginPath: vi.fn(), arc: vi.fn(), fill,
+          createRadialGradient: () => ({ addColorStop: vi.fn() }) };
+      }
+    }
+    vi.stubGlobal("OffscreenCanvas", Surface);
+    const pool = new StudioComputeWorkerPool({ maxWorkers: 2, workerFactory: (slotIndex) => createRealWorkerBridge({ slotIndex }).worker });
+    try {
+      pool.attachOffscreenCanvas("draw", new Surface() as unknown as OffscreenCanvas);
+      const input = { type: "offscreen-stroke-raster", targetSurfaceId: "draw", presentationOnly: true,
+        points: [{ x: 1, y: 1 }], colorRgba: [1, 2, 3, 255], radiusPx: 2, width: 8, height: 8 } as const;
+      const results = await Promise.all([pool.runJob(input), pool.runJob(input)]);
+      expect(results.every((result) => result.rgba.byteLength === 0 && result.usedOffscreenCanvas)).toBe(true);
+      expect(fill).toHaveBeenCalledTimes(2);
+      expect(getImageData).not.toHaveBeenCalled();
+    } finally {
+      pool.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+});

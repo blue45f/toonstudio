@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { createCharacterDocumentV2 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
 import { CharacterDocumentV3Repository } from "../document/character-document-repository";
@@ -18,7 +19,7 @@ function fixture() {
   const material = Object.assign(new MeshStandardMaterial(), { outlineWidthFactor: 0.002, outlineWidthMode: "worldCoordinates" });
   material.name = "skin";
   root.add(new Mesh(new BoxGeometry(), material));
-  const h = { vrm: { scene: root }, status: "ready", texturePaintInvalidateRef: { current: () => undefined } };
+  const h = vrmPoserHostFixture({ vrm: { scene: root }, status: "ready", texturePaintInvalidateRef: { current: () => undefined } });
   const document = migrateCharacterDocumentV2ToV3(createCharacterDocumentV2({
     documentId: "character:outline", model: { assetId: "outline", assetVersion: "1", contentSha256: null, mode: "canonical" },
     compatibility: { grade: "canonical", supported: [], partial: [], unsupported: [], sourceRevision: "test" },

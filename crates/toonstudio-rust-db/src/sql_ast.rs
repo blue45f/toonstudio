@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! SQLite/libSQL 방언 AST 타입 정의.
 
+use crate::fk_constraint::ForeignKeyConstraint;
 use crate::record_codec::ColumnType;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -15,6 +16,7 @@ pub enum SqlStatement {
     Select(SelectStmt),
     Update(UpdateStmt),
     Delete(DeleteStmt),
+    Explain(Box<SqlStatement>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +27,7 @@ pub struct CreateTableStmt {
     pub primary_key: Vec<String>,
     pub unique_sets: Vec<Vec<String>>,
     pub table_checks: Vec<(Option<String>, SqlExpr)>,
+    pub foreign_keys: Vec<ForeignKeyConstraint>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -36,6 +39,7 @@ pub struct ColumnDef {
     pub unique: bool,
     pub default_expr: Option<SqlExpr>,
     pub check_exprs: Vec<SqlExpr>,
+    pub references: Option<ForeignKeyConstraint>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreateIndexStmt {
@@ -44,6 +48,7 @@ pub struct CreateIndexStmt {
     pub name: String,
     pub table: String,
     pub columns: Vec<String>,
+    pub descending: Vec<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -75,7 +80,7 @@ pub enum ConflictAction {
 pub struct SelectStmt {
     pub distinct: bool,
     pub items: Vec<SelectItem>,
-    pub from: TableRef,
+    pub from: Option<TableRef>,
     pub joins: Vec<JoinClause>,
     pub where_clause: Option<SqlExpr>,
     pub group_by: Vec<SqlExpr>,
@@ -175,6 +180,10 @@ pub enum SqlExpr {
         name: String,
         args: Vec<SqlExpr>,
         star: bool,
+    },
+    Cast {
+        expr: Box<SqlExpr>,
+        target_type: String,
     },
 }
 

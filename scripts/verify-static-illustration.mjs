@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { Script, runInNewContext } from "node:vm";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
-const productionSupabaseOrigin = "https://ybsgfhofuvkhywbpytnl.supabase.co";
 const openRouterConnectionOrigins = [
   "https://openrouter.ai",
   "https://eu.openrouter.ai",
@@ -363,8 +362,8 @@ export function verifyStaticCspContract({ html, responsePolicy, bootstrapCompatS
   }
   const supabaseOrigins = connections.filter((origin) =>
     origin.includes("supabase.co"));
-  if (supabaseOrigins.length !== 1 || supabaseOrigins[0] !== productionSupabaseOrigin) {
-    throw new Error("connect-src must contain only the exact production Supabase origin.");
+  if (supabaseOrigins.length > 0) {
+    throw new Error("connect-src must not include retired supabase.co origins.");
   }
   const groqUrls = connections.filter((value) => {
     const hostname = connectionHostname(value);

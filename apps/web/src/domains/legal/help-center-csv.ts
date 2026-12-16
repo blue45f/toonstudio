@@ -1,13 +1,4 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface HelpTopicCsvRow {
   id: string;
@@ -36,23 +27,23 @@ export function buildHelpCenterTopicsCsv(
     locale === "en"
       ? ["Section", "Title / Question", "Description / Answer", "Path"]
       : ["구분", "제목·질문", "안내·답변", "이동 경로"];
-  const rows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const rows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const topic of topics) {
     rows.push([
-      sanitizeCsvCell(locale === "en" ? "Help Topic" : "도움말 주제"),
-      sanitizeCsvCell(topic.title),
-      sanitizeCsvCell(topic.description),
-      sanitizeCsvCell(topic.href),
+      escapeCsvCell(locale === "en" ? "Help Topic" : "도움말 주제"),
+      escapeCsvCell(topic.title),
+      escapeCsvCell(topic.description),
+      escapeCsvCell(topic.href),
     ]);
   }
 
   for (const faq of faqs) {
     rows.push([
-      sanitizeCsvCell("FAQ"),
-      sanitizeCsvCell(faq.question),
-      sanitizeCsvCell(faq.answer),
-      sanitizeCsvCell(faq.href),
+      escapeCsvCell("FAQ"),
+      escapeCsvCell(faq.question),
+      escapeCsvCell(faq.answer),
+      escapeCsvCell(faq.href),
     ]);
   }
 
@@ -61,14 +52,5 @@ export function buildHelpCenterTopicsCsv(
 
 export function downloadHelpCenterCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

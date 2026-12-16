@@ -26,7 +26,7 @@ function resolvePlanDescription(plan: MembershipPlanView, isEnglish: boolean): s
 /**
  * 등급별 자원 한도 비교 — 640px 이상에서는 등급별 비교표를, 모바일(<640px)에서는
  * 가로 스크롤 압착 없는 카드 스택을 보여 준다.
- * 수치는 정책 소스(packages/core)·서버 카탈로그에서만 가져오고 여기서 새로 만들지 않는다.
+ * 수치는 정책 소스(packages/contracts)·서버 카탈로그에서만 가져오고 여기서 새로 만들지 않는다.
  */
 export function MembershipPlanTable({ plans, formatter }: {
   readonly plans: readonly MembershipPlanView[];

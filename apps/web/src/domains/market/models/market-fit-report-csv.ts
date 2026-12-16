@@ -2,12 +2,7 @@ import {
   marketProductionFitReasonLine,
   type MarketProductionFitRecord,
 } from "./market-production-fit";
-
-function escapeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildMarketFitReportCsv(
   rows: readonly MarketProductionFitRecord[],

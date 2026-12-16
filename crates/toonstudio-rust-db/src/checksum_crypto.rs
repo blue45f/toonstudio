@@ -464,6 +464,89 @@ pub fn sign_r2_sigv4(req: &SigV4Request<'_>) -> Result<SigV4SignedHeaders, ToonD
         canonical_request_sha256,
     })
 }
+
+/// 추가 헤더(`if-none-match`, `if-match`, `content-type` 등)를 포함한 SigV4 서명 결과.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SigV4HeaderBundle {
+    pub authorization: String,
+    pub signed_headers: String,
+    pub canonical_request_sha256: String,
+    pub headers: Vec<(String, String)>,
+}
+
+pub fn sign_r2_sigv4_headers(
+    req: &SigV4Request<'_>,
+    extra_headers: &[(&str, &str)],
+) -> Result<SigV4HeaderBundle, ToonDbError> {
+    use std::collections::BTreeMap;
+
+    if req.amz_date.len() < 8 {
+        return Err(ToonDbError::ConstraintViolation(
+            "amz_date는 YYYYMMDDTHHMMSSZ 형식이어야 합니다".into(),
+        ));
+    }
+    let mut hdr_map: BTreeMap<String, String> = BTreeMap::new();
+    hdr_map.insert("host".into(), req.host.trim().to_string());
+    hdr_map.insert(
+        "x-amz-content-sha256".into(),
+        req.payload_sha256_hex.trim().to_string(),
+    );
+    hdr_map.insert("x-amz-date".into(), req.amz_date.trim().to_string());
+    for (raw_name, raw_val) in extra_headers {
+        let name = raw_name.trim().to_ascii_lowercase();
+        let val = raw_val.trim();
+        if name.is_empty() || name.contains(['\r', '\n', ':']) || val.contains(['\r', '\n']) {
+            return Err(ToonDbError::ConstraintViolation(
+                "SigV4 서명 헤더에 유효하지 않은 문자가 포함되어 있습니다".into(),
+            ));
+        }
+        hdr_map.insert(name, val.to_string());
+    }
+    let mut canonical_headers = String::new();
+    let mut signed_names = Vec::with_capacity(hdr_map.len());
+    for (k, v) in &hdr_map {
+        canonical_headers.push_str(k);
+        canonical_headers.push(':');
+        canonical_headers.push_str(v);
+        canonical_headers.push('\n');
+        signed_names.push(k.as_str());
+    }
+    let signed_headers = signed_names.join(";");
+    let canonical_req = format!(
+        "{}\n{}\n{}\n{}\n{}\n{}",
+        req.method,
+        req.canonical_uri,
+        req.canonical_query,
+        canonical_headers,
+        signed_headers,
+        req.payload_sha256_hex
+    );
+    let canonical_request_sha256 = sha256_hex(canonical_req.as_bytes());
+    let date_stamp = &req.amz_date[..8];
+    let scope = format!("{date_stamp}/{}/{}/aws4_request", req.region, req.service);
+    let string_to_sign = format!(
+        "AWS4-HMAC-SHA256\n{}\n{}\n{}",
+        req.amz_date, scope, canonical_request_sha256
+    );
+    let k_secret = format!("AWS4{}", req.secret_access_key);
+    let k_date = hmac_sha256(k_secret.as_bytes(), date_stamp.as_bytes());
+    let k_region = hmac_sha256(&k_date, req.region.as_bytes());
+    let k_service = hmac_sha256(&k_region, req.service.as_bytes());
+    let k_signing = hmac_sha256(&k_service, b"aws4_request");
+    let signature = hmac_sha256_hex(&k_signing, string_to_sign.as_bytes());
+    let authorization = format!(
+        "AWS4-HMAC-SHA256 Credential={}/{}, SignedHeaders={}, Signature={}",
+        req.access_key_id, scope, signed_headers, signature
+    );
+    let mut out_headers: Vec<(String, String)> = hdr_map.into_iter().collect();
+    out_headers.push(("authorization".into(), authorization.clone()));
+    Ok(SigV4HeaderBundle {
+        authorization,
+        signed_headers,
+        canonical_request_sha256,
+        headers: out_headers,
+    })
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,344 @@
+{
+  "learning-quality": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/learn/**",
+        "apps/web/src/domains/community/participation/**",
+        "packages/contracts/src/community-participation.ts",
+        "e2e/learn*.spec.ts",
+        "tsconfig.learning.json",
+        ".github/workflows/learning-quality.yml",
+        "apps/web/src/domains/creator/brush/impasto-relief-shading*.ts",
+        "apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/learn/**",
+        "apps/web/src/domains/community/participation/**",
+        "packages/contracts/src/community-participation.ts",
+        "e2e/learn*.spec.ts",
+        "tsconfig.learning.json",
+        ".github/workflows/learning-quality.yml",
+        "apps/web/src/domains/creator/brush/impasto-relief-shading*.ts",
+        "apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "kmas-reference-library": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/kmas-reference.ts",
+        "apps/web/src/shared/lib/__tests__/kmas-reference*.test.ts",
+        "apps/api/src/server/kmas-reference.ts",
+        "apps/api/src/modules/catalog/**",
+        "apps/web/src/domains/catalog/references/**",
+        "apps/web/src/app/routes/**",
+        "apps/web/src/domains/legal/SitemapPage.tsx",
+        "apps/web/src/shared/components/site-footer.tsx",
+        "e2e/kmas-references.spec.ts",
+        "config/playwright/playwright.references.config.ts",
+        ".github/workflows/learning-quality.yml",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/kmas-reference.ts",
+        "apps/web/src/shared/lib/__tests__/kmas-reference*.test.ts",
+        "apps/api/src/server/kmas-reference.ts",
+        "apps/api/src/modules/catalog/**",
+        "apps/web/src/domains/catalog/references/**",
+        "apps/web/src/app/routes/**",
+        "apps/web/src/domains/legal/SitemapPage.tsx",
+        "apps/web/src/shared/components/site-footer.tsx",
+        "e2e/kmas-references.spec.ts",
+        "config/playwright/playwright.references.config.ts",
+        ".github/workflows/learning-quality.yml",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "feedback-community-validation": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/api/src/**",
+        "packages/contracts/src/**",
+        "apps/web/src/domains/legal/**",
+        "apps/web/src/shared/components/site-header*.tsx",
+        "e2e/feedback-community*",
+        "e2e/community-replies*",
+        "scripts/feedback-review-config.test.ts",
+        "scripts/verify-feedback-community-db.mts",
+        "*feedback*.ts",
+        "config/playwright/playwright.feedback.config.ts",
+        ".github/workflows/learning-quality.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        "scripts/ci-shared-typecheck.mjs",
+        "scripts/ci-shared-typecheck.test.mjs",
+        "scripts/ci-typecheck-receipt.mjs",
+        "scripts/ci-typecheck-receipt.test.mjs",
+        "scripts/ci-typecheck-lookup.mjs",
+        "scripts/ci-typecheck-lookup.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/api/src/**",
+        "packages/contracts/src/**",
+        "apps/web/src/domains/legal/**",
+        "apps/web/src/shared/components/site-header*.tsx",
+        "e2e/feedback-community*",
+        "e2e/community-replies*",
+        "scripts/feedback-review-config.test.ts",
+        "scripts/verify-feedback-community-db.mts",
+        "*feedback*.ts",
+        "config/playwright/playwright.feedback.config.ts",
+        ".github/workflows/learning-quality.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        "scripts/ci-shared-typecheck.mjs",
+        "scripts/ci-shared-typecheck.test.mjs",
+        "scripts/ci-typecheck-receipt.mjs",
+        "scripts/ci-typecheck-receipt.test.mjs",
+        "scripts/ci-typecheck-lookup.mjs",
+        "scripts/ci-typecheck-lookup.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "health-recovery-diagnostics": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/api/src/modules/health/**",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/api/src/modules/health/**",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "admin-hardening-regression": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/admin-web/**",
+        "apps/web/src/domains/admin/**",
+        "apps/api/src/modules/admin/**",
+        "scripts/seed/admin-qa*",
+        "scripts/verify-admin-qa-live.mjs",
+        ".github/workflows/learning-quality.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/admin-web/**",
+        "apps/web/src/domains/admin/**",
+        "apps/api/src/modules/admin/**",
+        "scripts/seed/admin-qa*",
+        "scripts/verify-admin-qa-live.mjs",
+        ".github/workflows/learning-quality.yml",
+        "scripts/verify-typechecked-build-inputs.mjs",
+        "scripts/verify-typechecked-build-inputs.test.mjs",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "legal-policy-recovery": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/legal/**",
+        "apps/api/src/modules/legal/**",
+        "packages/contracts/src/legal-policy.ts",
+        "scripts/verify-legal-policy-runtime.mjs",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "31 21 * * 3"
+    ],
+    "manual": true,
+    "matrix": "node",
+    "timeout": 15,
+    "runner": "ubuntu-24.04"
+  },
+  "gradle-wrapper-validation": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/mobile/android/**",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/mobile/android/**",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "brand-icon-quality": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/index.html",
+        "apps/web/public/favicon*",
+        "apps/web/public/icon-*",
+        "apps/web/public/apple-touch-icon.png",
+        "apps/web/public/safari-pinned-tab.svg",
+        "apps/web/public/manifest.webmanifest",
+        "apps/web/public/brand/spectrum-ribbon-v2/**",
+        "apps/web/public/brand/jewel-atelier-v1/**",
+        "apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts",
+        "apps/web/src/shared/lib/product-identity.ts",
+        "scripts/*brand-icons*",
+        ".github/workflows/learning-quality.yml",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "29 20 * * 3"
+    ],
+    "manual": true
+  },
+  "lighthouse-ci": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        ".github/workflows/learning-quality.yml",
+        "lighthouserc.json",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        "scripts/__tests__/lighthouse-ci-contract.test.mjs",
+        "scripts/lib/public-page-render-cost.mjs",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/**",
+        ".github/ci/learning-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "13 15 * * 1"
+    ],
+    "manual": true
+  }
+}

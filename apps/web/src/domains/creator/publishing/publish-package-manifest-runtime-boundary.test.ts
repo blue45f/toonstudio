@@ -33,16 +33,16 @@ describe("Studio publish manifest runtime boundary", () => {
 
   it("loads the runtime only from explicit async export and download actions", () => {
     expect(studioPage).not.toMatch(
-      /from\s+["']\.\/studio-publish-package-manifest-runtime["']/u
+      /from\s+["']\.\/publishing\/publish-package-manifest-runtime["']/u
     );
     expect(studioPage).not.toMatch(
-      /import\(["']\.\/studio-publish-package-manifest-runtime["']\)/u
+      /import\(["']\.\/publishing\/publish-package-manifest-runtime["']\)/u
     );
     expect(publishPackageExport).not.toMatch(
-      /from\s+["']\.\.\/studio-publish-package-manifest-runtime["']/u
+      /from\s+["']\.\.\/publishing\/publish-package-manifest-runtime["']/u
     );
     expect(
-      publishPackageExport.match(/import\(["']\.\.\/studio-publish-package-manifest-runtime["']\)/gu)
+      publishPackageExport.match(/import\(["']\.\.\/publishing\/publish-package-manifest-runtime["']\)/gu)
     ).toHaveLength(2);
     expect(studioPage).not.toMatch(
       /import\s*\{[^}]*?(?:finalize|serialize)StudioPublishPackageManifest[^}]*?\}\s*from\s*["']\.\/studio-publish-package["']/u

@@ -2,8 +2,10 @@ import { CalendarCheck2, ChevronRight, ExternalLink, LibraryBig, ListOrdered, Me
 import { useEffect, useState } from "react";
 
 import { findAtlasEntry } from "./engineering-atlas-content";
+import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 import { formatClock, type DeckTrackModel } from "./engineering-deck-model";
 import { SEMINAR_PREP_CHECKLIST, SEMINAR_PREP_QUESTIONS } from "./engineering-seminar-prep-content";
+import { useEngineeringAtlasEntries } from "./engineering-technology-hooks";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
@@ -47,6 +49,7 @@ export function EngineeringSeminarPrep({
   readonly onOpenAtlas?: (atlasId: string) => void;
 }) {
   useBilingualI18nRevision();
+  const atlasEntries = useEngineeringAtlasEntries();
   const [checked, setChecked] = useState<readonly boolean[]>(readChecklist);
 
   useEffect(() => {
@@ -126,7 +129,9 @@ export function EngineeringSeminarPrep({
           <div className="mt-3 grid gap-2">
             {SEMINAR_PREP_QUESTIONS.map((item, index) => {
               // 없는 카드 id 는 단추만 생략한다(콘텐츠 테스트가 잡는다).
-              const atlasEntry = item.atlasId ? findAtlasEntry(item.atlasId) : undefined;
+              const lookupEntry = (id: string): EngineeringAtlasEntry | undefined =>
+                atlasEntries.find((entry) => entry.id === id) ?? findAtlasEntry(id);
+              const atlasEntry = item.atlasId ? lookupEntry(item.atlasId) : undefined;
               return (
               <details key={item.question.ko} className="group rounded-2xl border border-line bg-panel/70">
                 <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 rounded-2xl px-3 py-2.5 text-sm font-bold leading-6 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">

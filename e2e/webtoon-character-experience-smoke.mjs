@@ -14,7 +14,8 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 1000
 const page = await context.newPage(); const errors = []; const checks = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 await page.route("**/api/fortune/**", (route) => route.abort());
-const overflow = async (label) => { for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 950 }); await page.waitForTimeout(100); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${label}: overflow ${width}px`); } checks.push(`${label}: 320/390/768/1440px`); };
+const waitFrames = (frames = 2) => page.evaluate((count) => new Promise((resolve) => { let rem = count; const tick = () => (--rem <= 0 ? resolve() : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), frames);
+const overflow = async (label) => { for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 950 }); await page.waitForFunction((targetWidth) => window.innerWidth === targetWidth, width); await waitFrames(2); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${label}: overflow ${width}px`); } checks.push(`${label}: 320/390/768/1440px`); };
 try {
   await page.goto(`${base}/fortune?cast=danwoo`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.getByRole("heading", { name: /운세 관측소/ }).waitFor({ timeout: 120000 });
@@ -46,14 +47,17 @@ try {
   assert.equal(await slider.inputValue(), "0");
   await page.getByRole("button", { name: /주인공 클로즈업/ }).click();
   await page.getByRole("button", { name: "재생", exact: true }).click();
-  await page.waitForTimeout(550); await page.getByRole("button", { name: "일시정지", exact: true }).click();
-  await page.waitForTimeout(50); const stopped = await slider.inputValue(); assert.ok(Number(stopped) > 0);
-  await page.waitForTimeout(350); assert.equal(await slider.inputValue(), stopped);
+  await page.waitForFunction(() => Number(document.querySelector('input[aria-label="장면 위치"]')?.value ?? 0) >= 80);
+  await page.getByRole("button", { name: "일시정지", exact: true }).click();
+  await page.getByRole("button", { name: "재생", exact: true }).waitFor();
+  await waitFrames(2);
+  const stopped = await slider.inputValue(); assert.ok(Number(stopped) > 0);
+  await waitFrames(8); assert.equal(await slider.inputValue(), stopped);
   await slider.evaluate((input) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "780"); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); }); assert.equal(await slider.inputValue(), "780");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForFunction(() => document.querySelector(".motion-panel-transport button")?.disabled);
   assert.equal(await page.getByRole("button", { name: "재생", exact: true }).isDisabled(), true);
-  await page.waitForTimeout(200); assert.equal(await slider.inputValue(), "780");
+  await waitFrames(6); assert.equal(await slider.inputValue(), "780");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForFunction(() => !document.querySelector(".motion-panel-transport button")?.disabled);
   assert.equal(await page.getByRole("button", { name: "재생", exact: true }).isEnabled(), true);

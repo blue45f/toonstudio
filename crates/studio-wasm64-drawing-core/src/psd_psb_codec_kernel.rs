@@ -155,212 +155,8 @@ pub struct PsdDocumentLayersMetadata {
     pub layers: Vec<PsdLayerMetadata>,
 }
 
-// ---------------------------------------------------------------------------
-// 1. PackBits RLE 스트리밍 인코더 & 디코더 (버퍼 오버런 차단)
-// ---------------------------------------------------------------------------
-
-/// `input_len`바이트를 PackBits RLE로 인코딩할 때 필요한 최악의 출력 버퍼 길이를 계산한다.
-pub fn packbits_max_encoded_len(input_len: usize) -> Result<usize, DrawingCoreError> {
-    if input_len == 0 {
-        return Ok(0);
-    }
-    let header_overhead = input_len.div_ceil(MAX_PACKBITS_RUN);
-    input_len
-        .checked_add(header_overhead)
-        .ok_or(DrawingCoreError::InvalidParameter { name: "input_len" })
-}
-
-#[inline]
-fn count_identical_run(input: &[u8], start: usize) -> usize {
-    let first = input[start];
-    let limit = (input.len() - start).min(MAX_PACKBITS_RUN);
-    let mut len = 1usize;
-    while len < limit && input[start + len] == first {
-        len += 1;
-    }
-    len
-}
-
-/// 입력 바이트 슬라이스를 Apple/Adobe PackBits RLE 규격으로 `out` 버퍼에 직접 인코딩한다.
-///
-/// 출력 버퍼가 부족하면 부분 쓰기 중 패닉 없이 `DrawingCoreError::BufferLengthMismatch`를 반환한다.
-pub fn encode_packbits_rle_into(input: &[u8], out: &mut [u8]) -> Result<usize, DrawingCoreError> {
-    let n = input.len();
-    if n == 0 {
-        return Ok(0);
-    }
-    let mut i = 0usize;
-    let mut out_pos = 0usize;
-
-    while i < n {
-        let run = count_identical_run(input, i);
-        // 3바이트 이상 반복은 항상 압축 이득이 있고, 2바이트 반복은 뒤에 또 반복이 오거나 입력 끝일 때만 분리한다.
-        let emit_repeat = run >= 3
-            || (run == 2 && (i + 2 == n || count_identical_run(input, i + 2) >= 3));
-
-        if emit_repeat {
-            let need = out_pos
-                .checked_add(2)
-                .ok_or(DrawingCoreError::BufferLengthMismatch {
-                    expected: usize::MAX,
-                    actual: out.len(),
-                })?;
-            if need > out.len() {
-                return Err(DrawingCoreError::BufferLengthMismatch {
-                    expected: need,
-                    actual: out.len(),
-                });
-            }
-            let header = (1i16 - run as i16) as i8 as u8;
-            out[out_pos] = header;
-            out[out_pos + 1] = input[i];
-            out_pos = need;
-            i += run;
-            continue;
-        }
-
-        // 리터럴 구간 수집(최대 128바이트, 3바이트 이상 반복이 나오면 즉시 중단)
-        let lit_start = i;
-        let mut lit_len = 0usize;
-        while i < n && lit_len < MAX_PACKBITS_RUN {
-            let next_run = count_identical_run(input, i);
-            if next_run >= 3 {
-                break;
-            }
-            // 리터럴에 남은 여유가 1바이트인데 2바이트 반복이 나오면 그대로 1바이트만 담거나 분리
-            let step = if next_run == 2 && lit_len + 2 <= MAX_PACKBITS_RUN {
-                2
-            } else {
-                1
-            };
-            i += step;
-            lit_len += step;
-        }
-
-        let need = out_pos
-            .checked_add(1 + lit_len)
-            .ok_or(DrawingCoreError::BufferLengthMismatch {
-                expected: usize::MAX,
-                actual: out.len(),
-            })?;
-        if need > out.len() {
-            return Err(DrawingCoreError::BufferLengthMismatch {
-                expected: need,
-                actual: out.len(),
-            });
-        }
-        out[out_pos] = (lit_len - 1) as u8;
-        out[out_pos + 1..need].copy_from_slice(&input[lit_start..lit_start + lit_len]);
-        out_pos = need;
-    }
-
-    Ok(out_pos)
-}
-
-/// 입력 바이트 슬라이스를 PackBits RLE로 무손실 인코딩해 새 `Vec<u8>`로 반환한다.
-#[must_use]
-pub fn encode_packbits_rle(input: &[u8]) -> Vec<u8> {
-    if input.is_empty() {
-        return Vec::new();
-    }
-    let cap = packbits_max_encoded_len(input.len()).unwrap_or(input.len());
-    let mut out = vec![0u8; cap];
-    let written = encode_packbits_rle_into(input, &mut out).unwrap_or(0);
-    out.truncate(written);
-    out
-}
-
-/// PackBits RLE 스트림을 `out` 버퍼로 디코딩한다(버퍼 오버런 및 잘린 입력 안전 차단).
-///
-/// 정상 디코딩 시 실제 출력된 바이트 수를 반환한다.
-pub fn decode_packbits_rle_into(encoded: &[u8], out: &mut [u8]) -> Result<usize, DrawingCoreError> {
-    let mut src = 0usize;
-    let mut dst = 0usize;
-
-    while src < encoded.len() {
-        let header = encoded[src] as i8;
-        src += 1;
-
-        if header == -128 {
-            // Adobe/Apple PackBits 규격: -128(0x80)은 no-op
-            continue;
-        }
-
-        if header >= 0 {
-            let count = (header as usize) + 1;
-            let src_end = src
-                .checked_add(count)
-                .ok_or(DrawingCoreError::TruncatedInput {
-                    expected_min: usize::MAX,
-                    actual: encoded.len(),
-                })?;
-            if src_end > encoded.len() {
-                return Err(DrawingCoreError::TruncatedInput {
-                    expected_min: src_end,
-                    actual: encoded.len(),
-                });
-            }
-            let dst_end = dst
-                .checked_add(count)
-                .ok_or(DrawingCoreError::BufferLengthMismatch {
-                    expected: usize::MAX,
-                    actual: out.len(),
-                })?;
-            if dst_end > out.len() {
-                return Err(DrawingCoreError::BufferLengthMismatch {
-                    expected: dst_end,
-                    actual: out.len(),
-                });
-            }
-            out[dst..dst_end].copy_from_slice(&encoded[src..src_end]);
-            src = src_end;
-            dst = dst_end;
-        } else {
-            let count = (-(i16::from(header)) as usize) + 1;
-            if src >= encoded.len() {
-                return Err(DrawingCoreError::TruncatedInput {
-                    expected_min: src + 1,
-                    actual: encoded.len(),
-                });
-            }
-            let val = encoded[src];
-            src += 1;
-            let dst_end = dst
-                .checked_add(count)
-                .ok_or(DrawingCoreError::BufferLengthMismatch {
-                    expected: usize::MAX,
-                    actual: out.len(),
-                })?;
-            if dst_end > out.len() {
-                return Err(DrawingCoreError::BufferLengthMismatch {
-                    expected: dst_end,
-                    actual: out.len(),
-                });
-            }
-            out[dst..dst_end].fill(val);
-            dst = dst_end;
-        }
-    }
-
-    Ok(dst)
-}
-
-/// PackBits RLE 스트림을 `expected_len`바이트 출력으로 정확히 디코딩한다.
-pub fn decode_packbits_rle(
-    encoded: &[u8],
-    expected_len: usize,
-) -> Result<Vec<u8>, DrawingCoreError> {
-    let mut out = vec![0u8; expected_len];
-    let decoded = decode_packbits_rle_into(encoded, &mut out)?;
-    if decoded != expected_len {
-        return Err(DrawingCoreError::TruncatedInput {
-            expected_min: expected_len,
-            actual: decoded,
-        });
-    }
-    Ok(out)
-}
-
+mod packbits;
+pub use packbits::*;
 // ---------------------------------------------------------------------------
 // 2. 스트리밍 다중 레이어 PSD(v1) / PSB(v2) 라이터 & 메타데이터 파서
 // ---------------------------------------------------------------------------
@@ -470,7 +266,11 @@ fn read_be_u64(bytes: &[u8], offset: usize) -> Result<u64, DrawingCoreError> {
     ]))
 }
 
-fn read_section_len(bytes: &[u8], offset: usize, is_psb: bool) -> Result<(u64, usize), DrawingCoreError> {
+fn read_section_len(
+    bytes: &[u8],
+    offset: usize,
+    is_psb: bool,
+) -> Result<(u64, usize), DrawingCoreError> {
     if is_psb {
         Ok((read_be_u64(bytes, offset)?, 8))
     } else {
@@ -486,12 +286,13 @@ fn encode_channel_payload(
     is_psb: bool,
     compression: PsdCompression,
 ) -> Result<Vec<u8>, DrawingCoreError> {
-    let row_bytes = width
-        .checked_mul(bytes_per_sample)
-        .ok_or(DrawingCoreError::InvalidDimensions {
-            width: width as u32,
-            height: height as u32,
-        })?;
+    let row_bytes =
+        width
+            .checked_mul(bytes_per_sample)
+            .ok_or(DrawingCoreError::InvalidDimensions {
+                width: width as u32,
+                height: height as u32,
+            })?;
     let expected = row_bytes
         .checked_mul(height)
         .ok_or(DrawingCoreError::InvalidDimensions {
@@ -523,14 +324,16 @@ fn encode_channel_payload(
             }
             for &rc in &row_counts {
                 if is_psb {
-                    let rc32 = u32::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
-                        name: "psb_row_byte_count",
-                    })?;
+                    let rc32 =
+                        u32::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
+                            name: "psb_row_byte_count",
+                        })?;
                     push_be_u32(&mut payload, rc32);
                 } else {
-                    let rc16 = u16::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
-                        name: "psd_row_byte_count",
-                    })?;
+                    let rc16 =
+                        u16::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
+                            name: "psd_row_byte_count",
+                        })?;
                     push_be_u16(&mut payload, rc16);
                 }
             }
@@ -580,7 +383,11 @@ pub fn write_psd_psb_header_and_channels(
     spec: &PsdDocumentWriteSpec<'_>,
 ) -> Result<Vec<u8>, DrawingCoreError> {
     let is_psb = spec.version.is_psb();
-    let max_dim = if is_psb { PSB_V2_MAX_DIM } else { PSD_V1_MAX_DIM };
+    let max_dim = if is_psb {
+        PSB_V2_MAX_DIM
+    } else {
+        PSD_V1_MAX_DIM
+    };
     if spec.width == 0 || spec.height == 0 || spec.width > max_dim || spec.height > max_dim {
         return Err(DrawingCoreError::InvalidDimensions {
             width: spec.width,
@@ -620,10 +427,8 @@ pub fn write_psd_psb_header_and_channels(
         push_section_len(&mut out, is_psb, 0)?;
     } else {
         let mut layer_info = Vec::new();
-        let layer_count_i16 =
-            i16::try_from(spec.layers.len()).map_err(|_| DrawingCoreError::InvalidParameter {
-                name: "layers",
-            })?;
+        let layer_count_i16 = i16::try_from(spec.layers.len())
+            .map_err(|_| DrawingCoreError::InvalidParameter { name: "layers" })?;
         push_be_i16(&mut layer_info, layer_count_i16);
 
         let mut encoded_channel_blobs: Vec<Vec<u8>> = Vec::new();
@@ -728,12 +533,12 @@ pub fn write_psd_psb_header_and_channels(
     // 5) Image Data Section (Merged Composite)
     let cw = spec.width as usize;
     let ch = spec.height as usize;
-    let row_bytes = cw
-        .checked_mul(bytes_per_sample)
-        .ok_or(DrawingCoreError::InvalidDimensions {
-            width: spec.width,
-            height: spec.height,
-        })?;
+    let row_bytes =
+        cw.checked_mul(bytes_per_sample)
+            .ok_or(DrawingCoreError::InvalidDimensions {
+                width: spec.width,
+                height: spec.height,
+            })?;
     let plane_bytes = row_bytes
         .checked_mul(ch)
         .ok_or(DrawingCoreError::InvalidDimensions {
@@ -776,12 +581,12 @@ pub fn write_psd_psb_header_and_channels(
             }
         }
         PsdCompression::RlePackBits => {
-            let total_rows = usize::from(spec.channels)
-                .checked_mul(ch)
-                .ok_or(DrawingCoreError::InvalidDimensions {
+            let total_rows = usize::from(spec.channels).checked_mul(ch).ok_or(
+                DrawingCoreError::InvalidDimensions {
                     width: spec.width,
                     height: spec.height,
-                })?;
+                },
+            )?;
             let mut row_counts = Vec::with_capacity(total_rows);
             let mut rle_data = Vec::new();
             for c in 0..usize::from(spec.channels) {
@@ -806,14 +611,16 @@ pub fn write_psd_psb_header_and_channels(
             }
             for &rc in &row_counts {
                 if is_psb {
-                    let rc32 = u32::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
-                        name: "psb_row_byte_count",
-                    })?;
+                    let rc32 =
+                        u32::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
+                            name: "psb_row_byte_count",
+                        })?;
                     push_be_u32(&mut out, rc32);
                 } else {
-                    let rc16 = u16::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
-                        name: "psd_row_byte_count",
-                    })?;
+                    let rc16 =
+                        u16::try_from(rc).map_err(|_| DrawingCoreError::InvalidParameter {
+                            name: "psd_row_byte_count",
+                        })?;
                     push_be_u16(&mut out, rc16);
                 }
             }
@@ -824,395 +631,5 @@ pub fn write_psd_psb_header_and_channels(
     Ok(out)
 }
 
-fn try_extract_luni_name(extra_tail: &[u8], is_psb: bool) -> Option<String> {
-    let mut pos = 0usize;
-    while pos + 12 <= extra_tail.len() {
-        let sig = &extra_tail[pos..pos + 4];
-        if sig != b"8BIM" && sig != b"8B64" {
-            break;
-        }
-        let key = &extra_tail[pos + 4..pos + 8];
-        let is_64_key = is_psb
-            && matches!(
-                key,
-                b"LMsk"
-                    | b"Lr16"
-                    | b"Lr32"
-                    | b"Layr"
-                    | b"Mt16"
-                    | b"Mt32"
-                    | b"Mtrn"
-                    | b"Alph"
-                    | b"FMsk"
-                    | b"lnk2"
-                    | b"FEid"
-                    | b"FXid"
-                    | b"PxSD"
-            );
-        let (data_len, len_size) = if is_64_key {
-            if pos + 16 > extra_tail.len() {
-                break;
-            }
-            let len = u64::from_be_bytes(extra_tail[pos + 8..pos + 16].try_into().ok()?);
-            (usize::try_from(len).ok()?, 8usize)
-        } else {
-            let len = u32::from_be_bytes(extra_tail[pos + 8..pos + 12].try_into().ok()?);
-            (len as usize, 4usize)
-        };
-        let data_start = pos + 8 + len_size;
-        let data_end = data_start.checked_add(data_len)?;
-        if data_end > extra_tail.len() {
-            break;
-        }
-        if key == b"luni" && data_len >= 4 {
-            let char_count =
-                u32::from_be_bytes(extra_tail[data_start..data_start + 4].try_into().ok()?)
-                    as usize;
-            let utf16_bytes_end = data_start.checked_add(4)?.checked_add(char_count.checked_mul(2)?)?;
-            if utf16_bytes_end <= data_end {
-                let mut units = Vec::with_capacity(char_count);
-                for &chunk in extra_tail[data_start + 4..utf16_bytes_end].as_chunks::<2>().0 {
-                    units.push(u16::from_be_bytes(chunk));
-                }
-                return Some(String::from_utf16_lossy(&units));
-            }
-        }
-        // 추가 블록은 2바이트(일부 4바이트) 정렬될 수 있으므로 짝수 정렬 보정
-        let padded = if data_len & 1 == 1 {
-            data_len + 1
-        } else {
-            data_len
-        };
-        pos = data_start.checked_add(padded)?;
-    }
-    None
-}
-
-/// PSD(v1) 및 대용량 PSB(v2) 바이너리에서 헤더와 다중 레이어 메타데이터·64비트 채널 오프셋을 스트리밍 파싱한다.
-///
-/// >4 GiB PSB의 선두 헤더+레이어 레코드 프리픽스만 전달되어도 64비트 오프셋 산술로 메타데이터를 안전 추출한다.
-pub fn parse_psd_psb_layers_metadata(
-    bytes: &[u8],
-) -> Result<PsdDocumentLayersMetadata, DrawingCoreError> {
-    let header = parse_psd_header_streaming(bytes)?;
-    let is_psb = header.is_psb;
-    let lm_len_field = if is_psb { 8u64 } else { 4u64 };
-    let layer_info_offset = header
-        .layer_and_mask_offset
-        .checked_add(lm_len_field)
-        .ok_or(DrawingCoreError::InvalidParameter {
-            name: "layer_info_offset",
-        })?;
-
-    if header.layer_and_mask_length == 0 {
-        return Ok(PsdDocumentLayersMetadata {
-            header,
-            has_merged_alpha: false,
-            layer_info_offset,
-            layer_info_length: 0,
-            layers: Vec::new(),
-        });
-    }
-
-    let li_off = usize::try_from(layer_info_offset).map_err(|_| {
-        DrawingCoreError::TruncatedInput {
-            expected_min: usize::MAX,
-            actual: bytes.len(),
-        }
-    })?;
-    let (layer_info_length, li_len_size) = read_section_len(bytes, li_off, is_psb)?;
-    if layer_info_length == 0 {
-        return Ok(PsdDocumentLayersMetadata {
-            header,
-            has_merged_alpha: false,
-            layer_info_offset,
-            layer_info_length: 0,
-            layers: Vec::new(),
-        });
-    }
-
-    let mut cursor = li_off + li_len_size;
-    let raw_count = read_be_i16(bytes, cursor)?;
-    cursor += 2;
-    let has_merged_alpha = raw_count < 0;
-    let layer_count = usize::from(raw_count.unsigned_abs());
-    if layer_count > MAX_PSD_LAYERS_PER_DOC {
-        return Err(DrawingCoreError::InvalidParameter { name: "layer_count" });
-    }
-
-    let mut layers = Vec::with_capacity(layer_count);
-    for _ in 0..layer_count {
-        let top = read_be_i32(bytes, cursor)?;
-        let left = read_be_i32(bytes, cursor + 4)?;
-        let bottom = read_be_i32(bytes, cursor + 8)?;
-        let right = read_be_i32(bytes, cursor + 12)?;
-        if bottom < top || right < left {
-            return Err(DrawingCoreError::InvalidParameter {
-                name: "layer_bounds",
-            });
-        }
-        let ch_count = usize::from(read_be_u16(bytes, cursor + 16)?);
-        cursor += 18;
-        if ch_count > MAX_CHANNELS_PER_LAYER {
-            return Err(DrawingCoreError::InvalidParameter {
-                name: "layer_channels",
-            });
-        }
-
-        let mut channels = Vec::with_capacity(ch_count);
-        for _ in 0..ch_count {
-            let channel_id = read_be_i16(bytes, cursor)?;
-            cursor += 2;
-            let (data_length, sz) = read_section_len(bytes, cursor, is_psb)?;
-            cursor += sz;
-            channels.push(PsdChannelMetadata {
-                channel_id,
-                data_length,
-                data_offset: 0,
-                compression: None,
-            });
-        }
-
-        let sig = bytes
-            .get(cursor..cursor + 4)
-            .ok_or(DrawingCoreError::TruncatedInput {
-                expected_min: cursor + 4,
-                actual: bytes.len(),
-            })?;
-        if sig != b"8BIM" {
-            return Err(DrawingCoreError::InvalidParameter {
-                name: "blend_signature",
-            });
-        }
-        let bm = bytes
-            .get(cursor + 4..cursor + 8)
-            .ok_or(DrawingCoreError::TruncatedInput {
-                expected_min: cursor + 8,
-                actual: bytes.len(),
-            })?;
-        let blend_mode = [bm[0], bm[1], bm[2], bm[3]];
-        let meta_tail = bytes
-            .get(cursor + 8..cursor + 12)
-            .ok_or(DrawingCoreError::TruncatedInput {
-                expected_min: cursor + 12,
-                actual: bytes.len(),
-            })?;
-        let opacity = meta_tail[0];
-        let clipping = meta_tail[1];
-        let flags = meta_tail[2];
-        cursor += 12;
-
-        let extra_len = read_be_u32(bytes, cursor)? as usize;
-        cursor += 4;
-        let extra_end = cursor
-            .checked_add(extra_len)
-            .ok_or(DrawingCoreError::TruncatedInput {
-                expected_min: usize::MAX,
-                actual: bytes.len(),
-            })?;
-        if extra_end > bytes.len() {
-            return Err(DrawingCoreError::TruncatedInput {
-                expected_min: extra_end,
-                actual: bytes.len(),
-            });
-        }
-
-        // Extra Data: Layer mask + Layer blending ranges + Pascal name + optional Additional Info
-        let mask_len = read_be_u32(bytes, cursor)? as usize;
-        let mut extra_cur = cursor
-            .checked_add(4)
-            .and_then(|v| v.checked_add(mask_len))
-            .ok_or(DrawingCoreError::InvalidParameter { name: "mask_len" })?;
-        if extra_cur + 4 > extra_end {
-            return Err(DrawingCoreError::TruncatedInput {
-                expected_min: extra_cur + 4,
-                actual: extra_end,
-            });
-        }
-        let blend_ranges_len = read_be_u32(bytes, extra_cur)? as usize;
-        extra_cur = extra_cur
-            .checked_add(4)
-            .and_then(|v| v.checked_add(blend_ranges_len))
-            .ok_or(DrawingCoreError::InvalidParameter {
-                name: "blend_ranges_len",
-            })?;
-        if extra_cur >= extra_end {
-            return Err(DrawingCoreError::TruncatedInput {
-                expected_min: extra_cur + 1,
-                actual: extra_end,
-            });
-        }
-
-        let name_len = usize::from(bytes[extra_cur]);
-        let name_end = extra_cur
-            .checked_add(1 + name_len)
-            .ok_or(DrawingCoreError::TruncatedInput {
-                expected_min: usize::MAX,
-                actual: extra_end,
-            })?;
-        if name_end > extra_end {
-            return Err(DrawingCoreError::TruncatedInput {
-                expected_min: name_end,
-                actual: extra_end,
-            });
-        }
-        let pascal_name = String::from_utf8_lossy(&bytes[extra_cur + 1..name_end]).into_owned();
-        let padded_pascal_len = (1 + name_len + 3) & !3;
-        let tail_start = (extra_cur + padded_pascal_len).min(extra_end);
-        let name = try_extract_luni_name(&bytes[tail_start..extra_end], is_psb)
-            .unwrap_or(pascal_name);
-
-        cursor = extra_end;
-        layers.push(PsdLayerMetadata {
-            name,
-            top,
-            left,
-            bottom,
-            right,
-            blend_mode,
-            opacity,
-            clipping,
-            flags,
-            visible: (flags & 0x02) == 0,
-            transparency_protected: (flags & 0x01) != 0,
-            channels,
-        });
-    }
-
-    // 모든 레이어 레코드 바로 뒤에서 시작하는 64비트 채널 데이터 오프셋 계산
-    let mut channel_offset_u64 = cursor as u64;
-    let total_bytes_u64 = bytes.len() as u64;
-    for layer in &mut layers {
-        for ch in &mut layer.channels {
-            ch.data_offset = channel_offset_u64;
-            if ch.data_length >= 2 && channel_offset_u64.saturating_add(2) <= total_bytes_u64 {
-                if let Ok(off) = usize::try_from(channel_offset_u64) {
-                    ch.compression = read_be_u16(bytes, off).ok();
-                }
-            }
-            channel_offset_u64 = channel_offset_u64
-                .checked_add(ch.data_length)
-                .ok_or(DrawingCoreError::InvalidParameter {
-                    name: "channel_data_offset",
-                })?;
-        }
-    }
-
-    Ok(PsdDocumentLayersMetadata {
-        header,
-        has_merged_alpha,
-        layer_info_offset,
-        layer_info_length,
-        layers,
-    })
-}
-
-/// 파싱된 레이어의 단일 8비트 채널(Raw 또는 PackBits RLE) 픽셀 데이터를 무손실 복원한다.
-pub fn decode_psd_layer_channel_8bit(
-    bytes: &[u8],
-    is_psb: bool,
-    layer: &PsdLayerMetadata,
-    channel_index: usize,
-) -> Result<Vec<u8>, DrawingCoreError> {
-    let ch = layer
-        .channels
-        .get(channel_index)
-        .ok_or(DrawingCoreError::InvalidParameter {
-            name: "channel_index",
-        })?;
-    let w = layer.width() as usize;
-    let h = layer.height() as usize;
-    let expected = w
-        .checked_mul(h)
-        .ok_or(DrawingCoreError::InvalidDimensions {
-            width: layer.width(),
-            height: layer.height(),
-        })?;
-
-    let start = usize::try_from(ch.data_offset).map_err(|_| DrawingCoreError::TruncatedInput {
-        expected_min: usize::MAX,
-        actual: bytes.len(),
-    })?;
-    let len = usize::try_from(ch.data_length).map_err(|_| DrawingCoreError::TruncatedInput {
-        expected_min: usize::MAX,
-        actual: bytes.len(),
-    })?;
-    let end = start
-        .checked_add(len)
-        .ok_or(DrawingCoreError::TruncatedInput {
-            expected_min: usize::MAX,
-            actual: bytes.len(),
-        })?;
-    if end > bytes.len() || len < 2 {
-        return Err(DrawingCoreError::TruncatedInput {
-            expected_min: end.max(start + 2),
-            actual: bytes.len(),
-        });
-    }
-
-    let compression = read_be_u16(bytes, start)?;
-    let payload = &bytes[start + 2..end];
-    match compression {
-        0 => {
-            if payload.len() < expected {
-                return Err(DrawingCoreError::TruncatedInput {
-                    expected_min: expected,
-                    actual: payload.len(),
-                });
-            }
-            Ok(payload[..expected].to_vec())
-        }
-        1 => {
-            let count_entry_bytes = if is_psb { 4usize } else { 2usize };
-            let table_bytes = h.checked_mul(count_entry_bytes).ok_or(
-                DrawingCoreError::InvalidDimensions {
-                    width: layer.width(),
-                    height: layer.height(),
-                },
-            )?;
-            if payload.len() < table_bytes {
-                return Err(DrawingCoreError::TruncatedInput {
-                    expected_min: table_bytes,
-                    actual: payload.len(),
-                });
-            }
-            let mut out = vec![0u8; expected];
-            let mut rle_pos = table_bytes;
-            for row in 0..h {
-                let row_rle_len = if is_psb {
-                    read_be_u32(payload, row * 4)? as usize
-                } else {
-                    usize::from(read_be_u16(payload, row * 2)?)
-                };
-                let rle_end =
-                    rle_pos
-                        .checked_add(row_rle_len)
-                        .ok_or(DrawingCoreError::TruncatedInput {
-                            expected_min: usize::MAX,
-                            actual: payload.len(),
-                        })?;
-                if rle_end > payload.len() {
-                    return Err(DrawingCoreError::TruncatedInput {
-                        expected_min: rle_end,
-                        actual: payload.len(),
-                    });
-                }
-                let decoded = decode_packbits_rle_into(
-                    &payload[rle_pos..rle_end],
-                    &mut out[row * w..(row + 1) * w],
-                )?;
-                if decoded != w {
-                    return Err(DrawingCoreError::TruncatedInput {
-                        expected_min: w,
-                        actual: decoded,
-                    });
-                }
-                rle_pos = rle_end;
-            }
-            Ok(out)
-        }
-        _ => Err(DrawingCoreError::InvalidParameter {
-            name: "compression",
-        }),
-    }
-}
+mod layer_reader;
+pub use layer_reader::*;

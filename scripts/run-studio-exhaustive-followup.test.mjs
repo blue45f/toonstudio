@@ -1,9 +1,10 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ROOT, SOURCE_MODES, SUITES, browsersFor, diskCleanupPlan, ensureDiskCapacity, execute, initialize, parseInputs, planFor, publish, runCases,
+  SOURCE_MODES, SUITES, browsersFor, diskCleanupPlan, ensureDiskCapacity, execute, initialize, parseInputs, planFor, publish, runCases,
   validateBuild, validateChangedPaths, validateDiskSpace, validateFreshSource, validateMetadata, validateReport,
 } from "./run-studio-exhaustive-followup.mjs";
 import { EXPECTED_HELPER_TESTS } from "./run-studio-exhaustive-regressions.mjs";
@@ -12,7 +13,7 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 const sha = "a".repeat(40);
 const build = { gitSha: sha, buildId: "0123456789ab" };
 const input = { sourceSha: sha, runId: 123, artifactId: 456, repository: "owner/project", repositoryId: 789 };
-const workflow = readFileSync(join(ROOT, ".github/workflows/studio-exhaustive-regressions.yml"), "utf8");
+const workflow = suiteSource("studio-exhaustive-regressions");
 const followupJob = workflow.split(/^ {2}followup:/mu)[1];
 const capture = () => { let text = ""; return { output: { write: value => { text += String(value); } }, text: () => text }; };
 
@@ -69,7 +70,7 @@ function readyState(t, suite = "followup", deadline = Date.now() + 10_000) {
 test("기본11gate와 상호 배타적인 수동20·40분 job만 사용하고 새 저장 비용은 만들지 않는다", () => {
   assert.equal([...workflow.matchAll(/^ {4}runs-on: /gmu)].length, 2);
   assert.match(workflow, /default: regressions/u);
-  assert.match(followupJob, /if: github\.event_name == 'workflow_dispatch' && \(inputs\.suite == 'followup' \|\| inputs\.suite == 'native-representatives' \|\| inputs\.suite == 'residual' \|\| inputs\.suite == 'pencil-only' \|\| inputs\.suite == 'canvas-layout' \|\| inputs\.suite == 'interaction-followup' \|\| inputs\.suite == '3d-followup'\)/u);
+  assert.match(followupJob, /if: \$\{\{ contains\(fromJSON\(needs\.select\.outputs\.jobs\), 'studio-exhaustive-regressions'\) && \(github\.event_name == 'workflow_dispatch' && \(inputs\.suite == 'followup' \|\| inputs\.suite == 'native-representatives' \|\| inputs\.suite == 'residual' \|\| inputs\.suite == 'pencil-only' \|\| inputs\.suite == 'canvas-layout' \|\| inputs\.suite == 'interaction-followup' \|\| inputs\.suite == '3d-followup'\)\) \}\}/u);
   assert.match(followupJob, /runs-on: ubuntu-24\.04\n {4}timeout-minutes: \$\{\{ \(inputs\.source_mode == 'fresh-source' \|\| inputs\.suite == 'interaction-followup' \|\| inputs\.suite == '3d-followup'\) && 40 \|\| 20 \}\}/u);
   assert.match(followupJob, /STUDIO_FOLLOWUP_SOURCE_MODE === 'fresh-source' \? 39 : 19/u);
   assert.match(followupJob, /Date\.now\(\) \+ minutes \* 60_000/u);

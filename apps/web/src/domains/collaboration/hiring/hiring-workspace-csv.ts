@@ -1,4 +1,5 @@
 import type { HiringResume } from "../../../../../../packages/contracts/src/creator-hiring";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type HiringResumeBlockFilter = "all" | "ready" | "blocked";
 
@@ -8,8 +9,7 @@ export function parseHiringResumeBlockFilter(raw: string | null): HiringResumeBl
 }
 
 export function escapeHiringWorkspaceCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 비공개 연락처를 제외하고 이력서 버전·제출 가능 상태·역할·도구 인벤토리를 CSV로 내보낸다. */

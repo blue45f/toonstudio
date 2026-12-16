@@ -1,4 +1,5 @@
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type OwnedListingStateFilter = "all" | "listed" | "unlisted" | "hidden";
 
@@ -10,8 +11,7 @@ export function resolveListingStateKey(
 }
 
 export function escapeOwnedReleaseCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildOwnedReleasesCsv(items: readonly CreatorMarketplaceOwnedRelease[]): string {

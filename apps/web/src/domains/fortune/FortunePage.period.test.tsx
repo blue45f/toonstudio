@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCharacters } from "@toonstudio/core/fortune";
+import { getCharacters } from "@toonstudio/contracts/fortune";
 import { FortuneCharacterPickerSection } from "./FortuneCharacterPickerSection";
 import { FortuneCharacterSidebar } from "./FortuneCharacterSidebar";
 import { FortunePage } from "./FortunePage";
@@ -25,7 +25,7 @@ vi.mock("./FortuneObservatory", () => ({
 
 // 기간 흐름과 무관한 무거운 표면(공유 모달·웹툰 스트립·타로·글로벌 운세·모션·재생)은
 // 테스트 더블로 대체한다. 검증 대상인 FortunePage 상태 전이·FortuneBirthGate·
-// FortunePeriodPanel·fortune-store·@toonstudio/core 계산은 전부 실물을 쓴다.
+// FortunePeriodPanel·fortune-store·@toonstudio/contracts 계산은 전부 실물을 쓴다.
 vi.mock("motion/react", async () => {
   const React = await import("react");
   const stripMotionProps = (props: Record<string, unknown>) => {

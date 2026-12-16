@@ -13,7 +13,7 @@ import type {
 
 /**
  * 커뮤니티 카페 분류 라벨의 공용 바이링구얼 키.
- * packages/core의 `COMMUNITY_CAFE_*_LABELS`는 한국어 전용이라
+ * packages/contracts의 `COMMUNITY_CAFE_*_LABELS`는 한국어 전용이라
  * community 도메인 페이지에서 이 키들을 사용한다.
  */
 export const CAFE_KIND_LABEL_KEYS: Readonly<Record<CommunityCafeKind, string>> = {

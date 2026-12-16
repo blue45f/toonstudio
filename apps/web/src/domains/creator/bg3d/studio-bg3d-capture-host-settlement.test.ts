@@ -20,6 +20,7 @@ import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { studioCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
 import type { StudioBg3dCaptureAdapter, StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 
 // 전체 편집기 UI import만 비운다. 아래 host는 실제 핸들러·환경·raw capture·frame을 실행한다.
@@ -97,7 +98,8 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     handleInsert: undefined as (() => Promise<void>) | undefined,
     handleUseAsAiMethodReference: undefined as (() => Promise<void>) | undefined,
   };
-  attachStudioBg3dEditorInsertHost(host); attachStudioBg3dEditorCaptureHost(host);
+  attachStudioBg3dEditorInsertHost(host as unknown as StudioBg3dEditorHostBag);
+  attachStudioBg3dEditorCaptureHost(host as unknown as StudioBg3dEditorHostBag);
   const raster = (request: StudioBg3dCaptureRequest): StudioBg3dCapturedRaster => ({ width: request.width, height: request.height,
     rgba: new Uint8Array(request.width * request.height * 4), ...(request.includeDepth ? { depth: new Float32Array(request.width * request.height) } : {}) });
   return { host, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster };

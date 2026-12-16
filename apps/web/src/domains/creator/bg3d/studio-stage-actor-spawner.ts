@@ -95,7 +95,8 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly applyWebtoonAtmospherePreset?: (
     preset: StudioBg3dWebtoonAtmospherePreset | StudioBg3dWebtoonAtmospherePresetId,
   ) => void;
-  readonly applySurfacePreset?: (presetId: string) => void;
+  readonly firstSelectedId?: string;
+  readonly applySurfacePreset?: (id: string, presetId: string | null) => void;
   readonly setLineArtPreview?: (enabled: boolean | ((prev: boolean) => boolean)) => void;
   readonly frozenCut?: boolean;
   readonly sharedStageUpdateBlockedReason?: string | null;
@@ -558,8 +559,8 @@ export async function executeShelfEntryOnHost(
       return false;
     }
     case "light-cc0":
-      if (typeof host.applySurfacePreset === "function") {
-        host.applySurfacePreset("matte-plaster");
+      if (typeof host.applySurfacePreset === "function" && typeof host.firstSelectedId === "string") {
+        host.applySurfacePreset(host.firstSelectedId, "matte-plaster");
         return true;
       }
       return false;

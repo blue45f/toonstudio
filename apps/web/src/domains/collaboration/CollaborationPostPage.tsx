@@ -1,13 +1,13 @@
 import { ArrowLeft, Bookmark, Check, FileSpreadsheet, Link2, Pencil, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS, COLLABORATION_TYPES, collaborationBudget } from "../../../../../packages/core/src/collaboration";
+import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS, COLLABORATION_TYPES, collaborationBudget } from "@toonstudio/contracts/collaboration";
 import { ApplicationPanel, ApplicationsPanel } from "./collaboration-application-panel";
 import { CollaborationConflictPanel, isCollaborationConflictError } from "./collaboration-conflict";
 import { buildCollaborationPostSpecCsv } from "./collaboration-post-spec-csv";
 import { ReportForm } from "./collaboration-report-form";
 import { CollabField, CollabLogin, CollabNotice, CollaborationSafety, PortfolioLink, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
-import type { CollaborationDetail } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationDetail } from "@toonstudio/contracts/collaboration";
 import type { CollaborationAction } from "./collaboration-application-panel";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";

@@ -19,6 +19,10 @@ import {
   type StudioLiveInkWireMessage,
 } from "./studio-live-ink-protocol";
 import { isStudioLocalLiveTransportSupported } from "./studio-live-local-transport-support";
+import {
+  STUDIO_MULTIWINDOW_FRAME_INTERVAL_MS,
+  StudioMultiWindowFrameBatcher,
+} from "./studio-multiwindow-frame-batcher";
 
 import type {
   StudioLiveEnvelope,
@@ -169,6 +173,20 @@ export interface StudioBroadcastCrdtDependencies {
    * behaves like a pre-V18 peer (cursor-only; ink frames are neither sent nor delivered).
    */
   inkLane?: boolean;
+  /**
+   * 0보다 크면 로컬 CRDT 업데이트를 이 간격(기본 제품값 16ms)으로 묶어 창 간 `postMessage` 한 번에 보낸다.
+   * 업데이트별 ID·순서·리더 메타데이터는 그대로이고, 확인(ack)은 실제 전송 뒤에 이행된다.
+   */
+  crdtFrameIntervalMs?: number;
+}
+
+/** 여러 로컬 CRDT 와이어 메시지를 한 프레임으로 감싼 봉투. 같은 출처·같은 빌드 창 사이에서만 오간다. */
+const STUDIO_LOCAL_CRDT_FRAME_TYPE = "studio-local-crdt-frame-v1";
+
+function readStudioLocalCrdtFrame(value: unknown): readonly unknown[] | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as { type?: unknown; messages?: unknown };
+  return record.type === STUDIO_LOCAL_CRDT_FRAME_TYPE && Array.isArray(record.messages) ? record.messages : null;
 }
 
 interface StudioBroadcastCrdtContext {
@@ -222,22 +240,16 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
   private readonly cancelTimeout: (handle: unknown) => void;
   private readonly syncTimeoutMs: number;
   private readonly inkLaneEnabled: boolean;
+  private readonly crdtFrames: StudioMultiWindowFrameBatcher<unknown> | null;
   private closed = false;
   private connected = false;
   private readonly onMessage = (event: MessageEvent<unknown>) => {
-    if (this.readerFence?.receiveAdvertisement(event.data)) return;
-    if (isStudioCrdtLocalWireCandidate(event.data)) {
-      this.onCrdtMessage(event.data);
+    const framed = readStudioLocalCrdtFrame(event.data);
+    if (framed) {
+      for (const message of framed) this.receiveWire(message);
       return;
     }
-    if (isStudioLiveInkWireCandidate(event.data)) {
-      // Fail closed: without the negotiated lane an ink frame is dropped, never re-routed to the
-      // JSON envelope listeners. A pre-V18 peer therefore stays cursor-only by construction.
-      if (!this.inkLaneEnabled || !this.ready) return;
-      for (const listener of this.inkListeners) listener(event.data);
-      return;
-    }
-    for (const listener of this.listeners) listener(event.data);
+    this.receiveWire(event.data);
   };
 
   constructor(
@@ -258,6 +270,16 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
       Math.max(100, Math.trunc(dependencies.syncTimeoutMs ?? DEFAULT_LOCAL_CRDT_SYNC_TIMEOUT_MS))
     );
     this.inkLaneEnabled = dependencies.inkLane !== false;
+    const frameIntervalMs = Math.trunc(dependencies.crdtFrameIntervalMs ?? 0);
+    this.crdtFrames = frameIntervalMs > 0
+      ? new StudioMultiWindowFrameBatcher<unknown>({
+        intervalMs: frameIntervalMs,
+        post: (frame) => this.channel.postMessage({ type: STUDIO_LOCAL_CRDT_FRAME_TYPE, messages: frame.messages }),
+        postSingle: (message) => this.channel.postMessage(message),
+        setTimeout: this.scheduleTimeout,
+        clearTimeout: this.cancelTimeout,
+      })
+      : null;
     this.channel.addEventListener("message", this.onMessage);
   }
 
@@ -318,6 +340,8 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
     if (!parsed) return Promise.reject(new Error("CRDT 동기화 요청이 올바르지 않아요."));
     const previous = this.pendingSync.get(parsed.requestId);
     if (previous) return Promise.reject(new Error("같은 CRDT 동기화 요청이 이미 진행 중이에요."));
+    // 묶여 있던 업데이트를 먼저 보내 기존 전송 순서(업데이트 → 동기화)를 그대로 지킨다.
+    this.crdtFrames?.flush();
 
     return new Promise((resolve, reject) => {
       const timeout = this.scheduleTimeout(() => {
@@ -349,6 +373,7 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
     if (!this.ready || !context || !targetSessionId) return false;
     const parsed = parseStudioCrdtSyncResponse(response, { expectedWorkId: context.workId });
     if (!parsed) return false;
+    this.crdtFrames?.flush();
     try {
       this.channel.postMessage(
         this.readerFence!.decorate({
@@ -371,38 +396,41 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
     const parsed = parseStudioCrdtUpdateRequest(request, { expectedWorkId: context.workId });
     if (!parsed) return Promise.reject(new Error("CRDT 업데이트가 올바르지 않아요."));
     const duplicate = this.seenUpdateIds.has(parsed.updateId);
-    if (!duplicate) {
-      this.rememberUpdateId(parsed.updateId);
-      try {
-        this.channel.postMessage(
-          this.readerFence!.decorate({
-            workId: context.workId,
-            senderSessionId: context.participant.sessionId,
-            targetSessionId: null,
-            kind: "update",
-            payload: {
-              protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
-              workId: context.workId,
-              updateId: parsed.updateId,
-              serverSequence: "0",
-              update: parsed.update,
-              ...studioCrdtReaderMetadata(parsed),
-            },
-          })
-        );
-      } catch {
-        this.seenUpdateIds.delete(parsed.updateId);
-        return Promise.reject(new Error("로컬 CRDT 업데이트를 보내지 못했어요."));
-      }
-    }
-    return Promise.resolve({
+    const ack: StudioCrdtUpdateAck = {
       protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
       workId: context.workId,
       updateId: parsed.updateId,
       serverSequence: "0",
       serverStateVector: null,
       duplicate,
-    });
+    };
+    if (duplicate) return Promise.resolve(ack);
+    this.rememberUpdateId(parsed.updateId);
+    const rejectUnsent = () => {
+      this.seenUpdateIds.delete(parsed.updateId);
+      return Promise.reject(new Error("로컬 CRDT 업데이트를 보내지 못했어요."));
+    };
+    try {
+      const wire = this.readerFence!.decorate({
+        workId: context.workId,
+        senderSessionId: context.participant.sessionId,
+        targetSessionId: null,
+        kind: "update",
+        payload: {
+          protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+          workId: context.workId,
+          updateId: parsed.updateId,
+          serverSequence: "0",
+          update: parsed.update,
+          ...studioCrdtReaderMetadata(parsed),
+        },
+      });
+      if (this.crdtFrames) return this.crdtFrames.enqueue(wire).then(() => ack, rejectUnsent);
+      this.channel.postMessage(wire);
+    } catch {
+      return rejectUnsent();
+    }
+    return Promise.resolve(ack);
   }
 
   subscribeCrdt(listener: (message: StudioCrdtTransportMessage) => void): () => void {
@@ -413,6 +441,7 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
 
   close(): void {
     if (this.closed) return;
+    this.crdtFrames?.dispose();
     this.closed = true;
     this.listeners.clear();
     this.crdtListeners.clear();
@@ -425,6 +454,22 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
     this.seenUpdateIds.clear();
     this.channel.removeEventListener("message", this.onMessage);
     this.channel.close();
+  }
+
+  private receiveWire(data: unknown): void {
+    if (this.readerFence?.receiveAdvertisement(data)) return;
+    if (isStudioCrdtLocalWireCandidate(data)) {
+      this.onCrdtMessage(data);
+      return;
+    }
+    if (isStudioLiveInkWireCandidate(data)) {
+      // Fail closed: without the negotiated lane an ink frame is dropped, never re-routed to the
+      // JSON envelope listeners. A pre-V18 peer therefore stays cursor-only by construction.
+      if (!this.inkLaneEnabled || !this.ready) return;
+      for (const listener of this.inkListeners) listener(data);
+      return;
+    }
+    for (const listener of this.listeners) listener(data);
   }
 
   private onCrdtMessage(value: unknown): void {
@@ -482,7 +527,7 @@ export const createStudioLocalLiveTransport: StudioLiveTransportFactory = ({
   return new StudioBroadcastChannelTransport(roomName, defaultBroadcastChannelFactory, {
     workId,
     participant,
-  });
+  }, { crdtFrameIntervalMs: STUDIO_MULTIWINDOW_FRAME_INTERVAL_MS });
 };
 
 class StudioMemoryBroadcastChannel implements StudioBroadcastChannelLike {

@@ -35,7 +35,7 @@ pub fn fit_polyline(points: &[f64], closed: bool, accuracy: f64) -> Result<BezPa
     }
     let mut source = BezPath::new();
     source.move_to(Point::new(points[0], points[1]));
-    for pair in points[2..].chunks_exact(2) {
+    for pair in points[2..].as_chunks::<2>().0 {
         source.line_to(Point::new(pair[0], pair[1]));
     }
     if closed {

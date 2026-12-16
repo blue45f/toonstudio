@@ -472,9 +472,8 @@ pub fn simulate_capillary_soak_rgba(
                 0.0
             };
             let min_w = w_l.min(w_r).min(w_t).min(w_b);
-            let edge_factor = clamp01(
-                ((w_r - w_l).hypot(w_b - w_t) * 0.775).max(clamp01((wet - min_w) * 1.45)),
-            );
+            let edge_factor =
+                clamp01(((w_r - w_l).hypot(w_b - w_t) * 0.775).max(clamp01((wet - min_w) * 1.45)));
             let is_wet_edge = wet > 0.07 && edge_factor > 0.22 && min_w < wet * 0.85;
 
             let mut final_dens = if is_wet_edge && wet_edge_strength > 0.0 {
@@ -485,8 +484,7 @@ pub fn simulate_capillary_soak_rgba(
             } else {
                 dens
             };
-            final_dens *=
-                1.0 + granulation_strength * (0.5 - f64::from(paper_heights[idx])) * 0.48;
+            final_dens *= 1.0 + granulation_strength * (0.5 - f64::from(paper_heights[idx])) * 0.48;
 
             let absorb_alpha = clamp01(1.0 - (-final_dens * 2.05).exp());
             let deepen = if final_dens > 0.42 {
@@ -495,16 +493,13 @@ pub fn simulate_capillary_soak_rgba(
                 1.0
             };
             let out_r = js_clamp_byte(
-                paper_rgb[0] * (1.0 - absorb_alpha)
-                    + f64::from(cur_r[idx]) * deepen * absorb_alpha,
+                paper_rgb[0] * (1.0 - absorb_alpha) + f64::from(cur_r[idx]) * deepen * absorb_alpha,
             );
             let out_g = js_clamp_byte(
-                paper_rgb[1] * (1.0 - absorb_alpha)
-                    + f64::from(cur_g[idx]) * deepen * absorb_alpha,
+                paper_rgb[1] * (1.0 - absorb_alpha) + f64::from(cur_g[idx]) * deepen * absorb_alpha,
             );
             let out_b = js_clamp_byte(
-                paper_rgb[2] * (1.0 - absorb_alpha)
-                    + f64::from(cur_b[idx]) * deepen * absorb_alpha,
+                paper_rgb[2] * (1.0 - absorb_alpha) + f64::from(cur_b[idx]) * deepen * absorb_alpha,
             );
             let out_a = src_rgba[off + 3].max(js_clamp_byte(absorb_alpha * 255.0));
             out_rgba[off] = out_r;
@@ -548,4 +543,3 @@ pub fn simulate_capillary_soak_rgba(
         ring_ratio as f32,
     ])
 }
-

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { deriveScopedEpisodeOpeningHandoff } from "./studio-episode-opening-handoff";

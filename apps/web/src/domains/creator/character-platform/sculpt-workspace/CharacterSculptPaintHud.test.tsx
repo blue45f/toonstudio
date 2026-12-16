@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 afterEach(cleanup);
 
 function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
-  return {
+  return poserTestHost({
     texturePaintSettings: {
       tool: "surface-brush",
       brushKind: "ink",
@@ -33,7 +34,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     handleTexturePaintRedo: vi.fn(),
     handleTexturePaintReset: vi.fn(),
     ...overrides,
-  } as StudioVrmPoserHost;
+  });
 }
 
 function renderHud(overrides: Record<string, unknown> = {}) {

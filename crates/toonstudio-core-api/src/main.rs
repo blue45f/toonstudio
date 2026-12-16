@@ -64,7 +64,20 @@ fn main() {
         }
     };
     let db_label = rust_db.backend_label().to_string();
-    let app = CoreApiApp::with_storage(config, Arc::new(rust_db), db_label);
+    let app = match CoreApiApp::try_with_storage(config, Arc::new(rust_db), db_label) {
+        Ok(app) => app,
+        Err(err) => {
+            eprintln!(
+                "{}",
+                json!({
+                    "level": "error",
+                    "event": "pg_read_pool_init_failed",
+                    "message": err,
+                })
+            );
+            std::process::exit(1);
+        }
+    };
     println!(
         "{}",
         json!({

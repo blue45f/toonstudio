@@ -4,7 +4,7 @@ import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
 import { createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import type { CharacterAppearanceScope } from "../document/character-placement-session";
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 import type { FullVrmState } from "../../vrm/studio-vrm-poser-utils";
 import type { VrmLibraryEntry } from "../../vrm/vrm-library";
 
@@ -12,7 +12,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export function CharacterShaperSavedVariants({ h, disabled, onRestore, query = "" }: {
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly disabled: boolean;
   readonly onRestore?: () => void;
   readonly query?: string;

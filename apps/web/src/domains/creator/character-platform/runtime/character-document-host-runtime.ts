@@ -82,7 +82,7 @@ export function applyCharacterDocumentToHost(input: {
       const preset = { ...presetBase, payload };
       const plan = planCharacterPresetApplication(current, preset, binding.profile, context);
       if (payload.slot === "accessory") validateCharacterAccessorySteps(plan.steps, h.vrmPropItems);
-      if (plan.requiredHostMethods.some((method) => typeof h[method] !== "function")) {
+      if (plan.requiredHostMethods.some((method) => typeof Reflect.get(h, method) !== "function")) {
         throw new Error("현재 편집기에는 문서를 복원할 런타임 어댑터가 없어요.");
       }
       calls.push(() => {

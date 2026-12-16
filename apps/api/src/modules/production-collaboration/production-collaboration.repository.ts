@@ -2,7 +2,7 @@ import { and, eq, or } from "drizzle-orm";
 import { Injectable } from "@nestjs/common";
 
 import { migrateProductionProjectAggregate, type ProductionProjectAggregate,
-  type ProductionTaskOutputCaptures, type ProductionTaskOutputSources } from "@toonstudio/core/production";
+  type ProductionTaskOutputCaptures, type ProductionTaskOutputSources } from "@toonstudio/contracts/production";
 
 import {
   creatorWorkCollaborators,

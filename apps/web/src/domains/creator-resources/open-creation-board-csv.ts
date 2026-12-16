@@ -1,16 +1,10 @@
 import { KIT_FORMATS, OPEN_PROVIDERS, type KitFormat, type OpenProvider, type OpenReference } from "./open-creation";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type OpenCreationTab = "results" | "board" | "existing";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeOpenCreationCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseOpenProviderParam(raw: string | null): OpenProvider {

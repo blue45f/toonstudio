@@ -80,7 +80,7 @@ describe("StudioPage lazy precision stabilizer product boundary", () => {
 
     const release = sourceBetween(
       "function releaseDrawingPointerSession()",
-      "function discardDrawingPointerSession()"
+      "const onStageDown = guardStudioInitialRecoveryPointer("
     );
     expect(release).toContain(
       "drawingPrecisionStabilizerBridgeRef.current?.reset()"

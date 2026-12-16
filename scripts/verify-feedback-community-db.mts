@@ -15,7 +15,7 @@ if (!["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) || target.pat
 process.env.DATABASE_URL = rawUrl;
 const { dbPool } = await import("../apps/api/src/platform/database/index");
 const feedback = await import("../apps/api/src/server/feedback");
-const { validateFeedbackInput } = await import("../packages/core/src/feedback");
+const { validateFeedbackInput } = await import("@toonstudio/contracts/feedback");
 const checks: string[] = [];
 const check = async (name: string, run: () => Promise<void>) => { await run(); checks.push(name); console.log(`PASS ${name}`); };
 function input(category = "bug", title = "브러시 오류") {

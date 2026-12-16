@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleEdges {
   readonly source: string;
   readonly valueImports: readonly string[];
@@ -10,7 +12,9 @@ interface ModuleEdges {
 
 function moduleEdges(relativePath: string): ModuleEdges {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -73,13 +77,13 @@ describe("Studio canvas leaf boundaries", () => {
     expect(page.source).toContain('globalThis.addEventListener("click", handleCloseMenu)');
     expect(page.valueImports).toContain("./studio-cuttoon-editor/runtime/studio-bg3d-layer-resume");
     expect(page.source).toContain("studioBg3dLayerEditSource(element, { linked3dRender, shared3dStage }, elements)");
-    expect(resume.valueImports).toContain("../../studio-background-3d-metadata");
+    expect(resume.valueImports).toContain("../../workspace/background-3d-metadata");
     expect(resume.source).toContain('parseStudio3dTool(element.src) === "bg3d"');
     const commands = moduleEdges("../studio-cuttoon-editor/StudioCuttoonEditorContextMenu.tsx");
-    expect(commands.valueImports).toContain("../studio-background-3d-metadata");
+    expect(commands.valueImports).toContain("../workspace/background-3d-metadata");
     expect(commands.source).toContain("parseStudio3dTool(contextMenuEl.src)");
     expect(viewport.source).toContain("onContextMenu={(e) =>");
-    expect(menu.valueImports).not.toContain("../studio-background-3d-metadata");
+    expect(menu.valueImports).not.toContain("../workspace/background-3d-metadata");
     expect(menu.valueImports).not.toContain("../studio-background-3d-loader");
     expect(menu.valueImports).not.toContain("../studio-element-model");
     expect(menu.valueImports).not.toContain("../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume");

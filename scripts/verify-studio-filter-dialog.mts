@@ -351,8 +351,8 @@ async function compareScreenshotPixels(
       fetch(`data:image/png;base64,${secondBase64}`),
     ]);
     const [firstBitmap, secondBitmap] = await Promise.all([
-      createImageBitmap(await firstResponse.blob()),
-      createImageBitmap(await secondResponse.blob()),
+      firstResponse.blob().then((blob) => createImageBitmap(blob)),
+      secondResponse.blob().then((blob) => createImageBitmap(blob)),
     ]);
     const firstCanvas = new OffscreenCanvas(firstBitmap.width, firstBitmap.height);
     const secondCanvas = new OffscreenCanvas(secondBitmap.width, secondBitmap.height);

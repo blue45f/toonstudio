@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ArrowRight, CheckCircle2, ChevronDown, CircleDashed } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";

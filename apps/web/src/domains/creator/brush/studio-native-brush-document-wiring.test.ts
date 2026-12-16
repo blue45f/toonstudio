@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(file: string) { return readFileSync(new URL(file, import.meta.url), "utf8"); }
 
 describe("native document product wiring", () => {
   it("captures a mutation ticket and reads the current history frontier before a single normal commit", () => {
-    const host = source("../StudioCuttoonEditorHost.tsx");
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("prepareNativeBrushDocumentConversion: createNativeBrushDocumentEditorPreparer({");
     const bridge = source("./studio-native-brush-editor-bridge.ts");
     expect(bridge.indexOf("ports.captureStudioMutationTicket()")).toBeGreaterThan(bridge.indexOf("return (target, prepare) =>"));

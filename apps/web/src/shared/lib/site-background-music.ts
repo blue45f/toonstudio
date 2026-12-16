@@ -1,4 +1,4 @@
-import type { BgmPlaylistEntry } from "@toonstudio/core/fx";
+import type { BgmPlaylistEntry } from "@/shared/fx";
 
 import { runOnlineBackgroundRequest } from "./online-background-request";
 

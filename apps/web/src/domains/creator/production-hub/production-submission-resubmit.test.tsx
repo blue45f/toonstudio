@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { decodeResubmissionEvidenceRefs, isProductionIdentity, isProductionResubmissionEvidenceRef, latestProductionCuts, planProductionReviewResubmission } from "@toonstudio/core/production";
+import { decodeResubmissionEvidenceRefs, isProductionIdentity, isProductionResubmissionEvidenceRef, latestProductionCuts, planProductionReviewResubmission } from "@toonstudio/contracts/production";
 import { useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";

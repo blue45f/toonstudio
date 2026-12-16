@@ -5,7 +5,7 @@ import type {
   InfrastructureProviderHealth,
   InfrastructureQuotaDimensionSnapshot,
   InfrastructureTrafficDistribution,
-} from "@toonstudio/core/infrastructure-fabric";
+} from "@toonstudio/contracts/infrastructure-fabric";
 
 export interface FederatedDataPlaneProviderDefinition {
   readonly billingBoundary: Extract<

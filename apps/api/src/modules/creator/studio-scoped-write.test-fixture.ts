@@ -1,4 +1,4 @@
-import { createProductionProjectAggregate, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 import type { StudioScopedWriteContext, StudioScopedWriteGrant, StudioScopedWriteTarget } from "@toonstudio/contracts/studio-scoped-write";
 import type { StudioScopedAuthorization } from "./studio-scoped-write-store";
 

@@ -1,0 +1,96 @@
+import { isValidAdminMe, type AdminMe } from "@toonstudio/contracts/admin-me";
+import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+
+import { useSession } from "../auth/admin-session";
+
+import { adminFetch, type AdminApiError } from "./admin-console-client";
+
+export type AdminGate =
+  | { kind: "loading" }
+  | { kind: "guest" }
+  | { kind: "forbidden" }
+  | { kind: "error"; message: string; retry?: () => void }
+  | { kind: "admin"; me: AdminMe };
+
+export interface AdminGateState {
+  gate: AdminGate;
+  uid: string | undefined;
+}
+
+const AdminGateOverrideContext = createContext<AdminGateState | null>(null);
+
+export function AdminGateOverrideProvider({
+  value,
+  children,
+}: {
+  value: AdminGateState;
+  children: ReactNode;
+}) {
+  return createElement(AdminGateOverrideContext.Provider, { value }, children);
+}
+
+export function useAdminGate(): AdminGateState {
+  const override = useContext(AdminGateOverrideContext);
+  const { data: session, status } = useSession();
+  const uid = session?.user?.id;
+  const [gate, setGate] = useState<AdminGate>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+
+  useEffect(() => {
+    if (override) return;
+    if (status === "unauthenticated") {
+      setGate({ kind: "guest" });
+      return;
+    }
+    if (status !== "authenticated" || !uid) {
+      setGate({ kind: "loading" });
+      return;
+    }
+    return startAdminMeCheck(uid, setGate, retry);
+  }, [attempt, override, retry, status, uid]);
+
+  return override ?? { gate, uid };
+}
+
+function startAdminMeCheck(
+  uid: string,
+  setGate: React.Dispatch<React.SetStateAction<AdminGate>>,
+  retry: () => void,
+): () => void {
+  let alive = true;
+  setGate({ kind: "loading" });
+  adminFetch<AdminMe>("/me", uid)
+    .then((me) => {
+      if (!alive) return;
+      setGate(isValidAdminMe(me) ? { kind: "admin", me } : { kind: "forbidden" });
+    })
+    .catch((error: AdminApiError) => {
+      if (!alive) return;
+      setGate(
+        error.status === 401 || error.status === 403
+          ? { kind: "forbidden" }
+          : { kind: "error", message: error.message, retry },
+      );
+    });
+  return () => {
+    alive = false;
+  };
+}
+
+export type ToastType = "success" | "error" | "info" | "warning";
+
+export interface ToastMessage {
+  id: string;
+  type: ToastType;
+  title: string;
+  message?: string;
+}
+
+export interface ToastContextValue {
+  showToast: (title: string, message?: string, type?: ToastType) => void;
+}
+
+export const ToastContext = createContext<ToastContextValue>({ showToast: () => {} });
+
+export const useAdminToast = () => useContext(ToastContext);

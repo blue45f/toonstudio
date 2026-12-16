@@ -1,3 +1,4 @@
+import { suiteSource } from "./ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,7 +57,7 @@ test("고정 Vite 버전도 브라우저와 별도로 검증한다", async () =>
 });
 
 test("CI의 별도 설치도 고정 원래 manifest의 모든 도구 버전을 따른다", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/studio-material-morphology.yml", import.meta.url), "utf8");
+  const workflow = suiteSource("studio-material-morphology");
   for (const name of ["playwright", "vite", "spectral.js", "colormix"]) {
     assert.ok(workflow.includes(`${name}@${manifest.dependencies[name].version}`));
   }

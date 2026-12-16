@@ -13,7 +13,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
   type RevisionRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { boardChecklistProgress, boardDueBadge } from "./board/board-card-model";
 import { ProductionTaskBriefEditor } from "./ProductionTaskBriefEditor";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";

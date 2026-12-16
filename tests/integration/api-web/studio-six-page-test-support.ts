@@ -6,8 +6,8 @@ import { expect } from "vitest";
 
 import type { createCanvasHarness } from "../../../apps/api/src/modules/creator/studio-role-pipeline-canvas-test-harness";
 import type { StudioReviewPreviewSubject } from "../../../apps/api/src/modules/studio-project-graph/studio-review-preview";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 import type { StudioScopedWriteManagementCommand, StudioScopedWritePolicy, StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
 
 export type CanvasHarness = Awaited<ReturnType<typeof createCanvasHarness>>;
 export interface Actor { id: string; email: string; password: string; cookie: string }

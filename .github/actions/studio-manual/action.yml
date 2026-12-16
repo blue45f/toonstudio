@@ -1,0 +1,39 @@
+name: Studio manual
+description: Run studio-manual checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Manual, route and existing menu/catalog regression tests
+      run: pnpm exec vitest run apps/web/src/domains/creator/manual/studio-manual.test.ts apps/web/src/app/routes/groups/studio-manual.routes.test.tsx apps/web/src/domains/creator/live/studio-help-menu-items.test.ts apps/web/src/domains/creator/live/studio-help-menu-items-help-hub.test.ts apps/web/src/domains/creator/studio-command-catalog.test.ts apps/web/src/domains/creator/studio-main-menu-groups.test.ts apps/web/src/domains/creator/studio-main-menu-group-spec.test.ts
+      shell: bash
+    - name: Lint changed manual surface
+      run: pnpm exec eslint apps/web/src/domains/creator/manual apps/web/src/app/routes/groups/creator.routes.tsx apps/web/src/app/routes/groups/studio-manual.routes.test.tsx apps/web/src/app/routes/app-route-title-ownership.ts apps/web/src/domains/creator/studio-help-menu-items.ts apps/web/src/domains/creator/live/studio-help-menu-items.test.ts apps/web/src/domains/creator/live/studio-help-menu-items-help-hub.test.ts apps/web/src/domains/creator/studio-command-catalog.ts apps/web/src/domains/creator/studio-command-catalog-base.ts apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts scripts/verify-studio-manual.mjs
+      env:
+        NODE_OPTIONS: --max-old-space-size=6144
+      shell: bash
+    - run: pnpm run build:bundle
+      shell: bash
+    - name: Restore Playwright browser cache
+      id: playwright-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+    - run: pnpm exec playwright install --with-deps chromium
+      shell: bash
+    - name: Save Playwright browser cache on main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: Desktop, mobile, search, direct links, clipboard and print
+      run: node scripts/verify-studio-manual.mjs
+      shell: bash
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      if: always()
+      with:
+        name: studio-manual-browser
+        path: artifacts/studio-manual
+        if-no-files-found: ignore
+        retention-days: 5

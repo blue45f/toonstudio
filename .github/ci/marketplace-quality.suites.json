@@ -1,0 +1,262 @@
+{
+  "market-cart-browser": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/marketplace-quality.yml",
+        "config/playwright/playwright.market-cart.config.ts",
+        "scripts/market-cart-*.mjs",
+        "e2e/market-cart*.spec.ts",
+        "e2e/fixtures/market-cart*.ts",
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/auth/**",
+        "apps/web/src/app/routes/groups/market.routes.tsx",
+        "apps/web/src/**/*.css",
+        "apps/web/src/shared/lib/creator-marketplace*",
+        "apps/web/src/shared/lib/theme*",
+        "apps/web/src/shared/lib/spatial-campus/**",
+        "apps/web/src/app/spatial-campus/**",
+        "apps/web/src/shared/components/ActionableEmptyState*",
+        "apps/web/src/platform/api*.ts",
+        "apps/web/src/platform/runtime-api-base.ts",
+        "apps/web/src/platform/use-api-resource*",
+        "apps/web/vite.config.ts",
+        "apps/web/config/**",
+        "apps/api/src/modules/creator-marketplace/**",
+        "apps/api/src/modules/commerce/**",
+        "packages/contracts/src/creator-marketplace*",
+        "packages/contracts/src/commerce*",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "19 11 * * 2"
+    ],
+    "manual": true
+  },
+  "market-cc0-delivery": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/**",
+        "apps/web/src/domains/market/**",
+        "apps/web/src/app/routes/**",
+        "scripts/*market*",
+        "scripts/seed/market-cc0-manifests.mts",
+        ".github/workflows/marketplace-quality.yml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "17 20 * * 1"
+    ],
+    "manual": true
+  },
+  "market-cc0-handoff": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/studio-marketplace-*",
+        "apps/web/src/domains/creator/studio-community-*",
+        "apps/web/src/domains/creator/studio-creator-pack-runtime.ts",
+        "apps/web/src/domains/creator/StudioCommunityMarketplacePanel.tsx",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts",
+        "apps/web/src/domains/market/components/**",
+        "apps/web/tools/browser-harnesses/market-cc0-*",
+        "scripts/verify-market-cc0*",
+        "scripts/seed/market-cc0*",
+        ".github/workflows/marketplace-quality.yml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "19 12 * * 3"
+    ],
+    "manual": true
+  },
+  "marketplace-authoring": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/creator-marketplace-authoring-workshop*",
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/creator/MarketplaceBrush*",
+        "apps/web/src/domains/creator/**/StudioBrushStudio.tsx",
+        "e2e/marketplace-authoring-*.spec.ts",
+        "tests/benchmarks/marketplace/**",
+        ".github/workflows/marketplace-quality.yml",
+        "playwright.config.ts",
+        "scripts/marketplace-authoring-ci.test.mjs",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/shared/lib/creator-marketplace-authoring-workshop*",
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/creator/MarketplaceBrush*",
+        "apps/web/src/domains/creator/**/StudioBrushStudio.tsx",
+        "e2e/marketplace-authoring-*.spec.ts",
+        "tests/benchmarks/marketplace/**",
+        ".github/workflows/marketplace-quality.yml",
+        "playwright.config.ts",
+        "scripts/marketplace-authoring-ci.test.mjs",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "marketplace-integrity": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/marketing/**",
+        "apps/web/src/shared/lib/creator-marketplace*",
+        "apps/api/src/platform/database/creator-marketplace*",
+        "apps/api/src/platform/database/migrations/*creator_marketplace*",
+        "apps/api/src/modules/creator-marketplace/**",
+        "scripts/*marketplace*",
+        "scripts/*production-database*",
+        ".github/workflows/marketplace-quality.yml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/marketing/**",
+        "apps/web/src/shared/lib/creator-marketplace*",
+        "apps/api/src/platform/database/creator-marketplace*",
+        "apps/api/src/platform/database/migrations/*creator_marketplace*",
+        "apps/api/src/modules/creator-marketplace/**",
+        "scripts/*marketplace*",
+        "scripts/*production-database*",
+        ".github/workflows/marketplace-quality.yml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "non-studio-experience-quality": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/app/App*.tsx",
+        "apps/web/src/app/browser-compat-dismissal*",
+        "apps/web/src/domains/account/LibraryBackupImport*",
+        "apps/web/src/domains/account/library-backup*",
+        "apps/web/src/domains/account/SettingsPage.tsx",
+        "apps/web/src/app/routes/route-titles.ts",
+        "apps/web/src/app/routes/app-route-title-ownership*",
+        "apps/web/src/domains/legal/Site*",
+        "apps/web/src/domains/legal/site-directory*",
+        "apps/web/src/domains/legal/TechnologyPage.tsx",
+        "apps/web/src/domains/legal/technology/**",
+        "apps/web/src/domains/catalog/SearchPage*",
+        "apps/web/src/domains/learn/**",
+        "apps/web/src/domains/market/**",
+        "apps/web/src/domains/catalog/search-page-layout.css",
+        "tools/package-non-studio-preview.py",
+        "tools/test_package_non_studio_preview.py",
+        "apps/web/src/domains/marketing/creator-prism.css",
+        "apps/web/src/domains/marketing/CreatorHomeExperience.tsx",
+        "apps/web/src/domains/creator-resources/CreatorHomePage.tsx",
+        "apps/web/src/domains/creator/production-hub/**",
+        "apps/web/src/domains/creator/studio-exact-resume*",
+        "apps/web/src/domains/creator/workspace/useStudioExactResumeContext*",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/studio-shell/StudioProjectLibrary*",
+        "apps/web/src/domains/creator/studio-shell/StudioSaveFirstProjectLibraryPage.tsx",
+        "apps/web/src/domains/creator/studio-shell/useStudioProjectLibraryManagementController.ts",
+        "apps/web/src/domains/catalog/AuthorPage.tsx",
+        "apps/web/src/domains/community/PencafePage.tsx",
+        "apps/web/src/shared/components/public-site-*",
+        "apps/web/src/shared/components/search-explorer*",
+        "apps/web/src/shared/components/site-experience/**",
+        "apps/web/src/domains/catalog/CalendarPage.tsx",
+        "e2e/atelier-public-polish.spec.ts",
+        "apps/web/src/shared/components/site-public-routes*",
+        "apps/web/src/shared/lib/decode-path-segment*",
+        "e2e/non-studio-experience.spec.ts",
+        "e2e/beta-open-event-gate.spec.ts",
+        "e2e/fixtures/non-studio-test.ts",
+        "scripts/lib/public-page-event-gate.mjs",
+        "e2e/non-studio-controls.spec.ts",
+        "e2e/non-studio-search-layout.spec.ts",
+        "e2e/creator-flagship.spec.ts",
+        "e2e/engineering-story.spec.ts",
+        "e2e/production-risk-intelligence.spec.ts",
+        "e2e/studio-exact-resume.spec.ts",
+        "e2e/helpers/capture-page-evidence.ts",
+        "e2e/a11y-smoke.spec.ts",
+        "config/playwright/playwright.a11y.config.ts",
+        "config/playwright/playwright.non-studio.config.ts",
+        ".github/workflows/marketplace-quality.yml",
+        "scripts/ci-enospc-followup-policy.test.mjs",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "nonstudio-merge-regressions": {
+    "pull_request": {
+      "paths": [
+        "apps/web/src/domains/creator/assistant/**",
+        "scripts/*assistant*",
+        "scripts/studio-material-atlas-boundary.test.ts",
+        "scripts/verify-studio-collaboration-entry.test.ts",
+        ".github/workflows/marketplace-quality.yml",
+        ".github/ci/marketplace-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    }
+  },
+  "non-studio-experience-audit": {
+    "manual": true
+  }
+}

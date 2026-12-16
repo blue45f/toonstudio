@@ -1,3 +1,5 @@
+import { escapeCsvCell } from "@/shared/lib/csv";
+
 export type EducationInstitutionKind = "all" | "university" | "academy" | "public" | "online";
 
 export interface EducationCsvRow {
@@ -28,8 +30,7 @@ export function parseEducationKindParam(raw: string | null): EducationInstitutio
 }
 
 export function escapeEducationCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 공식 출처 확인일을 포함한 웹툰 교육기관 비교 디렉터리를 UTF-8 BOM CSV로 내보낸다. */

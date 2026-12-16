@@ -41,7 +41,7 @@ import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 import { useStudioProjectFeatureSuite } from "./useStudioProjectFeatureSuite";
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 type Locale = string;
 type ResultStatus = "ready" | "review" | "blocked" | "pass" | "warning";

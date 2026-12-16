@@ -16,7 +16,7 @@ import {
   PROMOTION_KINDS,
   PROMOTION_STAGES,
   safePromotionUrl,
-} from "../../../../../packages/core/src/promotion";
+} from "@toonstudio/contracts/promotion";
 import {
   buildPromotionPostSummaryCsv,
   downloadPromotionPostCsv,
@@ -29,7 +29,7 @@ import "./promotion-community.css";
 import type {
   PromotionComment,
   PromotionDetail,
-} from "../../../../../packages/core/src/promotion";
+} from "@toonstudio/contracts/promotion";
 
 import {
   useDocumentTitle,

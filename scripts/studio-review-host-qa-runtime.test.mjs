@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -51,7 +52,7 @@ test("빌드가 없으면 API나 DB를 시작하기 전에 실패한다", async 
 });
 
 test("필터 CI는 로컬 편집·인증 연결 단절·정본 production 검증을 모두 실행한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
   const browser = workflow.jobs.browser;
   assert.deepEqual(browser.strategy.matrix.suite, ["filters", "desktop", "long", "shapes", "mobile", "durability", "source"]);
   assert.equal(browser.services.postgres.image, "${{ matrix.suite == 'filters' && 'postgres:16-alpine' || '' }}");
@@ -93,7 +94,7 @@ test("필터 CI는 로컬 편집·인증 연결 단절·정본 production 검증
 });
 
 test("CI 셸은 Vite·license·CSP·manifest를 같은 절대 QA 빌드 경로로 해석한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
   const command = workflow.jobs.browser.steps.find((step) => step.env?.VITE_STUDIO_LIVE_ORIGIN).run;
   const directory = realpathSync(mkdtempSync(join(tmpdir(), "studio-filter-ci-paths-")));
   const bin = join(directory, "bin"), calls = join(directory, "calls.jsonl");
@@ -124,7 +125,7 @@ test("CI 셸은 Vite·license·CSP·manifest를 같은 절대 QA 빌드 경로�
 });
 
 test("실제 API·하네스·정본 연결 변경도 PR과 스케줄·수동 필터 검증을 실행한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
   assert.ok(Object.hasOwn(workflow.on, "schedule"));
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
@@ -140,7 +141,7 @@ test("실제 API·하네스·정본 연결 변경도 PR과 스케줄·수동 필
 });
 
 test("필터 정본 검사와 정적 빌드는 실제 Automerge 오프라인 분기 정책으로 실행한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
   const staticBuild = workflow.jobs.build.steps.find((step) => step.run === "pnpm run build:bundle");
   const canonicalBuild = workflow.jobs.browser.steps.find((step) => step.env?.VITE_STUDIO_LIVE_ORIGIN);
   assert.equal(staticBuild.env.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH, "true");

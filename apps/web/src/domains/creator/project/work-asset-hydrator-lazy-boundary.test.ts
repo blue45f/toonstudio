@@ -21,17 +21,17 @@ const viteManualChunksSource = readFileSync(
 
 describe("Studio work-asset hydrator lazy boundary", () => {
   it("keeps the synchronous façade free of the request client value graph", () => {
-    expect(facadeSource).toContain('import("./studio-work-asset-hydrator-runtime")');
+    expect(facadeSource).toContain('import("./work-asset-hydrator-runtime")');
     expect(facadeSource).not.toContain("downloadStudioWorkAsset");
     expect(facadeSource).not.toContain("StudioWorkAssetRequestError");
     expect(runtimeSource).toContain("downloadStudioWorkAsset");
     expect(runtimeSource).toContain("StudioWorkAssetRequestError");
-    expect(runtimeSource).toContain('from "./studio-work-asset-client"');
+    expect(runtimeSource).toContain('from "./work-asset-client"');
   });
 
   it("preserves StudioPage's stable constructor and useSyncExternalStore contract", () => {
     expect(studioPageSource).toMatch(
-      /import \{ StudioWorkAssetHydrator \} from ["'][^"']*studio-work-asset-hydrator["']/u
+      /import \{ StudioWorkAssetHydrator \} from ["'][^"']*work-asset-hydrator["']/u
     );
     expect(studioPageSource).toContain("() => new StudioWorkAssetHydrator(null)");
     expect(studioPageSource).toMatch(

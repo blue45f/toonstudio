@@ -1,6 +1,6 @@
 import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-runtime";
 /** 재질 교체 → 표면 페인트 → 선화 순서와 역순 정리를 viewport·캡처의 동일 메시에서 보장한다. */
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type * as THREE from "three";
 import type { BgCustomModelInstance, StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";
@@ -17,17 +17,37 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
   readonly rendering?: StudioBg3dMaterialRendering;
   readonly missingTextures?: StudioBg3dInstanceMissingTextureState;
   readonly lineArt?: boolean;
+  readonly renderer?: THREE.WebGLRenderer;
 }): "pending" | "ready" | "failed" {
-  const { clone, sourceRoot, rendering, missingTextures, lineArt } = input;
+  const { clone, sourceRoot, rendering, missingTextures, lineArt, renderer } = input;
   const { id, modelId, materialOverride, materialSlots, modelTexturePaint } = input.instance;
-  const token = useMemo(() => ({ clone, sourceRoot, id, modelId, materialOverride, materialSlots, modelTexturePaint, rendering, missingTextures, lineArt }),
-    [clone, sourceRoot, id, modelId, materialOverride, materialSlots, modelTexturePaint, rendering, missingTextures, lineArt]);
+  const materialToken = useMemo(() => ({ clone, sourceRoot, id, modelId, materialOverride, materialSlots, rendering, missingTextures, lineArt, renderer }),
+    [clone, sourceRoot, id, modelId, materialOverride, materialSlots, rendering, missingTextures, lineArt, renderer]);
+  const token = useMemo(() => ({ materialToken, modelTexturePaint }), [materialToken, modelTexturePaint]);
+  const active = useRef<{
+    materialToken: object;
+    paint?: ReturnType<typeof applyStudioBg3dGlbTexturePaint>;
+    dispose: () => void;
+  } | null>(null);
+  useLayoutEffect(() => () => {
+    active.current?.dispose();
+    active.current = null;
+  }, [materialToken]);
   const [receipt, setReceipt] = useState<{ token: object; status: "ready" | "failed" } | null>(null);
   useLayoutEffect(() => {
     if (!clone || !sourceRoot || rendering?.status === "pending") return;
     const cleanup: (() => void)[] = [];
     const dispose = () => { for (const release of cleanup.splice(0).reverse()) release(); };
     try {
+      const current = active.current;
+      if (current) {
+        if (current.materialToken === materialToken && current.paint?.update?.(modelTexturePaint)) {
+          setReceipt({ token, status: "ready" });
+          return;
+        }
+        current.dispose();
+        active.current = null;
+      }
       if (rendering?.status === "failed") throw new Error("재질 이미지 준비 실패");
       clone.applyMaterialOverride(materialOverride);
       applyStudioBg3dMissingTextureOverridesToClone(clone.root, missingTextures);
@@ -39,9 +59,11 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
         cleanup.push(() => application.dispose());
       }
       cleanup.push(applyStudioBg3dMaterialUvTransform(clone.root, materialOverride?.uvTransform));
+      let paint: ReturnType<typeof applyStudioBg3dGlbTexturePaint> | undefined;
       if (modelTexturePaint) {
         const collection = collectStudioBg3dGlbTexturePaintTargets(clone.root);
-        const application = applyStudioBg3dGlbTexturePaint(collection.targets, modelTexturePaint);
+        const application = applyStudioBg3dGlbTexturePaint(collection.targets, modelTexturePaint, { renderer });
+        paint = application;
         cleanup.push(() => application.dispose());
         if (modelTexturePaint.targets.some((target) => !application.appliedTargetKeys.includes(target.targetKey))) throw new Error("표면 페인트를 모두 적용하지 못했어요.");
       }
@@ -49,9 +71,14 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       cleanup.push(() => lineAdapter.dispose());
       lineAdapter.setEnabled(lineArt === true);
       cleanup.push(installStudioBg3dAlphaShadows(clone.root));
+      active.current = { materialToken, paint, dispose };
       setReceipt({ token, status: "ready" });
-    } catch { dispose(); setReceipt({ token, status: "failed" }); }
-    return dispose;
-  }, [token, clone, sourceRoot, rendering, missingTextures, lineArt, id, modelId, materialOverride, materialSlots, modelTexturePaint]);
+    } catch {
+      active.current?.dispose();
+      active.current = null;
+      dispose();
+      setReceipt({ token, status: "failed" });
+    }
+  }, [token, materialToken, renderer, clone, sourceRoot, rendering, missingTextures, lineArt, id, modelId, materialOverride, materialSlots, modelTexturePaint]);
   return receipt?.token === token ? receipt.status : "pending";
 }

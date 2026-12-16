@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validateFortuneSpecialDays, type FortuneSpecialDay, type FortuneSpecialDayCategory } from "../../../../../packages/core/src/fortune";
+import { validateFortuneSpecialDays, type FortuneSpecialDay, type FortuneSpecialDayCategory } from "@toonstudio/contracts/fortune";
 import { parseBoundedKasiXml } from "./fortune-enrichment.provider";
 
 export const KASI_SPECIAL_POLICY_REVISION = "data-go-15012690-20260920";

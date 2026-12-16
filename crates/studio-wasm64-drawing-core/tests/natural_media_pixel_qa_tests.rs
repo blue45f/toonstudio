@@ -146,7 +146,7 @@ fn impasto_oil_conserves_volume_under_push_scrape_and_bingham() {
 
     let mut normals = vec![0.0_f32; n * 3];
     compute_impasto_relief_normals(w, h, &height, 2.0, &mut normals).unwrap();
-    for tri in normals.chunks_exact(3) {
+    for tri in normals.as_chunks::<3>().0 {
         let len = (tri[0] * tri[0] + tri[1] * tri[1] + tri[2] * tri[2]).sqrt();
         assert!((len - 1.0).abs() < 1e-4);
     }
@@ -175,23 +175,17 @@ fn linked_ink_barycentric_detects_hidden_line_occlusion_and_computes_bri() {
         0.0005,
     ];
     let tris = [
-        -0.35, 1.55, 0.2, 0.35, 1.55, 0.2, 0.0, 1.05, 0.28,
-        -0.28, 1.48, -0.35, 0.28, 1.48, -0.35, 0.0, 1.12, -0.32,
+        -0.35, 1.55, 0.2, 0.35, 1.55, 0.2, 0.0, 1.05, 0.28, -0.28, 1.48, -0.35, 0.28, 1.48, -0.35,
+        0.0, 1.12, -0.32,
     ];
     let anchors = [
-        0.0, 0.33, 0.33, 0.0004, 0.0, 0.0, 0.0, -1.0,
-        1.0, 0.33, 0.33, 0.0004, 0.0, 0.0, 0.0, 1.0,
+        0.0, 0.33, 0.33, 0.0004, 0.0, 0.0, 0.0, -1.0, 1.0, 0.33, 0.33, 0.0004, 0.0, 0.0, 0.0, 1.0,
     ];
     let mut samples = [0.0_f64; 14];
     let mut summary = [0.0_f64; 8];
-    let cnt = evaluate_linked_ink_barycentric_batch(
-        &tris,
-        &anchors,
-        &cam16,
-        &mut samples,
-        &mut summary,
-    )
-    .unwrap();
+    let cnt =
+        evaluate_linked_ink_barycentric_batch(&tris, &anchors, &cam16, &mut samples, &mut summary)
+            .unwrap();
     assert_eq!(cnt, 2);
     assert_eq!(summary[4] as usize, 1);
     assert_eq!(summary[5] as usize, 1);
@@ -219,7 +213,7 @@ fn dual_brush_soak_impasto_and_cross_media_run_cleanly() {
 
     let (w, h) = (24u32, 24u32);
     let px = (w * h) as usize;
-    let mut src_rgba = vec![248u8, 244, 236, 255].repeat(px);
+    let mut src_rgba = [248u8, 244, 236, 255].repeat(px);
     for y in 8..16usize {
         for x in 8..16usize {
             let off = (y * 24 + x) * 4;
@@ -250,7 +244,9 @@ fn dual_brush_soak_impasto_and_cross_media_run_cleanly() {
         &mut hf,
         w,
         h,
-        &[4.0, 12.0, 20.0, 12.0, 4.0, 210.0, 72.0, 48.0, 0.95, 7.0, 0.94],
+        &[
+            4.0, 12.0, 20.0, 12.0, 4.0, 210.0, 72.0, 48.0, 0.95, 7.0, 0.94,
+        ],
     )
     .unwrap();
     assert!(touched > 20);
@@ -268,11 +264,13 @@ fn dual_brush_soak_impasto_and_cross_media_run_cleanly() {
     .unwrap();
     assert!(lit_m[0] > 10.0);
 
-    let wax_mask: Vec<f32> = (0..px).map(|i| if i % 24 < 12 { 0.92 } else { 0.0 }).collect();
+    let wax_mask: Vec<f32> = (0..px)
+        .map(|i| if i % 24 < 12 { 0.92 } else { 0.0 })
+        .collect();
     let mut cross_rgba = vec![0u8; px * 4];
     let cross_m = apply_cross_media_rgba(
         0,
-        &vec![248u8, 244, 236, 255].repeat(px),
+        &[248u8, 244, 236, 255].repeat(px),
         &paper_h,
         Some(&wax_mask),
         None,
@@ -341,119 +339,141 @@ fn pinhole_bleed_scanner_and_ffi_guardrails_work_end_to_end() {
         WASM_NATURAL_MEDIA_QA_CAPABILITIES
     );
     unsafe {
-        assert!(wasm_dip_pen_nib_flex_batch(
-            std::ptr::null_mut(),
-            std::ptr::null(),
-            std::ptr::null(),
-            2,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_dip_pen_railroad_lut(
-            1.0,
-            5.0,
-            0.7,
-            0.0,
-            0,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_impasto_oil_deposit_and_push(
-            0,
-            4,
-            4,
-            std::ptr::null_mut(),
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-        ) < 0);
-        assert!(wasm_impasto_bingham_and_normals(
-            0,
-            4,
-            4,
-            std::ptr::null_mut(),
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_project_world_points_screen(
-            std::ptr::null(),
-            1,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_linked_ink_barycentric_eval(
-            std::ptr::null(),
-            1,
-            std::ptr::null(),
-            1,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        ) < 0);
+        assert!(
+            wasm_dip_pen_nib_flex_batch(
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null(),
+                2,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_dip_pen_railroad_lut(
+                1.0,
+                5.0,
+                0.7,
+                0.0,
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_impasto_oil_deposit_and_push(
+                0,
+                4,
+                4,
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+            ) < 0
+        );
+        assert!(
+            wasm_impasto_bingham_and_normals(
+                0,
+                4,
+                4,
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_project_world_points_screen(
+                std::ptr::null(),
+                1,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_linked_ink_barycentric_eval(
+                std::ptr::null(),
+                1,
+                std::ptr::null(),
+                1,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
         assert!(wasm_generate_dual_brush_texture_tile(0, 32, 1, std::ptr::null_mut()) < 0);
-        assert!(wasm_composite_dual_brush_f32(
-            std::ptr::null(),
-            std::ptr::null(),
-            32,
-            8,
-            8,
-            0,
-            0.5,
-            1.0,
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_simulate_capillary_soak_rgba(
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-            8,
-            8,
-            2,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_deposit_impasto_bristle_ridge(
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            8,
-            8,
-            std::ptr::null(),
-        ) < 0);
-        assert!(wasm_apply_impasto_sobel_relief_rgba(
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-            8,
-            8,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        ) < 0);
-        assert!(wasm_apply_cross_media_rgba(
-            0,
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-            std::ptr::null(),
-            8,
-            8,
-            std::ptr::null(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        ) < 0);
+        assert!(
+            wasm_composite_dual_brush_f32(
+                std::ptr::null(),
+                std::ptr::null(),
+                32,
+                8,
+                8,
+                0,
+                0.5,
+                1.0,
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_simulate_capillary_soak_rgba(
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                8,
+                8,
+                2,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_deposit_impasto_bristle_ridge(
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                8,
+                8,
+                std::ptr::null(),
+            ) < 0
+        );
+        assert!(
+            wasm_apply_impasto_sobel_relief_rgba(
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                8,
+                8,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
+        assert!(
+            wasm_apply_cross_media_rgba(
+                0,
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                8,
+                8,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            ) < 0
+        );
 
         let mut f_map = vec![0i32; px];
         let mut f_rec = vec![0.0_f32; 8 * PINHOLE_BLEED_RECORD_STRIDE];

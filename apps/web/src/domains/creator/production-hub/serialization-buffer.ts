@@ -13,7 +13,7 @@
  * - 게시 주기는 작품 일정에서 도출한다(deriveReleaseIntervalDays).
  *   일정이 부족하면 호출자가 정한 fallback(기본 주 1회 7일)을 쓴다.
  */
-import type { EpisodeCollaboration, EpisodeReleasePlan } from "@toonstudio/core/production";
+import type { EpisodeCollaboration, EpisodeReleasePlan } from "@toonstudio/contracts/production";
 
 export type EpisodeBufferState =
   | "published"

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(relative: string): string {
   return readFileSync(new URL(relative, import.meta.url), "utf8");
 }
@@ -23,7 +25,7 @@ describe("remaining durable creative data uses the shared V12 SQLite authority",
 
   it("routes every shipped Emeres read and write to SQLite without a localStorage fallback", () => {
     const panel = source("../StudioEmeresLibraryPanel.tsx");
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const repository = source("./emeres-sqlite-repository.ts");
 
     expect(panel).toContain("getProductStudioEmeresSqliteRepository");

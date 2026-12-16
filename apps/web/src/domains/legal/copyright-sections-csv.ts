@@ -1,13 +1,4 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface CopyrightSectionCsvRow {
   id: string;
@@ -28,14 +19,14 @@ export function buildCopyrightSectionsCsv(
     locale === "en"
       ? ["Order", "Section ID", "Heading", "Guidance"]
       : ["순번", "섹션 ID", "조항 제목", "안내 본문"];
-  const rows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const rows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   sections.forEach((section, idx) => {
     rows.push([
-      sanitizeCsvCell(idx + 1),
-      sanitizeCsvCell(section.id),
-      sanitizeCsvCell(section.title),
-      sanitizeCsvCell(section.body),
+      escapeCsvCell(idx + 1),
+      escapeCsvCell(section.id),
+      escapeCsvCell(section.title),
+      escapeCsvCell(section.body),
     ]);
   });
 
@@ -44,14 +35,5 @@ export function buildCopyrightSectionsCsv(
 
 export function downloadCopyrightSectionsCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

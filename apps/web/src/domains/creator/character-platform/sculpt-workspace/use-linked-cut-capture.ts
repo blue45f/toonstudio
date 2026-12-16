@@ -79,7 +79,7 @@ export function useLinkedCutCapture(props: Props) {
         const attachment = attachmentIssue(h);
         const frameRestored = restored && !controller.binding.busyReason && !authoring.snapshot.previewDocument
           && !h.vrmContextLost && h.status === "ready" && attached && capture.gl && capture.camera
-          && h.pendingCameraRestoreFrameRef?.current == null && !h.pendingPoseDataRef?.current
+          && !h.pendingPoseDataRef?.current
           && linkedCutCameraMatches(scene.camera, h.viewportApiRef?.current?.readCamera() ?? null);
         if (frameRestored && attachment?.failed) {
           fail(attachment.reason);

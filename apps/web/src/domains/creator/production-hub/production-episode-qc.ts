@@ -17,7 +17,7 @@
  * false가 된다 — 게시 판정이 게이트를 실제로 참조하는 지점이 여기다.
  */
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { deriveEpisodeApprovalGate } from "./production-episode-room-model";
 import {

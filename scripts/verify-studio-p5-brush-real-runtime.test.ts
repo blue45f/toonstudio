@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
+import { suiteSource } from "./lib/ci-suite-source.mjs";
+
 const ROOT = process.cwd();
 
 function source(path: string): string {
@@ -164,11 +166,11 @@ describe("Studio p5.brush permanent real-runtime gate", () => {
   });
 
   it("retains a bounded, non-skippable graphics gate in the main exhaustive lane", () => {
-    const workflow = parseYaml(source(".github/workflows/main-full-qa-studio.yml")) as {
+    const workflow = parseYaml(suiteSource("main-full-qa-studio")) as {
       on: { schedule: { cron: string }[]; workflow_dispatch: unknown };
       permissions: { contents: string };
-      env: { QA_COMMAND_TIMEOUT_MINUTES: string };
       jobs: Record<string, {
+        env: { QA_COMMAND_TIMEOUT_MINUTES: string };
         needs?: string; "runs-on": string; "timeout-minutes": number; services?: unknown;
         strategy?: { matrix: { include: { lane: string; commands: string }[] } };
         steps: { run?: string; uses?: string; "continue-on-error"?: boolean }[];
@@ -176,14 +178,14 @@ describe("Studio p5.brush permanent real-runtime gate", () => {
     };
     const job = workflow.jobs["studio-audit"]!;
     const lane = job.strategy!.matrix.include.find((entry) => entry.lane === "brush-rendering-b");
-    expect(workflow.on.schedule).toEqual([{ cron: "17 19 * * *" }]);
+    expect(workflow.on.schedule).toEqual([{ cron: "17 22 * * *" }]);
     expect(workflow.on).not.toHaveProperty("push");
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(job.needs).toBe("production-build");
     expect(job["runs-on"]).toBe("ubuntu-24.04");
     expect(job.services).toBeUndefined();
-    expect(workflow.env.QA_COMMAND_TIMEOUT_MINUTES).toBe("35");
+    expect(job.env.QA_COMMAND_TIMEOUT_MINUTES).toBe("35");
     expect(lane?.commands.trim().split("\n").filter((line) => line.includes("p5-brush-real-runtime")))
       .toEqual(["p5-brush-runtime|pnpm run verify:studio-p5-brush-real-runtime"]);
     const commands = job.steps.flatMap((step) => step.run ? [step.run] : []).join("\n");

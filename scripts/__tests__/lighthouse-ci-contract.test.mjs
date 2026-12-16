@@ -1,3 +1,4 @@
+import { suiteSource } from "../lib/ci-suite-source.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,10 +9,7 @@ import { publicRenderCost } from "../lib/public-page-render-cost.mjs";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const config = JSON.parse(readFileSync(path.join(repoRoot, "lighthouserc.json"), "utf8"));
-const workflow = readFileSync(
-  path.join(repoRoot, ".github/workflows/lighthouse-ci.yml"),
-  "utf8",
-);
+const workflow = suiteSource("lighthouse-ci");
 const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
 /**

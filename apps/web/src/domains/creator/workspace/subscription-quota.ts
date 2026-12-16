@@ -1,14 +1,14 @@
 /**
  * Studio quota compatibility layer.
  *
- * Membership limits are authored only in packages/core/src/membership-wallet.ts.
+ * Membership limits are authored only in packages/contracts/src/membership-wallet.ts.
  * This module keeps the existing Studio API while deriving every value from that
  * single policy source so public guidance and runtime checks cannot drift apart.
  */
 import {
   MEMBERSHIP_PLAN_POLICIES,
   type MembershipPlanId,
-} from "../../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 export const STUDIO_SUBSCRIPTION_QUOTA_VERSION = 2 as const;
 export const SUBSCRIPTION_TIERS = ["free", "creator", "pro", "team"] as const;

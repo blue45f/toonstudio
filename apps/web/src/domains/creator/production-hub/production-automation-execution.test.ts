@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  ProductionAutomationRule,
-  ProductionProjectAggregate,
-  ProductionTask,
-} from "@toonstudio/core/production";
+import {
+  deriveProductionAutomationExecutionPlan,
+  type ProductionAutomationRule,
+  type ProductionProjectAggregate,
+  type ProductionTask,
+} from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "./production-demo";
-import { deriveProductionAutomationExecutionPlan } from "./production-automation-execution";
 
 const NOW = new Date("2026-09-17T09:00:00.000Z");
 

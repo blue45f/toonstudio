@@ -158,7 +158,7 @@ const LAZY_APP_BUILTIN_NAMESPACES = new Set(
 );
 
 const APP_SHELL_TARGET = "apps/web/src/shared/i18n/generated/i18n-app-builtins.json";
-const ADMIN_TARGET = "apps/web/src/domains/admin/i18n/generated/i18n-admin-builtins.json";
+const ADMIN_TARGET = "apps/admin-web/src/domains/console/i18n/generated/i18n-admin-builtins.json";
 
 export function collectI18nBuiltinTargets() {
   return [

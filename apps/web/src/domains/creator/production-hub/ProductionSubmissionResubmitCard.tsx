@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/core/production";
+import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/contracts/production";
 
 import { reviewLaneLabel } from "./production-labels";
 import {

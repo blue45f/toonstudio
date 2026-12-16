@@ -47,7 +47,8 @@ pub(crate) fn exp_neg_f32(x: f32) -> f32 {
     if x <= 0.0 {
         return 1.0;
     }
-    const INV_LN2: f32 = 1.442_695_04_f32;
+    // `1.442_695_04_f32`와 비트 동일(0x3FB8AA3B)한 표준 상수다.
+    const INV_LN2: f32 = core::f32::consts::LOG2_E;
     const LN2_HI: f32 = 0.693_145_75_f32;
     const LN2_LO: f32 = 1.428_606_8e-6_f32;
 
@@ -267,6 +268,11 @@ fn sample_cone_max_dark(
     max_dark
 }
 
+/// 접선 방향 원뿔 탭 `(dx, dy, weight)`.
+type ConeTap = (isize, isize, i32);
+/// 능선 검출 방향 `(nx, ny, is_diagonal, fwd_cone, bwd_cone)`.
+type RidgeDirection = (isize, isize, bool, [ConeTap; 3], [ConeTap; 3]);
+
 /// 4방향(`0°/45°/90°/135°`) 어두운 능선 응답 점수(`0..255`)를 정수 연산으로 산출한다.
 fn directional_dark_ridge_score(
     gray: &[u8],
@@ -278,13 +284,7 @@ fn directional_dark_ridge_score(
     min_tangent_support: i32,
 ) -> i32 {
     // (nx, ny, is_diagonal, fwd_cone, bwd_cone)
-    const DIRS: [(
-        isize,
-        isize,
-        bool,
-        [(isize, isize, i32); 3],
-        [(isize, isize, i32); 3],
-    ); 4] = [
+    const DIRS: [RidgeDirection; 4] = [
         // 0° (수평 접선, 수직 법선)
         (
             0,
@@ -355,7 +355,9 @@ fn directional_dark_ridge_score(
 
         let fwd_dark = sample_cone_max_dark(gray, w, h, x, y, fwd_cone);
         let bwd_dark = sample_cone_max_dark(gray, w, h, x, y, bwd_cone);
-        let tangent_support = fwd_dark.min(bwd_dark).max((fwd_dark.max(bwd_dark) * 3) >> 2);
+        let tangent_support = fwd_dark
+            .min(bwd_dark)
+            .max((fwd_dark.max(bwd_dark) * 3) >> 2);
         if tangent_support < min_tangent_support {
             continue;
         }

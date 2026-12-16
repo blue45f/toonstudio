@@ -4,7 +4,7 @@
  * engine for EpisodeStageHandoffSection & VersionSharePage.
  */
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { EpisodeStageHandoffSource } from "../../production-hub/episode-stage-handoff-source";
 import type { ResolvedVersionShare } from "../../production-hub/production-manuscript-version-share-api";

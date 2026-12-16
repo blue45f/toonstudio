@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildSpeculationRulesJson,
-  STUDIO_PRERENDER_URLS,
+  CATALOG_PRERENDER_URLS,
+  STUDIO_PREFETCH_URLS,
 } from "../apps/web/src/shared/lib/speculation-rules.ts";
 
 import {
@@ -93,7 +94,7 @@ describe("Cloudflare static response rules", () => {
     const scriptSrc = csp.split(";")
       .map((part) => part.trim())
       .find((part) => part.startsWith("script-src "));
-    const prerender = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+    const prerender = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
     const prerenderHash = scriptHash(prerender);
     expect(scriptSrc.split(/\s+/u).filter((token) => token.startsWith("'sha")).sort())
       .toEqual([jsonLdHash(), prerenderHash].sort());
@@ -180,9 +181,13 @@ describe("Cloudflare static response rules", () => {
     );
   });
 
-  it("allows the injected /studio prerender rule by its hash in every generated policy", () => {
+  it("allows the injected /studio* prefetch and /catalog/* prerender rule by its hash in every generated policy", () => {
     // 앱이 넣는 규칙 문자열과 생성기의 문자열이 한 글자라도 다르면 CSP 해시가 맞지 않아 규칙이 조용히 막힌다.
-    expect(STUDIO_SPECULATION_RULES_JSON).toBe(buildSpeculationRulesJson(STUDIO_PRERENDER_URLS));
+    expect(STUDIO_SPECULATION_RULES_JSON).toBe(
+      buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS),
+    );
+    const parsedRule = JSON.parse(STUDIO_SPECULATION_RULES_JSON);
+    expect(JSON.stringify(parsedRule.prerender ?? [])).not.toContain("/studio");
     const hash = scriptHash(STUDIO_SPECULATION_RULES_JSON);
     const policy = withInlineScriptHashes(JSON.parse(readFileSync("config/http-response-headers.json", "utf8")));
     const rendered = renderCloudflareHeaders(policy);
@@ -216,12 +221,16 @@ describe("Cloudflare static response rules", () => {
     expect(rendered.match(/! Cache-Control/gu)).toHaveLength(1);
   });
 
-  it("gives the catalog manifests a single revalidating Cache-Control in production rules", () => {
+  it("gives the catalog manifests and wildcard *manifest*.json paths a single revalidating Cache-Control in production rules", () => {
     const headers = readFileSync("apps/web/public/_headers", "utf8");
-    for (const manifest of ["/assets/studio/cc0-20260906/manifest.json", "/assets/studio/bundle-renders-v1/manifest.json", "/assets/3d/environments/bundle-v1/theme-packs.json"]) {
+    for (const manifest of [
+      "/assets/3d/environments/bundle-v1/theme-packs.json",
+      "/assets/*/manifest.json",
+      "/assets/*-manifest.json",
+    ]) {
       expect(headers).toContain(`${manifest}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n`);
     }
-    // 변경 가능한 세 매니페스트에만 일반 에셋의 immutable을 제거한다.
+    // 변경 가능한 테마 팩·매니페스트 와일드카드 규칙 3건에 일반 에셋의 immutable을 제거한다.
     expect(headers.match(/^ {2}! /gmu)).toHaveLength(3);
   });
 });

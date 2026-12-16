@@ -1,7 +1,7 @@
 import { Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { MATERIAL_INTENT_MAX_LENGTH, planMaterialIntent } from "@toonstudio/core/material-intent-plan";
+import { MATERIAL_INTENT_MAX_LENGTH, planMaterialIntent } from "@/domains/creator/public/material-intent-plan";
 
 import {
   clearRecentMaterialSearches,
@@ -34,7 +34,7 @@ import { useMaterialHubSearch } from "./useMaterialHubSearch";
 import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, SyntheticEvent } from "react";
 import type { MaterialAsset } from "../material-atlas/model";
 import type { HubOverrides } from "./material-hub-model";
-import type { MaterialIntentPlan, MaterialLensId } from "@toonstudio/core/material-intent-plan";
+import type { MaterialIntentPlan, MaterialLensId } from "@/domains/creator/public/material-intent-plan";
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

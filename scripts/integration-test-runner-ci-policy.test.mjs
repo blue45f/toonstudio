@@ -1,3 +1,4 @@
+import { domainFile, suiteSource } from "./lib/ci-suite-source.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +14,7 @@ function readJson(relativePath) {
 }
 
 function readYaml(relativePath) {
-  return parseYaml(readFileSync(new URL(relativePath, repositoryRoot), "utf8"));
+  return parseYaml(relativePath.startsWith(".github/workflows/") ? suiteSource(relativePath) : readFileSync(new URL(relativePath, repositoryRoot), "utf8"));
 }
 
 function readText(relativePath) {
@@ -101,8 +102,8 @@ describe("database integration runner CI policy", () => {
     expect(workflow.on.push.branches).toEqual(workflow.on.pull_request.branches ?? ["main"]);
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(workflow.concurrency).toEqual({
-      group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}",
-      "cancel-in-progress": true,
+      group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}",
+      "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
     });
   });
 
@@ -112,20 +113,20 @@ describe("database integration runner CI policy", () => {
   ])("runs decoupled %s on PR updates, schedule and manual dispatch without main push fanout", (filename) => {
     const workflow = readYaml(`.github/workflows/${filename}`);
     expect(workflow.on.pull_request.types).toEqual(["opened", "reopened", "synchronize", "ready_for_review"]);
-    expect(workflow.on.pull_request.paths).toContain(`.github/workflows/${filename}`);
+    expect(workflow.on.pull_request.paths).toContain(domainFile(filename));
     expect(workflow.on).not.toHaveProperty("push");
     expect(workflow.on).toHaveProperty("schedule");
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(workflow.concurrency).toEqual({
-      group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}",
-      "cancel-in-progress": true,
+      group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}",
+      "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
     });
   });
 
   it("retains exhaustive preview coverage nightly and on demand without a merge fanout", () => {
     const workflow = readYaml(".github/workflows/main-full-qa-studio.yml");
     expect(readText("scripts/lib/studio-verify-preview-harness.mts")).toContain("export function spawnVitePreview");
-    expect(workflow.on.schedule).toEqual([{ cron: "17 19 * * *" }]);
+    expect(workflow.on.schedule).toEqual([{ cron: "17 22 * * *" }]);
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(workflow.on).not.toHaveProperty("push");
   });
@@ -142,16 +143,25 @@ describe("database integration runner CI policy", () => {
   });
 
   it.each([
-    ["integration-runtime-connectors.yml", "validate", "Type-check Web"],
-    ["studio-editor-client-runtime.yml", "runtime", "Studio app typecheck"],
-  ])("%s는 전체 Web 검사 범위를 유지하는 정본 분할 진입점과 유한 시간 상한을 사용한다", (filename, jobName, stepName) => {
+    ["integration-runtime-connectors.yml", "validate", "Type-check Web", undefined],
+    ["studio-editor-client-runtime.yml", "check", "Studio app typecheck", ".github/ci/studio-ai-comic-director-complete.suites.json"],
+  ])("%s는 전체 Web 검사 범위를 유지하는 정본 분할 진입점과 유한 시간 상한을 사용한다", (filename, jobName, stepName, matrixSuites) => {
     const job = readYaml(`.github/workflows/${filename}`).jobs[jobName];
     const web = job.steps.find((step) => step.name === stepName);
     expect(web?.run).toBe("pnpm run typecheck:web");
     expect(web?.["continue-on-error"]).not.toBe(true);
     expect(job["continue-on-error"]).not.toBe(true);
-    expect(job["runs-on"]).toBe("ubuntu-24.04");
-    expect(job["timeout-minutes"]).toBe(65);
+    if (matrixSuites) {
+      // matrix 스위트는 재사용 잡이 러너와 시간 상한을 스위트 정의에서 받는다. 값은 정의 파일에서 직접 고정한다.
+      const suite = readJson(matrixSuites)[filename.replace(/\.yml$/u, "")];
+      expect(suite.runner).toBe("ubuntu-24.04");
+      expect(suite.timeout).toBe(65);
+      expect(job["runs-on"]).toBe("${{ inputs.runner }}");
+      expect(job["timeout-minutes"]).toBe("${{ inputs.timeout }}");
+    } else {
+      expect(job["runs-on"]).toBe("ubuntu-24.04");
+      expect(job["timeout-minutes"]).toBe(65);
+    }
     expect(runCommands(job).join("\n")).not.toMatch(/pnpm\s+exec\s+tsc\s+-p\s+tsconfig\.json/u);
     expect(readJson("package.json").scripts["typecheck:web"]).toBe(
       "node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912",
@@ -247,7 +257,7 @@ describe("database integration runner CI policy", () => {
     const bootstrap = commands.findIndex((command) => command.includes("bootstrap-empty-production-database.mjs"));
     expect(commands[bootstrap]).toContain("--execute --allow-loopback");
     expect(commands[bootstrap]).toContain('--runtime-database-role "$TEST_RUNTIME_DATABASE_ROLE"');
-    const execute = commands.findIndex((command) => command.includes("pnpm exec vitest run apps/web/src/domains/admin apps/api/src/modules/admin"));
+    const execute = commands.findIndex((command) => command.includes("pnpm exec vitest run apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin"));
     expect(execute).toBeGreaterThan(bootstrap);
     const suite = regression.steps.find((step) => step.run === commands[execute]);
     expect(suite.env.TEST_RUNTIME_DATABASE_ROLE).toBeUndefined();

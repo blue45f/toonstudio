@@ -82,7 +82,7 @@ describe("deploy-change-scope 변경 영역 분류 및 스마트 배포 계획",
   test("공유 패키지·루트 의존성·카탈로그 스냅샷 변경은 fail-safe로 web·api 양쪽에 반영한다", () => {
     for (const sharedFile of [
       "packages/contracts/src/auth.ts",
-      "packages/core/src/ranking.ts",
+      "packages/contracts/src/ranking.ts",
       "pnpm-lock.yaml",
       "package.json",
       "apps/api/data/catalog.json.gz",
@@ -198,6 +198,7 @@ describe("deploy-change-scope 변경 영역 분류 및 스마트 배포 계획",
       execFileImpl(bin, args) {
         assert.equal(bin, "git");
         assert.equal(args[0], "diff");
+        assert.ok(args.includes("--no-renames"));
         return "apps/web/src/domains/creator/StudioCanvas.tsx\n";
       },
     });

@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import { productionText } from "./production-workboard-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";

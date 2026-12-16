@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import {
   createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { ProductionCommandSchema, type ProductionCommand } from "./production-collaboration.dto";
 import type { ProductionCollaborationRepository, ProductionProjectAccess } from "./production-collaboration.repository";

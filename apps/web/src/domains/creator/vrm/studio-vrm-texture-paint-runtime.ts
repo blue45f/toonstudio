@@ -1,5 +1,11 @@
 import { collectSceneMaterialBindings, copyTextureSampling, type BaseColorMaterial } from "./studio-vrm-texture-paint-material-bindings";
 import { StudioVrmPaintMaterialView } from "./studio-vrm-paint-material-view";
+import {
+  createStudioVrmTexturePaintDirtyRectSync,
+  type StudioVrmTexturePaintGpuDeviceLike,
+  type StudioVrmTexturePaintGpuTextureLike,
+  type StudioVrmTexturePaintRendererLike,
+} from "./studio-vrm-texture-paint-gpu-upload";
 import * as THREE from "three";
 
 import { runStudioVrmTextureFillWorker, type StudioVrmTextureFillWorkerClientOptions, type StudioVrmTextureFillWorkerClientResult } from "./studio-vrm-texture-fill-worker-client";
@@ -306,6 +312,9 @@ export interface CreateStudioVrmTexturePaintRuntimeOptions {
   readonly runTextureFill?: StudioVrmTextureFillRunner;
   /** Test/host integration seam. The default uses the browser module Worker implementation. */
   readonly precomputeGeometryIndex?: StudioVrmTexturePaintGeometryPrecomputer;
+  readonly renderer?: StudioVrmTexturePaintRendererLike | null;
+  readonly gpuDevice?: StudioVrmTexturePaintGpuDeviceLike | null;
+  readonly resolveGpuTexture?: (texture: THREE.Texture) => StudioVrmTexturePaintGpuTextureLike | null | undefined;
 }
 
 export type StudioVrmTexturePaintRuntimeListener = (
@@ -419,6 +428,9 @@ interface NormalizedRuntimeOptions {
   readonly readTextureImage: StudioVrmTexturePaintImageReader;
   readonly runTextureFill: StudioVrmTextureFillRunner;
   readonly precomputeGeometryIndex: StudioVrmTexturePaintGeometryPrecomputer;
+  readonly renderer: StudioVrmTexturePaintRendererLike | null;
+  readonly gpuDevice: StudioVrmTexturePaintGpuDeviceLike | null;
+  readonly resolveGpuTexture: ((texture: THREE.Texture) => StudioVrmTexturePaintGpuTextureLike | null | undefined) | null;
 }
 
 function normalizeOptions(
@@ -482,8 +494,10 @@ function normalizeOptions(
     createCanvas,
     readTextureImage: options.readTextureImage ?? createDefaultImageReader(createCanvas),
     runTextureFill: options.runTextureFill ?? runStudioVrmTextureFillWorker,
-    precomputeGeometryIndex:
-      options.precomputeGeometryIndex ?? precomputeStudioVrmTextureGeometryIndex,
+    precomputeGeometryIndex: options.precomputeGeometryIndex ?? precomputeStudioVrmTextureGeometryIndex,
+    renderer: options.renderer ?? null,
+    gpuDevice: options.gpuDevice ?? null,
+    resolveGpuTexture: options.resolveGpuTexture ?? null,
   });
 }
 
@@ -493,6 +507,7 @@ export class StudioVrmTexturePaintRuntime {
   private selectedChannel: StudioVrmTexturePaintChannel = "baseColor";
   private readonly supportedPaintChannels: readonly StudioVrmTexturePaintChannel[];
   private readonly options: NormalizedRuntimeOptions;
+  private readonly dirtyRectSync = createStudioVrmTexturePaintDirtyRectSync();
   private presentation: StudioVrmPaintPresentation | null = null;
   private restoredPaint: StudioVrmSurfacePaintSettings | null = null;
   private readonly promotedBindings = new Set<string>();
@@ -2444,53 +2459,35 @@ export class StudioVrmTexturePaintRuntime {
     const targetIndex = this.targets.indexOf(target);
     if (targetIndex >= 0) this.targets.splice(targetIndex, 1);
     this.aggregateRgbaBytes = Math.max(0, this.aggregateRgbaBytes - target.rgbaBytes);
-    this.aggregateTargetResidentBytes = Math.max(
-      0,
-      this.aggregateTargetResidentBytes - target.residentBytes,
-    );
+    this.aggregateTargetResidentBytes = Math.max(0, this.aggregateTargetResidentBytes - target.residentBytes);
     if (this.selectedTarget === target) this.selectedTarget = null;
-    try {
-      target.paintedTexture.dispose();
-    } catch {
-      // Canvas release below is still required when a custom renderer wrapper throws.
-    }
+    this.dirtyRectSync.reset(target.paintedTexture);
+    try { target.paintedTexture.dispose(); } catch { /* custom renderer wrapper throw */ }
     disposeCanvas(target.canvas);
   }
 
-  private syncTarget(
-    target: PaintTarget,
-    dirtyRect = EMPTY_STUDIO_VRM_TEXTURE_RECT,
-  ): boolean {
+  private syncTarget(target: PaintTarget, dirtyRect = EMPTY_STUDIO_VRM_TEXTURE_RECT): boolean {
     if (!target.valid) return false;
     try {
-      normalizeScalarOrEmissiveChannelRegion(
-        target.channel,
-        target.imageData.data,
-        target.size,
-        dirtyRect,
-      );
+      normalizeScalarOrEmissiveChannelRegion(target.channel, target.imageData.data, target.size, dirtyRect);
       if (dirtyRect.width > 0 && dirtyRect.height > 0) {
-        target.context.putImageData(
-          target.imageData,
-          0,
-          0,
-          dirtyRect.x,
-          dirtyRect.y,
-          dirtyRect.width,
-          dirtyRect.height,
-        );
+        target.context.putImageData(target.imageData, 0, 0, dirtyRect.x, dirtyRect.y, dirtyRect.width, dirtyRect.height);
       } else {
         target.context.putImageData(target.imageData, 0, 0);
       }
-      target.paintedTexture.needsUpdate = true;
-      this.contentRevision = Math.min(
-        Number.MAX_SAFE_INTEGER,
-        this.contentRevision + 1,
-      );
+      this.dirtyRectSync.sync({
+        texture: target.paintedTexture,
+        textureWidth: target.size.width,
+        textureHeight: target.size.height,
+        dirtyRect,
+        rgba: target.imageData.data,
+        renderer: this.options.renderer,
+        device: this.options.gpuDevice,
+        gpuTexture: this.options.resolveGpuTexture?.(target.paintedTexture) ?? null,
+      });
+      this.contentRevision = Math.min(Number.MAX_SAFE_INTEGER, this.contentRevision + 1);
       return true;
-    } catch {
-      return false;
-    }
+    } catch { return false; }
   }
 
   private fail<T>(

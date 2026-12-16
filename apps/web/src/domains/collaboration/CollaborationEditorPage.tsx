@@ -5,7 +5,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_TYPES,
   COLLABORATION_UNITS, collaborationDeadline, validateCollaborationInput,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
 import { collaborationDraftKey, collaborationTemplate, emptyCollaborationDraft, parseCollaborationTemplate, readCollaborationDraft, saveCollaborationDraft, startCollaborationEditor, type CollaborationTemplateKind } from "./collaboration-draft";
 import { applyCollaborationQueryPrefill, buildCollaborationDraftSpecCsv } from "./collaboration-draft-spec-csv";
@@ -13,7 +13,7 @@ import { CollaborationConflictPanel, isCollaborationConflictError } from "./coll
 import { CollaborationCoauthorRevenueMirrorSuite } from "./CollaborationCoauthorRevenueMirrorSuite";
 import { CollabField, CollabLogin, CollabNotice, CollaborationCard, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
 
-import type { CollaborationDetails, CollaborationInput, CollaborationPost, CollaborationStatus } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationDetails, CollaborationInput, CollaborationPost, CollaborationStatus } from "@toonstudio/contracts/collaboration";
 
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";

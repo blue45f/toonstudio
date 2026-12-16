@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -8,10 +9,7 @@ const { test } = process.env.VITEST
 const index = readFileSync("tools/media/brand-film/src/index.tsx", "utf8");
 const renderer = readFileSync("tools/media/brand-film/render-technology.mjs", "utf8");
 const film = readFileSync("tools/media/brand-film/src/TechnologyStoryFilm.tsx", "utf8");
-const workflow = readFileSync(
-  ".github/workflows/technology-story-film.yml",
-  "utf8",
-);
+const workflow = suiteSource("technology-story-film");
 const script = JSON.parse(
   readFileSync(
     "apps/web/src/domains/legal/technology/technology-film-script.json",
@@ -38,7 +36,11 @@ test("technology film workflow is manual, read-only and cannot publish", () => {
   assert(workflow.includes("workflow_dispatch:"));
   assert(workflow.includes("contents: read"));
   assert(workflow.includes('render:technology -- "$FILM_FORMAT"'));
-  assert(!/contents:\s*write|git push|secrets\.|deploy|release/iu.test(workflow));
+  // 통합 수동 검증 워크플로의 공용 dispatch 입력 목록에는 다른 스위트 이름(예: api-runtime-release)이 있다.
+  // 이벤트 목록 이전은 공용이므로 제외하고, 권한·동시성·잡 본문 전체에서 게시 가능성을 계속 금지한다.
+  const [triggers, guarded] = [workflow.slice(0, workflow.indexOf("\npermissions:")), workflow.slice(workflow.indexOf("\npermissions:"))];
+  assert(!/^ {2}(?:push|pull_request|schedule):/mu.test(triggers), "수동 실행 전용");
+  assert(!/contents:\s*write|git push|secrets\.|deploy|release/iu.test(guarded));
 });
 
 test("renderer derives captions, transcripts and review metadata from the script", () => {

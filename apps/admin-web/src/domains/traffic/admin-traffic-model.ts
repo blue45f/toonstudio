@@ -1,5 +1,6 @@
 export const TRAFFIC_PULSE_REFRESH_MS = 15_000;
-export const TRAFFIC_OVERVIEW_REFRESH_MS = 5 * 60_000;
+export const TRAFFIC_OVERVIEW_REFRESH_MS = 30 * 60_000;
+export const TRAFFIC_MANUAL_REFRESH_COOLDOWN_MS = 60_000;
 export const TRAFFIC_RANGE_DAYS = [1, 7, 30, 90] as const;
 
 export type TrafficRangeDays = (typeof TRAFFIC_RANGE_DAYS)[number];

@@ -10,6 +10,8 @@ Worker는 다음 동적 경로에만 먼저 실행된다.
 - `/socket.io`, `/socket.io/*`
 - 정확히 한 slug를 가진 `/title/:slug`
 - `/market`, `/market/browse`, 정확히 한 ID를 가진 `/market/resource/:resourceId`
+- 카탈로그 검색 Range 색인 `/assets/search/*`(R2 전용, `206 Partial Content`)
+- Turborepo 원격 캐시 `/v8/artifacts`, `/v8/artifacts/*`(시크릿이 없으면 404)
 
 `/market/library`, `/market/publish` 같은 앱 화면은 Static Assets의 SPA fallback이 처리한다. Worker-first 범위를 넓혀 정적 트래픽을 유료·제한형 실행 요청으로 바꾸지 않는다.
 
@@ -181,6 +183,32 @@ pnpm run generate:cloudflare-static-rules -- --check
 ```
 
 동적 Worker 응답에는 동일한 공통 보안 헤더를 직접 추가한다. Cloudflare Web Analytics를 활성화한 운영 영역은 script origin `https://static.cloudflareinsights.com`과 beacon origin `https://cloudflareinsights.com`만 CSP에 허용하며 wildcard나 broad `https:`는 허용하지 않는다. 헤더가 바뀌면 생성 파일과 Worker 테스트가 함께 실패하도록 유지한다.
+
+## 경로별 Early Hints와 교차 출처 격리
+
+Cloudflare는 HTML 응답의 `Link: rel=preload` 헤더로 `103 Early Hints`를 만든다. Worker는 103을 직접 쓰지 않고 [`src/route-early-hints.ts`](src/route-early-hints.ts)의 경로별 정책으로 문서 응답 `Link`를 고른다. 빌드 동기화된 루트 공통 힌트(폰트·부트스트랩 엔트리) 뒤에 해시 없는 안정 경로만 경로당 2개 이하로 덧붙인다. `as=fetch` 힌트는 앱 `fetch()`와 preload 캐시를 공유하도록 항상 `crossorigin`을 붙이고, Worker 호출을 새로 만드는 대상은 쓰지 않는다. `/studio`·`/draw-app`(하위 경로 포함)은 `SharedArrayBuffer`용 `Cross-Origin-Opener-Policy: same-origin`·`Cross-Origin-Embedder-Policy: credentialless`를 SPA 셸 폴백과 프리렌더 문서 모두에 붙인다.
+
+```bash
+pnpm run verify:early-hints                                  # 엣지·_headers·config 3자 정합(오프라인)
+pnpm run verify:early-hints -- --dist dist                   # preload 대상이 빌드 산출물에 있는지
+pnpm run verify:early-hints -- --url https://www.toonstudio.cloud   # 배포 응답 실측
+```
+
+## 카탈로그 검색 Range 색인
+
+6만여 편 검색 색인은 Static Assets(파일당 25 MiB·배포당 2만 개)에 넣지 않고 R2에 콘텐츠 주소 객체 하나(`assets/search/catalog-range-<sha256>.bin`)와 짧게 캐시하는 매니페스트(`assets/search/catalog-range-manifest.json`)로 둔다. 브라우저(`apps/web/src/platform/catalog-range-search/`)는 매니페스트의 청크 디렉터리로 `Range: bytes=a-b` 요청만 보내고, Worker는 R2 원본을 `206`·정확한 `Content-Range`·`Accept-Ranges: bytes`로 내준다. 오프셋이 맞아야 하므로 사전 압축 사이드카를 두지 않는다. 색인 키는 한글 2글자(`g:`), 음절+다음 초성(`p:`, 입력 중), 초성 2개(`c:`)라 FTS5 `unicode61`·`trigram`이 찾지 못하는 2음절 질의도 게시 목록 청크 하나로 끝난다. 매니페스트가 없으면 클라이언트는 10분 동안 색인을 쉬고 기존 `/api/search`를 쓴다. 객체는 `encodeCatalogRangeIndex`(빌드 시점 인코더)로 만든 바이트를 `wrangler r2 object put`으로 올린다.
+
+## Turborepo 원격 캐시(₩0 R2)
+
+`turbo.json`의 `remoteCache.signature: true`에 맞춰 Worker가 Turborepo v8 캐시 API를 기존 `LARGE_ASSETS` 버킷의 `turbo-cache/v8/<team>/<hash>` 키로 제공한다. 공개 에셋 서빙 키는 항상 요청 경로와 같고 `turbo-cache/`로 시작하는 서빙 경로가 없어 산출물이 정적 경로로 노출되지 않는다. 서명 태그(`x-artifact-tag`) 없는 업로드는 거부하고, 32자 미만이거나 없는 토큰이면 엔드포인트가 404다.
+
+```bash
+pnpm exec wrangler secret put TURBO_REMOTE_CACHE_TOKEN --config deploy/cloudflare-static/wrangler.jsonc
+pnpm exec wrangler r2 bucket lifecycle add toonspectrum-public-assets turbo-cache-expiry turbo-cache/ --expire-days 14
+# CI: TURBO_API=https://www.toonstudio.cloud TURBO_TEAM=<team> TURBO_TOKEN=<위 토큰> TURBO_REMOTE_CACHE_SIGNATURE_KEY=<HMAC 키>
+```
+
+`package.json`에 `turbo:*` 별칭은 추가하지 않는다(`scripts/deploy-canonical-guide.test.mjs`). 원격 캐시는 `pnpm run build:all`(`turbo run build`)이 환경변수만으로 사용한다.
 
 ## 롤백과 장애 격리
 

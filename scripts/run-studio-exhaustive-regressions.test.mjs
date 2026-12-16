@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,9 +13,10 @@ import {
 } from "./run-studio-exhaustive-regressions.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const workflow = readFileSync(join(REPOSITORY_ROOT, ".github/workflows/studio-exhaustive-regressions.yml"), "utf8");
+const workflow = suiteSource("studio-exhaustive-regressions");
 const focusedWorkflow = workflow.split(/^ {2}followup:/mu)[0];
-const paths = [...workflow.matchAll(/^ {6}- (.+)$/gmu)].map(match => match[1]);
+// 합성된 이벤트 필터의 경로는 YAML 작은따옴표로 감싸져 있다. 따옴표를 벗겨 실제 글롭 패턴으로 비교한다.
+const paths = [...workflow.matchAll(/^ {6}- (.+)$/gmu)].map(match => match[1].replace(/^'(.*)'$/u, "$1").replaceAll("''", "'"));
 const covers = file => paths.some(pattern => new RegExp(`^${pattern.split("*").map(part => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("[^/]*")}$`, "u").test(file));
 
 function temporary(t) {
@@ -197,10 +199,11 @@ test("기본 회귀는 단일 표준 Linux 15분 job이며 PR·기본 수동 실
   assert.match(workflow, /^ {2}workflow_dispatch:/mu);
   assert.doesNotMatch(workflow, /^ {2}(?:push|schedule|workflow_run|merge_group):/mu);
   assert.equal([...focusedWorkflow.matchAll(/^ {4}runs-on: /gmu)].length, 1);
-  assert.match(focusedWorkflow, /if: github\.event_name != 'workflow_dispatch' \|\| inputs\.suite == 'regressions' \|\| inputs\.suite == ''/u);
+  assert.match(focusedWorkflow, /if: \$\{\{ contains\(fromJSON\(needs\.select\.outputs\.jobs\), 'studio-exhaustive-regressions'\) && \(github\.event_name != 'workflow_dispatch' \|\| inputs\.suite == 'regressions' \|\| inputs\.suite == ''\) \}\}/u);
   assert.match(focusedWorkflow, /runs-on: ubuntu-24\.04\n {4}timeout-minutes: 15/u);
-  assert.match(workflow, /group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}/u);
-  assert.match(workflow, /cancel-in-progress: true/u);
+  // 통합 도메인 워크플로: 같은 PR의 이전 head만 취소하고 수동·main 실행은 run_id별 그룹으로 보존한다.
+  assert.match(workflow, /^ {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}$/mu);
+  assert.match(workflow, /^ {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/mu);
   assert.match(workflow, /permissions:\n {2}contents: read/u);
   assert.match(workflow, /persist-credentials: false/u);
   assert.doesNotMatch(workflow, /continue-on-error|actions\/(?:upload-artifact|cache)|cache:|pnpm (?:run )?(?:build|test)\b|matrix:/u);
@@ -209,7 +212,8 @@ test("기본 회귀는 단일 표준 Linux 15분 job이며 PR·기본 수동 실
   assert.match(workflow, /Date\.now\(\) \+ 14 \* 60_000/u);
   assert.match(workflow, /if: always\(\)\n {8}run: node scripts\/run-studio-exhaustive-regressions\.mjs --publish/u);
   assert.ok(workflow.indexOf("node --test") < workflow.indexOf("pnpm install"));
-  assert.ok(covers(".github/workflows/studio-exhaustive-regressions.yml"));
+  assert.ok(covers(".github/workflows/studio-ai-comic-director-complete.yml"));
+  assert.ok(covers(".github/ci/studio-ai-comic-director-complete.suites.json"));
   for (const relevant of [
     "scripts/lib/studio-shell-interactions.ts", "scripts/lib/studio-primary-color-interactions.ts",
     "scripts/lib/studio-bg3d-ui-interactions.ts", "scripts/verify-studio-lifecycle.mts",
@@ -242,7 +246,7 @@ test("기본 검사만 브랜드 MP4를 제외하고 production 후속 빌드는
 test("기존 required core와 nightly exhaustive의 실행 범위를 바꾸지 않는다", () => {
   const core = readFileSync(join(REPOSITORY_ROOT, ".github/workflows/ci.yml"), "utf8");
   assert.ok(core.includes(`needs: [${REQUIRED_CORE_GATES.join(", ")}]`));
-  const nightly = readFileSync(join(REPOSITORY_ROOT, ".github/workflows/main-full-qa-studio.yml"), "utf8");
+  const nightly = suiteSource("main-full-qa-studio");
   assert.doesNotMatch(nightly, /^ {2}(?:pull_request|push|workflow_run):/mu);
   assert.match(nightly, /cancel-in-progress: false/u);
 });

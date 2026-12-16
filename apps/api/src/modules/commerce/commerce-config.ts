@@ -10,7 +10,7 @@ import {
   type CommerceOperationMode,
   type CommercePaymentMethod,
   type CommerceProvider,
-} from "../../../../../packages/core/src/commerce";
+} from "@toonstudio/contracts/commerce";
 import { appSettings, db } from "../../platform/database";
 import { createSchemaReadinessCheck } from "../health/schema-readiness";
 

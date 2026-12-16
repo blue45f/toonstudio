@@ -156,7 +156,7 @@ test("실제 WebM 녹음의 마지막 비교 화면을 탭 재생성 뒤 복원�
   const stop = panel.getByRole("button", { name: /녹화 종료/u });
   await expect(stop).toBeVisible();
   // 500ms timeslice가 지난 녹음과 종료 시점 최종 capture를 함께 검사한다.
-  await page.waitForTimeout(650);
+  await expect(stop).toContainText(/0:0[1-9]/u, { timeout: 5_000 });
   await page.getByRole("button", { name: "확대", exact: true }).click();
   await page.getByRole("button", { name: "확대", exact: true }).click();
   const stage = page.getByTestId("crv-stage-1");
@@ -237,7 +237,15 @@ test("모바일 키보드의 짧은 녹음 최종 데이터를 보존하고 읽�
   await start.focus(); await start.press("Enter");
   const stop = panel.getByRole("button", { name: /녹화 종료/u });
   await expect(stop).toBeVisible();
-  await page.waitForTimeout(150);
+  await expect(stop).toBeEnabled();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+      ),
+  );
   await stop.focus(); await stop.press("Enter");
   const receipt = await readReceipt(page);
   expect(receipt.track.durationMs).toBeGreaterThan(0);

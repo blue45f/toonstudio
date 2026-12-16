@@ -16,6 +16,23 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const MAX_VITEST_TARGETS = 10;
 const MAX_LOCAL_TEST_FILE_BYTES = 18_000;
 
+function classifyTestTarget(file, root, vitestCandidates, nodeTestTargets) {
+  if (/^(?:scripts|tools)\/.*\.test\.mjs$/u.test(file)) {
+    const source = fs.readFileSync(path.join(root, file), "utf8");
+    if (/from\s+["']vitest["']/u.test(source)) vitestCandidates.add(file);
+    else nodeTestTargets.add(file);
+    return;
+  }
+  if (
+    /^(?:apps\/[^/]+|packages|scripts|tools|deploy)\/.*\.test\.(?:ts|tsx|mts|cts)$/u.test(file)
+    && !file.endsWith(".integration.test.ts")
+    && !file.endsWith(".perf.test.ts")
+    && !file.endsWith(".postgres.test.ts")
+  ) {
+    vitestCandidates.add(file);
+  }
+}
+
 export function selectChangedUnitTestTargets(changedFiles, root = DEFAULT_ROOT) {
   const vitestCandidates = new Set();
   const nodeTestTargets = new Set();
@@ -26,30 +43,27 @@ export function selectChangedUnitTestTargets(changedFiles, root = DEFAULT_ROOT) 
     const file = raw.split(path.sep).join("/").replace(/^\.\//u, "");
     if (!exists(file)) continue;
 
-    if (/^(?:scripts|tools)\/.*\.test\.mjs$/u.test(file)) {
-      const source = fs.readFileSync(path.join(root, file), "utf8");
-      if (/from\s+["']vitest["']/u.test(source)) {
-        vitestCandidates.add(file);
-      } else {
-        nodeTestTargets.add(file);
-      }
+    if (/\.test\.(?:mjs|cjs|js|ts|tsx|mts|cts)$/u.test(file)) {
+      classifyTestTarget(file, root, vitestCandidates, nodeTestTargets);
       continue;
     }
 
-    if (
-      /^(?:apps\/web|apps\/api|packages)\/.*\.test\.(?:ts|tsx)$/u.test(file)
-      && !file.endsWith(".integration.test.ts")
-      && !file.endsWith(".perf.test.ts")
-    ) {
-      vitestCandidates.add(file);
-      continue;
-    }
-
-    const sourceMatch = file.match(/^((?:apps\/web|apps\/api|packages)\/.+)\.(ts|tsx)$/u);
+    const sourceMatch = file.match(/^((?:apps\/[^/]+|packages|scripts|tools|deploy)\/.+)\.(ts|tsx|mts|mjs)$/u);
     if (sourceMatch && !sourceMatch[1].endsWith(".d")) {
       const stem = sourceMatch[1];
-      for (const candidate of [`${stem}.test.ts`, `${stem}.test.tsx`]) {
-        if (exists(candidate)) vitestCandidates.add(candidate);
+      const base = path.posix.basename(stem);
+      const dir = path.posix.dirname(stem);
+      const candidates = [
+        `${stem}.test.ts`,
+        `${stem}.test.tsx`,
+        `${stem}.test.mts`,
+        `${stem}.test.mjs`,
+        `${dir}/__tests__/${base}.test.ts`,
+        `${dir}/__tests__/${base}.test.tsx`,
+        `${dir}/__tests__/${base}.test.mts`,
+      ];
+      for (const candidate of candidates) {
+        if (exists(candidate)) classifyTestTarget(candidate, root, vitestCandidates, nodeTestTargets);
       }
     }
   }

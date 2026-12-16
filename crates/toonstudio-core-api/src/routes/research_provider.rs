@@ -328,7 +328,7 @@ fn post_search_api(
                 ("Content-Type".into(), "application/json".into()),
                 ("Accept".into(), "application/json".into()),
             ],
-            body: Some(body),
+            body: Some(body.into()),
             timeout_ms: cfg.timeout_ms,
             max_response_bytes: 4 * 1024 * 1024,
         })

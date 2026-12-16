@@ -16,6 +16,7 @@ import {
   createStudioBg3dPlacementSession,
   transitionStudioBg3dPlacementSession,
 } from "./studio-bg3d-placement-session";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 
 // 호스트 파일은 런타임 바인딩 모듈에서 식별자를 구조 분해한다. 무거운 모듈(three, 환경 에셋 매니페스트 등)을
 // 끌어오지 않도록 비우고, 필요한 순수 함수만 호스트 백(h)으로 넘긴다.
@@ -61,7 +62,7 @@ function measureHost(overrides: Record<string, unknown> = {}) {
     resolveStudioBg3dMeasurementGuide,
     ...overrides,
   };
-  attachStudioBg3dEditorMeasureHost(h);
+  attachStudioBg3dEditorMeasureHost(h as unknown as StudioBg3dEditorHostBag);
   return { h: h as Record<string, (...args: unknown[]) => unknown> & Record<string, unknown>, calls };
 }
 
@@ -158,7 +159,7 @@ describe("모델 배치 호스트 ↔ 추론 서비스", () => {
       transitionStudioBg3dPlacementSession,
       ...(inferPlacementTarget ? { inferPlacementTarget } : {}),
     };
-    attachStudioBg3dEditorPlacementHost(h);
+    attachStudioBg3dEditorPlacementHost(h as unknown as StudioBg3dEditorHostBag);
     return { h: h as Record<string, (...args: unknown[]) => unknown>, published };
   }
 

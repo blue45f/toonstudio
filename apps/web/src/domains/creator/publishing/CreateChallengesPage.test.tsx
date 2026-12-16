@@ -17,7 +17,7 @@ vi.mock("@/platform/creator-client", () => ({
   challengeDday: () => 5,
 }));
 
-vi.mock("@toonstudio/core/fx", () => ({ useFx: () => ({ sfx: vi.fn(), burstAt: vi.fn() }) }));
+vi.mock("@/shared/fx", () => ({ useFx: () => ({ sfx: vi.fn(), burstAt: vi.fn() }) }));
 vi.mock("@/shared/components/shimmer-title", () => ({
   ShimmerTitle: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }));

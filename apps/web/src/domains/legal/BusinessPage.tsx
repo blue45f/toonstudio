@@ -21,7 +21,7 @@ import {
   isBusinessInquiryType,
   validateBusinessInquiryInput,
   type BusinessInquiryType,
-} from "@toonstudio/core/business-inquiry";
+} from "@toonstudio/contracts/business-inquiry";
 
 import {
   buildBusinessInquiryPathsCsv,
@@ -41,7 +41,7 @@ import {
 import { api, getApiErrorMessage } from "@/platform/api";
 import { PublicStoryHero } from "@/shared/components/public-story-hero";
 import { Container } from "@/shared/components/section";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("BusinessPage", ko, en);
@@ -115,7 +115,7 @@ export function BusinessPage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  // packages/core의 BUSINESS_INQUIRY_TYPE_LABELS는 코어 파일이라 건드리지 않고
+  // packages/contracts의 BUSINESS_INQUIRY_TYPE_LABELS는 코어 파일이라 건드리지 않고
   // 페이지 레벨에서 이중언어 라벨을 감싼다.
   const typeLabels: Record<BusinessInquiryType, string> = {
     investment: bi("투자 · IR 문의", "Investment & IR"),

@@ -12,7 +12,7 @@ import { PromotionCoverDropzone } from "../../src/domains/promotion/PromotionCov
 import { PromotionReadiness } from "../../src/domains/promotion/PromotionReadiness";
 
 import type { ProductionClientCommand } from "../../src/domains/creator/production-hub/production-api";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import "../../src/app/styles/globals.css";
 
 function initial(): ProductionProjectAggregate {

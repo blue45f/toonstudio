@@ -72,14 +72,14 @@ import type {
 } from "./StudioVrmWardrobePropsProjection";
 import { canonicalizeVrmContentHash } from "./vrm-library";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterPoseEdit } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import {
   resolveStudioVrmTexturePaintArtifactErrorFromCause,
 } from "../status-i18n/studio-producer-error-i18n-vrm-paint-artifact";
 
-export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
   const {
     open,
     onClose,
@@ -793,7 +793,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
   }
 
 
-  Object.assign(h, {
+  return Object.assign(h, {
     updateCostume,
     isCostumeAutoHidden,
     toggleCostumeMesh,

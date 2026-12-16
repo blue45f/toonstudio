@@ -56,7 +56,7 @@ afterEach(() => {
 function scrollable(viewport: HTMLElement) {
   let top = 600;
   Object.defineProperty(viewport, "scrollTop", { get: () => top, set: (value: number) => { top = value; } });
-  Object.defineProperty(viewport, "scrollLeft", { get: () => 0, set: () => undefined });
+  Object.defineProperty(viewport, "scrollLeft", { get: () => 0, set: () => {} });
   Object.assign(viewport, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn(), hasPointerCapture: () => true });
   return () => top;
 }

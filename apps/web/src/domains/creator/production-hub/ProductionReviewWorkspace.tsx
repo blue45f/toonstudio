@@ -14,7 +14,7 @@ import {
   type ReviewDecisionValue,
   type ReviewLane,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   planIdempotentClarificationSubmission,

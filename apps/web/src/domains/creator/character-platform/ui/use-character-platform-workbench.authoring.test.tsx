@@ -4,6 +4,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { serializeCharacterDocumentV3 } from "../document/character-document-document";
@@ -23,8 +24,8 @@ function useFixture() {
   const [transparentBackground, setTransparentBackground] = useState(true);
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
   const vrm = useMemo(() => ({ scene: new Group() }), []);
-  const h = { activeModelId: "runtime-authoring-test", status: "ready", vrm,
-    customColors, setCustomColors, transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange };
+  const h = vrmPoserHostFixture({ activeModelId: "runtime-authoring-test", status: "ready", vrm,
+    customColors, setCustomColors, transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange });
   const binding = useCharacterShaperBinding(h);
   return { workbench: useCharacterPlatformWorkbench(h, binding), customColors, transparentBackground, avatarForgeState, binding };
 }

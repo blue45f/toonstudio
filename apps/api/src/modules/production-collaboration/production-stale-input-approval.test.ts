@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createProductionProjectAggregate, productionTaskHasCurrentDependencyInputs, projectScope,
   type ProductionProjectAggregate, type ProductionTask, type RevisionRef, type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionCommand } from "./production-collaboration.dto";
 import type { ProductionCollaborationRepository, ProductionProjectAccess } from "./production-collaboration.repository";

@@ -4,6 +4,7 @@ import { MOUSE, Object3D, PerspectiveCamera } from "three";
 import { OrbitControls as NativeOrbitControls } from "three-stdlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "./CharacterSculptCameraControls";
 import { CharacterShaperOrbitControls } from "./CharacterSculptOrbitControls";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
@@ -89,7 +90,7 @@ describe("셰이퍼 설정과 실제 카메라 포트 연결", () => {
     bridge.state = { camera, gl: { domElement: document.createElement("canvas") }, invalidate: vi.fn() };
     function App({ paused = false }: { readonly paused?: boolean }) {
       return <CharacterShaperSessionSettingsProvider gazeAvailable={!paused}>
-        <CharacterShaperGazeSelect h={{ status: "ready", vrm: { lookAt }, webcamActive: paused }} />
+        <CharacterShaperGazeSelect h={vrmPoserHostFixture({ status: "ready", vrm: { lookAt }, webcamActive: paused })} />
         <CharacterShaperOrbitControls lookAt={lookAt} gazePaused={paused} />
       </CharacterShaperSessionSettingsProvider>;
     }

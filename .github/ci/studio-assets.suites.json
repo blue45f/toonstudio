@@ -1,0 +1,362 @@
+{
+  "studio-2d-asset-quality": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/studio-bg*",
+        "apps/web/src/domains/creator/studio-2d*",
+        "apps/web/src/domains/creator/Studio2d*",
+        "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+        "apps/web/src/domains/creator/studio-page-lazy-ui.ts",
+        "apps/web/src/domains/creator/workspace/tool-belt-lazy-ui-boundary.test.ts",
+        "apps/web/src/domains/creator/StudioToolBeltContent.tsx",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/workspace/pixel-selection-scene-target*",
+        "scripts/studio-2d*",
+        "apps/web/public/assets/studio/backgrounds/**",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/studio-bg*",
+        "apps/web/src/domains/creator/studio-2d*",
+        "apps/web/src/domains/creator/Studio2d*",
+        "apps/web/src/domains/creator/StudioSceneToolPopoverBody.tsx",
+        "apps/web/src/domains/creator/studio-page-lazy-ui.ts",
+        "apps/web/src/domains/creator/workspace/tool-belt-lazy-ui-boundary.test.ts",
+        "apps/web/src/domains/creator/StudioToolBeltContent.tsx",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/workspace/pixel-selection-scene-target*",
+        "scripts/studio-2d*",
+        "apps/web/public/assets/studio/backgrounds/**",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true,
+    "matrix": "e2e",
+    "timeout": 20,
+    "runner": "ubuntu-24.04-arm"
+  },
+  "studio-asset-browser": {
+    "pull_request": {
+      "paths": [
+        "apps/web/src/domains/creator/catalog/**",
+        "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage*",
+        "apps/web/src/domains/creator/studio-shell/StudioAssetVisualIntro*",
+        "apps/web/src/domains/creator/studio-shell/studio-asset-visual-intro.css",
+        "e2e/studio-assets-layout.spec.ts",
+        "config/playwright/playwright.assets-layout.config.ts",
+        "apps/web/src/domains/creator/StudioElementsPanel*",
+        "apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx",
+        "apps/web/src/domains/creator/workspace/tool-belt-lazy-ui*",
+        "apps/web/src/domains/creator/workspace/scene-templates*",
+        "scripts/verify-studio-catalog-browser.mjs",
+        "scripts/pack_studio_curated_gltf.py",
+        "scripts/tests/test_studio_*.py",
+        "apps/web/tests/browser-fixtures/studio-catalog/**",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "23 15 * * 4"
+    ],
+    "manual": true
+  },
+  "studio-asset-library-regression": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/*Asset*.tsx",
+        "apps/web/src/domains/creator/studio-asset-*",
+        "apps/web/src/domains/creator/studio-generated-2d-*",
+        "apps/web/src/domains/creator/workspace/StudioInsertHubDirectDragBoundary*",
+        "apps/web/src/domains/creator/workspace/insert-hub-drag*",
+        "scripts/verify-studio-vector-environments.mjs",
+        "apps/web/src/domains/creator/studio-unified-asset-*",
+        "apps/web/src/domains/creator/studio-template-*",
+        "apps/web/src/domains/creator/studio-shell/StudioTemplate*",
+        "scripts/verify-studio-asset-workspace.mts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations*",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions*",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "29 16 * * 4"
+    ],
+    "manual": true,
+    "matrix": "node",
+    "timeout": 20,
+    "runner": "ubuntu-24.04"
+  },
+  "studio-asset-upload-integrity": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/upload-toonstudio-3d-assets.mts",
+        "scripts/upload-toonstudio-3d-assets.test.mjs",
+        "apps/web/src/domains/creator/planning/StudioContinuityPanel.hardening.test.tsx",
+        "apps/web/src/domains/creator/StudioContinuityPanel.test.tsx",
+        "apps/web/src/domains/creator/StudioContinuityPanel.tsx",
+        "apps/web/src/domains/creator/workspace/quality-review-store.ts",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "31 20 * * 4"
+    ],
+    "manual": true
+  },
+  "studio-asset-curation-pilot": {
+    "manual": true
+  },
+  "studio-cc0-library": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        ".github/workflows/studio-assets.yml",
+        "apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx",
+        "apps/web/src/domains/creator/assets/cc0-*.ts",
+        "apps/web/src/domains/creator/workspace/useStudioModalSheet.ts",
+        "scripts/studio-cc0-lifecycle-checks.mjs",
+        "scripts/verify-studio-cc0-curated-ui.mjs",
+        "scripts/*premium*.mts",
+        "apps/web/public/assets/studio/cc0-20260906/**",
+        "pnpm-lock.yaml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-assets.yml",
+        "apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx",
+        "apps/web/src/domains/creator/assets/cc0-*.ts",
+        "apps/web/src/domains/creator/workspace/useStudioModalSheet.ts",
+        "scripts/studio-cc0-lifecycle-checks.mjs",
+        "scripts/verify-studio-cc0-curated-ui.mjs",
+        "scripts/*premium*.mts",
+        "apps/web/public/assets/studio/cc0-20260906/**",
+        "pnpm-lock.yaml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-premium-assets-quality": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/studio-assets.yml",
+        "apps/web/public/assets/studio/cc0-20260906/**",
+        "apps/web/src/domains/creator/assets/cc0-*",
+        "apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx",
+        "scripts/*premium*",
+        "scripts/*diversity*",
+        "scripts/studio_asset_acquisition_plan.py",
+        "scripts/acquire_studio_pbr_assets.py",
+        "scripts/tests/test_studio_asset_acquisition_plan.py",
+        "data/studio-assets/diversity-curated-*",
+        "scripts/tests/test_studio_premium_assets.py",
+        "data/studio-assets/premium-curated-decisions.json",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "37 21 * * 4"
+    ],
+    "manual": true
+  },
+  "studio-vrm-asset-quality": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        ".github/workflows/studio-assets.yml",
+        "apps/web/public/assets/3d/characters/**",
+        "apps/web/public/assets/3d/models/**",
+        "apps/web/public/vrm/**",
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/shared/types/vendor/gltf-validator.d.ts",
+        "scripts/generate-vrm-model-technical-denylist.ts",
+        "scripts/generate-vrm-thumbnail-technical-denylist.ts",
+        "scripts/repair-studio-vrm-models.ts",
+        "scripts/repair-studio-vrm-models.test.ts",
+        "pnpm-lock.yaml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/studio-assets.yml",
+        "apps/web/public/assets/3d/characters/**",
+        "apps/web/public/assets/3d/models/**",
+        "apps/web/public/vrm/**",
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/shared/types/vendor/gltf-validator.d.ts",
+        "scripts/generate-vrm-model-technical-denylist.ts",
+        "scripts/generate-vrm-thumbnail-technical-denylist.ts",
+        "scripts/repair-studio-vrm-models.ts",
+        "scripts/repair-studio-vrm-models.test.ts",
+        "pnpm-lock.yaml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-wearable-quality-audit": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/vrm/studio-vrm-head-fit.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-head-measure.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-head-skin-vertices.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-head-surface.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-rig.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-microphone-grip.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-microphone-thumb-contact*",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-anchors.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-props.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-assets.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-quality-policy.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-painted-prop*",
+        "apps/web/src/domains/creator/vrm/studio-vrm-petal-hair-clip*",
+        "apps/web/public/assets/3d/hair-accessory-manifest.json",
+        "apps/web/src/domains/creator/vrm/studio-vrm-hair-clip*",
+        "apps/web/public/assets/3d/*_hair_clip.*",
+        "apps/web/public/assets/3d/meshy-painted-v1/**",
+        "apps/web/src/domains/creator/vrm/studio-vrm-tripo-prop*",
+        "apps/web/public/assets/3d/tripo*",
+        "apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.tsx",
+        "apps/web/src/domains/creator/vrm/StudioVrmWardrobePropsProjection.tsx",
+        "apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.tsx",
+        "apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge.ts",
+        "apps/web/src/domains/creator/vrm/**/*hair*",
+        "apps/web/src/domains/creator/vrm/**/*Hair*",
+        "scripts/verify-studio-hair-stack.mts",
+        "scripts/studio-hair-stack/**",
+        "scripts/studio-wearable-motion-*.mjs",
+        "scripts/studio-wearable-review-preview.mjs",
+        "scripts/studio-wearable-review-page.mjs",
+        "scripts/verify-studio-wearable.mts",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "acon-asset-intake": {
+    "pull_request": {
+      "paths": [
+        "scripts/import-acon-assets.mjs",
+        "scripts/verify-acon-asset-intake.mjs",
+        "docs/acon-authorized-asset-intake.md",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "19 21 * * 0"
+    ],
+    "manual": true
+  },
+  "dontdraw-intake": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/dontdraw/**",
+        "scripts/upload-toonstudio-3d-assets.mts",
+        "docs/studio/dontdraw-authorized-import.md",
+        "docs/studio/dontdraw-upload-handoff.md",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "23 21 * * 1"
+    ],
+    "manual": true
+  },
+  "reference-rebuild": {
+    "pull_request": {
+      "paths": [
+        "apps/web/public/assets/reference-rebuild/**",
+        "scripts/*reference-rebuild*",
+        "apps/web/src/domains/creator/bg3d/StudioReferenceRebuildPresets.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel*.tsx",
+        ".github/workflows/studio-assets.yml",
+        ".github/ci/studio-assets.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "29 21 * * 2"
+    ],
+    "manual": true
+  }
+}

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -10,7 +12,7 @@ describe("unsaved Studio collaboration identity wiring", () => {
   it("uses the stable local draft ID before the per-tab fallback without eagerly requiring a server room", () => {
     // The draft-collaboration wiring moved out of the host body into its runtime hook when the
     // routes were layered; the boundary is unchanged, so read both halves.
-    const page = source("../StudioCuttoonEditorHost.tsx")
+    const page = readStudioCuttoonEditorHostSource()
       + source("../studio-cuttoon-editor/runtime/useStudioDraftCollaborationRuntime.ts")
       + source("../studio-cuttoon-editor/runtime/useStudioCollaborationAccessRuntime.ts");
 

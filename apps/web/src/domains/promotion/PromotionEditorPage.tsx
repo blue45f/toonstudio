@@ -4,8 +4,8 @@ import { Download, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES, validatePromotion } from "../../../../../packages/core/src/promotion";
-import type { PromotionPost } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES, validatePromotion } from "@toonstudio/contracts/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import { PromotionCard } from "./PromotionCard";
 import { PromotionCoverDropzone } from "./PromotionCoverDropzone";
 import { PromotionReadiness } from "./PromotionReadiness";
@@ -28,7 +28,7 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const SCOPE = "domains.promotion.PromotionEditorPage";
 

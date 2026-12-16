@@ -1,6 +1,6 @@
 import { Controller, Get, Header, HttpException, HttpStatus, Param } from "@nestjs/common";
 
-import { isPolicySlug } from "../../../../../packages/core/src/legal-policy";
+import { isPolicySlug } from "@toonstudio/contracts/legal-policy";
 
 import { createPolicyResolver } from "./legal-policy-resolver";
 

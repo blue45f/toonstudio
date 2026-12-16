@@ -1,0 +1,16 @@
+{
+  "schema": "toonstudio.source-file-size-baseline/1",
+  "limit": 800,
+  "lineCount": "개행(LF) 개수, 마지막 줄이 개행 없이 끝나면 +1",
+  "note": "scripts/check-source-file-size.mjs 의 래칫 기준선이다. files 는 상한(limit)을 넘는 기존 파일의 기록 줄 수(늘릴 수 없음), tsNoCheck 는 `// @ts-nocheck` 가 허용된 기존 파일(늘릴 수 없음)이다. 값은 손으로 올리지 말고 `node scripts/check-source-file-size.mjs --tighten`(줄어든 값만 잠금) 또는 `--update-baseline --reason \"<사유>\"`(새 초과 파일 등록)로 갱신한다. 해설: docs/engineering/code-structure-and-bundle-patterns.md",
+  "files": {},
+  "tsNoCheck": [],
+  "registrations": [
+    {
+      "date": "2026-12-16",
+      "reason": "crates/**/*.rs 800줄 파일 크기 상한 초기 기준선(origin/main e87c3c3ec1 기준)",
+      "files": 20,
+      "tsNoCheck": 0
+    }
+  ]
+}

@@ -76,11 +76,10 @@ describe("Studio stroke surface route wiring boundary", () => {
   });
 
   it("keeps canonical stroke/action handoff token-scoped and input-exclusive", () => {
-    const livingInkBoundary = sourceSection(
-      PAGE_SOURCE,
-      "function releaseStudioLivingInkPresentation(",
-      "function livingInkSelectionSnapshot(",
-    );
+    const livingInkBoundary = [
+      sourceSection(PAGE_SOURCE, "function onLivingInkCanonicalImageReady(", "function setLivingInkOverlaySurface("),
+      sourceSection(PAGE_SOURCE, "function releaseStudioLivingInkPresentation(expectedToken", "function beginStudioLivingInkStroke("),
+    ].join("\n");
     expect(livingInkBoundary).toContain("handoff?.token !== expectedToken");
     expect(livingInkBoundary).toContain('handoff?.kind === "stroke"');
     expect(livingInkBoundary).toContain("handoff.token !== `${routeKey}:canonical`");

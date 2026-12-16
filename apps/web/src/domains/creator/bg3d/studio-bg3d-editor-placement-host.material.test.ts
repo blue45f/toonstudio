@@ -5,6 +5,7 @@ import { attachStudioBg3dEditorPlacementHost } from "./studio-bg3d-editor-placem
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession } from "./studio-bg3d-placement-session";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { admitAndCacheStudioBg3dModel, StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 
 type ReadMetadata = typeof import("./studio-bg3d-asset-metadata-store").getStudioBg3dAssetMetadata;
@@ -76,7 +77,7 @@ function harness() {
       primitives: [], customModels: [{ id: "placed", modelId: record.id }] }),
     orderStudioBg3dHierarchySelectionRootsFirst: () => ["placed"],
   };
-  attachStudioBg3dEditorPlacementHost(h);
+  attachStudioBg3dEditorPlacementHost(h as unknown as StudioBg3dEditorHostBag);
   return { h, record, cache, webgl, webgpu, admit, replacement, preview, bind,
     changeBackend: () => { backendCurrent = false; h.isMaterialBackendCurrent = () => true; },
     beforeCommit: (callback: () => void) => { beforeCommit = callback; },

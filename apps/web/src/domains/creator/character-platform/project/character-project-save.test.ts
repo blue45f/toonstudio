@@ -2,6 +2,7 @@ import { unzipSync } from "fflate";
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { buildCharacterProjectFile } from "./character-project-save";
 import { FIXTURE_MODEL_ID, fixtureDocument, fixturePngBytes } from "./character-project.test-fixture";
 
@@ -19,7 +20,7 @@ describe("캐릭터 프로젝트 썸네일", () => {
     scene.add(root);
     const camera = new PerspectiveCamera(8, 0.4);
     camera.position.set(0.3, -0.6, -0.2);
-    const h = {
+    const h = vrmPoserHostFixture({
       activeModelId: FIXTURE_MODEL_ID,
       libraryEntries: [{ id: FIXTURE_MODEL_ID, source: "sqlite-opfs", name: "루미" }],
       vrm: { scene: root, meta: { metaVersion: "1" } },
@@ -27,7 +28,7 @@ describe("캐릭터 프로젝트 썸네일", () => {
       acquireVrmCaptureOperation: vi.fn().mockReturnValue(allowed),
       releaseVrmCaptureOperation: vi.fn(),
       acquireVrmCaptureHelperLease: vi.fn().mockReturnValue(vi.fn()),
-    };
+    });
     const png = fixturePngBytes();
     raster.read.mockReset().mockReturnValue(new Uint8ClampedArray(256 * 320 * 4).fill(255));
     raster.encode.mockReset().mockResolvedValue(new Blob([png.slice()]));

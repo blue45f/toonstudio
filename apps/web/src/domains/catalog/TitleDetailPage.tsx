@@ -5,8 +5,8 @@ import {
   translateCurrentStaticSourceText,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { SITE_URL } from "@toonstudio/core/business";
-import { canonicalCatalogSlug } from "@toonstudio/core/public-share-path";
+import { SITE_URL } from "@toonstudio/contracts/business";
+import { canonicalCatalogSlug } from "@toonstudio/contracts/public-share-path";
 import { ArrowRight, Bookmark, Eye, Heart, Layers, MapPin, MessageSquareText, PenLine, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigationType, useParams } from "react-router-dom";

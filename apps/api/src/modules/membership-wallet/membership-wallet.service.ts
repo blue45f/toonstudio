@@ -34,7 +34,7 @@ import {
   REWARD_MILESTONES,
   type RewardMilestoneKey,
   type WalletAsset,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import { dbPool } from "../../platform/database";
 import { isAdminUser } from "../../server/app-config";
 import { logAuditAction } from "../admin/admin-types";

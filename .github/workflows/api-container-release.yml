@@ -91,7 +91,7 @@ jobs:
 
       - name: Restore or cache deployed API production dependencies
         id: api-package-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/toonstudio-api-package
           key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
@@ -137,6 +137,7 @@ jobs:
             mkdir -p ".release/image/crates/$crate"
             tar -C "crates/$crate" --exclude=target -cf - . | tar -C ".release/image/crates/$crate" -xf -
           done
+          find .release/image/crates -exec touch -h -d '@0' {} +
           test -s .release/image/crates/toonstudio-core-api/Cargo.lock
           printf '%s\n' "$RELEASE_SHA" > .release/image/RELEASE_SHA
           test -s .release/image/apps/api/dist/apps/api/src/main.js
@@ -183,3 +184,10 @@ jobs:
           path: artifacts/api-container-release/image.txt
           if-no-files-found: error
           retention-days: 7
+
+      - name: Save api-package-cache after successful validation
+        if: steps.api-package-cache.outcome == 'success' && steps.api-package-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-api-package
+          key: ${{ steps.api-package-cache.outputs.cache-primary-key }}

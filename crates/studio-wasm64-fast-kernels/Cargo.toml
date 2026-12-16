@@ -10,3 +10,4 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+studio-wasm-ffi-core = { path = "../studio-wasm-ffi-core" }

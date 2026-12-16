@@ -9,7 +9,7 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
-import type { CollaborationMode } from "../../../../../../../packages/core/src/collaboration";
+import type { CollaborationMode } from "@toonstudio/contracts/collaboration";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PlazaRolePicker } from "./PlazaRolePicker";

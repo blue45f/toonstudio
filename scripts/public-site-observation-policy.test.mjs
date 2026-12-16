@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
@@ -205,7 +206,7 @@ test('전송 후 네트워크 실패와 페이지 종료는 대기 중 클라이
 });
 
 test('운영 관측만 직렬화·중복 억제하며 후보 회귀와 전체 경로 탐색은 유지한다', () => {
-  const workflow = parse(readFileSync(new URL('../.github/workflows/public-site-experience.yml', import.meta.url), 'utf8'));
+  const workflow = parse(suiteSource("public-site-experience"));
   const production = workflow.jobs['production-observation'];
   const candidate = workflow.jobs['candidate-regression'];
   assert.deepEqual(production.concurrency, { group: 'public-site-production-observation', 'cancel-in-progress': false });
@@ -214,7 +215,8 @@ test('운영 관측만 직렬화·중복 억제하며 후보 회귀와 전체 �
   assert.equal(restore.with['restore-keys'], undefined);
   const save = production.steps.find((step) => step.uses?.startsWith('actions/cache/save@'));
   assert.match(save.if, /success\(\)/u);
-  assert.equal(candidate.if, undefined);
+  // 통합 워크플로에서는 선택기가 스위트를 고르는 조건만 허용한다. 다른 조건으로 후보 회귀를 건너뛰면 안 된다.
+  assert.equal(candidate.if, "${{ contains(fromJSON(needs.select.outputs.jobs), 'public-site-experience') }}");
   assert.equal(candidate.concurrency, undefined);
   const candidateRuns = candidate.steps.map((step) => step.run ?? '').join('\n');
   assert.match(candidateRuns, /pnpm run build:bundle/u);
