@@ -344,7 +344,8 @@ describe("Studio BG3D Blender 5.2 Wave 5 environment pack", () => {
         asset_type: "studio-bg3d-environment",
         // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
         asset_author: "ToonSpectrum",
-        asset_generator: "scripts/blender/generate_pbr_textured_environments.py",
+        // 배포된 GLB에는 생성 당시 경로가 고정돼 있다. 현재 스크립트 경로는 카탈로그에서 검증한다.
+        asset_generator: "scripts/blender/generate_environment_pack_v5.py",
         asset_generator_version: "5.0.0-blender-5.2",
         asset_license: "CC0-1.0",
         asset_license_url: "https://creativecommons.org/publicdomain/zero/1.0/",

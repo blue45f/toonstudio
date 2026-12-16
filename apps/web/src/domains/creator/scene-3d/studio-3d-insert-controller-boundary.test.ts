@@ -80,7 +80,7 @@ describe("Studio 3D insert controller boundary", () => {
 
     expect(controller.allImports).toEqual([
       "../scene-3d/studio-3d-insert-contract",
-      "../studio-editor-scope",
+      "../workspace/editor-scope",
     ]);
     expect(controller.wholeClauseTypeImports).toEqual(controller.allImports);
     expect(controller.valueImports).toEqual([]);
@@ -105,9 +105,9 @@ describe("Studio 3D insert controller boundary", () => {
     const typeDependencies = [...contract.allImports, ...contract.inlineTypeImports].sort();
     expect(typeDependencies).toEqual([
       "../bg3d/studio-bg3d-scene-document",
-      "../scene3d/studio-team-vrm-cut-assets",
-      "../studio-shared-3d-insert-contract",
       "../vrm/studio-vrm-scene-document",
+      "../workspace/shared-3d-insert-contract",
+      "./core-runtime/studio-team-vrm-cut-assets",
     ]);
     expect(contract.wholeClauseTypeImports).toEqual(contract.allImports);
     expect(contract.valueImports).toEqual([]);

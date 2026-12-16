@@ -24,6 +24,7 @@ import { StudioBg3dAuthoredEnvironmentCyclesPanel } from "./StudioBg3dAuthoredEn
 import { StudioBg3dEssentialPosePropPanel } from "./StudioBg3dEssentialPosePropPanel";
 import { StudioBg3dRoomBuilderPanel } from "./StudioBg3dRoomBuilderPanel";
 import { StudioBg3dWebtoonBackgroundPicker } from "./StudioBg3dWebtoonBackgroundPicker";
+import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
 import {
   applyStudioBg3dCyclesLayerOverrides,
   buildStudioBg3dCyclesMultiPassPsd,
@@ -32,6 +33,7 @@ import {
 import {
   STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1,
+  STUDIO_BG3D_ENVIRONMENT_CANDIDATES,
   STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES,
   buildStudioBg3dCyclesCompositorLayerPlan,
 } from "./studio-bg3d-environment-catalog";
@@ -456,8 +458,22 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     expect(screen.queryByTestId("bg3d-essential-item-original-3d-blackboard")).toBeNull();
   });
 
-  it("renders StudioBg3dAuthoredEnvironmentCyclesPanel with 10 Authored V1 CC0 environments and 12 V6 Cycles 4-pass render sets (48 PNGs on disk)", () => {
-    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toHaveLength(41);
+  it("원본 배경 10종과 Cycles 12세트(48 PNG)를 보존하고 검사를 통과한 장면만 패널에서 선택한다", () => {
+    // 원본 41종은 복구용으로 보존하되, 토폴로지 검사에서 탈락한 8종은 새 선택에서 제외한다.
+    const cc0Candidates = STUDIO_BG3D_ENVIRONMENT_CANDIDATES.filter(
+      (asset) => asset.provenance.license === "CC0-1.0",
+    );
+    const blocked = STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter(
+      (receipt) => receipt.checks.topology === "failed",
+    );
+    expect(cc0Candidates).toHaveLength(41);
+    expect(blocked).toHaveLength(8);
+    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toHaveLength(33);
+    expect(STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS).toEqual(
+      cc0Candidates.filter((asset) => !blocked.some(
+        (receipt) => receipt.assetId === asset.id && receipt.sha256 === asset.sha256,
+      )),
+    );
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1).toHaveLength(10);
     expect(STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES).toHaveLength(12);
 
@@ -489,6 +505,12 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     fireEvent.click(screen.getByTestId("bg3d-tab-cycles-v6"));
     expect(screen.getByTestId("bg3d-cycles-v6-section")).toBeTruthy();
 
+    const cyclesSelect = screen.getByTestId<HTMLSelectElement>("bg3d-cycles-v6-select");
+    expect([...cyclesSelect.options].map((option) => option.value)).not.toContain(
+      "ts-bg3d-compact_apartment_interior-v6",
+    );
+    const firstSelectableScene = "ts-bg3d-stylized_cafe_interior-v6";
+    expect(cyclesSelect.value).toBe(firstSelectableScene);
     fireEvent.click(screen.getByTestId("bg3d-cycles-pass-btn-depth"));
     expect(screen.getByTestId("bg3d-cycles-active-pass-preview").textContent).toContain(
       "Depth Mist Guide",
@@ -501,11 +523,11 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     });
     fireEvent.click(screen.getByTestId("bg3d-cycles-export-psd"));
     expect(screen.getByTestId("bg3d-cycles-psd-receipt").textContent).toContain(
-      "PSD 생성 완료: ts-bg3d-compact_apartment_interior-v6-cycles-4pass.psd (4레이어",
+      `PSD 생성 완료: ${firstSelectableScene}-cycles-4pass.psd (4레이어`,
     );
 
     fireEvent.click(screen.getByTestId("bg3d-cycles-v6-add-scene"));
-    expect(onAdd).toHaveBeenCalledWith("ts-bg3d-compact_apartment_interior-v6");
+    expect(onAdd).toHaveBeenLastCalledWith(firstSelectableScene);
   });
 
   it("resolves all 11 V8 refined hero prop counterparts and composites 4-pass Cycles PSD buffers accurately", () => {

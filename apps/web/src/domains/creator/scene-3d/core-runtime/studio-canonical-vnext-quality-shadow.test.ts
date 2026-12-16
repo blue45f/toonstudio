@@ -160,12 +160,15 @@ describe("Studio canonical vNext quality shadow", () => {
   it("is reachable from the normal Studio release path but absent from the pointer hot loop", () => {
     const page = readStudioCuttoonEditorSource();
     const releaseStart = page.indexOf("function finishDrawingPointer(");
-    const releaseEnd = page.indexOf("function onStagePointerCancel", releaseStart);
+    const releaseEnd = page.indexOf("return finishDrawingPointer;", releaseStart);
+    const pointerStart = page.indexOf("function onStageDown");
+    expect(pointerStart).toBeGreaterThanOrEqual(0);
+    expect(releaseStart).toBeGreaterThan(pointerStart);
+    expect(releaseEnd).toBeGreaterThan(releaseStart);
     const release = page.slice(releaseStart, releaseEnd);
 
-    expect(page).toMatch(
-      /from ["'].*studio-canonical-vnext-quality-shadow["']/,
-    );
+    expect(page).toContain('from "../brush/canonical-quality-shadow"');
+    expect(page).toContain("const finishDrawingPointer = createStudioCuttoonStagePointerFinishHandler(h, api);");
     expect(release).toContain("const finished = releasePlan.stroke");
     expect(release).toContain("if (hasStudioCanonicalVNextQualityShadowRuntime())");
     expect(release).toContain(
@@ -175,11 +178,7 @@ describe("Studio canonical vNext quality shadow", () => {
     expect(release).toContain("}).catch(() => undefined)");
     expect(page.match(/submitStudioCanonicalVNextQualityShadowFinalParity\(/gu))
       .toHaveLength(1);
-    const pointerStart = page.slice(
-      page.indexOf("function onStageDown"),
-      releaseStart,
-    );
-    expect(pointerStart).not.toContain(
+    expect(page.slice(pointerStart, releaseStart)).not.toContain(
       "submitStudioCanonicalVNextQualityShadowFinalParity(",
     );
   });

@@ -8,14 +8,10 @@
 // 등록된 파일에 하드코딩 상태 문자열이 들어오면 이 테스트가 실패한다.
 // 정당한 예외는 해당 줄에 "i18n-exempt: <사유>" 주석을 단다.
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
 import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * 이 계약이 지키는 표면들 — 1차 등록: 스튜디오 셸(라우트 로딩·실패 표면).
@@ -307,12 +303,14 @@ const GUARDED_FILES = [
   "animatic/StudioAnimaticWorkspacePanel.tsx",
   "bg3d/StudioBg3dActionFooter.tsx",
   "bg3d/StudioBg3dAssetLibraryPanelWithPresets.tsx",
+  "bg3d/StudioBg3dAuthoredEnvironmentCyclesPanel.tsx",
   "bg3d/StudioBg3dCinematicDirectorPanelContent.tsx",
   "bg3d/StudioBg3dCompositionLensPanel.tsx",
   "bg3d/StudioBg3dCutStripPanel.tsx",
   "bg3d/StudioBg3dEnginePanel.tsx",
   "bg3d/StudioBg3dGpuDiagnostics.tsx",
   "bg3d/StudioBg3dInferenceKeyboardPicker.tsx",
+  "bg3d/StudioBg3dKitbashCharacterModelerPanel.tsx",
   "bg3d/StudioBg3dLtPanel.tsx",
   "bg3d/StudioBg3dMeasurementPanel.tsx",
   "bg3d/StudioBg3dPlaceSetPackagePanel.tsx",
@@ -333,14 +331,14 @@ const GUARDED_FILES = [
   "bg3d/StudioBg3dViewPanel.tsx",
   "bg3d/StudioMarketplaceModelImport.tsx",
   "bg3d/StudioMarketplaceModelImportMount.tsx",
+  "bg3d/studio-bg3d-bundled-environment-library.ts",
+  "bg3d/studio-bg3d-editor-recipe-run.ts",
   "brush/stroke-sandbox/StudioBrushIntegratedWorkbench.tsx",
   "brush/stroke-sandbox/StudioBrushProductCataloguePanel.tsx",
-  "brush/stroke-sandbox/StudioBrushV5Composer.tsx",
-  "brush/stroke-sandbox/StudioBrushV5QualityWorkbench.tsx",
-  "brush/stroke-sandbox/StudioBrushV5RuntimeWorkbench.tsx",
-  "brush/stroke-sandbox/StudioBrushV6DraftGuard.tsx",
-  "brush/stroke-sandbox/StudioBrushV6RecipeShelf.tsx",
-  "brush/stroke-sandbox/StudioBrushV6Workbench.tsx",
+  "brush/stroke-sandbox/StudioBrushComposer.tsx",
+  "brush/stroke-sandbox/StudioBrushDraftGuard.tsx",
+  "brush/stroke-sandbox/StudioBrushRecipeShelf.tsx",
+  "brush/stroke-sandbox/StudioBrushWorkbench.tsx",
   "brush/StudioBrushLibraryPanel.tsx",
   "brush/StudioBrushOriginalSourceActions.tsx",
   "brush/StudioBrushTray.tsx",
@@ -364,12 +362,12 @@ const GUARDED_FILES = [
   "character-platform/ui/CharacterPlatformWorkbench.tsx",
   "character-platform/sculpt-workspace/CharacterCameraLensControl.tsx",
   "character-platform/sculpt-workspace/CharacterOutputSizeControls.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperBlenderPackage.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperOutputDock.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperShelf.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperSummaryBar.tsx",
-  "character-platform/sculpt-workspace/CharacterShaperViewportHud.tsx",
-  "character-platform/sculpt-workspace/StudioCharacterShaperDialog.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptBlenderPackage.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptOutputDock.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptShelf.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptSummaryBar.tsx",
+  "character-platform/sculpt-workspace/CharacterSculptViewportHud.tsx",
+  "character-platform/sculpt-workspace/StudioCharacterSculptDialog.tsx",
   "character-platform/sculpt-workspace/StudioStcGuidedFlowPanel.tsx",
   "character-platform/sculpt-workspace/use-character-output-size-issue.ts",
   "color/StudioColorEditor.tsx",
@@ -523,7 +521,7 @@ const GUARDED_FILES = [
 ] as const;
 
 function readGuarded(file: (typeof GUARDED_FILES)[number]): string {
-  return readFileSync(join(HERE, file), "utf-8");
+  return readFileSync(new URL(`../${file}`, import.meta.url), "utf-8");
 }
 
 describe("로딩·실패·에러 문자열 키 기반 계약", () => {
