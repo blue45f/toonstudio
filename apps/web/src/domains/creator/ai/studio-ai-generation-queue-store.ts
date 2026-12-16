@@ -8,6 +8,7 @@ import {
   type StudioAiJob,
   type StudioAiJobApplication,
   type StudioAiJobPreview,
+  type StudioAiJobSettlement,
   type StudioAiPrivacyClass,
   type StudioAiSkillId,
 } from "../studio-ai-job";
@@ -128,9 +129,9 @@ export interface StudioAiGenerationQueueStore {
     mode: StudioAiApplicationMode,
     executor: StudioAiQueueApplyExecutor,
   ): Promise<StudioAiQueueApplyResult>;
-  fail(jobId: string, code: string, message: string): StudioAiJob;
+  fail(jobId: string, code: string, message: string, settlement?: StudioAiJobSettlement): StudioAiJob;
   retry(jobId: string): StudioAiJob;
-  cancel(jobId: string, reason?: string): StudioAiJob;
+  cancel(jobId: string, reason?: string, settlement?: StudioAiJobSettlement): StudioAiJob;
   removeJob(jobId: string): void;
   clearSettled(): void;
   executeQueuedJob(
@@ -399,8 +400,10 @@ export function createStudioAiGenerationQueueStore(options: {
       }
     },
 
-    fail(jobId, code, message) {
-      return replaceJob(transitionStudioAiJob(findJobOrThrow(jobId), { type: "fail", code, message, at: now() }));
+    fail(jobId, code, message, settlement) {
+      return replaceJob(transitionStudioAiJob(findJobOrThrow(jobId), {
+        type: "fail", code, message, at: now(), ...(settlement ? { settlement } : {}),
+      }));
     },
 
     retry(jobId) {
@@ -410,7 +413,7 @@ export function createStudioAiGenerationQueueStore(options: {
       );
     },
 
-    cancel(jobId, reason) {
+    cancel(jobId, reason, settlement) {
       const controller = activeControllers.get(jobId);
       if (controller) {
         controller.abort();
@@ -419,7 +422,10 @@ export function createStudioAiGenerationQueueStore(options: {
       const current = findJobOrThrow(jobId);
       if (current.status === "cancelled" || current.status === "applied") return current;
       return replaceJob(
-        transitionStudioAiJob(current, { type: "cancel", at: now(), ...(reason ? { reason } : {}) }),
+        transitionStudioAiJob(current, {
+          type: "cancel", at: now(), ...(reason ? { reason } : {}),
+          ...(settlement ? { settlement } : {}),
+        }),
       );
     },
 

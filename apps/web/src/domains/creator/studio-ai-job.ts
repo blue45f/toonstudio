@@ -41,9 +41,23 @@ export interface StudioAiJobRequest {
 export interface StudioAiJobPreview {
   readonly previewId: string;
   readonly outputRefs: readonly string[];
+  /**
+   * outputRefs와 같은 순서의 후보 미리보기 이미지 URL. 참조가 불투명
+   * 식별자일 때 생산자가 채운다. 없으면 후보 카드는 대체 표시를 그린다.
+   */
+  readonly outputPreviewUrls?: readonly (string | null)[];
   readonly providerReceiptId?: string;
   readonly estimatedCreditsUsed: number;
   readonly warnings: readonly string[];
+}
+
+/**
+ * 정산 결과. 서버 정산·환불에서 확인한 값만 넣는다.
+ * 모르는 값은 비워 두고, 화면은 예상 크레딧으로 금액을 대신 만들지 않는다.
+ */
+export interface StudioAiJobSettlement {
+  readonly chargedCredits?: number | null;
+  readonly refundedCredits?: number | null;
 }
 
 export interface StudioAiJobApplication {
@@ -77,6 +91,7 @@ export interface StudioAiJob {
   readonly completedAt?: string;
   readonly preview?: StudioAiJobPreview;
   readonly application?: StudioAiJobApplication;
+  readonly settlement?: StudioAiJobSettlement;
   readonly error?: { readonly code: string; readonly message: string };
   readonly audit: readonly StudioAiAuditEntry[];
 }
@@ -90,8 +105,8 @@ export type StudioAiJobEvent =
   | { readonly type: "approve"; readonly at: string }
   | { readonly type: "apply"; readonly at: string; readonly application: StudioAiJobApplication }
   | { readonly type: "retry"; readonly at: string }
-  | { readonly type: "fail"; readonly at: string; readonly code: string; readonly message: string }
-  | { readonly type: "cancel"; readonly at: string; readonly reason?: string };
+  | { readonly type: "fail"; readonly at: string; readonly code: string; readonly message: string; readonly settlement?: StudioAiJobSettlement }
+  | { readonly type: "cancel"; readonly at: string; readonly reason?: string; readonly settlement?: StudioAiJobSettlement };
 
 const SKILL_SET = new Set<string>(STUDIO_AI_SKILLS);
 
@@ -133,6 +148,31 @@ function validatePreview(preview: StudioAiJobPreview): void {
   if (!Number.isFinite(preview.estimatedCreditsUsed) || preview.estimatedCreditsUsed < 0) {
     throw new Error("AI preview credits must be a non-negative number.");
   }
+  if (
+    preview.outputPreviewUrls !== undefined
+    && (preview.outputPreviewUrls.length > preview.outputRefs.length
+      || preview.outputPreviewUrls.some(
+        (url) => url !== null && (typeof url !== "string" || url.length === 0),
+      ))
+  ) {
+    throw new Error("AI preview URLs must align with the output references.");
+  }
+}
+
+function validateSettlement(settlement: StudioAiJobSettlement | undefined): void {
+  if (!settlement) return;
+  for (const value of [settlement.chargedCredits, settlement.refundedCredits]) {
+    if (value !== undefined && value !== null && (!Number.isFinite(value) || value < 0)) {
+      throw new Error("AI settlement credits must be non-negative numbers.");
+    }
+  }
+}
+
+function freezeSettlement(
+  settlement: StudioAiJobSettlement | undefined,
+): StudioAiJobSettlement | undefined {
+  validateSettlement(settlement);
+  return settlement ? Object.freeze({ ...settlement }) : undefined;
 }
 
 function validateApplication(application: StudioAiJobApplication): void {
@@ -251,6 +291,9 @@ export function transitionStudioAiJob(
         preview: Object.freeze({
           ...event.preview,
           outputRefs: Object.freeze([...event.preview.outputRefs]),
+          ...(event.preview.outputPreviewUrls
+            ? { outputPreviewUrls: Object.freeze([...event.preview.outputPreviewUrls]) }
+            : {}),
           warnings: Object.freeze([...event.preview.warnings]),
         }),
         completedAt: event.at,
@@ -289,6 +332,7 @@ export function transitionStudioAiJob(
         progress: 0,
         preview: undefined,
         application: undefined,
+        settlement: undefined,
         error: undefined,
         completedAt: undefined,
         audit: audit(job, event.at, event.type, "queued"),
@@ -303,6 +347,7 @@ export function transitionStudioAiJob(
         ...job,
         status: "failed",
         completedAt: event.at,
+        settlement: freezeSettlement(event.settlement),
         error: Object.freeze({ code: event.code, message: event.message }),
         audit: audit(job, event.at, event.type, "failed", event.code),
       });
@@ -317,6 +362,7 @@ export function transitionStudioAiJob(
         ...job,
         status: "cancelled",
         completedAt: event.at,
+        settlement: freezeSettlement(event.settlement) ?? job.settlement,
         audit: audit(job, event.at, event.type, "cancelled", event.reason),
       });
     }

@@ -145,7 +145,55 @@ describe("StudioAiJobQueuePanel", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("TIMEOUT");
     expect(screen.getByText(/실패한 작업의 결과는 원고에 적용되지 않았어요/u)).toBeTruthy();
+    // 정산 데이터가 없으면 환불 금액 숫자를 표시하지 않는다.
+    expect(screen.queryByTestId("studio-ai-job-refund-job-failed")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: /다시 생성/ })[2]);
     expect(onRetry).toHaveBeenCalledWith("job-failed");
+  });
+
+  it("후보 미리보기 URL과 정산 환불 금액을 숫자로 보인다", () => {
+    const running = transitionStudioAiJob(
+      transitionStudioAiJob(
+        transitionStudioAiJob(makeDraftJob({ id: "job-preview-img" }), {
+          type: "request-confirmation",
+          at: "2026-11-19T09:00:01.000Z",
+        }),
+        { type: "confirm", accepted: true, at: "2026-11-19T09:00:02.000Z" },
+      ),
+      { type: "start", at: "2026-11-19T09:00:03.000Z" },
+    );
+    const previewReady = transitionStudioAiJob(running, {
+      type: "preview",
+      at: "2026-11-19T09:00:04.000Z",
+      preview: {
+        previewId: "prev-img",
+        outputRefs: ["asset-out-1", "asset-out-2"],
+        outputPreviewUrls: ["https://cdn.example/out-1.png", null],
+        estimatedCreditsUsed: 4,
+        warnings: [],
+      },
+    });
+    const failed = transitionStudioAiJob(
+      { ...running, id: "job-refunded" },
+      {
+        type: "fail",
+        code: "TIMEOUT",
+        message: "응답 시간이 초과되었습니다.",
+        at: "2026-11-19T09:00:05.000Z",
+        settlement: { chargedCredits: 25, refundedCredits: 25 },
+      },
+    );
+
+    render(<StudioAiJobQueuePanel jobs={[previewReady, failed]} />);
+
+    expect(screen.getByRole("img", { name: "후보 1 미리보기" }).getAttribute("src")).toBe(
+      "https://cdn.example/out-1.png",
+    );
+    expect(screen.getByTestId("studio-generation-candidate-preview-empty-asset-out-2")).toBeTruthy();
+
+    const refund = screen.getByTestId("studio-ai-job-refund-job-refunded");
+    expect(refund.getAttribute("data-refund-state")).toBe("refunded");
+    expect(refund.textContent).toContain("환불");
+    expect(refund.textContent).toContain("25 C · ₩250");
   });
 });

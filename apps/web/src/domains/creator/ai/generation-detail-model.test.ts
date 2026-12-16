@@ -6,6 +6,8 @@ import {
   buildStudioGenerationStatusView,
   buildStudioGenerationTrustSurface,
   formatStudioCredits,
+  resolveStudioCandidatePreviewUrl,
+  studioCandidateOptionsFromOutputRefs,
 } from "./generation-detail-model";
 
 const CANDIDATES = [
@@ -45,6 +47,38 @@ describe("후보 비교·채택 모델", () => {
     expect(undecided.nextAction).toBe("decide");
   });
 
+  it("후보 참조를 미리보기 이미지 URL로 해석하고 불투명 참조는 비워 둔다", () => {
+    expect(resolveStudioCandidatePreviewUrl("asset-out-1")).toBeNull();
+    expect(resolveStudioCandidatePreviewUrl("draft-job-1")).toBeNull();
+    expect(resolveStudioCandidatePreviewUrl("https://cdn.example/out.png")).toBe(
+      "https://cdn.example/out.png",
+    );
+    expect(resolveStudioCandidatePreviewUrl("/assets/out.png")).toBe("/assets/out.png");
+    expect(resolveStudioCandidatePreviewUrl("data:image/png;base64,AAAA")).toBe(
+      "data:image/png;base64,AAAA",
+    );
+    expect(resolveStudioCandidatePreviewUrl("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=")).toBeNull();
+    expect(resolveStudioCandidatePreviewUrl("javascript:alert(1)")).toBeNull();
+    expect(resolveStudioCandidatePreviewUrl("http://cdn.example/out.png", null, "https://app.example")).toBeNull();
+    expect(
+      resolveStudioCandidatePreviewUrl("asset-out-1", "https://cdn.example/thumb.png"),
+    ).toBe("https://cdn.example/thumb.png");
+
+    const options = studioCandidateOptionsFromOutputRefs(
+      ["asset-out-1", "https://cdn.example/out-2.png", "asset-out-3"],
+      {
+        outputPreviewUrls: [null, null, "/assets/out-3.png"],
+        previewUrlByRef: { "asset-out-1": "data:image/webp;base64,AAAA" },
+      },
+    );
+    expect(options.map((option) => option.previewUrl)).toEqual([
+      "data:image/webp;base64,AAAA",
+      "https://cdn.example/out-2.png",
+      "/assets/out-3.png",
+    ]);
+    expect(options.map((option) => option.label)).toEqual(["후보 1", "후보 2", "후보 3"]);
+  });
+
   it("중복 후보 id는 한 번만 센다", () => {
     const comparison = buildStudioCandidateComparison(
       [...CANDIDATES, { id: "out-1", label: "후보 1 사본" }],
@@ -76,7 +110,31 @@ describe("생성 상태 표시 모델", () => {
     });
     expect(charged.failureReasonKo).toContain("TIMEOUT");
     expect(charged.refundNoticeKo).toBe("차감된 12 C · ₩120은 자동 환불돼요.");
+    expect(charged.refund).toEqual({
+      credits: 12,
+      krw: 120,
+      state: "pending",
+      labelKo: "환불 예정",
+      amountKo: "12 C · ₩120",
+    });
     expect(charged.canRetry).toBe(true);
+
+    const refunded = buildStudioGenerationStatusView({
+      status: "failed",
+      progress: 0.4,
+      error: { code: "TIMEOUT", message: "응답 시간이 초과됐어요." },
+      estimatedCredits: 12,
+      chargedCredits: 12,
+      refundedCredits: 12,
+    });
+    expect(refunded.refundNoticeKo).toBe("12 C · ₩120을 돌려줬어요.");
+    expect(refunded.refund).toEqual({
+      credits: 12,
+      krw: 120,
+      state: "refunded",
+      labelKo: "환불",
+      amountKo: "12 C · ₩120",
+    });
 
     const unknownCharge = buildStudioGenerationStatusView({
       status: "failed",
@@ -85,6 +143,8 @@ describe("생성 상태 표시 모델", () => {
       estimatedCredits: 12,
     });
     expect(unknownCharge.refundNoticeKo).toBe("차감된 크레딧이 있으면 자동 환불돼요.");
+    // 정산 데이터가 없으면 예상값으로 환불 금액 숫자를 만들지 않는다.
+    expect(unknownCharge.refund).toBeNull();
 
     const free = buildStudioGenerationStatusView({
       status: "failed",
@@ -103,6 +163,25 @@ describe("생성 상태 표시 모델", () => {
       expect(view.canCancel).toBe(false);
       expect(view.refundNoticeKo).toBeNull();
     }
+  });
+
+  it("취소는 실제로 돌려준 금액이 있을 때만 환불 숫자를 보인다", () => {
+    const chargedOnly = buildStudioGenerationStatusView({
+      status: "cancelled",
+      progress: 0.5,
+      chargedCredits: 30,
+    });
+    expect(chargedOnly.refund).toBeNull();
+    expect(chargedOnly.refundNoticeKo).toBeNull();
+
+    const refunded = buildStudioGenerationStatusView({
+      status: "cancelled",
+      progress: 0.5,
+      chargedCredits: 30,
+      refundedCredits: 30,
+    });
+    expect(refunded.refund?.amountKo).toBe("30 C · ₩300");
+    expect(refunded.refundNoticeKo).toBe("30 C · ₩300을 돌려줬어요.");
   });
 
   it("크레딧은 10원 단가로 금액을 함께 보인다", () => {

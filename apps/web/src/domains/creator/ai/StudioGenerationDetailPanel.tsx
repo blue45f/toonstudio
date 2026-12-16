@@ -1,7 +1,10 @@
-import { Check, Fingerprint, Lock, Pause, RefreshCw, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+
+import { Check, Fingerprint, ImageIcon, ImageOff, Lock, Pause, RefreshCw, ShieldCheck } from "lucide-react";
 
 import {
   buildStudioCandidateComparison,
+  resolveStudioCandidatePreviewUrl,
   studioCandidateDecisionLabelKo,
   type StudioCandidateDecision,
   type StudioCandidateDecisionMap,
@@ -25,6 +28,71 @@ function DecisionIcon({ decision }: { readonly decision: StudioCandidateDecision
   if (decision === "adopt") return <Check size={13} aria-hidden="true" />;
   if (decision === "hold") return <Pause size={13} aria-hidden="true" />;
   return <RefreshCw size={13} aria-hidden="true" />;
+}
+
+/**
+ * 후보 실제 이미지. 불러오는 동안 스켈레톤, 실패하면 대체 표시를 그린다.
+ * 미리보기 URL이 없는 후보는 이미지를 지어내지 않고 없음으로 표시한다.
+ */
+function CandidatePreview({ candidate }: { readonly candidate: StudioGenerationCandidateOption }) {
+  const previewUrl = resolveStudioCandidatePreviewUrl(candidate.id, candidate.previewUrl);
+  const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
+  const [seenUrl, setSeenUrl] = useState(previewUrl);
+  if (seenUrl !== previewUrl) {
+    setSeenUrl(previewUrl);
+    setState("loading");
+  }
+
+  if (!previewUrl) {
+    return (
+      <div
+        data-testid={`studio-generation-candidate-preview-empty-${candidate.id}`}
+        className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 rounded-lg bg-raised text-fg-3"
+      >
+        <ImageIcon size={20} aria-hidden="true" />
+        <span className="text-xs">미리보기 없음</span>
+      </div>
+    );
+  }
+  if (state === "error") {
+    return (
+      <div
+        role="img"
+        aria-label={`${candidate.label} 미리보기를 불러오지 못했어요`}
+        data-testid={`studio-generation-candidate-preview-error-${candidate.id}`}
+        className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1.5 rounded-lg bg-raised text-fg-3"
+      >
+        <ImageOff size={20} aria-hidden="true" />
+        <span className="text-xs">미리보기를 불러오지 못했어요</span>
+      </div>
+    );
+  }
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-raised">
+      {state === "loading" && (
+        <div
+          aria-hidden="true"
+          data-testid={`studio-generation-candidate-preview-loading-${candidate.id}`}
+          className="skeleton absolute inset-0"
+        />
+      )}
+      <img
+        key={previewUrl}
+        src={previewUrl}
+        alt={`${candidate.label} 미리보기`}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        referrerPolicy="no-referrer"
+        onLoad={() => setState("loaded")}
+        onError={() => setState("error")}
+        className={cn(
+          "absolute inset-0 h-full w-full object-cover transition-opacity duration-150 motion-reduce:transition-none",
+          state === "loaded" ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </div>
+  );
 }
 
 function TrustIcon({ id }: { readonly id: StudioGenerationTrustItem["id"] }) {
@@ -176,6 +244,7 @@ export function StudioGenerationDetailPanel({
                   </span>
                 )}
               </div>
+              <CandidatePreview candidate={row.candidate} />
               <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`${row.candidate.label} 결정`}>
                 {DECISIONS.map((decision) => {
                   const active = row.decision === decision;
