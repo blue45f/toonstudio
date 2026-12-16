@@ -1,6 +1,6 @@
 //! ToonStudio 64-bit Native 통합 실시간 데이터 플레인 (`studio-realtime-data-plane`).
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

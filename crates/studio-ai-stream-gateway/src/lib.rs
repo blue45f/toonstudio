@@ -1,13 +1,13 @@
 //! ToonStudio 64-bit 네이티브 다중 LLM·TTS 제로포즈 스트리밍 게이트웨이 (`studio-ai-stream-gateway`).
 //!
-//! - `#![deny(unsafe_code)]` 기반 100% 메모리 안전 Rust로 구현된 초저지연 AI 프록시 및 RAG 오케스트레이터다.
+//! - `#![forbid(unsafe_code)]` 기반 100% 메모리 안전 Rust로 구현된 초저지연 AI 프록시 및 RAG 오케스트레이터다.
 //! - 기존 Node.js(`apps/api/src/modules/studio-ai`)의 두 가지 핵심 병목을 해결한다:
 //!   1. `stream: false` 전체 JSON 버퍼링 -> 추론 시작 전 확정 거절만 폴백하는 **제로포즈 SSE(`text/event-stream`) 증분 중계**
 //!   2. `creator-intelligence-core.ts`의 최대 `5.46 MiB` Base64 오디오 V8 힙 이중 복사 -> **고정 `16 KiB` 바이너리 오디오 청크 스트리밍**
 //! - `BackendCapabilityGatewayDispatcher`(`application/vnd.toonstudio.capability-gateway+json; version=1`)
 //!   프로토콜과 바이트-정확히 호환되어 `apps/api`가 무중단으로 사이드카 위임 호출할 수 있다.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod provider_router;
 pub mod quota_fence;

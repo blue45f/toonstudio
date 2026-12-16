@@ -12,7 +12,7 @@
     "wasmBindgenBinarySha256": "6528865c149da887f7606d8684d5aba9323724679257c722e6365dab5796a108"
   },
   "source": {
-    "sha256": "c472279864b51dad29755fb83c29b249a783d3ef1d908fce6bb737847ec9db55",
+    "sha256": "d713e9aea66dba1a51ff47aafdc295dacab7f2d33e332c63659adbcfe73483c4",
     "roots": [
       {
         "path": "crates/studio-engine-vello/Cargo.lock",
@@ -26,8 +26,8 @@
       },
       {
         "path": "crates/studio-engine-vello/src",
-        "files": 13,
-        "sha256": "21a8d84ff31b27be7a5dc321299c8bafb418ea30d9f8b49a1ad39cec0b802997"
+        "files": 14,
+        "sha256": "71ccf6d2e56c5e47835803d10b3d4a9603443045544cb455ed13f1632d9e98f4"
       },
       {
         "path": "crates/vendor/velato",
@@ -187,7 +187,7 @@
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm",
-          "sha256": "15529d69574dfa397b270e433f77f5be52da0af82dca98cd6828bd2c5f743cc4"
+          "sha256": "35e8a54b47ddd84661ba1a3de7fdd3856c7a79cd3dd8cb568bb080558cba70d5"
         },
         {
           "path": "pkg/studio_engine_vello_bg.wasm.d.ts",
@@ -376,19 +376,19 @@
         },
         {
           "path": "pkg-gpu/studio_engine_vello.d.ts",
-          "sha256": "51571f3108f9fd94e49ad7809176bf6ea707ae52e6c1a697ab300cd8aa017984"
+          "sha256": "f82b77a5217884a125a0d3a7074e1c55d0f6677184a7f445239614ef56a90eec"
         },
         {
           "path": "pkg-gpu/studio_engine_vello.js",
-          "sha256": "3798de3fd20e132d08450c1bd58b4c891e34d362d024353c82d101215a8a0ed0"
+          "sha256": "0c44b5a8099a3b3d062e82bbd2dfa9d37a5096a8c99b98ae6481de64fea107e5"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm",
-          "sha256": "7baf73d1c82f3062cdbf487b77a802192feff414de87b833d3d4b6b40974b76d"
+          "sha256": "d50536874612feb237b186e12de572e8c3fac6a56bd8db93bd79cb90df9e742b"
         },
         {
           "path": "pkg-gpu/studio_engine_vello_bg.wasm.d.ts",
-          "sha256": "1f7c40bd5884253f3fcdb910279e1718b654131a3ea4ef7220e6a3299e6263ab"
+          "sha256": "e6df60b4cbbf048525e318d06feae4afa44db63c9f4fbdf97e1764ea7c2b3f72"
         }
       ]
     }

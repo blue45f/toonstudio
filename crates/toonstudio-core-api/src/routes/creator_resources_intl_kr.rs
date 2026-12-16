@@ -338,7 +338,7 @@ fn search_neis(
 fn value_rows(v: Option<&Value>) -> Vec<&Value> {
     match v {
         Some(Value::Array(arr)) => arr.iter().collect(),
-        Some(Value::Object(_)) => vec![v.unwrap()],
+        Some(obj @ Value::Object(_)) => vec![obj],
         _ => Vec::new(),
     }
 }

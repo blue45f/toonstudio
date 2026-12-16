@@ -58,9 +58,21 @@ pub fn decode_index_versions(raw: &[u8]) -> Result<Vec<IndexVersionEntry>, ToonD
                 context: "인덱스 버전 레코드 길이 부족".into(),
             });
         }
-        let xmin = u64::from_le_bytes(raw[pos..pos + 8].try_into().unwrap());
+        let xmin_bytes: [u8; 8] =
+            raw[pos..pos + 8]
+                .try_into()
+                .map_err(|_| ToonDbError::Corrupted {
+                    context: "인덱스 xmin 바이트 손상".into(),
+                })?;
+        let xmin = u64::from_le_bytes(xmin_bytes);
         let has_xmax = raw[pos + 8] != 0;
-        let xmax_val = u64::from_le_bytes(raw[pos + 9..pos + 17].try_into().unwrap());
+        let xmax_bytes: [u8; 8] =
+            raw[pos + 9..pos + 17]
+                .try_into()
+                .map_err(|_| ToonDbError::Corrupted {
+                    context: "인덱스 xmax 바이트 손상".into(),
+                })?;
+        let xmax_val = u64::from_le_bytes(xmax_bytes);
         let pk_len = u16::from_le_bytes([raw[pos + 17], raw[pos + 18]]) as usize;
         pos += 19;
         if pos + pk_len > raw.len() {
