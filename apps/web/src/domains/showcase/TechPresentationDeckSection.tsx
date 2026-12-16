@@ -293,7 +293,6 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <h2 id="tech-presentation-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">{copy.heading}</h2>
-            <p className="mt-1.5 text-sm leading-6 text-fg-2">{copy.subtitle}</p>
           </div>
           <nav aria-label={copy.heading} className="flex flex-wrap gap-2">
             <Link href="/about/technology/deck" data-testid="tech-deck-link-full-deck" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
@@ -389,7 +388,12 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
+        {/* 한 화면에는 제목·요약·도식만 두고 설명 카드는 접어 둔다. */}
+        <details className="rounded-2xl border border-line bg-card px-4 py-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg">
+            {copy.detailSummary}
+          </summary>
+          <div className="grid gap-3 pb-3 md:grid-cols-3">
           <div data-testid="tech-deck-why-chosen" className="rounded-2xl border border-line bg-card p-4">
             <p className="flex items-center gap-1.5 text-xs font-bold text-accent"><Compass size={14} aria-hidden="true" /><span>{copy.whyChosen}</span></p>
             <p className="mt-2 text-xs leading-6 text-fg-2 sm:text-sm">{pick(activeSlide.whyChosen, locale)}</p>
@@ -404,7 +408,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="mt-3 grid gap-3 pb-3 md:grid-cols-2">
           <div data-testid="tech-deck-plain-background" className="rounded-2xl border border-line bg-raised p-4">
             <p className="flex items-center gap-1.5 text-xs font-bold text-fg"><BookOpen size={14} className="text-accent" aria-hidden="true" /><span>{copy.plainBg}</span></p>
             <p className="mt-2 text-xs leading-6 text-fg-2 sm:text-sm">{pick(activeSlide.plainBackground, locale)}</p>
@@ -413,7 +417,8 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
             <p className="flex items-center gap-1.5 text-xs font-bold text-fg"><ShieldCheck size={14} className="text-warn" aria-hidden="true" /><span>{copy.tradeoff}</span></p>
             <p className="mt-2 text-xs leading-6 text-fg-2 sm:text-sm">{pick(activeSlide.tradeoff, locale)}</p>
           </div>
-        </div>
+          </div>
+        </details>
 
         {showSpeakerNotes ? (
           <aside data-testid="tech-deck-speaker-notes" className="rounded-2xl border border-accent bg-accent-soft p-4">
@@ -433,8 +438,8 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
       </article>
 
       {/* 3. 전체 18장 목차 점프 보드 */}
-      <details open data-testid="tech-deck-toc" className="rounded-3xl border border-line bg-panel p-5">
-        <summary className="cursor-pointer list-none text-sm font-bold text-fg sm:text-base">{copy.tocSummary}</summary>
+      <details data-testid="tech-deck-toc" className="rounded-3xl border border-line bg-panel p-5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-fg sm:text-base">{copy.tocSummary}</summary>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {TECH_PRESENTATION_SLIDES.map((slide, idx) => {
             const active = idx === slideIndex;
@@ -461,6 +466,11 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
       </details>
 
       {/* 4. WebRTC 24파일 프로토콜 · 8대 권위 매트릭스 & 실측 희귀 웹 API 18종 카탈로그 */}
+      {/* 부록(WebRTC·AI 그리드·용어집)은 기본으로 접어 한 화면 밀도를 낮춘다. */}
+      <details data-testid="tech-deck-appendix" className="space-y-8">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-3xl border border-line bg-panel px-5 text-sm font-bold text-fg sm:text-base">
+          {copy.appendixSummary}
+        </summary>
       <TechWebRtcAndRareApiShowcase locale={locale} onJumpToSlide={(idx) => goToSlide(idx, true)} />
 
       {/* 5. AI 보조·어시스턴트 8대 핵심 엔진 그리드 */}
@@ -607,6 +617,7 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
           </div>
         )}
       </div>
+      </details>
     </section>
   );
 }
