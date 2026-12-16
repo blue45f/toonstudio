@@ -43,15 +43,17 @@ for (const event of ['push', 'workflow_dispatch']) {
   for (const mismatch of [false, true]) {
     test(`the actual ${event} source step ${mismatch ? 'rejects stale source' : 'binds the checked-out SHA'}`, () => {
       const directory = mkdtempSync(join(tmpdir(), 'studio-gpu-soak-workflow-'));
+      // git hook(pre-push 등)이 전달한 GIT_DIR 등이 임시 저장소를 오염시키지 않게 제거한다.
+      const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
       try {
-        execFileSync('git', ['init', '-q', directory]);
-        execFileSync('git', ['-c', 'user.name=QA Fixture', '-c', 'user.email=qa@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture'], { cwd: directory });
-        const actual = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim();
+        execFileSync('git', ['init', '-q', directory], { env: cleanEnv });
+        execFileSync('git', ['-c', 'user.name=QA Fixture', '-c', 'user.email=qa@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture'], { cwd: directory, env: cleanEnv });
+        const actual = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8', env: cleanEnv }).trim();
         const expected = mismatch ? '0'.repeat(40) : actual;
         const evidence = join(directory, 'evidence');
         const result = spawnSync('/bin/bash', ['-e', '-c', job.steps.find((step) => step.id === 'source').run], {
           cwd: directory, encoding: 'utf8',
-          env: { ...process.env, GITHUB_EVENT_NAME: event, EXPECTED_SHA: expected,
+          env: { ...cleanEnv, GITHUB_EVENT_NAME: event, EXPECTED_SHA: expected,
             GITHUB_SHA: event === 'push' ? expected : actual, GITHUB_REF: 'refs/heads/release/salvage-integration-20260908',
             QA_SUITE: job.env.QA_SUITE, QA_CASE: job.env.QA_CASE, QA_EVIDENCE_DIR: evidence },
         });

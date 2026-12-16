@@ -10,13 +10,19 @@ import { measureSourceLayout, repositoryFiles, validateSourceLayout } from "./va
 
 test("미스테이징 이동과 신규 소스를 검사하고 무시된 산출물은 제외한다", () => {
   const root = mkdtempSync(join(tmpdir(), "toonstudio-source-layout-"));
+  // git hook(pre-push 등)이 전달한 GIT_DIR 등이 임시 저장소 git 명령을 오염시키지 않게 제거한다.
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
+  const previousGitEnv = Object.fromEntries(
+    Object.keys(process.env).filter((key) => key.startsWith("GIT_")).map((key) => [key, process.env[key]]),
+  );
+  for (const key of Object.keys(previousGitEnv)) delete process.env[key];
   try {
     const creator = "apps/web/src/domains/creator";
     mkdirSync(join(root, creator, "localization"), { recursive: true });
     writeFileSync(join(root, creator, "loader.ts"), "export {};\n");
     writeFileSync(join(root, ".gitignore"), "ignored/\n");
-    execFileSync("git", ["init", "--quiet"], { cwd: root });
-    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["init", "--quiet"], { cwd: root, env: cleanEnv });
+    execFileSync("git", ["add", "."], { cwd: root, env: cleanEnv });
     renameSync(join(root, creator, "loader.ts"), join(root, creator, "localization/loader.ts"));
     writeFileSync(join(root, creator, "new.ts"), "export {};\n");
     mkdirSync(join(root, "ignored"));
@@ -29,9 +35,10 @@ test("미스테이징 이동과 신규 소스를 검사하고 무시된 산출�
       budgets: measureSourceLayout([]),
     });
     assert.deepEqual(failures, ["creatorRootFiles increased to 1 (budget 0)"]);
-    execFileSync("git", ["add", "."], { cwd: root });
+    execFileSync("git", ["add", "."], { cwd: root, env: cleanEnv });
     assert.deepEqual(repositoryFiles(root).sort(), beforeStaging);
   } finally {
+    Object.assign(process.env, previousGitEnv);
     rmSync(root, { recursive: true, force: true });
   }
 });

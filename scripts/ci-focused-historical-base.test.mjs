@@ -14,7 +14,7 @@ test("main이 전진해도 PR 변경 경로와 헤어 렌더러를 이벤트 기
   const complete = join(root, "complete");
   const wearable = join(root, "wearable");
   const env = {
-    ...process.env,
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
     GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_AUTHOR_NAME: "CI Fixture", GIT_AUTHOR_EMAIL: "ci@example.invalid",
     GIT_COMMITTER_NAME: "CI Fixture", GIT_COMMITTER_EMAIL: "ci@example.invalid",
