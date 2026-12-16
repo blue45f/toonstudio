@@ -36,27 +36,27 @@ fn request(
     }
     res.json()
 }
-fn with_restart(test: impl Fn(&mut KeepAliveClient, &RustDbStorage, &str, &str, bool)) {
+pub(super) fn with_restart(test: impl Fn(&mut KeepAliveClient, &RustDbStorage, &str, &str, bool)) {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../target")
         .join(random_uuid_v4());
-    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir_all(&dir).expect("WAL 경로");
     for restart in [false, true] {
-        let db = Arc::new(RustDbStorage::open_file(dir.join("boards.db")).unwrap());
+        let db = Arc::new(RustDbStorage::open_file(dir.join("boards.db")).expect("WAL 열기"));
         if !restart {
             seed_role_user(db.as_ref(), "admin", "admin@boards.test", "admin");
             seed_role_user(db.as_ref(), "operator", "operator@boards.test", "operator");
         }
-        let app =
-            CoreApiApp::try_with_storage(base_config(), db.clone(), db.backend_label()).unwrap();
-        let handle = app.spawn_ephemeral().unwrap();
+        let app = CoreApiApp::try_with_storage(base_config(), db.clone(), db.backend_label())
+            .expect("API 초기화");
+        let handle = app.spawn_ephemeral().expect("HTTP 서버");
         let mut c = KeepAliveClient::connect(handle.addr());
         let admin = login_cookie(&mut c, "admin@boards.test");
         let op = login_cookie(&mut c, "operator@boards.test");
         test(&mut c, &db, &admin, &op, restart);
         handle.shutdown();
     }
-    fs::remove_dir_all(dir).unwrap();
+    fs::remove_dir_all(dir).expect("WAL 정리");
 }
 #[test]
 fn quality_role_gate_and_immutable_revision_history() {
@@ -163,7 +163,7 @@ fn submission_owner_isolation_conflict_and_export() {
         assert_eq!(latest["board"]["tasks"], saved["board"]["tasks"]);
     });
 }
-fn call(
+pub(super) fn call(
     c: &mut KeepAliveClient,
     cookie: &str,
     method: &str,

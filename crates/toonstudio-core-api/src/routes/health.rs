@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 29] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 33] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -40,21 +40,23 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 29] = [
     ("submission-review", "/api/admin/final-submission/*"),
     ("promotion", "/api/promotions/*"),
     ("studio-team-trash", "/api/creator/trash, /api/creator/works/:id/{trash,restore,permanent}, /api/admin/trash/purge-expired"),
+    ("business-plan", "/api/admin/business-plan/*"),
+    ("creator-ecosystem", "/api/creator-ecosystem/*, /api/admin/creator-ecosystem/*"),
+    ("studio-virtual-space-booking", "/api/studio/space/{bookings,waitlist,gallery-likes}/*"),
+    ("ip-governance", "/api/ip-governance/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 33] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 29] = [
     ("admin", "/api/admin/*"),
     (
         "admin-production-changes",
         "/api/admin/production-changes/*",
     ),
     ("admin-workspace", "/api/admin/workspaces/toonstudio/*"),
-    ("business-plan", "/api/admin/business-plan/*"),
     ("collaboration", "/api/collaborations/*"),
     ("community", "/api/community/*"),
     ("corporate-billing", "/api/organizations/:id/{corporate-billing,tax-invoices,corporate-payments}/*, /api/admin/corporate-billing/*"),
     ("corporate-quotation", "/api/organizations/:id/quotations/*, /api/admin/corporate-quotations/*"),
-    ("creator-ecosystem", "/api/creator-ecosystem/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
     (
@@ -69,7 +71,6 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 33] = [
         "/api/admin/{incident-status,incident-monitor,incidents}/*",
     ),
     ("integration-platform", "/api/integrations/*"),
-    ("ip-governance", "/api/ip-governance/*"),
     ("marketplace-settlement", "/api/marketplace/settlements/*"),
     ("meeting", "/api/collaborations/rooms/*"),
     ("membership-operations", "/api/membership/operations/*"),
@@ -84,8 +85,7 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 33] = [
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
     ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
     ("studio-virtual-space-access", "/api/studio/space/access/*"),
-    ("studio-virtual-space-booking", "/api/studio/space/*"),
-    ("studio-virtual-space-decoration", "/api/studio/space/*"),
+    ("studio-virtual-space-decoration", "/api/studio/space/{decoration,furniture}/*"),
     ("supporter-payment", "/api/supporter-payments/*"),
     ("team-subscription-billing", "/api/team-subscriptions/*"),
 ];

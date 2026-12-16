@@ -18,6 +18,9 @@ impl Actor {
 pub(super) struct Profile {
     pub name: Option<String>,
     pub email: Option<String>,
+    pub avatar: Option<String>,
+    pub active: bool,
+    pub role: String,
 }
 #[derive(Default)]
 pub(super) struct Profiles(HashMap<String, Profile>);
@@ -65,7 +68,7 @@ impl CoreState {
             let unavailable = || database_unavailable_503("user.profiles");
             let rows = pg
                 .query(
-                    r#"SELECT id::text, name::text, CASE WHEN $2 THEN email::text END
+                    r#"SELECT id::text, name::text, CASE WHEN $2 THEN email::text END, avatar::text,status::text,role::text
                    FROM "user" WHERE id::text = ANY($1::text[])"#,
                     &[&ids, &include_email],
                 )
@@ -74,7 +77,19 @@ impl CoreState {
                 let id: String = r.try_get(0).map_err(|_| unavailable())?;
                 let name = r.try_get(1).map_err(|_| unavailable())?;
                 let email = r.try_get(2).map_err(|_| unavailable())?;
-                profiles.0.insert(id, Profile { name, email });
+                let avatar = r.try_get(3).map_err(|_| unavailable())?;
+                let status: String = r.try_get(4).map_err(|_| unavailable())?;
+                let role = r.try_get(5).map_err(|_| unavailable())?;
+                profiles.0.insert(
+                    id,
+                    Profile {
+                        name,
+                        email,
+                        avatar,
+                        active: status == "active",
+                        role,
+                    },
+                );
             }
         } else {
             for id in ids {
@@ -83,6 +98,9 @@ impl CoreState {
                         u.id,
                         Profile {
                             name: u.name,
+                            avatar: Some(u.avatar),
+                            active: u.status == "active",
+                            role: u.role,
                             email: include_email.then_some(u.email),
                         },
                     );

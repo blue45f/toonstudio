@@ -1,6 +1,9 @@
 //! Journal-backed operations boards. Keep each ledger in a separate revision
 //! stream; neither the request body nor forwarded identity headers grant access.
+mod business_plan;
 mod coordination;
+mod plan_schema;
+pub(super) use business_plan::Plan;
 mod quality;
 mod quality_schema;
 mod submission;
@@ -21,6 +24,7 @@ pub(super) use submission::Submissions;
 
 #[derive(Default)]
 pub(super) struct Boards {
+    pub plan: Mutex<Plan>,
     pub quality: Mutex<Quality>,
     pub submissions: Mutex<Submissions>,
 }
@@ -67,6 +71,22 @@ pub(super) fn handle(
     let read = matches!(req.method, HttpMethod::Get | HttpMethod::Head);
     let post = req.method == HttpMethod::Post;
     let data = match path {
+        "business-plan" | "business-plan/export" | "business-plan/access" if read => {
+            let actor = staff(ctx, state, false, false)?;
+            // 조회와 내보내기도 접근 감사 기록이 남아야 성공한다.
+            run(state, &state.boards.plan, false, |plan| {
+                plan.read(&actor, path)
+            })?
+        }
+        "business-plan/claim" | "business-plan/access" | "business-plan/save" if post => {
+            let actor = staff(ctx, state, false, false)?;
+            let body = parse_json(req)?;
+            run(state, &state.boards.plan, false, |plan| match path {
+                "business-plan/claim" => plan.claim(&actor, body),
+                "business-plan/access" => plan.change(state, &actor, body),
+                _ => plan.save(&actor, body),
+            })?
+        }
         "quality/nestjs" if read || post => {
             let actor = staff(ctx, state, post, true)?;
             let input = post.then(|| parse_json(req)).transpose()?;

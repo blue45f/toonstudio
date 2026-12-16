@@ -14,6 +14,7 @@ pub mod catalog_stateless;
 pub mod commerce;
 pub mod community_participation;
 pub mod creator_analytics;
+mod creator_ecosystem;
 pub mod creator_resources;
 pub mod creator_resources_books_ref;
 pub mod creator_resources_contract;
@@ -33,6 +34,7 @@ pub mod domain_store;
 mod domain_users;
 pub mod feedback;
 pub mod health;
+mod ip_governance;
 pub mod learning;
 pub mod legal;
 pub mod me;
@@ -43,6 +45,7 @@ pub mod operation_policy;
 mod promotion;
 pub mod research;
 pub mod research_provider;
+mod space_booking;
 pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
@@ -78,6 +81,9 @@ pub struct CoreState {
     promotions: std::sync::Mutex<promotion::Feed>,
     promotion_quotas: promotion::Quotas,
     support: std::sync::Mutex<creator_support::Support>,
+    governance: std::sync::Mutex<ip_governance::Governance>,
+    ecosystem: std::sync::Mutex<creator_ecosystem::Ecosystem>,
+    library_limits: creator_ecosystem::LibraryLimits,
     boards: admin_boards::Boards,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
@@ -146,6 +152,9 @@ impl CoreState {
             promotions: Default::default(),
             promotion_quotas: Default::default(),
             support: Default::default(),
+            governance: Default::default(),
+            ecosystem: Default::default(),
+            library_limits: Default::default(),
             boards: Default::default(),
             config,
             storage,
@@ -208,6 +217,14 @@ impl CoreState {
 }
 
 pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
+    dispatch_from_peer(req, state, None)
+}
+
+pub(crate) fn dispatch_from_peer(
+    req: &HttpRequest,
+    state: &CoreState,
+    peer: Option<std::net::IpAddr>,
+) -> HttpResponse {
     let request_id = resolve_request_id(req);
     if let Some(res) = check_edge_origin_auth(req, &state.config, &request_id) {
         return res;
@@ -251,7 +268,7 @@ pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
         return res;
     }
 
-    match route_request(req, &ctx, resolved.pg_user.as_ref(), state) {
+    match route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
         Ok(mut res) => {
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
@@ -304,6 +321,7 @@ fn route_request(
     req: &HttpRequest,
     ctx: &RequestContext,
     pg_auth_user: Option<&PgAuthUser>,
+    peer: Option<std::net::IpAddr>,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     let db = state.storage.as_ref();
@@ -405,6 +423,12 @@ fn route_request(
         if let Some(res) = creator_support::handle(req, ctx, state)? {
             return Ok(res);
         }
+        if let Some(res) = creator_ecosystem::handle(req, ctx, state, peer)? {
+            return Ok(res);
+        }
+        if let Some(res) = ip_governance::handle(req, ctx, state)? {
+            return Ok(res);
+        }
         if let Some(res) = admin_boards::handle(req, ctx, state)? {
             return Ok(res);
         }
@@ -436,12 +460,18 @@ fn route_request(
                 return Ok(res);
             }
         }
-        if in_domain("/api/creator") || path == studio_team_trash::PURGE {
+        if in_domain("/api/creator")
+            || path == studio_team_trash::PURGE
+            || space_booking::matches(path)
+        {
             if let Some(res) = state.journal.run(
                 state,
                 state.creator_studio.as_ref(),
                 req.method.is_read_only(),
                 || {
+                    if space_booking::matches(path) {
+                        return space_booking::handle(req, ctx, state).map(Some);
+                    }
                     if let Some(res) = studio_team_trash::handle(req, ctx, state)? {
                         return Ok(Some(res));
                     }

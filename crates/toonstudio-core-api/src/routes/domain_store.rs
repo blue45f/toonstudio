@@ -1,11 +1,13 @@
 //! Standalone domain journal. The Rust DB uses the existing transactional WAL;
 //! PostgreSQL is opt-in, with its own table and credentials (not NestJS tables).
 use super::{
-    admin_boards::{Quality, Submissions},
+    admin_boards::{Plan, Quality, Submissions},
     auth_extended::AuthExtendedState,
     commerce::CommerceState,
+    creator_ecosystem::Ecosystem,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
+    ip_governance::Governance,
     promotion::Feed,
     CoreState,
 };
@@ -117,7 +119,10 @@ pub(super) struct Journal {
     auth: Mutex<i64>,
     commerce: Mutex<i64>,
     promotions: Mutex<i64>,
+    ecosystem: Mutex<i64>,
+    governance: Mutex<i64>,
     support: Mutex<i64>,
+    plan: Mutex<i64>,
     quality: Mutex<i64>,
     submissions: Mutex<i64>,
     creator: Mutex<i64>,
@@ -142,7 +147,10 @@ impl Journal {
             auth: Mutex::new(0),
             commerce: Mutex::new(0),
             promotions: Mutex::new(0),
+            ecosystem: Mutex::new(0),
+            governance: Mutex::new(0),
             support: Mutex::new(0),
+            plan: Mutex::new(0),
             quality: Mutex::new(0),
             submissions: Mutex::new(0),
             creator: Mutex::new(0),
@@ -179,8 +187,23 @@ impl Journal {
         )?;
         self.refresh(
             store,
+            &state.ecosystem,
+            &mut *self.ecosystem.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.governance,
+            &mut *self.governance.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
             &state.support,
             &mut *self.support.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.boards.plan,
+            &mut *self.plan.lock().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
@@ -242,7 +265,10 @@ impl Journal {
             AuthExtendedState::NAME => &self.auth,
             CommerceState::NAME => &self.commerce,
             Mutex::<Feed>::NAME => &self.promotions,
+            Mutex::<Ecosystem>::NAME => &self.ecosystem,
+            Mutex::<Governance>::NAME => &self.governance,
             Mutex::<Support>::NAME => &self.support,
+            Mutex::<Plan>::NAME => &self.plan,
             Mutex::<Quality>::NAME => &self.quality,
             Mutex::<Submissions>::NAME => &self.submissions,
             CreatorStudioState::NAME => &self.creator,

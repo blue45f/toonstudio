@@ -223,6 +223,25 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         ("/api/admin/final-submission/save", "submission-review"),
         ("/api/creator-support/projects", "creator-support"),
         ("/api/admin/creator-support/applications", "creator-support"),
+        ("/api/ip-governance/titles/x/trust-seal", "ip-governance"),
+        ("/api/admin/business-plan/claim", "business-plan"),
+        ("/api/creator-ecosystem/library/me", "creator-ecosystem"),
+        (
+            "/api/admin/creator-ecosystem/business-verifications",
+            "creator-ecosystem",
+        ),
+        (
+            "/api/studio/space/bookings/key",
+            "studio-virtual-space-booking",
+        ),
+        (
+            "/api/studio/space/waitlist/key",
+            "studio-virtual-space-booking",
+        ),
+        (
+            "/api/studio/space/gallery-likes/key",
+            "studio-virtual-space-booking",
+        ),
         ("/api/promotions/posts", "promotion"),
         ("/api/admin/trash/purge-expired", "studio-team-trash"),
         ("/api/creator/works/abc/trash", "studio-team-trash"),

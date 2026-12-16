@@ -14,7 +14,7 @@ use std::time::Duration;
 use crate::http_types::{
     parse_request_target, reason_phrase, HttpMethod, HttpRequest, HttpResponse, ResponseBody,
 };
-use crate::routes::{dispatch_request, strangler_proxy, CoreState};
+use crate::routes::{dispatch_from_peer, strangler_proxy, CoreState};
 use crate::security_middleware::{
     apply_cors_headers, body_limit_for_path, check_edge_origin_auth, check_runtime_role_guard,
     format_exception_response, resolve_request_id, ApiError, RequestContext,
@@ -284,6 +284,7 @@ fn handle_connection(
         return;
     };
     let mut reader = BufReader::with_capacity(16 * 1024, read_stream);
+    let peer = stream.peer_addr().ok().map(|addr| addr.ip());
     let mut writer = stream;
 
     for _ in 0..MAX_KEEPALIVE_REQUESTS {
@@ -336,7 +337,7 @@ fn handle_connection(
                 }
                 let is_head = req.method == HttpMethod::Head;
                 let res = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    dispatch_request(&req, state)
+                    dispatch_from_peer(&req, state, peer)
                 })) {
                     Ok(resp) => resp,
                     Err(_) => build_parse_error(

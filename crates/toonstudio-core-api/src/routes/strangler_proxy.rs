@@ -35,14 +35,12 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ),
     ("/api/admin/production-changes", "admin-production-changes"),
     ("/api/admin/workspaces/toonstudio", "admin-workspace"),
-    ("/api/admin/business-plan", "business-plan"),
     ("/api/admin/incident-status", "incident-alerts"),
     ("/api/admin/incident-monitor", "incident-alerts"),
     ("/api/admin/incidents", "incident-alerts"),
     ("/api/admin/commerce", "commerce"),
     ("/api/admin/corporate-billing", "corporate-billing"),
     ("/api/admin/corporate-quotations", "corporate-quotation"),
-    ("/api/admin/creator-ecosystem", "creator-ecosystem"),
     ("/api/admin/support", "customer-support"),
     ("/api/admin/education", "education"),
     (
@@ -62,7 +60,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/corporate-billing", "corporate-billing"),
     ("/api/corporate-quotation", "corporate-quotation"),
     ("/api/organizations", "organizations"),
-    ("/api/creator-ecosystem", "creator-ecosystem"),
     ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
@@ -75,7 +72,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/education", "education"),
     ("/api/fortune", "fortune"),
     ("/api/integrations", "integration-platform"),
-    ("/api/ip-governance", "ip-governance"),
     ("/api/marketplace/settlements", "marketplace-settlement"),
     ("/api/membership/operations", "membership-operations"),
     ("/api/membership", "membership-wallet"),
@@ -94,7 +90,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
         "/api/studio/space/furniture",
         "studio-virtual-space-decoration",
     ),
-    ("/api/studio/space", "studio-virtual-space-booking"),
     ("/api/supporter-payments", "supporter-payment"),
     ("/api/team-subscriptions", "team-subscription-billing"),
 ];
@@ -102,6 +97,16 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
 const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+    ("/api/ip-governance", "ip-governance"),
+    ("/api/admin/business-plan", "business-plan"),
+    ("/api/admin/creator-ecosystem", "creator-ecosystem"),
+    ("/api/creator-ecosystem", "creator-ecosystem"),
+    ("/api/studio/space/bookings", "studio-virtual-space-booking"),
+    ("/api/studio/space/waitlist", "studio-virtual-space-booking"),
+    (
+        "/api/studio/space/gallery-likes",
+        "studio-virtual-space-booking",
+    ),
     ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
     ("/api/admin/final-submission", "submission-review"),
     ("/api/admin/creator-support", "creator-support"),

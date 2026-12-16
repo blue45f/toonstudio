@@ -149,6 +149,8 @@ pub struct SeriesRecord {
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct CreatorStudioInner {
     #[serde(default)]
+    pub(super) spaces: super::space_booking::Spaces,
+    #[serde(default)]
     pub(super) trash: HashMap<String, super::studio_team_trash::TrashedWork>,
     pub works: HashMap<String, WorkRecord>,
     pub revisions: HashMap<String, Vec<WorkRevisionRecord>>,
