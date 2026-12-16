@@ -109,7 +109,7 @@ export function MessageBubble({
             <button
               type="button"
               onClick={() => onReport(message)}
-              className="opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover:opacity-100"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
               aria-label="메시지 신고"
             >
               <Flag size={11} />

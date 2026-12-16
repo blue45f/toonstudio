@@ -1626,7 +1626,7 @@ export function StudioCommentsPanel({
                           <span className="block whitespace-pre-wrap break-words text-sm leading-6 text-fg">
                             {thread.body}
                           </span>
-                          <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-fg-3 transition-colors group-hover:text-accent group-focus-visible:text-accent sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                          <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-fg-3 transition-colors group-hover:text-accent group-focus-visible:text-accent sm:pointer-fine:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
                             <Reply size={11} aria-hidden />
                             클릭해 답글 쓰기
                           </span>

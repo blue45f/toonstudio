@@ -87,7 +87,7 @@ export function MarketDetailStickyBar({
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
         {/* Left info */}
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-accent font-bold">
+          <div className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-accent font-bold sm:flex">
             <kind.icon className="size-4.5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -99,7 +99,7 @@ export function MarketDetailStickyBar({
                 v{record.resourceVersion}
               </span>
             </div>
-            <p className="text-xs text-fg-3">
+            <p className="hidden text-xs text-fg-3 sm:block">
               {record.publisher.name} · <span className="text-good font-semibold">라이선스 조건 확인</span>
             </p>
           </div>

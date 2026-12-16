@@ -180,7 +180,7 @@ export function StudioPageOrganizerToolbar({
         <div
           role="toolbar"
           aria-label="선택한 페이지 일괄 작업"
-          className="mx-3 mt-3 flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-accent/40 bg-accent-soft/30 px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-4"
+          data-scroll-chips className="mx-3 mt-3 flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-accent/40 bg-accent-soft/30 px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-4"
         >
           <strong className="shrink-0 px-1 text-xs tabular-nums text-accent">
             {selectedCount}개 선택

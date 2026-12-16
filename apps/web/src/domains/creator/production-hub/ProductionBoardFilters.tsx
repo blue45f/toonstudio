@@ -226,7 +226,7 @@ export function ProductionBoardFilters({
           <span className="hidden lg:inline">{bt("단축키", "Shortcuts")}</span>
         </button>
       </div>
-      <div className="production-board-chips -mx-3 mt-2 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+      <div data-scroll-chips className="production-board-chips -mx-3 mt-2 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {BOARD_FOCUS_OPTIONS.map(([key, label]) => (
           <button
             type="button"

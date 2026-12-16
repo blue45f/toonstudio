@@ -97,7 +97,7 @@ export function MarketPalettePreview({
                     className="relative flex aspect-[4/3] w-full items-center justify-center p-2 transition-opacity group-hover:opacity-95"
                     style={{ backgroundColor: color }}
                   >
-                    <span className="inline-flex min-h-6 items-center gap-1 rounded-md bg-canvas px-1.5 text-xs font-bold text-fg opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <span className="inline-flex min-h-6 items-center gap-1 rounded-md bg-canvas px-1.5 text-xs font-bold text-fg opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100">
                       {isCopied ? (
                         <>
                           <Check className="h-3 w-3 text-good" aria-hidden="true" />

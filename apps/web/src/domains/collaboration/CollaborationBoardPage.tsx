@@ -293,7 +293,7 @@ export function CollaborationBoardPage() {
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       {visibleViews.length > 1 ? (
         <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-line ${VIEW_SWITCH_SCROLL_MARGIN}`} role="group" aria-label={bt("협업 보기 전환", "Switch collaboration view")}>
-          <div className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          <div data-scroll-chips className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {visibleViews.map(([key]) => {
               const pressed = key === "plaza" ? isPlazaView : view === key && !isPlazaView;
               const Icon = VIEW_ICONS[key as keyof typeof VIEW_ICONS];
