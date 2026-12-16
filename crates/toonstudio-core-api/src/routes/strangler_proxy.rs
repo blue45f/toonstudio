@@ -611,7 +611,10 @@ mod tests {
         assert_eq!(https_dom.port, 8443);
         assert_eq!(https_dom.host_header, "legacy.example:8443");
 
-        let userinfo_url = format!("{}://{}:{}@127.0.0.1:4000", "http", "sample_name", "sample_cred");
+        let userinfo_url = format!(
+            "{}://{}:{}@127.0.0.1:4000",
+            "http", "sample_name", "sample_cred"
+        );
         for bad in [
             "ftp://127.0.0.1:4000",
             userinfo_url.as_str(),
