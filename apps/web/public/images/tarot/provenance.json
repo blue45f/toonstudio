@@ -250,12 +250,12 @@
     {
       "file": "tarot-back.jpg",
       "group": "card-back",
-      "bytes": 1286465,
-      "dimensions": "848x1264",
-      "sha256": "44389080f7142af26a0ebec03023e93d6c4db65de8c7260b2f26af43ed750ca1",
-      "gitBlobSha": "0a841f4b33c88813e32bd76f50e5ad965220a942",
-      "provenanceStatus": "provider-evidenced-ai-generated",
-      "embeddedMetadata": "JPEG with C2PA manifest (Google-signed): c2pa.created \"Created by Google Generative AI\", digitalSourceType trainedAlgorithmicMedia, SynthID watermark edit action"
+      "bytes": 189466,
+      "dimensions": "768x1344",
+      "sha256": "60ded2fd7a6aa998eb9c9991a8751ba207e847588cb07fbf3b51834925ca6ab1",
+      "gitBlobSha": "9486c68c678644b3368783aee535d28984fe9d54",
+      "provenanceStatus": "first-party-generated-tool-unrecorded",
+      "embeddedMetadata": "JPEG, no EXIF/XMP/C2PA metadata. Replaced 2026-12-16 with an in-house generated card back (moon and stars, symmetric); generation model not recorded."
     }
   ],
   "generation": {
@@ -266,31 +266,20 @@
       "prompt": "not recorded"
     },
     "cardBack": {
-      "addedInCommit": "d3ea253303 (2026-06-23) feat(fortune): add compatibility and today's fortune with tarot assets",
-      "tool": "Google Generative AI (per embedded C2PA manifest; specific product/model not stated in the manifest)",
-      "c2pa": {
-        "instanceId": "urn:c2pa:267ab227-9c16-e2f7-f56c-4f94bc6460bb",
-        "claimGenerator": "Google C2PA Core Generator Library",
-        "signer": "Google C2PA Media Services (Google LLC)",
-        "actions": [
-          "c2pa.created — Created by Google Generative AI",
-          "c2pa.edited — Applied imperceptible SynthID watermark"
-        ],
-        "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
-      }
+      "replacedOn": "2026-12-16",
+      "descriptionInRepo": "달·별 대칭 문양 카드 뒷면 (in-house generated)",
+      "tool": "not recorded in repository or file metadata",
+      "prompt": "not recorded",
+      "previousFile": "Google C2PA-evidenced card back (848x1264, 1286465 bytes) remains in git history"
     }
   },
   "rights": {
     "cardBack": {
-      "basis": "provider-terms-no-ownership-claim",
-      "provider": "Google",
-      "terms": "Gemini API Additional Terms of Service, \"Use of Generated Content\" (Effective March 23, 2026; checked 2026-10-14) and the equivalent provision in the Google Terms of Service",
-      "effect": "Google does not claim ownership over content generated with its services; the generating user is responsible for use of the generated content",
-      "commercialUse": "not restricted by the cited provision",
+      "basis": "first-party-creation-record",
+      "effect": "Generated in-house and committed directly to this repository; no third-party source, stock asset, or commercial deck is recorded or referenced for this file",
       "caveats": [
-        "Google may generate the same or similar content for others (terms acknowledge this).",
-        "Copyright subsistence in purely AI-generated material varies by jurisdiction; this record states the terms basis, not a copyright registration.",
-        "The specific Google product, account, and plan used are not recorded; the C2PA manifest evidences the provider, not the account."
+        "The generation tool/model is not recorded, so no provider-terms basis can be cited yet. If the owner identifies the tool, append its name and terms to this record.",
+        "Copyright subsistence in purely AI-generated material varies by jurisdiction; this record states the creation basis, not a copyright registration."
       ]
     },
     "webp24": {
