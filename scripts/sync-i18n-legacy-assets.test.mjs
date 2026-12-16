@@ -159,16 +159,33 @@ test("uses stamp cache, verifies flat outputs on hit, recovers tampering, and ho
   }
 });
 
+function isolatedGitEnv() {
+  const env = { ...process.env };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+  ]) {
+    delete env[key];
+  }
+  return env;
+}
+
 test("uses clean git tree hash fast path and falls back fail-closed on dirty working tree", () => {
   const repo = mkdtempSync(join(tmpdir(), "i18n-legacy-git-"));
   const i18nDir = join(repo, "i18n");
+  const gitEnv = isolatedGitEnv();
   try {
     writeMinimalI18nTree(i18nDir);
-    execFileSync("git", ["init", "-b", "main"], { cwd: repo, stdio: "ignore" });
-    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repo, stdio: "ignore" });
-    execFileSync("git", ["config", "user.name", "Test"], { cwd: repo, stdio: "ignore" });
-    execFileSync("git", ["add", "-A"], { cwd: repo, stdio: "ignore" });
-    execFileSync("git", ["commit", "-m", "init"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["init", "-b", "main"], { cwd: repo, env: gitEnv, stdio: "ignore" });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repo, env: gitEnv, stdio: "ignore" });
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: repo, env: gitEnv, stdio: "ignore" });
+    execFileSync("git", ["add", "-A"], { cwd: repo, env: gitEnv, stdio: "ignore" });
+    execFileSync("git", ["commit", "-m", "init"], { cwd: repo, env: gitEnv, stdio: "ignore" });
 
     const cleanHash = computeI18nLegacyInputsHash(i18nDir);
     assert.equal(cleanHash.mode, "git-tree");

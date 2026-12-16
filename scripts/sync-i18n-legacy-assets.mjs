@@ -32,11 +32,29 @@ export function resolveDefaultI18nLegacyCacheFile(directory = root, env = proces
   return path.join(directory, ".i18n-legacy-cache.json");
 }
 
+function isolatedGitEnv(baseEnv = process.env) {
+  const env = { ...baseEnv };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_PREFIX",
+  ]) {
+    delete env[key];
+  }
+  return env;
+}
+
 function tryResolveCleanGitTreeHash(directory, execFileImpl = execFileSync) {
   try {
     const dirReal = realpathSync(directory);
+    const gitEnv = isolatedGitEnv();
     const topRaw = execFileImpl("git", ["rev-parse", "--show-toplevel"], {
       cwd: dirReal,
+      env: gitEnv,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
@@ -48,12 +66,13 @@ function tryResolveCleanGitTreeHash(directory, execFileImpl = execFileSync) {
     const statusOut = execFileImpl(
       "git",
       ["status", "--porcelain=v1", "--untracked-files=all", "--ignored", "--", rel],
-      { cwd: topReal, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: topReal, env: gitEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     if (statusOut.trim() !== "") return null;
 
     const treeOid = execFileImpl("git", ["rev-parse", "--verify", "--quiet", `HEAD:${rel}`], {
       cwd: topReal,
+      env: gitEnv,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
