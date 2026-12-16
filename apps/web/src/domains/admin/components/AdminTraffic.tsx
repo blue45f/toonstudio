@@ -26,6 +26,7 @@ import {
   formatTrafficDateTime,
   formatTrafficDuration,
   formatTrafficMilliseconds,
+  TRAFFIC_MANUAL_REFRESH_COOLDOWN_MS,
   TRAFFIC_OVERVIEW_REFRESH_MS,
   TRAFFIC_PULSE_REFRESH_MS,
   TRAFFIC_RANGE_DAYS,
@@ -125,7 +126,7 @@ export function TrafficTrendChart({
           </div>
         </div>
         {points.length ? (
-          <p className="text-xs text-fg-3">
+          <p className="text-xs text-fg-3 tabular-nums">
             {formatTrafficDateTime(points[0]?.bucket, locale)} —{" "}
             {formatTrafficDateTime(points.at(-1)?.bucket, locale)}
           </p>
@@ -208,11 +209,11 @@ export function TrafficTrendChart({
             <tbody>
               {points.map((point) => (
                 <tr key={point.bucket} className="border-t border-line">
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2 tabular-nums">
                     {formatTrafficDateTime(point.bucket, locale)}
                   </td>
-                  <td className="px-3 py-2">{formatNum(point.pageViews)}</td>
-                  <td className="px-3 py-2">{formatNum(point.visitors)}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatNum(point.pageViews)}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatNum(point.visitors)}</td>
                 </tr>
               ))}
             </tbody>
@@ -337,11 +338,29 @@ function AdminTrafficContent({ uid }: { uid: string }) {
   const [overviewError, setOverviewError] = useState<string | null>(null);
   const [pulseError, setPulseError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [cooldownUntilByDays, setCooldownUntilByDays] = useState<
+    Partial<Record<TrafficRangeDays, number>>
+  >({});
+  const [cooldownNowMs, setCooldownNowMs] = useState(() => Date.now());
   const dataRef = useRef<TrafficOverview | null>(null);
   const overviewSequence = useRef(0);
   const pulseSequence = useRef(0);
   const emptyRefreshRequestedAt = useRef(0);
+  const cooldownUntil = cooldownUntilByDays[days] ?? 0;
+  const cooldownRemainingSec = cooldownUntil > cooldownNowMs
+    ? Math.ceil((cooldownUntil - cooldownNowMs) / 1_000)
+    : 0;
+
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return;
+    const timer = globalThis.setInterval(() => {
+      const current = Date.now();
+      setCooldownNowMs(current);
+      if (current >= cooldownUntil) globalThis.clearInterval(timer);
+    }, 1_000);
+    return () => globalThis.clearInterval(timer);
+  }, [cooldownUntil]);
 
   const publishData = useCallback((next: TrafficOverview) => {
     dataRef.current = next;
@@ -349,18 +368,22 @@ function AdminTrafficContent({ uid }: { uid: string }) {
   }, []);
 
   const loadOverview = useAdminReadTask(useCallback(
-    async (signal: AbortSignal, background = false) => {
+    async (
+      signal: AbortSignal,
+      options: { background?: boolean; forceRefresh?: boolean } = {},
+    ) => {
+      const background = options.background ?? false;
+      const forceRefresh = options.forceRefresh ?? false;
       const sequence = ++overviewSequence.current;
       if (!background) {
         setRefreshing(true);
         setOverviewError(null);
       }
       try {
-        const next = await adminFetch<TrafficOverview>(
-          `/traffic?days=${days}`,
-          uid,
-          { signal },
-        );
+        const path = forceRefresh
+          ? `/traffic?days=${days}&refresh=1`
+          : `/traffic?days=${days}`;
+        const next = await adminFetch<TrafficOverview>(path, uid, { signal });
         if (signal.aborted || sequence !== overviewSequence.current) return;
         publishData(next);
         setOverviewError(null);
@@ -395,7 +418,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
         && Date.now() - emptyRefreshRequestedAt.current > 30_000
       ) {
         emptyRefreshRequestedAt.current = Date.now();
-        void loadOverview(true);
+        void loadOverview({ background: true });
       }
     } catch (caught) {
       if (signal.aborted || sequence !== pulseSequence.current) return;
@@ -420,7 +443,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
       false,
     );
     const stopOverview = startAdminVisiblePolling(
-      () => void loadOverview(true),
+      () => void loadOverview({ background: true }),
       TRAFFIC_OVERVIEW_REFRESH_MS,
       false,
     );
@@ -430,9 +453,21 @@ function AdminTrafficContent({ uid }: { uid: string }) {
     };
   }, [autoRefresh, loadOverview, loadPulse]);
 
-  const refreshAll = useCallback(async () => {
+  const retryInitialLoad = useCallback(async () => {
     await Promise.allSettled([loadOverview(), loadPulse()]);
   }, [loadOverview, loadPulse]);
+
+  const refreshAll = useCallback(async () => {
+    const clickedAt = Date.now();
+    const activeUntil = cooldownUntilByDays[days] ?? 0;
+    if (clickedAt < activeUntil) return;
+    setCooldownNowMs(clickedAt);
+    setCooldownUntilByDays((prev) => ({
+      ...prev,
+      [days]: clickedAt + TRAFFIC_MANUAL_REFRESH_COOLDOWN_MS,
+    }));
+    await Promise.allSettled([loadOverview({ forceRefresh: true }), loadPulse()]);
+  }, [cooldownUntilByDays, days, loadOverview, loadPulse]);
 
   const error = overviewError ?? pulseError;
   if (!data && !error) return <AdminSpinner />;
@@ -441,7 +476,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
       <AdminNotice
         title={t("admin.traffic.loadError")}
         body={error}
-        onRetry={() => void refreshAll()}
+        onRetry={() => void retryInitialLoad()}
         retryLabel={t("admin.traffic.retry")}
       />
     );
@@ -463,12 +498,12 @@ function AdminTrafficContent({ uid }: { uid: string }) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold tracking-tight text-fg">
+              <h2 className="text-xl font-semibold tracking-tight text-fg [word-break:keep-all]">
                 {t("admin.traffic.title")}
               </h2>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all]",
                   statusStale
                     ? "border-warn/40 text-warn"
                     : "border-good/30 text-good",
@@ -484,10 +519,10 @@ function AdminTrafficContent({ uid }: { uid: string }) {
                   : t("admin.traffic.live")}
               </span>
             </div>
-            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-fg-3">
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-fg-3 [word-break:keep-all]">
               {t("admin.traffic.desc")}
             </p>
-            <p className="mt-2 text-xs text-fg-3">
+            <p className="mt-2 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
               {t("admin.traffic.lastUpdated")} {" "}
               {formatTrafficDateTime(data.generatedAt, locale)}
               {coverage ? ` · ${coverage}` : ""}
@@ -506,7 +541,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
                   onClick={() => setDays(range)}
                   aria-pressed={days === range}
                   className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "min-h-11 min-w-11 rounded-lg px-3 py-2 text-xs font-medium tabular-nums [word-break:keep-all] transition-colors",
                     days === range
                       ? "bg-accent text-on-accent"
                       : "text-fg-3 hover:text-fg",
@@ -521,10 +556,10 @@ function AdminTrafficContent({ uid }: { uid: string }) {
               onClick={() => setAutoRefresh((value) => !value)}
               aria-pressed={autoRefresh}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium [word-break:keep-all] transition-colors",
                 autoRefresh
-                  ? "border-good/30 text-good"
-                  : "border-line text-fg-3",
+                  ? "border-good/40 bg-good/10 text-good"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
               )}
             >
               <Radio className={cn("size-3.5", autoRefresh && "text-good")} />
@@ -533,27 +568,37 @@ function AdminTrafficContent({ uid }: { uid: string }) {
             <button
               type="button"
               onClick={() => void refreshAll()}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-xs font-medium text-fg-2 hover:border-accent/50 hover:text-fg disabled:opacity-50"
+              disabled={refreshing || cooldownRemainingSec > 0}
+              aria-label={t("admin.traffic.refresh")}
+              title={
+                cooldownRemainingSec > 0
+                  ? `${cooldownRemainingSec}초 뒤 다시 새로고침할 수 있어요.`
+                  : t("admin.traffic.refresh")
+              }
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
-                className={cn("size-3.5", refreshing && "animate-spin")}
+                className={cn("size-3.5 shrink-0", refreshing && "animate-spin")}
+                aria-hidden="true"
               />
-              {t("admin.traffic.refresh")}
+              <span>{t("admin.traffic.refresh")}</span>
+              {cooldownRemainingSec > 0 ? (
+                <span className="tabular-nums text-fg-3">({cooldownRemainingSec}s)</span>
+              ) : null}
             </button>
             <button
               type="button"
               onClick={() => downloadTrafficOverviewCsv(data)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-xs font-medium text-fg-2 hover:border-accent/50 hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/50 hover:text-fg"
             >
-              <Download className="size-3.5" />
+              <Download className="size-3.5 shrink-0" aria-hidden="true" />
               {t("admin.traffic.export")}
             </button>
             <a
               href="#web-vitals"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-xs font-medium text-fg-2 hover:border-accent/50 hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/50 hover:text-fg"
             >
-              <Activity className="size-3.5 text-accent" />
+              <Activity className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
               {t("admin.webVitals.title", "웹 바이탈 실사용 성능")}
             </a>
           </div>

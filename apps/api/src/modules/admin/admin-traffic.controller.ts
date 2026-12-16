@@ -16,6 +16,13 @@ function requireUserId(userId: string | undefined): string {
   return userId;
 }
 
+function isRefreshRequested(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized === "1" || normalized === "true";
+}
+
 @Controller("admin/traffic")
 export class AdminTrafficController {
   constructor(
@@ -28,8 +35,13 @@ export class AdminTrafficController {
   async getOverview(
     @Headers("x-user-id") userId: string | undefined,
     @Query("days") days: string | undefined,
+    @Query("refresh") refresh?: unknown,
   ) {
-    return this.adminTrafficService.getOverview(requireUserId(userId), days);
+    return this.adminTrafficService.getOverview(
+      requireUserId(userId),
+      days,
+      isRefreshRequested(refresh),
+    );
   }
 
   @Get("web-vitals")

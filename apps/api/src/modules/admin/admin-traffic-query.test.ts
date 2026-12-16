@@ -72,4 +72,11 @@ describe("admin traffic query contracts", () => {
       /'label',\s*label,\s*'label',\s*label/iu,
     );
   });
+
+  it("materializes source CTEs so PostgreSQL scans base traffic tables once per query", () => {
+    expect(ADMIN_TRAFFIC_OVERVIEW_QUERY).toContain("WITH events AS MATERIALIZED (");
+    expect(ADMIN_TRAFFIC_OVERVIEW_QUERY).toContain("share_events AS MATERIALIZED (");
+    expect(ADMIN_TRAFFIC_OVERVIEW_QUERY).toContain("sessions AS MATERIALIZED (");
+    expect(ADMIN_TRAFFIC_PULSE_QUERY).toContain("recent_page_views AS MATERIALIZED (");
+  });
 });

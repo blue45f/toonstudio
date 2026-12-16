@@ -58,7 +58,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
     }
   }, [userId]));
 
-  useEffect(() => startAdminVisiblePolling(() => void fetchPulse(), 15_000), [fetchPulse]);
+  useEffect(() => startAdminVisiblePolling(() => void fetchPulse(), 60_000), [fetchPulse]);
 
   if (!health) return null;
 
@@ -69,10 +69,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Activity className="size-4" aria-hidden="true" />
         </div>
         <div>
-          <p className="text-xs font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {t("admin.stats.health")}
           </p>
-          <p className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-bold text-fg">
+          <p className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-bold text-fg [word-break:keep-all]">
             <span
               className={`size-2 shrink-0 rounded-full ${
                 health.status === "healthy" ? "bg-good" : "bg-bad"
@@ -82,7 +82,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
             {health.status === "healthy"
               ? t("admin.stats.healthy")
               : t("admin.stats.degraded")}
-            <span className="whitespace-nowrap font-mono text-xs text-fg-3">
+            <span className="whitespace-nowrap font-mono text-xs text-fg-3 tabular-nums">
               ({health.database.latencyMs}ms)
             </span>
           </p>
@@ -94,10 +94,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Radio className="size-4" />
         </div>
         <div>
-          <p className="text-xs font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {t("admin.stats.activeVisitors")}
           </p>
-          <p className="pt-0.5 text-xs font-bold text-fg">
+          <p className="pt-0.5 text-xs font-bold text-fg tabular-nums">
             {traffic ? traffic.activeVisitors.toLocaleString() : "—"}
             <span className="ml-1 font-normal text-fg-3">
               / {traffic ? traffic.pageViews5m.toLocaleString() : "—"} pv
@@ -111,10 +111,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <DollarSign className="size-4" />
         </div>
         <div>
-          <p className="text-xs font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {t("admin.stats.revenueEvents")}
           </p>
-          <p className="pt-0.5 text-xs font-bold text-fg">
+          <p className="pt-0.5 text-xs font-bold text-fg tabular-nums">
             {health.counts.revenueEvents.toLocaleString()}
           </p>
         </div>
@@ -125,10 +125,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Flag className="size-4" />
         </div>
         <div>
-          <p className="text-xs font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {t("admin.stats.usersCommunity")}
           </p>
-          <p className="pt-0.5 text-xs font-bold text-fg">
+          <p className="pt-0.5 text-xs font-bold text-fg tabular-nums">
             {health.counts.users.toLocaleString()} /{" "}
             {health.counts.fanPosts.toLocaleString()}
           </p>
@@ -140,10 +140,10 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <ShieldAlert className="size-4" />
         </div>
         <div>
-          <p className="text-xs font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
             {t("admin.stats.maintenance")}
           </p>
-          <p className="pt-0.5 text-xs font-bold text-fg">
+          <p className="pt-0.5 text-xs font-bold text-fg [word-break:keep-all]">
             {health.maintenance.enabled ? (
               <span className="font-bold text-bad">
                 {t("admin.stats.maintenanceOn")}

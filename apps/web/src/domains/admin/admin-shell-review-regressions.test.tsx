@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -68,33 +69,13 @@ const {
   useAdminReadTask,
 } = await vi.importActual<typeof import("./components/admin-client")>("./components/admin-client");
 
-const appSource = readFileSync(
-  join(process.cwd(), "apps/web/src/app/App.tsx"),
-  "utf8",
-);
-const routerSource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/router/AdminRouter.tsx"),
-  "utf8",
-);
-const paletteSource = readFileSync(
-  join(
-    process.cwd(),
-    "apps/web/src/domains/admin/components/AdminQuickPalette.tsx",
-  ),
-  "utf8",
-);
-const shellSource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/shell/AdminShell.tsx"),
-  "utf8",
-);
-const shellCssSource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/shell/admin-visual.css"),
-  "utf8",
-);
-const communitySource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/AdminCommunityPage.tsx"),
-  "utf8",
-);
+const readRepoFile = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+const appSource = readRepoFile("apps/web/src/app/App.tsx");
+const routerSource = readRepoFile("apps/web/src/domains/admin/router/AdminRouter.tsx");
+const paletteSource = readRepoFile("apps/web/src/domains/admin/components/AdminQuickPalette.tsx");
+const shellSource = readRepoFile("apps/web/src/domains/admin/shell/AdminShell.tsx");
+const shellCssSource = readRepoFile("apps/web/src/domains/admin/shell/admin-visual.css");
+const communitySource = readRepoFile("apps/web/src/domains/admin/AdminCommunityPage.tsx");
 
 describe("admin shell review regressions", () => {
   it("retains authentication and public-site actions outside the authorized shell", () => {
@@ -146,6 +127,8 @@ describe("admin shell review regressions", () => {
     const componentFiles = [
       "AdminSecurity.tsx",
       "AdminHeaderStats.tsx",
+      "AdminTraffic.tsx",
+      "AdminTrafficBreakdowns.tsx",
       "AdminPromos.tsx",
       "AdminToast.tsx",
       "AdminReports.tsx",
@@ -425,6 +408,8 @@ describe("관리자 화면의 폴링과 조회 취소", () => {
       pending.push({ signal: init?.signal, resolve });
     }));
     await advance(45_000);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    await advance(15_000);
     expect(mocks.fetch).toHaveBeenCalledTimes(4);
     await show("hidden");
     await advance(60_000);
@@ -481,35 +466,59 @@ describe("관리자 화면의 폴링과 조회 취소", () => {
     expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("30");
   });
 
-  it("Traffic는 자동 갱신 OFF를 유지하면서 수동·기간 변경 조회를 허용한다", async () => {
+  it("Traffic는 자동 갱신 기본 OFF·수동 쿨다운·30분 선택 자동 갱신을 지킨다", async () => {
+    const overviewCalls = () => mocks.fetch.mock.calls.filter(([path]) => path.startsWith("/traffic?"));
     visibility = "hidden";
     render(<AdminTraffic uid="admin-a" />);
     await advance(60_000);
     expect(mocks.fetch).not.toHaveBeenCalled();
     await show("visible");
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: "admin.traffic.autoRefresh" }));
-    await advance();
-    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch).toHaveBeenCalledWith("/traffic?days=7", "admin-a", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+
+    const autoButton = screen.getByRole("button", { name: "admin.traffic.autoRefresh" });
+    expect(autoButton.getAttribute("aria-pressed")).toBe("false");
+    expect(autoButton.className).toContain("min-h-11");
     await show("hidden");
     await show("visible");
-    await advance(360_000);
+    await advance(35 * 60_000);
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: "admin.traffic.refresh" }));
+
+    const refreshButton = screen.getByRole("button", { name: "admin.traffic.refresh" }) as HTMLButtonElement;
+    expect(refreshButton.className).toContain("min-h-11");
+    fireEvent.click(refreshButton);
     await advance();
     expect(mocks.fetch).toHaveBeenCalledTimes(4);
+    expect(mocks.fetch).toHaveBeenCalledWith("/traffic?days=7&refresh=1", "admin-a", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    expect(refreshButton.disabled).toBe(true);
+    fireEvent.click(refreshButton);
+    await advance(30_000);
+    expect(mocks.fetch).toHaveBeenCalledTimes(4);
+    await advance(30_000);
+    expect(refreshButton.disabled).toBe(false);
+
     fireEvent.click(screen.getByRole("button", { name: "admin.traffic.range30" }));
     await advance();
     expect(mocks.fetch).toHaveBeenCalledTimes(6);
     expect(mocks.fetch).toHaveBeenCalledWith("/traffic?days=30", "admin-a", expect.objectContaining({ signal: expect.any(AbortSignal) }));
-    fireEvent.click(screen.getByRole("button", { name: "admin.traffic.autoRefresh" }));
+    expect(overviewCalls()).toHaveLength(3);
+
+    fireEvent.click(autoButton);
+    expect(autoButton.getAttribute("aria-pressed")).toBe("true");
     await advance(15_000);
     expect(mocks.fetch).toHaveBeenCalledTimes(7);
+    await advance(5 * 60_000 - 15_000);
+    expect(overviewCalls()).toHaveLength(3);
+    await advance(25 * 60_000);
+    expect(overviewCalls()).toHaveLength(4);
+    expect(overviewCalls().at(-1)?.[0]).toBe("/traffic?days=30");
+
+    const beforeHidden = mocks.fetch.mock.calls.length;
     await show("hidden");
     await advance(60_000);
-    expect(mocks.fetch).toHaveBeenCalledTimes(7);
+    expect(mocks.fetch).toHaveBeenCalledTimes(beforeHidden);
     await show("visible");
-    expect(mocks.fetch).toHaveBeenCalledTimes(9);
+    expect(mocks.fetch).toHaveBeenCalledTimes(beforeHidden + 2);
   });
 });
 
