@@ -222,6 +222,9 @@ export function buildXmpTdmOptOutPacket(options: {
   readonly tdmOptOut: boolean;
   readonly perceptualDigest: string;
   readonly manifestSha256: string;
+  readonly aiIncluded?: boolean;
+  readonly aiSourceKind?: string;
+  readonly provenanceSummaryBadgeKo?: string;
 }): string {
   const tdmReservation = options.tdmOptOut ? "1" : "0";
   const miningUse = options.tdmOptOut ? "notAllowed" : "allowed";
@@ -241,6 +244,11 @@ export function buildXmpTdmOptOutPacket(options: {
     `<c2pa:aiTraining>${miningUse}</c2pa:aiTraining>`,
     `<c2pa:perceptualDigest>${escapeXml(options.perceptualDigest)}</c2pa:perceptualDigest>`,
     `<c2pa:manifestSha256>${escapeXml(options.manifestSha256)}</c2pa:manifestSha256>`,
+    `<c2pa:aiIncluded>${options.aiIncluded ? "true" : "false"}</c2pa:aiIncluded>`,
+    `<c2pa:aiSourceKind>${escapeXml(options.aiSourceKind ?? "human")}</c2pa:aiSourceKind>`,
+    ...(options.provenanceSummaryBadgeKo
+      ? [`<dc:description>${escapeXml(options.provenanceSummaryBadgeKo)}</dc:description>`]
+      : []),
     "</rdf:Description>",
     "</rdf:RDF>",
     "</x:xmpmeta>",
@@ -307,6 +315,9 @@ export function buildExportC2paReceipt(
     tdmOptOut,
     perceptualDigest,
     manifestSha256: manifest.claimSha256,
+    aiIncluded: sourceKind !== "human",
+    aiSourceKind: sourceKind,
+    provenanceSummaryBadgeKo,
   });
 
   return {

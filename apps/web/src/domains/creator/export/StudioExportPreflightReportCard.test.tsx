@@ -35,7 +35,13 @@ describe("StudioExportPreflightReportCard", () => {
     expect(screen.getByTestId("studio-export-preflight-dot")).toBeTruthy();
     expect(screen.getByText("차단")).toBeTruthy();
     expect(screen.getByText("스마트폰 화면")).toBeTruthy();
-    expect(screen.getByText("누락")).toBeTruthy();
+    expect(screen.getByTestId("studio-export-preview-tab-phone")).toBeTruthy();
+    expect(screen.getByTestId("studio-export-preview-phone")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("studio-export-preview-tab-platform"));
+    expect(screen.getByTestId("studio-export-preview-platform")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("studio-export-preview-tab-print"));
+    expect(screen.getByTestId("studio-export-preview-print")).toBeTruthy();
+    expect(screen.getByText(/신국판/)).toBeTruthy();
 
     const fixButton = screen.getByRole("button", { name: /가로 폭을 800px로/ });
     expect(fixButton.className).toContain("min-h-11");
@@ -69,6 +75,8 @@ describe("StudioExportPreflightReportCard", () => {
     render(<StudioExportPreflightReportCard report={report} />);
     expect(screen.getByText("내보낼 준비가 됐어요.")).toBeTruthy();
     expect(screen.getByText(/모두 통과했어요/)).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    // 고칠 행동 버튼은 없고 미리보기 탭만 있다
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /켜세요|바꾸세요/ })).toBeNull();
   });
 });

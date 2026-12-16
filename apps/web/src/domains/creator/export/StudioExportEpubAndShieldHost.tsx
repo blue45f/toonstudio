@@ -6,7 +6,11 @@ import { useState, type Dispatch, type ReactElement, type SetStateAction } from 
 
 import { StudioEpubAndPrintAdvancedSection } from "./StudioEpubAndPrintAdvancedSection";
 import { buildFixedLayoutEpubArchive, type EpubFixedLayoutPageInput } from "./studio-epub-fixed-layout";
-import { canvasToBlob, downloadBlob } from "./studio-export";
+import {
+  canvasToBlob,
+  downloadBlob,
+  embedProvenanceIntoExportBytes,
+} from "./studio-export";
 import {
   normalizePerturbationIntensity,
   readStudioExportPerturbationShieldDraft,
@@ -137,8 +141,12 @@ export function StudioExportEpubAndShieldHost({
         pages,
       });
       const safeFile = (title.trim() || "toonstudio-book").replace(/[\\/:*?"<>|]+/gu, "-");
-      const copied = new Uint8Array(archive.epubBytes.byteLength);
-      copied.set(archive.epubBytes);
+      const withProvenance = await embedProvenanceIntoExportBytes(
+        archive.epubBytes,
+        "epub",
+      );
+      const copied = new Uint8Array(withProvenance.bytes.byteLength);
+      copied.set(withProvenance.bytes);
       downloadBlob(new Blob([copied], { type: archive.mimeType }), `${safeFile}.epub`);
       setStatusMessage({ tone: "good", text: `EPUB 3.0 전자책(${archive.pageCount}쪽)을 저장했어요.` });
     } catch (err) {

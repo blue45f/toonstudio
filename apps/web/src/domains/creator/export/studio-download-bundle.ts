@@ -153,8 +153,15 @@ export async function buildStudioDownloadBundle(
       });
     },
   });
+  const { embedProvenanceIntoExportBytes } = await import("./studio-export");
+  const bundleBytes = new Uint8Array(await blob.arrayBuffer());
+  const withProvenance = await embedProvenanceIntoExportBytes(bundleBytes, "zip");
+  const owned = new Uint8Array(withProvenance.bytes.byteLength);
+  owned.set(withProvenance.bytes);
   return {
-    blob,
+    blob: withProvenance.embedded
+      ? new Blob([owned.buffer], { type: STUDIO_DOWNLOAD_BUNDLE_MIME })
+      : blob,
     fileName: createStudioDownloadFileName({
       title: input.title,
       fallbackTitle: "toonstudio-webtoon",
