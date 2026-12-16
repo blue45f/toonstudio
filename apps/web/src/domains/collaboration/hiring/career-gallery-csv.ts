@@ -1,8 +1,8 @@
 import type { CreatorCareerPublic } from "../../../../../../packages/contracts/src/creator-hiring";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeCareerCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildCareerGalleryCsv(

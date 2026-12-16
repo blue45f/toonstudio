@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import type { ProductionProjectAggregate, ProductionTaskOutputCaptureInput, ProductionTaskOutputCaptures,
-  ProductionTaskOutputSources, VerifiedProductionTaskOutputCapture } from "@toonstudio/core/production";
+  ProductionTaskOutputSources, VerifiedProductionTaskOutputCapture } from "@toonstudio/contracts/production";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 

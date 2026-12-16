@@ -16,9 +16,9 @@
 | 3D 무대 렌더 | 4단계 + 8패스 | 3D 무대 4단계(Build·Pose·Shot·Live Ink) + 8패스 렌더 |
 | 에디터 상단 메뉴 그룹 | 16종 | `apps/web/src/domains/creator/studio-main-menu-group-spec.ts` 실측 |
 | 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (2026-06-27 스냅샷) |
-| 랭킹 축 | 8축 | `packages/core/src/ranking.ts`의 `RANK_AXES` |
+| 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
-| 요금제 (`/pricing` 라이브) | `Free / Creator / Pro / Team` 4등급 (베타 기간 무료 · 유료 과금 시점 미정) | `@toonstudio/core/membership-wallet` 정본. Free는 바로 시작(`/create`), 상위 3등급은 현재 결제 비활성·베타 혜택/운영 정책 부여 전용 |
+| 요금제 (`/pricing` 라이브) | `Free / Creator / Pro / Team` 4등급 (베타 기간 무료 · 유료 과금 시점 미정) | `@toonstudio/contracts/membership-wallet` 정본. Free는 바로 시작(`/create`), 상위 3등급은 현재 결제 비활성·베타 혜택/운영 정책 부여 전용 |
 | 운영 주체 | 1인 창업자 | 실제 팀이 있는 것처럼 적지 않는다 |
 
 > 배경 프리셋은 현재 등록된 것이 없다(`theme-packs.json` totals.presets 0개, 2026-12-10 실측). 과거 2026-10-22 스냅샷(42팩·14,928개·226개)은 현재 수치로 쓰지 않는다. 14,928개는 실제 제공·권리 허용 수가 아니었다(원장 기록 2026-10-28).

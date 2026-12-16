@@ -8,8 +8,8 @@ import {
   scopeMusicBrief,
 } from "./studio-music-work-scope";
 
-import type { MusicBrief } from "@toonstudio/core/studio-music";
-import { defaultMusicBrief } from "@toonstudio/core/studio-music";
+import type { MusicBrief } from "@toonstudio/contracts/studio-music";
+import { defaultMusicBrief } from "@toonstudio/contracts/studio-music";
 
 function brief(): MusicBrief {
   return {

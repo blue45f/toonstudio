@@ -2,7 +2,7 @@ import {
   episodeScope,
   type ProductionProjectAggregate,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 

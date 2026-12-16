@@ -5,7 +5,7 @@ import {
   createProductionProjectAggregate, evaluateReviewApproval, projectScope, validateReviewDecision,
   type ProductionProjectAggregate, type ReviewDecision, type ReviewLane, type ReviewPolicy,
   type ReviewPolicyLane, type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionCommand } from "./production-collaboration.dto";
 import type { ProductionCollaborationRepository, ProductionProjectAccess } from "./production-collaboration.repository";

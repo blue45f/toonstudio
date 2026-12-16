@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FortuneLunaHero } from "./FortuneLunaHero";
 import { useFortuneStore } from "./fortune-store";
 import { drawFortuneTodayCards } from "./fortune-today-cards";
-import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 
 function LocationProbe() {
   const location = useLocation();

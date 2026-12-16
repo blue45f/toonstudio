@@ -1,7 +1,7 @@
 import {
   getStaticPolicyDocument,
   isPolicySlug,
-} from "../../../packages/core/src/legal-policy";
+} from "@toonstudio/contracts/legal-policy";
 
 export interface EdgePolicyHelpers {
   readonly withSecurityHeaders: (response: Response) => Response;

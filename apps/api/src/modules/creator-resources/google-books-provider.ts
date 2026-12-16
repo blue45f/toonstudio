@@ -1,5 +1,5 @@
-import { parseResource, recordOf, textOf } from "@toonstudio/core/creator-resources";
-import type { CreatorResource, ResourceSearchResult } from "@toonstudio/core/creator-resources";
+import { parseResource, recordOf, textOf } from "@toonstudio/contracts/creator-resources";
+import type { CreatorResource, ResourceSearchResult } from "@toonstudio/contracts/creator-resources";
 
 type Request = (url: URL, headers?: Record<string, string>) => Promise<{ value: unknown; fetchedAt: string }>;
 const SIZE = 12;

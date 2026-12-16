@@ -17,7 +17,7 @@ import {
   type EpisodeCollaboration,
   type ProductionProjectAggregate,
   type StoryToArtHandoffPackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   assertAssignmentCanAct,

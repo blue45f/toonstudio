@@ -1,7 +1,7 @@
 import "./production-hub-i18n";
 import { useT } from "@/shared/lib/i18n";
 import { useRef, useState, type FormEvent } from "react";
-import type { ProductionProjectAggregate, ProductionRisk, ProductionRiskResponse } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionRisk, ProductionRiskResponse } from "@toonstudio/contracts/production";
 import type { ProductionClientCommand } from "./production-api";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 

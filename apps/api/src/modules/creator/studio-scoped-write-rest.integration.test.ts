@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { migrateProductionProjectAggregate } from "@toonstudio/core/production";
+import { migrateProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type * as DatabaseRuntime from "../../platform/database";
 import type { saveStudioScopedRestDocument as SaveScoped } from "./studio-scoped-write-rest";
 import type { studioCrdtWorkAdvisoryLockQuery as WorkLock } from "./studio-crdt.repository";

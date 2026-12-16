@@ -6,6 +6,7 @@
  * - 영문·인도네시아어 길이 팽창(`> 1.45×`), 일본어 세로쓰기(`verticalJa`) 기호 회전,
  *   태국어 무띄어쓰기 줄바꿈, 누락 번역 수 및 말풍선 단위 Diff를 계산한다.
  */
+import { parseCsvRecords, serializeCsvRows } from "@/shared/lib/csv";
 
 export const DIALOGUE_TRANSLATION_STATUSES = [
   "draft",
@@ -195,12 +196,6 @@ export const SAMPLE_DIALOGUE_EXCHANGE_ROWS: readonly DialogueExchangeRow[] = Obj
   },
 ]);
 
-function escapeCsvCell(value: string): string {
-  const needsQuote = /[",\r\n]/u.test(value) || /^\s|\s$/u.test(value);
-  if (!needsQuote) return value;
-  return `"${value.replace(/"/gu, '""')}"`;
-}
-
 /**
  * 대사 행 배열을 RFC-4180 CSV 문자열로 직렬화한다.
  * 기본값으로 UTF-8 BOM(`\uFEFF`)과 CRLF(`\r\n`)를 포함해 한글 Excel과 Google Sheets 깨짐을 방지한다.
@@ -209,106 +204,17 @@ export function exportDialogueToCsv(
   rows: readonly DialogueExchangeRow[],
   options: DialogueCsvExportOptions = {},
 ): string {
-  const includeBom = options.includeBom ?? true;
-  const lineEnding = options.lineEnding ?? "\r\n";
-
-  const lines: string[] = [DIALOGUE_CSV_COLUMNS.join(",")];
-  for (const row of rows) {
-    const cells = DIALOGUE_CSV_COLUMNS.map((col) => {
-      const raw = row[col];
-      const text = typeof raw === "boolean" ? (raw ? "true" : "false") : String(raw ?? "");
-      return escapeCsvCell(text);
-    });
-    lines.push(cells.join(","));
-  }
-
-  const body = `${lines.join(lineEnding)}${lineEnding}`;
-  return includeBom ? `\uFEFF${body}` : body;
-}
-
-/**
- * RFC-4180 상태 머신 CSV 파서(다중 줄 따옴표, `""` 이스케이프, CRLF/LF 지원).
- */
-function parseRawCsvRecords(input: string): {
-  readonly records: readonly (readonly string[])[];
-  readonly errors: readonly string[];
-} {
-  const records: string[][] = [];
-  const errors: string[] = [];
-  let row: string[] = [];
-  let cell = "";
-  let inQuotes = false;
-  let index = 0;
-
-  while (index < input.length) {
-    const ch = input[index];
-
-    if (inQuotes) {
-      if (ch === '"') {
-        const next = input[index + 1];
-        if (next === '"') {
-          cell += '"';
-          index += 2;
-          continue;
-        }
-        inQuotes = false;
-        index += 1;
-        continue;
-      }
-      cell += ch;
-      index += 1;
-      continue;
-    }
-
-    if (ch === '"') {
-      if (cell.length === 0) {
-        inQuotes = true;
-        index += 1;
-        continue;
-      }
-      cell += ch;
-      index += 1;
-      continue;
-    }
-
-    if (ch === ",") {
-      row.push(cell);
-      cell = "";
-      index += 1;
-      continue;
-    }
-
-    if (ch === "\r" || ch === "\n") {
-      row.push(cell);
-      cell = "";
-      if (row.some((value) => value.length > 0)) {
-        records.push(row);
-      }
-      row = [];
-      if (ch === "\r" && input[index + 1] === "\n") {
-        index += 2;
-      } else {
-        index += 1;
-      }
-      continue;
-    }
-
-    cell += ch;
-    index += 1;
-  }
-
-  if (inQuotes) {
-    errors.push("닫히지 않은 큰따옴표(\")가 있습니다. CSV 셀 따옴표 쌍을 확인해 주세요.");
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    if (row.some((value) => value.length > 0)) {
-      records.push(row);
-    }
-  }
-
-  return { records, errors };
+  const tableRows: Array<readonly (string | boolean)[]> = [
+    DIALOGUE_CSV_COLUMNS,
+    ...rows.map((row) => DIALOGUE_CSV_COLUMNS.map((col) => row[col])),
+  ];
+  return serializeCsvRows(tableRows, {
+    includeBom: options.includeBom ?? true,
+    lineEnding: options.lineEnding ?? "\r\n",
+    sanitizeFormula: false,
+    quoteWhitespace: true,
+    trailingNewline: true,
+  });
 }
 
 function parseBooleanCell(raw: string): boolean {
@@ -369,7 +275,7 @@ export function parseDialogueFromCsv(csvText: string): DialogueCsvParseResult {
     };
   }
 
-  const { records, errors: parseErrors } = parseRawCsvRecords(cleanText);
+  const { records, errors: parseErrors } = parseCsvRecords(cleanText);
   const errors = [...parseErrors];
   const warnings: string[] = [];
 

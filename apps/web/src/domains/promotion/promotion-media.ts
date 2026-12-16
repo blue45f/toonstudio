@@ -1,4 +1,4 @@
-import { PROMOTION_COVER_MAX_BYTES } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_COVER_MAX_BYTES } from "@toonstudio/contracts/promotion";
 
 /** Convert locally; send no original metadata, third-party upload, or video blob. */
 export async function preparePromotionCover(file: File): Promise<string> {

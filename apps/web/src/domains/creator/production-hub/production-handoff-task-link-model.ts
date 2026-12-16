@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 
 import { episodeHandoffHref, readHandoffEpisodeScope } from "./handoff-next-process-model";
 import { productionSurfacePath } from "./production-project-surfaces";

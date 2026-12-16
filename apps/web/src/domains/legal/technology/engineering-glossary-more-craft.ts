@@ -71,8 +71,8 @@ export const GLOSSARY_MORE_CRAFT: readonly GlossaryTerm[] = [
       "Like an automatic gauge at a building inspection: door widths and ramp slopes are scanned by machine before a person checks each one.",
     ),
     inToonstudio: t(
-      "pnpm test:a11y가 e2e/a11y-smoke.spec.ts를 돌려 @axe-core/playwright로 데스크톱 10개·모바일 4개 경로를 검사하고, serious·critical 위반이 있으면 실패합니다. 자동 도구는 일부만 잡으므로 키보드 대체 경로와 스크린 리더 안내는 별도로 설계하고 도감 카드에 빈틈도 적어 둡니다. 자동 통과가 접근성 보증은 아닙니다.",
-      "pnpm test:a11y runs e2e/a11y-smoke.spec.ts with @axe-core/playwright over 10 desktop and 4 mobile routes and fails on any serious or critical violation. Automated tools catch only part of the picture, so keyboard alternatives and screen-reader announcements are designed separately and gaps are listed in the atlas cards. Passing automatically is not an accessibility guarantee.",
+      "pnpm test:a11y가 e2e/a11y-smoke.spec.ts를 돌려 @axe-core/playwright로 데스크톱 11개·모바일 4개 경로를 검사하고, serious·critical 위반이 있으면 실패합니다. 자동 도구는 일부만 잡으므로 키보드 대체 경로와 스크린 리더 안내는 별도로 설계하고 도감 카드에 빈틈도 적어 둡니다. 자동 통과가 접근성 보증은 아닙니다.",
+      "pnpm test:a11y runs e2e/a11y-smoke.spec.ts with @axe-core/playwright over 11 desktop and 4 mobile routes and fails on any serious or critical violation. Automated tools catch only part of the picture, so keyboard alternatives and screen-reader announcements are designed separately and gaps are listed in the atlas cards. Passing automatically is not an accessibility guarantee.",
     ),
     chapters: ["quality", "quality-gates"],
     atlasIds: ["keyboard-alternatives-for-drag"],

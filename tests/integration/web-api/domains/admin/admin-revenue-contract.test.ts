@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const webClient = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/components/admin-client.ts"),
+  join(process.cwd(), "apps/admin-web/src/platform/http/admin-console-client.ts"),
   "utf8",
 );
 const webRevenue = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/components/AdminRevenue.tsx"),
+  join(process.cwd(), "apps/admin-web/src/domains/console/components/AdminRevenue.tsx"),
   "utf8",
 );
 const apiRevenue = readFileSync(

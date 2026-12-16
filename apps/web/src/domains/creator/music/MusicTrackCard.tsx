@@ -7,7 +7,7 @@ import { musicProviderLabel } from "./studio-music-provider-catalog";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 import { resolveStudioMusicPageError } from "../status-i18n/studio-producer-error-i18n";
 
-import { MUSIC_ARCS, MUSIC_INTENSITIES, MUSIC_MOODS, MUSIC_PURPOSES, MUSIC_SONG_STRUCTURES, MUSIC_VOCAL_STYLES, musicFileExtension, musicFilename } from "@toonstudio/core/studio-music";
+import { MUSIC_ARCS, MUSIC_INTENSITIES, MUSIC_MOODS, MUSIC_PURPOSES, MUSIC_SONG_STRUCTURES, MUSIC_VOCAL_STYLES, musicFileExtension, musicFilename } from "@toonstudio/contracts/studio-music";
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);

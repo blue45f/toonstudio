@@ -6,7 +6,7 @@
  * 알 수 없는 코드가 들어오면 원문을 그대로 보여 주어 데이터를 숨기지 않는다.
  */
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import type { CollaborationRole } from "@toonstudio/core/collaboration";
+import type { CollaborationRole } from "@toonstudio/contracts/collaboration";
 import type {
   AssignmentStatus,
   ClarificationCategory,
@@ -22,7 +22,7 @@ import type {
   ReviewDecisionValue,
   ReviewLane,
   Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionTone } from "./production-ui";
 import type { EpisodeDeadlineHealth } from "./production-episode-operations";

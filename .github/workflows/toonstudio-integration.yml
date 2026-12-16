@@ -11,7 +11,7 @@ on:
       - "apps/web/src/shared/components/**"
       - "apps/web/src/platform/**"
       - "apps/web/public/i18n/**"
-      - "packages/core/**"
+      - "packages/contracts/**"
       - "packages/play-core/**"
       - "packages/studio-*/**"
       - "patches/**"
@@ -96,7 +96,7 @@ jobs:
                 pnpm-lock.yaml|\
                 pnpm-workspace.yaml|\
                 patches/*|\
-                packages/core/*|\
+                packages/contracts/*|\
                 packages/play-core/*|\
                 packages/studio-*/*)
                   all=true

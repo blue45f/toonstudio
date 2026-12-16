@@ -20,7 +20,7 @@ OpenRouter 사용은 텍스트 요청의 전송 조건, 외부 계정 설정, �
 | `current` 중복 작업 방지 | 직접 OpenAI assist의 인증 사용자·작업별 결과 재전달 메모리 캐시는 유지한다. | 공용 응답 캐시와 다르며, 아래 보관 경계와 만료 조건을 별도로 점검한다. |
 | `target` 운영 활성화 | 계정 관리자 확인, 키별 적용 범위, 하위 제공업체·지역·차단 동작을 확인한 연결만 활성화한다. | 현 시점의 계정 콘솔 값, 실요청 결과, 운영 배포 SHA는 미검증이다. |
 
-코드 정본은 [공통 전송 계약](../../packages/contracts/src/studio-ai-transmission-policy.ts), [무료 OpenRouter 제한](../../packages/contracts/src/studio-openrouter-free.ts), [개인 연결 정책](../../apps/web/src/shared/ai/free-ai-policy.ts), [서버 요청 구성](../../apps/api/src/modules/studio-ai/studio-ai-exchange.ts), [무료 보조 라우터](../../apps/api/src/modules/studio-ai/studio-free-ai-zero-bill-router.ts), [생성 보조 서비스](../../apps/api/src/modules/studio-ai/studio-openai-creative-assist.service.ts), [이용자 안내](../../packages/core/src/legal-policy.ts)다. 코드·테스트가 이 문서보다 우선한다.
+코드 정본은 [공통 전송 계약](../../packages/contracts/src/studio-ai-transmission-policy.ts), [무료 OpenRouter 제한](../../packages/contracts/src/studio-openrouter-free.ts), [개인 연결 정책](../../apps/web/src/shared/ai/free-ai-policy.ts), [서버 요청 구성](../../apps/api/src/modules/studio-ai/studio-ai-exchange.ts), [무료 보조 라우터](../../apps/api/src/modules/studio-ai/studio-free-ai-zero-bill-router.ts), [생성 보조 서비스](../../apps/api/src/modules/studio-ai/studio-openai-creative-assist.service.ts), [이용자 안내](../../packages/contracts/src/legal-policy.ts)다. 코드·테스트가 이 문서보다 우선한다.
 
 ## 2. 전송·저장 항목 대장
 

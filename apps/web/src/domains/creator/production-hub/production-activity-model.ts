@@ -12,7 +12,7 @@
 import type {
   ProductionAuditEvent,
   ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "./production-labels";
 

@@ -14,6 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
+import { canonicalCatalogSlug } from "@toonstudio/contracts/public-share-path";
+
 import { buildResearchSnapshot } from "../apps/web/src/shared/lib/catalog-research";
 import {
   buildDetailExtra,
@@ -44,7 +46,6 @@ import { getInsightsData } from "../apps/web/src/shared/lib/server/insights";
 import { getRankingData } from "../apps/web/src/shared/lib/server/ranking-service";
 import { GENRES, WEEK_DAYS } from "../apps/web/src/shared/lib/taxonomy";
 import { kstDayOfWeek } from "../apps/web/src/shared/lib/utils";
-import { canonicalCatalogSlug } from "../packages/core/src/public-share-path";
 
 import {
   computeInputsDigest,
@@ -63,8 +64,8 @@ const STATIC_CATALOG_GENERATOR_ID = "static-catalog";
 
 export const CATALOG_INPUT_SCRIPT_PATHS: readonly string[] = [
   "scripts/build-static-catalog.ts",
-  "packages/core/src/public-share-path.ts",
-  "packages/core/src/catalog/catalog-store.ts",
+  "packages/contracts/src/public-share-path.ts",
+  "packages/contracts/src/catalog/catalog-store.ts",
   "scripts/news-gen.ts",
   "scripts/lib/static-gen-cache.mjs",
   "apps/web/src/shared/lib/catalog-research.ts",

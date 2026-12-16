@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { fortuneMonthDays } from "../../../../../packages/core/src/fortune";
+import { fortuneMonthDays } from "@toonstudio/contracts/fortune";
 import { KASI_POLICY_REVISION } from "./fortune-enrichment.provider";
 import { describe, expect, it, vi } from "vitest";
 import type { UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";

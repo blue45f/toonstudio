@@ -3,7 +3,7 @@ import "./studio-division.css";
 import { Building2, ClipboardCheck, Inbox, ShieldAlert, Wallet } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import {
   addRedlineStroke,

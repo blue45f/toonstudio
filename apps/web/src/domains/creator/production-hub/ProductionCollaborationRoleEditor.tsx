@@ -7,7 +7,7 @@ import {
   productionRolePermissionProfile,
   type ProductionProjectAggregate,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";

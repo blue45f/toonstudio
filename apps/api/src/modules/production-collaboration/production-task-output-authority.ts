@@ -1,4 +1,4 @@
-import type { ProductionTaskOutputCaptures, SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import type { ProductionTaskOutputCaptures, SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { studioCrdtWorkAdvisoryLockQuery, type DrizzleStudioCrdtTransaction } from "../creator/studio-crdt.repository";

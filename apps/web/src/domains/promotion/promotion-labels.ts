@@ -1,4 +1,4 @@
-import { PROMOTION_KINDS, PROMOTION_STAGES } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_KINDS, PROMOTION_STAGES } from "@toonstudio/contracts/promotion";
 
 /** 홍보 유형·단계·장르의 영어 표시 라벨. 보드와 카드가 같은 표기를 쓰도록 한곳에 둔다. */
 export const KIND_EN: Record<keyof typeof PROMOTION_KINDS, string> = {

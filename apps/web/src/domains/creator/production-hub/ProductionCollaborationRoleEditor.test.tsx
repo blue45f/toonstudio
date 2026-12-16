@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { canonicalJson } from "@toonstudio/studio-project-model";
-import { productionRolePermissionProfile, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { productionRolePermissionProfile, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { AppApiError } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n-core";
 import type { StudioTeamSnapshot } from "../workspace/team-client";

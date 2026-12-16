@@ -6,7 +6,7 @@ import "./fortune-character.css";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
-import type { FortuneReading } from "@toonstudio/core/fortune";
+import type { FortuneReading } from "@toonstudio/contracts/fortune";
 import { TarotCardFace } from "./TarotCardFace";
 import { fortuneSceneTheme, fortuneStoryScenes } from "./fortune-cinematic-model";
 import { useI18n } from "@/shared/lib/i18n";

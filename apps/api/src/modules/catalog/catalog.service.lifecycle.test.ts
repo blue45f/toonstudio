@@ -12,7 +12,7 @@ import {
   isCatalogLazyLoadEnabled,
   resetLazyCatalogLoadAttemptForTest,
 } from "./catalog-load-mode";
-import { replaceCatalogData, resetCatalogToEmpty } from "../../../../../packages/core/src/catalog";
+import { replaceCatalogData, resetCatalogToEmpty } from "@toonstudio/contracts/catalog";
 
 import type { INestApplicationContext } from "@nestjs/common";
 

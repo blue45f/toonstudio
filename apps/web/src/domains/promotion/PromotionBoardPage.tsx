@@ -2,7 +2,7 @@ import { ArrowRight, Bookmark, Check, Clapperboard, Download, Link2, PenLine, Re
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
-import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES } from "@toonstudio/contracts/promotion";
 import {
   buildPromotionBoardCsv,
   downloadPromotionBoardCsv,

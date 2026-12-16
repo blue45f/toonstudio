@@ -3,7 +3,7 @@
  *
  * 단계 상태는 새 저장소를 만들지 않고 기존 데이터에서만 도출한다.
  * - 기획·콘티·작화·게시(S2-1 파일럿): 회차 협업 상태 기계
- *   (`EpisodeCollaboration.state`, @toonstudio/core/production)와 잠금 승인 플래그.
+ *   (`EpisodeCollaboration.state`, @toonstudio/contracts/production)와 잠금 승인 플래그.
  * - 식자(S2-3): 협업 상태 `lettering-and-integration`/`joint-proof`와 식자 통합본
  *   고정 여부(`integratedRevisionRef` — QC `integrated-art` 항목과 같은 근거),
  *   대사 맞춤법 검사 오류(QC `dialogue-spellcheck`와 같은 주입 계약).
@@ -22,7 +22,7 @@
  * `true`·키 없음·요약 없음은 기존 판정을 그대로 둔다. QC
  * (`EpisodeQcExtras.stageGate`)와 같은 요약 객체를 공유한다.
  */
-import type { EpisodeCollaboration, EpisodePlan } from "@toonstudio/core/production";
+import type { EpisodeCollaboration, EpisodePlan } from "@toonstudio/contracts/production";
 
 import type { EpisodeQcChecklist, EpisodeQcItemId, EpisodeQcItemStatus } from "./production-episode-qc";
 import type { StageGateSummary } from "./stage-consensus-gate-model";

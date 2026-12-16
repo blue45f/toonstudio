@@ -14,7 +14,7 @@ import {
 
 import type {
   ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { ProductionCollaborationService } from "./production-collaboration.service";
 import {

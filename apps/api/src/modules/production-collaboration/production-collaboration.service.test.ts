@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createProductionProjectAggregate, deriveProductionAutomationExecutionPlan, episodeScope, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, deriveProductionAutomationExecutionPlan, episodeScope, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import {
   ProductionProjectRevisionConflictError,

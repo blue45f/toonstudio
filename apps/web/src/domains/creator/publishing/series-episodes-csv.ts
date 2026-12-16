@@ -1,4 +1,5 @@
 import type { SeriesDetail, WorkSummary } from "@/platform/creator-client";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type SeriesEpisodeSortOrder = "asc" | "desc";
 
@@ -7,8 +8,7 @@ export function parseSeriesEpisodeSortOrder(raw: string | null): SeriesEpisodeSo
 }
 
 export function escapeSeriesCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 연재 시리즈 회차 목록과 반응 지표를 정산·편성 점검용 UTF-8 BOM CSV로 직렬화한다. */

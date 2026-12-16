@@ -1,9 +1,5 @@
-import type { PromotionReport } from "../../../../../packages/core/src/promotion";
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import type { PromotionReport } from "@toonstudio/contracts/promotion";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildPromotionReportsCsv(
   rows: readonly PromotionReport[],

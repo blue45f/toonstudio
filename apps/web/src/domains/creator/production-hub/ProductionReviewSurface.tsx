@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ArrowRight, ClipboardCheck, Columns2, MessageSquareMore, PackageCheck } from "lucide-react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";

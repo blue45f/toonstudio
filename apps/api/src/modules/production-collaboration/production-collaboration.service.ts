@@ -16,7 +16,7 @@ import {
   type ExternalReviewAccess,
   type ExternalReviewResponse,
   type ProductionProjectAggregate,
-} from "../../../../../packages/core/src/production";
+} from "@toonstudio/contracts/production";
 import { applyProductionCommand } from "./commands/apply-production-command";
 import { commandCapability, eventTarget } from "./commands/command-metadata";
 import { actorPartyId, evaluateRiskAggregate, upsertById } from "./commands/command-state-helpers";

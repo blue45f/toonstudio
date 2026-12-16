@@ -6,8 +6,8 @@ import {
   CommunityParticipationSchema,
   type CommunityParticipationInput,
 } from "@toonstudio/contracts/community-participation";
+import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE } from "@toonstudio/contracts/security/csrf";
-import { createProductionProjectAggregate } from "@toonstudio/core/production";
 
 const PROJECT_ID = "collaboration-feedback-project";
 const ACTOR = { id: "collaboration-feedback-owner", name: "협업 검증 사용자", email: null, image: null, role: "user" };

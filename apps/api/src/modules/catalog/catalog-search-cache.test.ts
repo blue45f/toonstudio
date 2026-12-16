@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { searchFixture } from "../../../../../packages/core/src/__tests__/search-fixture";
+import { searchFixture } from "../../../../../packages/contracts/src/__tests__/search-fixture";
 import { CatalogSearchCache } from "./catalog-search-cache";
 
 describe("bounded public search result cache", () => {

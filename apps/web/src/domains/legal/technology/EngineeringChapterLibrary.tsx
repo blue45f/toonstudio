@@ -1,12 +1,13 @@
 import { ArrowRight, Clock3 } from "lucide-react";
+import { useMemo } from "react";
 
 import { BLUEPRINT_GRID_STYLE } from "./engineering-blueprint";
 import {
   type EngineeringChapter,
   type LocalizedText,
 } from "./engineering-story-content";
-import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 import { ENGINEERING_STORY_GROUPS } from "./engineering-story-groups";
+import { usePublishedEngineeringChapters } from "./engineering-technology-hooks";
 import {
   estimateReadingMinutes,
   findEngineeringPage,
@@ -51,23 +52,19 @@ function stripOrder(eyebrow: string): string {
   return eyebrow.replace(/^\d+\s·\s/u, "");
 }
 
-const chapterById = new Map<string, EngineeringChapter>(
-  PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter]),
-);
-
-/** 스토리 페이지와 같은 읽기 순서(그룹 순, 01부터 번호)로 정렬한 도서관 목록. */
-const LIBRARY_SECTIONS = (() => {
+function buildLibrarySections(chapters: readonly EngineeringChapter[]) {
+  const byId = new Map<string, EngineeringChapter>(chapters.map((chapter) => [chapter.id, chapter]));
   let position = 0;
   return ENGINEERING_STORY_GROUPS.map((group) => ({
     group,
     chapters: group.chapterIds.flatMap((id) => {
-      const chapter = chapterById.get(id);
+      const chapter = byId.get(id);
       if (!chapter) return [];
       position += 1;
       return [{ chapter, position, minutes: { ko: chapterMinutes(chapter, "ko"), en: chapterMinutes(chapter, "en") } }];
     }),
   }));
-})();
+}
 
 const STORY_READING_MINUTES = findEngineeringPage("story").readingMinutes ?? 0;
 
@@ -138,6 +135,8 @@ function ChapterCard({
  */
 export function EngineeringChapterLibrary() {
   useBilingualI18nRevision();
+  const chapters = usePublishedEngineeringChapters();
+  const librarySections = useMemo(() => buildLibrarySections(chapters), [chapters]);
 
   return (
     <section className="pt-12 sm:pt-14" aria-labelledby="engineering-library-title">
@@ -155,24 +154,24 @@ export function EngineeringChapterLibrary() {
         </div>
         <p className="text-sm font-bold text-fg-3">
           {formatI18nTemplate(String(bi("전체 {value0}개 챕터 · 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
-            value0: PUBLISHED_ENGINEERING_CHAPTERS.length,
+            value0: chapters.length,
             value1: STORY_READING_MINUTES,
           })}
         </p>
       </div>
 
-      {LIBRARY_SECTIONS.map(({ group, chapters }) => (
+      {librarySections.map(({ group, chapters: sectionChapters }) => (
         <div key={group.id} className="mt-11">
           <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
             <h3 className="text-xl font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
             <p className="text-sm text-fg-3">
               {bi(group.intro.ko, group.intro.en)}
               <span aria-hidden="true"> · </span>
-              {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: chapters.length })}
+              {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: sectionChapters.length })}
             </p>
           </header>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {chapters.map(({ chapter, position, minutes }) => (
+            {sectionChapters.map(({ chapter, position, minutes }) => (
               <ChapterCard key={chapter.id} chapter={chapter} position={position} minutes={minutes} />
             ))}
           </ul>

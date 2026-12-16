@@ -1,5 +1,5 @@
-import { httpsUrl, parseResource, recordOf, textOf } from "@toonstudio/core/creator-resources";
-import type { CreatorResource, ResourceSearchResult } from "@toonstudio/core/creator-resources";
+import { httpsUrl, parseResource, recordOf, textOf } from "@toonstudio/contracts/creator-resources";
+import type { CreatorResource, ResourceSearchResult } from "@toonstudio/contracts/creator-resources";
 
 export type OpenArtProvider = "aic" | "cleveland";
 type Request = (url: URL) => Promise<{ value: unknown; fetchedAt: string }>;

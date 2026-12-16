@@ -1,4 +1,5 @@
-import type { CollaborationReport } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationReport } from "@toonstudio/contracts/collaboration";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type ModerationVisibilityFilter = "all" | "visible" | "hidden";
 
@@ -10,8 +11,7 @@ export function parseModerationVisibilityFilter(
 }
 
 export function escapeModerationCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 운영자 신고 검토 큐를 감사 기록용 UTF-8 BOM CSV로 직렬화한다. */

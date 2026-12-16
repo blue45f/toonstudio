@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { PRODUCTION_STUDIO_DOCUMENT_ROLES, productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/core/production";
+import { PRODUCTION_STUDIO_DOCUMENT_ROLES, productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

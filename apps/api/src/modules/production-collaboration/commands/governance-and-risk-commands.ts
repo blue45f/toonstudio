@@ -16,7 +16,7 @@ import {
   type ProductionRiskSignal,
   type RightsInterest,
   type ScopePackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   assertAssignmentCanAct,

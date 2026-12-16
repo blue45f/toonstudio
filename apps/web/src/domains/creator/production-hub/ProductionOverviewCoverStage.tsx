@@ -1,7 +1,7 @@
 import { ChevronDown, Compass } from "lucide-react";
 import { Suspense, useState } from "react";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";

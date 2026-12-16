@@ -12,7 +12,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import "./promotion-community.css";
 
-import type { PromotionReport } from "../../../../../packages/core/src/promotion";
+import type { PromotionReport } from "@toonstudio/contracts/promotion";
 
 import { promotionClient } from "@/platform/promotion-client";
 import { getApiErrorMessage } from "@/platform/api";

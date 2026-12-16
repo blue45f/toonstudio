@@ -25,7 +25,7 @@ on:
       - apps/api/src/modules/creator-marketplace/**
       - apps/api/src/modules/commerce/**
       - packages/contracts/src/creator-marketplace*
-      - packages/core/src/commerce*
+      - packages/contracts/src/commerce*
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
   schedule:

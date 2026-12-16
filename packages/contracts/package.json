@@ -726,12 +726,228 @@
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",
       "default": "./src/studio-authoring-reader.ts"
+    },
+    "./admin-me": {
+      "types": "./src/admin-me.ts",
+      "import": "./src/admin-me.ts",
+      "default": "./src/admin-me.ts"
+    },
+    "./admin-routes": {
+      "types": "./src/admin-routes.ts",
+      "import": "./src/admin-routes.ts",
+      "default": "./src/admin-routes.ts"
+    },
+    "./business-inquiry": {
+      "types": "./src/business-inquiry.ts",
+      "import": "./src/business-inquiry.ts",
+      "default": "./src/business-inquiry.ts"
+    },
+    "./commerce": {
+      "types": "./src/commerce.ts",
+      "import": "./src/commerce.ts",
+      "default": "./src/commerce.ts"
+    },
+    "./business": {
+      "types": "./src/business.ts",
+      "import": "./src/business.ts",
+      "default": "./src/business.ts"
+    },
+    "./calendar": {
+      "types": "./src/calendar.ts",
+      "import": "./src/calendar.ts",
+      "default": "./src/calendar.ts"
+    },
+    "./catalog": {
+      "types": "./src/catalog/index.ts",
+      "import": "./src/catalog/index.ts",
+      "default": "./src/catalog/index.ts"
+    },
+    "./catalog/author": {
+      "types": "./src/catalog/author.ts",
+      "import": "./src/catalog/author.ts",
+      "default": "./src/catalog/author.ts"
+    },
+    "./catalog/calendar": {
+      "types": "./src/catalog/calendar.ts",
+      "import": "./src/catalog/calendar.ts",
+      "default": "./src/catalog/calendar.ts"
+    },
+    "./catalog/catalog-store": {
+      "types": "./src/catalog/catalog-store.ts",
+      "import": "./src/catalog/catalog-store.ts",
+      "default": "./src/catalog/catalog-store.ts"
+    },
+    "./catalog/cover-policy": {
+      "types": "./src/catalog/cover-policy.ts",
+      "import": "./src/catalog/cover-policy.ts",
+      "default": "./src/catalog/cover-policy.ts"
+    },
+    "./catalog/explore": {
+      "types": "./src/catalog/explore.ts",
+      "import": "./src/catalog/explore.ts",
+      "default": "./src/catalog/explore.ts"
+    },
+    "./catalog/home": {
+      "types": "./src/catalog/home.ts",
+      "import": "./src/catalog/home.ts",
+      "default": "./src/catalog/home.ts"
+    },
+    "./catalog/insights": {
+      "types": "./src/catalog/insights.ts",
+      "import": "./src/catalog/insights.ts",
+      "default": "./src/catalog/insights.ts"
+    },
+    "./catalog/random": {
+      "types": "./src/catalog/random.ts",
+      "import": "./src/catalog/random.ts",
+      "default": "./src/catalog/random.ts"
+    },
+    "./catalog/ranking-service": {
+      "types": "./src/catalog/ranking-service.ts",
+      "import": "./src/catalog/ranking-service.ts",
+      "default": "./src/catalog/ranking-service.ts"
+    },
+    "./catalog-slim": {
+      "types": "./src/catalog-slim.ts",
+      "import": "./src/catalog-slim.ts",
+      "default": "./src/catalog-slim.ts"
+    },
+    "./collaboration": {
+      "types": "./src/collaboration.ts",
+      "import": "./src/collaboration.ts",
+      "default": "./src/collaboration.ts"
+    },
+    "./community-governance": {
+      "types": "./src/community-governance.ts",
+      "import": "./src/community-governance.ts",
+      "default": "./src/community-governance.ts"
+    },
+    "./content-graph": {
+      "types": "./src/content-graph.ts",
+      "import": "./src/content-graph.ts",
+      "default": "./src/content-graph.ts"
+    },
+    "./creator-ecosystem": {
+      "types": "./src/creator-ecosystem.ts",
+      "import": "./src/creator-ecosystem.ts",
+      "default": "./src/creator-ecosystem.ts"
+    },
+    "./creator-resources": {
+      "types": "./src/creator-resources.ts",
+      "import": "./src/creator-resources.ts",
+      "default": "./src/creator-resources.ts"
+    },
+    "./creator-role": {
+      "types": "./src/creator-role.ts",
+      "import": "./src/creator-role.ts",
+      "default": "./src/creator-role.ts"
+    },
+    "./creator-support": {
+      "types": "./src/creator-support.ts",
+      "import": "./src/creator-support.ts",
+      "default": "./src/creator-support.ts"
+    },
+    "./derive": {
+      "types": "./src/derive.ts",
+      "import": "./src/derive.ts",
+      "default": "./src/derive.ts"
+    },
+    "./estimate": {
+      "types": "./src/estimate.ts",
+      "import": "./src/estimate.ts",
+      "default": "./src/estimate.ts"
+    },
+    "./feedback": {
+      "types": "./src/feedback.ts",
+      "import": "./src/feedback.ts",
+      "default": "./src/feedback.ts"
+    },
+    "./fortune": {
+      "types": "./src/fortune/index.ts",
+      "import": "./src/fortune/index.ts",
+      "default": "./src/fortune/index.ts"
+    },
+    "./infrastructure-fabric": {
+      "types": "./src/infrastructure-fabric.ts",
+      "import": "./src/infrastructure-fabric.ts",
+      "default": "./src/infrastructure-fabric.ts"
+    },
+    "./legal-policy": {
+      "types": "./src/legal-policy.ts",
+      "import": "./src/legal-policy.ts",
+      "default": "./src/legal-policy.ts"
+    },
+    "./membership-wallet": {
+      "types": "./src/membership-wallet.ts",
+      "import": "./src/membership-wallet.ts",
+      "default": "./src/membership-wallet.ts"
+    },
+    "./platforms": {
+      "types": "./src/platforms.ts",
+      "import": "./src/platforms.ts",
+      "default": "./src/platforms.ts"
+    },
+    "./production": {
+      "types": "./src/production/index.ts",
+      "import": "./src/production/index.ts",
+      "default": "./src/production/index.ts"
+    },
+    "./production/scope": {
+      "types": "./src/production/scope.ts",
+      "import": "./src/production/scope.ts",
+      "default": "./src/production/scope.ts"
+    },
+    "./promotion": {
+      "types": "./src/promotion.ts",
+      "import": "./src/promotion.ts",
+      "default": "./src/promotion.ts"
+    },
+    "./public-share-path": {
+      "types": "./src/public-share-path.ts",
+      "import": "./src/public-share-path.ts",
+      "default": "./src/public-share-path.ts"
+    },
+    "./ranking": {
+      "types": "./src/ranking.ts",
+      "import": "./src/ranking.ts",
+      "default": "./src/ranking.ts"
+    },
+    "./reference-query-language": {
+      "types": "./src/reference-query-language.ts",
+      "import": "./src/reference-query-language.ts",
+      "default": "./src/reference-query-language.ts"
+    },
+    "./search-normalization": {
+      "types": "./src/search-normalization.ts",
+      "import": "./src/search-normalization.ts",
+      "default": "./src/search-normalization.ts"
+    },
+    "./search-pagination": {
+      "types": "./src/search-pagination.ts",
+      "import": "./src/search-pagination.ts",
+      "default": "./src/search-pagination.ts"
+    },
+    "./studio-music": {
+      "types": "./src/studio-music.ts",
+      "import": "./src/studio-music.ts",
+      "default": "./src/studio-music.ts"
+    },
+    "./supporter-payment": {
+      "types": "./src/supporter-payment.ts",
+      "import": "./src/supporter-payment.ts",
+      "default": "./src/supporter-payment.ts"
+    },
+    "./title-filters": {
+      "types": "./src/title-filters.ts",
+      "import": "./src/title-filters.ts",
+      "default": "./src/title-filters.ts"
     }
   },
   "dependencies": {
-    "@toonstudio/core": "workspace:*",
     "yjs": "^13.6.33",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "korean-lunar-calendar": "0.4.0",
+    "lunar-typescript": "1.8.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.12"

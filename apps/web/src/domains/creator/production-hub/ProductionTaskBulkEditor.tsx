@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type {
   ProductionProjectAggregate,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { BOARD_PRIORITY_LABELS } from "./production-workboard-model";
 import { productionText, useProductionCopy } from "./production-workboard-copy";

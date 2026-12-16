@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { defaultMusicBrief, MUSIC_MAX_BYTES } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_MAX_BYTES } from "@toonstudio/contracts/studio-music";
 
 import { composeMusic, musicStatus } from "./music-composition";
 

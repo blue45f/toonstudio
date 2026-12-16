@@ -1,5 +1,6 @@
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 import type { ContentFormat, ContentPack } from "./content-packs";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function parseContentPackCategory(
   raw: string | null,
@@ -11,8 +12,7 @@ export function parseContentPackCategory(
 }
 
 export function escapeContentPackCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 선택한 오픈 콘텐츠 팩과 출처 목록·라이선스·제작 메모를 UTF-8 BOM CSV로 직렬화한다. */

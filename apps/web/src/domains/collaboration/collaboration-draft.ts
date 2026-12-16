@@ -1,9 +1,9 @@
 import {
   COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_TYPES,
   COLLABORATION_UNITS, collaborationRecord, isCollaborationKey,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
-import type { CollaborationInput } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationInput } from "@toonstudio/contracts/collaboration";
 
 export function emptyCollaborationDraft(): CollaborationInput {
   return { type: "commission", role: "ink", title: "", payType: "negotiable", workMode: "remote", details: {

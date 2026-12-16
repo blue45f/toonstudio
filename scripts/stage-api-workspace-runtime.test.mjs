@@ -30,7 +30,6 @@ test("공용 mjs 크레딧 계약을 배포 경계의 CJS로 만들고 실제 re
     await compiledProductionContracts(root);
     const entries = [
       "packages/contracts/src/security/csrf.js",
-      ...["creator-role", "creator-resources", "infrastructure-fabric", "production/index"].map(name => `packages/core/src/${name}.js`),
       "packages/studio-project-model/src/index.js",
       "packages/studio-format-gateway/src/index.js",
       ...["work-session", "work-session-evidence", "pinned-review-share", "review-delivery", "review-voice-note", "world-publication", "world-acoustic", "world-conversation", "recording-booth-asset"].map(name => `packages/studio-project-model/src/graph/${name}.js`),
@@ -95,7 +94,7 @@ test("stages workspace packages inside the emitted API boundary", async () => {
       await compiledPackage(root, `packages/contracts/src/${name}.js`, outputText);
     }
     await compiledPackage(root, "packages/contracts/src/private-helper.js", "module.exports = {};\n");
-    await compiledPackage(root, "packages/core/src/reference-query-language.js", "module.exports = { query: 'ready' };\n");
+    await compiledPackage(root, "packages/contracts/src/reference-query-language.js", "module.exports = { query: 'ready' };\n");
     await compiledPackage(
       root,
       "packages/contracts/src/security/csrf.js",
@@ -103,27 +102,22 @@ test("stages workspace packages inside the emitted API boundary", async () => {
     );
     await compiledPackage(
       root,
-      "packages/core/src/index.js",
-      '"use strict"; module.exports = { core: "ready" };\n',
-    );
-    await compiledPackage(
-      root,
-      "packages/core/src/creator-role.js",
+      "packages/contracts/src/creator-role.js",
       '"use strict"; module.exports = { creatorRole: "artist" };\n',
     );
     await compiledPackage(
       root,
-      "packages/core/src/creator-resources.js",
+      "packages/contracts/src/creator-resources.js",
       '"use strict"; module.exports = { creatorResources: "shared" };\n',
     );
     await compiledPackage(
       root,
-      "packages/core/src/production/index.js",
+      "packages/contracts/src/production/index.js",
       '"use strict"; module.exports = { production: "risk-v2" };\n',
     );
     await compiledPackage(
       root,
-      "packages/core/src/infrastructure-fabric.js",
+      "packages/contracts/src/infrastructure-fabric.js",
       '"use strict"; module.exports = { infrastructureFabric: "free-only" };\n',
     );
     await compiledPackage(
@@ -147,7 +141,17 @@ test("stages workspace packages inside the emitted API boundary", async () => {
     const caller = await compiledPackage(
       root,
       "apps/api/src/main.js",
-      '"use strict"; require("@toonstudio/contracts/avatar"); require("@toonstudio/contracts/studio-live-auth-ticket"); require("@toonstudio/studio-project-model/frame-clip");\n',
+      [
+        '"use strict";',
+        'require("@toonstudio/contracts/avatar");',
+        'require("@toonstudio/contracts/studio-live-auth-ticket");',
+        'require("@toonstudio/contracts/reference-query-language");',
+        'require("@toonstudio/contracts/creator-role");',
+        'require("@toonstudio/contracts/creator-resources");',
+        'require("@toonstudio/contracts/production");',
+        'require("@toonstudio/contracts/infrastructure-fabric");',
+        'require("@toonstudio/studio-project-model/frame-clip");',
+      ].join(" ") + "\n",
     );
     await compiledPackage(root, "packages/contracts/src/avatar.js", 'module.exports = require("@toonstudio/contracts/affiliate");\n');
     await compiledPackage(root, "packages/contracts/src/affiliate.js", 'module.exports = { affiliate: "ready" };\n');
@@ -165,7 +169,6 @@ test("stages workspace packages inside the emitted API boundary", async () => {
     const staged = await stageApiWorkspaceRuntime(root);
     assert.deepEqual(staged.map((entry) => entry.name), [
       "@toonstudio/contracts",
-      "@toonstudio/core",
       "@toonstudio/studio-project-model",
       "@toonstudio/studio-format-gateway",
     ]);
@@ -204,19 +207,16 @@ test("stages workspace packages inside the emitted API boundary", async () => {
     assert.equal(raster.canonicalStudioRasterJson({ z: 1, a: 2 }), '{"a":2,"z":1}');
     assert.equal(typeof requireFromApi("@toonstudio/contracts/studio-crdt-raster-compaction").compactStudioRasterOperationLog, "function");
     assert.equal(requireFromApi("@toonstudio/contracts/studio-ink-input-contract").isStudioInkInputContractV1(null), false);
-    assert.deepEqual(requireFromApi("@toonstudio/core/reference-query-language"), { query: "ready" });
+    assert.deepEqual(requireFromApi("@toonstudio/contracts/reference-query-language"), { query: "ready" });
     assert.throws(() => requireFromApi("@toonstudio/contracts/private-helper"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
     assert.throws(() => requireFromApi("@toonstudio/contracts/types"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
-    assert.deepEqual(requireFromApi("@toonstudio/core"), {
-      core: "ready",
-    });
-    assert.deepEqual(requireFromApi("@toonstudio/core/production"), {
+    assert.deepEqual(requireFromApi("@toonstudio/contracts/production"), {
       production: "risk-v2",
     });
-    assert.deepEqual(requireFromApi("@toonstudio/core/creator-resources"), {
+    assert.deepEqual(requireFromApi("@toonstudio/contracts/creator-resources"), {
       creatorResources: "shared",
     });
-    assert.deepEqual(requireFromApi("@toonstudio/core/infrastructure-fabric"), {
+    assert.deepEqual(requireFromApi("@toonstudio/contracts/infrastructure-fabric"), {
       infrastructureFabric: "free-only",
     });
     assert.deepEqual(requireFromApi("@toonstudio/studio-project-model"), {
@@ -255,7 +255,6 @@ test("stages workspace packages inside the emitted API boundary", async () => {
       root, "node_modules", "@toonstudio", "studio-project-model", "frame-clip.js",
     )));
     for (const name of [
-      "@toonstudio/core",
       "@toonstudio/studio-project-model",
       "@toonstudio/studio-format-gateway",
     ]) {
@@ -268,22 +267,15 @@ test("stages workspace packages inside the emitted API boundary", async () => {
       assert.equal(packageJson.main, "./index.js");
     }
 
-    const corePackageJson = JSON.parse(await readFile(
-      resolve(root, "node_modules", "@toonstudio", "core", "package.json"),
-      "utf8",
-    ));
-    assert.equal(
-      corePackageJson.exports["./infrastructure-fabric"],
-      "./infrastructure-fabric.js",
-    );
-    assert.equal(corePackageJson.exports["./creator-role"], "./creator-role.js");
-    assert.equal(corePackageJson.exports["./creator-resources"], "./creator-resources.js");
-    assert.equal(corePackageJson.exports["./production"], "./production/index.js");
-    assert.equal(corePackageJson.exports["./infrastructure-fabric"], "./infrastructure-fabric.js");
     const contractsPackageJson = JSON.parse(await readFile(
       resolve(root, "node_modules", "@toonstudio", "contracts", "package.json"),
       "utf8",
     ));
+    assert.equal(contractsPackageJson.exports["./infrastructure-fabric"], "./infrastructure-fabric.js");
+    assert.equal(contractsPackageJson.exports["./creator-role"], "./creator-role.js");
+    assert.equal(contractsPackageJson.exports["./creator-resources"], "./creator-resources.js");
+    assert.equal(contractsPackageJson.exports["./production"], "./production.js");
+    assert.equal(contractsPackageJson.exports["./reference-query-language"], "./reference-query-language.js");
     assert.equal(contractsPackageJson.exports["./security/csrf"], "./security/csrf.js");
     assert.equal(
       contractsPackageJson.exports["./creator-publication-integrity"],
@@ -338,21 +330,6 @@ test("fails when an exported workspace subpath was not compiled", async () => {
     );
     await compiledPackage(
       root,
-      "packages/core/src/index.js",
-      '"use strict"; module.exports = { core: "ready" };\n',
-    );
-    await compiledPackage(
-      root,
-      "packages/core/src/infrastructure-fabric.js",
-      '"use strict"; module.exports = { fabric: "federated" };\n',
-    );
-    await compiledPackage(
-      root,
-      "packages/core/src/creator-role.js",
-      '"use strict"; module.exports = { creatorRole: "artist" };\n',
-    );
-    await compiledPackage(
-      root,
       "packages/studio-project-model/src/index.js",
       '"use strict"; module.exports = { model: "v3" };\n',
     );
@@ -364,7 +341,7 @@ test("fails when an exported workspace subpath was not compiled", async () => {
 
     await assert.rejects(
       stageApiWorkspaceRuntime(root),
-      /packages\/core\/src\/production\/index\.js/u,
+      /packages\/studio-project-model\/src\/graph\/work-session\.js/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -385,12 +362,10 @@ test("분산 라우팅의 컴파일된 runtime 계약이 없으면 배포 패키
   try {
     await compiledProductionContracts(root);
     await compiledPackage(root, "packages/contracts/src/security/csrf.js", "module.exports = {};\n");
-    for (const name of ["index", "creator-role", "production/index", "creator-resources"]) {
-      await compiledPackage(root, `packages/core/src/${name}.js`, "module.exports = {};\n");
-    }
+    await compiledPackage(root, "apps/api/src/main.js", 'require("@toonstudio/contracts/infrastructure-fabric");\n');
     await assert.rejects(
       stageApiWorkspaceRuntime(root),
-      /packages\/core\/src\/infrastructure-fabric\.js/u,
+      /packages\/contracts\/src\/infrastructure-fabric\.js/u,
     );
   } finally { await rm(root, { recursive: true, force: true }); }
 });
@@ -421,27 +396,28 @@ test("fails when a production operating contract was not emitted", async () => {
 });
 
 
-test("API가 소비하지 않는 Web 포함 Core 루트는 강제 emit하지 않고 누락된 실제 루트 참조는 거부한다", async () => {
-  const root = await mkdtemp(join(tmpdir(), "toonstudio-api-core-subpaths-"));
+test("API가 소비하지 않는 Web 포함 계약 루트는 강제 emit하지 않고 누락된 실제 참조는 거부한다", async () => {
+  const root = await mkdtemp(join(tmpdir(), "toonstudio-api-contracts-subpaths-"));
   try {
     await compiledProductionContracts(root);
     const entries = [
       "packages/contracts/src/security/csrf.js",
-      ...["creator-role", "creator-resources", "infrastructure-fabric", "production/index"].map((name) => `packages/core/src/${name}.js`),
+      "packages/contracts/src/creator-role.js",
       "packages/studio-project-model/src/index.js",
       "packages/studio-format-gateway/src/index.js",
       ...["work-session", "work-session-evidence", "pinned-review-share", "review-delivery", "review-voice-note", "world-publication", "world-acoustic", "world-conversation", "recording-booth-asset"].map((name) => `packages/studio-project-model/src/graph/${name}.js`),
     ];
     for (const entry of entries) await compiledPackage(root, entry, "module.exports = { ready: true };\n");
-    const caller = await compiledPackage(root, "apps/api/src/main.js", 'module.exports = require("@toonstudio/core/creator-role");\n');
+    const caller = await compiledPackage(root, "apps/api/src/main.js", 'module.exports = require("@toonstudio/contracts/creator-role");\n');
     await stageApiWorkspaceRuntime(root);
-    const core = JSON.parse(await readFile(resolve(root, "node_modules/@toonstudio/core/package.json"), "utf8"));
-    assert.equal("main" in core, false);
-    assert.equal("." in core.exports, false);
-    assert.equal(core.exports["./creator-role"], "./creator-role.js");
-    assert.deepEqual(createRequire(caller)("@toonstudio/core/creator-role"), { ready: true });
+    const contracts = JSON.parse(await readFile(resolve(root, "node_modules/@toonstudio/contracts/package.json"), "utf8"));
+    assert.equal("main" in contracts, false);
+    assert.equal("." in contracts.exports, false);
+    assert.equal("./types" in contracts.exports, false);
+    assert.equal(contracts.exports["./creator-role"], "./creator-role.js");
+    assert.deepEqual(createRequire(caller)("@toonstudio/contracts/creator-role"), { ready: true });
     assert.ok(verifyCompiledApiImports(root).importsChecked > 0);
-    await writeFile(caller, 'require("@toonstudio/core");\n');
-    assert.throws(() => verifyCompiledApiImports(root), /@toonstudio\/core cannot resolve/u);
+    await writeFile(caller, 'require("@toonstudio/contracts");\n');
+    assert.throws(() => verifyCompiledApiImports(root), /@toonstudio\/contracts cannot resolve/u);
   } finally { await rm(root, { recursive: true, force: true }); }
 });

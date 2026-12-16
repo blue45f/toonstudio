@@ -6,7 +6,7 @@ import {
   canModerateCommunityCafe,
   COMMUNITY_CAFE_ROLES,
   communityCafeRoleRank,
-} from "../../../../../packages/core/src/community-governance";
+} from "@toonstudio/contracts/community-governance";
 import {
   communityCafeBans,
   communityCafeJoinRequests,
@@ -26,7 +26,7 @@ import type {
   CommunityCafeModerationLog,
   CommunityCafeRole,
   CreatedCommunityCafeInvite,
-} from "../../../../../packages/core/src/types";
+} from "@toonstudio/contracts/types";
 
 import {
   badRequest,

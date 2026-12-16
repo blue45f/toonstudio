@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 

@@ -5,7 +5,7 @@ import type {
   ProductionTask,
   SeriesMaster,
   StoryToArtHandoffPackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   attachAssistantBriefToTasks,

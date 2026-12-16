@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ProductionTask } from "@toonstudio/core/production";
+import type { ProductionTask } from "@toonstudio/contracts/production";
 
 /**
  * 프로젝트 헤더 렌즈의 공정 단위.

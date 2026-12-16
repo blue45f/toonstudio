@@ -2,7 +2,7 @@ import type {
   ClarificationThread,
   CutPlan,
   ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   addStudioReviewThread,

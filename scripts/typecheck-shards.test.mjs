@@ -694,7 +694,7 @@ test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·
     "postcss.config.mjs",
     "apps/web/src/app/main.tsx",
     "apps/web/public/assets/3d/environments/refined-v6/manifest.json",
-    "packages/core/src/index.ts",
+    "packages/contracts/src/index.ts",
     "crates/studio-engine-vello/pkg/studio_engine_vello.d.ts",
     "config/studio-production-toolchain.json",
     "scripts/verify-studio-menus.mts",

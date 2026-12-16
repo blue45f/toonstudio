@@ -4,7 +4,7 @@
 import { lstatSync, mkdirSync, readdirSync, readlinkSync, rmSync, symlinkSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 const [worktree, scratch] = process.argv.slice(2);
-const dirs = ["", "apps/api", "packages/contracts", "packages/core", "packages/studio-format-gateway", "packages/studio-project-model"];
+const dirs = ["", "apps/api", "packages/contracts", "packages/studio-format-gateway", "packages/studio-project-model"];
 const isWorkspaceLink = (target) => /(^|\/)packages\//u.test(target);
 let links = 0, workspace = 0;
 function mirror(srcDir, dstDir, depth) {

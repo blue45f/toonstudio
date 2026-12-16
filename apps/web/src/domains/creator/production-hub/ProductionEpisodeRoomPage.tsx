@@ -6,7 +6,7 @@ import {
   type ClarificationThread,
   type ReviewDecision,
   type ReviewLane,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, PenLine } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";

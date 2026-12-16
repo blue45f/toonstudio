@@ -5,8 +5,8 @@ import { EngineeringCodeBlock } from "./EngineeringCodeBlock";
 import { EngineeringDiagramFrame } from "./EngineeringDiagramFrame";
 import { ENGINEERING_ATLAS_CATEGORIES, ENGINEERING_ATLAS_LINK_KIND_LABEL, type EngineeringAtlasEntry, type EngineeringAtlasSample } from "./engineering-atlas-types";
 import { externalLinkForName } from "./engineering-external-links";
-import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
-import type { EngineeringChapter, LocalizedText } from "./engineering-story-content";
+import type { LocalizedText } from "./engineering-story-content";
+import { TECHNOLOGY_SUMMARY_INDEX } from "./engineering-technology-index";
 import { EngineeringDisclosure } from "./EngineeringLongform";
 import { EngineeringStatusBadge } from "./EngineeringStoryUi";
 
@@ -16,7 +16,7 @@ import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from
 // 기존 문구의 번역 범위를 유지한다.
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo => translateBilingualValueForActiveLocale("EngineeringAtlasPage", ko, en);
 const text = (value: LocalizedText): string => bi(value.ko, value.en);
-const chapterById = new Map<string, EngineeringChapter>(PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter]));
+const chapterById = new Map(TECHNOLOGY_SUMMARY_INDEX.chapters.map((chapter) => [chapter.id, chapter]));
 const categoryById = new Map(ENGINEERING_ATLAS_CATEGORIES.map((category) => [category.id, category]));
 
 function TechChip({ name }: { readonly name: string }) {

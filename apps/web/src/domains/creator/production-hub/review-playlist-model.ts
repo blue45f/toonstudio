@@ -9,7 +9,7 @@
  * 초안(tool-strengths/drafts/review-playlist-model.ts, 검증 완료)을 그대로 승격하고
  * 배선에 필요한 직렬화·복원·판정 병합·게이트 결정값 매핑만 덧붙인다.
  */
-import type { ReviewDecisionValue } from "@toonstudio/core/production";
+import type { ReviewDecisionValue } from "@toonstudio/contracts/production";
 
 export type ReviewVerdict = "pending" | "approved" | "changes-requested" | "skipped";
 

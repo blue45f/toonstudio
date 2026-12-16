@@ -1,4 +1,4 @@
-import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 
 interface ExternalLifetime {
   kind: "calendar" | "horoscope" | "special-days";

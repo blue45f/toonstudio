@@ -16,7 +16,7 @@ async function main() {
   await mkdir(config.outputDir, { recursive: true, mode: 0o700 });
   try { await access(config.seedStatePath); throw new Error('기존 seed state를 덮어쓸 수 없습니다. 새 outputDir를 지정하세요.'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  const core = await import(pathToFileURL(join(config.repoRoot, 'packages/core/src/production/index.ts')).href);
+  const core = await import(pathToFileURL(join(config.repoRoot, 'packages/contracts/src/production/index.ts')).href);
   const workflow = await import(pathToFileURL(join(config.repoRoot, 'packages/contracts/src/production-workflow.ts')).href);
   const { divisionQueueDependencyFixture } = await import(pathToFileURL(join(config.repoRoot, 'apps/web/src/domains/creator/production-hub/production-division-handoff-queue.test-fixture.ts')).href);
   const fixture = divisionQueueDependencyFixture(500);

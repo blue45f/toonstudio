@@ -2,7 +2,7 @@ import type {
   ProductionRiskCategory,
   ProductionRiskSeverity,
   ProductionRiskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export type ProductionRiskViewMode = "priority" | "episode" | "matrix";
 export type ProductionRiskDetailTab = "overview" | "evidence" | "impact" | "response" | "history";

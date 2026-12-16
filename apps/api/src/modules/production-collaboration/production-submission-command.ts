@@ -20,7 +20,7 @@ import {
   type RevisionRef,
   type Submission,
   type SubmitProductionTaskOutputCommand,
-} from "../../../../../packages/core/src/production";
+} from "@toonstudio/contracts/production";
 import { assertProductionSubmissionActor } from "./production-approval-command";
 import type { ProductionMutationResponse } from "./production-collaboration.repository";
 

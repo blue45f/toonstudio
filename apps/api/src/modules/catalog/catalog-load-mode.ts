@@ -1,4 +1,4 @@
-import { getCatalogState } from "../../../../../packages/core/src/catalog";
+import { getCatalogState } from "@toonstudio/contracts/catalog";
 
 export type CatalogLoadMode = "eager" | "lazy";
 

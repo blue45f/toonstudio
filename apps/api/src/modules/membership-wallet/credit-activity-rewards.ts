@@ -56,7 +56,7 @@ import {
   MEMBERSHIP_ECONOMY_POLICY,
   isActivityPointKey,
   type ActivityPointKey,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 /** 활동 보상 studio_credit 롯 유효기간 (에이전트 결정, 90일). */
 export const CREDIT_ACTIVITY_REWARD_EXPIRY_DAYS = 90;

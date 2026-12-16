@@ -18,9 +18,9 @@ import {
   normalizeMaterialIntentInput,
   tokenize,
 } from "./material-intent-match";
-import { REFERENCE_QUERY_MAX_LENGTH, resolveGbifSpeciesAlias } from "@toonstudio/core/reference-query-language";
+import { REFERENCE_QUERY_MAX_LENGTH, resolveGbifSpeciesAlias } from "@toonstudio/contracts/reference-query-language";
 
-import type { ResourceProvider } from "@toonstudio/core/creator-resources";
+import type { ResourceProvider } from "@toonstudio/contracts/creator-resources";
 import type {
   MaterialCueAxis,
   MaterialCueConcept,

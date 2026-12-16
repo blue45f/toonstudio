@@ -11,7 +11,7 @@ import {
   validateProductionAgreement,
   validateProductionDispute,
   type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionCommand } from "../production-collaboration.dto";
 import {

@@ -7,7 +7,7 @@ import {
   evaluateProductionRisks,
   stableProductionFingerprint,
   type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export function upsertById<T extends { readonly id: string }>(
   values: readonly T[],

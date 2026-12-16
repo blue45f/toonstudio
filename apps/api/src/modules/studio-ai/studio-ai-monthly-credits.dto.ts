@@ -9,7 +9,7 @@ import {
   type ZeroCostGpuFallbackLane,
 } from "./studio-ai-monthly-credits.policy";
 
-import type { MembershipPlanId } from "../../../../../packages/core/src/membership-wallet";
+import type { MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
 import type { BillingMode } from "../../server/app-config";
 
 export const StudioAiActivityRewardActionSchema = z.enum(STUDIO_AI_ACTIVITY_REWARD_ACTIONS);

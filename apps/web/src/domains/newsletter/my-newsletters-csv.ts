@@ -1,9 +1,5 @@
 import type { NewsletterSubscription } from "./newsletter-types";
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildMyNewslettersCsv(
   rows: readonly NewsletterSubscription[],

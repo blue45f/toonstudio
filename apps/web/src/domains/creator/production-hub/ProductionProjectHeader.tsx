@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight, CloudOff, PenLine, Plus, SlidersHorizontal }
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { ProductionCommandPalette } from "./ProductionCommandPalette";
 import { ProductionProjectStatusStrip } from "./ProductionProjectStatusStrip";

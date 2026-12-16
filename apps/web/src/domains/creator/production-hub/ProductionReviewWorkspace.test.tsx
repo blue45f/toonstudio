@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { productionSubmissionReviewFixture } from "./production-review-submission.test-fixture";
 import { ProductionReviewWorkspace } from "./ProductionReviewWorkspace";
 import { createProductionDemoProject } from "./production-demo";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type { ProductionClientCommand } from "./production-api";
 
 afterEach(cleanup);

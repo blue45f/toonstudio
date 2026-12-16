@@ -5,7 +5,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 /**
  * 마감 위험 예보 (REPORT T-1).

@@ -166,8 +166,8 @@ export const GLOSSARY_MORE_OSS: readonly GlossaryTerm[] = [
       "Like the receipt and warranty of a second-hand purchase: knowing where the item came from gives you something to point to if trouble comes later.",
     ),
     inToonstudio: t(
-      "가져오기 권한은 direct, reference-only, metadata-only, blocked 네 등급입니다(packages/core/src/creator-resources.ts의 ResourceImportPermission). 공급자가 자유롭게 써도 된다고 해도 우리 규칙을 모두 통과해야 올리며, 라이선스(CC0·CC-BY-4.0 등)와 출처 표기 문구(attributionMarkdown)가 함께 따라갑니다. 출처를 기록하는 모델이 한 갈래가 아니라는 점은 도감 카드가 숨기지 않고 적어 둡니다.",
-      "Import permission has four grades: direct, reference-only, metadata-only and blocked (ResourceImportPermission in packages/core/src/creator-resources.ts). Even when a provider says an item is free to use, it goes live only if it passes all our rules, and the licence (CC0, CC-BY-4.0 and so on) and an attribution text (attributionMarkdown) travel with it. The atlas card openly notes that provenance is not recorded in a single model.",
+      "가져오기 권한은 direct, reference-only, metadata-only, blocked 네 등급입니다(packages/contracts/src/creator-resources.ts의 ResourceImportPermission). 공급자가 자유롭게 써도 된다고 해도 우리 규칙을 모두 통과해야 올리며, 라이선스(CC0·CC-BY-4.0 등)와 출처 표기 문구(attributionMarkdown)가 함께 따라갑니다. 출처를 기록하는 모델이 한 갈래가 아니라는 점은 도감 카드가 숨기지 않고 적어 둡니다.",
+      "Import permission has four grades: direct, reference-only, metadata-only and blocked (ResourceImportPermission in packages/contracts/src/creator-resources.ts). Even when a provider says an item is free to use, it goes live only if it passes all our rules, and the licence (CC0, CC-BY-4.0 and so on) and an attribution text (attributionMarkdown) travel with it. The atlas card openly notes that provenance is not recorded in a single model.",
     ),
     chapters: ["open-api-provenance", "open-api-data"],
     atlasIds: ["rights-provenance-receipt"],

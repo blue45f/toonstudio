@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PromotionPost } from "../../../../../packages/core/src/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import {
   buildPromotionBoardCsv,
   parsePromotionChannelParam,

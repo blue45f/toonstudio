@@ -27,16 +27,16 @@ test("finds emitted require calls, including lazy calls, without matching commen
     const example = 'require("@toonstudio/example")';
     const first = require("./shared");
     const second = require("./shared");
-    const lazy = () => require('@toonstudio/core/catalog');
+    const lazy = () => require('@toonstudio/contracts/catalog');
     object.require("./unrelated-method");
     require(variable);
-  `), ["./shared", "@toonstudio/core/catalog"]);
+  `), ["./shared", "@toonstudio/contracts/catalog"]);
 });
 
 test("accepts emitted relative shared modules and resolvable third-party packages", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/apps/api/module.js", 'require("../../packages/core/query"); require("@nestjs/common");');
-  write("dist/packages/core/query.js", "exports.query = () => 'ok';");
+  write("dist/apps/api/module.js", 'require("../../packages/contracts/query"); require("@nestjs/common");');
+  write("dist/packages/contracts/query.js", "exports.query = () => 'ok';");
   write("node_modules/@nestjs/common/package.json", JSON.stringify({ name: "@nestjs/common", main: "index.js" }));
   write("node_modules/@nestjs/common/index.js", "module.exports = {};\n");
   assert.deepEqual(verifyCompiledApiImports(dist), { filesChecked: 2, importsChecked: 2 });
@@ -55,20 +55,20 @@ test("rejects a missing emitted relative module", (t) => {
 
 test("rejects the incident alias even when the original TypeScript source exists in CI", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/module.js", 'require("@toonstudio/core/reference-query-language");');
-  write("node_modules/@toonstudio/core/package.json", JSON.stringify({
-    name: "@toonstudio/core",
+  write("dist/module.js", 'require("@toonstudio/contracts/reference-query-language");');
+  write("node_modules/@toonstudio/contracts/package.json", JSON.stringify({
+    name: "@toonstudio/contracts",
     exports: { "./reference-query-language": "./src/reference-query-language.ts" },
   }));
-  write("node_modules/@toonstudio/core/src/reference-query-language.ts", "export const query = 1;");
+  write("node_modules/@toonstudio/contracts/src/reference-query-language.ts", "export const query = 1;");
   assert.throws(() => verifyCompiledApiImports(dist), /outside compiled output/);
 });
 
 test("rejects the production alias when its exported source was not packaged", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/module.js", 'require("@toonstudio/core/reference-query-language");');
-  write("node_modules/@toonstudio/core/package.json", JSON.stringify({
-    name: "@toonstudio/core",
+  write("dist/module.js", 'require("@toonstudio/contracts/reference-query-language");');
+  write("node_modules/@toonstudio/contracts/package.json", JSON.stringify({
+    name: "@toonstudio/contracts",
     exports: { "./reference-query-language": "./src/reference-query-language.ts" },
   }));
   assert.throws(() => verifyCompiledApiImports(dist), /cannot resolve \(MODULE_NOT_FOUND\)/);
@@ -114,21 +114,21 @@ test("native module smoke fails if the runtime dependency cannot load", (t) => {
 
 test("rejects missing third-party imports from relocated compiled workspace code", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/packages/core/src/fortune/saju-utils.js", 'require("lunar-typescript");');
+  write("dist/packages/contracts/src/fortune/saju-utils.js", 'require("lunar-typescript");');
   assert.throws(() => verifyCompiledApiImports(dist), /lunar-typescript cannot resolve \(MODULE_NOT_FOUND\)/);
 });
 
 test("a package installed only beside original workspace sources cannot mask runtime omission", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/packages/core/src/fortune/calendar.js", 'require("korean-lunar-calendar");');
-  write("packages/core/node_modules/korean-lunar-calendar/package.json", JSON.stringify({ name: "korean-lunar-calendar", main: "index.js" }));
-  write("packages/core/node_modules/korean-lunar-calendar/index.js", "module.exports = {};\n");
+  write("dist/packages/contracts/src/fortune/calendar.js", 'require("korean-lunar-calendar");');
+  write("packages/contracts/node_modules/korean-lunar-calendar/package.json", JSON.stringify({ name: "korean-lunar-calendar", main: "index.js" }));
+  write("packages/contracts/node_modules/korean-lunar-calendar/index.js", "module.exports = {};\n");
   assert.throws(() => verifyCompiledApiImports(dist), /korean-lunar-calendar cannot resolve/);
 });
 
 test("accepts API-level runtime dependencies without executing them", (t) => {
   const { dist, write } = fixture(t);
-  write("dist/packages/core/src/fortune/saju-utils.js", 'require("lunar-typescript"); require("korean-lunar-calendar");');
+  write("dist/packages/contracts/src/fortune/saju-utils.js", 'require("lunar-typescript"); require("korean-lunar-calendar");');
   for (const name of ["lunar-typescript", "korean-lunar-calendar"]) {
     write(`node_modules/${name}/package.json`, JSON.stringify({ name, main: "index.js" }));
     write(`node_modules/${name}/index.js`, 'throw new Error("dependency must not execute during resolution");');

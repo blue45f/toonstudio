@@ -2,7 +2,7 @@ import type {
   ProductionProjectAggregate,
   ProductionRoleType,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 /**
  * 조직 대시보드 — 배정 단위 집계와 주간 재배분 리포트.

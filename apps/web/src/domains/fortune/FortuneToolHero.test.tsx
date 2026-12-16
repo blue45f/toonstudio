@@ -2,7 +2,7 @@
 import { MemoryRouter } from "react-router-dom";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import { FortuneObservatory } from "./FortuneObservatory";
 import { FortuneToolHero } from "./FortuneToolHero";
 import { useFortuneStore } from "./fortune-store";

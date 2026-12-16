@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate, episodeScope, type ProductionTask } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, episodeScope, type ProductionTask } from "@toonstudio/contracts/production";
 import { useTaskOutputAssignments } from "./use-task-output-assignments";
 
 const NOW = "2026-10-29T12:00:00.000Z";

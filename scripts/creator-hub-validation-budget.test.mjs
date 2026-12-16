@@ -13,9 +13,10 @@ test("the full creator typecheck retains the established core heap budget and al
   expect(workflow).not.toContain("pnpm exec tsc --noEmit");
   for (const stage of [
     "run: pnpm run typecheck",
-    "pnpm exec vitest run packages/core/src/collaboration.test.ts",
+    "pnpm exec vitest run packages/contracts/src/collaboration.test.ts",
     "pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts",
   ]) expect(workflow).toContain(stage);
-  expect(workflow).toContain("runs-on: ubuntu-latest");
-  expect(workflow).toContain("timeout-minutes: 50");
+  const typecheckJob = workflow.split("  types-and-components:")[1]?.split("    steps:")[0];
+  expect(typecheckJob).toContain("runs-on: ubuntu-latest");
+  expect(typecheckJob).toMatch(/^ {4}timeout-minutes: 150$/mu);
 });

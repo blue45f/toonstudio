@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { PromotionPage } from "../../../../../packages/core/src/promotion";
+import type { PromotionPage } from "@toonstudio/contracts/promotion";
 
 import { promotionClient } from "@/platform/promotion-client";
 import { getApiErrorMessage } from "@/platform/api";

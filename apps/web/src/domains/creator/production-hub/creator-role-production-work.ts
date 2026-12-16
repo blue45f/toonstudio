@@ -4,7 +4,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type ProductionTaskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { CreatorRoleId } from "@/shared/lib/creator-role-contract";
 import {

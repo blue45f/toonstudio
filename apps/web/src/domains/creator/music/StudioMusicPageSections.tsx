@@ -21,7 +21,7 @@ import {
   MUSIC_TERMS_URL,
   MUSIC_THEME_PACKS,
   type MusicBrief,
-} from "@toonstudio/core/studio-music";
+} from "@toonstudio/contracts/studio-music";
 
 const inputClass =
   "w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";

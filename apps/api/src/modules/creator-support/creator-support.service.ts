@@ -16,7 +16,7 @@ import {
   validateCreatorSupportOffer,
   type CreatorSupportCategory,
   type CreatorSupportProject,
-} from "../../../../../packages/core/src/creator-support";
+} from "@toonstudio/contracts/creator-support";
 import {
   creatorSupportApplications,
   creatorSupportOffers,

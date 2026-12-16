@@ -26,7 +26,7 @@ export const KOREAN_SFX_STAMP_TEXTS = ["두근", "콰앙!", "번쩍", "덜덜", 
 export type KoreanSfxStampText = (typeof KOREAN_SFX_STAMP_TEXTS)[number];
 export type SfxStampStyle = "pulse" | "impact" | "flash" | "tremor" | "whisper" | "pop";
 
-/** @toonstudio/core/studio-music의 MUSIC_MOODS ID와 호환되는 BGM 무드 식별자. */
+/** @toonstudio/contracts/studio-music의 MUSIC_MOODS ID와 호환되는 BGM 무드 식별자. */
 export type StudioMusicMoodId =
   | "romance" | "action" | "fantasy" | "thriller" | "healing" | "sad"
   | "comedy" | "epic" | "noir" | "youth" | "royal" | "regression"

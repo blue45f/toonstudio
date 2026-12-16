@@ -154,7 +154,7 @@ describe("deriveStoryBeatsFromEpisodePlan (흐름 F-1 기획→콘티 비트 자
   });
 
   it("core EpisodePlan 전체 레코드가 추가 변환 없이 그대로 들어간다", () => {
-    // packages/core/src/production/types.ts 의 EpisodePlan 필드를 전부 옮긴 픽스처.
+    // packages/contracts/src/production/types.ts 의 EpisodePlan 필드를 전부 옮긴 픽스처.
     // 시딩 입력이 구조적 타입이라 EpisodePlan 을 따로 매핑할 필요가 없음을 고정한다.
     const fullPlan = {
       id: "plan-12",

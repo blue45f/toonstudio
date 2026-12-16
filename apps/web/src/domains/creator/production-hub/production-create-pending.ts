@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COLLABORATION_MODELS } from "@toonstudio/core/production";
+import { COLLABORATION_MODELS } from "@toonstudio/contracts/production";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 
 const identity = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,159}$/u);

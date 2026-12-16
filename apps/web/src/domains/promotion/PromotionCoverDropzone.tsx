@@ -1,6 +1,6 @@
 import { ImagePlus, LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { validPromotionCover } from "../../../../../packages/core/src/promotion";
+import { validPromotionCover } from "@toonstudio/contracts/promotion";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 

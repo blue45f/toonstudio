@@ -16,7 +16,7 @@ import {
   type BusinessInquiryEntry,
   type BusinessInquiryStatus,
   validateBusinessInquiryInput,
-} from "../../../../../packages/core/src/business-inquiry";
+} from "@toonstudio/contracts/business-inquiry";
 
 import { businessInquiries, db } from "../../platform/database";
 import { isOfficialUser } from "../../server/feedback";

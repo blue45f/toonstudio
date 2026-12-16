@@ -138,7 +138,7 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.sourceAuthorities).toEqual(expect.arrayContaining([
       "apps/web/src/app/routes/groups/app-routes.tsx",
       "apps/web/src/app/routes/groups/creator-character-alias-routes.tsx",
-      "apps/web/src/domains/admin/router/admin-route-manifest.ts",
+      "packages/contracts/src/admin-routes.ts",
       "apps/web/src/domains/creator/workspace/route-registry.ts",
       "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts",
       "apps/web/src/domains/learn/LearnPage.tsx",

@@ -2,7 +2,7 @@ import { ArrowRight, ChevronDown, FileCheck2 } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { EpisodeCutInput, PreflightRightsBomAsset } from "../publishing/platform-preflight/platform-preflight-reflow-engine";
 import { productionPlanningIsEmpty, resolveProductionSurfaceTarget } from "./production-project-dashboard-model";

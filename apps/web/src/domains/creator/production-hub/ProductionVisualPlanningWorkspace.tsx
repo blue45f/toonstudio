@@ -34,7 +34,7 @@ import type {
   PlanningDocumentStatus,
   ProductionProjectAggregate,
   ScenePlan,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 

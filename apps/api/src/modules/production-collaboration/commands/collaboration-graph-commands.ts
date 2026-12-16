@@ -6,7 +6,7 @@ import {
   validateCreativeCharter,
   validateCreativeMergeRequest,
   type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   assertAssignmentCanAct,

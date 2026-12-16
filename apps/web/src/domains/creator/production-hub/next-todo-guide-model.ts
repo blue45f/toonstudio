@@ -19,7 +19,7 @@ import type {
   EpisodeCollaboration,
   EpisodePlan,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "./production-labels";
 import type {

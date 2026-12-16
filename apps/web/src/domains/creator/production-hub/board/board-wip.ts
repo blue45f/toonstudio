@@ -3,7 +3,7 @@
  * 서버 규칙과 같은 기준(`productionProcessWip`)을 쓰며, 끌어 옮기기 전에 미리 알려 주는 용도다.
  */
 import { canonicalProductionProcessKey, productionProcessWip } from "@toonstudio/contracts/production-workflow";
-import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import type { ProductionLocalize } from "../production-labels";
 import { productionProcessLabel } from "../production-labels";

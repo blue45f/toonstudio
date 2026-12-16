@@ -3,7 +3,7 @@ import { marketKindMeta } from "./market-kind";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 
-// packages/core의 SITE_URL과 동일한 출처 — 마켓 도메인 전용 JSON-LD 헬퍼.
+// packages/contracts의 SITE_URL과 동일한 출처 — 마켓 도메인 전용 JSON-LD 헬퍼.
 const MARKET_SITE_URL = "https://www.toonstudio.cloud";
 const ITEMLIST_TOP = 20;
 

@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'apps/admin-web/**'
       - 'apps/web/src/domains/admin/**'
       - 'apps/api/src/modules/admin/**'
       - 'scripts/seed/admin-qa*'
@@ -14,6 +15,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'apps/admin-web/**'
       - 'apps/web/src/domains/admin/**'
       - 'apps/api/src/modules/admin/**'
       - 'scripts/seed/admin-qa*'
@@ -72,7 +74,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           pnpm exec eslint --max-warnings=0
-          apps/web/src/domains/admin apps/api/src/modules/admin
+          apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin
           scripts/seed/admin-qa-seed.mjs scripts/verify-admin-qa-live.mjs
       - name: Full frontend and API type checks
         id: types
@@ -103,7 +105,7 @@ jobs:
           # 관리자 스키마 통합 테스트는 CI에서 이 주소를 요구한다. 테스트가 임시 스키마를 만들고 지운다.
           STUDIO_LIVE_POSTGRES_INTEGRATION_URL: ${{ env.TEST_DATABASE_URL }}
         run: >-
-          pnpm exec vitest run apps/web/src/domains/admin apps/api/src/modules/admin
+          pnpm exec vitest run apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin
           tests/integration/web-api/shared/lib/__tests__/admin-emails.test.ts tests/integration/web-api/shared/lib/__tests__/admin-security.test.ts
           --maxWorkers=2 --reporter=default --reporter=json
           --outputFile=test-results/admin-hardening/vitest.json

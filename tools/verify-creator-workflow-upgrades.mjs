@@ -19,7 +19,7 @@ function load(path, imports = {}, context = {}) {
   vm.runInNewContext(result.outputText, { exports, require: name => { if (!(name in imports)) throw new Error(`Unprovided import: ${name}`); return imports[name]; }, URL, URLSearchParams, Headers, Response, Blob, File, AbortController, TextDecoder, TextEncoder, atob, btoa, crypto: webcrypto, Promise, setTimeout, clearTimeout, ...context }, { filename: path, timeout: 3000 });
   return exports;
 }
-const language = load('packages/core/src/reference-query-language.ts');
+const language = load('packages/contracts/src/reference-query-language.ts');
 const r = language.resolveReferenceQuery;
 for (const [input, expected] of [['숲','forest'], ['손을','hand'], ['검','sword'], ['중세갑옷','medieval armor'], ['한복의','Korean costume'], ['손 포즈','hand gesture'], ['한복, 도자기','Korean costume ceramics'], ['수묵화','ink painting'], ['갑옷'.normalize('NFD'),'armor']]) {
   await check(`Korean search: ${input}`, () => assert.equal(r(input).providerQuery, expected));
@@ -29,7 +29,7 @@ await check('Partial search never discards unknown words', () => { assert.equal(
 await check('Malformed and over-budget queries remain invalid', () => { for (const input of ['', 'a', 'ㅁ', '갑옷\n', '갑옷\0', 'x'.repeat(81)]) assert.equal(r(input).status, 'invalid'); });
 await check('Expanded queries stay within the provider budget', () => { const result = r('중세 '.repeat(26).trim()); assert.equal(result.status, 'unsupported'); assert.ok(result.providerQuery.length <= 80); });
 await check('Other providers and filters retain authority', () => { const input = { provider: 'met', q: '숲', page: '3', field: 'tags' }; const out = language.localizeReferenceProviderQuery(input); assert.equal(out.q, 'forest'); assert.equal(out.page, '3'); assert.equal(out.field, 'tags'); assert.equal(input.q, '숲'); const kakao = { provider: 'kakao', q: '숲' }; assert.equal(language.localizeReferenceProviderQuery(kakao), kakao); });
-const referenceAssets = load('packages/contracts/src/reference-assets.ts', { '../../core/src/reference-query-language': language, '@toonstudio/core/reference-query-language': language });
+const referenceAssets = load('packages/contracts/src/reference-assets.ts', { './reference-query-language': language, '@toonstudio/contracts/reference-query-language': language });
 const assets = load('apps/web/src/shared/lib/reference-assets.ts', { '@toonstudio/contracts/reference-assets': referenceAssets });
 await check('Single-character terms pass the actual results-page validator', () => { assert.equal(assets.referenceSearchValidation({ ...assets.defaultReferenceSearchState(), query: '숲' }), ''); assert.notEqual(assets.referenceSearchValidation({ ...assets.defaultReferenceSearchState(), query: 'a' }), ''); });
 await check('Date validation is not weakened by bilingual search', () => { assert.notEqual(assets.referenceSearchValidation({ ...assets.defaultReferenceSearchState(), query: '숲', dateBegin: '2000', dateEnd: '1900' }), ''); });
@@ -105,7 +105,7 @@ await check('Simple mode keeps its escape route and locked-zoom controls',()=>{c
 await check('XR timeout never automatically requests a session or bypasses known denial',()=>{const src=readFileSync(resolve(root,'apps/web/src/domains/creator/bg3d/StudioBg3dImmersivePanel.tsx'),'utf8');assert.match(src,/setTimeout\(\(\) => setSlowProbe\(true\), 5000\)/u);assert.match(src,/blockingProbe \|\| transitionActive \|\| sessionActive/u);assert.match(src,/if \(!arDisabled\) invokeControlledAction/u);});
 await check('3D-to-AI guidance separates composition, identity and style roles',()=>{const src=readFileSync(resolve(root,'apps/web/src/domains/creator/scene-3d/studio-3d-ai-reference-application.ts'),'utf8');assert.match(src,/Subject/u);assert.match(src,/Style/u);assert.match(src,/와이어프레임/u);assert.doesNotMatch(src,/!existing\s*&&/u);});
 const changedSources=[
-  'packages/core/src/reference-query-language.ts',
+  'packages/contracts/src/reference-query-language.ts',
   'apps/web/src/shared/lib/reference-assets.ts',
   'apps/web/src/domains/creator-resources/ReferenceAssetDiscovery.tsx',
   'apps/web/src/domains/creator/promo/promo-model.ts',

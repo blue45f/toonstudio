@@ -16,7 +16,7 @@ import {
 import { canonicalSitePath } from "@/shared/lib/site-route-metadata";
 
 const CATALOG_PATH = "apps/api/data/catalog.json.gz";
-const PLATFORMS_PATH = "packages/core/src/platforms.ts";
+const PLATFORMS_PATH = "packages/contracts/src/platforms.ts";
 
 interface CatalogSummary {
   readonly count: number;
@@ -56,7 +56,7 @@ function summarizeCatalog(): CatalogSummary {
   };
 }
 
-/** packages/core의 PLATFORMS가 정의한 플랫폼 id. 패키지 전체를 불러오지 않고 소스에서 센다. */
+/** packages/contracts의 PLATFORMS가 정의한 플랫폼 id. 패키지 전체를 불러오지 않고 소스에서 센다. */
 function definedPlatformIds(): readonly string[] {
   const source = readFileSync(PLATFORMS_PATH, "utf8");
   return [...source.matchAll(/^\s*(?:"[a-z0-9-]+"|[a-z0-9]+): \{ id: "([a-z0-9-]+)"/gmu)].map((match) => match[1] ?? "");

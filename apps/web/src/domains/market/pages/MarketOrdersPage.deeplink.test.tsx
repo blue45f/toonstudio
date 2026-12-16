@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { CommerceOrderPublicEntry } from "@toonstudio/core/commerce";
+import type { CommerceOrderPublicEntry } from "@toonstudio/contracts/commerce";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

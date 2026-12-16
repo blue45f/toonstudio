@@ -1,5 +1,5 @@
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import { createProductionTaskWorkflowReader, eligibleAssignmentsForTask, type Deliverable, type ProductionProjectAggregate, type ProductionTask, type ProductionTaskStatus, type Submission } from "@toonstudio/core/production";
+import { createProductionTaskWorkflowReader, eligibleAssignmentsForTask, type Deliverable, type ProductionProjectAggregate, type ProductionTask, type ProductionTaskStatus, type Submission } from "@toonstudio/contracts/production";
 
 import { previewProductionBoardMove, type ProductionBoardMovePreview } from "./production-board-move-preview";
 import { PRODUCTION_DEFAULT_PROCESS_ORDER } from "./production-labels";

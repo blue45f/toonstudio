@@ -26,7 +26,7 @@ import type {
   ReviewDecisionValue,
   ReviewLane,
   ReviewPolicy,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { StudioCommentsDocument } from "../review/comments";
 import {

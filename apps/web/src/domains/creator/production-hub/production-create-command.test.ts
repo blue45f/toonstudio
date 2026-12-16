@@ -1,6 +1,6 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 import type { StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionCreatePending } from "./production-create-pending";
 import { prepareProductionCreatePending } from "./production-create-pending";

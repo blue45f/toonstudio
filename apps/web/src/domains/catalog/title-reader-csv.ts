@@ -1,4 +1,5 @@
 import type { Title } from "@/shared/lib/types";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type ReaderThemeId = "dark" | "oled" | "sepia" | "paper";
 export type ReaderWidthId = "narrow" | "standard" | "wide";
@@ -8,15 +9,8 @@ export interface ReaderComfortUrlOverride {
   readonly width?: ReaderWidthId;
 }
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeTitleReaderCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseReaderComfortSearch(search: string): ReaderComfortUrlOverride {
@@ -91,12 +85,6 @@ export function buildTitleReaderEpisodesCsv(options: TitleReaderCsvOptions): str
 
 export function downloadTitleReaderEpisodesCsv(options: TitleReaderCsvOptions): void {
   const csv = buildTitleReaderEpisodesCsv(options);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
   const safeSlug = options.title.slug.replace(/[^a-zA-Z0-9_-]/g, "-") || "title";
-  anchor.download = `toonstudio-reader-${safeSlug}-ep${options.currentEpisode}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-reader-${safeSlug}-ep${options.currentEpisode}.csv`, csv, { revokeDelayMs: 1000 });
 }

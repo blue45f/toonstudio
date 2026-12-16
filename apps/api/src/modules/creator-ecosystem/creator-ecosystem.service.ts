@@ -16,7 +16,7 @@ import {
   validateCollaborationProposal,
   validateComicCollectionItem,
   validateCreatorBusinessProfile,
-} from "../../../../../packages/core/src/creator-ecosystem";
+} from "@toonstudio/contracts/creator-ecosystem";
 import {
   creatorBusinessProfiles,
   creatorCollaborationPreferences,
@@ -36,7 +36,7 @@ import type {
   BusinessVerificationStatus,
   CollaborationCreatorDirectoryEntry,
   CollaborationProposalStatus,
-} from "../../../../../packages/core/src/creator-ecosystem";
+} from "@toonstudio/contracts/creator-ecosystem";
 
 const PROPOSAL_RATE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_PROPOSALS_PER_TARGET_PER_DAY = 5;

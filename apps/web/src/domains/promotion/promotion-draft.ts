@@ -1,6 +1,6 @@
-import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES, promotionKey, promotionRecord, validPromotionCover } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES, promotionKey, promotionRecord, validPromotionCover } from "@toonstudio/contracts/promotion";
 
-import type { PromotionInput } from "../../../../../packages/core/src/promotion";
+import type { PromotionInput } from "@toonstudio/contracts/promotion";
 
 export type PromotionDraft = Omit<PromotionInput, "rightsConfirmed"> & { rightsConfirmed: boolean };
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

@@ -1,7 +1,7 @@
 import type {
   CommerceProvider,
   CommerceProviderMode,
-} from "../../../../../packages/core/src/commerce";
+} from "@toonstudio/contracts/commerce";
 import { resolveSupporterPaymentConfig } from "../supporter-payment/supporter-payment.config";
 
 import type { SupporterPaymentConfig } from "../supporter-payment/supporter-payment.config";

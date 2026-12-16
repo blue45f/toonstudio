@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CollaborationList } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationList } from "@toonstudio/contracts/collaboration";
 
 import { CollaborationBoardPage } from "./CollaborationBoardPage";
 import {

@@ -19,7 +19,7 @@ import {
   type RightsInterest,
   type RightsInterestType,
   type ScopePackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { hubText } from "./production-hub-text";
 import type { BilingualLabel, ProductionLocalize } from "./production-labels";

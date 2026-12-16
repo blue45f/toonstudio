@@ -1,3 +1,5 @@
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
+
 export const ANCHOR_ANGLE_PRESETS = [
   { id: "front-side-back-4view", ko: "정면·측면·후면 4뷰 시트", en: "Front/Side/Back 4-View Sheet", sim: "0.962" },
   { id: "3quarter-expression-sheet", ko: "반측면 6종 표정 시트", en: "3/4 Angle 6-Expression Sheet", sim: "0.948" },
@@ -13,15 +15,8 @@ export const ANCHOR_DRIFT_GUARDS = [
 export type AnchorAnglePresetId = (typeof ANCHOR_ANGLE_PRESETS)[number]["id"];
 export type AnchorDriftGuardId = (typeof ANCHOR_DRIFT_GUARDS)[number]["id"];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeAnchorLabCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseAnchorLabSearch(search: string): {
@@ -92,11 +87,5 @@ export function downloadAnchorLabPresetsCsv(options: {
   readonly isKo: boolean;
 }): void {
   const csv = buildAnchorLabPresetsCsv(options);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `toonstudio-anchor-presets-${options.activeAngle}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-anchor-presets-${options.activeAngle}.csv`, csv, { revokeDelayMs: 1000 });
 }

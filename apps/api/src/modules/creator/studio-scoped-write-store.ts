@@ -5,7 +5,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { canonicalJson } from "@toonstudio/studio-project-model";
-import { migrateProductionProjectAggregate, projectScope, scopeContains, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { migrateProductionProjectAggregate, projectScope, scopeContains, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { StudioScopedWriteContextSchema, StudioScopedWriteGrantSchema, StudioScopedWriteTargetSchema,
   type StudioScopedEntityKind, type StudioScopedWriteContext, type StudioScopedWriteGrant,
   type StudioScopedWritePolicy, type StudioScopedWriteTarget } from "@toonstudio/contracts/studio-scoped-write";

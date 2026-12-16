@@ -10,7 +10,7 @@ import type {
   ProductionTask,
   RevisionRef,
   Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import type {
   StudioProjectGraphSnapshot,
   StudioProjectRevisionRecord,

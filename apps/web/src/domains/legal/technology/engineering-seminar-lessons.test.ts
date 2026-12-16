@@ -609,14 +609,14 @@ const LESSON_FACTS: readonly LessonFact[] = [
   {
     lesson: "seminar-open-api", claim: "공급자 26개, 6초, 2MiB, 개발자 매니페스트 권한 범위 10개, 표지 중계 킬스위치", needles: ["26개", "6초", "2MiB", "10개"],
     check: () => {
-      const providers = /export type ResourceProvider =([^;]*);/u.exec(readText("packages", "core", "src", "creator-resources.ts"))?.[1] ?? "";
+      const providers = /export type ResourceProvider =([^;]*);/u.exec(readText("packages", "contracts", "src", "creator-resources.ts"))?.[1] ?? "";
       expect(countMatches(providers, /"[a-z]+"/gu)).toBe(26);
       const engine = readText("apps", "api", "src", "modules", "creator-resources", "resource-engine.ts");
       expect(engine).toContain("AbortSignal.timeout(6000)");
       expect(engine).toContain("MAX_BODY = 2 * 1024 * 1024;");
       const manifest = /scopes: \[([^\]]*)\]/u.exec(readText("apps", "api", "src", "modules", "integration-platform", "integration-platform.service.ts"))?.[1] ?? "";
       expect(countMatches(manifest, /"[a-z.]+"/gu)).toBe(10);
-      expect(readText("packages", "core", "src", "catalog", "cover-policy.ts")).toContain("COVER_IMAGE_POLICY");
+      expect(readText("packages", "contracts", "src", "catalog", "cover-policy.ts")).toContain("COVER_IMAGE_POLICY");
     },
   },
   {

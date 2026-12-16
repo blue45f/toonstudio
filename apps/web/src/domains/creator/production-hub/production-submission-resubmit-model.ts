@@ -8,9 +8,9 @@ import {
   type ReviewLane,
   type ReviewPolicy,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
-export { decodeResubmissionEvidenceRefs, encodeResubmissionEvidenceRefs } from "@toonstudio/core/production";
+export { decodeResubmissionEvidenceRefs, encodeResubmissionEvidenceRefs } from "@toonstudio/contracts/production";
 
 export interface ResubmissionRequestEntry {
   readonly id: string;

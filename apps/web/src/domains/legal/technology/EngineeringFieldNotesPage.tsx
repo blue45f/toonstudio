@@ -27,10 +27,6 @@ import { useSearchParams } from "react-router-dom";
 
 import {
   ENGINEERING_FIELD_CATEGORY_META,
-  ENGINEERING_FIELD_NOTES,
-  ENGINEERING_IMPLEMENTATION_INVENTORY,
-  ENGINEERING_OPEN_APIS,
-  ENGINEERING_TROUBLESHOOTING_CASES as FIELD_INCIDENTS,
   type EngineeringFieldCategory,
   type EngineeringFieldNote,
 } from "./engineering-field-notes-content";
@@ -43,7 +39,10 @@ import {
 } from "./engineering-field-notes-csv";
 import { fromArchiveIncident, fromFieldIncident } from "./engineering-incidents";
 import type { EngineeringEvidenceKind } from "./engineering-story-content";
-import { ENGINEERING_TROUBLESHOOTING_CASES as ARCHIVE_INCIDENTS } from "./engineering-story-deep-dive-content";
+import {
+  useEngineeringFieldNotesData,
+  useEngineeringStoryData,
+} from "./engineering-technology-hooks";
 import { EngineeringIncidentCard } from "./EngineeringIncidents";
 import {
   EngineeringDisclosure,
@@ -118,8 +117,6 @@ const PWA_PIPELINE = [
   { ko: "controllerchange one-shot reload guard", en: "Guard controllerchange with a one-shot reload" },
   { ko: "반복 실패 시 unregister·cache cleanup", en: "Unregister and clean caches after repeated failure" },
 ] as const;
-
-const INCIDENTS = [...FIELD_INCIDENTS.map(fromFieldIncident), ...ARCHIVE_INCIDENTS.map(fromArchiveIncident)];
 
 function ProcessRail({
   title,
@@ -297,11 +294,23 @@ export function EngineeringFieldNotesPage() {
     syncUrlParams("all", "");
   };
 
+  const {
+    fieldNotes,
+    openApis,
+    troubleshootingCases: fieldIncidents,
+    implementationInventory,
+  } = useEngineeringFieldNotesData();
+  const { troubleshootingCases: archiveIncidents } = useEngineeringStoryData();
+  const incidents = useMemo(
+    () => [...fieldIncidents.map(fromFieldIncident), ...archiveIncidents.map(fromArchiveIncident)],
+    [archiveIncidents, fieldIncidents],
+  );
+
   const normalizedQuery = query.trim().toLocaleLowerCase(getActiveI18nLocale());
   const notes = useMemo(() => {
     const candidates: readonly EngineeringFieldNote[] = filter === "all"
-      ? ENGINEERING_FIELD_NOTES
-      : ENGINEERING_FIELD_NOTES.filter((note) => note.category === filter);
+      ? fieldNotes
+      : fieldNotes.filter((note) => note.category === filter);
     if (!normalizedQuery) return candidates;
     return candidates.filter((note) => [
       note.eyebrow,
@@ -313,7 +322,7 @@ export function EngineeringFieldNotesPage() {
       bi(ENGINEERING_FIELD_CATEGORY_META[note.category].label.ko, ENGINEERING_FIELD_CATEGORY_META[note.category].label.en),
       ...note.technologies,
     ].join(" ").toLocaleLowerCase(getActiveI18nLocale()).includes(normalizedQuery));
-  }, [filter, normalizedQuery]);
+  }, [fieldNotes, filter, normalizedQuery]);
 
   const handleCopyFieldNotesLink = async () => {
     if (typeof window === "undefined") return;
@@ -340,12 +349,12 @@ export function EngineeringFieldNotesPage() {
   };
 
   const inventoryCards = [
-    { icon: Workflow, value: ENGINEERING_IMPLEMENTATION_INVENTORY.workerEntries, label: bi("전용 Worker 엔트리", "Dedicated worker entries") },
-    { icon: Code2, value: ENGINEERING_IMPLEMENTATION_INVENTORY.workerClients, label: bi("Worker 클라이언트", "Worker clients") },
-    { icon: RefreshCw, value: ENGINEERING_IMPLEMENTATION_INVENTORY.serviceWorkerRuntimeFiles, label: bi("Service Worker 런타임 모듈", "Service-worker runtime modules") },
-    { icon: Bot, value: ENGINEERING_IMPLEMENTATION_INVENTORY.localInferenceRuntimes.length, label: bi("브라우저 로컬 AI 런타임", "Browser-local AI runtimes") },
-    { icon: Boxes, value: ENGINEERING_IMPLEMENTATION_INVENTORY.blenderMcpCommands, label: bi("Blender MCP 허용 명령", "Allowlisted Blender MCP commands") },
-    { icon: PlugZap, value: ENGINEERING_IMPLEMENTATION_INVENTORY.openApiProviders, label: bi("문서화된 Open API 공급자", "Documented Open API providers") },
+    { icon: Workflow, value: implementationInventory.workerEntries, label: bi("전용 Worker 엔트리", "Dedicated worker entries") },
+    { icon: Code2, value: implementationInventory.workerClients, label: bi("Worker 클라이언트", "Worker clients") },
+    { icon: RefreshCw, value: implementationInventory.serviceWorkerRuntimeFiles, label: bi("Service Worker 런타임 모듈", "Service-worker runtime modules") },
+    { icon: Bot, value: implementationInventory.localInferenceRuntimes.length, label: bi("브라우저 로컬 AI 런타임", "Browser-local AI runtimes") },
+    { icon: Boxes, value: implementationInventory.blenderMcpCommands, label: bi("Blender MCP 허용 명령", "Allowlisted Blender MCP commands") },
+    { icon: PlugZap, value: implementationInventory.openApiProviders, label: bi("문서화된 Open API 공급자", "Documented Open API providers") },
   ] as const;
 
   useDocumentTitle(
@@ -372,7 +381,7 @@ export function EngineeringFieldNotesPage() {
     },
     {
       id: "incidents-group",
-      items: [{ id: "incidents", label: formatI18nTemplate(String(bi("장애와 교훈 {value0}건", "{value0} incidents and lessons")), { value0: INCIDENTS.length }) }],
+      items: [{ id: "incidents", label: formatI18nTemplate(String(bi("장애와 교훈 {value0}건", "{value0} incidents and lessons")), { value0: incidents.length }) }],
     },
   ];
 
@@ -419,9 +428,9 @@ export function EngineeringFieldNotesPage() {
         ]}
         meta={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("노트 {value0}", "{value0} notes")), { value0: ENGINEERING_FIELD_NOTES.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("장애 기록 {value0}", "{value0} incidents")), { value0: INCIDENTS.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("검토일 {value0}", "Reviewed {value0}")), { value0: ENGINEERING_IMPLEMENTATION_INVENTORY.reviewedAt })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("노트 {value0}", "{value0} notes")), { value0: fieldNotes.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("장애 기록 {value0}", "{value0} incidents")), { value0: incidents.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("검토일 {value0}", "Reviewed {value0}")), { value0: implementationInventory.reviewedAt })}</EngineeringMetaChip>
           </>
         )}
       />
@@ -461,7 +470,7 @@ export function EngineeringFieldNotesPage() {
                   />
                 </div>
                 <p className="mt-2 px-1 text-xs text-fg-3" role="status">
-                  {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 노트", "{value0} of {value1} notes")), { value0: notes.length, value1: ENGINEERING_FIELD_NOTES.length })}
+                  {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 노트", "{value0} of {value1} notes")), { value0: notes.length, value1: fieldNotes.length })}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2" role="group" aria-label={bi("노트 분야 필터", "Field-note category filter")}>
@@ -542,7 +551,7 @@ export function EngineeringFieldNotesPage() {
               </p>
             </header>
             <div className="grid gap-4 lg:grid-cols-2">
-              {ENGINEERING_OPEN_APIS.map((api) => (
+              {openApis.map((api) => (
                 <article key={api.id} className="rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
@@ -599,7 +608,7 @@ export function EngineeringFieldNotesPage() {
               </p>
             </header>
             <div className="grid gap-3">
-              {INCIDENTS.map((incident, index) => (
+              {incidents.map((incident, index) => (
                 <EngineeringIncidentCard key={incident.id} incident={incident} index={index} />
               ))}
             </div>
@@ -613,7 +622,7 @@ export function EngineeringFieldNotesPage() {
                 {formatI18nTemplate(String(bi(
                   "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제로 도입할 때는 공식 문서와 라이선스, 가격, 브라우저 호환성을 다시 확인해야 합니다.",
                   "This page reflects repository implementation and official material reviewed on {value0}; recheck docs, licenses, pricing and compatibility before adopting.",
-                )), { value0: ENGINEERING_IMPLEMENTATION_INVENTORY.reviewedAt })}
+                )), { value0: implementationInventory.reviewedAt })}
               </p>
               <Link
                 href="/about/technology/references#reference-products"

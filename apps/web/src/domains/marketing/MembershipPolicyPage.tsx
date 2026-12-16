@@ -6,7 +6,7 @@ import {
   ACTIVITY_POINT_POLICIES,
   MEMBERSHIP_ECONOMY_POLICY,
   MEMBERSHIP_PLAN_POLICIES,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 import { Container } from "@/shared/components/container";
 import { HeroBlock } from "@/shared/components/layout";
@@ -42,7 +42,7 @@ type MembershipTab = "mine" | "limits" | "points" | "rules";
 /**
  * /membership — 멤버십·포인트·용량 정책.
  * 한 화면에 모든 정책을 쌓지 않고 '내 현황 · 등급별 한도 · 활동 포인트 · 운영 원칙' 탭으로 나눠 한 번에 하나만 보여 준다.
- * 수치는 정책 소스(packages/core)와 서버 카탈로그에서만 가져온다.
+ * 수치는 정책 소스(packages/contracts)와 서버 카탈로그에서만 가져온다.
  */
 export function MembershipPolicyPage() {
   useBilingualI18nRevision();

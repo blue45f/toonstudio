@@ -2,7 +2,7 @@ import { CalendarClock, Check, Columns2, Send } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, taskStatusLabel } from "./production-labels";

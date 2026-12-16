@@ -1,6 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ProductionCollaborationService } from "./production-collaboration.service";
 import type { ProductionCollaborationRepository } from "./production-collaboration.repository";
 import { matchesProductionTaskBatchPreconditions, productionTaskBatchPreconditions, type ProductionTaskBatchPreconditions } from "./production-task-batch-concurrency";

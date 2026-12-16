@@ -43,7 +43,7 @@ test("counts only direct Creator root files while counting all files for migrati
     "apps/web/src/domains/admin/AdminPage.tsx",
     "apps/web/src/compat/router-link.tsx",
     "apps/api/src/platform/database/migrations/0999_new_feature.sql",
-    "packages/core/src/new-helper.ts",
+    "packages/contracts/src/new-helper.ts",
     ".qa/result.json",
   ];
   assert.deepEqual(measureSourceLayout(files), {
@@ -72,11 +72,11 @@ test("counts only direct Creator root files while counting all files for migrati
   });
 });
 
-test("정상 기능·마이그레이션 확장 폴더(apps/api, packages/core) 증가는 레이아웃 오류로 오탐하지 않는다", () => {
+test("정상 기능·마이그레이션 확장 폴더(apps/api, packages/contracts) 증가는 레이아웃 오류로 오탐하지 않는다", () => {
   const files = [
     "apps/api/src/platform/database/migrations/0999_additive.sql",
     "apps/api/src/platform/adapters/new-adapter.ts",
-    "packages/core/src/split-module.ts",
+    "packages/contracts/src/split-module.ts",
   ];
   const { failures } = validateSourceLayout({
     files,

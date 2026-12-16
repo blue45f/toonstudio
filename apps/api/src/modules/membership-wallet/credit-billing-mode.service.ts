@@ -22,7 +22,7 @@ import {
   type ActivityPointKey,
   type MembershipPlanId,
   type RewardMilestoneKey,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import { appSettings, db, dbPool } from "../../platform/database";
 import { logAuditAction } from "../admin/admin-types";
 import { createSchemaReadinessCheck } from "../health/schema-readiness";

@@ -1,7 +1,7 @@
 import type {
   ProductionProjectAggregate,
   ProductionTaskOutputCaptures,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { applyProductionReviewDecision } from "../production-approval-command";
 import { applyProductionReviewPolicyCommand } from "../production-review-policy-command";

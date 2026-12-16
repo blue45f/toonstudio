@@ -14,8 +14,8 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 
 test("duplicateValues reports every duplicate only once", () => {
   assert.deepEqual(
-    duplicateValues([".", "apps/web", "apps/web", "packages/core", "packages/core"]),
-    ["apps/web", "packages/core"],
+    duplicateValues([".", "apps/web", "apps/web", "packages/contracts", "packages/contracts"]),
+    ["apps/web", "packages/contracts"],
   );
 });
 
@@ -56,10 +56,10 @@ test("parseWorkspacePatterns supports quoted workspace globs", () => {
 test("verifyLockfileImporters catches duplicate, missing and stale entries", () => {
   const root = mkdtempSync(join(tmpdir(), "toonstudio-lock-"));
   mkdirSync(join(root, "apps", "web"), { recursive: true });
-  mkdirSync(join(root, "packages", "core"), { recursive: true });
+  mkdirSync(join(root, "packages", "contracts"), { recursive: true });
   writeFileSync(join(root, "package.json"), "{}");
   writeFileSync(join(root, "apps", "web", "package.json"), "{}");
-  writeFileSync(join(root, "packages", "core", "package.json"), "{}");
+  writeFileSync(join(root, "packages", "contracts", "package.json"), "{}");
 
   const result = verifyLockfileImporters({
     root,
@@ -76,6 +76,6 @@ test("verifyLockfileImporters catches duplicate, missing and stale entries", () 
   });
 
   assert.deepEqual(result.duplicates, ["apps/web"]);
-  assert.deepEqual(result.missing, ["packages/core"]);
+  assert.deepEqual(result.missing, ["packages/contracts"]);
   assert.deepEqual(result.stale, ["packages/stale"]);
 });

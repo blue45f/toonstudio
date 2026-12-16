@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException } from "@nes
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate, type ReviewDecision,
-  type ReviewPolicy, type Submission } from "@toonstudio/core/production";
+  type ReviewPolicy, type Submission } from "@toonstudio/contracts/production";
 import { applyProductionReviewDecision, assertProductionSubmissionApproval } from "./production-approval-command";
 import { ProductionCommandSchema } from "./production-collaboration.dto";
 import { ProductionCollaborationService } from "./production-collaboration.service";

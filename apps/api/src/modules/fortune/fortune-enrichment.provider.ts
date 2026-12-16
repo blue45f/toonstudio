@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { z } from "zod";
-import { fortuneMonthDays, type FortuneCalendarCheck, type FortunePeriod, type FortuneZodiacId } from "../../../../../packages/core/src/fortune";
+import { fortuneMonthDays, type FortuneCalendarCheck, type FortunePeriod, type FortuneZodiacId } from "@toonstudio/contracts/fortune";
 
 export const FORTUNE_ENRICHMENT_CONFIG = Symbol("FORTUNE_ENRICHMENT_CONFIG");
 export const FORTUNE_ENRICHMENT_RUNTIME = Symbol("FORTUNE_ENRICHMENT_RUNTIME");

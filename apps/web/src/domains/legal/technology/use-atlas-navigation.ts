@@ -7,6 +7,7 @@ import { ENGINEERING_MAPS } from "./engineering-map-content";
 import { filterMapRows } from "./engineering-map-filter";
 import { ENGINEERING_MAP_IDS, type EngineeringMapId } from "./engineering-map-types";
 import type { EngineeringStatus } from "./engineering-story-content";
+import { useTechnologyDataset } from "./engineering-technology-loader";
 
 export const ATLAS_PAGE_SIZE = 12;
 export type AtlasCategory = "all" | EngineeringAtlasCategoryId;
@@ -51,18 +52,28 @@ function searchHaystack(entry: EngineeringAtlasEntry): string {
     ...entry.technologies, ...entry.keyPoints.flatMap((point) => [point.ko, point.en]),
     ...entry.usage.flatMap((usage) => [usage.feature.ko, usage.feature.en])].join(" ").toLowerCase();
 }
-const HAYSTACKS = new Map(ENGINEERING_ATLAS_ENTRIES.map((entry) => [entry.id, searchHaystack(entry)]));
+const HAYSTACK_CACHE = new WeakMap<readonly EngineeringAtlasEntry[], ReadonlyMap<string, string>>();
 
-function filterEntries(filters: AtlasFilters): readonly EngineeringAtlasEntry[] {
+function getHaystacks(atlasEntries: readonly EngineeringAtlasEntry[]): ReadonlyMap<string, string> {
+  let cached = HAYSTACK_CACHE.get(atlasEntries);
+  if (!cached) {
+    cached = new Map(atlasEntries.map((entry) => [entry.id, searchHaystack(entry)]));
+    HAYSTACK_CACHE.set(atlasEntries, cached);
+  }
+  return cached;
+}
+
+function filterEntries(atlasEntries: readonly EngineeringAtlasEntry[], filters: AtlasFilters): readonly EngineeringAtlasEntry[] {
   const normalized = filters.query.trim().toLowerCase();
-  return ENGINEERING_ATLAS_ENTRIES.filter((entry) => (filters.category === "all" || entry.category === filters.category)
+  const haystacks = getHaystacks(atlasEntries);
+  return atlasEntries.filter((entry) => (filters.category === "all" || entry.category === filters.category)
     && (filters.status === "all" || entry.status === filters.status)
-    && (!normalized || (HAYSTACKS.get(entry.id) ?? "").includes(normalized)));
+    && (!normalized || (haystacks.get(entry.id) ?? "").includes(normalized)));
 }
 
 /** 실제 제공하는 카드·본문·분야·지도·행 앵커만 소유한다. 무관한 해시는 정리하지 않는다. */
-function atlasTarget(id: string) {
-  const entry = ENGINEERING_ATLAS_ENTRIES.find((item) => [item.id, ...["title", "background", "usage", "samples", "links", "talk"].map(suffix => `${item.id}-${suffix}`)].includes(id));
+function atlasTarget(atlasEntries: readonly EngineeringAtlasEntry[], id: string) {
+  const entry = atlasEntries.find((item) => [item.id, ...["title", "background", "usage", "samples", "links", "talk"].map(suffix => `${item.id}-${suffix}`)].includes(id));
   const category = ENGINEERING_ATLAS_CATEGORIES.find((item) => id === `category-${item.id}`);
   const map = ENGINEERING_MAPS.find((item) => id === `map-${item.id}` || id === `map-${item.id}-title`
     || item.rows.some(row => id === `map-${item.id}-${row.id}`));
@@ -76,12 +87,12 @@ function mapTargetVisible(target: ReturnType<typeof atlasTarget>, filters: Atlas
   return target.row ? rows.some(row => row.id === target.row?.id) : rows.length > 0;
 }
 
-function destinationHasTarget(id: string, filters: AtlasFilters): boolean {
-  const target = atlasTarget(id);
+function destinationHasTarget(atlasEntries: readonly EngineeringAtlasEntry[], id: string, filters: AtlasFilters): boolean {
+  const target = atlasTarget(atlasEntries, id);
   if (!target.owned) return true;
   if (target.map) return filters.view === "maps" && filters.map === target.map.id && mapTargetVisible(target, filters);
   if (filters.view !== "cards") return false;
-  const entries = filterEntries(filters);
+  const entries = filterEntries(atlasEntries, filters);
   const page = Math.min(filters.page, Math.max(1, Math.ceil(entries.length / ATLAS_PAGE_SIZE)));
   const displayed = entries.slice((page - 1) * ATLAS_PAGE_SIZE, page * ATLAS_PAGE_SIZE);
   return target.entry ? displayed.some(item => item.id === target.entry?.id) : displayed.some(item => item.category === target.category?.id);
@@ -90,8 +101,9 @@ function destinationHasTarget(id: string, filters: AtlasFilters): boolean {
 export function useAtlasNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { entries: atlasEntries } = useTechnologyDataset("atlas", { entries: ENGINEERING_ATLAS_ENTRIES });
   const filters = useMemo(() => filtersFromSearch(location.search), [location.search]);
-  const visible = useMemo(() => filterEntries(filters), [filters]);
+  const visible = useMemo(() => filterEntries(atlasEntries, filters), [atlasEntries, filters]);
 
   // Router 반영 전 이어진 조작은 마지막 요청 URL에 합친다. commit 뒤에는 URL을 다시 정본으로 쓴다.
   const pending = useRef<{ key: string; search: string; hash: string } | null>(null);
@@ -108,11 +120,11 @@ export function useAtlasNavigation() {
       if (value) params.set(key, value); else params.delete(key);
     }
     const search = params.toString();
-    const hash = destinationHasTarget(hashId(base.hash), next) ? base.hash : "";
+    const hash = destinationHasTarget(atlasEntries, hashId(base.hash), next) ? base.hash : "";
     if (search === new URLSearchParams(base.search).toString() && hash === base.hash) return;
     pending.current = { key: location.key, search, hash };
     navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash }, { replace, state: location.state });
-  }, [location, navigate]);
+  }, [atlasEntries, location, navigate]);
 
   const nativePopHref = useRef("");
   // 네이티브 앵커도 라우터와 같은 URL 문맥을 사용한다. 별도 저장소·스크롤 소유자는 만들지 않는다.
@@ -134,12 +146,12 @@ export function useAtlasNavigation() {
   const targetId = hashId(location.hash);
   // 같은 hash의 Back/forward는 URL의 페이지·목적·필터를 그대로 복구한다.
   const restoreHash = !prior || prior.hash !== location.hash || prior.pathname !== location.pathname;
-  const resolved = atlasTarget(targetId);
+  const resolved = atlasTarget(atlasEntries, targetId);
   const targetMap = resolved.map;
-  const target = resolved.entry ?? (resolved.category ? ENGINEERING_ATLAS_ENTRIES.find(item => item.category === resolved.category?.id) : undefined);
+  const target = resolved.entry ?? (resolved.category ? atlasEntries.find(item => item.category === resolved.category?.id) : undefined);
   const filteredIndex = target ? visible.findIndex((item) => item.id === target.id) : -1;
   const resetForHash = restoreHash && Boolean((targetMap && !mapTargetVisible(resolved, filters)) || (target && filteredIndex < 0));
-  const effectiveVisible = resetForHash ? ENGINEERING_ATLAS_ENTRIES : visible;
+  const effectiveVisible = resetForHash ? atlasEntries : visible;
   const targetIndex = target ? effectiveVisible.indexOf(target) : -1;
   const hashPatch = useMemo<Partial<AtlasFilters>>(() => !restoreHash || !targetId ? {} : targetMap
     ? { ...(resetForHash ? { category: "all", status: "all", query: "" } : {}), view: "maps", map: targetMap.id }
@@ -148,11 +160,13 @@ export function useAtlasNavigation() {
   const pages = Math.max(1, Math.ceil(effectiveVisible.length / ATLAS_PAGE_SIZE));
   const page = Math.min(effective.page, pages);
   useEffect(() => {
+    // 카드 데이터 도착 전에 해시를 처리한 것으로 기록하면 두 번째 페이지 이후의 앵커를 놓친다.
+    if (targetId && !targetMap && atlasEntries.length === 0) return;
     previous.current = { hash: location.hash, pathname: location.pathname, key: location.key };
     // 대상은 첫 커밋부터 구성한다. 공통 스크롤 소유자의 앵커 관찰을 URL 정규화가 취소하지 않게 한다.
     if (Object.keys(hashPatch).length) update(hashPatch, true);
     // 같은 해시를 유지한 검색 입력은 새 앵커 이동이 아니다.
-  }, [hashPatch, location.hash, location.key, location.pathname, update]);
+  }, [atlasEntries.length, hashPatch, location.hash, location.key, location.pathname, targetId, targetMap, update]);
 
-  return { ...effective, page, pages, visible: effectiveVisible, normalized: effective.query.trim().toLowerCase(), targetId, update };
+  return { ...effective, page, pages, atlasEntries, visible: effectiveVisible, normalized: effective.query.trim().toLowerCase(), targetId, update };
 }

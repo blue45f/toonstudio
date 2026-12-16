@@ -3,8 +3,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'packages/core/src/promotion.ts'
-      - 'packages/core/src/collaboration*'
+      - 'packages/contracts/src/promotion.ts'
+      - 'packages/contracts/src/collaboration*'
       - 'apps/api/src/modules/collaboration/**'
       - 'apps/api/src/platform/database/schema/collaboration.schema.ts'
       - 'apps/api/src/platform/database/migrations/0047_creator_collaboration_board.sql'
@@ -38,7 +38,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            packages/core/src/promotion.ts
+            packages/contracts/src/promotion.ts
             scripts/verify-promotion-contract.mjs
             scripts/production-database-migrations.manifest
             apps/web/src/app/routes/groups/community.routes.tsx
@@ -79,7 +79,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck
       - name: Recruitment, privacy and video regressions
-        run: pnpm exec vitest run packages/core/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts
+        run: pnpm exec vitest run packages/contracts/src/collaboration.test.ts apps/api/src/modules/collaboration/collaboration.repository.test.ts apps/web/src/domains/promotion/PromotionVideo.test.tsx apps/web/src/domains/promotion/promotion-draft.test.ts apps/web/src/domains/promotion/PromotionEditorPage.test.tsx apps/api/src/session-middleware.test.ts apps/api/src/csrf-middleware.test.ts
       - name: Restore Playwright browser cache
         id: playwright-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

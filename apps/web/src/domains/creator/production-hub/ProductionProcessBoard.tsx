@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/contracts/production";
 import { Gauge } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 

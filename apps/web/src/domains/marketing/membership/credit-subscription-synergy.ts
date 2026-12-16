@@ -6,7 +6,7 @@ import {
   estimateCreditCost,
   type CreditFeatureKey,
   type MembershipPlanId,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 /*
  * 등급에는 아직 가격이 없다(MONETIZATION.md — 결제 꺼짐, 예전 가정 월 요금과 그 단가 비교는 삭제).

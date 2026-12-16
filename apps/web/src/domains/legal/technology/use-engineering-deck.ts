@@ -101,9 +101,19 @@ export function useDeckPosition(source: DeckPositionSource): DeckPosition {
   });
 
   const safeIndex = clampDeckIndex(state.index, source.count(state.track));
+  // 브라우저 프로덕션 환경에서 JSON 지연 로드 완료 전에는 URL 해시를 덮어쓰지 않고 로드 후 위치를 복원한다.
+  const awaitingTrackRef = useRef<DeckTrack | null>(typeof window !== "undefined" && source.count(state.track) === 0 ? state.track : null);
 
   // URL은 외부 시스템이다. 라우터 이력을 늘리지 않도록 replaceState로만 맞춘다.
   useEffect(() => {
+    if (source.count(state.track) === 0) return;
+    if (awaitingTrackRef.current === state.track) {
+      awaitingTrackRef.current = null;
+      const resolved = readResolvedLocation(source);
+      setState((current) => ({ ...current, track: resolved.track, index: resolved.index, view: resolved.view }));
+      return;
+    }
+    awaitingTrackRef.current = null;
     const nextSearch = engineeringDeckSearch({ track: state.track, view: state.view });
     const nextHash = engineeringDeckHash(safeIndex, urlSlideId(state.track, safeIndex, source));
     if (window.location.search !== nextSearch || window.location.hash !== nextHash) {
@@ -126,17 +136,20 @@ export function useDeckPosition(source: DeckPositionSource): DeckPosition {
   }, [source]);
 
   const goTo = useCallback((index: number) => {
+    awaitingTrackRef.current = null;
     const next = clampDeckIndex(index, source.count(state.track));
     if (next === safeIndex) return;
     setState((current) => ({ ...current, index: next, resumeIndex: null }));
   }, [safeIndex, source, state.track]);
 
   const setTrack = useCallback((track: DeckTrack) => {
+    awaitingTrackRef.current = null;
     if (track === state.track) return;
     setState((current) => ({ ...current, track, index: 0, resumeIndex: null }));
   }, [state.track]);
 
   const openSlide = useCallback((track: DeckTrack, index: number) => {
+    awaitingTrackRef.current = null;
     const next = clampDeckIndex(index, source.count(track));
     setState((current) => (current.track === track && current.index === next
       ? current
@@ -144,6 +157,7 @@ export function useDeckPosition(source: DeckPositionSource): DeckPosition {
   }, [source]);
 
   const applyRemote = useCallback((track: DeckTrack, index: number) => {
+    awaitingTrackRef.current = null;
     setState((current) => (current.track === track && current.index === index
       ? current
       : { ...current, track, index, resumeIndex: null }));

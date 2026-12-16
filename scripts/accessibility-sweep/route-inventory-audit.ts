@@ -229,7 +229,7 @@ export async function auditSitewideRouteInventory(
           pattern: entry.pattern,
           source: `${entry.file}#${entry.symbol}`,
           ownerAuthority:
-            "apps/web/src/domains/admin/router/admin-route-manifest.ts (ADMIN_ROUTES)",
+            "packages/contracts/src/admin-routes.ts (ADMIN_ROUTES)",
           concreteExpandedCount: adminRoutesAndAliases,
         };
       }

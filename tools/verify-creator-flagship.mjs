@@ -18,7 +18,7 @@ function load(path, context = {}) {
   vm.runInNewContext(result.outputText, { exports, URLSearchParams, URL, Promise, setTimeout, clearTimeout, ...context }, { filename: path, timeout: 1000 });
   return exports;
 }
-const language = load('packages/core/src/reference-query-language.ts');
+const language = load('packages/contracts/src/reference-query-language.ts');
 const mode = load('apps/web/src/domains/creator/workspace/launch-mode.ts');
 const r = language.resolveReferenceQuery;
 for (const [input, output] of [['중세 갑옷','medieval armor'], ['한복','Korean costume'], ['도포','Korean robe'], ['건축','architecture'], ['도자기','ceramics'], ['비 오는 골목','rain alley'], ['한국 전통 의상','Korean costume'], ['고양이','cat']]) {

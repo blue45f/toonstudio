@@ -10,7 +10,7 @@ import {
   MEMBERSHIP_PLAN_POLICIES,
   type ActivityPointKey,
   type MembershipPlanId,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import {
   creatorAssetStorageObjects,
   creatorWorkAssetStorageReferences,

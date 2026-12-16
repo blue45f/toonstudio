@@ -3,10 +3,10 @@ import {
   normalizedGrowthMetrics,
   type GrowthExperiment,
 } from "./engagement-model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeGrowthCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildGrowthExperimentsCsv(experiments: readonly GrowthExperiment[]): string {

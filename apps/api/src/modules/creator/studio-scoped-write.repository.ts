@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { StudioScopedWriteManagementCommandSchema, type StudioScopedWriteGrant,
   type StudioScopedWriteManagementCommand, type StudioScopedWritePolicy,
   type StudioScopedWriteTarget } from "@toonstudio/contracts/studio-scoped-write";
-import { projectScope, scopeContains } from "@toonstudio/core/production";
+import { projectScope, scopeContains } from "@toonstudio/contracts/production";
 import { studioRolePipelineControlledTargetIds, studioRolePipelineGrantTargetIds } from "@toonstudio/contracts/studio-role-pipeline";
 import { db } from "../../platform/database";
 import { getVerifiedProductionTaskOutputCaptures } from "../production-collaboration/production-task-output-source";

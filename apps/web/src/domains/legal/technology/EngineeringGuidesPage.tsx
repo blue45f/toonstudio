@@ -8,9 +8,11 @@ import { COMPANION_DEVICE_MANUALS } from "./engineering-companion-devices-guide"
 import type { EngineeringCodeLanguage } from "./engineering-atlas-types";
 import { EngineeringAdoptionGuideSection } from "./EngineeringAdoptionGuideSection";
 import { downloadEngineeringGuidesCsv } from "./engineering-guides-csv";
-import { ENGINEERING_REUSE_BLUEPRINTS } from "./engineering-playbook-content";
-import { PUBLISHED_ENGINEERING_GUIDES as ENGINEERING_GUIDES } from "./engineering-story-published-content";
 import type { EngineeringGuide, EngineeringStatus } from "./engineering-story-content";
+import {
+  useEngineeringPlaybookData,
+  usePublishedEngineeringGuides,
+} from "./engineering-technology-hooks";
 import {
   EngineeringDisclosure,
   EngineeringKeySummary,
@@ -148,9 +150,11 @@ export function EngineeringGuidesPage() {
     setCopied(true);
   };
 
+  const allGuides = usePublishedEngineeringGuides();
+  const { reuseBlueprints } = useEngineeringPlaybookData();
   const guides: readonly EngineeringGuide[] = filter === "all"
-    ? ENGINEERING_GUIDES
-    : ENGINEERING_GUIDES.filter((guide) => guide.status === filter);
+    ? allGuides
+    : allGuides.filter((guide) => guide.status === filter);
 
   useDocumentTitle(
     bi("ToonStudio 기술 적용 가이드 · 다른 서비스에 옮기기", "ToonStudio implementation guides · Adopting the patterns elsewhere"),
@@ -217,8 +221,8 @@ export function EngineeringGuidesPage() {
         ]}
         meta={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("청사진 {value0}", "{value0} blueprints")), { value0: ENGINEERING_REUSE_BLUEPRINTS.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("가이드 {value0}", "{value0} guides")), { value0: ENGINEERING_GUIDES.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("청사진 {value0}", "{value0} blueprints")), { value0: reuseBlueprints.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("가이드 {value0}", "{value0} guides")), { value0: allGuides.length })}</EngineeringMetaChip>
             <EngineeringMetaChip>{formatI18nTemplate(String(bi("보조 디바이스 {value0}대", "{value0} companion devices")), { value0: COMPANION_DEVICE_MANUALS.length })}</EngineeringMetaChip>
           </>
         )}
@@ -234,7 +238,7 @@ export function EngineeringGuidesPage() {
               </h2>
             </header>
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-              {ENGINEERING_REUSE_BLUEPRINTS.map((blueprint) => (
+              {reuseBlueprints.map((blueprint) => (
                 <article key={blueprint.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm">
                   <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
                     <Workflow size={18} aria-hidden="true" />
@@ -289,7 +293,7 @@ export function EngineeringGuidesPage() {
               </div>
             </header>
             <p className="text-xs text-fg-3" role="status">
-              {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 가이드", "{value0} of {value1} guides")), { value0: guides.length, value1: ENGINEERING_GUIDES.length })}
+              {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 가이드", "{value0} of {value1} guides")), { value0: guides.length, value1: allGuides.length })}
             </p>
             {guides.length === 0 ? (
               <p className="rounded-3xl border border-dashed border-line-strong bg-card/45 p-8 text-center text-sm text-fg-2">

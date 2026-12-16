@@ -1,6 +1,6 @@
 import { ArrowRight, Brush } from "lucide-react";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { ProductionUnavailableMatch } from "./useProductionUnavailableStudioMatches";
 

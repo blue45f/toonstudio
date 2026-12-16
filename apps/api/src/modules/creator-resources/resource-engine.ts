@@ -1,13 +1,13 @@
 import { providerAvailability, upstreamRetrySeconds } from "@toonstudio/contracts/creator-resource-workflow";
 import {
   httpsUrl, isProvider, parseDeadline, parseResource, recordOf, textOf,
-} from "@toonstudio/core/creator-resources";
+} from "@toonstudio/contracts/creator-resources";
 import {
   isReferenceSearchField,
   MET_DEPARTMENT_IDS,
 } from "@toonstudio/contracts/reference-assets";
 
-import type { CreatorResource, ResourceProvider, ResourceSearchResult } from "@toonstudio/core/creator-resources";
+import type { CreatorResource, ResourceProvider, ResourceSearchResult } from "@toonstudio/contracts/creator-resources";
 import type { ReferenceSearchField } from "@toonstudio/contracts/reference-assets";
 
 import { ambientCgSearch, validAmbientCgShape } from "./ambientcg-provider";

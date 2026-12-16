@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import type { SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
 import { productionReviewFlowFixture } from "./production-review-flow.test-fixture";
 import { scopedTaskOutputPurposes, validateScopedTaskOutputSelection } from "./production-task-output-scoped-purpose";

@@ -7,7 +7,7 @@
  * 쓰기 선택은 전부 카드가 소유한다. 회차가 바뀌면 key로 카드를 새로
  * 마운트해 이전 회차의 선택 상태가 새지 않게 한다.
  */
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ChevronDown, Compass } from "lucide-react";
 import { Suspense, useState } from "react";
 

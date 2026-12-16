@@ -10,7 +10,7 @@ import { ArrowUpRight, BriefcaseBusiness, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
-import type { CollaborationPost } from "../../../../../../../packages/core/src/collaboration";
+import type { CollaborationPost } from "@toonstudio/contracts/collaboration";
 import Link from "@/shared/navigation/router-link";
 
 import { usePlazaCopy } from "./plaza-copy";

@@ -5,7 +5,7 @@ import {
   type ProductionAutomationRule,
   type ProductionProjectAggregate,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "./production-demo";
 

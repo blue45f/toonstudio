@@ -12,13 +12,12 @@ function readJson(relativePath) {
   return JSON.parse(readFileSync(join(ROOT, relativePath), "utf8"));
 }
 
-test("tsconfig.packages.json이 독립 리프 패키지 6개를 프로젝트 참조로 구성한다", () => {
+test("tsconfig.packages.json이 독립 리프 패키지 5개를 프로젝트 참조로 구성한다", () => {
   const solution = readJson("tsconfig.packages.json");
   assert.deepEqual(solution.files, []);
-  assert.ok(Array.isArray(solution.references) && solution.references.length >= 6);
+  assert.ok(Array.isArray(solution.references) && solution.references.length >= 5);
 
   const expectedLeafPaths = [
-    "./packages/core",
     "./packages/play-core",
     "./packages/product-tour-film",
     "./packages/studio-command-registry",

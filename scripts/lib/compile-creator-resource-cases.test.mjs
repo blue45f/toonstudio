@@ -18,9 +18,12 @@ test("격리된 리소스 컴파일 산출물이 실제 공유 계약을 CommonJ
     assert.equal(typeof workflow.mergeCreatorWorkspaces, "function");
     assert.equal(typeof workflow.providerAvailability, "function");
     assert.equal(typeof reference.parseReferenceUrlParams, "function");
-    assert.equal(typeof load("@toonstudio/core/reference-query-language").resolveReferenceQuery, "function");
+    assert.equal(typeof load("@toonstudio/contracts/reference-query-language").resolveReferenceQuery, "function");
     const manifest = JSON.parse(readFileSync(join(output, "node_modules/@toonstudio/contracts/package.json"), "utf8"));
-    assert.deepEqual(Object.keys(manifest.exports).sort(), ["./creator-resource-workflow", "./reference-assets"]);
+    assert.deepEqual(
+      Object.keys(manifest.exports).sort(),
+      ["./creator-resource-workflow", "./creator-resources", "./reference-assets", "./reference-query-language"],
+    );
     assert.throws(() => load("@toonstudio/contracts/private-helper"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
   } finally {
     rmSync(output, { recursive: true, force: true });

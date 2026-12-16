@@ -311,13 +311,21 @@ function createNameSource<V>(read: () => Promise<NameMap<V>>): NameSource<V> {
 }
 
 const ATLAS_NAMES = createNameSource<string>(async () => {
-  const { ENGINEERING_ATLAS_ENTRIES } = await import("./engineering-atlas-content");
-  return new Map(ENGINEERING_ATLAS_ENTRIES.map((entry) => [entry.id, entry.name]));
+  const [{ ENGINEERING_ATLAS_ENTRIES }, { isTechnologyTestEnvironment, loadTechnologyDataset }] =
+    await Promise.all([
+      import("./engineering-atlas-content"),
+      import("./engineering-technology-loader"),
+    ]);
+  const entries =
+    ENGINEERING_ATLAS_ENTRIES.length > 0 || isTechnologyTestEnvironment()
+      ? ENGINEERING_ATLAS_ENTRIES
+      : (await loadTechnologyDataset("atlas")).entries;
+  return new Map(entries.map((entry) => [entry.id, entry.name]));
 });
 
 const CHAPTER_TITLES = createNameSource<LocalizedText>(async () => {
-  const { PUBLISHED_ENGINEERING_CHAPTERS } = await import("./engineering-story-published-content");
-  return new Map(PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter.title]));
+  const { TECHNOLOGY_SUMMARY_INDEX } = await import("./engineering-technology-index");
+  return new Map(TECHNOLOGY_SUMMARY_INDEX.chapters.map((chapter) => [chapter.id, chapter.title]));
 });
 
 const GLOSSARY_TERMS = createNameSource<LocalizedText>(async () => {

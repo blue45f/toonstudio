@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const webSource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/components/AdminCampaigns.tsx"),
+  join(process.cwd(), "apps/admin-web/src/domains/console/components/AdminCampaigns.tsx"),
   "utf8",
 );
 const apiSource = readFileSync(

@@ -4,7 +4,7 @@
  * 카드에는 라벨(공정·우선순위·회차), 마감 배지, 체크리스트 진행, 막힘 신호만 올린다.
  * 모두 작업 데이터에서 계산하며 새 상태를 만들지 않는다.
  */
-import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "../production-labels";
 import type { ProductionTone } from "../production-ui";

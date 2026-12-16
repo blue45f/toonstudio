@@ -5,7 +5,7 @@ import {
   type ReviewDecision,
   type ReviewPolicy,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { describe, expect, it } from "vitest";
 
 import { deriveProductionCollaborationEvidence } from "./production-collaboration-evidence";

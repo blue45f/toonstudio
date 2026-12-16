@@ -1,4 +1,4 @@
-import { BUSINESS_INFO } from "@toonstudio/core/business";
+import { BUSINESS_INFO } from "@toonstudio/contracts/business";
 import { ArrowDown, ArrowRight, Check, Download, Link2, Search } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";

@@ -4,7 +4,7 @@ import type {
   ProductionProjectAggregate,
   ProductionRoleType,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   buildSharedResourceBoard,

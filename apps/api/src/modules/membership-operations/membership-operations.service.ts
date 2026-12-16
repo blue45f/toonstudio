@@ -10,7 +10,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import {
   highestMembershipPlan,
   isMembershipPlanId,
-} from "../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import {
   db,
   membershipGrants,

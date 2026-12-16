@@ -4,7 +4,7 @@ import type {
   ProductionProjectAggregate,
   ProductionRisk,
   ProductionRiskSeverity,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { cn } from "@/shared/lib/utils";
 

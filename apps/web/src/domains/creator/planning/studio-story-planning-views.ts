@@ -6,7 +6,7 @@
  * - 플롯라인 타임라인·복선 장부·사실 색인의 상태 도출과 양방향 반영 계산을
  *   순수 함수로 분리해 `StudioProjectStoryPlanning.tsx`의 크기와 책임을 억제한다.
  */
-import type { SeasonPlan } from "@toonstudio/core/production";
+import type { SeasonPlan } from "@toonstudio/contracts/production";
 
 import { STUDIO_PROJECT_VIEW_LABELS, type StudioProjectView } from "../studio-project-views";
 import type { StudioStoryBible } from "./story-bible";

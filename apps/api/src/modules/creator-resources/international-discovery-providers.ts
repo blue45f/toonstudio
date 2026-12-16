@@ -1,8 +1,8 @@
-import { parseResource, recordOf, textOf } from "@toonstudio/core/creator-resources";
+import { parseResource, recordOf, textOf } from "@toonstudio/contracts/creator-resources";
 
 import { UpstreamHttpError } from "./upstream-error";
 
-import type { CreatorResource, ResourceProvider, ResourceSearchResult } from "@toonstudio/core/creator-resources";
+import type { CreatorResource, ResourceProvider, ResourceSearchResult } from "@toonstudio/contracts/creator-resources";
 
 type Request = (url: URL) => Promise<{ value: unknown; fetchedAt: string }>;
 export type InternationalDiscoveryProvider = "smithsonian" | "wikimedia" | "europeana" | "dpla";

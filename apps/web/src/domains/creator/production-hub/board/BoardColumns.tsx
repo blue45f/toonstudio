@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import type { ProductionTask } from "@toonstudio/core/production";
+import type { ProductionTask } from "@toonstudio/contracts/production";
 
 import type { ProductionBoardColumn } from "../production-workboard-model";
 

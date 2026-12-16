@@ -12,7 +12,7 @@ import { PromotionService } from "../promotion/promotion.service";
 import { CollaborationRepository } from "./collaboration.repository";
 import { CollaborationService, parseCollaborationQuery } from "./collaboration.service";
 
-import type { CollaborationInput } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationInput } from "@toonstudio/contracts/collaboration";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 // Only replace dependency wiring: all SQL, transactions, locks and ORM operations

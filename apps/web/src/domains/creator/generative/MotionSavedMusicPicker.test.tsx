@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defaultMusicBrief, MUSIC_TERMS_URL, type MusicTrackMetadata } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_TERMS_URL, type MusicTrackMetadata } from "@toonstudio/contracts/studio-music";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { MotionSavedMusicPicker } from "./MotionSavedMusicPicker";
 

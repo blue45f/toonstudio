@@ -18,7 +18,7 @@ import type {
   CollectionEditionType,
   CollectionOwnershipStatus,
   CollectionReadStatus,
-} from "../../../../../../packages/core/src/creator-ecosystem";
+} from "@toonstudio/contracts/creator-ecosystem";
 
 export const creatorCollaborationPreferences = pgTable(
   "creator_collaboration_preference",

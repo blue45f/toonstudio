@@ -1,14 +1,8 @@
 import { RECIPES, type Recipe } from "./recipes";
-
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function escapeRecipesCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseRecipeAmountParam(raw: string | null, recipe: Recipe): number {

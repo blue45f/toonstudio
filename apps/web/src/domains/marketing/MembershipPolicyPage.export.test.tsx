@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ACTIVITY_POINT_POLICIES,
   MEMBERSHIP_PLAN_POLICIES,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 import { useI18n } from "@/shared/lib/i18n";
 

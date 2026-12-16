@@ -1,7 +1,7 @@
 import { CalendarClock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

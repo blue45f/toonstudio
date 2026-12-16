@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultMusicBrief, MUSIC_TERMS_URL } from "@toonstudio/core/studio-music";
+import { defaultMusicBrief, MUSIC_TERMS_URL } from "@toonstudio/contracts/studio-music";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import type { LocalMusicTrack } from "../music/studio-music-client";
 import type { GeneratedVideoAudioTrack } from "./generated-video-audio";

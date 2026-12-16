@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ProductionTaskOutputEvidence, RevisionRef, ScopeRef, Submission } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTaskOutputEvidence, RevisionRef, ScopeRef, Submission } from "@toonstudio/contracts/production";
 import { selectTaskOutputPreviewPages } from "./production-task-output-preview";
 import type { StudioArtifactRecord, StudioProjectRecord, StudioReviewSummary, StudioRevisionRecord } from "../project-graph/studio-project-graph-contract";
 import { getStudioProjectByWork, getStudioReviewPreviews, listStudioArtifactRevisions, listStudioReviews, type StudioReviewPreviewRead } from "../project-graph/studio-project-graph-client";

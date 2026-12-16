@@ -22,7 +22,7 @@ const INDEX_SOURCE = "apps/web/index.html";
 const MANIFEST_SOURCE = "apps/web/public/manifest.webmanifest";
 const BRAND_MANIFEST_SOURCE = "apps/web/public/brand/jewel-atelier-v1/manifest.webmanifest";
 const LLMS_SOURCE = "apps/web/public/llms.txt";
-const BUSINESS_SOURCE = "packages/core/src/business.ts";
+const BUSINESS_SOURCE = "packages/contracts/src/business.ts";
 const FOOTER_KO_SOURCE = "apps/web/public/i18n/app/footer/ko.json";
 
 describe("creator home experience contracts", () => {

@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { scopeContains, validateProductionReviewPolicy, type ProductionProjectAggregate, type ReviewPolicy } from "@toonstudio/core/production";
+import { scopeContains, validateProductionReviewPolicy, type ProductionProjectAggregate, type ReviewPolicy } from "@toonstudio/contracts/production";
 
 /** 호출자의 manage 권한은 기존 repository 경계가 확인하고 정책 내용은 같은 최신 aggregate로 검사한다. */
 export function applyProductionReviewPolicyCommand(aggregate: ProductionProjectAggregate, policy: ReviewPolicy, at: string) {

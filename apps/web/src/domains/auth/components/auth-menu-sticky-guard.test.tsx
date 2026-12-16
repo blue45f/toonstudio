@@ -25,10 +25,8 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   }),
 }));
 
-vi.mock("@/domains/admin/components/admin-client", () => ({
+vi.mock("@/domains/admin/public/admin-client", () => ({
   adminFetch: vi.fn(() => Promise.reject(new Error("not admin"))),
-  clearAdminAccessProbeCache: vi.fn(),
-  useAdminAccessProbe: () => false,
 }));
 
 vi.mock("@/shared/navigation/router-link", () => {

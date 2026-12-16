@@ -2,7 +2,7 @@ import { ArrowRight, CheckCircle2, MinusCircle, Send, XCircle } from "lucide-rea
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { formatProductionDay } from "./production-format";
 import { deriveEpisodeQcChecklist, type EpisodeQcItem } from "./production-episode-qc";

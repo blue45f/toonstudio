@@ -1,4 +1,5 @@
 import type { ResearchCount } from "@/shared/lib/catalog-research";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export interface CatalogFacetDistributionInput {
   readonly snapshotHash: string;
@@ -9,8 +10,7 @@ export interface CatalogFacetDistributionInput {
 }
 
 export function escapeCatalogFacetCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 현재 검색 조건의 장르·플랫폼·태그 수록 분포 요약을 UTF-8 BOM CSV로 직렬화한다. */

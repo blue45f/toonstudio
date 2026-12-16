@@ -7,7 +7,7 @@ import {
   MEMBERSHIP_ECONOMY_POLICY,
   MEMBERSHIP_PLAN_POLICIES,
   type MembershipPlanId,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 import { ONPOD_MONTHLY_CREDIT_CAP_KRW } from "./zero-overage-quota-guard";
 
@@ -22,7 +22,7 @@ export const ONPOD_L2_SINGLE_USER_MAX_MONTHLY_KRW = Math.floor(
 );
 
 /**
- * 사업자 등록 전 모드(`packages/core/src/membership-wallet.ts` `MEMBERSHIP_ECONOMY_POLICY` 정본 연동).
+ * 사업자 등록 전 모드(`packages/contracts/src/membership-wallet.ts` `MEMBERSHIP_ECONOMY_POLICY` 정본 연동).
  * Onpod 예외 버스트 소진 크레딧 명칭을 "월 기본 크레딧"으로 통일하고,
  * 현금 구매 불가·매월 리셋·커뮤니티 제한 적립·일/월 어뷰징 상한·향후 어드민 전환 가능 정책을 노출한다.
  */

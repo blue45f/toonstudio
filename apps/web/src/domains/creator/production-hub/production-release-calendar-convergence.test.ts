@@ -4,7 +4,7 @@ import type {
   EpisodeCollaboration,
   ProductionProjectAggregate,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   computeCadenceOccurrences,

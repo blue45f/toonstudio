@@ -3,12 +3,12 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { FeedbackThread } from "./FeedbackThread";
 
-import type { FeedbackEntry, FeedbackProgress } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackProgress } from "@toonstudio/contracts/feedback";
 
 import { useApp } from "@/shared/lib/store";
 import {
   FEEDBACK_AREA_LABELS, FEEDBACK_KIND_LABELS, FEEDBACK_PROGRESS, FEEDBACK_PROGRESS_LABELS, feedbackTimeLabel,
-} from "@toonstudio/core/feedback";
+} from "@toonstudio/contracts/feedback";
 import { isFeedbackEntry, isFeedbackVote } from "./feedback-response";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { legalStatusText } from "../legal-status-i18n";

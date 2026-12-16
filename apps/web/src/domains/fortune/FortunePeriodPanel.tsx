@@ -6,13 +6,13 @@ import {
   type MonthlyFortune,
   type TodayCategoryScores,
   type YearlyFortune,
-} from "@toonstudio/core/fortune";
+} from "@toonstudio/contracts/fortune";
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 
 import { FortuneReveal } from "./FortuneReveal";
 import { FortuneVoiceNarration } from "./FortuneVoiceNarration";
 
-// 월간/연간 운세 패널 — 백엔드 API 없이 @toonstudio/core로 클라이언트에서 직접 계산.
+// 월간/연간 운세 패널 — 백엔드 API 없이 @toonstudio/contracts로 클라이언트에서 직접 계산.
 // 명리 규칙(월운·세운) 기반이므로 같은 생년월일·같은 기간에는 항상 같은 결과.
 
 export interface FortunePeriodPanelProps {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, BookmarkPlus, Share2 } from "lucide-react";
-import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useFortuneStore } from "./fortune-store";

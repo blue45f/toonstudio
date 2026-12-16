@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProductionTaskWorkflowReader, productionTaskHasCurrentApprovedOutputs, productionTaskHasCurrentDependencyInputs, productionTaskHasCurrentReviewOutputs, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/core/production";
+import { createProductionTaskWorkflowReader, productionTaskHasCurrentApprovedOutputs, productionTaskHasCurrentDependencyInputs, productionTaskHasCurrentReviewOutputs, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "./production-demo";
 import { buildDivisionHandoffQueue, divisionQueueCandidateMatches, divisionQueueMatches } from "./production-division-handoff-queue";

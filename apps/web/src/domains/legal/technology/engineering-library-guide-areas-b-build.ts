@@ -154,8 +154,8 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
         "Opens key screens in a real Chromium and runs axe-core on every PR for serious and critical accessibility violations (axe rule sets up to WCAG 2.2 AA).",
       ),
       why: t(
-        "접근성과 화면 깨짐은 단위 테스트로 잡히지 않아 실제 브라우저가 필요합니다. PR마다는 핵심 라우트(데스크톱 10·모바일 4)만 axe로 검사하고, 전수 감사는 수동으로 분리해 CI 시간을 지킵니다.",
-        "Accessibility and broken layouts slip past unit tests, so a real browser is needed. Each PR checks only the key routes (10 desktop, 4 mobile) with axe, and the exhaustive audit is kept manual to protect CI time.",
+        "접근성과 화면 깨짐은 단위 테스트로 잡히지 않아 실제 브라우저가 필요합니다. PR마다는 핵심 라우트(데스크톱 11·모바일 4)만 axe로 검사하고, 전수 감사는 수동으로 분리해 CI 시간을 지킵니다.",
+        "Accessibility and broken layouts slip past unit tests, so a real browser is needed. Each PR checks only the key routes (11 desktop, 4 mobile) with axe, and the exhaustive audit is kept manual to protect CI time.",
       ),
       cost: t(
         "자동 검사는 접근성의 일부만 잡습니다. 비로그인·개발 서버에서 API를 모두 503으로 막은 상태라 데이터가 찬 화면과 로그인 뒤 화면은 보증하지 않습니다. axe 검사기는 MPL-2.0(개발 전용)입니다.",

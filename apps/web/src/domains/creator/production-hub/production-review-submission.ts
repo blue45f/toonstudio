@@ -14,7 +14,7 @@ import {
   type ReviewPolicy,
   type ScopeRef,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 

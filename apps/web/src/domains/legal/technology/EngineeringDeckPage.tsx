@@ -27,9 +27,16 @@ import {
   deckTrackTotalSeconds,
   formatClock,
   isTimedDeck,
+  type DeckTrackModel,
 } from "./engineering-deck-model";
 import { DECK_TRACKS, engineeringDeckHref, type DeckTrack } from "./engineering-deck-state";
-import { ENGINEERING_SEMINAR_MODULES } from "./engineering-playbook-content";
+import {
+  useEngineeringAtlasEntries,
+  useEngineeringPlaybookData,
+  useEngineeringSeminarLessons,
+  usePublishedEngineeringChapters,
+} from "./engineering-technology-hooks";
+import { getCachedTechnologyDataset, isTechnologyTestEnvironment } from "./engineering-technology-loader";
 import { CONTROL_BUTTON, DECK_PAGE_I18N_SCOPE, deckPageBi as bi } from "./engineering-deck-ui";
 import type { LocalizedText } from "./engineering-story-content";
 import {
@@ -53,9 +60,6 @@ import { cx } from "@/shared/lib/cx";
 import { formatI18nTemplate, translateBilingualValueForLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-/** 주소를 위치로 바꿀 때 쓰는 트랙별 슬라이드 수·id(번역 없이 계산된다). 모듈 상수라 렌더마다 새로 만들지 않는다. */
-const DECK_POSITION_SOURCE: DeckPositionSource = { count: deckTrackSlideCount, ids: deckTrackSlideIds };
-
 const TechSeminarShowcaseStudio = lazy(() => import("./seminar-showcase/TechSeminarShowcaseStudio"));
 
 const PRIMARY_BUTTON =
@@ -63,6 +67,7 @@ const PRIMARY_BUTTON =
 
 /* ── 페이지 ────────────────────────────────────────────────── */
 
+/** 발표 슬라이드 페이지. URL·타이머 상태와 지연 로드된 기술 데이터셋을 묶어 트랙 모델을 만든다. */
 export function EngineeringDeckPage() {
   useBilingualI18nRevision();
   const locale = useEngineeringLocale();
@@ -71,8 +76,31 @@ export function EngineeringDeckPage() {
     [locale],
   );
 
-  const position = useDeckPosition(DECK_POSITION_SOURCE);
-  const model = useMemo(() => buildDeckTrack(position.track, localize, { locale }), [position.track, localize, locale]);
+  const atlasEntries = useEngineeringAtlasEntries();
+  const chapters = usePublishedEngineeringChapters();
+  const lessons = useEngineeringSeminarLessons();
+  const { seminarModules } = useEngineeringPlaybookData();
+  const deckData = useMemo(
+    () => ({ atlasEntries, chapters, lessons }),
+    [atlasEntries, chapters, lessons],
+  );
+  const positionSource = useMemo<DeckPositionSource>(() => ({
+    count: (track) => deckTrackSlideCount(track, deckData),
+    ids: (track) => deckTrackSlideIds(track, deckData),
+  }), [deckData]);
+
+  const position = useDeckPosition(positionSource);
+  const datasetsLoading = !isTechnologyTestEnvironment()
+    && (chapters.length === 0 || lessons.length === 0 || getCachedTechnologyDataset("atlas") === null);
+  const waitingForTalkData = !isTechnologyTestEnvironment()
+    && (position.track === "talk" || position.track === "brief")
+    && (chapters.length === 0 || atlasEntries.length === 0);
+  const model = useMemo<DeckTrackModel>(() => {
+    if (datasetsLoading || waitingForTalkData) {
+      return { track: position.track, slides: [], sections: [], totalSeconds: 0 };
+    }
+    return buildDeckTrack(position.track, localize, { locale, ...deckData });
+  }, [datasetsLoading, waitingForTalkData, position.track, localize, locale, deckData]);
   const timer = useDeckTimer();
   const timerBridge = useMemo(() => ({ state: timer.state, apply: timer.apply }), [timer.state, timer.apply]);
   const sync = useDeckSync({ track: position.track, index: position.index }, position.applyRemote, timerBridge);
@@ -119,28 +147,28 @@ export function EngineeringDeckPage() {
 
   /** 도감 카드를 같은 탭의 부록 트랙에서 연다(새 탭이 아님). 돌아갈 위치를 기억한다. */
   const openAtlasCard = useCallback((atlasId: string) => {
-    const start = deckAtlasCardStart(atlasId);
+    const start = deckAtlasCardStart(atlasId, atlasEntries);
     if (start === null) {
       setNotice(bi("도감에서 그 카드를 찾지 못했습니다.", "That atlas card was not found."));
       return;
     }
     if (position.track !== "atlas") setReturnTo({ track: position.track, index });
     position.openSlide("atlas", start);
-  }, [index, position]);
+  }, [atlasEntries, index, position]);
 
   const returnPoint = useMemo(() => {
     if (!returnTo || position.track !== "atlas") return null;
     const target = returnTo;
     return {
       label: formatI18nTemplate(String(bi("발표로 돌아가기 · {value0}", "Back to the talk · {value0}")), {
-        value0: `${target.index + 1}/${deckTrackSlideCount(target.track)}`,
+        value0: `${target.index + 1}/${deckTrackSlideCount(target.track, deckData)}`,
       }),
       onReturn: () => {
         position.openSlide(target.track, target.index);
         setReturnTo(null);
       },
     };
-  }, [position, returnTo]);
+  }, [deckData, position, returnTo]);
 
   const startTimer = timer.start;
   const enterPresentation = useCallback(() => {
@@ -442,7 +470,7 @@ export function EngineeringDeckPage() {
               })}
             </EngineeringMetaChip>
             <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("워크숍 모듈 {value0}개", "{value0} workshop modules")), { value0: ENGINEERING_SEMINAR_MODULES.length })}
+              {formatI18nTemplate(String(bi("워크숍 모듈 {value0}개", "{value0} workshop modules")), { value0: seminarModules.length })}
             </EngineeringMetaChip>
           </>
         )}
@@ -456,8 +484,9 @@ export function EngineeringDeckPage() {
             {DECK_TRACKS.map((track) => {
               const meta = DECK_TRACK_META[track];
               const selected = track === position.track;
-              const trackTimed = deckTrackTotalSeconds(track) > 0;
-              const minutes = Math.round(deckTrackTotalSeconds(track) / 60);
+              const trackSeconds = deckTrackTotalSeconds(track, deckData);
+              const trackTimed = trackSeconds > 0;
+              const minutes = Math.round(trackSeconds / 60);
               return (
                 <button
                   key={track}
@@ -486,7 +515,7 @@ export function EngineeringDeckPage() {
                       <span className="whitespace-nowrap">{bi("부록 ·", "Appendix ·")}</span>
                     )}
                     <span className="whitespace-nowrap">
-                      {formatI18nTemplate(String(bi("{value0}장", "{value0} slides")), { value0: deckTrackSlideCount(track) })}
+                      {formatI18nTemplate(String(bi("{value0}장", "{value0} slides")), { value0: deckTrackSlideCount(track, deckData) })}
                     </span>
                   </span>
                 </button>
@@ -552,7 +581,11 @@ export function EngineeringDeckPage() {
           <p className="rounded-2xl border border-accent/25 bg-accent-soft/25 px-4 py-3 text-sm leading-6 text-fg-2" role="status">{notice}</p>
         ) : null}
 
-        {empty || !slide ? (
+        {datasetsLoading ? (
+          <p className="rounded-3xl border border-line/60 bg-panel/40 px-6 py-5 text-sm font-bold text-fg-2" role="status" aria-busy="true">
+            {bi("발표 자료와 기술 도감 데이터를 불러오는 중입니다…", "Loading presentation materials and tech atlas data…")}
+          </p>
+        ) : empty || !slide ? (
           <EmptyAtlasState onShowTalk={() => position.setTrack("talk")} />
         ) : (
           <div className={cx("grid gap-4", sidePanelOpen && "xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start")}>

@@ -2,7 +2,7 @@ import { Activity, Camera, Link2Off, Share2, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import {
   buildProductionActivityEntries,

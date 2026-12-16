@@ -12,7 +12,7 @@ import {
   type CollaborationMode,
   type CollaborationPost,
   type CollaborationRole,
-} from "../../../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 import { collaborationClient } from "@/platform/collaboration-client";
 
 import { ROLE_COPY } from "./plaza-role-copy";

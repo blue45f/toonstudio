@@ -2,7 +2,7 @@ import { BadgeCheck, Columns2, Info, LockKeyhole, MessageSquareMore, Mic, Shield
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import type { ProductionProjectAggregate, ReviewLane } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ReviewLane } from "@toonstudio/contracts/production";
 
 import type { StudioCommentsDocument } from "../review/comments";
 import { LiveCursorOverlay } from "./LiveCursorOverlay";

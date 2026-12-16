@@ -6,7 +6,7 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
-import type { ProductionProjectAggregate, ProductionRoleType } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionRoleType } from "@toonstudio/contracts/production";
 
 import {
   creatorWorkCollaborators,

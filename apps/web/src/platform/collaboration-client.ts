@@ -3,7 +3,7 @@ import { api } from "./api";
 import type {
   CollaborationApplication, CollaborationApplicationInput, CollaborationDetail, CollaborationInput,
   CollaborationList, CollaborationReport,
-} from "../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
 const root = "/collaborations";
 const path = (id: string) => `${root}/posts/${encodeURIComponent(id)}`;

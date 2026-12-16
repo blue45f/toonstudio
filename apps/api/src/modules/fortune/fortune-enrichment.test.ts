@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { describe, expect, it, vi } from "vitest";
-import { fortuneMonthDays } from "../../../../../packages/core/src/fortune";
+import { fortuneMonthDays } from "@toonstudio/contracts/fortune";
 import type { UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { FortuneCalendarQuery, FortuneHoroscopeQuery, FortuneEnrichmentController } from "./fortune-enrichment.controller";
 import { FortuneRefreshWorker } from "./fortune-refresh.worker";

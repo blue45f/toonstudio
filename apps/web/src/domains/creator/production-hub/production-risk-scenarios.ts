@@ -5,7 +5,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { deriveProductionOperationsOverview } from "./production-episode-operations";
 import {

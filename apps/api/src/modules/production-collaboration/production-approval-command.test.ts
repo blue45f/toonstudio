@@ -9,7 +9,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import { applyProductionReviewDecision, assertProductionSubmissionActor, assertProductionSubmissionApproval, assertProductionTaskMutationSafety } from "./production-approval-command";
 
 const at = "2026-10-28T09:00:00.000Z";

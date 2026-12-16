@@ -7,6 +7,7 @@ import {
   type SpoilerFenceId,
 } from "./character-chat-scene-starter";
 import type { CharacterChatProfile } from "./character-chat-types";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function parseCharacterChatGuardParams(searchParams: URLSearchParams): {
   readonly query: string;
@@ -26,8 +27,7 @@ export function parseCharacterChatGuardParams(searchParams: URLSearchParams): {
 }
 
 export function escapeCharacterChatCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 공개 캐릭터 캐논 디렉터리와 스포일러 안전선·발화 톤 설정을 UTF-8 BOM CSV로 직렬화한다. */

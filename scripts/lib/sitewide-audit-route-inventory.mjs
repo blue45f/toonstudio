@@ -7,7 +7,7 @@ import { expandAuditRoutePattern } from "./sitewide-visual-ux-audit.mjs";
 const APP_ROUTES = "apps/web/src/app/routes/groups/app-routes.tsx";
 const STUDIO_REGISTRY = "apps/web/src/domains/creator/workspace/route-registry.ts";
 const STUDIO_MANIFEST = "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts";
-const ADMIN_MANIFEST = "apps/web/src/domains/admin/router/admin-route-manifest.ts";
+const ADMIN_MANIFEST = "packages/contracts/src/admin-routes.ts";
 
 function unwrap(node) {
   while (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) {

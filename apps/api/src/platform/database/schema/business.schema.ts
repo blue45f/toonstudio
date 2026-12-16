@@ -3,7 +3,7 @@ import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type {
   BusinessInquiryStatus,
   BusinessInquiryType,
-} from "../../../../../../packages/core/src/business-inquiry";
+} from "@toonstudio/contracts/business-inquiry";
 
 export const businessInquiries = pgTable(
   "business_inquiry",

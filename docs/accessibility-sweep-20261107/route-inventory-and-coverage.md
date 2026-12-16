@@ -15,7 +15,7 @@ ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파�
 | `appRoutes` 정적 선언 수 | `314` | [app-routes.tsx](../../apps/web/src/app/routes/groups/app-routes.tsx) 및 하위 라우트 그룹 12개 파일 | 공개·계정·법무·탐색·마켓·커뮤니티·프로덕션·스튜디오 진입 경로 |
 | 스튜디오 레지스트리 고유 확장 경로 | `55` | [studio-route-registry.ts](../../apps/web/src/domains/creator/workspace/route-registry.ts) (`STUDIO_ROUTE_REGISTRY`) | 등록 엔트리 및 하위 별칭(alias) 포함 |
 | 스튜디오 매니페스트 고유 확장 경로 | `47` | [studio-route-manifest.ts](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts) (`STUDIO_ROUTE_MANIFEST`) | `/studio/companion/:surface` 정적 표면 확장 포함 |
-| 관리자 매니페스트 및 리다이렉트 경로 | `15` | [admin-route-manifest.ts](../../apps/web/src/domains/admin/router/admin-route-manifest.ts) (`ADMIN_ROUTES`, `resolveAdminRedirectHref`) | 관리자 콘솔 탭 및 레거시 리다이렉트 별칭 |
+| 관리자 매니페스트 및 리다이렉트 경로 | `15` | [admin-route-manifest.ts](../../apps/admin-web/src/domains/navigation/admin-route-manifest.ts) (`ADMIN_ROUTES`, `resolveAdminRedirectHref`) | 관리자 콘솔 탭 및 레거시 리다이렉트 별칭 |
 | 학습(`Learn`) 브랜치·수업·코스 경로 | `60` | [LearnPage.tsx](../../apps/web/src/domains/learn/LearnPage.tsx), [LearnContent.tsx](../../apps/web/src/domains/learn/LearnContent.tsx), [learning-content.ts](../../apps/web/src/domains/learn/learning-content.ts), [learning-paths.ts](../../apps/web/src/domains/learn/learning-paths.ts) | `LESSONS`(40개), `LEARNING_PATHS`(7개), `/learn/quiz` 및 분기 경로 |
 | **전수 확장 구체 URL 합계 (`expandedRoutes`)** | **`441`** | 17개 라우트 정본 모듈 통합 | 중복 제거·정규화 완료된 구체 경로 |
 | 와일드카드 위임 선언 (`wildcardExclusions`) | `5` | `/learn/*`, `/studio/*`(2건), `/admin/*`, `*` | 각 하위 라우터 매니페스트로 위임되어 구체 경로에 이미 반영됨 |
@@ -38,7 +38,7 @@ ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파�
 10. [market.routes.tsx](../../apps/web/src/app/routes/groups/market.routes.tsx)
 11. [production.routes.tsx](../../apps/web/src/app/routes/groups/production.routes.tsx)
 12. [admin.routes.tsx](../../apps/web/src/app/routes/groups/admin.routes.tsx)
-13. [admin-route-manifest.ts](../../apps/web/src/domains/admin/router/admin-route-manifest.ts)
+13. [admin-route-manifest.ts](../../apps/admin-web/src/domains/navigation/admin-route-manifest.ts)
 14. [studio-route-registry.ts](../../apps/web/src/domains/creator/workspace/route-registry.ts)
 15. [studio-route-manifest.ts](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts)
 16. [LearnPage.tsx](../../apps/web/src/domains/learn/LearnPage.tsx) 및 [LearnContent.tsx](../../apps/web/src/domains/learn/LearnContent.tsx)

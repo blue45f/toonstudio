@@ -3,7 +3,8 @@ import { AlertTriangle, Boxes, Check, CheckCircle2, Copy, Download, FileCheck2, 
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { ENGINEERING_LICENSE_GROUPS, type LocalizedText } from "./engineering-story-content";
+import type { LocalizedText } from "./engineering-story-content";
+import { useEngineeringLicenseGroups } from "./engineering-technology-hooks";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import {
   EngineeringKeySummary,
@@ -142,14 +143,15 @@ export function EngineeringLicensesPage() {
     setCopied(true);
   };
 
+  const licenseGroups = useEngineeringLicenseGroups();
   const normalizedQuery = query.trim().toLocaleLowerCase(getActiveI18nLocale());
   const visibleGroups = normalizedQuery
-    ? ENGINEERING_LICENSE_GROUPS.filter((group) =>
+    ? licenseGroups.filter((group) =>
         [group.title.ko, group.title.en, ...group.examples]
           .join(" ")
           .toLocaleLowerCase(getActiveI18nLocale())
           .includes(normalizedQuery))
-    : ENGINEERING_LICENSE_GROUPS;
+    : licenseGroups;
 
   const tocGroups: readonly EngineeringTocGroup[] = [
     {
@@ -306,7 +308,7 @@ export function EngineeringLicensesPage() {
               />
             </div>
             <p className="mt-2 text-xs text-fg-3" role="status">
-              {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: ENGINEERING_LICENSE_GROUPS.length })}
+              {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: licenseGroups.length })}
             </p>
           </div>
           <div className="mt-7 overflow-hidden rounded-[1.75rem] border border-line/70 bg-panel/55">

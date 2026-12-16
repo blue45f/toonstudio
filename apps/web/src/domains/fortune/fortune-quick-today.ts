@@ -1,4 +1,4 @@
-import { seededRandom } from "@toonstudio/core/fortune";
+import { seededRandom } from "@toonstudio/contracts/fortune";
 
 import { drawFortuneTodayCards, type FortuneTodayCard } from "./fortune-today-cards";
 
@@ -15,7 +15,7 @@ import { drawFortuneTodayCards, type FortuneTodayCard } from "./fortune-today-ca
 // 비개인화(anon) 분기와 같은 어휘·범위를 쓴다 — 1단계와 2단계가 같은 언어로
 // 이어지게 하기 위해서다. 시드만 다르다(날짜 단독 vs 날짜+캐릭터+생년월일).
 
-/** 비개인화 분기와 같은 행운 컬러 풀 (@toonstudio/core drawTodayFortune anon 분기). */
+/** 비개인화 분기와 같은 행운 컬러 풀 (@toonstudio/contracts drawTodayFortune anon 분기). */
 export const QUICK_TODAY_COLORS: readonly string[] = [
   "금색", "보라색", "청록색", "검은색", "붉은색", "은색", "주황색", "푸른색",
 ];

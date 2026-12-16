@@ -36,12 +36,6 @@
       ],
       "mixbox": [
         "./apps/web/src/shared/types/vendor/mixbox.d.ts"
-      ],
-      "@toonstudio/core": [
-        "./packages/core/src/index.ts"
-      ],
-      "@toonstudio/core/*": [
-        "./packages/core/src/*"
       ]
     },
     "allowImportingTsExtensions": true

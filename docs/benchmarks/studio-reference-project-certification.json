@@ -54,7 +54,7 @@
           "id": "role-gates",
           "label": "Department ownership and workflow gates",
           "evidence": [
-            "packages/core/src/production/role-workflow.test.ts",
+            "packages/contracts/src/production/role-workflow.test.ts",
             "apps/api/src/modules/production-collaboration/production-collaboration.service.test.ts"
           ]
         },

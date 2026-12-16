@@ -145,7 +145,7 @@ export const EN_FLOW_ROUTE_GROUPS: readonly EnFlowRouteGroup[] = [
   {
     id: "admin",
     representativePaths: ["/admin"],
-    sourcePrefixes: ["apps/web/src/domains/admin/"],
+    sourcePrefixes: ["apps/admin-web/src/domains/console/", "apps/web/src/domains/admin/"],
     tier: "P2",
   },
   {

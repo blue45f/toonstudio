@@ -1,13 +1,4 @@
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export interface SupportPathCsvRow {
   id: string;
@@ -29,14 +20,14 @@ export function buildSupportPathsCsv(
     locale === "en"
       ? ["Path ID", "Topic", "Troubleshooting Scope", "Direct Screens"]
       : ["식별자", "해결 주제", "안내 범위", "바로가기 경로"];
-  const csvRows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const csvRows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const row of rows) {
     csvRows.push([
-      sanitizeCsvCell(row.id),
-      sanitizeCsvCell(row.title),
-      sanitizeCsvCell(row.description),
-      sanitizeCsvCell(row.links),
+      escapeCsvCell(row.id),
+      escapeCsvCell(row.title),
+      escapeCsvCell(row.description),
+      escapeCsvCell(row.links),
     ]);
   }
 
@@ -45,14 +36,5 @@ export function buildSupportPathsCsv(
 
 export function downloadSupportPathsCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

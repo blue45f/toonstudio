@@ -21,7 +21,7 @@ import { useNavigate } from "react-router-dom";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";

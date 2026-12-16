@@ -5,7 +5,7 @@ import {
   type ProductionProjectAggregate,
   type ScopeRef,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { latestCuts, lensAssignment, partyLabel, type ProductionRoleLens } from "./production-concurrent-review-guard";
 import { productionAssignmentName, roleTypeLabel, type ProductionLocalize } from "./production-labels";

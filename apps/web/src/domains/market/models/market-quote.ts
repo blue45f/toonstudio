@@ -1,6 +1,6 @@
 import { CREATOR_MARKETPLACE_CATALOG_MAX_PRICE_KRW } from "@toonstudio/contracts/creator-marketplace-resource-sorting";
 
-import type { CommercePaymentMethod, MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { CommercePaymentMethod, MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 type BilingualFn = (ko: string, en: string) => string;

@@ -3,19 +3,13 @@ import {
   MATERIAL_PROVIDERS,
   type MaterialAsset,
 } from "./material-atlas/model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type AtlasShaderPassId = "cel-step-2tone" | "hatching-screentone-lt" | "pbr-wet-specular";
 export type AtlasTileScaleId = "1k-mobile-fast" | "2k-webtoon-standard" | "4k-print-master";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeMaterialAtlasCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseShaderPassParam(raw: string | null): AtlasShaderPassId {

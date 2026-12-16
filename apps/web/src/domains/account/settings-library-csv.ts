@@ -1,4 +1,5 @@
 import type { RatingScale } from "@/shared/lib/store";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export interface SettingsLibrarySummaryCsvInput {
   exportedAt: string;
@@ -13,11 +14,7 @@ export interface SettingsLibrarySummaryCsvInput {
 }
 
 export function escapeSettingsCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildSettingsLibrarySummaryCsv(input: SettingsLibrarySummaryCsvInput): string {

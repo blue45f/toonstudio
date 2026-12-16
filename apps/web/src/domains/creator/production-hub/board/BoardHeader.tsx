@@ -1,5 +1,5 @@
 import { productionProcessWip } from "@toonstudio/contracts/production-workflow";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ChevronDown, Plus, Settings2, Workflow } from "lucide-react";
 
 import { productionText, useProductionCopy } from "../production-workboard-copy";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ProductionTaskBriefBlock } from "@toonstudio/core/production";
+import type { ProductionTaskBriefBlock } from "@toonstudio/contracts/production";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";

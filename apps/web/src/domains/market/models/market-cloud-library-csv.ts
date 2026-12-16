@@ -1,6 +1,7 @@
 import type {
   CreatorMarketplaceCloudLibraryItem,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function hasNewerCatalogRelease(item: CreatorMarketplaceCloudLibraryItem): boolean {
   if (item.catalog.state !== "available") return false;
@@ -12,8 +13,7 @@ export function hasNewerCatalogRelease(item: CreatorMarketplaceCloudLibraryItem)
 }
 
 export function escapeCloudLibraryCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildCloudLibraryCsv(items: readonly CreatorMarketplaceCloudLibraryItem[]): string {

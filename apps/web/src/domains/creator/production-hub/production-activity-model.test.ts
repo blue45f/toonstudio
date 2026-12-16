@@ -4,7 +4,7 @@ import type {
   ProductionAuditEvent,
   ProductionProjectAggregate,
   ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import {
   buildProductionActivityEntries,

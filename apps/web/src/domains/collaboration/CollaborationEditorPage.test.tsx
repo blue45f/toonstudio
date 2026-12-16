@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CollaborationEditorPage } from "./CollaborationEditorPage";
 import { collaborationTemplate, saveCollaborationDraft } from "./collaboration-draft";
 
-import type { CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationPost } from "@toonstudio/contracts/collaboration";
 
 import { useApp } from "@/shared/lib/store";
 import { collaborationClient } from "@/platform/collaboration-client";

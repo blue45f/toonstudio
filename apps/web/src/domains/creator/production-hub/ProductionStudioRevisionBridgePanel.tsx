@@ -28,7 +28,7 @@ import type {
 import { r44CreatorHubStatusText } from "../r44-cat1-hub-status-i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { useT } from "@/shared/lib/i18n";
 
 interface BridgeData {

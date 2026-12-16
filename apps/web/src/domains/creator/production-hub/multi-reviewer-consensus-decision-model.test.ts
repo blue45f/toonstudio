@@ -4,7 +4,7 @@ import type {
   ReviewDecision,
   ReviewPolicy,
   ScopeRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { buildReviewerConsensus } from "./multi-reviewer-consensus-model";
 import {

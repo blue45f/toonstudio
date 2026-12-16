@@ -18,7 +18,7 @@ import {
   type ProductionStudioDocumentRole,
   type ProductionStudioRevisionLink,
   type RoleAssignment,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 

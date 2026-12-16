@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/api/src/**'
-      - 'packages/core/src/**'
+      - 'packages/contracts/src/**'
       - 'apps/web/src/domains/legal/**'
       - 'apps/web/src/shared/components/site-header*.tsx'
       - 'e2e/feedback-community*'
@@ -28,7 +28,7 @@ on:
     branches: ["main"]
     paths:
       - 'apps/api/src/**'
-      - 'packages/core/src/**'
+      - 'packages/contracts/src/**'
       - 'apps/web/src/domains/legal/**'
       - 'apps/web/src/shared/components/site-header*.tsx'
       - 'e2e/feedback-community*'
@@ -174,12 +174,10 @@ jobs:
           e2e/community-replies-harness.tsx
           e2e/feedback-community-replies.spec.ts
           scripts/feedback-review-config.test.ts
-          packages/core/src/feedback.test.ts
-          packages/core/src/feedback.ts
-          packages/core/src/feedback-response.ts
-          packages/core/src/feedback-response.test.ts
-          packages/core/src/index.ts
-          packages/core/src/types.ts
+          packages/contracts/src/feedback.test.ts
+          packages/contracts/src/feedback.ts
+          packages/contracts/src/index.ts
+          packages/contracts/src/types.ts
           config/playwright/playwright.feedback.config.ts
           scripts/verify-feedback-community-db.mts
           apps/web/src/domains/legal/ContactPage.tsx
@@ -230,7 +228,7 @@ jobs:
       - name: Shared input and response contract tests
         id: unit
         continue-on-error: true
-        run: pnpm exec vitest run packages/core/src/feedback.test.ts packages/core/src/feedback-response.test.ts scripts/feedback-review-config.test.ts 2>&1 | tee artifacts/feedback/unit.log
+        run: pnpm exec vitest run packages/contracts/src/feedback.test.ts scripts/feedback-review-config.test.ts 2>&1 | tee artifacts/feedback/unit.log
       - name: Isolated PostgreSQL regression tests
         id: database
         continue-on-error: true

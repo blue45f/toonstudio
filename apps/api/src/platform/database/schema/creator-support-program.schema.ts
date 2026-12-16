@@ -14,7 +14,7 @@ import type {
   CreatorSupportNeed,
   CreatorSupportOfferType,
   CreatorSupportStatus,
-} from "../../../../../../packages/core/src/creator-support";
+} from "@toonstudio/contracts/creator-support";
 import { users } from "./auth.schema";
 
 export const creatorSupportApplications = pgTable(

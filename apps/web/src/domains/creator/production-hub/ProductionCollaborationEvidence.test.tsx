@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

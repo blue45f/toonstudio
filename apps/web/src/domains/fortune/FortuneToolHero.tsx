@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { ArrowRight, Heart } from "lucide-react";
-import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { FortuneSceneArt } from "./FortuneSceneArt";

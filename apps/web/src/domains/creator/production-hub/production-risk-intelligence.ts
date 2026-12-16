@@ -5,7 +5,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
   type ScopeRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import "./production-hub-i18n";
 import type { ProductionOperationsOverview } from "./production-episode-operations";
 

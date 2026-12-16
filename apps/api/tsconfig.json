@@ -13,12 +13,6 @@
     "rewriteRelativeImportExtensions": true,
     "baseUrl": ".",
     "paths": {
-      "@toonstudio/core": [
-        "../../packages/core/src/index.ts"
-      ],
-      "@toonstudio/core/*": [
-        "../../packages/core/src/*"
-      ],
       "@toonstudio/studio-project-model": [
         "../../packages/studio-project-model/src/index.ts"
       ],

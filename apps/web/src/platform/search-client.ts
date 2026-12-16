@@ -1,4 +1,4 @@
-import type { SearchPagination } from "../../../../packages/core/src/search-pagination";
+import type { SearchPagination } from "@toonstudio/contracts/search-pagination";
 import type { PlatformId, Title } from "@/shared/lib/types";
 
 import { withCsrfProtection } from "@/shared/lib/csrf";

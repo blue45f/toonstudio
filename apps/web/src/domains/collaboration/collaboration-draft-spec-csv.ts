@@ -1,13 +1,14 @@
 import {
   COLLABORATION_MODES,
   COLLABORATION_ROLES,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 
 import type {
   CollaborationInput,
   CollaborationMode,
   CollaborationRole,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 function isCollaborationRole(raw: string | null): raw is CollaborationRole {
   return Boolean(raw && Object.prototype.hasOwnProperty.call(COLLABORATION_ROLES, raw));
@@ -35,8 +36,7 @@ export function applyCollaborationQueryPrefill(
 }
 
 export function escapeCollaborationDraftCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 /** 작성 중인 협업 공고 초안 또는 예시 양식을 팀 검토용 UTF-8 BOM CSV로 내보낸다. */

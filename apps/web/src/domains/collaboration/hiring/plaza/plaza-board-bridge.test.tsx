@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { validateCollaborationInput } from "../../../../../../../packages/core/src/collaboration";
+import { validateCollaborationInput } from "@toonstudio/contracts/collaboration";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { PlazaBoardBridgeStrip } from "./PlazaBoardBridgeStrip";

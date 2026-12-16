@@ -1,7 +1,6 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/core" },
     { "path": "./packages/play-core" },
     { "path": "./packages/product-tour-film" },
     { "path": "./packages/studio-command-registry" },

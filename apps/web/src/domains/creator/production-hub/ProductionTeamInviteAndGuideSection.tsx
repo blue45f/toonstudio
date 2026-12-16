@@ -2,7 +2,7 @@
  * 팀 설정 화면용 초대 마법사와 등록 참여자·협업 안내. 등록 상태를 접속 상태로 해석하지 않는다.
  */
 import { useMemo, useState } from "react";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

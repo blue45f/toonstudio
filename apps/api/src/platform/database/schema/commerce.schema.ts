@@ -14,7 +14,7 @@ import type {
   CommerceProductType,
   CommerceProvider,
   CommerceProviderMode,
-} from "../../../../../../packages/core/src/commerce";
+} from "@toonstudio/contracts/commerce";
 import { users } from "./auth.schema";
 
 export const commerceProductPrices = pgTable(

@@ -19,7 +19,7 @@
 | --- | --- | --- | --- |
 | **Studio 프로젝트와 그 문서** | 원고 픽셀의 유일한 정본. 문서 안의 `pagesList`가 쪽(페이지) 목록이다. 프로젝트 쪽 목록은 문서의 제목·종류·폭·높이·쪽수 같은 **메타데이터**만 읽기 전용으로 가진다. 스토리 바이블(캐릭터·서술형 시트)도 프로젝트 워크스페이스에 있다. | `studio-project-file.ts` (`pagesList: z.array(ProjectPageSchema).min(1).max(STUDIO_PROJECT_MAX_PAGES)`), `studio-creator-work-project.ts` (`pagesList: rawPages`), `studio-project-document-reader.ts` (`StudioProjectDocumentEntry`: `kind: "webtoon"`, `pageCount`, `width`, `height`), `studio-project-diagnostics.ts` (`StudioProjectDiagnosticSource.story.bible`·`story.narrative`), `planning/studio-character-profile.ts` (`StudioStoryCharacterProfile`) | **채택.** 회차는 프로젝트의 활성 `webtoon` 문서, 캐릭터 시트는 프로젝트 스토리 바이블이다. |
 | **클라우드 시리즈 / 게시 작품** | 게시된 작품을 묶는 공개 메타데이터. `seriesId`·`episodeNo`·`seriesTitle`과 게시 결과 `pages: string[]`. 스키마가 준비되지 않은 환경에서는 `seriesId`·`episodeNo`가 항상 `null`이다. 캐릭터 시트·시놉시스 필드가 없다. | `apps/api/src/server/creator/works-contract.ts` (`CreatorWorkSummary`, `CreatorWorkDetail`), `apps/web/src/platform/creator-client.ts` (`seriesId`, `episodeNo`) | **쓰지 않음.** 게시 전의 투고에는 아직 없는 데이터이고, 읽으려면 서버 통신이 필요해 "브라우저 안에서만 처리"와 맞지 않는다. |
-| **제작 허브 에피소드** | 제작 운영 기록. 단계 상태를 `EpisodeCollaboration`(`@toonstudio/core/production`)에서 **도출**하고, 산출물은 `integratedRevisionRef`·`visualRevisionRef`·`{processId, revisionId}` 같은 **개정 참조**로만 가리킨다. 픽셀을 갖지 않는다. | `production-hub/production-episode-stage.ts` (머리말: "새 저장소를 만들지 않고 기존 데이터에서만 도출한다"), `production-hub/process-compare-model.ts` (`kind: "revision"`), `production-hub/production-episode-room-model.ts` | **쓰지 않음.** 운영 상태의 래퍼일 뿐 원고를 담고 있지 않다. |
+| **제작 허브 에피소드** | 제작 운영 기록. 단계 상태를 `EpisodeCollaboration`(`@toonstudio/contracts/production`)에서 **도출**하고, 산출물은 `integratedRevisionRef`·`visualRevisionRef`·`{processId, revisionId}` 같은 **개정 참조**로만 가리킨다. 픽셀을 갖지 않는다. | `production-hub/production-episode-stage.ts` (머리말: "새 저장소를 만들지 않고 기존 데이터에서만 도출한다"), `production-hub/process-compare-model.ts` (`kind: "revision"`), `production-hub/production-episode-room-model.ts` | **쓰지 않음.** 운영 상태의 래퍼일 뿐 원고를 담고 있지 않다. |
 
 ### 1.1 결정과 그 결과
 
@@ -155,7 +155,7 @@ ZIP은 기존 작성기의 "store"(압축 없음) 방식이다. 이미지는 이
 
 ### 3.2 항목 19개
 
-데이터와 순수 로직은 화면과 같은 폴더(`apps/web/src/shared/components/contract-review/`)에 둔다: `contract-review-items.ts`(출처·분류·항목), `contract-review-checklist.ts`(답 처리·요약), `contract-review-types.ts`(타입). 소비자가 `apps/web` 하나뿐이라 `packages/core`에 두지 않는다 — 코어에 두면 `config/architecture-source-ratchet.json`의 `packagesCoreFiles` 상한(136)을 넘겨 `pnpm run validate:source-layout`이 실패한다. 화면 파일은 `./contract-review-checklist`에서 가져온다. "표준 근거"의 조항·쪽은 해설집에 실린 표준 웹툰 연재계약서(별표3)와 2차적저작물작성권 계약서(별표7·8)를 기준으로 하며, 쪽은 문서 하단에 인쇄된 쪽 번호다.
+데이터와 순수 로직은 화면과 같은 폴더(`apps/web/src/shared/components/contract-review/`)에 둔다: `contract-review-items.ts`(출처·분류·항목), `contract-review-checklist.ts`(답 처리·요약), `contract-review-types.ts`(타입). 소비자가 `apps/web` 하나뿐이라 `packages/contracts`에 두지 않는다 — 코어에 두면 `config/architecture-source-ratchet.json`의 `packagesCoreFiles` 상한(136)을 넘겨 `pnpm run validate:source-layout`이 실패한다. 화면 파일은 `./contract-review-checklist`에서 가져온다. "표준 근거"의 조항·쪽은 해설집에 실린 표준 웹툰 연재계약서(별표3)와 2차적저작물작성권 계약서(별표7·8)를 기준으로 하며, 쪽은 문서 하단에 인쇄된 쪽 번호다.
 
 | 분류 | id | 항목 | 표준 근거 |
 | --- | --- | --- | --- |

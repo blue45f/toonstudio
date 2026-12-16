@@ -8,7 +8,7 @@ import {
   ACTIVITY_POINT_POLICIES,
   MEMBERSHIP_ECONOMY_POLICY,
   MEMBERSHIP_PLAN_POLICIES,
-} from "@toonstudio/core/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 
 import { MembershipPolicyPage } from "./MembershipPolicyPage";
 

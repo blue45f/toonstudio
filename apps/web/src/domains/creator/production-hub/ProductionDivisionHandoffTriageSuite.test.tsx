@@ -11,7 +11,7 @@ import {
 } from "./production-division-handoff-triage-model";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { createProductionDemoProject } from "./production-demo";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ProductionDivisionHandoffTriageSuite } from "./ProductionDivisionHandoffTriageSuite";
 import { ProductionHandoffSurface } from "./ProductionHandoffSurface";
 import * as boardMove from "./production-board-move-preview";

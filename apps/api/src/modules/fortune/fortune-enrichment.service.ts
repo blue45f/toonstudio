@@ -4,7 +4,7 @@ import { FORTUNE_SNAPSHOT_PORT, fortuneCalendarSnapshotKey, type FortuneSnapshot
 import { kasiSpecialDaysUrl, parseKasiSpecialDaysPage, KASI_SPECIAL_POLICY_REVISION } from "./fortune-special-days.provider";
 import { validateFortuneSpecialDays, type FortuneSpecialDay, type FortuneSpecialDayCategory, type FortuneSpecialDaysEnrichment, fortuneKstDate, fortuneMonthDays, localFortuneHoroscope,
   type FortuneCalendarEnrichment, type FortuneHoroscopeEnrichment, type FortuneUnavailableReason,
-  type FortunePeriod, type FortuneZodiacId  } from "../../../../../packages/core/src/fortune";
+  type FortunePeriod, type FortuneZodiacId  } from "@toonstudio/contracts/fortune";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { UPSTASH_COORDINATION_PORT, type UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { FORTUNE_ENRICHMENT_CONFIG, FORTUNE_ENRICHMENT_RUNTIME, KASI_POLICY_REVISION,

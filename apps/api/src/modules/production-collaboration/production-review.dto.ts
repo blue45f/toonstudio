@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REVIEW_LANES } from "@toonstudio/core/production";
+import { REVIEW_LANES } from "@toonstudio/contracts/production";
 import { HumanTextSchema, IdentitySchema, IsoDateTimeSchema, ProductionScopeRefSchema } from "./production-collaboration-schema-primitives";
 
 export const ReviewPolicyLaneSchema = z.object({

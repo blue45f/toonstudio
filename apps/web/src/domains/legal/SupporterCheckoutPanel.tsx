@@ -11,7 +11,7 @@ import { useSearchParams } from "react-router-dom";
 import type {
   SupporterPaymentPublicEntry,
   SupporterVisibility,
-} from "@toonstudio/core/supporter-payment";
+} from "@toonstudio/contracts/supporter-payment";
 
 import {
   confirmSupporterPayment,

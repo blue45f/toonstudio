@@ -32,7 +32,7 @@ import type {
   StudioAiGpuWorkload,
   StudioAiMonthlyCreditsStatusResponse,
 } from "./studio-ai-monthly-credits.dto";
-import type { MembershipPlanId } from "../../../../../packages/core/src/membership-wallet";
+import type { MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
 import type { BillingMode } from "../../server/app-config";
 
 export const STUDIO_AI_MONTHLY_CREDITS_BILLING_MODE_READER = Symbol(

@@ -1,4 +1,4 @@
-import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 export type StudioVirtualProductionDestination = "story" | "drawing" | "review" | "production" | "assets";
 

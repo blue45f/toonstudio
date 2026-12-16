@@ -7,7 +7,7 @@ import {
   validatePlanningRevision,
   validateProjectBrief,
   type ProjectBrief,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject } from "../apps/web/src/domains/creator/production-hub/production-demo";
 

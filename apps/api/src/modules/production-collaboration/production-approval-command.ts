@@ -17,7 +17,7 @@ import {
   type ProductionProjectAggregate,
   type ReviewDecision,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 /** 일반 저장 경로에서도 공정 완료는 최신 승인 제출본으로 증명한다. */
 export function assertProductionTaskMutationSafety(

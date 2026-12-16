@@ -14,7 +14,7 @@
 | 단일 제작 공정 | 5단계 | `01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견` |
 | 3D 무대 렌더 | 4단계 + 8패스 | 3D 무대 4단계(Build·Pose·Shot·Live Ink) + 8패스 렌더 |
 | 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
-| 랭킹 축 | 8축 | `packages/core/src/ranking.ts`의 `RANK_AXES` |
+| 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
 | DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
 

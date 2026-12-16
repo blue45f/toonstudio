@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { pinnedSharePublicEntrySchema } from "@toonstudio/studio-project-model/pinned-review-share";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export type PinnedReviewEntry = z.infer<typeof pinnedSharePublicEntrySchema>;
 export type PinnedDiffModeId =
@@ -11,17 +12,10 @@ export type WatermarkPolicyId =
   | "reviewer-id-trace"
   | "clean-press-kit";
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapePinnedReviewCsvCell(
   raw: string | number | boolean | null | undefined,
 ): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parsePinnedDiffModeParam(raw: string | null): PinnedDiffModeId {
@@ -81,12 +75,5 @@ export function buildPinnedReviewShowcaseCsv(
 }
 
 export function downloadPinnedReviewCsv(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.click();
-  globalThis.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+  downloadCsvFile(filename, csvContent, { revokeDelayMs: 10000 });
 }

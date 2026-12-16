@@ -9,8 +9,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 
 // 격리된 CI 컴파일에서도 실제 공유 계약 소스와 배포되는 CommonJS 경계를 함께 검증한다.
 const RESOURCE_WORKSPACE_MODULES = [
-  { name: "@toonstudio/core/creator-resources", source: "packages/core/src/creator-resources.ts" },
-  { name: "@toonstudio/core/reference-query-language", source: "packages/core/src/reference-query-language.ts" },
+  { name: "@toonstudio/contracts/creator-resources", source: "packages/contracts/src/creator-resources.ts" },
+  { name: "@toonstudio/contracts/reference-query-language", source: "packages/contracts/src/reference-query-language.ts" },
   { name: "@toonstudio/contracts/creator-resource-workflow", source: "packages/contracts/src/creator-resource-workflow.ts" },
   { name: "@toonstudio/contracts/reference-assets", source: "packages/contracts/src/reference-assets.ts" },
 ];
@@ -49,7 +49,7 @@ export function compileCreatorResourceCases(output) {
     "--project", project], { cwd: root, stdio: "inherit" });
   if (result.status !== 0) throw new Error("Creator resource cases failed strict compilation");
 
-  for (const packageName of ["@toonstudio/core", "@toonstudio/contracts"]) {
+  for (const packageName of ["@toonstudio/contracts"]) {
     const modules = RESOURCE_WORKSPACE_MODULES.filter(({ name }) => name.startsWith(`${packageName}/`));
     const directory = path.join(output, "node_modules", packageName);
     mkdirSync(directory, { recursive: true });

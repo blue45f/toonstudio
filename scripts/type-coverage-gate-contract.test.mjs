@@ -232,7 +232,7 @@ test("shardOf puts every path in exactly one shard and keeps lookalike directori
     "apps/web/src/domains/creator/live-jam/x.ts": "studio-rest",
     "apps/web/src/domains/creator-resources/x.ts": "core",
     "apps/web/src/shared/x.ts": "core",
-    "packages/core/src/x.ts": "core",
+    "packages/contracts/src/x.ts": "core",
     "scripts/x.mts": "core",
   };
   for (const [file, shard] of Object.entries(expected)) {

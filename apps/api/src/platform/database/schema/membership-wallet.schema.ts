@@ -19,7 +19,7 @@ import type {
   MemberTrustLevel,
   MembershipPlanId,
   WalletAsset,
-} from "../../../../../../packages/core/src/membership-wallet";
+} from "@toonstudio/contracts/membership-wallet";
 import { users } from "./auth.schema";
 
 const amount = (name: string) => bigint(name, { mode: "number" });

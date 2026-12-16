@@ -3,7 +3,7 @@ import type {
   Deliverable,
   ProductionProjectAggregate,
   Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { StudioReviewHistoryDocument } from "../review/review-history-store";
 import type { StudioReviewSession } from "../review/review-workflow";

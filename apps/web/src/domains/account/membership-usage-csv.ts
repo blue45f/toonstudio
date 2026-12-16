@@ -1,11 +1,6 @@
 import type { MembershipOperationsOverview } from "@/platform/membership-operations-client";
-import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/contracts/membership-wallet";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function buildMembershipUsageCsv(
   overview: MembershipOperationsOverview,

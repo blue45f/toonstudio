@@ -3,10 +3,10 @@ import { ArrowUpRight, Bookmark, CalendarDays, MapPin } from "lucide-react";
 import {
   COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS,
   COLLABORATION_TYPES, collaborationBudget, safeCollaborationUrl,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 
-import type { CollaborationPost } from "../../../../../packages/core/src/collaboration";
+import type { CollaborationPost } from "@toonstudio/contracts/collaboration";
 import type { ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

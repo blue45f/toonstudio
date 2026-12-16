@@ -1,4 +1,4 @@
-import { COLLABORATION_ROLES } from "../../../../../packages/core/src/collaboration";
+import { COLLABORATION_ROLES } from "@toonstudio/contracts/collaboration";
 import { readCreatorPublicationDirective } from "@toonstudio/contracts/creator-publication-contract";
 
 import { readPublicOgMetadata as read } from "./og-read";

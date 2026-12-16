@@ -9,7 +9,7 @@ import {
   type ProductionProjectAggregate,
   type ReviewDecision,
   type Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { currentEpisodeHandoff, episodeHandoffHref, handoffBoardHref, handoffNextProcess } from "./handoff-next-process-model";
 import { productionEpisodeRoomPath, productionSurfacePath } from "./production-project-surfaces";

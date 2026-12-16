@@ -5,7 +5,7 @@ import {
   validateCollaborationInput,
   type CollaborationInput,
   type CollaborationRole,
-} from "../../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 import { collaborationClient } from "@/platform/collaboration-client";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";

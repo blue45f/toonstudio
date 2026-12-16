@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { assertPromotionPage, isPromotionPost, promotionCursor, promotionKey, promotionVideo, PROMOTION_KINDS, safePromotionUrl, validPromotionCover, validatePromotion } from "../packages/core/src/promotion.ts";
+import { assertPromotionPage, isPromotionPost, promotionCursor, promotionKey, promotionVideo, PROMOTION_KINDS, safePromotionUrl, validPromotionCover, validatePromotion } from "../packages/contracts/src/promotion.ts";
 
 const input = { kind: "series", stage: "amateur", genre: "판타지", title: "첫 번째 웹툰을 소개합니다", seriesTitle: "별빛의 기록", description: "첫 연재를 준비하는 아마추어 작가입니다. 새로운 이야기에 대한 피드백을 부탁드립니다.", readingUrl: "https://www.webtoons.com/", videoUrl: "", cover: "", tags: ["첫연재"], contentWarning: "", rightsConfirmed: true };
 const post = { ...input, id: "11111111-1111-4111-8111-111111111111", author: { id: "creator", name: "작가" }, version: 1, hidden: false, archived: false, saved: false, createdAt: "2026-09-13T00:00:00.000Z", updatedAt: "2026-09-13T00:00:00.000Z" };

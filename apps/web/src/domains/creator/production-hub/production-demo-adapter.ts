@@ -26,7 +26,7 @@ import {
   type ProductionProjectAggregate,
   type ProductionTask,
   type ScopePackage,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";

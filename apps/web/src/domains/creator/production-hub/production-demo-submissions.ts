@@ -2,7 +2,7 @@ import type {
   ProductionStudioRevisionLink,
   RevisionRef,
   Submission,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export function buildDemoSubmissionsAndRevisionLinks(input: {
   readonly projectId: string;

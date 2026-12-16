@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import { episodeScope } from "@toonstudio/core/production";
+import { episodeScope } from "@toonstudio/contracts/production";
 
 import { smallBoardFixture } from "./board/board-fixtures";
 import { ProductionWorkBoard } from "./ProductionWorkBoard";

@@ -3,7 +3,7 @@ import {
   inferProductionTaskDepartment,
   type ProductionProjectAggregate,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 const CLOSED = new Set(["approved", "done", "cancelled", "out-of-scope"]);
 

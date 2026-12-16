@@ -5,7 +5,7 @@ import {
   type InfrastructureProviderPolicy,
   type InfrastructureProviderSnapshot,
   type InfrastructureWorkloadPolicy,
-} from "../../../../../../packages/core/src/infrastructure-fabric";
+} from "@toonstudio/contracts/infrastructure-fabric";
 
 import type {
   PrivateObjectPurpose,

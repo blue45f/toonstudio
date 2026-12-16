@@ -27,7 +27,7 @@ import type {
   EpisodeCollaboration,
   EpisodeReleasePlan,
   SeasonPlan,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 

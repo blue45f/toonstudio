@@ -7,7 +7,7 @@ import {
   DECISION_DOMAINS,
   PRODUCTION_ROLE_TYPES,
   REVIEW_LANES,
-} from "../../../../../packages/core/src/production";
+} from "@toonstudio/contracts/production";
 import {
   DigestSchema,
   HumanTextSchema,

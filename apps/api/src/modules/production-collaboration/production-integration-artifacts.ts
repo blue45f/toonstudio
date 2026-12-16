@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type {
   ProductionProjectAggregate,
   RevisionRef,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 export interface ProductionCalendarEvent {
   readonly key: string;

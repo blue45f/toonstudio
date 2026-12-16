@@ -1,7 +1,7 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { productionRevisionKey, productionStudioDocumentRoleLineage, productionTaskHasCurrentApprovedOutputs, sameProductionRevision,
   type ProductionProjectAggregate, type ProductionTask, type ProductionTaskOutputEvidence, type RevisionRef,
-  type ScopeRef, type SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+  type ScopeRef, type SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import type { TaskOutputCapturePages } from "./production-task-output-source";
 
 export interface TaskOutputSaveExpectation {

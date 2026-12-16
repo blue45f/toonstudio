@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { deriveProductionAutomationExecutionPlan, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { deriveProductionAutomationExecutionPlan, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ProductionClientCommand } from "./production-api";

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyProductionTaskOutput, type SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
+import { applyProductionTaskOutput, type SubmitProductionTaskOutputCommand } from "@toonstudio/contracts/production";
 import { StudioWriterRoomDocumentSchema, type StudioWriterRoomCaptureRequest } from "@toonstudio/contracts/studio-writer-room";
 import { scopedCaptureFixture } from "./studio-scoped-write-capture.test-fixture";
 import { SCOPED_AT, scopedDocument, scopedFixture } from "./studio-scoped-write.test-fixture";

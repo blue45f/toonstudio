@@ -22,7 +22,6 @@
     "@node-saml/node-saml": "5.2.0",
     "@socket.io/postgres-adapter": "^0.5.0",
     "@toonstudio/contracts": "workspace:*",
-    "@toonstudio/core": "workspace:*",
     "@toonstudio/studio-format-gateway": "workspace:*",
     "@toonstudio/studio-project-model": "workspace:*",
     "drizzle-orm": "^0.45.4",

@@ -1,4 +1,4 @@
-import { getAuthorData } from "../../../../../packages/core/src/catalog/author";
+import { getAuthorData } from "@toonstudio/contracts/catalog/author";
 import {
   getCreatorPublicProfile,
 } from "../../server/creator/follows";

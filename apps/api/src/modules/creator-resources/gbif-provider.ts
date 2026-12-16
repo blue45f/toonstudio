@@ -1,8 +1,8 @@
-import { parseResource, recordOf, textOf } from "@toonstudio/core/creator-resources";
+import { parseResource, recordOf, textOf } from "@toonstudio/contracts/creator-resources";
 
-import { resolveGbifSpeciesAlias } from "../../../../../packages/core/src/reference-query-language";
+import { resolveGbifSpeciesAlias } from "@toonstudio/contracts/reference-query-language";
 
-import type { CreatorResource, ResourceSearchResult } from "@toonstudio/core/creator-resources";
+import type { CreatorResource, ResourceSearchResult } from "@toonstudio/contracts/creator-resources";
 
 type Request = (url: URL) => Promise<{ value: unknown; fetchedAt: string }>;
 
@@ -16,7 +16,7 @@ const plain = (value: unknown, max = 1200) => textOf(value, 20000)
 const count = (value: unknown): number => typeof value === "number"
   && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 
-// 한글 종명 별칭표는 @toonstudio/core reference-query-language가 단일 출처다 —
+// 한글 종명 별칭표는 @toonstudio/contracts reference-query-language가 단일 출처다 —
 // 웹 변환 계층이 같은 표를 보고 별칭 질의를 사전 변환 없이 그대로 보내야
 // 이 해석 경로에 도달할 수 있다 (F-B14-1).
 function localizedSpeciesName(query: string): string {

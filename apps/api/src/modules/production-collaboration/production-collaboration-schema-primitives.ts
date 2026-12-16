@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { PRODUCTION_SCOPE_KINDS } from "../../../../../packages/core/src/production";
+import { PRODUCTION_SCOPE_KINDS } from "@toonstudio/contracts/production";
 
 export const IdentitySchema = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u);
 export const HumanTextSchema = z.string().trim().min(1).max(4_000);

@@ -2,12 +2,12 @@ import {
   parseResource,
   recordOf,
   textOf,
-} from "../../../packages/core/src/creator-resources";
+} from "@toonstudio/contracts/creator-resources";
 
 import type {
   CreatorResource,
   ResourceSearchResult,
-} from "../../../packages/core/src/creator-resources";
+} from "@toonstudio/contracts/creator-resources";
 
 export interface NeisCreatorResourceEnvironment {
   readonly NEIS_API_KEY?: string;

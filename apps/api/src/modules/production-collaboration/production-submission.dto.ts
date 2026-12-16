@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { StudioScopedWriteContextSchema } from "@toonstudio/contracts/studio-scoped-write";
 
-import { isProductionResubmissionEvidenceRef, PRODUCTION_STUDIO_DOCUMENT_ROLES } from "../../../../../packages/core/src/production";
+import { isProductionResubmissionEvidenceRef, PRODUCTION_STUDIO_DOCUMENT_ROLES } from "@toonstudio/contracts/production";
 import { studioReviewCaptureSubjectSchema } from "../studio-project-graph/studio-review-capture-subject";
 import {
   HumanTextSchema,

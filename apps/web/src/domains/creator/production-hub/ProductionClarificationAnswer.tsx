@@ -1,7 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
-import type { ClarificationThread } from "@toonstudio/core/production";
+import type { ClarificationThread } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { normalizeReviewCommentText } from "./production-comment-retry-guard";

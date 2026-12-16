@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { useApp } from "@/shared/lib/store";
 import { ProductionOverviewSurface } from "./ProductionOverviewSurface";
 import type { ProductionSurfaceProps } from "./production-surface-props";

@@ -1,5 +1,5 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import { scheduleRiskLabel, taskStatusLabel, type ProductionLocalize, type ScheduleRiskLevel } from "./production-labels";
 import type { ProductionRiskSignal } from "./production-risk-intelligence";

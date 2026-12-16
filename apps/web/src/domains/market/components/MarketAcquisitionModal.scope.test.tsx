@@ -7,7 +7,7 @@ import { MarketAcquisitionModal } from "./MarketAcquisitionModal";
 import { MarketInstallJourney } from "./MarketInstallJourney";
 import { marketStudioHandoff } from "../models/market-studio-handoff";
 
-import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 const mocks = vi.hoisted(() => ({

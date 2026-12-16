@@ -3,7 +3,7 @@ import {
   RESERVED_CREATE_SEGMENTS,
   RESERVED_PROMOTION_SEGMENTS,
   parsePublicSharePath,
-} from "../../../packages/core/src/public-share-path";
+} from "@toonstudio/contracts/public-share-path";
 
 /** Worker만 필요한 경로 분기를 앱의 초기 로딩 코드에 추가하지 않는다. 예약어는 공용 parser와 공유한다. */
 function isReservedPublicSharePath(pathname: string): boolean {

@@ -1,12 +1,12 @@
 import { ArrowUpRight, Globe2, Send } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import type { FeedbackEntry, FeedbackKind } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackKind } from "@toonstudio/contracts/feedback";
 
 import { useApp } from "@/shared/lib/store";
 import {
   FEEDBACK_AREAS, FEEDBACK_AREA_LABELS, FEEDBACK_KINDS, FEEDBACK_KIND_LABELS, validateFeedbackInput,
-} from "@toonstudio/core/feedback";
+} from "@toonstudio/contracts/feedback";
 import { isFeedbackEntry } from "./feedback-response";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { formatNumber } from "@/shared/lib/format";

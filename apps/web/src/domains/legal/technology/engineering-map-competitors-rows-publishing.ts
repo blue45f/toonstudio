@@ -15,7 +15,7 @@ import type { EngineeringMapRow } from "./engineering-map-types";
 const ANALYSIS = "docs/competitor-analysis.md";
 const DIFFERENTIATION = "DIFFERENTIATION.md";
 const COMPANION = "docs/webtoon-companion-apps-benchmark-2026-09-03.md";
-const PLATFORMS = "packages/core/src/platforms.ts";
+const PLATFORMS = "packages/contracts/src/platforms.ts";
 const VALIDATOR = `${CREATOR}/assistant/webtoon-platform-spec-validator.ts`;
 const CATALOG = "apps/web/src/domains/catalog";
 

@@ -28,7 +28,7 @@ import {
  *   - 작품 정보 60,234건 — `apps/api/data/catalog.json.gz`의 titles 배열 길이. 외부 플랫폼
  *     작품의 메타데이터이며 자체 연재작 수가 아니다. 구성은 웹툰 11,914 + 웹소설 48,320(type 필드),
  *     수집 스냅샷 기준일은 `crawledAt` 2026-06-27이다 — 페이지 문구도 그렇게 밝힌다.
- *   - 플랫폼 20종 — `packages/core/src/platforms.ts`의 PLATFORMS 키 수(서비스에 정의된 플랫폼).
+ *   - 플랫폼 20종 — `packages/contracts/src/platforms.ts`의 PLATFORMS 키 수(서비스에 정의된 플랫폼).
  *     그러나 위 카탈로그 availability에 실제로 나타나는 플랫폼은 18곳이다(comico·kmas 없음).
  */
 
@@ -63,7 +63,7 @@ export const FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES = 48_320;
 /** 카탈로그 수집 스냅샷 기준일 (catalog.json.gz의 crawledAt). */
 export const FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE = "2026-06-27";
 
-/** 서비스에 정의된 외부 플랫폼 수 (packages/core PLATFORMS). */
+/** 서비스에 정의된 외부 플랫폼 수 (packages/contracts PLATFORMS). */
 export const FEATURE_OVERVIEW_PLATFORM_COUNT = 20;
 
 /** 위 스냅샷 카탈로그의 availability에 실제로 나타나는 플랫폼 수 (정의된 20곳 중 comico·kmas 제외). */

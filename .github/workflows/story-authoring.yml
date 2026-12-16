@@ -22,7 +22,7 @@ on:
       - apps/web/config/**
       - packages/contracts/**
       - apps/web/src/shared/fx/**
-      - packages/core/src/types.ts
+      - packages/contracts/src/types.ts
       - config/react-compiler-runtime-interop.mjs
       - scripts/classroom-conversation-browser.mjs
       - scripts/character-image-edit-browser.mjs

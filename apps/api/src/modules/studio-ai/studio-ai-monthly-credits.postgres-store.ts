@@ -15,7 +15,7 @@ import type {
   MonthlyUserLedgerState,
   StudioAiMonthlyCreditsStore,
 } from "./studio-ai-monthly-credits.store";
-import type { MembershipPlanId } from "../../../../../packages/core/src/membership-wallet";
+import type { MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
 
 interface SqlQueryResult<Row extends Record<string, unknown> = Record<string, unknown>> {
   readonly rowCount: number | null;

@@ -1,13 +1,13 @@
 import { Reply as ReplyIcon, Send, ShieldCheck, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import type { FeedbackComment } from "@toonstudio/core/feedback";
+import type { FeedbackComment } from "@toonstudio/contracts/feedback";
 import type { FormEvent, KeyboardEvent } from "react";
 
 import { api, getApiErrorMessage } from "@/platform/api";
 import { useApp } from "@/shared/lib/store";
 import { legalStatusText } from "../legal-status-i18n";
-import { feedbackTimeLabel } from "@toonstudio/core/feedback";
+import { feedbackTimeLabel } from "@toonstudio/contracts/feedback";
 import {
   assertFeedbackComments,
   isFeedbackComment,

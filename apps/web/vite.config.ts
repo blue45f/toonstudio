@@ -600,7 +600,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
   resolve: {
     alias: {
       "@": path.resolve(webRoot, "src"),
-      "@toonstudio/core/creator-role": path.resolve(repositoryRoot, "packages/core/src/creator-role.ts"),
       ...(command === "serve"
         ? {
             // Vite 8.0.16 skips CommonJS named-import interop when React Compiler injects

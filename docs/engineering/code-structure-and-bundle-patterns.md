@@ -238,7 +238,7 @@ export const preloadStudioAllToolsCatalog = loader.preload;
 
 - 도메인 배럴(`domains/*/index.ts`)을 Studio 쪽에서 import하지 않는다. 필요한 파일을 정확한 경로로 import한다.
 - 새 배럴을 만들지 않는다. 호출처 편의를 위한 `export *`는 진입 그래프를 키우는 지름길이다.
-- 패키지는 하위 경로 export를 쓴다. 예: `@toonstudio/studio-engine-registry/renderer-roles`, `@toonstudio/core/creator-role`.
+- 패키지는 하위 경로 export를 쓴다. 예: `@toonstudio/studio-engine-registry/renderer-roles`, `@toonstudio/contracts/creator-role`.
 - 크기가 큰 생성 데이터·카탈로그는 메타데이터와 본문을 나누고 본문을 지연 경계 뒤에 둔다.
 - 부수효과가 있는 모듈(전역 등록, 이벤트 리스너, 모듈 로드 시 계산)은 정적 import 대상이 되기 쉽다. 부수효과를 명시적 `init()`으로 옮긴다.
 

@@ -5,7 +5,7 @@ import {
   derivePersonalProductionInbox,
   type ExternalReviewAccess,
   type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionProjectRecord } from "../production-collaboration.repository";
 

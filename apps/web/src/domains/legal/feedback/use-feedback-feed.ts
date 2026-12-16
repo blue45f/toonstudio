@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/contracts/feedback";
 
 import { assertFeedbackPage } from "./feedback-response";
 import { api, getApiErrorMessage } from "@/platform/api";

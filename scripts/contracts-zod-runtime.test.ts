@@ -13,7 +13,6 @@ describe("공유 계약의 Zod 런타임 일치", () => {
   it.each([
     "../package.json",
     "../apps/api/package.json",
-    "../packages/core/package.json",
   ])("%s 소비자와 같은 런타임으로 계약을 구성한다", (manifest) => {
     const consumerRequire = createRequire(new URL(manifest, import.meta.url));
     expect(realpathSync(consumerRequire.resolve("zod"))).toBe(contractRuntime);

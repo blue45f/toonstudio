@@ -9,7 +9,7 @@ import {
   validateProductionOperationsRecord,
   type ProductionOperationsRecord,
   type ProductionProjectAggregate,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import { verifyProductionAutomationCommand } from "../production-automation-verification";
 import {

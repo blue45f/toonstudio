@@ -1,4 +1,5 @@
 import type { StudioProductionSurface } from "./StudioProductionHubPageProduction";
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export const PRODUCTION_HUB_SURFACES = [
   { id: "projects", ko: "작업 홈", en: "Projects", shortcut: "Alt+1" },
@@ -14,16 +15,10 @@ export const PRODUCTION_HUB_SURFACES = [
   shortcut: string;
 }[];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 const SENSITIVE_QUERY_KEYS = new Set(["token", "invite", "reviewToken", "access_token"]);
 
 export function escapeProductionHubCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function buildProductionHubSafeShareHref(
@@ -68,11 +63,5 @@ export function downloadProductionHubSurfacesCsv(options: {
   readonly demoMode: boolean;
 }): void {
   const csv = buildProductionHubSurfacesCsv(options);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `toonstudio-production-surfaces-${options.activeSurface}.csv`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  downloadCsvFile(`toonstudio-production-surfaces-${options.activeSurface}.csv`, csv, { revokeDelayMs: 1000 });
 }

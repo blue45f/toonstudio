@@ -4,7 +4,7 @@ import { ForbiddenException, Module, type INestApplication } from "@nestjs/commo
 import { NestFactory } from "@nestjs/core";
 import { Image, encodePng } from "image-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { ProductionCollaborationService } from "./production-collaboration.service";
 import { ProductionProjectCoverController } from "./production-project-cover.controller";

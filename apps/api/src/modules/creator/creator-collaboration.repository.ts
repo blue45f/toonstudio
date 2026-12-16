@@ -5,7 +5,7 @@ import { saveStudioScopedRestDocument, type StudioScopedRestWriteInput } from ".
 import {
   publicCreatorRoleProfile,
   type PublicCreatorRoleProfile,
-} from "@toonstudio/core/creator-role";
+} from "@toonstudio/contracts/creator-role";
 import { assertCreatorDraftCollaborationStatusMutationAllowed } from "../../server/creator-provisional-work-status";
 import {
   CREATOR_WORK_REVISION_MAX,

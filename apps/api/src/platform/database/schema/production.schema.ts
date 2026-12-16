@@ -15,7 +15,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { LocatedPrivateObjectReference } from "../../adapters/private-object-storage/private-object-storage.contract";
 import type { ProductionVoiceCommentaryTrackMeta } from "../../../modules/production-collaboration/production-voice-commentary.dto";

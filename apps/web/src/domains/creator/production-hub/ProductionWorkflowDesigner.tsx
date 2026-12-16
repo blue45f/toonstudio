@@ -23,7 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { PRODUCTION_ROLE_LABELS, PRODUCTION_ROLE_TYPES, type ProductionProjectAggregate, type ProductionProcessStep, type ProductionWorkflowProfile } from "@toonstudio/core/production";
+import { PRODUCTION_ROLE_LABELS, PRODUCTION_ROLE_TYPES, type ProductionProjectAggregate, type ProductionProcessStep, type ProductionWorkflowProfile } from "@toonstudio/contracts/production";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { ProductionWorkflowImpact } from "./ProductionWorkflowImpact";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

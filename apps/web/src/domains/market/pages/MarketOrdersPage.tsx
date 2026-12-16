@@ -1,4 +1,4 @@
-import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/core/commerce";
+import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import {
   ArrowUpRight,
   Check,

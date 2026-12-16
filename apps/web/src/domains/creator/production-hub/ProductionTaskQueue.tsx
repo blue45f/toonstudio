@@ -2,7 +2,7 @@ import { ArrowUpRight, FileStack, ListChecks } from "lucide-react";
 import { useId, useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { productionProcessLabel, taskStatusLabel } from "./production-labels";
 import { DASHBOARD_LIMITS, type ProductionDashboardTodo } from "./production-project-dashboard-model";

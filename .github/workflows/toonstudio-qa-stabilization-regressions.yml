@@ -7,7 +7,7 @@ on:
       - .github/workflows/toonstudio-qa-stabilization-regressions.yml
       - apps/api/src/modules/legal/**
       - apps/web/src/domains/legal/**
-      - packages/core/src/legal-policy.ts
+      - packages/contracts/src/legal-policy.ts
       - apps/web/src/domains/creator/studio-editor-document-source*
       - apps/web/src/domains/creator/project/project-document-store.ts
       - apps/web/src/domains/creator/project/workspace-route.ts

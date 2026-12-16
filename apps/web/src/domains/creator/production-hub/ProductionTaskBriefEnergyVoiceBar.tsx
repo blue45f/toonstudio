@@ -1,4 +1,4 @@
-import type { ProductionTaskBriefBlock } from "@toonstudio/core/production";
+import type { ProductionTaskBriefBlock } from "@toonstudio/contracts/production";
 import { BatteryCharging, ChevronDown, ChevronUp, ClipboardCheck, Copy, ListPlus, Wand2 } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 

@@ -29,7 +29,7 @@ import {
   type ProductionRiskSeverity,
   type ProductionRiskSignal,
   type ProductionRiskStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { productionActivityLabel } from "./production-labels";

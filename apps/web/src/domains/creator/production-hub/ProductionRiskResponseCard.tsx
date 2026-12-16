@@ -13,7 +13,7 @@ import type {
   ProductionProjectAggregate,
   ProductionRiskResponse,
   ProductionRiskResponseStatus,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 

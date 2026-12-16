@@ -9,7 +9,7 @@
  * - 다음 행동은 버튼 하나로 따로 세워 "지금 할 일"이 한 번의 탭으로 끝나게 한다.
  * - 근거가 없는 회차(전부 unknown)는 상태를 지어내지 않고 확인 불가로만 보인다.
  */
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ArrowRight, Check, CircleHelp } from "lucide-react";
 import { Link } from "react-router-dom";
 

@@ -16,7 +16,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { cn } from "@/shared/lib/utils";
 
 import {

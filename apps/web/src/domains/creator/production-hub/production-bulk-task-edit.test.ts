@@ -4,7 +4,7 @@ import {
   episodeScope,
   projectScope,
   type ProductionTask,
-} from "@toonstudio/core/production";
+} from "@toonstudio/contracts/production";
 import {
   buildProductionBulkEditPlan,
   commonProductionBulkAssignees,

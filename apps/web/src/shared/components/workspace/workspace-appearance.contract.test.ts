@@ -7,10 +7,6 @@ const editorCss = readFileSync(
   new URL("../../../domains/creator/studio-shell/studio-visual-identity-shell.css", import.meta.url),
   "utf8",
 );
-const adminCss = readFileSync(
-  new URL("../../../domains/admin/shell/admin-visual.css", import.meta.url),
-  "utf8",
-);
 const campusModel = readFileSync(
   new URL("../../lib/spatial-campus/campus-model.ts", import.meta.url),
   "utf8",
@@ -56,12 +52,5 @@ describe("sitewide visual identity v3 contract", () => {
     expect(editorCss).toContain('[data-studio-beta-notice="true"]');
     expect(editorCss).toMatch(/@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)\s*\{[^{}]+\{[^}]*transition:\s*none/u);
     expect(editorCss).toMatch(/@media\s*\(\s*forced-colors:\s*active\s*\)\s*\{[^{}]+\{[^}]*color:\s*CanvasText/u);
-  });
-
-  it("gives protected administration routes the same image-led visual language", () => {
-    expect(adminCss).toContain('[data-admin-shell="true"]');
-    expect(adminCss).toContain(".admin-nav-art");
-    expect(adminCss).toContain('[data-admin-notice="true"]');
-    expect(adminCss).toContain("@media(prefers-reduced-motion:reduce)");
   });
 });

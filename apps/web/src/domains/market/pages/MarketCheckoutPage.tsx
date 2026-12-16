@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import type { MarketplaceCommerceQuote } from "@toonstudio/core/commerce";
+import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 import type { TossWidgets } from "@/platform/toss-payments-sdk";
 
 import {

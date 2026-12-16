@@ -1,3 +1,6 @@
+import { resolveAdminRedirectHref, resolveAdminRoute } from "@toonstudio/contracts/admin-routes";
+import { lazy, Suspense } from "react";
+
 import "../styles/admin.css";
 import { OperationPolicyPanel } from "../../domains/operations/operation-policy/OperationPolicyPanel";
 
@@ -9,6 +12,19 @@ import { FinalSubmissionAccess } from "./FinalSubmissionAccess";
 import { OpsOverviewAccess } from "./OpsOverviewAccess";
 import { ProductionChangeAccess } from "./ProductionChangeAccess";
 import { WorkspaceAccess } from "./WorkspaceAccess";
+
+const AdminConsoleMount = lazy(() =>
+  import("../../domains/console/public/admin-console-entry").then((m) => ({ default: m.AdminConsoleMount })),
+);
+
+function isConsoleDocumentRoute(pathname: string, queryView: string | null): boolean {
+  if (queryView === "ops-overview") return false;
+  if (pathname === "/admin" || pathname === "/admin/members" || pathname === "/admin/community"
+    || pathname === "/admin/integrations" || pathname === "/admin/web-vitals" || pathname === "/admin/analytics/web-vitals") {
+    return true;
+  }
+  return resolveAdminRoute(pathname) !== null || resolveAdminRedirectHref(pathname) !== null;
+}
 
 export function AdminApp() {
   const pathname = window.location.pathname.replace(/\/+$/u, "");
@@ -23,7 +39,17 @@ export function AdminApp() {
   const isCoordination = isBusinessPlan && queryView === "evidence-coordination";
   const isAiOperations = pathname === "/admin/platform/ai-operations";
   const isProductionChanges = pathname === "/admin/production/changes";
-  const isPolicy = !isOpsOverview && !isQuality && !isWorkspace && !isBusinessPlan && !isAiOperations && !isProductionChanges;
+  const isStandalone = isOpsOverview || isQuality || isWorkspace || isBusinessPlan || isAiOperations || isProductionChanges;
+
+  if (!isStandalone && isConsoleDocumentRoute(pathname || "/", queryView)) {
+    return (
+      <Suspense fallback={<div aria-busy="true" className="min-h-[100dvh] bg-canvas" />}>
+        <AdminConsoleMount />
+      </Suspense>
+    );
+  }
+
+  const isPolicy = !isStandalone;
   const navigationGroups = [
     { label: "작업·운영", items: [
       { href: "/admin/workspace/", label: "통합 작업실", current: isWorkspace },

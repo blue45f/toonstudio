@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PromotionCoverDropzone } from "./PromotionCoverDropzone";
 import { promotionReadiness } from "./promotion-readiness";
 import { initialPromotionDraft } from "./promotion-draft";
-import { validatePromotion } from "../../../../../packages/core/src/promotion";
+import { validatePromotion } from "@toonstudio/contracts/promotion";
 
 afterEach(cleanup);
 describe("홍보 게시 전 점검", () => {

@@ -1,13 +1,8 @@
 import { sharePercent } from "../components/revenue-source-presentation";
 import type { MonthlyRevenue, RevenueSourceSummary } from "./revenue-model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type RevenuePeriodKey = "month" | "3m" | "6m";
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
 
 export function buildCreatorRevenueCsv(params: {
   readonly periodKey: RevenuePeriodKey;

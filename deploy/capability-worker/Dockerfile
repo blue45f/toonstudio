@@ -10,7 +10,6 @@ COPY apps/desktop/package.json apps/desktop/package.json
 COPY apps/desktop-sync/package.json apps/desktop-sync/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
-COPY packages/core/package.json packages/core/package.json
 COPY packages/play-core/package.json packages/play-core/package.json
 COPY packages/product-tour-film/package.json packages/product-tour-film/package.json
 COPY packages/studio-brush-platform/package.json packages/studio-brush-platform/package.json

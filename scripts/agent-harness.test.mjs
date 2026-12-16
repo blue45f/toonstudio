@@ -118,7 +118,7 @@ test("독립 서브프로젝트(API·Admin·Cloudflare Worker) 단독 TS 변경�
   ]);
   // 웹·공유 패키지·manifest·docs 내 .mts 변경은 기본(CI/full)에서 전체 typecheck를 유지한다.
   assert.deepEqual(resolveTypecheckCommands(["apps/web/src/app/main.tsx"]), [["pnpm", ["run", "typecheck"]]]);
-  assert.deepEqual(resolveTypecheckCommands(["packages/core/src/index.ts"]), [["pnpm", ["run", "typecheck"]]]);
+  assert.deepEqual(resolveTypecheckCommands(["packages/contracts/src/index.ts"]), [["pnpm", ["run", "typecheck"]]]);
   assert.deepEqual(resolveTypecheckCommands(["docs/example.mts"]), [["pnpm", ["run", "typecheck"]]]);
   assert.equal(classifyChangedFiles(["docs/example.mts"]).docsOnly, false);
 

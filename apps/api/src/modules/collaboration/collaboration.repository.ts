@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import { ConflictException, ForbiddenException, HttpException, NotFoundException } from "@nestjs/common";
 
-import { collaborationDeadline } from "../../../../../packages/core/src/collaboration";
+import { collaborationDeadline } from "@toonstudio/contracts/collaboration";
 import { dbPool } from "../../platform/database";
 import { escapeLikePattern } from "../community/sql-like";
 
 import type {
   ApplicationStatus, CollaborationApplication, CollaborationApplicationInput, CollaborationInput,
   CollaborationPost, CollaborationReport, CollaborationStatus,
-} from "../../../../../packages/core/src/collaboration";
+} from "@toonstudio/contracts/collaboration";
 import type { Pool, PoolClient } from "pg";
 
 type PostRow = CollaborationInput & {

@@ -8,6 +8,7 @@ import { resolveCutFocusEndpoints } from "./motion-webtoon-camera-focus";
 import { clampDuckingDb, formatCutSfxCueSummary } from "./motion-webtoon-ducking-envelope";
 import { resolveCutEasingPresetId } from "./motion-webtoon-keyframes";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export type MotionScrollRigId =
   | "zdepth-5layer-parallax"
@@ -80,8 +81,7 @@ export function motionCueSheetCsvFileName(
 }
 
 export function escapeMotionCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return escapeCsvCell(raw);
 }
 
 export interface MotionCueSheetCsvOptions {

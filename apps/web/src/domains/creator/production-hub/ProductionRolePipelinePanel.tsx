@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { STUDIO_ROLE_PIPELINE_STAGES, STUDIO_ROLE_PIPELINE_ROLES, STUDIO_ROLE_PIPELINE_GROUP_IDS,
   STUDIO_ROLE_PIPELINE_GROUP_LABELS, StudioRolePipelineConfigurationSchema, type StudioRolePipelineConfiguration,
   type StudioRolePipelineGroupId } from "@toonstudio/contracts/studio-role-pipeline";

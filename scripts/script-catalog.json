@@ -43,6 +43,8 @@
       ],
       "entrypoints": [
         "scripts/validate-architecture.mjs",
+        "scripts/assert-no-core.mts",
+        "scripts/codemods/rewrite-core-imports.mts",
         "scripts/validate-source-layout.mjs",
         "scripts/validate-app-boundaries.mjs",
         "scripts/check-source-file-size.mjs",
@@ -152,6 +154,12 @@
     }
   ],
   "directories": [
+    {
+      "path": "scripts/codemods/",
+      "category": "architecture-ratchet",
+      "status": "active",
+      "purpose": "폐기한 코어 진입점을 계약 패키지의 세부 진입점으로 전환하는 AST 기반 도구와 매핑"
+    },
     {
       "path": "scripts/lib/",
       "category": "architecture-ratchet",

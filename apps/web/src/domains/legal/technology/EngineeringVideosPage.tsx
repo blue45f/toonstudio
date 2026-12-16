@@ -3,8 +3,10 @@ import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { ArrowRight, Captions, Check, Copy, Download, FileVideo2, MonitorPlay, Play, ShieldCheck, Subtitles, Workflow } from "lucide-react";
 
-import { ENGINEERING_FILM_CUTS } from "./engineering-playbook-content";
-import { ENGINEERING_VIDEO_FORMATS } from "./engineering-story-content";
+import {
+  useEngineeringPlaybookData,
+  useEngineeringVideoFormats,
+} from "./engineering-technology-hooks";
 import { downloadEngineeringVideosCsv } from "./engineering-videos-csv";
 import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongform";
 import {
@@ -55,6 +57,8 @@ const RENDER_PIPELINE = [
 export function EngineeringVideosPage() {
   useBilingualI18nRevision();
   const locale = useEngineeringLocale();
+  const videoFormats = useEngineeringVideoFormats();
+  const { filmCuts } = useEngineeringPlaybookData();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedFormat, setSelectedFormat] = useState(() => searchParams.get("format") ?? "all");
@@ -132,7 +136,7 @@ export function EngineeringVideosPage() {
         meta={(
           <>
             <EngineeringMetaChip>{formatI18nTemplate(String(bi("개요 {value0}장면", "{value0} overview scenes")), { value0: STORYBOARD.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("포맷 {value0}종", "{value0} formats")), { value0: ENGINEERING_VIDEO_FORMATS.length })}</EngineeringMetaChip>
+            <EngineeringMetaChip>{formatI18nTemplate(String(bi("포맷 {value0}종", "{value0} formats")), { value0: videoFormats.length })}</EngineeringMetaChip>
           </>
         )}
       />
@@ -199,7 +203,7 @@ export function EngineeringVideosPage() {
         </div>
 
         <div className="space-y-4">
-          {ENGINEERING_VIDEO_FORMATS.map((format) => {
+          {videoFormats.map((format) => {
             const active = selectedFormat === format.id;
             return (
               <article key={format.id} className={cx("rounded-3xl border bg-card/65 p-5 transition-colors", active ? "border-accent ring-1 ring-accent" : "border-line/70")}>
@@ -369,7 +373,7 @@ export function EngineeringVideosPage() {
           {bi("영상 구성안입니다. 실제 렌더 결과는 검수 후 배포하며, 아래 항목이 모두 완성된 영상이라는 뜻은 아닙니다.", "These are film plans. Rendered results ship only after review; the list does not mean every film is finished.")}
         </p>
         <div className="mt-7 grid gap-4 md:grid-cols-2">
-          {ENGINEERING_FILM_CUTS.map((cut) => (
+          {filmCuts.map((cut) => (
             <article key={cut.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>

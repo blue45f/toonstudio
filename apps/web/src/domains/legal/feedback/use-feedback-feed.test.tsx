@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useFeedbackFeed } from "./use-feedback-feed";
 
 import type { FeedbackFilters } from "./use-feedback-feed";
-import type { FeedbackEntry, FeedbackPageResult } from "@toonstudio/core/feedback";
+import type { FeedbackEntry, FeedbackPageResult } from "@toonstudio/contracts/feedback";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), error: vi.fn() }));
 

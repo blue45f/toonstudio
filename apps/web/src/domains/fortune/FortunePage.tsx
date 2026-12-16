@@ -2,7 +2,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { apiFetch } from "@/platform/api";
 import { observeApiResponse } from "@/platform/api-error";
 import { FortuneObservatory } from "./FortuneObservatory";
-import { drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/core/fortune";
+import { drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/contracts/fortune";
 import { MotionConfig } from "motion/react";
 import { Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -80,7 +80,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     Boolean(s.birthDate || s.birthTime || s.partnerBirthDate || s.partnerBirthTime)
   );
 
-  // 캐릭터 목록은 @toonstudio/core 의 정적 데이터(웹·API 단일 출처)로 즉시 채운다 —
+  // 캐릭터 목록은 @toonstudio/contracts 의 정적 데이터(웹·API 단일 출처)로 즉시 채운다 —
   // API(/api/fortune/characters, 로컬은 dev:api 필요)가 없거나 실패해도 피커가 동작한다.
   const [characters, setCharacters] = useState<Character[]>(() => getCharacters());
   const [selectedChar, setSelectedChar] = useState<Character | null>(null);
@@ -417,7 +417,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     }, 1800);
   };
 
-  // 심층 스프레드(켈틱 크로스·관계)는 백엔드 없이 @toonstudio/core로 직접 뽑는다
+  // 심층 스프레드(켈틱 크로스·관계)는 백엔드 없이 @toonstudio/contracts로 직접 뽑는다
   const drawClientTarotSpread = (cardIdx: number, spread: TarotSpreadId) => {
     const cards = drawFortuneTarotSpread("full-78", kstDateString(), cardIdx, spread);
     const interpretation = cards

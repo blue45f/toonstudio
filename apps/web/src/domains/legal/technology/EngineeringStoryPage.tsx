@@ -1,10 +1,9 @@
 import { Check, CheckCircle2, Code2, Copy, Download, ExternalLink, FileCode2, FileText, GitBranch, ListChecks, TestTube2, Workflow } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { externalLinkForName } from "./engineering-external-links";
 import { downloadEngineeringStoryCsv } from "./engineering-story-csv";
-import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 import {
   ENGINEERING_STATUS_META,
   type EngineeringChapter,
@@ -12,6 +11,8 @@ import {
   type EngineeringStatus,
 } from "./engineering-story-content";
 import { ENGINEERING_STORY_GROUPS } from "./engineering-story-groups";
+import { usePublishedEngineeringChapters } from "./engineering-technology-hooks";
+import { isTechnologyTestEnvironment, loadTechnologyDataset } from "./engineering-technology-loader";
 import {
   EngineeringDisclosure,
   EngineeringKeySummary,
@@ -54,22 +55,21 @@ function parseStoryStatus(raw: string | null): "all" | EngineeringStatus {
   return (LEGEND_STATUSES as readonly string[]).includes(raw) ? (raw as EngineeringStatus) : "all";
 }
 
-const chapterById = new Map<string, EngineeringChapter>(
-  PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter]),
-);
-
-const STORY_SECTIONS = (() => {
+function buildStorySections(publishedChapters: readonly EngineeringChapter[]) {
+  const byId = new Map<string, EngineeringChapter>(
+    publishedChapters.map((chapter) => [chapter.id, chapter]),
+  );
   let position = 0;
   return ENGINEERING_STORY_GROUPS.map((group) => ({
     group,
     chapters: group.chapterIds.flatMap((id) => {
-      const chapter = chapterById.get(id);
+      const chapter = byId.get(id);
       if (!chapter) return [];
       position += 1;
       return [{ chapter, position }];
     }),
   }));
-})();
+}
 
 function stripOrder(eyebrow: string): string {
   return eyebrow.replace(/^\d+\s·\s/u, "");
@@ -85,10 +85,14 @@ function useAtlasCardsByChapter(): ReadonlyMap<string, readonly AtlasCardRef[]> 
   useEffect(() => {
     let cancelled = false;
     void import("./engineering-atlas-content")
-      .then(({ ENGINEERING_ATLAS_ENTRIES }) => {
+      .then(async ({ ENGINEERING_ATLAS_ENTRIES }) => {
+        const entries =
+          ENGINEERING_ATLAS_ENTRIES.length > 0 || isTechnologyTestEnvironment()
+            ? ENGINEERING_ATLAS_ENTRIES
+            : (await loadTechnologyDataset("atlas")).entries;
         if (cancelled) return;
         const next = new Map<string, AtlasCardRef[]>();
-        for (const entry of ENGINEERING_ATLAS_ENTRIES) {
+        for (const entry of entries) {
           for (const chapterId of entry.chapterIds) {
             next.set(chapterId, [...(next.get(chapterId) ?? []), { id: entry.id, name: entry.name }]);
           }
@@ -236,6 +240,11 @@ export function EngineeringStoryPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | EngineeringStatus>(() => parseStoryStatus(searchParams.get("status")));
   const [copied, setCopied] = useState(false);
   const atlasByChapter = useAtlasCardsByChapter();
+  const publishedChapters = usePublishedEngineeringChapters();
+  const storySections = useMemo(
+    () => buildStorySections(publishedChapters),
+    [publishedChapters],
+  );
 
   const updateStatus = (nextStatus: "all" | EngineeringStatus) => {
     setStatusFilter(nextStatus);
@@ -250,7 +259,7 @@ export function EngineeringStoryPage() {
     setCopied(true);
   };
 
-  const filteredSections = STORY_SECTIONS.map(({ group, chapters }) => ({
+  const filteredSections = storySections.map(({ group, chapters }) => ({
     group,
     chapters: statusFilter === "all" ? chapters : chapters.filter((item) => item.chapter.status === statusFilter),
   })).filter((entry) => entry.chapters.length > 0);
@@ -277,7 +286,7 @@ export function EngineeringStoryPage() {
         pageId="story"
         eyebrow={formatI18nTemplate(
           String(bi("엔지니어링 스토리 · {value0}개 챕터", "ENGINEERING STORY · {value0} CHAPTERS")),
-          { value0: PUBLISHED_ENGINEERING_CHAPTERS.length },
+          { value0: publishedChapters.length },
         )}
         title={bi("기술 이름이 아니라, 문제와 판단의 순서로 설명합니다.", "The story follows problems and decisions, not a list of technology names.")}
         description={bi(
@@ -321,11 +330,11 @@ export function EngineeringStoryPage() {
               <EngineeringStatusBadge key={status} status={status} className="min-h-6" />
             ))}
             <EngineeringMetaChip>
-              {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: PUBLISHED_ENGINEERING_CHAPTERS.length })}
+              {formatI18nTemplate(String(bi("{value0}개 챕터", "{value0} chapters")), { value0: publishedChapters.length })}
             </EngineeringMetaChip>
             <EngineeringMetaChip>
               {formatI18nTemplate(String(bi("근거 {value0}건", "{value0} evidence items")), {
-                value0: PUBLISHED_ENGINEERING_CHAPTERS.reduce((sum, chapter) => sum + chapter.evidence.length, 0),
+                value0: publishedChapters.reduce((sum, chapter) => sum + chapter.evidence.length, 0),
               })}
             </EngineeringMetaChip>
           </>

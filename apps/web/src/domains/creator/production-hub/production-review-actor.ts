@@ -1,4 +1,4 @@
-import { activeAssignments, eligibleProductionReviewAssignments, scopeContains, type ProductionProjectAggregate, type RoleAssignment, type ScopeRef } from "@toonstudio/core/production";
+import { activeAssignments, eligibleProductionReviewAssignments, scopeContains, type ProductionProjectAggregate, type RoleAssignment, type ScopeRef } from "@toonstudio/contracts/production";
 
 /** 실제 계정에 연결된 현재 역할만 사용한다. 예시 프로젝트만 명시적인 역할 체험을 허용한다. */
 export function productionReviewActorAssignments(aggregate: ProductionProjectAggregate, scope: ScopeRef, actorId: string | null | undefined,

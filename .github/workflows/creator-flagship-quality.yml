@@ -35,7 +35,7 @@ on:
       - 'scripts/cloudflare-static-rules.mjs'
       - 'scripts/cloudflare-static-rules.test.mjs'
       - 'deploy/cloudflare-static/src/index.ts'
-      - 'packages/core/**'
+      - 'packages/contracts/**'
       - 'tests/creator-flagship-contracts.test.ts'
       - 'tools/verify-creator-flagship.mjs'
       - 'e2e/creator-flagship.spec.ts'

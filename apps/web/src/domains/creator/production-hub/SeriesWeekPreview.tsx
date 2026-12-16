@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, CheckCheck, MessageSquareText } from "lucide-react";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 

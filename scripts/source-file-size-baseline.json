@@ -49,8 +49,6 @@
     "apps/brush-lab/src/engine/physics/mpm2d/solver.ts": 820,
     "apps/desktop-sync/src/conflict-resolution.ts": 832,
     "apps/desktop-sync/src/oauth.ts": 943,
-    "apps/web/src/domains/admin/AdminMembersPage.tsx": 1343,
-    "apps/web/src/domains/admin/components/AdminAnnouncements.tsx": 874,
     "apps/web/src/domains/auth/components/auth-form.tsx": 1079,
     "apps/web/src/domains/creator/StudioAnimaticTimelinePanel.tsx": 1291,
     "apps/web/src/domains/creator/StudioCommentThreadPopover.tsx": 979,
@@ -580,11 +578,6 @@
     "packages/contracts/src/studio-ai-provenance.ts": 1151,
     "packages/contracts/src/studio-codec-provider-contract.ts": 842,
     "packages/contracts/src/studio-product-codec-certification.ts": 1438,
-    "packages/core/src/creator-role.ts": 1678,
-    "packages/core/src/fortune/fortune-engine.ts": 1010,
-    "packages/core/src/production/operations-control.ts": 870,
-    "packages/core/src/production/risk.ts": 1038,
-    "packages/core/src/production/types.ts": 1479,
     "packages/studio-brush-platform/src/bristle-model.ts": 1296,
     "packages/studio-brush-platform/src/brush-composition.ts": 2633,
     "packages/studio-brush-platform/src/ink-mesh.ts": 1081,
@@ -727,8 +720,7 @@
         "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-move.ts",
         "apps/web/src/domains/creator/studio-psd-import.ts",
         "apps/web/src/domains/messages/MessagesPage.tsx",
-        "apps/web/src/shared/components/command-palette.tsx",
-        "packages/core/src/production/types.ts"
+        "apps/web/src/shared/components/command-palette.tsx"
       ]
     },
     {

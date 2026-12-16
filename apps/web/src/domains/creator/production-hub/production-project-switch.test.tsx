@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createProductionDemoProject } from "./production-demo";
 import { MemoryRouter } from "react-router-dom";
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ProductionTeamSurface } from "./ProductionTeamSurface";
 
 const api = vi.hoisted(() => ({

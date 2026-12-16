@@ -4,7 +4,7 @@ import { z } from "zod";
 import { readFortuneResponse, validatedFortuneExpiry } from "./fortune-response-lifetime";
 import { useFortuneExpiry } from "./useFortuneExpiry";
 import { fortuneStatusText } from "./fortune-status-i18n";
-import { localFortuneHoroscope, type FortuneReading, type FortunePeriod, type FortuneUnavailableReason } from "@toonstudio/core/fortune";
+import { localFortuneHoroscope, type FortuneReading, type FortunePeriod, type FortuneUnavailableReason } from "@toonstudio/contracts/fortune";
 
 const statusSchema = z.enum(["local", "external", "external-cache", "local-fallback"]);
 const reasonSchema = z.enum(["not-configured", "rights-pending", "coordination-unavailable", "budget-exhausted", "provider-unavailable", "historical-request"]);

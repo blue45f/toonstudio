@@ -32,8 +32,8 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       "The first four layers show where the code lives. The last two show how we check connections between apps.",
     ),
     alt: t(
-      "앱 7개가 맨 위에 있습니다. 웹의 코드는 app, domains, platform, shared 네 영역으로 나뉩니다. 각 기능은 domains 아래 모이고, 앱이 함께 읽는 형식과 제작 도구는 공유 패키지 16개에 담습니다. 여러 앱을 함께 시험하는 코드는 tests/integration에 둡니다. 맨 아래 검사에서는 허용하지 않은 참조가 늘어나는지 확인합니다.",
-      "Seven apps sit at the top. The web app is organized into app, domains, platform and shared. Features live in domains. The 16 shared packages contain common data formats and production tools. Tests that span several apps live in tests/integration. The last layer checks for new dependency violations.",
+      "앱 7개가 맨 위에 있습니다. 웹의 코드는 app, domains, platform, shared 네 영역으로 나뉩니다. 각 기능은 domains 아래 모이고, 앱이 함께 읽는 형식과 제작 도구는 공유 패키지 15개에 담습니다. 여러 앱을 함께 시험하는 코드는 tests/integration에 둡니다. 맨 아래 검사에서는 허용하지 않은 참조가 늘어나는지 확인합니다.",
+      "Seven apps sit at the top. The web app is organized into app, domains, platform and shared. Features live in domains. The 15 shared packages contain common data formats and production tools. Tests that span several apps live in tests/integration. The last layer checks for new dependency violations.",
     ),
     layers: [
       {
@@ -58,10 +58,10 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       },
       {
         id: "packages",
-        label: t("공유 패키지 16개", "16 shared packages"),
+        label: t("공유 패키지 15개", "15 shared packages"),
         sub: t("원고 형식과 제작 도구, 제품 시연 영상과 명령줄 도구", "Document formats, production tools, the product tour and the command line"),
         tone: "neutral",
-        chips: ["contracts", "core", "studio-*", "product-tour-film", "toonstudio-cli"],
+        chips: ["contracts", "studio-*", "product-tour-film", "toonstudio-cli"],
       },
       {
         id: "tests",
@@ -84,8 +84,8 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   },
   steps: [
     t(
-      "저장소 한 곳에 앱 7개(apps)와 공유 패키지 16개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
-      "One repository holds 7 apps and 16 shared packages, tied together as a pnpm workspace.",
+      "저장소 한 곳에 앱 7개(apps)와 공유 패키지 15개(packages)를 두고 pnpm 작업공간으로 묶습니다.",
+      "One repository holds 7 apps and 15 shared packages, tied together as a pnpm workspace.",
     ),
     t(
       "웹과 서버는 상대 앱의 소스를 직접 가져오지 않고 packages/contracts에서 같은 형식을 읽습니다.",
@@ -212,7 +212,7 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
   ),
   facts: [
     { value: "7", label: t("apps 폴더의 앱 수(제품 6 · 실험 1)", "Apps in the apps folder (6 product, 1 lab)"), source: "apps" },
-    { value: "16", label: t("packages 아래의 공유 패키지 수", "Shared packages under packages"), source: "packages" },
+    { value: "15", label: t("packages 아래의 공유 패키지 수", "Shared packages under packages"), source: "packages" },
     {
       value: "17",
       label: t("경계 래칫 규칙 수(앱 사이 직접 import 6방향 포함)", "Boundary ratchet rules (including the 6 directions between apps)"),

@@ -2,14 +2,14 @@
  * 회차 시놉시스 뷰모델 + 콘티 비트 연결.
  *
  * 원칙:
- * - 정본 데이터는 @toonstudio/core/production 의 EpisodePlan / SeasonPlan 을 그대로 쓴다.
+ * - 정본 데이터는 @toonstudio/contracts/production 의 EpisodePlan / SeasonPlan 을 그대로 쓴다.
  *   이미 있는 필드(logline·openingHook·coreConflict·turningPoints·cliffhanger·targetCutCount)는
  *   새로 만들지 않고, 타입에 없는 3개(goal·synopsis·emotionalArc)만 "선택 확장"으로 제안한다.
  * - 확장은 전부 optional 이라 기존 EpisodePlan 레코드·검증기(validateEpisodePlan)를 깨지 않는다.
  *   core 타입에 optional 필드를 더하는 안(A)과, 웹 앱 로컬 뷰모델로만 두는 안(B) 중
  *   DESIGN.md 는 A를 권한다 (운영 표면·기획서 내보내기가 같은 정본을 읽어야 하므로).
  */
-import type { EpisodePlan, SeasonPlan } from "@toonstudio/core/production";
+import type { EpisodePlan, SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
 /** EpisodePlan 에 더할 선택 확장 (core 반영 시 EpisodePlan 에 optional 로 합류). */

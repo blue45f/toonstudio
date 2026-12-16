@@ -6,7 +6,7 @@ import { collectAuditRouteInventory, expandAuditRouteInventory } from "./sitewid
 
 const GROUPS = "apps/web/src/app/routes/groups/";
 const STUDIO = "apps/web/src/domains/creator/";
-const ADMIN = "apps/web/src/domains/admin/router/admin-route-manifest.ts";
+const ADMIN = "packages/contracts/src/admin-routes.ts";
 const LEARN = "apps/web/src/domains/learn/";
 
 function fixture(overrides = {}) {

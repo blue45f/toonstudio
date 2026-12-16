@@ -1,4 +1,4 @@
-import type { MusicBrief } from "@toonstudio/core/studio-music";
+import type { MusicBrief } from "@toonstudio/contracts/studio-music";
 
 export interface AnimeOstStarter {
   readonly id: string;

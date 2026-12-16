@@ -247,7 +247,7 @@ describe("database integration runner CI policy", () => {
     const bootstrap = commands.findIndex((command) => command.includes("bootstrap-empty-production-database.mjs"));
     expect(commands[bootstrap]).toContain("--execute --allow-loopback");
     expect(commands[bootstrap]).toContain('--runtime-database-role "$TEST_RUNTIME_DATABASE_ROLE"');
-    const execute = commands.findIndex((command) => command.includes("pnpm exec vitest run apps/web/src/domains/admin apps/api/src/modules/admin"));
+    const execute = commands.findIndex((command) => command.includes("pnpm exec vitest run apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin"));
     expect(execute).toBeGreaterThan(bootstrap);
     const suite = regression.steps.find((step) => step.run === commands[execute]);
     expect(suite.env.TEST_RUNTIME_DATABASE_ROLE).toBeUndefined();

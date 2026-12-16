@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useSyncExternalStore } from "react";
-import { productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/core/production";
+import { productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

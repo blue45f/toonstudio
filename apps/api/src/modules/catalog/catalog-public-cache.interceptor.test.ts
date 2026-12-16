@@ -13,7 +13,7 @@ import { KmasReferenceController } from "./kmas-reference.controller";
 import type { ExecutionContext } from "@nestjs/common";
 
 const state = vi.hoisted(() => ({ titleCount: 100 }));
-vi.mock("../../../../../packages/core/src/catalog/catalog-store", () => ({ getCatalogState: () => state }));
+vi.mock("@toonstudio/contracts/catalog/catalog-store", () => ({ getCatalogState: () => state }));
 
 function harness(path = "/api/home", headers: Record<string, string> = {}, statusCode = 200, method = "GET") {
   const responseHeaders = new Map<string, unknown>([["vary", "Origin"], ["cache-control", "no-store"]]);

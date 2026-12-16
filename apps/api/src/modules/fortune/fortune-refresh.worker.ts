@@ -1,5 +1,5 @@
 import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { fortuneKstDate } from "../../../../../packages/core/src/fortune";
+import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 import type { FortuneEnrichmentConfig, FortuneEnrichmentRuntime } from "./fortune-enrichment.provider";
 import type { FortuneEnrichmentService } from "./fortune-enrichment.service";
 import type { FortuneSnapshotPort } from "./fortune-snapshot";

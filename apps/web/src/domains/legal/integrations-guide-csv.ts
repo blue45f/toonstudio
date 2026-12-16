@@ -5,17 +5,7 @@ import {
   type McpClientSnippetId,
   type PLUGIN_FORMAT_SPECS,
 } from "./integrations-guide-data";
-
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-
-function sanitizeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
+import { downloadCsvFile, escapeCsvCell } from "@/shared/lib/csv";
 
 export function parseIntegrationsTabParam(raw: string | null): IntegrationGuideTabId {
   if (raw && INTEGRATION_GUIDE_TABS.some((tab) => tab.id === raw)) {
@@ -38,7 +28,7 @@ export function buildIntegrationsFormatCsv(
   const headers = ko
     ? ["형식", "지원 방향", "보존 범위·엔진", "권리·품질 검수", "상태"]
     : ["Format", "Direction", "Fidelity & Engine", "Rights & QC Gate", "Status"];
-  const rows: string[][] = [headers.map((header) => sanitizeCsvCell(header))];
+  const rows: string[][] = [headers.map((header) => escapeCsvCell(header))];
 
   for (const spec of specs) {
     const pick = (c: { readonly ko: string; readonly en: string }) => (ko ? c.ko : c.en);
@@ -51,11 +41,11 @@ export function buildIntegrationsFormatCsv(
           ? "베타 확장 예정"
           : "Beta target";
     rows.push([
-      sanitizeCsvCell(pick(spec.format)),
-      sanitizeCsvCell(pick(spec.direction)),
-      sanitizeCsvCell(pick(spec.fidelity)),
-      sanitizeCsvCell(pick(spec.rightsGate)),
-      sanitizeCsvCell(statusLabel),
+      escapeCsvCell(pick(spec.format)),
+      escapeCsvCell(pick(spec.direction)),
+      escapeCsvCell(pick(spec.fidelity)),
+      escapeCsvCell(pick(spec.rightsGate)),
+      escapeCsvCell(statusLabel),
     ]);
   }
 
@@ -64,14 +54,5 @@ export function buildIntegrationsFormatCsv(
 
 export function downloadIntegrationsCsv(filename: string, csvContent: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  downloadCsvFile(filename, csvContent);
 }

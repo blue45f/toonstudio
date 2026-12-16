@@ -1,12 +1,6 @@
 import type { AssetPointEvent } from "./asset-points-ledger";
 import { assetPointEarnRule } from "./asset-points-policy";
-
-function escapeCsvCell(value: string | number): string {
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function formatAssetPointEventLabel(
   event: AssetPointEvent,

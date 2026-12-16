@@ -17,7 +17,6 @@ const SHARED_ROOT_FILES = new Set([
 
 const API_SHARED_PACKAGES = [
   "packages/contracts/",
-  "packages/core/",
   "packages/studio-format-gateway/",
   "packages/studio-project-model/",
 ];

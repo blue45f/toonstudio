@@ -1,4 +1,4 @@
-import type { ProductionRisk } from "@toonstudio/core/production";
+import type { ProductionRisk } from "@toonstudio/contracts/production";
 
 /** 샘플 시나리오의 기준 시각. `production-demo.ts`가 같은 값을 앵커로 다시 내보낸다. */
 export const PRODUCTION_DEMO_BASE_AT = "2026-09-15T12:00:00.000Z";

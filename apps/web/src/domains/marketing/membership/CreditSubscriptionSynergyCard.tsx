@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Minus, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { MEMBERSHIP_ECONOMY_POLICY } from "@toonstudio/core/membership-wallet";
+import { MEMBERSHIP_ECONOMY_POLICY } from "@toonstudio/contracts/membership-wallet";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import * as corePlatforms from "../../../../../../packages/core/src/platforms";
-import * as coreCatalog from "../../../../../../packages/core/src/catalog-slim";
+import * as corePlatforms from "@toonstudio/contracts/platforms";
+import * as coreCatalog from "@toonstudio/contracts/catalog-slim";
 import * as catalog from "../catalog-slim";
 import * as platforms from "../platforms";
 

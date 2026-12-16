@@ -1,10 +1,10 @@
-import { parseResource, parseSearchResult, parseWorkspace } from "@toonstudio/core/creator-resources";
+import { parseResource, parseSearchResult, parseWorkspace } from "@toonstudio/contracts/creator-resources";
+import { localizeReferenceProviderQuery } from "@toonstudio/contracts/reference-query-language";
 import { describe, expect, it, vi } from "vitest";
 
 import { openArtUrl } from "../../../../../../apps/api/src/modules/creator-resources/open-art-providers";
 import { createResourceEngine } from "../../../../../../apps/api/src/modules/creator-resources/resource-engine";
 import { parseProviderAvailability, providerAvailability } from "../../../../../../apps/web/src/shared/lib/creator-resource-workflow";
-import { localizeReferenceProviderQuery } from "../../../../../../packages/core/src/reference-query-language";
 
 const stamp = "2026-09-13T10:00:00.000Z";
 const artwork = { id: 42, title: "Armor", is_public_domain: true, copyright_notice: null, image_id: "abcde-123456", credit_line: "Collection", artist_display: "Maker" };

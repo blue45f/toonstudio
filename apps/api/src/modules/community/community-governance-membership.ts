@@ -3,7 +3,7 @@ import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import {
   COMMUNITY_CAFE_ROLES,
   communityCafeRoleRank,
-} from "../../../../../packages/core/src/community-governance";
+} from "@toonstudio/contracts/community-governance";
 import {
   communityCafeBans,
   communityCafeInvites,
@@ -23,7 +23,7 @@ import type {
   CommunityCafeRole,
   FanCafeBoard,
   FanCafePost,
-} from "../../../../../packages/core/src/types";
+} from "@toonstudio/contracts/types";
 
 import {
   activeBanCondition,

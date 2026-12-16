@@ -21,7 +21,7 @@
 | 항목 | 수치·상태 | 근거·비고 |
 | --- | --- | --- |
 | 수익화 토글 | `monetizationEnabled` 기본 false | `apps/api/src/server/app-config.ts` |
-| 결제·단건 충전 | 모두 꺼짐 (`paymentsEnabled: false`, `creditPurchasesEnabled: false`) | `packages/core/src/membership-wallet.ts` |
+| 결제·단건 충전 | 모두 꺼짐 (`paymentsEnabled: false`, `creditPurchasesEnabled: false`) | `packages/contracts/src/membership-wallet.ts` |
 | 요금제 (사업계획서 기준) | 개인 9,900원, 팀 5석 29,000원, 팀 15석 79,000원, 제작사 990,000원 (월, 부가세 별도, 과금 2027년 6월부터) | 2026-12-01 제출 사업계획서 기준 |
 | 라이브 요금 화면 | 베타 혜택 등급(무료)과 사업계획서 정식 요금을 분리 병기 | `apps/web/src/app/routes/pricing-page.tsx`, `apps/web/src/domains/marketing/membership/BusinessPlanPricingSection.tsx` |
 | 크레딧 단가 (예정) | 10원/C 기준 | 정식 과금 개시 후 단건 충전 팩 기준 |
@@ -161,7 +161,7 @@
 
 ## 8. 스튜디오 크레딧(Studio Credit) · 구독 통합 이원 지갑 정책 (2026-12 기준)
 
-> 구현 진실원천: [`packages/core/src/membership-wallet.ts`](packages/core/src/membership-wallet.ts), [`apps/web/src/domains/marketing/membership/CreditSubscriptionSynergyCard.tsx`](apps/web/src/domains/marketing/membership/CreditSubscriptionSynergyCard.tsx)
+> 구현 진실원천: [`packages/contracts/src/membership-wallet.ts`](packages/contracts/src/membership-wallet.ts), [`apps/web/src/domains/marketing/membership/CreditSubscriptionSynergyCard.tsx`](apps/web/src/domains/marketing/membership/CreditSubscriptionSynergyCard.tsx)
 
 ### 현재 구현 상태 vs 정식 오픈 목표
 - **현재 (`dual-wallet-beta`, `paymentsEnabled: false`, `creditPurchasesEnabled: false`):** 모든 등급에서 현금 결제와 단건 충전은 꺼져 있으며, 창작·검수·커뮤니티 활동으로 **보너스 크레딧(90일 유효)** 과 **리워드 포인트(365일 유효)** 를 무료 적립해 검증합니다. 개인 API 키(BYOK)와 기기 내 2D·3D·OPFS 로컬 작업은 항상 **0 C**입니다.
@@ -169,7 +169,7 @@
 
 ### 요금제 (사업계획서 기준, 2026-12-01 제출본)
 
-> 아래 요금이 **유일한 요금 정본**이다(2026-12-16 결정). 코드의 멤버십 등급(`Free`/`Creator`/`Pro`/`Team`, `packages/core/src/membership-wallet.ts`)은 **베타 혜택 등급**으로 분리 표기하며 가격을 갖고 있지 않다. 라이브 요금 화면(`/pricing`)도 베타 혜택 등급과 아래 정식 요금을 나눠 보여 준다. 하이브리드 요금 엔진(`hybrid-billing-metering.ts`, 14,900/49,000원)은 실제 요금이 아닌 **시뮬레이션**으로 화면에 명시하고, 크레딧 팩은 예정 단가 10원/C로 맞춘다.
+> 아래 요금이 **유일한 요금 정본**이다(2026-12-16 결정). 코드의 멤버십 등급(`Free`/`Creator`/`Pro`/`Team`, `packages/contracts/src/membership-wallet.ts`)은 **베타 혜택 등급**으로 분리 표기하며 가격을 갖고 있지 않다. 라이브 요금 화면(`/pricing`)도 베타 혜택 등급과 아래 정식 요금을 나눠 보여 준다. 하이브리드 요금 엔진(`hybrid-billing-metering.ts`, 14,900/49,000원)은 실제 요금이 아닌 **시뮬레이션**으로 화면에 명시하고, 크레딧 팩은 예정 단가 10원/C로 맞춘다.
 
 | 요금제 | 월 요금 | 좌석 | 저장공간 | 비고 |
 | --- | --- | --- | --- | --- |

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ProductionProjectAggregate, Submission } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, Submission } from "@toonstudio/contracts/production";
 
 import { productionSubmissionReviewFixture, REVIEW_TEST_AT } from "./production-review-submission.test-fixture";
 import { planProductionSubmissionApproval, planProductionSubmissionReview } from "./production-review-submission";

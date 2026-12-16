@@ -1,4 +1,4 @@
-import type { VerifiedProductionTaskOutputCapture } from "@toonstudio/core/production";
+import type { VerifiedProductionTaskOutputCapture } from "@toonstudio/contracts/production";
 import { studioReviewPreviewDigest, studioReviewPreviewIntentKey } from "../studio-project-graph/studio-review-preview-producer.contract";
 import { SCOPED_AT, scopedDocument } from "./studio-scoped-write.test-fixture";
 

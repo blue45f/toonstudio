@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 

@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { and, desc, eq, or, sql } from "drizzle-orm";
-import { PROMOTION_KINDS, PROMOTION_STAGES, PROMOTION_GENRES, promotionCursor, promotionKey, promotionRecord, promotionText, validatePromotion } from "../../../../../packages/core/src/promotion";
+import { PROMOTION_KINDS, PROMOTION_STAGES, PROMOTION_GENRES, promotionCursor, promotionKey, promotionRecord, promotionText, validatePromotion } from "@toonstudio/contracts/promotion";
 import { db, promotionBookmarks, promotionPosts, promotionReports, users } from "../../platform/database";
 import { userFacingException } from "../creator/user-facing-error";
 import { isOfficialUser } from "../../server/feedback";
 import { escapeLikePattern } from "../community/sql-like";
-import type { PromotionPost } from "../../../../../packages/core/src/promotion";
+import type { PromotionPost } from "@toonstudio/contracts/promotion";
 import {
   addPromotionComment,
   deletePromotionComment,

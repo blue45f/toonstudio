@@ -7,6 +7,7 @@ import {
   type ResourceSource,
   type ResourceSourceCommercialStatus,
 } from "./sources";
+import { escapeCsvCell } from "@/shared/lib/csv";
 
 export const COMMERCIAL_STATUS_OPTIONS: readonly ResourceSourceCommercialStatus[] = [
   "상업 핵심 후보",
@@ -16,15 +17,8 @@ export const COMMERCIAL_STATUS_OPTIONS: readonly ResourceSourceCommercialStatus[
   "운영 제외",
 ];
 
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
 export function escapeSourcesCsvCell(raw: string | number | boolean | null | undefined): string {
-  const str = String(raw ?? "");
-  const safe = FORMULA_PREFIX.test(str) ? `'${str}` : str;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
+  return escapeCsvCell(raw);
 }
 
 export function parseCommercialStatusParam(raw: string | null): ResourceSourceCommercialStatus | "all" {

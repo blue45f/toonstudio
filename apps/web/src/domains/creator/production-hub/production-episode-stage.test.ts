@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { EpisodeCollaboration, EpisodePlan, RevisionRef } from "@toonstudio/core/production";
+import type { EpisodeCollaboration, EpisodePlan, RevisionRef } from "@toonstudio/contracts/production";
 
 import type { EpisodeQcItem } from "./production-episode-qc";
 import {

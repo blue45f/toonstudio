@@ -1,6 +1,6 @@
-import { resolveReferenceQuery } from "@toonstudio/core/reference-query-language";
+import { resolveReferenceQuery } from "./reference-query-language";
 
-import type { CreatorResource } from "@toonstudio/core/creator-resources";
+import type { CreatorResource } from "./creator-resources";
 
 export const REFERENCE_SEARCH_FIELDS = [
   { value: "all", label: "전체 메타데이터" },

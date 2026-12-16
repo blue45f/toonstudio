@@ -3,7 +3,7 @@ import type {
   CreatorSupportCategory,
   CreatorSupportOfferInput,
   CreatorSupportProject,
-} from "@toonstudio/core/creator-support";
+} from "@toonstudio/contracts/creator-support";
 
 import { api } from "@/platform/api";
 

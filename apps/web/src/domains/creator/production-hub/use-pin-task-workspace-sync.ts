@@ -30,7 +30,7 @@
  */
 import { useCallback, useRef } from "react";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { StudioCommentsDocument } from "../review/comments";
 import {

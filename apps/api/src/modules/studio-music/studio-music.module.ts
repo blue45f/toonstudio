@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Headers, HttpCode, HttpException, Module, Post, Req, Res } from "@nestjs/common";
 
 import { composeMusic, MusicError, musicStatus } from "./music-composition";
-import { MUSIC_OUTPUT_FORMAT, MUSIC_TERMS_URL } from "../../../../../packages/core/src/studio-music";
+import { MUSIC_OUTPUT_FORMAT, MUSIC_TERMS_URL } from "@toonstudio/contracts/studio-music";
 
 import type { Request, Response } from "express";
 

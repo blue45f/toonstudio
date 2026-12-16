@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { BadRequestException } from "@nestjs/common";
-import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";

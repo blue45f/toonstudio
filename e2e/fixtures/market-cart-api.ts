@@ -22,13 +22,13 @@ import { EMPTY_CREATOR_ROLE_WORKSPACE_PREFERENCE, type CreatorRoleWorkspaceSnaps
 import type { ProductionPersonalInboxResponse } from "../../apps/web/src/domains/creator/production-hub/production-api";
 import type { MeProfile } from "../../apps/web/src/platform/me-client";
 import type { HydratePayload } from "../../apps/web/src/shared/lib/store-types";
-import type { MarketplaceCommerceQuote, CommercePublicConfig } from "../../packages/core/src/commerce";
 import type {
   BrowserContext,
   Request as BrowserRequest,
   Response as BrowserResponse,
   Route,
 } from "@playwright/test";
+import type { MarketplaceCommerceQuote, CommercePublicConfig } from "@toonstudio/contracts/commerce";
 
 const FIXTURE_TIME = "2026-12-01T00:00:00.000Z";
 const RESOURCE_BASE = "/api/creator/marketplace/resources";

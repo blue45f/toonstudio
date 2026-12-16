@@ -3,7 +3,7 @@ import { Bell, CalendarClock, CreditCard, FileSignature, HardDrive, Mail, Shield
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PriorityLaneStripSvg } from "./ProductionVisualCharts";
 
-import type { ProductionProjectAggregate } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import {
   confirmProductionTossPayment,

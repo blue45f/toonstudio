@@ -1,4 +1,4 @@
-import { SITE_URL } from "@toonstudio/core/business";
+import { SITE_URL } from "@toonstudio/contracts/business";
 
 import { buildPricingTransitionsFromSnapshots } from "@/shared/lib/pricing-transition-timeline";
 import { evaluateReaderEcosystemTrustIndex } from "@/shared/lib/reader-trust-ecosystem";

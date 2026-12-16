@@ -7,7 +7,7 @@ import { vi, afterAll, beforeAll, describe, expect, it  } from "vitest";
 import { validatePostgresIntegrationUrl } from "../../../../../scripts/run-postgres-integration-tests.mjs";
 
 import { randomBytes, randomUUID } from "node:crypto";
-import type { ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ProductionTask, RevisionRef, Submission } from "@toonstudio/contracts/production";
 import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 
 const url = process.env.TEST_DATABASE_URL;

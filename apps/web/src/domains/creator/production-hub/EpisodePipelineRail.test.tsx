@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/core/production";
+import { createProductionProjectAggregate, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { EpisodePipelineRail } from "./EpisodePipelineRail";
 

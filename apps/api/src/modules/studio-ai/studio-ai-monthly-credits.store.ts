@@ -10,7 +10,7 @@ import type {
   GpuBudgetDecisionReasonCode,
   MonthlyCreditsLedgerSource,
 } from "./studio-ai-monthly-credits.dto";
-import type { MembershipPlanId } from "../../../../../packages/core/src/membership-wallet";
+import type { MembershipPlanId } from "@toonstudio/contracts/membership-wallet";
 
 export {
   PostgresStudioAiMonthlyCreditsStore,

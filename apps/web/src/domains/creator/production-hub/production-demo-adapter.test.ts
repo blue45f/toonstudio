@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from "vitest";
 
-import { verifyPlanningSnapshot, verifyScopePackageIntegrity } from "@toonstudio/core/production";
+import { verifyPlanningSnapshot, verifyScopePackageIntegrity } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";
 import {

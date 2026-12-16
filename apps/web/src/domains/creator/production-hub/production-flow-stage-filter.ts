@@ -1,4 +1,4 @@
-import type { ProductionTask } from "@toonstudio/core/production";
+import type { ProductionTask } from "@toonstudio/contracts/production";
 
 export type ProductionFlowStageFilter = "all" | "request" | "progress" | "feedback" | "done";
 

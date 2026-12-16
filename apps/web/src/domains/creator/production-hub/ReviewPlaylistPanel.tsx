@@ -1,4 +1,4 @@
-import type { ProductionProjectAggregate, ReviewDecision } from "@toonstudio/core/production";
+import type { ProductionProjectAggregate, ReviewDecision } from "@toonstudio/contracts/production";
 import { ArrowRight, Check, RotateCcw, SkipForward } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";

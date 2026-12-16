@@ -12,9 +12,10 @@ import {
 } from "./engineering-deck-atlas";
 import { DECK_POINT_MAX_WIDTH, clipForSlide } from "./engineering-deck-fit";
 import type { DeckTrack } from "./engineering-deck-state";
-import { findAtlasEntry } from "./engineering-atlas-content";
+import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
+import { ENGINEERING_ATLAS_ENTRIES, findAtlasEntry } from "./engineering-atlas-content";
 import type { EngineeringDiagram } from "./engineering-diagram-types";
-import { SEMINAR_LESSONS } from "./engineering-seminar-curriculum";
+import { SEMINAR_LESSONS, type SeminarLesson } from "./engineering-seminar-curriculum";
 import type { EngineeringChapter, EngineeringStatus, LocalizedText } from "./engineering-story-content";
 import { PUBLISHED_ENGINEERING_CHAPTERS } from "./engineering-story-published-content";
 import {
@@ -32,6 +33,11 @@ import {
  */
 
 export type Localize = (text: LocalizedText) => string;
+
+export interface DeckModelOptions extends DeckBuildOptions {
+  readonly chapters?: readonly EngineeringChapter[];
+  readonly lessons?: readonly SeminarLesson[];
+}
 
 export type { DeckBuildOptions } from "./engineering-deck-atlas";
 
@@ -230,18 +236,38 @@ const LECTURE_SECONDS_PER_SLIDE = 90;
 export const DECK_TABLE_MAX_ROWS = 8;
 export const DECK_TABLE_MAX_COLUMNS = 4;
 
-const chapterById = new Map<string, EngineeringChapter>(
+const defaultChapterById = new Map<string, EngineeringChapter>(
   PUBLISHED_ENGINEERING_CHAPTERS.map((chapter) => [chapter.id, chapter]),
 );
 
-function findEngineeringChapter(chapterId: string | undefined): EngineeringChapter | undefined {
-  return chapterId ? chapterById.get(chapterId) : undefined;
+function buildChapterMap(chapters?: readonly EngineeringChapter[]): ReadonlyMap<string, EngineeringChapter> {
+  if (!chapters || chapters === PUBLISHED_ENGINEERING_CHAPTERS) return defaultChapterById;
+  return new Map(chapters.map((chapter) => [chapter.id, chapter]));
 }
 
-function requireChapter(chapterId: string): EngineeringChapter {
-  const chapter = chapterById.get(chapterId);
+function findEngineeringChapter(
+  chapterId: string | undefined,
+  chapters: ReadonlyMap<string, EngineeringChapter> = defaultChapterById,
+): EngineeringChapter | undefined {
+  return chapterId ? chapters.get(chapterId) : undefined;
+}
+
+function requireChapter(
+  chapterId: string,
+  chapters: ReadonlyMap<string, EngineeringChapter> = defaultChapterById,
+): EngineeringChapter {
+  const chapter = chapters.get(chapterId);
   if (!chapter) throw new Error(`Unknown engineering chapter: ${chapterId}`);
   return chapter;
+}
+
+function lookupAtlasEntry(
+  entryId: string,
+  entries: readonly EngineeringAtlasEntry[] = ENGINEERING_ATLAS_ENTRIES,
+): EngineeringAtlasEntry | undefined {
+  return entries === ENGINEERING_ATLAS_ENTRIES
+    ? findAtlasEntry(entryId)
+    : entries.find((entry) => entry.id === entryId);
 }
 
 function withSchedule<T extends Omit<DeckSlide, "plannedStartSeconds">>(slides: readonly T[]): readonly DeckSlide[] {
@@ -278,12 +304,14 @@ function sectionsFromSlides(
 }
 
 /** 발표 원본 슬라이드 하나를 화면 모델로 옮긴다(번역은 `localize`). 도감 참조가 틀리면 던진다. */
-export function talkSlideToDeck(slide: TalkSlide, localize: Localize, startSeconds: number, options?: DeckBuildOptions): DeckSlide {
-  const chapter = findEngineeringChapter(slide.chapterId);
+export function talkSlideToDeck(slide: TalkSlide, localize: Localize, startSeconds: number, options?: DeckModelOptions): DeckSlide {
+  const chapterMap = buildChapterMap(options?.chapters);
+  const atlasEntries = options?.atlasEntries;
+  const chapter = findEngineeringChapter(slide.chapterId, chapterMap);
   // 도감 카드를 가리키는 슬라이드가 카드를 못 찾으면 본문을 그릴 수 없으므로 어느 슬라이드인지 밝혀 던진다.
   const atlas = slide.atlas
     ? resolveDeckAtlas(
-        requireAtlasEntry(slide.atlas.id, `talk slide "${slide.id}"`),
+        requireAtlasEntry(slide.atlas.id, `talk slide "${slide.id}"`, atlasEntries),
         slide.atlas.view,
         slide.atlas.sample ?? 0,
         localize,
@@ -292,7 +320,7 @@ export function talkSlideToDeck(slide: TalkSlide, localize: Localize, startSecon
     : undefined;
   // 발표자 패널의 보조 단추일 뿐이라 없는 카드는 단추만 생략한다(없는 id 는 테스트가 잡는다).
   const relatedAtlas = slide.relatedAtlasIds?.flatMap((id) => {
-    const entry = findAtlasEntry(id);
+    const entry = lookupAtlasEntry(id, atlasEntries);
     return entry ? [{ id: entry.id, name: entry.name }] : [];
   });
   return {
@@ -325,7 +353,7 @@ export function talkSlideToDeck(slide: TalkSlide, localize: Localize, startSecon
     })),
     links: slide.links?.map((link) => ({ href: link.href, label: localize(link.label) })),
     statusChips: slide.statusChapterIds?.map((chapterId) => {
-      const related = requireChapter(chapterId);
+      const related = requireChapter(chapterId, chapterMap);
       return { id: related.id, title: localize(related.title), status: related.status };
     }),
     art: slide.art ? { src: slide.art.src, alt: localize(slide.art.alt) } : undefined,
@@ -347,7 +375,7 @@ export function talkSlideToDeck(slide: TalkSlide, localize: Localize, startSecon
   };
 }
 
-function buildTalkTrack(localize: Localize, options?: DeckBuildOptions): DeckTrackModel {
+function buildTalkTrack(localize: Localize, options?: DeckModelOptions): DeckTrackModel {
   const starts = talkSlideStartSeconds();
   const slides = TALK_SLIDES.map((slide, index) => talkSlideToDeck(slide, localize, starts[index] ?? 0, options));
   const sections = planTalkSections().map((section) => ({ ...section, title: localize(section.title) }));
@@ -365,8 +393,13 @@ const CHAPTER_FULL_TEXT_LABEL = t("슬라이드에서 줄인 문단의 전문", 
  * 챕터 원문(문제·결정·가치)을 슬라이드 문단으로 쓴다. 한 문단이 슬라이드에 읽히는 길이를 넘으면
  * 문장 단위로 줄이고, 줄인 문단의 전문은 발표자 노트에 둔다. 원문 데이터는 바꾸지 않는다.
  */
-function chapterSlide(chapterId: string, localize: Localize, sectionId: string): Omit<DeckSlide, "plannedStartSeconds"> {
-  const chapter = requireChapter(chapterId);
+function chapterSlide(
+  chapterId: string,
+  localize: Localize,
+  sectionId: string,
+  chapterMap: ReadonlyMap<string, EngineeringChapter> = defaultChapterById,
+): Omit<DeckSlide, "plannedStartSeconds"> {
+  const chapter = requireChapter(chapterId, chapterMap);
   const full = [localize(chapter.problem), localize(chapter.decision), localize(chapter.userValue)];
   const clipped = full.map((text) => clipForSlide(text, DECK_POINT_MAX_WIDTH));
   const dropped = full.filter((_, index) => clipped[index]?.clipped);
@@ -403,8 +436,9 @@ const BRIEF_CHAPTER_IDS = [
   "licenses",
 ] as const;
 
-function buildBriefTrack(localize: Localize): DeckTrackModel {
+function buildBriefTrack(localize: Localize, options?: DeckModelOptions): DeckTrackModel {
   const sectionId = "brief";
+  const chapterMap = buildChapterMap(options?.chapters);
   const slides = withSchedule([
     {
       id: BRIEF_OPENING_ID,
@@ -427,7 +461,7 @@ function buildBriefTrack(localize: Localize): DeckTrackModel {
       sectionId,
       plannedSeconds: BRIEF_SECONDS_PER_SLIDE,
     },
-    ...BRIEF_CHAPTER_IDS.map((chapterId) => chapterSlide(chapterId, localize, sectionId)),
+    ...BRIEF_CHAPTER_IDS.map((chapterId) => chapterSlide(chapterId, localize, sectionId, chapterMap)),
     {
       id: BRIEF_CLOSE_ID,
       layout: "lessons",
@@ -460,20 +494,26 @@ function buildBriefTrack(localize: Localize): DeckTrackModel {
 }
 
 /** 레슨의 `atlasIds`를 발표자 패널의 "도감 카드 열기" 단추 데이터로 바꾼다. 없는 카드는 단추만 건너뛴다(없는 id는 콘텐츠 테스트가 잡는다). */
-function relatedAtlasCards(ids: readonly string[] | undefined): readonly DeckRelatedAtlas[] | undefined {
+function relatedAtlasCards(
+  ids: readonly string[] | undefined,
+  atlasEntries?: readonly EngineeringAtlasEntry[],
+): readonly DeckRelatedAtlas[] | undefined {
   const cards = ids?.flatMap((id) => {
-    const entry = findAtlasEntry(id);
+    const entry = lookupAtlasEntry(id, atlasEntries);
     return entry ? [{ id: entry.id, name: entry.name }] : [];
   });
   return cards?.length ? cards : undefined;
 }
 
-function buildLectureTrack(localize: Localize): DeckTrackModel {
+function buildLectureTrack(localize: Localize, options?: DeckModelOptions): DeckTrackModel {
+  const chapterMap = buildChapterMap(options?.chapters);
+  const lessons = options?.lessons ?? SEMINAR_LESSONS;
   const titles = new Map<string, string>();
-  const slides = withSchedule(SEMINAR_LESSONS.map((lesson): Omit<DeckSlide, "plannedStartSeconds"> => {
+  const slides = withSchedule(lessons.map((lesson): Omit<DeckSlide, "plannedStartSeconds"> => {
     const sectionTitle = localize(lesson.section);
     const sectionId = lesson.section.en;
     titles.set(sectionId, sectionTitle);
+    const linkedChapter = findEngineeringChapter(lesson.chapterId, chapterMap);
     return {
       id: lesson.id,
       layout: "chapter",
@@ -487,7 +527,7 @@ function buildLectureTrack(localize: Localize): DeckTrackModel {
       sectionId,
       plannedSeconds: LECTURE_SECONDS_PER_SLIDE,
       stack: lesson.technologies,
-      status: findEngineeringChapter(lesson.chapterId)?.status,
+      status: linkedChapter?.status,
       chapterId: lesson.chapterId,
       demoSteps: "demo" in lesson && lesson.demo
         ? [{
@@ -497,8 +537,8 @@ function buildLectureTrack(localize: Localize): DeckTrackModel {
             fallback: localize(lesson.demo.fallback),
           }]
         : undefined,
-      evidence: findEngineeringChapter(lesson.chapterId)?.evidence.map((item) => item.path),
-      relatedAtlas: relatedAtlasCards("atlasIds" in lesson ? lesson.atlasIds : undefined),
+      evidence: linkedChapter?.evidence.map((item) => item.path),
+      relatedAtlas: relatedAtlasCards("atlasIds" in lesson ? lesson.atlasIds : undefined, options?.atlasEntries),
     };
   }));
   return {
@@ -515,7 +555,7 @@ function buildLectureTrack(localize: Localize): DeckTrackModel {
  * 도감이 비어 있으면 슬라이드가 0장인 모델을 돌려준다(화면이 빈 상태를 안내한다).
  */
 function buildAtlasTrack(localize: Localize, options?: DeckBuildOptions): DeckTrackModel {
-  const entries = orderedAtlasEntries();
+  const entries = orderedAtlasEntries(options?.atlasEntries);
   const slides: DeckSlide[] = [];
   const cards: DeckCard[] = [];
   for (const entry of entries) {
@@ -542,32 +582,32 @@ function buildAtlasTrack(localize: Localize, options?: DeckBuildOptions): DeckTr
 }
 
 /** 번역 없이 트랙별 슬라이드 수만 계산한다(URL 위치 범위 제한용). */
-export function deckTrackSlideCount(track: DeckTrack): number {
+export function deckTrackSlideCount(track: DeckTrack, options?: Pick<DeckModelOptions, "atlasEntries" | "lessons">): number {
   if (track === "brief") return BRIEF_CHAPTER_IDS.length + 2;
-  if (track === "lecture") return SEMINAR_LESSONS.length;
-  if (track === "atlas") return atlasTrackSlideCount();
+  if (track === "lecture") return (options?.lessons ?? SEMINAR_LESSONS).length;
+  if (track === "atlas") return atlasTrackSlideCount(options?.atlasEntries);
   return TALK_SLIDES.length;
 }
 
 /** 트랙별 예정 발표 시간(초). 번역 없이 계산한다. 부록 트랙은 시간 배정이 없어 0이다. */
-export function deckTrackTotalSeconds(track: DeckTrack): number {
-  if (track === "brief") return deckTrackSlideCount("brief") * BRIEF_SECONDS_PER_SLIDE;
-  if (track === "lecture") return deckTrackSlideCount("lecture") * LECTURE_SECONDS_PER_SLIDE;
+export function deckTrackTotalSeconds(track: DeckTrack, options?: Pick<DeckModelOptions, "atlasEntries" | "lessons">): number {
+  if (track === "brief") return deckTrackSlideCount("brief", options) * BRIEF_SECONDS_PER_SLIDE;
+  if (track === "lecture") return deckTrackSlideCount("lecture", options) * LECTURE_SECONDS_PER_SLIDE;
   if (track === "atlas") return 0;
   return TALK_SLIDES.reduce((sum, slide) => sum + slide.seconds, 0);
 }
 
 /** 트랙의 슬라이드 id 순서. 모델의 `slides` 와 같아야 하며(테스트가 확인한다) 주소의 `#slide-<id>` 를 위치로 바꾸는 데 쓴다. */
-export function deckTrackSlideIds(track: DeckTrack): readonly string[] {
+export function deckTrackSlideIds(track: DeckTrack, options?: Pick<DeckModelOptions, "atlasEntries" | "lessons">): readonly string[] {
   if (track === "brief") return [BRIEF_OPENING_ID, ...BRIEF_CHAPTER_IDS, BRIEF_CLOSE_ID];
-  if (track === "lecture") return SEMINAR_LESSONS.map((lesson) => lesson.id);
-  if (track === "atlas") return atlasTrackSlideIds();
+  if (track === "lecture") return (options?.lessons ?? SEMINAR_LESSONS).map((lesson) => lesson.id);
+  if (track === "atlas") return atlasTrackSlideIds(options?.atlasEntries);
   return TALK_SLIDES.map((slide) => slide.id);
 }
 
-export function buildDeckTrack(track: DeckTrack, localize: Localize, options?: DeckBuildOptions): DeckTrackModel {
-  if (track === "brief") return buildBriefTrack(localize);
-  if (track === "lecture") return buildLectureTrack(localize);
+export function buildDeckTrack(track: DeckTrack, localize: Localize, options?: DeckModelOptions): DeckTrackModel {
+  if (track === "brief") return buildBriefTrack(localize, options);
+  if (track === "lecture") return buildLectureTrack(localize, options);
   if (track === "atlas") return buildAtlasTrack(localize, options);
   return buildTalkTrack(localize, options);
 }
@@ -600,8 +640,8 @@ export function deckCardStartById(model: Pick<DeckTrackModel, "cards">, cardId: 
 }
 
 /** 부록 트랙을 만들지 않고 도감 카드의 첫 슬라이드 위치를 계산한다. */
-export function deckAtlasCardStart(cardId: string): number | null {
-  return atlasCardStartIndex(cardId);
+export function deckAtlasCardStart(cardId: string, atlasEntries?: readonly EngineeringAtlasEntry[]): number | null {
+  return atlasCardStartIndex(cardId, atlasEntries);
 }
 
 export interface DeckScope {
