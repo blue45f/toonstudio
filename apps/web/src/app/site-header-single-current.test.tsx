@@ -146,14 +146,14 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     expect(currentPrimaryEntries()).toEqual([entry]);
   });
 
-  it("머리줄 1차 링크는 5축(내 작업·소재 마켓·작품 찾기·커뮤니티·배우기) 상시 고정이고 가상 스튜디오는 내 작업 우열 최상단에 둔다", () => {
+  it("머리줄 1차 링크는 5축(내 작업·소재 마켓·작품 찾기·커뮤니티·배우기) 상시 고정이고 승인 요청을 내 작업 최상단에 둔다", () => {
     renderHeader("/studio/assets/characters/new");
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>(".site-header__primary-link"), (link) => link.dataset.navigationEntry))
       .toEqual(["studio", "market", "explore", "community", "learn"]);
-    const togetherList = navigation.querySelector('ul[aria-label="연재 · 공간 · 팀"]');
+    const togetherList = navigation.querySelector('ul[aria-label="팀 협업 · 승인"]');
     const firstTogetherLink = togetherList?.querySelector<HTMLAnchorElement>("a");
-    expect(firstTogetherLink?.getAttribute("href")).toBe("/studio/space");
+    expect(firstTogetherLink?.getAttribute("href")).toBe("/production#review-inbox");
     // 부모(/studio) 자기 중복 자식은 없다.
     const studioPanel = navigation.querySelector('[data-navigation-entry="studio"]')?.parentElement?.querySelector(".site-header__panel");
     expect(studioPanel?.querySelector('a[href="/studio"]')).toBeNull();

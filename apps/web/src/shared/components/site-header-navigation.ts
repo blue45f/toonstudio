@@ -1,5 +1,5 @@
 import {
-  Clapperboard, FileText, GraduationCap, LayoutGrid, Plug, SlidersHorizontal, Smartphone, Store, UsersRound,
+  Clapperboard, FileText, GraduationCap, Inbox, LayoutGrid, Plug, SlidersHorizontal, Smartphone, Store, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,7 +18,9 @@ import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
 /**
  * 데스크톱 헤더 1차 메뉴 5축 상시 고정(내 작업 · 소재 마켓 · 작품 찾기 · 커뮤니티 · 배우기)과 현재 구역 판정.
- * 가상 스튜디오(/studio/space)는 내 작업 드롭다운 우열 최상단에 추천 배치한다.
+ * 주 이야기는 제작팀 협업·승인이다(2026-12-16 기획 결정 1-A·5): 내 작업 드롭다운은
+ * 팀 협업·승인 그룹을 맨 위에 두고, 첫 항목은 어디서든 닿는 "나에게 온 승인 요청"이다.
+ * 독자 탐색(작품 찾기)은 출고 후 발견 보조로 내리되 카탈로그·랭킹 자산은 그대로 둔다.
  */
 
 export interface HeaderNavigationChild {
@@ -80,6 +82,13 @@ function childrenFromNavGroup(groupId: string, itemIds: readonly string[]): Head
 }
 
 const HEADER_EXTRA_CHILDREN = {
+  reviewInbox: {
+    id: "header-review-inbox",
+    href: "/production#review-inbox",
+    icon: Inbox,
+    label: { ko: "나에게 온 승인 요청", en: "Approvals for me" },
+    description: { ko: "검토·수정·승인 요청을 연재 관리 상단에서 한곳에 확인", en: "Review, revision and approval requests in one place" },
+  },
   teamPeople: {
     id: "header-team-people",
     href: "/team/people",
@@ -147,9 +156,9 @@ const HEADER_EXTRA_CHILDREN = {
 
 const GROUP_TEXT = {
   make: { ko: "원고 · 3D 제작", en: "Manuscript & 3D" },
-  together: { ko: "연재 · 공간 · 팀", en: "Series, Space & Team" },
+  together: { ko: "팀 협업 · 승인", en: "Team review & approval" },
   market: { ko: "소재 · 리서치", en: "Assets & Research" },
-  find: { ko: "찾아보기", en: "Browse" },
+  find: { ko: "출고 후 독자 발견", en: "Reader discovery" },
   share: { ko: "나누기", en: "Share" },
   study: { ko: "배우기", en: "Study" },
 } as const satisfies Record<string, SiteNavigationText>;
@@ -163,25 +172,26 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
     description: NAV_ITEMS.studio.description,
     groups: [
       {
+        id: "together",
+        label: GROUP_TEXT.together,
+        children: [
+          HEADER_EXTRA_CHILDREN.reviewInbox,
+          childFromNavItem(NAV_ITEMS.production, { exact: undefined }),
+          HEADER_EXTRA_CHILDREN.teamPeople,
+          childFromNavItem(NAV_ITEMS.publish),
+          childFromNavItem(NAV_ITEMS.publishFile),
+          childFromNavItem(NAV_ITEMS.virtualStudio),
+          childFromNavItem(NAV_ITEMS.studioAssets),
+          childFromNavItem(NAV_ITEMS.growthLab),
+        ],
+      },
+      {
         id: "make",
         label: GROUP_TEXT.make,
         children: [
           ...childrenFromNavGroup("create", ["make", "comic", "easy-comic", "storyworld"]),
           ...childrenFromNavGroup("stage3d", ["bg3d", "shaper", "poser"]),
           childFromNavItem(NAV_ITEMS.motionWebtoon),
-        ],
-      },
-      {
-        id: "together",
-        label: GROUP_TEXT.together,
-        children: [
-          childFromNavItem(NAV_ITEMS.virtualStudio),
-          childFromNavItem(NAV_ITEMS.production, { exact: undefined }),
-          childFromNavItem(NAV_ITEMS.publish),
-          childFromNavItem(NAV_ITEMS.publishFile),
-          childFromNavItem(NAV_ITEMS.studioAssets),
-          childFromNavItem(NAV_ITEMS.growthLab),
-          HEADER_EXTRA_CHILDREN.teamPeople,
         ],
       },
     ],
@@ -302,6 +312,8 @@ export function headerSectionForPath(rawPathname: string): HeaderSectionId | nul
 }
 
 export function purposeActive(pathname: string, href: string, exact?: boolean): boolean {
+  // 페이지 안 앵커(예: 승인 요청 인박스)는 현재 위치를 차지하지 않는다. 부모 항목이 현재 위치다.
+  if (href.includes("#")) return false;
   const section = HEADER_SECTION_BY_HREF[href];
   if (section) return headerSectionForPath(pathname) === section;
   const destination = TOONSTUDIO_PRIMARY_NAVIGATION.find((entry) => entry.href === href);

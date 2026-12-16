@@ -63,6 +63,8 @@ function useDestinationActive() {
   useBilingualI18nRevision();
   const path = canonicalSitePath(usePathname());
   return (href: string, exact?: boolean) => {
+    // 페이지 안 앵커(승인 요청 인박스)는 현재 위치를 차지하지 않는다.
+    if (href.includes("#")) return false;
     const destination = canonicalSitePath(href);
     if (exact) return path === destination;
     return path === destination || path.startsWith(`${destination}/`) || (destination === "/studio/space" && VIRTUAL_STUDIO_PATTERN.test(path));
