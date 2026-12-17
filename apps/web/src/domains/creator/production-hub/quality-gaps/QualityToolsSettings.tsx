@@ -6,7 +6,12 @@
  */
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { useRef, useState } from "react";
+
 import {
+  createDefaultQualityToolsState,
+  parseQualityToolsState,
+  serializeQualityToolsState,
   setNotificationPolicy,
   setSoftLockPresenceSettings,
   type QualityToolsState,
@@ -44,6 +49,28 @@ function ToggleRow({
 
 export function QualityToolsSettings({ state, onStateChange }: QualityToolsSettingsProps) {
   const bt = useBilingual("QualityToolsSettings");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const exportState = () => {
+    const blob = new Blob([serializeQualityToolsState(state)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "toonstudio-quality-tools-state.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importState = async (file: File) => {
+    const parsed = parseQualityToolsState(await file.text());
+    if (!parsed) {
+      setNotice(bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file."));
+      return;
+    }
+    setNotice(null);
+    onStateChange(parsed);
+  };
   const quietHours = state.notificationPolicy.quietHours;
   const softLock = state.softLockPresenceSettings;
 
@@ -93,6 +120,39 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
           }
         />
       </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg" onClick={exportState}>
+          {bt("상태 내보내기", "Export state")}
+        </button>
+        <button type="button" className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg" onClick={() => fileInputRef.current?.click()}>
+          {bt("상태 가져오기", "Import state")}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json"
+          className="hidden"
+          aria-label={bt("상태 파일 선택", "Choose state file")}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void importState(file);
+            event.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg"
+          onClick={() => {
+            setNotice(null);
+            onStateChange(createDefaultQualityToolsState());
+          }}
+        >
+          {bt("초기화", "Reset")}
+        </button>
+      </div>
+      {notice ? (
+        <p role="alert" className="mt-2 text-xs text-fg-2 [word-break:keep-all]">{notice}</p>
+      ) : null}
     </div>
   );
 }
