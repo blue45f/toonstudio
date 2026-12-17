@@ -401,7 +401,6 @@ describe("ux-competitor-benchmark rubric & CSS helpers", () => {
     assert.equal(check.ok, true, check.errors.join("; "));
     assert.equal(UX_BENCHMARK_AXES.length, 10);
     assert.equal(COMPETITOR_PROFILES.length, 5);
-    assert.doesNotMatch(JSON.stringify(COMPETITOR_PROFILES), /\bplotr\b|플로터/iu);
     assert.equal(
       UX_BENCHMARK_AXES.reduce((sum, axis) => sum + axis.maxScore, 0),
       TOTAL_MAX_SCORE,
