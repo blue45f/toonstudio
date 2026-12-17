@@ -76,7 +76,7 @@ const HUD_ACTION_CLASS = cn(
 );
 
 const ZOOM_INPUT_CLASS = cn(
-  "h-9 w-[4.25rem] rounded-lg border border-line/80 bg-card px-2 pr-5 text-right text-xs font-bold tabular-nums text-fg",
+  "h-11 w-[4.25rem] rounded-lg border border-line/80 bg-card px-2 pr-5 text-right text-xs font-bold tabular-nums text-fg",
   "placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
 );
 
@@ -161,7 +161,7 @@ function ZoomPresetButton({
         if (available) onSelect(preset);
       }}
       className={cn(
-        "h-8 min-w-10 rounded-lg border border-line/70 bg-card px-2 text-xs font-bold tabular-nums text-fg-2",
+        "h-11 min-w-11 rounded-lg border border-line/70 bg-card px-2 text-xs font-bold tabular-nums text-fg-2",
         "hover:border-line-strong hover:bg-raised hover:text-fg",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,

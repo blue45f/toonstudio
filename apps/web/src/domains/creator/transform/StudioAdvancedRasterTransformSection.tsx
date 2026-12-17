@@ -150,12 +150,28 @@ export function StudioAdvancedRasterTransformSection({
     createRasterMeshLattice(safeW, safeH, 4, 4),
   );
   const [busy, setBusy] = useState<boolean>(false);
-  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const t = useT();
   // MediBang 메시 변형의 Vertical Link·Horizontal Link — 선택 제어점의 세로줄·가로줄을 함께 옮긴다.
   const [meshLink, setMeshLink] = useState<RasterMeshNodeLink>({});
 
   const quadValidation = useMemo(() => validateCornerPinQuad(quad), [quad]);
+  const quadIsIdentity = useMemo(() => {
+    const identity = createIdentityCornerPinQuad(safeW, safeH);
+    return (Object.keys(identity) as CornerPinKey[]).every(
+      (key) => quad[key].x === identity[key].x && quad[key].y === identity[key].y,
+    );
+  }, [quad, safeW, safeH]);
+  const latticeIsIdentity = useMemo(() => {
+    const identity = createRasterMeshLattice(safeW, safeH, meshRows, meshCols);
+    return (
+      lattice.nodes.length === identity.nodes.length &&
+      lattice.nodes.every(
+        (node, index) =>
+          node.x === identity.nodes[index]?.x && node.y === identity.nodes[index]?.y,
+      )
+    );
+  }, [lattice, safeW, safeH, meshRows, meshCols]);
   const controlsLocked = disabled || busy;
 
   const updateCornerCoordinate = (
@@ -207,9 +223,10 @@ export function StudioAdvancedRasterTransformSection({
         ),
       );
       onCommitImageSrc(nextSrc);
-      setStatusNote("원근·사다리꼴 변형을 이미지에 반영했어요.");
-    } catch (err) {
-      setStatusNote(err instanceof Error ? err.message : "원근 변형 처리 중 오류가 발생했어요.");
+      setQuad(createIdentityCornerPinQuad(safeW, safeH));
+      setStatusNote({ tone: "success", text: "원근·사다리꼴 변형을 이미지에 반영했어요. 사각형은 초기 상태로 되돌렸어요." });
+    } catch {
+      setStatusNote({ tone: "error", text: "원근 변형을 적용하지 못했어요. 다시 시도해 주세요." });
     } finally {
       setBusy(false);
     }
@@ -228,9 +245,10 @@ export function StudioAdvancedRasterTransformSection({
         ),
       );
       onCommitImageSrc(nextSrc);
-      setStatusNote("메쉬 변형을 이미지에 반영했어요.");
-    } catch (err) {
-      setStatusNote(err instanceof Error ? err.message : "메쉬 변형 처리 중 오류가 발생했어요.");
+      setLattice(createRasterMeshLattice(safeW, safeH, meshRows, meshCols));
+      setStatusNote({ tone: "success", text: "메쉬 변형을 이미지에 반영했어요. 격자는 초기 상태로 되돌렸어요." });
+    } catch {
+      setStatusNote({ tone: "error", text: "메쉬 변형을 적용하지 못했어요. 다시 시도해 주세요." });
     } finally {
       setBusy(false);
     }
@@ -253,9 +271,9 @@ export function StudioAdvancedRasterTransformSection({
         return applyOrientedBboxTransform(srcImage, sourceObb, alignedObb);
       });
       onCommitImageSrc(nextSrc);
-      setStatusNote("회전 방향(OBB) 기준 정렬을 이미지에 반영했어요.");
-    } catch (err) {
-      setStatusNote(err instanceof Error ? err.message : "회전 방향 정렬 처리 중 오류가 발생했어요.");
+      setStatusNote({ tone: "success", text: "회전 방향 기준 정렬을 이미지에 반영했어요." });
+    } catch {
+      setStatusNote({ tone: "error", text: "회전 방향 정렬을 적용하지 못했어요. 다시 시도해 주세요." });
     } finally {
       setBusy(false);
     }
@@ -275,11 +293,16 @@ export function StudioAdvancedRasterTransformSection({
     >
       {statusNote ? (
         <p
-          role="status"
+          role={statusNote.tone === "error" ? "alert" : "status"}
           aria-live="polite"
-          className="rounded-md border border-accent/35 bg-accent-soft/30 px-2.5 py-1.5 text-xs text-fg"
+          className={cn(
+            "rounded-md border px-2.5 py-1.5 text-xs text-fg",
+            statusNote.tone === "error"
+              ? "border-bad/40 bg-bad/10"
+              : "border-accent/35 bg-accent-soft/30",
+          )}
         >
-          {statusNote}
+          {statusNote.text}
         </p>
       ) : null}
 
@@ -418,7 +441,7 @@ export function StudioAdvancedRasterTransformSection({
             </button>
             <button
               type="button"
-              disabled={controlsLocked || !quadValidation.valid}
+              disabled={controlsLocked || !quadValidation.valid || quadIsIdentity}
               onClick={() => {
                 void handleCommitCornerPin();
               }}
@@ -427,7 +450,7 @@ export function StudioAdvancedRasterTransformSection({
                 "flex-1 border-accent bg-accent text-on-accent hover:brightness-105",
               )}
             >
-              원근 변형 적용
+              {busy ? "적용 중…" : quadIsIdentity ? "모서리를 옮기면 적용할 수 있어요" : "원근 변형 적용"}
             </button>
           </div>
         </div>
@@ -648,7 +671,7 @@ export function StudioAdvancedRasterTransformSection({
             </button>
             <button
               type="button"
-              disabled={controlsLocked}
+              disabled={controlsLocked || latticeIsIdentity}
               onClick={() => {
                 void handleCommitMesh();
               }}
@@ -657,7 +680,7 @@ export function StudioAdvancedRasterTransformSection({
                 "flex-1 border-accent bg-accent text-on-accent hover:brightness-105",
               )}
             >
-              메쉬 변형 적용
+              {busy ? "적용 중…" : latticeIsIdentity ? "제어점을 옮기면 적용할 수 있어요" : "메쉬 변형 적용"}
             </button>
           </div>
         </div>
