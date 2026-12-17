@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  checkDialogueAgainstVoiceCard,
+  checkGlossaryText,
+  deriveWorkDisplayValues,
+  summarizeWorkStyleSheet,
+  validateGlossary,
+  validateWorkMetadata,
+  voiceCardMissingFields,
+  type CharacterVoiceCard,
+  type GlossaryEntry,
+  type WorkMetadata,
+} from "./work-style-sheet-model";
+
+const glossary: GlossaryEntry[] = [
+  { id: "g1", standardForm: "마법검", forbiddenForms: ["마법 검", "매직소드"] },
+  { id: "g2", standardForm: "왕도", forbiddenForms: ["수도"] },
+];
+
+const metadata: WorkMetadata = {
+  title: "달빛 기사단",
+  subtitle: "첫 번째 맹세",
+  authorName: "작가",
+  genres: ["판타지", "액션", "판타지"],
+  ageRating: "teen",
+  serialStatus: "serializing",
+  synopsis: "기사단의 이야기",
+  tags: ["기사"],
+};
+
+const voiceCard: CharacterVoiceCard = {
+  characterId: "c1",
+  characterName: "루나",
+  speechLevel: "polite",
+  endingExamples: ["~예요"],
+  catchphrases: ["달이 보고 있어요"],
+  forbiddenExpressions: ["야, 너"],
+  addressTerms: [{ target: "단장", term: "단장님" }],
+};
+
+describe("용어집 금지 표기 검사", () => {
+  it("금지 표기를 등장 순서대로 찾고 표준 표기를 함께 알려 준다", () => {
+    const findings = checkGlossaryText("그는 마법 검을 들고 수도로 향했다.", glossary);
+    expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검", "수도"]);
+    expect(findings[0]?.standardForm).toBe("마법검");
+    expect(findings[0]?.index).toBe(3);
+  });
+
+  it("표준 표기만 쓴 본문에서는 아무것도 찾지 않는다", () => {
+    expect(checkGlossaryText("그는 마법검을 들고 왕도로 향했다.", glossary)).toHaveLength(0);
+    expect(checkGlossaryText("", glossary)).toHaveLength(0);
+    expect(checkGlossaryText("마법 검", [])).toHaveLength(0);
+  });
+
+  it("표준 표기와 겹치는 구간은 금지 표기로 세지 않는다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "마법검", forbiddenForms: ["법검"] },
+    ];
+    expect(checkGlossaryText("마법검을 들었다.", entries)).toHaveLength(0);
+    expect(checkGlossaryText("법검을 들었다.", entries)).toHaveLength(1);
+  });
+
+  it("금지 표기끼리 겹치면 더 긴 표기를 우선한다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "마법검", forbiddenForms: ["마법 검", "마법"] },
+    ];
+    const findings = checkGlossaryText("마법 검을 들었다.", entries);
+    expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검"]);
+  });
+
+  it("용어집 자체의 모순을 찾는다", () => {
+    const issues = validateGlossary([
+      { id: "a", standardForm: "왕도", forbiddenForms: ["왕도", "마법검"] },
+      { id: "b", standardForm: "왕도", forbiddenForms: [] },
+      { id: "c", standardForm: "마법검", forbiddenForms: [] },
+      { id: "d", standardForm: "  ", forbiddenForms: [] },
+    ]);
+    const codes = issues.map((issue) => issue.code);
+    expect(codes).toContain("glossary-duplicate-standard");
+    expect(codes).toContain("glossary-forbidden-equals-standard");
+    expect(codes).toContain("glossary-forbidden-is-other-standard");
+    expect(codes).toContain("glossary-empty-standard");
+    expect(validateGlossary(glossary)).toHaveLength(0);
+  });
+});
+
+describe("캐릭터 말투 카드", () => {
+  it("금지 표현이 든 대사를 찾는다", () => {
+    const findings = checkDialogueAgainstVoiceCard("야, 너 지금 뭐 하는 거예요?", voiceCard);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.foundExpression).toBe("야, 너");
+    expect(checkDialogueAgainstVoiceCard("단장님, 달이 보고 있어요.", voiceCard)).toHaveLength(0);
+  });
+
+  it("채우지 않은 항목을 누락 목록으로 돌려준다", () => {
+    expect(voiceCardMissingFields(voiceCard)).toEqual([]);
+    const empty: CharacterVoiceCard = {
+      characterId: "c2",
+      characterName: "미정",
+      endingExamples: [],
+      catchphrases: [],
+      forbiddenExpressions: [],
+      addressTerms: [],
+    };
+    expect(voiceCardMissingFields(empty)).toEqual([
+      "speechLevel",
+      "endingExamples",
+      "catchphrases",
+      "addressTerms",
+    ]);
+  });
+});
+
+describe("작품 메타데이터 단일 원본과 파생 표시값", () => {
+  it("제목·부제·장르·등급·상태를 한 줄 표시값으로 파생한다", () => {
+    const display = deriveWorkDisplayValues(metadata);
+    expect(display.displayTitle).toBe("달빛 기사단 — 첫 번째 맹세");
+    expect(display.genreLine).toBe("판타지 · 액션");
+    expect(display.metaLine.ko).toBe("판타지 · 액션 · 청소년 이용가 · 연재 중");
+    expect(display.missingFields).toEqual([]);
+  });
+
+  it("없는 값은 지어내지 않고 빼고 누락으로 보고한다", () => {
+    const display = deriveWorkDisplayValues({
+      title: "  ",
+      genres: [],
+      ageRating: "unrated",
+      serialStatus: "preparing",
+      tags: [],
+    });
+    expect(display.displayTitle).toBeNull();
+    expect(display.genreLine).toBeNull();
+    expect(display.metaLine.ko).toBe("연재 준비 중");
+    expect(display.missingFields).toEqual(["title", "authorName", "genres", "ageRating", "synopsis"]);
+  });
+
+  it("메타데이터 문제를 심각도와 함께 찾는다", () => {
+    const issues = validateWorkMetadata({
+      title: "",
+      genres: ["판타지", "판타지"],
+      ageRating: "unrated",
+      serialStatus: "preparing",
+      tags: [],
+    });
+    expect(issues.find((issue) => issue.code === "metadata-empty-title")?.severity).toBe("error");
+    expect(issues.map((issue) => issue.code)).toContain("metadata-duplicate-genre");
+    expect(issues.map((issue) => issue.code)).toContain("metadata-unrated");
+    expect(validateWorkMetadata(metadata).map((issue) => issue.code)).toEqual(["metadata-duplicate-genre"]);
+  });
+});
+
+describe("스타일 시트 전체 요약", () => {
+  it("error가 없으면 ready이고, 말투 카드 중복은 error로 막는다", () => {
+    const ok = summarizeWorkStyleSheet({ metadata, glossary, voiceCards: [voiceCard] });
+    expect(ok.ready).toBe(true);
+    expect(ok.glossaryCount).toBe(2);
+    expect(ok.incompleteVoiceCardNames).toEqual([]);
+
+    const duplicated = summarizeWorkStyleSheet({
+      metadata,
+      glossary,
+      voiceCards: [voiceCard, voiceCard],
+    });
+    expect(duplicated.ready).toBe(false);
+    expect(duplicated.issues.map((issue) => issue.code)).toContain("voice-card-duplicate-character");
+  });
+});

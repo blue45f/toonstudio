@@ -29,6 +29,7 @@ import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
+import { ProductionQualityGapsPanel } from "./quality-gaps/ProductionQualityGapsPanel";
 import {
   ProductionEmptyPipelinePreview,
   ProductionModuleVisualGrid,
@@ -666,6 +667,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             className="mt-6"
           />
         </Suspense>
+        <ProductionQualityGapsPanel />
         <ProductionModuleVisualGrid />
       </div>
     </div>
