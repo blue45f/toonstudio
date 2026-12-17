@@ -125,7 +125,8 @@ export function StudioColorPalettePanel({
               key={cnt}
               type="button"
               onClick={() => setSampleCount(cnt)}
-              className={`rounded-md px-2 py-0.5 font-medium transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none ${
+              aria-pressed={sampleCount === cnt}
+              className={`rounded-md px-2 py-0.5 font-medium pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none ${
                 sampleCount === cnt
                   ? "bg-accent text-on-accent font-semibold shadow-sm"
                   : "text-fg-3 hover:text-fg"
@@ -138,9 +139,9 @@ export function StudioColorPalettePanel({
       </div>
 
       {error ? (
-        <p className="text-xs text-bad">{error}</p>
+        <p role="alert" className="text-xs text-bad">{error}</p>
       ) : busy ? (
-        <p className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.analyzing", "이미지의 고유 배색을 분석하는 중…")}</p>
+        <p role="status" className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.analyzing", "이미지의 고유 배색을 분석하는 중…")}</p>
       ) : colors.length === 0 ? (
         <p className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.noColors", "추출할 색이 없어요(투명 이미지).")}</p>
       ) : (
@@ -160,7 +161,7 @@ export function StudioColorPalettePanel({
               const copyStatus = copyFeedback.statusFor(`swatch:${hex}`);
               const isCopied = copyStatus === "copied";
               const copyFailed = copyStatus === "failed";
-              const statusCopy = isCopied ? "복사 완료" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "복사 실패") : "선택 및 복사";
+              const statusCopy = isCopied ? "복사 완료" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : "선택 및 복사";
               return (
                 <button
                   key={hex}
@@ -191,7 +192,7 @@ export function StudioColorPalettePanel({
                     ) : null}
                   </span>
                   <span className="font-mono text-xs text-fg-3 group-hover:text-fg tracking-tight">
-                    {isCopied ? "복사됨" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "복사 실패") : hex}
+                    {isCopied ? "복사됨" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : hex}
                   </span>
                 </button>
               );
@@ -244,7 +245,7 @@ export function StudioColorPalettePanel({
 
       {!error && (
         <p className="text-xs leading-relaxed text-fg-3">
-          모든 추출을 브라우저 안에서 빠르게 처리해서 서버 비용이 들지 않아요. 스와치를 클릭하면 바로 주 색이 되고 클립보드에도 복사돼요.
+          스와치를 누르면 주 색으로 적용하고 색 코드도 복사해요.
         </p>
       )}
     </div>

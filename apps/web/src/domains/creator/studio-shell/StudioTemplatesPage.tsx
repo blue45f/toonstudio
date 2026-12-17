@@ -175,7 +175,7 @@ function TemplatePreview({
               : bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting")}
           </p>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            {bt("미리보기와 같은 페이지·컷·레이어 구조를 새 프로젝트에 전달해요. 원본 프로젝트는 변경하지 않아요.", "The previewed pages, panels and layer structure are handed to a new project without changing originals.")}
+            {bt("템플릿 구조 정보를 새 프로젝트에 저장해요. 페이지·컷·레이어 자동 생성은 아직 연결되지 않았어요. 원본 프로젝트는 변경하지 않아요.", "Template structure info is saved to a new project. Automatic page, panel and layer creation is not connected yet. Originals stay unchanged.")}
           </p>
         </div>
       </div>
