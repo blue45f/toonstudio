@@ -156,9 +156,8 @@ export function TasteOnboardingPage() {
   const recommendedTitles = useMemo(() => {
     const codeKeywords = TASTE_CODE_OPTIONS.filter((opt) => selectedCodes.includes(opt.id))
       .flatMap((opt) => opt.keywords);
-    const eligible = popular.filter((title) => {
-      if (selectedFormat !== "all" && title.type !== selectedFormat) return false;
-      if (selectedStatus !== "all" && title.status !== selectedStatus) return false;
+    // 연령·회피 태그는 안전 조건이라 폴백에서도 절대 풀지 않는다. 형식·상태만 완화한다.
+    const passesSafety = (title: Title): boolean => {
       if (contentIntensity === "gentle" && (title.ageRating === "19" || title.ageRating === "15")) {
         return false;
       }
@@ -170,8 +169,13 @@ export function TasteOnboardingPage() {
         if (avoidTags.some((avoid) => tagSet.has(avoid.toLowerCase()))) return false;
       }
       return true;
+    };
+    const eligible = popular.filter((title) => {
+      if (selectedFormat !== "all" && title.type !== selectedFormat) return false;
+      if (selectedStatus !== "all" && title.status !== selectedStatus) return false;
+      return passesSafety(title);
     });
-    const pool = eligible.length > 0 ? eligible : popular;
+    const pool = eligible.length > 0 ? eligible : popular.filter(passesSafety);
     const score = (title: Title): number => {
       let pts = 0;
       if (title.genres.some((genre) => selectedGenres.includes(genre))) pts += 10;
