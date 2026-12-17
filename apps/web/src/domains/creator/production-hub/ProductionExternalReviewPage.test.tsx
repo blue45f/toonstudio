@@ -384,7 +384,7 @@ describe("ProductionExternalReviewPage", () => {
       toJSON: () => ({}),
     });
     fireEvent.click(pinSurface, { clientX: 140, clientY: 40 });
-    expect(screen.getByText("선택된 핀 좌표: X 70% · Y 40%")).toBeTruthy();
+    expect(screen.getByText("이미지 1 선택된 핀 좌표: X 70% · Y 40%")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "게스트 편집자" } });
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "말풍선 간격을 넓혀 주세요" } });
@@ -396,7 +396,7 @@ describe("ProductionExternalReviewPage", () => {
       expect.objectContaining({
         reviewerName: "게스트 편집자",
         decision: "comment",
-        note: "[pin: 70%, 40%] 말풍선 간격을 넓혀 주세요",
+        note: "[pin: img1 70%, 40%] 말풍선 간격을 넓혀 주세요",
       }),
     ));
     expect(await screen.findByText("X 70% · Y 40%")).toBeTruthy();
