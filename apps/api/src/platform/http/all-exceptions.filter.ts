@@ -52,6 +52,28 @@ function safe5xxMetadata(exception: unknown): Record<string, unknown> {
   };
 }
 
+/**
+ * 서버 로그용 스택. 응답과 달리 프레임은 남기되, 메시지 첫 줄은 자격증명·사용자 입력이
+ * 섞일 수 있어 제외하고 안전한 오류 이름과 `at ...` 프레임만 원인 체인까지 모은다.
+ */
+function errorStackForLog(exception: unknown): string | undefined {
+  const sections: string[] = [];
+  const seen = new Set<unknown>();
+  let current: unknown = exception;
+  while (current instanceof Error && !seen.has(current) && sections.length < 5) {
+    seen.add(current);
+    const name = /^[A-Za-z][A-Za-z0-9_.-]{0,80}$/u.test(current.name)
+      ? current.name
+      : "Error";
+    const frames = typeof current.stack === "string"
+      ? current.stack.split("\n").filter((line) => /^\s+at\s/u.test(line))
+      : [];
+    sections.push([name, ...frames].join("\n"));
+    current = current.cause;
+  }
+  return sections.length > 0 ? sections.join("\nCaused by: ") : undefined;
+}
+
 function requestId(request: RequestWithId): string {
   const loggerId = request.id;
   if (typeof loggerId === "string" && SAFE_MACHINE_TOKEN.test(loggerId)) return loggerId;
@@ -69,6 +91,7 @@ function requestId(request: RequestWithId): string {
  * - 5xx는 비밀이 될 수 있는 message/details를 제거하되, 클라이언트가 안전하게 분기할 수 있는
  *   code/capability/retryable/retryAfterSeconds/incidentId만 허용 목록으로 보존한다.
  * - 모든 오류 응답에 path/timestamp/requestId를 추가하고 5xx는 공유 캐시에 저장하지 않는다.
+ * - 5xx 서버 로그에는 원본 예외의 원인 체인 스택 프레임을 남겨 근본 원인을 추적할 수 있게 한다.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -109,6 +132,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (retryAfterSeconds) response.setHeader("Retry-After", String(retryAfterSeconds));
       const incidentId = safeToken(metadata.incidentId);
       if (incidentId) response.setHeader("X-Incident-Id", incidentId);
+      // 정규화된 예외가 아닌 원본을 기록해야 DB 장애처럼 치환된 경우에도 근본 원인이 남는다.
+      const stack = errorStackForLog(exception);
       this.logger.error(JSON.stringify({
         event: "http_request_failed",
         method: request.method,
@@ -118,6 +143,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ...(metadata.code ? { code: metadata.code } : {}),
         ...(metadata.capability ? { capability: metadata.capability } : {}),
         ...(incidentId ? { incidentId } : {}),
+        ...(stack ? { stack } : {}),
       }));
     }
 

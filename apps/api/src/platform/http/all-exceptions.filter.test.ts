@@ -164,13 +164,18 @@ describe("AllExceptionsFilter credential boundary", () => {
   });
 
   it("maps an uncaught database availability error to a retryable 503 without driver details", () => {
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logger = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined);
     const { host, json, setHeader, status } = boundary("/api/legacy-db-path");
+    const driverError = Object.assign(new Error("compute time quota exceeded"), {
+      code: "53000",
+    });
+    driverError.stack =
+      "Error: compute time quota exceeded\n"
+      + "    at runQuery (/srv/pg-connection.ts:88:9)";
 
-    new AllExceptionsFilter().catch(
-      Object.assign(new Error("compute time quota exceeded"), { code: "53000" }),
-      host,
-    );
+    new AllExceptionsFilter().catch(driverError, host);
 
     expect(status).toHaveBeenCalledWith(503);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({
@@ -182,6 +187,36 @@ describe("AllExceptionsFilter credential boundary", () => {
     }));
     expect(setHeader).toHaveBeenCalledWith("Retry-After", "30");
     expect(JSON.stringify(json.mock.calls)).not.toContain("quota");
+    // 503으로 치환돼도 서버 로그에는 원본 드라이버 오류의 스택이 남는다.
+    const log = JSON.parse(String(logger.mock.calls[0]?.[0])) as { stack?: string };
+    expect(log.stack).toContain("at runQuery (/srv/pg-connection.ts:88:9)");
+    expect(JSON.stringify(logger.mock.calls)).not.toContain("quota");
+  });
+
+  it("keeps root-cause stack frames in the 5xx server log without leaking them or messages", () => {
+    const logger = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined);
+    const { host, json, status } = boundary("/api/catalog/unknown");
+    const rootCause = new Error("connect postgresql://operator:secret@db.example failed");
+    rootCause.stack =
+      "Error: connect postgresql://operator:secret@db.example failed\n"
+      + "    at queryCatalog (/srv/catalog-repository.ts:42:11)";
+    const failure = new Error("catalog load failed", { cause: rootCause });
+    failure.stack =
+      "Error: catalog load failed\n"
+      + "    at loadCatalog (/srv/catalog-service.ts:17:5)";
+
+    new AllExceptionsFilter().catch(failure, host);
+
+    expect(status).toHaveBeenCalledWith(500);
+    const log = JSON.parse(String(logger.mock.calls[0]?.[0])) as { stack?: string };
+    expect(log.stack).toContain("at loadCatalog (/srv/catalog-service.ts:17:5)");
+    expect(log.stack).toContain("Caused by: Error");
+    expect(log.stack).toContain("at queryCatalog (/srv/catalog-repository.ts:42:11)");
+    expect(JSON.stringify(logger.mock.calls)).not.toContain("operator");
+    expect(JSON.stringify(json.mock.calls)).not.toContain("loadCatalog");
+    expect(JSON.stringify(json.mock.calls)).not.toContain("operator");
   });
 
   it("overrides shared cache policies with no-store on 5xx so outages are never edge-cached", () => {
