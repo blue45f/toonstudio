@@ -269,7 +269,7 @@ function RendererPanel() {
         )}
       </p>
 
-      <div role="group" className="mt-7 rounded-[1.75rem] border border-line/70 bg-panel/65 p-4 sm:p-6" aria-label={bi("렌더링 파이프라인", "Rendering pipeline")}>
+      <div role="group" className="mt-7 rounded-section border border-line/70 bg-panel/65 p-4 sm:p-6" aria-label={bi("렌더링 파이프라인", "Rendering pipeline")}>
         <ol className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
           {RENDER_STAGES.map((stage, index) => (
             <li key={stage.step.ko} className="flex flex-1 flex-col">
@@ -305,7 +305,7 @@ function RendererPanel() {
 
       <ResponsiveTable
         label={bi("렌더러 비교표", "Renderer comparison")}
-        wrapperClassName="mt-7 rounded-[1.75rem] border border-line/70"
+        wrapperClassName="mt-7 rounded-section border border-line/70"
         tableClassName="bg-card/60"
       >
           <caption className="sr-only">{bi("렌더러 비교표", "Renderer comparison")}</caption>
@@ -365,14 +365,14 @@ function ThreeDPanel() {
       </p>
       <div className="mt-7 grid gap-4 md:grid-cols-2">
         {THREE_D_CARDS.map((card) => (
-          <article key={card.name} className="rounded-[1.75rem] border border-line/70 bg-panel/65 p-5 sm:p-6">
+          <article key={card.name} className="rounded-section border border-line/70 bg-panel/65 p-5 sm:p-6">
             <h3 className="text-base font-bold text-fg"><StackName name={card.name} /></h3>
             <p className="mt-2 text-sm font-semibold text-accent">{bi(card.role.ko, card.role.en)}</p>
             <p className="mt-2.5 text-sm leading-7 text-fg-2">{bi(card.analogy.ko, card.analogy.en)}</p>
           </article>
         ))}
       </div>
-      <div className="mt-5 rounded-[1.75rem] border border-accent/25 bg-accent-soft/60 p-5">
+      <div className="mt-5 rounded-section border border-accent/25 bg-accent-soft/60 p-5">
         <p className="text-sm font-bold text-fg">{bi("브라우저와 무대 뒤 작업실", "Browser ↔ backstage")}</p>
         <p className="mt-2 text-sm leading-7 text-fg-2">
           {bi(
@@ -396,13 +396,13 @@ function VrmPanel() {
       </p>
       <div className="mt-7 grid gap-4 md:grid-cols-2">
         {VRM_CARDS.map((card) => (
-          <article key={card.title.ko} className="rounded-[1.75rem] border border-line/70 bg-panel/65 p-5 sm:p-6">
+          <article key={card.title.ko} className="rounded-section border border-line/70 bg-panel/65 p-5 sm:p-6">
             <h3 className="text-base font-bold text-fg">{bi(card.title.ko, card.title.en)}</h3>
             <p className="mt-2.5 text-sm leading-7 text-fg-2">{bi(card.body.ko, card.body.en)}</p>
           </article>
         ))}
       </div>
-      <div className="mt-5 rounded-[1.75rem] border border-line/70 bg-card/60 p-5">
+      <div className="mt-5 rounded-section border border-line/70 bg-card/60 p-5">
         <p className="text-sm font-bold text-fg">
           {bi("손을 컵 가까이 옮기는 일의 속뜻", "What moving a hand to a cup really means")}
         </p>
@@ -428,12 +428,12 @@ function AiPanel() {
       </p>
       <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {AI_CARDS.map((card) => (
-          <article key={card.title.ko} className="rounded-[1.75rem] border border-line/70 bg-panel/65 p-5 sm:p-6">
+          <article key={card.title.ko} className="rounded-section border border-line/70 bg-panel/65 p-5 sm:p-6">
             <h3 className="text-base font-bold text-fg">{bi(card.title.ko, card.title.en)}</h3>
             <p className="mt-2.5 text-sm leading-7 text-fg-2">{bi(card.body.ko, card.body.en)}</p>
           </article>
         ))}
-        <article className="rounded-[1.75rem] border border-accent/25 bg-accent-soft/60 p-5 sm:p-6">
+        <article className="rounded-section border border-accent/25 bg-accent-soft/60 p-5 sm:p-6">
           <h3 className="text-base font-bold text-fg">{bi("Studio Credit", "Studio Credit")}</h3>
           <p className="mt-2.5 text-sm leading-7 text-fg-2">
             {bi(
@@ -538,7 +538,7 @@ export function TechnologyStackShowcase() {
             aria-labelledby="stack-tab-renderer"
             tabIndex={0}
             hidden={active !== "renderer"}
-            className="rounded-[2rem] border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
+            className="rounded-4xl border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
           >
             <RendererPanel />
           </div>
@@ -548,7 +548,7 @@ export function TechnologyStackShowcase() {
             aria-labelledby="stack-tab-three-d"
             tabIndex={0}
             hidden={active !== "three-d"}
-            className="rounded-[2rem] border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
+            className="rounded-4xl border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
           >
             <ThreeDPanel />
           </div>
@@ -558,7 +558,7 @@ export function TechnologyStackShowcase() {
             aria-labelledby="stack-tab-vrm"
             tabIndex={0}
             hidden={active !== "vrm"}
-            className="rounded-[2rem] border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
+            className="rounded-4xl border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
           >
             <VrmPanel />
           </div>
@@ -568,7 +568,7 @@ export function TechnologyStackShowcase() {
             aria-labelledby="stack-tab-ai"
             tabIndex={0}
             hidden={active !== "ai"}
-            className="rounded-[2rem] border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
+            className="rounded-4xl border border-line/70 bg-card/40 p-5 shadow-sm sm:p-7"
           >
             <AiPanel />
           </div>

@@ -12,6 +12,7 @@
  *
  * env-gate: VITE_SURVEYDESK_URL 미설정 시 마운트되지 않는다.
  */
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { restStatusText } from "../../../shared/rest-status-i18n";
 import { createSurveyClient, DeskError, type Survey, type SurveyAnswerValue, type SurveyQuestion } from "@heejun/deskcloud";
 import { Check, MessageSquarePlus, Star, TriangleAlert, X } from "lucide-react";
@@ -148,7 +149,7 @@ export function NativeFeedback() {
       setMissing(new Set(missingIds));
       setFormError(restStatusText("rest.status.feedback.requiredMissing", "필수 항목을 입력해 주세요."));
       window.setTimeout(() => {
-        dialogRef.current?.querySelector<HTMLElement>("[data-survey-error]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        dialogRef.current?.querySelector<HTMLElement>("[data-survey-error]")?.scrollIntoView({ block: "center", behavior: preferredScrollBehavior() });
       }, 0);
       return;
     }

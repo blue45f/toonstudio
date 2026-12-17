@@ -24,7 +24,7 @@ import {
   reviewDecisionTone,
   reviewLaneLabel,
 } from "./production-labels";
-import { productionEpisodeRoomPath } from "./production-project-surfaces";
+import { productionEpisodeRoomPath, productionSurfacePath } from "./production-project-surfaces";
 import { formatProductionRelative } from "./production-format";
 import { ProductionAvatar, ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 
@@ -39,6 +39,7 @@ import {
 } from "./review-approval-surface-model";
 import { ProductionReviewPolicyEditor } from "./ProductionReviewPolicyEditor";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
+import { ProductionQualityToolLinks } from "./ProductionQualityToolLinks";
 import type { RoleTransitionSummary } from "./production-role-transition-model";
 
 const ConsensusPreview = lazyRetry(() => import("./ProductionCreativeReviewConsensusSuite").then((module) => ({ default: module.ProductionCreativeReviewConsensusSuite })), "ProductionReviewConsensusPreview");
@@ -264,10 +265,30 @@ export function ProductionReviewSurface({
         ) : (
           <ProductionEmptyState
             title={bt("검수 기준이 있는 회차가 없어요", "No episodes with review rules")}
-            description={bt("스토리, 그림, 제작, 권리별 검수 항목과 필수 승인 수를 정하면 여기에 모여요.", "Set review lanes and required approvals to see episodes here.")}
+            description={canManage
+              ? bt("스토리, 그림, 제작, 권리별 검수 항목과 필수 승인 수를 정하면 여기에 모여요.", "Set review lanes and required approvals to see episodes here.")
+              : bt("검수 기준은 프로젝트 관리자가 정해요. 기준이 생기면 검수할 회차가 여기에 모여요.", "A project manager sets the review rules. Episodes to review appear here once rules exist.")}
+            action={canManage ? (
+              <a
+                href="#production-review-policy"
+                onClick={() => document.getElementById("production-review-policy")?.focus({ preventScroll: true })}
+                className="inline-flex min-h-11 items-center rounded-lg bg-accent/10 px-3 text-xs font-bold text-accent outline-none hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {bt("검수 기준 정하러 가기", "Set review rules")}
+              </a>
+            ) : (
+              <Link
+                to={productionSurfacePath(aggregate.projectId, "settings")}
+                className="inline-flex min-h-11 items-center rounded-lg bg-accent/10 px-3 text-xs font-bold text-accent outline-none hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {bt("팀 설정에서 참여자 확인", "See members in team settings")}
+              </Link>
+            )}
           />
         )}
       </ProductionSectionCard>
+
+      <ProductionQualityToolLinks tools={["comment-triage", "cut-alt-text"]} />
 
       {!hasDeepLinkCoordinates ? workspace : null}
 

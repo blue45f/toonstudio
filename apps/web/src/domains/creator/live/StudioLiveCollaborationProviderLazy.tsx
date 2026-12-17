@@ -118,6 +118,8 @@ const StudioLiveRuntime = memo(function StudioLiveRuntime({
 const STUDIO_LIVE_OWNER_ROOM_SESSION_KEY = "toonspectrum:studio-live-owner-room:v1";
 const STUDIO_LIVE_INSTANT_PREFIX = "work-instant-";
 const STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT = "toonstudio:studio-live-activate";
+// 첫 화면 경로에는 협업 본체를 싣지 않고, 이만큼 지난 뒤 배경에서 연다.
+const STUDIO_LIVE_BACKGROUND_ACTIVATION_DELAY_MS = 1_500;
 
 function hasJoinedOrInvitedCollaborationRoom(workId: string): boolean {
   if (typeof window === "undefined") return false;
@@ -253,6 +255,18 @@ export function StudioLiveCollaborationProviderLazy({
     window.addEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleHuddleClose);
     return () => window.removeEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleHuddleClose);
   }, [hasParticipantSession, sessionOwnerId]);
+
+  // 소유자 즉석 방은 주소창의 ?room= 주소가 곧 공유 링크다. 첫 화면을 그린 뒤 배경에서 활성화 신호를 보내
+  // 이 공급자와 편집기 전송 인증(use-studio-live-transport-auth.ts)을 함께 열어, 링크로 들어온 참여자가 소유자를 바로 만나게 한다.
+  // 편집기 전송 인증은 이 신호로만 열리므로, 다른 경로(허들 열기 등)로 본체가 먼저 깨어나도 타이머를 지우지 않는다.
+  const deferredBySoloRoomGate = hasParticipantSession && !shouldActivateStudioLiveRuntime(props, false);
+  useEffect(() => {
+    if (!deferredBySoloRoomGate || typeof window === "undefined") return;
+    const backgroundActivation = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT));
+    }, STUDIO_LIVE_BACKGROUND_ACTIVATION_DELAY_MS);
+    return () => window.clearTimeout(backgroundActivation);
+  }, [deferredBySoloRoomGate]);
 
   // runtime의 props에서 editor children을 제외한다. context 전달로 바깥이 렌더되어도
   // memo 형제는 다시 실행되지 않아 매 render 새 value를 만드는 본체와 피드백 루프가 없다.

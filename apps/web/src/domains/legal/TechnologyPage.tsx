@@ -336,8 +336,8 @@ export function TechnologyPage() {
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
           {bi(
-            "이 허브에서 설명하는 렌더러와 3D 배경, 협업 기능이 실제 서비스에서 어떻게 움직이는지는 제품 투어에서 챕터별로 볼 수 있습니다. 드로잉 챕터는 1분 48초, 3D 배경 챕터는 3분 48초, 협업과 제작 관리 챕터는 5분 54초에 시작하며 이 페이지의 기술 설명과 바로 이어집니다.",
-            "The renderer, 3D sets and collaboration this hub explains can be watched chapter by chapter in the product tour. The drawing (1:48), 3D sets (3:48) and production (5:54) chapters continue directly from the explanations on this page.",
+            "이 허브에서 설명하는 렌더러와 3D 배경, 협업 기능이 실제 서비스에서 어떻게 움직이는지는 제품 투어에서 챕터별로 볼 수 있습니다. 드로잉 챕터는 1분 48초, 3D 배경 챕터는 3분 48초, 협업과 제작 관리 챕터는 6분 48초에 시작하며 이 페이지의 기술 설명과 바로 이어집니다.",
+            "The renderer, 3D sets and collaboration this hub explains can be watched chapter by chapter in the product tour. The drawing (1:48), 3D sets (3:48) and production (6:48) chapters continue directly from the explanations on this page.",
           )}
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상과 연동 안내", "Product tour and integration guide")}>

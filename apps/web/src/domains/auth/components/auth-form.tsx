@@ -520,7 +520,7 @@ export function AuthForm({
                           <div className="mb-3 flex items-center gap-3">
                             <div
                               aria-hidden="true"
-                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[oklch(0.95_0.01_85/0.16)] text-xl font-bold text-fg shadow-[0_1px_0_oklch(0.95_0.01_85/0.12)_inset]"
+                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-on-scrim/15 text-xl font-bold text-fg shadow-[var(--atelier-specular-top)]"
                               style={{ background: avatarBackground }}
                             >
                               {avatarImage ? (
@@ -548,6 +548,7 @@ export function AuthForm({
                               type="file"
                               accept="image/png,image/jpeg,image/webp"
                               className="sr-only"
+                              tabIndex={-1}
                               onChange={onAvatarImageChange}
                             />
                             <button
@@ -622,7 +623,7 @@ export function AuthForm({
                                   )}
                                 >
                                   <span
-                                    className="size-7 shrink-0 rounded-lg border border-[oklch(0.95_0.01_85/0.14)]"
+                                    className="size-7 shrink-0 rounded-lg border border-on-scrim/15"
                                     style={{
                                       background: `radial-gradient(circle at 32% 24%, ${preset.accent}, transparent 35%), linear-gradient(145deg, ${preset.color}, oklch(0.26 0.04 60))`,
                                     }}
@@ -1006,14 +1007,18 @@ export function AuthForm({
                     <span className="text-lg leading-none" aria-hidden="true">
                       
                     </span>
-                    Apple로 계속하기
+                    {authFormCopy(
+                      "domains.auth.components.auth.modal",
+                      "ko",
+                      "Apple로 계속하기"
+                    )}
                   </button>
                 )}
                 {providers.github && (
                   <button
                     type="button"
                     onClick={() => signIn("github")}
-                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-[oklch(0.22_0.015_70)] text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
                     {authFormCopy(

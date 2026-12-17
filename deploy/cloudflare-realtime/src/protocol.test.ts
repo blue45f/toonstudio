@@ -276,6 +276,18 @@ describe("realtime protocol", () => {
       ).ok,
     ).toBe(true);
 
+    // 댓글 공개 범위를 바꾼 변경(visibility)도 같은 무효화 신호로 받아야 한다.
+    expect(
+      parseRealtimeClientMessage(
+        publish("comments", {
+          kind: "comment.changed",
+          threadId: "thread-1",
+          activitySequence: "43",
+          change: "visibility",
+        }),
+      ).ok,
+    ).toBe(true);
+
     expect(
       parseRealtimeClientMessage(
         publish("screen-signaling", {

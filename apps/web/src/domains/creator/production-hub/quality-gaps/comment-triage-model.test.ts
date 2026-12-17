@@ -250,3 +250,27 @@ describe("comment-triage-model 정렬·집계", () => {
     expect(summary.bySeverity.blocker).toBe(0);
   });
 });
+
+describe("comment-triage-model 오류 전이와 정렬 동점", () => {
+  it("이미 검증된 댓글은 다시 검증할 수 없고, 표시 없는 댓글은 되돌릴 수 없다", () => {
+    const verified = item({
+      id: "c1",
+      status: "accepted",
+      resolution: { resolvedBy: "creator", resolvedAt: "t1" },
+      verification: { verifiedBy: "reviewer", verifiedAt: "t2" },
+    });
+    expect(verifyCommentResolution(verified, { actorId: "other", at: "t3" })).toMatchObject({
+      ok: false,
+      code: "already-verified",
+    });
+    expect(rejectCommentVerification(item({ id: "c2" }))).toMatchObject({
+      ok: false,
+      code: "not-resolved",
+    });
+  });
+
+  it("심각도·상태·작성 시각이 같으면 id 순으로 정렬해 순서가 흔들리지 않는다", () => {
+    const sorted = sortCommentTriageItems([item({ id: "c-b" }), item({ id: "c-a" })]);
+    expect(sorted.map((entry) => entry.id)).toEqual(["c-a", "c-b"]);
+  });
+});

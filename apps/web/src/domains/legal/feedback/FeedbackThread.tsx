@@ -7,6 +7,11 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { useApp } from "@/shared/lib/store";
 import { legalStatusText } from "../legal-status-i18n";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("feedback", ko, en);
+
 import { feedbackTimeLabel } from "@toonstudio/contracts/feedback";
 import {
   assertFeedbackComments,
@@ -107,7 +112,7 @@ function ReplyComposer({
   return (
     <form
       className={`fb-form fb-reply-form${compact ? " fb-inline-reply-form" : ""}`}
-      aria-label={`${label} 작성`}
+      aria-label={bi(`${label} 작성`, `Write ${label}`)}
       aria-busy={sending}
       onSubmit={submit}
     >
@@ -121,15 +126,15 @@ function ReplyComposer({
         maxLength={MAX_REPLY_LENGTH}
         disabled={sending}
         placeholder={compact
-          ? "상대의 의견에 이어질 답글을 남겨 주세요."
-          : "같은 증상, 추가 정보, 해결 방법을 공유해 주세요."}
+          ? bi("상대의 의견에 이어질 답글을 남겨 주세요.", "Write a reply to this comment.")
+          : bi("같은 증상, 추가 정보, 해결 방법을 공유해 주세요.", "Share the same symptom, extra details, or a workaround.")}
       />
       {readOnly ? (
-        <p className="fb-caption">입력 내용은 그대로 있어요. 목록을 다시 확인한 뒤 등록해 주세요.</p>
+        <p className="fb-caption">{bi("입력 내용은 그대로 있어요. 목록을 다시 확인한 뒤 등록해 주세요.", "Your text is kept. Check the list again, then post.")}</p>
       ) : null}
       <div className="fb-row">
         <span className="fb-caption">
-          개인정보는 남기지 마세요. · {value.length}/{MAX_REPLY_LENGTH}
+          {bi("개인정보는 남기지 마세요.", "Do not include personal information.")} · {value.length}/{MAX_REPLY_LENGTH}
         </span>
         <span className="fb-reply-submit-actions">
           {onCancel ? (
@@ -140,7 +145,7 @@ function ReplyComposer({
               disabled={sending}
             >
               <X size={12} aria-hidden="true" />
-              취소
+              {bi("취소", "Cancel")}
             </button>
           ) : null}
           <button
@@ -149,12 +154,12 @@ function ReplyComposer({
             disabled={sending || readOnly || !value.trim()}
           >
             <Send size={13} aria-hidden="true" />
-            {sending ? "등록 중…" : compact ? "답글 등록" : "댓글 등록"}
+            {sending ? bi("등록 중…", "Posting…") : compact ? bi("답글 등록", "Post reply") : bi("댓글 등록", "Post comment")}
           </button>
         </span>
       </div>
       <p className="fb-caption">
-        {onCancel ? "⌘/Ctrl + Enter로 등록 · Esc로 답글 닫기" : "⌘/Ctrl + Enter로 등록"}
+        {onCancel ? bi("⌘/Ctrl + Enter로 등록 · Esc로 답글 닫기", "⌘/Ctrl + Enter to post · Esc to close") : bi("⌘/Ctrl + Enter로 등록", "⌘/Ctrl + Enter to post")}
       </p>
     </form>
   );
@@ -197,7 +202,7 @@ function ReplyItem({
         <strong>{reply.author.name}</strong>
         {reply.isOfficial ? (
           <span className="fb-official">
-            <ShieldCheck size={13} aria-hidden="true" />운영자
+            <ShieldCheck size={13} aria-hidden="true" />{bi("운영자", "Operator")}
           </span>
         ) : null}
         <time dateTime={reply.createdAt}>{feedbackTimeLabel(reply.createdAt)}</time>
@@ -213,14 +218,14 @@ function ReplyItem({
             onClick={() => replyOpen ? onCancelReply() : onOpenReply(reply)}
           >
             <ReplyIcon size={12} aria-hidden="true" />
-            답글
+            {bi("답글", "Reply")}
           </button>
         </div>
       ) : null}
       {replyOpen ? (
         <ReplyComposer
           id={composerId}
-          label={`${reply.author.name}님에게 답글`}
+          label={bi(`${reply.author.name}님에게 답글`, `Reply to ${reply.author.name}`)}
           value={drafts[replyDraftKey(reply.id)] ?? ""}
           sending={sendingKey === replyDraftKey(reply.id)}
           readOnly={readOnly}
@@ -381,7 +386,7 @@ export function FeedbackThread({
       });
       clearDraft(key);
       if (parentId) setActiveParentId(null);
-      setSuccess(parentId ? "답글을 등록했어요." : "댓글을 등록했어요.");
+      setSuccess(parentId ? bi("답글을 등록했어요.", "Reply posted.") : bi("댓글을 등록했어요.", "Comment posted."));
       onAdded(reply);
     } catch (cause) {
       setSendError(await getApiErrorMessage(
@@ -395,8 +400,8 @@ export function FeedbackThread({
   }
 
   return (
-    <section className="fb-thread" aria-label="댓글과 운영자 답변">
-      <h4>함께 나누는 의견</h4>
+    <section className="fb-thread" aria-label={bi("댓글과 운영자 답변", "Comments and operator replies")}>
+      <h4>{bi("함께 나누는 의견", "Shared opinions")}</h4>
       {loading ? (
         <p role="status" className="fb-caption">{legalStatusText("legal.status.feedbackThread.loading", "댓글을 불러오고 있어요.")}</p>
       ) : loadError ? (
@@ -440,7 +445,7 @@ export function FeedbackThread({
       {userId ? (
         <ReplyComposer
           id={`${id}-reply`}
-          label="공개 댓글"
+          label={bi("공개 댓글", "Public comment")}
           value={drafts[ROOT_DRAFT] ?? ""}
           sending={sendingKey === ROOT_DRAFT}
           readOnly={readOnly}
@@ -448,7 +453,7 @@ export function FeedbackThread({
           onSubmit={() => void send(null)}
         />
       ) : (
-        <p className="fb-notice">로그인하면 댓글과 답글을 남길 수 있어요.</p>
+        <p className="fb-notice">{bi("로그인하면 댓글과 답글을 남길 수 있어요.", "Sign in to leave comments and replies.")}</p>
       )}
       {sendError ? <p className="fb-error" role="alert">{sendError}</p> : null}
       <p className="fb-success" role="status">{success}</p>

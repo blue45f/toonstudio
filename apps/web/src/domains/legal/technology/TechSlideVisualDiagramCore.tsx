@@ -171,7 +171,7 @@ export function WorkflowEightStageDiagram({ locale, arrowMarkerUrl }: DiagramPro
   return (
     <g>
       <text x={32} y={36} fontSize={13} fontWeight={800} fill={FOREST} letterSpacing="0.06em">
-        {t(locale, "직군별 8단계 연속 제작 파이프라인", "EIGHT-STAGE CONTINUOUS ROLE WORKFLOW")}
+        {t(locale, "직군별 세부 공정 8개 — 정본 5단계 안의 역할 흐름", "EIGHT SUB-STEPS INSIDE THE FIVE PRODUCTION STAGES")}
       </text>
       <text x={808} y={36} textAnchor="end" fontSize={11.5} fontWeight={700} fill={INK3}>
         {t(locale, "1인 작가 · 분업 팀 공용 단일 프로젝트", "Shared Project for Solo & Studio Teams")}

@@ -364,7 +364,7 @@ export function HybridBillingMeteringTabView({
               >
                 <span className="text-sm font-bold text-fg">{plan.nameKo}</span>
                 <span className="mt-1 text-base font-bold text-accent eco-sdk-num">
-                  {displayPrice === 0 ? bt("₩0 영구 무료", "₩0 Free Forever") : `${formatKrw(displayPrice)} / 월`}
+                  {displayPrice === 0 ? bt("베타 기간 무료", "Free during beta") : `${formatKrw(displayPrice)} / 월`}
                 </span>
                 <span className="mt-1 text-xs font-normal leading-5 text-fg-2">{plan.summaryKo}</span>
                 <span className="mt-2 text-xs text-fg-3 eco-sdk-num">
@@ -435,7 +435,7 @@ export function HybridBillingMeteringTabView({
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-fg">{op.labelKo}</p>
                     <p className="text-xs text-fg-3 eco-sdk-num">
-                      {op.guaranteedZeroCredit ? bt("₩0 영구 무료 (0 크레딧)", "₩0 Always Free (0 cr)") : `${op.unitCredits} 크레딧 / 회`}
+                      {op.guaranteedZeroCredit ? bt("0크레딧 경로", "Zero-credit path") : `${op.unitCredits} 크레딧 / 회`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

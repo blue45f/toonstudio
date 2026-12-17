@@ -54,19 +54,25 @@ export function RatingInput({
           {Array.from({ length: 5 }).map((_, i) => {
             const base = i + 1;
             return (
-              <span key={i} className="relative inline-flex min-h-11 items-center">
+              <span key={i} className="relative inline-flex min-h-11 min-w-12 items-center justify-center">
                 {/* 왼쪽 절반 = 0.5 */}
                 <button
                   type="button"
                   aria-label={`${base - 0.5}점`}
+                  aria-pressed={value === base - 0.5}
                   onMouseEnter={() => setHover(base - 0.5)}
+                  onFocus={() => setHover(base - 0.5)}
+                  onBlur={() => setHover(null)}
                   onClick={() => onChange(base - 0.5)}
                   className="absolute inset-y-0 left-0 z-10 min-h-11 w-1/2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
                 <button
                   type="button"
                   aria-label={`${base}점`}
+                  aria-pressed={value === base}
                   onMouseEnter={() => setHover(base)}
+                  onFocus={() => setHover(base)}
+                  onBlur={() => setHover(null)}
                   onClick={() => onChange(base)}
                   className="absolute inset-y-0 right-0 z-10 min-h-11 w-1/2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />

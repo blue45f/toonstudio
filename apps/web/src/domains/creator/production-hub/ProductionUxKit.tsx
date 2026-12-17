@@ -1,9 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, CircleHelp, Users, X } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import {
   productionEmptyStateGuide,
@@ -152,8 +153,17 @@ export function ProductionWizard({
 /* 첫 방문 3단계 스포트라이트 투어 — 한 번만, 건너뛰기 가능.             */
 /* ------------------------------------------------------------------ */
 
+function safeTourStorage(): Pick<Storage, "getItem" | "setItem"> | undefined {
+  // 저장소 차단 환경에서는 localStorage getter 자체가 던질 수 있다.
+  try {
+    return typeof localStorage === "undefined" ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ProductionSpotlightTour({
-  storage = typeof localStorage !== "undefined" ? localStorage : undefined,
+  storage = safeTourStorage(),
   onDone,
 }: {
   readonly storage?: Pick<Storage, "getItem" | "setItem"> | undefined;
@@ -171,6 +181,7 @@ export function ProductionSpotlightTour({
     }
   }, [storage]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const close = (markSeen: boolean) => {
     if (markSeen) {
       try {
@@ -183,17 +194,22 @@ export function ProductionSpotlightTour({
     onDone?.();
   };
 
+  useModalFocus(dialogRef, open && step !== undefined, {
+    onEscape: () => close(true),
+  });
+
   if (!open || !step) return null;
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[80] grid place-items-center bg-canvas/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="production-tour-title"
       data-slot="production-spotlight-tour"
     >
-      <div className="w-full max-w-md rounded-3xl border border-line bg-card p-6 shadow-2xl">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-bold tracking-widest text-accent">
             처음이신가요 · {index + 1}/{PRODUCTION_HUB_TOUR_STEPS.length}

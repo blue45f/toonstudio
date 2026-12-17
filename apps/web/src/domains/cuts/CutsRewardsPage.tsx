@@ -470,7 +470,7 @@ export function CutsRewardsPage() {
                   </button>
                 </div>
               ) : (
-                <div className="cuts-rewards__table-wrap">
+                <div className="cuts-rewards__table-wrap" tabIndex={0} role="region" aria-label={t("보상 내역 표", "Rewards table")}>
                   <table className="cuts-rewards__table">
                     <thead>
                       <tr>

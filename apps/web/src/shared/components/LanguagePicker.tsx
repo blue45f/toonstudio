@@ -192,7 +192,7 @@ export function LanguagePicker({
               </h2>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
                 {korean
-                  ? "언어 이름이나 코드로 찾으세요. 번역 진행 중인 언어는 일부 화면이 영어로 보여요."
+                  ? "언어 이름이나 코드로 찾으세요. 번역 진행 중인 언어는 일부 화면이 한국어 또는 영어로 보일 수 있어요."
                   : "Search by name or code. Some screens may appear in English while translation is in progress."}
               </p>
             </div>

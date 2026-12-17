@@ -727,18 +727,19 @@ const THREE_D_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "3D 광선 맞추기 가속(three-mesh-bvh)과 UV 자동 펼치기(xatlas — 3D 표면을 2D 그림판 위로 펴는 일). 우리가 만든 두 provider는 테스트까지만 만들었고 제품 화면에는 아직 연결하지 않았습니다.",
-        "Ray-casting acceleration for 3D (three-mesh-bvh) and automatic UV unwrapping (xatlas, which flattens a 3D surface onto a 2D sheet). Our two providers were built with tests but are not wired into a product screen yet.",
+        "3D 광선 맞추기 가속(three-mesh-bvh)과 UV 자동 펼치기(xatlas — 3D 표면을 2D 그림판 위로 펴는 일). three-mesh-bvh provider는 캐릭터 작업대의 3D 펜 선(대칭 그리기·지우개 판정)에 연결했고, xatlas provider는 아직 테스트까지만 있습니다.",
+        "Ray-casting acceleration for 3D (three-mesh-bvh) and automatic UV unwrapping (xatlas, which flattens a 3D surface onto a 2D sheet). The three-mesh-bvh provider is wired into the character workbench's 3D pen lines (symmetric drawing and eraser hit tests); the xatlas provider still has tests only.",
       ),
       license: same("MIT"),
-      mode: t("Worker · provider 미연결", "Worker · providers not wired in"),
+      mode: t("Worker · 지연 로드 · xatlas provider 미연결", "Worker · lazy load · xatlas provider not wired in"),
       note: t(
-        "xatlasjs는 provider와 테스트만 있고 제품에 연결하지 않았습니다. three-mesh-bvh도 우리가 만든 가속 provider는 연결하지 않았지만, 불리언 연산 라이브러리 three-bvh-csg가 내부에서 쓰므로 CSG Worker 번들에는 들어 있습니다.",
-        "xatlasjs has a provider and tests only and is not wired into the product. We did not wire our own three-mesh-bvh acceleration provider either, but the boolean library three-bvh-csg uses the package internally, so it ships in the CSG Worker bundle.",
+        "xatlasjs는 provider와 테스트만 있고 제품에 연결하지 않았습니다. three-mesh-bvh는 우리가 만든 가속 provider를 3D 펜 선이 필요할 때만 불러오고(character-surface-ink-bvh.ts), 불리언 연산 라이브러리 three-bvh-csg도 내부에서 쓰므로 CSG Worker 번들에도 들어 있습니다.",
+        "xatlasjs has a provider and tests only and is not wired into the product. For three-mesh-bvh, the 3D pen lines load our acceleration provider only when needed (character-surface-ink-bvh.ts), and the boolean library three-bvh-csg also uses the package internally, so it ships in the CSG Worker bundle as well.",
       ),
     },
     evidence: [
       "apps/web/src/domains/creator/studio-three-mesh-bvh-provider.ts",
+      "apps/web/src/domains/creator/character-platform/surface-ink/character-surface-ink-bvh.ts",
       "apps/web/src/domains/creator/xatlas-uv/studio-xatlas-uv-provider.ts",
       "apps/web/src/domains/creator/xatlas-uv/studio-xatlas-uv-provider.worker.ts",
       "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-csg.ts",

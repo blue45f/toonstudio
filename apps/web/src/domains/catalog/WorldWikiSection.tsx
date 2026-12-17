@@ -1,4 +1,8 @@
 import { catalogStatusText } from "./catalog-status-i18n";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("world-wiki", ko, en);
 import { BookOpen, EyeOff, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -46,7 +50,7 @@ export function WorldWikiSection({
 
   return (
     <section
-      aria-label="공식 설정 위키"
+      aria-label={bi("공식 설정 위키", "Official lore wiki")}
       data-world-wiki-public="true"
       data-world-wiki-boundary={wiki.spoilerThroughEpisode}
       className="break-keep [overflow-wrap:break-word] rounded-xl border border-line bg-panel p-4 sm:p-5"
@@ -57,18 +61,17 @@ export function WorldWikiSection({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold leading-[1.35] tracking-[-0.015em] text-fg">
-            {titleName ? `${titleName} 공식 설정 위키` : "공식 설정 위키"}
+            {titleName ? bi(`${titleName} 공식 설정 위키`, `${titleName} official lore wiki`) : bi("공식 설정 위키", "Official lore wiki")}
           </h2>
           <p className="mt-1 max-w-[72ch] text-xs leading-[1.6] tracking-[-0.01em] text-fg-3">
-            작가가 직접 공개한 설정만 모았어요. 스포일러 방지를 위해{" "}
-            <strong className="font-medium text-fg-2">
-              {wiki.spoilerThroughEpisode}화까지
-            </strong>
-            의 설정만 담고 있어요.
+{bi(
+              `작가가 직접 공개한 설정만 모았어요. 스포일러 방지를 위해 ${wiki.spoilerThroughEpisode}화까지의 설정만 담고 있어요.`,
+              `Only lore the creator chose to publish, limited to episode ${wiki.spoilerThroughEpisode} to avoid spoilers.`,
+            )}
           </p>
         </div>
         <span className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2">
-          공개 설정 {wiki.publicCount}개
+          {bi(`공개 설정 ${wiki.publicCount}개`, `${wiki.publicCount} published entries`)}
         </span>
       </header>
 
@@ -79,7 +82,7 @@ export function WorldWikiSection({
             {catalogStatusText("catalog.status.worldWiki.empty", "아직 공개된 설정이 없어요")}
           </p>
           <p className="mx-auto mt-1 max-w-[52ch] text-xs leading-[1.6] text-fg-3">
-            작가가 설정을 공개하면 이곳에 캐릭터·장소·소품의 공식 설정이 모여요.
+            {bi("작가가 설정을 공개하면 이곳에 캐릭터·장소·소품의 공식 설정이 모여요.", "When the creator publishes lore, official entries for characters, places and props will gather here.")}
           </p>
         </div>
       ) : (
@@ -92,12 +95,12 @@ export function WorldWikiSection({
                 aria-hidden
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
               />
-              <span className="sr-only">공개 설정 검색</span>
+              <span className="sr-only">{bi("공개 설정 검색", "Search published lore")}</span>
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="공개된 설정 안에서 검색"
+                placeholder={bi("공개된 설정 안에서 검색", "Search within published lore")}
                 className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 transition-colors duration-150 hover:border-line-strong focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </label>
@@ -105,7 +108,7 @@ export function WorldWikiSection({
             {wiki.sections.length > 1 ? (
               <div
                 role="group"
-                aria-label="설정 분류 필터"
+                aria-label={bi("설정 분류 필터", "Lore category filter")}
                 data-scroll-chips className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
               >
                 <button
@@ -118,7 +121,7 @@ export function WorldWikiSection({
                       : "bg-card text-fg-2 hover:bg-raised hover:text-fg"
                   }`}
                 >
-                  전체 · {wiki.publicCount}
+                  {bi("전체", "All")} · {wiki.publicCount}
                 </button>
                 {wiki.sections.map((section) => {
                   const active = selectedKind === section.kind;
@@ -144,7 +147,7 @@ export function WorldWikiSection({
 
           {visibleSections.length === 0 ? (
             <p role="status" className="mt-4 text-sm leading-[1.6] text-fg-3">
-              공개된 설정 중 “{query.trim()}”와 맞는 항목이 없어요.
+              {bi(`공개된 설정 중 “${query.trim()}”와 맞는 항목이 없어요.`, `No published lore matches “${query.trim()}”.`)}
             </p>
           ) : (
             <div className="mt-4 space-y-5">
@@ -168,7 +171,7 @@ export function WorldWikiSection({
                           ))}
                           {entry.revealEpisode !== null && (
                             <span className="ml-auto text-xs tabular-nums text-fg-3">
-                              {entry.revealEpisode}화 공개
+                              {bi(`${entry.revealEpisode}화 공개`, `Revealed in episode ${entry.revealEpisode}`)}
                             </span>
                           )}
                         </div>

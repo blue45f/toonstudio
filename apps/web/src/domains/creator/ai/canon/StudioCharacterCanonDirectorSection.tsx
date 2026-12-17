@@ -2,11 +2,12 @@
 // 캐논 캐릭터를 고르고 "선택 컷에 반영"을 누르면, 선택된 컷들의 그림 프롬프트에
 // 캐릭터 시트(외모·의상·특징)가 멱등하게 주입된다. 실제 이미지 생성 API 호출은
 // 하지 않는다 — 프롬프트 구성과 사용 기록(갤러리용)까지가 이 섹션의 범위.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookUser, Compass } from "lucide-react";
 
 import { formatI18nTemplate, getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import { StudioCharacterCanonManager } from "./StudioCharacterCanonManager";
 import { StudioCharacterCanonPicker } from "./StudioCharacterCanonPicker";
@@ -31,6 +32,10 @@ export function StudioCharacterCanonDirectorSection({
   const bt = useBilingual("canon.director");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [managerOpen, setManagerOpen] = useState(false);
+  const managerDialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(managerDialogRef, managerOpen, {
+    onEscape: () => setManagerOpen(false),
+  });
   const [notice, setNotice] = useState<string | null>(null);
 
   const toggle = (sheetId: string) => {
@@ -103,7 +108,8 @@ export function StudioCharacterCanonDirectorSection({
 
       {managerOpen ? (
         <div
-          className="fixed inset-0 z-[110] grid place-items-center bg-[oklch(0.08_0.01_70/0.7)] p-3"
+          ref={managerDialogRef}
+          className="fixed inset-0 z-[110] grid place-items-center bg-scrim/70 p-3"
           role="dialog"
           aria-modal="true"
           aria-label={bt("캐릭터 캐논 관리", "Manage character canon")}

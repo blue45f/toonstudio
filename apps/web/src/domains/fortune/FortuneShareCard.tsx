@@ -146,7 +146,7 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
           {/* 추천작 */}
           {result.recommendations.length > 0 && (
             <div style={{ marginTop: 14 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", color: accent, marginBottom: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", color: accent, marginBottom: 6 }}>
                 행운의 작품
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -171,7 +171,7 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              fontSize: 10.5,
+              fontSize: 11,
               color: sub,
             }}
           >
@@ -187,7 +187,7 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
 function Chip({ label, value, accent, sub }: { label: string; value: string | number; accent: string; sub: string }) {
   return (
     <div style={{ background: "oklch(0.14 0.01 60 / 0.55)", borderRadius: 11, padding: "8px 10px" }}>
-      <div style={{ fontSize: 9, fontWeight: 700, color: accent, letterSpacing: "0.06em" }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: accent, letterSpacing: "0.06em" }}>{label}</div>
       <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>{value}</div>
       <div style={{ display: "none" }}>{sub}</div>
     </div>
@@ -251,7 +251,7 @@ function ShareHero({
               <div style={{ height: 44, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                 <div style={{ width: 14, height: `${Math.max(8, val)}%`, background: `oklch(0.7 0.15 ${h})`, borderRadius: 3 }} />
               </div>
-              <div style={{ fontSize: 10, color: sub, marginTop: 3 }}>{name} {val}</div>
+              <div style={{ fontSize: 11, color: sub, marginTop: 3 }}>{name} {val}</div>
             </div>
           ))}
         </div>
@@ -267,7 +267,7 @@ function ShareHero({
           const cardAccent = tarotAccent(v.hue);
           return (
             <div key={idx} style={{ flex: 1, textAlign: "center" }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: accent, marginBottom: 4 }}>{card.position}</div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: accent, marginBottom: 4 }}>{card.position}</div>
               <div
                 style={{
                   height: 132,
@@ -281,10 +281,10 @@ function ShareHero({
                   gap: 2,
                 }}
               >
-                <span style={{ fontSize: 9, fontWeight: 800, color: cardAccent }}>{v.roman}</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: cardAccent }}>{v.roman}</span>
                 <span style={{ display: "grid", placeItems: "center", color: cardAccent, transform: card.type === "reversed" ? "rotate(180deg)" : undefined }}><TarotMotif id={v.motif} size={30} strokeWidth={1.8} /></span>
                 <span style={{ fontSize: 11, fontWeight: 800, color: ink }}>{card.name}</span>
-                <span style={{ fontSize: 9, color: sub }}>{card.type === "reversed" ? "역" : "정"}</span>
+                <span style={{ fontSize: 11, color: sub }}>{card.type === "reversed" ? "역" : "정"}</span>
               </div>
             </div>
           );

@@ -802,10 +802,22 @@ export async function ensureAdminSchema(): Promise<void> {
   }
 }
 
+let auditLogFailureCount = 0;
+
+/** 감사 로그 기록 실패 횟수. 조용히 사라지지 않게 관측 지표로 남긴다. */
+export function adminAuditLogFailureCount(): number {
+  return auditLogFailureCount;
+}
+
+/**
+ * 감사 로그를 남긴다. 실패해도 관리자 작업을 막지는 않지만,
+ * 성공 여부를 돌려주고 실패 횟수를 세어 관측할 수 있게 한다.
+ * details 원문은 로그에 싣지 않는다.
+ */
 export async function logAuditAction(
   adminId: string, action: string, targetType: string,
   targetId: string | null = null, details: Record<string, unknown> = {},
-) {
+): Promise<boolean> {
   try {
     await ensureAdminSchema();
     const admin = await requireAdminUser(adminId);
@@ -814,7 +826,13 @@ export async function logAuditAction(
       sql: `INSERT INTO admin_audit_logs (id, "adminId", "adminEmail", action, "targetType", "targetId", details, "createdAt") VALUES (?, ?, ?, ?, ?, ?, ?, now())`,
       args: [id, admin.id, admin.email ?? null, action, targetType, targetId, JSON.stringify(details)],
     });
+    return true;
   } catch (err) {
-    console.error(`[admin/audit-log] insert failed: ${(err as Error)?.message ?? err}`);
+    auditLogFailureCount += 1;
+    const errorName = err instanceof Error ? err.name : "UnknownError";
+    console.error(
+      `[admin/audit-log] insert failed action=${action} targetType=${targetType} error=${errorName} failures=${auditLogFailureCount}`,
+    );
+    return false;
   }
 }

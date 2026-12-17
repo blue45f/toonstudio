@@ -10,7 +10,12 @@ import { type StudioCommentsPanelProps } from "../StudioCommentsPanel";
 
 import type { StudioCommentActor, StudioCommentThread, StudioCommentsDocument } from "../review/comments";
 
-export const source = readFileSync(resolve("apps/web/src/domains/creator/StudioCommentsPanel.tsx"), "utf8");
+export const source = [
+  "apps/web/src/domains/creator/StudioCommentsPanel.tsx",
+  "apps/web/src/domains/creator/review/comments-panel-helpers.ts",
+]
+  .map((path) => readFileSync(resolve(path), "utf8"))
+  .join("\n");
 export const studioPageSource = readStudioPageCompositionSource();
 // 의도된 변경(2026-08, B-06): 전역 keydown 디스패처(⇧C·tool-comment·Esc 캐스케이드)가
 // studio-page-shortcut-dispatcher.ts 로 추출되어, 단축키 분기 검증은 그 파일을 스캔한다.

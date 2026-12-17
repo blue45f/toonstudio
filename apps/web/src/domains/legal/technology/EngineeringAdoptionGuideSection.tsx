@@ -102,7 +102,7 @@ export function EngineeringAdoptionGuideSection({
       id="adoption-architecture"
       data-testid="external-adoption-guides-section"
       aria-labelledby="adoption-architecture-title"
-      className="min-w-0 rounded-[2rem] border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:p-6"
+      className="min-w-0 rounded-4xl border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:p-6"
     >
       <div className="max-w-4xl">
         <p className="eyebrow text-accent">{copy.eyebrow}</p>
@@ -116,7 +116,7 @@ export function EngineeringAdoptionGuideSection({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label={copy.tablistAria}
         className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
@@ -126,9 +126,8 @@ export function EngineeringAdoptionGuideSection({
             <button
               key={guide.id}
               type="button"
-              role="tab"
               id={`adoption-tab-${guide.id}`}
-              aria-selected={isSelected}
+              aria-pressed={isSelected}
               aria-controls="adoption-tabpanel"
               data-testid={`adoption-tab-${guide.id}`}
               onClick={() => setSelectedId(guide.id)}
@@ -141,7 +140,7 @@ export function EngineeringAdoptionGuideSection({
             >
               <span
                 className={cx(
-                  "text-[11px] font-bold uppercase",
+                  "text-[11px] font-bold tracking-[0.025em]",
                   isSelected ? "text-on-accent/90" : "text-accent",
                 )}
               >
@@ -157,7 +156,6 @@ export function EngineeringAdoptionGuideSection({
 
       <article
         id="adoption-tabpanel"
-        role="tabpanel"
         aria-labelledby={`adoption-tab-${activeGuide.id}`}
         data-testid={`adoption-panel-${activeGuide.id}`}
         className="mt-5 grid gap-5 rounded-2xl border border-line/75 bg-card p-4 sm:p-6"

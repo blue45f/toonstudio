@@ -25,11 +25,16 @@ import { Container } from "@/shared/components/section";
 import { HeroBlock } from "@/shared/components/layout";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("business-plan", ko, en);
 
 function PlanTableBlock({ table }: { table: PlanTable }) {
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
-    <div tabIndex={0} role="region" aria-label="사업계획서 표" className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <div tabIndex={0} role="region" aria-label={bi("사업계획서 표", "Business plan table")} className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm text-fg">
         <caption className="border-b border-line bg-panel px-4 py-3 text-left font-bold text-fg">
           {table.caption}
@@ -60,9 +65,13 @@ function PlanTableBlock({ table }: { table: PlanTable }) {
 }
 
 export function BusinessPlanPage() {
-  useDocumentTitle("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴");
+  const activeLang: "ko" | "en" = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
+  useDocumentTitle(bi("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴", "ToonStudio business plan · webtoon production collaboration tool"));
   useMetaDescription(
-    "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
+    bi(
+      "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
+      "The ToonStudio business plan: problem, feasibility, growth strategy and future plans (PSST), with measurements dated 2026-11-22 and core-engine milestones dated 2026-11-25. The plan body is the Korean submission text.",
+    ),
   );
   const [sectionFilter, setSectionFilter] = useState<BusinessPlanSectionFilter>(() =>
     readWindowBusinessPlanSection(),
@@ -99,23 +108,23 @@ export function BusinessPlanPage() {
 
   async function handleDownload(kind: "pdf" | "docx"): Promise<void> {
     setDownloading(kind);
-    setDownloadStatus(kind === "pdf" ? "PDF를 만들고 있습니다…" : "DOCX를 만들고 있습니다…");
+    setDownloadStatus(kind === "pdf" ? bi("PDF를 만들고 있습니다…", "Building the PDF…") : bi("DOCX를 만들고 있습니다…", "Building the DOCX…"));
     try {
       const downloads = await import("./business-plan-download");
       const filename =
         kind === "pdf"
           ? await downloads.downloadBusinessPlanPdf()
           : await downloads.downloadBusinessPlanDocx();
-      setDownloadStatus(`${filename} 내려받기를 시작했습니다.`);
+      setDownloadStatus(bi(`${filename} 내려받기를 시작했습니다.`, `Started downloading ${filename}.`));
     } catch {
-      setDownloadStatus("파일을 만들지 못했습니다. 다시 시도해 주세요.");
+      setDownloadStatus(bi("파일을 만들지 못했습니다. 다시 시도해 주세요.", "Could not build the file. Please try again."));
     } finally {
       setDownloading(null);
     }
   }
 
   const filterChips: readonly { id: BusinessPlanSectionFilter; label: string }[] = [
-    { id: "all", label: "전체 문항" },
+    { id: "all", label: bi("전체 문항", "All sections") },
     ...BUSINESS_PLAN_SECTIONS.map((s) => ({
       id: s.id as BusinessPlanSectionFilter,
       label: s.eyebrow,
@@ -128,17 +137,24 @@ export function BusinessPlanPage() {
         <HeroBlock
           eyebrow="TOONSTUDIO BUSINESS PLAN · PSST"
           title={
-            <>
-              웹툰 제작 전 과정의
-              <br />
-              협업 업무툴, 툰스튜디오.
-            </>
+            bi(
+              <>
+                웹툰 제작 전 과정의
+                <br />
+                협업 업무툴, 툰스튜디오.
+              </>,
+              <>
+                ToonStudio, a collaboration tool
+                <br />
+                for the whole webtoon workflow.
+              </>,
+            )
           }
-          lede="기획·콘티·작화·배경·채색·검수·연재를 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터."
+          lede={bi("기획·콘티부터 검수·연재 협업, 출고까지 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터.", "The submitted business plan (Korean original) for connecting planning, storyboards, art, backgrounds, colour, review and serialisation in one file and screen. Author: Heejun Kim, solo pre-founder with no team. The plan body below is the Korean submission text.")}
         />
 
         <p className="mt-3 text-sm text-fg-2">
-          {BUSINESS_PLAN_DOCUMENT_BASIS} · 페이지 라이브 실측 기준일 {IR_SHARED_VERIFIED_DATE} · 핵심 엔진 구현 동기화 2026-11-25
+          {BUSINESS_PLAN_DOCUMENT_BASIS} · {bi("페이지 라이브 실측 기준일", "Live measurement date")} {IR_SHARED_VERIFIED_DATE} · {bi("핵심 엔진 구현 동기화", "Core-engine sync")} 2026-11-25
         </p>
 
         <section
@@ -146,14 +162,14 @@ export function BusinessPlanPage() {
           className="mt-6 rounded-2xl border border-accent/50 bg-card p-5 sm:p-6"
         >
           <h2 id="business-plan-pricing-summary-title" className="text-base font-bold text-fg">
-            요금제와 중장기 매출 목표 — 최종 제출본 기준
+            {bi("요금제와 중장기 매출 목표 — 최종 제출본 기준", "Pricing and mid-to-long-term revenue goals — as submitted")}
           </h2>
           <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
-            요금은 부가세 별도이며 과금은 2027년 6월부터 시작합니다. 매출 목표는 목표이며 실적이 아닙니다.
+            {bi("요금은 부가세 별도이며 과금은 2027년 6월부터 시작합니다. 매출 목표는 목표이며 실적이 아닙니다.", "Prices exclude VAT; billing starts June 2027. Revenue figures are goals, not results.")}
           </p>
           {pricingRow != null && (
             <p className="mt-3 break-keep text-sm leading-7 text-fg">
-              <strong>요금제 · </strong>
+              <strong>{bi("요금제 · ", "Pricing · ")}</strong>
               {pricingRow[1]}
               <br />
               <span className="text-fg-2">{pricingRow[2]}</span>
@@ -175,7 +191,7 @@ export function BusinessPlanPage() {
           className="ir-print-hide mt-6 rounded-2xl border border-line bg-card p-5 sm:p-6"
         >
           <h2 id="business-plan-download-title" className="text-base font-bold text-fg">
-            사업계획서 내려받기 · A4 출력
+            {bi("사업계획서 내려받기 · A4 출력", "Download the plan · A4 print")}
           </h2>
           <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
             이 페이지의 PSST 본문과 같은 내용으로 PDF·DOCX 파일을 내려받는다. 파일은 누를 때
@@ -189,7 +205,7 @@ export function BusinessPlanPage() {
               disabled={downloading !== null}
               className="inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-4 py-2 text-sm font-bold text-accent transition-colors hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
-              PDF로 내려받기
+              {bi("PDF로 내려받기", "Download PDF")}
             </button>
             <button
               type="button"
@@ -197,7 +213,7 @@ export function BusinessPlanPage() {
               disabled={downloading !== null}
               className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
-              DOCX로 내려받기
+              {bi("DOCX로 내려받기", "Download DOCX")}
             </button>
             <button
               type="button"
@@ -206,7 +222,7 @@ export function BusinessPlanPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Download className="size-4" aria-hidden="true" />
-              PSST 표 CSV 저장
+              {bi("PSST 표 CSV 저장", "Save PSST tables as CSV")}
             </button>
             <button
               type="button"
@@ -215,14 +231,14 @@ export function BusinessPlanPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copiedLink ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
-              {copiedLink ? "문항 주소 복사됨" : "문항 주소 복사"}
+              {copiedLink ? bi("문항 주소 복사됨", "Section link copied") : bi("문항 주소 복사", "Copy section link")}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
               className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              고대비 인쇄 (A4)
+              {bi("고대비 인쇄 (A4)", "High-contrast print (A4)")}
             </button>
           </div>
           {downloadStatus !== null && (
@@ -233,7 +249,7 @@ export function BusinessPlanPage() {
         </section>
 
         <nav
-          aria-label="사업계획서 문항 바로가기"
+          aria-label={bi("사업계획서 문항 바로가기", "Business plan section shortcuts")}
           className="ir-print-hide mt-5 flex flex-wrap gap-2"
         >
           {BUSINESS_PLAN_SECTIONS.map((section) => (
@@ -249,31 +265,31 @@ export function BusinessPlanPage() {
             href="#psst-wave-milestones"
             className="inline-flex min-h-11 items-center rounded-xl border border-accent/50 bg-accent-soft px-3.5 py-2 text-sm font-bold text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            2026-11-25 구현 마일스톤
+            {bi("2026-11-25 구현 마일스톤", "2026-11-25 milestones")}
           </a>
           <a
             href="#psst-live-proof"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            실측 위젯 · 분광·₩0 원가
+            {bi("실측 위젯 · 분광·₩0 원가", "Live widgets · spectral & ₩0 cost")}
           </a>
           <a
             href="#psst-defense-qa"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            상용 라이선스 · 심사 Q&amp;A
+            {bi("상용 라이선스 · 심사 Q&A", "Commercial licences · review Q&A")}
           </a>
           <a
             href="/compare/studio"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            제작 도구 비교 자료
+            {bi("제작 도구 비교 자료", "Production-tool comparison")}
           </a>
         </nav>
 
         <div
           role="group"
-          aria-label="문항 집중 보기 필터"
+          aria-label={bi("문항 집중 보기 필터", "Section focus filter")}
           data-testid="business-plan-section-filter-bar"
           className="ir-print-hide mt-3 flex flex-wrap gap-1.5"
         >
@@ -300,7 +316,7 @@ export function BusinessPlanPage() {
         </div>
 
         <div className="mt-6 grid gap-5">
-          <IrVerifiedSnapshotStrip surface="site" lang="ko" />
+          <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
 
           <section
             id="psst-wave-milestones"
@@ -311,28 +327,28 @@ export function BusinessPlanPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="ir-moat-pill" data-tone="current">
-                  현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)
+                  {bi("현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)", "Current milestones (2026-11-25 · core engine)")}
                 </span>
                 <span className="ir-moat-pill" data-tone="target">
-                  운영 매출·고객 검증 목표와 별개
+                  {bi("운영 매출·고객 검증 목표와 별개", "Separate from revenue and customer-validation goals")}
                 </span>
               </div>
               <a
                 href="/compare/studio"
                 className="ir-moat-btn inline-flex min-h-11 items-center ir-print-hide"
               >
-                제작 도구 비교 자료 (/compare/studio)
+                {bi("제작 도구 비교 자료 (/compare/studio)", "Production-tool comparison (/compare/studio)")}
               </a>
             </div>
             <h2
               id="psst-wave-milestones-title"
               className="break-keep text-lg font-bold text-fg sm:text-xl"
             >
-              소스·계산 예제 기록과 남은 검증
+              {bi("소스·계산 예제 기록과 남은 검증", "Source and calculation records, and remaining verification")}
             </h2>
             <ul className="grid gap-3 md:grid-cols-2">
-              {WAVE_IMPLEMENTATION_MILESTONES.map(({ id, ko: milestone }) => (
-                <li key={id} className="ir-moat-subpanel grid content-start gap-2">
+              {WAVE_IMPLEMENTATION_MILESTONES.map((item) => { const milestone = bi(item.ko, item.en); return (
+                <li key={item.id} className="ir-moat-subpanel grid content-start gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="break-keep text-sm text-fg">{milestone.title}</strong>
                     <span className="ir-moat-pill" data-tone="current">
@@ -343,7 +359,7 @@ export function BusinessPlanPage() {
                     {milestone.detail}
                   </p>
                 </li>
-              ))}
+              ); })}
             </ul>
             <p className="break-keep border-t border-line/70 pt-3 text-xs leading-5 text-fg-2">
               위 항목은 소스·계산 예제 기록입니다. 실제 장면 적용·저장·권한·기기·운영 GPU·보안 검증과 운영 배포를 뜻하지 않습니다. 베타 사용자 수·유료 전환율·매출은 기존 Q3·붙임 표의 가정 및 미달성 목표로 유지합니다.
@@ -399,10 +415,10 @@ export function BusinessPlanPage() {
           className="mt-12 scroll-mt-24 border-t border-line/70 pt-8"
         >
           <p className="text-xs font-bold tracking-wider text-accent">
-            PSST 실현가능성 · 성장전략 라이브 검증
+            {bi("PSST 실현가능성 · 성장전략 라이브 검증", "PSST feasibility · growth-strategy live verification")}
           </p>
           <h2 id="psst-live-proof-title" className="mt-1.5 break-keep text-2xl font-bold text-fg">
-            말로만 적지 않고, 브라우저에서 직접 돌려 보는 기술·원가 근거
+            {bi("말로만 적지 않고, 브라우저에서 직접 돌려 보는 기술·원가 근거", "Technology and cost evidence you can run in the browser")}
           </h2>
           <p className="mt-2 max-w-4xl break-keep text-sm leading-7 text-fg-2">
             Q2(실현가능성)의 자체 WebGPU 7밴드 KM 분광 안료 물리 엔진과 Q3(성장전략)의 브라우저 로컬
@@ -410,7 +426,7 @@ export function BusinessPlanPage() {
             시뮬레이션은 라벨로 엄격히 분리한다.
           </p>
           <div className="mt-5">
-            <IrInteractiveMoatShowcase mode="full" surface="site" lang="ko" />
+            <IrInteractiveMoatShowcase mode="full" surface="site" lang={activeLang} />
           </div>
         </section>
 
@@ -420,14 +436,14 @@ export function BusinessPlanPage() {
           className="mt-12 scroll-mt-24 border-t border-line/70 pt-8"
         >
           <p className="text-xs font-bold tracking-wider text-accent">
-            PSST · VC 심사 방어 &amp; 상용 라이선스 무결성
+            {bi("PSST · VC 심사 방어 & 상용 라이선스 무결성", "PSST · VC review defence & commercial licence integrity")}
           </p>
           <h2 id="psst-defense-qa-title" className="mt-1.5 break-keep text-2xl font-bold text-fg">
-            1인 기업 상용 준비 실측과 심사위원 5대 핵심 질문 답변
+            {bi("1인 기업 상용 준비 실측과 심사위원 5대 핵심 질문 답변", "Solo-founder commercial readiness and answers to five reviewer questions")}
           </h2>
           <div className="mt-5 grid gap-5">
-            <IrSoloLicenseIntegrityCard surface="site" lang="ko" />
-            <IrDefenseQaAccordion surface="site" lang="ko" />
+            <IrSoloLicenseIntegrityCard surface="site" lang={activeLang} />
+            <IrDefenseQaAccordion surface="site" lang={activeLang} />
           </div>
         </section>
       </Container>

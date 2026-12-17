@@ -166,7 +166,7 @@ export function IrDefenseQaAccordion({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="grid gap-0.5">
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--irm-accent)" }}>
+          <span className="text-xs font-bold tracking-[0.025em]r" style={{ color: "var(--irm-accent)" }}>
             {ko ? "PSST · VC 심사 방어 Q&A" : "PSST · VC Due-Diligence Q&A"}
           </span>
           <h3 id={`${baseId}-title`} className="break-keep text-base font-bold sm:text-lg">

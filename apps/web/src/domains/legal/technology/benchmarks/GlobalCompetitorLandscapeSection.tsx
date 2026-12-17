@@ -235,11 +235,11 @@ export function GlobalCompetitorLandscapeSection({
     <section
       data-testid="global-competitor-landscape-section"
       aria-labelledby="global-competitor-landscape-title"
-      className={`rounded-[2rem] border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`rounded-4xl border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Globe2 className="size-4 shrink-0" aria-hidden="true" />
             {isEn
               ? `GLOBAL & KOREAN LANDSCAPE · ${GLOBAL_COMPETITOR_LANDSCAPE.length} PEERS & MODELS`
@@ -260,11 +260,10 @@ export function GlobalCompetitorLandscapeSection({
           </p>
         </div>
 
-        <div role="tablist" aria-label={isEn ? "Landscape view" : "전수 비교 보기 전환"} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={isEn ? "Landscape view" : "전수 비교 보기 전환"} className="flex flex-wrap gap-2">
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "directory"}
+            aria-pressed={tab === "directory"}
             data-testid="landscape-tab-directory"
             onClick={() => setTab("directory")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
@@ -282,8 +281,7 @@ export function GlobalCompetitorLandscapeSection({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "gaps"}
+            aria-pressed={tab === "gaps"}
             data-testid="landscape-tab-gaps"
             onClick={() => setTab("gaps")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${

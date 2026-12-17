@@ -69,7 +69,7 @@ import { isPageReviewLocked } from "../../studio-page-review";
 import { studioLinked3dCloudSaveRecoveryNotice } from "../../project/page-shell-runtime";
 import { useStudioDocumentLayout } from "../../studio-router/studio-document-layout-context";
 import { useStudioEditorStatusNotices } from "../../studio-cuttoon-editor/use-studio-editor-status-notices";
-import { useStudioLiveTransportAuth } from "../../live/use-studio-live-transport-auth";
+import { useStudioLiveTransportActivation, useStudioLiveTransportAuth } from "../../live/use-studio-live-transport-auth";
 import type { DrawEl, El } from "../../studio-element-model";
 import type { StudioExtendedBlendModeId } from "../../studio-extended-blend";
 import type Konva from "konva";
@@ -157,8 +157,10 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
     || Boolean(workId)
     || Boolean(liveInviteRoleParam)
     || (normalizedLiveRoomQuery.length > 0 && normalizedLiveRoomQuery !== instantWorkId);
+  // 단독 소유자 즉석 방은 첫 화면에서 전송 모듈을 싣지 않고, 실시간 협업 활성화 신호를 받으면 연다.
+  const studioLiveTransportActivated = useStudioLiveTransportActivation(studioCollaborationTransportActive);
   const studioLiveTransportFactory = useStudioLiveTransportAuth({
-    authReady: studioAuthReady && studioCollaborationTransportActive,
+    authReady: studioAuthReady && studioLiveTransportActivated,
     userId: studioAuthUserId,
   });
   const {

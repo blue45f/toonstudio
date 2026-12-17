@@ -66,7 +66,7 @@ describe("market json-ld", () => {
       breadcrumb: { itemListElement: Array<{ name: string; item: string }> };
     };
     expect(page.breadcrumb.itemListElement.map((item) => item.name)).toEqual([
-      "창작 마켓",
+      "소재 마켓",
       "마켓 탐색",
       "느와르 팔레트",
     ]);

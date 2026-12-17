@@ -32,21 +32,14 @@ const FALLBACK_BILLING_MODE: MembershipBillingModeView = {
   subscriptionPlans: [
     {
       planId: "creator",
-      label: "Creator",
+      label: "개인",
       monthlyIncludedCredits: 2_000,
       monthlyPriceKrw: 9_900,
       targetRoleKo: "개인 연재·일러스트 창작자",
     },
     {
-      planId: "pro",
-      label: "Pro",
-      monthlyIncludedCredits: 5_000,
-      monthlyPriceKrw: 19_900,
-      targetRoleKo: "전문 작가·고해상도 원고 제작",
-    },
-    {
       planId: "team",
-      label: "Team",
+      label: "팀 5석",
       monthlyIncludedCredits: 20_000,
       monthlyPriceKrw: 29_000,
       targetRoleKo: "소규모 웹툰 제작팀(PD 결재·비교 검수·승인본 인계)",
@@ -338,7 +331,7 @@ export function MembershipCreditGatePanel({
                   className="flex flex-col justify-between rounded-lg border border-line bg-card p-3"
                 >
                   <div>
-                    <p className="text-xs font-bold uppercase text-accent">
+                    <p className="text-xs font-bold text-accent">
                       {plan.label}
                     </p>
                     <p className="mt-1 text-sm font-extrabold tabular-nums text-fg">

@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import {
   ArrowRight,
   BookOpen,
@@ -487,7 +488,7 @@ export function WebtoonProcessPage() {
 
   const jumpToView = (view: ProcessGuideView) => {
     selectGuideView(view);
-    window.requestAnimationFrame(() => document.getElementById("guide-workspace")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    window.requestAnimationFrame(() => document.getElementById("guide-workspace")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" }));
   };
 
   const handleCopyProcessUrl = async () => {

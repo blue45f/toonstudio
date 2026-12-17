@@ -357,7 +357,7 @@ export function TechSeminarRemotionShowcase({
       data-seminar-remotion-showcase="true"
       data-active-chapter={activeChapter.id}
       data-current-frame={currentFrame}
-      className="grid gap-5 rounded-[2rem] border border-line/80 bg-panel/65 p-5 shadow-sm sm:p-7"
+      className="grid gap-5 rounded-4xl border border-line/80 bg-panel/65 p-5 shadow-sm sm:p-7"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-2">

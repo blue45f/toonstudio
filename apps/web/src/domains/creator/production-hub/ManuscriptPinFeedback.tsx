@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   evaluatePinFeedbackPacket,
@@ -256,18 +257,18 @@ export function ManuscriptPinFeedback({
 
   const handleCopySummary = useCallback(() => {
     const markdown = formatManuscriptPinSummaryMarkdown(numberedPins, { pageLabel: pageId });
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(markdown).catch(() => {
-        /* 클립보드 권한 차단 환경에서도 상태 표시는 안전하게 처리 */
-      });
-    }
-    setCopiedSummary(true);
-    setLiveStatus(bt("핀 피드백 체크리스트를 복사했어요.", "Copied pin feedback checklist."));
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedSummary(false);
-      copyTimerRef.current = null;
-    }, 2000);
+    void copyText(markdown).then((ok) => {
+      setCopiedSummary(ok);
+      setLiveStatus(ok
+        ? bt("핀 피드백 체크리스트를 복사했어요.", "Copied pin feedback checklist.")
+        : bt("체크리스트를 복사하지 못했어요. 핀 목록을 직접 선택해 복사해 주세요.", "Could not copy the checklist. Select the pin list and copy it manually."));
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (!ok) return;
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedSummary(false);
+        copyTimerRef.current = null;
+      }, 2000);
+    });
   }, [numberedPins, pageId, bt]);
 
   /** 뷰어 단축키 (C: 핀 꽂기, H: 핀 숨김/보기, [/K: 이전 핀, ]/J: 다음 핀, ?: 도움말) */

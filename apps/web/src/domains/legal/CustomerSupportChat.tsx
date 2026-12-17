@@ -19,6 +19,10 @@ import { useCustomerSupportChat } from "./useCustomerSupportChat";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("customer-support", ko, en);
 import Link from "@/shared/navigation/router-link";
 
 type ChatController = ReturnType<typeof useCustomerSupportChat>;
@@ -82,10 +86,10 @@ function SupportComposer({ chat }: { chat: ChatController }) {
         required={attachments.length === 0}
       />
       {triage && triage.instantChecklistKo.length > 0 && (
-        <div className="customer-support__triage" aria-label="AI 자가진단 가이드">
+        <div className="customer-support__triage" aria-label={bi("AI 자가진단 가이드", "AI self-check guide")}>
           <p className="customer-support__triage-title">
             <Bot size={14} strokeWidth={1.5} aria-hidden="true" />
-            AI 즉시 안내 (예상 상담 대기 약 {triage.estimatedQueueMinutes}분)
+            {bi("AI 즉시 안내 — 먼저 확인해 보세요", "Quick AI guidance — check these first")}
           </p>
           <ul>
             {triage.instantChecklistKo.map((tip) => (
@@ -95,13 +99,13 @@ function SupportComposer({ chat }: { chat: ChatController }) {
         </div>
       )}
       {attachments.length > 0 && (
-        <ul className="customer-support__attachments" aria-label="첨부된 이미지">
+        <ul className="customer-support__attachments" aria-label={bi("첨부된 이미지", "Attached images")}>
           {attachments.map((att) => (
             <li key={att.id}>
               <span>{att.fileName}</span>
               <button
                 type="button"
-                aria-label={`${att.fileName} 제거`}
+                aria-label={bi(`${att.fileName} 제거`, `Remove ${att.fileName}`)}
                 onClick={() => setAttachments((prev) => prev.filter((item) => item.id !== att.id))}
               >
                 <X size={12} aria-hidden="true" />
@@ -116,7 +120,7 @@ function SupportComposer({ chat }: { chat: ChatController }) {
           <small id="support-message-limit" className="tabular-nums">{draft.length.toLocaleString()} / {t("customerSupport.characters")}</small>
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs transition-colors duration-150 hover:border-accent sm:min-h-8">
             <ImagePlus size={14} aria-hidden="true" />
-            <span>이미지 첨부</span>
+            <span>{bi("이미지 첨부", "Attach image")}</span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
@@ -170,7 +174,7 @@ function SupportConversationView({ chat, detail }: { chat: ChatController; detai
           <span className="customer-support__badge" data-status={conversation.status}>{t(`customerSupport.status.${conversation.status}`)}</span>
           {isLiveHuman && (
             <span className="customer-support__badge" data-status="live">
-              <Wifi size={12} aria-hidden="true" /> 1:1 실시간 동기화
+              <Wifi size={12} aria-hidden="true" /> {bi("1:1 실시간 동기화", "1:1 live sync")}
             </span>
           )}
         </div>
@@ -218,17 +222,17 @@ function NewSupportConversation({ chat }: { chat: ChatController }) {
       <h3>{t("customerSupport.new")}</h3>
       <div
         className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
-        aria-label="빠른 문의 주제"
+        aria-label={bi("빠른 문의 주제", "Quick inquiry topics")}
       >
         {SUPPORT_QUICK_TEMPLATES.map((tpl) => (
           <button
             key={tpl.id}
             type="button"
             disabled={chat.busy}
-            onClick={() => setSubject(tpl.subjectKo)}
+            onClick={() => setSubject(bi(tpl.subjectKo, tpl.subjectEn))}
             className="min-h-11 shrink-0 snap-start rounded-lg border border-line px-3 text-xs transition-colors duration-150 hover:border-accent sm:min-h-8"
           >
-            {tpl.labelKo}
+            {bi(tpl.labelKo, tpl.labelEn)}
           </button>
         ))}
       </div>

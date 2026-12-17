@@ -88,7 +88,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
   const [searchParams, setSearchParams] = useSearchParams();
   const memberRoleFilter = parseOrgMemberRoleFilterParam(searchParams.get("memberRole"));
-  const [copiedOrgUrl, setCopiedOrgUrl] = useState(false);
+  const [copiedOrgUrl, setCopiedOrgUrl] = useState<"idle" | "copied" | "failed">("idle");
   const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso", "billing", "quotation", "subscription"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
@@ -123,7 +123,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const selectMemberRoleFilter = (nextRole: OrganizationMemberRoleFilter) => {
-    setCopiedOrgUrl(false);
+    setCopiedOrgUrl("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -139,7 +139,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     const query = searchParams.toString();
     const url = `${window.location.origin}/team/organization${query ? `?${query}` : ""}`;
     const ok = await copyText(url);
-    setCopiedOrgUrl(ok);
+    setCopiedOrgUrl(ok ? "copied" : "failed");
   };
 
   const handleExportOrganizationCsv = () => {
@@ -378,7 +378,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={() => void handleCopyOrganizationUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                   <Link2 className="size-4" aria-hidden="true" />
-                  {copiedOrgUrl ? bt("조직 화면 링크 복사됨", "Copied link") : bt("조직 화면 링크 복사", "Copy organization link")}
+                  {copiedOrgUrl === "copied" ? bt("조직 화면 링크 복사됨", "Copied link") : copiedOrgUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("조직 화면 링크 복사", "Copy organization link")}
                 </button>
                 <button type="button" onClick={handleExportOrganizationCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                   <Download className="size-4" aria-hidden="true" />

@@ -167,7 +167,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: "cmd-open-market",
-    title: "창작 마켓",
+    title: "소재 마켓",
     subtitle: "무료 브러시와 팔레트, 3D 소품, 템플릿 둘러보기",
     category: "studio",
     icon: Store,
@@ -496,7 +496,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-market",
     href: "/market",
-    title: "창작 마켓",
+    title: "소재 마켓",
     subtitle: "브러시와 팔레트, 3D 소재 같은 커뮤니티 리소스",
     icon: Store,
     shortcut: ["G", "M"],

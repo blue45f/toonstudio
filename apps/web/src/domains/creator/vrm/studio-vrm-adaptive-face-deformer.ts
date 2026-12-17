@@ -6,6 +6,7 @@ import {
   type StudioVrmAdaptiveFaceLandmarkSource,
   type StudioVrmAdaptiveFaceMeshRole,
 } from "./studio-vrm-adaptive-face-landmarks";
+import { isStudioAuthoredAttachment, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
 
 import type {
   AvatarForgeSemanticFaceMorphId,
@@ -211,12 +212,16 @@ function discover(vrm: StudioVrmHeadMeasureTarget | null | undefined, withFollow
   const bindings: MeshBinding[] = [];
   const candidates: FollowerBinding[] = [];
   vrm.scene.traverse((object) => {
-    if (!isFaceMesh(object)) return;
+    // 본에 붙인 소품·의상(`prop:`·`wardrobe:` 아래)은 아바타 얼굴이 아니다. 곰 인형 외곽선
+    // (`teddyBear:outline`)처럼 이름이 귀·머리 패턴에 걸려도 기준점·조형·추종 어디에도 넣지 않는다.
+    if (!isFaceMesh(object) || isStudioAuthoredAttachment(object)) return;
     const toModel = modelMatrix(vrm, object);
     if (Math.abs(toModel.determinant()) < 1e-12) return;
     const toLocal = new THREE.Matrix3().setFromMatrix4(toModel.clone().invert());
     const names = normalizeName([object.name, ...materialNames(object)].join(" "));
-    const role = meshRole(names);
+    // 외곽선 셸은 원본 메시를 부풀린 복제라 스스로 역할을 갖지 않는다. 이름 앞의 원본 ID
+    // (`bear:outline`)가 귀 패턴에 걸려도 기준점을 만들지 않고, 원본과 정점을 공유할 때만 추종 메시로 함께 움직인다.
+    const role = object.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] === true ? null : meshRole(names);
     if (role) bindings.push(Object.freeze({ mesh: object, role, toModel, toLocal, names }));
     else if (withFollowers) candidates.push(Object.freeze({ mesh: object, toModel, toLocal }));
   });

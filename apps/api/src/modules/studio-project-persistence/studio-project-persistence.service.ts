@@ -80,6 +80,85 @@ export function isStageDecisionOnlyChange(
   );
 }
 
+function sameDecision(
+  a: StoryStagePipelineDocument["stages"]["keywords"]["decisions"][number],
+  b: StoryStagePipelineDocument["stages"]["keywords"]["decisions"][number],
+): boolean {
+  return a.kind === b.kind && a.decidedBy === b.decidedBy
+    && a.decidedAt === b.decidedAt && a.note === b.note;
+}
+
+/**
+ * 단계 결정 기록은 덧붙이기만 허용한다.
+ * - 기존 결정 삭제·재작성·순서 변경 금지 (모든 역할)
+ * - 새 결정은 decideReview 권한자만, 단계당 한 번에 1건, 결정자와 시각은 서버가 찍는다
+ * - 승인·수정요청 상태 전이는 같은 종류의 새 결정이 있을 때만
+ * - 본문을 고치면서 승인 상태를 그대로 유지할 수 없다 (승인 무효화)
+ * - 문서 쓰기 권한이 없는 검토·게스트는 본문·개정·낡음 표시를 바꿀 수 없다
+ */
+export function sanitizeStagePipelineSave(input: {
+  readonly current: StoryStagePipelineDocument;
+  readonly next: StoryStagePipelineDocument;
+  readonly actorId: string;
+  readonly canWriteDocuments: boolean;
+  readonly canDecideReview: boolean;
+  readonly now?: number;
+}): StoryStagePipelineDocument {
+  const now = input.now ?? Date.now();
+  const stages = { ...input.next.stages };
+  for (const stageId of Object.keys(input.current.stages) as (keyof typeof input.current.stages)[]) {
+    const current = input.current.stages[stageId];
+    const next = input.next.stages[stageId];
+    const prefixPreserved = next.decisions.length >= current.decisions.length
+      && current.decisions.every((decision, index) => sameDecision(decision, next.decisions[index]!));
+    if (!prefixPreserved) {
+      throw forbidden("단계 결정 기록은 지우거나 고칠 수 없어요.");
+    }
+    const added = next.decisions.slice(current.decisions.length);
+    if (added.length > 1) {
+      throw forbidden("단계 결정은 한 번에 한 건만 남길 수 있어요.");
+    }
+    if (added.length === 1 && !input.canDecideReview) {
+      throw forbidden("승인·수정 요청 결정은 검토 권한이 있어야 해요.");
+    }
+    const decision = added[0];
+    if (decision && next.status !== decision.kind) {
+      throw forbidden("단계 상태가 결정 내용과 달라요.");
+    }
+    if (
+      (next.status === "approved" || next.status === "changes-requested")
+      && current.status !== next.status
+      && !decision
+    ) {
+      throw forbidden("승인·수정 요청 상태는 결정 기록과 함께만 바꿀 수 있어요.");
+    }
+    if (!input.canWriteDocuments) {
+      if (next.text !== current.text || next.revision !== current.revision || next.stale !== current.stale) {
+        throw forbidden("검토 역할은 단계 본문을 고칠 수 없어요.");
+      }
+      if (!decision && next.status !== current.status) {
+        throw forbidden("검토 역할은 결정 없이 단계 상태를 바꿀 수 없어요.");
+      }
+    } else if (
+      next.text !== current.text
+      && (next.status === "approved" || next.status === "changes-requested")
+      && !decision
+    ) {
+      throw forbidden("본문을 고치면 승인 상태를 유지할 수 없어요. 초안으로 되돌려 주세요.");
+    }
+    if (decision) {
+      stages[stageId] = {
+        ...next,
+        decisions: [
+          ...current.decisions,
+          { ...decision, decidedBy: input.actorId, decidedAt: now },
+        ],
+      };
+    }
+  }
+  return { ...input.next, stages };
+}
+
 /**
  * 프로젝트 문서 저장의 권한·충돌 경계.
  *
@@ -183,27 +262,30 @@ export class StudioProjectPersistenceService {
       });
     }
     const access = await this.access(actorId, ownerId, projectId);
-    if (!access.permissions.writeDocuments) {
-      // 검토·게스트는 단계 파이프라인의 결정만 저장할 수 있다.
-      const decisionOnly =
-        kind === "story-stage-pipeline" &&
-        access.permissions.decideReview &&
-        isStageDecisionOnlyChange(
-          (
-            await this.repository.get(kind, ownerId, projectId)
-          ).document as StoryStagePipelineDocument,
-          body.document as StoryStagePipelineDocument,
-        );
-      if (!decisionOnly) {
+    let document = body.document;
+    if (kind === "story-stage-pipeline") {
+      if (!access.permissions.writeDocuments && !access.permissions.decideReview) {
         throw forbidden("이 프로젝트 문서를 저장할 권한이 없어요.");
       }
+      const current = (
+        await this.repository.get(kind, ownerId, projectId)
+      ).document as StoryStagePipelineDocument;
+      document = sanitizeStagePipelineSave({
+        current,
+        next: body.document as StoryStagePipelineDocument,
+        actorId,
+        canWriteDocuments: access.permissions.writeDocuments,
+        canDecideReview: access.permissions.decideReview,
+      }) as typeof document;
+    } else if (!access.permissions.writeDocuments) {
+      throw forbidden("이 프로젝트 문서를 저장할 권한이 없어요.");
     }
     const saved = await this.repository.save(
       kind,
       ownerId,
       projectId,
       body.baseRevision,
-      body.document,
+      document,
     );
     if (saved) return this.view(saved, access);
     throw new ConflictException({

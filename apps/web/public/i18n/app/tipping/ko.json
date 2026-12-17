@@ -3,7 +3,7 @@
   "tipping.button.totalReceived": "지금까지 {amount} 후원받음",
   "tipping.dialog.amountLabel": "후원 금액",
   "tipping.dialog.anonymous": "익명의 후원자",
-  "tipping.dialog.checkoutDisabled": "지금은 후원을 받을 수 없는 상태예요.",
+  "tipping.dialog.checkoutDisabled": "아직 후원을 받지 않아요. 베타 기간에는 결제가 이뤄지지 않고, 후원이 열리면 공지로 알려 드릴게요.",
   "tipping.dialog.close": "닫기",
   "tipping.dialog.customAmountLabel": "직접 입력 ({min}~{max})",
   "tipping.dialog.customAmountPlaceholder": "금액을 원 단위로 입력",

@@ -192,8 +192,8 @@ export function MembershipPolicyPage() {
         >
           <span>
             {isEnglish
-              ? "This page covers platform workspace tiers & AI credits (Free–Team). Looking to set up fan sponsorship tiers for your comics?"
-              : "이 화면은 스튜디오 작업 등급(Free · Creator · Pro · Team)과 무료 AI 크레딧 정책 안내입니다. 독자 후원·구독 티어를 개설하려면 작가 멤버십 설정을 이용하세요."}
+              ? "This page covers beta benefit grades & AI credits (Free–Team), separate from formal subscription pricing. Looking to set up fan sponsorship tiers for your comics?"
+              : "이 화면은 베타 혜택 등급(Free · Creator · Pro · Team)과 무료 AI 크레딧 정책 안내예요. 정식 구독 요금(개인·팀 5석·팀 15석·제작사)과는 별개예요. 독자 후원·구독 티어를 개설하려면 작가 멤버십 설정을 이용하세요."}
           </span>
           <Link
             href="/creator/membership"

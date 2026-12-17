@@ -105,7 +105,9 @@ describe("소프트 락 획득·만료·강제 해제", () => {
     );
     expect(decision.outcome).toBe("blocked-by-other");
     expect(decision.conflictingLock?.holderName).toBe("가람");
-    expect(decision.detail.ko).toContain("가람");
+    expect(decision.detail.ko).toContain("{holderName}");
+    expect(decision.detail.ko).not.toContain("가람");
+    expect(decision.detailValues).toEqual({ holderName: "가람" });
   });
 
   it("강제 획득은 사유와 편집 역할이 모두 있어야 한다", () => {
@@ -148,6 +150,7 @@ describe("소프트 락 획득·만료·강제 해제", () => {
     expect(forced.lock?.holderId).toBe("user-b");
     expect(forced.lock?.reason).toBe("마감 임박");
     expect(forced.conflictingLock?.holderId).toBe("user-a");
+    expect(forced.detailValues).toEqual({ holderName: "가람", reason: "마감 임박" });
   });
 
   it("해제는 보유자 본인이 원칙이고 만료된 락은 이미 풀린 것으로 본다", () => {
@@ -200,6 +203,7 @@ describe("프레즌스와 충돌 경고", () => {
     });
     expect(warnByPresence.level).toBe("warn");
     expect(warnByPresence.conflictingNames).toEqual(["가람"]);
+    expect(warnByPresence.detailValues).toEqual({ names: "가람" });
 
     const warnByLock = evaluateEditConflict({
       lock: lock(),
@@ -241,5 +245,28 @@ describe("프레즌스와 충돌 경고", () => {
       nowMs: now,
     });
     expect(disabled.level).toBe("none");
+  });
+});
+
+describe("soft-lock-presence-model 강제 해제 거부", () => {
+  it("사유가 없거나 열람 역할이면 타인 락 강제 해제를 거부한다", () => {
+    expect(
+      evaluateSoftLockRelease(lock(), {
+        userId: "user-b",
+        nowMs: now,
+        force: true,
+        forceReason: "  ",
+        actorRole: "owner",
+      }).outcome,
+    ).toBe("force-rejected");
+    expect(
+      evaluateSoftLockRelease(lock(), {
+        userId: "user-b",
+        nowMs: now,
+        force: true,
+        forceReason: "자리 비움",
+        actorRole: "viewer",
+      }).outcome,
+    ).toBe("force-rejected");
   });
 });

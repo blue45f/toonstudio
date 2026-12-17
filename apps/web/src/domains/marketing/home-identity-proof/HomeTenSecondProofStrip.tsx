@@ -270,11 +270,10 @@ export function HomeTenSecondProofStrip({ ghost = true }: { readonly ghost?: boo
       <div className="hip-pad-frame">
         <canvas
           ref={canvasRef}
-          role="img"
           className="hip-pad-canvas"
           width={PAD_WIDTH * 3}
           height={PAD_HEIGHT * 3}
-          aria-label={bi("스케치 종이", "Sketch paper")}
+          aria-label={bi("스케치 종이. 마우스나 펜으로 그려요. 키보드는 아래 예시 선 단추를 쓰세요.", "Sketch paper. Draw with a mouse or pen. With a keyboard, use the sample line button below.")}
           onPointerDown={handlePadPointerDown}
           onPointerMove={handlePadPointerMove}
           onPointerUp={handlePadPointerFinish}

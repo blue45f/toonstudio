@@ -238,14 +238,14 @@ export function EngineeringReferencesPage() {
         {references.length ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {references.map((reference) => (
-              <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
+              <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className={cx("inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-bold", RELATION_STYLES[reference.relation])}>
                     {bi(ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.ko, ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.en)}
                   </span>
                   <EngineeringStatusBadge status={reference.status} />
                 </div>
-                <p className="mt-4 font-display text-xs font-bold uppercase tracking-[0.15em] text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
+                <p className="mt-4 font-display text-xs font-bold tracking-[0.025em] text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
                 <h3 className="mt-2 text-xl font-bold tracking-tight text-fg">{reference.title}</h3>
                 <p className="mt-2 text-sm leading-7 text-fg-2">{bi(reference.summary.ko, reference.summary.en)}</p>
                 {reference.linkNames?.length ? (
@@ -271,11 +271,11 @@ export function EngineeringReferencesPage() {
                 ) : null}
                 <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-good/30 bg-good/8 p-4">
-                    <dt className="text-xs font-bold uppercase tracking-[0.13em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
+                    <dt className="text-xs font-bold tracking-[0.025em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
                     <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.applied.ko, reference.applied.en)}</dd>
                   </div>
                   <div className="rounded-2xl border border-warn/30 bg-warn/8 p-4">
-                    <dt className="text-xs font-bold uppercase tracking-[0.13em] text-warn">{bi("과장 방지", "Caution")}</dt>
+                    <dt className="text-xs font-bold tracking-[0.025em] text-warn">{bi("과장 방지", "Caution")}</dt>
                     <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.caution.ko, reference.caution.en)}</dd>
                   </div>
                 </dl>
@@ -338,7 +338,7 @@ export function EngineeringReferencesPage() {
           {products.map((product) => {
             const role = ENGINEERING_REFERENCE_ROLE_META[product.role];
             return (
-              <article key={product.id} className="flex flex-col rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
+              <article key={product.id} className="flex flex-col rounded-section border border-line/70 bg-panel/60 p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <span className="grid size-10 place-items-center rounded-2xl border border-line bg-card text-accent">
                     <Compass size={18} aria-hidden="true" />

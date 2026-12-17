@@ -23,6 +23,7 @@
 | 가상공간 캐릭터 | `virtual-space/studio-virtual-space-character-assets.ts` | 다수 | 프로젝트 원본 | 스프라이트 시스템 연동 |
 | Creator Bundle 3D 테마 팩 (2026-10-22 추가) | `apps/web/public/assets/3d/environments/bundle-v1/theme-packs.json` + R2 `bundle-v2` | 팩 42 · 배치 가능 13,597 (원장 이전 스냅샷) | 구매 라이선스(EmaceArt · RG Poly), 팩별 상이 — CC0가 아님 | 서비스 내 전용. 서빙 판정은 팩별 권리 원장(`config/creator-bundle-pack-rights.json`), 기본값 hold. §3 원칙과 충돌하는 현황이며 정책은 미결(§3.1·§3.2, 소유자 결정 대기) |
 | Meshy 채색 텍스처 소품 팩 (2026-12-10 추가) | `apps/web/public/assets/3d/meshy-painted-v1/` (GLB 26 + `painted-prop-manifest.json`) | GLB 26 · 5,642,516바이트 | 저장소 권리자가 유료 플랜으로 생성해 소유하는 생성 AI 산출물 — CC0가 아님 | VRM 부착 소품 26종의 채색 개정(`<원본 ID>_painted_v1`). 반입 조건은 §3.4, 파일별 출처는 매니페스트와 `apps/web/public/assets/3d/LICENSES.md` |
+| Tripo 채색 소품 팩 (2026-12-10 추가) | `apps/web/public/assets/3d/tripo_*.glb` (GLB 12, `assets/3d` 바로 아래) + `tripo-prop-manifest.json` | GLB 12 · 2,033,036바이트 | 저장소 권리자가 유료 구독으로 생성해 소유하는 생성 AI 산출물(Tripo 이용약관 §5.2.2) — CC0가 아님 | VRM 부착 소품 12종(머리 6 · 손 6)의 새 안정 ID. 반입 조건은 §3.4, 파일별 출처는 매니페스트와 `apps/web/public/assets/3d/LICENSES.md` |
 
 **합계: 배경 61종(9+28+24+8신규), 소재 192종, FX 61종, 텍스처 8종(신규), 캐릭터/소품/가이드 38종+**
 
@@ -155,10 +156,15 @@ Volume 1」(EmaceArt · RG Poly)의 3D 에셋 배선이 이미 있다(`docs/stud
   `asset.extras.provenance`에도 남긴다.
 - `LICENSES.md`에 CC0가 아니고 제3자에게 재배포 권한을 주지 않는다고 적는다. AI 생성 식별 정보와 메타데이터는 지우지 않는다.
 
-이 조건으로 들인 팩은 Meshy 채색 텍스처 소품 26종이다(`apps/web/public/assets/3d/meshy-painted-v1/`, GLB 26개 5,642,516바이트,
-출처 기록 `painted-prop-manifest.json`, 권리 표기 `apps/web/public/assets/3d/LICENSES.md`). 무료 플랜 산출물과 Hyper3D 파생물,
-VARCO 산출물은 이 조건에 들지 않는다. 같은 Meshy 작업의 결과물을 쓰는 통합 3D 스테이지 소품 팩(`apps/web/public/models/meshy-mcp/`)은
-이 절의 범위가 아니며 이 원장에 아직 항목이 없다.
+이 조건으로 들인 VRM 부착 소품 팩에는 Meshy 채색 텍스처 소품 26종(`apps/web/public/assets/3d/meshy-painted-v1/`, GLB 26개
+5,642,516바이트, 출처 기록 `painted-prop-manifest.json`)과 Tripo 채색 소품 12종(`apps/web/public/assets/3d/tripo_*.glb`, GLB 12개
+2,033,036바이트, 출처 기록 `tripo-prop-manifest.json`)이 있다. 두 팩의 권리 표기는 `apps/web/public/assets/3d/LICENSES.md`에 있다.
+무료 플랜 산출물과 Hyper3D 파생물, VARCO 산출물은 이 조건에 들지 않는다. 같은 Meshy 작업의 결과물을 쓰는 통합 3D 스테이지 소품
+팩(`apps/web/public/models/meshy-mcp/`)은 이 절의 범위가 아니며 이 원장에 아직 항목이 없다. 머리핀 팩(`apps/web/public/assets/3d/`
+바로 아래 `*_hair_clip.glb` 3개, 출처 기록 `hair-accessory-manifest.json`, 2026-12-13 생성, 매니페스트 권리 표기상 CC0 아님)도 아직
+항목이 없다. `apps/web/public/models/tripo3d-mcp/`와 `apps/web/public/assets/3d/shaper/tripo_studio_*.glb`는 저장소 권리자가 유료
+플랜에서 만든 산출물이라고 확인했다(2026-12-17). 다만 같은 폴더에 파일별 출처 기록과 CC0 아님 표기가 없어 위 조건을 아직 다 갖추지
+못했고, 이 원장에도 항목이 없다.
 
 ## 4. 남은 작업 (후속)
 - [ ] 로컬 3D 라이브러리 정리 후보(§3.3 마지막 항목) 소유자 결정

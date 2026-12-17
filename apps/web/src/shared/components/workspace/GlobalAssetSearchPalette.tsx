@@ -18,6 +18,7 @@ import { useNavigate } from "react-router-dom";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import {
   GLOBAL_ASSET_CATALOG,
@@ -89,6 +90,8 @@ export function GlobalAssetSearchPalette({
   const dialogTitleId = useId();
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  useModalFocus(backdropRef, open, { onEscape: onClose });
 
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<GlobalAssetCategory>("all");
@@ -190,7 +193,7 @@ export function GlobalAssetSearchPalette({
   };
 
   return (
-    <div className="ts-cmdk-backdrop" data-testid="global-asset-search-backdrop">
+    <div ref={backdropRef} className="ts-cmdk-backdrop" data-testid="global-asset-search-backdrop">
       <button
         type="button"
         tabIndex={-1}
@@ -399,7 +402,7 @@ export function GlobalAssetSearchPalette({
                         handleOpenDestination(asset, asset.hubHref);
                       }}
                     >
-                      <span>{bt("소재 허브", "Asset hub")}</span>
+                      <span>{bt("작품 재료", "Project Assets")}</span>
                       <ArrowRight size={13} strokeWidth={1.8} aria-hidden="true" />
                     </button>
                   </div>

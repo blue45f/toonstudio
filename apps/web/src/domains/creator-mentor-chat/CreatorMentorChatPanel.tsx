@@ -56,15 +56,14 @@ export function CreatorMentorChatPanel() {
 
   return (
     <section aria-label="5인 창작 멘토 대화" data-testid="creator-mentor-chat-panel" className="space-y-4 rounded-2xl border border-line bg-card p-4 text-fg sm:p-5">
-      <div role="tablist" aria-label="창작 멘토 선택" className="flex gap-1.5 overflow-x-auto overscroll-contain pb-1 sm:flex-wrap">
+      <div role="group" aria-label="창작 멘토 선택" className="flex gap-1.5 overflow-x-auto overscroll-contain pb-1 sm:flex-wrap">
         {MENTOR_PERSONAS.map((item) => {
           const active = item.id === personaId;
           return (
             <button
               key={item.id}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => { setPersonaId(item.id); setError(null); }}
               className={active ? TAB_ACTIVE : TAB_IDLE}
             >
