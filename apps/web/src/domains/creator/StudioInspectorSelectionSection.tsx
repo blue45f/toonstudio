@@ -537,7 +537,7 @@ export function StudioInspectorSelectionSection({
                 </StudioInspectorSection>
               )}
 
-              <label className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.">
+              <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2" title="바로 아래 레이어 영역 안에서만 보이게 잘라요. 채색이나 톤을 가둘 때 써요.">
                 아래 레이어에 클리핑
                 <input
                   type="checkbox"
