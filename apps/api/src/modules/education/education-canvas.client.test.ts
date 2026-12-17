@@ -63,7 +63,12 @@ describe("isCanvasId / isCanvasBaseUrl", () => {
     expect(isCanvasBaseUrl("")).toBe(false);
     expect(isCanvasBaseUrl("https://169.254.169.254")).toBe(false);
     expect(isCanvasBaseUrl("https://localhost")).toBe(false);
-    expect(isCanvasBaseUrl("https://user:pass@school.instructure.com")).toBe(false);
+    const urlWithUsername = new URL("https://school.instructure.com");
+    urlWithUsername.username = "fixture-user";
+    expect(isCanvasBaseUrl(urlWithUsername.href)).toBe(false);
+    const urlWithPassword = new URL("https://school.instructure.com");
+    urlWithPassword.password = "fixture-password";
+    expect(isCanvasBaseUrl(urlWithPassword.href)).toBe(false);
     expect(isCanvasBaseUrl("https://school.instructure.com:8443")).toBe(false);
   });
 });
