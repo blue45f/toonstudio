@@ -36,6 +36,13 @@ function readList<T>(key: string, guard: (item: unknown) => item is T): T[] {
   }
 }
 
+export class MembershipStoreWriteError extends Error {
+  constructor() {
+    super("membership_store_write_failed");
+    this.name = "MembershipStoreWriteError";
+  }
+}
+
 function writeList(key: string, items: readonly unknown[]): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -106,7 +113,7 @@ export function createTier(input: NewTierInput): MembershipTier {
   };
   const tiers = listTiers();
   tiers.push(tier);
-  writeList(TIER_STORAGE_KEY, tiers);
+  if (!writeList(TIER_STORAGE_KEY, tiers)) throw new MembershipStoreWriteError();
   return tier;
 }
 
@@ -125,7 +132,9 @@ export function updateTier(
     perks: patch.perks !== undefined ? [...patch.perks] : target.perks,
     updatedAt: new Date().toISOString(),
   };
-  writeList(TIER_STORAGE_KEY, tiers.map((tier) => (tier.id === tierId ? updated : tier)));
+  if (!writeList(TIER_STORAGE_KEY, tiers.map((tier) => (tier.id === tierId ? updated : tier)))) {
+    throw new MembershipStoreWriteError();
+  }
   return updated;
 }
 
@@ -182,7 +191,9 @@ export function subscribeToTier(input: {
   };
   const subscriptions = listSubscriptions();
   subscriptions.push(subscription);
-  writeList(SUBSCRIPTION_STORAGE_KEY, subscriptions.map(toStoredSubscription));
+  if (!writeList(SUBSCRIPTION_STORAGE_KEY, subscriptions.map(toStoredSubscription))) {
+    throw new MembershipStoreWriteError();
+  }
 
   const tiers = listTiers();
   const tier = tiers.find((t) => t.id === input.tier.id);
@@ -252,7 +263,7 @@ export function createMembershipPost(input: {
   };
   const posts = readList(POST_STORAGE_KEY, isPost);
   posts.push(post);
-  writeList(POST_STORAGE_KEY, posts);
+  if (!writeList(POST_STORAGE_KEY, posts)) throw new MembershipStoreWriteError();
   return post;
 }
 
