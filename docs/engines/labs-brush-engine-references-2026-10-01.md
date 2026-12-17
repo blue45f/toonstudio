@@ -18,7 +18,7 @@
 | 2 | prefix sum | `engine/raster/tile-binning.ts`, `engine/gpu/wgsl/bin-scan` | 3 dispatch reduce → spine → downsweep(~3n). decoupled look-back은 WebGPU forward-progress 미보장과 NVIDIA 특허 때문에 `experimental.chainedScan` 플래그 한정 | GPUPrefixSums(MIT, study-only), Merrill & Garland 2016 | MVP |
 | 3 | 해석적 AA 커버리지 | `engine/raster/coverage.ts`(CPU 참조), `fine-raster` WGSL 미러 | hard 타원: 경계적분(Manson-Schaefer) 참조, GPU는 8~32 선분 평탄화 + signed-area 누적; soft: 가우스 CDF 램프 `Φ(−d·r/(0.5w))`, 에지 50%. 두 경로 차 ≤1/255 fixture | Manson & Schaefer 2013, font-rs(Apache-2.0), Rive feathering(MIT), Blend2D(Zlib, study-only), Auzinger 2012 | MVP |
 | 4 | 선형 premultiplied 누적 + 획 불투명도 상한 | `engine/raster/stroke-layer.ts`, `engine/raster/composite.ts`, `composite` WGSL | 획 버퍼(희소 타일, rgba16f 저장)에 over 누적. Wash: 합성 시 `α_S' = min(α_S, opacity)`; Build-up: dab over. 간격 보정 `α' = 1−(1−α)^(spacing/ref)`. sRGB는 표시·PNG 저장 시점만 | Porter-Duff 1984, Smith 1995, libmypaint(ISC) `opaque_linearize`, Krita 문서(개념만) | MVP |
-| 5 | 스트로크 동역량 매핑 | `engine/dynamics/{mapping-curves,dab-emitter,scatter,color-dynamics,stroke-pipeline}.ts` | 입력 벡터(압력·속도 2시상수·방향·틸트·진행·결정적 random·custom) × 구간선형 곡선 → 설정. dab 간격 누적기, 테이퍼, 멀티팁 시퀀스, 스프레이 이미터(≤16 하위 dab), 듀얼 스트림(13종 결합) | libmypaint `brushsettings.json`(ISC), mypaint-brushes(CC0), CSP·Procreate 매뉴얼(파라미터 의미만), Chu & Tai 2004(개념) | MVP |
+| 5 | 스트로크 동역량 매핑 | `engine/dynamics/{mapping-curves,dab-emitter,scatter,color-dynamics,stroke-pipeline}.ts` | 입력 벡터(압력·속도 2시상수·방향·틸트·진행·결정적 random·custom) × 구간선형 곡선 → 설정. dab 간격 누적기, 테이퍼, 멀티팁 시퀀스, 스프레이 이미터(≤16 하위 dab), 듀얼 스트림(13종 결합) | libmypaint `brushsettings.json`(ISC), mypaint-brushes(CC0), CSP·Procreate 매뉴얼, Chu & Tai 2004(개념) | MVP |
 | 6 | 입력 파이프라인 | `engine/input/{input-pipeline,one-euro,predictor,corner-preserve,calibration}.ts`, `platform/pointer-capture.ts` | `getCoalescedEvents` 정본, 채널별 1€ 필터(안정화 0~100 → `mincutoff`/`β` 매핑), 코너 보존, `getPredictedEvents` → 등속 외삽 폴백, 예측 dab은 `PREDICTED` 플래그로 롤백, 펜 업 시 큐빅 피팅 재래스터 | Pointer Events L3, Casiez 1€(수식), lazy-brush(MIT), Nancel 2018, perfect-freehand(MIT), kurbo(Apache/MIT) | MVP |
 | 7 | 팁 접촉 물리·필기감 | `engine/physics/{tip-contact,nib-flex,bristle-bundle,graphite-deposit,velocity-deposit,friction,physics-model}.ts` | 고정 tick 1/240 s. 탄성 팁(Hertz 접촉 `a³ ∝ FR`), 붓모 다발(비대칭 시상수 스프링 + 잉크 저장고, 이력 8~15%), 닙(2차계 `g'' = ωn²(g*−g) − 2ζωn g'`, 방향 의존 폭), 연필·목탄(그레인 임계 침착 + 마모). 결정성 검증 단위는 CPU `DabInstance[]` | Hertz 접촉 이론, Sousa & Buchanan 1999, libmypaint(개념), google/ink-stroke-modeler(Apache-2.0) | MVP |
 | 8 | CPU/WASM 참조 래스터라이저·결정적 fixture | `engine/raster/reference-renderer.ts`, `bench/fixtures/*`, `engine/wasm/*`(확장) | 스트로크 로그(시드·양자화 샘플) 비파괴 재생. 패리티 단계: dab 버퍼 비트 동일 → bin/tile 카운트 → 타일 픽셀 |Δ| ≤ tol → 합성 ΔE. Rust C-ABI wasm은 외부 crate 0 + `INTEGRITY.sha256` | vello_common strip/tile, tiny-skia(BSD-3), zeno(MIT/Apache) | MVP |
@@ -110,7 +110,7 @@ SDF+smoothstep 커버리지는 GPU 근사로만 허용하고 ground truth는 경
 | Casiez 1€ Filter(CHI 2012) / Elasticurves(2011) / Nancel et al.(2018) / Ng et al.(UIST 2012) | 입력 안정화·예측·지연 예산 |
 | Pointer Events L3 / Chrome desynchronized / W3C WebGPU·WGSL / MDN Limits / Chrome 120·121·146·147-148 블로그 / toji.dev / WebGPU Fundamentals | 플랫폼 규약 |
 | Skia Graphite 소개 / Impeller README | 엔진 구조 원칙 |
-| CSP 매뉴얼(Brush tip·Stroke·Correction·Spraying·Screentones) / Procreate Brush Studio / Krita 문서 / Photoshop 호환표 / Rebelle 블로그 | 파라미터 패리티·수치 목표(파라미터 의미만) |
+| CSP 매뉴얼(Brush tip·Stroke·Correction·Spraying·Screentones) / Procreate Brush Studio / Krita 문서 / Photoshop 호환표 / Rebelle 블로그 | 파라미터 패리티·수치 목표 |
 
 ## 4. 라이선스 경고
 
@@ -119,7 +119,7 @@ SDF+smoothstep 커버리지는 GPU 근사로만 허용하고 ground truth는 경
 2. **SA 전염**: Ciallo brush-rendering-tutorial(CC BY-SA 4.0)은 읽은 뒤 독자 구현. Krita 문서(GFDL) 문구 복제 금지, 원리만 재서술.
 3. **특허(법무 검토 후 진행)**: NVIDIA US9928033B2(look-back scan) → 기본 경로 제외; Adobe US8917283B2/US8917282B2(절차적 벡터 수채) → 미채택;
    Adobe US8605095B2/US8760438(가상 붓모→벡터) → 붓모는 2D 절차 팁으로 한정; WetBrush 특허 가능성 미확인; Curtis 관련 US6198489는 만료.
-4. **독점 문서**: CSP/Procreate/Photoshop/Rebelle 매뉴얼은 파라미터 의미만. 용어·UI·아이콘·기본 프리셋·재질 에셋(.abr/.brush/.sut/톤) 복제 금지.
+4. **독점 제품**: CSP/Procreate/Photoshop/Rebelle의 용어·UI·아이콘·기본 프리셋·재질 에셋(.abr/.brush/.sut/톤)은 복제하지 않는다.
 5. **unknown**: ScreenVAE(상업 시 서면 통지 의무) → 법무 확인 전 미도입.
 6. **미확인 코드(수식만)**: cudaraster, Elasticurve-src, Unity stochastic texturing 데모, simple-spectral, Burns MATLAB, SmartSmudge 코드, Shadertoy phasor,
    toji.dev·webgpufundamentals 예제.

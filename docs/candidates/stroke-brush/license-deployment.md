@@ -14,7 +14,7 @@
 | Lyon | MIT / Apache-2.0 (dual) | 상동 | **직접 WASM 번들**(탑재 결정 시) — Vello adapter와 동일 산출물 | 미탑재 결정 시 이 행 삭제 |
 | Skia PathOps (outline 정리용) | BSD 계열 (E01) | 고지 유지 | **직접 WASM 번들** — CanvasKit 산출물에 이미 포함, 별도 추가 없음 | 신규 라이선스 표면 없음 |
 | Clipper2 (boolean 보완, 선택) | Boost Software License 1.0 | 소스 배포 시 고지(바이너리 배포는 고지 의무 없음이나 정책상 동봉) | **직접 WASM 번들**(채택 시) | PathOps로 충분하면 미탑재 |
-| 커스텀 입력 파이프라인·스태빌라이저 | internal (proprietary) | 없음 — 외부 코드 유입 시 즉시 Rights BOM 등재 | 앱 코어 번들 | CSP 등 타사 구현의 역설계·코드 참조 금지, 공개 문헌·특허 회피 검토는 법무 확인 |
+| 커스텀 입력 파이프라인·스태빌라이저 | internal (proprietary) | 없음 — 외부 코드 유입 시 즉시 Rights BOM 등재 | 앱 코어 번들 | CSP 등 타사 구현의 코드 복제 금지, 특허 회피 검토는 법무 확인 |
 | ToonGpuExtensions | internal + wgpu (MIT / Apache-2.0) | wgpu 고지 | 앱 코어 번들(WGSL 모듈) | Vello adapter와 wgpu 컨텍스트 공유 |
 
 ## 2. copyleft 격리 요구

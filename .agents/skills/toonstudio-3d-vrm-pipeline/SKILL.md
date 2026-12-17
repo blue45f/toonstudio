@@ -40,7 +40,7 @@ description: ToonStudio 3D 배경(bg3d)·VRM 캐릭터 조형 및 포저·Lift3D
 2. **Asset Refinery 상태 기계 (`studio-3d-asset-refinery.ts`)**:
    - `received → quarantined → rights_checked → analyzed → normalized → [repaired] → optimized → technical_qa → render_qa → art_review → approved → published`.
    - 단계 건너뛰기·시간 역행 금지. 각 이벤트는 담당자·사유·산출물 SHA-256을 불변 기록한다.
-3. **Rights BOM · CC0 공급 게이트 (`studio-3d-asset-supply.ts`, `studio-cc0-asset-delivery.ts`)**:
+3. **Rights BOM · CC0 공급 게이트 (`studio-3d-asset-supply.ts`, `assets/cc0-asset-delivery.ts`)**:
    - `unknown` 권리는 절대 허용으로 승격하지 않는다.
    - 공개 카탈로그 에셋은 `commercialUse`, `redistribution`, `derivatives`, `publicCatalog` 모두 명시적 `allowed`여야 하며, CC0 에셋은 `CC0-1.0` 원문·원출처·해시 검증을 통과해야 한다.
    - `NC`, `GPL`, 일반 상용 EULA, `private_user` 업로드는 별도 계약 없이 공개 카탈로그로 승격하지 않는다.

@@ -1,6 +1,7 @@
 # 모바일 중심 UI/UX 재설계 · 2026-11-13
 
 - 상태: **migration** — 현행 소스와 첨부 시안을 비교한 구현 설계. 아래 목표를 검증 완료 상태로 해석하지 않는다.
+- 2026-12-17 덧붙임: 색·하단 탭은 현행 [DESIGN.md](../../DESIGN.md)(Zero-Violet)와 `SITE_MOBILE_BOTTOM_TABS`가 우선한다. 이 문서의 보라 주 행동·4목적 하단 탭은 폐기됐다.
 - 대상: ToonStudio 사용자 웹. 기준 작업 브랜치: `codex/ux-navigation-simplification-20261113`.
 - [반응형 화면 시안 열기](./mobile-first-ux-20261113.html)
 - 디자인 입력: 사용자가 제공한 16개 데스크톱·태블릿·모바일 컨셉 보드. 예시 작품·생성 화면과 실제 서비스 데이터를 구분한다.
