@@ -22,15 +22,18 @@ import {
   resolveStudioBrushEngineLaneWatercolorMaterial,
   studioBrushEngineLaneRowById,
 } from "../studio-brush-engine-lane-catalog";
-import { STUDIO_BRUSH_ENGINE_PROGRAM_SET_VERSION } from "../studio-brush-engine-program-set";
+import { STUDIO_BRUSH_ENGINE_PROGRAM_SET_VERSION, studioBrushEngineProgramSetFromMaterial } from "../studio-brush-engine-program-set";
 import { studioBrushIconId } from "../studio-brush-icons";
 import { resolveStudioBrushRuntimeContract } from "../studio-brush-runtime-contract";
 import { resolveStudioBrushLifecycleStage } from "../studio-brush-variant-group-manifest";
 import { filterStudioBrushLibraryItems } from "../studio-draw-ux";
+import { createBrushStudioV6Program } from "../stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../stroke-sandbox/brush-studio-material-receipt";
 
 import {
   resolveStudioWatercolorSettledSurface,
   resolveStudioWetPaperBakeProgramIdForBrush,
+  resolveStudioWetPaperStrokeEnvironment,
 } from "./studio-watercolor-settled-surface";
 import { resetStudioWetPaperBakeHostForTests, studioWetPaperBakeHostStatsForTests } from "./studio-wet-paper-host";
 
@@ -162,6 +165,51 @@ describe("wet-paper diffusion lanes (MoXi · Curtis · granulation · dry brush)
     }
     // 리빙잉크 레인의 기준은 그대로 리빙잉크다.
     expect(createStudioBrushCompositionBaseline("ink-wash--living-bake", "watercolor").physics).toBe("inkwash-fluid");
+  });
+
+  it("젖은 종이 환경은 렌더러가 굽기를 쓸 수 있는 획에만 기록한다", () => {
+    const panel = { tiltXDeg: 12, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry", lightAzimuthDeg: 30, wetPulseCount: 2 };
+    const recorded = { tiltXDeg: 12, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry" };
+    const stroke = (brush: string | undefined, extra: { kind?: string; mode?: string } = {}) => ({ kind: "freehand", mode: "pen", brush, ...extra });
+    for (const [laneId] of LANES) {
+      const environment = resolveStudioWetPaperStrokeEnvironment(stroke(laneId), panel);
+      expect(environment, laneId).toEqual(recorded);
+      expect(Object.keys(environment ?? {}), laneId).toEqual(["tiltXDeg", "tiltYDeg", "gravityStrength", "dryingMode"]);
+      expect(resolveStudioWetPaperStrokeEnvironment({ brush: laneId }, panel), `${laneId}: kind·mode 생략`).toEqual(recorded);
+      expect(resolveStudioWetPaperStrokeEnvironment(stroke(laneId), { tiltXDeg: 0, tiltYDeg: 0, dryingMode: "auto" }), laneId).toBeUndefined();
+      expect(resolveStudioWetPaperStrokeEnvironment(stroke(laneId, { kind: "line" }), panel), laneId).toBeUndefined();
+      expect(resolveStudioWetPaperStrokeEnvironment(stroke(laneId, { mode: "eraser" }), panel), laneId).toBeUndefined();
+    }
+    expect(resolveStudioWetPaperStrokeEnvironment(stroke("pen"), panel)).toBeUndefined();
+    expect(resolveStudioWetPaperStrokeEnvironment(stroke("watercolor--edge-bloom"), panel)).toBeUndefined();
+    expect(resolveStudioWetPaperStrokeEnvironment(stroke(undefined), panel)).toBeUndefined();
+    const bloomOverride = {
+      version: STUDIO_BRUSH_ENGINE_PROGRAM_SET_VERSION,
+      watercolor: { wetEdgeBloomProgramId: "edge-bloom" },
+    };
+    const livingOverride = {
+      version: STUDIO_BRUSH_ENGINE_PROGRAM_SET_VERSION,
+      watercolor: { livingInkBakeProgramId: "sumi-flow-bake" },
+    };
+    // 재질 프로그램이 있는 획은 StudioDrawNode 의 재질 분기가 먼저 그리므로 굽기를 쓰지 않는다.
+    const materialPrograms = studioBrushEngineProgramSetFromMaterial(createBrushStudioV6MaterialReceipt(createBrushStudioV6Program("oil-hair-mixer")));
+    for (const [laneId, programId] of LANES) {
+      for (const brushEnginePrograms of [bloomOverride, livingOverride]) {
+        expect(resolveStudioWetPaperStrokeEnvironment({ ...stroke(laneId), brushEnginePrograms }, panel), laneId).toBeUndefined();
+      }
+      expect(resolveStudioWetPaperBakeProgramIdForBrush(laneId, materialPrograms), laneId).toBe(programId);
+      expect(resolveStudioWetPaperStrokeEnvironment({ ...stroke(laneId), brushEnginePrograms: materialPrograms }, panel), laneId).toBeUndefined();
+      // 컴포저가 저장한 세트(표면만 바꾼 것)는 굽기를 유지하므로 환경도 기록한다.
+      const family = resolveStudioBrushRenderFamily(laneId);
+      const baseline = createStudioBrushCompositionBaseline(laneId, family);
+      const composition = constrainStudioBrushCompositionToRuntime({
+        family,
+        current: baseline,
+        requested: { ...baseline, surface: "smooth-paper" },
+      });
+      const saved = compileStudioBrushCompositionProgramSet({ brushId: laneId, family, current: null, composition });
+      expect(resolveStudioWetPaperStrokeEnvironment({ ...stroke(laneId), brushEnginePrograms: saved }, panel), laneId).toEqual(recorded);
+    }
   });
 
   it("초안은 최종 물리 작업을 걸지 않고 커밋만 최종 베이크를 요청한다", () => {

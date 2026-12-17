@@ -562,6 +562,11 @@
       "import": "./src/studio-legacy-pigment-archive.ts",
       "default": "./src/studio-legacy-pigment-archive.ts"
     },
+    "./studio-wet-paper-environment": {
+      "types": "./src/studio-wet-paper-environment.ts",
+      "import": "./src/studio-wet-paper-environment.ts",
+      "default": "./src/studio-wet-paper-environment.ts"
+    },
     "./studio-linked-3d-correction": {
       "types": "./src/studio-linked-3d-correction.ts",
       "import": "./src/studio-linked-3d-correction.ts",

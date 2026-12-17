@@ -694,4 +694,23 @@ describe("StudioBrushStudio", () => {
       scrollTopSetter.mockRestore();
     }
   });
+
+  it("설정 탭 패널이 위치 기준 상자라 숨은 PNG 펜촉 파일 입력(sr-only, absolute)이 대화상자 패널이 아니라 패널 안에 놓인다", () => {
+    render(<StudioBrushStudio {...props()} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /펜촉/ }));
+    const tablist = screen.getByRole("tablist", { name: "현재 브러시 편집 설정 분류" });
+    const activeTab = tablist.querySelector('[role="tab"][aria-selected="true"]');
+    const tabPanel = document.getElementById(activeTab?.getAttribute("aria-controls") ?? "");
+    const fileInputs = screen.getAllByLabelText("PNG 펜촉 파일 선택");
+
+    // 기준 상자가 overflow-hidden 대화상자 패널이면 입력은 본문과 함께 스크롤되지 않고, 키보드 초점이 입력에 갈 때
+    // 브라우저가 그 패널을 스크롤해 머리줄을 밀어낸다(휠·터치로 되돌릴 수 없다).
+    expect(tabPanel?.className.split(/\s+/)).toContain("relative");
+    expect(fileInputs.length).toBeGreaterThan(0);
+    for (const input of fileInputs) {
+      expect(input.className.split(/\s+/)).toContain("sr-only");
+      expect(tabPanel?.contains(input)).toBe(true);
+    }
+  });
 });

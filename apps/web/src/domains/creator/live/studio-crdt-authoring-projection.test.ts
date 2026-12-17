@@ -104,6 +104,19 @@ describe("실제 Web CRDT와 공유 Authoring 투영", () => {
     expect(f.pages[0]!.elements[0]).toBe(image);
     input.doc.destroy(); f.source.destroy();
   });
+  it("다른 페이지 획의 비정규 젖은 종이 환경을 Web과 같은 정규값으로 투영한다", () => {
+    const f = fixture(), canonical = { tiltXDeg: 25, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry" };
+    const encoded = studioDrawElementToCrdtStroke("page-2", { id: "stroke-env", type: "draw", points: [10, 20, 30, 40], pressures: [0.3, 0.8], stroke: "#123456", strokeWidth: 7, brush: "watercolor--curtis-bake" });
+    f.source.addStroke({ ...encoded, payload: { ...encoded.payload, extensions: { ...encoded.payload.extensions, wetPaperEnvironment: { tiltXDeg: 25.4, dryingMode: "dry", lightAzimuthDeg: 10 } } } });
+    const expected = reconcileStudioCrdtSceneGraphPages(f.pages, f.source.getStrokes({ includeDeleted: true }), f.source.getSceneElements({ includeDeleted: true }), f.source.getPages(true), f.source.getLayerGroups({ includeDeleted: true }));
+    const input = f.snapshot();
+    expect(materializeStudioAuthoringFromCrdt(input)).toEqual({ ...f.baseline, pagesList: expected.pages });
+    const webStroke = expected.pages.find((page) => page.id === "page-2")?.elements.find((element) => element.id === "stroke-env");
+    expect(webStroke).toBeDefined();
+    expect(Reflect.get(webStroke ?? {}, "wetPaperEnvironment")).toEqual(canonical);
+    expect(readStudioCrdtScopedRecords(input).find((record) => record.id === "stroke-env")?.value.wetPaperEnvironment).toEqual(canonical);
+    input.doc.destroy(); f.source.destroy();
+  });
   it("삭제·동일 ID 복원을 새 객체로 바꾸지 않고 원래 좌표와 raw 이력을 남긴다", () => {
     const f = fixture();
     f.source.addStroke(studioDrawElementToCrdtStroke("page-1", { id: "same-stroke", type: "draw", points: [1, 2, 3, 4], stroke: "#000", strokeWidth: 2 }));

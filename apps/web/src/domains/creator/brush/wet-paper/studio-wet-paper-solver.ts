@@ -28,6 +28,7 @@ import {
 } from "./studio-wet-paper-state";
 import { stepWetPaperWater } from "./studio-wet-paper-water";
 
+import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { WetPaperBristleSample } from "./studio-wet-paper-bristle";
 import type { WetPaperDepositEvents, WetPaperInputDab } from "./studio-wet-paper-deposit";
 import type { WetPaperBakeTiming } from "./studio-wet-paper-host-timing";
@@ -104,19 +105,21 @@ export interface WetPaperSolve {
 /**
  * 이벤트에서 솔브를 만든다(테스트가 dab 없이 물리 시나리오를 직접 구성할 때도 쓴다). 상한 안에서 core dab 을
  * 셀 몇 개 너비로 풀 수 없는 획(아주 긴 가는 획)은 null — 호출자는 베이스 워시를 그린다.
+ * `environment`는 획에 기록된 젖은 종이 환경이고, 없으면 중립(기울기 0, 자동 건조) 커널로 푼다.
  */
 export function createWetPaperSolveFromEvents(
   events: WetPaperDepositEvents,
   programId: StudioWetPaperBakeProgramId,
   program: StudioWetPaperBakeProgram,
   steps: number,
+  environment?: StudioWetPaperEnvironment,
 ): WetPaperSolve | null {
   const grid = planWetPaperGrid(events.extent, program.cellsAcross);
   if (!grid) return null;
   return {
     programId,
     program,
-    kernel: createWetPaperKernel(program),
+    kernel: createWetPaperKernel(program, environment),
     events,
     state: createWetPaperState(grid),
     steps,
@@ -134,7 +137,7 @@ export function createWetPaperSolve(
   const steps = studioWetPaperProgramSteps(settings.program);
   const events = buildWetPaperDepositEvents(dabs, settings.program, steps, settings.seed);
   if (!events) return null;
-  return createWetPaperSolveFromEvents(events, settings.programId, settings.program, steps);
+  return createWetPaperSolveFromEvents(events, settings.programId, settings.program, steps, settings.wetPaperEnvironment);
 }
 
 /** 건조 가속 배율(스텝 번호의 결정적 함수): 1 + gain·smoothstep(start, 1, t/N). */

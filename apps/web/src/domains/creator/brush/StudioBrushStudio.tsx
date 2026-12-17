@@ -1403,7 +1403,7 @@ export function StudioBrushStudio({
             </div>
 
             <section id={tabPanelId} role="tabpanel" aria-labelledby={`${tabIdBase}-${category}`}
-              className="order-3 px-3 py-3 max-sm:min-h-[var(--studio-brush-settings-min-height,0px)] max-sm:scroll-mt-[var(--studio-brush-pinned-height,0px)] max-sm:**:scroll-mt-[var(--studio-brush-pinned-height,0px)] sm:order-2 sm:min-h-0 sm:overflow-y-auto sm:px-5 sm:py-4"
+              className="relative order-3 px-3 py-3 max-sm:min-h-[var(--studio-brush-settings-min-height,0px)] max-sm:scroll-mt-[var(--studio-brush-pinned-height,0px)] max-sm:**:scroll-mt-[var(--studio-brush-pinned-height,0px)] sm:order-2 sm:min-h-0 sm:overflow-y-auto sm:px-5 sm:py-4"
             >
               {content}
             </section>
