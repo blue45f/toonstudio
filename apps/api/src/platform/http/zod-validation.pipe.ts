@@ -11,5 +11,11 @@ import type { ZodError } from "zod";
  */
 export const ZodValidationPipe = createZodValidationPipe({
   createValidationException: (error) =>
-    new BadRequestException((error as ZodError).issues.map((issue) => issue.message)),
+    new BadRequestException(
+      (error as ZodError).issues.map((issue) => {
+        // 어느 칸이 틀렸는지 알 수 있게 경로를 함께 준다.
+        const path = issue.path.map(String).join(".");
+        return path ? `${path}: ${issue.message}` : issue.message;
+      }),
+    ),
 });

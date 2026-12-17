@@ -236,6 +236,25 @@ describe("AllExceptionsFilter credential boundary", () => {
     expect(logger).toHaveBeenCalled();
   });
 
+  it("본문 파서 4xx는 500으로 바꾸지 않고 상태만 보존한다", () => {
+    const parseError = Object.assign(new SyntaxError("Unexpected token } in JSON at position 12"), {
+      status: 400,
+      type: "entity.parse.failed",
+    });
+    const first = boundary("/api/creator/works");
+    new AllExceptionsFilter().catch(parseError, first.host);
+    expect(first.status).toHaveBeenCalledWith(400);
+    expect(JSON.stringify(first.json.mock.calls[0]?.[0])).not.toContain("Unexpected token");
+
+    const tooLarge = Object.assign(new Error("request entity too large"), {
+      statusCode: 413,
+      type: "entity.too.large",
+    });
+    const second = boundary("/api/creator/works");
+    new AllExceptionsFilter().catch(tooLarge, second.host);
+    expect(second.status).toHaveBeenCalledWith(413);
+  });
+
   it("leaves 4xx responses untouched for route cache policies", () => {
     const { host, setHeader } = boundary("/api/creator/marketplace/resources");
 
