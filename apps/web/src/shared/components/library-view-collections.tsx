@@ -218,6 +218,11 @@ export function CollectionsTab({
                         <MiniPoster title={t!} className="w-full" />
                       </Link>
                     ))}
+                    {c.titleIds.length > titles.length && (
+                      <span className="grid w-12 place-items-center rounded-lg border border-line text-xs font-semibold text-fg-2">
+                        +{c.titleIds.length - titles.length}
+                      </span>
+                    )}
                   </div>
                 ) : (
                   <p className="mt-4 text-xs text-fg-3">
