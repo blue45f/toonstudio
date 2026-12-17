@@ -195,7 +195,13 @@ export class IpGovernanceController {
     });
   }
 
+  /**
+   * 정산 보류 알림에는 철회 사유 상세와 조치 안내가 담기므로 공개 조회가 아니다.
+   * 작품 slug만으로 창작자 소유권을 확인할 수 없어, 철회와 같은 관리자·운영자 권한으로 제한한다.
+   */
   @Get("titles/:slug/creator-alerts")
+  @UseGuards(IpGovernanceOperatorGuard)
+  @Header("Cache-Control", "private, no-store")
   getTitleCreatorAlerts(@Param("slug") slug: string): readonly CreatorGovernanceAlert[] {
     return this.governanceService.listCreatorAlerts(slug);
   }
