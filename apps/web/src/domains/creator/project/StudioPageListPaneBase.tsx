@@ -714,7 +714,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 data-testid="studio-page-select-visible"
                 onClick={selectAllVisiblePages}
                 disabled={visiblePageIds.length === 0}
-                className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised disabled:opacity-40"
+                className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised disabled:opacity-40 pointer-coarse:min-h-11"
               >
                 표시 전체 선택
               </button>
@@ -741,7 +741,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     setSelectedPageIds([]);
                     setSelectionAnchorPageId(currentPageId);
                   }}
-                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised"
+                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised pointer-coarse:min-h-11"
                 >
                   선택 해제
                 </button>
@@ -751,7 +751,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   type="button"
                   data-testid="studio-page-show-current"
                   onClick={clearNavigation}
-                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised"
+                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised pointer-coarse:min-h-11"
                 >
                   현재 페이지 보기
                 </button>
@@ -760,7 +760,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 <button
                   type="button"
                   onClick={clearNavigation}
-                  className="min-h-8 rounded-md px-2 font-semibold text-accent hover:bg-accent-soft"
+                  className="min-h-8 rounded-md px-2 font-semibold text-accent hover:bg-accent-soft pointer-coarse:min-h-11"
                 >
                   검색·필터 초기화
                 </button>
@@ -1188,7 +1188,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       title="이 앞에 빈 페이지 삽입"
                       aria-label="이 앞에 빈 페이지 삽입"
                     >
-                      <Plus size={14} aria-hidden />
+                      <span className="flex items-center gap-0.5 text-xs font-semibold">
+                        <Plus size={14} aria-hidden />앞
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1200,7 +1202,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       title="이 뒤에 빈 페이지 삽입"
                       aria-label="이 뒤에 빈 페이지 삽입"
                     >
-                      <Plus size={14} aria-hidden />
+                      <span className="flex items-center gap-0.5 text-xs font-semibold">
+                        <Plus size={14} aria-hidden />뒤
+                      </span>
                     </button>
                     <button
                       type="button"
