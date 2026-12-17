@@ -75,6 +75,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-open", "dbName", 1, "OPFS 미지원 환경용 SHA-256 내용 주소 지정 L2 불변 에셋 캐시(LRU 축출·재수신 가능)이며 원고·프로젝트 정본 저장소가 아니다.", "local-render-cache.test.ts가 L3→L2→L1 승격·SHA-256 무결성 거절·LRU 축출을 검증하며, 캐시 삭제 시 R2 L3에서 무손실 복구된다."),
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-write", "put", 2, "L2 SHA-256 불변 에셋 캐시 항목 저장 및 LRU 접근 시각(lastAccessedAtMs) 갱신 전용 쓰기이며 원고·프로젝트 정본을 기록하지 않는다.", "createIndexedDbCacheAdapter의 put 호출 2곳(put·touch)만 고정하며, 모든 바이트는 SHA-256 검증된 재생성 가능 캐시 사본으로 제한된다."),
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, "IndexedDB L2 캐시 어댑터의 쓰기 트랜잭션에서 sha256 키 한 건을 삭제하는 호출만 허용한다."),
+  allow("apps/web/src/domains/creator/wasm64/worker-pipeline/shader-pipeline-opfs-cache.ts", "indexeddb-open", '"toonstudio-shader-cache"', 1, "OPFS 미지원·실패 환경용 SHA-256 검증 셰이더 레시피 폴백 캐시이며 원고·프로젝트 정본 저장소가 아니다.", "shader-pipeline-opfs-cache.test.ts가 OPFS 우선 저장·SHA-256 변조 즉시 폐기·IndexedDB 폴백을 검증하며, 캐시 삭제 시 셰이더 소스에서 무손실 재생성된다."),
+  allow("apps/web/src/domains/creator/wasm64/worker-pipeline/shader-pipeline-opfs-cache.ts", "indexeddb-write", "put", 2, "OPFS 폴백 셰이더 레시피 캐시 항목 저장 전용 쓰기이며 원고·프로젝트 정본을 기록하지 않는다.", "createDefaultIdbAdapter.put과 ShaderPipelineOpfsCache.saveRecipe의 폴백 put 호출 2곳만 고정하며, 모든 레코드는 schemaTag와 SHA-256 검증을 거친다."),
+  allow("apps/web/src/domains/creator/wasm64/worker-pipeline/shader-pipeline-opfs-cache.ts", "indexeddb-cleanup", "delete", 3, CLEANUP_ONLY, "변조·손상·체크섬 불일치 셰이더 레시피 캐시 항목을 즉시 폐기하는 delete 호출 3곳(어댑터 delete 및 loadRecipe 손상 폐기 2곳)만 허용한다."),
   allow("apps/web/src/domains/creator/lettering/sfx-typography-stamps/sfx-typo-engine.ts", "local-storage-write", '`${SFX_LIBRARY_STORAGE_PREFIX}${projectId}`', 1, "작품별 자주 쓰는 SFX 타이포 벡터 스탬프 UI 프리셋(최대 48건)만 로컬 저장하며 캔버스 배치·원고 문서·SQLite 정본을 소유하지 않는다.", "sfx-typo-pro.test.tsx가 최대 48건 스탬프 저장·복원과 XML 이스케이프를 검증하며, 저장 불가 시 메모리 프리셋과 SVG 생성이 독립 동작한다."),
   allow("apps/web/src/domains/creator/batch-macro-automation/hyper-automation-catalog.ts", "local-storage-write", '"toonstudio.hyper-auto.artist-autonomy-presets.v1"', 1, "아홉 공정의 0~99 자율도와 설정 이름·id만 담는 기기 UI 프리셋이다. 파이프라인 산출물·원고·레이어·실행 이력과 SQLite 저장 성공을 소유하지 않는다.", "hyper-automation-os.test.tsx가 실제 저장·재읽기, 닫힌 공정 필드, 추가 원고 필드 제외, 손상 원본·quota·무시된 쓰기 보존과 현재 화면 설정의 저장 실패 안내를 검증한다."),
   allow("apps/web/src/domains/creator/support-chat-ai/support-ai-chat-client.ts", "local-storage-write", '"toonstudio:ai-support-handoff:v1"', 1, "사용자가 명시 준비한 최근 문의 한 건의 최대64KiB 인계 사본이다. 실제 지원 브리프는 현재 값 콜백으로 전달하고 이 키는 원고·상담 전체·티켓 접수 정본이 아니다.", "support-chat-ai.test.tsx가 닫힌 인계 필드와 재읽기, 원고·대화 필드 제외, 크기·형식·기존 손상 사본 보존 및 quota·무시된 쓰기 실패를 검증한다. 화면 전달 경로는 저장 실패와 분리돼 있다."),
@@ -107,13 +110,12 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-motion.ts", "durable-storage-write", '"toonstudio:three-lighting-preset:v1"', 1, UI_ONLY, "studio-virtual-space-three-motion.test.ts가 day/studio/night 표시 프리셋만 sessionStorage 포트에 저장하고 잘못된 값·저장 거부 시 기존 상태를 보존함을 검증한다."),
   allow("apps/web/src/domains/creator/virtual-space/use-studio-space-lighting.ts", "local-storage-write", '"toonstudio:virtual-space-lighting:v1"', 1, UI_ONLY, "use-studio-space-lighting.test.tsx가 주야 표시 boolean·주기·시간 네 필드만 저장하고 손상된 값은 기본값으로 복원하며 문서·월드 payload가 저장되지 않음을 검증한다."),
   // Deletion-only cleanup of browser compatibility remnants.
-  // Intentional change (2026-09, 984251d8c): the key expression moved into
-  // useStudioDocumentAccessRuntime as `const autosaveKey = studioAutosaveKey({ userId:
-  // studioAuthUserId, workId, remixId })` and reaches the host destructured. Same value, same
-  // single deletion — only the expression at the call site changed.
-  allow("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(autosaveKey)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "local-storage-cleanup", "LEGACY_STUDIO_AUTOSAVE_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  // Intentional change (2026-12, 198aba562): the three host-level autosave remnant deletions
+  // moved with the extracted autosave slice into useDocumentAutosaveSlice.ts. Same three
+  // deletions and durable-tombstone-first ordering — only the file changed.
+  allow("apps/web/src/domains/creator/cuttoon-editor/slices/useDocumentAutosaveSlice.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/cuttoon-editor/slices/useDocumentAutosaveSlice.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(autosaveKey)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/cuttoon-editor/slices/useDocumentAutosaveSlice.ts", "local-storage-cleanup", "LEGACY_STUDIO_AUTOSAVE_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   // Intentional change (2026-08, B-17): the recovery-banner "clear" browser-mirror cleanup moved
   // with clearAutosaveRecord into studio-page-autosave-runtime.ts. Same three deletions, same
   // durable-tombstone-first ordering — only the file changed.
@@ -128,7 +130,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 제한 저장도 서버 ACK·현재 계정/세대·동일 원고/intent·후속 intent 부재를 확인한 뒤의 두 미러만 정리한다.
   allow("apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "deps.autosaveKey", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 정확한 서버 ACK 뒤 primary·sidecar 정리와 권한/세대 변경·저장 거절·다른 원고·후속 intent의 보존을 검사한다. 다른 계정/작품과 legacy 키는 모든 case에서 보존하며 이 호출은 쓰기 권위를 만들지 않는다."),
   allow("apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(deps.autosaveKey)", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 durable intent ACK 실패와 ACK 중 계정/문서/프로젝트 세대 변경 때 primary·sidecar를 보존하고 정상 저장 때만 함께 정리하는지 검사한다. 허용한 key·removeItem 종류·1회 범위 밖은 계속 거절한다."),
-  allow("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "local-storage-cleanup", "STUDIO_AI_RECENT_PROMPTS_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  // Intentional change (2026-12, 198aba562): the session-private AI prompt cleanup moved
+  // with the extracted asset generation slice into useAssetGenerationSlice.ts.
+  allow("apps/web/src/domains/creator/cuttoon-editor/slices/useAssetGenerationSlice.ts", "local-storage-cleanup", "STUDIO_AI_RECENT_PROMPTS_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   // Intentional change (2026-08): clipboard remnant cleanup moved with poser state
   // into useStudioVrmPoserState.ts. Same two deletions — only the file changed.
   allow("apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts", "local-storage-cleanup", '"studio_pose_clipboard"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
