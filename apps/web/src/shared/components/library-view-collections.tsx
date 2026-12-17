@@ -206,7 +206,7 @@ export function CollectionsTab({
                         <Pencil size={14} />
                       </button>
                     )}
-                    <button type="button" onClick={() => onDelete(c.id)} aria-label="컬렉션 삭제" title="삭제" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-fg-3 transition-colors hover:text-bad">
+                    <button type="button" onClick={() => { if (confirm(restStatusText("rest.status.libraryCollections.deleteConfirm", `'${c.name}' 컬렉션(${c.titleIds.length}편)을 삭제할까요? 작품 자체와 별점·읽음 상태는 남아요.`))) { onDelete(c.id); toast(restStatusText("rest.status.libraryCollections.deleted", "컬렉션을 삭제했어요."), { tone: "success" }); } }} aria-label={restStatusText("rest.status.libraryCollections.deleteLabel", `${c.name} 컬렉션 삭제`)} title={restStatusText("rest.status.libraryCollections.delete", "삭제")} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-fg-3 transition-colors hover:text-bad">
                       <Trash2 size={15} />
                     </button>
                   </div>
