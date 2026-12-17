@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronUp,
   Copy,
-  Eraser,
   FlipHorizontal2,
   GripVertical,
   LayoutTemplate,
@@ -35,11 +34,7 @@ import {
 
 import { StudioEdgeRailButton } from "../workspace/chrome-ui";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
-import {
-  studioClearPageRequest,
-  studioDeletePageRequest,
-  studioDeletePagesBulkRequest,
-} from "../workspace/destructive-command-catalog";
+import { studioDeletePagesBulkRequest } from "../workspace/destructive-command-catalog";
 import {
   DEFAULT_STUDIO_PAGE_LIST_FLOATING_LAYOUT,
   loadStudioDetachablePanelState,
@@ -59,6 +54,7 @@ import {
   type StudioPageNavigationKey,
 } from "./page-navigation";
 import { StudioPageThumbnail } from "../studio-page-lazy-ui";
+import { StudioPageRowDestructiveActions } from "./StudioPageRowDestructiveActions";
 import {
   PAGE_NAME_MAX,
   PAGE_NOTE_MAX,
@@ -1230,58 +1226,13 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     >
                       <FlipHorizontal2 size={14} aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (p.elements.length === 0) return;
-                        void (async () => {
-                          if (
-                            !(await confirmStudioDestructiveAction(
-                              studioClearPageRequest({
-                                pageNumber: idx + 1,
-                                elementCount: p.elements.length,
-                              }),
-                            ))
-                          ) return;
-                          clearPageFor(p.id);
-                        })();
-                      }}
-                      disabled={p.elements.length === 0}
-                      className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised disabled:opacity-30 lg:rounded"
-                      title={
-                        p.elements.length === 0
-                          ? "이미 빈 페이지예요"
-                          : "이 페이지 내용 비우기"
-                      }
-                      aria-label="이 페이지 내용 비우기"
-                    >
-                      <Eraser size={14} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (pages.length <= 1) return;
-                        void (async () => {
-                          if (
-                            !(await confirmStudioDestructiveAction(
-                              studioDeletePageRequest({
-                                pageNumber: idx + 1,
-                                elementCount: p.elements.length,
-                              }),
-                            ))
-                          ) return;
-                          deletePage(p.id);
-                        })();
-                      }}
-                      disabled={pages.length <= 1}
-                      className="grid size-11 shrink-0 place-items-center rounded-xl text-bad hover:bg-bad-soft/20 disabled:opacity-30 lg:rounded"
-                      title="페이지 삭제"
-                      aria-label="페이지 삭제"
-                    >
-                      <Trash2 size={14} aria-hidden />
-                    </button>
+                    <StudioPageRowDestructiveActions
+                      pageNumber={idx + 1}
+                      elementCount={p.elements.length}
+                      canDelete={pages.length > 1}
+                      onClear={() => clearPageFor(p.id)}
+                      onDelete={() => deletePage(p.id)}
+                    />
                   </div>
                 </div>
               );
