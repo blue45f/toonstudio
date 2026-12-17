@@ -49,6 +49,12 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
   const [loading, setLoading] = useState(Boolean(userId));
   const [busyProvider, setBusyProvider] = useState<ProviderId | null>(null);
   const [confirmProvider, setConfirmProvider] = useState<ProviderId | null>(null);
+  // 확인 상태는 10초 뒤 자동으로 풀린다. 한참 뒤의 클릭이 곧 실행이 되지 않게 한다.
+  useEffect(() => {
+    if (!confirmProvider) return;
+    const timer = window.setTimeout(() => setConfirmProvider(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [confirmProvider]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -116,7 +122,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
         };
       }
       await load();
-      setMessage("Google 계정을 연결했어요.");
+      setMessage(translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "Google 계정을 연결했어요."));
       return { ok: true, error: null };
     } catch (caught: unknown) {
       if (caught instanceof DOMException && caught.name === "AbortError") {
@@ -138,7 +144,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
     if (confirmProvider !== provider) {
       setConfirmProvider(provider);
       setError("");
-      setMessage("한 번 더 누르면 연결을 해제해요.");
+      setMessage(translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "한 번 더 누르면 연결을 해제하고 모든 기기에서 로그아웃돼요. 10초 안에 눌러 주세요."));
       return;
     }
     setBusyProvider(provider);
@@ -165,7 +171,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
         return;
       }
       await load();
-      setMessage("로그인 수단 연결을 해제했어요.");
+      setMessage(translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "로그인 수단 연결을 해제했어요."));
     } catch {
       setError(t("account.connected.unlinkServerUnavailable", "로그인 수단 연결 해제 서버에 접속하지 못했어요."));
     } finally {
@@ -265,6 +271,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
               </div>
               <div className="sm:min-w-44 sm:text-right">
                 {linked ? (
+                  <>
                   <button
                     type="button"
                     disabled={isBusy || lastMethod}
@@ -279,6 +286,21 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
                     )}
                     {confirmProvider === id ? translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "연결 해제 확인") : translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "연결 해제")}
                   </button>
+                  {confirmProvider === id ? (
+                    <button
+                      type="button"
+                      onClick={() => { setConfirmProvider(null); setMessage(""); }}
+                      className="ml-2 inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised"
+                    >
+                      {translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "취소")}
+                    </button>
+                  ) : null}
+                  {lastMethod ? (
+                    <p className="mt-1.5 text-xs text-fg-3">
+                      {translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "마지막 로그인 수단은 해제할 수 없어요. 다른 수단을 먼저 연결해 주세요.")}
+                    </p>
+                  ) : null}
+                  </>
                 ) : canUseGoogleIdentity && provider?.clientId ? (
                   <div className="ml-auto w-full max-w-72">
                     <GoogleIdentityButton
