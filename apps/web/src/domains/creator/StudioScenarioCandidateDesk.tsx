@@ -243,7 +243,7 @@ export function StudioScenarioCandidateDesk({
                 title={profile.description}
                 onClick={() => setQualityProfile(profile.id)}
                 disabled={busy}
-                className={`min-h-10 rounded-md border px-2 text-xs font-bold transition-colors sm:min-h-7 ${
+                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 sm:min-h-7 ${
                   qualityProfile === profile.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -277,7 +277,7 @@ export function StudioScenarioCandidateDesk({
                 title={strategy.description}
                 onClick={() => setVariationStrategy(strategy.id)}
                 disabled={busy}
-                className={`min-h-10 rounded-md border px-2 text-xs font-bold transition-colors sm:min-h-7 ${
+                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 sm:min-h-7 ${
                   variationStrategy === strategy.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -310,7 +310,7 @@ export function StudioScenarioCandidateDesk({
               aria-checked={variants === count}
               onClick={() => setVariants(count)}
               disabled={busy}
-              className={`min-h-10 min-w-10 rounded-md px-2 text-xs font-bold transition-colors sm:min-h-7 ${
+              className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 sm:min-h-7 sm:min-w-7 ${
                 variants === count
                   ? "bg-accent text-on-accent"
                   : "text-fg-3 hover:bg-raised"
