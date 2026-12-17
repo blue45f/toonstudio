@@ -11,7 +11,13 @@ afterEach(() => {
 });
 
 describe("학습 섹션 셸", () => {
-  it.each(["/learn", "/learn/resources", "/learn/trace", "/learn/process", "/learn/lessons/inking"])("%s 본문을 접지 않고 메뉴·진도만 보조 영역으로 분리한다", (route) => {
+  it.each(["/learn", "/learn/lessons/inking"])("%s 장면 화면에서는 학습 메뉴를 ⋯로 옮겨 본문 위에 두지 않는다", (route) => {
+    const { container } = render(<MemoryRouter initialEntries={[route]}><LearnSectionShell><h1>학습 본문</h1></LearnSectionShell></MemoryRouter>);
+    expect(container.querySelector(".learn-section-menu")).toBeNull();
+    expect(screen.getByRole("heading", { name: "학습 본문" })).toBeTruthy();
+  });
+
+  it.each(["/learn?view=today", "/learn/resources", "/learn/trace", "/learn/process"])("%s 본문을 접지 않고 메뉴·진도만 보조 영역으로 분리한다", (route) => {
     const { container } = render(<MemoryRouter initialEntries={[route]}><LearnSectionShell><h1>학습 본문</h1></LearnSectionShell></MemoryRouter>);
     const menu = container.querySelector<HTMLDetailsElement>(".learn-section-menu");
     expect(menu?.open).toBe(false);

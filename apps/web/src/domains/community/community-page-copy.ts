@@ -175,6 +175,13 @@ export const COMMUNITY_PAGE_COPY = {
   scopeNotFoundCta: defineBilingualText("communityPage", "scopeNotFoundCta", "통합 커뮤니티로 이동", "Go to the unified community"),
   copyViewLink: defineBilingualText("communityPage", "copyViewLink", "보기 링크 복사", "Copy view link"),
   copiedViewLink: defineBilingualText("communityPage", "copiedViewLink", "복사됨", "Copied"),
+  writeCta: defineBilingualText("communityPage", "writeCta", "글쓰기", "Write"),
+  moreMenu: defineBilingualText("communityPage", "moreMenu", "더보기", "More"),
+  doorsLabel: defineBilingualText("communityPage", "doorsLabel", "커뮤니티 갈래", "Community spaces"),
+  doorTalk: defineBilingualText("communityPage", "doorTalk", "대화", "Talk"),
+  doorPromote: defineBilingualText("communityPage", "doorPromote", "홍보", "Promote"),
+  doorHiring: defineBilingualText("communityPage", "doorHiring", "구인", "Hiring"),
+  clearSearchChip: defineBilingualText("communityPage", "clearSearchChip", "검색어 {v0} 지우기", "Clear search {v0}"),
   copyViewLinkFailed: defineBilingualText("communityPage", "copyViewLinkFailed", "복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually."),
 } as const;
 

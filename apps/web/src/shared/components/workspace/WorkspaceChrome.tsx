@@ -1,4 +1,4 @@
-import { HelpCircle, Settings, UserRound } from "lucide-react";
+import { Settings, UserRound } from "lucide-react";
 import { Suspense, useContext, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { WorkspaceAccountContext } from "./workspace-account-context";
@@ -13,6 +13,8 @@ import { ToonStudioMark } from "../toonstudio-mark";
 import { ToonStudioWordmark } from "../toonstudio-brand";
 import type { WorkspaceNavigationContext } from "./workspace-navigation-model";
 import { SITE_NAVIGATION_ITEMS, siteNavigationText } from "../site-navigation";
+import { closeSiteBetaNotice, requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
+import { WorkspaceAllEntry } from "./WorkspaceAllEntry";
 
 const WorkspaceMenuNavigation = lazyRetry(
   () => import("./WorkspaceMenuNavigation").then(
@@ -41,6 +43,25 @@ export function WorkspaceBrand({
   </Link>;
 }
 
+/** 로고 옆 BETA 표. 누르면 자세한 베타 안내가 열린다(공개 머리와 같은 표시·같은 동작). */
+export function WorkspaceBetaChip() {
+  const korean = useI18n((state) => state.lang.startsWith("ko"));
+  const notice = useSiteBetaNoticeRequest();
+  return <button
+    type="button"
+    data-site-beta-trigger="true"
+    className="site-header__beta-trigger workspace-beta-chip"
+    aria-label={korean ? "BETA 안내" : "Beta notice"}
+    aria-expanded={notice !== null}
+    onClick={(event) => {
+      if (notice) closeSiteBetaNotice();
+      else requestSiteBetaNotice(event.currentTarget, { instant: event.detail === 0 });
+    }}
+  >
+    <span className="site-header__beta" data-site-brand-beta="true">BETA</span>
+  </button>;
+}
+
 /** Only navigation lives here. Selection, permissions and document state stay with their owners. */
 export function WorkspaceSidebar({ activeId, context, children }: {
   readonly activeId?: string;
@@ -51,11 +72,11 @@ export function WorkspaceSidebar({ activeId, context, children }: {
   const { pathname } = useLocation();
   const mobile = useMediaQuery("(max-width: 767px)");
   const path = canonicalSitePath(pathname);
-  const helpCurrent = path === "/help" || path.startsWith("/help/");
+  const allCurrent = path === "/sitemap" || path.startsWith("/sitemap/") || path === "/help" || path.startsWith("/help/");
   const settingsCurrent = path === "/settings" || path.startsWith("/settings/");
-  // 데스크톱·태블릿 좌측 레일은 하단에 도움말·설정 직접 진입을 함께 보여주므로 해당 경로에서는
-  // 보조 내비만 현재 위치로 강조하고 주 메뉴의 전체 메뉴 중복 강조는 해제한다(모바일 하단 5탭은 그대로 유지).
-  const resolvedActiveId = !mobile && activeId === undefined && (helpCurrent || settingsCurrent)
+  // 넓은 화면 레일은 다섯 칸 + 아래 두 칸(전체·설정)이다. 전체·설정 쪽 화면에서는 아래 칸만 현재 위치로 표시한다
+  // (폰 아래 다섯 탭은 그대로).
+  const resolvedActiveId = !mobile && activeId === undefined && (allCurrent || settingsCurrent)
     ? ""
     : activeId;
   return <aside className="workspace-sidebar" data-slot="workspace-sidebar">
@@ -63,8 +84,8 @@ export function WorkspaceSidebar({ activeId, context, children }: {
       <WorkspaceMenuNavigation activeId={resolvedActiveId} context={context} />
     </Suspense>
     {children}
-    <nav className="workspace-support-nav" aria-label={korean ? "도움과 환경 설정" : "Help and preferences"}>
-      <Link href="/help" aria-current={helpCurrent ? "page" : undefined}><HelpCircle size={17} strokeWidth={1.6} aria-hidden="true" /><span>{siteNavigationText(SITE_NAVIGATION_ITEMS.help.label, korean ? "ko" : "en")}</span></Link>
+    <nav className="workspace-support-nav" aria-label={korean ? "전체와 설정" : "All and settings"}>
+      {mobile ? null : <WorkspaceAllEntry current={allCurrent} />}
       <Link href="/settings" aria-current={settingsCurrent ? "page" : undefined}><Settings size={17} strokeWidth={1.6} aria-hidden="true" /><span>{siteNavigationText(SITE_NAVIGATION_ITEMS.settings.label, korean ? "ko" : "en")}</span></Link>
     </nav>
   </aside>;

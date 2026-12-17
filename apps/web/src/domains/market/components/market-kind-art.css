@@ -1,0 +1,137 @@
+/* 종류 그림: 인쇄 종이 위의 먹선과 주황·군청 두 별색. 화면 테마가 바뀌어도 같은 잉크다. */
+.market-kind-art {
+  --kind-paper: var(--folio-sheet);
+  --kind-ink: var(--folio-print);
+  --kind-spot: var(--folio-signal);
+  --kind-blue: var(--folio-action);
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.market-kind-art__paper { fill: var(--kind-paper); }
+.market-kind-art__paper-fill { fill: var(--kind-paper); }
+.market-kind-art__ink-fill { fill: var(--kind-ink); }
+.market-kind-art__ink-dot { fill: var(--kind-ink); }
+.market-kind-art__spot-fill { fill: var(--kind-spot); }
+.market-kind-art__blue-fill { fill: var(--kind-blue); }
+
+.market-kind-art__lines,
+.market-kind-art__lines path,
+.market-kind-art__lines circle {
+  fill: none;
+  stroke: var(--kind-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.market-kind-art__lines .market-kind-art__paper-fill { fill: var(--kind-paper); }
+
+.market-kind-art__spot-stroke,
+.market-kind-art__blue-stroke {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.market-kind-art__spot-stroke { stroke: var(--kind-spot); }
+.market-kind-art__blue-stroke { stroke: var(--kind-blue); }
+
+.market-kind-art__dash {
+  fill: none;
+  stroke: var(--kind-ink);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+  opacity: 0.55;
+}
+
+/*
+ * 가리키거나 초점이 오면 선이 처음부터 다시 그어진다.
+ * 그 밖에는 다 그려진 그림 그대로라 움직임을 줄인 환경에서도 같은 그림이다.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, [data-kind-live="true"]):is(:hover, :focus-visible, [data-kind-live="true"]) .market-kind-art :is(.market-kind-art__lines path, .market-kind-art__lines circle, .market-kind-art__spot-stroke, .market-kind-art__blue-stroke) {
+    stroke-dasharray: 1;
+    animation: market-kind-draw 720ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  }
+
+  :is(a, button, [data-kind-live="true"]):is(:hover, :focus-visible, [data-kind-live="true"]) .market-kind-art__reveal {
+    animation: market-kind-reveal 640ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  }
+
+  :is(a, button, [data-kind-live="true"]):is(:hover, :focus-visible, [data-kind-live="true"]) .market-kind-art__pop {
+    animation: market-kind-pop 420ms 260ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  :is(a, button, [data-kind-live="true"]):is(:hover, :focus-visible, [data-kind-live="true"]) .market-kind-art__dots circle {
+    animation: market-kind-dot 520ms calc(var(--dot-i, 0) * 28ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@keyframes market-kind-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes market-kind-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes market-kind-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes market-kind-dot {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@media (forced-colors: active) {
+  .market-kind-art { --kind-paper: Canvas; --kind-ink: CanvasText; --kind-spot: Highlight; --kind-blue: LinkText; }
+}
+
+/* 표지 위의 선: 쉴 때는 보이지 않고, 가리키거나 길게 누르면 그어진다. */
+.market-kind-stroke {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 6%;
+  inset-block-end: 8%;
+  inline-size: 58%;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 1px 0 var(--folio-sheet));
+}
+
+.market-kind-stroke path {
+  fill: none;
+  stroke: var(--folio-signal);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.market-kind-stroke[data-kind="tone"] path { stroke-width: 9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .market-card:is(:hover, :focus-within, [data-kind-live="true"]) .market-kind-stroke {
+    opacity: 1;
+    transition: opacity 120ms ease;
+  }
+
+  .market-card:is(:hover, :focus-within, [data-kind-live="true"]) .market-kind-stroke path {
+    animation: market-kind-draw 900ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  }
+}
+
+/* 폰의 정사각 칸에서도 그림을 자르지 않는다. 남는 위아래는 같은 종이색이다. */
+.market-kind-tiles .picture-tile__art { background: var(--folio-sheet); }
+.market-kind-tiles .picture-tile__art { box-shadow: inset 0 0 0 2px var(--folio-print); }

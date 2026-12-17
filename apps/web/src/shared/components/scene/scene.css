@@ -1,0 +1,362 @@
+/* 움직이는 원고 한 장과 그 곁의 조작. 종이와 먹은 화면 테마와 무관하게 같은 잉크를 쓴다. */
+.scene-panel {
+  --scene-paper: var(--color-on-scrim);
+  --scene-ink: var(--color-scrim);
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+}
+
+.scene-panel__frame {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  background: var(--color-raised);
+}
+
+.scene-panel[data-ratio="wide"] .scene-panel__frame { aspect-ratio: 16 / 9; }
+.scene-panel[data-ratio="photo"] .scene-panel__frame { aspect-ratio: 3 / 2; }
+.scene-panel[data-ratio="square"] .scene-panel__frame { aspect-ratio: 1; }
+.scene-panel[data-ratio="tall"] .scene-panel__frame { aspect-ratio: 4 / 5; }
+.scene-panel[data-ratio="fill"],
+.scene-panel[data-ratio="fill"] .scene-panel__frame { block-size: 100%; }
+
+.scene-panel__still,
+.scene-panel__clip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--scene-focus, 50% 50%);
+}
+
+.scene-panel__clip { opacity: 0; transition: opacity 220ms var(--ease-out-expo); }
+.scene-panel[data-running="true"] .scene-panel__clip { opacity: 1; }
+
+.scene-panel__toggle {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  inset-block-end: 0.5rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--scene-ink) 72%, transparent);
+  color: var(--scene-paper);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 160ms ease, transform 160ms var(--ease-out-expo);
+}
+
+.scene-panel__toggle:active { transform: scale(0.94); }
+.scene-panel__toggle:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; opacity: 1; }
+
+/* 이 화면에서 할 일 */
+.scene-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-block-size: 3.25rem;
+  padding: 0.6rem 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  word-break: keep-all;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, box-shadow 160ms var(--ease-out-expo);
+}
+
+.scene-action[data-tone="fill"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 4px 4px 0 0 var(--folio-signal, var(--color-line-strong));
+}
+
+.scene-action[data-tone="line"] { border-color: var(--color-line-strong); background: transparent; color: var(--color-fg); }
+.scene-action[data-tone="fill"]:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0 0 0 0 var(--folio-signal, var(--color-line-strong)); transition-duration: 60ms; }
+.scene-action[data-tone="line"]:active:not(:disabled) { transform: scale(0.98); transition-duration: 60ms; }
+.scene-action:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+.scene-action:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@media (hover: hover) and (pointer: fine) {
+  .scene-action[data-tone="fill"]:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 0 var(--folio-signal, var(--color-line-strong)); }
+  .scene-action[data-tone="line"]:hover:not(:disabled) { border-color: var(--color-fg); }
+  .scene-panel__toggle:hover { opacity: 1; }
+}
+
+/* 쪽 머리 */
+.scene-head {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-inline-size: 0;
+}
+
+.scene-head[data-size="hero"] .scene-head__scene { block-size: clamp(17rem, 52svh, 34rem); }
+.scene-head[data-size="strip"] .scene-head__scene { block-size: clamp(8.5rem, 22svh, 13rem); }
+
+/* 그림 귀퉁이의 이름표. 만화의 장소 자막처럼 종이에 먹으로 쓴다. */
+.scene-head__corner { position: absolute; z-index: 2; inset-block-start: 0.75rem; inset-inline-start: 0.75rem; }
+
+.scene-head__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block-start: 1rem;
+}
+
+/* 만화의 내레이션 칸. 그림에 걸쳐 놓여 제목이 장면의 일부가 된다. */
+.scene-head__title {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--color-fg);
+  font-size: clamp(1.75rem, 7.4vw, 2.75rem);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.scene-head__more { flex: 0 0 auto; }
+
+@media (max-width: 47.99rem) {
+  .scene-head .scene-action { order: 3; flex: 1 1 100%; min-block-size: 3.5rem; }
+}
+
+@media (min-width: 48rem) {
+  .scene-head[data-size="hero"] .scene-head__scene { block-size: clamp(22rem, 56svh, 38rem); }
+  .scene-head__bar { gap: 1rem; padding-block-start: 1.25rem; }
+  .scene-head__title { font-size: clamp(2.25rem, 4vw, 3.5rem); }
+}
+
+/* 그림 타일 */
+.picture-grid[data-flow="grid"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--picture-min, 9rem), 100%), 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.picture-grid[data-flow="row"] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--picture-min, 9rem), 1fr);
+  gap: 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 6px 6px 0.75rem;
+  margin: -6px -6px 0;
+  scrollbar-width: none;
+}
+
+.picture-grid[data-flow="row"]::-webkit-scrollbar { display: none; }
+.picture-grid[data-flow="row"] > * { scroll-snap-align: start; }
+
+.picture-tile {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.picture-tile__art {
+  position: relative;
+  display: block;
+  background: var(--color-raised);
+  box-shadow: 0 0 0 0 var(--folio-signal, var(--color-line-strong));
+  transition: transform 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+}
+
+.picture-tile__art > :where(svg, img) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.picture-tile__art[data-ratio="wide"] { aspect-ratio: 16 / 9; }
+.picture-tile__art[data-ratio="photo"] { aspect-ratio: 3 / 2; }
+.picture-tile__art[data-ratio="square"] { aspect-ratio: 1; }
+.picture-tile__art[data-ratio="tall"] { aspect-ratio: 4 / 5; }
+
+.picture-tile__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.picture-tile__note { flex: 0 0 auto; color: var(--color-fg-2); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.picture-tile__check {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  animation: picture-tile-check 200ms var(--ease-out-expo);
+}
+
+.picture-tile[aria-pressed="true"] .picture-tile__art { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.picture-tile:focus-visible { outline: none; }
+.picture-tile:focus-visible .picture-tile__art { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+.picture-tile:disabled { cursor: not-allowed; opacity: 0.5; }
+.picture-tile:active:not(:disabled) .picture-tile__art { transform: translate(2px, 2px); box-shadow: 0 0 0 0 var(--folio-signal, var(--color-line-strong)); transition-duration: 60ms; }
+
+@media (hover: hover) and (pointer: fine) {
+  .picture-tile:hover:not(:active, :disabled) .picture-tile__art { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 0 var(--folio-signal, var(--color-line-strong)); }
+}
+
+@keyframes picture-tile-check {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+/* 더보기 */
+.more-menu__trigger {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms ease;
+}
+
+.more-menu__trigger[data-named="true"] {
+  --switch-paper: var(--color-on-scrim);
+  --switch-ink: var(--color-scrim);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  inline-size: auto;
+  min-block-size: 2.75rem;
+  padding: 0 0.75rem 0 0.875rem;
+  border: 2px solid var(--switch-ink);
+  border-radius: 0.375rem;
+  background: var(--switch-paper);
+  color: var(--switch-ink);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.more-menu__trigger[data-named="true"] > svg { transition: rotate 180ms var(--ease-out-expo); }
+.more-menu__trigger[data-named="true"][data-state="open"] { background: var(--switch-paper); }
+.more-menu__trigger[data-named="true"][data-state="open"] > svg { rotate: 180deg; }
+
+.more-menu__trigger:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.more-menu__trigger[data-state="open"] { background: var(--color-raised); }
+
+@media (hover: hover) and (pointer: fine) {
+  .more-menu__trigger:hover { background: var(--color-raised); }
+}
+
+.more-menu__popover,
+.more-menu__sheet {
+  z-index: 185;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-fg);
+  box-shadow: var(--elevation-2, 0 18px 48px -16px color-mix(in oklch, var(--color-scrim) 60%, transparent));
+}
+
+.more-menu__popover { min-inline-size: 13rem; max-inline-size: 20rem; padding: 0.375rem; border-radius: 0.75rem; transform-origin: var(--radix-dropdown-menu-content-transform-origin); animation: more-menu-pop 180ms var(--ease-out-expo); }
+
+.more-menu__scrim { position: fixed; inset: 0; z-index: 184; background: color-mix(in oklch, var(--color-scrim) 58%, transparent); animation: more-menu-fade 180ms ease; }
+
+.more-menu__sheet {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  max-block-size: 80svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-inline: 0;
+  border-block-end: 0;
+  border-radius: 1rem 1rem 0 0;
+  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  transition: transform 220ms var(--ease-drawer, var(--ease-out-expo));
+  animation: more-menu-rise 260ms var(--ease-drawer, var(--ease-out-expo));
+}
+
+.more-menu__sheet[data-dragging="true"] { transition: none; }
+.more-menu__grip { display: grid; place-items: center; block-size: 2rem; touch-action: none; cursor: grab; }
+.more-menu__grip > span { inline-size: 2.5rem; block-size: 0.25rem; border-radius: 999px; background: var(--color-line-strong); }
+.more-menu__list { display: grid; margin: 0; padding: 0; list-style: none; }
+
+.more-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  outline: none;
+  background: none;
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.more-menu__sheet .more-menu__item { min-block-size: 3.5rem; }
+.more-menu__blank { inline-size: 1.25rem; }
+.more-menu__item[data-active="true"] { color: var(--color-accent); }
+.more-menu__item[data-danger="true"] { color: var(--color-bad); }
+.more-menu__item:focus-visible,
+.more-menu__item[data-highlighted] { background: var(--color-raised); }
+.more-menu__item:disabled,
+.more-menu__item[data-disabled] { cursor: not-allowed; opacity: 0.5; }
+
+@keyframes more-menu-pop { from { opacity: 0; transform: scale(0.96); } }
+@keyframes more-menu-fade { from { opacity: 0; } }
+@keyframes more-menu-rise { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-panel__clip,
+  .scene-panel__toggle,
+  .scene-action,
+  .picture-tile__art,
+  .more-menu__sheet { transition: none; }
+  .picture-tile__check,
+  .more-menu__popover,
+  .more-menu__scrim,
+  .more-menu__sheet { animation: none; }
+}

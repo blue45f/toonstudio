@@ -18,6 +18,7 @@ import type { EpisodeCollaboration, ProductionProjectAggregate, ProductionTask, 
 
 import { PRODUCTION_DEFAULT_PROCESS_ORDER } from "./production-labels";
 import { productionSurfacePath } from "./production-project-surfaces";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 /** 인계의 출발 공정. 이 공정 자체는 "다음"이 될 수 없다. */
 export const HANDOFF_STORY_PROCESS_KEY = "story-lock";
@@ -73,12 +74,6 @@ export function readHandoffEpisodeScope(
   return { targeted: ids.length > 0, episode };
 }
 
-function episodeIdOfTask(task: ProductionTask): string | null {
-  return task.scope.kind === "episode"
-    ? task.scope.id
-    : task.scope.ancestors.find((scope) => scope.kind === "episode")?.id ?? null;
-}
-
 /** 그 회차의 작업. 보관(취소·범위 제외)은 공정 흐름에서 제외한다. */
 export function handoffEpisodeTasks(
   aggregate: Pick<ProductionProjectAggregate, "tasks">,
@@ -86,7 +81,7 @@ export function handoffEpisodeTasks(
 ): readonly ProductionTask[] {
   return aggregate.tasks.filter(
     (task) =>
-      episodeIdOfTask(task) === episodeId && task.status !== "cancelled" && task.status !== "out-of-scope",
+      productionScopeEpisodeId(task.scope) === episodeId && task.status !== "cancelled" && task.status !== "out-of-scope",
   );
 }
 

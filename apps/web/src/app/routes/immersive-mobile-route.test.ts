@@ -16,7 +16,8 @@ describe("isImmersiveMobileRoute", () => {
   it("실제 편집기에서는 늦은 서비스 알림이 캔버스 좌표를 밀지 않는다", () => {
     const source = readFileSync("apps/web/src/app/AppShell.tsx", "utf8");
     expect(source).toContain("<ServiceDegradedBanner immersive={usesFloatingServiceNotice(normalizedPath, shellChrome, {");
-    expect(source).toContain("studioWorkspace: isStudioWorkspaceRoutePathname(pathname)");
+    expect(source).toContain("const studioEditor = isStudioWorkspaceRoutePathname(pathname);");
+    expect(source).toContain("studioWorkspace: studioEditor,");
     const editor = resolveShellChrome({ pathname: "/studio/canvas", normalizedPath: "/studio/canvas", hasTaskRoute: false, protectedCampus: false });
     expect(usesFloatingServiceNotice("/studio/canvas", editor, { studioWorkspace: true })).toBe(true);
   });

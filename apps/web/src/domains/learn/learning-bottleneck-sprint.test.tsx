@@ -136,7 +136,7 @@ describe("LearningBottleneckSprintBar + LearningHome integration", () => {
     window.localStorage.setItem(progressKey, JSON.stringify(seededProgress));
 
     render(
-      <MemoryRouter initialEntries={["/learn"]}>
+      <MemoryRouter initialEntries={["/learn?view=today"]}>
         <LearningHome />
       </MemoryRouter>,
     );

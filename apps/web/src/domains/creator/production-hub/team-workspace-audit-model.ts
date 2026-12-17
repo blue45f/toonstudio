@@ -23,10 +23,6 @@ export const TEAM_AUDIT_ACTION_LABELS: Readonly<Record<TeamWorkspaceAuditAction,
   "workspace.invite-accepted": { ko: "초대를 수락해 합류했어요", en: "Accepted an invite and joined" },
 };
 
-export const TEAM_AUDIT_ACTION_OPTIONS: readonly TeamWorkspaceAuditAction[] = Object.keys(
-  TEAM_AUDIT_ACTION_LABELS,
-) as TeamWorkspaceAuditAction[];
-
 export function teamAuditActionLabel(action: string): BilingualLabel {
   return TEAM_AUDIT_ACTION_LABELS[action as TeamWorkspaceAuditAction] ?? { ko: action, en: action };
 }

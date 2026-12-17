@@ -82,7 +82,8 @@ const INK_RIBBON_KEYFRAMES: Keyframe[] = [
 ];
 
 /**
- * 클라이언트 라우트 이동 때 본문(#main-content) 깊이 전환과 상단 2px 잉크 도착 헤어라인을 재생한다.
+ * 클라이언트 라우트 이동 때 본문 깊이 전환과 상단 2px 잉크 도착 헤어라인을 재생한다.
+ * 작업공간에서는 머리·레일이 깜빡이지 않게 본문 칸(.workspace-task-content)만 움직인다.
  *
  * - 첫 문서 로드에는 돌지 않는다(첫 페인트·LCP를 늦추지 않는다).
  * - 같은 경로에서 검색어·해시만 바뀌면 돌지 않는다(필터·탭 조작이 깜빡이지 않게).
@@ -109,12 +110,14 @@ export function RouteEnterMotion({ enabled }: { readonly enabled: boolean }) {
     const rapidBurst = now - lastAnimatedAtRef.current < RAPID_BURST_WINDOW_MS;
     lastAnimatedAtRef.current = now;
 
-    const durationMs = rapidBurst ? 130 : navigationType === "POP" ? 220 : 270;
+    const durationMs = rapidBurst ? 130 : navigationType === "POP" ? 200 : 240;
     const ribbonDurationMs = rapidBurst ? 200 : 340;
     const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
 
     const activeAnimations: Animation[] = [];
-    const main = document.getElementById("main-content");
+    // 머리·레일·아래 탭은 그대로 두고 본문만 들어온다: 작업공간이면 본문 칸, 아니면 #main-content.
+    const main = document.querySelector<HTMLElement>("#main-content .workspace-task-content")
+      ?? document.getElementById("main-content");
     if (main && typeof main.animate === "function") {
       main.style.willChange = "transform, opacity";
       const mainAnim = main.animate(

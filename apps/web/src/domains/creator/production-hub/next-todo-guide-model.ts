@@ -34,6 +34,8 @@ import {
   type EpisodeStageId,
   type ProductionSurfaceTarget,
 } from "./production-project-surfaces";
+import { parseProductionTimeMs } from "./production-model-primitives";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export type NextTodoKind =
   | "blocker"
@@ -131,12 +133,6 @@ const CLOSED_TASK_STATUSES: ReadonlySet<ProductionTask["status"]> = new Set([
   "out-of-scope",
 ]);
 
-function parseTime(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : time;
-}
-
 function overdueDays(dueTime: number, nowTime: number): number {
   return Math.max(1, Math.ceil((nowTime - dueTime) / DAY_MS));
 }
@@ -164,8 +160,8 @@ export function nextTodoTargetHref(
 
 function compareItems(a: NextTodoItem, b: NextTodoItem): number {
   if (b.score !== a.score) return b.score - a.score;
-  const aDue = parseTime(a.dueAt);
-  const bDue = parseTime(b.dueAt);
+  const aDue = parseProductionTimeMs(a.dueAt);
+  const bDue = parseProductionTimeMs(b.dueAt);
   if (aDue !== bDue) {
     if (aDue === null) return 1;
     if (bDue === null) return -1;
@@ -190,12 +186,6 @@ function episodeTitle(input: NextTodoEpisodeInput): string {
   }
   if (plan && plan.episodeNumber > 0) return `${plan.episodeNumber}화`;
   return input.episode.episodeId;
-}
-
-function taskEpisodeId(task: Pick<ProductionTask, "scope">): string | null {
-  if (task.scope.kind === "episode") return task.scope.id;
-  const ancestor = task.scope.ancestors.find((entry) => entry.kind === "episode");
-  return ancestor ? ancestor.id : null;
 }
 
 /**
@@ -223,7 +213,7 @@ export function buildProjectNextTodos(
     const { episode } = entry;
     const title = episodeTitle(entry);
     const roomHref = productionEpisodeRoomPath(input.projectId, episode.episodeId);
-    const releaseTime = parseTime(episode.plannedReleaseAt ?? null);
+    const releaseTime = parseProductionTimeMs(episode.plannedReleaseAt ?? null);
 
     if (episode.openBlockerCount > 0) {
       items.push({
@@ -304,8 +294,8 @@ export function buildProjectNextTodos(
 
   for (const task of input.tasks) {
     if (CLOSED_TASK_STATUSES.has(task.status)) continue;
-    const dueTime = parseTime(task.dueAt);
-    const episodeId = taskEpisodeId(task);
+    const dueTime = parseProductionTimeMs(task.dueAt);
+    const episodeId = productionScopeEpisodeId(task.scope);
     const href = productionSurfacePath(
       input.projectId,
       "production",
@@ -394,7 +384,7 @@ export function buildHomeNextTodos(
   const items: NextTodoItem[] = [];
 
   for (const item of input.inboxItems) {
-    const dueTime = parseTime(item.dueAt);
+    const dueTime = parseProductionTimeMs(item.dueAt);
     const overdueBoost = dueTime !== null && dueTime < nowTime ? 4 : 0;
     items.push({
       id: `inbox:${item.projectId}:${item.taskId}`,
@@ -469,8 +459,8 @@ export function buildHomeNextTodos(
       });
     } else if (
       project.nextReleaseAt &&
-      parseTime(project.nextReleaseAt) !== null &&
-      (parseTime(project.nextReleaseAt) as number) - nowTime <= RELEASE_SOON_MS &&
+      parseProductionTimeMs(project.nextReleaseAt) !== null &&
+      (parseProductionTimeMs(project.nextReleaseAt) as number) - nowTime <= RELEASE_SOON_MS &&
       project.readyBufferCount === 0
     ) {
       items.push({

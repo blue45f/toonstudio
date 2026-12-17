@@ -20,6 +20,8 @@ export interface SiteBetaNoticeRequest {
 
 let current: SiteBetaNoticeRequest | null = null;
 let createSlot: HTMLElement | null = null;
+/** 쪽 맨 위 한 줄 자리. 작업공간 본문 칸이 있으면 그쪽, 없으면 공개 셸 본문 맨 위. */
+const topSlots: { workspace: HTMLElement | null; shell: HTMLElement | null } = { workspace: null, shell: null };
 let sequence = 0;
 const listeners = new Set<() => void>();
 const hosts: symbol[] = [];
@@ -46,8 +48,23 @@ export function setCreateNoticeSlot(element: HTMLElement | null): void {
   for (const listener of listeners) listener();
 }
 
+export function setTopNoticeSlot(kind: keyof typeof topSlots, element: HTMLElement | null): void {
+  if (topSlots[kind] === element) return;
+  topSlots[kind] = element;
+  for (const listener of listeners) listener();
+}
+
+function firstVisitSlot(): HTMLElement | null {
+  if (current?.reason !== "first-visit") return null;
+  return createSlot ?? topSlots.workspace ?? topSlots.shell;
+}
+
+/**
+ * 첫 방문 안내는 쪽 맨 위에 밀려 들어오는 한 줄이다(내용을 가리지 않는다).
+ * 머리도 본문 자리도 없는 몰입 화면에서만 머리 아래에 떠서 같은 한 줄로 보인다.
+ */
 export function useFirstVisitNoticeSlot(): HTMLElement | null {
-  return useSyncExternalStore(subscribe, () => current?.reason === "first-visit" ? createSlot : null, () => null);
+  return useSyncExternalStore(subscribe, firstVisitSlot, () => null);
 }
 
 /** 칩·더보기 판에서 연다. 이미 첫 방문 안내가 떠 있으면 저장 함수를 그대로 이어받는다. */
@@ -107,6 +124,8 @@ export function useSiteBetaNoticeHostClaim(): boolean {
 export function resetSiteBetaNoticeForTest(): void {
   current = null;
   createSlot = null;
+  topSlots.workspace = null;
+  topSlots.shell = null;
   sequence = 0;
   hosts.length = 0;
   hostListeners.clear();

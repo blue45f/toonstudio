@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -76,19 +76,8 @@ async function resourceRecord(): Promise<CreatorMarketplaceResourceRecord> {
 }
 
 describe("MarketResourceCard", () => {
-  it("표지·이름·가격·이용 조건을 먼저 보여주고 상세에 필요한 맥락을 보존한다", async () => {
-    const input = await manifest();
-    const record = {
-      ...input,
-      id: "123e4567-e89b-42d3-a456-426614174000",
-      manifestHash: "a".repeat(64),
-      manifestByteSize: 256,
-      publisher: { id: "author-1", name: "테스트 작가", avatar: null },
-      createdAt: "2026-07-27T01:00:00.000Z",
-      updatedAt: "2026-08-01T01:00:00.000Z",
-      isOwner: false,
-      access: "free" as const,
-    };
+  it("그림이 카드를 채우고 글은 이름과 값뿐이며, 이용 조건은 모양 표식과 읽기용 이름으로 남는다", async () => {
+    const record = await resourceRecord();
 
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -96,42 +85,30 @@ describe("MarketResourceCard", () => {
       </MemoryRouter>
     );
 
-    expect(html).toContain("팔레트");
-    expect(html).not.toContain("PALETTE");
+    expect(html).toContain('class="market-card__art"');
     expect(html).toContain("느와르 블라썸 팔레트");
-    expect(html).toContain("테스트 작가");
-    expect(html).toContain("CC BY 4.0");
-    // 라이선스 이름과 전체 요약은 기본 카드에서 직접 읽을 수 있다.
-    // SSR에서는 상거래 설정이 아직 없어 무료 운영 기본값 → "무료" 배지.
-    expect(html).toContain('data-market-license-badge="true"');
     expect(html).toContain('data-market-price="free"');
     expect(html).toContain("무료");
-    expect(html).toContain("aspect-[16/10]");
-    expect(html).not.toContain("유료 운영");
-    expect(html).not.toContain("#야경");
-    expect(html).toContain(`href="/market/resource/${record.id}"`);
-    expect(html).toContain("적용 전 확인");
-    expect(html).not.toContain("6/7");
-    expect(html).toContain("bg-canvas");
-    expect(html).toContain("찜하기");
-    expect(html).not.toContain("비교 목록에 추가");
-    expect(html).not.toContain('data-market-rights-bom="true"');
-    expect(html).not.toContain("Rights BOM");
-    expect(html).not.toContain("원고 위 시험 (Fit Lab)");
-    expect(html).toContain("min-h-12");
-    // 슬림화 계약: 카드 상태 배지는 최대 2개(제작 적합도 + No-AI)로 압축하고 장문 라이선스 설명·중복 자세히 버튼은 상세로 위임한다.
-    expect(html).not.toContain("호환 정보 있음");
+    // 사용권 이름·No-AI·종류는 화면에선 모양 표식이고 낭독용 이름으로 남는다.
+    expect(html).toContain('data-market-license-badge="true"');
+    expect(html).toContain("CC BY 4.0");
     expect(html).toContain('data-market-no-ai-disclosed="true"');
+    expect(html).toContain("팔레트");
+    expect(html).not.toContain("PALETTE");
+    expect(html).toContain(`href="/market/resource/${record.id}"`);
+    expect(html).toContain("찜하기");
+    // 배급자·적합도·장문 설명은 상세가 맡는다(카드 → 상세 한 번).
+    expect(html).not.toContain(`href="/market/creator/${record.publisher.id}"`);
+    expect(html).not.toContain("적용 전 확인");
+    expect(html).not.toContain("#야경");
     expect(html).not.toContain("manifest");
     expect(html).not.toContain("256 B");
-    expect(html).not.toContain("저작자 표시 조건으로 상업 이용·수정·재배포 가능");
+    expect(html).not.toContain("Rights BOM");
     expect(html).not.toContain(">자세히<");
-    expect(html).toContain(`href="/market/creator/${record.publisher.id}"`);
-    expect(html).not.toContain(">4.9<");
-    expect(html).not.toContain("공식 인증 배급자");
     expect(html).not.toContain("text-white");
     expect(html).not.toContain("text-black");
 
+    // 붓이면 표지 위에 그어질 선이 함께 실린다.
     const brushHtml = renderToStaticMarkup(
       <MemoryRouter>
         <MarketResourceCard
@@ -143,8 +120,29 @@ describe("MarketResourceCard", () => {
         />
       </MemoryRouter>,
     );
-    expect(brushHtml).toContain("var(--color-card)");
-    expect(brushHtml).toContain("var(--color-canvas)");
+    expect(brushHtml).toContain('class="market-kind-stroke" data-kind="brush"');
+  });
+
+  it("길게 누르면 그 소재가 그려지는 움직임을 켜고, 손을 떼면 끈다", async () => {
+    vi.useFakeTimers();
+    try {
+      const record = await resourceRecord();
+      const { container } = render(<MemoryRouter><MarketResourceCard record={record} /></MemoryRouter>);
+      const card = container.querySelector("article");
+      if (!card) throw new Error("card missing");
+      fireEvent.pointerDown(card, { pointerType: "touch" });
+      expect(card.getAttribute("data-kind-live")).toBeNull();
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(card.getAttribute("data-kind-live")).toBe("true");
+      fireEvent.pointerUp(card, { pointerType: "touch" });
+      expect(card.getAttribute("data-kind-live")).toBeNull();
+      // 마우스는 가리키기만으로 움직이므로 누름 타이머를 켜지 않는다.
+      fireEvent.pointerDown(card, { pointerType: "mouse" });
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(card.getAttribute("data-kind-live")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("단일 미리보기와 찜 행동이 원래 리소스를 전달하고 보관 실패를 알린다", async () => {

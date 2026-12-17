@@ -17,7 +17,8 @@ vi.mock("./LearningProcessStudy", () => ({LearningProcessStudy:()=> <aside>학�
 vi.mock("./learn-status-i18n", () => ({learnStatusText:(_key:string,fallback:string)=>fallback}));
 vi.mock("@/shared/navigation/webtoon-platform-router-ux-model", () => ({LEARN_CURRICULUM_ROADMAP_TRACKS:[]}));
 vi.mock("@/domains/legal/public/site-link-card", () => ({SiteLinkCard:({href,title}: {href:string;title:string})=><a href={href}>{title}</a>}));
-function mount(url="/learn") { return render(<MemoryRouter initialEntries={[url]}><LearningHome /></MemoryRouter>); }
+// 탭 허브는 /learn 장면 첫 화면의 ⋯ → 학습 설정(/learn?view=today)으로 옮겨졌다.
+function mount(url="/learn?view=today") { return render(<MemoryRouter initialEntries={[url]}><LearningHome /></MemoryRouter>); }
 afterEach(()=>{cleanup(); localStorage.clear(); state.progress=emptyProgress(); state.warning=""; state.reset.mockClear();});
 describe("다음 실습 우선 학습 홈",()=>{
   it("실제 첫 12분 수업과 22분 세션을 로드맵보다 앞에 표시한다",()=>{

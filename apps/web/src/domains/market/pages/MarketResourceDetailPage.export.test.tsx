@@ -124,20 +124,21 @@ describe("MarketResourceDetailPage ?focus= deep-link & spec CSV export", () => {
     expect(screen.queryByTestId("detail-article")).toBeNull();
     expect(screen.queryByTestId("scene-journey")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("market-detail-focus-all"));
+    // 보기 전환·주소 복사·CSV는 더보기 한 곳에 있다.
+    // 보기 전환은 켜짐 상태가 있는 menuitemcheckbox, 복사·CSV는 동작 menuitem이다.
+    const moreAction = (name: string, role: "menuitem" | "menuitemcheckbox" = "menuitem") => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole(role, { name }));
+    };
+    moreAction("전체 보기", "menuitemcheckbox");
     expect(screen.getByTestId("detail-article")).toBeTruthy();
     expect(screen.getByTestId("scene-journey")).toBeTruthy();
 
-    const copyBtn = screen.getByTestId("market-detail-copy-link");
-    const exportBtn = screen.getByTestId("market-detail-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    moreAction("주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/market/resource/brush-ink-pro");
 
-    fireEvent.click(exportBtn);
+    moreAction("사양 CSV");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

@@ -57,7 +57,8 @@ describe("creator home experience contracts", () => {
     expect(source).toContain('cx("creator-home", !introduction && "creator-experience creator-flagship")');
     // 탭이 아니라 한 번에 읽히는 서사: 히어로 아트 → 바로 시작 → 제작 흐름 → 기능 브리지 → 화면 구성 둘러보기 → 재료·협업·도움 → 마감.
     expect(source).not.toContain("<IntroTabs");
-    expect(introduction).toContain("<StudioIntroHeroStage");
+    // 첫 컷은 다섯 공정 컷을 직접 넘겨 보는 무대 하나다(예전 장식 히어로 대신).
+    expect(introduction).toContain("<StageCutBuilder");
     expect(introduction).toContain("<StudioIntroFlow />");
     expect(introduction).toContain("<StudioIntroBridge />");
     expect(introduction).toContain("<StudioIntroClosing />");
@@ -69,9 +70,9 @@ describe("creator home experience contracts", () => {
     expect(introduction).toContain('<AboutJourneyPager current="/about/studio" />');
     expect(source).toContain('import { useCreatorHomeSectionNavigation } from "./use-creator-home-section-navigation"');
     expect(source).toContain("useCreatorHomeSectionNavigation();");
-    // 첫 화면: 한 문장 + 주요 행동 1개(+보조 1개).
-    expect(introduction).toContain('<IntroPrimaryLink href="/create">');
-    expect(introduction).toContain('<IntroSecondaryLink href="/studio" icon={FolderKanban}');
+    // 첫 화면: 한 문장 + 무대의 열기 단추 하나. 새 작품·내 작업은 같은 무대의 ⋯에 있다.
+    expect(introduction).toContain('{ label: bi("새 작품", "New work"), to: "/create", icon: Plus }');
+    expect(introduction).toContain('{ label: bi("내 작업", "My work"), to: "/studio", icon: FolderKanban }');
     // 서사 본문(StudioIntroNarrative): 흐름·브리지 섹션 앵커와 마감 제목. 생성형 그림·영상은 쓰지 않는다.
     expect(narrative).toContain('id="creator-flow"');
     expect(narrative).toContain('id="creator-bridge"');
@@ -186,12 +187,16 @@ describe("creator home experience contracts", () => {
     expect(`${source}\n${scenes}`).not.toMatch(/https?:\/\//u);
   });
 
-  it("tracks allow-listed destinations and captures installability before render", () => {
+  it("tracks allow-listed destinations, captures installability before render and opens install help only on request", () => {
     const shell = readFileSync(APP_SHELL_SOURCE, "utf8");
     const entry = readFileSync(APP_ENTRY_SOURCE, "utf8");
     expect(shell).toContain("<CreatorContinuityTracker />");
     expect(shell).toContain("recordCreatorDestination(pathname, search)");
-    expect(shell).toContain("<PwaInstallNudge />");
+    // 설치 안내는 저절로 뜨지 않는다: 셸에는 안내 배너가 없고, '앱 설치'를 눌러 보낸 이벤트로만 연다.
+    expect(shell).not.toContain("<PwaInstallNudge");
+    expect(shell).toContain("<PwaInstallShowcaseHost />");
+    const showcase = readFileSync("apps/web/src/shared/pwa/PwaInstallShowcaseHost.tsx", "utf8");
+    expect(showcase).toContain("window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen)");
     expect(entry).toContain("initializePwaInstallCapture();");
     expect(entry).toContain("initializeCreatorContinuity();");
     expect(entry.indexOf("initializePwaInstallCapture();")).toBeLessThan(entry.indexOf("createRoot("));

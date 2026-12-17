@@ -1,0 +1,93 @@
+/* 마켓 머리: 제목·돋보기·거르기·더보기 한 줄과 켜진 조건 표식. */
+.market-home-head {
+  display: grid;
+  gap: 0.625rem;
+  padding-block: 1rem 0.75rem;
+}
+
+.market-home-head__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title tools"
+    "search search";
+  align-items: center;
+  gap: 0.625rem 0.5rem;
+}
+
+.market-home-head__title {
+  grid-area: title;
+  margin: 0;
+  color: var(--color-fg);
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  outline: none;
+}
+
+.market-home-head__title:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.market-home-head__search { grid-area: search; }
+
+.market-home-head__tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.market-home-head__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-home-head__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem 0.625rem;
+  border: 2px solid var(--color-fg);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  word-break: keep-all;
+  cursor: pointer;
+  animation: market-home-mark-in 200ms var(--ease-out-expo, ease-out) both;
+}
+
+.market-home-head__mark:active { transform: scale(0.96); }
+.market-home-head__mark:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+.market-home-head__shape { inline-size: 0.75rem; block-size: 0.75rem; flex: 0 0 auto; fill: var(--folio-signal); }
+
+@keyframes market-home-mark-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 48rem) {
+  .market-home-head { padding-block: 1.5rem 1rem; }
+  .market-home-head__row {
+    grid-template-columns: auto minmax(0, 32rem) auto;
+    grid-template-areas: "title search tools";
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-home-head__mark { animation: none; }
+  .market-home-head__mark:active { transform: none; }
+}
+
+@media (forced-colors: active) {
+  .market-home-head__shape { fill: CanvasText; }
+}

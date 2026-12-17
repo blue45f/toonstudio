@@ -18,6 +18,7 @@ import {
   type ManuscriptPinStatus,
 } from "./manuscript-pin-feedback-model";
 import type { ProcessCompareItem } from "./process-compare-model";
+import { isRecord } from "./production-model-primitives";
 
 // ── 소스 ────────────────────────────────────────────────────────────────
 
@@ -241,11 +242,6 @@ export function removeComparePoolItem(session: CompareSession, itemId: string): 
 }
 
 /** 페인에 소스가 배치돼 있는지. */
-export function isComparePaneAssigned(session: CompareSession, source: CompareSourceRef): boolean {
-  const key = compareSourceKey(source);
-  return session.panes.some((pane) => compareSourceKey(pane) === key);
-}
-
 /**
  * 풀 항목을 페인에 배치/해제한다.
  * - 이미 배치돼 있으면 해제한다.
@@ -399,10 +395,6 @@ export function comparePanesAligned(session: CompareSession): boolean {
 
 export function serializeCompareSession(session: CompareSession): string {
   return JSON.stringify(session);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseCompareSourceRef(value: unknown): CompareSourceRef | null {

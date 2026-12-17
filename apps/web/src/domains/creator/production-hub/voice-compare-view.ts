@@ -3,6 +3,7 @@ import {
   compareSourceKey, type CompareSession, type CompareSourceRef, type SharedCompareViewport,
 } from "./compare-review-model";
 import type { VoiceViewSnapshot } from "./review-voice-commentary-model";
+import { isRecord } from "./production-model-primitives";
 
 /** 이미지 주소나 풀 항목을 복제하지 않고, 이미 접근 가능한 소스의 표시 상태만 보관한다. */
 export interface VoiceCompareView {
@@ -28,9 +29,6 @@ export interface VoiceCompareController {
   apply(view: VoiceViewSnapshot, pinThreadIds: readonly string[]): boolean;
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 function finite(value: unknown): value is number { return typeof value === "number" && Number.isFinite(value); }
 /** JSON 저장에서 구분되지 않는 영 표현은 동일한 화면 상태 한 가지로 고정한다. */
 function canonicalZero(value: number): number { return value === 0 ? 0 : value; }
@@ -40,7 +38,7 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boo
 }
 function identifier(value: unknown): value is string { return typeof value === "string" && value.length > 0 && value.length <= 500; }
 function source(value: unknown): CompareSourceRef | null {
-  if (!record(value)) return null;
+  if (!isRecord(value)) return null;
   switch (value.kind) {
     case "revision": return exactKeys(value, ["kind", "processId", "revisionId"]) && identifier(value.processId) && identifier(value.revisionId)
       ? { kind: "revision", processId: value.processId, revisionId: value.revisionId } : null;
@@ -53,14 +51,14 @@ function source(value: unknown): CompareSourceRef | null {
   }
 }
 function viewport(value: unknown): SharedCompareViewport | null {
-  return record(value) && exactKeys(value, ["scale", "tx", "ty"])
+  return isRecord(value) && exactKeys(value, ["scale", "tx", "ty"])
     && bounded(value.scale, 0.25, 8) && bounded(value.tx, -1, 1) && bounded(value.ty, -1, 1)
     ? { scale: value.scale, tx: canonicalZero(value.tx), ty: canonicalZero(value.ty) } : null;
 }
 
 /** 저장된 확장 계약을 검증한다. 오래된 트랙의 확장 부재와 잘못된 확장을 구분한다. */
 export function parseVoiceCompareView(value: unknown): VoiceCompareView | null {
-  if (!record(value) || value.version !== 1 || !Array.isArray(value.panes) || value.panes.length < 1 || value.panes.length > 4
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.panes) || value.panes.length < 1 || value.panes.length > 4
     || !exactKeys(value, ["version", "panes", "mode", "syncView", "offsets", "flipBoth", "flipVertical", "diffOn",
       "overlayOpacity", "shared", "locals", "sliderPosition", "blink", "focusedPane"])
     || typeof value.mode !== "string" || !["panes", "slider", "blink", "overlay"].includes(value.mode)
@@ -68,7 +66,7 @@ export function parseVoiceCompareView(value: unknown): VoiceCompareView | null {
     || typeof value.flipVertical !== "boolean" || typeof value.diffOn !== "boolean"
     || !bounded(value.overlayOpacity, 0, 1) || !Array.isArray(value.offsets) || value.offsets.length > 4
     || !Array.isArray(value.locals) || value.locals.length !== value.panes.length || !bounded(value.sliderPosition, 0, 100)
-    || !record(value.blink) || !exactKeys(value.blink, ["enabled", "intervalMs", "phase"])
+    || !isRecord(value.blink) || !exactKeys(value.blink, ["enabled", "intervalMs", "phase"])
     || typeof value.blink.enabled !== "boolean" || typeof value.blink.phase !== "boolean"
     || !bounded(value.blink.intervalMs, 250, 2000) || !bounded(value.focusedPane, 0, 3)
     || !Number.isInteger(value.focusedPane) || value.focusedPane >= value.panes.length) return null;
@@ -80,7 +78,7 @@ export function parseVoiceCompareView(value: unknown): VoiceCompareView | null {
   for (const entry of value.locals) { const parsed = viewport(entry); if (!parsed) return null; locals.push(parsed); }
   const offsets: { source: CompareSourceRef; dx: number; dy: number }[] = [];
   for (const entry of value.offsets) {
-    if (!record(entry) || !exactKeys(entry, ["source", "dx", "dy"]) || !bounded(entry.dx, -0.25, 0.25) || !bounded(entry.dy, -0.25, 0.25)) return null;
+    if (!isRecord(entry) || !exactKeys(entry, ["source", "dx", "dy"]) || !bounded(entry.dx, -0.25, 0.25) || !bounded(entry.dy, -0.25, 0.25)) return null;
     const parsed = source(entry.source);
     if (!parsed) return null;
     offsets.push({ source: parsed, dx: canonicalZero(entry.dx), dy: canonicalZero(entry.dy) });

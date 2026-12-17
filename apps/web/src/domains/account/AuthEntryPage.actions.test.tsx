@@ -99,20 +99,24 @@ describe("AuthEntryPage 안전 복귀 경로 검증 및 로컬 작업 점검 CSV
     expect(screen.getByTestId("auth-return-destination").textContent).toContain("/market/library");
     expect(window.sessionStorage.getItem(AUTH_RETURN_NEXT_STORAGE_KEY)).toBe("/market/library");
 
-    const csvBtn = screen.getByTestId("auth-export-local-audit-csv");
-    const copyBtn = screen.getByTestId("auth-copy-entry-link");
-    expect(csvBtn.className).toContain("min-h-11");
-    expect(copyBtn.className).toContain("min-h-11");
-
-    fireEvent.click(csvBtn);
+    // CSV·주소 복사는 폼 아래 더보기 안으로 옮겼다.
+    // 메뉴가 열려 있는 동안 나머지는 aria-hidden이 되므로 버튼은 선택자로 찾는다.
+    const openMore = () => fireEvent.keyDown(document.querySelector('button[aria-label="더보기"]') as HTMLElement, { key: "Enter" });
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "작업 목록 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
     expect(clickSpy).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(copyBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
     expect(writeText).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(copyBtn.textContent).toContain("주소 복사됨"));
+    await waitFor(() => {
+      openMore();
+      expect(screen.getByRole("menuitem", { name: "복사됨" })).toBeTruthy();
+    });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     // 로그인 완료 시 안전한 next 경로로 자동 이동하고 sessionStorage 키를 비운다
     fireEvent.click(screen.getByTestId("mock-complete-signin"));

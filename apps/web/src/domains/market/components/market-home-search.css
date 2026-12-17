@@ -1,0 +1,128 @@
+/* 돋보기 한 칸과 그 아래에 펼쳐지는 시작점. */
+.market-home-search {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.market-home-search__form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 3rem;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  transition: border-color 160ms ease, box-shadow 160ms var(--ease-out-expo);
+}
+
+.market-home-search__form:focus-within {
+  border-color: var(--color-fg);
+  box-shadow: 4px 4px 0 0 var(--folio-signal, var(--color-line-strong));
+}
+
+.market-home-search__go,
+.market-home-search__clear {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-fg-2);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.market-home-search__go:hover,
+.market-home-search__clear:hover { color: var(--color-fg); }
+.market-home-search__go:active,
+.market-home-search__clear:active { transform: scale(0.92); }
+.market-home-search__go:focus-visible,
+.market-home-search__clear:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+
+.market-home-search__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  font-size: 1rem;
+  outline: none;
+}
+
+.market-home-search__input::placeholder { color: var(--color-fg-3); }
+.market-home-search__input::-webkit-search-cancel-button { display: none; }
+
+.market-home-search__error {
+  margin: 0.375rem 0 0;
+  color: var(--color-bad);
+  font-size: 0.875rem;
+  word-break: keep-all;
+}
+
+.market-home-search__ideas {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 0.375rem);
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  border: 2px solid var(--color-fg);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  box-shadow: 4px 4px 0 0 var(--folio-signal, var(--color-line-strong));
+  animation: market-home-search-open 180ms var(--ease-out-expo, ease-out) both;
+}
+
+.market-home-search__ideas ul { display: grid; gap: 0.125rem; margin: 0; padding: 0; list-style: none; }
+
+.market-home-search__idea {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-inline-start: 0.625rem;
+  border-radius: 0.375rem;
+  color: var(--color-fg-3);
+}
+
+.market-home-search__idea:hover { background: var(--color-raised); }
+
+.market-home-search__idea a {
+  flex: 1 1 auto;
+  min-block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.market-home-search__idea a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 0.25rem; }
+
+.market-home-search__idea button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg-3);
+  cursor: pointer;
+}
+
+@keyframes market-home-search-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-home-search__ideas { animation: none; }
+  .market-home-search__go:active,
+  .market-home-search__clear:active { transform: none; }
+}

@@ -1,5 +1,5 @@
 import type {
-  OrganizationSsoDiscoverResult, OrganizationSsoProviderDetail, OrganizationSsoProviderSummary,
+  OrganizationSsoProviderDetail, OrganizationSsoProviderSummary,
 } from "@toonstudio/contracts/organization-sso";
 import { api } from "@/platform/api";
 
@@ -58,6 +58,3 @@ export function revokeSsoMember(organizationId: string, userId: string): Promise
   return api.post(`${root(organizationId)}/revoke-member`, { userId });
 }
 /** 이메일 도메인으로 로그인할 수 있는 회사 계정 제공자를 찾는다. */
-export function discoverSsoProviders(email: string): Promise<{ providers: readonly OrganizationSsoDiscoverResult[] }> {
-  return api.get(`/auth/sso/discover?email=${encodeURIComponent(email)}`);
-}

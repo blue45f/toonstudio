@@ -1,71 +1,45 @@
-import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { CalendarDays, Clapperboard, Compass, Info, Plus } from "lucide-react";
 
-import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
 import { serviceFlowNext } from "../public/intro-journey";
-import { HOME_FINALE_ART, MANUSCRIPT_CARD_TALL_QUERY } from "./home-bands-content";
-import { useHomeBandReveal } from "./use-home-band-reveal";
+import { HOME_MORE_LINKS } from "./home-bands-content";
+import type { HomeMoreLink } from "./home-bands-content";
 
-/** D 밴드 — 마지막 한 번 더. 큰 문장 하나와 "바로 그리기" 하나, 처음 온 사람을 위한 소개 링크 하나. */
+const MORE_ICONS: Readonly<Record<HomeMoreLink["id"], typeof Info>> = {
+  tour: Clapperboard,
+  production: CalendarDays,
+  discover: Compass,
+};
+
+/**
+ * 마지막 컷 — 노을 지는 방파제와 단추 하나(새 작품: 형식을 고르는 시작 화면).
+ * 처음 둘러보는 순서(홈 → 서비스 소개)와 투어·연재 관리·작품 찾기는 ⋯ 안에 있다.
+ */
 export function HomeFinaleBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
-  const quickDraw = useStudioQuickStartLink("webtoon");
-  const noticeId = useId();
-  const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
-  const art = HOME_FINALE_ART;
-  // 처음 둘러보는 순서(홈 → 서비스 소개 → 제품 투어 → 첫 작품)의 다음 칸.
   const next = serviceFlowNext("home");
+  const more: MoreItem[] = [
+    ...(next ? [{ label: bi("서비스 소개", "About"), to: next.href, icon: Info }] : []),
+    ...HOME_MORE_LINKS.map((link) => ({ label: bi(link.label.ko, link.label.en), to: link.href, icon: MORE_ICONS[link.id] })),
+  ];
 
   return (
-    <section ref={ref} className="hb-band hb-finale" data-home-band="finale" data-reveal={state} aria-labelledby="home-finale-title">
-      <div className="hb-finale-art" aria-hidden="true">
-        <picture>
-          <source media={MANUSCRIPT_CARD_TALL_QUERY} srcSet={art.tall} type="image/webp" />
-          <img
-            src={art.wide}
-            alt=""
-            width={art.wideWidth}
-            height={art.wideHeight}
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+    <section className="home-finale" data-home-band="finale" data-home-motion={motionAllowed ? "on" : "off"} aria-labelledby="home-finale-title">
+      <ScenePanel scene="sunset" ratio="fill" className="home-finale__scene" />
+      <div className="home-finale__narration">
+        <h2 id="home-finale-title" className="home-finale__title">{bi("연재", "Series")}</h2>
       </div>
-      <div className="hb-finale-copy">
-        <h2 id="home-finale-title" className="hb-title hb-title--finale">
-          <span className="hb-line"><span>{bi("첫 컷에", "What goes in")}</span></span>{" "}
-          <span className="hb-line hb-line--accent"><span>{bi("무얼 담을까요?", "your first panel?")}</span></span>
-        </h2>
-        <div className="hb-finale-actions hb-rise">
-          <Link
-            href="/create"
-            prefetch={false}
-            className="hb-finale-start min-h-11"
-            aria-busy={quickDraw.state === "starting" ? true : undefined}
-            aria-describedby={quickDraw.state === "blocked" ? noticeId : undefined}
-            onClick={quickDraw.onClick}
-            onMouseEnter={quickDraw.warm}
-            onFocus={quickDraw.warm}
-            onTouchStart={quickDraw.warm}
-          >
-            {bi("바로 그리기", "Start drawing")}
-            <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
-          </Link>
-          {next && (
-            <Link href={next.href} className="hb-finale-next min-h-11" data-service-flow-next="home">
-              {bi("처음이라면 서비스 소개부터", "New here? Start with the tour")}
-            </Link>
-          )}
-          {/* 출고한 작품을 독자가 찾는 길은 마지막에 보조로 둔다(결정 1-A). 카탈로그·랭킹은 그대로다. */}
-          <Link href="/discover" className="hb-finale-next min-h-11">
-            {bi("출고한 작품, 독자 발견에서 보기", "Finished episodes in reader discovery")}
-          </Link>
-        </div>
-        {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="hb-notice" />}
+      <div className="home-finale__dock">
+        <Link href="/create" prefetch={false} className="scene-action home-finale__start" data-tone="fill">
+          <Plus size={20} aria-hidden="true" />
+          <span>{bi("새 작품", "New work")}</span>
+        </Link>
+        <MoreMenu label={bi("더보기", "More")} items={more} className="home-finale__more" />
       </div>
     </section>
   );

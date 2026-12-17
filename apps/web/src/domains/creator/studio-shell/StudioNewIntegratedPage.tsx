@@ -14,6 +14,7 @@ import {
   type StudioTemplateWorkspace,
 } from "../project/template-catalog";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
+import { STUDIO_SHAPE_CUSTOM_HREF, StudioShapePicker } from "./StudioShapePicker";
 import { STUDIO_START_FORM_BACK_HREF } from "../workspace/start-entry";
 
 const TEMPLATE_WORKSPACE_LABELS: Readonly<Record<StudioTemplateWorkspace, { readonly ko: string; readonly en: string }>> = {
@@ -24,8 +25,22 @@ const TEMPLATE_WORKSPACE_LABELS: Readonly<Record<StudioTemplateWorkspace, { read
   slides: { ko: "발표 자료 작업실", en: "Presentation workspace" },
 };
 
-/** Preserve template intent while the existing new-project flow creates the document identity. */
+/** 다른 화면이 형식·템플릿·이름 등을 넘겨 들어오면 그 값을 쓰는 양식을 그대로 연다. */
+function wantsCustomForm(searchParams: URLSearchParams): boolean {
+  return searchParams.get("mode") === "custom" || [...searchParams.keys()].some((key) => key !== "mode");
+}
+
+/**
+ * 새 작품. 아무 값 없이 오면 모양으로 고르고 곧바로 편집기를 연다.
+ * ⋯ '직접 정하기'(?mode=custom)나 다른 화면이 값을 넘긴 진입은 세 단계 양식을 쓴다.
+ */
 export function StudioNewIntegratedPage() {
+  const [searchParams] = useSearchParams();
+  return wantsCustomForm(searchParams) ? <StudioNewCustomForm /> : <StudioShapePicker />;
+}
+
+/** Preserve template intent while the existing new-project flow creates the document identity. */
+function StudioNewCustomForm() {
   useBilingualI18nRevision();
   const [searchParams] = useSearchParams();
   useI18n((state) => state.lang);
@@ -84,7 +99,7 @@ export function StudioNewIntegratedPage() {
                 </div>
               </div>
               <Link
-                href="/studio/new"
+                href={STUDIO_SHAPE_CUSTOM_HREF}
                 className="inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg sm:w-auto sm:shrink-0"
               >
                 <X size={14} className="shrink-0" aria-hidden="true" />

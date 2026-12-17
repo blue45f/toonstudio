@@ -2,6 +2,7 @@ import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-
 import type { ProductionLocalize } from "./production-labels";
 import { buildWorkflowEpisodePlan, workflowEpisodePipeline } from "./production-workflow-episode-plan";
 import { episodeScope, type EpisodeCollaboration, type EpisodePlan, type ProductionProjectAggregate, type ProductionRoleType, type ProductionTask, type ProductionTaskStatus, type RevisionRef } from "@toonstudio/contracts/production";
+import { roundProductionMetric } from "./production-model-primitives";
 
 const DAY_MS = 86_400_000;
 const COMPLETE_TASK_STATUSES = new Set<ProductionTaskStatus>([
@@ -213,11 +214,6 @@ function progressPercent(episode: EpisodeCollaboration, tasks: readonly Producti
   return Math.round((stages.filter(Boolean).length / stages.length) * 100);
 }
 
-function round(value: number, digits = 1): number {
-  const multiplier = 10 ** digits;
-  return Math.round(value * multiplier) / multiplier;
-}
-
 function daysUntil(timestamp: string, nowMs: number): number {
   return Math.ceil((Date.parse(timestamp) - nowMs) / DAY_MS);
 }
@@ -276,14 +272,14 @@ export function deriveEpisodeOperationsRow(
   const daysUntilRelease = releaseAt ? daysUntil(releaseAt, nowMs) : null;
   const completedTasks = tasks.filter((task) => COMPLETE_TASK_STATUSES.has(task.status)).length;
   const remainingTasks = tasks.filter((task) => !COMPLETE_TASK_STATUSES.has(task.status));
-  const remainingHours = round(remainingTasks.reduce(
+  const remainingHours = roundProductionMetric(remainingTasks.reduce(
     (sum, task) => sum + (task.estimateHours?.likely ?? 0),
     0,
   ));
   const availableHours = daysUntilRelease === null
     ? 0
     : Math.max(0, daysUntilRelease) * 8 * uniqueActiveAssigneeCount(remainingTasks);
-  const loadRatio = availableHours > 0 ? round(remainingHours / availableHours, 2) : null;
+  const loadRatio = availableHours > 0 ? roundProductionMetric(remainingHours / availableHours, 2) : null;
   const overdueTasks = remainingTasks.filter((task) =>
     Boolean(task.dueAt && Date.parse(task.dueAt) < nowMs));
   const riskyTasks = remainingTasks.filter((task) => ACTIVE_RISK_STATUSES.has(task.status));
@@ -340,7 +336,7 @@ function median(values: readonly number[]): number | null {
   const sorted = [...values].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   if (sorted.length % 2 === 1) return sorted[middle] ?? null;
-  return round(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2, 0);
+  return roundProductionMetric(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2, 0);
 }
 
 function deriveCadenceDays(
@@ -394,7 +390,7 @@ export function deriveProductionOperationsOverview(
     unplannedCount: rows.filter((row) => row.health === "unplanned").length,
     overdueTaskCount: rows.reduce((sum, row) => sum + row.overdueTasks.length, 0),
     openBlockerCount: rows.reduce((sum, row) => sum + row.episode.openBlockerCount, 0),
-    remainingHours: round(rows.reduce((sum, row) => sum + row.remainingHours, 0)),
+    remainingHours: roundProductionMetric(rows.reduce((sum, row) => sum + row.remainingHours, 0)),
   };
 }
 
@@ -529,9 +525,9 @@ export function buildEpisodePipelinePlan(input: BuildEpisodePipelineInput): Epis
       dependencyTaskIds: [...new Set([...(existing?.dependencyTaskIds ?? []), ...dependencyTaskIds])],
       dueAt: shiftIso(input.releaseAt, step.daysBeforeRelease),
       estimateHours: existing?.estimateHours ?? {
-        optimistic: round(likely * 0.7),
+        optimistic: roundProductionMetric(likely * 0.7),
         likely,
-        pessimistic: round(likely * 1.35),
+        pessimistic: roundProductionMetric(likely * 1.35),
       },
       completionCriteria: existing?.completionCriteria.length
         ? existing.completionCriteria

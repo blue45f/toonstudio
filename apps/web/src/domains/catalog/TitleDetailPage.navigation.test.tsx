@@ -155,14 +155,20 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     expect(screen.queryByTestId("title-creator-direct-bridge")).toBeNull();
     const coverStage = screen.getByTestId("title-detail-cover-stage");
     expect(coverStage.className).toContain("atelier-emblem-stage");
+    // 표지·제목·이어 보기 다음의 요약 도식과 어디서 봐는 "한눈에 보기" 하나에 접혀 있다(접기 안 접기는 없다).
+    const glance = screen.getByTestId("title-at-a-glance") as HTMLDetailsElement;
+    expect(glance.open).toBe(false);
     const visualStrip = screen.getByTestId("title-visual-summary-strip");
-    expect(visualStrip.closest("details")).toBeNull();
+    expect(visualStrip.closest("details")).toBe(glance);
     expect(within(visualStrip).getByTestId("title-summary-rating-bars")).toBeTruthy();
     expect(within(visualStrip).getByTestId("title-summary-completion-ring").textContent).toContain("76%");
     expect(within(visualStrip).getByTestId("title-summary-three-cut-diagram").querySelector("svg")).toBeTruthy();
     const promoted = screen.getByTestId("title-where-to-read-highlight");
-    expect(promoted.closest("details")).toBeNull();
-    expect(within(promoted).getByTestId("title-promoted-three-cut-cta").getAttribute("href")).toContain("/studio/");
+    expect(promoted.closest("details")).toBe(glance);
+    const promotedCta = within(promoted).getByTestId("title-promoted-three-cut-cta");
+    expect(promotedCta.getAttribute("href")).toContain("/studio/");
+    // 채운 단추는 이어 보기 하나다. 3컷 시작은 선 단추로 남는다.
+    expect(promotedCta.className).not.toContain("bg-accent");
 
     const secondary = screen.getByTestId("title-detail-secondary-tools") as HTMLDetailsElement;
     const related = screen.getByTestId("title-detail-related-tools") as HTMLDetailsElement;
@@ -179,7 +185,7 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     expect(within(creationBridge).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create");
   });
 
-  it("연재처(availability) 데이터가 없는 작품에서도 3컷 연출 시작 브리지를 접이식 밖에 상시 노출한다", () => {
+  it("연재처(availability) 데이터가 없는 작품에서도 3컷 연출 시작 브리지를 한눈에 보기 안에 둔다", () => {
     useI18n.setState({ lang: "ko" });
     Object.assign(resource, {
       loading: false,
@@ -196,7 +202,7 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     );
 
     const promoted = screen.getByTestId("title-where-to-read-highlight");
-    expect(promoted.closest("details")).toBeNull();
+    expect(promoted.closest("details")).toBe(screen.getByTestId("title-at-a-glance"));
     expect(within(promoted).queryByText("어디서 봐")).toBeNull();
     const cta = within(promoted).getByTestId("title-promoted-three-cut-cta");
     expect(cta.getAttribute("href")).toContain("/studio/new?");

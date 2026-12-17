@@ -44,6 +44,14 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 /** 모바일 탭은 짧은 행동 이름을 쓰고, 실제 목적지와 접근 정책은 정본 지도를 유지한다. */
 
 /** 하단 탭 줄(공개 셸·작업공간 셸). 여기서 연 더보기 판은 아래에서 올라온다. */
+/** 아래 탭 재누름: 창과 작업공간 본문 칸을 함께 맨 위로 올린다. 움직임 줄이기 설정이면 바로 올린다. */
+function scrollCurrentPageToTop(): void {
+  if (typeof window === "undefined") return;
+  const behavior: ScrollBehavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  window.scrollTo({ top: 0, behavior });
+  document.querySelectorAll<HTMLElement>(".workspace-task-content").forEach((element) => element.scrollTo({ top: 0, behavior }));
+}
+
 const BOTTOM_BAR_SELECTOR = ".site-bottom-tabs, [data-workspace-mobile-tabs]";
 /** 닫힘 움직임 길이. 이 동안 판은 눌리지 않고 접근성 트리에서도 빠진다. */
 const MENU_EXIT_MS = 220;
@@ -185,7 +193,10 @@ export function MobileHeaderNavigation({
   // 두 셸(공개·작업공간)이 같은 다섯 칸과 같은 현재 칸 판정을 쓴다(site-header-mobile-tabs.ts).
   const mobileTabs = SITE_MOBILE_BOTTOM_TABS;
   const resolvedPurposeHref = currentPurposeHref === undefined ? siteMobilePurposeHref(pathname) : currentPurposeHref;
-  const activeTabId = siteMobileBottomTabIdForPath(pathname, resolvedPurposeHref);
+  const routeTabId = siteMobileBottomTabIdForPath(pathname, resolvedPurposeHref);
+  // 누르는 순간 표시가 옮겨 간다(화면 바뀜을 기다리지 않는다). 경로가 바뀌면 경로 판정으로 돌아간다.
+  const [pressedTab, setPressedTab] = useState<{ readonly id: string; readonly from: string } | null>(null);
+  const activeTabId = pressedTab && pressedTab.from === pathname ? pressedTab.id : routeTabId;
   const activeTabIndex = mobileTabs.findIndex((item) => item.id === activeTabId);
   /** The bottom tab bar is a mobile-only surface: never render it on desktop,
    * even if the CSS media query hiding it were lost. Tabs keep the canonical
@@ -426,7 +437,7 @@ export function MobileHeaderNavigation({
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
 
-                <SiteMenuUtilities onOpenMusic={openMusic} settingsActive={isActive("/settings")} />
+                <SiteMenuUtilities onOpenMusic={openMusic} onLeave={closeForUtility ?? closeMenu} settingsActive={isActive("/settings")} />
                 <div className="site-menu-utility-links">
                   {/* 베타 안내는 사라지면 안 되는 정보다. BETA 칩이 없는 작업공간 머리에서도 여기서 다시 연다. */}
                   <button
@@ -511,6 +522,15 @@ export function MobileHeaderNavigation({
                 </span>
                 <span className="min-w-0 max-w-full truncate text-xs leading-tight">{label}</span>
               </>;
+              const pressTab = () => {
+                if (item.id !== "all-menu" && !active) setPressedTab({ id: item.id, from: pathname });
+              };
+              const retapToTop = (event: { preventDefault: () => void }) => {
+                if (!active || item.id === "all-menu") return;
+                // 지금 칸을 다시 누르면 맨 위로 부드럽게 올라간다.
+                event.preventDefault();
+                scrollCurrentPageToTop();
+              };
               return item.id === "all-menu" && onOpenMenu ? <button
                 key={item.id} type="button" className={className} aria-label={label}
                 data-mobile-tab={item.id} data-accent-tone={tabRole.accentTone}
@@ -520,6 +540,8 @@ export function MobileHeaderNavigation({
               >{content}</button> : <Link
                 key={item.id} href={item.href} className={className} aria-label={label}
                 aria-current={active ? "page" : undefined}
+                onPointerDown={pressTab}
+                onClick={retapToTop}
                 data-mobile-tab={item.id} data-journey-stage={tabRole.stageNumber} data-accent-tone={tabRole.accentTone}
               >{content}</Link>;
             })}

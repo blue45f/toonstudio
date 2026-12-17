@@ -8,6 +8,8 @@ import {
 } from "@toonstudio/contracts/production";
 import "./production-hub-i18n";
 import type { ProductionOperationsOverview } from "./production-episode-operations";
+import { roundProductionMetric } from "./production-model-primitives";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 const DAY_MS = 86_400_000;
 const CLOSED_STATUSES = new Set<ProductionTaskStatus>([
@@ -147,20 +149,10 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
-function round(value: number, digits = 1): number {
-  const multiplier = 10 ** digits;
-  return Math.round(value * multiplier) / multiplier;
-}
-
 function parseTimestamp(value: string | null): number | null {
   if (!value) return null;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? timestamp : null;
-}
-
-function taskEpisodeId(task: ProductionTask): string | null {
-  if (task.scope.kind === "episode") return task.scope.id;
-  return task.scope.ancestors.find((entry) => entry.kind === "episode")?.id ?? null;
 }
 
 function statusLabel(status: ProductionTaskStatus): string {
@@ -227,7 +219,7 @@ function taskLikelyHours(task: ProductionTask): number {
 function taskRemainingHours(task: ProductionTask): number {
   const likely = taskLikelyHours(task);
   if (likely <= 0) return 0;
-  return round(likely * (1 - STATUS_PROGRESS[task.status]));
+  return roundProductionMetric(likely * (1 - STATUS_PROGRESS[task.status]));
 }
 
 function statusDelayDays(status: ProductionTaskStatus): number {
@@ -244,7 +236,7 @@ function estimateDailyCapacity(
 ): number {
   if (task.assignmentIds.length === 0) return 0;
   const likelyShare = taskLikelyHours(task) / Math.max(1, task.assignmentIds.length);
-  return round(task.assignmentIds.reduce((sum, assignmentId) => {
+  return roundProductionMetric(task.assignmentIds.reduce((sum, assignmentId) => {
     const workload = workloadByAssignment.get(assignmentId);
     if (!workload) return sum + 4;
     const workingDays = Math.max(1, workload.capacityHours / 8);
@@ -288,11 +280,11 @@ function forecastTasks(
     const ownershipPenalty = task.assignmentIds.length === 0 ? 4 : 0;
     const ownDurationDays = CLOSED_STATUSES.has(task.status)
       ? 0
-      : round(Math.max(0.25, baseDuration) + statusDelayDays(task.status) + ownershipPenalty);
-    const finishDays = round(dependencyFinishDays + ownDurationDays);
+      : roundProductionMetric(Math.max(0.25, baseDuration) + statusDelayDays(task.status) + ownershipPenalty);
+    const finishDays = roundProductionMetric(dependencyFinishDays + ownDurationDays);
     const dueTimestamp = parseTimestamp(task.dueAt);
-    const dueDays = dueTimestamp === null ? null : round((dueTimestamp - nowMs) / DAY_MS, 2);
-    const slackDays = dueDays === null ? null : round(dueDays - finishDays);
+    const dueDays = dueTimestamp === null ? null : roundProductionMetric((dueTimestamp - nowMs) / DAY_MS, 2);
+    const slackDays = dueDays === null ? null : roundProductionMetric(dueDays - finishDays);
     const projectedDelayDays = slackDays === null || slackDays >= 0 ? 0 : Math.ceil(Math.abs(slackDays));
     const forecast: TaskForecast = {
       task,
@@ -380,7 +372,7 @@ function buildTaskSignals(
     if (CLOSED_STATUSES.has(task.status)) continue;
     const forecast = forecasts.get(task.id);
     if (!forecast) continue;
-    const episodeId = taskEpisodeId(task);
+    const episodeId = productionScopeEpisodeId(task.scope);
     const ownerAssignmentId = ownerForTask(task);
     const common = {
       aggregate,
@@ -630,7 +622,7 @@ function buildClarificationSignals(
     .filter((entry) => entry.blocking && (entry.status === "open" || entry.status === "answered"))
     .map((entry) => {
       const dueTimestamp = parseTimestamp(entry.dueAt);
-      const dueDays = dueTimestamp === null ? null : round((dueTimestamp - nowMs) / DAY_MS, 2);
+      const dueDays = dueTimestamp === null ? null : roundProductionMetric((dueTimestamp - nowMs) / DAY_MS, 2);
       const episodeId = entry.scope.kind === "episode"
         ? entry.scope.id
         : entry.scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id ?? null;
@@ -790,13 +782,6 @@ export function deriveProductionRiskIntelligence(
     revisionGapCount: derived.filter((entry) => entry.kind === "revision-gap").length,
     registrationReadyCount: derived.filter((entry) => entry.existingRiskId === null).length,
   };
-}
-
-export function taskRiskSignals(
-  intelligence: ProductionRiskIntelligence,
-  taskId: string,
-): readonly ProductionRiskSignal[] {
-  return intelligence.signals.filter((signalEntry) => signalEntry.taskId === taskId);
 }
 
 export function predictiveSignalToProductionRisk(

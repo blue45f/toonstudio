@@ -3,6 +3,7 @@ import { createProductionProject, type ProductionMutationResponse } from "./prod
 import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionCreatePending, ProductionCreateScope } from "./production-create-pending";
 import { productionCreatePendingStore, type ProductionCreatePendingStore } from "./production-create-pending-store";
+import { isRecord } from "./production-model-primitives";
 
 export function productionCreateOwnedWorks(works: readonly WorkSummary[], actorId: string): readonly WorkSummary[] {
   return works.filter((work) => work.author?.id === actorId && typeof work.id === "string"
@@ -14,9 +15,6 @@ export async function loadProductionCreateOwnedWorks(actorId: string, signal?: A
 export function productionCreateOwnerConfirmed(team: StudioTeamSnapshot, scope: ProductionCreateScope): boolean {
   return team.workId === scope.workId && team.viewer.userId === scope.actorUserId
     && team.viewer.role === "owner" && team.viewer.status === "active";
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 /** 새로 조회한 현재 head를 생성 영수증 대신 쓰지 않는다. 최초 생성 ACK의 고정 정체성을 확인한다. */
 export function assertProductionCreateAck(response: unknown, pending: ProductionCreatePending): string {

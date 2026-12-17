@@ -9,18 +9,9 @@ import { FlaskConical, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { productionInitials } from "./production-format";
+import { PRODUCTION_TONE_CLASSES, type ProductionTone } from "./production-tone";
 
 import { cn } from "@/shared/lib/utils";
-
-export type ProductionTone = "neutral" | "accent" | "success" | "warning" | "danger";
-
-const TONE_CLASSES: Readonly<Record<ProductionTone, string>> = Object.freeze({
-  neutral: "border-line bg-raised text-fg-2",
-  accent: "border-accent/35 bg-accent-soft text-accent",
-  success: "border-good/35 bg-good/10 text-good",
-  warning: "border-warn/35 bg-warn/10 text-warn",
-  danger: "border-bad/35 bg-bad/10 text-bad",
-});
 
 const SURFACE_TONE_CLASSES: Readonly<Record<ProductionTone, string>> = Object.freeze({
   neutral: "border-line bg-panel",
@@ -43,7 +34,7 @@ export function ProductionPill({
     <span
       className={cn(
         "inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
-        TONE_CLASSES[tone],
+        PRODUCTION_TONE_CLASSES[tone],
         className,
       )}
     >

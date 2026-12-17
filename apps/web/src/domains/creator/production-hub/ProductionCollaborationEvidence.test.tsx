@@ -62,7 +62,7 @@ describe("협업 진행과 확인 기록 화면", () => {
     expect(screen.getByRole("link", { name: "인계 질문 확인" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/handoff?episode=episode-12");
     expect(screen.getByRole("link", { name: "AI 도구와 협업·승인 비교" }).getAttribute("href"))
-      .toBe("/production#ai-collab-compare");
+      .toBe("/compare/studio#ai-collab-compare");
   });
 
   it("샘플 플래그가 붙은 다른 프로젝트도 실제 집계로 표시하지 않는다", async () => {
@@ -103,7 +103,7 @@ describe("협업 진행과 확인 기록 화면", () => {
     expect(screen.getByRole("link", { name: "View handoff questions" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/handoff?episode=episode-12");
     expect(screen.getByRole("link", { name: "Compare with AI tools" }).getAttribute("href"))
-      .toBe("/production#ai-collab-compare");
+      .toBe("/compare/studio#ai-collab-compare");
     expect(screen.queryByText("연결된 팀원")).toBeNull();
   });
 });

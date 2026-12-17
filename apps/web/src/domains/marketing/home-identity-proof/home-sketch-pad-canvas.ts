@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SketchPigmentId, SketchPoint, SketchStroke } from "./home-demo-persistence";
 
 export const PAD_WIDTH = 320;
-export const PAD_HEIGHT = 168;
+export const PAD_HEIGHT = 240;
 
 const SAFE_PAPER_FALLBACK = "ivory";
 const SAFE_RULE_FALLBACK = "silver";
@@ -77,7 +77,32 @@ export function renderStrokesToCanvas(
   drawInk(canvas, context, canvas, strokes, activePoints, activePigment);
 }
 
-/** 연습장과 투명 원고가 같은 좌표·곡선과 현재 잉크 색을 쓴다. */
+/** 붓 굵기의 범위(패드 좌표 px). 천천히 그으면 굵고, 빠르게 그으면 가늘다. */
+const BASE_WIDTH = 3.4;
+const MIN_FACTOR = 0.45;
+const MAX_FACTOR = 1.7;
+const TAPER_POINTS = 4;
+
+/** 점 사이 거리(빠르기)로 붓 압력을 흉내 낸 굵기. 시작과 끝은 붓끝처럼 가늘어진다. */
+export function strokeWidths(points: readonly SketchPoint[]): number[] {
+  const widths: number[] = [];
+  let smoothed = 1;
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index];
+    const previous = points[index - 1];
+    if (point && previous) {
+      const distance = Math.hypot((point.x - previous.x) * PAD_WIDTH, (point.y - previous.y) * PAD_HEIGHT);
+      const target = Math.max(MIN_FACTOR, Math.min(MAX_FACTOR, MAX_FACTOR - distance / 5));
+      smoothed += (target - smoothed) * 0.35;
+    }
+    const fromEdge = Math.min(index, points.length - 1 - index);
+    const taper = points.length > TAPER_POINTS * 2 ? Math.min(1, (fromEdge + 1) / (TAPER_POINTS + 1)) : 1;
+    widths.push(BASE_WIDTH * smoothed * (0.35 + 0.65 * taper));
+  }
+  return widths;
+}
+
+/** 연습장과 투명 원고가 같은 좌표·곡선·굵기와 현재 잉크 색을 쓴다. */
 function drawInk(
   canvas: HTMLCanvasElement,
   context: CanvasRenderingContext2D,
@@ -87,47 +112,47 @@ function drawInk(
   activePigment: SketchPigmentId,
 ) {
   const scale = canvas.width / PAD_WIDTH;
-  context.lineWidth = 3.2 * scale;
   context.lineCap = "round";
   context.lineJoin = "round";
 
   const supportsQuadratic = typeof context.quadraticCurveTo === "function";
+  const at = (point: SketchPoint) => [point.x * canvas.width, point.y * canvas.height] as const;
 
   const colors = new Map<SketchPigmentId, string>();
   const drawPath = (points: readonly SketchPoint[], pigment: SketchPigmentId) => {
-    if (points.length === 0) return;
     const first = points[0];
     if (!first) return;
     const color = colors.get(pigment) ?? resolvePigmentStroke(palette, context, pigment);
     colors.set(pigment, color);
     context.strokeStyle = color;
-    context.beginPath();
-    context.moveTo(first.x * canvas.width, first.y * canvas.height);
+    const widths = strokeWidths(points);
+    const [fx, fy] = at(first);
     if (points.length === 1) {
-      context.lineTo(first.x * canvas.width + 0.5 * scale, first.y * canvas.height + 0.5 * scale);
-    } else if (supportsQuadratic && points.length >= 3) {
-      for (let index = 1; index < points.length - 1; index += 1) {
-        const current = points[index];
-        const next = points[index + 1];
-        if (!current || !next) continue;
-        const cx = current.x * canvas.width;
-        const cy = current.y * canvas.height;
-        const midX = (cx + next.x * canvas.width) * 0.5;
-        const midY = (cy + next.y * canvas.height) * 0.5;
-        context.quadraticCurveTo(cx, cy, midX, midY);
-      }
-      const last = points[points.length - 1];
-      if (last) {
-        context.lineTo(last.x * canvas.width, last.y * canvas.height);
-      }
-    } else {
-      for (let index = 1; index < points.length; index += 1) {
-        const point = points[index];
-        if (!point) continue;
-        context.lineTo(point.x * canvas.width, point.y * canvas.height);
-      }
+      context.lineWidth = BASE_WIDTH * scale;
+      context.beginPath();
+      context.moveTo(fx, fy);
+      context.lineTo(fx + 0.5 * scale, fy + 0.5 * scale);
+      context.stroke();
+      return;
     }
-    context.stroke();
+    // 점마다 굵기가 다르므로 이웃한 두 중점 사이를 한 조각씩 긋는다(둥근 끝이 조각을 이어 붙인다).
+    let startX = fx;
+    let startY = fy;
+    for (let index = 1; index < points.length; index += 1) {
+      const current = points[index];
+      if (!current) continue;
+      const [cx, cy] = at(current);
+      const next = points[index + 1];
+      const [endX, endY] = next ? [(cx + next.x * canvas.width) * 0.5, (cy + next.y * canvas.height) * 0.5] : [cx, cy];
+      context.lineWidth = (widths[index] ?? BASE_WIDTH) * scale;
+      context.beginPath();
+      context.moveTo(startX, startY);
+      if (supportsQuadratic && next) context.quadraticCurveTo(cx, cy, endX, endY);
+      else context.lineTo(endX, endY);
+      context.stroke();
+      startX = endX;
+      startY = endY;
+    }
   };
 
   for (const stroke of strokes) {
@@ -138,7 +163,7 @@ function drawInk(
   }
 }
 
-/** 종이나 자를 확대하지 않고 저장된 곡선을 투명한 1280 × 672px 위에 다시 긋는다. */
+/** 종이나 자를 확대하지 않고 저장된 곡선을 투명한 1280 × 960px 위에 다시 긋는다. */
 export function homeSketchPng(palette: HTMLCanvasElement, strokes: readonly SketchStroke[]): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const copy = document.createElement("canvas");
