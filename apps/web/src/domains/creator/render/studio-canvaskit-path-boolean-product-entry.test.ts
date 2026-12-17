@@ -86,6 +86,8 @@ describe("CanvasKit PathOps product entry boundary", () => {
   it("keeps the heavy Worker client graph behind one analyzable dynamic import", () => {
     const page = moduleEdges("../StudioCuttoonEditorHost.tsx");
     const vectorOps = moduleEdges("../studio-page-vector-ops.ts");
+    const deferredVectorOps = moduleEdges("../vector/studio-page-vector-ops-deferred.ts");
+    const vectorOpsLoader = moduleEdges("../vector/studio-page-vector-ops-loader.ts");
     const workerClient = "./workspace/quality-worker-client";
 
     expect(vectorOps.valueImports).toContain(
@@ -96,9 +98,28 @@ describe("CanvasKit PathOps product entry boundary", () => {
     expect(
       vectorOps.dynamicImports.filter((specifier) => specifier === workerClient),
     ).toEqual([workerClient]);
-    expect(page.valueImports).toContain("./studio-page-vector-ops");
+    // 호스트는 지연 래퍼만 정적으로 잇고, 명령 본문은 실행 의도 시점의 동적 import 한 곳으로만 받는다.
+    expect(page.valueImports).toContain("./vector/studio-page-vector-ops-deferred");
+    expect(page.valueImports).not.toContain("./studio-page-vector-ops");
+    expect(deferredVectorOps.valueImports).not.toContain("../studio-page-vector-ops");
+    expect(deferredVectorOps.typeOnlyImports).toContain("../studio-page-vector-ops");
+    expect(deferredVectorOps.valueImports).toContain("./studio-page-vector-ops-loader");
+    expect(vectorOpsLoader.valueImports).not.toContain("../studio-page-vector-ops");
+    expect(vectorOpsLoader.dynamicImports).toEqual(["../studio-page-vector-ops"]);
     expect(page.valueImports).not.toContain(workerClient);
     expect(page.dynamicImports).not.toContain(workerClient);
+  });
+
+  it("preloads the combine command body only on intent signals of the combine region", () => {
+    const aside = moduleEdges("../StudioInspectorAsideBody.tsx");
+    const regionStart = aside.source.indexOf('aria-label="도형 결합"');
+    const region = aside.source.slice(regionStart, aside.source.indexOf("<StudioPathBooleanPanel", regionStart));
+
+    expect(aside.valueImports).toContain("./vector/studio-page-vector-ops-loader");
+    expect(regionStart).toBeGreaterThan(0);
+    expect(region).toContain("onPointerEnter={preloadStudioPageVectorOps}");
+    expect(region).toContain("onPointerDown={preloadStudioPageVectorOps}");
+    expect(region).toContain("onFocus={preloadStudioPageVectorOps}");
   });
 
   it("flushes settled ink, calls CanvasKit, revalidates authority, and commits once", () => {

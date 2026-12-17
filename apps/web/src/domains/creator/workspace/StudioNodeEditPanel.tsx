@@ -42,6 +42,8 @@ export type StudioNodeEditPanelProps = {
   onSmoothStrengthChange: (strength: number) => void;
   /** Paper 벡터 엔진으로 현재 경로를 단순화하거나 부드럽게 정리한다. */
   onRefine?: (operation: "simplify" | "smooth") => void;
+  /** 경로 정리 구역을 가리키거나 누르거나 포커스할 때 정리 명령 본문을 미리 받게 한다. */
+  onRefineIntent?: () => void;
   /** 진행 중인 경로 정리 요청을 취소한다. */
   onCancelRefinement?: () => void;
   /** 현재 획이 부적합할 때 선택 도구로 전환해 다른 자유선 획을 고르게 한다. */
@@ -60,6 +62,7 @@ export function StudioNodeEditPanel({
   onToolChange,
   onSmoothStrengthChange,
   onRefine,
+  onRefineIntent,
   onCancelRefinement,
   onRequestSelectStroke,
 }: StudioNodeEditPanelProps): ReactElement {
@@ -170,6 +173,9 @@ export function StudioNodeEditPanel({
           aria-label="경로 정리"
           aria-busy={refinementBusy}
           className="space-y-2 border-t border-line/70 pt-2"
+          onPointerEnter={onRefineIntent}
+          onPointerDown={onRefineIntent}
+          onFocus={onRefineIntent}
         >
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">

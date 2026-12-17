@@ -58,6 +58,8 @@ describe("Paper vector refinement production entry boundary", () => {
     // The async refinement body moved verbatim into the StudioPage vector-ops factory module.
     const page = moduleEdges("../StudioCuttoonEditorHost.tsx");
     const vectorOps = moduleEdges("../studio-page-vector-ops.ts");
+    const deferredVectorOps = moduleEdges("../vector/studio-page-vector-ops-deferred.ts");
+    const vectorOpsLoader = moduleEdges("../vector/studio-page-vector-ops-loader.ts");
     const workerClient = "./brush/studio-paper-vector-refinement-worker-client";
 
     expect(vectorOps.valueImports).toContain(
@@ -67,7 +69,12 @@ describe("Paper vector refinement production entry boundary", () => {
     expect(
       vectorOps.dynamicImports.filter((specifier) => specifier === workerClient),
     ).toEqual([workerClient]);
-    expect(page.valueImports).toContain("./studio-page-vector-ops");
+    // 호스트는 지연 래퍼만 정적으로 잇고, 정리 명령 본문은 실행 의도 시점의 동적 import 로만 받는다.
+    expect(page.valueImports).toContain("./vector/studio-page-vector-ops-deferred");
+    expect(page.valueImports).not.toContain("./studio-page-vector-ops");
+    expect(deferredVectorOps.valueImports).not.toContain("../studio-page-vector-ops");
+    expect(vectorOpsLoader.valueImports).not.toContain("../studio-page-vector-ops");
+    expect(vectorOpsLoader.dynamicImports).toEqual(["../studio-page-vector-ops"]);
     expect(page.valueImports).not.toContain(workerClient);
     expect(page.dynamicImports).not.toContain(workerClient);
   });
@@ -135,6 +142,10 @@ describe("Paper vector refinement production entry boundary", () => {
     expect(inspector).toContain('aria-label="잠긴 경로 정리 취소"');
     expect(inspector).toContain("refinementBusy={paperVectorRefinementBusy}");
     expect(inspector).toContain("onRefine={applyPaperVectorRefinement}");
+    // 경로 정리 구역에 다가가는 의도(가리킴·누름·포커스)에서만 명령 본문을 미리 받는다.
+    expect(inspector).toContain("onRefineIntent={preloadStudioPageVectorOps}");
+    expect(panel).toContain("onPointerEnter={onRefineIntent}");
+    expect(panel).toContain("onFocus={onRefineIntent}");
     expect(panel).toContain('aria-label="경로 정리"');
     expect(panel).toContain('aria-label="경로 정리 취소"');
     expect(panel).toContain("aria-live=\"polite\"");
