@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m gelede",
   "search.explorer.time.hoursAgo": "{count} uur gelede",
   "search.explorer.time.daysAgo": "{count} d gelede",
-  "search.explorer.loadMore": "Laai meer"
+  "search.explorer.loadMore": "Laai meer",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

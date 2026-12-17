@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} سال پیش",
   "search.explorer.time.hoursAgo": "{count} ساعت پیش",
   "search.explorer.time.daysAgo": "{count} روز پیش",
-  "search.explorer.loadMore": "باردار شدن بیشتر"
+  "search.explorer.loadMore": "باردار شدن بیشتر",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

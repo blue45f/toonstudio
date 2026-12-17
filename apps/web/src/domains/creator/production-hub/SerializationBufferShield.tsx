@@ -33,7 +33,7 @@ export function SerializationBufferShield({
 }>) {
   const bt = useBilingual("SerializationBufferShield");
   const warning = serializationBufferWarning(digest, bt);
-  const todayIso = useMemo(() => productionSeoulDateIso(Date.now()), []);
+  const [todayIso] = useState(() => productionSeoulDateIso(Date.now()));
   const [startsOn, setStartsOn] = useState(todayIso);
   const [weeks, setWeeks] = useState(2);
   const scenario = useMemo(
@@ -116,6 +116,7 @@ export function SerializationBufferShield({
 export function AggregateBufferShield({
   aggregate,
 }: Readonly<{ aggregate: Pick<ProductionProjectAggregate, "episodes" | "releasePlans"> }>) {
+  const [today] = useState(() => productionSeoulDateIso(Date.now()));
   const digest = useMemo(() => {
     const facts = episodeBufferFacts(aggregate.episodes, aggregate.releasePlans ?? []);
     const interval = deriveReleaseIntervalDays([
@@ -127,11 +128,11 @@ export function AggregateBufferShield({
         episodes: facts,
         releaseIntervalDays: interval,
         policy: { safeBufferCount: DEFAULT_SAFE_BUFFER_COUNT },
-        today: productionSeoulDateIso(Date.now()),
+        today,
       }),
       interval,
     };
-  }, [aggregate]);
+  }, [aggregate, today]);
   return <SerializationBufferShield digest={digest.digest} releaseIntervalDays={digest.interval} />;
 }
 
@@ -139,14 +140,15 @@ export function AggregateBufferShield({
 export function SummaryBufferShield({
   readyBufferCount,
 }: Readonly<{ readyBufferCount: number }>) {
+  const [today] = useState(() => productionSeoulDateIso(Date.now()));
   const digest = useMemo(
     () => deriveBufferFromSummary({
       readyBufferCount,
       releaseIntervalDays: DEFAULT_RELEASE_INTERVAL_DAYS,
       policy: { safeBufferCount: DEFAULT_SAFE_BUFFER_COUNT },
-      today: productionSeoulDateIso(Date.now()),
+      today,
     }),
-    [readyBufferCount],
+    [readyBufferCount, today],
   );
   return <SerializationBufferShield digest={digest} releaseIntervalDays={DEFAULT_RELEASE_INTERVAL_DAYS} />;
 }

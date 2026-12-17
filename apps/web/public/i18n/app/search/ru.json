@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} м назад",
   "search.explorer.time.hoursAgo": "{count} час назад",
   "search.explorer.time.daysAgo": "{count} д назад",
-  "search.explorer.loadMore": "Загрузить больше"
+  "search.explorer.loadMore": "Загрузить больше",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

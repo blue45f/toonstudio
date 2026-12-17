@@ -290,7 +290,7 @@ describe("키보드로 카드 다루기", () => {
     cleanup();
     mountBoard();
     fireEvent.keyDown(document.body, { key: "/" });
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "작업 검색" }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "작업 검색" }));
     fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
     expect(screen.getByRole("dialog", { name: "키보드 단축키" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "대화상자 닫기" }));
@@ -336,7 +336,7 @@ describe("키보드로 카드 다루기", () => {
 
   it("입력 칸에서는 a·d도 동작하지 않는다", () => {
     mountBoard();
-    const search = screen.getByRole("textbox", { name: "작업 검색" });
+    const search = screen.getByRole("searchbox", { name: "작업 검색" });
     search.focus();
     fireEvent.keyDown(search, { key: "a" });
     fireEvent.keyDown(search, { key: "d" });
@@ -353,7 +353,7 @@ describe("키보드로 카드 다루기", () => {
 
   it("입력 칸에서 글자를 쓰는 동안에는 단축키가 동작하지 않는다", () => {
     mountBoard();
-    const search = screen.getByRole("textbox", { name: "작업 검색" });
+    const search = screen.getByRole("searchbox", { name: "작업 검색" });
     search.focus();
     fireEvent.keyDown(search, { key: "c" });
     expect(screen.queryByRole("textbox", { name: "새 카드 제목" })).toBeNull();

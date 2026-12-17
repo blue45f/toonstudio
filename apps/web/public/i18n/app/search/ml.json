@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} വർഷം മുമ്പ്",
   "search.explorer.time.hoursAgo": "{count} മണിക്കൂർ മുമ്പ്",
   "search.explorer.time.daysAgo": "{count} d മുമ്പ്",
-  "search.explorer.loadMore": "കൂടുതല് ലോഡ് ചെയ്യുക"
+  "search.explorer.loadMore": "കൂടുതല് ലോഡ് ചെയ്യുക",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

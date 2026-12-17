@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} phút trước",
   "search.explorer.time.hoursAgo": "{count} giờ trước",
   "search.explorer.time.daysAgo": "{count} ngày trước",
-  "search.explorer.loadMore": "Lắp thêm"
+  "search.explorer.loadMore": "Lắp thêm",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "حُدّث قبل {count} دقيقة",
   "search.explorer.time.hoursAgo": "حُدّث قبل {count} ساعة",
   "search.explorer.time.daysAgo": "حُدّث قبل {count} يوم",
-  "search.explorer.loadMore": "تحميل المزيد"
+  "search.explorer.loadMore": "تحميل المزيد",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

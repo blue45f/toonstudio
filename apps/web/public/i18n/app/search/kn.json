@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m ಹಿಂದೆ",
   "search.explorer.time.hoursAgo": "{count} ಗಂಟೆ ಹಿಂದೆ",
   "search.explorer.time.daysAgo": "{count} ದಿನಗಳ ಹಿಂದೆ",
-  "search.explorer.loadMore": "ಮತ್ತಷ್ಟು ಲೋಡ್ ಮಾಡಿ"
+  "search.explorer.loadMore": "ಮತ್ತಷ್ಟು ಲೋಡ್ ಮಾಡಿ",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

@@ -28,7 +28,7 @@ describe.skipIf(!url)("실제 일반 가입·쿠키·PostgreSQL 협업 HTTP", ()
       const denied = await h.request("/auth/login", { body: { email, password } });
       expect(denied.status).toBe(403); expect(denied.cookie).toBeNull();
       const token = h.outbox.get(email); expect(token).toBeTruthy();
-      const verified = await h.request("/auth/email/verify", { body: { token } }); expect(verified.status).toBe(201);
+      const verified = await h.request("/auth/email/verify", { body: { token, password } }); expect(verified.status).toBe(201);
       const login = await h.request<{ user: { id: string; role: string }; token?: string }>("/auth/login", { body: { email, password } });
       expect(login.status).toBe(201); expect(login.body.user.role).toBe("user"); expect(login.body.token).toBeUndefined();
       expect(login.cookie).toBeTruthy();
@@ -53,7 +53,7 @@ describe.skipIf(!url)("실제 일반 가입·쿠키·PostgreSQL 협업 HTTP", ()
       const result = await h.request<{ user: { id: string } }>("/auth/session", { cookie: actor.cookie });
       expect(result.status).toBe(200); expect(result.body.user.id).toBe(actor.id);
       expect(result.headers.get("cache-control")).toContain("no-store");
-      const repeated = await h.request("/auth/email/verify", { body: { token: actor.verifiedToken } });
+      const repeated = await h.request("/auth/email/verify", { body: { token: actor.verifiedToken, password: actor.password } });
       expect(repeated.status).toBe(400);
     }
   });

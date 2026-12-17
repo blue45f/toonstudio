@@ -169,71 +169,83 @@ for (const route of DESKTOP_A11Y_ROUTES) {
   });
 }
 
-test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
-  await page.goto("/production", { waitUntil: "domcontentloaded" });
-  const bar = page.locator('[data-role-journey-bar="true"]');
-  await expect(bar).toBeVisible();
-  const collapsedSummary = bar.locator(":scope > summary");
-  if (await collapsedSummary.count() > 0 && !(await bar.evaluate((el) => (el as HTMLDetailsElement).open))) {
-    await collapsedSummary.click();
-  }
-  const launcher = bar.getByTestId("journey-asset-search-launcher");
-  await expect(launcher).toBeVisible();
-  await page.evaluate(async () => { await document.fonts.ready; });
-
+test("작업 내비게이션과 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    const steps = bar.getByRole("list", { name: "주요 공간" });
-    await expect(steps.getByRole("link")).toHaveCount(5);
-    await expect(steps.locator('[aria-current="step"]')).toHaveAccessibleName("검수·연재 협업");
-    await expect(steps.locator('[data-stage-state="completed"]')).toHaveCount(3);
-    await expect(steps.locator("[data-area-icon] svg")).toHaveCount(5);
-    if (viewport.width === 390) {
-      expect(await steps.evaluate((list) => list.scrollWidth <= list.clientWidth + 1)).toBe(true);
-    }
-    const lastStep = steps.getByRole("link").last();
-    await lastStep.scrollIntoViewIfNeeded();
-    const lastStepVisible = await lastStep.evaluate((link) => {
-      const list = link.closest("ol");
-      if (!list) return false;
-      const box = link.getBoundingClientRect(), bounds = list.getBoundingClientRect();
-      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      return box.left >= bounds.left && box.right <= bounds.right && top !== null && link.contains(top);
-    });
-    expect(lastStepVisible, `${viewport.width}px에서 마지막 바로가기가 보여야 한다`).toBe(true);
+    await page.goto("/production", { waitUntil: "domcontentloaded" });
+    await expect(page.locator('[data-route-ready="production-home"]')).toBeVisible();
+    await page.evaluate(async () => { await document.fonts.ready; });
 
-    await launcher.scrollIntoViewIfNeeded();
+    const nav = page.getByRole("navigation", { name: "주 메뉴", exact: true });
+    const entries = nav.locator("[data-navigation-entry]");
+    await expect(entries).toHaveCount(5);
+    const current = nav.locator('a[aria-current="page"]');
+    await expect(current).toHaveAttribute("href", "/production");
+    await expect(current).toHaveAccessibleName(/연재/u);
+    await expect(entries.locator("svg").first()).toBeVisible();
+    const last = entries.last();
+    await expect(last).toBeInViewport();
+
+    const launcher = page.locator('[data-slot="workspace-topbar"]').getByRole("button", { name: "더보기", exact: true });
+    await expect(launcher).toBeVisible();
     const geometry = await launcher.evaluate((button) => {
-      const owner = button.closest('[data-role-journey-bar="true"]');
-      const list = owner?.querySelector("ol");
-      if (!owner || !list) throw new Error("바로가기 목록이 없어요.");
+      const nav = document.querySelector('[data-slot="workspace-nav"]');
+      if (!nav) throw new Error("주 메뉴를 찾을 수 없어요.");
       const box = button.getBoundingClientRect();
-      const overlaps = Array.from(list.querySelectorAll("a")).filter((link) => {
-        const other = link.getBoundingClientRect();
+      const overlaps = Array.from(nav.querySelectorAll("[data-navigation-entry]")).filter((entry) => {
+        const other = entry.getBoundingClientRect();
         return Math.min(box.right, other.right) > Math.max(box.left, other.left)
           && Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top);
-      }).map((link) => link.getAttribute("data-journey-stage"));
+      });
       const hitTargets = [8, box.width / 2, box.width - 8].flatMap((x) =>
         [8, box.height / 2, box.height - 8].map((y) => {
           const top = document.elementFromPoint(box.left + x, box.top + y);
           return top !== null && button.contains(top);
         }));
-      return { width: box.width, height: box.height, overlaps, hitTargets, separateRows: list.getBoundingClientRect().bottom <= box.top };
+      const lastEntry = nav.querySelector("[data-navigation-entry]:last-child");
+      const lastBounds = lastEntry?.getBoundingClientRect();
+      const lastHit = lastBounds ? document.elementFromPoint(
+        lastBounds.left + lastBounds.width / 2,
+        lastBounds.top + lastBounds.height / 2,
+      ) : null;
+      return {
+        width: box.width, height: box.height, overlapCount: overlaps.length, hitTargets,
+        lastReachable: Boolean(lastEntry && lastHit && lastEntry.contains(lastHit)),
+      };
     });
     expect(geometry.width).toBeGreaterThanOrEqual(44);
     expect(geometry.height).toBeGreaterThanOrEqual(44);
-    expect(geometry.overlaps, `${viewport.width}px에서 바로가기가 검색 버튼을 가리지 않아야 한다`).toEqual([]);
-    expect(geometry.separateRows).toBe(true);
+    expect(geometry.overlapCount, `${viewport.width}px에서 주 메뉴가 더보기 버튼을 가리지 않아야 한다`).toBe(0);
     expect(geometry.hitTargets).toEqual(Array(9).fill(true));
+    expect(geometry.lastReachable, `${viewport.width}px에서 마지막 바로가기를 누를 수 있어야 한다`).toBe(true);
 
-    const dialog = page.getByTestId("global-asset-search-dialog");
+    const narrow = viewport.width === 390;
+    const menu = narrow ? page.getByRole("dialog", { name: "더보기", exact: true }) : page.getByRole("menu");
+    const asset = menu.getByRole(narrow ? "button" : "menuitem", { name: "소재 검색", exact: true });
+    const dialog = page.getByRole("dialog", { name: /통합 소재 검색/u });
+    const search = dialog.getByRole("combobox");
     await launcher.click();
-    await expect(dialog).toBeVisible();
+    await expect(asset).toBeVisible();
+    const target = await asset.boundingBox();
+    expect(target?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(target?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await asset.click();
+    await expect(search).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+
     await launcher.focus();
     await page.keyboard.press("Enter");
-    await expect(dialog).toBeVisible();
+    await expect(asset).toBeVisible();
+    if (narrow) {
+      await menu.getByRole("button", { name: "검색", exact: true }).focus();
+      await page.keyboard.press("Tab");
+    } else {
+      await page.keyboard.press("Home");
+    }
+    await expect(asset).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(search).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }

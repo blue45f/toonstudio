@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count}分鐘前",
   "search.explorer.time.hoursAgo": "{count}小時前",
   "search.explorer.time.daysAgo": "{count}天前",
-  "search.explorer.loadMore": "加載更多"
+  "search.explorer.loadMore": "加載更多",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

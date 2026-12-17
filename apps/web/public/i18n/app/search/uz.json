@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} daqiqa oldin",
   "search.explorer.time.hoursAgo": "{count} soat oldin",
   "search.explorer.time.daysAgo": "{count} kun oldin",
-  "search.explorer.loadMore": "Koʻproq yuklash"
+  "search.explorer.loadMore": "Koʻproq yuklash",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

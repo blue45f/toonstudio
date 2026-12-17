@@ -408,6 +408,8 @@ test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주
   }
   assert.deepEqual(checkoutPaths, [
     "/.github/workflows/operations.yml",
+    "/.github/ci/operations.suites.json",
+    "/scripts/lib/ci-suite-source.mjs",
     "/scripts/run-onpod-admin-readonly-audit.mjs",
     "/scripts/run-onpod-admin-readonly-audit.test.mjs",
     "/scripts/onpod-admin-db-audit-payload.mjs",

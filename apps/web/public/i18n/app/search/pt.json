@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m atrás",
   "search.explorer.time.hoursAgo": "{count}h atrás",
   "search.explorer.time.daysAgo": "{count} d atrás",
-  "search.explorer.loadMore": "Carregar mais"
+  "search.explorer.loadMore": "Carregar mais",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

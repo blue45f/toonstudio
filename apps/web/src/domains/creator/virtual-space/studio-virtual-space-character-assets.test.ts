@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { STUDIO_CHARACTER_SKINS, studioCharacterAppearanceForAvatarIndex, resolveStudioCharacterAppearance, studioCharacterActionClip, studioCharacterSkinForArtStyle, studioCharacterWalkClip } from "./studio-virtual-space-character-skins";
+import { isStudioCrewKey, STUDIO_CREW_KEYS, studioCrewSheetUrl } from "./studio-virtual-space-crew-characters";
 import { STUDIO_VIRTUAL_ART_STYLE_KEYS } from "./studio-virtual-space-art-style";
 import {
   StudioCharacterAssetResidency, studioCharacterFaceTextureKey, studioCharacterStaticAsset, studioCharacterVisualAssets, studioCharacterWalkTextureKey, studioCharacterWarmAssets,
@@ -104,17 +105,36 @@ describe("Virtual Studio character texture residency", () => {
   it("advertises actual local poses and resolves stable identity independently of legacy index", () => {
     for (let index = 0; index < STUDIO_CHARACTER_SKINS.length; index++) {
       const appearance = studioCharacterAppearanceForAvatarIndex(index);
-      expect(appearance.capabilities).toEqual(expect.arrayContaining(["idle", "walk-down", "walk-left", "walk-right", "walk-up", "sit", "wave"]));
       const character = STUDIO_CHARACTER_SKINS[index]!;
+      const crew = isStudioCrewKey(character.key);
+      const walking = ["idle", "walk-down", "walk-left", "walk-right", "walk-up"] as const;
+      if (crew) expect(appearance.capabilities).toEqual(walking);
+      else expect(appearance.capabilities).toEqual(expect.arrayContaining([...walking, "sit", "wave"]));
       expect(appearance.capabilities.includes("draw")).toBe(index === 0 || character.key === "imagegen25" || character.nativeArtStyle !== undefined);
       expect(appearance.capabilities.includes("review")).toBe(index < 2 || character.key === "imagegen25" || character.nativeArtStyle !== undefined);
       expect(new Set(appearance.capabilities).size).toBe(appearance.capabilities.length);
       const resolved = resolveStudioCharacterAppearance({ avatarIndex: (index + 1) % STUDIO_CHARACTER_SKINS.length, appearance }, "peer", "sit");
       expect(resolved.skin.key).toBe(STUDIO_CHARACTER_SKINS[index]!.key);
-      expect(resolved.clip).toBe("sit");
+      expect(resolved.clip).toBe(crew ? "idle" : "sit");
+      expect(resolved.issues.includes("unsupported-clip")).toBe(crew);
       const restricted = resolveStudioCharacterAppearance({ avatarIndex: index, appearance: { ...appearance, capabilities: ["idle"] } }, "peer", "sit");
       expect(restricted.clip).toBe("idle");
       expect(restricted.issues).toContain("unsupported-clip");
+    }
+  });
+  it("ships real harbor walking sheets without claiming missing seated or waving art", () => {
+    for (const key of STUDIO_CREW_KEYS) {
+      const skin = STUDIO_CHARACTER_SKINS.find((candidate) => candidate.key === key)!;
+      const assetPath = studioCrewSheetUrl(key, "walk");
+      expect(skin.selectionOnly).toBe(true);
+      const file = readFileSync(new URL(`../../../../public${assetPath}`, import.meta.url));
+      expect(file.toString("ascii", 0, 4)).toBe("RIFF");
+      expect(file.toString("ascii", 8, 12)).toBe("WEBP");
+      for (const direction of ["down", "left", "right", "up"] as const) {
+        const clip = studioCharacterWalkClip(skin, direction)!;
+        expect(clip.textureUrl).toBe(assetPath);
+        expect(studioCharacterActionSheetMatches(clip, 1152, 768)).toBe(true);
+      }
     }
   });
   it("requests only the current skin, direction and supported action, with no idle atlas", () => {

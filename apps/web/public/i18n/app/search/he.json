@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "לפני {count} דקות",
   "search.explorer.time.hoursAgo": "לפני {count} שעות",
   "search.explorer.time.daysAgo": "לפני {count} ימים",
-  "search.explorer.loadMore": "טעינת עוד"
+  "search.explorer.loadMore": "טעינת עוד",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

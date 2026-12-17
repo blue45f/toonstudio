@@ -92,16 +92,17 @@ async function importFixture(page: Page, png: string, name: string): Promise<voi
     clickVisible(menu.getByRole("menuitem", { name: /^이미지…/u })),
   ]);
   await chooser.setFiles({ name, mimeType: "image/png", buffer: Buffer.from(encoded, "base64") });
-  await expect(await enabledStudioHistoryControl(page, "undo")).toBeEnabled();
   await closeProjectTools(page);
   await openStudioLayerNavigator(page, 30_000);
-  // 두 번째 import는 첫 작업의 Undo 활성화와 구분하여 새 레이어 커밋까지 기다린다.
+  // 파일 선택 완료는 비동기 디코딩·편집 커밋 완료가 아니다. 이미 활성화된
+  // 이전 Undo가 아니라 이번에 선택된 새 레이어에서 커밋을 먼저 확인한다.
   await expect.poll(async () => {
     const selectedIds = await page.locator('[data-studio-layer-row="true"][aria-selected="true"]')
       .evaluateAll(rows => rows.map(row => row.id));
     return selectedIds.some(id => id.startsWith("studio-layer-") && !priorRows.includes(id));
   }, { timeout: 30_000 }).toBe(true);
   await closeInspector(page);
+  await expect(await enabledStudioHistoryControl(page, "undo", 30_000)).toBeEnabled();
 }
 async function fixtures(page: Page): Promise<{ lower: string; upper: string }> {
   // 테스트 파일의 픽셀만 생성한다. 앱 store·문서·자산 DB를 쓰지 않는다.

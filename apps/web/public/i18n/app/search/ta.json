@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m முன்பு",
   "search.explorer.time.hoursAgo": "{count} மணி நேரத்திற்கு முன்பு",
   "search.explorer.time.daysAgo": "{count} நாட்களுக்கு முன்",
-  "search.explorer.loadMore": "மேலும் ஏற்றவும்"
+  "search.explorer.loadMore": "மேலும் ஏற்றவும்",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

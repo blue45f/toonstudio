@@ -63,7 +63,7 @@ function mountTransitionBoard(gate: QueryCommitGate, search = "?boardQuery=&unto
 }
 
 function searchInput() {
-  const input = screen.getByRole("textbox", { name: "작업 검색" });
+  const input = screen.getByRole("searchbox", { name: "작업 검색" });
   if (!(input instanceof HTMLInputElement)) throw new Error("검색 입력이 없습니다.");
   return input;
 }

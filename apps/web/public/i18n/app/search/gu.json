@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m પહેલા",
   "search.explorer.time.hoursAgo": "{count} કલાક પહેલા",
   "search.explorer.time.daysAgo": "{count} દિવસ પહેલા",
-  "search.explorer.loadMore": "વધુ લોડ કરો"
+  "search.explorer.loadMore": "વધુ લોડ કરો",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} m siden",
   "search.explorer.time.hoursAgo": "{count}t siden",
   "search.explorer.time.daysAgo": "{count} d siden",
-  "search.explorer.loadMore": "Indlæs mere"
+  "search.explorer.loadMore": "Indlæs mere",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }
