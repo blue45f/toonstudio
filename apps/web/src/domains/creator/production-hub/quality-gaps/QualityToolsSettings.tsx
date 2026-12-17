@@ -8,7 +8,10 @@
  * 원본 백업까지 지운다. 다른 탭 값으로 교체되거나 충돌하면 열어 둔
  * 가져오기·초기화 확인을 닫는다. 보지 못한 새 값을 덮지 않기 위해서다.
  * 마지막으로 고른 조용한 시간 구간은 상태에 함께 저장해, 꺼 둔 채
- * 새로고침해도 다시 켤 때 같은 구간을 쓴다.
+ * 새로고침해도 다시 켤 때 같은 구간을 쓴다. 가져오기 확인에는 버려지는
+ * 댓글·해결·검증 표시 수와 기본값으로 되돌리는 설정 블록을 함께 보여
+ * 주고, 내보낸 파일이 가져오기 한도인 2MB를 넘으면 다시 가져올 수
+ * 없다고 경고한다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -20,6 +23,7 @@ import {
   setNotificationPolicy,
   setRememberedQuietHours,
   setSoftLockPresenceSettings,
+  type QualityToolsSettingsBlock,
   type QualityToolsState,
 } from "./quality-tools-state-model";
 
@@ -38,7 +42,8 @@ export interface QualityToolsSettingsProps {
   readonly confirmationInvalidationSignal?: number;
 }
 
-const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+/** 가져오기 한도. 내보낸 파일이 이 크기를 넘으면 다시 가져올 수 없어 경고한다. */
+const MAX_STATE_FILE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_QUIET_HOURS = { startMinuteOfDay: 22 * 60, endMinuteOfDay: 8 * 60 } as const;
 const BUTTON_CLASS =
   "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -51,6 +56,9 @@ type PendingAction =
       readonly fileName: string;
       readonly next: QualityToolsState;
       readonly discardedCommentItemCount: number;
+      readonly discardedResolutionCount: number;
+      readonly discardedVerificationCount: number;
+      readonly defaultedSettingsBlocks: readonly QualityToolsSettingsBlock[];
     }
   | { readonly kind: "reset" };
 
@@ -160,6 +168,19 @@ export function QualityToolsSettings({
 
   const exportState = () => {
     const blob = new Blob([serializeQualityToolsState(state)], { type: "application/json" });
+    // 가져오기 한도를 넘은 파일은 내려받아도 다시 가져올 수 없다. 백업으로는
+    // 남기되, 그 사실을 바로 알린다.
+    setNotice(
+      blob.size > MAX_STATE_FILE_BYTES
+        ? {
+            kind: "error",
+            text: bt(
+              "내보낸 파일이 2MB를 넘어요. 이 파일은 다시 가져올 수 없어요. 댓글을 줄이고 다시 내보내 주세요.",
+              "The exported file is over 2MB, so it cannot be imported back. Trim the comments and export again.",
+            ),
+          }
+        : null,
+    );
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -176,7 +197,7 @@ export function QualityToolsSettings({
 
   const readImportFile = async (file: File) => {
     const signalAtStart = confirmationSignal;
-    if (file.size > MAX_IMPORT_BYTES) {
+    if (file.size > MAX_STATE_FILE_BYTES) {
       setPending(null);
       setNotice({ kind: "error", text: bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported.") });
       return;
@@ -211,6 +232,9 @@ export function QualityToolsSettings({
       fileName: file.name,
       next: report.state,
       discardedCommentItemCount: report.discardedCommentItemCount,
+      discardedResolutionCount: report.discardedResolutionCount,
+      discardedVerificationCount: report.discardedVerificationCount,
+      defaultedSettingsBlocks: report.defaultedSettingsBlocks,
     });
   };
 
@@ -445,17 +469,53 @@ export function QualityToolsSettings({
           </p>
           {pending.kind === "import" ? (
             <>
-              <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-                {formatI18nTemplate(
-                  bt(
-                    "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
-                    "This imports {v0} comments. {v1} items could not be read and will be discarded.",
-                  ),
-                  {
-                    v0: pending.next.commentTriageItems.length,
-                    v1: pending.discardedCommentItemCount,
-                  },
-                )}
+              <p
+                id="quality-tools-pending-counts"
+                className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]"
+              >
+                <span className="block">
+                  {formatI18nTemplate(
+                    bt(
+                      "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
+                      "This imports {v0} comments. {v1} items could not be read and will be discarded.",
+                    ),
+                    {
+                      v0: pending.next.commentTriageItems.length,
+                      v1: pending.discardedCommentItemCount,
+                    },
+                  )}
+                </span>
+                <span className="block">
+                  {formatI18nTemplate(
+                    bt(
+                      "버려지는 해결 표시는 {v0}개, 검증 표시는 {v1}개예요.",
+                      "Discarded resolution marks: {v0}. Discarded verification marks: {v1}.",
+                    ),
+                    {
+                      v0: pending.discardedResolutionCount,
+                      v1: pending.discardedVerificationCount,
+                    },
+                  )}
+                </span>
+                {pending.defaultedSettingsBlocks.length > 0 ? (
+                  <span className="block">
+                    {formatI18nTemplate(
+                      bt(
+                        "읽지 못해 기본값으로 되돌려요: {v0}.",
+                        "Could not be read, so these return to their defaults: {v0}.",
+                      ),
+                      {
+                        v0: pending.defaultedSettingsBlocks
+                          .map((block) =>
+                            block === "notificationPolicy"
+                              ? bt("알림 정책", "notification policy")
+                              : bt("소프트 락·프레즌스", "soft lock and presence"),
+                          )
+                          .join(", "),
+                      },
+                    )}
+                  </span>
+                ) : null}
               </p>
               {pending.next.commentTriageItems.length === 0 ? (
                 <p className="mt-1 text-xs font-semibold leading-6 text-fg [word-break:keep-all]">
@@ -472,7 +532,11 @@ export function QualityToolsSettings({
               ref={confirmButtonRef}
               type="button"
               className={BUTTON_CLASS}
-              aria-describedby="quality-tools-pending-description"
+              aria-describedby={
+                pending.kind === "import"
+                  ? "quality-tools-pending-description quality-tools-pending-counts"
+                  : "quality-tools-pending-description"
+              }
               onClick={confirmPending}
             >
               {pending.kind === "import"

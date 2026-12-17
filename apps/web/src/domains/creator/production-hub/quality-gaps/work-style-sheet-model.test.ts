@@ -45,6 +45,10 @@ describe("용어집 금지 표기 검사", () => {
     expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검", "수도"]);
     expect(findings[0]?.standardForm).toBe("마법검");
     expect(findings[0]?.index).toBe(3);
+    // detail은 템플릿이고 동적 값은 detailValues로 따로 온다.
+    expect(findings[0]?.detail.ko).toContain("{foundForm}");
+    expect(findings[0]?.detail.ko).not.toContain("마법 검");
+    expect(findings[0]?.detailValues).toEqual({ foundForm: "마법 검", standardForm: "마법검" });
   });
 
   it("표준 표기만 쓴 본문에서는 아무것도 찾지 않는다", () => {
@@ -69,6 +73,16 @@ describe("용어집 금지 표기 검사", () => {
     expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검"]);
   });
 
+  it("표준 구간이 여럿이고 금지 표기끼리 겹쳐도 구간 판정이 정확하다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "마법검", forbiddenForms: ["법검", "마법 검"] },
+      { id: "g2", standardForm: "왕도", forbiddenForms: ["수도", "도"] },
+    ];
+    // 표준 표기 안의 법검·도는 세지 않고, 수도 안의 도는 더 긴 수도에 밀린다.
+    const findings = checkGlossaryText("마법검과 왕도, 법검과 마법 검, 수도로", entries);
+    expect(findings.map((finding) => finding.foundForm)).toEqual(["법검", "마법 검", "수도"]);
+  });
+
   it("용어집 자체의 모순을 찾는다", () => {
     const issues = validateGlossary([
       { id: "a", standardForm: "왕도", forbiddenForms: ["왕도", "마법검"] },
@@ -81,6 +95,9 @@ describe("용어집 금지 표기 검사", () => {
     expect(codes).toContain("glossary-forbidden-equals-standard");
     expect(codes).toContain("glossary-forbidden-is-other-standard");
     expect(codes).toContain("glossary-empty-standard");
+    expect(issues.find((issue) => issue.code === "glossary-duplicate-standard")?.detailValues).toEqual({
+      standardForm: "왕도",
+    });
     expect(validateGlossary(glossary)).toHaveLength(0);
   });
 });
@@ -90,6 +107,7 @@ describe("캐릭터 말투 카드", () => {
     const findings = checkDialogueAgainstVoiceCard("야, 너 지금 뭐 하는 거예요?", voiceCard);
     expect(findings).toHaveLength(1);
     expect(findings[0]?.foundExpression).toBe("야, 너");
+    expect(findings[0]?.detailValues).toEqual({ characterName: "루나", expression: "야, 너" });
     expect(checkDialogueAgainstVoiceCard("단장님, 달이 보고 있어요.", voiceCard)).toHaveLength(0);
   });
 

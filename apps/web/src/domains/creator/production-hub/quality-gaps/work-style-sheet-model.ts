@@ -15,7 +15,9 @@ export type StyleSheetSeverity = "error" | "warn";
 export interface StyleSheetIssue {
   readonly code: string;
   readonly severity: StyleSheetSeverity;
+  /** 표시 문구 템플릿. 동적 값은 넣지 않고 자리표시로 두며 실제 값은 detailValues로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -38,7 +40,9 @@ export interface GlossaryFinding {
   readonly foundForm: string;
   /** 본문 문자열 안의 시작 위치(문자 인덱스). */
   readonly index: number;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 interface Occurrence {
@@ -73,14 +77,37 @@ export function checkGlossaryText(
 ): readonly GlossaryFinding[] {
   if (text.length === 0 || glossary.length === 0) return [];
 
-  const standardRanges: { start: number; end: number }[] = [];
+  // 표준 표기 구간을 정렬·병합해 두면 후보마다 전체 구간을 훑지 않고
+  // 이진 탐색으로 겹침을 판정할 수 있다(후보 수 × log 구간 수).
+  const rawStandardRanges: { start: number; end: number }[] = [];
   for (const entry of glossary) {
     for (const index of findOccurrences(text, entry.standardForm)) {
-      standardRanges.push({ start: index, end: index + entry.standardForm.length });
+      rawStandardRanges.push({ start: index, end: index + entry.standardForm.length });
     }
   }
-  const overlapsStandard = (start: number, end: number) =>
-    standardRanges.some((range) => start < range.end && range.start < end);
+  rawStandardRanges.sort((a, b) => a.start - b.start || a.end - b.end);
+  const standardRanges: { start: number; end: number }[] = [];
+  for (const range of rawStandardRanges) {
+    const last = standardRanges[standardRanges.length - 1];
+    if (last !== undefined && range.start <= last.end) {
+      if (range.end > last.end) last.end = range.end;
+    } else {
+      standardRanges.push({ ...range });
+    }
+  }
+  const overlapsStandard = (start: number, end: number): boolean => {
+    // 끝이 start보다 큰 첫 구간만 겹칠 수 있다(병합 구간은 서로 겹치지 않음).
+    let low = 0;
+    let high = standardRanges.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      const range = standardRanges[mid];
+      if (range !== undefined && range.end <= start) low = mid + 1;
+      else high = mid;
+    }
+    const range = standardRanges[low];
+    return range !== undefined && range.start < end;
+  };
 
   const candidates: Occurrence[] = [];
   for (const entry of glossary) {
@@ -100,18 +127,28 @@ export function checkGlossaryText(
     }
   }
 
-  // 긴 표기 우선으로 겹침을 제거한 뒤 등장 순서로 정렬한다.
+  // 긴 표기 우선으로 겹침을 제거한다. 채택 구간을 시작 위치 순으로 유지하면
+  // 이웃 구간(바로 앞·뒤)만 확인하면 되므로 후보마다 전체를 훑지 않는다.
   const byLength = [...candidates].sort(
     (a, b) => b.end - b.index - (a.end - a.index) || a.index - b.index,
   );
   const accepted: Occurrence[] = [];
   for (const candidate of byLength) {
-    const overlaps = accepted.some(
-      (kept) => candidate.index < kept.end && kept.index < candidate.end,
-    );
-    if (!overlaps) accepted.push(candidate);
+    let low = 0;
+    let high = accepted.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      const kept = accepted[mid];
+      if (kept !== undefined && kept.index < candidate.index) low = mid + 1;
+      else high = mid;
+    }
+    const previous = accepted[low - 1];
+    const next = accepted[low];
+    const overlaps =
+      (previous !== undefined && candidate.index < previous.end) ||
+      (next !== undefined && next.index < candidate.end);
+    if (!overlaps) accepted.splice(low, 0, candidate);
   }
-  accepted.sort((a, b) => a.index - b.index);
 
   return accepted.map((occurrence) => ({
     entryId: occurrence.entryId,
@@ -119,9 +156,10 @@ export function checkGlossaryText(
     foundForm: occurrence.foundForm,
     index: occurrence.index,
     detail: {
-      ko: `금지 표기 "${occurrence.foundForm}" 대신 표준 표기 "${occurrence.standardForm}"를 써요.`,
-      en: `Use the standard form "${occurrence.standardForm}" instead of "${occurrence.foundForm}".`,
+      ko: '금지 표기 "{foundForm}" 대신 표준 표기 "{standardForm}"를 써요.',
+      en: 'Use the standard form "{standardForm}" instead of "{foundForm}".',
     },
+    detailValues: { foundForm: occurrence.foundForm, standardForm: occurrence.standardForm },
   }));
 }
 
@@ -135,6 +173,7 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
         code: "glossary-empty-standard",
         severity: "error",
         detail: { ko: "표준 표기가 비어 있는 용어 항목이 있어요.", en: "A glossary entry has an empty standard form." },
+        detailValues: {},
       });
       continue;
     }
@@ -144,9 +183,10 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
         code: "glossary-duplicate-standard",
         severity: "error",
         detail: {
-          ko: `표준 표기 "${entry.standardForm}"가 두 항목에 등록돼 있어요.`,
-          en: `The standard form "${entry.standardForm}" is registered twice.`,
+          ko: '표준 표기 "{standardForm}"가 두 항목에 등록돼 있어요.',
+          en: 'The standard form "{standardForm}" is registered twice.',
         },
+        detailValues: { standardForm: entry.standardForm },
       });
     } else {
       standardOwners.set(entry.standardForm, entry.id);
@@ -159,18 +199,20 @@ export function validateGlossary(glossary: readonly GlossaryEntry[]): readonly S
           code: "glossary-forbidden-equals-standard",
           severity: "error",
           detail: {
-            ko: `"${forbidden}"가 표준 표기이면서 금지 표기로도 등록돼 있어요.`,
-            en: `"${forbidden}" is registered as both standard and forbidden.`,
+            ko: '"{form}"가 표준 표기이면서 금지 표기로도 등록돼 있어요.',
+            en: '"{form}" is registered as both standard and forbidden.',
           },
+          detailValues: { form: forbidden },
         });
       } else if (standardOwners.has(forbidden)) {
         issues.push({
           code: "glossary-forbidden-is-other-standard",
           severity: "warn",
           detail: {
-            ko: `금지 표기 "${forbidden}"는 다른 항목의 표준 표기예요. 의도한 등록인지 확인해요.`,
-            en: `Forbidden form "${forbidden}" is another entry's standard form. Check whether that is intended.`,
+            ko: '금지 표기 "{forbiddenForm}"는 다른 항목의 표준 표기예요. 의도한 등록인지 확인해요.',
+            en: "Forbidden form \"{forbiddenForm}\" is another entry's standard form. Check whether that is intended.",
           },
+          detailValues: { forbiddenForm: forbidden },
         });
       }
     }
@@ -209,7 +251,9 @@ export interface VoiceCardFinding {
   readonly characterId: string;
   readonly foundExpression: string;
   readonly index: number;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** 대사 한 줄에서 말투 카드의 금지 표현을 찾는다. 카드가 없으면 검사하지 않는다. */
@@ -225,9 +269,10 @@ export function checkDialogueAgainstVoiceCard(
         foundExpression: expression,
         index,
         detail: {
-          ko: `${card.characterName}의 말투 카드에서 금지한 표현 "${expression}"이 있어요.`,
-          en: `"${expression}" is listed as forbidden on ${card.characterName}'s voice card.`,
+          ko: '{characterName}의 말투 카드에서 금지한 표현 "{expression}"이 있어요.',
+          en: "\"{expression}\" is listed as forbidden on {characterName}'s voice card.",
         },
+        detailValues: { characterName: card.characterName, expression },
       });
     }
   }
@@ -352,6 +397,7 @@ export function validateWorkMetadata(metadata: WorkMetadata): readonly StyleShee
       code: "metadata-empty-title",
       severity: "error",
       detail: { ko: "작품 제목이 비어 있어요.", en: "The work title is empty." },
+      detailValues: {},
     });
   }
   if (uniqueNonEmpty(metadata.genres).length === 0) {
@@ -359,6 +405,7 @@ export function validateWorkMetadata(metadata: WorkMetadata): readonly StyleShee
       code: "metadata-no-genre",
       severity: "warn",
       detail: { ko: "장르가 하나도 등록되지 않았어요.", en: "No genre is registered." },
+      detailValues: {},
     });
   }
   if (metadata.ageRating === "unrated") {
@@ -366,6 +413,7 @@ export function validateWorkMetadata(metadata: WorkMetadata): readonly StyleShee
       code: "metadata-unrated",
       severity: "warn",
       detail: { ko: "이용 등급이 아직 정해지지 않았어요.", en: "The age rating is not decided yet." },
+      detailValues: {},
     });
   }
   const genres = metadata.genres.map((genre) => genre.trim()).filter((genre) => genre.length > 0);
@@ -374,6 +422,7 @@ export function validateWorkMetadata(metadata: WorkMetadata): readonly StyleShee
       code: "metadata-duplicate-genre",
       severity: "warn",
       detail: { ko: "같은 장르가 두 번 등록돼 있어요.", en: "The same genre is registered twice." },
+      detailValues: {},
     });
   }
   return issues;
@@ -409,9 +458,10 @@ export function summarizeWorkStyleSheet(sheet: WorkStyleSheet): WorkStyleSheetSu
         code: "voice-card-duplicate-character",
         severity: "error",
         detail: {
-          ko: `${card.characterName}의 말투 카드가 두 장 등록돼 있어요.`,
-          en: `Two voice cards are registered for ${card.characterName}.`,
+          ko: "{characterName}의 말투 카드가 두 장 등록돼 있어요.",
+          en: "Two voice cards are registered for {characterName}.",
         },
+        detailValues: { characterName: card.characterName },
       });
     }
     cardIds.add(card.characterId);

@@ -101,6 +101,36 @@ describe("buildLocalizationBoard 회차×언어 집계", () => {
     expect(board.rows[1]?.[0]?.state).toBe("not-started");
   });
 
+  it("회차·언어 목록 자체의 중복 id는 명시하고 해당 칸을 unknown으로 판정한다", () => {
+    const board = buildLocalizationBoard(
+      [
+        { episodeId: "ep1", label: "1화" },
+        { episodeId: "ep1", label: "1화(중복)" },
+        { episodeId: "ep2", label: "2화" },
+      ],
+      [
+        { languageCode: "en", label: "영어" },
+        { languageCode: "en", label: "영어(중복)" },
+        { languageCode: "ja", label: "일본어" },
+      ],
+      [
+        { episodeId: "ep1", languageCode: "en", stages: { translation: "done" } },
+        { episodeId: "ep2", languageCode: "ja", stages: { translation: "done" } },
+      ],
+    );
+    expect(board.duplicateEpisodeIds).toEqual(["ep1"]);
+    expect(board.duplicateLanguageCodes).toEqual(["en"]);
+    // 중복 회차 행과 중복 언어 열은 기록이 있어도 unknown이고 다음 공정을 정하지 않는다.
+    expect(board.rows.map((row) => row.map((cell) => cell.state))).toEqual([
+      ["unknown", "unknown", "unknown"],
+      ["unknown", "unknown", "unknown"],
+      ["unknown", "unknown", "in-progress"],
+    ]);
+    expect(board.rows[0]?.[0]?.nextStage).toBeNull();
+    expect(board.rows[2]?.[2]?.nextStage).toBe("review");
+    expect(board.overall.unknownCells).toBe(8);
+  });
+
   it("중복 기록은 첫 것만 쓰고, 격자 밖 기록은 버린 수를 드러낸다", () => {
     const board = buildLocalizationBoard(EPISODES, LANGUAGES, [
       { episodeId: "ep1", languageCode: "en", stages: { translation: "done" } },
@@ -117,6 +147,9 @@ describe("팽창률·말풍선 넘침 사전 검사", () => {
   it("grapheme 단위로 세고 공백 제외 옵션을 지원한다", () => {
     expect(countTextUnits("안녕 하세요")).toBe(6);
     expect(countTextUnits("안녕 하세요", { excludeWhitespace: true })).toBe(5);
+    expect(countTextUnits("👨‍👩‍👧")).toBe(1);
+    // 캐시된 Segmenter를 재사용해도 반복 호출 결과가 같다.
+    expect(countTextUnits("안녕 하세요")).toBe(6);
     expect(countTextUnits("👨‍👩‍👧")).toBe(1);
   });
 

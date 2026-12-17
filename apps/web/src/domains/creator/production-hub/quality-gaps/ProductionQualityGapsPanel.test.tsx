@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { QualityToolsPanelErrorBoundary } from "../ProductionLandingPage";
 import { ProductionQualityGapsPanel } from "./ProductionQualityGapsPanel";
 import {
   QUALITY_TOOLS_STATE_STORAGE_KEY,
@@ -409,6 +410,44 @@ describe("ProductionQualityGapsPanel", () => {
     expect(screen.queryByText(/가져올 댓글이 없어요/)).toBeNull();
   });
 
+  it("가져오기 확인에 버려진 표시 수와 기본값 설정 블록을 보여 주고 개수를 설명으로 연결한다", async () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const base = {
+      authorId: "reviewer-1",
+      severity: "blocker",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    };
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          commentTriageItems: [
+            { ...base, id: "held", status: "on-hold", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } },
+            { ...base, id: "broken-resolution", status: "accepted", resolution: { resolvedBy: "", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } },
+            { ...base, id: "self-verified", status: "accepted", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "creator", verifiedAt: "t3" } },
+          ],
+          notificationPolicy: "깨짐",
+        }),
+      ],
+      "state.json",
+      { type: "application/json" },
+    );
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
+
+    expect(await screen.findByText(/댓글 3개를 가져와요/)).toBeTruthy();
+    expect(screen.getByText(/버려지는 해결 표시는 2개, 검증 표시는 3개예요/)).toBeTruthy();
+    expect(screen.getByText(/기본값으로 되돌려요: 알림 정책, 소프트 락·프레즌스/)).toBeTruthy();
+    // 확인 버튼의 설명에 개수 문단이 연결돼 스크린 리더가 함께 읽는다.
+    const confirmButton = screen.getByRole("button", { name: "덮어쓰고 가져오기" });
+    expect(confirmButton.getAttribute("aria-describedby")).toBe(
+      "quality-tools-pending-description quality-tools-pending-counts",
+    );
+    expect(document.getElementById("quality-tools-pending-counts")?.textContent).toContain("댓글 3개");
+
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByText(/버려지는 해결 표시/)).toBeNull();
+  });
+
   it("저장에 실패하면 설정 성공 안내를 띄우지 않는다", () => {
     vi.stubGlobal("localStorage", undefined);
     render(<ProductionQualityGapsPanel userId="user-a" />);
@@ -678,5 +717,67 @@ describe("ProductionQualityGapsPanel", () => {
       Reflect.deleteProperty(URL, "createObjectURL");
       Reflect.deleteProperty(URL, "revokeObjectURL");
     }
+  });
+
+  it("내보낸 파일이 2MB를 넘으면 다시 가져올 수 없다고 경고한다", () => {
+    const createObjectURL = vi.fn(() => "blob:quality-tools-state");
+    const revokeObjectURL = vi.fn();
+    URL.createObjectURL = createObjectURL as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL as typeof URL.revokeObjectURL;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      const state = createDefaultQualityToolsState();
+      localStorage.setItem(
+        qualityToolsStateStorageKey("user-a"),
+        serializeQualityToolsState({
+          ...state,
+          // 화면에 나오지 않는 필드로 파일 크기만 한도 위로 만든다.
+          commentTriageItems: [{ id: "huge", authorId: "a".repeat(2 * 1024 * 1024 + 1), severity: "blocker", status: "untriaged", createdAt: "2026-12-17T10:00:00+09:00" }],
+        }),
+      );
+      render(<ProductionQualityGapsPanel userId="user-a" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "상태 내보내기" }));
+
+      // 내려받기는 하되, 가져오기 한도를 넘어 다시 가져올 수 없다고 알린다.
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("alert").textContent).toContain("내보낸 파일이 2MB를 넘어요");
+      expect(screen.getByRole("alert").textContent).toContain("다시 가져올 수 없어요");
+    } finally {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
+  });
+
+  it("패널 로드 실패는 패널 안에만 안내하고 다시 시도로 복구한다", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let shouldThrow = true;
+    const onRetry = vi.fn(() => {
+      shouldThrow = false;
+    });
+    function FlakyPanel() {
+      if (shouldThrow) throw new Error("청크 로드 실패");
+      return <p>품질 도구 패널</p>;
+    }
+    render(
+      <div>
+        <p>랜딩의 다른 화면</p>
+        <QualityToolsPanelErrorBoundary onRetry={onRetry}>
+          <FlakyPanel />
+        </QualityToolsPanelErrorBoundary>
+      </div>,
+    );
+
+    // 실패 안내만 패널 자리에 뜨고 바깥 화면은 그대로 남는다.
+    expect(screen.getByText("랜딩의 다른 화면")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("제작 품질 도구를 불러오지 못했어요");
+    const retryButton = screen.getByRole("button", { name: /다시 시도/ });
+    expect(retryButton.className).toContain("min-h-11");
+
+    fireEvent.click(retryButton);
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("품질 도구 패널")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
