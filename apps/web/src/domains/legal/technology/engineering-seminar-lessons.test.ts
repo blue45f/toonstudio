@@ -402,7 +402,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-3d-toolkit", claim: "three-mesh-bvh 공급자는 구현됨·미연결(테스트 밖 호출 0건)이지만 three-bvh-csg 가 안에서 쓴다", needles: ["studio-three-mesh-bvh-provider.ts", "구현됨·미연결", "three-bvh-csg가 안에서 쓰므로", "CSG Worker 번들"],
+    lesson: "seminar-3d-toolkit", claim: "three-mesh-bvh 공급자는 3D 펜 선 BVH 모듈이 불러 쓰고 three-bvh-csg 도 안에서 쓴다", needles: ["studio-three-mesh-bvh-provider.ts", "character-surface-ink-bvh.ts", "three-bvh-csg도 안에서 쓰므로", "CSG Worker 번들"],
     check: () => {
       // three-bvh-csg 는 three-mesh-bvh 를 짝 의존성으로 요구하고, CSG 전문 처리 모듈이 three-bvh-csg 를 가져다 쓴다.
       expect(readText("package.json")).toMatch(/"three-bvh-csg": "[^"]+"[\s\S]*"three-mesh-bvh": "[^"]+"/u);
@@ -410,8 +410,9 @@ const LESSON_FACTS: readonly LessonFact[] = [
       const csgManifest = readIfPresent("node_modules", "three-bvh-csg", "package.json");
       if (csgManifest !== null) expect((JSON.parse(csgManifest) as { readonly peerDependencies?: Record<string, string> }).peerDependencies).toHaveProperty("three-mesh-bvh");
       expect(repoExists("apps", "web", "src", "domains", "creator", "studio-three-mesh-bvh-provider.ts")).toBe(true);
-      // 공급자 파일 자신을 빼면, 테스트 밖에서 이 모듈을 가져다 쓰는 파일이 없어야 '구현됨·미연결'이다.
-      expect(factScan().bvhProvider.filter((file) => !file.endsWith("studio-three-mesh-bvh-provider.ts"))).toEqual([]);
+      // 공급자 파일 자신을 빼고 테스트 밖에서 이 모듈을 가져다 쓰는 곳에 3D 펜 선(대칭 그리기·지우개 판정)의 BVH 모듈이 있다.
+      expect(factScan().bvhProvider.filter((file) => !file.endsWith("studio-three-mesh-bvh-provider.ts")))
+        .toContain("apps/web/src/domains/creator/character-platform/surface-ink/character-surface-ink-bvh.ts");
     },
   },
   {
