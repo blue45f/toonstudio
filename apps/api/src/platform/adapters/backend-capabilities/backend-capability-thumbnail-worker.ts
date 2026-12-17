@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 
 import { Inject, Injectable } from "@nestjs/common";
-import { decode, encodeJpeg, encodePng } from "image-js";
+import { decode, encodeJpeg, encodePng, Image } from "image-js";
+import { decode as decodeJpegPixels } from "jpeg-js";
+
+import { guardPng } from "../../images/guard-png";
 
 import { PrivateObjectStorageError } from "../private-object-storage/private-object-storage.error";
 import type { PrivateObjectStoragePort } from "../private-object-storage/private-object-storage.port";
@@ -348,7 +351,28 @@ export class SupabaseThumbnailCapabilityWorker
 
       let decoded: ReturnType<typeof decode>;
       try {
-        decoded = decode(sourceBytes);
+        // 원본을 그대로 디코더에 넣지 않는다. PNG는 검사한 청크만,
+        // JPEG는 화소·메모리 한도를 건 디코더를 쓴다.
+        if (dimensions.format === "png") {
+          const guarded = guardPng(
+            Buffer.from(sourceBytes),
+            this.config.maximumSourcePixels,
+            this.config.maximumSourcePixels * 8,
+          );
+          if (!guarded) return rejected("THUMBNAIL_SOURCE_DECODE_INVALID", false);
+          decoded = decode(guarded.sanitized);
+        } else {
+          const pixels = decodeJpegPixels(Buffer.from(sourceBytes), {
+            useTArray: true,
+            maxResolutionInMP: this.config.maximumSourcePixels / 1_000_000,
+            maxMemoryUsageInMB: 512,
+            tolerantDecoding: false,
+          });
+          decoded = new Image(pixels.width, pixels.height, {
+            data: pixels.data,
+            colorModel: "RGBA",
+          });
+        }
       } catch {
         return rejected("THUMBNAIL_SOURCE_DECODE_INVALID", false);
       }
