@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 /**
  * Original, metre-scale wearable meshes. No downloaded models or textures.
  * pnpm exec tsx scripts/generate-studio-wearable.mts [output directory]
