@@ -882,6 +882,7 @@
      - **내재화 모듈**: `apps/web/src/domains/cuts/CutsPage.tsx`, `apps/web/src/domains/creator/motion-webtoon/on-device-asr/`
      - **참조 서비스**: OpusClip, Submagic Captions, Murf AI, Resemble AI, Altered Studio, Mubert AI Music, Runway Gen-3 Alpha, Vrew(자동 자막), CapCut(자동 캡션), OpenAI Whisper
      - **정정(2026-12-03, REA 15회차)**: 예전 전사 버튼은 개인 Groq 키로 api.groq.com을 브라우저에서 직접 불렀지만 운영 CSP connect-src에 그 주소가 없어 운영에서는 연결되지 않았을 가능성이 높다(브라우저 실측 전). 이제 Groq 전사 화면은 CSP가 허용할 때까지 숨기고(`GROQ_TRANSCRIPTION_UI_ALLOWED`를 CSP 계약 시험이 묶음), 오디오 언어를 화면 언어 대신 사용자가 고른다. 현재 상태: 구간 단위 기기 안 전사. 목표: 단어 단위 타임스탬프(키네틱 자막·립싱크)와 선택형 small 모델(소유자 결정 대기).
+     - **갱신(2026-12-17)**: 2026-12-10 main이 커뮤니티 자막 초안을 위해 운영 CSP connect-src에 Groq 전사 주소 하나(`https://api.groq.com/openai/v1/audio/transcriptions`)를 허용했다. 그래서 `GROQ_TRANSCRIPTION_UI_ALLOWED`를 true로 바꿔, 본인 Groq 키가 있으면 기기 안 전사 아래 접힌 선택 블록으로 다시 보인다. 기본 경로는 그대로 키 없는 기기 안 전사다.
      - **후속 후보(2026-12-03, 기록만, 코드 변경 없음)**: ① 리서치 데스크 검색어 번역(`apps/web/src/domains/creator-resources/research-query-mt.ts`)은 transformers.js의 `wasmPaths`를 고정하지 않아 jsDelivr의 `.mjs`나 blob: URL을 불러오는데, 운영 `script-src`에 둘 다 없어 운영에서는 실패하고 사전·원문 폴백으로 끝날 가능성이 높다(브라우저 실측 전). 이번 전사 워커처럼 같은 출처 ONNX Runtime을 주입해 고치는 별도 과제로 둔다. ② 단어 단위 타임스탬프로 키네틱 자막·립싱크를 만드는 일은 다음 회차 후보로 둔다.
   1. **Rask AI·Papercup·HeyGen·Captions.ai·Klap 130개국어 감정 보이스클로닝 더빙 & 립싱크** (`cuts-rask-papercup-heygen-130lang-dub`): **92 / 100**
      - **REA 역공학 메커니즘**: Rask AI·Papercup·HeyGen 다국어 화자 음색 보존 더빙 및 Klap.app·Captions.ai 9:16 자동 시선 교정·바이럴 쇼츠 하이라이트 추출을 내재화

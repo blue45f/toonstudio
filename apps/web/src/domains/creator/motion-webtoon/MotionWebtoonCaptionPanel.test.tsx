@@ -149,14 +149,19 @@ describe("MotionWebtoonCaptionPanel", () => {
     expect(container.querySelector('a[href="/settings/ai"]')).toBeNull();
   });
 
-  it("Groq 키가 있어도 운영 CSP가 막는 동안에는 Groq 전사 블록을 그리지 않는다", () => {
+  it("Groq 키가 있으면 운영 CSP가 허용할 때만 Groq 전사를 접힌 선택 블록으로 더하고 기기 안 전사는 그대로 둔다", () => {
     setUserAiConfiguration(groqConfiguration());
     const { container } = render(
       <MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={() => {}} />,
     );
     // GROQ_TRANSCRIPTION_UI_ALLOWED는 CSP connect-src와 묶여 있다(motion-webtoon-transcription.test.ts).
-    expect(container.querySelector(".mw-transcribe-groq") !== null).toBe(GROQ_TRANSCRIPTION_UI_ALLOWED);
-    if (!GROQ_TRANSCRIPTION_UI_ALLOWED) {
+    const groqBlock = container.querySelector<HTMLDetailsElement>("details.mw-transcribe-groq");
+    expect(groqBlock !== null).toBe(GROQ_TRANSCRIPTION_UI_ALLOWED);
+    if (GROQ_TRANSCRIPTION_UI_ALLOWED) {
+      // 기본 경로가 아니므로 처음에는 접혀 있고, 요약 줄로만 보인다.
+      expect(groqBlock?.open).toBe(false);
+      expect(screen.getByText("본인 Groq 키로 전사(선택)").tagName).toBe("SUMMARY");
+    } else {
       expect(screen.queryByText("본인 Groq 키로 전사(선택)")).toBeNull();
       expect(screen.queryByText("전사해 자막 만들기")).toBeNull();
     }

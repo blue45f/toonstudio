@@ -2,7 +2,7 @@
  * 모션 웹툰 자막 패널의 오디오 전사 섹션.
  *
  * 기본 경로는 API 키 없이 이 브라우저에서 도는 기기 안 전사(REA 15회차, on-device-asr)다. 본인 Groq 키 전사는 운영 CSP가
- * api.groq.com을 허용할 때만(GROQ_TRANSCRIPTION_UI_ALLOWED) 키가 있으면 접힌 선택 블록으로 함께 보인다.
+ * Groq 전사 주소를 허용하는 동안(GROQ_TRANSCRIPTION_UI_ALLOWED) 키가 있으면 접힌 선택 블록으로 함께 보인다.
  * 어느 쪽이든 전사 결과는 기존 대사를 지우지 않고 컷 타임라인에 대사 초안으로 들어간다.
  */
 

@@ -14,8 +14,8 @@ import {
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { MotionWebtoonGroqTranscriptionBlock } from "./MotionWebtoonGroqTranscriptionBlock";
 
-// REA 15회차에 자막 패널 시험에서 옮긴 Groq 전사 시험. 운영 CSP가 api.groq.com을 막는 동안 섹션은 이 블록을 그리지
-// 않으므로(GROQ_TRANSCRIPTION_UI_ALLOWED) 블록을 직접 렌더해 BYOK 경로를 계속 지킨다.
+// REA 15회차에 자막 패널 시험에서 옮긴 Groq 전사 시험. 섹션은 운영 CSP 허용 여부(GROQ_TRANSCRIPTION_UI_ALLOWED)에 따라
+// 이 블록을 그리거나 숨기므로, 그 값과 상관없이 블록을 직접 렌더해 BYOK 경로를 지킨다.
 
 function makeEpisode(): MotionEpisode {
   return {

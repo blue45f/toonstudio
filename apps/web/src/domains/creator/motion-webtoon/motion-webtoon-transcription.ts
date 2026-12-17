@@ -35,11 +35,12 @@ export const GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3";
 export const GROQ_TRANSCRIPTION_MAX_BYTES = 25 * 1024 * 1024;
 
 /**
- * Groq 전사 화면을 보여도 되는지. 운영 CSP connect-src에 api.groq.com이 없어 브라우저 직접 호출이 막힌다
- * (engineering-library-guide-areas-b.test.ts가 부재를 단언한다). CSP가 허용하면 true로 바꾼다.
+ * Groq 전사 화면을 보여도 되는지. 운영 CSP connect-src는 2026-12-10부터 Groq 전사 주소 하나
+ * (https://api.groq.com/openai/v1/audio/transcriptions, 커뮤니티 자막 초안과 함께 씀)만 허용한다
+ * (scripts/verify-static-illustration.mjs가 그 한 줄만 남도록 막는다). CSP가 이 주소를 빼면 false로 되돌린다.
  * motion-webtoon-transcription.test.ts가 이 값과 CSP를 묶는다.
  */
-export const GROQ_TRANSCRIPTION_UI_ALLOWED: boolean = false;
+export const GROQ_TRANSCRIPTION_UI_ALLOWED: boolean = true;
 
 /**
  * 전사에 받는 오디오 확장자(소문자). Groq 전사와 기기 안 전사(on-device-asr)가 같은 목록을 쓰고,

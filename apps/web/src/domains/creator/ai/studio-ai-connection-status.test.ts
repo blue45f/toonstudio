@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { GROQ_TRANSCRIPTION_UI_ALLOWED } from "../motion-webtoon/motion-webtoon-transcription";
 import {
   STUDIO_AI_CONNECTION_STATUS_META,
   STUDIO_AI_PANEL_CONNECTION_REGISTRY,
@@ -49,13 +50,14 @@ describe("studio-ai-connection-status (E1/E2 판정 정본)", () => {
     expect(brief?.execution).not.toContain("마운트한 제품 호스트가 아직 없음");
   });
 
-  it("모션 웹툰 오디오 자막 만들기는 키 없는 기기 안 전사이고 오디오를 보내지 않는다", () => {
+  it("모션 웹툰 오디오 자막 만들기는 키 없는 기기 안 전사가 기본이고 Groq 본인 키 전사는 선택 경로다", () => {
     const entry = studioAiPanelConnectionEntry("motion-webtoon-transcription");
-    expect(entry?.base).toBe("local");
+    // 운영 CSP가 Groq 전사 주소 하나를 허용해(2026-12-10) 본인 키 경로가 화면에 다시 보인다. CSP가 다시 막으면
+    // GROQ_TRANSCRIPTION_UI_ALLOWED와 함께 base를 local로 되돌린다.
+    expect(entry?.base).toBe(GROQ_TRANSCRIPTION_UI_ALLOWED ? "local-and-optional-provider" : "local");
     expect(entry?.execution).toContain("Whisper base");
     expect(entry?.execution).toContain("오디오 전송 없음");
-    // Groq BYOK 경로는 운영 CSP가 api.groq.com을 허용할 때까지 숨긴다. 열리면 base를 local-and-optional-provider로 바꾼다.
-    expect(entry?.execution).toContain("GROQ_TRANSCRIPTION_UI_ALLOWED=false");
+    expect(entry?.execution).toContain(`GROQ_TRANSCRIPTION_UI_ALLOWED=${String(GROQ_TRANSCRIPTION_UI_ALLOWED)}`);
   });
 
   it("실연결 확인분(자동 채색·힌트·마스크)은 provider/local로 갈려 있다", () => {
