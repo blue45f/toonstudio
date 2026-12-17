@@ -264,6 +264,18 @@ export function useStudioVrmWebcamSession({
     let videoFrameCallbackId: number | null = null;
     // rVFC 를 등록한 비디오 엘리먼트 — cleanup 에서 ref 재조회 대신 이 변수를 사용.
     let schedulingVideo: HTMLVideoElement | null = null;
+    let attachedVideo: HTMLVideoElement | null = null;
+    let ownedStream: MediaStream | null = null;
+
+    const releaseOwnedCamera = () => {
+      const stream = ownedStream;
+      if (!stream) return;
+      ownedStream = null;
+      if (attachedVideo?.srcObject === stream) attachedVideo.srcObject = null;
+      attachedVideo = null;
+      if (streamRef.current === stream) streamRef.current = null;
+      stream.getTracks().forEach((track) => track.stop());
+    };
 
     const startCamera = async () => {
       setWebcamLoading(true);
@@ -296,20 +308,8 @@ export function useStudioVrmWebcamSession({
             throw new TypeError("navigator.mediaDevices is undefined (Insecure Context or unsupported browser)");
           }
 
-          // Always attempt getUserMedia on explicit user click (best chance for prompt).
-          // The separate permission state effect + banner handles showing "already denied" warning.
-          // This makes it more robust when Permissions API state lags behind actual grants (common on macOS).
-          // Optional: enumerate first to help diagnose (labels empty = no permission yet or system block)
-          try {
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            const videoDevices = devices.filter(d => d.kind === 'videoinput');
-            if (videoDevices.length === 0) {
-              console.warn('No videoinput devices found via enumerateDevices()');
-            } else if (videoDevices.some(d => !d.label)) {
-              console.warn('Video devices found but labels empty (permission not yet fully granted or system level block)');
-            }
-          } catch { /* ignore */ }
-
+          // Do not await device enumeration before requesting consent. Before permission,
+          // Safari may hide devices, and enumeration can stay pending in a hidden document.
           // 모델 내부 입력이 192~256px 라 640 초과는 낭비, 320×240 은 iris 정밀도 손실
           // — 640×480 이 스윗스팟. exact 는 OverconstrainedError 위험이 있어 ideal 만 사용.
           stream = await navigator.mediaDevices.getUserMedia({
@@ -322,6 +322,7 @@ export function useStudioVrmWebcamSession({
             audio: false,
           });
         } catch (cameraErr) {
+          if (!active) return;
           console.error("Webcam access failed:", cameraErr);
           // Force update permission state on NotAllowed so banner shows even if Permissions API was "prompt"
           if (cameraErr instanceof Error && (cameraErr.name === "NotAllowedError" || /denied|Permission denied/i.test(cameraErr.message))) {
@@ -334,22 +335,23 @@ export function useStudioVrmWebcamSession({
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
+        ownedStream = stream;
         streamRef.current = stream;
 
         const video = videoRef.current;
-        if (video) {
-          // iOS/WKWebView and Android WebView only guarantee camera preview autoplay when the
-          // media element is muted and explicitly inline. Set the DOM properties before srcObject
-          // so the first decoded frame never triggers fullscreen playback or an autoplay block.
-          video.muted = true;
-          video.playsInline = true;
-          video.autoplay = true;
-          video.srcObject = stream;
-          try {
-            await video.play();
-          } catch (e) {
-            console.error("Video play failed:", e);
-          }
+        if (!video) {
+          throw new Error("카메라 미리보기를 열지 못했어요. 트래킹을 다시 시작해 주세요.");
+        }
+        // Configure muted inline playback before attaching the stream for Safari and WebView.
+        attachedVideo = video;
+        video.muted = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.srcObject = stream;
+        try {
+          await video.play();
+        } catch (cause) {
+          throw new Error("카메라 미리보기를 재생하지 못했어요. 트래킹을 다시 시작해 주세요.", { cause });
         }
 
         if (!active) return;
@@ -532,6 +534,8 @@ export function useStudioVrmWebcamSession({
         };
         scheduleNext();
       } catch (err) {
+        if (!active) return;
+        releaseOwnedCamera();
         console.error("Webcam start failed:", err);
         const errMsg = err instanceof Error ? err.message : "카메라 권한 접근에 실패했거나 트래킹 로드 오류가 발생했어요.";
         setWebcamErrorStage(failureStage);
@@ -553,10 +557,7 @@ export function useStudioVrmWebcamSession({
       }
       // 핸드 랜드마커 참조 해제 — 재시작 시 옵션에 따라 다시 설정.
       handLandmarkerRef.current = null;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
+      releaseOwnedCamera();
     };
   }, [
     blinkStabilizerRef,
