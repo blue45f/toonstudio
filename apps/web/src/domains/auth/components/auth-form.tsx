@@ -406,7 +406,7 @@ export function AuthForm({
               {authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
             </button>
           </div> : null}
-          <form className="flex flex-col gap-3.5" onSubmit={submit}>
+          <form className="flex flex-col gap-3.5" noValidate onSubmit={submit}>
             {mode === "signup" && (
               <>
                 <label
@@ -433,7 +433,7 @@ export function AuthForm({
                         "ko",
                         "표시할 이름을 입력하세요"
                       )}
-                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                     />
                   </span>
                 </label>
@@ -681,7 +681,7 @@ export function AuthForm({
                   aria-describedby={
                     errors.email ? "auth-email-error" : undefined
                   }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                 />
               </span>
             </label>
@@ -753,7 +753,7 @@ export function AuthForm({
                       ? "auth-password-help"
                       : undefined
                   }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                 />
                 <button
                   type="button"

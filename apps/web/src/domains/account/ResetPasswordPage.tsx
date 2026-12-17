@@ -208,7 +208,7 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
           </Link>
         </div>
       ) : (
-        <form className="mt-4 space-y-3" onSubmit={submit}>
+        <form className="mt-4 space-y-3" noValidate onSubmit={submit}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm leading-relaxed text-fg-2">
               {t("다른 곳에서 사용하지 않는 15자 이상의 긴 문구를 권장해요.", "We recommend a long phrase of 15+ characters that you don't use anywhere else.")}
@@ -242,7 +242,7 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
               disabled={!token || submitting}
               aria-describedby={error ? "reset-password-rules reset-password-error" : "reset-password-rules"}
               aria-invalid={Boolean(error) || undefined}
-              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
             />
           </div>
           <div>
@@ -262,7 +262,7 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
               disabled={!token || submitting}
               aria-describedby={error ? "reset-password-rules reset-password-error" : "reset-password-rules"}
               aria-invalid={Boolean(error) || undefined}
-              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
             />
           </div>
           {strength.level !== "empty" ? (
