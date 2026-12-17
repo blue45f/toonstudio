@@ -15,7 +15,9 @@ import {
   type ActivityPointKey,
   CREDIT_COST_POLICIES,
   type CreditFeatureKey,
+  FREE_ENTRY_POLICY,
   highestMembershipPlan,
+  isFreeEntryGenerationFeature,
   isActivityPointKey,
   isCreditFeatureKey,
   isMembershipPlanId,
@@ -402,7 +404,14 @@ export class MembershipWalletService {
         const planId = await this.resolveMembershipPlan(input.userId);
         const plan = await this.effectivePlanPolicy(planId, await this.loadPolicyOverrides());
         await this.ensureMonthlyMembershipCredits(input.userId, planId, Number(plan.entitlements["credit.monthlyIncluded"]));
-        return Number(plan.entitlements["credit.dailyLimit"]);
+        return {
+          dailyLimit: Number(plan.entitlements["credit.dailyLimit"]),
+          // 무료 진입 남용 방지: Free 등급 생성 예약 사이 쿨다운을 둔다.
+          cooldownSeconds: planId === FREE_ENTRY_POLICY.planId
+            && isFreeEntryGenerationFeature(input.feature)
+            ? FREE_ENTRY_POLICY.generationCooldownSeconds
+            : 0,
+        };
       },
       estimate: (feature, units) => this.estimateCredits(feature, units),
       reserve: request => this.reserveAsset(request),
@@ -719,6 +728,7 @@ export class MembershipWalletService {
     featureKey?: CreditFeatureKey | null;
     idempotencyKey: string;
     dailyLimit?: number;
+    cooldownSeconds?: number;
     metadata?: Record<string, unknown>;
     maxCredits?: number;
   }) {
@@ -751,6 +761,29 @@ export class MembershipWalletService {
       if (existing.rows[0]) {
         assertStudioCreditReservationLimit(asInt(existing.rows[0].requestedAmount), input.maxCredits);
         return this.projectReservation(existing.rows[0]);
+      }
+
+      if (
+        input.asset === "studio_credit"
+        && Number.isSafeInteger(input.cooldownSeconds)
+        && Number(input.cooldownSeconds) > 0
+      ) {
+        const latest = await client.query<{ createdAt: Date | string }>(
+          `SELECT "createdAt" FROM wallet_reservation
+           WHERE "accountId" = $1 AND status IN ('reserved', 'captured')
+           ORDER BY "createdAt" DESC LIMIT 1`,
+          [account.id],
+        );
+        const lastAt = latest.rows[0] ? new Date(latest.rows[0].createdAt).getTime() : null;
+        const cooldownMs = Number(input.cooldownSeconds) * 1000;
+        if (lastAt !== null && Number.isFinite(lastAt) && Date.now() - lastAt < cooldownMs) {
+          throw new ConflictException({
+            code: "studio_credit_generation_cooldown",
+            cooldownSeconds: Number(input.cooldownSeconds),
+            retryAfterSeconds: Math.max(1, Math.ceil((cooldownMs - (Date.now() - lastAt)) / 1000)),
+            message: "무료 생성은 짧은 간격을 두고 이어갈 수 있어요. 잠시 후 다시 시도해 주세요.",
+          });
+        }
       }
 
       if (
