@@ -142,7 +142,7 @@ export function StudioApproximateColorPanel({
                 className={cn(
                   "px-1.5 py-0.5 rounded text-xs font-mono transition-colors border",
                   steps === s
-                    ? "bg-good text-on-scrim border-good font-semibold"
+                    ? "bg-good text-on-good border-good font-semibold"
                     : "bg-card text-fg-2 border-line hover:text-fg hover:bg-raised",
                 )}
                 title={`${s}x${s} 그리드`}
@@ -189,7 +189,7 @@ export function StudioApproximateColorPanel({
               className={cn(
                 "px-1 py-0.2 rounded text-xs font-mono transition-colors",
                 deltaPercent === d
-                  ? "bg-good text-on-scrim font-semibold"
+                  ? "bg-good text-on-good font-semibold"
                   : "text-fg-2 hover:text-fg",
               )}
             >

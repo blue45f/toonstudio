@@ -1568,7 +1568,7 @@ function ReportAssetDialog({
           <button
             type="button"
             onClick={() => onReport(reason, details)}
-            className={cx(TOUCH_CONTROL_CLASS, "inline-flex items-center justify-center gap-1.5 rounded-lg bg-bad text-xs font-bold text-on-scrim")}
+            className={cx(TOUCH_CONTROL_CLASS, "inline-flex items-center justify-center gap-1.5 rounded-lg bg-bad text-xs font-bold text-on-bad")}
           >
             <Flag size={14} aria-hidden />
             {localizeText(t, "신고 제출", "studio.assetMenu.reportSubmit")}

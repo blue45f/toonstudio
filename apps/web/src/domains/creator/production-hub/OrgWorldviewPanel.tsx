@@ -26,7 +26,7 @@ import { getApiErrorMessage } from "@/platform/api";
 
 const PERMISSIONS: readonly WorldviewPermission[] = ["read", "edit", "approve"];
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
-const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
+const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function formatTime(iso: string): string {
@@ -431,7 +431,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                     <li key={link.workId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                       <strong className="mr-auto">{link.workTitle}</strong>
                       <PermissionBadge permission={link.permission} />
-                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-scrim">{formatI18nTemplate(bt("연결 뒤 바뀐 설정 {v0}건", "{v0} change(s) since linked"), { v0: String(newSinceLink) })}</span>}
+                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">{formatI18nTemplate(bt("연결 뒤 바뀐 설정 {v0}건", "{v0} change(s) since linked"), { v0: String(newSinceLink) })}</span>}
                       {canApproveWorldview(detail.myPermission) && (
                         <>
                           <label className="sr-only" htmlFor={`org-worldview-permission-${link.workId}`}>{bt("작품 권한", "Work permission")}</label>

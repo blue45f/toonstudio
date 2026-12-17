@@ -322,7 +322,7 @@ export function StudioAssetToolPopoverBody({
                         aria-pressed={emeresTab === tab}
                         className={cn(
                           "flex-1 rounded-md py-1 text-xs font-semibold transition-colors",
-                          emeresTab === tab ? "bg-accent text-on-scrim" : "text-fg-3 hover:bg-raised"
+                          emeresTab === tab ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised"
                         )}
                       >
                         {tab === "catalog" ? "기본 틀" : "내가 만든 틀"}
@@ -397,7 +397,7 @@ export function StudioAssetToolPopoverBody({
                               aria-pressed={emeresCategoryFilter === category}
                               className={cn(
                                 "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
-                                emeresCategoryFilter === category ? "border-accent bg-accent text-on-scrim" : "border-line bg-card text-fg-3 hover:bg-raised"
+                                emeresCategoryFilter === category ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
                               )}
                             >
                               {category === "all" ? "전체" : category}
@@ -550,7 +550,7 @@ export function StudioAssetToolPopoverBody({
                         aria-pressed={fxPickerSection === section.id}
                         className={cn(
                           "min-h-8 rounded-full border px-2 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3",
-                          fxPickerSection === section.id ? "border-accent bg-accent text-on-scrim" : "border-line bg-card text-fg-3 hover:bg-raised"
+                          fxPickerSection === section.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
                         )}
                       >
                         {section.label}

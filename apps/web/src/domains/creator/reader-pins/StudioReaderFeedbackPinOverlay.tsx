@@ -26,11 +26,11 @@ export interface StudioReaderFeedbackPinOverlayProps {
 
 function categoryBadgeClass(category: ReaderFeedbackPinCategory, resolved: boolean): string {
   if (resolved) {
-    return "border-good/60 bg-good/85 text-on-scrim";
+    return "border-good/60 bg-good/85 text-on-good";
   }
   switch (category) {
     case "typo":
-      return "border-danger/80 bg-danger text-on-scrim";
+      return "border-danger/80 bg-danger text-on-bad";
     case "art-fix":
       return "border-warn bg-warning-soft text-fg";
     case "balloon":

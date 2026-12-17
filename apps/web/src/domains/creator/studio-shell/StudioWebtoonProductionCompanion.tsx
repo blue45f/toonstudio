@@ -171,7 +171,7 @@ export function StudioWebtoonProductionCompanion({
                           checked ? "border-success/35 bg-success-soft/15 text-fg-2" : "border-line bg-card text-fg hover:border-accent/40",
                         )}
                       >
-                        <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border", checked ? "border-success bg-success text-on-scrim" : "border-line text-fg-3")}>
+                        <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border", checked ? "border-success bg-success text-on-good" : "border-line text-fg-3")}>
                           {checked ? <Check size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
                         </span>
                         <span className={checked ? "line-through" : undefined}>{item}</span>

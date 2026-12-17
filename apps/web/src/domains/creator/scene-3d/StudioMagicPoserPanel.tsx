@@ -886,7 +886,7 @@ export function StudioMagicPoserPanel({
             <button
               type="button"
               onClick={handleSaveBookmark}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim"
+              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent"
             >
               저장
             </button>
@@ -976,7 +976,7 @@ export function StudioMagicPoserPanel({
             <button
               type="button"
               onClick={handleCopyPose}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim"
+              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent"
             >
               현재 포즈 복사
             </button>

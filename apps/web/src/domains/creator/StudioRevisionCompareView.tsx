@@ -453,7 +453,7 @@ export function StudioRevisionCompareView({
                   type="button"
                   onClick={onConfirmRestore}
                   disabled={restoring}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-bad px-3 text-xs font-bold text-on-scrim hover:brightness-105 disabled:cursor-wait disabled:opacity-55"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-bad px-3 text-xs font-bold text-on-bad hover:brightness-105 disabled:cursor-wait disabled:opacity-55"
                 >
                   {restoring ? <LoaderCircle size={14} className="animate-spin" aria-hidden /> : <RotateCcw size={14} aria-hidden />}
                   {restoring ? "복원 중…" : `r${targetRevision} 복원 확정`}
