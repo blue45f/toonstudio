@@ -88,7 +88,7 @@ function buildBmFilterNextState(current: TitleFilterState, bmId: CalendarBmFilte
   if (bmId === "wait-free") return { ...current, pricing: ["wait-free"], status: [], yearRange: null };
   if (bmId === "free") return { ...current, pricing: ["free"], status: [], yearRange: null };
   if (bmId === "new") {
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()));
     return { ...current, pricing: [], status: ["ongoing"], yearRange: [currentYear - 1, currentYear] };
   }
   return { ...current, pricing: [], status: ["completed"], yearRange: null };
@@ -377,6 +377,9 @@ export function CalendarPage() {
   const todayDay = WEEK_DAYS[todayIdx];
   const todayPair = WEEK_DAY_LABEL[todayDay];
   const todayLabel = todayPair ? bt(...todayPair) : todayDay;
+  const todayDateLabel = new Intl.DateTimeFormat(locale, {
+    timeZone: "Asia/Seoul", month: "long", day: "numeric",
+  }).format(new Date());
   const rawDays = data?.days ?? WEEK_DAYS.map((day) => ({ day, items: [] }));
   const days = anyFilterActive
     ? rawDays.map((d) => ({
@@ -445,7 +448,8 @@ export function CalendarPage() {
             {bt("연재 캘린더", "Release Calendar")}
           </h1>
           <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">
-            {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayLabel}</span>{" · "}
+            {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayDateLabel} {todayLabel}</span>
+            {" · "}{bt("한국 시간 기준", "Korea time")}{" · "}
             {loading
               ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
               : countsReady
