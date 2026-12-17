@@ -20,6 +20,10 @@ import { Mesh, Vector3 } from "three";
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { createSha256Portable } from "../../studio-sha256";
 import {
+  isCharacterSurfaceInkPairId,
+  sanitizeCharacterSurfaceInkStyle,
+} from "../../contracts/character-document/character-surface-ink-schema";
+import {
   CHARACTER_PRESET_INK_MAX_ANCHORS,
   CHARACTER_PRESET_INK_MAX_STROKES,
   characterPresetInkCovers,
@@ -122,12 +126,32 @@ function compactAnchor(anchor: CharacterSurfaceInkAnchor): CharacterPresetInkAnc
   ] as const);
 }
 
+interface CapturedPresetInkStroke {
+  readonly stroke: CharacterPresetInkStroke;
+  /** 문서에서의 대칭 짝 식별자. 블록에는 짝의 두 획을 모두 담았을 때만 블록 안 번호로 바꿔 적는다. */
+  readonly sourcePairId: string | undefined;
+}
+
+/** 짝의 두 획을 함께 담았으면 `pair:<번호>` 로, 한쪽만 담았으면 짝을 빼고 적는다(문서 식별자는 블록에 남기지 않는다). */
+function withBlockPairIds(captured: readonly CapturedPresetInkStroke[]): CharacterPresetInkStroke[] {
+  const counts = new Map<string, number>();
+  for (const { sourcePairId } of captured) {
+    if (sourcePairId !== undefined) counts.set(sourcePairId, (counts.get(sourcePairId) ?? 0) + 1);
+  }
+  const numbers = new Map<string, string>();
+  for (const [pairId, count] of counts) if (count === 2) numbers.set(pairId, `pair:${numbers.size}`);
+  return captured.map(({ stroke, sourcePairId }) => {
+    const pairId = sourcePairId === undefined ? undefined : numbers.get(sourcePairId);
+    return pairId === undefined ? stroke : Object.freeze({ ...stroke, pairId });
+  });
+}
+
 /** 고른 파츠 위의 표시 중인 획을 프리셋 펜선 블록으로 담는다. */
 export function captureCharacterPresetInk(input: CaptureCharacterPresetInkInput): CaptureCharacterPresetInkResult {
   const covered = new Set(input.parts);
   const sources = characterSurfaceSourceMap(input.scene);
   const context = createCharacterInkPartContext(input.vrm);
-  const strokes: CharacterPresetInkStroke[] = [];
+  const captured: CapturedPresetInkStroke[] = [];
   let skipped = 0;
   let anchors = 0;
   for (const layer of input.document.layers) {
@@ -135,7 +159,7 @@ export function captureCharacterPresetInk(input: CaptureCharacterPresetInkInput)
       const scope = stroke.partScope;
       if (!scope || !characterPresetInkCovers(covered, scope)) continue;
       const mesh = sources.get(stroke.meshAssetId);
-      if (!layer.visible || stroke.status !== "valid" || !mesh || strokes.length >= CHARACTER_PRESET_INK_MAX_STROKES
+      if (!layer.visible || stroke.status !== "valid" || !mesh || captured.length >= CHARACTER_PRESET_INK_MAX_STROKES
         || anchors + stroke.anchors.length > CHARACTER_PRESET_INK_MAX_ANCHORS) {
         skipped += 1;
         continue;
@@ -154,16 +178,20 @@ export function captureCharacterPresetInk(input: CaptureCharacterPresetInkInput)
           });
         }
       }
-      strokes.push(Object.freeze({
-        partScope: scope,
-        style: Object.freeze({ ...stroke.style }),
-        mesh: Object.freeze({ path: stroke.meshAssetId, topology: characterMeshConnectivitySignature(mesh) }),
-        anchors: Object.freeze(stroke.anchors.map(compactAnchor)),
-        ...(canonical ? { canonical: Object.freeze(canonical) } : {}),
-      }));
+      captured.push({
+        stroke: Object.freeze({
+          partScope: scope,
+          style: sanitizeCharacterSurfaceInkStyle(stroke.style),
+          mesh: Object.freeze({ path: stroke.meshAssetId, topology: characterMeshConnectivitySignature(mesh) }),
+          anchors: Object.freeze(stroke.anchors.map(compactAnchor)),
+          ...(canonical ? { canonical: Object.freeze(canonical) } : {}),
+        }),
+        sourcePairId: isCharacterSurfaceInkPairId(stroke.pairId) ? stroke.pairId : undefined,
+      });
     }
   }
-  if (strokes.length === 0) return Object.freeze({ ink: null, skipped });
+  if (captured.length === 0) return Object.freeze({ ink: null, skipped });
+  const strokes = withBlockPairIds(captured);
   return Object.freeze({ ink: Object.freeze({ parts: Object.freeze([...covered]), strokes: Object.freeze(strokes) }), skipped });
 }
 
@@ -400,17 +428,41 @@ function reprojectByFace(
   return anchors;
 }
 
+/**
+ * 블록 안 짝 식별자 → 이번 적용의 새 짝 식별자. 획이 정확히 둘인 짝만 바꾸고(새 획 ID 처럼 적용마다 다른 접두사를
+ * 쓴다), 한쪽만 있거나 셋 이상인 짝은 버린다. 라이브러리 원본은 형식 검사만 통과한 날값이라 여기서 다시 센다.
+ */
+function freshPresetInkPairIds(strokes: readonly CharacterPresetInkStroke[], idPrefix: string): ReadonlyMap<string, string> {
+  const counts = new Map<string, number>();
+  for (const stroke of strokes) {
+    if (isCharacterSurfaceInkPairId(stroke.pairId)) counts.set(stroke.pairId, (counts.get(stroke.pairId) ?? 0) + 1);
+  }
+  const fresh = new Map<string, string>();
+  for (const [pairId, count] of counts) {
+    const next = `${idPrefix}:pair:${fresh.size}`;
+    if (count === 2 && isCharacterSurfaceInkPairId(next)) fresh.set(pairId, next);
+  }
+  return fresh;
+}
+
 /** 프리셋 펜선을 지금 장면의 모델 위에 다시 놓는다. 놓지 못한 획은 원본 좌표로 `needs-reprojection`. */
 export function reprojectCharacterPresetInk(input: ReprojectCharacterPresetInkInput): ReprojectCharacterPresetInkResult {
   const sources = characterSurfaceSourceMap(input.scene);
   const context = createCharacterInkPartContext(input.vrm);
+  const pairIds = freshPresetInkPairIds(input.ink.strokes, input.idPrefix);
   let candidates: FlatMesh[] | null = null;
   let exact = 0;
   let canonical = 0;
   let failed = 0;
   const strokes = input.ink.strokes.map((stroke, index): CharacterSurfaceInkStroke => {
     const strokeId = `${input.idPrefix}:${index}`;
-    const base = { strokeId, style: stroke.style, partScope: stroke.partScope };
+    const pairId = stroke.pairId === undefined ? undefined : pairIds.get(stroke.pairId);
+    const base = {
+      strokeId,
+      style: sanitizeCharacterSurfaceInkStyle(stroke.style),
+      partScope: stroke.partScope,
+      ...(pairId === undefined ? {} : { pairId }),
+    };
     const same = sameTopologyMesh(stroke, sources);
     if (same && stroke.anchors.every((anchor) => anchor[0] < triangleCount(same.mesh))) {
       const revision = characterSurfaceTopologyRevision(input.modelKey, same.mesh);
