@@ -118,6 +118,8 @@ export async function listWorks(opts: {
   portfolio?: boolean;
   provenance?: CreatorCommunityProvenance;
   bookmarkedBy?: string;
+  /** 목록 상한. 없으면 기본 상한을 적용해 전체 작품을 한 번에 싣지 않는다. */
+  limit?: number;
 } = {}): Promise<CreatorWorkSummary[]> {
   return withDatabaseCapability("creator.works.read", async () => {
     const ready = await ensureCreatorCommunitySchemaForCapability("creator.works.read");
@@ -282,7 +284,10 @@ export async function listWorks(opts: {
           : sort === "views"
             ? [desc(creatorWorks.views), desc(creatorWorks.createdAt), desc(creatorWorks.id)]
             : [desc(creatorWorks.createdAt), desc(creatorWorks.id)];
-    const rows = await q.orderBy(...orderBy);
+    const limit = Number.isFinite(opts.limit)
+      ? Math.max(1, Math.min(500, Math.floor(opts.limit as number)))
+      : 200;
+    const rows = await q.orderBy(...orderBy).limit(limit);
 
     // 뷰어가 좋아요한 작품 집합
     const ids = rows.map((r) => r.id);

@@ -351,6 +351,7 @@ export class CreatorService {
       portfolio: Boolean(q.portfolio),
       provenance: parseCreatorCommunityProvenance(q.provenance) ?? undefined,
       bookmarkedBy: q.bookmarked ? viewerId : undefined,
+      limit: q.limit ?? undefined,
       viewerId: viewerId ?? undefined,
     });
     const ownerWorkspace = Boolean(q.userId && viewerId && q.userId === viewerId);
