@@ -25,10 +25,14 @@ import { Container } from "@/shared/components/section";
 import { HeroBlock } from "@/shared/components/layout";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("business-plan", ko, en);
 
 function PlanTableBlock({ table }: { table: PlanTable }) {
   return (
-    <div tabIndex={0} role="region" aria-label="사업계획서 표" className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <div tabIndex={0} role="region" aria-label={bi("사업계획서 표", "Business plan table")} className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm text-fg">
         <caption className="border-b border-line bg-panel px-4 py-3 text-left font-bold text-fg">
           {table.caption}
@@ -59,7 +63,7 @@ function PlanTableBlock({ table }: { table: PlanTable }) {
 }
 
 export function BusinessPlanPage() {
-  useDocumentTitle("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴");
+  useDocumentTitle(bi("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴", "ToonStudio business plan · webtoon production collaboration tool"));
   useMetaDescription(
     "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
   );
@@ -127,13 +131,20 @@ export function BusinessPlanPage() {
         <HeroBlock
           eyebrow="TOONSTUDIO BUSINESS PLAN · PSST"
           title={
-            <>
-              웹툰 제작 전 과정의
-              <br />
-              협업 업무툴, 툰스튜디오.
-            </>
+            bi(
+              <>
+                웹툰 제작 전 과정의
+                <br />
+                협업 업무툴, 툰스튜디오.
+              </>,
+              <>
+                ToonStudio, a collaboration tool
+                <br />
+                for the whole webtoon workflow.
+              </>,
+            )
           }
-          lede="기획·콘티·작화·배경·채색·검수·연재를 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터."
+          lede={bi("기획·콘티·작화·배경·채색·검수·연재를 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터.", "The submitted business plan (Korean original) for connecting planning, storyboards, art, backgrounds, colour, review and serialisation in one file and screen. Author: Heejun Kim, solo pre-founder with no team. The plan body below is the Korean submission text.")}
         />
 
         <p className="mt-3 text-sm text-fg-2">
@@ -145,14 +156,14 @@ export function BusinessPlanPage() {
           className="mt-6 rounded-2xl border border-accent/50 bg-card p-5 sm:p-6"
         >
           <h2 id="business-plan-pricing-summary-title" className="text-base font-bold text-fg">
-            요금제와 중장기 매출 목표 — 최종 제출본 기준
+            {bi("요금제와 중장기 매출 목표 — 최종 제출본 기준", "Pricing and mid-to-long-term revenue goals — as submitted")}
           </h2>
           <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
-            요금은 부가세 별도이며 과금은 2027년 6월부터 시작합니다. 매출 목표는 목표이며 실적이 아닙니다.
+            {bi("요금은 부가세 별도이며 과금은 2027년 6월부터 시작합니다. 매출 목표는 목표이며 실적이 아닙니다.", "Prices exclude VAT; billing starts June 2027. Revenue figures are goals, not results.")}
           </p>
           {pricingRow != null && (
             <p className="mt-3 break-keep text-sm leading-7 text-fg">
-              <strong>요금제 · </strong>
+              <strong>{bi("요금제 · ", "Pricing · ")}</strong>
               {pricingRow[1]}
               <br />
               <span className="text-fg-2">{pricingRow[2]}</span>
@@ -214,7 +225,7 @@ export function BusinessPlanPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copiedLink ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
-              {copiedLink ? "문항 주소 복사됨" : "문항 주소 복사"}
+              {copiedLink ? bi("문항 주소 복사됨", "Section link copied") : bi("문항 주소 복사", "Copy section link")}
             </button>
             <button
               type="button"
@@ -232,7 +243,7 @@ export function BusinessPlanPage() {
         </section>
 
         <nav
-          aria-label="사업계획서 문항 바로가기"
+          aria-label={bi("사업계획서 문항 바로가기", "Business plan section shortcuts")}
           className="ir-print-hide mt-5 flex flex-wrap gap-2"
         >
           {BUSINESS_PLAN_SECTIONS.map((section) => (
@@ -272,7 +283,7 @@ export function BusinessPlanPage() {
 
         <div
           role="group"
-          aria-label="문항 집중 보기 필터"
+          aria-label={bi("문항 집중 보기 필터", "Section focus filter")}
           data-testid="business-plan-section-filter-bar"
           className="ir-print-hide mt-3 flex flex-wrap gap-1.5"
         >
