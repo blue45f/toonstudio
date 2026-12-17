@@ -61,7 +61,8 @@ export function suiteSource(path) {
     body = jobs.split(`  # suite: ${name}\n`)[1]?.split("\n  # suite: ")[0];
     if (!body?.includes(`contains(fromJSON(needs.select.outputs.jobs), '${name}')`)) throw new Error(`Unwired ${name}`);
   }
-  return `name: ${domain}\n${triggers(suite, header)}\npermissions:\n${policy}\njobs:\n${body}`;
+  const nameLine = header.split("\n", 1)[0];
+  return `${nameLine}\n${triggers(suite, header)}\npermissions:\n${policy}\njobs:\n${body}`;
 }
 
 export function suiteSources() {

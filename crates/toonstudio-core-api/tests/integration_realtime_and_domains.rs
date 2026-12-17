@@ -6,10 +6,15 @@ mod common;
 use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::json;
 use std::collections::BTreeSet;
-use toonstudio_core_api::crypto::{base64url_encode, hash_password};
+use toonstudio_core_api::crypto::{base64url_encode, hash_password, hex_encode, random_bytes};
 use toonstudio_core_api::realtime::ws::handshake::base64_std_encode;
 use toonstudio_core_api::routes::auth_extended_sso::SsoProviderRecord;
 use toonstudio_core_api::storage_types::UserRecord;
+
+fn random_test_password() -> String {
+    let bytes = random_bytes(16).expect("test password random bytes");
+    hex_encode(&bytes)
+}
 
 #[test]
 fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
@@ -90,7 +95,14 @@ fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
         .auth_extended
         .take_dispatched_token("reset-password", email_a)
         .expect("captured reset token");
-    let pw2 = "rotated-strong-pass-22";
+    let missing_pw = client.send(
+        "POST",
+        "/api/auth/password/reset/confirm",
+        &hdrs,
+        json!({ "token": reset_tok }).to_string().as_bytes(),
+    );
+    assert_eq!(missing_pw.status, 400);
+    let pw2 = random_test_password();
     assert_eq!(
         client
             .send(
@@ -261,6 +273,7 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
     let (app, handle) = spawn_server(base_config());
     let mut client = KeepAliveClient::connect(handle.addr());
 
+    let admin_password = random_test_password();
     let admin = UserRecord {
         id: "usr_admin_commerce".into(),
         email: "admin-commerce@example.com".into(),
@@ -268,7 +281,7 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
         image: None,
         avatar: "#1F4435".into(),
         role: "admin".into(),
-        password_hash: Some(hash_password("admin-strong-pass-99").unwrap()),
+        password_hash: Some(hash_password(&admin_password).unwrap()),
         email_verified_at: Some("2026-12-16T00:00:00.000Z".into()),
         status: "active".into(),
         session_version: 1,
@@ -289,7 +302,7 @@ fn commerce_checkout_idempotency_amount_mismatch_webhook_and_admin_ops() {
         "POST",
         "/api/auth/login",
         &hdrs_base,
-        json!({ "email": "admin-commerce@example.com", "password": "admin-strong-pass-99" })
+        json!({ "email": "admin-commerce@example.com", "password": admin_password })
             .to_string()
             .as_bytes(),
     );

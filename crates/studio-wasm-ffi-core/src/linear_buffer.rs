@@ -51,6 +51,18 @@ pub fn alloc_linear_buffer(bytes: usize, align: usize, zeroed: bool) -> *mut u8 
     }
 }
 
+/// 해제 요청이 유효하면 `dealloc`에 넘길 레이아웃을 반환하고, 아니면 `None`을 반환한다.
+#[inline]
+fn free_layout_if_valid(ptr: *mut u8, bytes: usize, align: usize) -> Option<Layout> {
+    if ptr.is_null() {
+        return None;
+    }
+    let layout = buffer_layout(bytes, align)?;
+    (ptr as usize)
+        .is_multiple_of(layout.align())
+        .then_some(layout)
+}
+
 /// [`alloc_linear_buffer`]가 내준 버퍼를 해제한다. null·잘못된 크기·정렬 불일치는 무시한다.
 ///
 /// # Safety
@@ -58,39 +70,38 @@ pub fn alloc_linear_buffer(bytes: usize, align: usize, zeroed: bool) -> *mut u8 
 /// 해제하지 않은 포인터여야 한다.
 #[inline]
 pub unsafe fn free_linear_buffer(ptr: *mut u8, bytes: usize, align: usize) {
-    if ptr.is_null() {
-        return;
-    }
-    let Some(layout) = buffer_layout(bytes, align) else {
+    let Some(layout) = free_layout_if_valid(ptr, bytes, align) else {
         return;
     };
-    if !(ptr as usize).is_multiple_of(layout.align()) {
-        return;
-    }
     // SAFETY: 호출자가 같은 레이아웃으로 할당된 미해제 포인터임을 보장하며, 정렬은 위에서 확인했다.
     unsafe { dealloc(ptr, layout) };
 }
 
 #[cfg(test)]
 mod tests {
+    use core::ptr::NonNull;
+
     use super::*;
 
     #[test]
     fn allocates_aligned_buffers_and_zero_fills_on_request() {
         for (bytes, align) in [(1usize, 1usize), (64, 16), (100, 64), (4096, 4096)] {
-            let ptr = alloc_linear_buffer(bytes, align, true);
-            assert!(!ptr.is_null(), "bytes={bytes} align={align}");
-            assert_eq!(ptr as usize % align.max(LINEAR_BUFFER_MIN_ALIGN), 0);
+            let ptr = NonNull::new(alloc_linear_buffer(bytes, align, true))
+                .expect("유효한 요청은 null이 아닌 버퍼를 반환해야 한다");
+            assert_eq!(
+                ptr.as_ptr() as usize % align.max(LINEAR_BUFFER_MIN_ALIGN),
+                0
+            );
             // SAFETY: 방금 `bytes` 크기로 할당해 0으로 초기화한 버퍼다.
-            let view = unsafe { core::slice::from_raw_parts(ptr, bytes) };
+            let view = unsafe { core::slice::from_raw_parts(ptr.as_ptr(), bytes) };
             assert!(view.iter().all(|&b| b == 0));
             // SAFETY: 같은 `(bytes, align)`으로 할당한 미해제 포인터다.
-            unsafe { free_linear_buffer(ptr, bytes, align) };
+            unsafe { free_linear_buffer(ptr.as_ptr(), bytes, align) };
         }
-        let raw = alloc_linear_buffer(32, 16, false);
-        assert!(!raw.is_null());
+        let raw = NonNull::new(alloc_linear_buffer(32, 16, false))
+            .expect("32바이트 버퍼 할당에 성공해야 한다");
         // SAFETY: 같은 `(bytes, align)`으로 할당한 미해제 포인터다.
-        unsafe { free_linear_buffer(raw, 32, 16) };
+        unsafe { free_linear_buffer(raw.as_ptr(), 32, 16) };
     }
 
     #[test]
@@ -105,21 +116,32 @@ mod tests {
 
     #[test]
     fn free_ignores_null_invalid_layout_and_misaligned_pointers() {
-        let ptr = alloc_linear_buffer(64, 16, false);
-        assert!(!ptr.is_null());
-        // SAFETY: 아래 세 호출은 검증에서 걸러져 할당기에 도달하지 않는다.
+        let ptr = NonNull::new(alloc_linear_buffer(64, 16, false))
+            .expect("64바이트 버퍼 할당에 성공해야 한다");
+        let raw = ptr.as_ptr();
+        // SAFETY: `raw`는 64바이트 버퍼 시작 주소이므로 1바이트 오프셋은 할당 범위 안이다.
+        let misaligned = unsafe { raw.add(1) };
+
+        assert!(free_layout_if_valid(ptr::null_mut(), 64, 16).is_none());
+        assert!(free_layout_if_valid(raw, 0, 16).is_none());
+        assert!(free_layout_if_valid(raw, MAX_FFI_BUFFER_BYTES + 1, 16).is_none());
+        assert!(free_layout_if_valid(raw, 64, 3).is_none());
+        assert!(free_layout_if_valid(misaligned, 64, 16).is_none());
+        assert!(free_layout_if_valid(raw, 64, 16).is_some());
+
+        // SAFETY: 아래 호출들은 `free_layout_if_valid`에서 걸러져 할당기에 도달하지 않는다.
         unsafe {
             free_linear_buffer(ptr::null_mut(), 64, 16);
-            free_linear_buffer(ptr, 0, 16);
-            free_linear_buffer(ptr, MAX_FFI_BUFFER_BYTES + 1, 16);
-            free_linear_buffer(ptr, 64, 3);
-            free_linear_buffer(ptr.add(1), 64, 16);
+            free_linear_buffer(raw, 0, 16);
+            free_linear_buffer(raw, MAX_FFI_BUFFER_BYTES + 1, 16);
+            free_linear_buffer(raw, 64, 3);
+            free_linear_buffer(misaligned, 64, 16);
         }
-        // SAFETY: 위 호출들이 무시되었으므로 `ptr`은 여전히 유효한 미해제 버퍼다.
-        unsafe {
-            ptr.write(0xAB);
-            assert_eq!(ptr.read(), 0xAB);
-            free_linear_buffer(ptr, 64, 16);
-        }
+        // SAFETY: 위 호출들이 무시되었으므로 `ptr`은 여전히 유효한 64바이트 미해제 버퍼다.
+        let buf = unsafe { core::slice::from_raw_parts_mut(ptr.as_ptr(), 64) };
+        buf[0] = 0xAB;
+        assert_eq!(buf[0], 0xAB);
+        // SAFETY: 같은 `(64, 16)`으로 할당한 미해제 포인터다.
+        unsafe { free_linear_buffer(ptr.as_ptr(), 64, 16) };
     }
 }

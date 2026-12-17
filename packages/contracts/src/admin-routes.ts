@@ -104,7 +104,11 @@ const LEGACY_TAB_ROUTE: Readonly<Record<string, AdminRouteId>> = {
 
 function normalizeAdminPathname(pathname: string): string {
   if (pathname === "/") return pathname;
-  return pathname.replace(/\/+$/u, "") || "/";
+  let end = pathname.length;
+  while (end > 0 && pathname.charCodeAt(end - 1) === 47) {
+    end -= 1;
+  }
+  return end === 0 ? "/" : pathname.slice(0, end);
 }
 
 function appendAdminLocation(pathname: string, search: string, hash: string): string {
