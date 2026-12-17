@@ -62,6 +62,9 @@ export function PrivacyPolicyLayout({ doc, outline, summaries, children }: Priva
               "아래 요약은 이해를 돕기 위한 안내이며, 권리와 의무는 전체 정책 본문을 기준으로 합니다.",
               "The summary below is a guide to help understanding; rights and duties follow the full policy text.",
             )}</p>
+            {bi("", "The full policy text is provided in Korean, which is the authoritative version. The summary here is an English guide.") ? (
+              <p>The full policy text is provided in Korean, which is the authoritative version. The summary here is an English guide.</p>
+            ) : null}
             <div className="privacy-policy__quick-actions">
               <a className="privacy-policy__body-link" href="#privacy-policy-document">
                 {bi("전체 정책 읽기", "Read the full policy")}<ArrowDown size={16} aria-hidden="true" />
@@ -104,7 +107,7 @@ export function PrivacyPolicyLayout({ doc, outline, summaries, children }: Priva
             <p>{bi("문의할 때는 문서의 버전과 시행일을 함께 확인해 주십시오.", "Check the version and effective date with the document.")}</p>
           </aside>
         </div>
-        <LegalRelatedDocs currentHref="/privacy" />
+        <div className="print:hidden"><LegalRelatedDocs currentHref="/privacy" /></div>
       </Container>
     </DocumentToneSurface>
   );

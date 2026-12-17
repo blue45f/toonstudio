@@ -239,6 +239,16 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
     }
   };
 
+  const handlePrint = () => {
+    // 검색 필터가 걸린 채 인쇄하면 일부 조항만 PDF에 담긴다. 전체 본문을 인쇄한다.
+    if (query.trim()) {
+      updateQuery("");
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.print()));
+    } else {
+      window.print();
+    }
+  };
+
   const handleExportCsv = () => {
     downloadPolicyClausesCsv(
       `toonstudio-${slug}-${locale}.csv`,
@@ -258,7 +268,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
             <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3"><FileText size={14} aria-hidden="true" />{doc.versionLabel}</span>
             <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3 font-mono">ID {shortContentHash(doc.contentHash)}</span>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
             <label className="relative flex min-w-[200px] flex-1 items-center">
               <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
               <input
@@ -303,6 +313,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
             <div>
               <h2 id="policy-summary-title" className="font-display text-lg font-bold text-fg">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
               <p className="mt-1 text-xs leading-6 text-fg-3">{bi("아래 요약은 이해를 돕기 위한 안내이며, 권리와 의무는 전체 정책 본문을 기준으로 합니다.", "The summary below is a guide to help understanding; rights and duties follow the full policy text.")}</p>
+              {locale === "en" ? <p className="mt-1 text-xs leading-6 text-fg-3">The full policy text is provided in Korean, which is the authoritative version. The summary here is an English guide.</p> : null}
             </div>
           </div>
           <ul className="mt-5 grid gap-3 md:grid-cols-3">
@@ -315,7 +326,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
         </section>
 
         <div className="policy-page__layout mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,46rem)] lg:items-start lg:justify-between">
-          <aside className="policy-page__toc lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
+          <aside className="policy-page__toc print:hidden lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
             <div className="rounded-2xl border border-line bg-panel/60 p-4">
               <h2 className="font-display text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
               <nav className="mt-3 max-h-[58dvh] overflow-y-auto pr-1">
@@ -330,17 +341,17 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
                   ))}
                 </ol>
               </nav>
-              <button type="button" onClick={() => window.print()} className="policy-page__print mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-xs font-bold text-fg-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+              <button type="button" onClick={handlePrint} className="policy-page__print mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-xs font-bold text-fg-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                 <Printer size={15} aria-hidden="true" />{bi("인쇄·PDF 저장", "Print / save as PDF")}
               </button>
             </div>
           </aside>
-          <article aria-label={`${title} 전체 본문`} className="min-w-0 max-w-[46rem]">
+          <article aria-label={bi(`${title} 전체 본문`, "Full policy text")} className="min-w-0 max-w-[46rem]">
             <PolicyArticle doc={doc} filterQuery={query} />
           </article>
         </div>
 
-        <LegalRelatedDocs currentHref={policyPublicUrl(slug)} />
+        <div className="print:hidden"><LegalRelatedDocs currentHref={policyPublicUrl(slug)} /></div>
       </Container>
     </DocumentToneSurface>
   );
