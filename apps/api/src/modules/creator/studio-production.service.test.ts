@@ -13,7 +13,7 @@ import {
   type StudioProductionRepository,
 } from "./studio-production.repository";
 import { StudioProductionService } from "./studio-production.service";
-import { UnsupportedProtectedReviewSourceError } from "./studio-protected-review-source";
+import { UnsupportedProtectedReviewSourceError } from "./studio-external-review-source-protection";
 
 function repository(overrides: Partial<StudioProductionRepository>): StudioProductionRepository {
   return {

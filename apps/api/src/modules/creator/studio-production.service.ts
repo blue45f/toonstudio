@@ -1,4 +1,4 @@
-import { UnsupportedProtectedReviewSourceError } from "./studio-protected-review-source";
+import { UnsupportedProtectedReviewSourceError } from "./studio-external-review-source-protection";
 import {
   BadRequestException,
   ConflictException,

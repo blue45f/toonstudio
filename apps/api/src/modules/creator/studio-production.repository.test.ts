@@ -1,6 +1,6 @@
 import { encodePng, Image } from "image-js";
 import { describe, expect, it, vi } from "vitest";
-import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-protected-review-source";
+import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-external-review-source-protection";
 import { validateStudioProductionReviewChanges } from "./studio-production-review-reference";
 
 import {
