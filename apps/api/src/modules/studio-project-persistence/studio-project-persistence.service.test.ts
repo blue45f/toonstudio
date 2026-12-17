@@ -291,4 +291,47 @@ describe("프로젝트 문서 저장 API", () => {
       controller.saveStoryStructureMap("project-1", saveBody, "owner-a"),
     ).rejects.toThrow("database unavailable");
   });
+
+  it("편집자는 자기 승인·결정 재작성을 할 수 없고 결정자는 서버가 찍는다", async () => {
+    const { repository, service } = fixture();
+    repository.getMember.mockImplementation(async (_o: string, _p: string, userId: string) => ({
+      ownerId: "owner-a", projectId: "project-1", userId,
+      role: userId === "editor-1" ? "editor" : "reviewer", status: "active",
+      invitedBy: "owner-a", expiresAt: null,
+      createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z",
+    }));
+    const base = emptyStoryStagePipelineDocument("project-1");
+    const current = { ...base, stages: { ...base.stages, keywords: {
+      ...base.stages.keywords, status: "in-review" as const, text: "밤의 서점", revision: 1,
+      decisions: [{ kind: "changes-requested" as const, decidedBy: "reviewer-1", decidedAt: 10, note: "다듬어 주세요" }],
+    } } };
+    repository.get.mockResolvedValue({
+      ownerId: "owner-a", projectId: "project-1", revision: 3, document: current, updatedAt: null,
+    });
+    const selfApproved = { ...current, stages: { ...current.stages, keywords: {
+      ...current.stages.keywords, status: "approved" as const,
+      decisions: [...current.stages.keywords.decisions,
+        { kind: "approved" as const, decidedBy: "owner-a", decidedAt: 1, note: "" }],
+    } } };
+    await expect(service.save("story-stage-pipeline", "editor-1", "project-1", {
+      expectedOwnerId: "owner-a", baseRevision: 3, document: selfApproved,
+    })).rejects.toBeInstanceOf(ForbiddenException);
+    const erased = { ...current, stages: { ...current.stages, keywords: {
+      ...current.stages.keywords, decisions: [],
+    } } };
+    await expect(service.save("story-stage-pipeline", "editor-1", "project-1", {
+      expectedOwnerId: "owner-a", baseRevision: 3, document: erased,
+    })).rejects.toBeInstanceOf(ForbiddenException);
+    const forged = { ...current, stages: { ...current.stages, keywords: {
+      ...current.stages.keywords, status: "approved" as const,
+      decisions: [...current.stages.keywords.decisions,
+        { kind: "approved" as const, decidedBy: "owner-a", decidedAt: 1, note: "" }],
+    } } };
+    await service.save("story-stage-pipeline", "reviewer-1", "project-1", {
+      expectedOwnerId: "owner-a", baseRevision: 3, document: forged,
+    });
+    const savedDocument = repository.save.mock.calls.at(-1)?.[4];
+    expect(savedDocument.stages.keywords.decisions.at(-1).decidedBy).toBe("reviewer-1");
+    expect(savedDocument.stages.keywords.decisions.at(-1).decidedAt).toBeGreaterThan(1);
+  });
 });

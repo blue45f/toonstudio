@@ -17,6 +17,23 @@ function boundedPathWithoutControlCharacters(value: string): string {
   return result;
 }
 
+const CREDENTIAL_PATH_MARKERS = new Set([
+  "review",
+  "guest-links",
+  "version-shares",
+]);
+
+/** 공유 토큰이 경로 구간에 실린 옛 링크도 로그·오류 응답에 원문이 남지 않게 가린다. */
+function redactCredentialPathSegments(pathname: string): string {
+  const segments = pathname.split("/");
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    if (CREDENTIAL_PATH_MARKERS.has(segments[index]!) && segments[index + 1]) {
+      segments[index + 1] = "[redacted]";
+    }
+  }
+  return segments.join("/");
+}
+
 /**
  * Returns only a bounded request pathname suitable for public error envelopes and logs.
  * Query strings and fragments can carry OAuth codes, signed URLs and bearer credentials, so
@@ -49,7 +66,7 @@ export function normalizeSafeHttpPathname(value: unknown): string | undefined {
 
   pathname = boundedPathWithoutControlCharacters(pathname);
   if (pathname.length === 0 || !pathname.startsWith("/")) return undefined;
-  return pathname;
+  return redactCredentialPathSegments(pathname);
 }
 
 export function safeHttpRequestPathname(request: {
