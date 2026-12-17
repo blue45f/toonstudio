@@ -18,6 +18,7 @@ import {
   type StudioLiveRecoveryState,
 } from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
+import { STUDIO_LIVE_ACTIVATE_EVENT } from "./use-studio-live-transport-auth";
 import * as huddleEvents from "./huddle/studio-p2p-huddle-events";
 import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollaborationProvider";
 
@@ -432,6 +433,68 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
     } finally {
       window.sessionStorage.removeItem("toonspectrum:studio-live-owner-room:v1");
       window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("단독 소유자 즉석 방은 첫 render에 본체를 싣지 않고, 1.5초 뒤 편집기 전송 관문과 같은 신호로 배경에서 연다", () => {
+    const soloInstantId = "work-instant-solo-background-1234";
+    window.sessionStorage.setItem("toonspectrum:studio-live-owner-room:v1", soloInstantId);
+    window.history.replaceState({}, "", `/studio?room=${soloInstantId}`);
+    const heard = vi.fn();
+    window.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+    vi.useFakeTimers();
+    try {
+      const soloProps: Omit<Props, "children"> = {
+        ...baseProps(),
+        workId: soloInstantId,
+        outboxScope: null,
+        serverRequired: true,
+      };
+      const leaving = compileLazyProvider();
+      render(<leaving.Provider {...soloProps}><div /></leaving.Provider>).unmount();
+      const f = compileLazyProvider();
+      render(<f.Provider {...soloProps}><div /></f.Provider>);
+
+      act(() => { vi.advanceTimersByTime(1_499); });
+      expect(f.loader).not.toHaveBeenCalled();
+      expect(heard).not.toHaveBeenCalled();
+
+      act(() => { vi.advanceTimersByTime(1); });
+      // 먼저 떠난 원고의 타이머는 지워져 신호가 한 번만 나간다.
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(f.loader).toHaveBeenCalledTimes(1);
+      expect(leaving.loader).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      window.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+      window.sessionStorage.removeItem("toonspectrum:studio-live-owner-room:v1");
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("단독 소유자 즉석 방에서 허들 열기로 본체가 먼저 깨어나도 1.5초 배경 신호는 그대로 보내 편집기 전송 관문을 연다", () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const heard = vi.fn();
+    window.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+    vi.useFakeTimers();
+    try {
+      const f = compileLazyProvider();
+      render(<f.Provider {...baseProps()} workId="work-instant-huddle-first-1" outboxScope={null}><div /></f.Provider>);
+      act(() => { vi.advanceTimersByTime(500); });
+      act(() => {
+        window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+      });
+      // 허들 열기는 본체만 깨우고, 편집기 전송 관문이 듣는 신호는 아직 나가지 않았다.
+      expect(f.loader).toHaveBeenCalledTimes(1);
+      expect(heard).not.toHaveBeenCalled();
+
+      act(() => { vi.advanceTimersByTime(1_000); });
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(f.loader).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      window.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+      huddleEvents.clearPendingStudioP2pHuddleOpen();
     }
   });
 
