@@ -2,7 +2,7 @@ import { Camera, Columns2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 
@@ -213,7 +213,7 @@ function ScopedCompareReviewRoom({
         pending -= 1;
         if (pending > 0) return;
         setPoolStatus(failures.length
-          ? { state: "error", message: bt(`일부 파일을 읽지 못했어요: ${failures.join(", ")}`, `Some files could not be read: ${failures.join(", ")}`) }
+          ? { state: "error", message: formatI18nTemplate(bt("일부 파일을 읽지 못했어요: {v0}", "Some files could not be read: {v0}"), { v0: failures.join(", ") }) }
           : { state: "idle" });
       };
       for (const file of images) {

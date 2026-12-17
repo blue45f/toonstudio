@@ -30,7 +30,7 @@ import {
 import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const DUE_PRESETS: readonly { readonly days: number; readonly label: { readonly ko: string; readonly en: string } }[] = [
@@ -311,7 +311,7 @@ export function ProductionReviewRequestForm({
             disabled={!canEdit || pending || sealed}
             onApplyMemo={(calibrated) => patch({ note: calibrated.slice(0, 500) })}
           />
-          {selectedTask ? <p className="text-sm text-fg-2">{bt(`고정 입력 ${selectedTask.inputRevisionRefs.length}개 · 현재 산출물 ${selectedTask.outputDeliverableIds.length}개를 그대로 사용해요.`, `${selectedTask.inputRevisionRefs.length} pinned inputs and ${selectedTask.outputDeliverableIds.length} outputs are preserved.`)}</p> : null}
+          {selectedTask ? <p className="text-sm text-fg-2">{formatI18nTemplate(bt("고정 입력 {v0}개 · 현재 산출물 {v1}개를 그대로 사용해요.", "{v0} pinned inputs and {v1} output(s) are preserved."), { v0: selectedTask.inputRevisionRefs.length, v1: selectedTask.outputDeliverableIds.length })}</p> : null}
           {selectedTask && !taskCanRequest ? <p role="status" className="text-sm text-warn">{bt("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 요청하세요. 상태를 자동으로 건너뛰지 않아요.", "Prepare inputs and start work on the task board before requesting review. No workflow states are skipped.")} <Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production?task=${encodeURIComponent(selectedTask.id)}`}>{bt("선택한 작업 열기", "Open selected task")}</Link></p> : null}
           </fieldset>
 
@@ -331,7 +331,7 @@ export function ProductionReviewRequestForm({
             </button>
             {reviewer && draft.lane ? (
               <ProductionPill tone="accent">
-                {bt(`${reviewer.displayName} · ${reviewLaneLabel(draft.lane, bt)}`, `${reviewer.displayName} · ${reviewLaneLabel(draft.lane, bt)}`)}
+                {formatI18nTemplate(bt("{v0} · {v1}", "{v0} · {v1}"), { v0: reviewer.displayName, v1: String(reviewLaneLabel(draft.lane, bt)) })}
               </ProductionPill>
             ) : null}
           </div>

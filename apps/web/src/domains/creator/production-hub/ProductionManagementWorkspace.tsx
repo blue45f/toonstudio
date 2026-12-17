@@ -1,9 +1,9 @@
-import {
-  formatI18nTemplate,
+import { formatI18nTemplate, getCurrentUiLocale,
   translateCurrentStaticSourceText,
   useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
+import { hubText } from "./production-hub-text";
 import {
   Activity,
   AlertTriangle,
@@ -65,10 +65,7 @@ interface ProductionManagementWorkspaceProps {
 
 type ActionFilter = "all" | "critical" | "review" | "capacity";
 
-const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", {
-  month: "short",
-  day: "numeric",
-});
+const DATE_ONLY_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 const ACTION_FILTERS: readonly {
   readonly id: ActionFilter;
   readonly label: string;
@@ -107,9 +104,11 @@ const PHASE_STATUS_LABELS: Readonly<Record<ManagementPhaseStatus, string>> = Obj
 });
 
 function formatDate(value: string | null): string {
-  if (!value) return "미정";
+  if (!value) return hubText("미정");
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_ONLY.format(date) : "미정";
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat(getCurrentUiLocale(), DATE_ONLY_OPTIONS).format(date)
+    : hubText("미정");
 }
 
 function relativeDeadline(days: number | null): string {
@@ -740,7 +739,7 @@ export function ProductionManagementWorkspace({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p>
                   <p className="mt-1 truncate text-xs text-fg-3">{event.targetType} · {event.targetId}</p>
-                  <p className="mt-1 text-xs text-fg-3">{bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)} · {formatProductionDateTime(event.occurredAt, event.occurredAt)}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })} · {formatProductionDateTime(event.occurredAt, event.occurredAt)}</p>
                 </div>
               </div>
             ))}

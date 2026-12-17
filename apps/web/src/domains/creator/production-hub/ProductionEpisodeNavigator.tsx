@@ -8,11 +8,11 @@ import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link
 import { EPISODE_VIEWS, episodeDetailsId, episodeManuscriptPath, taskBoardPath, type EpisodeView, type episodeViews } from "./production-work-focus";
 import { ProductionDueTime, ProductionViewFilters } from "./ProductionWorkFocus";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function episodeCaption(row: EpisodeOperationsRow, bt: ProductionLocalize) {
   const number = row.episodeNumber;
-  const id = number == null ? row.episode.episodeId : bt(`${number}화`, `Ep. ${number}`);
+  const id = number == null ? row.episode.episodeId : formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: number });
   const title = row.plan?.title.trim();
   return title ? `${id} · ${title}` : id;
 }

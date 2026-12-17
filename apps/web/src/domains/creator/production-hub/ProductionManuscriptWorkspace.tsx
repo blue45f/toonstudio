@@ -86,7 +86,7 @@ import { useT } from "@/shared/lib/i18n";
 
 import { Badge, CapabilityGrid, DemoWorkspace, ProcessNavigator } from "./ProductionManuscriptNavigator";
 import { VIEW_ITEMS, episodeLabels, type ManuscriptView } from "./production-manuscript-navigator-catalog";
-import { formatProductionShortDateTime } from "./production-format";
+import { formatProductionShortDateTime } from "./production-format"; import { hubText } from "./production-hub-text";
 
 const ProductionAdoptionCenter = lazy(async () => ({
   default: (await import("./ProductionAdoptionCenter")).ProductionAdoptionCenter,
@@ -685,7 +685,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             {canEditProject && selectedProcess?.headRevision ? <button
               type="button"
               onClick={takeHeaderSnapshot}
-              title="현재 작업본을 버전 스냅샷으로 저장"
+              title={hubText("현재 작업본을 버전 스냅샷으로 저장")}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
               <Camera className="size-4" aria-hidden="true" /> 스냅샷 저장
@@ -763,7 +763,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             {priorityAttention.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div> : null}
-        {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-4 rounded-2xl border border-line bg-panel p-4" role="region" aria-label="원고 운영 단축키">
+        {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-4 rounded-2xl border border-line bg-panel p-4" role="region" aria-label={hubText("원고 운영 단축키")}>
           <div className="grid gap-2 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-3">
             <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">1–9</kbd>보기 탭 전환</p>
             <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">/</kbd>원고 검색</p>
@@ -779,7 +779,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         <div
           className="grid w-full min-w-0 max-w-full grid-cols-3 gap-1 overflow-hidden sm:flex sm:overflow-x-auto sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden lg:flex-1"
           role="tablist"
-          aria-label="원고 운영 보기"
+          aria-label={hubText("원고 운영 보기")}
         >
           {VIEW_ITEMS.map(({ id, label, icon: Icon }, index) => <button
             key={id}
@@ -806,7 +806,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         <div className="flex items-center gap-1 self-start lg:self-auto">
           <button
             type="button"
-            aria-label="이전 회차"
+            aria-label={hubText("이전 회차")}
             disabled={!previousEpisodeId}
             onClick={() => chooseEpisode(previousEpisodeId)}
             data-manuscript-touch-target=""
@@ -828,7 +828,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
           </label>
           <button
             type="button"
-            aria-label="다음 회차"
+            aria-label={hubText("다음 회차")}
             disabled={!nextEpisodeId}
             onClick={() => chooseEpisode(nextEpisodeId)}
             data-manuscript-touch-target=""
@@ -972,7 +972,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             원고 공정 다시 선택
           </button>
         </div> : selectedProcess && selectedProcess.reviews.length > 0 ? <div className="mt-5 grid gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
-          <aside className="rounded-2xl border border-line bg-panel p-3" aria-label="검수본 선택">
+          <aside className="rounded-2xl border border-line bg-panel p-3" aria-label={hubText("검수본 선택")}>
             <div className="flex items-center justify-between gap-2 px-1">
               <h3 className="text-sm font-semibold text-fg">검수 이력</h3>
               <Badge className="border-line bg-card text-fg-3">{selectedProcess.reviews.length}건</Badge>
@@ -1000,7 +1000,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
                   </button>
                   <Link
                     to={reviewHref(data, selectedProcess, review)}
-                    aria-label="고정 검수본 열기"
+                    aria-label={hubText("고정 검수본 열기")}
                     data-manuscript-touch-target=""
                     className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-accent hover:underline"
                   >

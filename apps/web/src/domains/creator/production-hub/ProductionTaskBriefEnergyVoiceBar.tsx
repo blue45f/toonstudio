@@ -3,7 +3,7 @@ import { BatteryCharging, ChevronDown, ChevronUp, ClipboardCheck, Copy, ListPlus
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -167,10 +167,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
             }`}
           >
             {report.ambiguousTermCount > 0
-              ? bt(
-                  `모호어 ${report.ambiguousTermCount}건 감지 · ${report.voteSummary}`,
-                  `${report.ambiguousTermCount} vague term(s) · ${report.voteSummary}`,
-                )
+              ? formatI18nTemplate(bt("모호어 {v0}건 감지 · {v1}", "{v0} vague term(s) · {v1}"), { v0: report.ambiguousTermCount, v1: report.voteSummary })
               : report.voteSummary}
           </span>
         </div>

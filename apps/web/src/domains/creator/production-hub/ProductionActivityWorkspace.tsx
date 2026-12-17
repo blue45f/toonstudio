@@ -23,7 +23,7 @@ import { ProductionJiraAgileWorkflowSuite } from "./ProductionJiraAgileWorkflowS
 import { ProductionStudioErpBottleneckSuite } from "./ProductionStudioErpBottleneckSuite";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { formatProductionDateTime } from "./production-format";
 
@@ -132,14 +132,8 @@ export function ProductionActivityWorkspace({
         </div>
         <p className="text-xs text-fg-3">
           {versionEntries.length > 0
-            ? bt(
-                `총 ${totalCount}건의 활동이 기록돼 있어요.`,
-                `${totalCount} activities recorded.`,
-              )
-            : bt(
-                `총 ${entries.length}건의 변경이 기록돼 있어요.`,
-                `${entries.length} changes recorded.`,
-              )}
+            ? formatI18nTemplate(bt("총 {v0}건의 활동이 기록돼 있어요.", "Recorded activities: {v0}."), { v0: totalCount })
+            : formatI18nTemplate(bt("총 {v0}건의 변경이 기록돼 있어요.", "{v0} change(s) recorded."), { v0: entries.length })}
         </p>
       </div>
 
@@ -164,10 +158,7 @@ export function ProductionActivityWorkspace({
       ) : null}
       {versionActivity.state.status === "ready" && versionActivity.state.result.failedArtifactCount > 0 ? (
         <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
-          {bt(
-            `원고 ${versionActivity.state.result.failedArtifactCount}건의 버전 활동을 불러오지 못해 일부만 표시해요.`,
-            `Version activity for ${versionActivity.state.result.failedArtifactCount} manuscript(s) couldn't be loaded, so this list is partial.`,
-          )}
+          {formatI18nTemplate(bt("원고 {v0}건의 버전 활동을 불러오지 못해 일부만 표시해요.", "Version activity for {v0} manuscript(s) couldn't be loaded, so this list is partial."), { v0: versionActivity.state.result.failedArtifactCount })}
         </p>
       ) : null}
 
@@ -262,7 +253,7 @@ export function ProductionActivityWorkspace({
                       <p className="mt-1 text-xs leading-4 text-fg-2">{event.reason}</p>
                     ) : null}
                     <p className="mt-1 text-xs text-fg-3">
-                      {bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)}
+                      {formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })}
                       {" · "}
                       {formatProductionDateTime(event.occurredAt, event.occurredAt)}
                     </p>
@@ -273,7 +264,7 @@ export function ProductionActivityWorkspace({
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-fg-3">
-              {bt(`${feed.length}건 중 ${visible.length}건 표시`, `Showing ${visible.length} of ${feed.length}`)}
+              {formatI18nTemplate(bt("{v0}건 중 {v1}건 표시", "Showing {v1} of {v0}"), { v0: feed.length, v1: visible.length })}
             </p>
             {visibleCount < feed.length ? (
               <button

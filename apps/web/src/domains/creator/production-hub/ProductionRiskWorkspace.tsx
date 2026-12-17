@@ -42,12 +42,12 @@ import { RiskSeverityHeatmapSvg } from "./ProductionVisualCharts";
 import { parseProductionRiskUrlState } from "./production-risk-url-state"; import { productionErrorMessage } from "./production-error-message"; import { handleTabListKeyDown } from "./production-roving-selection";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { productionToneClass, type ProductionTone } from "./production-tone";
-import { formatProductionDateTime } from "./production-format";
+import { formatProductionDateTime } from "./production-format"; import { hubText } from "./production-hub-text";
 
 interface ProductionRiskWorkspaceProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -353,7 +353,7 @@ function RiskDetail({
         </div>
       </div>
 
-      <div className="mt-5 flex gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1" role="tablist" aria-label="위험 상세 보기">
+      <div className="mt-5 flex gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1" role="tablist" aria-label={hubText("위험 상세 보기")}>
         {tabs.map((item) => (
           <button
             key={item.id}
@@ -447,7 +447,7 @@ function RiskDetail({
               onChange={(event) => setReason(event.target.value)}
               rows={3}
               className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent"
-              placeholder="왜 이 대응을 선택했는지 기록하세요."
+              placeholder={hubText("왜 이 대응을 선택했는지 기록하세요.")}
               disabled={!canEdit || busy}
             />
           </label>
@@ -497,7 +497,7 @@ function RiskDetail({
             .reverse()
             .map((event) => (
               <div key={event.id} className="rounded-xl border border-line bg-panel p-3">
-                <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p><span className="text-xs text-fg-3">{bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)}</span></div>
+                <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p><span className="text-xs text-fg-3">{formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })}</span></div>
                 <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(event.occurredAt, "미정")}{event.reason ? ` · ${event.reason}` : ""}</p>
               </div>
             ))}
@@ -577,7 +577,7 @@ function RiskPolicyPanel({
 
   return (
     <Section
-      title="자동 감지 정책"
+      title={hubText("자동 감지 정책")}
       description="자동 오픈 기준, 안정화 시간, 알림 주기와 차단, 작업량, 검수, 연재 버퍼 임계값을 조정해요."
       action={<button type="button" className={buttonClass({ size: "sm" })} disabled={!canManage || saving || Boolean(validationError)} onClick={() => void save()}><SlidersHorizontal className="size-4" aria-hidden="true" /> 정책 저장</button>}
     >
@@ -786,12 +786,12 @@ export function ProductionRiskWorkspace({
       </div>
 
       <Section
-        title="위험 필터"
+        title={hubText("위험 필터")}
         description="기본값은 현재 대응이 필요한 위험만 보여 줘요. 종료된 항목은 상태 필터에서 선택해요."
         action={<Filter className="size-4 text-fg-3" aria-hidden="true" />}
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <label className="block"><span className="text-xs font-bold text-fg-3">검색</span><input value={searchParams.get("q") ?? ""} onChange={(event) => updateParam("q", event.target.value)} className="min-h-11 mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg outline-none focus:border-accent" placeholder="제목·원인 검색" /></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">검색</span><input value={searchParams.get("q") ?? ""} onChange={(event) => updateParam("q", event.target.value)} className="min-h-11 mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg outline-none focus:border-accent" placeholder={hubText("제목·원인 검색")} /></label>
           <label className="block"><span className="text-xs font-bold text-fg-3">위험도</span><select value={searchParams.get("severity") ?? "all"} onChange={(event) => updateParam("severity", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">전체</option><option value="critical">긴급</option><option value="high">높음</option><option value="warning">주의</option><option value="watch">관찰</option></select></label>
           <label className="block"><span className="text-xs font-bold text-fg-3">상태</span><select value={searchParams.get("status") ?? "all"} onChange={(event) => updateParam("status", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">활성 위험</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="block"><span className="text-xs font-bold text-fg-3">유형</span><select value={searchParams.get("category") ?? "all"} onChange={(event) => updateParam("category", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">전체</option>{Object.entries(CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

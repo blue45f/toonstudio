@@ -32,6 +32,8 @@ import {
   type ProductionWorkbenchState,
 } from "./production-manuscript-competitive-model";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const BACKGROUND_COLORS: Readonly<Record<ProductionWorkbenchBackground, string>> = Object.freeze({
   neutral: "#777777",
@@ -112,7 +114,7 @@ function WorkbenchPane({
   return (
     <section
       className="min-w-0 overflow-hidden rounded-2xl border border-line bg-card"
-      aria-label={`${index + 1}번 비교 원고 · ${candidate.artifactTitle}`}
+      aria-label={formatI18nTemplate(hubText("{v0}번 비교 원고 · {v1}"), { v0: String(index + 1), v1: candidate.artifactTitle })}
       data-workbench-pane={candidate.id}
     >
       <header className="border-b border-line p-3">
@@ -143,7 +145,7 @@ function WorkbenchPane({
           <div><LockKeyhole className="mx-auto size-6 text-warn" aria-hidden="true" /><p className="mt-2 text-xs font-bold text-fg">{t("productionHub.workbench.paneCannotShow", "이 고정 검수본을 표시할 수 없어요")}</p><button type="button" onClick={preview.refresh} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}><RefreshCcw className="size-4" aria-hidden="true" /> 다시 확인</button></div>
         </div>
       ) : layout === "overview" ? (
-        <div className="overflow-x-auto overscroll-x-contain p-3" role="region" aria-label={`${candidate.artifactTitle} 가로 페이지 개요`}>
+        <div className="overflow-x-auto overscroll-x-contain p-3" role="region" aria-label={formatI18nTemplate(hubText("{v0} 가로 페이지 개요"), { v0: candidate.artifactTitle })}>
           <div className="flex min-w-max items-start gap-3">
             {preview.result.previews.map((page) => (
               <button
@@ -163,7 +165,7 @@ function WorkbenchPane({
         </div>
       ) : (
         <div className="grid min-h-0 grid-cols-[4.5rem_minmax(0,1fr)]">
-          <nav className="max-h-[66dvh] overflow-y-auto border-r border-line bg-panel/60 p-2" aria-label={`${candidate.artifactTitle} 페이지 레일`}>
+          <nav className="max-h-[66dvh] overflow-y-auto border-r border-line bg-panel/60 p-2" aria-label={formatI18nTemplate(hubText("{v0} 페이지 레일"), { v0: candidate.artifactTitle })}>
             <div className="space-y-2">
               {preview.result.previews.map((page) => (
                 <button
@@ -342,7 +344,7 @@ export function ProductionMultiManuscriptWorkbench({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="multi-workbench-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-bold text-fg">여러 공정·회차 원고를 한 작업대에서 비교해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.</p></div>
-        <div className="flex flex-wrap gap-2" aria-label="비교 작업대 설정">
+        <div className="flex flex-wrap gap-2" aria-label={hubText("비교 작업대 설정")}>
           {([2, 3, 4] as const).map((count) => <button key={count} type="button" aria-pressed={state.paneCount === count} onClick={() => setPaneCount(count)} className={buttonClass({ variant: state.paneCount === count ? "solid" : "outline", size: "sm" })}>{count}분할</button>)}
           <button type="button" aria-pressed={state.layout === "columns"} onClick={() => update((current) => ({ ...current, layout: "columns" }))} className={buttonClass({ variant: state.layout === "columns" ? "solid" : "outline", size: "sm" })}><Columns3 className="size-4" aria-hidden="true" /> 세로 비교</button>
           <button type="button" aria-pressed={state.layout === "overview"} onClick={() => update((current) => ({ ...current, layout: "overview" }))} className={buttonClass({ variant: state.layout === "overview" ? "solid" : "outline", size: "sm" })}><GalleryHorizontalEnd className="size-4" aria-hidden="true" /> 가로 개요</button>
@@ -382,7 +384,7 @@ export function ProductionMultiManuscriptWorkbench({
         </div>)}
       </div>
 
-      <aside className="min-w-0" aria-label="활성 원고 피드백 레일">
+      <aside className="min-w-0" aria-label={hubText("활성 원고 피드백 레일")}>
         <section className="mb-3 rounded-2xl border border-line bg-card p-4">
           <div className="flex items-center gap-2"><MessageSquare className="size-4 text-accent" aria-hidden="true" /><h2 className="text-sm font-bold text-fg">활성 검수본 피드백</h2></div>
           {activeCandidate ? <><p className="mt-2 text-sm font-bold text-fg">{activeCandidate.episodeLabel} · {activeCandidate.processLabel}</p><p className="mt-1 text-xs text-fg-2">{activeCandidate.review.title} · 필수 {activeCandidate.review.openRequiredCommentCount}개</p></> : <p className="mt-2 text-xs text-fg-2">원고 pane을 선택하세요.</p>}

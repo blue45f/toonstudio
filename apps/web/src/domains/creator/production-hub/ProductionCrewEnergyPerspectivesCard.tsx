@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -126,10 +126,7 @@ export function ProductionCrewEnergyPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `보호 지수 ${summary.readinessScore}/100 · 과부하 ${summary.overloadedSeatCount}건 · 계약 준수 ${summary.compliantSeatCount}/${summary.seats.length}`,
-                `Protection ${summary.readinessScore}/100 · ${summary.overloadedSeatCount} overloaded · ${summary.compliantSeatCount}/${summary.seats.length} compliant`,
-              )}
+              {formatI18nTemplate(bt("보호 지수 {v0}/100 · 과부하 {v1}건 · 계약 준수 {v2}/{v3}", "Protection {v0}/100 · {v1} overloaded · {v2}/{v3} compliant"), { v0: summary.readinessScore, v1: summary.overloadedSeatCount, v2: summary.compliantSeatCount, v3: summary.seats.length })}
             </p>
           </div>
         </div>
@@ -253,7 +250,7 @@ export function ProductionCrewEnergyPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.roleTitle}`, `DO NOW · ${report.doNowAction.roleTitle}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.roleTitle })
                     : bt("DO NOW · 전 좌석 용량·계약 보호 완료", "DO NOW · All Crew Seats Protected")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -271,10 +268,7 @@ export function ProductionCrewEnergyPerspectivesCard(
                       onSignSeatContract(report.doNowAction!.targetSeatId);
                     }
                     showFeedback(
-                      bt(
-                        `${report.doNowAction!.roleTitle} 우선 보호 조치를 반영했어요.`,
-                        `Applied priority protection for ${report.doNowAction!.roleTitle}.`,
-                      ),
+                      formatI18nTemplate(bt("{v0} 우선 보호 조치를 반영했어요.", "Applied priority protection for {v0}."), { v0: String(report.doNowAction!.roleTitle) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"

@@ -5,6 +5,7 @@
  */
 
 import type { ManuscriptPinStatus } from "./manuscript-pin-feedback-model";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 /** useBilingual 반환 함수 형태 */
 export type ManuscriptPinBilingualFn = (ko: string, en: string) => string;
@@ -26,23 +27,25 @@ export function manuscriptPinStatusLabel(
 }
 
 // 핀 목록이 항목마다 포매터를 만들면 생성 비용이 렌더 비용이 된다
-// (800개 실측 약 310ms, 재사용 시 약 1ms). 언어별 하나로 고정한다.
-const PIN_TIME_FORMATS: Readonly<Record<string, Intl.DateTimeFormat>> = {
-  "ko-KR": new Intl.DateTimeFormat("ko-KR", {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-  }),
-  "en-US": new Intl.DateTimeFormat("en-US", {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-  }),
-};
+// (800개 실측 약 310ms, 재사용 시 약 1ms). 로케일별로 하나씩 캐시한다.
+const PIN_TIME_FORMATS = new Map<string, Intl.DateTimeFormat>();
+function pinTimeFormat(locale: string): Intl.DateTimeFormat {
+  let format = PIN_TIME_FORMATS.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+    PIN_TIME_FORMATS.set(locale, format);
+  }
+  return format;
+}
 
 /** ISO 시각 → "9월 30일 14:05" 형태의 짧은 표시 */
-export function formatManuscriptPinTime(bt: ManuscriptPinBilingualFn, iso: string): string {
+export function formatManuscriptPinTime(_bt: ManuscriptPinBilingualFn, iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   try {
-    const format = PIN_TIME_FORMATS[bt("ko-KR", "en-US")] ?? PIN_TIME_FORMATS["ko-KR"];
-    return format.format(date);
+    return pinTimeFormat(getCurrentUiLocale()).format(date);
   } catch {
     return iso;
   }

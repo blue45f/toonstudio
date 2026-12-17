@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -143,10 +143,7 @@ export function ProductionSettlementGuardPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `정산 ${summary.settledOrderCount}/${summary.totalOrders} 완료 · 초과 수정 가드 ${summary.scopeCreepOrderCount}건`,
-                `${summary.settledOrderCount}/${summary.totalOrders} settled · ${summary.scopeCreepOrderCount} surcharge guard(s)`,
-              )}
+              {formatI18nTemplate(bt("정산 {v0}/{v1} 완료 · 초과 수정 가드 {v2}건", "{v0}/{v1} settled · {v2} surcharge guard(s)"), { v0: summary.settledOrderCount, v1: String(summary.totalOrders), v2: summary.scopeCreepOrderCount })}
             </p>
           </div>
         </div>
@@ -273,7 +270,7 @@ export function ProductionSettlementGuardPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.stageLabel}`, `DO NOW · ${report.doNowAction.stageLabel}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.stageLabel })
                     : bt("DO NOW · 전 발주 에스크로 마감 완료", "DO NOW · All Escrow Orders Settled")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -287,10 +284,7 @@ export function ProductionSettlementGuardPerspectivesCard(
                   onClick={() => {
                     onSettleOrderEscrow(report.doNowAction!.orderId);
                     showFeedback(
-                      bt(
-                        `${report.doNowAction!.orderCode} 발주건을 정산 완료로 확정했어요.`,
-                        `Marked ${report.doNowAction!.orderCode} as settled.`,
-                      ),
+                      formatI18nTemplate(bt("{v0} 발주건을 정산 완료로 확정했어요.", "Marked {v0} as settled."), { v0: String(report.doNowAction!.orderCode) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"

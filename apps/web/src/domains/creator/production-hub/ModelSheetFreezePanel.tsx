@@ -12,7 +12,7 @@
  * - 캐릭터가 없으면 빈 상태로 안내한다.
  */
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -65,7 +65,7 @@ function CharacterRow({
         <p className="text-sm font-semibold text-fg">{character.characterName}</p>
         {frozen ? (
           <span className="rounded-full border border-line bg-accent-soft px-2 py-0.5 text-xs font-bold text-fg">
-            {bt(`동결됨 · 기준본 ${sheet.frozenRevision}판`, `Frozen · revision ${sheet.frozenRevision}`)}
+            {formatI18nTemplate(bt("동결됨 · 기준본 {v0}판", "Frozen · revision {v0}"), { v0: String(sheet.frozenRevision) })}
           </span>
         ) : (
           <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3">
@@ -74,7 +74,7 @@ function CharacterRow({
         )}
         {frozen && sheet.frozenByName ? (
           <span className="ml-auto text-xs text-fg-3">
-            {bt(`${sheet.frozenByName} 님이 동결`, `Frozen by ${sheet.frozenByName}`)}
+            {formatI18nTemplate(bt("{v0} 님이 동결", "Frozen by {v0}"), { v0: sheet.frozenByName })}
           </span>
         ) : null}
       </div>
@@ -83,10 +83,7 @@ function CharacterRow({
         <p className="mt-1.5 text-xs leading-5 text-fg-3">
           {completeness.complete
             ? bt("표정·포즈 기준본이 모두 갖춰져 있어요.", "Expression and pose references are both in place.")
-            : bt(
-                `빠진 기준본: ${completeness.missingLabels.map((label) => label.ko).join(", ")}`,
-                `Missing: ${completeness.missingLabels.map((label) => label.en).join(", ")}`,
-              )}
+            : formatI18nTemplate(bt("빠진 기준본: {v0}", "Missing: {v0}"), { v0: completeness.missingLabels.map((label) => bt(label.ko, label.en)).join(", ") })}
         </p>
       ) : (
         <p className="mt-1.5 text-sm leading-6 text-fg-2">
@@ -100,18 +97,12 @@ function CharacterRow({
       {latestChange ? (
         <div className="mt-2 rounded-xl border border-line bg-panel p-3">
           <p className="text-xs font-bold text-fg-2">
-            {bt(
-              `기준본 변경 ${latestChange.fromRevision}판 → ${latestChange.toRevision}판 · ${latestChange.changedByName}`,
-              `Reference changed r${latestChange.fromRevision} → r${latestChange.toRevision} · ${latestChange.changedByName}`,
-            )}
+            {formatI18nTemplate(bt("기준본 변경 {v0}판 → {v1}판 · {v2}", "Reference changed r{v0} → r{v1} · {v2}"), { v0: latestChange.fromRevision, v1: latestChange.toRevision, v2: latestChange.changedByName })}
           </p>
           <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-fg">{latestChange.reason}</p>
           {impact && impact.affectedEpisodes.length > 0 ? (
             <p className="mt-1.5 text-xs leading-5 text-fg-3">
-              {bt(
-                `옛 기준본으로 그린 회차 ${impact.affectedEpisodes.length}개 (컷 ${impact.affectedCutCount}개)`,
-                `${impact.affectedEpisodes.length} episode(s) drawn against the old reference (${impact.affectedCutCount} cuts)`,
-              )}
+              {formatI18nTemplate(bt("옛 기준본으로 그린 회차 {v0}개 (컷 {v1}개)", "{v0} episode(s) drawn against the old reference ({v1} cut(s))"), { v0: impact.affectedEpisodes.length, v1: impact.affectedCutCount })}
             </p>
           ) : null}
           {unacknowledged.length > 0 ? (
@@ -121,7 +112,7 @@ function CharacterRow({
                 .map((episode) => (
                   <li key={episode.episodeId} className="flex flex-wrap items-center gap-2 text-sm text-fg-2">
                     <span>{episode.episodeLabel}</span>
-                    <span className="text-xs text-fg-3">{bt(`컷 ${episode.cutCount}개`, `${episode.cutCount} cuts`)}</span>
+                    <span className="text-xs text-fg-3">{formatI18nTemplate(bt("컷 {v0}개", "{v0} cut(s)"), { v0: episode.cutCount })}</span>
                     {onAcknowledgeImpact ? (
                       <button
                         type="button"
@@ -208,7 +199,7 @@ export function ModelSheetFreezePanel(props: ModelSheetFreezePanelProps) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-semibold text-fg">{bt("모델 시트", "Model sheets")}</p>
         <span className="text-xs text-fg-3">
-          {bt(`동결 ${frozenCount}/${characters.length}명`, `${frozenCount}/${characters.length} frozen`)}
+          {formatI18nTemplate(bt("동결 {v0}/{v1}명", "{v0}/{v1} frozen"), { v0: frozenCount, v1: characters.length })}
         </span>
       </div>
       <ul className="mt-3 space-y-2.5">

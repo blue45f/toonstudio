@@ -3,6 +3,7 @@ import type { ProductionLocalize } from "./production-labels";
 import { buildWorkflowEpisodePlan, workflowEpisodePipeline } from "./production-workflow-episode-plan";
 import { episodeScope, type EpisodeCollaboration, type EpisodePlan, type ProductionProjectAggregate, type ProductionRoleType, type ProductionTask, type ProductionTaskStatus, type RevisionRef } from "@toonstudio/contracts/production";
 import { roundProductionMetric } from "./production-model-primitives";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const DAY_MS = 86_400_000;
 const COMPLETE_TASK_STATUSES = new Set<ProductionTaskStatus>([
@@ -244,14 +245,14 @@ function healthFor(input: {
   }
   const reasons: string[] = [];
   if (input.daysUntilRelease < 0) reasons.push(bt("게시 마감 경과", "Publish deadline passed"));
-  if (input.episode.openBlockerCount > 0) reasons.push(bt(`회차 차단 질문 ${input.episode.openBlockerCount}건`, `Blocking questions: ${input.episode.openBlockerCount}`));
-  if (input.overdueTasks.length > 0) reasons.push(bt(`지연 작업 ${input.overdueTasks.length}건`, `Overdue tasks: ${input.overdueTasks.length}`));
+  if (input.episode.openBlockerCount > 0) reasons.push(formatI18nTemplate(bt("회차 차단 질문 {v0}건", "Blocking questions: {v0}"), { v0: input.episode.openBlockerCount }));
+  if (input.overdueTasks.length > 0) reasons.push(formatI18nTemplate(bt("지연 작업 {v0}건", "Overdue tasks: {v0}"), { v0: input.overdueTasks.length }));
   if (input.riskyTasks.some((task) => task.status === "blocked")) reasons.push(bt("차단된 작업 존재", "Work is blocked"));
   if (input.loadRatio !== null && input.loadRatio > 1) reasons.push(bt("잔여 공수가 가용 시간 초과", "Remaining work exceeds capacity"));
   if (input.daysUntilRelease <= 2 && input.progressPercent < 85) reasons.push(bt("마감 2일 이내 진행률 부족", "Under 85% complete with two days or less left"));
   if (reasons.length > 0) return { health: "critical", reasons };
 
-  if (input.riskyTasks.length > 0) reasons.push(bt(`주의 작업 ${input.riskyTasks.length}건`, `Tasks at risk: ${input.riskyTasks.length}`));
+  if (input.riskyTasks.length > 0) reasons.push(formatI18nTemplate(bt("주의 작업 {v0}건", "Tasks at risk: {v0}"), { v0: input.riskyTasks.length }));
   if (input.loadRatio !== null && input.loadRatio >= 0.75) reasons.push(bt("가용 시간의 75% 이상 사용 예상", "Expected to use at least 75% of capacity"));
   if (input.daysUntilRelease <= 5 && input.progressPercent < 70) reasons.push(bt("마감 5일 이내 진행률 점검 필요", "Check progress with five days or less left"));
   if (reasons.length > 0) return { health: "risk", reasons };

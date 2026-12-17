@@ -7,7 +7,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { TeamWorkspaceInvitePreview } from "@toonstudio/contracts/production-workspace";
 import { OnboardingPackagePanel } from "./OnboardingPackagePanel";
 import { parseProductionRolePresetId, productionRolePreset } from "./production-manuscript-competitive-model";
@@ -106,7 +106,7 @@ export function TeamWorkspaceJoinPage() {
     ? preview.role === "admin" ? bt("관리자", "admin") : preview.role === "guest" ? bt("게스트", "guest") : bt("구성원", "member")
     : "";
   const previewExpiresLabel = preview
-    ? new Date(preview.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"), { year: "numeric", month: "long", day: "numeric" })
+    ? new Date(preview.expiresAt).toLocaleDateString(getCurrentUiLocale(), { year: "numeric", month: "long", day: "numeric" })
     : "";
   const destination = entryDestinationCopy(entryContext);
   const onboardingPresetId = parseProductionRolePresetId(packagePresetHint);
@@ -182,11 +182,11 @@ export function TeamWorkspaceJoinPage() {
         {tokenReady && <span className="mt-2 block">{bt("이메일 인증을 확인하러 이 화면을 떠나도 괜찮아요. 같은 탭으로 돌아오면 입력한 코드가 그대로 복원돼요. 코드는 탭을 닫으면 사라지고 주소창이나 기기에 저장되지 않아요.", "It's fine to leave this sheet to check your verification email. Come back to this same tab and your code will be restored as-is. The code disappears when the tab closes and is never stored in the address bar or on your device.")}</span>}</p>}
       {previewState.kind === "loading" && <p role="status" className="mb-4 rounded-xl border border-line bg-raised px-3 py-2 text-sm text-fg-2">{bt("초대 정보를 확인하고 있어요…", "Checking your invite…")}</p>}
       {preview && !preview.alreadyMember && <div role="status" className="mb-4 rounded-xl border border-accent/40 bg-accent-soft/40 p-3">
-        <p className="text-sm font-bold">{bt(`${preview.workspaceName} 팀에 ${previewRoleLabel} 역할로 초대받았어요`, `You're invited to ${preview.workspaceName} as a ${previewRoleLabel}`)}</p>
-        <p className="mt-1 text-sm leading-6 text-fg-2">{bt(`${preview.inviterName}님이 보낸 초대예요. ${previewExpiresLabel}까지 수락할 수 있어요.`, `Invited by ${preview.inviterName}. You can accept until ${previewExpiresLabel}.`)}</p>
+        <p className="text-sm font-bold">{formatI18nTemplate(bt("{v0} 팀에 {v1} 역할로 초대받았어요", "You're invited to {v0} as a {v1}"), { v0: preview.workspaceName, v1: previewRoleLabel })}</p>
+        <p className="mt-1 text-sm leading-6 text-fg-2">{formatI18nTemplate(bt("{v0}님이 보낸 초대예요. {v1}까지 수락할 수 있어요.", "Invited by {v0}. You can accept until {v1}."), { v0: preview.inviterName, v1: previewExpiresLabel })}</p>
       </div>}
       {preview && preview.alreadyMember && <div role="status" className="mb-4 rounded-xl border border-accent/40 bg-accent-soft/40 p-3">
-        <p className="text-sm font-bold">{bt(`이미 ${preview.workspaceName} 팀에 합류해 있어요`, `You're already a member of ${preview.workspaceName}`)}</p>
+        <p className="text-sm font-bold">{formatI18nTemplate(bt("이미 {v0} 팀에 합류해 있어요", "You're already a member of {v0}"), { v0: preview.workspaceName })}</p>
         <p className="mt-1 text-sm leading-6 text-fg-2">{bt("다시 수락할 필요 없이 팀 공간으로 바로 이동할 수 있어요.", "No need to accept again — you can go straight to the team space.")}{" "}
           <Link className="inline-flex min-h-11 items-center px-1 font-semibold underline" to={studioSpatialInviteDestination(entryContext, preview.workspaceId)}>{bt("팀 공간으로 이동", "Open the team space")}</Link></p>
       </div>}

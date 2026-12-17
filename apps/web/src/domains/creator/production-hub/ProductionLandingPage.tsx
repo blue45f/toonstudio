@@ -64,7 +64,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
@@ -223,7 +223,7 @@ function PortfolioSection({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <ProductionPill tone={bucket.tone}>{bt(bucket.label.ko, bucket.label.en)}</ProductionPill>
-                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"), bt("ko-KR", "en-US"))}</span>
+                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"), getCurrentUiLocale())}</span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-fg">{item.taskTitle}</p>
                     <p className="mt-1 truncate text-xs tabular-nums text-fg-3">

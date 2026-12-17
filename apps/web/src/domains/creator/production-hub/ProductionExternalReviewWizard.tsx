@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { ProductionReviewAdvisorVoiceCard } from "./ProductionReviewAdvisorVoiceCard";
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
 import { productionErrorMessage } from "./production-error-message";
+import { hubText } from "./production-hub-text";
 
 export type ExternalReviewPermissionPreset = "viewer" | "commenter" | "approver";
 
@@ -141,7 +142,7 @@ export function ProductionExternalReviewWizard({
                   value={label}
                   maxLength={40}
                   onChange={(event) => setLabel(event.target.value)}
-                  placeholder="예: 편집부 최종 검수"
+                  placeholder={hubText("예: 편집부 최종 검수")}
                 />
               </label>
               {!canProceedFromStep0 ? (
@@ -239,7 +240,7 @@ export function ProductionExternalReviewWizard({
                   readOnly
                   value={link}
                   onFocus={(event) => event.target.select()}
-                  aria-label="외부 검수 링크"
+                  aria-label={hubText("외부 검수 링크")}
                   className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-sm"
                 />
                 <button type="button" className={buttonClass()} onClick={() => void copyLink()}>

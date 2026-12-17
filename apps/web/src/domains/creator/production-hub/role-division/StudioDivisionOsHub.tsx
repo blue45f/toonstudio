@@ -79,7 +79,7 @@ import {
   WorkerInboxView,
 } from "./StudioDivisionOsOpsViews";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const StudioHiatusShieldPanel = lazyRetry(
@@ -236,7 +236,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     const nextSeat = TEAM_DIVISION_PRESETS[nextPreset].seats[0]?.seatId ?? "";
     setActiveSeatId(nextSeat);
     const meta = TEAM_DIVISION_PRESETS[nextPreset];
-    setStatusMessage(bt(`${meta.labelKo} 프리셋 적용됨`, `Applied preset: ${meta.labelEn}`));
+    setStatusMessage(formatI18nTemplate(bt("{v0} 프리셋 적용됨", "Applied preset: {v0}"), { v0: bt(meta.labelKo, meta.labelEn) }));
   };
 
   const handlePartition = (strategy: PartitionStrategy) => {
@@ -251,10 +251,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     setSlices(nextSlices);
     setStitchResult(null);
     setStatusMessage(
-      bt(
-        `${TOTAL_EPISODE_CUTS}컷을 ${nextSlices.length}개 Cut-Slice로 분할했어요.`,
-        `Partitioned ${TOTAL_EPISODE_CUTS} cuts into ${nextSlices.length} Cut-Slices.`,
-      ),
+      formatI18nTemplate(bt("{v0}컷을 {v1}개 Cut-Slice로 분할했어요.", "Partitioned {v0} cut(s) into {v1} Cut-Slice(s)."), { v0: String(TOTAL_EPISODE_CUTS), v1: nextSlices.length }),
     );
   };
 
@@ -266,7 +263,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           : slice,
       ),
     );
-    setStatusMessage(bt(`${sliceId} 슬라이스 승인 완료`, `Approved ${sliceId}`));
+    setStatusMessage(formatI18nTemplate(bt("{v0} 슬라이스 승인 완료", "Approved {v0}"), { v0: sliceId }));
   };
 
   const handleRetakeSlice = (sliceId: string) => {
@@ -282,7 +279,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           : slice,
       ),
     );
-    setStatusMessage(bt(`${sliceId} 리테이크 요청 등록`, `Retake requested on ${sliceId}`));
+    setStatusMessage(formatI18nTemplate(bt("{v0} 리테이크 요청 등록", "Retake requested on {v0}"), { v0: sliceId }));
   };
 
   const handleApproveAllAndStitch = () => {
@@ -398,7 +395,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           : slice,
       ),
     );
-    setStatusMessage(bt(`${sliceId} 검수 제출 완료`, `Submitted ${sliceId} for QA`));
+    setStatusMessage(formatI18nTemplate(bt("{v0} 검수 제출 완료", "Submitted {v0} for QA"), { v0: sliceId }));
   };
 
   const handleCheckoutBinary = (assetPath: string) => {
@@ -453,7 +450,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     setExportedFormat(format);
     setExportedPayload(payload);
     setStatusMessage(
-      bt(`${format.toUpperCase()} 정산서 생성 완료`, `Generated ${format.toUpperCase()} settlement statement.`),
+      formatI18nTemplate(bt("{v0} 정산서 생성 완료", "Generated {v0} settlement statement."), { v0: String(format.toUpperCase()) }),
     );
   };
 
@@ -471,7 +468,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       ttlHours: 48,
     });
     setScopedLink(nextLink);
-    setStatusMessage(bt(`48시간 외주 스코프 링크 발급: ${nextLink.token}`, `Issued 48h scoped link: ${nextLink.token}`));
+    setStatusMessage(formatI18nTemplate(bt("48시간 외주 스코프 링크 발급: {v0}", "Issued 48h scoped link: {v0}"), { v0: String(nextLink.token) }));
   };
 
   const handleRunForensicWatermark = () => {
@@ -516,10 +513,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
               </span>
             </div>
             <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
-              {bt(
-                `${aggregate.title} · 컷 분할, RBAC, 5주 매트릭스, AD 5종 QA, Studio No.9 인세·포렌식 워터마크 통합`,
-                `${aggregate.title} · Cut-Slice, RBAC, 5-week matrix, AD 5-point QA, Studio No.9 royalty, forensic watermark`,
-              )}
+              {formatI18nTemplate(bt("{v0} · 컷 분할, RBAC, 5주 매트릭스, AD 5종 QA, Studio No.9 인세·포렌식 워터마크 통합", "{v0} · Cut-Slice, RBAC, 5-week matrix, AD 5-point QA, Studio No.9 royalty, forensic watermark"), { v0: aggregate.title })}
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("팀 규모 분업 프리셋", "Team scale division presets")}>
@@ -600,7 +594,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
               setDelayHours(hours);
               setStatusMessage(
                 hours > 0
-                  ? bt(`13화 명암 공정 +${hours}h 지연 파급 시뮬레이션 실행`, `Simulated +${hours}h delay ripple on Ep.13 Shade.`)
+                  ? formatI18nTemplate(bt("13화 명암 공정 +{v0}h 지연 파급 시뮬레이션 실행", "Simulated +{v0}h delay ripple on Ep.13 Shade."), { v0: hours })
                   : bt("지연 시뮬레이션을 초기화했어요.", "Reset delay simulation."),
               );
             }}
@@ -615,10 +609,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
             reviewSession={reviewSession}
             onRunQa={() =>
               setStatusMessage(
-                bt(
-                  `AD 5종 자동 검수 완료: 통과 ${qaReport.passCount} · 경고 ${qaReport.warnCount} · 차단 ${qaReport.failCount}`,
-                  `AD 5-point QA complete: ${qaReport.passCount} pass, ${qaReport.warnCount} warn, ${qaReport.failCount} fail.`,
-                ),
+                formatI18nTemplate(bt("AD 5종 자동 검수 완료: 통과 {v0} · 경고 {v1} · 차단 {v2}", "AD 5-point QA complete: {v0} pass, {v1} warn, {v2} fail."), { v0: qaReport.passCount, v1: qaReport.warnCount, v2: qaReport.failCount }),
               )
             }
             onReplaceNcAsset={handleReplaceNcAsset}

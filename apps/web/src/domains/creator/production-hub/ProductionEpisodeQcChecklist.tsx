@@ -15,7 +15,7 @@ import { buildStudioPublishHrefFromChecklist } from "./production-publish-qc-lin
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function targetPath(projectId: string, episodeId: string, target: ProductionSurfaceTarget): string {
@@ -109,22 +109,21 @@ export function ProductionEpisodeQcChecklist({
       action={(
         <span className="flex flex-wrap items-center gap-1.5">
           {releaseDay ? <ProductionPill>{checklist.published
-            ? bt(`공개 일정 ${releaseDay}`, `Release date ${releaseDay}`)
-            : bt(`공개 예정 ${releaseDay}`, `Planned release ${releaseDay}`)}</ProductionPill> : null}
+            ? formatI18nTemplate(bt("공개 일정 {v0}", "Release date {v0}"), { v0: releaseDay })
+            : formatI18nTemplate(bt("공개 예정 {v0}", "Planned release {v0}"), { v0: releaseDay })}</ProductionPill> : null}
           <ProductionPill tone={checklist.published || checklist.ready ? "success" : "danger"}>
             {checklist.published
               ? bt("게시 완료", "Published")
               : checklist.ready
                 ? bt("게시 준비 완료", "Ready to publish")
-                : bt(`막힌 항목 ${checklist.blockedCount}개`, `${checklist.blockedCount} blocked`)}
+                : formatI18nTemplate(bt("막힌 항목 {v0}개", "{v0} blocked"), { v0: checklist.blockedCount })}
           </ProductionPill>
         </span>
       )}
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-2">
         <span className="tabular-nums">
-          {bt(`점검 ${checklist.applicableCount}개 중 ${checklist.passedCount}개 통과`,
-            `${checklist.passedCount} of ${checklist.applicableCount} checks passed`)}
+          {formatI18nTemplate(bt("점검 {v0}개 중 {v1}개 통과", "{v1} of {v0} check(s) passed"), { v0: checklist.applicableCount, v1: checklist.passedCount })}
         </span>
         {checklist.applicableCount > 0 && (
           <div className="flex min-w-[7rem] flex-1 gap-1" aria-hidden="true">
@@ -142,7 +141,7 @@ export function ProductionEpisodeQcChecklist({
       {checked.length > 0 && (
         <details key={episodeId} className="mt-2">
           <summary className="min-h-11 cursor-pointer py-3 text-sm text-fg-2">
-            {bt(`통과 ${checklist.passedCount}개 · 해당 없음 ${skipped}개`, `${checklist.passedCount} passed · ${skipped} not applicable`)}
+            {formatI18nTemplate(bt("통과 {v0}개 · 해당 없음 {v1}개", "{v0} passed · {v1} not applicable"), { v0: checklist.passedCount, v1: String(skipped) })}
           </summary>
           <ul className="grid gap-2 lg:grid-cols-2">
             {checked.map((item) => <QcItemRow key={item.id} aggregate={aggregate} episodeId={episodeId} item={item} />)}

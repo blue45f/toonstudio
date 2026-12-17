@@ -5,7 +5,7 @@ import { StudioScopedWriteManagementCommandSchema, type StudioScopedEntity, type
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { isAppApiError } from "@/platform/api-error";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioSharedDocument } from "../workspace/shared-document-client";
 import { getStudioTeam, type StudioTeamMember } from "../workspace/team-client";
 import { getStudioScopedWritePolicy, manageStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
@@ -192,7 +192,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
         <fieldset disabled={disabled || !page} className="max-h-72 space-y-1 overflow-auto rounded-lg border border-line p-2">
           <legend className="px-1 text-sm font-semibold">{bt("담당할 기존 레이어·요소", "Existing layers and elements to assign")}</legend>
           <label className="block text-sm">{bt("레이어·요소 이름 또는 실제 ID 찾기", "Find a layer or element by name or actual ID")}<input className={FIELD} type="search" value={entityQuery} onChange={(event) => { searchEntities(event.target.value); pageEntities(0); }} /></label>
-          <p className="text-xs text-fg-2">{bt(`${selectedEntities.length}개 선택 · 검색 결과 ${matchingEntities.length}개`, `${selectedEntities.length} selected · ${matchingEntities.length} results`)}</p>
+          <p className="text-xs text-fg-2">{formatI18nTemplate(bt("{v0}개 선택 · 검색 결과 {v1}개", "{v0} selected · {v1} result(s)"), { v0: selectedEntities.length, v1: matchingEntities.length })}</p>
           {displayedEntities.map((entity) => <label key={entityKey(entity)} className="flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={selectedKeys.has(entityKey(entity))} disabled={entity.kind === "surface" && entity.consumerKeys?.some((key) => !selectedKeys.has(key))} onChange={(event) => {
               const selected = new Set(entities), keys = entity.kind === "group" ? [entityKey(entity), ...(page?.entities.filter((child) => child.groupId === entity.id).map(entityKey) ?? [])] : [entityKey(entity)];
@@ -241,10 +241,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
           return (
             <div className="rounded-xl border border-accent/30 bg-accent-soft/20 p-2.5 text-xs text-fg-2">
               <p className="font-semibold text-fg">
-                {bt(
-                  `선택 직군(${roleTypeLabel(selectedRole.roleType, bt)}) 권장 편집 레이어 그룹: ${profile.allowedLayerGroups.join(", ")}`,
-                  `Recommended layer groups for ${roleTypeLabel(selectedRole.roleType, bt)}: ${profile.allowedLayerGroups.join(", ")}`,
-                )}
+                {formatI18nTemplate(bt("선택 직군({v0}) 권장 편집 레이어 그룹: {v1}", "Recommended layer groups for {v0}: {v1}"), { v0: String(roleTypeLabel(selectedRole.roleType, bt)), v1: profile.allowedLayerGroups.join(", ") })}
               </p>
               <p className="mt-0.5 text-xs text-fg-3">{profile.summaryKo}</p>
             </div>

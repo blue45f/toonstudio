@@ -13,7 +13,7 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SAMPLE_OVERVIEW = "/production/projects/sample-project/overview";
 const ROLE_LABELS: Record<NonNullable<ProductionProjectAccess["role"]>, readonly [string, string]> = {
@@ -88,7 +88,7 @@ function DirectoryProjects({ projects }: { readonly projects: readonly Productio
           <input ref={searchInput} type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder={bt("프로젝트 이름 검색", "Search project names")} className="min-h-11 w-full rounded-xl border border-line bg-card pr-3 pl-9 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
         <p role="status" aria-atomic="true" className="py-1 text-sm tabular-nums text-fg-2">
-          {normalizedQuery ? bt(`${projects.length}개 중 ${matches.length}개`, `${matches.length} of ${projects.length} projects`) : bt(`${projects.length}개 프로젝트`, `${projects.length} projects`)}
+          {normalizedQuery ? formatI18nTemplate(bt("{v0}개 중 {v1}개", "{v1} of {v0} project(s)"), { v0: projects.length, v1: matches.length }) : formatI18nTemplate(bt("{v0}개 프로젝트", "{v0} project(s)"), { v0: projects.length })}
         </p>
       </div>
 

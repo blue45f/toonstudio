@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   DEFAULT_RELEASE_INTERVAL_DAYS,
@@ -51,14 +51,14 @@ export function SerializationBufferShield({
           ? <ShieldCheck size={16} aria-hidden className="text-good" />
           : <ShieldAlert size={16} aria-hidden className={digest.level === "empty" ? "text-danger" : "text-warn"} />}
         <strong className="text-sm font-bold text-fg">
-          {bt(`연재 버퍼 ${digest.bufferedReleases}회`, `Buffer: ${digest.bufferedReleases} release(s)`)}
+          {formatI18nTemplate(bt("연재 버퍼 {v0}회", "Buffer: {v0} release(s)"), { v0: String(digest.bufferedReleases) })}
         </strong>
         <span className="text-sm text-fg-2">
-          {bt(`약 ${digest.bufferedDays}일분`, `about ${digest.bufferedDays} day(s)`)}
+          {formatI18nTemplate(bt("약 {v0}일분", "about {v0} day(s)"), { v0: digest.bufferedDays })}
         </span>
         {digest.unknownEpisodeCount > 0 ? (
           <span className="text-xs font-semibold text-fg-3">
-            {bt(`판정 불가 ${digest.unknownEpisodeCount}화 제외`, `${digest.unknownEpisodeCount} unassessed episode(s) excluded`)}
+            {formatI18nTemplate(bt("판정 불가 {v0}화 제외", "{v0} unassessed episode(s) excluded"), { v0: digest.unknownEpisodeCount })}
           </span>
         ) : null}
       </div>
@@ -70,10 +70,7 @@ export function SerializationBufferShield({
         </p>
       ) : (
         <p className="mt-2 text-sm leading-6 text-fg-2">
-          {bt(
-            `안전선 위에 있어요. 이 속도면 ${digest.projectedEmptyDate ?? "-"}까지 게시를 이어갈 수 있어요.`,
-            `Above your safety line. At this pace releases are covered until ${digest.projectedEmptyDate ?? "-"}.`,
-          )}
+          {formatI18nTemplate(bt("안전선 위에 있어요. 이 속도면 {v0}까지 게시를 이어갈 수 있어요.", "Above your safety line. At this pace releases are covered until {v0}."), { v0: digest.projectedEmptyDate ?? "-" })}
         </p>
       )}
 
@@ -105,14 +102,8 @@ export function SerializationBufferShield({
         </div>
         <p className="mt-3 text-sm leading-6 text-fg-2" role="status">
           {scenario.gapReleases === 0
-            ? bt(
-                `버퍼만으로 ${scenario.coveredByBufferWeeks}주를 버틸 수 있어요. 복귀일은 ${scenario.resumeDate}예요.`,
-                `The buffer alone covers ${scenario.coveredByBufferWeeks} week(s). You would return on ${scenario.resumeDate}.`,
-              )
-            : bt(
-                `버퍼로 ${scenario.coveredByBufferWeeks}주를 버티고, ${scenario.gapReleases}회는 결방돼요. 버퍼 소진일은 ${scenario.bufferRunsOutOn ?? "-"}, 복귀일은 ${scenario.resumeDate}예요.`,
-                `The buffer covers ${scenario.coveredByBufferWeeks} week(s); ${scenario.gapReleases} release(s) would be missed. Buffer runs out on ${scenario.bufferRunsOutOn ?? "-"}; return on ${scenario.resumeDate}.`,
-              )}
+            ? formatI18nTemplate(bt("버퍼만으로 {v0}주를 버틸 수 있어요. 복귀일은 {v1}예요.", "The buffer alone covers {v0} week(s). You would return on {v1}."), { v0: String(scenario.coveredByBufferWeeks), v1: scenario.resumeDate })
+            : formatI18nTemplate(bt("버퍼로 {v0}주를 버티고, {v1}회는 결방돼요. 버퍼 소진일은 {v2}, 복귀일은 {v3}예요.", "The buffer covers {v0} week(s); {v1} release(s) would be missed. Buffer runs out on {v2}; return on {v3}."), { v0: String(scenario.coveredByBufferWeeks), v1: String(scenario.gapReleases), v2: scenario.bufferRunsOutOn ?? "-", v3: scenario.resumeDate })}
         </p>
       </details>
     </div>

@@ -29,7 +29,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /**
  * 승인 자격이 있는 첫 배정을 고른다 (회차 룸과 같은 규칙: 다른 사람 이름으로 기록하지 않는다).
@@ -125,8 +125,8 @@ export function ReviewPlaylistPanel({
       items: queue.map(({ episode, plan, openQuestions }) => ({
         id: `episode:${episode.episodeId}`,
         episodeId: episode.episodeId,
-        episodeLabel: plan ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`) : episode.episodeId,
-        versionLabel: plan ? bt(`기획 ${plan.revision}판`, `Plan v${plan.revision}`) : bt("기획 없음", "No plan"),
+        episodeLabel: plan ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title }) : episode.episodeId,
+        versionLabel: plan ? formatI18nTemplate(bt("기획 {v0}판", "Plan v{v0}"), { v0: plan.revision }) : bt("기획 없음", "No plan"),
         // 표면 단계에서는 회차 단위 미해결 수를 우선순위 가중으로 쓴다 (핀 수는 회차 룸 기준).
         openPinCount: openQuestions,
       })),
@@ -215,12 +215,9 @@ export function ReviewPlaylistPanel({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
               <p aria-live="polite">
-                {bt(
-                  `판정 ${progress.decided}/${progress.total} · 승인 ${progress.approved} · 수정 요청 ${progress.changesRequested} · 건너뜀 ${progress.skipped}`,
-                  `${progress.decided}/${progress.total} decided · ${progress.approved} approved · ${progress.changesRequested} changes · ${progress.skipped} skipped`,
-                )}
+                {formatI18nTemplate(bt("판정 {v0}/{v1} · 승인 {v2} · 수정 요청 {v3} · 건너뜀 {v4}", "{v0}/{v1} decided · {v2} approved · {v3} change(s) · {v4} skipped"), { v0: String(progress.decided), v1: progress.total, v2: String(progress.approved), v3: String(progress.changesRequested), v4: String(progress.skipped) })}
                 {progress.pending > 0
-                  ? bt(` · 남은 열린 질문 ${progress.remainingOpenPins}개`, ` · ${progress.remainingOpenPins} open questions left`)
+                  ? formatI18nTemplate(bt(" · 남은 열린 질문 {v0}개", " · {v0} open questions left"), { v0: progress.remainingOpenPins })
                   : null}
               </p>
               {progress.decided > 0 ? (
@@ -253,14 +250,14 @@ export function ReviewPlaylistPanel({
           {current ? (
             <div className="rounded-2xl border border-accent/40 bg-accent-soft p-4">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
-                {bt(`지금 검수 중 · ${currentIndex + 1}/${progress.total}`, `Now reviewing · ${currentIndex + 1}/${progress.total}`)}
+                {formatI18nTemplate(bt("지금 검수 중 · {v0}/{v1}", "Now reviewing · {v0}/{v1}"), { v0: String(currentIndex + 1), v1: progress.total })}
               </p>
               <p className="mt-1.5 text-sm font-bold text-fg">
                 {current.episodeLabel}
                 <span className="ml-2 text-xs font-semibold text-fg-2">{current.versionLabel}</span>
               </p>
               {current.openPinCount > 0 ? (
-                <p className="mt-1 text-xs text-fg-2">{bt(`답을 기다리는 질문 ${current.openPinCount}개가 있어요.`, `${current.openPinCount} questions are waiting for answers.`)}</p>
+                <p className="mt-1 text-xs text-fg-2">{formatI18nTemplate(bt("답을 기다리는 질문 {v0}개가 있어요.", "Questions waiting for answers: {v0}."), { v0: current.openPinCount })}</p>
               ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
@@ -302,10 +299,7 @@ export function ReviewPlaylistPanel({
               ) : null}
               {topPriority && topPriority.id !== current.id ? (
                 <p className="mt-2 text-xs text-fg-2">
-                  {bt(
-                    `열린 질문이 가장 많은 항목은 ${topPriority.episodeLabel}(${topPriority.openPinCount}개)예요.`,
-                    `The item with the most open questions is ${topPriority.episodeLabel} (${topPriority.openPinCount}).`,
-                  )}
+                  {formatI18nTemplate(bt("열린 질문이 가장 많은 항목은 {v0}({v1}개)예요.", "The item with the most open questions is {v0} ({v1})."), { v0: topPriority.episodeLabel, v1: topPriority.openPinCount })}
                 </p>
               ) : null}
             </div>
@@ -328,7 +322,7 @@ export function ReviewPlaylistPanel({
                 <span className="min-w-0 flex-1 truncate font-semibold text-fg">{item.episodeLabel}</span>
                 <span className="text-fg-3">{item.versionLabel}</span>
                 {item.openPinCount > 0 ? (
-                  <span className="text-fg-3">{bt(`열린 질문 ${item.openPinCount}`, `${item.openPinCount} open`)}</span>
+                  <span className="text-fg-3">{formatI18nTemplate(bt("열린 질문 {v0}", "{v0} open"), { v0: item.openPinCount })}</span>
                 ) : null}
                 {index === currentIndex ? (
                   <ProductionPill tone="accent">{bt("검수 중", "Reviewing")}</ProductionPill>

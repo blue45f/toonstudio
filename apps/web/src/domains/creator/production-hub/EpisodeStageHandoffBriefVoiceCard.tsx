@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from "lucid
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -147,10 +147,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
         <div className="flex flex-wrap items-center gap-2">
           <Scale className="size-4 text-accent" aria-hidden="true" />
           <span className="font-bold">
-            {bt(
-              `30초 [${report.stageLabel}] 인계 브리프 · 파트너 말투 메모`,
-              `30s [${report.stageLabel}] Handoff Brief · Partner Voice Memo`,
-            )}
+            {formatI18nTemplate(bt("30초 [{v0}] 인계 브리프 · 파트너 말투 메모", "30s [{v0}] Handoff Brief · Partner Voice Memo"), { v0: report.stageLabel })}
           </span>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${

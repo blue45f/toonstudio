@@ -17,6 +17,7 @@ import {
   type StudioAssistantNode,
 } from "./production-studio-erp-bottleneck-model";
 import { ProductionErpBottleneckPerspectivesCard } from "./ProductionErpBottleneckPerspectivesCard";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_SERIES_FLEET: readonly SerializedSeriesErpEntry[] = [
   {
@@ -336,7 +337,7 @@ export function ProductionStudioErpBottleneckSuite() {
 
   return (
     <section
-      aria-label="투니스트(Toonist) 및 대형 웹툰 스튜디오 전용 ERP (재담미디어, 케나즈, 스피노프) 동시 연재작, 채색 지연, 어시스턴트 병목 관제"
+      aria-label={hubText("투니스트(Toonist) 및 대형 웹툰 스튜디오 전용 ERP (재담미디어, 케나즈, 스피노프) 동시 연재작, 채색 지연, 어시스턴트 병목 관제")}
       data-testid="production-studio-erp-bottleneck-suite"
       style={{
         display: "grid",
@@ -372,7 +373,7 @@ export function ProductionStudioErpBottleneckSuite() {
           </label>
 
           <select
-            aria-label="케나즈 7단계 공정 필터"
+            aria-label={hubText("케나즈 7단계 공정 필터")}
             data-testid="erp-stage-filter-select"
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value as KenazSevenStageKey | "all")}
@@ -625,7 +626,7 @@ export function ProductionStudioErpBottleneckSuite() {
                 작품명(30자 이내):{" "}
                 <input
                   type="text"
-                  aria-label="에이툰 투고 작품명"
+                  aria-label={hubText("에이툰 투고 작품명")}
                   data-testid="atoon-pitch-title-input"
                   value={pitchTitle}
                   onChange={(e) => setPitchTitle(e.target.value)}
@@ -636,7 +637,7 @@ export function ProductionStudioErpBottleneckSuite() {
                 대표 배너 가로(px):{" "}
                 <input
                   type="number"
-                  aria-label="에이툰 대표 배너 가로 픽셀"
+                  aria-label={hubText("에이툰 대표 배너 가로 픽셀")}
                   data-testid="atoon-banner-width-input"
                   value={pitchBannerWidth}
                   onChange={(e) => setPitchBannerWidth(Number(e.target.value) || 0)}
@@ -657,7 +658,7 @@ export function ProductionStudioErpBottleneckSuite() {
               월간 플랫폼 총매출(원):{" "}
               <input
                 type="number"
-                aria-label="월간 플랫폼 총매출"
+                aria-label={hubText("월간 플랫폼 총매출")}
                 data-testid="studio-gross-revenue-input"
                 value={grossRevenueKrw}
                 onChange={(e) => setGrossRevenueKrw(Number(e.target.value) || 0)}

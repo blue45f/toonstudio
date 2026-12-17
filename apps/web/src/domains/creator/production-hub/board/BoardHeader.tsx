@@ -5,7 +5,7 @@ import { ChevronDown, Plus, Settings2, Workflow } from "lucide-react";
 import { productionText, useProductionCopy } from "../production-workboard-copy";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -62,7 +62,7 @@ export function BoardHeader({
                 {productionText("개")}
               </span>
             </p>
-            <p className="text-xs text-fg-3">{total ? bt(`${completion}% 완료 · 보관 제외`, `${completion}% done · excl. archived`) : bt("아직 진행할 작업이 없어요", "Nothing in progress yet")}</p>
+            <p className="text-xs text-fg-3">{total ? formatI18nTemplate(bt("{v0}% 완료 · 보관 제외", "{v0}% done · excl. archived"), { v0: String(completion) }) : bt("아직 진행할 작업이 없어요", "Nothing in progress yet")}</p>
           </div>
           <progress
             aria-label={productionText("작업 완료율")}
@@ -118,7 +118,7 @@ export function BoardHeader({
               v{profile.revision} {productionText("· 동시 진행 작업 수")}
               {fullCount > 0 ? (
                 <span className="rounded-full bg-warn/15 px-2 py-0.5 font-bold text-warn">
-                  {bt(`한도 도달 ${fullCount}`, `${fullCount} at limit`)}
+                  {formatI18nTemplate(bt("한도 도달 {v0}", "{v0} at limit"), { v0: fullCount })}
                 </span>
               ) : null}
               <ChevronDown size={15} aria-hidden="true" className="transition-transform group-open/wip:rotate-180 motion-reduce:transition-none" />

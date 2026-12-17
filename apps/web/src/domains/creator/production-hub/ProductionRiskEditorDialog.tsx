@@ -23,6 +23,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { productionScopeEpisodeId } from "./production-scope-episode";
+import { hubText } from "./production-hub-text";
 
 interface ProductionRiskEditorDialogProps {
   readonly open: boolean;
@@ -269,7 +270,7 @@ export function ProductionRiskEditorDialog({
     <div ref={dialogRef} className="fixed inset-0 z-[120] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6">
       <button
         type="button"
-        aria-label="위험 편집 창 닫기"
+        aria-label={hubText("위험 편집 창 닫기")}
         tabIndex={-1}
         className="absolute inset-0 cursor-default"
         disabled={saving}
@@ -298,7 +299,7 @@ export function ProductionRiskEditorDialog({
           </div>
           <button
             type="button"
-            aria-label="닫기"
+            aria-label={hubText("닫기")}
             className={buttonClass({ variant: "ghost", size: "sm" })}
             disabled={saving}
             onClick={onClose}
@@ -318,7 +319,7 @@ export function ProductionRiskEditorDialog({
                 maxLength={240}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm font-bold text-fg outline-none focus:border-accent disabled:opacity-65"
-                placeholder="예: 14화 채색 일정 초과 가능성"
+                placeholder={hubText("예: 14화 채색 일정 초과 가능성")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -330,7 +331,7 @@ export function ProductionRiskEditorDialog({
                 rows={3}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg outline-none focus:border-accent disabled:opacity-65"
-                placeholder="어떤 조건에서 발생하며 회차, 게시, 후행 작업에 어떤 영향을 주는지 기록하세요."
+                placeholder={hubText("어떤 조건에서 발생하며 회차, 게시, 후행 작업에 어떤 영향을 주는지 기록하세요.")}
               />
             </label>
             <label className="block">
@@ -456,7 +457,7 @@ export function ProductionRiskEditorDialog({
                 onChange={(event) => setDraftValue("trigger", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg disabled:opacity-65"
-                placeholder="예: 채색 진척률이 금요일 18시까지 70% 미만"
+                placeholder={hubText("예: 채색 진척률이 금요일 18시까지 70% 미만")}
               />
             </label>
             <label className="block">
@@ -477,7 +478,7 @@ export function ProductionRiskEditorDialog({
                 disabled={!manualFieldsEditable || saving}
                 rows={3}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="한 줄에 하나씩 입력하세요."
+                placeholder={hubText("한 줄에 하나씩 입력하세요.")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -489,7 +490,7 @@ export function ProductionRiskEditorDialog({
                 rows={3}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="발생 가능성 또는 영향을 줄이기 위해 지금 할 일을 기록하세요."
+                placeholder={hubText("발생 가능성 또는 영향을 줄이기 위해 지금 할 일을 기록하세요.")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -500,7 +501,7 @@ export function ProductionRiskEditorDialog({
                 disabled={saving}
                 rows={3}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="위험이 실제 발생했을 때 적용할 대안을 기록하세요."
+                placeholder={hubText("위험이 실제 발생했을 때 적용할 대안을 기록하세요.")}
               />
             </label>
           </div>

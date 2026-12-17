@@ -18,6 +18,8 @@ import {
   type ShotGridPublishedAsset,
   type ShotGridStatusCode,
 } from "./production-shotgrid-media-matrix-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const STATUS_CYCLE_OPTIONS: readonly ShotGridStatusCode[] = [
   "wtg",
@@ -171,7 +173,7 @@ export function ProductionShotGridMediaMatrixSuite() {
 
   return (
     <section
-      aria-label="컷 버전 이력 및 공용 소재 최신 반영 현황"
+      aria-label={hubText("컷 버전 이력 및 공용 소재 최신 반영 현황")}
       data-testid="shotgrid-version-lineage-suite"
       className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-5"
     >
@@ -380,7 +382,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             <label className="flex items-center gap-1 text-fg-2">
               <span>기준 버전(A):</span>
               <select
-                aria-label="기준 버전 A 선택"
+                aria-label={hubText("기준 버전 A 선택")}
                 data-testid="shotgrid-compare-select-a"
                 value={compareVersionAId}
                 onChange={(e) => setCompareVersionAId(e.target.value)}
@@ -396,7 +398,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             <label className="flex items-center gap-1 text-fg-2">
               <span>비교 버전(B):</span>
               <select
-                aria-label="비교 버전 B 선택"
+                aria-label={hubText("비교 버전 B 선택")}
                 data-testid="shotgrid-compare-select-b"
                 value={compareVersionBId}
                 onChange={(e) => setCompareVersionBId(e.target.value)}
@@ -505,7 +507,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                     return (
                       <td key={stepMeta.step} className="border-b border-line px-2.5 py-2">
                         <select
-                          aria-label={`${row.cutCode} ${stepMeta.labelKo} 상태`}
+                          aria-label={formatI18nTemplate(hubText("{v0} {v1} 상태"), { v0: row.cutCode, v1: String(stepMeta.labelKo) })}
                           data-testid={`shotgrid-matrix-cell-${row.cutCode}-${stepMeta.step}`}
                           value={currentStatus}
                           onChange={(e) =>

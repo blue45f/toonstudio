@@ -27,7 +27,7 @@ import {
   useState,
 } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./process-compare.css";
 import {
@@ -334,10 +334,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
     setSources(result.sources);
     setLayout(2);
     setMode("panes");
-    const text = bt(
-      `${label.ko}: ${result.current.processLabel} · ${result.current.revisionLabel} ↔ ${result.counterpart.processLabel} · ${result.counterpart.revisionLabel}`,
-      `${label.en}: ${result.current.processLabel} · ${result.current.revisionLabel} ↔ ${result.counterpart.processLabel} · ${result.counterpart.revisionLabel}`,
-    );
+    const text = formatI18nTemplate(bt("{v0}: {v1} · {v2} ↔ {v3} · {v4}", "{v0}: {v1} · {v2} ↔ {v3} · {v4}"), { v0: bt(label.ko, label.en), v1: String(result.current.processLabel), v2: String(result.current.revisionLabel), v3: String(result.counterpart.processLabel), v4: String(result.counterpart.revisionLabel) });
     setPresetMessage({ tone: "ok", text });
     setLiveMessage(text);
   }, [bt, poolItems, sources]);
@@ -839,7 +836,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
                   step={0.01}
                   value={offset.dx}
                   onChange={(e) => setOffsets((prev) => setProcessComparePaneOffset(prev, key, { dx: Number(e.target.value), dy: offset.dy }))}
-                  aria-label={bt(`${index + 1}번 페인 가로 정렬 오프셋`, `Pane ${index + 1} horizontal alignment offset`)}
+                  aria-label={formatI18nTemplate(bt("{v0}번 페인 가로 정렬 오프셋", "Pane {v0} horizontal alignment offset"), { v0: String(index + 1) })}
                 />
               </label>
               <label>
@@ -851,7 +848,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
                   step={0.01}
                   value={offset.dy}
                   onChange={(e) => setOffsets((prev) => setProcessComparePaneOffset(prev, key, { dx: offset.dx, dy: Number(e.target.value) }))}
-                  aria-label={bt(`${index + 1}번 페인 세로 정렬 오프셋`, `Pane ${index + 1} vertical alignment offset`)}
+                  aria-label={formatI18nTemplate(bt("{v0}번 페인 세로 정렬 오프셋", "Pane {v0} vertical alignment offset"), { v0: String(index + 1) })}
                 />
               </label>
               <span className="pcv-align-val">{`${Math.round(offset.dx * 100)}%, ${Math.round(offset.dy * 100)}%`}</span>

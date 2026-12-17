@@ -26,7 +26,7 @@ import type {
   SettlementModelMode,
 } from "./studio-royalty-ledger";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function sliceStatusTone(status: CutSlicePacket["status"]): "good" | "warn" | "bad" | "accent" {
   if (status === "approved") return "good";
@@ -89,10 +89,7 @@ export function WorkerInboxView({
               {bt("8레이어 폴더 RBAC 쓰기 가드", "8-Folder Layer Authority RBAC Guard")}
             </h3>
             <p className="text-xs text-fg-2 [word-break:keep-all]">
-              {bt(
-                `현재 좌석 겸임 직군: ${activeRoles.map((r) => DIVISION_ROLE_METADATA[r].shortKo).join(", ")}`,
-                `Assigned roles: ${activeRoles.map((r) => DIVISION_ROLE_METADATA[r].shortEn).join(", ")}`,
-              )}
+              {formatI18nTemplate(bt("현재 좌석 겸임 직군: {v0}", "Assigned roles: {v0}"), { v0: activeRoles.map((r) => bt(DIVISION_ROLE_METADATA[r].shortKo, DIVISION_ROLE_METADATA[r].shortEn)).join(", ") })}
             </p>
           </div>
           <label className="flex items-center gap-2 text-xs font-semibold text-fg">
@@ -200,7 +197,7 @@ export function WorkerInboxView({
                   <code className="block truncate font-semibold text-fg">{assetPath}</code>
                   <p className="mt-0.5 text-xs text-fg-2">
                     {lock
-                      ? bt(`${lock.holderName} 단독 점유 중`, `Locked exclusively by ${lock.holderName}`)
+                      ? formatI18nTemplate(bt("{v0} 단독 점유 중", "Locked exclusively by {v0}"), { v0: lock.holderName })
                       : bt("잠금 없음 · 체크아웃 가능", "Unlocked · Available for checkout")}
                   </p>
                 </div>
@@ -291,10 +288,7 @@ export function OutsourceRoyaltyDeskView({
               {bt("스튜디오 공정별 인세 · MG/RS 자동 정산 원장", "Studio Royalty & Korean CP MG/RS Settlement Ledger")}
             </h3>
             <p className="divos-num text-xs text-fg-2">
-              {bt(
-                `총매출 ${statement.grossPlatformRevenueKrw.toLocaleString("ko-KR")}원 · 플랫폼 수수료 ${Math.round(platformFeeRate * 100)}% · 순매출 ${statement.netDistributableRevenueKrw.toLocaleString("ko-KR")}원`,
-                `Gross ₩${statement.grossPlatformRevenueKrw.toLocaleString("en-US")} · Platform Fee ${Math.round(platformFeeRate * 100)}% · Net ₩${statement.netDistributableRevenueKrw.toLocaleString("en-US")}`,
-              )}
+              {formatI18nTemplate(bt("총매출 {v0}원 · 플랫폼 수수료 {v1}% · 순매출 {v2}원", "Gross ₩{v0} · Platform Fee {v1}% · Net ₩{v2}"), { v0: statement.grossPlatformRevenueKrw.toLocaleString(getCurrentUiLocale()), v1: String(Math.round(platformFeeRate * 100)), v2: statement.netDistributableRevenueKrw.toLocaleString(getCurrentUiLocale()) })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -364,11 +358,11 @@ export function OutsourceRoyaltyDeskView({
                   <td className="font-semibold text-fg">{line.name}</td>
                   <td className="text-fg-2">{bt(line.roleLabelKo, line.roleLabelEn)}</td>
                   <td className="divos-num">{line.approvedG3Cuts}</td>
-                  <td className="divos-num">{line.baseCutPayKrw.toLocaleString("ko-KR")}</td>
-                  <td className="divos-num">{line.royaltyOrRsGrossKrw.toLocaleString("ko-KR")}</td>
-                  <td className="divos-num">{line.mgRecoupedThisPeriodKrw.toLocaleString("ko-KR")}</td>
-                  <td className="divos-num">{line.taxDeltaKrw.toLocaleString("ko-KR")}</td>
-                  <td className="divos-num font-bold text-fg">{line.netPayoutKrw.toLocaleString("ko-KR")}</td>
+                  <td className="divos-num">{line.baseCutPayKrw.toLocaleString(getCurrentUiLocale())}</td>
+                  <td className="divos-num">{line.royaltyOrRsGrossKrw.toLocaleString(getCurrentUiLocale())}</td>
+                  <td className="divos-num">{line.mgRecoupedThisPeriodKrw.toLocaleString(getCurrentUiLocale())}</td>
+                  <td className="divos-num">{line.taxDeltaKrw.toLocaleString(getCurrentUiLocale())}</td>
+                  <td className="divos-num font-bold text-fg">{line.netPayoutKrw.toLocaleString(getCurrentUiLocale())}</td>
                 </tr>
               ))}
             </tbody>
@@ -378,7 +372,7 @@ export function OutsourceRoyaltyDeskView({
         {exportedFormat && exportedPayload ? (
           <div data-testid="divos-settlement-export" className="space-y-1">
             <p className="text-xs font-bold text-fg">
-              {bt(`생성된 ${exportedFormat.toUpperCase()} 정산서 미리보기`, `Generated ${exportedFormat.toUpperCase()} Statement Preview`)}
+              {formatI18nTemplate(bt("생성된 {v0} 정산서 미리보기", "Generated {v0} Statement Preview"), { v0: String(exportedFormat.toUpperCase()) })}
             </p>
             <pre className="divos-code-preview divos-num">{exportedPayload}</pre>
           </div>

@@ -19,6 +19,7 @@ import {
   type ProtectedShareConfig,
   type PublishPlatformPreset,
 } from "./production-workspace-governance-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_PLATFORMS: readonly PublishPlatformPreset[] = [
   {
@@ -146,7 +147,7 @@ export function ProductionWorkspaceGovernanceSuite() {
 
   return (
     <section
-      aria-label="연재처, 썸네일 규격, 통합 초대 시트 계산기, 3종 내보내기, 보안 공유 거버넌스"
+      aria-label={hubText("연재처, 썸네일 규격, 통합 초대 시트 계산기, 3종 내보내기, 보안 공유 거버넌스")}
       data-testid="production-workspace-governance-suite"
       style={{
         display: "grid",
@@ -209,7 +210,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <span>규격 이름:</span>
           <input
             type="text"
-            aria-label="새 썸네일 규격 이름"
+            aria-label={hubText("새 썸네일 규격 이름")}
             value={newSpecName}
             onChange={(e) => setNewSpecName(e.target.value)}
             className="min-h-11 text-base lg:text-xs" style={{ width: "10rem", padding: "0.18rem 0.4rem" }}
@@ -218,7 +219,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             가로(px):
             <input
               type="number"
-              aria-label="새 썸네일 가로 픽셀"
+              aria-label={hubText("새 썸네일 가로 픽셀")}
               data-testid="thumbnail-spec-width-input"
               value={newSpecWidth}
               onChange={(e) => setNewSpecWidth(Number(e.target.value) || 0)}
@@ -229,7 +230,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             세로(px):
             <input
               type="number"
-              aria-label="새 썸네일 세로 픽셀"
+              aria-label={hubText("새 썸네일 세로 픽셀")}
               data-testid="thumbnail-spec-height-input"
               value={newSpecHeight}
               onChange={(e) => setNewSpecHeight(Number(e.target.value) || 0)}
@@ -305,7 +306,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             워크스페이스 역할:
             <select
-              aria-label="초대 워크스페이스 역할"
+              aria-label={hubText("초대 워크스페이스 역할")}
               data-testid="invite-workspace-role-select"
               value={workspaceRole}
               onChange={(e) => setWorkspaceRole(e.target.value as GovernanceWorkspaceRole)}
@@ -321,7 +322,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             프로젝트 권한(7단계):
             <select
-              aria-label="초대 프로젝트 권한"
+              aria-label={hubText("초대 프로젝트 권한")}
               data-testid="invite-project-perm-select"
               value={projectPermission}
               onChange={(e) => setProjectPermission(e.target.value as GovernanceProjectPermission)}
@@ -340,7 +341,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             공정 권한(6단계):
             <select
-              aria-label="초대 공정 권한"
+              aria-label={hubText("초대 공정 권한")}
               data-testid="invite-process-perm-select"
               value={processPermission}
               onChange={(e) => setProcessPermission(e.target.value as GovernanceProcessPermission)}
@@ -390,7 +391,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             파일명 접두사:
             <input
               type="text"
-              aria-label="내보내기 파일명 접두사"
+              aria-label={hubText("내보내기 파일명 접두사")}
               value={exportConfig.fileNamePrefix}
               onChange={(e) => setExportConfig((prev) => ({ ...prev, fileNamePrefix: e.target.value }))}
               className="min-h-11 text-base lg:text-xs" style={{ width: "8rem", padding: "0.18rem 0.35rem" }}
@@ -400,7 +401,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             리사이즈 방식:
             <select
-              aria-label="원고 내보내기 리사이즈 방식"
+              aria-label={hubText("원고 내보내기 리사이즈 방식")}
               data-testid="export-resize-mode-select"
               value={exportConfig.resizeMode}
               onChange={(e) =>
@@ -417,7 +418,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             포맷:
             <select
-              aria-label="내보내기 파일 포맷"
+              aria-label={hubText("내보내기 파일 포맷")}
               value={exportConfig.format}
               onChange={(e) =>
                 setExportConfig((prev) => ({ ...prev, format: e.target.value as ManuscriptExportFormat }))
@@ -433,7 +434,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             품질:
             <select
-              aria-label="내보내기 이미지 품질"
+              aria-label={hubText("내보내기 이미지 품질")}
               value={exportConfig.quality}
               onChange={(e) =>
                 setExportConfig((prev) => ({ ...prev, quality: e.target.value as ManuscriptExportQuality }))
@@ -508,7 +509,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             수신인 식별자:
             <input
               type="text"
-              aria-label="보안 공유 수신인 식별자"
+              aria-label={hubText("보안 공유 수신인 식별자")}
               data-testid="protected-share-recipient-input"
               value={shareConfig.recipientIdentifier}
               onChange={(e) => setShareConfig((prev) => ({ ...prev, recipientIdentifier: e.target.value }))}

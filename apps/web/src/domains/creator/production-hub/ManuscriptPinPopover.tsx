@@ -7,7 +7,7 @@
 
 import { useId } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { PinFeedbackEvaluation } from "./draft-pin-feedback-model";
 import {
   useMentionAutocomplete,
@@ -116,7 +116,7 @@ export function ManuscriptPinPopoverShell({
       className="manuscript-pin-popover"
       style={style}
       role="dialog"
-      aria-label={bt(`핀 ${pinNumber} 스레드`, `Pin ${pinNumber} thread`)}
+      aria-label={formatI18nTemplate(bt("핀 {v0} 스레드", "Pin {v0} thread"), { v0: pinNumber })}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="manuscript-pin-popover-head">
@@ -320,7 +320,7 @@ function ManuscriptPinAssigneeField({
   const currentId = pin.assigneeId ?? "";
   if (!onAssign || options.length === 0) {
     return pin.assigneeName ? (
-      <p className="manuscript-pin-assignee-text">{bt(`반영 담당: ${pin.assigneeName}`, `Assignee: ${pin.assigneeName}`)}</p>
+      <p className="manuscript-pin-assignee-text">{formatI18nTemplate(bt("반영 담당: {v0}", "Assignee: {v0}"), { v0: pin.assigneeName })}</p>
     ) : null;
   }
   const missingCurrent = currentId !== "" && !options.some((option) => option.id === currentId);
@@ -329,7 +329,7 @@ function ManuscriptPinAssigneeField({
       <span>{bt("반영 담당", "Assignee")}</span>
       <select
         value={currentId}
-        aria-label={bt(`핀 ${pin.number} 반영 담당`, `Pin ${pin.number} assignee`)}
+        aria-label={formatI18nTemplate(bt("핀 {v0} 반영 담당", "Pin {v0} assignee"), { v0: pin.number })}
         onChange={(event) => onAssign(pin.id, event.target.value || null)}
       >
         <option value="">{bt("지정 안 함", "Unassigned")}</option>

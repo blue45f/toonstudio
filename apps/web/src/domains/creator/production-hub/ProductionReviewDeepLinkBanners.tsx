@@ -17,7 +17,7 @@ import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/contr
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import type { StaleSubmissionDecisionNotice } from "./production-concurrent-review-guard";
@@ -27,6 +27,7 @@ import {
   type PreservedDraftEntry,
   type RoleTransitionSummary,
 } from "./production-role-transition-model";
+import { hubText } from "./production-hub-text";
 
 export function ProductionRoleTransitionBanner({
   transition,
@@ -74,10 +75,7 @@ export function ProductionRoleTransitionBanner({
         <p className="flex flex-wrap items-center gap-1.5 font-semibold text-fg">
           <ShieldAlert className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span>
-            {bt(
-              `역할 변경 안내: ${transition.previousRoleKo} → ${transition.currentRoleKo}`,
-              `Role changed: ${transition.previousRoleEn} → ${transition.currentRoleEn}`,
-            )}
+            {formatI18nTemplate(bt("역할 변경 안내: {v0} → {v1}", "Role changed: {v0} → {v1}"), { v0: bt(transition.previousRoleKo, transition.previousRoleEn), v1: bt(transition.currentRoleKo, transition.currentRoleEn) })}
           </span>
         </p>
         <p className="leading-5 text-fg-2">
@@ -86,10 +84,7 @@ export function ProductionRoleTransitionBanner({
         </p>
         {nonEmptyCount > 0 ? (
           <p className="text-xs font-semibold text-fg-2">
-            {bt(
-              `작성 중이던 내용 ${nonEmptyCount}건을 지우지 않고 정책 범위에서 그대로 보존했어요.`,
-              `Preserved ${nonEmptyCount} authored draft(s) in place within policy bounds.`,
-            )}
+            {formatI18nTemplate(bt("작성 중이던 내용 {v0}건을 지우지 않고 정책 범위에서 그대로 보존했어요.", "Preserved {v0} authored draft(s) in place within policy bounds."), { v0: nonEmptyCount })}
           </p>
         ) : null}
       </div>
@@ -141,7 +136,7 @@ export function ProductionReviewCutCard({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`${cut.cutId} 검수 선택`}
+      aria-label={formatI18nTemplate(hubText("{v0} 검수 선택"), { v0: cut.cutId })}
       onClick={onSelect}
       className={cn(
         "relative min-h-48 w-full overflow-hidden rounded-xl border bg-gradient-to-br from-raised via-panel to-accent-soft text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
@@ -162,7 +157,7 @@ export function ProductionReviewCutCard({
       {issues > 0 ? (
         <span
           className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full border-2 border-card bg-bad text-xs font-semibold text-on-accent"
-          aria-label={`${issues}개 검수 이슈`}
+          aria-label={formatI18nTemplate(hubText("{v0}개 검수 이슈"), { v0: String(issues) })}
         >
           {issues}
         </span>
@@ -195,17 +190,11 @@ export function ProductionStaleDecisionBanner({
         <p className="flex flex-wrap items-center gap-1.5 font-semibold text-warn">
           <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
           <span>
-            {bt(
-              `구버전(${notice.staleRevisionNumber}차 제출본) ${actionKo}으로 기록됨 · ${latestRev ? `최신본(${latestRev}차)` : "최신본"} 승인으로 반영되지 않음`,
-              `Recorded as older rev. ${notice.staleRevisionNumber} ${actionEn} · NOT counted as ${latestRev ? `latest rev. ${latestRev}` : "latest"} approval`,
-            )}
+            {formatI18nTemplate(bt("구버전({v0}차 제출본) {v1}으로 기록됨 · {v2} 승인으로 반영되지 않음", "Recorded as older rev. {v0} {v1} · NOT counted as {v2} approval"), { v0: String(notice.staleRevisionNumber), v1: bt(actionKo, actionEn), v2: String(latestRev ? formatI18nTemplate(bt("최신본({v0}차)", "latest rev. {v0}"), { v0: String(latestRev) }) : bt("최신본", "latest")) })}
           </span>
         </p>
         <p className="leading-5 text-fg-2">
-          {bt(
-            `검수 응답 도착 중 새 리비전${latestRev ? `(${latestRev}차 · ${notice.latestSubmission?.revisionRef.id})` : ""}이 제출됐어요. 뒤늦은 응답이 최신본의 승인이나 검수 상태를 덮어쓰지 않도록 보호했으며, ${notice.staleRevisionNumber}차 구버전 이력에만 남겼어요.`,
-            `A newer revision${latestRev ? ` (rev. ${latestRev})` : ""} was submitted while your review was in flight. Your late response stayed on rev. ${notice.staleRevisionNumber} and did not overwrite the latest state.`,
-          )}
+          {formatI18nTemplate(bt("검수 응답 도착 중 새 리비전{v0}이 제출됐어요. 뒤늦은 응답이 최신본의 승인이나 검수 상태를 덮어쓰지 않도록 보호했으며, {v1}차 구버전 이력에만 남겼어요.", "A newer revision{v0} was submitted while your review was in flight. Your late response stayed on rev. {v1} and did not overwrite the latest state."), { v0: latestRev ? formatI18nTemplate(bt("({v0}차 · {v1})", " (rev. {v0} · {v1})"), { v0: latestRev, v1: String(notice.latestSubmission?.revisionRef.id ?? "") }) : "", v1: notice.staleRevisionNumber })}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -216,7 +205,7 @@ export function ProductionStaleDecisionBanner({
             onClick={() => onOpenLatest(notice.latestSubmission!.id)}
             className={buttonClass({ size: "sm", className: "min-h-9 gap-1.5 text-xs" })}
           >
-            {bt(`최신본(${notice.latestSubmission.revisionRef.revision}차) 열기`, `Open latest (rev. ${notice.latestSubmission.revisionRef.revision})`)}
+            {formatI18nTemplate(bt("최신본({v0}차) 열기", "Open latest (rev. {v0})"), { v0: notice.latestSubmission.revisionRef.revision })}
           </button>
         ) : null}
         <button
@@ -280,14 +269,8 @@ export function ProductionWorkspaceDeepLinkBanners({
             </p>
             <p className="leading-5 text-fg-2">
               {freshness.latestSubmission
-                ? bt(
-                    `현재 열람 중인 고정 대상은 ${episodeId} · ${cutId ?? "컷 미선택"} · ${submission.revisionRef.revision}차(${submission.revisionRef.id})예요. 이 산출물에는 더 최신 제출본인 ${freshness.latestSubmission.revisionRef.revision}차(${freshness.latestSubmission.revisionRef.id})가 따로 있으므로 최신본과 혼동하지 마세요. 구버전에서는 새 승인이 잠겨요.`,
-                    `You are viewing ${episodeId} · ${cutId ?? "no-cut"} · rev ${submission.revisionRef.revision} (${submission.revisionRef.id}). A newer current submission rev ${freshness.latestSubmission.revisionRef.revision} (${freshness.latestSubmission.revisionRef.id}) exists; approval is locked on older revisions.`,
-                  )
-                : bt(
-                    `현재 산출물의 활성 최신 제출본이 아닌 이전 고정 리비전(${submission.revisionRef.id})을 열람 중이에요. 최신본과 혼동하지 마세요.`,
-                    `Viewing a non-current pinned revision (${submission.revisionRef.id}). Do not confuse it with the latest manuscript.`,
-                  )}
+                ? formatI18nTemplate(bt("현재 열람 중인 고정 대상은 {v0} · {v1} · {v2}차({v3})예요. 이 산출물에는 더 최신 제출본인 {v4}차({v5})가 따로 있으므로 최신본과 혼동하지 마세요. 구버전에서는 새 승인이 잠겨요.", "You are viewing {v0} · {v1} · rev {v2} ({v3}). A newer current submission rev {v4} ({v5}) exists; approval is locked on older revisions."), { v0: String(episodeId), v1: String((cutId ?? bt("컷 미선택", "no-cut"))), v2: String(submission.revisionRef.revision), v3: String(submission.revisionRef.id), v4: String(freshness.latestSubmission.revisionRef.revision), v5: String(freshness.latestSubmission.revisionRef.id) })
+                : formatI18nTemplate(bt("현재 산출물의 활성 최신 제출본이 아닌 이전 고정 리비전({v0})을 열람 중이에요. 최신본과 혼동하지 마세요.", "Viewing a non-current pinned revision ({v0}). Do not confuse it with the latest manuscript."), { v0: submission.revisionRef.id })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -298,10 +281,7 @@ export function ProductionWorkspaceDeepLinkBanners({
                 onClick={() => onSwitchToLatest(freshness.latestSubmission!.id)}
                 className={buttonClass({ size: "sm", className: "min-h-9 gap-1.5 text-xs" })}
               >
-                {bt(
-                  `최신본(${freshness.latestSubmission.revisionRef.revision}차) 열기`,
-                  `Open latest (rev ${freshness.latestSubmission.revisionRef.revision})`,
-                )}
+                {formatI18nTemplate(bt("최신본({v0}차) 열기", "Open latest (rev {v0})"), { v0: freshness.latestSubmission.revisionRef.revision })}
               </button>
             ) : null}
             <button
@@ -321,10 +301,7 @@ export function ProductionWorkspaceDeepLinkBanners({
         >
           <span className="inline-flex flex-wrap items-center gap-1.5 font-semibold text-fg">
             <Link2 className="size-3.5 text-good" aria-hidden="true" />
-            {bt(
-              `현재 최신 제출본 열람 중 · ${episodeId} · ${cutId ?? "컷 없음"} · ${submission.revisionRef.revision}차(${submission.revisionRef.id})`,
-              `Viewing latest current submission · ${episodeId} · ${cutId ?? "no-cut"} · rev ${submission.revisionRef.revision} (${submission.revisionRef.id})`,
-            )}
+            {formatI18nTemplate(bt("현재 최신 제출본 열람 중 · {v0} · {v1} · {v2}차({v3})", "Viewing latest current submission · {v0} · {v1} · rev {v2} ({v3})"), { v0: String(episodeId), v1: String((cutId ?? bt("컷 없음", "no-cut"))), v2: String(submission.revisionRef.revision), v3: String(submission.revisionRef.id) })}
           </span>
         </div>
       ) : null}
@@ -379,17 +356,11 @@ export function ProductionCollabHubDeepLinkBanner({
         <div className="min-w-0 flex-1">
           {isHistorical ? (
             <p className="font-semibold text-warn">
-              {bt(
-                `이전 고정 리비전 열람 중 (${episodeId} · ${selectedCutId} · ${viewedRevisionId}): 최신본(${latestRevisionId})과 혼동하지 마세요 (구버전 승인 잠금)`,
-                `Viewing pinned older revision (${episodeId} · ${selectedCutId} · ${viewedRevisionId}) — latest is ${latestRevisionId} (approval locked)`,
-              )}
+              {formatI18nTemplate(bt("이전 고정 리비전 열람 중 ({v0} · {v1} · {v2}): 최신본({v3})과 혼동하지 마세요 (구버전 승인 잠금)", "Viewing pinned older revision ({v0} · {v1} · {v2}) — latest is {v3} (approval locked)"), { v0: episodeId, v1: selectedCutId, v2: viewedRevisionId, v3: latestRevisionId })}
             </p>
           ) : (
             <p className="font-semibold text-fg">
-              {bt(
-                `현재 검수 대상 고정 좌표: ${episodeId} · ${selectedCutId} · 최신 ${viewedRevisionId}`,
-                `Pinned review target: ${episodeId} · ${selectedCutId} · latest ${viewedRevisionId}`,
-              )}
+              {formatI18nTemplate(bt("현재 검수 대상 고정 좌표: {v0} · {v1} · 최신 {v2}", "Pinned review target: {v0} · {v1} · latest {v2}"), { v0: episodeId, v1: selectedCutId, v2: viewedRevisionId })}
             </p>
           )}
         </div>
@@ -401,7 +372,7 @@ export function ProductionCollabHubDeepLinkBanner({
               onClick={onSwitchToLatest}
               className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-xs" })}
             >
-              {bt(`최신본(${latestRevisionId})으로 전환`, `Switch to latest (${latestRevisionId})`)}
+              {formatI18nTemplate(bt("최신본({v0})으로 전환", "Switch to latest ({v0})"), { v0: latestRevisionId })}
             </button>
           ) : null}
           <button
@@ -468,12 +439,12 @@ export function ProductionReviewClarificationCards({
           {selectedCut ? `${selectedCut.cutId}에 고정돼요.` : "먼저 컷을 선택하세요."}
         </p>
         <textarea
-          aria-label="검수 질문"
+          aria-label={hubText("검수 질문")}
           value={comment}
           onChange={(event) => onChangeComment(event.target.value)}
           rows={3}
           disabled={pending || !canEdit || !canCompose}
-          placeholder="수정 이유나 확인할 의도를 입력하세요."
+          placeholder={hubText("수정 이유나 확인할 의도를 입력하세요.")}
           className="mt-3 w-full resize-y rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg outline-none focus:border-accent/50 disabled:opacity-60"
         />
         <label className="min-h-11 mt-2 flex items-center gap-2 text-xs text-fg-2">

@@ -10,7 +10,7 @@ import {
 } from "@toonstudio/contracts/production-shared-library";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import type { TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   commandOrgWorldview, commandSharedLibrary, createOrgWorldview,
   createSharedLibraryPlacement, getOrgWorldview, listOrgWorldviews, listSharedLibrary,
@@ -32,7 +32,7 @@ const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 
 function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleString(getCurrentUiLocale(), { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
 function PermissionBadge({ permission }: { permission: WorldviewPermission }) {
@@ -214,7 +214,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                     <PermissionBadge permission={worldview.myPermission} />
                   </div>
                   {worldview.summary && <p className="mt-2 text-sm leading-6 text-fg-2">{worldview.summary}</p>}
-                  <p className="mt-2 text-xs text-fg-3">{bt(`리비전 ${worldview.revision}`, `Revision ${worldview.revision}`)}</p>
+                  <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("리비전 {v0}", "Revision {v0}"), { v0: worldview.revision })}</p>
                   <button type="button" className={`${outlineButtonClass} mt-3`} onClick={() => setSelectedId(worldview.id)}>{bt("세계관 열기", "Open worldview")}</button>
                 </li>
               ))}
@@ -327,7 +327,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
           <div className="flex flex-wrap items-start gap-2">
             <h3 className="mr-auto inline-flex items-center gap-1.5 text-lg font-bold"><Globe className="size-4 text-accent" aria-hidden="true" />{detail.worldview.title}</h3>
             <PermissionBadge permission={detail.myPermission} />
-            <span className="text-xs text-fg-3">{bt(`리비전 ${detail.worldview.revision}`, `Revision ${detail.worldview.revision}`)}</span>
+            <span className="text-xs text-fg-3">{formatI18nTemplate(bt("리비전 {v0}", "Revision {v0}"), { v0: detail.worldview.revision })}</span>
           </div>
           <WorldviewHierarchyDiagram worldviewCount={worldviews.length} sharedItemCount={sharedItems.length} linkedWorkCount={detail.links.length} activeTitle={detail.worldview.title} />
           {detail.worldview.summary && <p className="text-sm leading-6 text-fg-2">{detail.worldview.summary}</p>}
@@ -352,7 +352,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
           )}
 
           <section aria-labelledby="org-characters-title">
-            <h4 id="org-characters-title" className="inline-flex items-center gap-1.5 text-base font-bold"><Users className="size-4 text-accent" aria-hidden="true" />{bt(`캐릭터 시트 ${detail.characters.length}장`, `${detail.characters.length} character sheets`)}</h4>
+            <h4 id="org-characters-title" className="inline-flex items-center gap-1.5 text-base font-bold"><Users className="size-4 text-accent" aria-hidden="true" />{formatI18nTemplate(bt("캐릭터 시트 {v0}장", "{v0} character sheets"), { v0: detail.characters.length })}</h4>
             {detail.characters.length === 0 ? (
               <p className="mt-2 text-sm text-fg-2">{bt("아직 캐릭터 시트가 없어요.", "No character sheets yet.")}</p>
             ) : (
@@ -363,7 +363,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                       <strong className="mr-auto">{character.name}</strong>
                       {character.roleTitle && <span className="text-sm text-fg-2">{character.roleTitle}</span>}
                     </div>
-                    {character.faction && <p className="mt-1 text-sm text-fg-2">{bt(`소속: ${character.faction}`, `Faction: ${character.faction}`)}</p>}
+                    {character.faction && <p className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("소속: {v0}", "Faction: {v0}"), { v0: String(character.faction) })}</p>}
                     {character.description && <p className="mt-2 text-sm leading-6 text-fg-2">{character.description}</p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                       <a
@@ -431,7 +431,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                     <li key={link.workId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                       <strong className="mr-auto">{link.workTitle}</strong>
                       <PermissionBadge permission={link.permission} />
-                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(`연결 뒤 바뀐 설정 ${newSinceLink}건`, `${newSinceLink} changes since linked`)}</span>}
+                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-scrim">{formatI18nTemplate(bt("연결 뒤 바뀐 설정 {v0}건", "{v0} change(s) since linked"), { v0: String(newSinceLink) })}</span>}
                       {canApproveWorldview(detail.myPermission) && (
                         <>
                           <label className="sr-only" htmlFor={`org-worldview-permission-${link.workId}`}>{bt("작품 권한", "Work permission")}</label>

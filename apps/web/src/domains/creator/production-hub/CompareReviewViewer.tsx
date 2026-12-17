@@ -28,7 +28,7 @@ import {
   useState,
 } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -926,8 +926,8 @@ export function CompareReviewViewer({
           <h3 className="text-xs font-semibold text-fg">{bt("비교 핀", "Compare pins")}</h3>
           <span className="text-xs text-fg-3">
             {focusedItem
-              ? bt(`${focusedItem.label} 기준 · 미해결 ${openPinCount} · 긴급 ${urgentPinCount}`, `${focusedItem.label} · ${openPinCount} open · ${urgentPinCount} urgent`)
-              : bt(`미해결 ${openPinCount} · 긴급 ${urgentPinCount}`, `${openPinCount} open · ${urgentPinCount} urgent`)}
+              ? formatI18nTemplate(bt("{v0} 기준 · 미해결 {v1} · 긴급 {v2}", "{v0} · {v1} open · {v2} urgent"), { v0: focusedItem.label, v1: openPinCount, v2: urgentPinCount })
+              : formatI18nTemplate(bt("미해결 {v0} · 긴급 {v1}", "{v0} open · {v1} urgent"), { v0: openPinCount, v1: urgentPinCount })}
           </span>
           {focusedPins.length > 0 ? (
             <span className="inline-flex items-center gap-1" role="group" aria-label={bt("핀 순서 이동", "Step through pins")}>
@@ -993,8 +993,8 @@ export function CompareReviewViewer({
                 <p className="text-sm font-bold leading-6 text-fg">{selectedPin.body}</p>
                 <p className="mt-0.5 text-xs text-fg-3">
                   {selectedPin.authorName} · {selectedPin.createdAt.slice(0, 10)}
-                  {selectedPin.pairedLabel ? bt(` · ${selectedPin.pairedLabel}와 비교 중`, ` · compared with ${selectedPin.pairedLabel}`) : ""}
-                  {selectedPin.assigneeName ? bt(` · 담당 ${selectedPin.assigneeName}`, ` · Assignee ${selectedPin.assigneeName}`) : ""}
+                  {selectedPin.pairedLabel ? formatI18nTemplate(bt(" · {v0}와 비교 중", " · compared with {v0}"), { v0: selectedPin.pairedLabel }) : ""}
+                  {selectedPin.assigneeName ? formatI18nTemplate(bt(" · 담당 {v0}", " · Assignee {v0}"), { v0: selectedPin.assigneeName }) : ""}
                 </p>
               </div>
               {canEdit ? (

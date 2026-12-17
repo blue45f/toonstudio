@@ -9,6 +9,7 @@ import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
 import { productionErrorMessage } from "./production-error-message";
 import { handleRadioGroupKeyDown } from "./production-roving-selection";
 import { useT } from "@/shared/lib/i18n";
+import { hubText } from "./production-hub-text";
 
 export interface TeamInviteProject {
   readonly workId: string;
@@ -137,7 +138,7 @@ export function TeamInviteWizard({
         }
         if (stepIndex === 1) {
           return (
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="초대 역할">
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={hubText("초대 역할")}>
               {TIERS.map((tier) => (
                 <button
                   key={tier.id}
@@ -173,7 +174,7 @@ export function TeamInviteWizard({
                 </InlineHelp>
               </span>
               <select
-                aria-label="함께 참여할 작품"
+                aria-label={hubText("함께 참여할 작품")}
                 value={projectWorkId}
                 onChange={(event) => setProjectWorkId(event.target.value)}
                 className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"

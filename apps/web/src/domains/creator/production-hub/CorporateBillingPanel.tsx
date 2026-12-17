@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, CreditCard, FileText, Receipt } from "lucide
 import { useEffect, useState, type FormEvent } from "react";
 import { CorporateSpendBreakdownBar } from "./ProductionVisualCharts";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getApiErrorMessage } from "@/platform/api";
 import {
   corporatePaymentStatusTone,
@@ -178,7 +178,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
 
       {report && (
         <section aria-label={bt("월별 법인 정산 보고서", "Monthly corporate settlement report")}>
-          <h3 className="mb-3 inline-flex items-center gap-1.5 text-base font-bold"><Receipt className="size-4 text-accent" aria-hidden="true" />{bt(`${report.period} 법인 정산 보고서`, `${report.period} corporate settlement report`)}</h3>
+          <h3 className="mb-3 inline-flex items-center gap-1.5 text-base font-bold"><Receipt className="size-4 text-accent" aria-hidden="true" />{formatI18nTemplate(bt("{v0} 법인 정산 보고서", "{v0} corporate settlement report"), { v0: String(report.period) })}</h3>
           <CorporateSpendBreakdownBar
             teamAmount={report.teamCharges.totalAmountKrw}
             confirmedAmount={report.corporatePayments.confirmedAmountKrw}

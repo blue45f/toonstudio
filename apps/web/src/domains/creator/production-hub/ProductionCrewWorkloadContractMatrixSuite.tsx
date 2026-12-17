@@ -16,7 +16,7 @@ import { ProductionPill, ProductionSectionCard } from "./production-ui";
 import { ProductionCrewEnergyPerspectivesCard } from "./ProductionCrewEnergyPerspectivesCard";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionCrewWorkloadContractMatrixSuite() {
   const bt = useBilingual("ProductionCrewWorkloadContractMatrixSuite");
@@ -49,10 +49,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
       )
     );
     setStatusMessage(
-      bt(
-        `좌석(${seatId})의 표준계약·크레딧 합의 서명 상태를 갱신했어요.`,
-        `Updated standard contract & credit agreement status for seat (${seatId}).`
-      )
+      formatI18nTemplate(bt("좌석({v0})의 표준계약·크레딧 합의 서명 상태를 갱신했어요.", "Updated standard contract & credit agreement status for seat ({v0})."), { v0: seatId })
     );
   }
 
@@ -73,10 +70,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
             {bt("ClickUp · Wishket 역공학", "ClickUp · Wishket Internalized")}
           </ProductionPill>
           <ProductionPill tone={summary.readinessScore >= 90 ? "success" : "warning"}>
-            {bt(
-              `보호 지수 ${summary.readinessScore}/100`,
-              `Protection Score ${summary.readinessScore}/100`
-            )}
+            {formatI18nTemplate(bt("보호 지수 {v0}/100", "Protection Score {v0}/100"), { v0: summary.readinessScore })}
           </ProductionPill>
         </div>
       }

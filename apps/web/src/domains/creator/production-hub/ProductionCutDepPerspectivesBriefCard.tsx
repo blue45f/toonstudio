@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -128,10 +128,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `임계 ${dagReport.criticalPathHours}h · 병렬 단축 ${dagReport.parallelSavedHours}h · 여유 ${dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h`}`,
-                `Critical ${dagReport.criticalPathHours}h · Saved ${dagReport.parallelSavedHours}h · Slack ${dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h`}`,
-              )}
+              {formatI18nTemplate(bt("임계 {v0}h · 병렬 단축 {v1}h · 여유 {v2}", "Critical {v0}h · Saved {v1}h · Slack {v2}"), { v0: dagReport.criticalPathHours, v1: dagReport.parallelSavedHours, v2: dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h` })}
             </p>
           </div>
         </div>
@@ -255,7 +252,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · 임계 경로 ${report.doNowAction.savedHours}h 회복안`, `DO NOW · Recover ${report.doNowAction.savedHours}h on Critical Path`)
+                    ? formatI18nTemplate(bt("DO NOW · 임계 경로 {v0}h 회복안", "DO NOW · Recover {v0}h on Critical Path"), { v0: report.doNowAction.savedHours })
                     : bt("DO NOW · 안전 마감 버퍼(+10h 이상) 확보됨", "DO NOW · Safe Slack Buffer Locked")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -269,10 +266,7 @@ export function ProductionCutDepPerspectivesBriefCard(
                   onClick={() => {
                     onApplyScheduleAdjustment(report.doNowAction!);
                     showFeedback(
-                      bt(
-                        `임계 경로 ${report.doNowAction!.savedHours}h 단축안을 적용했어요.`,
-                        `Applied ${report.doNowAction!.savedHours}h critical-path recovery.`,
-                      ),
+                      formatI18nTemplate(bt("임계 경로 {v0}h 단축안을 적용했어요.", "Applied {v0}h critical-path recovery."), { v0: String(report.doNowAction!.savedHours) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"

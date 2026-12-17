@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { decideNotificationReach, groupProductionNotifications, safeProductionNotificationHref, type ProductionNotification, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionNotificationDigest({ aggregate, assignmentId, disabled, onRead }: {
   readonly aggregate: ProductionProjectAggregate; readonly assignmentId: string; readonly disabled: boolean;
@@ -14,7 +14,7 @@ export function ProductionNotificationDigest({ aggregate, assignmentId, disabled
     active: bt("조용한 시간 외", "Outside quiet hours"), unknown: bt("담당자·시간대 확인 필요", "Check assignee and timezone") }[digest.quiet];
   return <div className="space-y-3" aria-label={bt("담당자별 알림 묶음", "Assignee notification digest")}>
     <p className="text-xs text-fg-2">{quiet} · {digest.timezone ?? bt("시간대 미정", "Timezone unknown")}</p>
-    {digest.mutedCount > 0 ? <p className="text-xs text-fg-2">{bt(`유형별 끄기로 ${digest.mutedCount}건은 표시하지 않아요. 알림 정책에서 다시 켤 수 있어요.`, `${digest.mutedCount} item(s) hidden by per-type settings. Re-enable them in the notification policy.`)}</p> : null}
+    {digest.mutedCount > 0 ? <p className="text-xs text-fg-2">{formatI18nTemplate(bt("유형별 끄기로 {v0}건은 표시하지 않아요. 알림 정책에서 다시 켤 수 있어요.", "{v0} item(s) hidden by per-type settings. Re-enable them in the notification policy."), { v0: digest.mutedCount })}</p> : null}
     <p className="text-xs text-fg-2">{bt("선택한 담당자의 미확인 알림을 같은 원인별로 모았어요. 조용한 시간에도 직접 열람할 수 있으며 외부 예약 발송 결과가 아니에요.", "Unread notifications for the selected assignee are grouped by source. Manual reading remains available during quiet hours; this is not an external scheduled-delivery receipt.")}</p>
     <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
       {digest.groups.slice(0, 20).map((group) => {
@@ -24,7 +24,7 @@ export function ProductionNotificationDigest({ aggregate, assignmentId, disabled
         const reach = decideNotificationReach({ policy: digest.policy, type: first.type, urgency: first.urgency, quiet: digest.quiet });
         const reachLabel = { "deliver-now": bt("즉시 도달", "Delivered now"), digest: bt("묶음 주기로 전달", "Batched by digest cadence"), "hold-quiet": bt("조용한 시간: 보류 중", "Quiet hours — held"), muted: bt("유형 끄기됨", "Type muted"), off: bt("알림 정책 꺼짐", "Policy off") }[reach];
         return <details key={group.key} className="rounded-xl border border-line bg-panel p-3">
-          <summary className="min-h-11 cursor-pointer break-words text-sm font-semibold">{first.title} · {bt(`${group.entries.length}건`, `${group.entries.length} items`)} · <span className="text-xs font-bold text-accent">{reachLabel}</span></summary>
+          <summary className="min-h-11 cursor-pointer break-words text-sm font-semibold">{first.title} · {formatI18nTemplate(bt("{v0}건", "{v0} item(s)"), { v0: group.entries.length })} · <span className="text-xs font-bold text-accent">{reachLabel}</span></summary>
           <div className="mt-2 space-y-3">{group.entries.slice(0, 50).map((notification) => {
             const href = safeProductionNotificationHref(aggregate.projectId, notification.href);
             return <article key={notification.id} className="space-y-2 rounded-lg border border-line p-3">

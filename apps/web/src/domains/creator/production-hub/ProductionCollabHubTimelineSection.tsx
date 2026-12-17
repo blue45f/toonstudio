@@ -1,7 +1,7 @@
 import { Eye, History, Layers, Lock, RotateCcw, Save, ShieldCheck } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import type { StudioReviewSession } from "../review/review-workflow";
@@ -162,7 +162,7 @@ export function ProductionCollabHubTimelineSection({
                 <span className="text-xs tabular-nums text-fg-3">{item.updatedAt.slice(0, 16).replace("T", " ")}</span>
               </div>
               <p className="mt-1 text-xs font-medium text-fg-2">
-                {meta ? `${meta.authorKo} — ${bt(meta.memoKo, meta.memoEn)}` : bt(`보관된 핀 스레드 ${item.threads.length}건 스냅샷`, `Saved snapshot (${item.threads.length} pin threads)`)}
+                {meta ? `${meta.authorKo} — ${bt(meta.memoKo, meta.memoEn)}` : formatI18nTemplate(bt("보관된 핀 스레드 {v0}건 스냅샷", "Saved snapshot ({v0} pin thread(s))"), { v0: item.threads.length })}
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
                 <button

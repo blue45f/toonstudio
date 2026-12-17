@@ -21,6 +21,7 @@ import {
 } from "./production-manuscript-model";
 import { listProductionManuscriptSnapshots } from "./production-manuscript-snapshots";
 import { formatProductionShortDateTime } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 type Destination = "versions" | "feedback" | "delivery";
 
@@ -129,7 +130,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
       </div>
     </div>
 
-    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label="원고 제작 단계">
+    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label={hubText("원고 제작 단계")}>
       {STAGES.map(({ id, label, icon: Icon }, index) => {
         const current = index === activeStage;
         const completed = index < activeStage || process.lifecyclePhase === "released";

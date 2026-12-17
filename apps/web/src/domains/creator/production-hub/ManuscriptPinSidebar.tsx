@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   hasManuscriptPinDrawing,
   isManuscriptPinUnread,
@@ -84,11 +84,11 @@ export function ManuscriptPinSidebar({
           <h3 className="manuscript-pin-sidebar-title">
             {bt("핀 피드백", "Pin feedback")}
             <span className="manuscript-pin-count">
-              {bt(`미해결 ${openCount}개`, `${openCount} open`)}
+              {formatI18nTemplate(bt("미해결 {v0}개", "{v0} open"), { v0: openCount })}
             </span>
             {unreadCount > 0 ? (
               <span className="manuscript-pin-count" data-tone="unread">
-                {bt(`미읽음 ${unreadCount}개`, `${unreadCount} unread`)}
+                {formatI18nTemplate(bt("미읽음 {v0}개", "{v0} unread"), { v0: unreadCount })}
               </span>
             ) : null}
           </h3>
@@ -170,9 +170,9 @@ export function ManuscriptPinSidebar({
                   </span>
                   <span className="manuscript-pin-item-sub">
                     {pin.authorName} · {formatManuscriptPinTime(bt, pin.createdAt)}
-                    {pin.replyCount > 0 && bt(` · 답글 ${pin.replyCount}`, ` · ${pin.replyCount} replies`)}
+                    {pin.replyCount > 0 && formatI18nTemplate(bt(" · 답글 {v0}", " · replies: {v0}"), { v0: pin.replyCount })}
                     {(pin.references?.length ?? 0) > 0 &&
-                      bt(` · 레퍼런스 ${pin.references?.length ?? 0}`, ` · ${pin.references?.length ?? 0} ref`)}
+                      formatI18nTemplate(bt(" · 레퍼런스 {v0}", " · {v0} ref"), { v0: pin.references?.length ?? 0 })}
                   </span>
                   {(pin.references?.length ?? 0) === 0 ? (
                     <span className="manuscript-pin-item-noref">
@@ -180,7 +180,7 @@ export function ManuscriptPinSidebar({
                     </span>
                   ) : null}
                   {pin.assigneeName ? (
-                    <span className="manuscript-pin-item-assignee">{bt(`담당 ${pin.assigneeName}`, `Assignee ${pin.assigneeName}`)}</span>
+                    <span className="manuscript-pin-item-assignee">{formatI18nTemplate(bt("담당 {v0}", "Assignee {v0}"), { v0: pin.assigneeName })}</span>
                   ) : null}
                   {hasManuscriptPinDrawing(pin) ? (
                     <span className="manuscript-pin-item-drawing">{bt("✎ 그림 표시", "✎ Drawing")}</span>
@@ -199,7 +199,7 @@ export function ManuscriptPinSidebar({
                 className="manuscript-pin-filter w-full"
                 onClick={() => setLimitState({ filter, limit: shown.length + PAGE_SIZE })}
               >
-                {bt(`핀 더 보기 (${shown.length}/${pins.length})`, `Show more pins (${shown.length}/${pins.length})`)}
+                {formatI18nTemplate(bt("핀 더 보기 ({v0}/{v1})", "Show more pins ({v0}/{v1})"), { v0: shown.length, v1: pins.length })}
               </button>
             </li>
           ) : null}

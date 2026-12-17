@@ -56,8 +56,9 @@ import { ProductionEpisodeNavigator } from "./ProductionEpisodeNavigator";
 import { useProductionWorkFocus } from "./use-production-work-focus";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { hubText } from "./production-hub-text";
 
 const LazyCutSignalLightsPanel = lazyRetry(
   () => import("./CutSignalLightsPanel").then((m) => ({ default: m.CutSignalLightsPanel })),
@@ -79,13 +80,11 @@ const HEALTH_STYLES: Readonly<Record<EpisodeDeadlineHealth, string>> = {
 };
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
-const DATE_KO = new Intl.DateTimeFormat("ko-KR", DATE_OPTIONS);
-const DATE_EN = new Intl.DateTimeFormat("en-US", DATE_OPTIONS);
 
 function formatDateTime(value: string | null, bt: ProductionLocalize): string {
   const date = value ? new Date(value) : null;
   return date && Number.isFinite(date.getTime())
-    ? bt(DATE_KO.format(date), DATE_EN.format(date))
+    ? new Intl.DateTimeFormat(getCurrentUiLocale(), DATE_OPTIONS).format(date)
     : bt("게시 마감 미정", "No publish deadline");
 }
 
@@ -104,7 +103,7 @@ function dateTimeLocalToIso(value: string): string | null {
 
 function relativeDeadline(days: number | null, bt: ProductionLocalize): string {
   if (days === null) return bt("일정 미정", "Unscheduled");
-  if (days < 0) return bt(`${Math.abs(days)}일 지남`, `${Math.abs(days)}d overdue`);
+  if (days < 0) return formatI18nTemplate(bt("{v0}일 지남", "{v0}d overdue"), { v0: String(Math.abs(days)) });
   if (days === 0) return bt("오늘 게시", "Due today");
   return `D-${days}`;
 }
@@ -154,7 +153,7 @@ function HealthBadge({ health, bt }: { readonly health: EpisodeDeadlineHealth; r
 
 function ProgressBar({ value }: { readonly value: number }) {
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-raised" aria-label={`공정 진행률 ${value}%`}>
+    <div className="h-2 overflow-hidden rounded-full bg-raised" aria-label={formatI18nTemplate(hubText("공정 진행률 {v0}%"), { v0: value })}>
       <div
         className={cn("h-full rounded-full", value >= 100 ? "bg-good" : value >= 70 ? "bg-accent" : "bg-warn")}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
@@ -186,16 +185,16 @@ function EpisodeOperationsCard({
   const releaseDraft = draft ?? toDateTimeLocal(row.releaseAt);
   const releaseChanged = releaseDraft !== toDateTimeLocal(row.releaseAt);
   const attention = row.health === "critical" || row.health === "risk";
-  const episodeLabel = row.episodeNumber ? bt(`${row.episodeNumber}화`, `Ep. ${row.episodeNumber}`) : row.episode.episodeId;
+  const episodeLabel = row.episodeNumber ? formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: row.episodeNumber }) : row.episode.episodeId;
   // 컷 진척 한 줄: 목표는 회차 기획의 targetCutCount, 현재는 폐기(superseded)·보관(archived)되지 않은 컷 기획 수.
   const targetCutCount = row.plan?.targetCutCount ?? null;
   const currentCutCount = aggregate.cutPlans.filter(
     (cut) => cut.episodeId === row.episode.episodeId && cut.status !== "superseded" && cut.status !== "archived",
   ).length;
   const cutSummary = targetCutCount !== null
-    ? bt(`목표 ${targetCutCount}컷 · 현재 ${currentCutCount}컷`, `Target ${targetCutCount} · current ${currentCutCount}`)
+    ? formatI18nTemplate(bt("목표 {v0}컷 · 현재 {v1}컷", "Target {v0} · current {v1}"), { v0: targetCutCount, v1: currentCutCount })
     : currentCutCount > 0
-      ? bt(`목표 미정 · 현재 ${currentCutCount}컷`, `No target · current ${currentCutCount}`)
+      ? formatI18nTemplate(bt("목표 미정 · 현재 {v0}컷", "No target · current {v0}"), { v0: currentCutCount })
       : null;
 
   const saveSchedule = async () => {
@@ -229,7 +228,7 @@ function EpisodeOperationsCard({
     <article
       id={episodeDetailsId(row.episode.episodeId)}
       tabIndex={-1}
-      aria-label={bt(`${episodeLabel} 연재 운영`, `${episodeLabel} operations`)}
+      aria-label={formatI18nTemplate(bt("{v0} 연재 운영", "{v0} operation(s)"), { v0: episodeLabel })}
       className={cn(
         "scroll-mt-24 rounded-2xl border bg-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:p-5",
         row.health === "critical" ? "border-bad/45" : row.health === "risk" ? "border-warn/45" : "border-line",
@@ -270,7 +269,7 @@ function EpisodeOperationsCard({
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div><p className="text-fg-3">{bt("완료 작업", "Completed")}</p><p className="mt-1 font-bold text-fg">{row.completedTasks}/{row.totalTasks}</p></div>
             <div><p className="text-fg-3">{bt("잔여 공수", "Work left")}</p><p className="mt-1 font-bold text-fg">{row.remainingHours}h</p></div>
-            <div><p className="text-fg-3">{bt("지연 작업", "Overdue")}</p><p className={cn("mt-1 font-bold", row.overdueTasks.length ? "text-bad" : "text-fg")}>{bt(`${row.overdueTasks.length}건`, String(row.overdueTasks.length))}</p></div>
+            <div><p className="text-fg-3">{bt("지연 작업", "Overdue")}</p><p className={cn("mt-1 font-bold", row.overdueTasks.length ? "text-bad" : "text-fg")}>{formatI18nTemplate(bt("{v0}건", "{v0}"), { v0: row.overdueTasks.length })}</p></div>
             <div><p className="text-fg-3">{bt("가용량 대비", "Capacity used")}</p><p className={cn("mt-1 font-bold", (row.loadRatio ?? 0) > 1 ? "text-bad" : "text-fg")}>{row.loadRatio === null ? "—" : `${Math.round(row.loadRatio * 100)}%`}</p></div>
           </div>
           {cutSummary ? (
@@ -292,7 +291,7 @@ function EpisodeOperationsCard({
             {row.missingProcessKeys.length > 0 ? (
               <li className="flex gap-2">
                 <Layers3 className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                <span>{bt(`표준 공정 ${row.missingProcessKeys.length}개 미등록`, `${row.missingProcessKeys.length} missing workflow steps`)}</span>
+                <span>{formatI18nTemplate(bt("표준 공정 {v0}개 미등록", "{v0} missing workflow steps"), { v0: row.missingProcessKeys.length })}</span>
               </li>
             ) : null}
           </ul>
@@ -325,7 +324,7 @@ function EpisodeOperationsCard({
             <label className="min-w-0 flex-1 text-xs font-semibold text-fg-2">
               {bt("게시 마감", "Publish deadline")}
               <input
-                aria-label={bt(`${episodeLabel} 게시 마감`, `${episodeLabel} publish deadline`)}
+                aria-label={formatI18nTemplate(bt("{v0} 게시 마감", "{v0} publish deadline"), { v0: episodeLabel })}
                 className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 type="datetime-local"
                 value={releaseDraft}
@@ -482,7 +481,7 @@ function NewEpisodeForm({
           />
         </label>
         <button type="submit" className={buttonClass({ size: "sm", className: "min-h-11" })} disabled={!canEdit || submitting || !title.trim() || !releaseDraft}>
-          <Compass className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : bt(`${episodeNumber}화 생성`, `Create episode ${episodeNumber}`)}
+          <Compass className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : formatI18nTemplate(bt("{v0}화 생성", "Create episode {v0}"), { v0: episodeNumber })}
         </button>
       </div>
     </form>
@@ -527,10 +526,10 @@ export function ProductionEpisodeOperationsWorkspace({
   const focus = episodeViews(overview.rows, queue.todos, params.get("episodeView"), params.get("episodeFocus"), nextRelease);
   const visible = new Set(focus.visible);
   const operationsWarning = overview.criticalCount > 0
-    ? bt(`${overview.criticalCount}개 회차가 즉시 조치가 필요해요.`, `${overview.criticalCount} episodes need immediate action.`)
+    ? formatI18nTemplate(bt("{v0}개 회차가 즉시 조치가 필요해요.", "Episodes needing immediate action: {v0}."), { v0: overview.criticalCount })
     : overview.readyBufferCount === 0
       ? bt("게시 준비 버퍼가 없어요. 다음 회차를 병행하거나 연재 주기를 조정하세요.", "There is no publish-ready buffer. Prepare the next episode in parallel or adjust the release cadence.")
-      : bt(`${overview.readyBufferCount}개 회차가 게시 버퍼로 준비되어 있어요.`, `${overview.readyBufferCount} episodes are ready in reserve.`);
+      : formatI18nTemplate(bt("{v0}개 회차가 게시 버퍼로 준비되어 있어요.", "Episodes ready in reserve: {v0}."), { v0: overview.readyBufferCount });
   const warningTone = overview.criticalCount > 0 ? "danger" : overview.readyBufferCount === 0 ? "warning" : "success";
 
   return (
@@ -559,21 +558,21 @@ export function ProductionEpisodeOperationsWorkspace({
           label={bt("다음 게시", "Next release")}
           value={nextRelease ? relativeDeadline(nextRelease.daysUntilRelease, bt) : bt("미정", "Unscheduled")}
           detail={nextRelease
-            ? `${nextRelease.episodeNumber ? bt(`${nextRelease.episodeNumber}화`, `Ep. ${nextRelease.episodeNumber}`) : nextRelease.episode.episodeId} · ${formatDateTime(nextRelease.releaseAt, bt)}`
+            ? `${nextRelease.episodeNumber ? formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: nextRelease.episodeNumber }) : nextRelease.episode.episodeId} · ${formatDateTime(nextRelease.releaseAt, bt)}`
             : bt("게시 마감이 있는 회차가 없어요.", "No episode has a publish deadline.")}
           icon={CalendarClock}
           tone={nextRelease?.health === "critical" ? "danger" : "accent"}
         />
         <MetricCard label={bt("연재 주기", "Release cycle")}
-          value={overview.cadenceDays ? bt(`${overview.cadenceDays}일`, `${overview.cadenceDays}d`) : bt("미정", "Unknown")}
+          value={overview.cadenceDays ? formatI18nTemplate(bt("{v0}일", "{v0}d"), { v0: overview.cadenceDays }) : bt("미정", "Unknown")}
           detail={bt("시즌 계획 또는 게시 간격 기준", "From the season plan or release intervals")} icon={TimerReset} />
-        <MetricCard label={bt("준비 버퍼", "In reserve")} value={bt(`${overview.readyBufferCount}화`, String(overview.readyBufferCount))}
+        <MetricCard label={bt("준비 버퍼", "In reserve")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.readyBufferCount })}
           detail={bt("다음 게시 외 공개 준비 완료 회차", "Ready beyond the next release")} icon={Layers3} tone={overview.readyBufferCount > 0 ? "success" : "warning"} />
-        <MetricCard label={bt("주의 회차", "At risk")} value={bt(`${overview.criticalCount + overview.riskCount}화`, String(overview.criticalCount + overview.riskCount))}
-          detail={bt(`즉시 조치 ${overview.criticalCount} · 주의 ${overview.riskCount}`, `Critical ${overview.criticalCount} · at risk ${overview.riskCount}`)}
+        <MetricCard label={bt("주의 회차", "At risk")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.criticalCount + overview.riskCount })}
+          detail={formatI18nTemplate(bt("즉시 조치 {v0} · 주의 {v1}", "Critical {v0} · at risk {v1}"), { v0: overview.criticalCount, v1: overview.riskCount })}
           icon={ShieldAlert} tone={overview.criticalCount > 0 ? "danger" : overview.riskCount > 0 ? "warning" : "success"} />
         <MetricCard label={bt("잔여 공수", "Work left")} value={`${overview.remainingHours}h`}
-          detail={bt(`지연 ${overview.overdueTaskCount}건 · 차단 질문 ${overview.openBlockerCount}건`, `${overview.overdueTaskCount} overdue · ${overview.openBlockerCount} blocking questions`)}
+          detail={formatI18nTemplate(bt("지연 {v0}건 · 차단 질문 {v1}건", "{v0} overdue · {v1} blocking questions"), { v0: overview.overdueTaskCount, v1: overview.openBlockerCount })}
           icon={Clock3} tone={overview.overdueTaskCount > 0 ? "warning" : "neutral"} />
       </div>
 
@@ -621,7 +620,7 @@ export function ProductionEpisodeOperationsWorkspace({
         >
           <span>{bt("미완성 컷 신호등 규칙 점검", "Incomplete cut signal lights check")}</span>
           <span className="font-mono text-xs tabular-nums text-fg-3">
-            {bt(`${cutSignalInputs.length}컷 대상`, `${cutSignalInputs.length} cuts`)}
+            {formatI18nTemplate(bt("{v0}컷 대상", "{v0} cut(s)"), { v0: cutSignalInputs.length })}
           </span>
         </summary>
         {cutSignalsOpen ? (

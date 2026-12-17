@@ -9,6 +9,7 @@ import {
   type MonitoringSubtab,
   type MonitoringTableRow,
 } from "./production-monitoring-suite-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_MONITORING_ROWS: readonly MonitoringTableRow[] = [
   {
@@ -312,11 +313,11 @@ export function ProductionMonitoringSuite() {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem" }}>
           <input
             type="search"
-            aria-label="모니터링 키워드 검색"
+            aria-label={hubText("모니터링 키워드 검색")}
             data-testid="monitoring-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="회차, 공정, 작업자, 내용 검색"
+            placeholder={hubText("회차, 공정, 작업자, 내용 검색")}
             className="min-h-11 text-base lg:text-xs" style={{ padding: "0.22rem 0.5rem", width: "13rem" }}
           />
 

@@ -21,7 +21,7 @@ import {
   parseUsageGaugeScopeParam,
   type UsageGaugeScope,
 } from "./team-workspace-usage-csv";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 
 const ROLE_LABELS: Record<TeamWorkspaceRole, { ko: string; en: string }> = {
@@ -150,7 +150,7 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
     <div className="mx-auto max-w-6xl space-y-5"><TeamAreaNavigation />
     <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
       <div>
-        <h1 className="text-2xl font-semibold">{detail ? bt(`${detail.workspace.name} 사용량`, `${detail.workspace.name} usage`) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
+        <h1 className="text-2xl font-semibold">{detail ? formatI18nTemplate(bt("{v0} 사용량", "{v0} usage"), { v0: detail.workspace.name }) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
         <p className="mt-2 text-sm text-fg-2">{bt("공통 이용 한도와 지금 쓰는 양을 함께 확인해요. 한도를 넘어도 기존 자료는 자동으로 지워지지 않아요.", "Check plan limits and current usage. Exceeding a limit never auto-deletes your existing data.")}</p>
       </div>
       <nav aria-label={bt("사용량 바로가기", "Usage shortcuts")} className="flex flex-wrap gap-x-4 text-sm">
@@ -176,7 +176,7 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
       <Link className={`${buttonClass({ variant: "outline", className: "min-h-11" })} mt-4`} to="/team/people">{bt("전체 팀 보기", "View all teams")}</Link>
     </Section>}
     {state.kind === "forbidden" && state.detail && <Section title={bt("사용량은 관리자만 확인할 수 있어요", "Only admins can see usage")}>
-      <p className="text-sm leading-6 text-fg-2">{bt(`운영 사용량은 워크스페이스 소유자와 관리자만 볼 수 있어요. 지금은 ${ROLE_LABELS[state.detail.workspace.role].ko} 역할이라 볼 수 없어요.`, `Operational usage is visible only to the workspace owner and admins. Your current role is ${ROLE_LABELS[state.detail.workspace.role].en}.`)}</p>
+      <p className="text-sm leading-6 text-fg-2">{formatI18nTemplate(bt("운영 사용량은 워크스페이스 소유자와 관리자만 볼 수 있어요. 지금은 {v0} 역할이라 볼 수 없어요.", "Operational usage is visible only to the workspace owner and admins. Your current role is {v0}."), { v0: bt(ROLE_LABELS[state.detail.workspace.role].ko, ROLE_LABELS[state.detail.workspace.role].en) })}</p>
       <p className="mt-2 text-sm leading-6 text-fg-2">{bt("구성원과 초대 현황은 워크스페이스 상세에서 계속 확인할 수 있어요.", "You can still check members and invites on the workspace detail page.")}</p>
       <Link className={`${buttonClass({ variant: "outline", className: "min-h-11" })} mt-4`} to={detailPath}>{bt("워크스페이스 상세로", "Go to workspace detail")}</Link>
     </Section>}
@@ -191,7 +191,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
   const scope = parseUsageGaugeScopeParam(searchParams.get("scope"));
   const [copiedLink, setCopiedLink] = useState<"idle" | "copied" | "failed">("idle");
   const { counters, policy } = usage;
-  const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(bt("ko-KR", "en-US"), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(getCurrentUiLocale(), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const selectScope = (nextScope: UsageGaugeScope) => {
     setCopiedLink("idle");
@@ -232,7 +232,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
       label: bt("구성원 · 대기 초대", "Members & pending invites"),
       current: counters.members + counters.pendingInvites,
       limit: policy.membersPerWorkspace,
-      detail: bt(`구성원 ${counters.members}명, 대기 초대 ${counters.pendingInvites}건이에요. 대기 중인 초대도 한도에 들어가요.`, `${counters.members} members · ${counters.pendingInvites} pending invites — pending invites count toward the limit too.`),
+      detail: formatI18nTemplate(bt("구성원 {v0}명, 대기 초대 {v1}건이에요. 대기 중인 초대도 한도에 들어가요.", "{v0} member(s) · {v1} pending invites — pending invites count toward the limit too."), { v0: counters.members, v1: String(counters.pendingInvites) }),
       emptyNote: bt("아직 구성원이 없어요. 상세 화면에서 초대 링크를 만들 수 있어요.", "No members yet. Create an invite link from the detail page."),
     },
     {
@@ -297,25 +297,25 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
     <Section title={bt("공통 이용 한도", "Plan limits")}>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div><dt className="font-semibold">{bt("원고 원본 저장 한도", "Manuscript original storage limit")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`워크스페이스당 ${formatBytes(policy.workspaceOriginalBytes)} · 소유자 전체 ${formatBytes(policy.ownerOriginalBytes)}`, `${formatBytes(policy.workspaceOriginalBytes)} per workspace · ${formatBytes(policy.ownerOriginalBytes)} per owner`)}</dd>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("워크스페이스당 {v0} · 소유자 전체 {v1}", "{v0} per workspace · {v1} per owner"), { v0: String(formatBytes(policy.workspaceOriginalBytes)), v1: String(formatBytes(policy.ownerOriginalBytes)) })}</dd>
           <dd className="mt-1 text-sm text-fg-3">{bt("저장 사용량은 아직 측정하지 않아요. 측정하지 않은 사용량을 0으로 표시하지 않아요.", "Storage usage isn't metered yet. Unmetered usage is not shown as zero.")}</dd></div>
         <div><dt className="font-semibold">{bt("이미지 한 장", "Per image")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`용량 ${formatBytes(policy.imageBytes)} · 최대 ${policy.imagePixels.toLocaleString(bt("ko-KR", "en-US"))} 화소`, `${formatBytes(policy.imageBytes)} · up to ${policy.imagePixels.toLocaleString(bt("ko-KR", "en-US"))} pixels`)}</dd></div>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("용량 {v0} · 최대 {v1} 화소", "{v0} · up to {v1} pixel(s)"), { v0: String(formatBytes(policy.imageBytes)), v1: policy.imagePixels.toLocaleString(getCurrentUiLocale()) })}</dd></div>
         <div><dt className="font-semibold">{bt("PDF 한 개", "Per PDF")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`용량 ${formatBytes(policy.pdfBytes)} · 최대 ${policy.pdfPages}쪽`, `${formatBytes(policy.pdfBytes)} · up to ${policy.pdfPages} pages`)}</dd></div>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("용량 {v0} · 최대 {v1}쪽", "{v0} · up to {v1} page(s)"), { v0: String(formatBytes(policy.pdfBytes)), v1: String(policy.pdfPages) })}</dd></div>
         <div><dt className="font-semibold">{bt("하루 내보내기", "Daily exports")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`${policy.dailyExports}회 · 다음 초기화 ${resetLabel}`, `${policy.dailyExports} per day · resets ${resetLabel}`)}</dd></div>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("{v0}회 · 다음 초기화 {v1}", "{v0} per day · resets {v1}"), { v0: String(policy.dailyExports), v1: resetLabel })}</dd></div>
         <div><dt className="font-semibold">{bt("공유 링크", "Share links")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`동시 활성 ${policy.activeShares}개 · 기본 유지 ${policy.defaultShareDays}일`, `${policy.activeShares} active · kept ${policy.defaultShareDays} days by default`)}</dd></div>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("동시 활성 {v0}개 · 기본 유지 {v1}일", "{v0} active · kept {v1} day(s) by default"), { v0: String(policy.activeShares), v1: policy.defaultShareDays })}</dd></div>
         <div><dt className="font-semibold">{bt("검수 보기 · 변환 작업", "Review views & conversion jobs")}</dt>
-          <dd className="mt-1 text-sm text-fg-2">{bt(`비교 보기 ${policy.comparisonViews}개, 나란히 보기 ${policy.sideViews}개, 대기 작업 ${policy.queuedJobs}개, 동시 실행 ${policy.runningJobs}개`, `${policy.comparisonViews} comparison views · ${policy.sideViews} side-by-side · ${policy.queuedJobs} queued jobs · ${policy.runningJobs} running at once`)}</dd></div>
+          <dd className="mt-1 text-sm text-fg-2">{formatI18nTemplate(bt("비교 보기 {v0}개, 나란히 보기 {v1}개, 대기 작업 {v2}개, 동시 실행 {v3}개", "{v0} comparison views · {v1} side-by-side · {v2} queued jobs · {v3} running at once"), { v0: String(policy.comparisonViews), v1: String(policy.sideViews), v2: String(policy.queuedJobs), v3: String(policy.runningJobs) })}</dd></div>
       </dl>
     </Section>
     <Section title={bt("운영 정책", "Operation policy")}>
       <p className="text-sm leading-6 text-fg-2">{usage.operationMode === "free"
         ? bt("지금은 무료로 운영 중이에요. 외부 유료 AI와 사용량 과금 공급자는 제공하지 않아요.", "Currently on the free plan. External paid AI and metered providers are not offered.")
         : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")}</p>
-      <p className="mt-2 text-xs text-fg-3">{bt(`정책 ${policy.version} · revision ${usage.policyRevision} · 기존 작품 권한은 그대로예요.`, `Policy ${policy.version} · revision ${usage.policyRevision} · existing project permissions are kept.`)}</p>
+      <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("정책 {v0} · revision {v1} · 기존 작품 권한은 그대로예요.", "Policy {v0} · revision {v1} · existing project permissions are kept."), { v0: policy.version, v1: usage.policyRevision })}</p>
     </Section>
   </>;
 }

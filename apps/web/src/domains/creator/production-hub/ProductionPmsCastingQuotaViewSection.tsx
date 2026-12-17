@@ -15,6 +15,7 @@ import {
   type StudioProductionAsset,
   type WebtoonAssistantRole,
 } from "./production-pms-blueprint-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_STUDIO_ASSETS: readonly StudioProductionAsset[] = [
   {
@@ -162,7 +163,7 @@ export function ProductionPmsCastingQuotaViewSection({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <select
-              aria-label="원고 발행 모드"
+              aria-label={hubText("원고 발행 모드")}
               data-testid="asset-publication-mode-select"
               value={publicationMode}
               onChange={(e) =>
@@ -324,7 +325,7 @@ export function ProductionPmsCastingQuotaViewSection({
           </strong>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <select
-              aria-label="쿼터 산출 기준"
+              aria-label={hubText("쿼터 산출 기준")}
               data-testid="quota-mode-select"
               value={quotaMode}
               onChange={(e) =>
@@ -339,7 +340,7 @@ export function ProductionPmsCastingQuotaViewSection({
               <span>일일 목표 컷:</span>
               <input
                 type="number"
-                aria-label="일일 목표 컷"
+                aria-label={hubText("일일 목표 컷")}
                 data-testid="quota-target-cuts-input"
                 min={1}
                 max={60}
@@ -415,7 +416,7 @@ export function ProductionPmsCastingQuotaViewSection({
               </button>
             ))}
             <select
-              aria-label="노션 DB 역할 필터"
+              aria-label={hubText("노션 DB 역할 필터")}
               data-testid="notion-role-filter-select"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as WebtoonAssistantRole | "all")}

@@ -6,7 +6,7 @@ import type {
   TeamWorkspaceRole,
 } from "@toonstudio/contracts/production-workspace";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import {
   buildMemberWorkAccessOverview,
@@ -37,7 +37,7 @@ function AccessEntryLine({ entry }: { entry: MemberWorkAccessEntry }) {
       ) : (
         <span className="text-sm">
           <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-bold">
-            {bt(`작품 권한: ${PROJECT_ROLE_LABELS[entry.projectRole].ko}`, `Project role: ${PROJECT_ROLE_LABELS[entry.projectRole].en}`)}
+            {formatI18nTemplate(bt("작품 권한: {v0}", "Project role: {v0}"), { v0: bt(PROJECT_ROLE_LABELS[entry.projectRole].ko, PROJECT_ROLE_LABELS[entry.projectRole].en) })}
           </span>{" "}
           {entry.status && bt(PROJECT_STATUS_LABELS[entry.status].ko, PROJECT_STATUS_LABELS[entry.status].en)}
         </span>
@@ -132,23 +132,14 @@ export function MemberWorkAccessPanel({
       {overview && projects.length > 0 && (
         <>
           <p className="mb-3 text-sm text-fg-2" role="status">
-            {bt(
-              `연결 작품 ${overview.projectCount}개 기준 · 작품 권한이 확인된 구성원 ${overview.rows.length}명`,
-              `Across ${overview.projectCount} linked projects · ${overview.rows.length} members`,
-            )}
+            {formatI18nTemplate(bt("연결 작품 {v0}개 기준 · 작품 권한이 확인된 구성원 {v1}명", "Across {v0} linked projects · {v1} member(s)"), { v0: overview.projectCount, v1: overview.rows.length })}
             {overview.membersWithNoAccessCount > 0 &&
-              bt(
-                ` · 작품 접근이 없는 구성원 ${overview.membersWithNoAccessCount}명`,
-                ` · ${overview.membersWithNoAccessCount} with no project access`,
-              )}
+              formatI18nTemplate(bt(" · 작품 접근이 없는 구성원 {v0}명", " · {v0} with no project access"), { v0: overview.membersWithNoAccessCount })}
           </p>
           {overview.failedProjectCount > 0 && (
             <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
               <span>
-                {bt(
-                  `작품 ${overview.failedProjectCount}개의 권한 정보를 불러오지 못해 해당 작품은 '확인 불가'로 표시해요.`,
-                  `Couldn't load permissions for ${overview.failedProjectCount} project(s); they are shown as unchecked.`,
-                )}
+                {formatI18nTemplate(bt("작품 {v0}개의 권한 정보를 불러오지 못해 해당 작품은 '확인 불가'로 표시해요.", "Couldn't load permissions for {v0} project(s); they are shown as unchecked."), { v0: overview.failedProjectCount })}
               </span>
               <button
                 type="button"
@@ -167,15 +158,12 @@ export function MemberWorkAccessPanel({
                     <ProductionAvatar name={row.displayName} />
                     <strong className="mr-auto">{row.displayName}</strong>
                     <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-bold">
-                      {bt(
-                        `팀 소속: ${workspaceRoleLabels[row.workspaceRole].ko}`,
-                        `Team: ${workspaceRoleLabels[row.workspaceRole].en}`,
-                      )}
+                      {formatI18nTemplate(bt("팀 소속: {v0}", "Team: {v0}"), { v0: bt(workspaceRoleLabels[row.workspaceRole].ko, workspaceRoleLabels[row.workspaceRole].en) })}
                     </span>
                     <span className="text-sm text-fg-2">
-                      {bt(`작품 접근 ${row.activeCount}/${overview.projectCount}개`, `Project access ${row.activeCount}/${overview.projectCount}`)}
-                      {row.pendingCount > 0 && bt(` · 대기 ${row.pendingCount}건`, ` · ${row.pendingCount} pending`)}
-                      {row.unknownCount > 0 && bt(` · 확인 불가 ${row.unknownCount}개`, ` · ${row.unknownCount} unchecked`)}
+                      {formatI18nTemplate(bt("작품 접근 {v0}/{v1}개", "Project access {v0}/{v1}"), { v0: row.activeCount, v1: overview.projectCount })}
+                      {row.pendingCount > 0 && formatI18nTemplate(bt(" · 대기 {v0}건", " · {v0} pending"), { v0: row.pendingCount })}
+                      {row.unknownCount > 0 && formatI18nTemplate(bt(" · 확인 불가 {v0}개", " · {v0} unchecked"), { v0: row.unknownCount })}
                       {row.activeCount === 0 && row.pendingCount === 0 && row.unknownCount === 0 &&
                         bt(" · 작품 권한 없음", " · no project permission")}
                     </span>
