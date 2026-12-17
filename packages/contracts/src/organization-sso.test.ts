@@ -58,6 +58,10 @@ describe("organization-sso contract", () => {
     expect(normalizeSsoIssuer("https://example.com/#section")).toBeNull();
     expect(normalizeSsoIssuer("https://example.com:8443")).toBeNull();
     expect(normalizeSsoIssuer("not a url")).toBeNull();
+    // 서버가 직접 호출하므로 사설·루프백·메타데이터 주소 issuer는 거절한다.
+    expect(normalizeSsoIssuer("https://169.254.169.254")).toBeNull();
+    expect(normalizeSsoIssuer("https://localhost")).toBeNull();
+    expect(normalizeSsoIssuer("https://10.0.0.5/tenant")).toBeNull();
     expect(ssoIssuerHost("https://login.microsoftonline.com/tenant-1/v2.0")).toBe("login.microsoftonline.com");
   });
 

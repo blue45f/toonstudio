@@ -532,6 +532,11 @@
       "import": "./src/organization-sso.ts",
       "default": "./src/organization-sso.ts"
     },
+    "./public-https-url": {
+      "types": "./src/public-https-url.ts",
+      "import": "./src/public-https-url.ts",
+      "default": "./src/public-https-url.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
