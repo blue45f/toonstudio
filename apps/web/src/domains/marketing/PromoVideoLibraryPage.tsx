@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -215,7 +216,7 @@ function PromoVideoCard({
     const clipAnchor = `promo-clip-${item.id}`;
     const targetUrl = `${window.location.origin}${pathname}?promo-q=${encodeURIComponent(itemCopy.title)}#${clipAnchor}`;
     try {
-      await navigator.clipboard?.writeText(targetUrl);
+      if (!(await copyText(targetUrl))) throw new Error("copy failed");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -397,7 +398,7 @@ export function PromoVideoLibraryPage() {
   const handleCopyFilteredUrl = async () => {
     const fullUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
     try {
-      await navigator.clipboard?.writeText(fullUrl);
+      if (!(await copyText(fullUrl))) throw new Error("copy failed");
       setUrlCopied(true);
       window.setTimeout(() => setUrlCopied(false), 1800);
     } catch {
