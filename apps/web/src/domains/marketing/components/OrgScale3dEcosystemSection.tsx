@@ -370,7 +370,7 @@ export function OrgScale3dEcosystemSection(
     >
       <header className="space-y-4">
         <div className="space-y-2">
-          <p className="ose-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-wide uppercase">
+          <p className="ose-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em]">
             <Workflow size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>

@@ -147,7 +147,7 @@ export function EngineeringLicenseInventory() {
           <div key={surface.id} className="mt-8">
             <h3 className="text-base font-bold text-fg">{bi(surface.title.ko, surface.title.en)}</h3>
             <div className="mt-3 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
+              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
                 <span>{bi("라이브러리", "Library")}</span>
                 <span>{bi("라이선스", "License")}</span>
                 <span>{bi("쓰이는 자리", "Where it is used")}</span>
@@ -194,7 +194,7 @@ export function EngineeringLicenseInventory() {
           {bi("모델별 배포 라이선스와 학습 출처를 구분해 기록합니다. 아래 표는 현재 포함된 자산의 상태이며, 고지 파일이나 SHA-256 일치가 상용 이용 허가를 뜻하지 않습니다. Tag2Pix는 비상업·재배포 제한, Paprika는 원본 조건 충돌이 있습니다. Face Paint는 저장소의 MIT 체크포인트를 사용하며 학습 출처의 추가 검토가 남아 있습니다. 말풍선 글자 검출기는 Apache-2.0 표기 파생본이지만 학습 데이터·기반 체크포인트가 공개되지 않아 학습 출처를 추가 검토합니다. 파일 해시는 세션 전에 검사합니다.", "Distribution licenses and training provenance are recorded per model. This table records currently included assets; a notice file or matching SHA-256 does not grant commercial permission. Tag2Pix has non-commercial and redistribution restrictions, and Paprika has conflicting upstream terms. Face Paint uses the repository's MIT checkpoint, with further training-provenance review remaining. The balloon text detector is a derivative of an Apache-2.0-tagged model, but its training data and base checkpoint are undisclosed, so its training provenance is under additional review. File hashes are checked before a session opens.")}
         </p>
         <div className="mt-4 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
+          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
             <span>{bi("모델 파일", "Model file")}</span>
             <span>{bi("라이선스", "License")}</span>
             <span>{bi("크기", "Size")}</span>

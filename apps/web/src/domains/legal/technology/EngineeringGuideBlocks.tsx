@@ -86,7 +86,7 @@ export function GuideSectionHeader({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             {kicker ? (
-              <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent-2">{kicker}</p>
+              <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">{kicker}</p>
             ) : (
               <span />
             )}

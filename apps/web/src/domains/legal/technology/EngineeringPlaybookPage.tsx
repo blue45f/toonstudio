@@ -313,7 +313,7 @@ export function EngineeringPlaybookPage() {
                       <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
                         <Icon size={20} aria-hidden="true" />
                       </span>
-                      <span className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent-2">
+                      <span className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
                         {String(index + 1).padStart(2, "0")} · {dossier.eyebrow.split(" · ").slice(1).join(" · ")}
                       </span>
                     </span>

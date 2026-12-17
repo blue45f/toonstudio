@@ -166,7 +166,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
             <Icon size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent-2">{note.eyebrow}</p>
+            <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">{note.eyebrow}</p>
             <p className="mt-1 text-xs text-fg-3">{bi(category.label.ko, category.label.en)}</p>
           </div>
         </div>
@@ -183,7 +183,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
           ["boundary", bi("경계와 한계", "Boundary"), "text-warn", note.boundary],
         ] as const).map(([key, label, tone, text]) => (
           <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
-            <dt className={`text-xs font-bold uppercase tracking-[0.14em] ${tone}`}>{label}</dt>
+            <dt className={`text-xs font-bold tracking-[0.025em] ${tone}`}>{label}</dt>
             <dd className="mt-2 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
           </div>
         ))}

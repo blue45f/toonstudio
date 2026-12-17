@@ -312,7 +312,7 @@ export function EngineeringLicensesPage() {
             </p>
           </div>
           <div className="mt-7 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-            <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
+            <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
               <span>{bi("종류", "Family")}</span>
               <span>{bi("예시", "Examples")}</span>
               <span>{bi("기본 의무", "Baseline obligation")}</span>
@@ -321,22 +321,22 @@ export function EngineeringLicensesPage() {
             {visibleGroups.map((group) => (
               <article key={group.id} className="grid gap-4 border-b border-line/70 px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] lg:gap-5">
                 <div>
-                  <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("종류", "Family")}</span>
+                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("종류", "Family")}</span>
                   <h3 className="mt-1 font-bold text-fg lg:mt-0">{bi((group.title).ko, (group.title).en)}</h3>
                 </div>
                 <div>
-                  <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("예시", "Examples")}</span>
+                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("예시", "Examples")}</span>
                   <p className="mt-1 text-xs leading-6 text-fg-2 lg:mt-0">{group.examples.join(" · ")}</p>
                 </div>
                 <div>
-                  <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
+                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
                   <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
                     <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
                     <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
                   </p>
                 </div>
                 <div>
-                  <span className="lg:hidden text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bi("주의", "Caution")}</span>
+                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("주의", "Caution")}</span>
                   <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
                     <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
                     <span>{bi((group.caution).ko, (group.caution).en)}</span>

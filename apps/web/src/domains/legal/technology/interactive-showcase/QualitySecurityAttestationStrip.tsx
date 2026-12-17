@@ -52,7 +52,7 @@ export function QualitySecurityAttestationStrip({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
             {showcaseBi(
               "검증된 엔지니어링 · 보안 보증 지표",
               "Verified Engineering & Security Attestations",

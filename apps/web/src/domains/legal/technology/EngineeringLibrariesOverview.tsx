@@ -70,7 +70,7 @@ export function EngineeringLibrariesOverview({
       className="mt-8 grid scroll-mt-32 gap-7 rounded-4xl border border-accent/25 bg-panel/60 p-5 shadow-sm sm:p-8"
     >
       <header className="grid gap-3">
-        <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
+        <p className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent-2">
           <Compass size={15} aria-hidden="true" />
           {bi("한 장으로 보기", "The whole picture")}
         </p>

@@ -144,7 +144,7 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
               aria-labelledby={labelId}
               className={cx("flex shrink-0 items-center gap-1", groupIndex > 0 && "border-l border-line/70 pl-2")}
             >
-              <span id={labelId} className="px-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
+              <span id={labelId} className="px-2 font-display text-xs font-bold tracking-[0.025em] text-fg-3">
                 {bi(group.label.ko, group.label.en)}
               </span>
               {pages.map((page) => {
@@ -309,7 +309,7 @@ function nextEngineeringPage(id: EngineeringPageId): EngineeringPageEntry | unde
 function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   const next = nextEngineeringPage(page.id);
   if (!page.question && !page.audience) return null;
-  const labelClass = "text-xs font-bold uppercase tracking-[0.06em] text-fg-3";
+  const labelClass = "text-xs font-bold tracking-[0.025em] text-fg-3";
   return (
     <dl className="mt-6 grid max-w-3xl gap-x-6 gap-y-2 rounded-2xl border border-line/70 bg-panel/55 px-4 py-3.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3">
       {page.question ? (

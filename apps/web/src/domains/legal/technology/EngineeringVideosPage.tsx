@@ -155,7 +155,7 @@ export function EngineeringVideosPage() {
           <header className="flex items-start justify-between gap-4">
             <div>
               <p className="font-display text-xs font-bold tracking-[-0.03em]">ToonStudio<span className="text-accent">✳</span></p>
-              <p className="mt-2 text-xs uppercase tracking-[0.18em] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ENGINEERING STORY FILM")}</p>
+              <p className="mt-2 text-xs tracking-[0.025em] text-fg-3">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "ENGINEERING STORY FILM")}</p>
             </div>
             <span className="rounded-full border border-line bg-raised/70 px-3 py-1.5 text-xs font-bold text-fg">
               {`${OVERVIEW_FILM.durationSeconds} SEC · ${technologyFilmScript.fps} FPS`}</span>
@@ -163,7 +163,7 @@ export function EngineeringVideosPage() {
 
           <div className="my-auto grid h-[70%] items-center gap-6 lg:grid-cols-[1fr_0.9fr]">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "WHY · HOW · PROOF")}</p>
+              <p className="text-xs font-bold tracking-[0.025em] text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringVideosPage", "en", "WHY · HOW · PROOF")}</p>
               <h2 id="film-preview-title" className="mt-4 max-w-xl text-balance text-2xl font-bold leading-[1.16] tracking-[-0.04em] sm:text-4xl">
                 {bi("브라우저 제작실을 만든 판단과 검증", "Decisions and evidence behind a browser studio")}
               </h2>
@@ -237,7 +237,7 @@ export function EngineeringVideosPage() {
       <section aria-labelledby="rendered-sample-title" className="mt-8 rounded-4xl border border-line/70 bg-card/65 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <MonitorPlay size={20} className="text-accent" aria-hidden="true" />
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+          <p className="text-xs font-bold tracking-[0.025em] text-accent">
             {bi("실제 렌더 결과물 · REVIEWED ARTIFACT", "ACTUAL RENDER · REVIEWED ARTIFACT")}
           </p>
         </div>

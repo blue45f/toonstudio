@@ -278,7 +278,7 @@ export function AuthMenu({
               )}
             </p>
           </div>
-          <DropdownMenu.Label className="px-3 pb-1 pt-2 font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">
+          <DropdownMenu.Label className="px-3 pb-1 pt-2 font-display text-xs font-bold tracking-[0.025em] text-fg-3">
             {translateCurrentStaticSourceText(
               "domains.auth.components.auth.menu",
               "ko",

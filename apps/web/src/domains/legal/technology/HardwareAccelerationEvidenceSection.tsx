@@ -220,7 +220,7 @@ export function HardwareAccelerationEvidenceSection({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Cpu className="size-4 shrink-0" aria-hidden="true" />
             {isEn
               ? "IR & TECHNICAL DUE-DILIGENCE EVIDENCE"

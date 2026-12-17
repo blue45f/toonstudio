@@ -231,7 +231,7 @@ export function BenchmarkFooterSections({
   return (
     <>
       <section className="mt-12 sm:mt-16" aria-labelledby="benchmark-tradeoffs-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
           {labels.tradeoffsEyebrow}
         </p>
         <h2 id="benchmark-tradeoffs-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
@@ -266,7 +266,7 @@ export function BenchmarkFooterSections({
       </section>
 
       <section className="mt-12 sm:mt-14" aria-labelledby="benchmark-profiles-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
           {labels.profilesEyebrow}
         </p>
         <h2 id="benchmark-profiles-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
@@ -307,7 +307,7 @@ export function BenchmarkFooterSections({
       </section>
 
       <section className="mt-12 rounded-4xl border border-line/75 bg-panel/75 p-6 sm:p-8" aria-labelledby="benchmark-next-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">{labels.nextEyebrow}</p>
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">{labels.nextEyebrow}</p>
         <h2 id="benchmark-next-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {labels.nextTitle}
         </h2>

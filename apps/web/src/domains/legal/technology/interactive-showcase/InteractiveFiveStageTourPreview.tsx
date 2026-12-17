@@ -394,7 +394,7 @@ export function InteractiveFiveStageTourPreview({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
             {showcaseBi("기술 데모 다섯 가지 미리보기", "Five Technology Demos")}
           </p>
           <h3

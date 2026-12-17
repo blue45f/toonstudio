@@ -252,7 +252,7 @@ export function AtelierBeforeAfterSplitCurtain({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" />
             {isEn ? "VISUAL VERSION DIFF & 1-CUT JOURNEY" : "시각 버전 비교 · 자동 검수 · 1컷 공정 노선도"}
           </p>

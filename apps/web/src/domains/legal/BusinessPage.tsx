@@ -257,7 +257,7 @@ export function BusinessPage() {
         <section className="mt-8" aria-labelledby="business-types-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{bi("문의 경로 선택", "CHOOSE AN INQUIRY PATH")}</p>
+              <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("문의 경로 선택", "CHOOSE AN INQUIRY PATH")}</p>
               <h2 id="business-types-title" className="mt-1 text-xl font-bold text-fg">{bi("문의 유형 선택", "Choose the inquiry type")}</h2>
             </div>
             <p className="inline-flex items-center gap-1.5 text-xs text-fg-3">
@@ -339,7 +339,7 @@ export function BusinessPage() {
             className="rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-7"
           >
             <div className="border-b border-line pb-5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bi("비공개 문의", "PRIVATE INQUIRY")}</p>
+              <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("비공개 문의", "PRIVATE INQUIRY")}</p>
               <h2 className="mt-1 text-2xl font-bold tracking-[-0.025em] text-fg">{typeLabels[type]}</h2>
               <p className="mt-2 text-sm leading-6 text-fg-2">{bi(selected.ko, selected.en)}</p>
             </div>

@@ -98,7 +98,7 @@ export function DomainPeerDirectorySection(
   return (
     <section aria-labelledby={headingId} className="space-y-5">
       <div className="space-y-1.5">
-        <p className="dpb-eyebrow text-xs font-bold uppercase">{copy.eyebrow}</p>
+        <p className="dpb-eyebrow text-xs font-bold">{copy.eyebrow}</p>
         <h2 id={headingId} className="dpb-ink text-xl sm:text-2xl font-bold tracking-tight">
           {copy.title}
         </h2>

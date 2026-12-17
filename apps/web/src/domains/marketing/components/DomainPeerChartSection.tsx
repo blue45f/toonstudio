@@ -125,7 +125,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
   return (
     <section aria-labelledby={headingId} data-testid={`${testIdPrefix}-comparator-section`} className="dpb-card rounded-2xl p-5 sm:p-7 space-y-6">
       <div className="space-y-2">
-        <p className="dpb-eyebrow text-xs font-bold uppercase flex items-center gap-1.5">
+        <p className="dpb-eyebrow text-xs font-bold flex items-center gap-1.5">
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>{copy.eyebrow}</span>
         </p>

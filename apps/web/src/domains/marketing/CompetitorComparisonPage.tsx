@@ -298,7 +298,7 @@ export function CompetitorComparisonPage() {
 
       {/* 8종 도구 프로필 & 호환성 요약 */}
       <section className="mt-12 sm:mt-16" aria-labelledby="compare-profiles-heading">
-        <p className="font-display text-xs font-bold tracking-[0.06em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.06em] text-accent">
           {copy.profilesEyebrow}
         </p>
         <h2
@@ -366,7 +366,7 @@ export function CompetitorComparisonPage() {
           <div>
             <div className="flex items-center gap-2 text-accent">
               <Compass size={16} aria-hidden="true" />
-              <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
+              <p className="font-display text-xs font-bold tracking-[0.025em]">
                 {copy.guideEyebrow}
               </p>
             </div>
@@ -446,7 +446,7 @@ export function CompetitorComparisonPage() {
       >
         <div className="flex items-center gap-2 text-accent">
           <ShieldCheck size={16} aria-hidden="true" />
-          <p className="font-display text-xs font-bold tracking-[0.06em] uppercase">
+          <p className="font-display text-xs font-bold tracking-[0.025em]">
             {copy.boundaryEyebrow}
           </p>
         </div>

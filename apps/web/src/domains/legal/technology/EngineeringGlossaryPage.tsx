@@ -320,7 +320,7 @@ export function EngineeringGlossaryPage() {
                                 data-chapter-id={target.id}
                                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                               >
-                                <span className="font-display text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
+                                <span className="font-display text-xs font-bold tracking-[0.025em] text-fg-3">
                                   {bi(GLOSSARY_LINK_PAGE_LABELS[target.page].ko, GLOSSARY_LINK_PAGE_LABELS[target.page].en)}
                                 </span>
                                 {bi(target.title.ko, target.title.en)}

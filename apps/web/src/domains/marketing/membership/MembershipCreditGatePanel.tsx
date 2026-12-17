@@ -331,7 +331,7 @@ export function MembershipCreditGatePanel({
                   className="flex flex-col justify-between rounded-lg border border-line bg-card p-3"
                 >
                   <div>
-                    <p className="text-xs font-bold uppercase text-accent">
+                    <p className="text-xs font-bold text-accent">
                       {plan.label}
                     </p>
                     <p className="mt-1 text-sm font-extrabold tabular-nums text-fg">
