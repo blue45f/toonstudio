@@ -141,7 +141,7 @@ export function EngineeringAdoptionGuideSection({
             >
               <span
                 className={cx(
-                  "text-[11px] font-bold uppercase",
+                  "text-[11px] font-bold tracking-[0.025em]",
                   isSelected ? "text-on-accent/90" : "text-accent",
                 )}
               >
