@@ -1,7 +1,7 @@
 import { AdultOverlay } from "./adult-overlay";
 import { CoverImage } from "./cover-image";
 import { COVER_GRID_SIZES, COVER_HERO_SIZES } from "./cover-image-sizing";
-import { EditorialCoverMotif } from "./editorial-cover-motif";
+import { SceneCoverArt } from "./scene-cover-art";
 
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
@@ -59,26 +59,9 @@ export function TitlePoster({
   const isNovel = title.type === "webnovel";
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   const showCleanArt = Boolean(hideOverlayText && hasRenderableCover);
-  const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/g, "").charAt(0) || "W";
   const glyphNode = (
-    <div
-      data-cover-fallback="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      aria-hidden="true"
-    >
-      <EditorialCoverMotif
-        genres={title.genres}
-        className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]"
-      />
-      <div
-        className={cx(
-          "absolute -right-3 top-1 select-none font-bold leading-none text-[oklch(0.96_0.012_85/0.22)]",
-          isNovel ? "font-serif" : "font-display",
-          s.wm
-        )}
-      >
-        {glyph}
-      </div>
+    <div data-cover-fallback="true" className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <SceneCoverArt seed={title.id || title.slug || title.title} />
     </div>
   );
   const cleanArtFallback = (

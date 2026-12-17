@@ -32,7 +32,7 @@ export function EngineeringInfrastructureBlueprintPage() {
       <div className="bg-canvas pb-16 pt-6 sm:pt-8">
         <Container size="wide" className="grid gap-6">
           <div className="grid gap-3 print:hidden">
-            <AboutSectionNav variant="compact" />
+            <AboutSectionNav />
             <div className="hidden md:block">
               <EngineeringTechNav />
             </div>

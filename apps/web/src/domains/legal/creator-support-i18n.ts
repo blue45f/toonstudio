@@ -5,15 +5,9 @@ import {
 
 registerI18nLocaleEntries("ko", {
   "creatorSupport.documentTitle": "창작자 지원 프로그램",
-  "creatorSupport.hero.eyebrow": "창작자 지원",
-  "creatorSupport.hero.title": "학생·아마추어·신인 창작자가 다음 작품을 이어가도록 연결해요.",
-  "creatorSupport.hero.description": "돈만 모으는 페이지가 아니라 장비, 소프트웨어, 멘토링, 포트폴리오 피드백, 협업 기회와 스폰서십까지 필요한 도움을 연결해요. 금전 지급은 별도 계약·KYC·법적 요건이 준비된 프로젝트에서만 열려요.",
   "creatorSupport.hero.browse": "지원 프로젝트 보기",
-  "creatorSupport.hero.apply": "지원받기 신청",
   "creatorSupport.paths.receiveTitle": "지원이 필요해요",
-  "creatorSupport.paths.receiveBody": "학생, 아마추어, 신인 창작자라면 내 프로젝트를 올려 필요한 장비, 멘토링, 피드백을 신청하세요.",
   "creatorSupport.paths.giveTitle": "지원하고 싶어요",
-  "creatorSupport.paths.giveBody": "공개된 프로젝트를 둘러보고 멘토링·장비·피드백 같은 비금전 지원을 제안하세요.",
   "creatorSupport.filters.all": "전체",
   "creatorSupport.filters.student": "학생",
   "creatorSupport.filters.amateur": "아마추어",
@@ -79,15 +73,9 @@ registerI18nLocaleEntries("ko", {
 
 registerI18nEnglishSourceEntries({
   "creatorSupport.documentTitle": "Creator support program",
-  "creatorSupport.hero.eyebrow": "Creator support",
-  "creatorSupport.hero.title": "Connect students, amateurs, and emerging creators with the help to keep creating.",
-  "creatorSupport.hero.description": "This is more than fundraising: creators can ask for equipment, software, mentoring, portfolio feedback, collaboration opportunities, and sponsorship. Monetary payouts open only after the required contract, KYC, and compliance checks are ready.",
   "creatorSupport.hero.browse": "Browse support projects",
-  "creatorSupport.hero.apply": "Apply for support",
   "creatorSupport.paths.receiveTitle": "I need support",
-  "creatorSupport.paths.receiveBody": "If you are a student, amateur, or emerging creator, post your project and ask for the equipment, mentoring, or feedback you need.",
   "creatorSupport.paths.giveTitle": "I want to support",
-  "creatorSupport.paths.giveBody": "Browse open projects and offer non-monetary support such as mentoring, equipment, or feedback.",
   "creatorSupport.filters.all": "All",
   "creatorSupport.filters.student": "Students",
   "creatorSupport.filters.amateur": "Amateurs",

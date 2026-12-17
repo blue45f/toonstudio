@@ -108,10 +108,7 @@ export function CareerGalleryHero({
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-scrim/45 via-transparent to-transparent" />
 
         <div className="career-exhibit-caption relative flex flex-col justify-end gap-2 p-5 text-on-scrim sm:p-8">
-          <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
-          <p className="max-w-xl text-sm leading-6 text-on-scrim/85 [word-break:keep-all]">
-            {bt("작품을 고르면 작가의 역할과 작업 범위, 공개한 포트폴리오를 볼 수 있어요.", "Choose a work to see who made it, their role and their public portfolio.")}
-          </p>
+          <h2 className="text-2xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h2>
 
           {featured ? (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

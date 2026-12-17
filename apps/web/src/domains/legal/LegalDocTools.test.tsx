@@ -52,11 +52,11 @@ describe("LegalDocOutline", () => {
     for (const link of links) expect(link.className).toContain("min-h-11");
   });
 
-  it("약관·정책 페이지의 목차 링크도 터치 대상 44px(min-h-11)을 지킨다", () => {
+  it("약관·정책 페이지의 목차는 ⋯ 안의 조항 바로가기이고, 조항 링크는 터치 대상 44px(size-11)을 지킨다", () => {
     const source = readFileSync("apps/web/src/domains/legal/PolicyPage.tsx", "utf8");
-    const tocAnchor = source.match(/<a href=\{`#\$\{item\.id\}`\} className="([^"]+)"/u);
-    expect(tocAnchor?.[1]).toContain("min-h-11");
-    expect(tocAnchor?.[1]).not.toMatch(/\bmin-h-(?:[0-9]|10)\b/u);
+    expect(source).toContain("href: `#${item.id}`");
+    const clauseAnchor = source.match(/<a\s+href=\{`#\$\{id\}`\}\s+className="([^"]+)"/u);
+    expect(clauseAnchor?.[1]).toContain("size-11");
   });
 });
 

@@ -13,6 +13,13 @@ import {
 import { COMPETITOR_PROFILES, DECISION_SCENARIOS } from "./competitor-comparison-data";
 import { CompetitorComparisonPage } from "./CompetitorComparisonPage";
 
+async function openMoreItem(name: string | RegExp) {
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(more);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("CompetitorComparisonPage ?scenario= deep-link filter & CSV export", () => {
   beforeEach(() => {
     act(() => {
@@ -56,16 +63,11 @@ describe("CompetitorComparisonPage ?scenario= deep-link filter & CSV export", ()
     expect(searchInput.value).toBe("Blender");
     expect(searchInput.className).toContain("min-h-11");
 
-    const copyBtn = screen.getByTestId("competitor-compare-copy-link");
-    const exportBtn = screen.getByTestId("competitor-compare-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.click(await openMoreItem("비교 주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("scenario=Blender");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(await openMoreItem("비교 프로필 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

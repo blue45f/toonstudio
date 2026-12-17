@@ -1,10 +1,11 @@
-import { ArrowUpRight, BookOpen, Briefcase, CalendarDays, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
+import { ArrowUpRight, BookOpen, Briefcase, Check, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { buildEducationDirectoryCsv, parseEducationKindParam } from "./education-directory-csv";
 import { copyText } from "@/shared/lib/copy-text";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { LucideIcon } from "lucide-react";
@@ -163,15 +164,32 @@ export function EducationHubPage() {
 
   const kindLabel = (value: EducationKind) => bt(KIND_KO[value], KIND_EN[value]);
 
+  const more: MoreItem[] = [
+    { id: "recipes", label: bt("제작 레시피 보기", "View production recipes"), to: "/learn/recipes", icon: BookOpen },
+    {
+      id: "copy",
+      label: copyEduState === "copied"
+        ? bt("검색 주소 복사됨", "Filter link copied")
+        : copyEduState === "failed"
+          ? bt("주소창에서 복사해 주세요", "Copy URL from address bar")
+          : bt("검색 주소 복사", "Copy filter link"),
+      icon: copyEduState === "copied" ? Check : Link2,
+      onSelect: () => { void handleCopyEduLink(); },
+    },
+    { id: "csv", label: bt("교육기관 비교 CSV", "Export directory CSV"), icon: FileSpreadsheet, disabled: items.length === 0, onSelect: handleExportEduCsv },
+  ];
+
   return (
     <CreatorEcosystemLayout
-      title={bt("웹툰 성장 · 교육 허브", "Webtoon growth · education hub")}
+      title={bt("성장 · 교육", "Growth")}
       intro={bt(
         "학과·학원·공공 교육을 한곳에서 비교하고, 지원사업과 공모 일정까지 창작 경로로 이어가요. 교육기관 정보는 공식 출처 확인일을 함께 표시해요.",
         "Compare departments, academies, and public programs in one place, and connect subsidies and contest schedules into your creative path. Each institution shows when its official source was verified.",
       )}
+      action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Sparkles }}
+      more={more}
     >
-      <section className="grid gap-4 rounded-2xl border border-line bg-panel p-5 lg:grid-cols-[1fr_auto]">
+      <section className="grid gap-3">
         <label className="relative block">
           <span className="sr-only">{bt("교육기관 검색", "Search institutions")}</span>
           <Search
@@ -184,10 +202,10 @@ export function EducationHubPage() {
             value={query}
             onChange={(event) => syncEducationParams(kind, event.target.value)}
             placeholder={bt("웹툰, 콘티, 취업, AI, 지역 등으로 검색", "Search by webtoon, storyboard, jobs, AI, region…")}
-            className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
+            className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
           />
         </label>
-        <div className="flex flex-wrap gap-2" aria-label={bt("교육기관 유형", "Institution type")}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={bt("교육기관 유형", "Institution type")}>
           {(Object.keys(KIND_KO) as EducationKind[]).map((value) => (
             <button
               key={value}
@@ -195,35 +213,12 @@ export function EducationHubPage() {
               aria-pressed={kind === value}
               onClick={() => syncEducationParams(value, query)}
               className={kind === value
-                ? "min-h-11 rounded-xl border border-accent bg-accent-soft px-4 text-sm font-bold text-accent"
-                : "min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:bg-raised"}
+                ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-4 text-sm font-bold text-accent"
+                : "min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2 hover:bg-raised"}
             >
               {kindLabel(value)}
             </button>
           ))}
-          <button
-            type="button"
-            data-testid="education-copy-link"
-            onClick={() => { void handleCopyEduLink(); }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised"
-          >
-            {copyEduState === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {copyEduState === "copied"
-              ? bt("검색 주소 복사됨", "Filter link copied")
-              : copyEduState === "failed"
-                ? bt("주소창에서 복사해 주세요", "Copy URL from address bar")
-                : bt("검색 주소 복사", "Copy filter link")}
-          </button>
-          <button
-            type="button"
-            data-testid="education-export-csv"
-            disabled={items.length === 0}
-            onClick={handleExportEduCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
-          >
-            <FileSpreadsheet size={14} aria-hidden="true" />
-            {bt("교육기관 비교 CSV", "Export directory CSV")}
-          </button>
         </div>
       </section>
 
@@ -244,20 +239,23 @@ export function EducationHubPage() {
                   </span>
                   <span className="text-xs text-fg-3">{item.region}</span>
                 </div>
-                <h2 className="mt-4 break-keep text-xl font-bold">{item.name}</h2>
-                <p className="mt-3 text-sm leading-6 text-fg-2">{item.summary}</p>
-                {item.currentProgram ? (
-                  <p className="mt-3 rounded-xl bg-raised p-3 text-xs leading-5 text-fg-2">
-                    {bt("현재 확인", "Currently")}: {item.currentProgram}
-                  </p>
-                ) : null}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {item.focus.map((tag) => (
-                    <span key={tag} className="rounded-full border border-line px-2.5 py-1 text-xs text-fg-2">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
+                <h2 className="mt-3 break-keep text-xl font-bold">{item.name}</h2>
+                <details className="mt-3">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("소개", "About")}</summary>
+                  <p className="text-sm leading-6 text-fg-2">{item.summary}</p>
+                  {item.currentProgram ? (
+                    <p className="mt-3 rounded-lg bg-raised p-3 text-xs leading-5 text-fg-2">
+                      {bt("현재 확인", "Currently")}: {item.currentProgram}
+                    </p>
+                  ) : null}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {item.focus.map((tag) => (
+                      <span key={tag} className="rounded-full border border-line px-2.5 py-1 text-xs text-fg-2">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </details>
                 <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
                   <a
                     href={item.sourceUrl}
@@ -296,34 +294,6 @@ export function EducationHubPage() {
         </div>
       ) : null}
 
-      <section aria-labelledby="education-connect-title" className="rounded-2xl border border-line bg-panel p-6">
-        <div className="flex items-start gap-3">
-          <CalendarDays size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-          <div>
-            <h2 id="education-connect-title" className="break-keep font-bold">{bt("교육만 보지 말고 모집 기회까지 연결하세요", "Don't stop at education — connect to opportunities")}</h2>
-            <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
-              {bt(
-                "작가 기회센터의 지원사업 검색과 이어져서, 교육부터 포트폴리오, 공모와 지원, 데뷔까지 한 흐름으로 이어가요.",
-                "Connects to the creator opportunity center's subsidy search: education → portfolio → contests → debut.",
-              )}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                to="/opportunities?q=웹툰"
-                className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
-              >
-                {bt("웹툰 지원사업 찾기", "Find webtoon subsidies")}
-              </Link>
-              <Link
-                to="/learn/recipes"
-                className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised"
-              >
-                {bt("제작 레시피 보기", "View production recipes")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </CreatorEcosystemLayout>
   );
 }

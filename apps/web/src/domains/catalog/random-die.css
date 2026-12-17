@@ -1,0 +1,43 @@
+/* 굴리는 주사위: 던진 쪽으로 튀었다가 돌아와 앉는다. */
+.random-die {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin: 0 auto;
+  border-radius: 1.1rem;
+  touch-action: none;
+  cursor: grab;
+}
+.random-die:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
+.random-die:active { cursor: grabbing; }
+.random-die__body {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0.4rem;
+  width: 6rem;
+  height: 6rem;
+  padding: 0.8rem;
+  border: 3px solid var(--color-fg);
+  border-radius: 1rem;
+  background: var(--color-card);
+  box-shadow: 0.3rem 0.35rem 0 var(--color-fg);
+  transition: transform 60ms;
+}
+.random-die:active .random-die__body { transform: translate(0.15rem, 0.2rem); box-shadow: 0.15rem 0.15rem 0 var(--color-fg); }
+.random-die__pip { border-radius: 999px; }
+.random-die__pip[data-on="true"] { background: var(--color-accent); }
+.random-die[data-rolling="true"] .random-die__body { animation: die-roll calc(720ms * var(--toss-spin, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes die-roll {
+  0% { transform: translate(0, 0) rotate(0); }
+  45% { transform: translate(var(--toss-x), calc(var(--toss-y) - 2.5rem)) rotate(calc(320deg * var(--toss-spin, 1))); }
+  75% { transform: translate(calc(var(--toss-x) * 0.3), 0.3rem) rotate(calc(380deg * var(--toss-spin, 1))); }
+  100% { transform: translate(0, 0) rotate(calc(360deg * var(--toss-spin, 1))); }
+}
+.random-pick { animation: pick-pop 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+@keyframes pick-pop { from { opacity: 0; transform: translateY(1rem) scale(0.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .random-die[data-rolling="true"] .random-die__body, .random-pick { animation: none; }
+  .random-die:active .random-die__body { transform: none; }
+}

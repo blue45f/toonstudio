@@ -1,0 +1,41 @@
+/* 카드 더미: 맨 위 카드가 손가락을 따라 기울고, 놓으면 튕겨 날아가거나 제자리로 돌아온다. */
+.swipe-deck-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.swipe-deck { position: relative; width: min(16rem, 70vw); aspect-ratio: 3 / 4.1; outline: none; border-radius: 0.75rem; }
+.swipe-deck:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 6px; }
+.swipe-deck__card { position: absolute; inset: 0; border-radius: 0.75rem; }
+.swipe-deck__card.is-under { transform: translateY(calc(var(--d, 1) * 0.6rem)) scale(calc(1 - var(--d, 1) * 0.05)); filter: saturate(0.8); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.swipe-deck__card.is-under[data-depth="1"] { --d: 1; }
+.swipe-deck__card.is-under[data-depth="2"] { --d: 2; }
+.swipe-deck__card.is-top {
+  touch-action: pan-y;
+  cursor: grab;
+  transform: translate(var(--drag-x, 0), var(--drag-y, 0)) rotate(var(--tilt, 0deg));
+  transition: transform 360ms cubic-bezier(0.22, 1.5, 0.36, 1);
+  animation: deck-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.swipe-deck__card.is-top[data-dragging="true"] { transition: none; cursor: grabbing; }
+.swipe-deck__card.is-top[data-flying] { transition: transform 280ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+.swipe-deck__stamp {
+  position: absolute; top: 1rem; padding: 0.2rem 0.6rem; border: 3px solid currentColor; border-radius: 0.375rem;
+  font-weight: 800; font-size: 1.25rem; background: var(--color-card); pointer-events: none;
+}
+.swipe-deck__stamp[data-kind="like"] { left: 1rem; color: var(--color-accent); transform: rotate(-12deg); }
+.swipe-deck__stamp[data-kind="skip"] { right: 1rem; color: var(--color-fg-2); transform: rotate(12deg); }
+.swipe-deck__controls { display: flex; align-items: center; gap: 0.75rem; }
+.swipe-deck__btn {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 999px;
+  border: 2px solid var(--color-line-strong); background: var(--color-card); color: var(--color-fg-2); transition: transform 60ms;
+}
+.swipe-deck__btn[data-kind="like"] { color: var(--color-accent); border-color: var(--color-accent); }
+.swipe-deck__btn.is-small { width: 2.75rem; height: 2.75rem; }
+.swipe-deck__btn:active:not(:disabled) { transform: scale(0.92); }
+.swipe-deck__btn:disabled { opacity: 0.4; }
+.swipe-deck__btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.swipe-deck__count { min-width: 2.5rem; text-align: center; font-size: 0.875rem; color: var(--color-fg-3); }
+.swipe-deck__done { width: min(22rem, 90vw); text-align: center; }
+.swipe-deck__liked { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+@keyframes deck-draw { from { transform: translateY(0.6rem) scale(0.95); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .swipe-deck__card.is-top, .swipe-deck__card.is-under { transition: none; animation: none; }
+  .swipe-deck__btn:active:not(:disabled) { transform: none; }
+}

@@ -2,11 +2,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SiteContextualSubNav, MAX_PRIMARY_RIBBON_ITEMS } from "@/shared/components/site-contextual-subnav";
+import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteMenuDestinations } from "@/shared/components/SiteMenuDestinations";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -55,22 +55,21 @@ afterEach(() => {
 });
 
 describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 & 초직관 UX 계약", () => {
-  it("맥락 서브내비 1차 노출 상한은 5개이며, 현재 경로가 5개 밖이면 자동 승격되고 허브 액센트와 스크롤 마스크를 연결한다", () => {
-    expect(MAX_PRIMARY_RIBBON_ITEMS).toBe(5);
+  it("맥락 서브내비는 묶음마다 이름표 단추 하나이고, 현재 경로가 어느 항목이든 열면 그 항목 하나만 현재 위치다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio/publish"]}>
         <SiteContextualSubNav />
       </MemoryRouter>,
     );
-    const primaryLinks = container.querySelectorAll(".site-contextual-subnav__list--primary a");
-    expect(primaryLinks).toHaveLength(5);
-    const current = container.querySelector('.site-contextual-subnav__list--primary a[aria-current="page"]');
-    expect(current?.getAttribute("href")).toBe("/studio/publish");
-
-    const subnavCss = stripComments(readRepo("apps/web/src/shared/components/site-contextual-subnav.css"));
-    expect(subnavCss).toContain("background: var(--subnav-accent);");
-    expect(subnavCss).toContain("mask-image:");
-    expect(subnavCss).toContain("-webkit-mask-image:");
+    expect(container.querySelectorAll("button")).toHaveLength(1);
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+    const button = screen.getByRole("button", { name: "회차 게시, 창작 스튜디오" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(9);
+    const current = items.filter((item) => item.getAttribute("aria-current") === "page");
+    expect(current.map((item) => item.getAttribute("href"))).toEqual(["/studio/publish"]);
+    expect(readRepo("apps/web/src/shared/components/site-contextual-subnav.tsx")).not.toMatch(/MAX_PRIMARY_RIBBON_ITEMS|site-contextual-subnav\.css/u);
   });
 
   it("전역 헤더는 불투명 면·한 색 밑줄이고 전체 메뉴 2열 그리드와 data-current-journey 일치가 유지된다", () => {

@@ -780,11 +780,8 @@ export class OrganizationSsoRepository {
     }, true);
   }
 
-  /**
-   * 비밀번호 로그인 차단 여부. requireSso가 켜진 조직의 구성원(대표 제외)은
-   * 비밀번호 로그인을 쓸 수 없다. 마이그레이션 0144가 아직 적용되지 않았으면
-   * 차단하지 않는다(기능이 없는 상태와 같다).
-   */
+  /** requireSso 조직의 대표 이외 구성원은 비밀번호를 쓸 수 없다.
+   * SSO 테이블이 없는 미마이그레이션 환경에서는 차단하지 않는다. */
   async isPasswordLoginBlockedForUser(userId: string): Promise<boolean> {
     try {
       const result = await this.pool.query(

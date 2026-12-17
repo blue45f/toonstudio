@@ -13,7 +13,7 @@ import { GalleryToolbar } from "../publishing/GalleryControls";
 import { GalleryTabPanel } from "../publishing/GalleryTabPanels";
 import { parseGalleryView, patchSearchParams } from "../publishing/gallery-query";
 import { ShowcaseSocialHubBar } from "../publishing/ShowcaseSocialHubBar";
-import { ShowcaseHeader, ShowcaseShortcutLinks, ShowcaseSpotlight } from "../publishing/ShowcaseSpotlight";
+import { ShowcaseShortcutLinks, ShowcaseSpotlight } from "../publishing/ShowcaseSpotlight";
 
 import { CreativeJourneyLinks } from "@/shared/components/public-creative";
 import { Container } from "@/shared/components/section";
@@ -23,6 +23,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { SHOWCASE_COLLABORATION_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
+
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const LazyCreatorSerializationPaceBoard = lazyRetry(
   () =>
@@ -175,8 +177,9 @@ export function ShowcasePage() {
 
   return (
     <Container size="wide" className="showcase-surface py-6 sm:py-10">
-      <SiteContextualSubNav pathnameOverride="/showcase" className="mb-4" />
-      <ShowcaseHeader />
+      <SceneHead scene="gallery" title={bt("전시", "Showcase")} titleId="showcase-title" className="mb-4"
+        corner={<SiteContextualSubNav />}
+        action={{ label: bt("걸기", "Exhibit"), to: "/studio" }} />
 
       <section aria-labelledby="showcase-browse-title" className="mt-4">
         <div className="showcase-controls-bar" data-testid="showcase-unified-toolbar">

@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Link, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -40,6 +39,8 @@ import {
 } from "./asset-points-ledger-csv";
 import { useAssetPointsStore, useCurrentOwnerAssetPointEvents } from "./asset-points-store";
 import { awardDailyLoginBonus } from "./asset-points-triggers";
+
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const HISTORY_LIMIT = 20;
 
@@ -139,14 +140,7 @@ export function AssetPointsWalletPage() {
     return (
       <Container size="prose" className="py-10 sm:py-16">
         <div data-own-control-size="">
-          <p className="text-xs font-bold tracking-wide text-accent">{t("스튜디오 포인트", "STUDIO POINTS")}</p>
-          <h1 className="mt-2 text-3xl font-bold text-fg [word-break:keep-all]">{t("포인트 지갑", "Points wallet")}</h1>
-          <p className="mt-4 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {t(
-              "스튜디오 포인트는 로그인·작품 활동으로 쌓이는 보상 재화예요. 잔액과 적립 내역은 로그인 후 확인할 수 있어요.",
-              "Studio Points are rewards you earn from signing in and creating. Sign in to see your balance and history.",
-            )}
-          </p>
+          <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title" />
           <section aria-label={t("포인트 안내", "About points")} className="mt-6 rounded-3xl border border-line bg-panel p-5">
             <h2 className="text-sm font-bold text-fg">{t("포인트로 할 수 있는 일", "What points do")}</h2>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
@@ -208,15 +202,9 @@ export function AssetPointsWalletPage() {
   return (
     <Container className="py-8 sm:py-14">
       <div data-own-control-size="">
-        <SitePageHeader
-          icon={Wallet}
-          eyebrow={t("스튜디오 포인트", "STUDIO POINTS")}
-          title={t("포인트 지갑", "Points wallet")}
-          description={t(
-            "활동으로 쌓은 스튜디오 포인트로 마켓 소재를 교환할 수 있어요. 포인트는 현금이 아니라서 충전, 환전, 양도는 할 수 없어요.",
-            "Exchange Studio Points earned from activity for market assets. Points are not cash and cannot be purchased, cashed out, or transferred.",
-          )}
-        />
+        <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title"
+          action={{ label: t("모으기", "Earn"), icon: Compass, to: "/studio" }} />
+        <p className="mt-2 text-xs text-fg-3">{t("포인트는 현금이 아니에요 · 충전·환전·양도 불가", "Points aren't cash · no top-up, cash-out, or transfer")}</p>
 
         {loginBonusPoints !== null ? (
           <div

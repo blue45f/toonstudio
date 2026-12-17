@@ -31,28 +31,28 @@ export interface Office2dCoworkerPlan {
  * 공정 방별 상주 직군과 직함. 한 방에 여럿이 앉으면 캐릭터·직함·포인트 색을 모두 달리 배정해
  * 같은 얼굴·같은 스타일이 줄지어 앉지 않게 한다.
  */
-const ROOM_STAFF: Readonly<Record<string, {
+export const OFFICE2D_ROOM_STAFF: Readonly<Record<string, {
   readonly characters: readonly Office2dCharacterKey[];
   readonly accents: readonly string[];
   readonly titlesKo: readonly string[];
   readonly titlesEn: readonly string[];
   readonly seats: number;
 }>> = Object.freeze({
-  "hq-story-room": { characters: ["writer"], accents: ["#6366f1"], titlesKo: ["콘티 작가"], titlesEn: ["Storyboard writer"], seats: 1 },
+  "hq-story-room": { characters: ["meok"], accents: ["#6366f1"], titlesKo: ["콘티 작가"], titlesEn: ["Storyboard writer"], seats: 1 },
   "hq-ink-bay": {
-    characters: ["bgartist", "editor", "artist"],
+    characters: ["teo", "kong", "gyeol"],
     accents: ["#0ea5e9", "#f59e0b", "#ec4899"],
-    titlesKo: ["배경 선화 어시스턴트", "원고 검수 어시스턴트", "메인 선화 어시스턴트"],
-    titlesEn: ["Background inker", "Editorial inker", "Lead inking assistant"],
+    titlesKo: ["배경 선화", "막내 조수", "메인 선화"],
+    titlesEn: ["Background inker", "Studio assistant", "Lead line artist"],
     seats: 3,
   },
-  "hq-color-lab": { characters: ["colorist"], accents: ["#f43f5e"], titlesKo: ["수채화 채색 어시스턴트"], titlesEn: ["Color assistant"], seats: 1 },
-  "hq-bg3d-lab": { characters: ["modeler"], accents: ["#14b8a6"], titlesKo: ["3D 배경 테크니컬 작가"], titlesEn: ["3D background artist"], seats: 1 },
-  "hq-lettering-desk": { characters: ["letterer"], accents: ["#0f766e"], titlesKo: ["효과음·식자 디자이너"], titlesEn: ["SFX & Letterer"], seats: 1 },
-  "hq-publish-desk": { characters: ["pd"], accents: ["#10b981"], titlesKo: ["연재·커뮤니티 매니저"], titlesEn: ["Publishing manager"], seats: 1 },
+  "hq-color-lab": { characters: ["byeot"], accents: ["#f43f5e"], titlesKo: ["수채화 채색 어시스턴트"], titlesEn: ["Color assistant"], seats: 1 },
+  "hq-bg3d-lab": { characters: ["gak"], accents: ["#14b8a6"], titlesKo: ["3D 배경 테크니컬 작가"], titlesEn: ["3D background artist"], seats: 1 },
+  "hq-lettering-desk": { characters: ["hoek"], accents: ["#0f766e"], titlesKo: ["효과음·식자 디자이너"], titlesEn: ["SFX & Letterer"], seats: 1 },
+  "hq-publish-desk": { characters: ["bit"], accents: ["#10b981"], titlesKo: ["연재·홍보"], titlesEn: ["Publishing & promotion"], seats: 1 },
 });
 
-export const OFFICE2D_COWORKER_MAX = Object.values(ROOM_STAFF).reduce((sum, staff) => sum + staff.seats, 0);
+export const OFFICE2D_COWORKER_MAX = Object.values(OFFICE2D_ROOM_STAFF).reduce((sum, staff) => sum + staff.seats, 0);
 
 function roomIdAt(scene: Office2dScene, point: StudioVirtualSpacePoint): string | null {
   const room = scene.rooms.find((candidate) => point.x >= candidate.rect.x && point.x < candidate.rect.x + candidate.rect.width
@@ -67,14 +67,14 @@ export function planOffice2dCoworkers(scene: Office2dScene, seed = 0): readonly 
   for (const seat of scene.seats) {
     if (seat.facing !== "up" || seat.chair === null) continue;
     const roomId = roomIdAt(scene, seat.anchor);
-    if (!roomId || !ROOM_STAFF[roomId]) continue;
+    if (!roomId || !OFFICE2D_ROOM_STAFF[roomId]) continue;
     const list = byRoom.get(roomId) ?? [];
     list.push(seat);
     byRoom.set(roomId, list);
   }
   const plans: Office2dCoworkerPlan[] = [];
   for (const [roomId, seats] of byRoom) {
-    const staff = ROOM_STAFF[roomId];
+    const staff = OFFICE2D_ROOM_STAFF[roomId];
     if (!staff) continue;
     // 좌석을 시드 해시로 섞어 같은 방에서도 매번 같은 자리(결정적)에, 문 앞 한 줄에 몰리지 않게 앉힌다.
     const ordered = [...seats].sort((left, right) => office2dHashIndex(`${seed}:${left.id}`, 104_729) - office2dHashIndex(`${seed}:${right.id}`, 104_729));
@@ -83,7 +83,7 @@ export function planOffice2dCoworkers(scene: Office2dScene, seed = 0): readonly 
         id: `coworker:${seat.id}`,
         seat,
         roomId,
-        character: staff.characters[index % staff.characters.length] ?? "artist",
+        character: staff.characters[index % staff.characters.length] ?? "pado",
         accent: staff.accents[index % staff.accents.length] ?? "#14b8a6",
         titleKo: staff.titlesKo[index % staff.titlesKo.length] ?? "스튜디오 동료",
         titleEn: staff.titlesEn[index % staff.titlesEn.length] ?? "Studio coworker",

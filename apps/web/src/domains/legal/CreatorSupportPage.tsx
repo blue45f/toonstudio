@@ -5,6 +5,7 @@ import {
   HandHeart,
   Lightbulb,
   Link2,
+  PenLine,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
 } from "@toonstudio/contracts/creator-support";
 
 import "./creator-support-i18n";
+import "./legal-scene.css";
 import {
   CreatorSupportApplicationSection,
   type CreatorSupportApplicationForm,
@@ -47,6 +49,9 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { MotionEmptyState } from "@/shared/motion-assets/motion-assets-empty";
@@ -315,60 +320,52 @@ export function CreatorSupportPage() {
     [t],
   );
 
-  return (
-    <Container size="wide" className="py-8 sm:py-12 lg:py-16">
-      <SiteContextualSubNav pathnameOverride="/community" className="mb-5" />
-      <header className="max-w-3xl">
-        <p className="eyebrow text-fg-2">{t("creatorSupport.hero.eyebrow")}</p>
-        <h1 className="mt-2 text-balance break-keep text-3xl font-bold text-fg sm:text-4xl">{t("creatorSupport.hero.title")}</h1>
-        <p className="mt-3 break-keep text-base leading-7 text-fg-2">{t("creatorSupport.hero.description")}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <a
-            href="#creator-support-projects"
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
-          >
-            <HandHeart size={17} aria-hidden="true" />
-            {t("creatorSupport.hero.browse")}
-          </a>
-          <a
-            href="#creator-support-apply"
-            className="inline-flex min-h-12 items-center text-sm font-semibold text-fg-2 hover:text-accent"
-          >
-            {t("creatorSupport.hero.apply")}
-          </a>
-        </div>
-      </header>
+  const en = locale === "en";
+  const more: MoreItem[] = [
+    { id: "browse", label: t("creatorSupport.hero.browse"), href: "#creator-support-projects", icon: HandHeart },
+    { id: "copy", label: copiedLink ? (en ? "Link copied" : "주소 복사됨") : (en ? "Copy filter link" : "필터 주소 복사"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopySupportLink() },
+    { id: "csv", label: en ? "Export projects CSV" : "공개 프로젝트 CSV", icon: Download, onSelect: handleExportProjectsCsv },
+  ];
 
-      <section className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
-          <HandHeart className="size-6 text-fg-2" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-bold text-fg">{t("creatorSupport.paths.receiveTitle")}</h2>
-          <p className="mt-1.5 text-sm leading-6 text-fg-2">{t("creatorSupport.paths.receiveBody")}</p>
-          <a href="#creator-support-apply" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
-            {t("creatorSupport.hero.apply")}
-          </a>
-        </div>
-        <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
-          <Lightbulb className="size-6 text-fg-2" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-bold text-fg">{t("creatorSupport.paths.giveTitle")}</h2>
-          <p className="mt-1.5 text-sm leading-6 text-fg-2">{t("creatorSupport.paths.giveBody")}</p>
-          <a href="#creator-support-projects" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
-            {t("creatorSupport.hero.browse")}
-          </a>
-        </div>
-      </section>
+  return (
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="ring"
+        size="hero"
+        title={en ? "Creator aid" : "작가 지원"}
+        titleId="creator-support-title"
+        corner={<SiteContextualSubNav pathnameOverride="/community" />}
+        action={{ label: en ? "Apply" : "신청", href: "#creator-support-apply", icon: PenLine }}
+        more={more}
+        moreLabel={en ? "More" : "더보기"}
+      />
+
+      <PictureGrid label={en ? "Support paths" : "지원 갈래"} flow="row" min="9rem">
+        <PictureTile
+          href="#creator-support-apply"
+          scene="lesson"
+          ratio="wide"
+          label={en ? "Get help" : "지원받기"}
+          description={t("creatorSupport.paths.receiveTitle")}
+        />
+        <PictureTile
+          href="#creator-support-projects"
+          scene="gallery"
+          ratio="wide"
+          label={en ? "Give help" : "지원하기"}
+          description={t("creatorSupport.paths.giveTitle")}
+        />
+      </PictureGrid>
 
       <section
         id="creator-support-projects"
-        className="mt-8"
+        className="mt-6"
         aria-labelledby="creator-support-projects-title"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 id="creator-support-projects-title" className="text-2xl font-bold text-fg">
-              {t("creatorSupport.projects.title")}
-            </h2>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="creator-support-projects-title" className="text-xl font-bold text-fg">
+            {t("creatorSupport.projects.title")}
+          </h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("creatorSupport.projects.title")}>
             {filters.map(([value, label]) => (
               <button
@@ -388,40 +385,22 @@ export function CreatorSupportPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-          <label className="relative flex min-w-[200px] flex-1 items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
-            <input
-              type="search"
-              data-testid="creator-support-search"
-              value={searchQuery}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder={locale === "en" ? "Filter projects by title or creator" : "프로젝트 제목·창작자 검색"}
-              aria-label={locale === "en" ? "Filter support projects" : "지원 프로젝트 검색"}
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="creator-support-copy-link"
-              onClick={() => void handleCopySupportLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {locale === "en" ? (copiedLink ? "Link copied" : "Copy filter link") : (copiedLink ? "주소 복사됨" : "필터 주소 복사")}
-            </button>
-            <button
-              type="button"
-              data-testid="creator-support-export-csv"
-              onClick={handleExportProjectsCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              <Download size={14} aria-hidden="true" />
-              {locale === "en" ? "Export projects CSV" : "공개 프로젝트 CSV"}
-            </button>
+        <details className="legal-fold mt-3" open={searchQuery.trim() ? true : undefined}>
+          <summary>{en ? "Search" : "검색"}</summary>
+          <div className="legal-doc-fold__body">
+            <label className="legal-scene__search">
+              <Search size={18} aria-hidden="true" />
+              <input
+                type="search"
+                data-testid="creator-support-search"
+                value={searchQuery}
+                onChange={(event) => handleSearchChange(event.target.value)}
+                placeholder={en ? "Title or creator" : "제목·창작자"}
+                aria-label={en ? "Filter support projects" : "지원 프로젝트 검색"}
+              />
+            </label>
           </div>
-        </div>
+        </details>
 
         {loading ? (
           <div className="mt-8">

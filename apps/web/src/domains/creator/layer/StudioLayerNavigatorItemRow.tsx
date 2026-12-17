@@ -379,9 +379,9 @@ export const StudioLayerNavigatorItemRow = memo(
           onTouchEnd={handleRowTouchEnd}
           onTouchCancel={() => { touchGestureRef.current = null; setOpacityDraft(null); }}
           className={cn(
-            "group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
-            // 잡은 행: 살짝 뜨고 흐려진다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
-            "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:-translate-y-0.5 data-[studio-layer-lifted=true]:opacity-60 data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
+            "group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
+            // 잡은 행: 2% 커지며 들리고 그림자가 생긴다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
+            "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:z-10 data-[studio-layer-lifted=true]:scale-[1.02] data-[studio-layer-lifted=true]:bg-raised data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
             current
               ? "border-accent/75 bg-accent-soft/65"
               : selected
@@ -407,7 +407,7 @@ export const StudioLayerNavigatorItemRow = memo(
               data-studio-layer-drop-indicator={dropSide}
               className={cn(
                 // 행 안쪽에 긋는다: 행은 content-visibility(페인트 격리)라 바깥으로 나간 선은 잘려 보이지 않는다.
-                "pointer-events-none absolute inset-x-1 z-20 h-0.5 rounded-full bg-accent ring-1 ring-panel",
+                "pointer-events-none absolute inset-x-0.5 z-20 h-1 rounded-full bg-accent ring-1 ring-panel",
                 dropSide === "front" ? "top-0" : "bottom-0"
               )}
             />

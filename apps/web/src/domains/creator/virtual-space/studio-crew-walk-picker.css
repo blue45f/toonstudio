@@ -1,0 +1,39 @@
+/* 걷는 초상화 격자: 칸 비율 = 시트 칸 128×192 */
+.crew-walk-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+}
+.crew-walk-picker__tile {
+  position: relative;
+  min-width: 44px;
+  min-height: 66px;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--space-border, var(--color-border));
+  border-radius: 8px;
+  background: var(--color-card);
+  cursor: pointer;
+}
+.crew-walk-picker__tile[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent); }
+.crew-walk-picker__tile:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.crew-walk-picker__sprite {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 900% 400%;
+  background-position: 0 0;
+}
+/* 열면 몇 바퀴 걷고 멈춘다. 가리키거나 초점이 오면 다시 걷는다. 동작 줄이기 설정이면 정지 그림만. */
+@media (prefers-reduced-motion: no-preference) {
+  .crew-walk-picker__sprite { animation: crew-walk-cycle .66s steps(8) 8; }
+  .crew-walk-picker__tile:hover .crew-walk-picker__sprite,
+  .crew-walk-picker__tile:focus-visible .crew-walk-picker__sprite { animation-iteration-count: infinite; }
+  .crew-walk-picker__tile[data-stepping] .crew-walk-picker__sprite { animation: crew-walk-step .66s steps(8) 1; }
+}
+@keyframes crew-walk-cycle { from { background-position: 12.5% 0; } to { background-position: 112.5% 0; } }
+@keyframes crew-walk-step {
+  from { background-position: 12.5% 0; transform: translateY(0); }
+  to { background-position: 112.5% 0; transform: translateY(4px); }
+}

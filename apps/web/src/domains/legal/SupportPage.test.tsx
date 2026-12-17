@@ -13,9 +13,10 @@ beforeEach(() => window.history.replaceState({}, "", "/support?token=private#dra
 describe("support center", () => {
   it("separates private-safe troubleshooting from the public feedback board", () => {
     render(<MemoryRouter><SupportPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("막힌 작업");
-    expect(screen.getByRole("link", { name: /공개 이용 질문/u }).getAttribute("href")).toBe("/feedback?type=question");
-    expect(screen.getByRole("link", { name: /버그 제보/u }).getAttribute("href")).toBe("/feedback?type=bug");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("도움");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /공개 이용 질문/u }).getAttribute("href")).toBe("/feedback?type=question");
+    expect(screen.getByRole("menuitem", { name: /버그 제보/u }).getAttribute("href")).toBe("/feedback?type=bug");
   });
 
   it("filters resolution paths by symptoms and never includes query secrets in diagnostics", () => {

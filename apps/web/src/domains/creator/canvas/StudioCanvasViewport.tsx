@@ -30,6 +30,7 @@ import type {
   StudioLivingInkOverlaySurfaceBinding,
 } from "./StudioCanvasViewportTypes";
 import { StudioViewInspectorHud } from "./StudioViewInspectorHud";
+import { StudioCanvasFeedbackLayer } from "./StudioCanvasFeedbackLayer";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -518,6 +519,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         onRotateRight={() => rotateCanvasView("right")}
         onToggleFlip={toggleHorizontalCanvasView}
       />
+      <StudioCanvasFeedbackLayer viewportRef={wrapRef} zoom={effScale} onFitCanvasToViewport={fitCanvasToViewport} />
     </div>
   );
 });

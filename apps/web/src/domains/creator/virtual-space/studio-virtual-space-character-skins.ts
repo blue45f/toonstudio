@@ -243,7 +243,7 @@ export const STUDIO_CHARACTER_SKINS: readonly StudioCharacterSkin[] = Object.fre
 const FALLBACK_SKIN = STUDIO_CHARACTER_SKINS[0]!;
 
 // 직접 선택하는 제작진 2종을 끝에 추가한 등록부. 다른 판의 피어는 registry-mismatch로 표시되고 모르는 스킨은 기본값으로 대체된다.
-export const STUDIO_CHARACTER_REGISTRY_REVISION = "drawn-characters-v4-studio-crew";
+export const STUDIO_CHARACTER_REGISTRY_REVISION = "drawn-characters-v5-harbor-cast";
 export const STUDIO_CHARACTER_APPEARANCE_REGISTRY: StudioVirtualSpaceAppearanceRegistry = Object.freeze({
   revision: STUDIO_CHARACTER_REGISTRY_REVISION,
   fallbackSkinKey: FALLBACK_SKIN.key,

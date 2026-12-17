@@ -78,6 +78,7 @@ import {
   WorkSessionWorkspace,
 } from "./space-lazy-panels";
 import type { useVirtualSpaceYjsDoc } from "../crdt/studio-virtual-space-yjs-doc";
+import { StudioCrewWalkPicker } from "../StudioCrewWalkPicker";
 import type { VirtualSpacePermissions } from "../state/use-virtual-space-permissions";
 import type { useVirtualSpaceSocialAndMedia } from "../state/use-virtual-space-social-and-media";
 import type { StudioEntryCodeRecord } from "../studio-virtual-space-entry-code";
@@ -499,7 +500,9 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
         <StudioVirtualSpacePanelGate active>
           <StudioVirtualAvatarPersistenceNotice status={avatarSaveStatus} onRetry={retryAvatarChoice} personal={personal} />
           <section className="space-panel-section" aria-label={bt("내 캐릭터", "My character")}>
-            <StudioVirtualThemeCharacterPicker mode="all" includeAuto stageKind={stageKind} identity={fallbackIdentity} artStyle={artStyle} spaceTheme={preferences.spaceTheme} avatarIndex={avatarIndex} onSelect={selectAvatar} />
+            {stageKind === "office2d" ? <StudioCrewWalkPicker identity={fallbackIdentity} avatarIndex={avatarIndex} onSelect={selectAvatar}
+              onStep={() => queuePathTo({ x: snapshot.self.x, y: snapshot.self.y + 28 })} />
+              : <StudioVirtualThemeCharacterPicker mode="all" includeAuto stageKind={stageKind} identity={fallbackIdentity} artStyle={artStyle} spaceTheme={preferences.spaceTheme} avatarIndex={avatarIndex} onSelect={selectAvatar} />}
           </section>
           <SpaceAvatarDetailSection identity={fallbackIdentity} />
           <fieldset className="space-panel-section studio-vspace-art-style-picker">

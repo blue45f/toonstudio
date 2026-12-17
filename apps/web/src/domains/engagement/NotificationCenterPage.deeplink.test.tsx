@@ -54,6 +54,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
+
 describe("NotificationCenterPage URL deep-linking, search & archive-all-read", () => {
   it("hydrates filter from ?filter=unread, searches notifications, archives read items, and preserves 8-button filter group", () => {
     render(
@@ -82,7 +85,8 @@ describe("NotificationCenterPage URL deep-linking, search & archive-all-read", (
     fireEvent.click(screen.getByTestId("notification-search-clear"));
     expect(screen.getByRole("article", { name: "별빛 기사 신작 공개" })).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("notification-archive-read-btn"));
+    openMore();
+    fireEvent.click(menuItem(/읽은 알림 보관/));
     expect(screen.queryByRole("article", { name: "배경 에셋 정산 안내" })).toBeNull();
     expect(screen.getByRole("article", { name: "별빛 기사 신작 공개" })).toBeTruthy();
   });

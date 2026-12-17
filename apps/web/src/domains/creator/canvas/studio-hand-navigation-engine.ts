@@ -51,7 +51,8 @@ export interface StudioHandPanInertiaFrame {
 
 const DEFAULT_SMOOTHING = 0.68;
 const DEFAULT_MAX_VELOCITY = 4_000;
-const DEFAULT_FRICTION = 0.91;
+// 0.85/프레임: 보통 튕김(약 1200px/s)이 약 0.4초 안에 멈춘다.
+const DEFAULT_FRICTION = 0.85;
 const DEFAULT_STOP_VELOCITY = 24;
 const FRAME_MS = 1_000 / 60;
 const MAX_INERTIA_FRAME_MS = 32;

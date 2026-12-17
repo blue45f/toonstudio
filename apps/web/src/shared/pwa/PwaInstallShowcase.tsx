@@ -24,9 +24,11 @@ import {
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import {
   translateBilingualValueForActiveLocale,
+  useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -45,6 +47,7 @@ import {
 import type { PwaShowcaseTrigger } from "./pwa-install-showcase-schedule";
 
 import "./pwa-install-showcase.css";
+import "./pwa-install-page.css";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("pwa-install-showcase", ko, en);
@@ -247,6 +250,7 @@ export function PwaInstallShowcase({
   page = false,
 }: PwaInstallShowcaseProps) {
   useBilingualI18nRevision();
+  const bt = useBilingual("pwa-install-showcase");
   const { triggerRipple } = useTactileRipple();
   const titleId = useId();
   const descriptionId = useId();
@@ -387,6 +391,108 @@ export function PwaInstallShowcase({
   const ctaLabel = isIos
     ? bi("설치 방법 보기", "See install steps")
     : bi("앱 설치하기", "Install the app");
+
+  const pageAction = {
+    label: installState === "prompting"
+      ? bt("설치 중", "Installing")
+      : installState === "done"
+        ? bt("설치 완료", "Installed")
+        : isIos ? bt("방법 보기", "Steps") : bt("앱 설치", "Install"),
+    icon: installState === "done" ? Check : Download,
+    disabled: installState === "prompting" || installState === "done",
+    onSelect: isIos ? () => {
+      setInstallState("manual");
+      setInstallNotice("manual");
+      scrollToInstallGuide();
+    } : () => void handleInstall(),
+  };
+
+  if (page) {
+    return (
+      <div className="pwa-showcase pwa-showcase--page" data-trigger={trigger ?? "manual"}>
+        <SceneHead scene="key" size="hero" title={bt("설치", "Install")} titleId={titleId} action={pageAction} />
+        {installNotice ? (
+          <p role="status" className="pwa-showcase__install-notice">
+            {installNotice === "dismissed"
+              ? bi("설치가 취소됐어요. 언제든 다시 설치할 수 있어요.", "Install was cancelled. You can install again any time.")
+              : installNotice === "manual"
+                ? bi("아래 기기별 설치 방법을 따라 주세요.", "Follow the install steps for your device below.")
+                : bi("이 브라우저에서는 설치 창을 열 수 없어요. 아래 방법으로 설치해 주세요.", "This browser can't open the install prompt. Use the steps below instead.")}
+          </p>
+        ) : null}
+
+        <section ref={guideRef} className="pwa-showcase__guide" data-manual={installState === "manual" || undefined} aria-labelledby={guideTitleId}>
+          <h2 id={guideTitleId} className="sr-only">{bi("기기별 설치 방법", "Install steps by device")}</h2>
+          <div className="pwa-showcase__tabs" role="tablist" aria-label={bi("기기 선택", "Choose device")}>
+            {guides.map((platformGuide) => (
+              <button
+                key={platformGuide.platform}
+                id={`pwa-guide-tab-${platformGuide.platform}`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === platformGuide.platform}
+                aria-controls="pwa-guide-panel"
+                tabIndex={activeTab === platformGuide.platform ? 0 : -1}
+                className="pwa-showcase__tab fx-press fx-ripple"
+                data-active={activeTab === platformGuide.platform || undefined}
+                onClick={() => setActiveTab(platformGuide.platform)}
+                onPointerDown={triggerRipple}
+                onKeyDown={onTabKeyDown}
+              >
+                {platformGuide.platform === "desktop" ? (
+                  <MonitorDown size={16} aria-hidden="true" />
+                ) : (
+                  <Smartphone size={16} aria-hidden="true" />
+                )}
+                <span>{bi(platformGuide.tabKo, platformGuide.tabEn)}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id="pwa-guide-panel"
+            aria-labelledby={`pwa-guide-tab-${activeTab}`}
+            tabIndex={0}
+            className="pwa-showcase__guide-panel"
+          >
+            <ol className="pwa-install-steps">
+              {guide.steps.map((step, index) => (
+                <li key={step.ko} className="pwa-install-step">
+                  <span className="pwa-install-step__number" aria-hidden="true">{index + 1}</span>
+                  <strong>{bi(step.ko, step.en)}</strong>
+                  <details>
+                    <summary>{bt("자세히", "More")}</summary>
+                    <span>{bi(step.koDescription, step.enDescription)}</span>
+                  </details>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <details className="pwa-install-fold">
+          <summary>{bt("왜 앱으로?", "Why an app?")}</summary>
+          <ul className="pwa-showcase__feature-grid">
+            {FEATURES.map((feature) => (
+              <li key={feature.icon} className="pwa-showcase__feature-card">
+                <FeatureArt icon={feature.icon} />
+                <strong>{bi(feature.ko, feature.en)}</strong>
+                <span>{bi(feature.koDescription, feature.enDescription)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="pwa-showcase__footnote">
+            <Zap size={14} aria-hidden="true" />
+            <span>{bi("설치는 무료이고, 기존 계정과 작업은 그대로 유지돼요.", "Installation is free, and your account and work stay exactly as they are.")}</span>
+          </p>
+        </details>
+        <details className="pwa-install-fold">
+          <summary>{bt("미리보기", "Preview")}</summary>
+          <StandaloneWindowPreview SectionTitleTag="h2" previewTitleId={previewTitleId} />
+        </details>
+      </div>
+    );
+  }
 
   const content = (
     <div className="pwa-showcase" data-trigger={trigger ?? "manual"}>
@@ -553,8 +659,6 @@ export function PwaInstallShowcase({
       </p>
     </div>
   );
-
-  if (page) return content;
 
   return (
     <div

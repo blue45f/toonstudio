@@ -1,4 +1,5 @@
 import { catalogStatusText } from "./catalog-status-i18n";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { AreaChart } from "./insights-components/area-chart";
 import { BarList } from "./insights-components/bar-list";
 import { CompareSplit } from "./insights-components/compare-split";
@@ -207,12 +208,12 @@ export function InsightsPage() {
     <div>
       <section className="border-b border-line">
         <Container size="wide" className="py-6">
-          <SiteContextualSubNav pathnameOverride="/insights" className="mb-3" />
+          <SceneHead scene="bars" size="strip" title={b("통계", "Stats")} titleId="insights-title" corner={<SiteContextualSubNav pathnameOverride="/insights" />} />
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <header>
-              <h1 className="text-2xl font-bold tracking-tight [word-break:keep-all] sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
+            <details className="text-xs text-fg-3">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-fg-2">{b("데이터 기준", "Data basis")}</summary>
               <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
-            </header>
+            </details>
             <div data-testid="insights-quick-actions" className="flex flex-wrap items-center gap-2">
               <button
                 type="button"

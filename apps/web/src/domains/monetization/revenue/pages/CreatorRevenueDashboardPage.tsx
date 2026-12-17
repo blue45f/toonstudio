@@ -52,6 +52,8 @@ import { CreatorRevenueSimulatorPanel } from "../components/CreatorRevenueSimula
 import { EpisodeTipRanking } from "@/domains/monetization/tipping/components/EpisodeTipRanking";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+
 void [tipRevenueProvider, membershipRevenueProvider];
 
 export type PeriodKey = "month" | "3m" | "6m";
@@ -164,21 +166,8 @@ export function CreatorRevenueDashboardPage() {
   if (!authenticated || !summary) {
     return (
       <Container className="py-10">
-        <div className="py-8 text-center">
-          <ChartColumn className="mx-auto h-10 w-10 text-fg-3/50" aria-hidden />
-          <h1 className="mt-3 text-xl font-bold text-fg">{t("revenue.dashboard.title")}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-fg-3">
-            {t("revenue.dashboard.loginRequired")}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-revenue", mode: "login" })}
-            className={cn(buttonClass({ variant: "solid" }), "mt-4 min-h-11 gap-1.5")}
-          >
-            <LogIn className="h-4 w-4" aria-hidden />
-            {t("revenue.dashboard.login")}
-          </button>
-        </div>
+        <SceneHead scene="shells" title={pickLang("수익", "Revenue")} titleId="revenue-title"
+          action={{ label: pickLang("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-revenue", mode: "login" }) }} />
         <SiteDisclosure title={pickLang("수익화 메뉴 · 정산 시뮬레이터", "Monetization menu and payout simulator")} className="mt-5">
           <CreatorMonetizationNav current="/creator/revenue" />
           {reaPayoutBar}
@@ -226,14 +215,8 @@ export function CreatorRevenueDashboardPage() {
 
   return (
     <Container className="py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-            <ChartColumn className="h-6 w-6 text-accent" aria-hidden />
-            {t("revenue.dashboard.title")}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-fg-3">{t("revenue.dashboard.subtitle")}</p>
-        </div>
+      <SceneHead scene="shells" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title" />
+      <header className="mt-4 flex flex-wrap items-end justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={t("revenue.dashboard.periodLabel")}>
             {(["month", "3m", "6m"] as const).map((key) => (

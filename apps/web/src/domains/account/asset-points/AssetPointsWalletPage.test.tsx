@@ -58,7 +58,7 @@ beforeEach(() => {
 describe("게스트", () => {
   it("잔액 대신 로그인 유도를 보여주고, 누르면 로그인 모달을 요청한다", () => {
     renderPage();
-    expect(screen.getByText("포인트 지갑")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "조개" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "로그인하기" }));
     expect(requestAuthModalOpen).toHaveBeenCalledWith(
       expect.objectContaining({ source: "asset-points-wallet", mode: "login" }),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -383,18 +383,16 @@ describe("글로벌 웹툰·창작·에셋·교육·협업 플랫폼 28종 REA �
       </MemoryRouter>,
     );
 
-    const nav = screen.getByRole("navigation", {
-      name: "영상 · 홍보 · 컷츠 허브",
-    });
-    expect(nav.getAttribute("data-contextual-subnav")).toBe("promo-cuts-hub");
-    expect(nav.getAttribute("data-visual-preset")).toBe("cinema-curtain-shimmer");
-    expect(nav.getAttribute("data-simplicity-grade")).toBe("S+");
-    expect(screen.getByTestId("site-ux-simplicity-pill").textContent).toContain("이곳에서 할 수 있는 일");
-    expect(nav.textContent).not.toMatch(/직관도|인지부하|S\+|-[0-9]+%/u);
-    const activeLink = screen.getByRole("link", {
+    const nav = screen.getByRole("navigation", { name: "영상" });
+    expect(nav.parentElement?.getAttribute("data-contextual-subnav")).toBe("promo-cuts-hub");
+    expect(nav.textContent).not.toMatch(/이곳에서 할 수 있는 일|직관도|인지부하|S\+|-[0-9]+%/u);
+    // 이름표는 단추 하나이고, 열면 같은 묶음의 항목이 나오며 현재 항목 하나에만 aria-current가 붙는다.
+    fireEvent.keyDown(within(nav).getByRole("button"), { key: "Enter" });
+    const activeLink = screen.getByRole("menuitem", {
       name: /홍보 영상 자료실 \(204편\)/u,
     });
     expect(activeLink.getAttribute("aria-current")).toBe("page");
+    expect(screen.getAllByRole("menuitem").filter((item) => item.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
 
   it("페이지별 인지 복잡도(Hick-Hyman + Miller's Law)와 화면 분할 후 직관도 등급을 정량 계산한다", () => {

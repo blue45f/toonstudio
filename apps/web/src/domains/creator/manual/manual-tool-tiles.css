@@ -1,0 +1,6 @@
+.manual-tools { display: grid; gap: 1rem; }
+.manual-tools__stage { margin: 0; display: grid; gap: 0.5rem; }
+.manual-tools__stage figcaption { font-size: 0.9375rem; color: var(--color-fg-2, currentColor); }
+.manual-tools__stage figcaption strong { color: var(--color-fg, currentColor); margin-right: 0.375rem; }
+.manual-map-more { margin-top: 1rem; }
+.manual-map-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }

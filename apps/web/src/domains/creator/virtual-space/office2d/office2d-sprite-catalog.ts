@@ -7,7 +7,7 @@
  * × 4열이다. 이미지가 없거나 불러오지 못하면 렌더러가 절차형 폴백(보행 시트 0열 등)으로 같은 자리를 그린다.
  */
 
-import { isStudioCrewKey, STUDIO_CREW_KEYS, type StudioCrewKey } from "../studio-virtual-space-crew-characters";
+import { isStudioCrewKey, STUDIO_CREW_KEYS, studioCrewSheetUrl, type StudioCrewKey } from "../studio-virtual-space-crew-characters";
 import { office2dGeneratedAtlas } from "./office2d-generated-atlases";
 import { office2dExpressionAssetUrls } from "./office2d-expression-catalog";
 
@@ -135,34 +135,40 @@ export function office2dWorkSheetUrl(key: Office2dCharacterKey): string {
 
 /** 미리보기 한 장에는 네 방향의 정지 그림만 담는다(96×144 셀). */
 export function office2dPreviewUrl(key: Office2dCharacterKey): string {
-  return `${OFFICE2D_ASSET_ROOT}/characters/preview/${key}.webp`;
+  return isStudioCrewKey(key) ? studioCrewSheetUrl(key, "preview") : `${OFFICE2D_ASSET_ROOT}/characters/preview/${key}.webp`;
 }
 
+/** 128×192 칸 걷기 시트. 항구 출연진은 버전 없는 자기 폴더를 쓴다(예전 사람 그림을 새 사람에게 씌우지 않는다). */
 export function office2dLegacyCharacterUrl(key: Office2dCharacterKey): string {
-  return `${OFFICE2D_ASSET_ROOT}/characters/${key}.webp`;
+  return isStudioCrewKey(key) ? studioCrewSheetUrl(key, "walk") : `${OFFICE2D_ASSET_ROOT}/characters/${key}.webp`;
 }
 
+/** 항구 출연진의 작업 자세는 아직 없다. 파일이 생기면 그대로 불러 쓰고, 없으면 렌더러가 의자 곁에 선 자세로 그린다. */
 export function office2dLegacyWorkSheetUrl(key: Office2dCharacterKey): string {
-  return `${OFFICE2D_ASSET_ROOT}/characters/work/${key}.webp`;
+  return isStudioCrewKey(key) ? studioCrewSheetUrl(key, "work") : `${OFFICE2D_ASSET_ROOT}/characters/work/${key}.webp`;
 }
 
-/** 첫 화면은 본인·초기 스폰 크루 시트를 우선 critical 프리로드해 폴백 깜빡임을 차단한다. */
+/** 본사 무대에 서는 사람들(NPC·상주 동료·해시 배정 모두 이 목록에서 고른다). */
+export const OFFICE2D_STAGE_CAST: readonly StudioCrewKey[] = STUDIO_CREW_KEYS;
+
+/**
+ * 첫 화면은 본인 시트와 8개 직군 128×192 걷기 시트를 critical로 받는다(원격 참가자가 고른 직군을 바로 그리기 위해).
+ * 본인·스폰 NPC가 항구 출연진이면 그 사람의 걷기 시트를 맨 앞에 둔다. 다른 출연진(상주 동료·NPC)은
+ * 화면에 보일 때 한 번만 요청한다(ON_DEMAND_CREW_SHEETS). 고해상도·작업·표정 시트는 deferred.
+ */
 export function office2dActorAssetPlan(
   preferred: Office2dCharacterKey,
   extraCriticalKeys: readonly Office2dCharacterKey[] = [],
 ): { readonly critical: readonly string[]; readonly deferred: readonly string[] } {
-  const critical = OFFICE2D_CHARACTERS.map(office2dLegacyCharacterUrl);
-  if (isStudioCrewKey(preferred)) critical.unshift(office2dCharacterUrl(preferred));
-  for (const key of extraCriticalKeys) {
-    const hiRes = office2dCharacterUrl(key);
-    const legacy = office2dLegacyCharacterUrl(key);
-    if (!critical.includes(hiRes)) critical.push(hiRes);
-    if (!critical.includes(legacy)) critical.push(legacy);
-  }
-  const order = [preferred, ...OFFICE2D_CHARACTERS.filter((key) => key !== preferred)];
-  const deferred = [...order.flatMap((key) => [office2dCharacterUrl(key), office2dWorkSheetUrl(key)]),
-    ...OFFICE2D_CHARACTERS.map(office2dLegacyWorkSheetUrl), ...office2dExpressionAssetUrls(preferred)];
-  return { critical: [...new Set(critical)], deferred: [...new Set(deferred)].filter((url) => !critical.includes(url)) };
+  const first = [...new Set<Office2dCharacterKey>([preferred, ...extraCriticalKeys])];
+  const keys = [...new Set<Office2dCharacterKey>([...first, ...OFFICE2D_CHARACTERS])];
+  // 본인 직군은 128×192 시트로 바로 그리고 고해상도는 뒤에 받는다. 스폰 NPC·출연진은 처음부터 자기 시트를 쓴다.
+  const critical = [...new Set(keys.map((key) => isStudioCrewKey(key) || (key !== preferred && first.includes(key))
+    ? office2dCharacterUrl(key) : office2dLegacyCharacterUrl(key)))];
+  const roles = [...first.filter((key) => !isStudioCrewKey(key)), ...OFFICE2D_CHARACTERS];
+  const deferred = [...roles.flatMap((key) => [office2dCharacterUrl(key), office2dWorkSheetUrl(key)]),
+    ...(isStudioCrewKey(preferred) ? [] : office2dExpressionAssetUrls(preferred))];
+  return { critical, deferred: [...new Set(deferred)].filter((url) => !critical.includes(url)) };
 }
 
 /** 이모트 → 몸짓. 몸짓이 없는 이모트(수면·전신 웃음 등)는 null이라 말풍선·전신 표정만 쓴다. */
@@ -187,14 +193,21 @@ export function office2dGestureForEmote(kind: string | null | undefined): Office
  * 알 수 없으면 null(호출자가 해시로 고른다).
  */
 const ROLE_KEYWORDS: readonly (readonly [Office2dCharacterKey, RegExp])[] = Object.freeze([
-  ["letterer", /식자|타이포|letter|typesett/iu],
-  ["modeler", /3d|모델러|모델링|model/iu],
-  ["editor", /편집|에디터|검수|리뷰|editor|review/iu],
-  ["pd", /\bpd\b|프로듀서|디렉터|매니저|기획|producer|director|manager/iu],
-  ["colorist", /채색|컬러|color/iu],
-  ["bgartist", /배경|background|아키비스트|archiv/iu],
-  ["writer", /콘티|스토리|시나리오|각본|story|script|writer/iu],
-  ["artist", /작가|작화|아티스트|일러스트|디자이너|선화|artist|illustrat|designer/iu],
+  ["hoek", /식자|타이포|letter|typesett/iu],
+  ["gak", /3d|모델러|모델링|model/iu],
+  ["dan", /편집|에디터|검수|리뷰|editor|review/iu],
+  ["pan", /\bpd\b|프로듀서|디렉터|매니저|기획|producer|director|manager/iu],
+  ["byeot", /채색|컬러|color/iu],
+  ["chaek", /아키비스트|자료|고증|archiv|research/iu],
+  ["teo", /배경|background/iu],
+  ["meok", /콘티|스토리|시나리오|각본|story|script|writer/iu],
+  ["mal", /번역|현지화|translat|locali/iu],
+  ["ul", /음향|사운드|소리|sound|audio/iu],
+  ["bit", /홍보|마케팅|promo|marketing/iu],
+  ["hang", /카페|바리스타|cafe|café|barista/iu],
+  ["kong", /막내|조수|어시|assistant|intern/iu],
+  ["gyeol", /선화|펜선|inker|line art/iu],
+  ["pado", /작가|작화|아티스트|일러스트|디자이너|artist|illustrat|designer/iu],
 ]);
 
 export function office2dCharacterForRoleText(text: string | null | undefined): Office2dCharacterKey | null {
@@ -208,15 +221,15 @@ export function isOffice2dSpriteKey(value: unknown): value is Office2dSpriteKey 
 }
 
 /** NPC 스킨 키 → 캐릭터 시트. 모르는 키는 해시로 고르게 나눈다. */
-const NPC_CHARACTER: Readonly<Record<string, Office2dCharacterKey>> = Object.freeze({
-  "npc-concierge": "writer",
-  "npc-producer": "pd",
-  "npc-editor": "editor",
-  "npc-artist": "artist",
-  "npc-archivist": "letterer",
-  "npc-cafe": "colorist",
-  "npc-host": "modeler",
-  "npc-security": "bgartist",
+export const OFFICE2D_NPC_CHARACTER: Readonly<Record<string, Office2dCharacterKey>> = Object.freeze({
+  "npc-concierge": "mal",
+  "npc-producer": "pan",
+  "npc-editor": "dan",
+  "npc-artist": "pado",
+  "npc-archivist": "chaek",
+  "npc-cafe": "hang",
+  "npc-host": "ul",
+  "npc-security": "junseo",
 });
 
 export function office2dHashIndex(value: string, modulo: number): number {
@@ -229,13 +242,13 @@ export function office2dHashIndex(value: string, modulo: number): number {
 }
 
 export function office2dCharacterForNpc(skinKey: string): Office2dCharacterKey {
-  return NPC_CHARACTER[skinKey] ?? OFFICE2D_CHARACTERS[office2dHashIndex(skinKey, OFFICE2D_CHARACTERS.length)] ?? "artist";
+  return OFFICE2D_NPC_CHARACTER[skinKey] ?? OFFICE2D_STAGE_CAST[office2dHashIndex(skinKey, OFFICE2D_STAGE_CAST.length)] ?? "pado";
 }
 
 /** 참가자 아바타 번호(-1은 자동) + 신원 → 캐릭터 시트. 같은 사람은 어느 기기에서도 같은 캐릭터로 보인다. */
 export function office2dCharacterForAvatar(avatarIndex: number, identity: string): Office2dCharacterKey {
   const index = Number.isInteger(avatarIndex) && avatarIndex >= 0 ? avatarIndex : office2dHashIndex(identity, 997);
-  return OFFICE2D_CHARACTERS[index % OFFICE2D_CHARACTERS.length] ?? "artist";
+  return OFFICE2D_STAGE_CAST[index % OFFICE2D_STAGE_CAST.length] ?? "pado";
 }
 
 /** 이름표 강조색(참가자별 고정). */

@@ -76,7 +76,7 @@ describe("RandomPage 최근 뽑기 기록 복원 및 2편 맞비교 브리지", 
     expect((await screen.findByTestId("picked-card")).textContent).toBe("바다 열차");
     expect(screen.queryByTestId("random-pick-history")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "다시 뽑기" }));
+    fireEvent.click(screen.getByRole("button", { name: "굴리기" }));
     expect((await screen.findByTestId("picked-card")).textContent).toBe("구름의 탑");
 
     const historyStrip = screen.getByTestId("random-pick-history");

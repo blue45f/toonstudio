@@ -572,7 +572,7 @@ describe("StudioLayerNavigatorItemRow", () => {
     fireEvent.dragStart(screen.getByRole("button", { name: /끌어 순서 변경/ }), { dataTransfer: { setDragImage, setData: vi.fn() } });
     expect(setDragImage).toHaveBeenCalledWith(row, 16, expect.any(Number));
     expect(onItemDragStart).toHaveBeenCalledTimes(1);
-    expect(row.className).toContain("data-[studio-layer-lifted=true]:opacity-60");
+    expect(row.className).toContain("data-[studio-layer-lifted=true]:scale-[1.02]");
     expect(row.className).toContain("data-[studio-layer-lifted=true]:after:opacity-100");
     const primary = row.querySelector<HTMLElement>("[data-studio-layer-row-primary]");
     expect(primary?.className).toContain("in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1");

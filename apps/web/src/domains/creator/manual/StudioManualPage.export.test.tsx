@@ -57,16 +57,15 @@ describe("StudioManualPage deep-link search init and catalog CSV export", () => 
   it("initializes search from ?q=&cat=, copies manual URL, and exports catalog CSV", async () => {
     renderManualRoute("/studio/manual?q=브러시&cat=drawing");
 
-    expect(screen.getByRole("heading", { level: 1, name: "매뉴얼 검색" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "매뉴얼" })).toBeTruthy();
     const searchInput = screen.getByRole("searchbox", { name: "매뉴얼 검색어" }) as HTMLInputElement;
     expect(searchInput.value).toBe("브러시");
+    expect((screen.getByLabelText("매뉴얼 분류") as HTMLSelectElement).value).toBe("drawing");
 
-    const copyBtn = screen.getByTestId("manual-copy-link");
-    const exportBtn = screen.getByTestId("manual-export-catalog-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    // 주소 복사·CSV는 ⋯ 안으로 옮겨졌다.
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "매뉴얼 주소 복사" }));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(
         expect.stringContaining("/studio/manual?q=%EB%B8%8C%EB%9F%AC%EC%8B%9C&cat=drawing"),
@@ -75,7 +74,8 @@ describe("StudioManualPage deep-link search init and catalog CSV export", () => 
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:manual-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "매뉴얼 목차 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

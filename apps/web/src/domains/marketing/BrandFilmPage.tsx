@@ -33,9 +33,12 @@ import { CreatorBrandFilm } from "./CreatorBrandFilm";
 import { CREATOR_FILM, HOME_COPY, creatorHomeLocale } from "./creator-home-content";
 import type { CreatorBrandFilmController } from "./creator-film-playback";
 import { PRODUCT_TOUR, formatProductTourDuration } from "./product-tour-content";
+import "./public/intro-panels.css";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import {
   useDocumentTitle,
   useJsonLd,
@@ -232,25 +235,26 @@ export function BrandFilmPage() {
   return (
     <div className="mk-page brand-film-page" data-brand-film="remotion" lang={documentLocale}>
       <div className="mk-shell pt-4">
-        <SiteContextualSubNav pathnameOverride="/brand-film" />
+        <SceneHead
+          scene="film"
+          title={bi("브랜드 필름", "Brand film")}
+          titleId="brand-film-title"
+          corner={<SiteContextualSubNav />}
+          action={{ label: bi("재생", "Play"), icon: MonitorPlay, onSelect: () => playFilm({ preventDefault() {} } as unknown as MouseEvent<HTMLAnchorElement>) }}
+          more={[{ label: t(FULL_TOUR_KEY), to: "/product-tour", icon: ArrowRight }] satisfies MoreItem[]}
+          moreLabel={bi("더보기", "More")}
+        />
       </div>
-      <header className="mk-shell brand-film-page__hero">
-        <div className="brand-film-page__hero-copy">
-          <p className="mk-eyebrow"><MonitorPlay size={15} aria-hidden="true" />{copy.eyebrow}</p>
-          <h1 className="mk-title">{copy.title[0]} <em>{copy.title[1]}</em></h1>
-          <p className="mk-lead">{copy.intro}</p>
-        </div>
-        <div className="brand-film-page__hero-side">
-          <div className="mk-actions">
-            <a href="#creator-film" className="mk-button mk-button--primary min-h-11" onClick={playFilm}>
-              <MonitorPlay size={18} aria-hidden="true" />
-              {copy.watch}
-            </a>
-            <Link href="/product-tour" className="mk-button min-h-11">
-              {t(FULL_TOUR_KEY)}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
+
+      <section className="mk-shell brand-film-page__film-shell" aria-label={copy.watch}>
+        <CreatorBrandFilm copy={filmCopy} locale={locale} hideHeading controllerRef={filmController} />
+      </section>
+
+      <BrandFilmStoryboard />
+
+      <details className="mk-shell intro-more brand-film-page__tools">
+        <summary>{bi("비율·사양", "Ratios & specs")}</summary>
+        <div className="intro-more__body">
           <ul className="mk-chip-list mk-chip-list--rail" aria-label={copy.factsLabel}>
             {copy.facts.map((fact) => <li key={fact} className="mk-chip">{fact}</li>)}
           </ul>
@@ -304,13 +308,7 @@ export function BrandFilmPage() {
             </button>
           </div>
         </div>
-      </header>
-
-      <section className="mk-shell brand-film-page__film-shell" aria-label={copy.watch}>
-        <CreatorBrandFilm copy={filmCopy} locale={locale} hideHeading controllerRef={filmController} />
-      </section>
-
-      <BrandFilmStoryboard />
+      </details>
 
       {/* 영상을 어떻게 만들었는지는 궁금한 사람만 펼쳐 본다. */}
       <div className="mk-shell brand-film-page__more">

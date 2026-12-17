@@ -1,5 +1,5 @@
 import { BUSINESS_INFO } from "@toonstudio/contracts/business";
-import { ArrowDown, ArrowRight, Check, Download, Link2, Search } from "lucide-react";
+import { ArrowRight, Check, Download, Link2, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -8,13 +8,16 @@ import {
   downloadCopyrightSectionsCsv,
   parseCopyrightQueryParam,
 } from "./copyright-sections-csv";
-import { DocumentReadingProgress, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
+import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
+import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { DocumentToneSurface } from "./document-tone-surface";
+import "./legal-scene.css";
 
 // copyright.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./copyright-i18n";
 
-import { Container } from "@/shared/components/section";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -37,6 +40,7 @@ export function CopyrightPage() {
   const [query, setQuery] = useState(() => parseCopyrightQueryParam(searchParams.get("q")));
   const [copiedLink, setCopiedLink] = useState(false);
 
+  useLegalHashDisclosure();
   useDocumentTitle(bi("저작권·콘텐츠 안내", "Copyright & Content Notice"));
 
   const sections = [
@@ -118,129 +122,110 @@ export function CopyrightPage() {
     );
   };
 
+  const more: MoreItem[] = [
+    { id: "takedown", label: bi("삭제·정정 요청 안내", "Removal and correction requests"), icon: Trash2, href: "#copyright-section-takedown" },
+    { id: "print", label: bi("인쇄·PDF 저장", "Print / save as PDF"), icon: Printer, onSelect: () => window.print() },
+    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("안내 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { id: "csv", label: bi("조항 요약 CSV", "Export notice CSV"), icon: Download, onSelect: handleExportCsv },
+    ...sections.map((section) => ({ id: section.id, label: section.title, href: `#${section.id}` })),
+  ];
+
   return (
     <DocumentToneSurface kind="legal">
-      <Container size="prose" className="py-4 sm:py-7">
+      <div className="legal-scene">
         <DocumentReadingProgress />
-        <h1 className="border-s-[3px] border-s-accent ps-3 text-pretty text-[clamp(1.6rem,7vw,1.875rem)] font-bold leading-tight sm:text-4xl">
-          {t("copyright.title")}
-        </h1>
-
-        <nav aria-label={bi("권리 문의 안내", "Rights request guidance")} className="mt-3 flex flex-wrap gap-2">
-          <Link href="#copyright-section-takedown" className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}>
-            {bi("삭제·정정 요청 안내", "Removal and correction requests")} <ArrowDown size={15} aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            data-testid="copyright-copy-link"
-            onClick={() => void handleCopyLink()}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {copiedLink ? bi("주소 복사됨", "Link copied") : bi("안내 주소 복사", "Copy link")}
-          </button>
-          <button
-            type="button"
-            data-testid="copyright-export-csv"
-            onClick={handleExportCsv}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <Download size={14} aria-hidden="true" />
-            {bi("조항 요약 CSV", "Export notice CSV")}
-          </button>
-        </nav>
-
-        <div className="mt-4">
-          <label className="relative flex items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+        <SceneHead scene="lock" size="strip" title={t("copyright.title")} more={more} moreLabel={bi("더보기", "More")}>
+          <label className="legal-scene__search">
+            <Search size={18} aria-hidden="true" />
             <input
               type="search"
               data-testid="copyright-section-search"
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              placeholder={bi("조항 키워드 검색 (추정값, 권리, 삭제, 제103조…)", "Search clauses (estimates, rights, takedown…)")}
+              placeholder={bi("추정값, 권리, 삭제", "Search clauses")}
               aria-label={bi("저작권 안내 조항 검색", "Search copyright notice clauses")}
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
             />
           </label>
-        </div>
+        </SceneHead>
 
-        <LegalDocOutline sections={visibleSections.map((section) => ({ id: section.id, label: section.title }))} />
-
-        <div className="mt-8 space-y-7 text-sm leading-relaxed text-fg-2">
+        <div className="space-y-2 text-sm leading-relaxed text-fg-2">
           {visibleSections.map((section) => (
             <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} tabIndex={-1} className="scroll-mt-28">
-              <div className="group mb-2 flex items-center gap-2">
-                <h2 id={`${section.id}-heading`} className="min-w-0 text-base font-bold text-fg">{section.title}</h2>
-                <a
-                  href={`#${section.id}`}
-                  className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 opacity-70 transition hover:bg-panel hover:text-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
-                  aria-label={bi(`${section.title} 섹션 링크`, `Link to section: ${section.title}`)}
-                  title={bi("이 섹션으로 연결", "Link to this section")}
-                >
-                  <Link2 size={14} aria-hidden="true" />
-                </a>
-              </div>
-              <p>{section.body}</p>
-              {section.id === "copyright-section-takedown" ? (
-                <div className="mt-4 space-y-3 rounded-xl border border-line bg-panel/60 p-4 text-xs leading-relaxed text-fg-2">
-                  <p className="font-semibold text-fg">
-                    {bi(
-                      "저작권법 제103조 복제·전송 중단 및 재개(Counter-Notice) 수령인 공지",
-                      "Designated Copyright Agent (Korean Copyright Act Art. 103)",
-                    )}
-                  </p>
-                  <ul className="list-disc space-y-1 pl-4">
-                    <li>
+              <details className="legal-fold legal-clause" open={section.id === "copyright-section-takedown" || normalizedQuery ? true : undefined}>
+                <summary>
+                  <h2 id={`${section.id}-heading`} className="min-w-0 text-base font-bold text-fg">{section.title}</h2>
+                </summary>
+                <div className="legal-doc-fold__body space-y-3">
+                  <p>{section.body}</p>
+                  {section.id === "copyright-section-takedown" ? (
+                  <div className="mt-4 space-y-3 rounded-xl border border-line bg-panel/60 p-4 text-xs leading-relaxed text-fg-2">
+                    <p className="font-semibold text-fg">
                       {bi(
-                        `수령인: ${BUSINESS_INFO.name} 저작권 담당자 ${BUSINESS_INFO.ceo}`,
-                        `Designated Agent: ${BUSINESS_INFO.ceo} (Copyright Officer, ${BUSINESS_INFO.name})`,
+                        "저작권법 제103조 복제·전송 중단 및 재개(Counter-Notice) 수령인 공지",
+                        "Designated Copyright Agent (Korean Copyright Act Art. 103)",
                       )}
-                    </li>
-                    <li>
-                      {bi(
-                        `주소: ${BUSINESS_INFO.address}`,
-                        `Address: ${BUSINESS_INFO.address}`,
-                      )}
-                    </li>
-                    <li>
-                      {bi(
-                        `이메일(비회원 권리자 전용 접수 포함): ${BUSINESS_INFO.email}`,
-                        `Email (including non-member rightsholder submissions): ${BUSINESS_INFO.email}`,
-                      )}
-                    </li>
-                    <li>
-                      {bi(
-                        `전화: ${BUSINESS_INFO.phone}`,
-                        `Phone: ${BUSINESS_INFO.phone}`,
-                      )}
-                    </li>
-                    <li>
-                      {bi(
-                        "임시조치 및 쌍방 통보: 권리 소명자료·침해 URL·연락처 접수 후 24~48시간 이내에 지체 없이 복제·전송을 중단하고 권리주장자와 게시자 양측에 통보합니다.",
-                        "Takedown & Dual Notice: Upon receiving ownership proof, infringing URL, and contact details, provisional removal is performed within 24–48 hours with notification to both claimant and uploader.",
-                      )}
-                    </li>
-                    <li>
-                      {bi(
-                        "복제·전송 재개(Counter-Notice) 절차: 게시자는 저작권법 제103조 제3항 및 시행령 제42조에 따라 정당한 권리 소명자료를 첨부해 재개를 요청할 수 있으며, 수령인은 권리주장자에게 재개 예정일을 통보한 뒤 법정 절차에 따라 재개합니다.",
-                        "Counter-Notice Restoration: Uploaders may request restoration with supporting rights evidence under Art. 103(3); the agent notifies the claimant of the scheduled restoration date per statutory procedure.",
-                      )}
-                    </li>
-                  </ul>
-                  <div className="pt-1">
-                    <Link href="/support#support-chat" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-                      {bi("비공개 문의 열기", "Open private support")} <ArrowRight size={14} aria-hidden="true" />
-                    </Link>
+                    </p>
+                    <ul className="list-disc space-y-1 pl-4">
+                      <li>
+                        {bi(
+                          `수령인: ${BUSINESS_INFO.name} 저작권 담당자 ${BUSINESS_INFO.ceo}`,
+                          `Designated Agent: ${BUSINESS_INFO.ceo} (Copyright Officer, ${BUSINESS_INFO.name})`,
+                        )}
+                      </li>
+                      <li>
+                        {bi(
+                          `주소: ${BUSINESS_INFO.address}`,
+                          `Address: ${BUSINESS_INFO.address}`,
+                        )}
+                      </li>
+                      <li>
+                        {bi(
+                          `이메일(비회원 권리자 전용 접수 포함): ${BUSINESS_INFO.email}`,
+                          `Email (including non-member rightsholder submissions): ${BUSINESS_INFO.email}`,
+                        )}
+                      </li>
+                      <li>
+                        {bi(
+                          `전화: ${BUSINESS_INFO.phone}`,
+                          `Phone: ${BUSINESS_INFO.phone}`,
+                        )}
+                      </li>
+                      <li>
+                        {bi(
+                          "임시조치 및 쌍방 통보: 권리 소명자료·침해 URL·연락처 접수 후 24~48시간 이내에 지체 없이 복제·전송을 중단하고 권리주장자와 게시자 양측에 통보합니다.",
+                          "Takedown & Dual Notice: Upon receiving ownership proof, infringing URL, and contact details, provisional removal is performed within 24–48 hours with notification to both claimant and uploader.",
+                        )}
+                      </li>
+                      <li>
+                        {bi(
+                          "복제·전송 재개(Counter-Notice) 절차: 게시자는 저작권법 제103조 제3항 및 시행령 제42조에 따라 정당한 권리 소명자료를 첨부해 재개를 요청할 수 있으며, 수령인은 권리주장자에게 재개 예정일을 통보한 뒤 법정 절차에 따라 재개합니다.",
+                          "Counter-Notice Restoration: Uploaders may request restoration with supporting rights evidence under Art. 103(3); the agent notifies the claimant of the scheduled restoration date per statutory procedure.",
+                        )}
+                      </li>
+                    </ul>
+                    <div className="pt-1">
+                      <Link href="/support#support-chat" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                        {bi("비공개 문의 열기", "Open private support")} <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
+                ) : null}
+                  <a
+                    href={`#${section.id}`}
+                    className="inline-grid size-11 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    aria-label={bi(`${section.title} 섹션 링크`, `Link to section: ${section.title}`)}
+                    title={bi("이 섹션으로 연결", "Link to this section")}
+                  >
+                    <Link2 size={14} aria-hidden="true" />
+                  </a>
                 </div>
-              ) : null}
+              </details>
             </section>
           ))}
         </div>
 
         <LegalRelatedDocs currentHref="/copyright" />
-      </Container>
+      </div>
     </DocumentToneSurface>
   );
 }

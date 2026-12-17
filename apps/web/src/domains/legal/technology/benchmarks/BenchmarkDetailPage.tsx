@@ -242,7 +242,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
 
   return (
     <PageShell surfaceKind="explanation">
-      <AboutSectionNav variant="compact" />
+      <AboutSectionNav />
       <BenchmarkCategoryNavBar
         activeId={dataset.id}
         locale={locale}

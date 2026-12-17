@@ -77,7 +77,7 @@ const CollaborationModerationPage = lazyRetry(() => import("@/domains/collaborat
 
 const CreatorCareerGalleryPage = lazyRetry(() => import("@/domains/collaboration/hiring/CreatorCareerPanel").then((m) => ({ default: m.CreatorCareerGalleryPage })), "CreatorCareerGalleryPage");
 
-const HiringWorkspacePage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringWorkspacePage").then((m) => ({ default: m.HiringWorkspacePage })), "HiringWorkspacePage");
+const RecruitingPage = lazyRetry(() => import("@/domains/collaboration/hiring/RecruitingBoardPage").then((m) => ({ default: m.RecruitingPage })), "RecruitingPage");
 
 const HiringPositionsPage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringPositionsPage").then((m) => ({ default: m.HiringPositionsPage })), "HiringPositionsPage");
 
@@ -87,7 +87,7 @@ export const communityRoutes = defineAppRoutes([
   { id: "collaboration-career-gallery", path: "/collaborate/gallery", element: <CreatorCareerGalleryPage /> },
   // 구인 워크스페이스(HiringWorkspacePage)의 정식 주소는 /team/recruiting이다.
   // 옛 /collaborate/workspace는 같은 페이지를 렌더하던 중복 문이라 리다이렉트로 일원화한다 (O-10, 2026-10-09).
-  { id: "team-recruiting", path: "/team/recruiting", element: <HiringWorkspacePage /> },
+  { id: "team-recruiting", path: "/team/recruiting", element: <RecruitingPage /> },
   { id: "collaboration-workspace", path: "/collaborate/workspace", element: <CollaborateWorkspaceRedirect /> },
   { id: "collaboration-new", path: "/collaborate/new", element: <CollaborationEditorPage /> },
   { id: "collaboration-moderation", path: "/collaborate/moderation", element: <CollaborationModerationPage /> },

@@ -1,0 +1,104 @@
+/* 도움 묶음 화면 공통: 장면 띠 아래 타일·펼침·점 표시. 색은 의미 토큰만 쓴다. */
+.legal-scene {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+  max-inline-size: var(--site-content-max, 82.5rem);
+  margin-inline: auto;
+  padding: 0.5rem var(--site-page-gutter, 1.5rem) 3rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.legal-scene__search {
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 2px solid var(--color-fg);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+}
+
+.legal-scene__search:focus-within { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+
+.legal-scene__search input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  font-weight: 600;
+  outline: none;
+}
+
+.legal-scene__search input::placeholder { color: var(--color-fg-3); }
+
+.legal-scene__folds { display: grid; gap: 0.5rem; }
+
+.legal-fold {
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+}
+
+.legal-fold > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  color: var(--color-fg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.legal-fold > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.legal-fold[open] > summary { border-block-end: 1px solid var(--color-line); }
+
+.legal-fold > ul,
+.legal-fold__list,
+.legal-fold__body { display: grid; gap: 0.25rem; margin: 0; padding: 0.5rem 1rem 0.75rem; list-style: none; }
+
+.legal-fold > ul > li,
+.legal-fold__list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.25rem;
+  color: var(--color-fg-2);
+}
+
+.legal-fold > ul > li > svg,
+.legal-fold__list > li > svg { flex: 0 0 auto; color: var(--color-accent); }
+.legal-fold a { color: var(--color-accent); font-weight: 700; }
+
+/* 법 문서: 본문은 그대로 두고 펼침 머리만 얹는다. */
+.legal-doc-fold > summary { font-size: 1rem; }
+.legal-doc-fold__body { padding: 1rem; }
+
+.legal-dots { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.legal-dots > li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-weight: 600;
+}
+.legal-dots__dot { flex: 0 0 auto; inline-size: 0.75rem; block-size: 0.75rem; border-radius: 999px; background: var(--color-fg-3); }
+.legal-dots__dot[data-tone="good"] { background: var(--color-good); }
+.legal-dots__dot[data-tone="warn"] { background: var(--color-warn); }
+.legal-dots__dot[data-tone="bad"] { background: var(--color-bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  .legal-scene * { transition: none !important; }
+}

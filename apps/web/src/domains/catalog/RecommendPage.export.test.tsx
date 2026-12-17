@@ -11,6 +11,7 @@ import {
 } from "./recommend-taste-csv";
 import { RecommendPage } from "./RecommendPage";
 
+vi.mock("./RecommendSwipeDeck", () => ({ RecommendSwipeDeck: () => <div data-testid="mock-swipe-deck" /> }));
 vi.mock("@/shared/components/recommend-view", () => ({
   RecommendView: ({ initialGenres }: { initialGenres: readonly string[] }) => (
     <div data-testid="mock-recommend-view">{initialGenres.join("|")}</div>
@@ -82,18 +83,28 @@ describe("맞춤 추천 빠른 장르 필터 및 취향 프로필 CSV 내보내�
 
     fireEvent.click(screen.getByRole("button", { name: firstGenre }));
     expect(decodeURIComponent(screen.getByTestId("recommend-location").textContent ?? "")).toContain(`taste=${firstGenre}`);
+    // 전체 추천은 접어 두었다가 펼칠 때만 그린다.
+    expect(screen.queryByTestId("mock-recommend-view")).toBeNull();
+    fireEvent.click(screen.getByText("전체 추천"));
+    const details = screen.getByText("전체 추천").closest("details") as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
     expect(screen.getByTestId("mock-recommend-view").textContent).toContain(firstGenre);
 
-    fireEvent.click(screen.getByRole("button", { name: "추천 링크 복사" }));
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "추천 링크 복사" }));
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(decodeURIComponent(clipboardWrite.mock.calls[0]![0])).toContain(`taste=${firstGenre}`);
-    expect(screen.getByRole("button", { name: "추천 링크 복사됨" })).toBeTruthy();
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "추천 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "취향 프로필 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "취향 프로필 CSV" }));
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-recommend-taste-profile.csv");
 
-    fireEvent.click(screen.getByRole("button", { name: "장르 초기화" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "장르 초기화" }));
     expect(screen.getByTestId("recommend-location").textContent).toBe("/recommend");
   });
 });

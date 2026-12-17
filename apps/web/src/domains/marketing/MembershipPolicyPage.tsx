@@ -9,7 +9,8 @@ import {
 } from "@toonstudio/contracts/membership-wallet";
 
 import { Container } from "@/shared/components/container";
-import { HeroBlock } from "@/shared/components/layout";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -32,7 +33,6 @@ import {
   parseMembershipPlanFilterParam,
   type MembershipPlanFilterId,
 } from "./membership-policy-csv";
-import { IntroActions } from "./public/intro-primitives";
 import { CloudCreditHubDisclosure } from "@/domains/creator/public/cloud-credit-hub";
 import { IntroTabs, type IntroTab } from "./public/intro-tabs";
 
@@ -72,7 +72,6 @@ export function MembershipPolicyPage() {
   );
   const activities = catalog?.activityRewards ?? Object.values(ACTIVITY_POINT_POLICIES);
   const pointExpiryDays = (catalog?.economy ?? MEMBERSHIP_ECONOMY_POLICY).pointExpiryDays;
-  const heroLines = t(COPY.heroTitle).split("\n");
 
   const tabs: readonly IntroTab<MembershipTab>[] = [
     ...(userId ? [{ id: "mine", label: t(TAB_COPY.tabMine), icon: UserRound } satisfies IntroTab<MembershipTab>] : []),
@@ -123,16 +122,13 @@ export function MembershipPolicyPage() {
   return (
     <div lang={pageLang} className="min-h-[calc(100dvh-var(--site-header-height,4.25rem))] bg-canvas py-5 sm:py-8 lg:py-10">
       <Container size="wide">
-        <HeroBlock
-          eyebrow="MEMBERSHIP & FAIR USE"
-          title={<>{heroLines[0]}<br />{heroLines[1] ?? ""}</>}
-          lede={t(COPY.heroLede)}
-          actions={(
-            <IntroActions
-              primary={{ href: "/pricing", label: t(TAB_COPY.heroPrimary) }}
-              secondary={{ href: "/events", label: t(COPY.linkEvents) }}
-            />
-          )}
+        <SceneHead
+          scene="shells"
+          title={isEnglish ? "Membership" : "멤버십"}
+          titleId="membership-title"
+          action={{ label: isEnglish ? "Start" : "시작", to: "/pricing" }}
+          more={[{ label: t(TAB_COPY.heroPrimary), to: "/pricing" }, { label: t(COPY.linkEvents), to: "/events" }] satisfies MoreItem[]}
+          moreLabel={isEnglish ? "More" : "더보기"}
         />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <ul className="flex flex-wrap gap-2 text-xs font-bold">

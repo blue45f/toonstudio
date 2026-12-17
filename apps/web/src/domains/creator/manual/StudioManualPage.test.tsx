@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioManualPage } from "./StudioManualPage";
@@ -20,8 +20,50 @@ function renderManual(path: string) {
 afterEach(cleanup);
 
 describe("StudioManualPage", () => {
-  it("opens on a help-center home with quick start steps and topic cards", () => {
+  it("첫 화면은 제목·검색·그림 지도이고, 영역을 눌러야 그 부분 설명이 열린다", () => {
     renderManual("/studio/manual");
+    expect(screen.getByRole("heading", { level: 1, name: "매뉴얼" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "전체 매뉴얼 목차" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "현재 위치" })).toBeNull();
+    const map = screen.getByRole("region", { name: "스튜디오 편집기 위치 도식" });
+    const regions = within(map).getAllByRole("button", { pressed: false });
+    expect(regions.map((region) => region.getAttribute("aria-label"))).toEqual(["상단 바", "도구 레일", "캔버스", "레이어·속성 패널", "페이지 스트립"]);
+    expect(screen.queryByText("브러시, 지우개, 선택, 채우기, 텍스트")).toBeNull();
+    fireEvent.click(within(map).getByRole("button", { name: "도구 레일" }));
+    expect(screen.getByRole("heading", { level: 2, name: "도구 레일" })).toBeTruthy();
+    expect(screen.getByText("브러시, 지우개, 선택, 채우기, 텍스트")).toBeTruthy();
+    const docs = within(map).getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(docs.length).toBeGreaterThan(0);
+    expect(docs.every((href) => href?.startsWith("/studio/manual/"))).toBe(true);
+    fireEvent.click(within(map).getByRole("button", { name: "도구 레일" }));
+    expect(screen.queryByText("브러시, 지우개, 선택, 채우기, 텍스트")).toBeNull();
+    expect(screen.getByRole("link", { name: /스튜디오 열기/u }).getAttribute("href")).toBe("/studio");
+  });
+
+  it("⋯에서 전체 목차·시작 안내·단축키·주소 복사·CSV에 한 번에 닿는다", () => {
+    renderManual("/studio/manual");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "전체 목차" }).getAttribute("href")).toBe("/studio/manual?view=contents");
+    expect(screen.getByRole("menuitem", { name: "시작 안내" }).getAttribute("href")).toBe("/studio/manual?view=guide");
+    expect(screen.getByRole("menuitem", { name: "단축키 표" }).getAttribute("href")).toBe("/studio/manual/shortcuts#shortcut-table");
+    expect(screen.getByRole("menuitem", { name: "매뉴얼 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "매뉴얼 목차 CSV" })).toBeTruthy();
+    cleanup();
+    renderManual("/studio/manual?view=contents");
+    const contents = screen.getByRole("navigation", { name: "전체 매뉴얼 목차" });
+    expect(within(contents).getByRole("link", { name: /애니 OST·장면 BGM 만들기/u }).getAttribute("href")).toBe("/studio/manual/music-ost");
+  });
+
+  it("화면 바꾸기로 3D·AI 등 다른 작업 화면 지도를 연다", () => {
+    renderManual("/studio/manual");
+    fireEvent.keyDown(screen.getByRole("button", { name: "화면 바꾸기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "3D 캐릭터·배경 작업실" }));
+    const map = screen.getByRole("region", { name: "3D 캐릭터·배경 작업실 위치 도식" });
+    expect(within(map).getByRole("button", { name: "3D 뷰포트" })).toBeTruthy();
+  });
+
+  it("keeps the previous help-center home under the getting-started view", () => {
+    renderManual("/studio/manual?view=guide");
 
     expect(screen.getByRole("heading", { level: 1, name: "무엇을 도와드릴까요?" })).toBeTruthy();
     const start = screen.getByRole("region", { name: "처음이라면, 한 컷부터." });
@@ -38,7 +80,9 @@ describe("StudioManualPage", () => {
     const search = screen.getByRole("searchbox", { name: "매뉴얼 검색어" });
 
     fireEvent.change(search, { target: { value: "지우개" } });
-    expect(screen.getByRole("heading", { level: 1, name: "매뉴얼 검색" })).toBeTruthy();
+    // 검색해도 입력칸은 같은 자리에 남아 초점과 입력이 끊기지 않는다.
+    expect(screen.getByRole("searchbox", { name: "매뉴얼 검색어" })).toBe(search);
+    expect(screen.getByRole("heading", { level: 1, name: "매뉴얼" })).toBeTruthy();
     const results = screen.getByRole("region", { name: "검색 결과" });
     expect(within(results).getAllByText("지우개", { selector: "mark" }).length).toBeGreaterThan(0);
 
@@ -48,6 +92,27 @@ describe("StudioManualPage", () => {
     expect(search).toHaveProperty("value", "OST");
     const hrefs = within(screen.getByRole("region", { name: "검색 결과" })).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain("/studio/manual/music-ost");
+  });
+
+  it("같은 주소에서 새 검색 링크를 열면 검색어와 분류를 다시 읽는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/manual?q=지우개"]}>
+        <Link to="/studio/manual?q=OST&cat=ai-tools">OST 검색 링크</Link>
+        <Routes>
+          <Route path="/studio/manual" element={<StudioManualPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const searchbox = screen.getByRole("searchbox", { name: "매뉴얼 검색어" });
+    expect(searchbox).toHaveProperty("value", "지우개");
+    fireEvent.change(searchbox, { target: { value: "브러시" } });
+    expect(searchbox).toHaveProperty("value", "브러시");
+    fireEvent.click(screen.getByRole("link", { name: "OST 검색 링크" }));
+    expect(screen.getByRole("searchbox", { name: "매뉴얼 검색어" })).toBe(searchbox);
+    expect(searchbox).toHaveProperty("value", "OST");
+    expect(screen.getByRole("combobox", { name: "매뉴얼 분류" })).toHaveProperty("value", "ai-tools");
+    expect(within(screen.getByRole("region", { name: "검색 결과" }))
+      .getAllByRole("link").some((link) => link.getAttribute("href") === "/studio/manual/music-ost")).toBe(true);
   });
 
   it("moves focus to search with the slash key", () => {
@@ -134,7 +199,7 @@ describe("StudioManualPage", () => {
   });
 
   it("switches across all five creator role playbooks and peels the 4-layer X-Ray preview", () => {
-    renderManual("/studio/manual");
+    renderManual("/studio/manual?view=guide");
 
     const rolesRegion = screen.getByRole("region", { name: "직군별 실전 활용 가이드" });
     const tabs = within(rolesRegion).getAllByRole("tab");
@@ -174,8 +239,8 @@ describe("StudioManualPage", () => {
     expect(screen.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).getAttribute("href")).toBe("/studio/manual");
   });
 
-  it("exposes quick jump pills on home to the 5-stage flow, 5-stage checks, shortcuts table, and free credits", () => {
-    renderManual("/studio/manual");
+  it("exposes quick jump pills on the guide view to the 5-stage flow, 5-stage checks, shortcuts table, and free credits", () => {
+    renderManual("/studio/manual?view=guide");
     const quickNav = screen.getByRole("navigation", { name: "핵심 섹션·단축키 바로가기" });
     const links = within(quickNav).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([

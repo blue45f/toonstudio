@@ -260,7 +260,7 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
         </span>
       </summary>
       <div className="max-h-[min(65dvh,28rem)] overflow-y-auto overscroll-contain border-t border-line/70 p-3">
-        <AboutSectionNav variant="compact" />
+        <AboutSectionNav />
         <nav aria-label={bi("기술 문서 목차", "Engineering document index")} className="mt-4">
           <AtlasTocGroups currentId={currentId} />
         </nav>

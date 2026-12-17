@@ -66,12 +66,9 @@ describe("EducationHubPage deep-link filter sync and directory CSV export", () =
     expect(screen.getByText("한국만화웹툰아카데미")).toBeTruthy();
     expect(screen.queryByText("청강문화산업대학교 만화콘텐츠스쿨")).toBeNull();
 
-    const copyBtn = screen.getByTestId("education-copy-link");
-    const exportBtn = screen.getByTestId("education-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const more = screen.getByRole("button", { name: "더보기" });
+    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "검색 주소 복사" }));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(
         expect.stringContaining("/ecosystem/education?kind=public&q="),
@@ -80,7 +77,8 @@ describe("EducationHubPage deep-link filter sync and directory CSV export", () =
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:edu-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "교육기관 비교 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
   it("does not export the whole directory when the visible search is empty", () => {
@@ -90,9 +88,10 @@ describe("EducationHubPage deep-link filter sync and directory CSV export", () =
         <EducationHubPage />
       </MemoryRouter>,
     );
-    const exportButton = screen.getByTestId<HTMLButtonElement>("education-export-csv");
-    expect(exportButton.disabled).toBe(true);
-    fireEvent.click(exportButton);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const exportItem = screen.getByRole("menuitem", { name: "교육기관 비교 CSV" });
+    expect(exportItem.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(exportItem);
     expect(createObjectURL).not.toHaveBeenCalled();
   });
 });

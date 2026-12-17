@@ -25,7 +25,7 @@ function scene(name: string, kind: SceneKind, focus: string, ko: string, en: str
  * 화면마다 쓰는 장면 목록. 화면은 이름만 알고, 그림과 영상은 여기서만 바꾼다.
  * 만든 방법과 날짜는 public/brand/ink-tide/scenes/manifest.json에 있다.
  */
-export const SCENES = {
+const authoredScenes = {
   // 이야기의 큰 장면
   courier: scene("courier", "hero", "62% 35%", "바람에 날리는 원고를 돌아보는 작가", "An artist looks back at pages caught in the wind"),
   draw: scene("draw", "hero", "58% 50%", "펜으로 갈매기의 날개를 그리는 손", "A hand inks the wing of a seagull"),
@@ -59,6 +59,89 @@ export const SCENES = {
   color: scene("color", "tool", "50% 50%", "붓끝에서 섞이는 주황과 군청", "Orange and blue mix under the brush"),
   speed: scene("speed", "tool", "50% 50%", "갈매기를 향해 모이는 집중선", "Focus lines rush toward the gull"),
   share: scene("share", "page", "50% 45%", "원고로 접어 날린 종이비행기", "A paper plane folded from a page"),
+} as const satisfies Record<string, SceneMedia>;
+
+// Named UI slots whose commissioned artwork is not in this release use an
+// existing still. Keep the real picture description and never fetch guessed URLs.
+function stillOf({ ko, en, wide }: SceneMedia): SceneMedia {
+  return { ko, en, wide };
+}
+
+export const SCENES = {
+  ...authoredScenes,
+  undo: stillOf(authoredScenes.layer),
+  zoom: stillOf(authoredScenes.layer),
+  steady: stillOf(authoredScenes.draw),
+  mirror: stillOf(authoredScenes.draw),
+  vanish: stillOf(authoredScenes.draw),
+  blend: stillOf(authoredScenes.color),
+  smudge: stillOf(authoredScenes.color),
+  warp: stillOf(authoredScenes.select),
+  wand: stillOf(authoredScenes.select),
+  crop: stillOf(authoredScenes.select),
+  guide: stillOf(authoredScenes.select),
+  stamp: stillOf(authoredScenes.drawer),
+  pose: stillOf(authoredScenes.draw),
+  model: stillOf(authoredScenes.draw),
+  trace: stillOf(authoredScenes.draw),
+  lapse: stillOf(authoredScenes.layer),
+  history: stillOf(authoredScenes.layer),
+  note: stillOf(authoredScenes.brush),
+  keep: stillOf(authoredScenes.shelf),
+  flip: stillOf(authoredScenes.panel),
+  burst: stillOf(authoredScenes.panel),
+  slice: stillOf(authoredScenes.panel),
+  press: stillOf(authoredScenes.story),
+  fortune: stillOf(authoredScenes.shelf),
+  zodiac: stillOf(authoredScenes.shelf),
+  pair: stillOf(authoredScenes.shelf),
+  calendar: stillOf(authoredScenes.wall),
+  podium: stillOf(authoredScenes.wall),
+  seek: stillOf(authoredScenes.map),
+  letters: stillOf(authoredScenes.share),
+  bell: stillOf(authoredScenes.wall),
+  fest: stillOf(authoredScenes.wall),
+  relay: stillOf(authoredScenes.crew),
+  key: stillOf(authoredScenes.shelf),
+  screens: stillOf(authoredScenes.shelf),
+  storm: stillOf(authoredScenes.shelf),
+  together: stillOf(authoredScenes.crew),
+  lock: stillOf(authoredScenes.shelf),
+  post: stillOf(authoredScenes.share),
+  record: stillOf(authoredScenes.shelf),
+  alive: stillOf(authoredScenes.story),
+  leap: stillOf(authoredScenes.story),
+  figure: stillOf(authoredScenes.draw),
+  brushes: stillOf(authoredScenes.drawer),
+  arcade: stillOf(authoredScenes.shelf),
+  film: stillOf(authoredScenes.gallery),
+  shells: stillOf(authoredScenes.shelf),
+  stall: stillOf(authoredScenes.shelf),
+  basket: stillOf(authoredScenes.shelf),
+  check: stillOf(authoredScenes.crew),
+  baton: stillOf(authoredScenes.crew),
+  pinboard: stillOf(authoredScenes.crew),
+  cards: stillOf(authoredScenes.shelf),
+  dice: stillOf(authoredScenes.shelf),
+  kiosk: stillOf(authoredScenes.gallery),
+  engine: stillOf(authoredScenes.shelf),
+  museum: stillOf(authoredScenes.gallery),
+  types: stillOf(authoredScenes.shelf),
+  sky: stillOf(authoredScenes.shelf),
+  beast: stillOf(authoredScenes.shelf),
+  moon: stillOf(authoredScenes.shelf),
+  pile: stillOf(authoredScenes.shelf),
+  summit: stillOf(authoredScenes.shelf),
+  ring: stillOf(authoredScenes.shelf),
+  door: stillOf(authoredScenes.shelf),
+  signpost: stillOf(authoredScenes.map),
+  popup: stillOf(authoredScenes.gallery),
+  cafe: stillOf(authoredScenes.shelf),
+  cinema: stillOf(authoredScenes.gallery),
+  bars: stillOf(authoredScenes.shelf),
+  dial: stillOf(authoredScenes.shelf),
+  umbrella: stillOf(authoredScenes.shelf),
+  store: stillOf(authoredScenes.shelf),
 } as const satisfies Record<string, SceneMedia>;
 
 export type SceneId = keyof typeof SCENES;

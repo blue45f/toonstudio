@@ -100,6 +100,7 @@ import {
 } from "./publishing/studio-publishing-persistence-status";
 
 import { Container } from "@/shared/components/section";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   createDefaultCreatorCommunityMetadata,
@@ -1508,52 +1509,38 @@ export function StudioPublishingCommandCenter({
   return (
     <div data-creator-workflow="publish" data-route-ready="studio-publish">
       <Container size="wide" className={STUDIO_UPLOAD_CONTAINER_CLASS}>
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Link
-          href="/studio"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-3 transition-colors hover:text-fg"
-        >
-          <ArrowLeft size={15} />
-          작업실로 돌아가기
-        </Link>
-        {!workId && (
-          <Link
-            href={buildStudioHref({
-              seriesId: linkedSeriesId,
-              challengeId: linkedChallengeId,
-              titleId: linkedTitleId,
-            })}
-            className={buttonClass({
-              size: "sm",
-              variant: "outline",
-              className: "ml-auto min-h-11 gap-1.5",
-            })}
-          >
-            <PenLine size={14} />
-            컷툰 스튜디오로 전환
-          </Link>
-        )}
-      </div>
-
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          {workId ? "게시 설정 및 작품 수정" : "회차 게시"}
-        </h1>
-        <dl className="flex gap-5 text-sm text-fg-3">
-          <div className="flex items-baseline gap-1.5">
+      <SceneHead
+        scene="press"
+        size="strip"
+        title={workId ? "작품 수정" : "연재"}
+        titleId="studio-publish-title"
+        action={{ label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }}
+        moreLabel="더보기"
+        more={[
+          { label: "작업실로 돌아가기", icon: ArrowLeft, to: "/studio" },
+          ...(!workId
+            ? [{ label: "컷툰 스튜디오로 전환", icon: PenLine, to: buildStudioHref({ seriesId: linkedSeriesId, challengeId: linkedChallengeId, titleId: linkedTitleId }) }]
+            : []),
+        ]}
+      >
+        <dl className="studio-publish-head-stats flex gap-3 text-sm text-on-scrim">
+          <div className="flex items-baseline gap-1">
             <dt>페이지</dt>
-            <dd className="numeral font-semibold text-fg">{pages.length}</dd>
+            <dd className="numeral font-semibold">{pages.length}</dd>
           </div>
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-1">
             <dt>검사</dt>
-            <dd className={cn("font-semibold", pages.length === 0 ? "text-fg-2" : preflight.errors.length ? "text-bad" : "text-good")}>
+            <dd className={cn("font-semibold", pages.length === 0 ? "" : preflight.errors.length ? "text-bad" : "text-good")}>
               {pages.length === 0 ? "준비 전" : `오류 ${preflight.errors.length}건`}
             </dd>
           </div>
         </dl>
-      </header>
+      </SceneHead>
 
-      <PublishSurfaceGuide surface="studio" />
+      <details className="mb-4 text-sm text-fg-2">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center">게시 안내</summary>
+        <PublishSurfaceGuide surface="studio" />
+      </details>
 
       <StudioPublishContextBanner context={publishContext} />
       {handoffLoading ? (
@@ -1609,7 +1596,7 @@ export function StudioPublishingCommandCenter({
 
       {!loggedIn && (
         <div className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2">
-          이미지와 게시 설정은 미리 준비할 수 있지만, 서버 저장과 게시는 로그인한 뒤에 할 수 있어요.
+          지금 준비하고, 저장·게시는 로그인 뒤에 해요.
         </div>
       )}
       {error && (
@@ -1674,13 +1661,8 @@ export function StudioPublishingCommandCenter({
         aria-label="게시 진행 요약"
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card/35 px-3 py-2.5 text-xs"
       >
-        <span className="font-semibold text-fg">
-          게시 {COMMAND_STEPS.length}단계 중 {currentStepIndex + 1}단계 · {COMMAND_STEPS[currentStepIndex]?.label}
-        </span>
-        <span className="text-fg-3">
-          {currentStepIndex < COMMAND_STEPS.length - 1
-            ? `다음: ${COMMAND_STEPS[currentStepIndex + 1]?.label}`
-            : "마지막 단계예요. 사전검사를 통과하면 게시할 수 있어요."}
+        <span className="font-semibold text-fg tabular-nums">
+          {currentStepIndex + 1}/{COMMAND_STEPS.length} · {COMMAND_STEPS[currentStepIndex]?.label}
         </span>
         <StudioPublishingPersistenceSummaryStatus status={persistenceStatus} savingLabel={savingBusyLabel} />
       </div>

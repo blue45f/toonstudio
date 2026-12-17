@@ -77,9 +77,11 @@ describe("IntegrationsGuidePage CSV & URL sync", () => {
     );
 
     expect(screen.getByText("VRM 1.0")).toBeTruthy();
-    expect(screen.getByTestId("integrations-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("integrations-export-csv").className).toContain("min-h-11");
     expect(container.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "Copy guide link" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Export roundtrip CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.click(screen.getByRole("tab", { name: /Skills & CLI/i }));
     expect(screen.getByTestId("copy-snippet-cli-quickstart")).toBeTruthy();

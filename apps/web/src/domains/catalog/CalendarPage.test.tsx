@@ -115,8 +115,14 @@ describe("연재 캘린더 오늘 표시", () => {
 
   it("응답에 박제된 요일을 따라가지 않고 실제 오늘 칸을 오늘로 표시한다", () => {
     renderPage();
-    const lede = screen.getByText("수요일").closest("p");
-    expect(lede?.textContent).toContain("오늘은");
+    const lede = screen.getByText(/오늘은/u).closest("p");
+    expect(lede?.textContent).toContain("수요일");
+    const todayTab = screen.getByRole("tab", { name: /오늘 수요일/u });
+    expect(todayTab.getAttribute("aria-current")).toBe("date");
+    expect(todayTab.getAttribute("aria-selected")).toBe("true");
+    const previews = todayTab.querySelector(".week-wall__covers");
+    expect(previews?.getAttribute("aria-hidden")).toBe("true");
+    expect(previews?.children).toHaveLength(2);
     // 오늘 편수는 응답의 todayCount(월요일 기준 1편)가 아니라 수요일 칸(2편) 기준이다.
     expect(lede?.textContent).toContain("2편");
     // 데스크톱 그리드의 "오늘" 마커는 수요일 열에 붙는다.
@@ -214,7 +220,7 @@ describe("캘린더 상세 방문 후 선택한 요일 복원", () => {
     expect(screen.getAllByRole("tab")[0].getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("calendar-location").textContent).toBe(entry);
     // 오늘 표시와 선택한 요일은 별개다. 응답의 옛 월요일을 오늘로 만들지 않는다.
-    expect(screen.getByText("수요일").closest("p")?.textContent).toContain("오늘은");
+    expect(screen.getByText(/오늘은/u).closest("p")?.textContent).toContain("수요일");
   });
 
   it("요일 선택과 상세에서 뒤로 가기는 URL·기존 query·fragment와 원카드 복귀 키를 유지한다", () => {

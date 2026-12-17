@@ -1,15 +1,11 @@
 import { CalendarDays, Compass, Search, SlidersHorizontal, TrendingUp } from "lucide-react";
-import { useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { UNDERLINE_INK_CLASS, UNDERLINE_TAB_LIST_CLASS, underlineTabTriggerClass } from "@/shared/components/ui/segmented-underline-style";
-import { useUnderlineTrack } from "@/shared/components/ui/segmented-underline-track";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { catalogDiscoveryHref } from "@/shared/lib/catalog-discovery-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
 
-import "@/shared/components/ui/segmented-underline.css";
 import "./catalog-reading-room.css";
 
 export type CatalogHubKey = "discover" | "explore" | "ranking" | "calendar" | "search";
@@ -55,8 +51,8 @@ const CATALOG_HUB_TABS: readonly CatalogHubTabSpec[] = [
 ];
 
 /**
- * 작품 찾기 5대 허브(/discover · /explore · /ranking · /calendar · /search) 공통 전환 줄.
- * 모양은 공용 밑줄 탭 정본을 따르고, role="tab" 대신 <nav> + <Link> + aria-current="page"로 페이지 이동을 알린다.
+ * 작품 찾기 5대 허브(/discover · /explore · /ranking · /calendar · /search) 이름표 하나.
+ * 지금 허브 이름이 보이고, 누르면 나머지 허브가 열린다. 현재 허브는 aria-current="page".
  */
 export function DiscoverHubNavTabs({
   current,
@@ -77,40 +73,19 @@ export function DiscoverHubNavTabs({
     if (hub.id === "explore" && current === "search") return catalogDiscoveryHref("explore", params);
     return hub.href;
   };
-  const trackRef = useRef<HTMLDivElement>(null);
-  useUnderlineTrack(trackRef, '[aria-current="page"]', current);
 
   return (
-    <nav
-      aria-label={bt("작품 탐색 목적", "Story discovery destinations")}
-      data-testid="catalog-hub-nav"
-      className={cn("catalog-room-tabs min-w-0", className)}
-    >
-      <div ref={trackRef} data-underline-track="" className={UNDERLINE_TAB_LIST_CLASS}>
-        {CATALOG_HUB_TABS.map((hub) => {
-          const Icon = hub.icon;
-          const active = hub.id === current;
-          return (
-            <Link
-              key={hub.id}
-              href={destination(hub)}
-              replace={active}
-              aria-current={active ? "page" : undefined}
-              className={underlineTabTriggerClass(active)}
-            >
-              <Icon
-                size={16}
-                strokeWidth={active ? 2 : 1.75}
-                aria-hidden="true"
-                className={cn("shrink-0", active ? "text-accent" : "text-fg-2")}
-              />
-              <span>{bt(...hub.label)}</span>
-              {/* 페이지 링크는 레이아웃 이동이 없어 공통 밑줄만 그린다. */}
-              {active ? <span aria-hidden="true" data-slot="tabs-indicator" className={UNDERLINE_INK_CLASS} /> : null}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <div data-testid="catalog-hub-nav" className={cn("catalog-room-tabs min-w-0", className)}>
+      <SceneSwitch
+        label={bt("작품 찾기", "Find titles")}
+        items={CATALOG_HUB_TABS.map((hub) => ({
+          id: hub.id,
+          label: bt(...hub.label),
+          icon: hub.icon,
+          to: destination(hub),
+          active: hub.id === current,
+        }))}
+      />
+    </div>
   );
 }

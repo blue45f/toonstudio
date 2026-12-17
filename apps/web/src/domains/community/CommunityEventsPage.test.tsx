@@ -35,6 +35,9 @@ function detailsFor(label: string) {
   return { summary, details };
 }
 
+function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
+
 it("커뮤니티 행사 글을 공식 일정과 보조 안내보다 먼저 보여 준다", () => {
   renderEvents();
   const feed = screen.getByTestId("event-feed");
@@ -60,17 +63,19 @@ it("커뮤니티 행사 글을 공식 일정과 보조 안내보다 먼저 보�
 
 it("게스트는 로그인 모달을 열고 공식 행사로 바로 갈 수 있다", () => {
   renderEvents();
-  const login = screen.getByRole("button", { name: "로그인하고 행사 글 쓰기" });
+  const login = screen.getByRole("button", { name: "열기" });
+  login.focus();
   fireEvent.click(login);
   expect(auth.requestOpen).toHaveBeenCalledWith({ reason: "protected-action", source: "community-events", mode: "login" });
   expect(document.activeElement).toBe(login);
-  expect(screen.getByRole("link", { name: "운영팀 공식 이벤트" }).getAttribute("href")).toBe("/events");
+  openMore();
+  expect(menuItem("운영팀 공식 이벤트").getAttribute("href")).toBe("/events");
 });
 
 it("로그인 상태의 첫 행동은 현재 행사 작성 위치를 연다", () => {
   auth.userId = "fixture-writer";
   renderEvents();
-  expect(within(screen.getByRole("banner")).getByRole("link", { name: "행사 글 쓰기" }).getAttribute("href")).toBe("#fan-cafe-composer");
-  expect(screen.queryByRole("button", { name: "로그인하고 행사 글 쓰기" })).toBeNull();
+  expect(screen.getByRole("link", { name: "열기" }).getAttribute("href")).toBe("#fan-cafe-composer");
+  expect(screen.queryByRole("button", { name: "열기" })).toBeNull();
   expect(auth.requestOpen).not.toHaveBeenCalled();
 });

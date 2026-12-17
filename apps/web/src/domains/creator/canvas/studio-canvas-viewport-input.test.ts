@@ -340,11 +340,13 @@ describe("Studio 캔버스 viewport DOM 입력 adapter", () => {
       expect(add).toHaveBeenCalledWith(type, expect.any(Function), { passive: true });
     }
     expect(add).toHaveBeenCalledWith("touchmove", expect.any(Function), { passive: false });
+    // 새 손이 닿는 순간 미끄러짐을 멈추는 포인터 리스너(캡처)도 함께 걸고 함께 푼다.
+    expect(add).toHaveBeenCalledWith("pointerdown", expect.any(Function), { capture: true, passive: true });
     input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
     touch(node, "touchstart", pair(100));
     touch(node, "touchmove", pair(200));
     dispose();
-    expect(remove.mock.calls).toHaveLength(4);
+    expect(remove.mock.calls).toHaveLength(5);
     expect(input.touchViewPanActiveRef.current).toBe(false);
     expect(input.settleZoomGestureRef.current).not.toHaveBeenCalled();
     touch(node, "touchmove", pair(300));

@@ -13,6 +13,8 @@ import { useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -142,17 +144,14 @@ export function EventsHubPage() {
   return (
     <div className="mk-page events-hub" lang={language}>
       <header className="mk-shell events-hub__hero">
-        <div className="events-hub__hero-copy">
-          <p className="mk-eyebrow"><CalendarDays size={15} aria-hidden="true" />{t("page.events.hero.eyebrow")}</p>
-          <h1 className="mk-title">{title}</h1>
-          <p className="mk-lead">{description}</p>
-          <div className="mk-actions">
-            <Link className="mk-button mk-button--primary min-h-11" href={featuredHref}>
-              {t("page.events.hero.primary")}<ArrowRight size={17} aria-hidden="true" />
-            </Link>
-            <Link className="mk-button min-h-11" href="/community/events">{t("page.events.hero.secondary")}</Link>
-          </div>
-        </div>
+        <SceneHead
+          scene="fest"
+          title={text({ ko: "이벤트", en: "Events" })}
+          titleId="events-hub-title"
+          action={{ label: text({ ko: "참여", en: "Join" }), to: featuredHref, icon: ArrowRight }}
+          more={[{ label: t("page.events.hero.secondary"), to: "/community/events", icon: MessagesSquare }] satisfies MoreItem[]}
+          moreLabel={text({ ko: "더보기", en: "More" })}
+        />
         {featured ? (
           <Link className="events-hub__featured" href={featuredHref}>
             <EventArtwork event={featured} priority />
