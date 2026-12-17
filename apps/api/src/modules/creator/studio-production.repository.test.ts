@@ -1,6 +1,6 @@
 import { encodePng, Image } from "image-js";
 import { describe, expect, it, vi } from "vitest";
-import { assertProtectedReviewPages, protectedExternalReviewSource } from "./studio-protected-review-source";
+import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-protected-review-source";
 import { validateStudioProductionReviewChanges } from "./studio-production-review-reference";
 
 import {
@@ -132,6 +132,11 @@ describe("external review page projection", () => {
     expect(protectedExternalReviewSource("data:image/webp;base64,AAAA")).toBe("");
     expect(protectedExternalReviewSource("data:image/png;base64,not-a-png")).toBe("");
     const pages = [{ id: "supported", source }, { id: "unsupported", source: "https://cdn.example.test/page.png" }];
+    expect(projectProtectedExternalReviewPage({ id: "kept", index: 0, source }))
+      .toEqual({ id: "kept", index: 0, source: protectedSource });
+    const unverified = projectProtectedExternalReviewPage({ id: "old", index: 1, source: "https://example.invalid/original" });
+    expect(unverified).toEqual({ id: "old", index: 1, source: "", unavailable: "owner-reexport-required" });
+    expect(JSON.stringify(unverified)).not.toContain("https://");
     expect(() => assertProtectedReviewPages(pages, ["supported"])).not.toThrow();
     expect(() => assertProtectedReviewPages(pages, [])).toThrow();
     expect(() => assertProtectedReviewPages([], [])).toThrow();

@@ -43,7 +43,7 @@ function externalReview() {
       title: "검토 작품",
       description: "",
       cover: "",
-      pages: [{ id: "page-1", index: 0, source: "https://example.com/page-1.png" }],
+      pages: [{ id: "page-1", index: 0, source: "data:image/png;base64,AA==" }],
     },
     feedback: [{
       id: "feedback-1",
@@ -156,6 +156,25 @@ describe("studio production server client contracts", () => {
     await expect(loadStudioExternalReview(TOKEN)).rejects.toThrow(
       StudioProductionServerContractError,
     );
+  });
+
+  it("keeps readable derivatives alongside protected re-export placeholders", async () => {
+    const review = externalReview();
+    http.get.mockResolvedValueOnce({ ...review, work: { ...review.work, pages: [
+      ...review.work.pages,
+      { id: "legacy-page", index: 1, source: "", unavailable: "owner-reexport-required" },
+    ] } });
+    await expect(loadStudioExternalReview(TOKEN)).resolves.toMatchObject({ work: { pages: [
+      { id: "page-1", source: "data:image/png;base64,AA==" },
+      { id: "legacy-page", source: "", unavailable: "owner-reexport-required" },
+    ] } });
+  });
+
+  it("rejects non-derivative locators in a protected review payload", async () => {
+    const review = externalReview();
+    review.work.pages[0]!.source = "https://example.invalid/old-controlled-source";
+    http.get.mockResolvedValueOnce(review);
+    await expect(loadStudioExternalReview(TOKEN)).rejects.toThrow(StudioProductionServerContractError);
   });
 
   it("accepts a page-scoped external review with canonical feedback", async () => {

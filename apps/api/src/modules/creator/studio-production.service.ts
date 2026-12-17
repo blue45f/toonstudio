@@ -139,7 +139,7 @@ export class StudioProductionService {
       if (error instanceof UnsupportedProtectedReviewSourceError) {
         throw new BadRequestException({
           code: "studio_production_protected_review_source_unsupported",
-          message: "보호 검수 링크에는 변환할 수 있는 PNG·JPEG 원고가 필요해요. 외부 URL이나 WebP 페이지를 PNG·JPEG로 바꿔 다시 시도해 주세요.",
+          message: "확인 가능한 보호 검수 이미지가 필요해요. 원고 편집기에서 해당 페이지를 PNG·JPEG로 다시 내보낸 뒤, 승인된 검수본의 ‘고정 검수본 공유’에서 워터마크를 켠 새 링크를 만들어 주세요. 기존 링크가 더 필요 없다면 회수하세요.",
         });
       }
       if (error instanceof StudioProductionInvalidPageError) {

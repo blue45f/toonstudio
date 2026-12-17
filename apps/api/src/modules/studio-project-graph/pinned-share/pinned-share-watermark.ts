@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 
 import { inspectStrictJpegDimensions } from "@toonstudio/contracts/strict-raster-image-inspector";
-import { decode, encodePng } from "image-js";
+import { decode, encodePng, type Image } from "image-js";
+
+import { decodePinnedStaticWebp, inspectPinnedStaticWebp, PINNED_STATIC_WEBP_MAX_PIXELS } from "./pinned-share-webp";
 
 /**
  * 워터마크·다운로드 차단 링크에는 원본 바이트를 내지 않는다.
  * 대각선 띠와 하단 띠를 화소에 직접 섞은 PNG 파생본만 돌려준다.
- * 디코딩할 수 없는 형식(WebP 등)은 원본으로 폴백하지 않고 실패한다.
+ * 디코딩·크기 검증에 실패하면 원본으로 폴백하지 않는다.
  */
 const MAX_WATERMARK_BYTES = 25 * 1024 * 1024;
 const MAX_WATERMARK_PIXELS = 40_000_000;
@@ -23,8 +25,9 @@ export function supportsPinnedShareWatermark(source: {
   readonly width: number;
   readonly height: number;
 }): boolean {
-  return source.mediaType !== "image/webp" && source.byteLength > 0 && source.byteLength <= MAX_WATERMARK_BYTES
-    && source.width > 0 && source.height > 0 && source.width * source.height <= MAX_WATERMARK_PIXELS;
+  const limit = source.mediaType === "image/webp" ? PINNED_STATIC_WEBP_MAX_PIXELS : MAX_WATERMARK_PIXELS;
+  return source.byteLength > 0 && source.byteLength <= MAX_WATERMARK_BYTES
+    && source.width > 0 && source.height > 0 && source.width * source.height <= limit;
 }
 
 export function inspectWatermarkRaster(input: WatermarkInput): { width: number; height: number } {
@@ -55,14 +58,27 @@ export function burnPinnedShareWatermark(input: {
   readonly height?: number;
 }): Buffer {
   const expected = inspectWatermarkRaster(input);
-  // 같은 원본을 반복 요청해도 화소 순회를 다시 하지 않는다.
-  const cacheKey = createHash("sha256")
-    .update(input.bytes)
-    .update(`${input.mediaType}:${input.width ?? ""}x${input.height ?? ""}`)
-    .digest("hex");
-  const cached = watermarkCache.get(cacheKey);
-  if (cached) return Buffer.from(cached);
-  const decoded = decode(input.bytes);
+  const key = watermarkCacheKey(input);
+  const cached = watermarkCache.get(key);
+  return cached ? Buffer.from(cached) : watermarkDecodedAndCache(decode(input.bytes), expected, key);
+}
+
+/** 고정 링크에 검증되어 있던 정적 WebP도 같은 워터마크 이미지로 본다. */
+export async function renderPinnedShareWatermark(input: WatermarkInput): Promise<Buffer> {
+  if (input.mediaType !== "image/webp") return burnPinnedShareWatermark(input);
+  if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_WATERMARK_BYTES) throw new Error("unsupported WebP source");
+  const expected = inspectPinnedStaticWebp(input.bytes, input.width, input.height);
+  const key = watermarkCacheKey(input);
+  const cached = watermarkCache.get(key);
+  return cached ? Buffer.from(cached) : watermarkDecodedAndCache(await decodePinnedStaticWebp(input.bytes, expected), expected, key);
+}
+
+function watermarkCacheKey(input: WatermarkInput): string {
+  return createHash("sha256").update(input.bytes)
+    .update(`${input.mediaType}:${input.width ?? ""}x${input.height ?? ""}`).digest("hex");
+}
+
+function watermarkDecodedAndCache(decoded: Image, expected: { width: number; height: number }, cacheKey: string): Buffer {
   if (decoded.width !== expected.width || decoded.height !== expected.height) {
     throw new Error("decoded page size does not match the pinned page");
   }

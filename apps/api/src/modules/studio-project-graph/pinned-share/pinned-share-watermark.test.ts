@@ -22,7 +22,8 @@ describe("burnPinnedShareWatermark", () => {
   it("발급 전에 지원하지 않는 형식과 크기를 확인한다", () => {
     const metadata = { width: 64, height: 64, byteLength: 32, mediaType: "image/png" as const };
     expect(supportsPinnedShareWatermark(metadata)).toBe(true);
-    expect(supportsPinnedShareWatermark({ ...metadata, mediaType: "image/webp" })).toBe(false);
+    expect(supportsPinnedShareWatermark({ ...metadata, mediaType: "image/webp" })).toBe(true);
+    expect(supportsPinnedShareWatermark({ ...metadata, mediaType: "image/webp", width: 4097, height: 4097 })).toBe(false);
     expect(supportsPinnedShareWatermark({ ...metadata, byteLength: 32 * 1024 * 1024 })).toBe(false);
   });
 
@@ -32,7 +33,7 @@ describe("burnPinnedShareWatermark", () => {
     expect(inspectWatermarkRaster({ bytes, mediaType: "image/png", width: 64, height: 64 })).toEqual({ width: 64, height: 64 });
   });
 
-  it("WebP는 원본 폴백 없이 실패한다", () => {
+  it("동기 PNG·JPEG 경로는 WebP 원본을 내보내지 않는다", () => {
     expect(() =>
       burnPinnedShareWatermark({
         bytes: new Uint8Array([1, 2, 3]),

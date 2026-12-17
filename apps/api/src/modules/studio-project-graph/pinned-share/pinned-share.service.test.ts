@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { encodePng, Image } from "image-js";
+import { decode, encodePng, Image } from "image-js";
 import { PinnedReviewShareService } from "./pinned-share.service";
 import { PinnedShareError } from "./pinned-share-storage";
 import type { PinnedReviewShareRepository } from "./pinned-share.repository";
@@ -45,6 +45,26 @@ describe("private pinned-share image delivery", () => {
     const viewed = await service.image(access, 0, undefined, "view");
     // 다운로드 차단 링크의 보기 응답은 원본이 아니라 워터마크 파생본이다.
     expect(viewed.bytes.equals(bytes)).toBe(false);
+  });
+  it("keeps a protected static WebP viewable as PNG, without exposing its bytes or URL", async () => {
+    const webp = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvH8AFAAdQjla1rf+BiOh/AAA=", "base64");
+    const digest = createHash("sha256").update(webp).digest("hex");
+    const protectedSource = { ...source(), watermark: true, downloadBlocked: true,
+      page: { ...source().page, sha256: digest, byteLength: webp.length, mediaType: "image/webp", width: 32, height: 24 },
+      object: { ...source().object, digest: `sha256:${digest}`, objectPath: `sha256/${digest.slice(0, 2)}/${digest}`,
+        byteLength: webp.length, contentType: "image/webp" } };
+    image.mockResolvedValue(protectedSource);
+    fetcher.mockResolvedValue(new Response(webp, { headers: { "content-type": "image/webp" } }));
+
+    const result = await service.image(access, 0);
+    expect(result.page.mediaType).toBe("image/png");
+    expect([...result.bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(result.bytes).not.toEqual(webp);
+    const derivative = decode(result.bytes);
+    expect([derivative.width, derivative.height]).toEqual([32, 24]);
+    expect(derivative.getValue(0, 0, 1)).not.toBe(28);
+    expect(result).not.toHaveProperty("url");
+    expect(image).toHaveBeenCalledTimes(2);
   });
   it("fails closed without a private storage adapter", async () => {
     await expect(new PinnedReviewShareService(repository).image(access, 0)).rejects.toMatchObject({ code: "unavailable" }); expect(fetcher).not.toHaveBeenCalled();
