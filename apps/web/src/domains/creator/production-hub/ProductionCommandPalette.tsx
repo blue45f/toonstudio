@@ -26,6 +26,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { ProductionUnavailableFeatureSection } from "./ProductionUnavailableFeatureSection";
 import { useProductionUnavailableStudioMatches } from "./useProductionUnavailableStudioMatches";
 
@@ -72,6 +73,7 @@ export function ProductionCommandPalette({
 }) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const t = useT();
   const bi = useBilingualLocalizer("domains.creator.ProductionCommandPalette");
   const [open, setOpen] = useState(false);
@@ -132,6 +134,10 @@ export function ProductionCommandPalette({
     return () => globalThis.removeEventListener("keydown", handler);
   }, [imeGuard]);
 
+  // Tab 가둠·배경 inert·닫을 때 열었던 버튼으로 포커스 복귀. Escape는 IME 가드와 함께
+  // 기존 핸들러가 맡으므로 onEscape는 넘기지 않는다.
+  useModalFocus(dialogRef, open);
+
   useEffect(() => {
     if (!open) return;
     setQuery("");
@@ -172,6 +178,7 @@ export function ProductionCommandPalette({
           }}
         >
           <section
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={bi("연재 관리 빠른 이동", "Series management shortcuts")}

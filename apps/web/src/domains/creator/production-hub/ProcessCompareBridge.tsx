@@ -1,9 +1,10 @@
 import { Columns2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import { ProcessCompareViewer } from "./ProcessCompareViewer";
 import {
@@ -60,7 +61,7 @@ export interface ProcessCompareLauncherProps {
 export function ProcessCompareLauncher({ processes, resolveImageUrl, className }: ProcessCompareLauncherProps) {
   const bt = useBilingual("ProcessCompare");
   const [open, setOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const items: readonly ProcessCompareItem[] = useMemo(
     () => buildProcessCompareItems(processes.map(toBridgeProcess), resolveImageUrl),
@@ -71,27 +72,8 @@ export function ProcessCompareLauncher({ processes, resolveImageUrl, className }
   const handleOpen = useCallback(() => setOpen(true), []);
   const handleClose = useCallback(() => setOpen(false), []);
 
-  // Escape으로 닫기 + 포커스 관리
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(() => closeRef.current?.focus(), 60);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      window.clearTimeout(timer);
-    };
-  }, [open ]);
-
-  // 배경 스크롤 잠금
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [open ]);
+  // aria-modal 책임(배경 inert·Tab 가둠·Escape·닫을 때 런처로 포커스 복귀)은 공용 훅이 맡는다.
+  useModalFocus(dialogRef, open, { onEscape: handleClose });
 
   return (
     <>
@@ -115,6 +97,7 @@ export function ProcessCompareLauncher({ processes, resolveImageUrl, className }
         ? createPortal(
             <div className="pcv-dialog-backdrop" data-testid="pcv-dialog-backdrop">
               <div
+                ref={dialogRef}
                 className="pcv-dialog"
                 role="dialog"
                 aria-modal="true"
@@ -124,7 +107,6 @@ export function ProcessCompareLauncher({ processes, resolveImageUrl, className }
                   <Columns2 size={18} aria-hidden="true" />
                   <span className="pcv-dialog-title">{bt("공정 비교", "Process compare")}</span>
                   <button
-                    ref={closeRef}
                     type="button"
                     className="pcv-tool-btn pcv-close"
                     onClick={handleClose}

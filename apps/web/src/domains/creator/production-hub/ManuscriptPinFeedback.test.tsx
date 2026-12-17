@@ -122,6 +122,25 @@ describe("ManuscriptPinFeedback", () => {
     });
   });
 
+  it("핀 꽂기 모드에서 캔버스 Enter로 화면 가운데에 핀을 꽂는다", () => {
+    const { handlers, container } = renderFeedback();
+    fireEvent.click(screen.getByRole("button", { name: /핀 꽂기/ }));
+    const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
+    canvas.focus();
+    fireEvent.keyDown(canvas, { key: "Enter" });
+    expect(screen.getByPlaceholderText(/이 위치에 피드백을/)).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
+      target: { value: "키보드로 꽂은 핀" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "핀 꽂기" }));
+    expect(handlers.onAddPin).toHaveBeenCalledWith({
+      x: 0.5,
+      y: 0.5,
+      body: "키보드로 꽂은 핀",
+      urgent: false,
+    });
+  });
+
   it("빈 코멘트로는 핀을 꽂을 수 없다", () => {
     const { handlers, container } = renderFeedback();
     fireEvent.click(screen.getByRole("button", { name: /핀 꽂기/ }));

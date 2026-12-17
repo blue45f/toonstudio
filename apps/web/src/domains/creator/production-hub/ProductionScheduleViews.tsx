@@ -97,27 +97,27 @@ export function ScheduleInlineTaskEditor({
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="grid min-w-0 gap-1">
           <span className="text-xs font-semibold text-fg-2">작업 제목</span>
-          <input ref={onTitleInputMount} onKeyDown={handleKeyDown} type="text" aria-label={`${task.title} 제목 편집`} value={editingDraft.title} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, title: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none" />
+          <input ref={onTitleInputMount} onKeyDown={handleKeyDown} type="text" aria-label={`${task.title} 제목 편집`} value={editingDraft.title} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, title: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="grid min-w-0 gap-1">
             <span className="text-xs font-semibold text-fg-2">공정</span>
-            <select onKeyDown={handleKeyDown} aria-label={`${task.title} 공정 편집`} value={editingDraft.processKey} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, processKey: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none">{processOptions.map((processKey) => <option key={processKey} value={processKey}>{processLabel(processKey, bt)}</option>)}</select>
+            <select onKeyDown={handleKeyDown} aria-label={`${task.title} 공정 편집`} value={editingDraft.processKey} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, processKey: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent">{processOptions.map((processKey) => <option key={processKey} value={processKey}>{processLabel(processKey, bt)}</option>)}</select>
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-xs font-semibold text-fg-2">담당자</span>
-            <select onKeyDown={handleKeyDown} aria-label={`${task.title} 담당자 편집`} value={editingDraft.assignmentId} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, assignmentId: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none"><option value="">담당 미지정</option>{activeAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentLabel(aggregate, assignment.id)}</option>)}</select>
+            <select onKeyDown={handleKeyDown} aria-label={`${task.title} 담당자 편집`} value={editingDraft.assignmentId} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, assignmentId: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"><option value="">담당 미지정</option>{activeAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentLabel(aggregate, assignment.id)}</option>)}</select>
           </label>
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="grid min-w-0 gap-1">
           <span className="text-xs font-semibold text-fg-2">예상 공수(h)</span>
-          <input type="number" min={0} max={999} onKeyDown={handleKeyDown} aria-label={`${task.title} 예상 공수 편집`} value={editingDraft.likelyHours} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, likelyHours: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none" />
+          <input type="number" min={0} max={999} onKeyDown={handleKeyDown} aria-label={`${task.title} 예상 공수 편집`} value={editingDraft.likelyHours} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, likelyHours: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
         </label>
         <label className="grid min-w-0 gap-1">
           <span className="text-xs font-semibold text-fg-2">마감일</span>
-          <input type="date" onKeyDown={handleKeyDown} aria-label={`${task.title} 상세 마감일 편집`} value={editingDraft.dueDate} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, dueDate: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none" />
+          <input type="date" onKeyDown={handleKeyDown} aria-label={`${task.title} 상세 마감일 편집`} value={editingDraft.dueDate} disabled={!canEdit} onChange={(event) => onChangeDraft((current) => (current ? { ...current, dueDate: event.target.value } : current))} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
         </label>
         <div className="flex flex-wrap items-end justify-end gap-1.5">
           <button type="button" onClick={() => onCloseEditor(task.id)} className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised">취소</button>
@@ -175,8 +175,8 @@ function CalendarTaskCard({
       <p className="mt-0.5 truncate text-xs text-fg-3">{assignees.length > 0 ? assignees.join(", ") : "담당 미지정"}</p>
       {taskSignals[0] ? <p className="mt-1 line-clamp-2 text-xs leading-4 text-warn">{taskSignals[0].summary}</p> : null}
       <div className="mt-2 grid gap-1.5">
-        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
+        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
       </div>
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-center gap-1">
@@ -369,8 +369,8 @@ export function ScheduleCalendarView({
                       </div>
                       <h5 title={task.title} className="production-schedule-task-title mt-1.5 text-xs font-bold text-fg">{task.title}</h5>
                       <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
+                        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
                       </div>
                       {due ? <button type="button" onClick={() => onJumpToTaskWindow(task)} className="mt-2 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn hover:bg-warn/20">마감 구간으로 이동</button> : null}
                     </article>
@@ -472,8 +472,8 @@ export function ScheduleListView({
                   </div>
                   <div className="flex w-full shrink-0 flex-col gap-2 lg:w-80">
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
+                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <div className="flex flex-wrap items-center gap-1">

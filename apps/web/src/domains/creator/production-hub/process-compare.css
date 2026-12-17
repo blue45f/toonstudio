@@ -96,7 +96,8 @@
   color: var(--color-accent);
 }
 
-.pcv-tool-btn:focus-visible {
+.pcv-tool-btn:focus-visible,
+label.pcv-tool-btn:focus-within {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

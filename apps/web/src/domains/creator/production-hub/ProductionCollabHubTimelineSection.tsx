@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/utils";
 
 import type { StudioReviewSession } from "../review/review-workflow";
 import { REVISION_NOTES, WEBTOON_JOB_PRESETS, type WebtoonJobPreset, type WebtoonJobPresetId } from "./production-grand-atelier-collab-model";
+import { handleRadioGroupKeyDown } from "./production-roving-selection";
 
 export function ProductionCollabHubRbacCard({
   activePreset,
@@ -45,6 +46,8 @@ export function ProductionCollabHubRbacCard({
               role="radio"
               data-testid={`collab-role-${preset.id}`}
               aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
+              onKeyDown={handleRadioGroupKeyDown}
               onClick={() => onSelectPreset(preset.id)}
               className={cn(
                 "flex min-h-20 flex-col items-start justify-between rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
