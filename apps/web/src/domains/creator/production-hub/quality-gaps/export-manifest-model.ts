@@ -56,13 +56,22 @@ export interface ManifestIssue {
 
 /** 경로를 비교용으로 정규화한다: 역슬래시→슬래시, 앞뒤 공백·"./" 제거. */
 export function normalizeExportPath(path: string): string {
+  // 이미 정규형인 경로는 정규식 치환을 건너뛴다. 검증·대조가 항목마다
+  // 같은 경로를 여러 번 정규화하므로 흔한 경우의 비용을 줄인다.
+  if (
+    !path.includes("\\") &&
+    !path.includes("//") &&
+    !path.startsWith("./") &&
+    path.trim() === path
+  ) {
+    return path;
+  }
   let normalized = path.trim().replace(/\\/g, "/");
   while (normalized.startsWith("./")) normalized = normalized.slice(2);
   return normalized.replace(/\/{2,}/g, "/");
 }
 
-function pathIssue(path: string): ManifestIssueCode | null {
-  const normalized = normalizeExportPath(path);
+function pathIssue(normalized: string): ManifestIssueCode | null {
   if (!normalized) return "empty-path";
   if (normalized.startsWith("/") || /^[a-zA-Z]:\//.test(normalized)) return "absolute-path";
   if (normalized.split("/").includes("..")) return "path-traversal";
@@ -83,12 +92,12 @@ export function validateExportManifest(manifest: ExportManifest): readonly Manif
   const issues: ManifestIssue[] = [];
   const seen = new Set<string>();
   for (const entry of manifest.entries) {
-    const code = pathIssue(entry.path);
+    const normalized = normalizeExportPath(entry.path);
+    const code = pathIssue(normalized);
     if (code) {
       issues.push({ code, path: entry.path, detail: PATH_ISSUE_DETAIL[code], detailValues: {} });
       continue;
     }
-    const normalized = normalizeExportPath(entry.path);
     if (seen.has(normalized)) {
       issues.push({ code: "duplicate-path", path: normalized, detail: PATH_ISSUE_DETAIL["duplicate-path"], detailValues: {} });
     }
@@ -216,17 +225,19 @@ export function verifyExportManifest(
 ): ExportManifestVerification {
   const manifestIssues = validateExportManifest(manifest);
   const actualByPath = new Map<string, ActualExportFile>();
-  const duplicatePaths: string[] = [];
+  // 중복 경로를 배열 includes로 확인하면 중복 파일이 많을 때 O(n²)가 된다.
+  // Set 삽입 순서는 처음 중복이 발견된 순서와 같아 결과 순서는 그대로다.
+  const duplicatePathSet = new Set<string>();
   for (const file of actualFiles) {
     const normalized = normalizeExportPath(file.path);
     if (actualByPath.has(normalized)) {
       // 첫 파일만 조용히 쓰면 어느 파일이 진짜인지 알 수 없는 상태가 숨는다.
-      if (!duplicatePaths.includes(normalized)) duplicatePaths.push(normalized);
+      duplicatePathSet.add(normalized);
       continue;
     }
     actualByPath.set(normalized, file);
   }
-  const duplicatePathSet = new Set(duplicatePaths);
+  const duplicatePaths = [...duplicatePathSet];
 
   const files: ManifestFileResult[] = [];
   const seenExpected = new Set<string>();
@@ -324,17 +335,25 @@ export function verifyExportManifest(
     });
   }
 
-  const pathsWith = (status: ManifestFileStatus) => files.filter((f) => f.status === status).map((f) => f.path);
-  const missingPaths = pathsWith("missing");
-  const sizeMismatchPaths = pathsWith("size-mismatch");
-  const checksumMismatchPaths = pathsWith("checksum-mismatch");
-  const unverifiablePaths = pathsWith("checksum-unverifiable");
+  // 상태별 경로는 한 번의 순회로 모은다(상태마다 filter로 다시 훑지 않는다).
+  const missingPaths: string[] = [];
+  const sizeMismatchPaths: string[] = [];
+  const checksumMismatchPaths: string[] = [];
+  const unverifiablePaths: string[] = [];
+  let okCount = 0;
+  for (const file of files) {
+    if (file.status === "missing") missingPaths.push(file.path);
+    else if (file.status === "size-mismatch") sizeMismatchPaths.push(file.path);
+    else if (file.status === "checksum-mismatch") checksumMismatchPaths.push(file.path);
+    else if (file.status === "checksum-unverifiable") unverifiablePaths.push(file.path);
+    else if (file.status === "ok") okCount += 1;
+  }
 
   return {
     manifestId: manifest.id,
     manifestIssues,
     files,
-    okCount: pathsWith("ok").length,
+    okCount,
     missingPaths,
     duplicatePaths,
     sizeMismatchPaths,

@@ -110,15 +110,14 @@ export interface LocalizationBoard {
 
 function duplicatedIds(ids: readonly string[]): readonly string[] {
   const seen = new Set<string>();
-  const duplicated: string[] = [];
+  // 배열 includes로 중복을 확인하면 중복이 많을 때 O(n²)가 된다.
+  // Set 삽입 순서는 처음 중복이 발견된 순서와 같아 결과 순서는 그대로다.
+  const duplicated = new Set<string>();
   for (const id of ids) {
-    if (seen.has(id)) {
-      if (!duplicated.includes(id)) duplicated.push(id);
-    } else {
-      seen.add(id);
-    }
+    if (seen.has(id)) duplicated.add(id);
+    else seen.add(id);
   }
-  return duplicated;
+  return [...duplicated];
 }
 
 function cellKey(episodeId: string, languageCode: string): string {
@@ -142,7 +141,18 @@ function aggregate(cells: readonly LocalizationCell[]): LocalizationAggregate {
   let knownStageSlots = 0;
   let doneStageSlots = 0;
   let blockedStageSlots = 0;
+  // 상태별 칸 수도 같은 한 번의 순회에서 센다. 상태마다 filter로 다시
+  // 훑으면 행·열·전체 집계가 겹쳐 칸 수의 몇 배를 반복해서 읽는다.
+  const stateCounts: Record<LocalizationCellState, number> = {
+    missing: 0,
+    unknown: 0,
+    "not-started": 0,
+    "in-progress": 0,
+    blocked: 0,
+    done: 0,
+  };
   for (const cell of cells) {
+    stateCounts[cell.state] += 1;
     for (const stage of LOCALIZATION_STAGES) {
       const status = cell.stages[stage];
       if (status === undefined) continue;
@@ -151,16 +161,15 @@ function aggregate(cells: readonly LocalizationCell[]): LocalizationAggregate {
       if (status === "blocked") blockedStageSlots += 1;
     }
   }
-  const count = (state: LocalizationCellState) => cells.filter((cell) => cell.state === state).length;
   return {
     totalCells: cells.length,
-    presentCells: cells.length - count("missing"),
-    missingCells: count("missing"),
-    doneCells: count("done"),
-    blockedCells: count("blocked"),
-    inProgressCells: count("in-progress"),
-    notStartedCells: count("not-started"),
-    unknownCells: count("unknown"),
+    presentCells: cells.length - stateCounts.missing,
+    missingCells: stateCounts.missing,
+    doneCells: stateCounts.done,
+    blockedCells: stateCounts.blocked,
+    inProgressCells: stateCounts["in-progress"],
+    notStartedCells: stateCounts["not-started"],
+    unknownCells: stateCounts.unknown,
     knownStageSlots,
     doneStageSlots,
     blockedStageSlots,
@@ -186,7 +195,8 @@ export function buildLocalizationBoard(
   const episodeIds = new Set(episodes.map((episode) => episode.episodeId));
   const languageCodes = new Set(languages.map((language) => language.languageCode));
   const byKey = new Map<string, LocalizationCellInput>();
-  const duplicateCellKeys: string[] = [];
+  // 중복 키를 배열 includes로 확인하면 중복 기록이 많을 때 O(n²)가 된다.
+  const duplicateCellKeySet = new Set<string>();
   let ignoredCellCount = 0;
 
   for (const cell of cells) {
@@ -196,7 +206,7 @@ export function buildLocalizationBoard(
     }
     const key = cellKey(cell.episodeId, cell.languageCode);
     if (byKey.has(key)) {
-      if (!duplicateCellKeys.includes(key)) duplicateCellKeys.push(key);
+      duplicateCellKeySet.add(key);
       continue;
     }
     byKey.set(key, cell);
@@ -254,7 +264,7 @@ export function buildLocalizationBoard(
     overall: aggregate(flat),
     byEpisode,
     byLanguage,
-    duplicateCellKeys,
+    duplicateCellKeys: [...duplicateCellKeySet],
     ignoredCellCount,
     duplicateEpisodeIds,
     duplicateLanguageCodes,
@@ -286,11 +296,24 @@ function graphemeSegmenter(): GraphemeSegmenter | null {
 }
 
 /**
+ * 앞 문자와 한 grapheme으로 붙을 수 있는 문자가 하나라도 있는지.
+ * 결합 표시(\p{M}), ZWJ·ZWNJ, CR(CRLF), 한글 자모, Prepend 문자,
+ * 태국·라오어 암(U+0E33·U+0EB3), 반각 탁점(U+FF9E·U+FF9F), 그리고
+ * 서로게이트 쌍이 필요한 모든 문자(이모지·국기·수식자)가 여기 걸린다.
+ * 이 중 어느 것도 없으면 문자 하나가 grapheme 하나와 정확히 대응해
+ * UTF-16 길이가 곧 글자 수다. 짧은 대사 줄마다 Segmenter를 돌리는
+ * 비용이 커서(줄당 수 µs), 흔한 경우만 이 빠른 길로 센다.
+ */
+const GRAPHEME_JOINING_PATTERN =
+  /\u{200c}|\u{200d}|[\p{M}\r\u{1100}-\u{11ff}\u{a960}-\u{a97f}\u{d7b0}-\u{d7ff}\u{600}-\u{605}\u{6dd}\u{70f}\u{890}\u{891}\u{8e2}\u{d4e}\u{e33}\u{eb3}\u{ff9e}\u{ff9f}\u{10000}-\u{10ffff}]/u;
+
+/**
  * 글자 수 세기. 결합 문자·이모지를 한 글자로 세기 위해 grapheme 단위를 쓴다.
  * 런타임에 Intl.Segmenter가 없으면 코드 포인트 단위로 떨어진다.
  */
 export function countTextUnits(text: string, options: { readonly excludeWhitespace?: boolean } = {}): number {
   const target = options.excludeWhitespace ? text.replace(/\s/gu, "") : text;
+  if (!GRAPHEME_JOINING_PATTERN.test(target)) return target.length;
   const segmenter = graphemeSegmenter();
   if (segmenter !== null) {
     let count = 0;

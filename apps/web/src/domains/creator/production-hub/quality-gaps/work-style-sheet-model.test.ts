@@ -83,6 +83,30 @@ describe("용어집 금지 표기 검사", () => {
     expect(findings.map((finding) => finding.foundForm)).toEqual(["법검", "마법 검", "수도"]);
   });
 
+  it("같은 표기의 겹치는 등장은 왼쪽부터 겹치지 않게 세고, 접미사 표기도 찾는다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "표준", forbiddenForms: ["abcd", "bcd", "cd"] },
+      { id: "g2", standardForm: "", forbiddenForms: ["aaa"] },
+    ];
+    // 접미사 표기 bcd·cd는 더 긴 abcd에 밀리고, aaaaaa의 aaa는 겹치지 않게 두 번만 센다.
+    const findings = checkGlossaryText("xabcd aaaaaa", entries);
+    expect(findings.map((finding) => [finding.foundForm, finding.index])).toEqual([
+      ["abcd", 1],
+      ["aaa", 6],
+      ["aaa", 9],
+    ]);
+  });
+
+  it("같은 금지 표기가 두 항목에 있으면 먼저 등록한 항목으로 보고한다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "왕도", forbiddenForms: ["수도"] },
+      { id: "g2", standardForm: "도성", forbiddenForms: ["수도"] },
+    ];
+    const findings = checkGlossaryText("수도로 향했다", entries);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.entryId).toBe("g1");
+  });
+
   it("용어집 자체의 모순을 찾는다", () => {
     const issues = validateGlossary([
       { id: "a", standardForm: "왕도", forbiddenForms: ["왕도", "마법검"] },
