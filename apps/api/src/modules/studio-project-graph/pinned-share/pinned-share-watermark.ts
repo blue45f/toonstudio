@@ -1,4 +1,4 @@
-import { decode, encodePng, Image } from "image-js";
+import { decode, encodePng } from "image-js";
 
 /**
  * 워터마크·다운로드 차단 링크에는 원본 바이트를 내지 않는다.
@@ -19,23 +19,21 @@ export function burnPinnedShareWatermark(input: {
     throw new Error("decoded page size does not match the pinned page");
   }
   const rgba = decoded.convertColor("RGBA");
-  const { width, height, data } = rgba;
+  const { width, height } = rgba;
   const bandHeight = Math.max(12, Math.round(height * 0.045));
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const diagonal = (x + y) % 180 < 26;
       const bottomBand = y >= height - bandHeight;
       if (!diagonal && !bottomBand) continue;
-      const offset = (y * width + x) * 4;
       const strength = bottomBand ? 0.42 : 0.2;
       // 밝은 원고와 어두운 원고 모두에서 보이도록 중간 회색 쪽으로 섞는다.
       for (let channel = 0; channel < 3; channel += 1) {
-        const value = data[offset + channel]!;
-        data[offset + channel] = Math.round(value * (1 - strength) + 96 * strength);
+        const value = rgba.getValue(x, y, channel);
+        rgba.setValue(x, y, channel, Math.round(value * (1 - strength) + 96 * strength));
       }
-      data[offset + 3] = 255;
+      rgba.setValue(x, y, 3, 255);
     }
   }
-  const image = new Image(width, height, { colorModel: "RGBA", data });
-  return Buffer.from(encodePng(image));
+  return Buffer.from(encodePng(rgba));
 }
