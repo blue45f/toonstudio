@@ -36,6 +36,7 @@ import {
 import { StudioEdgeRailButton } from "../workspace/chrome-ui";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
+  studioClearPageRequest,
   studioDeletePageRequest,
   studioDeletePagesBulkRequest,
 } from "../workspace/destructive-command-catalog";
@@ -879,7 +880,10 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     void (async () => {
                       if (
                         !(await confirmStudioDestructiveAction(
-                          studioDeletePagesBulkRequest(liveSelectedPageIds.length),
+                          studioDeletePagesBulkRequest(
+                            liveSelectedPageIds.length,
+                            liveSelectedPageIds.length >= pages.length ? 1 : undefined,
+                          ),
                         ))
                       ) return;
                       deletePagesBulk(liveSelectedPageIds);
@@ -1216,10 +1220,26 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation();
-                        clearPageFor(p.id);
+                        if (p.elements.length === 0) return;
+                        void (async () => {
+                          if (
+                            !(await confirmStudioDestructiveAction(
+                              studioClearPageRequest({
+                                pageNumber: idx + 1,
+                                elementCount: p.elements.length,
+                              }),
+                            ))
+                          ) return;
+                          clearPageFor(p.id);
+                        })();
                       }}
-                      className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised lg:rounded"
-                      title="이 페이지 내용 비우기"
+                      disabled={p.elements.length === 0}
+                      className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised disabled:opacity-30 lg:rounded"
+                      title={
+                        p.elements.length === 0
+                          ? "이미 빈 페이지예요"
+                          : "이 페이지 내용 비우기"
+                      }
                       aria-label="이 페이지 내용 비우기"
                     >
                       <Eraser size={14} aria-hidden />
