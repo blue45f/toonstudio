@@ -31,13 +31,6 @@ import type { Request, Response } from "express";
 
 type QueryMap = Record<string, string | string[] | undefined>;
 
-interface TitleQuery {
-  ids?: string;
-  q?: string;
-  limit?: string | number;
-  sort?: string;
-}
-
 interface ReviewLikePostPayload {
   picked?: unknown;
   seedId?: unknown;
@@ -62,20 +55,6 @@ interface SearchQuery {
   yearMax?: string;
   freeOnly?: string;
   adaptedOnly?: string;
-}
-
-interface KmasBookAndWebtoonQuery {
-  title?: string;
-  isbn?: string;
-  listSeCd?: string;
-  pictrWritrNm?: string;
-  sntncWritrNm?: string;
-  pltfomCdNm?: string;
-  plscmpnIdNm?: string;
-  startDate?: string;
-  endDate?: string;
-  pageNo?: string;
-  viewItemCnt?: string;
 }
 
 @Controller()
@@ -255,8 +234,10 @@ export class CatalogController {
 
   @Get("/search")
   @Header("Cache-Control", "no-store, max-age=0")
-  async getSearch(@Query() query: SearchQuery) {
-    return this.catalogService.getSearchData(query);
+  async getSearch(@Query() query: QueryMap) {
+    // ?ids[]=x 같은 배열·객체 쿼리가 문자열 자리로 흘러 500이 되지 않게
+    // 다른 목록 경로와 같은 정규화를 거친다.
+    return this.catalogService.getSearchData(normalizeQueryMap(query));
   }
 
   // Large saved collections are submitted in the body instead of leaking into URLs.
@@ -276,8 +257,8 @@ export class CatalogController {
 
   @Get("/kmas/book-webtoons")
   @Header("Cache-Control", "no-store, max-age=0")
-  async getKmasBookAndWebtoons(@Query() query: KmasBookAndWebtoonQuery) {
-    return this.catalogService.getKmasBookAndWebtoonData(query);
+  async getKmasBookAndWebtoons(@Query() query: QueryMap) {
+    return this.catalogService.getKmasBookAndWebtoonData(normalizeQueryMap(query));
   }
 
   @Post("/kmas/merge-on-access")
@@ -303,8 +284,8 @@ export class CatalogController {
 
   @Get("/titles")
   @Header("Cache-Control", "no-store, max-age=0")
-  async listTitles(@Query() query: TitleQuery) {
-    return this.catalogService.getTitles(query);
+  async listTitles(@Query() query: QueryMap) {
+    return this.catalogService.getTitles(normalizeQueryMap(query));
   }
 
   @Get("/titles/:id")

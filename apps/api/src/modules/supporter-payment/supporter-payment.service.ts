@@ -22,6 +22,8 @@ import {
   sql,
 } from "drizzle-orm";
 
+import { escapeLikePattern } from "../community/sql-like";
+
 import {
   SUPPORTER_DEFAULT_MONTHLY_GOAL_WON,
   SUPPORTER_PAYMENT_MAX_WON,
@@ -391,7 +393,7 @@ export class SupporterPaymentService {
     if (status) conditions.push(eq(supporterPayments.providerStatus, status));
     if (mode) conditions.push(eq(supporterPayments.mode, mode));
     if (query) {
-      const term = `%${query}%`;
+      const term = `%${escapeLikePattern(query)}%`;
       conditions.push(or(
         ilike(supporterPayments.orderId, term),
         ilike(supporterPayments.supporterName, term),

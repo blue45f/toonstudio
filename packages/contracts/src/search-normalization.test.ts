@@ -72,7 +72,9 @@ function referenceScore(t: Title, q: string): number {
     const sorts: SortKey[] = ["relevance", "popular", "rating", "trending", "bookmarks", "completion", "newest", "title"];
     for (const q of ["학교", "romance", "School Life", "김 작가", "회귀성장", "로맨스판타지", "없는단어", "학교, romance"]) {
       const reference = all.map((t) => ({ t, score: referenceScore(t, q) }))
-        .filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map((item) => item.t);
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score || (a.t.id < b.t.id ? -1 : a.t.id > b.t.id ? 1 : 0))
+        .map((item) => item.t);
       for (const sort of sorts) {
         const expected = sortTitles(reference, sort, q).map((t) => t.id);
         expect(searchTitles(all, { q }, sort).map((t) => t.id)).toEqual(expected);
