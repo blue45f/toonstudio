@@ -18,6 +18,7 @@ import { StudioInspectorFreehandPathControls } from "./inspector/StudioInspector
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioInspectorSelectionStrokeControls } from "./StudioInspectorSelectionStrokeControls";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
+import { preloadStudioPageVectorOps } from "./vector/studio-page-vector-ops-loader";
 
 import type { Tool } from "./workspace/editor-tool-model";
 import type { DrawEl, El, TextEl } from "./studio-element-model";
@@ -244,6 +245,7 @@ export function StudioInspectorShapeSection({
               announceDrawingShortcut("경로를 정리할 자유곡선 선화를 선택하세요 · Esc로 취소");
             }}
             onRefine={applyPaperVectorRefinement}
+            onRefineIntent={preloadStudioPageVectorOps}
             onCancelRefinement={cancelPaperVectorRefinement}
             onReplace={replaceDrawWithHokusaiNaturalMedia}
             onNativePrepare={prepareNativeBrushDocumentConversion}

@@ -32,6 +32,8 @@ interface StudioInspectorFreehandPathControlsProps {
   readonly onNodeSmoothStrengthChange: (strength: number) => void;
   readonly onRequestSelectStroke: () => void;
   readonly onRefine: (operation: "simplify" | "smooth") => void;
+  /** 경로 정리 구역에 다가갈 때 정리 명령 본문을 미리 받는다. */
+  readonly onRefineIntent?: () => void;
   readonly onCancelRefinement: () => void;
   readonly onReplace: StudioHokusaiNaturalMediaReplaceHandler;
   readonly onNativePrepare?: StudioNativeBrushDocumentPrepare;
@@ -59,6 +61,7 @@ export function StudioInspectorFreehandPathControls({
   onNodeSmoothStrengthChange,
   onRequestSelectStroke,
   onRefine,
+  onRefineIntent,
   onCancelRefinement,
   onReplace,
   onNativePrepare,
@@ -79,6 +82,7 @@ export function StudioInspectorFreehandPathControls({
           onToolChange={onNodeEditToolChange}
           onRequestSelectStroke={onRequestSelectStroke}
           onRefine={onRefine}
+          onRefineIntent={onRefineIntent}
           onCancelRefinement={onCancelRefinement}
         />
       </div>
