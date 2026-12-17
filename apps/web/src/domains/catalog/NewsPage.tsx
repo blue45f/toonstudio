@@ -1,11 +1,10 @@
 import { BookOpen, CalendarClock, Check, Compass, ExternalLink, Link2, MessagesSquare, Newspaper, Search } from "lucide-react";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { SiteFilterChips, type SiteFilterChip } from "@/domains/legal/public/site-filter-chips";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { sitePageHeaderArtFor, sitePageHeaderArtPlacementFor } from "@/domains/legal/public/site-page-header-art";
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useApiResource } from "@/platform/use-api-resource";
@@ -215,19 +214,14 @@ export function NewsPage() {
   const locale = getCurrentUiLocale();
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-      <SiteContextualSubNav pathnameOverride="/news" className="mb-5" />
-      <SitePageHeader
-        surface="plain"
-        icon={Newspaper}
-        eyebrow={bt("소식", "NEWS")}
-        title={bt("웹툰·웹소설 소식", "Webtoon & web novel news")}
-        description={bt(
-          "산업·영상화·공모전·신작 소식을 한곳에. 제목을 누르면 원 기사로, 작품 칩을 누르면 작품 상세로 이동해요.",
-          "Industry, adaptation, contest and release news in one place. Titles open the original article; story chips open the story page.",
-        )}
-        art={sitePageHeaderArtFor("/news")}
-        artPlacement={sitePageHeaderArtPlacementFor("/news")}
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="kiosk"
+        size="strip"
+        title={bt("소식", "News")}
+        titleId="news-title"
+        corner={<SiteContextualSubNav pathnameOverride="/news" />}
+        action={{ label: bt("읽기", "Read"), icon: Newspaper, href: "#news-latest", disabled: items.length === 0 }}
       />
 
       {!loading && !error && items.length > 0 ? (
@@ -323,7 +317,7 @@ export function NewsPage() {
             <p className="mb-2.5 text-sm text-fg-2" role="status">
               {formatI18nTemplate(bt("소식 {v0}건 중 {v1}건 표시", "Showing {v1} of {v0} stories"), { v0: filtered.length, v1: feed.visible })}
             </p>
-            <ul className="grid gap-2.5 lg:grid-cols-2" aria-label={bt("소식 목록", "News list")}>
+            <ul id="news-latest" className="grid scroll-mt-24 gap-2.5 lg:grid-cols-2" aria-label={bt("소식 목록", "News list")}>
               {filtered.slice(0, feed.visible).map((item, index) => {
                 const label = item.category ? bt(...CATEGORY_LABEL[item.category]) : null;
                 return (

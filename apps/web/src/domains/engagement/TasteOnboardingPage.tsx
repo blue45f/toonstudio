@@ -1,6 +1,7 @@
 import { engagementStatusText } from "./engagement-status-i18n";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { apiFetch } from "@/platform/api";
-import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Compass, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -292,17 +293,7 @@ export function TasteOnboardingPage() {
         </figcaption>
       </figure>
       <PageIntro variant="unfold">
-      <header className="mx-auto max-w-3xl text-center">
-        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
-          <Compass size={22} aria-hidden="true" />
-        </span>
-        <p className="eyebrow mt-4 text-accent">취향 설정</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">나의 취향 스펙트럼 만들기</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
-          장르와 좋아한 작품을 고르면 추천의 시작점을 만들어요. 아래 회피 태그는 카탈로그에
-          같은 태그가 명시된 작품에만 적용하며, 공식 콘텐츠 경고를 대신하지 않아요.
-        </p>
-      </header>
+      <SceneHead scene="cards" title="취향" titleId="taste-title" />
 
       {error ? (
         <ErrorState

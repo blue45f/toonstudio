@@ -19,6 +19,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+
 const FIELD_ICONS = [CalendarDays, MapPin, Clock3, Link2] as const;
 
 type EventFormatId = "all" | "exhibition" | "meetup" | "online-ama";
@@ -179,30 +181,12 @@ export function CommunityEventsPage() {
 
   return (
     <Container size="wide" className="event-desk relative py-6 sm:py-8 lg:py-10">
-      <header className="mb-4 border-b border-line pb-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{t("커뮤니티 이벤트 게시판", "Community events board")}</h1>
-        <p className="mt-1 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
-          {t("창작자·팬·주최자가 공유한 행사 소식이에요. 일정과 신청은 주최자 안내에서 확인하세요.", "Events shared by creators, fans, and organizers. Check the organizer’s notice for dates and registration.")}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {userId ? (
-            <a href={composerHref} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <PenLine size={16} aria-hidden="true" />{writeLabel}
-            </a>
-          ) : (
-            <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={(event) => {
-                event.currentTarget.focus({ preventScroll: true });
-                requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login" });
-              }}>
-              <PenLine size={16} aria-hidden="true" />{writeLabel}
-            </button>
-          )}
-          <Link to="/events" data-route-return-focus="community-events:official" className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            {officialLabel}
-          </Link>
-        </div>
-      </header>
+      <SceneHead scene="fest" title={t("모임", "Events")} titleId="community-events-title" className="mb-5"
+        corner={<SiteContextualSubNav />}
+        action={userId
+          ? { label: t("열기", "Host"), icon: PenLine, href: composerHref }
+          : { label: t("열기", "Host"), icon: PenLine, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login" }) }}
+        more={[{ label: officialLabel, icon: CalendarDays, to: "/events" }]} moreLabel={t("더보기", "More")} />
 
       <section aria-labelledby="community-events-feed-title" className="event-posts">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -301,7 +285,6 @@ export function CommunityEventsPage() {
         <CommunityEventsBoard />
       </SiteDisclosure>
       <SiteDisclosure title={t("게시판 이용 안내 · 다른 행사 찾기", "Board guide and other events")} className="mt-5">
-        <SiteContextualSubNav pathnameOverride="/community/events" className="mb-4" />
         <Link to="/ecosystem/fandom" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium text-fg-2 hover:text-fg">{t("팬덤 · 코스프레 허브", "Fandom and cosplay hub")}</Link>
       <section aria-label={t("공식 이벤트와 커뮤니티 게시판 비교", "Comparing official events and the community board")} className="mt-8">
         <h2 className="text-lg font-semibold tracking-tight text-fg">{t("두 채널은 이렇게 달라요", "The two channels at a glance")}</h2>

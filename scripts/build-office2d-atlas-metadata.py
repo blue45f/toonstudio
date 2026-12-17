@@ -26,6 +26,25 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "apps/web/public/assets/virtual-studio/office-cast-v2"
 LEGACY = ROOT / "apps/web/public/assets/virtual-studio/toon-office-v1/characters"
 OUTPUT = ROOT / "apps/web/src/domains/creator/virtual-space/office2d/office2d-atlas-metadata.json"
+# 항구 출연진(office-cast-harbor)은 원본 256×384 칸을 정확히 절반(128×192, 발 188)으로 줄인 시트라
+# 고해상도 atlas 메타가 필요 없다. 여기서는 manifest와 실제 시트 크기만 검증한다
+# (시트 생성: scripts/build-virtual-studio-office-cast-harbor.py).
+HARBOR = ROOT / "apps/web/public/assets/virtual-studio/office-cast-harbor"
+
+
+def verify_harbor():
+    from PIL import Image
+
+    manifest_path = HARBOR / "manifest.json"
+    if not manifest_path.exists():
+        return
+    manifest = json.loads(manifest_path.read_text())
+    for key, person in manifest["people"].items():
+        with Image.open(HARBOR / person["walk"]["path"]) as walk:
+            if walk.size != (1152, 768):
+                raise SystemExit(f"office-cast-harbor/{key}: walk {walk.size} != (1152, 768)")
+
+
 ROLES = ("artist", "pd", "writer", "colorist", "bgartist", "letterer", "modeler", "editor")
 ALPHA_THRESHOLD = 64
 FRAME_PADDING = 2
@@ -172,6 +191,7 @@ def extract(role, sheet, path, write_runtime=False):
 
 
 def main():
+    verify_harbor()
     parser = argparse.ArgumentParser(description="PNG를 변경하지 않는 2D 배우 atlas 메타데이터 생성/검증")
     parser.add_argument("--check", action="store_true", help="기존 JSON과 비교만 한다")
     parser.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 요약만 확인한다")

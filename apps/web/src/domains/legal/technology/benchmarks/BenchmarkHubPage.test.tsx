@@ -302,13 +302,9 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
 });
 
 describe("6개 벤치마크 라우트 등록·공개 셸·SEO·브레드크럼·디렉터리 연결", () => {
-  it("허브 + 5대 세부 라우트가 라우터·공개 셸·SEO·브레드크럼·시각 분류·사이트맵·허브 트랙에 모두 등록돼 있다", () => {
+  it("허브 + 5대 세부 라우트가 라우터·공개 셸·SEO·시각 분류·사이트맵·허브 트랙에 모두 등록돼 있다", () => {
     const legalRoutesSource = readFileSync(
       join(process.cwd(), "apps/web/src/app/routes/groups/legal.routes.tsx"),
-      "utf8",
-    );
-    const breadcrumbSource = readFileSync(
-      join(process.cwd(), "apps/web/src/app/routes/route-breadcrumb.ts"),
       "utf8",
     );
     const stageDesignSource = readFileSync(
@@ -321,7 +317,6 @@ describe("6개 벤치마크 라우트 등록·공개 셸·SEO·브레드크럼·
 
     for (const routePath of BENCHMARK_ROUTES) {
       expect(legalRoutesSource, `legalRoutes missing ${routePath}`).toContain(`path: "${routePath}"`);
-      expect(breadcrumbSource, `breadcrumb missing ${routePath}`).toContain(`"${routePath}":`);
       expect(isPublicCreativeRoute(routePath), `isPublicCreativeRoute ${routePath}`).toBe(true);
       expect(resolveSeoRoutePolicy(routePath).indexable, `SEO indexable ${routePath}`).toBe(true);
       expect(directoryPaths.has(routePath), `sitemap directory ${routePath}`).toBe(true);

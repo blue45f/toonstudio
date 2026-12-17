@@ -23,7 +23,7 @@ afterEach(cleanup);
 describe("교육 허브 페이지", () => {
   it("교육기관 디렉터리를 렌더링한다", () => {
     renderPage();
-    expect(screen.getByRole("heading", { name: "웹툰 성장 · 교육 허브" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "성장 · 교육" })).toBeTruthy();
     expect(screen.getByText("청강문화산업대학교 만화콘텐츠스쿨")).toBeTruthy();
     expect(screen.getByText("MBC C&I AI Multi-contents Creator Academy")).toBeTruthy();
   });

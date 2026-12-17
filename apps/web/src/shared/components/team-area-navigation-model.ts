@@ -5,29 +5,14 @@ export type TeamAreaSection = "overview" | "people" | "recruiting";
 export interface TeamAreaDestination {
   readonly id: TeamAreaSection;
   readonly href: string;
-  readonly label: string;
-  readonly description: string;
+  /** [한국어, English] 짧은 이름. */
+  readonly label: readonly [string, string];
 }
 
 export const TEAM_AREA_DESTINATIONS: readonly TeamAreaDestination[] = [
-  {
-    id: "overview",
-    href: "/team",
-    label: "협업 홈",
-    description: "내 팀의 다음 작업과 검토를 한곳에서 확인",
-  },
-  {
-    id: "people",
-    href: "/team/people",
-    label: "사람·권한",
-    description: "팀 소속, 프로젝트 접근과 초대 관리",
-  },
-  {
-    id: "recruiting",
-    href: "/team/recruiting",
-    label: "인재·지원",
-    description: "이력서, 지원, 제안, 면접과 합류 관리",
-  },
+  { id: "overview", href: "/team", label: ["협업 홈", "Team home"] },
+  { id: "people", href: "/team/people", label: ["사람·권한", "People"] },
+  { id: "recruiting", href: "/team/recruiting", label: ["인재·지원", "Hiring"] },
 ] as const;
 
 function normalizePathname(pathname: string): string {

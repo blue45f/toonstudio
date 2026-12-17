@@ -48,7 +48,8 @@ import { useApiResource } from "@/platform/use-api-resource";
 
 import { CalendarFilters } from "./CalendarFilters";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
-import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
+import { useWeekWallDrag } from "./use-week-wall-drag";
+import "./calendar-week-wall.css";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyCalendarTodayPulseRibbon = lazyRetry(
@@ -393,11 +394,7 @@ export function CalendarPage() {
   const selDayPair = WEEK_DAY_LABEL[days[selDay]?.day ?? ""];
   const selDayLabel = selDayPair ? bt(...selDayPair) : (days[selDay]?.day ?? "");
   const filterIdentity = JSON.stringify(filters);
-  const dayInk = useCatalogInkIndicator(dayTabListRef, selDay, {
-    activeSelector: '[aria-selected="true"]',
-    itemSelector: '[role="tab"]',
-    maxInsetPx: 0,
-  });
+  const wallDrag = useWeekWallDrag(dayTabListRef, selDay);
 
   const onDayKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -597,11 +594,8 @@ export function CalendarPage() {
               ref={dayTabListRef}
               role="tablist"
               aria-label={bt("요일 선택", "Choose a day")}
-              onPointerMove={dayInk.onPointerMove}
-              onPointerLeave={dayInk.onPointerLeave}
-              onFocusCapture={dayInk.onFocusCapture}
-              onBlurCapture={dayInk.onBlurCapture}
-              className="calendar-day-tabs"
+              {...wallDrag}
+              className="week-wall"
             >
               {days.map(({ day, items }, index) => {
                 const on = index === selDay;
@@ -620,19 +614,28 @@ export function CalendarPage() {
                     onKeyDown={(event) => onDayKey(event, index)}
                     onClick={() => selectDay(index)}
                     className={cn(
-                      "calendar-day-tab",
+                      "week-wall__col",
                       on && "is-selected",
+                      isToday && "is-today",
                     )}
                   >
-                    <span className={cn("font-display text-sm font-medium", isToday && !on && "text-accent", on && "font-semibold text-fg")}>
-                      {day}
+                    <span className="week-wall__day">
+                      {WEEK_DAY_LABEL[day] ? bt(...WEEK_DAY_LABEL[day]) : day}
                       {isToday && <span aria-hidden="true" className="ml-1 align-top text-xs text-accent">●</span>}
+                    </span>
+                    <span className="week-wall__covers" aria-hidden="true">
+                      {items.slice(0, on ? 3 : 1).map((item) => (
+                        <span key={item.id} className="week-wall__cover">
+                          {isRenderableCoverUrl(item.coverImage) && item.coverImage
+                            ? <img src={item.coverImage} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                            : <EditorialCoverMotif genres={item.genres} className="size-full text-fg-3" />}
+                        </span>
+                      ))}
                     </span>
                     <span className="numeral text-xs tabular-nums text-fg-3">{items.length}</span>
                   </button>
                 );
               })}
-              <span aria-hidden="true" className="calendar-day-ink-indicator" style={dayInk.style} />
             </div>
 
             <div

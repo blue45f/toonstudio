@@ -1,4 +1,4 @@
-import { Compass, Download, Link2 } from "lucide-react";
+import { Download, Layers, Link2, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -10,10 +10,10 @@ import {
 } from "./recommend-taste-csv";
 
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
 import { RecommendView } from "@/shared/components/recommend-view";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
+import { RecommendSwipeDeck } from "./RecommendSwipeDeck";
 import { parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -23,6 +23,8 @@ export function RecommendPage() {
   const bt = useBilingual("RecommendPage");
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [round, setRound] = useState(0);
+  const [allOpen, setAllOpen] = useState(false);
   const state = parseCatalogDiscoveryState(searchParams);
   const savedTaste = useEngagement((engagement) => engagement.tastePreferences);
   const initialGenres = state.tasteGenres.length
@@ -73,78 +75,53 @@ export function RecommendPage() {
   };
 
   return (
-    <Container size="wide" className="py-6 sm:py-10">
-      <SitePageHeader
-        className="mb-6 sm:mb-8"
-        icon={Compass}
-        eyebrow={bt("맞춤 추천", "For you")}
-        title={bt("오늘 뭐 볼까", "What to read today")}
-        description={bt(
-          "취향을 고르면 바로 추천이 나와요. 평가를 남길수록 추천이 내 취향에 가까워져요.",
-          "Pick what you like and recommendations appear right away. The more you rate, the closer they get.",
-        )}
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="cards"
+        title={bt("추천", "For you")}
+        titleId="recommend-title"
+        action={{ label: bt("뽑기", "Draw"), icon: Layers, onSelect: () => setRound((value) => value + 1) }}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { label: copiedLink ? bt("추천 링크 복사됨", "Copied link") : bt("추천 링크 복사", "Copy taste link"), icon: Link2, onSelect: () => void handleCopyTasteLink() },
+          { label: bt("취향 프로필 CSV", "Export taste CSV"), icon: Download, onSelect: handleExportTasteCsv },
+          ...(state.tasteGenres.length > 0 ? [{ label: bt("장르 초기화", "Reset genres"), icon: RotateCcw, onSelect: handleResetQuickGenres }] : []),
+        ]}
       />
 
-      <DiscoveryWorkspaceNav current="recommend" className="mb-6" />
-
-      <section
-        aria-label={bt("빠른 장르 선택 및 취향 내보내기", "Quick genre filter and taste export")}
-        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-4"
-      >
-        <div role="group" aria-label={bt("추천 빠른 장르 필터", "Quick recommendation genre filter")} className="flex flex-wrap items-center gap-2">
-          {RECOMMEND_QUICK_GENRES.map((genre) => {
-            const active = state.tasteGenres.includes(genre);
-            return (
-              <button
-                key={genre}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleToggleQuickGenre(genre)}
-                className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-canvas text-fg-2 hover:bg-raised hover:text-fg"
-                }`}
-              >
-                {genre}
-              </button>
-            );
-          })}
-          {state.tasteGenres.length > 0 ? (
+      <div role="group" aria-label={bt("장르", "Genres")} className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {RECOMMEND_QUICK_GENRES.map((genre) => {
+          const active = state.tasteGenres.includes(genre);
+          return (
             <button
+              key={genre}
               type="button"
-              onClick={handleResetQuickGenres}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-raised"
+              aria-pressed={active}
+              onClick={() => handleToggleQuickGenre(genre)}
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-lg border px-3 text-sm font-semibold transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transform-none ${
+                active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised hover:text-fg"
+              }`}
             >
-              {bt("장르 초기화", "Reset genres")}
+              {genre}
             </button>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyTasteLink()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg hover:bg-raised"
-          >
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink ? bt("추천 링크 복사됨", "Copied link") : bt("추천 링크 복사", "Copy taste link")}
-          </button>
-          <button
-            type="button"
-            onClick={handleExportTasteCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-semibold text-fg hover:bg-raised"
-          >
-            <Download size={14} aria-hidden="true" />
-            {bt("취향 프로필 CSV", "Export taste CSV")}
-          </button>
-        </div>
+          );
+        })}
+      </div>
+
+      <section aria-label={bt("카드 넘기기", "Swipe cards")} className="mt-6">
+        <RecommendSwipeDeck genres={initialGenres} round={round} />
       </section>
 
-      <RecommendView
-        key={initialGenres.join(",")}
-        initialGenres={initialGenres}
-        tastePreferences={savedTaste}
-      />
+      <details className="mt-10 rounded-lg border border-line" onToggle={(event) => setAllOpen(event.currentTarget.open)}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 text-sm font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
+          {bt("전체 추천", "All picks")}
+        </summary>
+        {allOpen ? (
+          <div className="border-t border-line p-3 sm:p-4">
+            <RecommendView key={initialGenres.join(",")} initialGenres={initialGenres} tastePreferences={savedTaste} />
+          </div>
+        ) : null}
+      </details>
     </Container>
   );
 }

@@ -46,7 +46,7 @@ import {
   UPSTASH_COORDINATION_PORT,
   type UpstashCoordinationPort,
 } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
-import { normalizePersistedAuthRole } from "./admin-roles";
+import { authResponseUser } from "./auth-response-user";
 import {
   AuthEmailConfigurationError,
   AuthEmailDeliveryError,
@@ -154,6 +154,8 @@ interface AuthPayload {
   image?: unknown;
   token?: unknown;
 }
+
+export { authResponseUser };
 
 type AuthResponseUser = ReturnType<typeof authResponseUser>;
 type AuthCompletionResponse = Readonly<{
@@ -1533,23 +1535,6 @@ function clearOAuthPkceVerifierCookie(
     oauthPkceVerifierCookieName(provider),
     resolveOAuthPkceVerifierCookieClearOptions(provider),
   );
-}
-
-export function authResponseUser(user: {
-  readonly id: string;
-  readonly name?: string | null;
-  readonly email?: string | null;
-  readonly image?: string | null;
-  readonly role?: string | null;
-}) {
-  const email = user.email ?? null;
-  return {
-    id: user.id,
-    name: user.name ?? null,
-    email,
-    image: user.image ?? null,
-    role: normalizePersistedAuthRole(user.role),
-  };
 }
 
 function authRateLimitExceeded(): HttpException {

@@ -43,8 +43,10 @@ describe("mobile route density contract", () => {
     expect(researchNavigation).toContain("to={page.path}");
     expect(researchNavigation).toContain("grid grid-cols-2");
     expect(researchNavigation).toContain("min-h-11");
-    expect(marketHeader).toContain("조건 맞춤");
-    expect(marketHeader).toContain("후보 비교");
+    // 마켓 이웃 화면은 이름표 하나로 접힌다. 맞춤·비교도 같은 목록 안에 있다.
+    expect(marketHeader).toContain("SceneSwitch");
+    expect(marketHeader).toContain('label: ["맞춤", "Fit"]');
+    expect(marketHeader).toContain('label: ["비교", "Compare"]');
     // 마켓 화면이 한·영 문구로 옮겨 가도 라이선스 필터는 이름 붙은 조작부로 남는다.
     expect(marketBrowse).toContain('aria-label={t("라이선스 필터", "License filter")}');
   });

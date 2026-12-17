@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,28 +14,43 @@ vi.mock("@/shared/lib/i18n", () => ({
 
 afterEach(cleanup);
 
-describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () => {
-  it("핵심 형제 탭을 상시 노출 리본으로 즉시 보여 주고 안내·초과 항목을 서랍으로 여닫을 수 있다", () => {
+/** 이름표 단추를 키보드로 열고 나온 항목을 돌려준다. */
+function openSwitch(button: HTMLElement) {
+  fireEvent.keyDown(button, { key: "Enter" });
+  return screen.getAllByRole("menuitem");
+}
+
+describe("이웃 화면 이름표 하나", () => {
+  it("묶음 이름 하나만 보이고, 열면 이웃 화면이 나오며 현재 화면 하나에만 aria-current가 붙는다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/recommend"]}><SiteContextualSubNav /></MemoryRouter>,
     );
-    const nav = screen.getByRole("navigation", { name: "작품 탐색 · 큐레이션" });
-    const primaryList = nav.querySelector(".site-contextual-subnav__list--primary");
-    expect(primaryList).not.toBeNull();
-    expect(Array.from(primaryList?.children ?? []).every((el) => el.tagName === "LI")).toBe(true);
-    expect(primaryList?.querySelector('a[href="/calendar"]')).not.toBeNull();
-    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
-    expect(nav.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/recommend");
-    const disclosure = container.querySelector("details");
-    expect(disclosure?.open).toBe(false);
-    const summary = disclosure?.querySelector("summary");
-    expect(summary).not.toBeNull();
-    if (summary) fireEvent.click(summary);
-    expect(disclosure?.open).toBe(true);
-    expect(screen.getByTestId("site-ux-simplicity-pill").textContent).toContain("이곳에서 할 수 있는 일");
-    expect(nav.querySelectorAll("a").length).toBeGreaterThan(4);
-    if (summary) fireEvent.click(summary);
-    expect(disclosure?.open).toBe(false);
+    const wrapper = container.querySelector('[data-contextual-subnav="discover-hub"]');
+    expect(wrapper).not.toBeNull();
+    // 줄에 단추는 하나뿐이고, 이웃 링크·설명 글·펼침은 열기 전에는 없다.
+    expect(within(wrapper as HTMLElement).getAllByRole("button")).toHaveLength(1);
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+    expect(container.querySelector("details")).toBeNull();
+    expect(container.textContent).not.toContain("이곳에서 할 수 있는 일");
+    // 현재 화면 이름이 단추에 보이고, 묶음의 첫 마디 이름은 nav 이름이 된다.
+    expect(screen.getByRole("navigation", { name: "작품 탐색" })).not.toBeNull();
+    const button = screen.getByRole("button", { name: "맞춤 추천, 작품 탐색" });
+    expect(button.textContent).toBe("맞춤 추천");
+    const items = openSwitch(button);
+    expect(items).toHaveLength(6);
+    expect(screen.getByRole("menuitem", { name: "연재 캘린더" }).getAttribute("href")).toBe("/calendar");
+    const current = items.filter((item) => item.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(1);
+    expect(current[0]?.getAttribute("href")).toBe("/recommend");
+  });
+
+  it("항목을 고르면 이동하고 메뉴는 닫힌다", () => {
+    render(
+      <MemoryRouter initialEntries={["/recommend"]}><SiteContextualSubNav /></MemoryRouter>,
+    );
+    openSwitch(screen.getByRole("button", { name: "맞춤 추천, 작품 탐색" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "연재 캘린더" }));
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
   });
 
   it.each([
@@ -47,7 +62,9 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
     const { container } = render(
       <MemoryRouter initialEntries={[url]}><SiteContextualSubNav /></MemoryRouter>,
     );
-    const current = container.querySelectorAll('[aria-current="page"]');
+    const button = container.querySelector<HTMLElement>("button");
+    if (!button) throw new Error("이름표 단추가 없습니다.");
+    const current = openSwitch(button).filter((item) => item.getAttribute("aria-current") === "page");
     expect(current).toHaveLength(1);
     expect(current[0]?.getAttribute("href")).toBe(href);
   });
@@ -55,96 +72,56 @@ describe("맥락 메뉴의 수평 1클릭 리본과 현재 위치 표시", () =>
   it.each([
     ["/publish", "게시 정보 준비", "/publish"],
     ["/studio/publish", "회차 게시", "/studio/publish"],
-  ])("%s의 게시 목적과 현재 위치를 상단 가시 리본에 승격해 구분한다", (url, label, href) => {
+  ])("%s의 게시 목적을 구분해 현재 위치 하나로 표시하고 단추에 그 이름을 보인다", (url, label, href) => {
     const { container } = render(
       <MemoryRouter initialEntries={[url]}><SiteContextualSubNav /></MemoryRouter>,
     );
-    const current = container.querySelectorAll('[aria-current="page"]');
+    const button = container.querySelector<HTMLElement>("button");
+    if (!button) throw new Error("이름표 단추가 없습니다.");
+    expect(button.textContent).toBe(label);
+    const current = openSwitch(button).filter((item) => item.getAttribute("aria-current") === "page");
     expect(current).toHaveLength(1);
-    const activeLink = screen.getByRole("link", { name: new RegExp(label, "u") });
-    expect(activeLink.getAttribute("href")).toBe(href);
     expect(current[0]?.getAttribute("href")).toBe(href);
+    expect(screen.getByRole("menuitem", { name: label }).getAttribute("href")).toBe(href);
   });
 
-  it("상자 없는 한 줄 밑줄 탭: 현재 표시는 스크롤되는 목록 안 링크의 밑줄이고, 장식 점·폰 세로 쌓기가 없다", () => {
-    const css = readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8").replace(/\/\*[\s\S]*?\*\//gu, "");
-    // 테두리·배경 상자를 걷었다: 줄은 아래 구분선(안쪽 그림자 1px) 하나만 가진다.
-    expect(css).toMatch(/\.site-contextual-subnav\s*\{[^}]*box-shadow:\s*inset 0 -1px 0 var\(--color-line\)/u);
-    expect(css).not.toMatch(/\.site-contextual-subnav\s*\{[^}]*\bborder:/u);
-    expect(css).not.toMatch(/\.site-contextual-subnav\s*\{[^}]*\bbackground:/u);
-    // 현재 항목 앞 장식 점과 바깥 잉크 막대를 쓰지 않는다. 밑줄은 링크 자신의 ::after라 목록과 함께 스크롤된다.
-    expect(css).not.toContain('[aria-current="page"]::before');
-    expect(css).not.toContain("site-contextual-subnav__ink");
-    expect(css).toMatch(/\.site-contextual-subnav__link\[aria-current="page"\]::after\s*\{[^}]*background:\s*var\(--subnav-accent\)/u);
-    // 폰에서도 한 줄: 세로 쌓기·더보기 전체 폭 줄을 두지 않고, 허브 이름은 아이콘만 남긴다(칩을 지우지 않는다).
-    expect(css).not.toMatch(/flex-direction:\s*column/u);
-    expect(css).toMatch(/\.site-contextual-subnav__ribbon\s*\{[^}]*flex-wrap:\s*nowrap/u);
-    expect(css).not.toMatch(/\.site-contextual-subnav__more\s*\{[^}]*width:\s*100%/u);
-    expect(css).not.toMatch(/\.site-contextual-subnav__hub-chip\s*\{[^}]*display:\s*none/u);
-    // 더보기는 줄을 늘리지 않는 떠 있는 면(불투명 면 + 그림자 하나)으로 열린다.
-    expect(css).toMatch(/\.site-contextual-subnav__additional\s*\{[^}]*position:\s*absolute[^}]*background:\s*var\(--color-panel\)[^}]*box-shadow:\s*var\(--elevation-2\)/u);
-    // 누름 축소 없음.
-    expect(css).not.toMatch(/scale\(0\.9/u);
-  });
-
-  it("허브 이름은 한 낱말만 보이고, 더보기는 같은 줄 끝에서 Esc·바깥 누르기로 닫힌다", () => {
+  it("pathnameOverride로 다른 화면의 묶음을 그려도 그 경로의 항목이 현재 위치가 된다", () => {
     const { container } = render(
+      <MemoryRouter initialEntries={["/somewhere"]}><SiteContextualSubNav pathnameOverride="/collaborate" /></MemoryRouter>,
+    );
+    expect(container.querySelector('[data-contextual-subnav="community-hub"]')).not.toBeNull();
+    expect(screen.getByRole("navigation", { name: "커뮤니티" })).not.toBeNull();
+    const button = screen.getByRole("button", { name: "구인·의뢰, 커뮤니티" });
+    const current = openSwitch(button).filter((item) => item.getAttribute("aria-current") === "page");
+    expect(current.map((item) => item.getAttribute("href"))).toEqual(["/collaborate"]);
+  });
+
+  it("Esc로 닫으면 초점이 이름표 단추로 돌아온다", async () => {
+    render(
       <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
     );
-    const nav = screen.getByRole("navigation", { name: "커뮤니티 · 갤러리 · 홍보" });
-    expect(nav.style.getPropertyValue("--subnav-hub-pigment")).toContain("--spectrum-pigment-collab");
-    expect(nav.querySelector(".site-contextual-subnav__hub-chip")?.getAttribute("data-spectrum-domain")).toBe("collab");
-    expect(nav.querySelector(".site-contextual-subnav__hub-title")?.textContent).toBe("커뮤니티");
-    const ribbon = nav.querySelector(".site-contextual-subnav__ribbon");
-    const more = container.querySelector("details");
-    expect(more?.parentElement).toBe(ribbon);
-    const summary = more?.querySelector("summary");
-    expect(summary?.textContent).toContain("더보기");
-    expect(summary?.textContent).toContain("+1");
-    if (summary) fireEvent.click(summary);
-    expect(more?.open).toBe(true);
-    if (summary) fireEvent.keyDown(summary, { key: "Escape" });
-    expect(more?.open).toBe(false);
-    expect(document.activeElement).toBe(summary);
-    if (summary) fireEvent.click(summary);
-    expect(more?.open).toBe(true);
-    fireEvent.pointerDown(document.body);
-    expect(more?.open).toBe(false);
+    const button = screen.getByRole("button", { name: "구인·의뢰, 커뮤니티" });
+    button.focus();
+    openSwitch(button);
+    fireEvent.keyDown(screen.getAllByRole("menuitem")[0] as HTMLElement, { key: "Escape" });
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+    await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
-  it("넘치는 줄에서 가려진 현재 항목을 줄 안으로 데려오고 잘린 쪽 끝에만 흐림 표시를 단다", () => {
-    const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains("site-contextual-subnav__list--primary") ? 600 : 0;
-    });
-    const clients = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains("site-contextual-subnav__list--primary") ? 300 : 0;
-    });
-    const rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const box = this.classList.contains("site-contextual-subnav__list--primary")
-        ? { left: 0, right: 300, width: 300 }
-        : this.getAttribute("aria-current") === "page" ? { left: 420, right: 500, width: 80 } : { left: 0, right: 0, width: 0 };
-      return { ...box, top: 0, bottom: 44, height: 44, x: box.left, y: 0, toJSON: () => box } as DOMRect;
-    });
-    try {
-      const { container } = render(
-        <MemoryRouter initialEntries={["/collaborate"]}><SiteContextualSubNav /></MemoryRouter>,
-      );
-      const list = container.querySelector<HTMLUListElement>(".site-contextual-subnav__list--primary");
-      // 현재 항목(420~500)을 300폭 줄 가운데로 맞추되 최대 스크롤(600 - 300 = 300) 안으로 제한한다.
-      expect(list?.scrollLeft).toBe(300);
-      expect(list?.dataset.fadeStart).toBe("true");
-      expect(list?.dataset.fadeEnd).toBe("false");
-    } finally {
-      widths.mockRestore();
-      clients.mockRestore();
-      rects.mockRestore();
-    }
+  it("묶음이 없는 경로에서는 아무것도 그리지 않는다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/settings"]}><SiteContextualSubNav /></MemoryRouter>,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("옛 밑줄 줄·더보기 스타일시트는 남아 있지 않다", () => {
+    expect(() => readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8")).toThrow();
   });
 
   it("서브내비·스튜디오 라우트·홍보 스튜디오 CSS는 웹킷 블러 페어링·한국어 타이포·단일행 셀렉트·오버스크롤·저모션 계약을 지킨다", () => {
     const stripComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//gu, "");
     const sheets = [
-      ["site-contextual-subnav.css", resolve(__dirname, "./site-contextual-subnav.css")],
       ["studio-route.css", resolve(__dirname, "../styles/studio-route.css")],
       ["promo-studio.css", resolve(__dirname, "../../domains/creator/promo/promo-studio.css")],
     ] as const;

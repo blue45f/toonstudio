@@ -13,7 +13,6 @@ import {
 import { pickSpotlightWork } from "./showcase-spotlight-model";
 import { useShowcaseResource } from "./use-showcase-resource";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { listWorks, type WorkSummary } from "@/platform/creator-client";
 import { CoverImage } from "@/shared/components/cover-image";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -24,19 +23,6 @@ import Link from "@/shared/navigation/router-link";
 const TEXT_LINK = "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-fg-2 underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 const CARD_CLASS = "rounded-xl border border-line bg-card/85 p-3.5 sm:p-4";
 const COVER_CLASS = "h-[5.875rem] w-[4.625rem] shrink-0 overflow-hidden rounded-lg sm:h-[6.75rem] sm:w-[7.625rem]";
-
-export function ShowcaseHeader() {
-  const bt = useBilingual("ShowcaseSpotlight");
-  return (
-    <SitePageHeader
-      eyebrow={bt("작품 탐색", "Showcase")}
-      title={bt("마음에 드는 작품을 찾아보세요", "Find a work you'll love")}
-      description={bt("공개 작품과 작가를 둘러보고, 관심 있는 작품을 열어보세요", "Explore public works and creators, then open something you love")}
-      surface="plain"
-      className="mb-5"
-    />
-  );
-}
 
 /** 창작 참여 목적의 바로가기는 이름 있는 참여 영역에서 다시 찾을 수 있다. */
 export function ShowcaseShortcutLinks() {

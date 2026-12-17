@@ -25,29 +25,31 @@ describe("PolicyPage CSV & routerless URL filter", () => {
     expect(csv).toContain("제1조 (=목적)");
   });
 
-  it("문서 제목은 본문 글꼴·문서 머리 크기 단계로 그린다(표시 글꼴 0)", () => {
-    render(<TermsPage />);
+  it("문서 제목은 얇은 장면 띠의 h1 하나이고 조항 본문은 항목별 펼침이다", () => {
+    const { container } = render(<TermsPage />);
     const title = screen.getByRole("heading", { level: 1 });
-    expect(title.className).toContain("font-sans");
-    expect(title.className).toContain("text-[clamp(2rem,6vw,3.25rem)]");
-    expect(title.className).toContain("break-keep");
-    expect(title.className).not.toContain("font-display");
+    expect(title.textContent).toBe("이용약관");
+    expect(title.closest("header")?.className).toContain("scene-head");
+    expect(container.querySelectorAll("details.policy-clause").length).toBeGreaterThan(5);
   });
 
-  it("filters TermsPage clauses via ?q= and renders 44px controls on PrivacyPage", () => {
+  it("filters TermsPage clauses via ?q= and keeps copy/CSV inside the more menu on both pages", () => {
     window.history.replaceState(null, "", "/terms?q=제1조");
     const termsView = render(<TermsPage />);
 
     expect(screen.getByRole("heading", { name: "제1조 (목적)", level: 2 })).toBeTruthy();
-    expect(screen.getByTestId("policy-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("policy-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /정책 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /조항 목차 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("policy-clause-search"), { target: { value: "" } });
     expect(window.location.search).toBe("");
     termsView.unmount();
 
     render(<PrivacyPage />);
-    expect(screen.getByTestId("privacy-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("privacy-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /방침 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /조항 목차 CSV/ })).toBeTruthy();
   });
 });

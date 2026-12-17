@@ -32,8 +32,10 @@ describe("SupportPage CSV & URL filter", () => {
     );
 
     expect(screen.getByRole("status").textContent).toContain("1개의 해결 경로");
-    expect(screen.getByTestId("support-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("support-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /해결 경로 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /해결 경로 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByRole("searchbox", { name: "지원 항목 검색" }), {
       target: { value: "" },

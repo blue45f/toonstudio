@@ -6,13 +6,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVirtualSpaceMenuSheet } from "../StudioVirtualSpaceActionSheet";
 import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import { SpaceEmotePicker } from "./SpaceEmotePicker";
+import { SPACE_DOCK_MENU_GROUPS } from "./space-dock-model";
 import type { SpaceDockMenuItem, SpaceDockPopover } from "./space-dock-model";
-
-const MENU_GROUPS = {
-  work: ["작업", "Work"],
-  space: ["공간", "Space"],
-  help: ["도움", "Help"],
-} as const;
 
 /**
  * 모바일 5칸 도크: 리액션 · 참가자 · 작업 시작(가운데 강조) · 지도 · 더보기.
@@ -72,7 +67,7 @@ export const SpaceMobileDock = memo(function SpaceMobileDock({
         return {
           id: item.id, icon: <Icon size={18} aria-hidden />, labelKo: item.labelKo, labelEn: item.labelEn,
           descriptionKo: item.descriptionKo, descriptionEn: item.descriptionEn, active: item.active,
-          groupKo: MENU_GROUPS[item.group][0], groupEn: MENU_GROUPS[item.group][1],
+          groupKo: SPACE_DOCK_MENU_GROUPS[item.group][0], groupEn: SPACE_DOCK_MENU_GROUPS[item.group][1],
           disabledReasonKo: item.disabledReasonKo, disabledReasonEn: item.disabledReasonEn,
         };
       })}

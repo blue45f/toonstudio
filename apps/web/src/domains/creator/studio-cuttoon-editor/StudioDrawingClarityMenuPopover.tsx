@@ -1,8 +1,9 @@
-import { Ellipsis, Menu } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Ellipsis, Menu, MessageSquareText } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { areTooltipsEnabled, setTooltipsEnabled, subscribeTooltipPreference } from "@/shared/lib/tooltip-preference";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
 import type { StudioMainMenuGroup } from "../workspace/StudioMainMenu";
 import { StudioRowPopoverPortal } from "./StudioDrawingOptionsRowControls";
@@ -148,10 +149,23 @@ export function StudioDrawingClarityMenuPopover({
                 ))}
               </div>
             ) : null}
+            {drawer ? <StudioTooltipPreferenceToggle label={bt("이름표", "Labels")} /> : null}
             <StudioMainMenu groups={groups} presentation="quick" surface="action" ariaLabel={ariaLabel} />
           </div>
         </StudioRowPopoverPortal>
       ) : null}
     </>
+  );
+}
+
+/** 도구 이름표(마우스 0.4초·길게 누르기) 켜기/끄기. 앱 전체에 바로 적용한다. */
+function StudioTooltipPreferenceToggle({ label }: { readonly label: string }) {
+  const enabled = useSyncExternalStore(subscribeTooltipPreference, areTooltipsEnabled, () => true);
+  return (
+    <button type="button" role="switch" aria-checked={enabled} className="studio-drawing-menu-quick studio-drawing-menu-tooltip-toggle"
+      data-studio-tooltip-preference={enabled ? "on" : "off"} onClick={() => setTooltipsEnabled(!enabled)}>
+      <MessageSquareText size={20} strokeWidth={1.75} aria-hidden />
+      <span>{label}</span>
+    </button>
   );
 }

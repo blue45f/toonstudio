@@ -264,11 +264,8 @@ export function NowPage() {
 
   return (
     <ResourceLayout
-      title={bt("오늘의 영감", "Daily spark")}
-      intro={bt(
-        "매일 바뀌는 한 장면을 5컷 미션으로 그려 보세요. 저장·완주 기록은 이 브라우저에만 남아요.",
-        "Draw one new scene a day as a five-panel mission. Saves and streaks stay in this browser.",
-      )}
+      title={bt("지금", "Now")}
+      intro={bt("한 장면, 다섯 컷", "One scene, five panels")}
       width="wide"
       compact
     >

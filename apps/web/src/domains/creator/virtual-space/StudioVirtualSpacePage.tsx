@@ -27,6 +27,7 @@ import { SpaceChatInput } from "./hud/SpaceChatInput";
 import { SpaceContextSuggestion } from "./hud/SpaceContextSuggestion";
 import { SpaceCursorChatOverlay } from "./hud/SpaceCursorChatOverlay";
 import { SpaceDeadlineCountdownWidget } from "./hud/SpaceDeadlineCountdownWidget";
+import { SpaceCalmDock } from "./hud/SpaceCalmDock";
 import { SpaceDock } from "./hud/SpaceDock";
 import { SpaceEventBanner } from "./hud/SpaceEventBanner";
 import { SpaceFocusChip } from "./hud/SpaceFocusChip";
@@ -41,6 +42,7 @@ import { SpaceProximityStrip } from "./hud/SpaceProximityStrip";
 import { SpaceProximityVideo } from "./hud/SpaceProximityVideo";
 import { SpaceRequestToast } from "./hud/SpaceRequestToast";
 import { SpaceSidePanel } from "./hud/SpaceSidePanel";
+import { SpaceTapHint } from "./hud/SpaceTapHint";
 import { SpaceToasts } from "./hud/SpaceToasts";
 import { SpaceTownBanner } from "./hud/SpaceTownBanner";
 import { SpaceWorkLauncher } from "./hud/SpaceWorkLauncher";
@@ -55,6 +57,7 @@ import { VirtualSpaceStagePopovers, type SoloBoardTab } from "./hud/VirtualSpace
 import { emitSpaceStatusExtrasChange, spaceStatusOptionById, useSpaceStatusExtras, writeSpaceStatusUrgency, type SpaceStatusOption } from "./hud/space-dock-model";
 import { spaceHudChatHintBlocked, spaceHudShowsEventBanner } from "./hud/space-hud-priority";
 import { StudioP2pHuddleLauncher, StudioVirtualSpaceCustomizationPanel } from "./hud/space-lazy-panels";
+import { spaceCalmMoreItems } from "./hud/space-calm-more-items";
 import { spaceMoreItems } from "./hud/space-more-items";
 import { buildZeroWalkShortcuts, resolveSpaceDeepLinkZone, spaceZoneWorkItems, spaceZoneWorkKind, type ZeroWalkShortcutItem } from "./hud/space-zone-workflow";
 import { useSpaceAttentionLoss } from "./hud/use-space-attention-loss";
@@ -130,7 +133,6 @@ const CURSOR_COLORS = [
   "oklch(0.7 0.15 162)",
   "oklch(0.64 0.2 292)",
 ] as const;
-
 export function VirtualSpaceExperience({
   projectId, preparing, signedIn, publication, homeHeader, personal = false,
   initialAvatarIndexOverride, initialArtStyleOverride, nickname, onNicknameChange,
@@ -179,7 +181,6 @@ export function VirtualSpaceExperience({
   }, [authoringMode, location.pathname, location.search, navigate]);
   const preferences = useSpacePreferences({ initialArtStyle: initialArtStyleOverride, decorationScope, decorationOwner: privateActorId, notify });
   const { artStyle, characterCustomization, initialExperiencePreference, experiencePreference, selectExperiencePreference, spaceTheme, selectSpaceTheme, decorations, selectDecorations, placedFixtureRequests, selectPlacedFixtureRequests } = preferences;
-
   const initialPoint = useMemo(() => {
     const preferred = studioVirtualSpaceInitialPoint(fallbackIdentity);
     if (initialExperiencePreference.startLocation === "lobby") return studioWorldSpawn(DEFAULT_STUDIO_WORLD_MANIFEST, "lobby").point;
@@ -191,7 +192,6 @@ export function VirtualSpaceExperience({
   const selfRef = useRef(snapshot.self);
   const peersRef = useRef(snapshot.peers);
   useEffect(() => { selfRef.current = snapshot.self; peersRef.current = snapshot.peers; }, [snapshot.peers, snapshot.self]);
-
   const mergedPlacedFixtures = useStudioVirtualSpacePeerFixtures({ controllerRef, snapshot, selfSessionId: fallbackIdentity, localRequests: placedFixtureRequests });
   const { chatOpen, setChatOpen, chatSnapshot, chatTypingNames, sendSpaceChat, sendSpaceChatTyping, sendChatMessage, setChatTyping } = useStudioSpaceChat({ snapshot, setSnapshot, controllerRef, nickname });
   const statusExtras = useSpaceStatusExtras();
@@ -200,7 +200,6 @@ export function VirtualSpaceExperience({
     controllerRef.current?.setTyping(typing);
     setSnapshot((cur) => (cur.self.typing === (typing || undefined) ? cur : { ...cur, self: (selfRef.current = Object.freeze({ ...cur.self, typing: typing || undefined })) }));
   }, [setChatTyping]);
-
   const [activity, setActivity] = useState<StudioVirtualSpaceActivity>("available");
   const [avatarIndex, setAvatarIndex] = useState(initialAvatarIndex);
   const { save: persistAvatarChoice, status: avatarSaveStatus, retry: retryAvatarChoice } = useStudioVirtualAvatarPersistence();
@@ -224,8 +223,8 @@ export function VirtualSpaceExperience({
   });
   const desktopDockRef = useRef<HTMLDivElement>(null);
   const mobileDockRef = useRef<HTMLElement>(null);
+  const [toolsExpanded, setToolsExpanded] = useState(false); // 첫 화면은 공간 + 도구 넷(말하기·몸짓·초대·⋯)
   useSpaceDockClearance(desktop ? desktopDockRef : mobileDockRef);
-
   const engineBridge = useMemo(() => new StudioVirtualSpaceEngineBridge(), []);
   const userZoom = useSpaceUserZoom(engineBridge.userZoom);
   const buildPlacement = useSpaceBuildPlacement({ bridge: engineBridge, requests: placedFixtureRequests, onRequestsChange: selectPlacedFixtureRequests });
@@ -616,8 +615,10 @@ export function VirtualSpaceExperience({
       onHostAction={dispatchHostAction} onOpenInvite={() => { void reissueInvite(false); overlays.setInviteOpen(true); }} onOpenAvatarCustomize={() => overlays.setPanel("build")}
       peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
   );
+  const calmMoreItems = spaceCalmMoreItems({ base: moreItems, toolsExpanded, mapOpen: overlays.mapOpen, desktop, media: dockMedia, onToggleTools: () => { overlays.setDockPopover(null); setToolsExpanded((c) => !c); },
+    onCharacter: () => overlays.setPanel("build"), onToggleMap: overlays.toggleMap, onExit: exitSpace });
   return (
-    <div
+    <div data-space-hud={toolsExpanded ? "full" : "calm"}
       data-testid="virtual-space-stage-root"
       className="space-hud" data-own-control-size="true" data-studio-live-shell="true" data-studio-personal-space={personal || undefined}
       data-route-ready="studio-live-space" data-hud-layout={desktop ? "desktop" : "mobile"} data-panel-open={overlays.panel ? "true" : undefined}
@@ -662,6 +663,7 @@ export function VirtualSpaceExperience({
       <SpaceHudLayout
         topLeft={
           <>
+            {toolsExpanded ? <>
             <SpaceLocationChip spaceName={spaceName} zone={locationZone} compact={touch} connection={personal ? null : connection} onExit={touch ? exitSpace : undefined}
               pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null} onQuickAction={touch ? handleAtelierPulseAction : undefined}
               onOpenSearch={touch ? () => { overlays.setDockPopover(null); overlays.setSearchOpen(true); } : undefined} />
@@ -682,6 +684,7 @@ export function VirtualSpaceExperience({
               {homeHeader}
               {worldRuntime.worldReady && startGuideOpen ? renderOfficeStart(false, () => setStartGuideOpen(false)) : null}
               {worldRuntime.worldReady && overlays.tourOpen ? <StudioVirtualSpaceMiniTour progress={overlays.tourProgress} touch={touch} onDone={overlays.finishMiniTour} /> : null}
+            </> : worldRuntime.worldReady && overlays.tourOpen ? <SpaceTapHint moved={overlays.tourProgress.moved} onDone={() => overlays.finishMiniTour(true)} /> : null}
               <StudioVirtualSpaceSilentZoneBadge zone={socialAndMedia.silentZone.zone} mutedByZone={socialAndMedia.silentZone.mutedByZone} />
             </>
           }
@@ -710,7 +713,7 @@ export function VirtualSpaceExperience({
               <SpaceToasts toasts={toasts} onDismiss={dismissToast} />
             </>
           }
-          topRight={worldRuntime.worldReady && desktop ? <SpaceMinimap manifest={worldRuntime.worldManifest} self={snapshot.self} people={minimapPeople} currentRoomId={locationZone.roomId} expanded={overlays.minimapExpanded} hideFullButton onToggleExpanded={() => overlays.setMinimapExpanded((c) => !c)} onOpenFull={overlays.toggleMap} onMoveTo={worldRuntime.queuePathTo} destination={moveDestinationState} highlightRoomIds={spaceRole.preset.roomIds} /> : null}
+          topRight={toolsExpanded && worldRuntime.worldReady && desktop ? <SpaceMinimap manifest={worldRuntime.worldManifest} self={snapshot.self} people={minimapPeople} currentRoomId={locationZone.roomId} expanded={overlays.minimapExpanded} hideFullButton onToggleExpanded={() => overlays.setMinimapExpanded((c) => !c)} onOpenFull={overlays.toggleMap} onMoveTo={worldRuntime.queuePathTo} destination={moveDestinationState} highlightRoomIds={spaceRole.preset.roomIds} /> : null}
           bottomCenter={
             <>
               <div className="space-hud__prompts">
@@ -724,9 +727,12 @@ export function VirtualSpaceExperience({
                 {worldRuntime.worldReady && !authoringMode ? <SpaceFocusChip session={focusSession} now={focusNow} onPause={pauseFocusSession} onResume={resumeFocusSession} onStop={stopFocusSession} onCompleteNow={completeFocusSprintNow} onEmote={emote} /> : null}
                 {worldRuntime.worldReady && !authoringMode && activeSuggestion ? <SpaceContextSuggestion suggestion={activeSuggestion} onAccept={acceptSuggestion} onDismiss={dismissSuggestion} /> : null}
                 {worldRuntime.worldReady ? <SpaceInteractPrompt target={interactTarget} touch={touch} onActivate={() => { if (currentInteraction) engineBridge.requestInteract(); else if (promptNpc?.interaction) handleEngineNpcInteract(promptNpc.interaction, promptNpc.npc); }} /> : null}
-                {worldRuntime.worldReady && !desktop ? <SpaceChatInput blocked={spaceHudChatHintBlocked({ surfaceOpen: blockingOpenRef.current || overlays.panel !== null || overlays.dockPopover !== null || overlays.mapOpen || overlays.helpOpen, chatPanelOpen: chatOpen, touch })} touch={touch} onTypingChange={onChatInputChange} onSend={sendChatMessage} onClosed={() => engineBridge.focusWorld()} /> : null}
+                {toolsExpanded && worldRuntime.worldReady && !desktop ? <SpaceChatInput blocked={spaceHudChatHintBlocked({ surfaceOpen: blockingOpenRef.current || overlays.panel !== null || overlays.dockPopover !== null || overlays.mapOpen || overlays.helpOpen, chatPanelOpen: chatOpen, touch })} touch={touch} onTypingChange={onChatInputChange} onSend={sendChatMessage} onClosed={() => engineBridge.focusWorld()} /> : null}
               </div>
-              {desktop ? (
+              {!toolsExpanded ? (
+                <SpaceCalmDock popover={overlays.dockPopover} moreItems={calmMoreItems} dockRef={mobileDockRef} onPopover={overlays.setDockPopover} onEmote={emote}
+                  onTalk={() => { overlays.setDockPopover(null); setChatOpen(true); }} onInvite={() => { overlays.setDockPopover(null); void reissueInvite(false); overlays.setInviteOpen(true); }} />
+              ) : desktop ? (
                 <SpaceDock personal={personal} stageKind={stageKind} artStyle={artStyle} self={selfDock} media={dockMedia} panel={overlays.panel} mapOpen={overlays.mapOpen} peopleBadge={peopleBadge} popover={overlays.dockPopover} moreItems={moreItems} workLauncher={workLauncher} panelId={SIDE_PANEL_ID} dockRef={desktopDockRef}
                   proximityRange={socialAndMedia.proximityScope.proximityRange} onProximityRange={socialAndMedia.proximityScope.setProximityRange} statusExpiryMinutes={socialAndMedia.proximityScope.statusExpiryMinutes} onStatusExpiry={socialAndMedia.proximityScope.setStatusExpiryMinutes}
                   onPopover={overlays.setDockPopover} onStatus={setPresenceStatus} onEditCharacter={() => overlays.setPanel("build")} onEmote={emote} onTogglePanel={overlays.togglePanel} onToggleMap={overlays.toggleMap} onExit={exitSpace} />
@@ -736,7 +742,7 @@ export function VirtualSpaceExperience({
               )}
             </>
           }
-          bottomEnd={touch && worldRuntime.worldReady && experiencePreference.controlMode !== "tap" ? <div className="space-joystick" data-handedness={experiencePreference.handedness} data-space-interactive="true"><StudioVirtualSpaceJoystick mode={experiencePreference.controlMode} onVectorChange={(v) => engineBridge.setJoystick(v)} /></div> : worldRuntime.worldReady ? <SpaceZoomControls store={engineBridge.userZoom} compact onPointerUse={() => engineBridge.focusWorld()} /> : null}
+          bottomEnd={!toolsExpanded ? null : touch && worldRuntime.worldReady && experiencePreference.controlMode !== "tap" ? <div className="space-joystick" data-handedness={experiencePreference.handedness} data-space-interactive="true"><StudioVirtualSpaceJoystick mode={experiencePreference.controlMode} onVectorChange={(v) => engineBridge.setJoystick(v)} /></div> : worldRuntime.worldReady ? <SpaceZoomControls store={engineBridge.userZoom} compact onPointerUse={() => engineBridge.focusWorld()} /> : null}
           rightPanel={
             <SpaceSidePanel id={SIDE_PANEL_ID} panel={overlays.panel} personal={personal} desktop={desktop} onSelect={overlays.setPanel} onClose={overlays.closePanel} keepAlive={sidePanelKeepAlive}>
               <Suspense fallback={<p role="status">{bt("패널 불러오는 중…", "Loading panel…")}</p>}>
@@ -763,7 +769,7 @@ export function VirtualSpaceExperience({
         />
 
         <VirtualSpaceStagePopovers
-          projectId={projectId} personal={personal} touch={touch} worldReady={worldRuntime.worldReady} authoringMode={authoringMode} builtinKind={builtin?.kind ?? null}
+          projectId={projectId} personal={personal} touch={touch} calmHud={!toolsExpanded} worldReady={worldRuntime.worldReady} authoringMode={authoringMode} builtinKind={builtin?.kind ?? null}
           stageKind={stageKind} artStyle={artStyle} worldManifest={worldRuntime.worldManifest} roomById={roomById} locationZoneRoomId={locationZone.roomId}
           snapshot={snapshot} chatSnapshot={chatSnapshot} chatOpen={chatOpen} setChatOpen={setChatOpen} chatTypingNames={chatTypingNames} sendSpaceChat={sendSpaceChat}
           sendSpaceChatTyping={sendSpaceChatTyping} onChatInputChange={onChatInputChange} engineBridge={engineBridge} overlays={overlays} minimapPeople={minimapPeople}

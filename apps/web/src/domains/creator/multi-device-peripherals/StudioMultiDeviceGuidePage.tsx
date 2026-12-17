@@ -6,15 +6,15 @@
  * - 쉬운 순 -> 고급 순 5종 기기 카드 + 가상 풋 페달·MIDI 다이얼 샌드박스 + 실제 하드웨어 커맨드 버스 연동.
  */
 
-import { Download, Link2 } from "lucide-react";
+import { Download, Link2, Watch } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
-import { useInRouterContext } from "react-router-dom";
 
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { copyText } from "@/shared/lib/copy-text";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import Link from "@/shared/navigation/router-link";
 
 import {
   dispatchStudioHardwareCommand,
@@ -74,6 +74,8 @@ import {
 } from "./peripheral-bus-adapters";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
+import "./devices-guide.css";
+
 export interface StudioMultiDeviceGuidePageProps {
   readonly probeEnvOverride?: BrowserHardwareProbeEnv;
 }
@@ -82,6 +84,11 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioMultiDeviceGuidePage", ko, en);
 
 const INITIAL_SESSION_ANCHOR_MS = 1_760_000_000_000;
+const CAPABILITY_BADGE: Readonly<Record<string, string>> = {
+  ready: "border-good bg-good-soft text-good",
+  "tap-to-grant-permission": "border-accent bg-accent-soft text-accent",
+};
+const CAPABILITY_BADGE_FALLBACK = "border-line bg-warning-soft text-warn";
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const PRESET_BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
 const PRESET_BTN_ACTIVE = `${PRESET_BTN_BASE} border-accent bg-accent text-on-accent`;
@@ -111,7 +118,6 @@ function resolveRuntimeOrigin(): string {
 export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDeviceGuidePageProps): ReactElement {
   useBilingualI18nRevision();
   const uid = useId();
-  const inRouter = useInRouterContext();
   const initialUrl = readMultiDeviceUrlState(typeof window !== "undefined" ? window.location.search : "");
   const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -421,105 +427,86 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
     );
   };
 
+  const moreItems: MoreItem[] = [
+    {
+      id: "copy-keymap",
+      label: copiedLink ? bi("단축키 링크 복사됨", "Copied link") : bi("단축키 링크 복사", "Copy keymap link"),
+      icon: Link2,
+      onSelect: () => void handleCopyKeymapLink(),
+    },
+    { id: "csv", label: bi("단축키·호환성 CSV", "Export keymap CSV"), icon: Download, onSelect: handleExportKeymapCsv },
+  ];
+
   return (
     <div data-route-ready="true" className="min-h-dvh bg-canvas py-3 text-fg sm:py-5">
       <Container className="space-y-3 sm:space-y-4">
-        <section aria-labelledby={`${uid}-hero-title`} className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
-          <div className="space-y-1.5">
-            <h1 id={`${uid}-hero-title`} className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]">
-              {bi("보조 기기 연결", "Companion devices")}
-            </h1>
-            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              {bi(
-                "지금 쓰는 브라우저에서 권한 요청 없이 쓸 수 있는 기기를 확인하고, 가상 페달·다이얼로 단축키를 먼저 맞춰 보세요.",
-                "See which devices work in this browser without permission prompts, and set up shortcuts with a virtual pedal and dial first.",
-              )}
+        <SceneHead
+          scene="screens"
+          size="hero"
+          title={bi("기기", "Devices")}
+          titleId={`${uid}-hero-title`}
+          action={{ label: bi("연결", "Connect"), href: "/watch", icon: Watch }}
+          more={moreItems}
+          moreLabel={bi("더보기", "More")}
+        >
+          <p data-devices-capability-card="true" className="devices-status">
+            <strong>{report.headlineSummaryKo}</strong>
+          </p>
+        </SceneHead>
+
+        {report.safariLimitationNoticeKo ? (
+          <div role="status" data-safari-notice="" className="rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]">
+            {report.safariLimitationNoticeKo}
+          </div>
+        ) : null}
+
+        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={selectDeviceFocusGroup} />
+
+        <details className="devices-fold">
+          <summary>{bi("단축키 프리셋", "Keymap presets")}</summary>
+          <div className="devices-fold__body flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
+            {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
+              const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
+              return (
+                <button
+                  key={presetId}
+                  type="button"
+                  aria-pressed={activePresetId === presetId}
+                  className={activePresetId === presetId ? PRESET_BTN_ACTIVE : PRESET_BTN_IDLE}
+                  onClick={() => handleApplyPreset(presetId)}
+                >
+                  {preset.labelKo}
+                </button>
+              );
+            })}
+          </div>
+        </details>
+
+        <details data-devices-capability-disclosure="true" className="devices-fold">
+          <summary>{bi("지금 이 브라우저에서 되는 것", "What works in this browser")}</summary>
+          <div className="devices-fold__body">
+            <p className="tabular-nums text-xs text-fg-3 [word-break:keep-all]">
+              {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"} · 최근 입력: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "대기"}
             </p>
-          </div>
-
-          <div data-devices-capability-card="true" className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5">
-            <div className="flex flex-col items-stretch gap-2.5 text-xs text-fg-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-0.5 sm:flex-1">
-                <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
-                <p className="tabular-nums text-fg-3 [word-break:keep-all]">
-                  {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"} · 최근 입력: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "대기"}
-                </p>
-              </div>
-              {inRouter ? (
-                <Link href="/watch" className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`} data-devices-watch-link="true">
-                  {bi("스마트워치 연결", "Connect a smartwatch")}
-                </Link>
-              ) : (
-                <a href="/watch" className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`} data-devices-watch-link="true">
-                  {bi("스마트워치 연결", "Connect a smartwatch")}
-                </a>
-              )}
-            </div>
-
-            <details open={false} data-devices-capability-disclosure="true" className="mt-2 border-t border-line pt-1.5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
-                <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">세부 호환성 펼치기</span>
-              </summary>
-
-              <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {report.capabilityList.map((cap) => (
-                  <div key={cap.id} data-capability-id={cap.id} className="rounded-lg border border-line bg-card p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-fg [word-break:keep-all]">{cap.labelKo}</span>
-                      <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
-                        {cap.badgeTextKo}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {report.capabilityList.map((cap) => (
+                <div key={cap.id} data-capability-id={cap.id} className="rounded-lg border border-line bg-card p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-fg [word-break:keep-all]">{cap.labelKo}</span>
+                    <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${CAPABILITY_BADGE[cap.status] ?? CAPABILITY_BADGE_FALLBACK}`}>
+                      {cap.badgeTextKo}
+                    </span>
                   </div>
-                ))}
-              </div>
-            </details>
-          </div>
-
-          {report.safariLimitationNoticeKo ? (
-            <div role="status" data-safari-notice="" className="mt-2.5 rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]">
-              {report.safariLimitationNoticeKo}
-            </div>
-          ) : null}
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
-              {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
-                const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
-                return (
-                  <button
-                    key={presetId}
-                    type="button"
-                    aria-pressed={activePresetId === presetId}
-                    className={activePresetId === presetId ? PRESET_BTN_ACTIVE : PRESET_BTN_IDLE}
-                    onClick={() => handleApplyPreset(presetId)}
-                  >
-                    {preset.labelKo}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={PRESET_BTN_IDLE} onClick={() => void handleCopyKeymapLink()}>
-                <Link2 size={14} aria-hidden="true" />
-                {copiedLink ? bi("단축키 링크 복사됨", "Copied link") : bi("단축키 링크 복사", "Copy keymap link")}
-              </button>
-              <button type="button" className={PRESET_BTN_IDLE} onClick={handleExportKeymapCsv}>
-                <Download size={14} aria-hidden="true" />
-                {bi("단축키·호환성 CSV", "Export keymap CSV")}
-              </button>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
+                </div>
+              ))}
             </div>
           </div>
-        </section>
+        </details>
 
-        <details className="rounded-2xl border border-line bg-card px-5 py-3 shadow-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
-            <span>{bi("연결 방법 영상 · 내 PC로 AI 돌리기", "How-to video · Run AI on your own PC")}</span>
-            <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-fg-3">펼쳐 보기</span>
-          </summary>
-          <div className="mt-4 space-y-4">
+        <details className="devices-fold">
+          <summary>{bi("연결 방법 영상 · 내 PC로 AI 돌리기", "How-to video · Run AI on your own PC")}</summary>
+          <div className="devices-fold__body space-y-4">
             <PageMotionExplainerBanner
               id="devices-motion-guide"
               locale="ko"
@@ -539,8 +526,6 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
             <HomeGpuLocalAiOffloadCard />
           </div>
         </details>
-
-        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={selectDeviceFocusGroup} />
 
         <section id="devices-guide-cards" aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid scroll-mt-20 gap-4 xl:grid-cols-2">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (

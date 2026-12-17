@@ -183,7 +183,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ].map((path) => asset + path), "/apps/web/public/vrm/LICENSES.md",
     "/tests/benchmarks/results/app-startup-perf.json", "/tests/benchmarks/results/i18n-fix.json"],
     "studio-foundation": [
-      ...["production-v2", "living-world", "drawn-characters-v1", "ambient-audio", "npc-cast-v1", "npc-cast-v2", "npc-cast-v3", "npc-cast-v4", "characters-lpc-v1", "portraits-v1", "art-v4", "style-packs", "style-packs-v5", "living-town-v6", "imagegen25-v7", "experience-v8", "cinematic-v9", "world-v2", "office-cast-v2", "office-themes-v1"].map((id) => `${asset}virtual-studio/${id}/`),
+      ...["production-v2", "living-world", "drawn-characters-v1", "ambient-audio", "npc-cast-v1", "npc-cast-v2", "npc-cast-v3", "npc-cast-v4", "characters-lpc-v1", "portraits-v1", "art-v4", "style-packs", "style-packs-v5", "living-town-v6", "imagegen25-v7", "experience-v8", "cinematic-v9", "world-v2", "office-cast-v2", "office-cast-harbor", "office-themes-v1"].map((id) => `${asset}virtual-studio/${id}/`),
       `${asset}virtual-studio/art-v4-manifest.json`, `${asset}studio/props/`,
       `${asset}studio/vibrant-sprites/`,
       `${asset}virtual-studio/toon-office-v1/characters/`, `${asset}studio/illustration-20260926/`,

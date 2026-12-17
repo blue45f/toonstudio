@@ -1,6 +1,5 @@
 import {
   Accessibility,
-  ArrowRight,
   Bot,
   Copyright,
   Database,
@@ -13,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { LEGAL_DOCUMENTS, type LegalDocumentEntry } from "./legal-documents";
+import "./legal-scene.css";
 import "./policy-page.css";
 
 import {
@@ -115,41 +115,29 @@ export function LegalDocAnchor({ id, label }: { id: string; label: string }) {
   );
 }
 
-/** 관련 문서 이동: 법무·신뢰 문서군 안에서 현재 문서를 뺀 나머지를 하단에 연결한다. */
+/** 관련 문서 이동: 법무·신뢰 문서군 안에서 현재 문서를 뺀 나머지를 이름표만으로 펼쳐 둔다. */
 export function LegalRelatedDocs({ currentHref }: { currentHref: string }) {
   useBilingualI18nRevision();
   const related = LEGAL_DOCUMENTS.filter((doc) => doc.href !== currentHref);
   return (
-    <section aria-labelledby="legal-related-docs-title" className="mt-12 border-t border-line pt-8">
-      <h2 id="legal-related-docs-title" className="font-display text-lg font-bold text-fg">
-        {bi("관련 문서", "Related documents")}
-      </h2>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {related.map((doc) => {
-          const Icon = DOCUMENT_ICONS[doc.id];
-          const name = bi(doc.name.ko, doc.name.en);
-          return (
-            <li key={doc.id} className="min-w-0">
-              {/* 정책 문서와 같은 정적 문서 이동이라 라우터 Link가 아닌 기본 앵커를 쓴다 (라우터 밖 렌더에서도 동작). */}
-              <a
-                href={doc.href}
-                className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-card/40 p-4 transition hover:border-line-strong hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-accent">
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1 font-bold text-fg">
-                    {name}
-                    <ArrowRight size={13} className="shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </span>
-                  <span className="mt-1 block text-sm leading-6 text-fg-2">{bi(doc.summary.ko, doc.summary.en)}</span>
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <details className="legal-fold">
+      <summary>{bi("관련 문서", "Related")}</summary>
+      <section aria-labelledby="legal-related-docs-title">
+        <h2 id="legal-related-docs-title" className="sr-only">{bi("관련 문서", "Related documents")}</h2>
+        <ul className="legal-fold__list">
+          {related.map((doc) => {
+            const Icon = DOCUMENT_ICONS[doc.id];
+            const name = bi(doc.name.ko, doc.name.en);
+            return (
+              <li key={doc.id}>
+                <Icon size={18} aria-hidden="true" />
+                {/* 정책 문서와 같은 정적 문서 이동이라 라우터 Link가 아닌 기본 앵커를 쓴다 (라우터 밖 렌더에서도 동작). */}
+                <a href={doc.href} className="inline-flex min-h-11 items-center">{name}</a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </details>
   );
 }

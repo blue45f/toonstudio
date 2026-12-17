@@ -19,6 +19,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function openMoreItem(name: string | RegExp) {
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(more);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => {
   it("parses area params, filters categories, and escapes formulas in CSV", () => {
     const ids = FEATURE_OVERVIEW_CATEGORIES.map((c) => c.id);
@@ -56,14 +63,16 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
     }
     fireEvent.change(field, { target: { value: "원고 검수" } });
     expect(container.querySelector('a[href="/studio/publish"]')).toBeTruthy();
-    fireEvent.click(screen.getByTestId("features-overview-copy-link"));
+    fireEvent.click(await openMoreItem("검색 주소 복사"));
     const manual = await screen.findByRole("textbox", { name: /직접 복사/u }) as HTMLInputElement;
     const url = new URL(manual.value);
     expect(url.searchParams.get("q")).toBe("원고 검수");
     expect(url.searchParams.has("tracking")).toBe(false);
     fireEvent.change(field, { target: { value: "no-such-tool-1234" } });
     expect(screen.getByText(/일치하는 기능이 없어요/u)).toBeTruthy();
-    expect(screen.getByTestId("features-overview-export-csv").hasAttribute("disabled")).toBe(true);
+    const csvItem = await openMoreItem("검색 결과 CSV 받기");
+    expect(csvItem.hasAttribute("disabled") || csvItem.getAttribute("aria-disabled") === "true" || csvItem.hasAttribute("data-disabled")).toBe(true);
+    fireEvent.keyDown(csvItem, { key: "Escape" });
     expect(screen.queryByRole("navigation", { name: "영역 바로가기" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "검색 초기화" }));
     expect(field.value).toBe("");
@@ -96,16 +105,11 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
     expect(area.className).toContain("min-h-11");
     expect(screen.queryByRole("navigation", { name: "영역 바로가기" })).toBeNull();
 
-    const copyBtn = screen.getByTestId("features-overview-copy-link");
-    const exportBtn = screen.getByTestId("features-overview-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.click(await openMoreItem("검색 주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain(`area=${targetId}`);
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(await openMoreItem("검색 결과 CSV 받기"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

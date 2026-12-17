@@ -1,4 +1,5 @@
 import { PlayComicGuide } from "./PlayComicGuide";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
 import { ArrowLeft, ArrowRight, Check, Clock3, Download, Heart, Link2, Search, Shuffle, Trophy, X } from "lucide-react";
@@ -135,14 +136,8 @@ export function PlayPage() {
   }
   return <Container className="play-page">
     {activeId && <div className="play-warning" role="status">{playStatusText("play.status.page.contentNotFound", "선택한 콘텐츠를 찾지 못했어요. 아래에서 다른 창작 도구를 골라 주세요.")}</div>}
-    <section className="play-hero" aria-labelledby="play-title">
-      <div className="play-hero-copy"><h1 ref={headingRef} tabIndex={-1} id="play-title">놀다 보면,<br />다음 컷이 떠오른다.</h1>
-        <p>잘 그리려는 마음은 잠시 내려놓고.<br />선을 긋고, 색을 고르고, 이야기를 굴려 보세요.<br />작은 놀이가 나만의 작품으로 이어지는 창작 놀이터.</p>
-        <div className="play-actions"><button type="button" className="play-button primary large min-h-11" onClick={() => openGame("sketch-sprint", today)}>오늘의 드로잉 시작 <ArrowRight size={18} /></button><a className="play-text-link min-h-11 inline-flex items-center px-1" style={{ minHeight: "44px" }} href="#play-library">모든 콘텐츠 둘러보기 ↓</a></div>
-        <div className="play-hero-notes"><span>로그인 없이 시작</span><span>창작 도구 {PLAY_GAMES.filter((game) => game.localOnly).length}종</span><span>브라우저에서 직접 창작</span></div>
-      </div>
-      <div className="play-hero-art"><PlayArtwork kind="hero" /><span className="play-art-caption">한 번의 낙서가, 이야기의 시작.</span></div>
-    </section>
+    <SceneHead scene="arcade" title="놀이" titleId="play-title" action={{ label: "시작", icon: ArrowRight, onSelect: () => openGame("sketch-sprint", today) }} more={[{ label: "모든 놀이", href: "#play-library" }]} moreLabel="더보기" />
+    <p className="mt-2 text-sm text-fg-3">로그인 없이 · 이 브라우저에서</p>
     <PlayComicGuide cast={cast} onChange={changeCast} />
     <section className="play-daily-row" aria-label="오늘의 창작과 내 기록">
       <div className="play-daily"><div className="play-daily-label"><span className="play-eyebrow">오늘의 제시어</span><time dateTime={today}>{today.replaceAll("-", ".")} · 한국 표준시</time></div><div className="play-daily-body"><div><h2>{daily[0]}</h2><p>{daily[1]}</p></div><button className="play-button min-h-11" type="button" onClick={() => openGame("sketch-sprint", today)}>{dailyDone ? <Check size={16} /> : <Clock3 size={16} />}{dailyDone ? "다시 그려 보기" : "60초 도전"}</button></div></div>

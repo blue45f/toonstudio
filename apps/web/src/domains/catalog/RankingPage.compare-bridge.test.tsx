@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -8,18 +8,11 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { RankingPage, RankingTopThreeSpotlight } from "./RankingPage";
 
-const shareSpy = vi.hoisted(() => ({ lastPath: "" }));
 vi.mock("@/shared/components/ranking-board", () => ({
   RankingBoard: () => <div data-testid="ranking-board" />,
 }));
 vi.mock("@/shared/components/ranking-method", () => ({
   RankingMethod: () => <p>산식 본문</p>,
-}));
-vi.mock("@/shared/components/share-page-button", () => ({
-  SharePageButton: ({ path, label }: { path: string; label?: string }) => {
-    shareSpy.lastPath = path;
-    return <button type="button">{label ?? "공유"}</button>;
-  },
 }));
 
 function makeRanked(rank: number, slug: string, title: string, score: number): RankedTitle {
@@ -60,7 +53,6 @@ function makeRanked(rank: number, slug: string, title: string, score: number): R
 afterEach(() => {
   cleanup();
   useI18n.setState({ lang: "ko" });
-  shareSpy.lastPath = "";
 });
 
 describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보존", () => {
@@ -81,14 +73,19 @@ describe("RankingPage 1·2위 맞비교 브리지 및 필터 공유 경로 보�
     expect(compareLink.getAttribute("href")).toBe("/compare?a=moon-blade&b=star-harbor");
   });
 
-  it("?axis=rating&platform=naver-webtoon 진입 시 공유 단추에 현재 축·플랫폼 쿼리를 그대로 전달한다", () => {
+  it("?axis=rating&platform=naver-webtoon 진입 시 공유는 현재 축·플랫폼 쿼리를 그대로 복사한다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
     render(
       <MemoryRouter initialEntries={["/ranking?axis=rating&platform=naver-webtoon"]}>
         <RankingPage />
       </MemoryRouter>,
     );
 
-    expect(shareSpy.lastPath).toBe("/ranking?axis=rating&platform=naver-webtoon");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "랭킹 공유" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/\/ranking\?axis=rating&platform=naver-webtoon$/u);
   });
 
   it("영문(en) 모드에서 1·2위 비교 브리지에 한글이 섞이지 않는다", () => {

@@ -35,6 +35,7 @@ vi.mock("@/shared/catalog/catalog-static", () => ({
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   translateBilingualValueForActiveLocale: (_scope: string, ko: unknown) => ko,
   useBilingualI18nRevision: () => undefined,
+  useBilingual: () => (ko: string) => ko,
 }));
 
 function renderShowcase(props?: Partial<Parameters<typeof PwaInstallShowcase>[0]>) {
@@ -66,9 +67,9 @@ describe("PwaInstallShowcase", () => {
     });
   });
 
-  it("제목과 4개 기능 카드를 렌더링한다", () => {
+  it("제목과 접힌 4개 기능 카드를 렌더링한다", () => {
     renderShowcase();
-    expect(screen.getByText("툰스튜디오를 앱으로 설치하세요")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "설치" })).toBeTruthy();
     expect(screen.getByText("오프라인에서도 그리기")).toBeTruthy();
     expect(screen.getByText("홈 화면에서 바로 열기")).toBeTruthy();
     expect(screen.getByText("전체화면 캔버스")).toBeTruthy();
@@ -89,7 +90,7 @@ describe("PwaInstallShowcase", () => {
     const onClose = vi.fn();
     const { requestPwaInstall } = await import("@/shared/lib/pwa-install-store");
     renderShowcase({ onInstalled, onClose });
-    fireEvent.click(screen.getByRole("button", { name: "앱 설치하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "앱 설치" }));
     expect(requestPwaInstall).toHaveBeenCalledTimes(1);
   });
 
@@ -97,7 +98,7 @@ describe("PwaInstallShowcase", () => {
     const { requestPwaInstall } = await import("@/shared/lib/pwa-install-store");
     vi.mocked(requestPwaInstall).mockResolvedValue("dismissed");
     renderShowcase();
-    fireEvent.click(screen.getByRole("button", { name: /앱 설치하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: /앱 설치/ }));
     expect(await screen.findByText(/설치가 취소됐어요/)).toBeTruthy();
   });
 
@@ -105,7 +106,7 @@ describe("PwaInstallShowcase", () => {
     const { requestPwaInstall } = await import("@/shared/lib/pwa-install-store");
     vi.mocked(requestPwaInstall).mockResolvedValue("manual");
     renderShowcase();
-    fireEvent.click(screen.getByRole("button", { name: /앱 설치하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: /앱 설치/ }));
     expect(await screen.findByText(/기기별 설치 방법을 따라 주세요/)).toBeTruthy();
   });
 

@@ -23,17 +23,8 @@
 @media print {
   .policy-page__progress { display: none !important; }
 }
-@media (width < 1024px) {
-  .policy-page__layout { max-width: 48rem; }
-  .policy-page__toc nav { max-height: 17rem; }
-}
 @media print {
   .policy-page { max-width: none !important; padding: 0 !important; }
   .policy-page__summary,
-  .policy-page__toc { break-inside: avoid; }
-  .policy-page__print { display: none !important; }
-  .policy-page__layout { display: block !important; }
-  .policy-page__toc { margin-bottom: 2rem; }
-  .policy-page__toc nav { max-height: none !important; overflow: visible !important; }
   .policy-page__article section { break-inside: avoid-page; }
 }

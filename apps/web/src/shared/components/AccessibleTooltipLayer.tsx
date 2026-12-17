@@ -1,3 +1,4 @@
+import { areTooltipsEnabled } from "@/shared/lib/tooltip-preference";
 import {
   useEffect,
   useId,
@@ -23,8 +24,9 @@ type TooltipSource = Readonly<{
   reducedMotion: boolean;
 }>;
 
-const SHOW_DELAY_MS = 360;
-const WARM_SHOW_DELAY_MS = 90;
+// 처음에는 0.4초 기다리고, 한 번 뜬 뒤 옆 단추로 옮기면 바로 띄운다.
+const SHOW_DELAY_MS = 400;
+const WARM_SHOW_DELAY_MS = 0;
 const HIDE_DELAY_MS = 120;
 const EXIT_DURATION_MS = 100;
 const VIEWPORT_PADDING = 10;
@@ -101,6 +103,7 @@ function isCoarseOrMobileViewport(): boolean {
 }
 
 function isTooltipSuppressedTarget(eventTarget: EventTarget | null): boolean {
+  if (!areTooltipsEnabled()) return true;
   return eventTarget instanceof Element && eventTarget.closest(EXCLUDED_SURFACE_SELECTOR) !== null;
 }
 

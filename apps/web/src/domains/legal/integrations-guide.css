@@ -29,39 +29,6 @@
   overflow-wrap: break-word;
 }
 
-.ig-hero {
-  position: relative;
-  border-block-end: 1px solid var(--ig-border);
-  padding-block: clamp(0.95rem, 2vw, 1.75rem);
-}
-.ig-hero h1 {
-  color: var(--folio-ink);
-  font: 780 clamp(1.85rem, 4.25vw, 3.5rem)/1.15 var(--folio-face);
-  letter-spacing: -0.04em;
-}
-.ig-page .ig-benefits-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-block-size: 2.875rem;
-  padding: 0.7rem 1rem;
-  border-radius: 0.4rem;
-  background: var(--folio-action);
-  color: var(--folio-on-action);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.ig-benefits-link svg { flex: none; }
-.ig-benefits-link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.22em; }
-@media (max-width: 540px) {
-  .ig-benefits-link { inline-size: 100%; }
-}
-@media (forced-colors: active) {
-  .ig-benefits-link { border: 1px solid LinkText; }
-}
-
 .ig-badge {
   display: inline-flex;
   align-items: center;
@@ -336,7 +303,6 @@
 }
 
 :root[data-design-theme="contrast"] .ig-card,
-:root[data-design-theme="contrast"] .ig-hero,
 :root[data-design-theme="contrast"] .ig-tablist,
 :root[data-design-theme="contrast"] .ig-scroll-table {
   box-shadow: none;
@@ -346,7 +312,6 @@
 
 @media (forced-colors: active) {
   .ig-card,
-  .ig-hero,
   .ig-tab[aria-selected="true"],
   .ig-pill[aria-pressed="true"],
   .ig-copy-btn {
@@ -368,3 +333,11 @@
     transform: none;
   }
 }
+
+/* 접어 둔 설명과 상태 줄. */
+.ig-note { border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-panel); }
+.ig-note > summary { display: flex; align-items: center; min-block-size: 2.75rem; padding-inline: 0.875rem; color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
+.ig-note > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.ig-note > div, .ig-note > dl { padding: 0.25rem 0.875rem 0.75rem; }
+.ig-note p { margin: 0; }
+.ig-note--status > summary { color: var(--color-fg); }

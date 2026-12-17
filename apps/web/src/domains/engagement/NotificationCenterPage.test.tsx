@@ -66,6 +66,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
+
 describe("NotificationCenterPage PAGE_SIZE 페이지네이션", () => {
   it("처음에는 50개만 렌더하고 나머지는 더 보기로 남긴다", () => {
     seedNotifications(120);
@@ -105,7 +108,8 @@ describe("NotificationCenterPage PAGE_SIZE 페이지네이션", () => {
 
     renderPage();
 
-    expect(screen.getByRole("link", { name: /알림 설정/ }).getAttribute("href")).toBe("/settings/notifications");
+    openMore();
+    expect(menuItem(/알림 설정/).getAttribute("href")).toBe("/settings/notifications");
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryByText("종류별 알림 받기")).toBeNull();
   });

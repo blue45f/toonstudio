@@ -8,7 +8,8 @@
  * 볼 수 있다.
  */
 
-import { Box, Check, ClipboardCopy, Compass, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { Box, Check, ClipboardCopy, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -178,24 +179,16 @@ export function CharacterChatPage() {
 
   return (
     <Container size="wide" className="py-8">
-      <header className="relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[var(--spectrum-pigment-character-soft)] via-panel/95 to-card p-5 shadow-sm sm:p-6">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-character)] via-accent to-[var(--spectrum-pigment-collab)] opacity-95" />
-        <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--spectrum-pigment-character-soft)] px-3 py-1 text-xs font-extrabold tracking-wide text-[var(--spectrum-pigment-character)]">
-            <Compass size={13} aria-hidden />
-            {t("파일럿", "Pilot")}
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
-            {t("캐릭터 토크", "Character Talk")}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-2">
+      <SceneHead scene="alive" title={t("말 걸기", "Talk")} titleId="character-chat-title" corner={<span className="rounded-lg bg-panel px-2 py-1 text-xs font-bold text-fg-2">{t("파일럿", "Pilot")}</span>} />
+      <details className="mb-6 mt-3 text-sm text-fg-2">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">{t("대화 규칙", "Chat rules")}</summary>
+        <p className="max-w-xl leading-relaxed">
             {t(
               "작가가 승인한 설정 그대로, 작품 속 캐릭터와 대화해 보세요. 작가가 금지한 주제는 대화에 나오지 않아요.",
               "Chat with characters exactly as their authors approved. Topics the author marked off-limits never come up.",
             )}
-          </p>
-        </div>
-      </header>
+        </p>
+      </details>
 
       {!ready ? (
         <section

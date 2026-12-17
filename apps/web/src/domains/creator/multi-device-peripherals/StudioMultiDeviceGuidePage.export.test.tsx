@@ -64,15 +64,16 @@ describe("StudioMultiDeviceGuidePage URL sync & CSV export (router-less safe)", 
     fireEvent.click(screen.getByRole("button", { name: "한 손 접근성" }));
     expect(window.location.search).toBe("?preset=one-hand-accessibility");
 
-    fireEvent.click(screen.getByRole("button", { name: "단축키 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "단축키 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/devices?preset=one-hand-accessibility`,
       );
     });
-    expect(screen.getByRole("button", { name: "단축키 링크 복사됨" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "단축키·호환성 CSV" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "단축키 링크 복사됨" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "단축키·호환성 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

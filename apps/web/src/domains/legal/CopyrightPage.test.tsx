@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,18 +10,21 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 afterEach(cleanup);
 
 describe("CopyrightPage 읽기 도구", () => {
-  it("목차 앵커가 본문 섹션과 1:1로 맞물린다", () => {
+  it("⋯ 안의 조항 바로가기가 본문 섹션과 1:1로 맞물린다", () => {
     render(
       <MemoryRouter>
         <CopyrightPage />
       </MemoryRouter>,
     );
 
-    const nav = screen.getByRole("navigation", { name: /문서 목차|Document outline/u });
-    const hrefs = within(nav).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.length).toBeGreaterThanOrEqual(5);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const hrefs = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.getAttribute("href"))
+      .filter((href): href is string => !!href && href.startsWith("#copyright-section-"));
+    expect(hrefs.length).toBeGreaterThanOrEqual(6);
     for (const href of hrefs) {
-      expect(document.getElementById(href?.slice(1) ?? "")).toBeTruthy();
+      expect(document.getElementById(href.slice(1))).toBeTruthy();
     }
   });
 

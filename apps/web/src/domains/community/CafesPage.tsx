@@ -354,6 +354,10 @@ export function CafesPage() {
           description={t(COPY.heroLede)}
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              <a href="#cafe-new" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
+                <Plus size={15} aria-hidden="true" />
+                {t(COPY.newCafeTitle)}
+              </a>
               <button
                 type="button"
                 data-testid="cafes-copy-filter-link"
@@ -561,7 +565,7 @@ export function CafesPage() {
           </section>
 
           <aside className="order-2 min-w-0 lg:order-2">
-            <div className="cafe-new-panel">
+            <div id="cafe-new" tabIndex={-1} className="cafe-new-panel scroll-mt-8">
               <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>
               {!hydrated ? (

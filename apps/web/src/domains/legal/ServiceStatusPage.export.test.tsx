@@ -72,7 +72,7 @@ describe("ServiceStatusPage CSV & URL filter", () => {
     expect(csv).toContain("'@DESC");
   });
 
-  it("filters capabilities via ?state=available and keeps 44px controls", () => {
+  it("filters capabilities via ?state=available and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/status?state=available"]}>
         <ServiceStatusPage />
@@ -81,8 +81,10 @@ describe("ServiceStatusPage CSV & URL filter", () => {
 
     const items = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(items).toHaveLength(2);
-    expect(screen.getByTestId("service-status-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("service-status-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /상태 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /상태 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: "전체" }));
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(11);

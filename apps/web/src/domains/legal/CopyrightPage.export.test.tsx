@@ -27,7 +27,7 @@ describe("CopyrightPage CSV & URL filter", () => {
     expect(csv).toContain("'@DANGER()");
   });
 
-  it("filters sections via ?q= and renders 44px controls", () => {
+  it("filters sections via ?q= and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/copyright?q=추정값"]}>
         <CopyrightPage />
@@ -36,8 +36,10 @@ describe("CopyrightPage CSV & URL filter", () => {
 
     expect(document.getElementById("copyright-section-metrics")).toBeTruthy();
     expect(document.getElementById("copyright-section-sources")).toBeNull();
-    expect(screen.getByTestId("copyright-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("copyright-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /안내 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /조항 요약 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("copyright-section-search"), { target: { value: "" } });
     expect(document.getElementById("copyright-section-sources")).toBeTruthy();

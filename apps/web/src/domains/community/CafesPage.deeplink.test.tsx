@@ -35,6 +35,9 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
+
 describe("CafesPage URL 딥링크 동기화·활성 필터 칩·링크 복사", () => {
   it("공유 주소에서 복귀 정보를 제외하고 초기화 후에는 원래 복귀 정보만 남긴다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -46,7 +49,8 @@ describe("CafesPage URL 딥링크 동기화·활성 필터 칩·링크 복사", 
       </MemoryRouter>,
     );
     await screen.findByText("조건에 맞는 커뮤니티가 없어요.");
-    fireEvent.click(screen.getByTestId("cafes-copy-filter-link"));
+    openMore();
+    fireEvent.click(menuItem("필터 링크 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toBe(`${window.location.origin}/community/cafes?sort=recent&q=ink`);
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
@@ -77,7 +81,8 @@ describe("CafesPage URL 딥링크 동기화·활성 필터 칩·링크 복사", 
     expect(screen.getByTestId("cafes-sort-recent").className).toContain("min-h-11");
     expect(screen.getByTestId("cafes-active-filters")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("cafes-copy-filter-link"));
+    openMore();
+    fireEvent.click(menuItem("필터 링크 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toContain("sort=recent");
 

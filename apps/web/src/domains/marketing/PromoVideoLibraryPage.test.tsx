@@ -32,11 +32,9 @@ describe("PromoVideoLibraryPage — 20종 REA 3-Mode 뷰 스위처·필터·허�
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByText("홍보 메뉴", { selector: "summary" }));
-    const subnav = screen.getByRole("navigation", {
-      name: "영상 · 홍보 · 컷츠 허브",
-    });
-    expect(subnav).toBeTruthy();
+    // 영상·홍보·컷츠 허브 이동은 장면 머리의 모서리 전환 버튼으로 옮겼다.
+    const corner = container.querySelector(".scene-head__corner");
+    expect(corner?.querySelector("button, a, nav")).toBeTruthy();
 
     const root = container.querySelector(".promo-library");
     expect(root?.getAttribute("data-view-mode")).toBe("card");
@@ -220,7 +218,7 @@ describe("홍보 영상 찾기·복귀와 필터 경계", () => {
   it("영문에서도 분류·비율·결과와 원본 동선을 같은 의미로 제공한다", () => {
     useI18n.getState().setLang("en");
     renderPromo("/promo-library?promo-category=shorts&promo-ratio=vertical-9-16");
-    expect(screen.getByRole("heading", { name: "Promo Video Library" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Clips" })).toBeTruthy();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Clip category" }).value).toBe("shorts");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Aspect ratio filter" }).value).toBe("vertical-9-16");
     expect(screen.getByText("49 / 204 clips")).toBeTruthy();

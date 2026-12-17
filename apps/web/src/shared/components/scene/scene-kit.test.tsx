@@ -36,6 +36,14 @@ describe("장면 목록", () => {
 });
 
 describe("ScenePanel", () => {
+  it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
+    const { container } = render(<ScenePanel scene="pinboard" />);
+    expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(SCENES.crew.wide.src);
+    expect(container.querySelector("video")).toBeNull();
+    expect(SCENES.pinboard.clip).toBeUndefined();
+  });
+
   it("그림을 이름과 함께 보여 주고, 곁에 이름표가 있으면 화면 읽기에서 건너뛴다", () => {
     const { rerender, container } = render(<ScenePanel scene="draw" />);
     expect(screen.getByRole("img", { name: SCENES.draw.ko })).toBeTruthy();

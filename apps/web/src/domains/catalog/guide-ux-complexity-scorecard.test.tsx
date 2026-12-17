@@ -86,8 +86,8 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(cardSrc).toContain("tabular-nums");
     expect(cardSrc).toContain("motion-reduce:transition-none");
 
-    // 2. GuidePage 소스 내 <details>(PillarFigure + 8축 목록 + 검산기 + UX 진단) 및 기본 접힘 유지
-    expect(guideSrc.match(/<details\b/gu)?.length).toBe(4);
+    // 2. GuidePage 소스 내 <details>(계산법 전체 + PillarFigure + 8축 목록 + 검산기 + UX 진단) 및 기본 접힘 유지
+    expect(guideSrc.match(/<details\b/gu)?.length).toBe(5);
     expect(guideSrc).toContain('data-testid="guide-ux-complexity-details"');
     expect(guideSrc).toContain("<GuideUxComplexityScorecardCard");
 

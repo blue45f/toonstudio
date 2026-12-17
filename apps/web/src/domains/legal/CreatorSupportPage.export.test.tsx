@@ -86,7 +86,7 @@ describe("CreatorSupportPage CSV & URL filter", () => {
     expect(csv).toContain("'@AUTHOR");
   });
 
-  it("hydrates ?category= and ?q= and provides 44px controls", async () => {
+  it("hydrates ?category= and ?q= and keeps copy/CSV in the more menu", async () => {
     render(
       <MemoryRouter initialEntries={["/creator-support?category=student&q=단편"]}>
         <CreatorSupportPage />
@@ -95,8 +95,10 @@ describe("CreatorSupportPage CSV & URL filter", () => {
 
     await waitFor(() => expect(api.listCreatorSupportProjects).toHaveBeenCalledWith("student"));
     expect(await screen.findByText("단편 만화 제작")).toBeTruthy();
-    expect(screen.getByTestId("creator-support-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("creator-support-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "필터 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "공개 프로젝트 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("creator-support-search"), { target: { value: "없는제목" } });
     expect(screen.queryByText("단편 만화 제작")).toBeNull();

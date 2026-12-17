@@ -14,6 +14,13 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 
 afterEach(cleanup);
 
+async function openMoreItem(name: string | RegExp) {
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(more);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("ProductPrinciplesPage CSV & URL filter", () => {
   it("parses query param and builds formula-safe UTF-8 BOM CSV", () => {
     expect(parsePrinciplesQueryParam("  AI  ")).toBe("AI");
@@ -36,7 +43,7 @@ describe("ProductPrinciplesPage CSV & URL filter", () => {
     expect(csv).toContain("'@PRACTICE()");
   });
 
-  it("hydrates ?q= and provides 44px controls", () => {
+  it("hydrates ?q= and keeps copy·CSV in the more menu", async () => {
     const firstTitle = PRODUCT_PRINCIPLE_GROUPS[0]!.principles[0]!.ko.title;
     render(
       <MemoryRouter initialEntries={[`/about/principles?q=${encodeURIComponent(firstTitle)}`]}>
@@ -45,8 +52,8 @@ describe("ProductPrinciplesPage CSV & URL filter", () => {
     );
 
     expect(screen.getByText(firstTitle)).toBeTruthy();
-    expect(screen.getByTestId("principles-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("principles-export-csv").className).toContain("min-h-11");
+    expect(await openMoreItem("원칙 주소 복사")).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "12대 원칙 CSV" })).toBeTruthy();
 
     fireEvent.change(screen.getByTestId("principles-search"), { target: { value: "" } });
     expect(screen.getByText(PRODUCT_PRINCIPLE_GROUPS[0]!.principles[1]!.ko.title)).toBeTruthy();

@@ -12,6 +12,7 @@ import type { StudioVirtualDecorationState } from "../studio-virtual-space-custo
 import type { StudioVirtualAvatarProfile, StudioVirtualSpacePoint } from "../studio-virtual-space-model";
 import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { StudioTileEffectDefinition } from "../studio-virtual-space-tile-effects";
+import { isStudioCrewKey } from "../studio-virtual-space-crew-characters";
 import { resolveStudioHdGroundContactSpec } from "../studio-virtual-space-hd-sprite-pipeline";
 import {
   OFFICE2D_GAIT_DISTANCE,
@@ -51,6 +52,7 @@ import {
   office2dLegacyWorkSheetUrl,
   type Office2dImageSource,
   type Office2dSpriteKey,
+  OFFICE2D_CHARACTER_ROWS,
 } from "./office2d-sprite-catalog";
 import {
   paintOffice2dDynamicPoseActor,
@@ -171,6 +173,10 @@ export function resolveOffice2dActorBaseFacing(
 ): Office2dActor["facing"] {
   return actor.seat ? actor.seat.facing : smoothedFacing;
 }
+
+/** 작업 자세가 없는 사람이 의자 곁에 설 때 의자 기준점에서 비켜서는 거리(px). */
+const STAND_BESIDE_SEAT_X = 26;
+const STAND_BESIDE_SEAT_Y = 4;
 
 export class Office2dRenderer {
   private chunks = new Map<string, Office2dSurface | null>();
@@ -570,11 +576,13 @@ export class Office2dRenderer {
     const generatedWalkImage = walkCandidate && office2dAtlasImageMatches(actor.character, "walk", walkFrame.row, walkFrame.col, walkCandidate) ? walkCandidate : null;
     const walkImage = generatedWalkImage ?? (workImage ? null : this.host.image(office2dLegacyCharacterUrl(actor.character)));
     // 작업 자세 시트가 없으면(로딩 실패) 보행 시트의 같은 방향 정지 프레임으로 대신한다.
+    // 항구 출연진은 작업 자세가 생기기 전까지 의자에 앉히지 않고 의자 오른쪽 곁에 책상 쪽(왼쪽)을 보고 세운다.
+    const standBeside = seated && !workImage && isStudioCrewKey(actor.character);
     const bob = office2dActorBob(actor, frame.time, frame.reducedMotion || lying);
     const gait = office2dActorGaitKinematics(actor, frame.time, frame.reducedMotion || lying);
     const foot = seated ? office2dActorFoot(actor) : { x: smooth.x, y: smooth.y };
-    const footX = foot.x + emoteTransform.offsetX + rest.offsetX;
-    const footY = (seated ? foot.y : smooth.y + 3) + rest.offsetY;
+    const footX = foot.x + (standBeside ? STAND_BESIDE_SEAT_X : 0) + emoteTransform.offsetX + rest.offsetX;
+    const footY = (seated ? foot.y + (standBeside ? STAND_BESIDE_SEAT_Y : 0) : smooth.y + 3) + rest.offsetY;
     const height = ACTOR_HEIGHT;
     const width = ACTOR_HEIGHT * (OFFICE2D_CHARACTER_CELL.width / OFFICE2D_CHARACTER_CELL.height);
     ctx.globalAlpha = opacity;
@@ -601,7 +609,7 @@ export class Office2dRenderer {
     const anchorY = footY + smoothedPose.bobOffsetY;
     const reaction = lying ? null : resolveOffice2dStandingExpression(poseActor, pose, frame, (url) => this.host.image(url));
     const image = reaction?.image ?? workImage ?? walkImage;
-    const drawHeight = seated && !workImage ? height * 0.9 : height;
+    const drawHeight = seated && !workImage && !standBeside ? height * 0.9 : height;
     const tilt = smoothedPose.tiltRad;
 
     // 전력 질주 잔상(Afterimage Ghost Trail) 렌더링
@@ -636,8 +644,8 @@ export class Office2dRenderer {
       paintOffice2dDynamicPoseActor(ctx, poseActor, dynamicPose, footX, anchorY, drawHeight, frame.time, frame.reducedMotion);
     } else if (image) {
       // 작업 자세의 80%, 보행 착석 폴백의 92% 자르기는 기존 논리셀 계약을 유지한다.
-      const crop = workImage ? (seated && actor.seat?.facing === "up" ? 0.8 : 1) : seated ? 0.92 : 1;
-      const selected = workImage ? pose : walkFrame;
+      const crop = workImage ? (seated && actor.seat?.facing === "up" ? 0.8 : 1) : seated && !standBeside ? 0.92 : 1;
+      const selected = workImage ? pose : standBeside ? { row: OFFICE2D_CHARACTER_ROWS.left, col: 0 } : walkFrame;
       const drawFrame = reaction?.drawFrame ?? office2dAtlasDrawFrame(actor.character, workImage ? "work" : "walk", selected.row, selected.col, image, crop,
         Boolean(workImage ? generatedWorkImage : generatedWalkImage));
       accessoryOffset = reaction && (avatarProfile?.accessory === "glasses" || avatarProfile?.accessory === "sunglasses")
