@@ -13,6 +13,7 @@ import { useI18n, useT } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 
 import "./guide-i18n";
+import { copyText } from "@/shared/lib/copy-text";
 
 type TranslationResolver = ReturnType<typeof useT>;
 
@@ -230,12 +231,7 @@ export function GuidePage() {
   const calibratedIndex = Math.round(100 * (bayesianRating / 5.0) * activeReachWeight * trustFactor);
 
   const handleCopyGuideUrl = async () => {
-    try {
-      await navigator.clipboard?.writeText(`${window.location.origin}/guide`);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedUrl(true);
+    setCopiedUrl(await copyText(`${window.location.origin}/guide`));
   };
 
   return (
