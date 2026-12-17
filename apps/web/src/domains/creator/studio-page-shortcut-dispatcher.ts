@@ -1007,11 +1007,11 @@ export function buildStudioShortcutHandler(
         e.shiftKey &&
         !e.altKey &&
         !e.repeat &&
-        /^[1-6]$/.test(e.key) &&
+        /^Digit[1-6]$/.test(e.code) &&
         !(e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]"))
       ) {
         e.preventDefault();
-        const index = Number(e.key) - 1;
+        const index = Number(e.code.slice(5)) - 1;
         commitStudioBrushSlotsMutation(
           (prev) => assignStudioBrushSlot(prev, index, {
             brushId: brush,
@@ -1030,7 +1030,7 @@ export function buildStudioShortcutHandler(
           }),
           {
             successMessage: `슬롯 ${index + 1}에 저장`,
-            failureMessage: `슬롯 ${index + 1}을 SQLite에 저장하지 못했어요.`,
+            failureMessage: `슬롯 ${index + 1}에 저장하지 못했어요.`,
           },
         );
       } else if (
