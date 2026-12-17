@@ -48,6 +48,7 @@ import {
   isValidBusinessNumber,
   normalizeBusinessNumber,
   splitTaxInvoiceAmount,
+  taxInvoiceFromSupplyAmount,
   type CorporatePaymentStatus,
   type CorporateTaxInvoiceSourceType,
 } from "./corporate-billing.policy";
@@ -325,7 +326,11 @@ export class CorporateBillingService {
         message: "이 근거로는 이미 세금계산서를 발행했어요.",
       });
     }
-    const split = splitTaxInvoiceAmount(totalAmountKrw);
+    // 팀 요금제 청구는 부가세 별도 금액이라 공급가액으로 보고,
+    // 법인 결제는 부가세 포함 총액으로 본다.
+    const split = sourceType === "team_subscription_charge"
+      ? taxInvoiceFromSupplyAmount(totalAmountKrw)
+      : splitTaxInvoiceAmount(totalAmountKrw);
     const now = new Date();
     const documentNumber = `${CORPORATE_TAX_INVOICE_DOCUMENT_PREFIX}-${corporateBillingPeriodFor(now).replace("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 8)}`;
     const record = await this.store.createTaxInvoice({

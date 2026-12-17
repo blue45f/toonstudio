@@ -231,6 +231,24 @@ export function splitTaxInvoiceAmount(
   };
 }
 
+/**
+ * 부가세 별도 공급가액에서 세금계산서 금액을 만든다.
+ * 팀 요금제 가격은 부가세 별도라 청구액이 곧 공급가액이다.
+ */
+export function taxInvoiceFromSupplyAmount(
+  supplyAmountKrw: number,
+): CorporateTaxInvoiceSplit {
+  const supply = Number.isSafeInteger(supplyAmountKrw) && supplyAmountKrw > 0
+    ? supplyAmountKrw
+    : 0;
+  const vat = Math.round(supply / 10);
+  return {
+    supplyAmountKrw: supply,
+    vatAmountKrw: vat,
+    totalAmountKrw: supply + vat,
+  };
+}
+
 const KOREA_UTC_OFFSET_MS = 9 * 60 * 60 * 1_000;
 
 /** 날짜가 속한 보고 기간(한국 시간 기준 `YYYY-MM`)을 구한다. */
