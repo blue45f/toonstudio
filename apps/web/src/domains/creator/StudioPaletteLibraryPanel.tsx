@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
+import { StudioPaletteLibraryPlaceholder, StudioPaletteLibrarySearchEmpty } from "./color/StudioPaletteLibraryStatus";
 import { downloadBlob } from "./export/studio-export";
 import {
   createPalette,
@@ -908,24 +909,9 @@ export function StudioPaletteLibraryPanel({
             </div>
           )}
 
-          {storageState === "loading" ? (
-            <p role="status" className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-              {frozenStatusText("studio.frozenStatus.palette.storageChecking", "저장된 팔레트를 불러오는 중이에요")}
-            </p>
-          ) : palettes.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-              {frozenStatusText("studio.frozenStatus.palette.emptyTitle", "아직 저장된 팔레트가 없어요.")}<br />{frozenStatusText("studio.frozenStatus.palette.emptyDesc", "GPL, Adobe, JASC, CSS, JSON 파일을 가져오거나 최근 색으로 시작하세요.")}
-            </p>
-          ) : (
+          {storageState === "loading" || palettes.length === 0 ? <StudioPaletteLibraryPlaceholder loading={storageState === "loading"} /> : (
             <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1" aria-label={`저장된 팔레트 ${palettes.length}개`}>
-              {filteredPalettes.length === 0 ? (
-                <p className="px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-                  검색 결과가 없어요.{" "}
-                  <button type="button" onClick={() => setSearchQuery("")} className="font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11">
-                    검색 초기화
-                  </button>
-                </p>
-              ) : null}
+              {filteredPalettes.length === 0 ? <StudioPaletteLibrarySearchEmpty onReset={() => setSearchQuery("")} /> : null}
               {filteredPalettes.map((palette) => {
                 const isExpanded = expandedPaletteIds.has(palette.id);
                 const colorsToShow = isExpanded ? palette.colors : palette.colors.slice(0, SWATCH_PREVIEW_COUNT);
