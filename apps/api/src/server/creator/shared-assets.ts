@@ -13,6 +13,7 @@ import {
   normalizeCreatorAssetTags,
 } from "@toonstudio/contracts/creator-asset-contract";
 import { creatorAssetReports, creatorAssets, db, users } from "../../platform/database";
+import { escapeLikePattern } from "../../modules/community/sql-like";
 import {
   assertCreatorAssetPersistedIntegrity,
   inspectCreatorAssetPayload,
@@ -142,7 +143,7 @@ function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; o
   }
   const search = clampText(opts.search, 80);
   if (search) {
-    const pattern = `%${search}%`;
+    const pattern = `%${escapeLikePattern(search)}%`;
     wheres.push(
       or(
         ilike(creatorAssets.name, pattern),

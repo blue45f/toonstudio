@@ -14,6 +14,7 @@ import {
   type CreatorSpecialtyId,
 } from "@toonstudio/contracts/creator-role-contract";
 import { dbClient } from "../../platform/database";
+import { escapeLikePattern } from "../community/sql-like";
 
 export interface CreatorRoleWorkspaceRecord {
   readonly projectKey: string;
@@ -303,7 +304,7 @@ export class CreatorRoleWorkspaceRepository {
         COALESCE(u."name", '') ILIKE '%' || ? || '%'
         OR COALESCE(pref."document"->>'customRoleLabel', '') ILIKE '%' || ? || '%'
       )`);
-      args.push(filter.q, filter.q);
+      args.push(escapeLikePattern(filter.q), escapeLikePattern(filter.q));
     }
 
     const result = await dbClient.execute({
