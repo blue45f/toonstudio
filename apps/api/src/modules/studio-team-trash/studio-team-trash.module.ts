@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { deleteWork } from "../../server/creator";
+import { deleteTrashedWork } from "../../server/creator";
 import { AdminMutationGuard } from "../admin/admin-mutation.guard";
 import { CreatorModule } from "../creator/creator.module";
 
@@ -25,7 +25,7 @@ import {
     },
     {
       provide: STUDIO_TEAM_TRASH_PERMANENT_DELETE,
-      useValue: deleteWork,
+      useValue: deleteTrashedWork,
     },
     StudioTeamTrashService,
   ],
