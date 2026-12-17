@@ -25,6 +25,7 @@ import {
   type StudioAssetRightsManifestResult,
   type StudioAssetRightsPermission,
 } from "./assets/asset-rights-manifest";
+import { StudioAssetLicenseBadge } from "./assets/StudioAssetLicenseBadge";
 
 export interface StudioAssetRightsManifestPanelProps {
   readonly result: StudioAssetRightsManifestResult;
@@ -232,6 +233,7 @@ function AssetRow({ asset }: { readonly asset: StudioAssetRightsManifestAsset })
         </div>
       </dl>
 
+      <StudioAssetLicenseBadge asset={asset} />
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         <PermissionBadge label="상업" value={asset.commercialUse} />
         <PermissionBadge label="AI 학습" value={asset.aiTraining} />
