@@ -88,7 +88,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
-    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
+    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 열기", secondaryCta: "3D 배경" },
     en: { tab: "3D", title: "3D characters and sets", body: "Pose preset characters, frame 3D sets and cameras, then bring them to the panel.", points: ["Face, hair, outfit and pose presets", "Camera angles for difficult compositions", "3D sets as a base for the panel"], cta: "Create a 3D character", secondaryCta: "3D background studio" },
   },
   {
@@ -97,7 +97,7 @@ const ABOUT_CORE_FEATURES = [
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
     ko: { tab: "협업", title: "연재 관리", body: "이번 화는 누가 어디까지 그렸을까요? 회차별로 마감과 담당자를 보고, 수정할 곳은 원고에 바로 표시해요.", points: ["작업별 담당자와 마감", "컷에 남긴 수정 요청", "검수와 승인 기록"], cta: "연재 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
-    en: { tab: "Team", title: "Manage your series", body: "See who’s working on an episode and when it’s due. Mark changes right on the page.", points: ["Track progress as cards on a production board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open production", secondaryCta: "Try a sample project" },
+    en: { tab: "Team", title: "Manage your series", body: "See who’s working on an episode and when it’s due. Mark changes right on the page.", points: ["Track progress as cards on a series board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open series management", secondaryCta: "Try a sample project" },
   },
   {
     id: "virtual-studio",

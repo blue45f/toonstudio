@@ -86,7 +86,7 @@ export function MarketComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const onlyDiffs = parseMarketCompareDiffOnlyParam(searchParams.get("diff"));
   const rowQuery = parseMarketCompareRowQueryParam(searchParams.get("row"));
-  useDocumentTitle(t("소재 비교 · 창작 마켓", "Compare assets · Creator Market"));
+  useDocumentTitle(t("소재 비교 · 소재 마켓", "Compare assets · Material Market"));
   useMetaDescription(
     t(
       "마켓 소재의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 게시 manifest 기준으로 비교해요.",

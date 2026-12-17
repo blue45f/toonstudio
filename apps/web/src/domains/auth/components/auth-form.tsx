@@ -1006,7 +1006,11 @@ export function AuthForm({
                     <span className="text-lg leading-none" aria-hidden="true">
                       
                     </span>
-                    Apple로 계속하기
+                    {authFormCopy(
+                      "domains.auth.components.auth.modal",
+                      "ko",
+                      "Apple로 계속하기"
+                    )}
                   </button>
                 )}
                 {providers.github && (

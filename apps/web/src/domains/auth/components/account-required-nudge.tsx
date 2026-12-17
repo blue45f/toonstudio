@@ -70,8 +70,8 @@ function AccountNudgeDialog({
   );
   const visitorNote = translateBilingualPair(
     SCOPE,
-    "둘러보기는 계속 무료예요. 계정이 있으면 저장과 발행, 결제를 이어서 할 수 있어요.",
-    "Exploring stays free. With an account you can save, publish, and check out.",
+    "둘러보기는 로그인 없이 할 수 있어요. 계정이 있으면 저장과 발행을 이어서 할 수 있고, 베타 기간에는 결제가 이뤄지지 않아요.",
+    "You can explore without signing in. With an account you can save and publish; no payment is taken during the beta.",
   );
   const signInLabel = translateBilingualPair(SCOPE, "로그인하기", "Sign in");
   const laterLabel = translateBilingualPair(SCOPE, "나중에", "Later");

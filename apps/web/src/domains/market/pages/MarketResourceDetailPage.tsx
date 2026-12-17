@@ -223,7 +223,7 @@ export function MarketResourceDetailPage() {
                 href="/studio/assets"
                 className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:border-accent"
               >
-                {t("Studio 소재 허브 열기", "Open Studio Asset Hub")}
+                {t("작품 재료 열기", "Open project materials")}
               </Link>
               <Link
                 href="/market/compare"
