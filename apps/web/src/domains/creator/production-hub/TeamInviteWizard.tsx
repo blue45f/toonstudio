@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
 import { productionErrorMessage } from "./production-error-message";
+import { handleRadioGroupKeyDown } from "./production-roving-selection";
 import { useT } from "@/shared/lib/i18n";
 
 export interface TeamInviteProject {
@@ -143,6 +144,8 @@ export function TeamInviteWizard({
                   type="button"
                   role="radio"
                   aria-checked={tierId === tier.id}
+                  tabIndex={tierId === tier.id ? 0 : -1}
+                  onKeyDown={handleRadioGroupKeyDown}
                   onClick={() => setTierId(tier.id)}
                   className={cn(
                     "rounded-2xl border p-4 text-left",

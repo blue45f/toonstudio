@@ -71,7 +71,7 @@ import {
   ComparePaneStage,
   LayeredCompareStage,
   OffsetEditor,
-  type CompareDraftPin as DraftPin,
+  type CompareDraftPin as DraftPin, type CompareStagePointEvent,
 } from "./CompareReviewStageViews";
 import { MANUSCRIPT_PIN_URGENT_PREFIX, type ManuscriptPinAssigneeOption } from "./manuscript-pin-feedback-model";
 import { resolveMentionActors, useMentionAutocomplete } from "./manuscript-pin-mention-autocomplete";
@@ -328,7 +328,7 @@ export function CompareReviewViewer({
 
   /** 스테이지 안 콘텐츠 박스 클릭 → 이미지 정규화 좌표. pin/스포이드 공용. */
   const pointFromEvent = useCallback(
-    (event: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
+    (event: CompareStagePointEvent) => {
       const rect = event.currentTarget.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
       const local = {
@@ -349,7 +349,7 @@ export function CompareReviewViewer({
   );
 
   const handleImageClick = useCallback(
-    (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: React.MouseEvent<HTMLElement>) => {
+    (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: CompareStagePointEvent) => {
       if (pinMode && canEdit) {
         const point = pointFromEvent(event);
         if (!point) return;

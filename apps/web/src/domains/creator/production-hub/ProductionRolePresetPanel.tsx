@@ -13,6 +13,7 @@ import {
   type ProductionRolePreset,
 } from "./production-manuscript-competitive-model";
 import { useT } from "@/shared/lib/i18n";
+import { handleTabListKeyDown } from "./production-roving-selection";
 
 // 층 B(작품 권한) 이름으로 표기한다 — 프리셋이 고르는 것은 직군이 아니라 권한이다 (R-6).
 const WORKSPACE_ROLE_LABELS: Record<ProductionRolePreset["workspaceRole"], string> = {
@@ -70,7 +71,7 @@ export function ProductionRolePresetPanel({ canManage }: { readonly canManage: b
     </div>
 
     <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="초대 프리셋">
-      {PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" role="tab" aria-selected={selected.id === preset.id} onClick={() => select(preset.id)} className={cn("min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selected.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>{preset.label}</button>)}
+      {PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" role="tab" aria-selected={selected.id === preset.id} tabIndex={selected.id === preset.id ? 0 : -1} onKeyDown={handleTabListKeyDown} onClick={() => select(preset.id)} className={cn("min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selected.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>{preset.label}</button>)}
     </div>
 
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_18rem]">

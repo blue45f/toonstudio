@@ -8,7 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import { StudioLiveCollaborationQuickControls } from "../live/StudioLiveCollaborationQuickControls";
+import { StudioLiveCollaborationQuickControlsGate } from "../live/StudioLiveCollaborationQuickControlsGate";
 import { StudioOfflineOwnerPreview } from "../offline/StudioOfflineOwnerPreview";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { StudioLivePresenceDockConnected } from "../studio-page-lazy-ui";
@@ -216,7 +216,7 @@ export function renderStudioCanvasStickyBanners({
             data-studio-presence-controls
             className="flex items-start justify-end gap-1.5 pr-2"
           >
-            <StudioLiveCollaborationQuickControls
+            <StudioLiveCollaborationQuickControlsGate
               followingSessionId={followingStudioSessionId}
               onOpenTeam={openTeam}
               onToggleFollow={toggleFollow}

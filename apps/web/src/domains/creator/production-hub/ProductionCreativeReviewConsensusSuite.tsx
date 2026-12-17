@@ -4,6 +4,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { handleTabListKeyDown } from "./production-roving-selection";
 import { ProductionConsensusMediationEnergyCard } from "./ProductionConsensusMediationEnergyCard";
 import {
   type CutDrawOverAnnotationPin,
@@ -137,6 +138,8 @@ export function ProductionCreativeReviewConsensusSuite() {
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onKeyDown={handleTabListKeyDown}
               onClick={() => setSelectedVersion(ver.versionTag)}
               className={cn(
                 "rounded-xl border p-3 text-left transition-colors",

@@ -10,6 +10,7 @@ import {
   type CollabInboxTab,
   type CollabNotificationCategory,
 } from "./collab-notification-model";
+import { handleTabListKeyDown } from "./production-roving-selection";
 
 export interface CollabNotificationInboxProps {
   readonly items: readonly CollabInboxItem[];
@@ -147,6 +148,8 @@ export function CollabNotificationInbox({
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onKeyDown={handleTabListKeyDown}
               onClick={() => setTab(id)}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 active
@@ -165,6 +168,7 @@ export function CollabNotificationInbox({
         })}
       </div>
 
+      <p role="status" className="sr-only">{visible.length}건 표시 중</p>
       {visible.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-line p-6 text-center text-xs leading-relaxed text-fg-3">
           {t(EMPTY_COPY_KEYS[tab] ?? "productionHub.status.inboxEmptyAll", EMPTY_COPY[tab] ?? "")}

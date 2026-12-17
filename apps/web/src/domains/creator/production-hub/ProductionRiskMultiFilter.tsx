@@ -1,4 +1,5 @@
 import { Check, ChevronDown, X } from "lucide-react";
+import { useRef } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -22,6 +23,7 @@ export function ProductionRiskMultiFilter({
   readonly className?: string;
   readonly emptyLabel?: string;
 }) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const selectedValues = new Set(selected);
   const toggle = (value: string) => {
     const next = new Set(selectedValues);
@@ -31,7 +33,17 @@ export function ProductionRiskMultiFilter({
   };
 
   return (
-    <details className={cn("group relative", className)}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 팝오버 컨테이너의 Escape 닫기 위임 핸들러일 뿐이며 실제 조작은 summary·내부 체크박스가 담당한다.
+    <details
+      ref={detailsRef}
+      className={cn("group relative", className)}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !detailsRef.current?.open) return;
+        event.preventDefault();
+        detailsRef.current.open = false;
+        detailsRef.current.querySelector("summary")?.focus();
+      }}
+    >
       <summary aria-label={`${label} 필터`} className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-bold text-fg outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 truncate">
           {label}
@@ -60,7 +72,7 @@ export function ProductionRiskMultiFilter({
               <label
                 key={option.value}
                 className={cn(
-                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors",
+                  "flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors focus-within:ring-2 focus-within:ring-accent",
                   checked ? "border-accent/40 bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >

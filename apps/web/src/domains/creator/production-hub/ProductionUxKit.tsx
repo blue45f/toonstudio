@@ -343,6 +343,12 @@ export function InlineHelp({ label, children }: { readonly label: string; readon
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open) {
+            event.preventDefault();
+            setOpen(false);
+          }
+        }}
         aria-expanded={open}
         aria-controls={id}
         aria-label={`${label} 도움말`}

@@ -152,6 +152,9 @@ export function readStudioPageCompositionSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-liquify-session-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-options-and-menu-derivations.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-helpers.ts"),
+    // 연속성·게시 패키지·제작 인사이트 계산은 창을 열 때 불러오는 런타임으로 옮겼다 — 같은 검사 범위에 둔다.
+    resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-runtime.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-runtime-loader.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-view-and-resize-helpers.ts"),
     // Wave 2(2026-11-23) 호스트 2차 안전 분리 도메인 헬퍼 6종 — 합성 경계 검사에 포함한다.
@@ -279,6 +282,9 @@ export function readStudioCuttoonEditorSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-liquify-session-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-options-and-menu-derivations.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-helpers.ts"),
+    // 연속성·게시 패키지·제작 인사이트 계산은 창을 열 때 불러오는 런타임으로 옮겼다 — 같은 검사 범위에 둔다.
+    resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-runtime.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-publish-continuity-runtime-loader.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-view-and-resize-helpers.ts"),
     // Wave 2(2026-11-23) 호스트 2차 안전 분리 도메인 헬퍼 6종 — 호스트 본문 앞에 배치한다.
