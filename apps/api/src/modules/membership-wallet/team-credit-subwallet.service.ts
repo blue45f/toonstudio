@@ -21,7 +21,7 @@ import { eq } from "drizzle-orm";
 import { appSettings, db } from "../../platform/database";
 import { logAuditAction } from "../admin/admin-types";
 import { createSchemaReadinessCheck } from "../health/schema-readiness";
-import { requireUserId } from "./membership-wallet.service";
+import { requireUserId } from "./membership-wallet-service-helpers";
 
 const SUBWALLET_SETTING_KEY = "team_credit_subwallet_allocations";
 

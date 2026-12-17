@@ -153,13 +153,13 @@ describe("studio draw pointer-start planning ownership boundary", () => {
       "if (!commentPinArmed) return false",
       "if (canvasInteractionBlocked)",
       "stagePointerEvent.isPrimary === false",
-      'type: "point" as const',
       "x: Math.min(1, Math.max(0, pos.x / canvasW))",
       "y: Math.min(1, Math.max(0, pos.y / canvasH))",
       "getClientPointFromKonvaEvent(e.evt)",
+      "studioCommentAnchorFromDrag({",
       'setStudioCommentPlacementPhase("composing")',
       'commentId: createStudioCommentMessageId("comment")',
-      "screenPoint: clientPoint",
+      "screenPoint: { x: up.clientX, y: up.clientY }",
     ]);
 
     expect(onStageDown).toContain(

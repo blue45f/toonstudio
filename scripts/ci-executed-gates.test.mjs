@@ -446,6 +446,8 @@ test("review database invariants execute with real PostgreSQL and the accepted g
   assert.ok(migrationFiles.includes("0116_studio_review_comment_pen_strokes.sql"));
   assert.ok(migrationFiles.includes("0121_studio_bg3d_six_pass_bundle.sql"));
   assert.ok(migrationFiles.includes("0131_studio_space_poll.sql"));
+  assert.ok(migrationFiles.includes("0168_studio_pinned_review_decision.sql"));
+  assert.match(preparation, /"studio_pinned_review_decision_immutable_update"/u);
   assert.match(preparation, /"studio_bg3d_revision_guard"/u);
   assert.match(preparation, /"studio_bg3d_artifact_guard"/u);
   assert.ok(!migrationFiles.includes("0084_studio_pinned_review_share.sql"));
