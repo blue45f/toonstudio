@@ -20,10 +20,10 @@ import { useCustomerSupportChat } from "./useCustomerSupportChat";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("customer-support", ko, en);
-import Link from "@/shared/navigation/router-link";
 
 type ChatController = ReturnType<typeof useCustomerSupportChat>;
 

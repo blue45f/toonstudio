@@ -3,10 +3,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { COMIC_INTRO_ART_URL } from "./comic-intro-art";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import "./comic-intro.css";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("comic-intro", ko, en);
-import "./comic-intro.css";
 
 const COMIC_INTRO_NIB_EMBLEM_URL = "/assets/atelier/jewels/jewel-drawing-nib.webp";
 const COMIC_INTRO_BACKDROP_URL = "/assets/atelier/backgrounds/bg-seoul-crosswalk.webp";
