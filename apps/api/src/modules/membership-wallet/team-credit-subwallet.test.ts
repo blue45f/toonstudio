@@ -70,4 +70,43 @@ describe("TeamCreditSubwalletService (팀 공용 크레딧 지갑 외주 어시�
       }),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it("동시에 들어온 차감이 한도를 함께 넘지 않는다", async () => {
+    // 저장소 왕복에 지연을 넣어, 직렬화가 없으면 두 차감이 같은 스냅샷을
+    // 읽고 둘 다 통과하는 경합을 재현한다.
+    let rows: TeamAssistantQuotaRecord[] = [];
+    const delay = () => new Promise((resolve) => setTimeout(resolve, 5));
+    const store: TeamSubwalletStore = {
+      listAll: async () => {
+        await delay();
+        return [...rows];
+      },
+      saveAll: async (next) => {
+        await delay();
+        rows = [...next];
+      },
+    };
+    const service = new TeamCreditSubwalletService(store);
+    const allocated = await service.allocateQuota("pd-owner-1", {
+      workspaceId: "ep48-review-room",
+      assistantUserId: "assist-luna",
+      limitCredits: 300,
+    });
+
+    const results = await Promise.allSettled([
+      service.spendWithinQuota("assist-luna", allocated.allocationId, {
+        amountCredits: 200,
+      }),
+      service.spendWithinQuota("assist-luna", allocated.allocationId, {
+        amountCredits: 200,
+      }),
+    ]);
+
+    const fulfilled = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.usedCredits).toBe(200);
+  });
 });
