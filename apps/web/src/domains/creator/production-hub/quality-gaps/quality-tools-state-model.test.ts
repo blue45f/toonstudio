@@ -12,6 +12,7 @@ import {
   createLocalStorageQualityToolsStorage,
   loadQualityToolsState,
   parseQualityToolsState,
+  qualityToolsStateStorageKey,
   removeCommentTriageItem,
   replaceCommentTriageItem,
   saveQualityToolsState,
@@ -391,16 +392,50 @@ describe("quality-tools-state-model 순수 전이", () => {
   });
 });
 
+describe("quality-tools-state-model 계정별 저장 키", () => {
+  it("계정마다 다른 키를 만들고 게스트는 guest 키를 쓴다", () => {
+    expect(qualityToolsStateStorageKey("user-1")).toBe(
+      `${QUALITY_TOOLS_STATE_STORAGE_KEY}:user:user-1`,
+    );
+    expect(qualityToolsStateStorageKey("user-2")).not.toBe(qualityToolsStateStorageKey("user-1"));
+    expect(qualityToolsStateStorageKey(null)).toBe(`${QUALITY_TOOLS_STATE_STORAGE_KEY}:guest`);
+    expect(qualityToolsStateStorageKey(undefined)).toBe(qualityToolsStateStorageKey(null));
+    expect(qualityToolsStateStorageKey("  ")).toBe(qualityToolsStateStorageKey(null));
+  });
+
+  it("userId의 구분자를 인코딩해 다른 계정 키와 겹치지 않는다", () => {
+    expect(qualityToolsStateStorageKey("a:guest")).not.toBe(qualityToolsStateStorageKey(null));
+    expect(qualityToolsStateStorageKey("a/b")).toContain("a%2Fb");
+  });
+
+  it("한 계정에 저장한 상태는 다른 계정과 게스트에게 보이지 않는다", () => {
+    const storage = createMemoryStorage();
+    const state = fullState();
+    expect(saveQualityToolsState(storage, state, qualityToolsStateStorageKey("user-1"))).toBe(true);
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey("user-1"))).toEqual(state);
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey("user-2"))).toBeNull();
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey(null))).toBeNull();
+  });
+
+  it("예전 고정 키 데이터는 읽지 않는다", () => {
+    const storage = createMemoryStorage();
+    storage.setItem(QUALITY_TOOLS_STATE_STORAGE_KEY, serializeQualityToolsState(fullState()));
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey("user-1"))).toBeNull();
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey(null))).toBeNull();
+  });
+});
+
 describe("quality-tools-state-model 저장 어댑터", () => {
   it("메모리 저장소로 저장·읽기·지우기가 왕복한다", () => {
     const storage = createMemoryStorage();
     const state = fullState();
-    expect(loadQualityToolsState(storage)).toBeNull();
-    expect(saveQualityToolsState(storage, state)).toBe(true);
-    expect(storage.entries.has(QUALITY_TOOLS_STATE_STORAGE_KEY)).toBe(true);
-    expect(loadQualityToolsState(storage)).toEqual(state);
-    expect(clearQualityToolsState(storage)).toBe(true);
-    expect(loadQualityToolsState(storage)).toBeNull();
+    const key = qualityToolsStateStorageKey("user-1");
+    expect(loadQualityToolsState(storage, key)).toBeNull();
+    expect(saveQualityToolsState(storage, state, key)).toBe(true);
+    expect(storage.entries.has(key)).toBe(true);
+    expect(loadQualityToolsState(storage, key)).toEqual(state);
+    expect(clearQualityToolsState(storage, key)).toBe(true);
+    expect(loadQualityToolsState(storage, key)).toBeNull();
   });
 
   it("키를 바꿔 쓸 수 있다", () => {
@@ -408,13 +443,14 @@ describe("quality-tools-state-model 저장 어댑터", () => {
     const state = createDefaultQualityToolsState();
     expect(saveQualityToolsState(storage, state, "다른-키")).toBe(true);
     expect(loadQualityToolsState(storage, "다른-키")).toEqual(state);
-    expect(loadQualityToolsState(storage)).toBeNull();
+    expect(loadQualityToolsState(storage, qualityToolsStateStorageKey("user-1"))).toBeNull();
   });
 
   it("깨진 저장 값은 null로 읽힌다", () => {
     const storage = createMemoryStorage();
-    storage.setItem(QUALITY_TOOLS_STATE_STORAGE_KEY, "{깨진 json");
-    expect(loadQualityToolsState(storage)).toBeNull();
+    const key = qualityToolsStateStorageKey(null);
+    storage.setItem(key, "{깨진 json");
+    expect(loadQualityToolsState(storage, key)).toBeNull();
   });
 
   it("저장소 접근이 던져도 던지지 않고 실패를 돌려준다", () => {
@@ -429,9 +465,10 @@ describe("quality-tools-state-model 저장 어댑터", () => {
         throw new Error("접근 불가");
       },
     };
-    expect(loadQualityToolsState(throwing)).toBeNull();
-    expect(saveQualityToolsState(throwing, createDefaultQualityToolsState())).toBe(false);
-    expect(clearQualityToolsState(throwing)).toBe(false);
+    const key = qualityToolsStateStorageKey("user-1");
+    expect(loadQualityToolsState(throwing, key)).toBeNull();
+    expect(saveQualityToolsState(throwing, createDefaultQualityToolsState(), key)).toBe(false);
+    expect(clearQualityToolsState(throwing, key)).toBe(false);
   });
 
   it("실제 localStorage 어댑터는 있으면 왕복하고 없으면 null이다", () => {

@@ -165,17 +165,20 @@ export function CutAltTextWorkspace() {
         <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
           {bt("컷 대체텍스트와 대사 스크립트", "Alt text and dialogue script")}
         </h3>
-        {summary.totalCuts > 0 ? (
-          <span className="text-xs text-fg-2">
-            {bt(
-              `전체 ${summary.totalCuts}컷 · 완료 ${summary.completeCount} · 누락 ${missingLabels.length} · 확인 필요 ${summary.needsReviewCount}`,
-              `${summary.totalCuts} cuts · ${summary.completeCount} complete · ${missingLabels.length} missing · ${summary.needsReviewCount} to review`,
-            )}
-            {coveragePercent !== null
-              ? bt(` · 완성도 ${coveragePercent}%`, ` · coverage ${coveragePercent}%`)
-              : null}
-          </span>
-        ) : null}
+        {/* 라이브 안내는 이 요약 한 줄만 한다. 아래 결과 목록까지 읽으면 입력할 때마다 끼어든다. */}
+        <span aria-live="polite" aria-atomic="true" className="text-xs text-fg-2">
+          {summary.totalCuts > 0 ? (
+            <>
+              {bt(
+                `전체 ${summary.totalCuts}컷 · 완료 ${summary.completeCount} · 누락 ${missingLabels.length} · 확인 필요 ${summary.needsReviewCount}`,
+                `${summary.totalCuts} cuts · ${summary.completeCount} complete · ${missingLabels.length} missing · ${summary.needsReviewCount} to review`,
+              )}
+              {coveragePercent !== null
+                ? bt(` · 완성도 ${coveragePercent}%`, ` · coverage ${coveragePercent}%`)
+                : null}
+            </>
+          ) : null}
+        </span>
       </div>
       <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
         {bt(
@@ -189,7 +192,10 @@ export function CutAltTextWorkspace() {
           <label htmlFor="cut-alt-text-input" className="text-xs font-medium text-fg">
             {bt("컷 목록 (한 줄에 하나)", "Cut list (one per line)")}
           </label>
-          <p className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+          <p
+            id="cut-alt-text-format"
+            className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]"
+          >
             {bt(
               "형식은 “컷 이름 | 대체텍스트”예요. 대체텍스트를 비우면 누락으로 검사하고, 장식 컷은 대체텍스트 자리에 (장식)이라고 적어요.",
               "Use “cut name | alt text”. Leave the alt text empty to flag it as missing, or write (장식) for a decorative cut.",
@@ -204,7 +210,7 @@ export function CutAltTextWorkspace() {
               "1컷 | 비 오는 골목을 달리는 주인공\n2컷 |",
               "Cut 1 | The hero running through a rainy alley\nCut 2 |",
             )}
-            aria-describedby="cut-alt-text-result"
+            aria-describedby="cut-alt-text-format"
             onChange={(event) => setCutText(event.target.value)}
           />
         </div>
@@ -213,7 +219,10 @@ export function CutAltTextWorkspace() {
           <label htmlFor="dialogue-script-input" className="text-xs font-medium text-fg">
             {bt("대사 목록 (한 줄에 하나)", "Dialogue list (one per line)")}
           </label>
-          <p className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+          <p
+            id="dialogue-script-format"
+            className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]"
+          >
             {bt(
               "형식은 “컷 이름 | 화자 | 대사”예요. 화자를 비우면 화자 미상으로 나가고, 화자 자리에 내레이션·효과음·지문을 적으면 그 종류로 나눠요. 대사만 있는 컷도 위 목록에 더해져요.",
               "Use “cut name | speaker | line”. An empty speaker exports as unknown, and 내레이션·효과음·지문 mark narration, sound effects and stage directions. Cuts that only have dialogue join the list above.",
@@ -228,10 +237,11 @@ export function CutAltTextWorkspace() {
               "1컷 | 주인공 | 늦겠다!\n1컷 | 효과음 | 쏴아",
               "Cut 1 | Hero | I will be late!\nCut 1 | 효과음 | whoosh",
             )}
+            aria-describedby="dialogue-script-format"
             onChange={(event) => setDialogueText(event.target.value)}
           />
           {dialogue.skippedCount > 0 ? (
-            <p role="alert" className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+            <p role="status" className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
               {bt(
                 `형식이 맞지 않아 건너뛴 대사 ${dialogue.skippedCount}줄이 있어요. “컷 이름 | 화자 | 대사”로 적어 주세요.`,
                 `${dialogue.skippedCount} dialogue line(s) were skipped for format. Use “cut name | speaker | line”.`,
@@ -241,7 +251,7 @@ export function CutAltTextWorkspace() {
         </div>
       </div>
 
-      <div id="cut-alt-text-result" aria-live="polite" className="mt-3">
+      <div className="mt-3">
         {summary.totalCuts === 0 ? (
           <p className="text-xs leading-6 text-fg-2 [word-break:keep-all]">
             {bt(

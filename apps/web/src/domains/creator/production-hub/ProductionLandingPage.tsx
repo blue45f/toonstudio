@@ -29,7 +29,6 @@ import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
-import { ProductionQualityGapsPanel } from "./quality-gaps/ProductionQualityGapsPanel";
 import {
   ProductionEmptyPipelinePreview,
   ProductionModuleVisualGrid,
@@ -75,6 +74,11 @@ const SAMPLE_BASE = "/production/projects/sample-project";
 const LazyAiCollabApprovalCompareStage = lazyRetry(
   () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
   "AiCollabApprovalCompareStage",
+);
+
+const LazyProductionQualityGapsPanel = lazyRetry(
+  () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
+  "ProductionQualityGapsPanel",
 );
 
 const LazyTeamPilotDemandSection = lazyRetry(
@@ -321,6 +325,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
   const [collabDemoOpen, setCollabDemoOpen] = useState(hasCollabDeepLink);
+  // 품질 도구는 처음 열 때만 마운트하고, 닫았다 열어도 입력이 남게 유지한다.
+  const [qualityToolsMounted, setQualityToolsMounted] = useState(false);
   const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
   const reviewProjects = projectsLoading || projectsError || collabLoading ? []
     : loadedAggregates.filter((aggregate) => selection.projectIds.has(aggregate.projectId));
@@ -667,7 +673,33 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             className="mt-6"
           />
         </Suspense>
-        <ProductionQualityGapsPanel />
+        <details
+          onToggle={(event) => {
+            if (event.target === event.currentTarget) {
+              if (event.currentTarget.open) setQualityToolsMounted(true);
+            }
+          }}
+          className="group/quality-tools mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4"
+        >
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
+              <span>{bt("제작 품질 도구 열기", "Open production quality tools")}</span>
+              <span className="text-xs font-normal text-fg-2">{bt("베타 시범 서비스", "Beta pilot")}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 transition-transform group-open/quality-tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          {qualityToolsMounted ? (
+            <Suspense
+              fallback={(
+                <p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">
+                  {bt("제작 품질 도구를 불러오는 중이에요.", "Loading production quality tools.")}
+                </p>
+              )}
+            >
+              <LazyProductionQualityGapsPanel userId={userId} />
+            </Suspense>
+          ) : null}
+        </details>
         <ProductionModuleVisualGrid />
       </div>
     </div>

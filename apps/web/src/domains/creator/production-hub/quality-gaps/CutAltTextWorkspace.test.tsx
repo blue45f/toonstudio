@@ -10,10 +10,21 @@ afterEach(() => {
 
 describe("CutAltTextWorkspace", () => {
   it("컷을 입력하면 완성도와 누락 목록을 보여 준다", () => {
-    render(<CutAltTextWorkspace />);
+    const { container } = render(<CutAltTextWorkspace />);
 
     expect(screen.getByText(/컷을 적으면 완성도와 누락 목록/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /대사 스크립트.*내려받기/ })).toBeNull();
+    // 요약 한 줄만 라이브 리전으로 두고, 입력 전에도 자리는 있다.
+    const liveRegions = container.querySelectorAll("[aria-live]");
+    expect(liveRegions).toHaveLength(1);
+    expect(liveRegions[0]?.getAttribute("aria-live")).toBe("polite");
+    expect(liveRegions[0]?.textContent).toBe("");
+    // 입력칸 설명은 결과 목록이 아니라 형식 안내를 가리킨다.
+    const cutInput = screen.getByLabelText(/컷 목록/);
+    expect(cutInput.getAttribute("aria-describedby")).toBe("cut-alt-text-format");
+    expect(document.getElementById("cut-alt-text-format")?.textContent).toContain(
+      "컷 이름 | 대체텍스트",
+    );
 
     fireEvent.change(screen.getByLabelText(/컷 목록/), {
       target: {
@@ -27,8 +38,12 @@ describe("CutAltTextWorkspace", () => {
     });
 
     // 장식 컷을 뺀 3컷 중 2컷에 대체텍스트가 있어 완성도는 67%다.
-    expect(screen.getByText(/전체 4컷 · 완료 1 · 누락 1 · 확인 필요 1 · 완성도 67%/)).toBeTruthy();
-    expect(screen.getByText("대체텍스트 없는 컷: 2컷")).toBeTruthy();
+    const summary = screen.getByText(/전체 4컷 · 완료 1 · 누락 1 · 확인 필요 1 · 완성도 67%/);
+    expect(summary.getAttribute("aria-live")).toBe("polite");
+    expect(summary.getAttribute("aria-atomic")).toBe("true");
+    // 누락 목록과 컷별 결과는 라이브 리전 밖에 있어 입력 중에 읽히지 않는다.
+    expect(screen.getByText("대체텍스트 없는 컷: 2컷").closest("[aria-live]")).toBeNull();
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(1);
     expect(screen.getByText(/2컷에 대체텍스트가 없어요/)).toBeTruthy();
     expect(screen.getByText(/3컷의 대체텍스트가 2자로 짧아요/)).toBeTruthy();
     expect(screen.getByText("장식 컷")).toBeTruthy();
@@ -51,7 +66,15 @@ describe("CutAltTextWorkspace", () => {
     expect(preview.textContent).toContain("[1컷]");
     expect(preview.textContent).toContain("주인공: 늦겠다!");
     expect(preview.textContent).toContain("효과음: 쏴아");
-    expect(screen.getByText(/건너뛴 대사 1줄/)).toBeTruthy();
+    // 형식 안내는 입력칸 설명으로 연결하고, 형식 오류는 입력 중 끼어들지 않는 status로 알린다.
+    expect(screen.getByLabelText(/대사 목록/).getAttribute("aria-describedby")).toBe(
+      "dialogue-script-format",
+    );
+    expect(document.getElementById("dialogue-script-format")?.textContent).toContain(
+      "컷 이름 | 화자 | 대사",
+    );
+    expect(screen.getByText(/건너뛴 대사 1줄/).getAttribute("role")).toBe("status");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("대사만 있는 컷도 누락 검사에 들어간다", () => {

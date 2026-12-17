@@ -34,6 +34,11 @@ type PendingAction =
   | { readonly kind: "import"; readonly fileName: string; readonly next: QualityToolsState }
   | { readonly kind: "reset" };
 
+interface Notice {
+  readonly kind: "success" | "error";
+  readonly text: string;
+}
+
 function formatMinuteOfDay(minuteOfDay: number): string {
   const hour = Math.floor(minuteOfDay / 60) % 24;
   const minute = minuteOfDay % 60;
@@ -68,8 +73,16 @@ function ToggleRow({
 export function QualityToolsSettings({ state, onStateChange }: QualityToolsSettingsProps) {
   const bt = useBilingual("QualityToolsSettings");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const importButtonRef = useRef<HTMLButtonElement | null>(null);
+  const resetButtonRef = useRef<HTMLButtonElement | null>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
+
+  // 확인 박스가 나타나면 확인 버튼으로 포커스를 옮겨 바로 답할 수 있게 한다.
+  useEffect(() => {
+    if (pending) confirmButtonRef.current?.focus();
+  }, [pending]);
 
   const quietHours = state.notificationPolicy.quietHours;
   const softLock = state.softLockPresenceSettings;
@@ -96,7 +109,7 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
   const readImportFile = async (file: File) => {
     if (file.size > MAX_IMPORT_BYTES) {
       setPending(null);
-      setNotice(bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported."));
+      setNotice({ kind: "error", text: bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported.") });
       return;
     }
     let parsed: QualityToolsState | null;
@@ -107,22 +120,36 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
     }
     if (!parsed) {
       setPending(null);
-      setNotice(bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file."));
+      setNotice({ kind: "error", text: bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file.") });
       return;
     }
     setNotice(null);
     setPending({ kind: "import", fileName: file.name, next: parsed });
   };
 
+  const returnFocusToTrigger = (kind: PendingAction["kind"]) => {
+    (kind === "import" ? importButtonRef : resetButtonRef).current?.focus();
+  };
+
   const confirmPending = () => {
     if (!pending) return;
+    // 초기화·가져오기 뒤에는 예전 조용한 시간 구간을 되살리지 않는다.
+    // 가져온 상태에 구간이 있으면 위 effect가 그 구간을 다시 기억한다.
+    setRememberedQuietHours(null);
     if (pending.kind === "import") {
       onStateChange(pending.next);
-      setNotice(bt("상태를 가져왔어요.", "State imported."));
+      setNotice({ kind: "success", text: bt("상태를 가져왔어요.", "State imported.") });
     } else {
       onStateChange(createDefaultQualityToolsState());
-      setNotice(bt("초기화했어요.", "Reset done."));
+      setNotice({ kind: "success", text: bt("초기화했어요.", "Reset done.") });
     }
+    returnFocusToTrigger(pending.kind);
+    setPending(null);
+  };
+
+  const cancelPending = () => {
+    if (!pending) return;
+    returnFocusToTrigger(pending.kind);
     setPending(null);
   };
 
@@ -179,7 +206,12 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
         <button type="button" className={BUTTON_CLASS} onClick={exportState}>
           {bt("상태 내보내기", "Export state")}
         </button>
-        <button type="button" className={BUTTON_CLASS} onClick={() => fileInputRef.current?.click()}>
+        <button
+          ref={importButtonRef}
+          type="button"
+          className={BUTTON_CLASS}
+          onClick={() => fileInputRef.current?.click()}
+        >
           {bt("상태 가져오기", "Import state")}
         </button>
         <input
@@ -195,6 +227,7 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
           }}
         />
         <button
+          ref={resetButtonRef}
           type="button"
           className={BUTTON_CLASS}
           onClick={() => {
@@ -207,7 +240,10 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
       </div>
       {pending ? (
         <div className="mt-3 rounded-lg border border-line bg-card p-3">
-          <p className="text-xs leading-6 text-fg [word-break:keep-all]">
+          <p
+            id="quality-tools-pending-description"
+            className="text-xs leading-6 text-fg [word-break:keep-all]"
+          >
             {pending.kind === "import"
               ? bt(
                   `‘${pending.fileName}’ 파일의 상태로 바꿀까요? 지금 댓글 트리아지와 설정이 덮어써져요.`,
@@ -219,19 +255,30 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
                 )}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={BUTTON_CLASS} onClick={confirmPending}>
+            <button
+              ref={confirmButtonRef}
+              type="button"
+              className={BUTTON_CLASS}
+              aria-describedby="quality-tools-pending-description"
+              onClick={confirmPending}
+            >
               {pending.kind === "import"
                 ? bt("덮어쓰고 가져오기", "Overwrite and import")
                 : bt("초기화하기", "Reset now")}
             </button>
-            <button type="button" className={BUTTON_CLASS} onClick={() => setPending(null)}>
+            <button type="button" className={BUTTON_CLASS} onClick={cancelPending}>
               {bt("취소", "Cancel")}
             </button>
           </div>
         </div>
       ) : null}
       {notice ? (
-        <p role="alert" className="mt-2 text-xs text-fg-2 [word-break:keep-all]">{notice}</p>
+        <p
+          role={notice.kind === "success" ? "status" : "alert"}
+          className="mt-2 text-xs text-fg-2 [word-break:keep-all]"
+        >
+          {notice.text}
+        </p>
       ) : null}
     </div>
   );

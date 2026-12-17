@@ -48,8 +48,26 @@ export interface QualityToolsState {
 /** 저장 봉투의 형식 버전. 필드 의미가 바뀌면 올리고, 옛 버전은 읽지 않는다. */
 export const QUALITY_TOOLS_STATE_VERSION = 1;
 
+/**
+ * 저장 키 접두사. 실제 저장 키는 qualityToolsStateStorageKey가 계정별로 만든다.
+ * 접두사 자체가 예전 고정 키였는데, 그 키의 데이터는 이관하지 않는다.
+ * 공유 기기에서 누가 남긴 데이터인지 알 수 없어, 다음 계정으로 넘기면
+ * 이전 사용자의 댓글이나 설정이 새어 나갈 수 있기 때문이다.
+ */
 export const QUALITY_TOOLS_STATE_STORAGE_KEY =
   "toonstudio:production-hub:quality-tools-state:v1";
+
+/**
+ * 계정별 저장 키. 로그인 계정은 userId로 나누고, 게스트는 guest 키를 쓴다.
+ * 같은 기기를 여러 계정이 써도 서로의 상태를 읽지 않는다. userId는
+ * 인코딩해 구분자와 겹쳐 다른 계정 키와 충돌하지 않게 한다.
+ */
+export function qualityToolsStateStorageKey(userId: string | null | undefined): string {
+  const account = typeof userId === "string" ? userId.trim() : "";
+  return account
+    ? `${QUALITY_TOOLS_STATE_STORAGE_KEY}:user:${encodeURIComponent(account)}`
+    : `${QUALITY_TOOLS_STATE_STORAGE_KEY}:guest`;
+}
 
 /**
  * 기본 상태: 댓글 없음, 기본 알림 정책, 소프트 락·프레즌스 모두 꺼짐.
@@ -366,12 +384,13 @@ export interface QualityToolsStorage {
 }
 
 /**
- * 저장소에서 상태를 읽는다. 저장된 값이 없거나 깨졌거나 접근 자체가
+ * 저장소에서 상태를 읽는다. key는 qualityToolsStateStorageKey로 만든
+ * 계정별 키를 넘긴다. 저장된 값이 없거나 깨졌거나 접근 자체가
  * 실패하면(사생활 모드 등) null이다. 호출자는 null이면 기본값으로 시작한다.
  */
 export function loadQualityToolsState(
   storage: QualityToolsStorage,
-  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+  key: string,
 ): QualityToolsState | null {
   let raw: string | null;
   try {
@@ -386,7 +405,7 @@ export function loadQualityToolsState(
 export function saveQualityToolsState(
   storage: QualityToolsStorage,
   state: QualityToolsState,
-  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+  key: string,
 ): boolean {
   try {
     storage.setItem(key, serializeQualityToolsState(state));
@@ -399,7 +418,7 @@ export function saveQualityToolsState(
 /** 저장된 상태를 지운다. 실패하면 false를 돌려주고 던지지 않는다. */
 export function clearQualityToolsState(
   storage: QualityToolsStorage,
-  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+  key: string,
 ): boolean {
   try {
     storage.removeItem(key);
