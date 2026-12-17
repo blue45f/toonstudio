@@ -620,7 +620,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
         ) : null}
         <div>
           <label htmlFor={memoId} className="text-xs font-semibold text-fg-2">
-            메모 <span className="font-normal text-fg-3">(선택, 80자)</span>
+            메모 <span className="font-normal text-fg-3">(선택, 80자 · 아직 저장되지 않아요)</span>
           </label>
           <div className="mt-1 flex gap-2">
             <input
