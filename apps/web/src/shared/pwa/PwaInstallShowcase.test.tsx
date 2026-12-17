@@ -70,9 +70,9 @@ describe("PwaInstallShowcase", () => {
     renderShowcase();
     expect(screen.getByText("툰스튜디오를 앱으로 설치하세요")).toBeTruthy();
     expect(screen.getByText("오프라인에서도 그리기")).toBeTruthy();
-    expect(screen.getByText("1초 만에 실행")).toBeTruthy();
+    expect(screen.getByText("홈 화면에서 바로 열기")).toBeTruthy();
     expect(screen.getByText("전체화면 캔버스")).toBeTruthy();
-    expect(screen.getByText("자동 저장·동기화")).toBeTruthy();
+    expect(screen.getByText("연결 후 동기화 확인")).toBeTruthy();
   });
 
   it("플랫폼 탭을 전환하면 단계 가이드가 바뀐다", () => {
