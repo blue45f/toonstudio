@@ -213,7 +213,7 @@ export function useViewportGesturesSlice({
     { pageId: string; x: number; y: number } | null
   >(null);
   const [pointCommentComposer, setPointCommentComposer] = useState<{
-    anchor: Extract<StudioCommentAnchor, { type: "point" }>;
+    anchor: Extract<StudioCommentAnchor, { type: "point" | "region" }>;
     commentId: string;
     screenPoint: { x: number; y: number };
   } | null>(null);

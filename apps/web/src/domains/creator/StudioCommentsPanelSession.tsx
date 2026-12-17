@@ -143,6 +143,11 @@ export function StudioCommentsPanelSession({
         ? markAllStudioCommentThreadsRead
         : undefined}
       {...(sharedReply ? { sharedReply } : {})}
+      {...(activeCommentAnchor?.type === "frame"
+        ? { commentTarget: { cutId: activeCommentAnchor.frameId } }
+        : activeCommentAnchor?.type === "element" && activeCommentAnchor.frameId
+          ? { commentTarget: { cutId: activeCommentAnchor.frameId } }
+          : {})}
     />
   );
 }
