@@ -203,7 +203,7 @@ export function ProductionShotGridVersionLineageSuite() {
         </p>
       ) : null}
 
-      <div style={{ ...BOX_STYLE, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.75rem" }}>
+      <div style={{ ...BOX_STYLE, gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "0.75rem" }}>
         <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
           수정 전 원고 (Before Version)
           <select
@@ -294,7 +294,7 @@ export function ProductionShotGridVersionLineageSuite() {
                     변경 픽셀 {Math.round(region.changedPixelRatio * 100)}% · ΔE {region.deltaE} · 영역 ({region.xPercent}%, {region.yPercent}%)
                   </span>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.5rem", fontSize: "0.76rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "0.5rem", fontSize: "0.76rem" }}>
                   <div style={{ padding: "0.45rem 0.6rem", borderRadius: 6, background: "#fee2e2", color: "#991b1b" }}>
                     <strong>수정 전 ({diffReport.beforeVersionCode}):</strong> {region.beforeSummary}
                   </div>
@@ -308,7 +308,7 @@ export function ProductionShotGridVersionLineageSuite() {
         </div>
       ) : null}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "0.75rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: "0.75rem" }}>
         <div style={BOX_STYLE}>
           <h4 style={{ margin: 0, fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
             버전 히스토리 목록 ({filteredVersions.length}개 · 계보 체인 {lineageChain.length}단계)
@@ -333,7 +333,7 @@ export function ProductionShotGridVersionLineageSuite() {
                       type="button"
                       onClick={() => handleStatusChange(ver.id, code)}
                       style={{
-                        minHeight: 36,
+                        minHeight: 44,
                         padding: "0.2rem 0.55rem",
                         fontSize: "0.75rem",
                         fontWeight: 700,

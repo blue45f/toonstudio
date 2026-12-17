@@ -4,9 +4,6 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("ir-present", ko, en);
-
 import "./ir-present-page.css";
 import "./ir-interactive-moat.css";
 
@@ -20,6 +17,9 @@ import { SCENE_META, TOTAL } from "./ir-present-scene-data";
 import { getIrNarrationSource, isIrNarrationCurrent } from "./ir-present-narration";
 import { SCENE_NODES_A } from "./ir-present-scenes-a";
 import { SCENE_NODES_B } from "./ir-present-scenes-b";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("ir-present", ko, en);
 
 const SHARED_PRODUCT_TOUR_BGM_SRC = "/brand/product-tour/toonstudio-product-tour-bgm.m4a";
 const BGM_BASE_VOLUME = 0.14;

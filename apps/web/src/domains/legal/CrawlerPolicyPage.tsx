@@ -281,6 +281,7 @@ export function CrawlerPolicyPage() {
               <p className="mt-2 text-sm leading-7 text-fg-2">
                 {bi("자동 요청은 일반 브라우저로 가장하지 않고 아래 User-Agent로 식별합니다.", "Automated requests never pretend to be a regular browser; they identify with the User-Agent below.")}
               </p>
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
               <code tabIndex={0} role="region" aria-label={bi("User-Agent 문자열", "User-Agent string")} className="mt-3 block overflow-x-auto rounded-xl border border-line bg-canvas p-3 text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)
               </code>

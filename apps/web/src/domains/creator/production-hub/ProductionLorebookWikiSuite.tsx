@@ -413,7 +413,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
             {/* 노션 Toggle 블록 (스포일러 설정) & 자동 역링크(Backlinks) */}
             <details className="rounded-lg border border-line bg-panel p-2.5 text-xs">
-              <summary className="cursor-pointer font-bold text-fg">
+              <summary className="min-h-11 content-center cursor-pointer font-bold text-fg">
                 스포일러·복선 토글 블록 열기 (`toggle`)
               </summary>
               <p className="mt-1.5 text-fg-2">{selectedCharacter.hiddenSpoilerToggle}</p>
@@ -552,7 +552,7 @@ export function ProductionNotionLorebookWikiSuite() {
               />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+              <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
                 <input
                   type="checkbox"
                   checked={relMirrorInverse}

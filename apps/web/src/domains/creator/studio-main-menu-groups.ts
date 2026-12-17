@@ -4,8 +4,9 @@
  * Wave C regrouped the catalogue from 8 product-invented groups into §15.3's 17
  * (plus the declared AI extension). This file only orders and assembles; which
  * modules answer for a group lives in `studio-main-menu-item-routing.ts`, the
- * items themselves in `studio-main-menu-items-*.ts`, and which §15.3 rows we do
- * and do not cover in `studio-main-menu-group-spec.ts`.
+ * items themselves in `studio-main-menu-items-*.ts`, group order and labels in
+ * `studio-main-menu-group-titles.ts`, and which §15.3 rows we do and do not cover
+ * in `studio-main-menu-group-spec.ts` (kept out of the first Studio chunk).
  *
  * Groups that have no shippable command are declared in the spec table but are
  * **not rendered** — an empty menu is worse than an honest gap list.
@@ -13,9 +14,9 @@
 
 import { buildStudioHelpGroupItems } from "./studio-help-menu-items";
 import {
-  STUDIO_MENU_GROUP_SPEC,
-  type StudioMenuGroupSpec,
-} from "./studio-main-menu-group-spec";
+  STUDIO_MAIN_MENU_GROUP_TITLES,
+  type StudioMainMenuGroupTitle,
+} from "./studio-main-menu-group-titles";
 import { studioMainMenuItemsFor } from "./studio-main-menu-item-routing";
 import { localizeStudioMainMenuGroups } from "./workspace/main-menu-localization";
 import { withDisabledMainMenuReasons } from "./workspace/main-menu-unavailable";
@@ -36,14 +37,14 @@ export type {
 } from "./studio-main-menu-contract";
 
 function groupShell(
-  spec: StudioMenuGroupSpec,
+  title: StudioMainMenuGroupTitle,
   items: StudioMainMenuItem[],
   korean: boolean,
 ): StudioMainMenuGroup {
   return {
-    id: spec.id,
-    label: korean ? spec.labelKo : spec.labelEn ?? spec.labelKo,
-    ...(spec.labelKey === undefined ? {} : { labelKey: spec.labelKey }),
+    id: title.id,
+    label: korean ? title.labelKo : title.labelEn ?? title.labelKo,
+    ...(title.labelKey === undefined ? {} : { labelKey: title.labelKey }),
     items,
   };
 }
@@ -62,8 +63,8 @@ export function buildStudioMainMenuGroups({
   const helpGroupLabel = korean ? "도움말" : "Help";
 
   const groups: StudioMainMenuGroup[] = [];
-  for (const spec of STUDIO_MENU_GROUP_SPEC) {
-    if (spec.id === "help") {
+  for (const title of STUDIO_MAIN_MENU_GROUP_TITLES) {
+    if (title.id === "help") {
       groups.push({
         id: "help",
         label: helpGroupLabel,
@@ -71,10 +72,10 @@ export function buildStudioMainMenuGroups({
       });
       continue;
     }
-    const items = studioMainMenuItemsFor(spec.id, context);
+    const items = studioMainMenuItemsFor(title.id, context);
     if (items.length === 0) continue;
-    const group = groupShell(spec, items, korean);
-    if (spec.id === "3d") {
+    const group = groupShell(title, items, korean);
+    if (title.id === "3d") {
       group.legacyCommands = [{
         commandId: "insert.sculpt-3d",
         label: korean ? "3D 스컬프트" : "3D sculpt",

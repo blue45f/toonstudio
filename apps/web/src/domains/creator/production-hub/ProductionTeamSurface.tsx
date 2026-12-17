@@ -207,7 +207,7 @@ export function ProductionTeamSurface({
           setPreviewOpen(open);
           if (open) void loadPreview();
         }}>
-          <summary className="cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <summary className="min-h-11 content-center cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bt("팀 운영 기능 체험 열기", "Open team feature preview")}
           </summary>
           <p className="mt-3 text-sm font-bold text-warn">{bt("기능 체험 · 서버에 적용되지 않음", "Feature preview · Changes are not applied to the server")}</p>

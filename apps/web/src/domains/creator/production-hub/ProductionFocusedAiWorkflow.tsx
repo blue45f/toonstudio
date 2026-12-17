@@ -228,7 +228,7 @@ export function ProductionFocusedAiWorkflow({
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">편집기로 전달할 작업 지시</h3></div>
-        <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
+        <pre className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
       </article>
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><ExternalLink className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">실행 전 공개 사항</h3></div>

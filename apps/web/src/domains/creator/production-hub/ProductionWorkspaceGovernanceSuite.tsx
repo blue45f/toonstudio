@@ -212,7 +212,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             aria-label="새 썸네일 규격 이름"
             value={newSpecName}
             onChange={(e) => setNewSpecName(e.target.value)}
-            style={{ width: "10rem", padding: "0.18rem 0.4rem", fontSize: "0.75rem" }}
+            className="min-h-11 text-base lg:text-xs" style={{ width: "10rem", padding: "0.18rem 0.4rem" }}
           />
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
             가로(px):
@@ -222,7 +222,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="thumbnail-spec-width-input"
               value={newSpecWidth}
               onChange={(e) => setNewSpecWidth(Number(e.target.value) || 0)}
-              style={{ width: "4.5rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -233,7 +233,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="thumbnail-spec-height-input"
               value={newSpecHeight}
               onChange={(e) => setNewSpecHeight(Number(e.target.value) || 0)}
-              style={{ width: "4.5rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
           <button
@@ -309,7 +309,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="invite-workspace-role-select"
               value={workspaceRole}
               onChange={(e) => setWorkspaceRole(e.target.value as GovernanceWorkspaceRole)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="owner">소유자 (Owner)</option>
               <option value="admin">관리자 (Admin)</option>
@@ -325,7 +325,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="invite-project-perm-select"
               value={projectPermission}
               onChange={(e) => setProjectPermission(e.target.value as GovernanceProjectPermission)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="full">전체 허용</option>
               <option value="manage">관리 허용</option>
@@ -344,7 +344,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="invite-process-perm-select"
               value={processPermission}
               onChange={(e) => setProcessPermission(e.target.value as GovernanceProcessPermission)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="manage">관리 허용</option>
               <option value="edit">편집 허용</option>
@@ -393,7 +393,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               aria-label="내보내기 파일명 접두사"
               value={exportConfig.fileNamePrefix}
               onChange={(e) => setExportConfig((prev) => ({ ...prev, fileNamePrefix: e.target.value }))}
-              style={{ width: "8rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "8rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
 
@@ -406,7 +406,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) =>
                 setExportConfig((prev) => ({ ...prev, resizeMode: e.target.value as ManuscriptExportResizeMode }))
               }
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="fixed-slice">고정 사이즈 분할 ({exportConfig.fixedWidthPx}×{exportConfig.fixedHeightPx}px)</option>
               <option value="keep-ratio">비율 유지 리사이즈 ({exportConfig.keepRatioWidthPx}px)</option>
@@ -422,7 +422,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) =>
                 setExportConfig((prev) => ({ ...prev, format: e.target.value as ManuscriptExportFormat }))
               }
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="jpg">JPG</option>
               <option value="png">PNG</option>
@@ -438,7 +438,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) =>
                 setExportConfig((prev) => ({ ...prev, quality: e.target.value as ManuscriptExportQuality }))
               }
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="best">최상 (Best)</option>
               <option value="high">상 (High)</option>
@@ -512,7 +512,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               data-testid="protected-share-recipient-input"
               value={shareConfig.recipientIdentifier}
               onChange={(e) => setShareConfig((prev) => ({ ...prev, recipientIdentifier: e.target.value }))}
-              style={{ width: "16rem", padding: "0.18rem 0.4rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "16rem", padding: "0.18rem 0.4rem" }}
             />
           </label>
 
@@ -561,7 +561,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               background: "#ffffff",
               border: "1px solid #cbd5e1",
               fontSize: "0.75rem",
-              whiteSpace: "pre-wrap",
+              whiteSpace: "pre-wrap", overflowWrap: "anywhere",
             }}
           >
             {copiedShareMessage}

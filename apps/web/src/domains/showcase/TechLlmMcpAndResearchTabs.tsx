@@ -179,6 +179,7 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
 
           <pre
             data-testid="llm-client-config-json"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
             tabIndex={0}
             role="region"
             aria-label={locale === "ko" ? "클라이언트 설정 JSON" : "Client config JSON"}

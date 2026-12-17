@@ -1,8 +1,8 @@
 import type { StudioLocalVrmCutHostScope } from "./studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
 import { X } from "lucide-react";
-import { Suspense, memo, useContext, useRef, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { Suspense, memo, useContext, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
-import { useModalFocus } from "@/shared/lib/use-modal-focus";
+import { StudioFxPanelDialog } from "./components/StudioFxPanelDialog";
 import { createEmptyStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { selectWheelColors } from "./color/color-wheel";
 import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
@@ -107,23 +107,6 @@ import type {
   WorkDetail,
   WorkRevisionSummary,
 } from "@/platform/creator-client";
-
-function FxPanelDialog({ onClose, children }: { readonly onClose: () => void; readonly children: ReactNode }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useModalFocus(dialogRef, true, { onEscape: onClose });
-  return (
-    <div
-      ref={dialogRef}
-      aria-modal="true"
-      role="dialog"
-      aria-labelledby="studio-fx-panel-title"
-      className="fixed inset-0 z-[80] grid place-items-center bg-scrim/85 p-3"
-      style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
-    >
-      {children}
-    </div>
-  );
-}
 
 const guardPanel = (surfaceLabel: string, resetKey: unknown, onExit: () => void, node: ReactNode) => (
   <StudioSurfaceErrorBoundary surfaceLabel={surfaceLabel} resetKey={resetKey} onExit={onExit}>{node}</StudioSurfaceErrorBoundary>
@@ -1098,7 +1081,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
       </Suspense>) : null}
 
       {fxPanelOpen && loadedWork ? guardPanel("애니메이션 연출", fxPanelOpen, () => setFxPanelOpen(false), (
-        <FxPanelDialog onClose={() => setFxPanelOpen(false)}>
+        <StudioFxPanelDialog onClose={() => setFxPanelOpen(false)}>
           <div className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
               <h2 id="studio-fx-panel-title" className="text-sm font-bold text-fg">애니메이션 연출</h2>
@@ -1137,7 +1120,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
               </Suspense>
             </div>
           </div>
-        </FxPanelDialog>
+        </StudioFxPanelDialog>
       )) : null}
 
       {referencePanelOpen ? guardPanel("레퍼런스 보드", referencePanelOpen, () => setReferencePanelOpen(false), <Suspense fallback={<StudioReferencePanelLoadingFallback />}>

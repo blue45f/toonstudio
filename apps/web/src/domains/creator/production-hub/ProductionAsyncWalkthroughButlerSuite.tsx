@@ -151,7 +151,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             {BUTLER_MODE_OPTIONS.map((option) => (
               <label
                 key={option.value}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
+                className="min-h-11 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
               >
                 <input
                   type="radio"
@@ -166,7 +166,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             ))}
           </div>
           <div className="flex flex-wrap gap-4 pt-1 text-xs text-fg-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="min-h-11 inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 name="auto-notify-assignee"
@@ -175,7 +175,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
               />
               <span>{bt("이동 즉시 후행 공정 작가 자동 멘션", "Auto-ping next stage artist")}</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="min-h-11 inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 name="auto-unlock-milestone"
@@ -200,7 +200,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             autoCapitalize="off"
             spellCheck={false}
             onChange={(event) => setClipCode(event.target.value)}
-            className="rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg"
+            className="min-h-11 rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg"
           />
           <span className="text-xs text-fg-3 tabular-nums">
             {bt(`현재 재생 헤드: ${activeTimestampSec}초 구간`, `Playhead: ${activeTimestampSec}s`)}

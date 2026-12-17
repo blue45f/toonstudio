@@ -384,7 +384,7 @@ export function ProductionViewerControlsBar({
                   aria-label="수동 스크롤 오프셋"
                   value={manualScrollOffsetPx}
                   onChange={(e) => setManualScrollOffsetPx(Number(e.target.value) || 0)}
-                  style={{ width: "4.5rem", padding: "0.15rem 0.3rem", fontSize: "0.75rem" }}
+                  className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.15rem 0.3rem" }}
                 />
               </label>
             )}

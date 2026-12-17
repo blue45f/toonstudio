@@ -16,6 +16,7 @@ import {
   normalizeUserAccountStatus,
   type UserAccountStatus,
 } from "../../server/user-lifecycle";
+import { ADMIN_READINESS_COLUMNS, ADMIN_READINESS_INDEXES } from "./admin-schema-readiness";
 
 export type AdminRole = "admin" | "creator" | "operator" | "user";
 
@@ -738,32 +739,6 @@ export async function countDistinctActiveUsers(from: number) {
   const row = (result.rows as Array<{ total?: unknown; [key: string]: unknown }>)[0];
   return toNumber(row?.total ?? (Array.isArray(row) ? row[0] : undefined));
 }
-
-// Resolve columns with the runtime connection, without reading account data or
-// attempting DDL. Canonical migrations and bootstrap own all schema changes.
-const ADMIN_READINESS_COLUMNS = {
-  creator_profile: ["id", "userId", "displayName", "profile", "payoutChannel", "payoutHandle", "isVerifiedCreator", "createdAt", "updatedAt"],
-  monetization_plan: ["id", "code", "name", "description", "intervalDays", "currency", "priceCents", "perks", "isActive", "createdAt", "updatedAt"],
-  creator_campaign: ["id", "creatorId", "titleId", "planId", "title", "description", "targetAmountCents", "raisedAmountCents", "isActive", "startsAt", "endsAt", "createdAt", "updatedAt"],
-  revenue_ledger: ["id", "payerId", "recipientId", "planId", "campaignId", "kind", "status", "amountCents", "currency", "metadata", "reviewedBy", "reviewedAt", "reviewNote", "settledAt", "createdAt"],
-  admin_audit_logs: ["id", "adminId", "adminEmail", "action", "targetType", "targetId", "details", "createdAt"],
-  admin_banned_words: ["id", "word", "category", "createdBy", "createdAt"],
-  admin_promos: ["id", "code", "discountType", "discountValue", "maxUses", "usedCount", "isActive", "expiresAt", "createdAt"],
-  admin_announcements: ["id", "title", "content", "level", "placement", "targetRole", "isActive", "startsAt", "endsAt", "createdBy", "createdAt"],
-  admin_security_policies: ["id", "ipAddress", "reason", "action", "createdBy", "createdAt"],
-  admin_content_reports: ["id", "reporterId", "targetType", "targetId", "reason", "status", "resolvedBy", "resolvedAt", "resolutionNote", "createdAt"],
-} as const;
-
-const ADMIN_READINESS_INDEXES = [
-  ["idx_admin_audit_logs_createdat", "admin_audit_logs"],
-  ["idx_admin_audit_logs_action", "admin_audit_logs"],
-  ["idx_admin_announcements_active", "admin_announcements"],
-  ["idx_admin_reports_status", "admin_content_reports"],
-  ["idx_revenue_ledger_createdat", "revenue_ledger"],
-  ["idx_revenue_ledger_status_createdat", "revenue_ledger"],
-  ["idx_revenue_ledger_reviewedat", "revenue_ledger"],
-  ["idx_revenue_ledger_settledat", "revenue_ledger"],
-] as const;
 
 let adminSchemaReadiness: Promise<void> | null = null;
 

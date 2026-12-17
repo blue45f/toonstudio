@@ -462,7 +462,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     return () => {
       active = false;
     };
-  }, [userId, projectsLoading, projects, inboxItems]);
+  }, [bt, userId, projectsLoading, projects, inboxItems]);
 
   const handleOpenCollabItem = (item: CollabInboxItem) => {
     setCollabItems((previous) => {

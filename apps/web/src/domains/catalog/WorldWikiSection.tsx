@@ -1,8 +1,5 @@
 import { catalogStatusText } from "./catalog-status-i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
-
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("world-wiki", ko, en);
 import { BookOpen, EyeOff, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -10,6 +7,9 @@ import type {
   StudioPublicWiki,
   StudioPublicWikiEntry,
 } from "@/domains/creator/public/world-wiki";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("world-wiki", ko, en);
 
 /**
  * 작품 상세의 공식 설정 위키(공개 뷰) — 독자가 보는 표면.

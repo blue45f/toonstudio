@@ -317,7 +317,7 @@ export function ProductionMonitoringSuite() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="회차, 공정, 작업자, 내용 검색"
-            style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", width: "13rem" }}
+            className="min-h-11 text-base lg:text-xs" style={{ padding: "0.22rem 0.5rem", width: "13rem" }}
           />
 
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
@@ -385,7 +385,7 @@ export function ProductionMonitoringSuite() {
           }}
         >
           <strong>CSV 내보내기 미리보기 ({filteredRows.length}행 · {visibleColumns.length}컬럼):</strong>
-          <pre style={{ margin: "0.35rem 0 0", whiteSpace: "pre-wrap", fontFamily: "monospace" }}>
+          <pre style={{ margin: "0.35rem 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "monospace" }}>
             {csvPreview}
           </pre>
         </div>

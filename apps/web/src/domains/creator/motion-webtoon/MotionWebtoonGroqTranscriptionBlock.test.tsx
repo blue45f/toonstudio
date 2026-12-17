@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -150,5 +153,20 @@ describe("MotionWebtoonGroqTranscriptionBlock", () => {
       expect(screen.getByText(/Groq 키 인증에 실패했어요/)).toBeTruthy(),
     );
     expect(onEpisodeChange).not.toHaveBeenCalled();
+  });
+
+  it("<details> 안의 칸도 부모 .mw-transcribe와 같은 세로 간격을 받는다(flex gap이 닿지 않는 자리)", () => {
+    const { container } = render(<MotionWebtoonGroqTranscriptionBlock episode={makeEpisode()} onEpisodeChange={vi.fn()} />);
+    const details = container.querySelector("details.mw-transcribe-groq") as HTMLDetailsElement;
+    // 간격 규칙은 직계 자식 선택자라, 요약과 입력 칸·실행 칸이 모두 <details>의 직계 자식이어야 닿는다.
+    const children = Array.from(details.children);
+    expect(children[0]?.tagName).toBe("SUMMARY");
+    expect(children.some((child) => child.classList.contains("mw-fieldrow"))).toBe(true);
+    expect(children.some((child) => child.classList.contains("mw-caption-actions"))).toBe(true);
+    const css = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/motion-webtoon/motion-webtoon.css"), "utf8");
+    const parentGap = /\.mw-transcribe \{[^}]*\bgap: ([^;]+);/u.exec(css)?.[1];
+    const groqRule = /\.mw-transcribe-groq > :not\(summary\) \+ \* \{([^}]*)\}/u.exec(css)?.[1];
+    expect(parentGap).toBe("0.5rem");
+    expect(groqRule).toContain("margin-top: 0.5rem;");
   });
 });

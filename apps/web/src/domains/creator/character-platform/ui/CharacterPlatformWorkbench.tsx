@@ -510,7 +510,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         {workbench.surfaceInk.notice ? <p role="status" className="text-xs leading-relaxed text-accent">{workbench.surfaceInk.notice}</p> : null}
       </Section>
       <Section title="동작 방식">
-        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{t("studio.character.ink.howItWorks", "선은 닿은 삼각형의 배리센트릭 좌표와 보간된 스킨 웨이트를 저장해서, 포즈를 바꾸면 GPU 스키닝으로 함께 움직여요. 표면 구조가 달라진 획은 지우지 않고 다시 맞춰야 하는 상태로 보관해요. 펜의 필압은 그대로 쓰고, 마우스 · 터치는 그은 속도로 필압을 흉내 내요. 지우개와 좌우 대칭 획은 손을 뗄 때 한 번에 저장돼서 실행 취소 한 번으로 되돌릴 수 있어요.")}</p>
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{t("studio.character.ink.howItWorks", "선은 닿은 삼각형과 그 안의 배리센트릭 좌표를 저장하고, 그릴 때 그 삼각형의 스킨 웨이트를 보간해서 포즈를 바꾸면 GPU 스키닝으로 함께 움직여요. 표면 구조가 달라진 획은 지우지 않고 다시 맞춰야 하는 상태로 보관해요. 펜의 필압은 그대로 쓰고, 「마우스 필압 흉내」를 켜 두면 마우스 · 터치는 그은 속도로 필압을 흉내 내요. 지우개와 좌우 대칭 획은 손을 뗄 때 한 번에 저장돼서 실행 취소 한 번으로 되돌릴 수 있어요.")}</p>
       </Section>
     </div>
   );
@@ -641,7 +641,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         {drawing ? <div className="flex flex-wrap items-center gap-3 p-3 [word-break:keep-all]">
           <p className="min-w-[12rem] flex-1 text-xs leading-relaxed text-fg-3">{workbench.surfaceInk.tool === "eraser"
             ? t("studio.character.ink.drawingHint.eraser", "지울 펜선 위를 문지르세요. 손을 떼면 한 번에 지워져요.")
-            : t("studio.character.ink.drawingHint.pen", "캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.")}</p>
+            : t("studio.character.ink.drawingHint.pen", "캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.")}<span role="status" className="block font-semibold text-accent empty:hidden">{workbench.surfaceInk.notice}</span></p>
           <CharacterSurfaceInkToolSwitch ink={workbench.surfaceInk} />
           <button type="button" className={PRIMARY_BUTTON} onClick={() => workbench.surfaceInk.setActive(false)}>그리기 종료</button>
         </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label="캐릭터 품질 기능" className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">

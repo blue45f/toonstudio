@@ -25,7 +25,7 @@ function AccessEntryLine({ entry }: { entry: MemberWorkAccessEntry }) {
   const bt = useBilingual("MemberWorkAccessPanel");
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line p-3">
-      <Link className="font-semibold underline" to={`/production/projects/${entry.projectId}/overview`}>
+      <Link className="inline-flex min-h-11 items-center font-semibold underline" to={`/production/projects/${entry.projectId}/overview`}>
         {entry.title}
       </Link>
       {entry.load === "failed" ? (

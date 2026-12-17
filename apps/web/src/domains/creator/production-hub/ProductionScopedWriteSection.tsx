@@ -16,7 +16,7 @@ export function ProductionScopedWriteSection({ aggregate }: { readonly aggregate
   return <details className="rounded-2xl border border-line bg-card p-4" onToggle={(event) => {
     setOpen(event.currentTarget.open); if (event.currentTarget.open) void load();
   }}>
-    <summary className="cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+    <summary className="min-h-11 content-center cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
       {bt("실제 원고의 담당 편집 범위 배정", "Assign editing ranges in saved manuscripts")}
     </summary>
     {open ? <div className="mt-4 space-y-3">

@@ -309,7 +309,7 @@ export function ProductionPmsBlueprintSuite() {
               data-testid="handover-filename-input"
               value={handoverFileName}
               onChange={(e) => setHandoverFileName(e.target.value)}
-              className="min-w-60 flex-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg"
+              className="min-h-11 min-w-60 flex-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg"
             />
           </div>
           {handoverValidation.errors.length > 0 ? (
@@ -377,7 +377,7 @@ export function ProductionPmsBlueprintSuite() {
                 data-testid="reverse-release-date-input"
                 value={releaseDateIso}
                 onChange={(e) => setReleaseDateIso(e.target.value)}
-                className="rounded border border-line bg-card px-2 py-0.5 text-xs"
+                className="min-h-11 rounded border border-line bg-card px-2 py-0.5 text-xs"
               />
             </label>
             <label className="flex items-center gap-1">
@@ -390,10 +390,10 @@ export function ProductionPmsBlueprintSuite() {
                 max={150}
                 value={episodeCutCount}
                 onChange={(e) => setEpisodeCutCount(Number(e.target.value) || 60)}
-                className="w-16 rounded border border-line bg-card px-2 py-0.5 text-xs"
+                className="min-h-11 w-16 rounded border border-line bg-card px-2 py-0.5 text-xs"
               />
             </label>
-            <label className="flex items-center gap-1">
+            <label className="min-h-11 flex items-center gap-1">
               <input
                 type="checkbox"
                 checked={includeWeekends}
@@ -451,7 +451,7 @@ export function ProductionPmsBlueprintSuite() {
                 max={20}
                 value={savedBufferEpisodes}
                 onChange={(e) => setSavedBufferEpisodes(Number(e.target.value) || 0)}
-                className="w-14 rounded border border-line bg-card px-2 py-0.5 text-xs"
+                className="min-h-11 w-14 rounded border border-line bg-card px-2 py-0.5 text-xs"
               />
             </label>
             <label className="flex items-center gap-1">
@@ -463,7 +463,7 @@ export function ProductionPmsBlueprintSuite() {
                 data-testid="buffer-capacity-input"
                 value={weeklyCapacityEpisodes}
                 onChange={(e) => setWeeklyCapacityEpisodes(Number(e.target.value) || 0.5)}
-                className="w-16 rounded border border-line bg-card px-2 py-0.5 text-xs"
+                className="min-h-11 w-16 rounded border border-line bg-card px-2 py-0.5 text-xs"
               />
             </label>
           </div>

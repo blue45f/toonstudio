@@ -530,4 +530,59 @@ describe("CharacterPlatformWorkbench 3D 펜선 도구 패널", () => {
       expect((screen.getByRole("button", { name: "실행 취소" }) as HTMLButtonElement).disabled).toBe(true);
     } finally { f.dispose(); }
   });
+
+  it("레이어 불투명도를 방향키로 바꾸면 키를 누르고 있는 동안 커밋하지 않고 뗄 때 한 번만 커밋한다", async () => {
+    const f = renderWorkbench();
+    try {
+      await openInkTab();
+      const undo = () => screen.getByRole("button", { name: "실행 취소" }) as HTMLButtonElement;
+      const slider = screen.getByLabelText("레이어 불투명도 · 100%");
+      slider.focus();
+      // 방향키를 누르고 있으면 브라우저가 한 칸마다(키 반복마다) input 과 change 를 함께 보낸다.
+      for (const [index, value] of ["0.99", "0.98", "0.97"].entries()) {
+        fireEvent.keyDown(slider, { key: "ArrowLeft", repeat: index > 0 });
+        fireEvent.input(slider, { target: { value } });
+        fireEvent.change(slider, { target: { value } });
+      }
+      expect(screen.getByLabelText("레이어 불투명도 · 97%")).toBe(slider);
+      expect(undo().disabled).toBe(true);
+      fireEvent.keyUp(slider, { key: "ArrowLeft" });
+      expect(screen.getByLabelText("레이어 불투명도 · 97%")).toBeTruthy();
+      expect(undo().disabled).toBe(false);
+      fireEvent.click(undo());
+      expect(screen.getByLabelText("레이어 불투명도 · 100%")).toBeTruthy();
+      expect(undo().disabled).toBe(true);
+    } finally { f.dispose(); }
+  });
+
+  it("그리는 동안 생긴 안내(표면 없음 · 잠긴 레이어 거절)를 그리기 막대에 보여 주고, 들어갈 때는 도구 안내만 둔다", async () => {
+    const f = renderWorkbench();
+    try {
+      await openInkTab();
+      fireEvent.click(screen.getByRole("switch", { name: "뷰포트에 그리기" }));
+      const panel = screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" });
+      // 막대의 도구 안내와 겹치는 「그리세요」 알림은 따로 띄우지 않는다.
+      expect(within(panel).getByRole("status").textContent).toBe("");
+      fireEvent.pointerDown(f.canvas, { button: 0, pointerId: 1, clientX: 20, clientY: 20 });
+      expect(within(panel).getByRole("status").textContent).toBe("그릴 수 있는 캐릭터 표면을 찾지 못했어요.");
+      fireEvent.click(screen.getByRole("button", { name: "그리기 종료" }));
+
+      fireEvent.click(screen.getByRole("button", { name: "3D 펜선 잠그기" }));
+      fireEvent.click(screen.getByRole("switch", { name: "뷰포트에 그리기" }));
+      fireEvent.pointerDown(f.canvas, { button: 0, pointerId: 2, clientX: 20, clientY: 20 });
+      expect(within(panel).getByRole("status").textContent).toBe("잠긴 레이어에는 그릴 수 없어요. 레이어 잠금을 푼 뒤 그려 주세요.");
+    } finally { f.dispose(); }
+  });
+
+  it("동작 방식 안내는 마우스 · 터치 필압 흉내가 스위치를 켰을 때만이라고 알린다", async () => {
+    const f = renderWorkbench();
+    try {
+      await openInkTab();
+      expect(screen.getByRole("switch", { name: "마우스 필압 흉내" }).getAttribute("aria-checked")).toBe("true");
+      const howItWorks = screen.getByText(/「마우스 필압 흉내」를 켜 두면 마우스 · 터치는 그은 속도로 필압을 흉내 내요/u);
+      // 표면점에는 삼각형 · 배리센트릭 좌표만 저장하고, 스킨 웨이트는 그릴 때 그 삼각형에서 보간한다.
+      expect(howItWorks.textContent).not.toMatch(/스킨 웨이트를 저장/u);
+      expect(howItWorks.textContent).toMatch(/그 삼각형의 스킨 웨이트를 보간해서/u);
+    } finally { f.dispose(); }
+  });
 });
