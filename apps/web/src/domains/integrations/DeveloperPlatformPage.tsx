@@ -20,6 +20,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
+import { DeveloperAccessPlanSection } from "./DeveloperAccessPlanSection";
 import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
@@ -541,6 +542,7 @@ export function DeveloperPlatformPage() {
             </section>
           </>
         ) : null}
+        <DeveloperAccessPlanSection />
       </div>
     </IntegrationPage>
   );

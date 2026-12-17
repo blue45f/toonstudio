@@ -23,6 +23,7 @@ import {
   GetStudioTeamCommentThreadQueryDto,
   ListStudioTeamCommentsQueryDto,
   ReanchorStudioTeamCommentThreadDto,
+  SetStudioTeamCommentVisibilityDto,
   StudioTeamCommentMutationIdSchema,
   StudioTeamCommentThreadParamsDto,
   StudioTeamCommentWorkParamsDto,
@@ -237,6 +238,34 @@ export class StudioTeamCommentController {
       kind: "reanchored",
     });
     return reanchored;
+  }
+
+  @Post("/creator/works/:id/team/comments/:threadId/visibility")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  @HttpCode(HttpStatus.OK)
+  async setVisibility(
+    @Param(new ZodValidationPipe(StudioTeamCommentThreadParamsDto))
+    params: StudioTeamCommentThreadParamsDto,
+    @Body(new ZodValidationPipe(SetStudioTeamCommentVisibilityDto))
+    body: SetStudioTeamCommentVisibilityDto,
+    @Headers("x-user-id") userId?: string,
+    @Headers("idempotency-key") mutationIdHeader?: string
+  ) {
+    const mutationId = requiredStudioCommentMutationId(body.mutationId, mutationIdHeader);
+    const changed = await this.service.setVisibility(
+      authenticatedStudioCommentUserId(userId),
+      params.id,
+      params.threadId,
+      { ...body, mutationId }
+    );
+    this.livePublisher.publish({
+      version: 1,
+      workId: params.id,
+      threadId: changed.threadId,
+      activitySequence: changed.latestActivitySequence,
+      kind: "visibility",
+    });
+    return changed;
   }
 
   @Post("/creator/works/:id/team/comments/:threadId/read")

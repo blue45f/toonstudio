@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { studioLivePresenceAlwaysVisible } from "../studio-commercial-residuals";
 
 import { studioLiveParticipantColor } from "./studio-live-canvas-overlay-model";
+import { StudioCoEditingPresenceSection } from "./StudioCoEditingPresenceSection";
 import { useStudioLiveCollaboration } from "./studio-live-collaboration-context";
 import {
   setStudioLiveCursorFocus,
@@ -357,6 +358,7 @@ export function StudioLiveCollaborationQuickControls({
             </section>
           </div>
 
+          <StudioCoEditingPresenceSection />
           <div className="border-t border-line bg-card/45 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3">
             <button
               type="button"

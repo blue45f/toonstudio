@@ -96,6 +96,8 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   const [expiresInHours, setExpiresInHours] = useState(72);
   const [watermark, setWatermark] = useState(true);
   const [downloadBlocked, setDownloadBlocked] = useState(true);
+  const [guestDecision, setGuestDecision] = useState(true);
+  const [latestOnly, setLatestOnly] = useState(true);
   const [rightsStatement, setRightsStatement] = useState("");
   const [publicationConsent, setPublicationConsent] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -244,6 +246,11 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       expiresInHours,
       watermark,
       downloadPolicy: downloadBlocked ? "blocked" : "allowed",
+      guestDecision:
+        purpose === "external-review" && normalizedRole === "commenter" && guestDecision
+          ? "approve-or-request-changes"
+          : "none",
+      versionPolicy: purpose !== "showcase" && latestOnly ? "latest-only" : "pinned",
       rightsStatement: rightsStatement.trim(),
       publicationConsent: purpose === "showcase" && publicationConsent,
     } satisfies Omit<PinnedShareCreate, "id" | "operationId">;
@@ -353,6 +360,14 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
               <input type="checkbox" checked={downloadBlocked} disabled={busy} onChange={(event) => setDownloadBlocked(event.target.checked)} />
               {bt("앱 내 다운로드 제한", "Restrict in-app downloads")}
             </label>
+            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" checked={guestDecision} disabled={busy || purpose !== "external-review" || role !== "commenter"} onChange={(event) => setGuestDecision(event.target.checked)} />
+              {bt("게스트 승인·수정 요청 받기", "Accept guest approve / request changes")}
+            </label>
+            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" checked={latestOnly} disabled={busy || purpose === "showcase"} onChange={(event) => setLatestOnly(event.target.checked)} />
+              {bt("최신 버전만 노출", "Show latest version only")}
+            </label>
           </div>
           {downloadBlocked ? <p className="mt-2 text-xs text-fg-2">{bt("화면 캡처나 별도 저장까지 막지는 못해요.", "This does not prevent screenshots or saving outside the app.")}</p> : null}
         </details>
@@ -400,7 +415,15 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
                   <span className="rounded-full border border-line px-2 py-1 text-xs">{share.revokedAt ? bt("철회됨", "Revoked") : active ? bt("사용 가능", "Active") : bt("만료됨", "Expired")}</span>
                 </div>
                 <p className="mt-2 text-xs text-fg-3">{bt("만료", "Expires")} · <time dateTime={share.expiresAt}>{new Date(share.expiresAt).toLocaleString()}</time>
-                  {" · "}{share.input.downloadPolicy === "blocked" ? bt("앱 내 다운로드 제한", "In-app downloads restricted") : bt("다운로드 허용", "Downloads allowed")}</p>
+                  {" · "}{share.input.downloadPolicy === "blocked" ? bt("앱 내 다운로드 제한", "In-app downloads restricted") : bt("다운로드 허용", "Downloads allowed")}
+                  {share.input.versionPolicy === "latest-only" ? ` · ${bt("최신 버전만 노출", "Latest version only")}` : ""}
+                  {(share.decisions ?? []).length > 0 ? ` · ${bt("결정", "Decisions")} ${(share.decisions ?? []).length}` : ""}</p>
+                {(share.decisions ?? []).map((item) => (
+                  <p key={item.id} className="mt-1 text-xs text-fg-2">
+                    {item.decision === "approved" ? bt("승인", "Approved") : bt("수정 요청", "Changes requested")}
+                    {" · "}{item.reviewerName}{item.note ? ` · ${item.note}` : ""}
+                  </p>
+                ))}
                 {active ? <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 text-sm text-bad" disabled={busy || !online}
                   onClick={() => { void revoke(share); }}><Trash2 size={14} aria-hidden />{bt("링크 철회", "Revoke link")}</button> : null}
               </article>;

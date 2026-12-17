@@ -56,6 +56,11 @@
       "import": "./src/studio-creation-persistence.ts",
       "default": "./src/studio-creation-persistence.ts"
     },
+    "./studio-project-access": {
+      "types": "./src/studio-project-access.ts",
+      "import": "./src/studio-project-access.ts",
+      "default": "./src/studio-project-access.ts"
+    },
     "./admin-production-change": {
       "types": "./src/admin-production-change.ts",
       "import": "./src/admin-production-change.ts",

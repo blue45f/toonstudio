@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   pinnedShareAccessSchema,
   pinnedShareCreatedSchema,
+  pinnedShareDecisionInputSchema,
+  pinnedShareDecisionSchema,
   pinnedShareFeedbackInputSchema,
   pinnedShareFeedbackSchema,
   pinnedShareId,
@@ -11,6 +13,7 @@ import {
   pinnedShareViewSchema,
   type PinnedShareAccess,
   type PinnedShareCreate,
+  type PinnedShareDecisionInput,
   type PinnedShareFeedbackInput,
 } from "@toonstudio/studio-project-model/pinned-review-share";
 
@@ -85,6 +88,18 @@ export async function submitPinnedReviewShareFeedback(
     await api.post<unknown>("/creator/pinned-review-shares/feedback", {
       access: pinnedShareAccessSchema.parse(access),
       feedback: pinnedShareFeedbackInputSchema.parse(feedback),
+    }),
+  );
+}
+
+export async function submitPinnedReviewShareDecision(
+  access: PinnedShareAccess,
+  decision: PinnedShareDecisionInput,
+) {
+  return pinnedShareDecisionSchema.parse(
+    await api.post<unknown>("/creator/pinned-review-shares/decision", {
+      access: pinnedShareAccessSchema.parse(access),
+      decision: pinnedShareDecisionInputSchema.parse(decision),
     }),
   );
 }

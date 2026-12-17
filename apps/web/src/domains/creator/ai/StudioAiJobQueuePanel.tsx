@@ -470,6 +470,7 @@ export function StudioAiJobQueuePanel({
                           ),
                         }))
                       }
+                      settlement={settlement}
                       trustItems={buildStudioGenerationTrustSurface({ privacy: job.privacy })}
                       reviewState={reviewState ?? undefined}
                       approvalRecords={approvalRecords}

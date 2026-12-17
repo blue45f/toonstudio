@@ -675,12 +675,20 @@ describe("studio automatic free AI client", () => {
       provider: "groq",
       model: "openai/gpt-oss-120b",
       usage: { promptTokens: 10, totalTokens: 12 },
+      billing: { version: 1, maxCredits: 8, reservedCredits: 8, chargedCredits: 8, status: "captured" },
       rawError: "private",
     })).toEqual({
       content: "완료",
       provider: "groq",
       model: "openai/gpt-oss-120b",
       usage: { promptTokens: 10, totalTokens: 12 },
+      billing: { version: 1, maxCredits: 8, reservedCredits: 8, chargedCredits: 8, status: "captured" },
     });
+    expect(parseStudioServerAiCompletion({
+      content: "완료",
+      provider: "groq",
+      model: "openai/gpt-oss-120b",
+      billing: { version: 1, maxCredits: 1, reservedCredits: 8, chargedCredits: 8, status: "captured" },
+    })?.billing).toBeUndefined();
   });
 });

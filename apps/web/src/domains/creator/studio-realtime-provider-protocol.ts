@@ -637,7 +637,7 @@ const CommentChangedPayloadSchema = z
   .object({
     threadId: BoundedIdentifierSchema,
     activitySequence: PositiveCanonicalSequenceSchema,
-    change: z.enum(["created", "replied", "resolved", "reopened", "reanchored"]),
+    change: z.enum(["created", "replied", "resolved", "reopened", "reanchored", "visibility"]),
   })
   .strict();
 

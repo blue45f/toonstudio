@@ -20,6 +20,7 @@ import {
   type CutVideoTimeline,
 } from "./studio-cut-video";
 import type { StructureSceneCard } from "./studio-structure-scene-cards";
+import { StudioCutVideoFormatSection } from "./StudioCutVideoFormatSection";
 
 export interface StudioCutVideoPanelProps {
   readonly sceneCards?: readonly StructureSceneCard[];
@@ -161,6 +162,7 @@ export function StudioCutVideoPanel(props: StudioCutVideoPanelProps) {
           </div>
         </>
       )}
+      <StudioCutVideoFormatSection timeline={timeline} unitCreditPerSecond={props.unitCreditPerSecond ?? null} />
     </section>
   );
 }

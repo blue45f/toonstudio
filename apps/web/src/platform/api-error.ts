@@ -48,6 +48,8 @@ export interface AppApiErrorInit {
   readonly retryAfterSeconds?: number | null;
   readonly requestId?: string | null;
   readonly incidentId?: string | null;
+  /** 오류 응답에 실린 정산 영수증 원본. 소비자가 계약으로 검증해 쓴다. */
+  readonly billing?: unknown;
   readonly cause?: unknown;
 }
 
@@ -60,6 +62,7 @@ export class AppApiError extends Error {
   readonly retryAfterSeconds: number | null;
   readonly requestId: string | null;
   readonly incidentId: string | null;
+  readonly billing: unknown;
 
   constructor(message: string, init: AppApiErrorInit) {
     super(message, { cause: init.cause });
@@ -72,6 +75,7 @@ export class AppApiError extends Error {
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
     this.requestId = init.requestId ?? null;
     this.incidentId = init.incidentId ?? null;
+    this.billing = init.billing;
   }
 }
 
@@ -84,6 +88,7 @@ interface PublicErrorEnvelope {
   readonly incidentId?: unknown;
   readonly message?: unknown;
   readonly error?: unknown;
+  readonly billing?: unknown;
 }
 
 function text(value: unknown): string | null {
@@ -349,6 +354,7 @@ export async function observeApiResponse(
         ?? response.headers.get("X-Request-Id"),
       incidentId: text(payload.incidentId)
         ?? response.headers.get("X-Incident-Id"),
+      billing: payload.billing,
     },
   );
   if (!isSilentBackgroundCapabilityUrl(response.url)) {
@@ -402,6 +408,7 @@ export function toAppApiError(
           ?? error.response.headers.get("X-Request-Id"),
         incidentId: text(payload.incidentId)
           ?? error.response.headers.get("X-Incident-Id"),
+        billing: payload.billing,
         cause: error,
       },
     );

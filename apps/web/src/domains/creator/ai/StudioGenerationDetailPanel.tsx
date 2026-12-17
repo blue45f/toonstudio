@@ -4,11 +4,13 @@ import { Check, Fingerprint, ImageIcon, ImageOff, Lock, Pause, RefreshCw, Shield
 
 import {
   buildStudioCandidateComparison,
+  formatStudioCredits,
   resolveStudioCandidatePreviewUrl,
   studioCandidateDecisionLabelKo,
   type StudioCandidateDecision,
   type StudioCandidateDecisionMap,
   type StudioGenerationCandidateOption,
+  type StudioGenerationSettlement,
   type StudioGenerationTrustItem,
 } from "./generation-detail-model";
 import type {
@@ -147,6 +149,8 @@ export interface StudioGenerationDetailPanelProps {
   /** 채택안이 검토·승인 흐름에서 어디에 있는지. */
   readonly reviewState?: AdoptedCutReviewState;
   readonly approvalRecords?: readonly AdoptionApprovalRecord[];
+  /** 이 작업의 실제 정산. 없으면 금액을 표시하지 않는다. */
+  readonly settlement?: StudioGenerationSettlement;
   readonly className?: string;
 }
 
@@ -163,6 +167,7 @@ export function StudioGenerationDetailPanel({
   onRegenerate,
   reviewState,
   approvalRecords,
+  settlement,
   className,
 }: StudioGenerationDetailPanelProps) {
   const comparison = buildStudioCandidateComparison(candidates, decisions);
@@ -245,6 +250,16 @@ export function StudioGenerationDetailPanel({
                 )}
               </div>
               <CandidatePreview candidate={row.candidate} />
+              {settlement && (settlement.chargedCredits != null || settlement.refundedCredits != null) ? (
+                <p
+                  data-testid={`studio-generation-candidate-settlement-${row.candidate.id}`}
+                  className="flex min-h-11 items-center rounded-lg bg-raised px-2.5 text-xs font-semibold text-fg [word-break:keep-all]"
+                >
+                  {settlement.refundedCredits != null && settlement.refundedCredits > 0
+                    ? `이 작업 환불 ${formatStudioCredits(settlement.refundedCredits)}`
+                    : `이 작업 차감 ${formatStudioCredits(settlement.chargedCredits ?? 0)}`}
+                </p>
+              ) : null}
               <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`${row.candidate.label} 결정`}>
                 {DECISIONS.map((decision) => {
                   const active = row.decision === decision;

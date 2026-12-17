@@ -5,6 +5,7 @@ import {
   resolveStudioCommentThread,
   type StudioCommentsDocument,
 } from "../review/comments";
+import { setStudioCommentThreadVisibility } from "../review/comment-visibility";
 
 import { resolveStudioCommentClusterErrorFromCause } from "../status-i18n/studio-producer-error-i18n-comments";
 import type { StudioTeamCommentCapabilities } from "./team-comment-client";
@@ -99,6 +100,16 @@ export async function executeStudioTeamCommentMutation({
   if ((plan.kind === "resolve" || plan.kind === "reopen") && capabilities?.resolve !== true) {
     throw new Error("해결 상태는 소유자·관리자·편집자만 변경할 수 있어요.");
   }
+  if (plan.kind === "visibility" && capabilities?.internal !== true) {
+    throw new Error("공개 범위는 소유자·관리자·편집자만 변경할 수 있어요.");
+  }
+  if (
+    plan.kind === "create"
+    && plan.visibility === "internal"
+    && capabilities?.internal !== true
+  ) {
+    throw new Error("내부 댓글은 소유자·관리자·편집자만 만들 수 있어요.");
+  }
   if (plan.kind !== "create") {
     const currentThread = readDocument().threads.find((thread) => thread.id === plan.threadId);
     if (!currentThread) throw new Error("댓글을 현재 문서에서 찾을 수 없어요.");
@@ -138,6 +149,8 @@ export async function executeStudioTeamCommentMutation({
             anchor: plan.anchor,
             body: plan.body,
             mentions: plan.mentions,
+            visibility: plan.visibility,
+            target: plan.target,
           },
           ticket.signal,
         );
@@ -243,6 +256,41 @@ export async function executeStudioTeamCommentMutation({
             plan.threadId,
             resolver,
             new Date(resolvedAt),
+          ));
+          updateUnreadThreadIds((current) =>
+            current.filter((threadId) => threadId !== plan.threadId)
+          );
+        }
+        setSyncError(null);
+        return true;
+      }
+
+      if (plan.kind === "visibility") {
+        const response = await commentClient.setStudioTeamCommentVisibility(
+          workId,
+          plan.threadId,
+          {
+            mutationId: plan.mutationId,
+            visibility: plan.visibility,
+            expectedActivitySequence: plan.expectedActivitySequence,
+          },
+          ticket.signal,
+        );
+        admitted = operationRegistry.isCurrent(ticket, readScope());
+        operationRegistry.finish(ticket);
+        if (!admitted) return false;
+        const receipt = mergeMutationReceipt(
+          activitySequence,
+          readSequence,
+          plan.threadId,
+          BigInt(response.latestActivitySequence),
+        );
+        if (!receipt.stale) {
+          updateDocument((current) => setStudioCommentThreadVisibility(
+            current,
+            plan.threadId,
+            response.visibility,
+            new Date(response.updatedAt),
           ));
           updateUnreadThreadIds((current) =>
             current.filter((threadId) => threadId !== plan.threadId)

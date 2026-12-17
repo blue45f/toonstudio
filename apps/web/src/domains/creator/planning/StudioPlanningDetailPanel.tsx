@@ -5,12 +5,15 @@
  * - 판정은 전부 순수 모델(studio-story-stage-pipeline,
  *   studio-structure-scene-cards, studio-sketch-storyboard,
  *   studio-script-edit-assist)이 맡고 이 표면은 상태 보관과 표시만 한다.
- * - 데이터는 props로 받고 변경은 콜백으로 올린다. 라우트·메뉴 연결과
- *   서버 저장은 호출자 몫이다 (미연결 상태로 둔다).
+ * - 데이터는 props로 받고 변경은 콜백으로 올린다. ownerId를 주면 단계
+ *   파이프라인과 장면 카드를 서버 문서에 연결하고, 충돌하면 보관할
+ *   버전을 고르게 한다. 검토 역할은 본문을 고치지 못하고 결정만 저장한다.
  * - 공개 5단계 중 1단계(기획·콘티) 안의 도구다. 단계 이름은
  *   키워드→로그라인→시놉시스→트리트먼트→시나리오로 고정한다.
  */
 import { useMemo, useState } from "react";
+import { StudioProjectDocumentSyncBar } from "../project/StudioProjectDocumentSyncBar";
+import { useStudioProjectDocumentSync } from "../project/use-studio-project-document-sync";
 import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
 import { StudioSceneTaggingRhythmPanel } from "./StudioSceneTaggingRhythmPanel";
 import type {
@@ -53,6 +56,8 @@ import {
 
 export interface StudioPlanningDetailPanelProps {
   readonly workId: string;
+  /** 문서 이름공간 소유자. 주면 서버 저장에 연결한다. */
+  readonly ownerId?: string;
   readonly characters?: readonly ScriptCharacterRef[];
   readonly episodeIds?: readonly string[];
   readonly initialScript?: string;
@@ -96,6 +101,36 @@ export function StudioPlanningDetailPanel(
     STRUCTURE_TEMPLATES[0]?.id ?? "three-act",
   );
   const [sceneCards, setSceneCards] = useState<readonly StructureSceneCard[]>([]);
+  const pipelineSync = useStudioProjectDocumentSync({
+    kind: "story-stage-pipeline",
+    ownerId: props.ownerId ?? null,
+    projectId: props.workId,
+    document: {
+      version: 1,
+      workId: props.workId,
+      stages: pipeline?.stages ?? {
+        keywords: { stageId: "keywords", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        logline: { stageId: "logline", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        synopsis: { stageId: "synopsis", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        treatment: { stageId: "treatment", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        scenario: { stageId: "scenario", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+      },
+    },
+    onRemoteDocument: (document) => {
+      setPipeline({ workId: document.workId, stages: document.stages });
+      props.onPipelineChange?.({ workId: document.workId, stages: document.stages });
+    },
+  });
+  const sceneCardSync = useStudioProjectDocumentSync({
+    kind: "scene-cards",
+    ownerId: props.ownerId ?? null,
+    projectId: props.workId,
+    document: { version: 1, cards: sceneCards },
+    onRemoteDocument: (document) => {
+      setSceneCards(document.cards);
+      props.onSceneCardsChange?.(document.cards);
+    },
+  });
   const [script, setScript] = useState(props.initialScript ?? "");
   const [speaker, setSpeaker] = useState<string | null>(null);
 
@@ -131,7 +166,15 @@ export function StudioPlanningDetailPanel(
     props.onPipelineChange?.(result.pipeline);
   };
   const stage = pipeline.stages[stageId];
-  const writable = canWriteStoryStage(pipeline, stageId);
+  const canEditDocuments =
+    !props.ownerId ||
+    pipelineSync.permissions === null ||
+    pipelineSync.permissions.writeDocuments;
+  const canDecide =
+    !props.ownerId ||
+    pipelineSync.permissions === null ||
+    pipelineSync.permissions.decideReview;
+  const writable = canWriteStoryStage(pipeline, stageId) && canEditDocuments;
   const decider = props.deciderName?.trim() || "작가";
 
   const applyTemplate = () => {
@@ -161,6 +204,13 @@ export function StudioPlanningDetailPanel(
           승인 {progress.approvedCount}/{progress.totalStages}단계
         </p>
       </header>
+
+      {props.ownerId ? (
+        <div className="space-y-1">
+          <StudioProjectDocumentSyncBar kind="story-stage-pipeline" sync={pipelineSync} />
+          <StudioProjectDocumentSyncBar kind="scene-cards" sync={sceneCardSync} />
+        </div>
+      ) : null}
 
       {/* 단계 파이프라인 */}
       <div className="space-y-3">
@@ -231,7 +281,7 @@ export function StudioPlanningDetailPanel(
           <button
             type="button"
             className={buttonClass}
-            disabled={stage.status !== "in-review"}
+            disabled={stage.status !== "in-review" || !canDecide}
             onClick={() =>
               applyPipeline(
                 approveStoryStage(pipeline, stageId, { decidedBy: decider }),
@@ -250,7 +300,7 @@ export function StudioPlanningDetailPanel(
           <button
             type="button"
             className={buttonClass}
-            disabled={stage.status !== "in-review" || !reviewNote.trim()}
+            disabled={stage.status !== "in-review" || !reviewNote.trim() || !canDecide}
             onClick={() => {
               applyPipeline(
                 requestStoryStageChanges(pipeline, stageId, {
@@ -281,7 +331,7 @@ export function StudioPlanningDetailPanel(
               {template.label} · {structureTemplateSummary(template).beatCount}비트
             </button>
           ))}
-          <button type="button" className={buttonClass} onClick={applyTemplate}>
+          <button type="button" className={buttonClass} onClick={applyTemplate} disabled={Boolean(props.ownerId) && sceneCardSync.permissions !== null && !sceneCardSync.canWrite}>
             장면 카드 만들기
           </button>
         </div>

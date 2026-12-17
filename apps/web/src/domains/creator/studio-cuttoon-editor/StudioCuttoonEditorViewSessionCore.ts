@@ -516,7 +516,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   pixelTool: import("../studio-selection-tools").SelectionToolKind | "wand" | "quick-select" | null;
   pixelToolArmed: boolean;
   pixelToolTargetAvailable: boolean;
-  pointCommentComposer: { anchor: { type: "point"; pageId: string; x: number; y: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null;
+  pointCommentComposer: { anchor: { type: "point"; pageId: string; x: number; y: number; } | { type: "region"; pageId: string; x: number; y: number; width: number; height: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null;
   polyLassoHover: import("../studio-selection-tools").SelPoint | null;
   polyLassoSession: import("../studio-selection-tools").PolyLassoSession | null;
   poserInitialDataUrl: string | undefined;

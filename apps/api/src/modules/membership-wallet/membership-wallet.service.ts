@@ -15,20 +15,14 @@ import {
   type ActivityPointKey,
   CREDIT_COST_POLICIES,
   type CreditFeatureKey,
+  FREE_ENTRY_POLICY,
   highestMembershipPlan,
+  isFreeEntryGenerationFeature,
   isActivityPointKey,
   isCreditFeatureKey,
   isMembershipPlanId,
-  MEMBER_CREATOR_LEVELS,
-  MEMBER_SELLER_LEVELS,
-  MEMBER_TRUST_LEVELS,
   MEMBERSHIP_ECONOMY_POLICY,
-  MEMBERSHIP_ENTITLEMENT_KEYS,
   MEMBERSHIP_PLAN_POLICIES,
-  type MemberCreatorLevel,
-  type MemberSellerLevel,
-  type MemberTrustLevel,
-  type MembershipEntitlementKey,
   type MembershipPlanId,
   PUBLIC_WALLET_ASSET,
   REWARD_MILESTONES,
@@ -41,158 +35,29 @@ import { logAuditAction } from "../admin/admin-types";
 import { GROWTH_MILESTONES } from "./growth-milestones";
 import { assertStudioCreditReservationLimit, reserveStudioCreditsWithLimit, type StudioCreditReservationInput } from "./studio-credit-reservation-limit";
 
-const RESERVATION_TTL_MS = 10 * 60 * 1000;
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-type WalletAccountRow = {
-  id: string;
-  userId: string;
-  asset: WalletAsset;
-  availableAmount: string | number;
-  reservedAmount: string | number;
-  lifetimeGranted: string | number;
-  lifetimeSpent: string | number;
-};
 
-type ReservationRow = {
-  id: string;
-  accountId: string;
-  userId: string;
-  featureKey: string | null;
-  requestedAmount: string | number;
-  capturedAmount: string | number;
-  idempotencyKey: string;
-  status: "reserved" | "captured" | "released" | "expired";
-  expiresAt: Date;
-};
-
-type LotRow = {
-  id: string;
-  accountId: string;
-  remainingAmount: string | number;
-  reservedAmount: string | number;
-  spendPriority: number;
-  expiresAt: Date | null;
-};
-
-type AllocationRow = {
-  id: string;
-  lotId: string;
-  allocatedAmount: string | number;
-  capturedAmount: string | number;
-};
-
-function asInt(value: string | number): number {
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) {
-    throw new Error("wallet_amount_out_of_safe_integer_range");
-  }
-  return parsed;
-}
-
-export function requireUserId(userId: string | undefined): string {
-  const normalized = userId?.trim();
-  if (!normalized) throw new ForbiddenException("로그인이 필요해요.");
-  return normalized;
-}
-
-function positiveInteger(value: unknown, label: string, max = 1_000_000_000): number {
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > max) {
-    throw new BadRequestException(`${label} 값이 올바르지 않아요.`);
-  }
-  return parsed;
-}
-
-function nonNegativeInteger(value: unknown, label: string, max = 1_000_000_000): number {
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > max) {
-    throw new BadRequestException(label + " 값이 올바르지 않아요.");
-  }
-  return parsed;
-}
-
-function signedNonZeroInteger(
-  value: unknown,
-  label: string,
-  max = 1_000_000_000,
-): number {
-  const parsed = Number(value);
-  if (
-    !Number.isSafeInteger(parsed)
-    || parsed === 0
-    || Math.abs(parsed) > max
-  ) {
-    throw new BadRequestException(label + " 값이 올바르지 않아요.");
-  }
-  return parsed;
-}
-
-function boundedText(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function addUtcMonths(date: Date, months: number): Date {
-  const next = new Date(date);
-  next.setUTCMonth(next.getUTCMonth() + months);
-  return next;
-}
-
-function sourcePriority(source: string): number {
-  if (source === "promotion" || source === "event" || source === "compensation") return 10;
-  if (source === "refund") return 15;
-  if (source.startsWith("activity:")) return 20;
-  if (source === "membership") return 30;
-  if (source === "admin") return 40;
-  if (source === "purchase") return 900;
-  return 100;
-}
-
-function kstDayBounds(date = new Date()): {
-  dayKey: string;
-  start: Date;
-  end: Date;
-} {
-  const shifted = new Date(date.getTime() + KST_OFFSET_MS);
-  const dayKey = shifted.toISOString().slice(0, 10);
-  const [year, month, day] = dayKey.split("-").map(Number);
-  const start = new Date(Date.UTC(year!, month! - 1, day!) - KST_OFFSET_MS);
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-  return { dayKey, start, end };
-}
-
-function kstMonthBounds(date = new Date()) {
-  const shifted = new Date(date.getTime() + KST_OFFSET_MS);
-  const year = shifted.getUTCFullYear();
-  const month = shifted.getUTCMonth();
-  const cycleKey = year + "-" + String(month + 1).padStart(2, "0");
-  const start = new Date(Date.UTC(year, month, 1) - KST_OFFSET_MS);
-  const end = new Date(Date.UTC(year, month + 1, 1) - KST_OFFSET_MS);
-  return { cycleKey, start, end };
-}
-
-function rewardPointExpiry(from = new Date()): Date | null {
-  const days = MEMBERSHIP_ECONOMY_POLICY.pointExpiryDays;
-  return days === null ? null : new Date(from.getTime() + days * 86_400_000);
-}
-
-function isCreatorLevel(value: unknown): value is MemberCreatorLevel {
-  return typeof value === "string"
-    && (MEMBER_CREATOR_LEVELS as readonly string[]).includes(value);
-}
-
-function isTrustLevel(value: unknown): value is MemberTrustLevel {
-  return typeof value === "string"
-    && (MEMBER_TRUST_LEVELS as readonly string[]).includes(value);
-}
-
-function isSellerLevel(value: unknown): value is MemberSellerLevel {
-  return typeof value === "string"
-    && (MEMBER_SELLER_LEVELS as readonly string[]).includes(value);
-}
-
-function isEntitlementKey(value: string): value is MembershipEntitlementKey {
-  return (MEMBERSHIP_ENTITLEMENT_KEYS as readonly string[]).includes(value);
-}
+import {
+  RESERVATION_TTL_MS,
+  type WalletAccountRow,
+  type ReservationRow,
+  type LotRow,
+  type AllocationRow,
+  asInt,
+  requireUserId,
+  positiveInteger,
+  nonNegativeInteger,
+  signedNonZeroInteger,
+  boundedText,
+  addUtcMonths,
+  sourcePriority,
+  kstDayBounds,
+  kstMonthBounds,
+  rewardPointExpiry,
+  isCreatorLevel,
+  isTrustLevel,
+  isSellerLevel,
+  isEntitlementKey,
+} from "./membership-wallet-service-helpers";
 
 @Injectable()
 export class MembershipWalletService {
@@ -402,7 +267,14 @@ export class MembershipWalletService {
         const planId = await this.resolveMembershipPlan(input.userId);
         const plan = await this.effectivePlanPolicy(planId, await this.loadPolicyOverrides());
         await this.ensureMonthlyMembershipCredits(input.userId, planId, Number(plan.entitlements["credit.monthlyIncluded"]));
-        return Number(plan.entitlements["credit.dailyLimit"]);
+        return {
+          dailyLimit: Number(plan.entitlements["credit.dailyLimit"]),
+          // 무료 진입 남용 방지: Free 등급 생성 예약 사이 쿨다운을 둔다.
+          cooldownSeconds: planId === FREE_ENTRY_POLICY.planId
+            && isFreeEntryGenerationFeature(input.feature)
+            ? FREE_ENTRY_POLICY.generationCooldownSeconds
+            : 0,
+        };
       },
       estimate: (feature, units) => this.estimateCredits(feature, units),
       reserve: request => this.reserveAsset(request),
@@ -719,6 +591,7 @@ export class MembershipWalletService {
     featureKey?: CreditFeatureKey | null;
     idempotencyKey: string;
     dailyLimit?: number;
+    cooldownSeconds?: number;
     metadata?: Record<string, unknown>;
     maxCredits?: number;
   }) {
@@ -751,6 +624,29 @@ export class MembershipWalletService {
       if (existing.rows[0]) {
         assertStudioCreditReservationLimit(asInt(existing.rows[0].requestedAmount), input.maxCredits);
         return this.projectReservation(existing.rows[0]);
+      }
+
+      if (
+        input.asset === "studio_credit"
+        && Number.isSafeInteger(input.cooldownSeconds)
+        && Number(input.cooldownSeconds) > 0
+      ) {
+        const latest = await client.query<{ createdAt: Date | string }>(
+          `SELECT "createdAt" FROM wallet_reservation
+           WHERE "accountId" = $1 AND status IN ('reserved', 'captured')
+           ORDER BY "createdAt" DESC LIMIT 1`,
+          [account.id],
+        );
+        const lastAt = latest.rows[0] ? new Date(latest.rows[0].createdAt).getTime() : null;
+        const cooldownMs = Number(input.cooldownSeconds) * 1000;
+        if (lastAt !== null && Number.isFinite(lastAt) && Date.now() - lastAt < cooldownMs) {
+          throw new ConflictException({
+            code: "studio_credit_generation_cooldown",
+            cooldownSeconds: Number(input.cooldownSeconds),
+            retryAfterSeconds: Math.max(1, Math.ceil((cooldownMs - (Date.now() - lastAt)) / 1000)),
+            message: "무료 생성은 짧은 간격을 두고 이어갈 수 있어요. 잠시 후 다시 시도해 주세요.",
+          });
+        }
       }
 
       if (

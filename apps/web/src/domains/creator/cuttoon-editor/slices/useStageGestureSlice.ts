@@ -6,7 +6,7 @@ import { isDirectLiveDraftEl, studioLiveBrushPressure } from "../../brush/studio
 import { bindStudioCuttoonStagePointers } from "../../studio-cuttoon-editor/studio-cuttoon-stage-pointers";
 import { bindStudioDrawLiveSurfaces } from "../../studio-cuttoon-editor/studio-live-surface-start";
 import { studioPostCorrectionRunsDuringPointerContact } from "../../workspace/causal-post-correction";
-import { createStudioCommentMessageId } from "../../review/comments";
+import { createStudioCommentMessageId, studioCommentAnchorFromDrag } from "../../review/comments";
 import { commitPendingStrokeBatchForAdmission } from "../../live/studio-live-ink-lane-admission";
 import { uid } from "../../workspace/studio-id";
 import { studioLivingInkSupportsElement } from "../../studio-legacy-editor-runtime-helpers";
@@ -302,10 +302,9 @@ export function useStageGestureSlice({
       || stagePointerEvent.isPrimary === false
     ) return true;
     const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (pos && canvasH > 0) {
-      const anchor = {
-        type: "point" as const,
-        pageId: activePage.id,
+    if (pos && canvasH > 0 && canvasW > 0) {
+      // 클릭이면 위치 핀, 드래그하면 영역 댓글로 확정한다. 확정은 pointerup에서 한다.
+      const start = {
         x: Math.min(1, Math.max(0, pos.x / canvasW)),
         y: Math.min(1, Math.max(0, pos.y / canvasH)),
       };
@@ -313,15 +312,29 @@ export function useStageGestureSlice({
         x: globalThis.innerWidth / 2,
         y: globalThis.innerHeight / 2,
       };
-      setPointCommentAnchor({ pageId: anchor.pageId, x: anchor.x, y: anchor.y });
-      setStudioCommentPlacementPhase("composing");
-      setPointCommentComposer({
-        anchor,
-        commentId: createStudioCommentMessageId("comment"),
-        screenPoint: clientPoint,
-      });
-      setSelectedId(null);
-      setCommentsOpen(false);
+      const pageId = activePage.id;
+      const scale = effScale > 0 ? effScale : 1;
+      const finish = (up: PointerEvent) => {
+        const anchor = studioCommentAnchorFromDrag({
+          pageId,
+          start,
+          end: {
+            x: start.x + (up.clientX - clientPoint.x) / (canvasW * scale),
+            y: start.y + (up.clientY - clientPoint.y) / (canvasH * scale),
+          },
+        });
+        setPointCommentAnchor({ pageId, x: anchor.x, y: anchor.y });
+        setStudioCommentPlacementPhase("composing");
+        setPointCommentComposer({
+          anchor,
+          commentId: createStudioCommentMessageId("comment"),
+          screenPoint: { x: up.clientX, y: up.clientY },
+        });
+        setSelectedId(null);
+        setCommentsOpen(false);
+      };
+      globalThis.addEventListener("pointerup", finish, { once: true });
+      globalThis.addEventListener("pointercancel", finish, { once: true });
     } else {
       stopStudioCommentPlacementSession();
       announceDrawingShortcut("댓글 위치를 확인하지 못해서 배치를 끝냈어요");

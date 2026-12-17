@@ -209,6 +209,7 @@ export function useCommentAndPixelTargetSlice({
       studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, editorMountedRef,
       studioCommentViewDocumentRef, studioLegacyCommentThreadIdSet, setStudioComments,
       setStudioCommentSyncError, executeStudioTeamCommentMutationPlan,
+      studioTeamCommentActivitySequence: studioTeamCommentActivitySequenceRef.current,
       unsupportedChangeMessage: t("studio.hostStatus.teamCommentUnsupportedChange", "팀 댓글에서 아직 지원하지 않는 변경이에요. 새 댓글·답글·해결 상태만 동기화할 수 있어요."),
     });
   }

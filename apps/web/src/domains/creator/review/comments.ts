@@ -15,9 +15,19 @@ import {
   STUDIO_COMMENTS_VERSION,
   StudioCommentActorSchema,
   StudioCommentAnchorSchema,
+  StudioCommentReferenceSchema,
+  StudioCommentTargetSchema,
+  StudioCommentVisibilitySchema,
+  STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD,
+  STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH,
+  STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH,
   TimestampSchema,
   type StudioCommentActor,
   type StudioCommentAnchor,
+  type StudioCommentReference,
+  type StudioCommentReferenceSourceKind,
+  type StudioCommentTarget,
+  type StudioCommentVisibility,
 } from "../contracts/studio-comments-primitives";
 import { StudioCommentError, type StudioCommentActorLabelCode } from "../status-i18n/studio-comments-error";
 
@@ -45,79 +55,22 @@ export {
   studioCommentMutationReceiptOwnsDraft,
   StudioCommentActorSchema,
   StudioCommentAnchorSchema,
+  StudioCommentReferenceSchema,
+  StudioCommentReferenceSourceKindSchema,
+  StudioCommentTargetSchema,
+  StudioCommentVisibilitySchema,
+  STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD,
+  STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH,
+  STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH,
+  STUDIO_COMMENT_VISIBILITY_LABELS,
+  studioCommentAnchorFromDrag,
   type StudioCommentActor,
   type StudioCommentAnchor,
+  type StudioCommentReference,
+  type StudioCommentReferenceSourceKind,
+  type StudioCommentTarget,
+  type StudioCommentVisibility,
 } from "../contracts/studio-comments-primitives";
-
-/** 피드백 3요소 패킷(설명+영역+레퍼런스)의 레퍼런스 첨부 상한 — 스레드당 최대 4개. */
-export const STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD = 4;
-export const STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH = 120;
-export const STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH = 2_048;
-
-/**
- * 레퍼런스 첨부 출처. url=직접 링크, upload=업로드 이미지, reference-board=회차/개인
- * 레퍼런스 보드 항목, compare-pool=비교 검수 풀 항목. 보드·풀 출처는 sourceId로
- * 원본 항목과 연결돼 비교 검수 핀에서도 같은 레퍼런스를 따라갈 수 있다.
- */
-export const StudioCommentReferenceSourceKindSchema = z.enum([
-  "url",
-  "upload",
-  "reference-board",
-  "compare-pool",
-]);
-
-export type StudioCommentReferenceSourceKind = z.infer<
-  typeof StudioCommentReferenceSourceKindSchema
->;
-
-/**
- * 피드백 레퍼런스 첨부 1건 — "어떻게 바꿔야 하는지"를 보여 주는 기준 이미지.
- * We-toon 실증(Ko et al., UIST '22): 텍스트 모호함과 부적절한 레퍼런스가 수정
- * 왕복 반복의 주원인이므로, 레퍼런스는 본문과 분리된 구조화 필드로 저장한다.
- */
-export const StudioCommentReferenceSchema = z
-  .object({
-    id: IdSchema,
-    label: z
-      .string()
-      .trim()
-      .min(1)
-      .max(STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH),
-    sourceKind: StudioCommentReferenceSourceKindSchema,
-    sourceId: IdSchema.optional(),
-    imageUrl: z
-      .string()
-      .trim()
-      .min(1)
-      .max(STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH)
-      .optional(),
-  })
-  .strict()
-  .superRefine((reference, context) => {
-    if (
-      (reference.sourceKind === "reference-board" ||
-        reference.sourceKind === "compare-pool") &&
-      !reference.sourceId
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "board and compare-pool references require sourceId",
-        path: ["sourceId"],
-      });
-    }
-    if (
-      (reference.sourceKind === "url" || reference.sourceKind === "upload") &&
-      !reference.imageUrl
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "url and upload references require imageUrl",
-        path: ["imageUrl"],
-      });
-    }
-  });
-
-export type StudioCommentReference = z.infer<typeof StudioCommentReferenceSchema>;
 
 const CommentMessageShape = {
   id: IdSchema,
@@ -195,9 +148,7 @@ export const StudioCommentDrawingStrokeSchema = z
   .strict();
 
 export const StudioCommentDrawingSchema = z
-  .object({
-    strokes: z.array(StudioCommentDrawingStrokeSchema).min(1),
-  })
+  .object({ strokes: z.array(StudioCommentDrawingStrokeSchema).min(1) })
   .strict();
 
 export type StudioCommentDrawing = z.infer<typeof StudioCommentDrawingSchema>;
@@ -216,6 +167,8 @@ export const StudioCommentThreadSchema = z
       .max(STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD)
       .optional(),
     drawing: StudioCommentDrawingSchema.optional(),
+    target: StudioCommentTargetSchema.optional(),
+    visibility: StudioCommentVisibilitySchema.optional(),
   })
   .strict()
   .superRefine((thread, context) => {
@@ -312,6 +265,8 @@ export interface StudioCommentThreadInput {
   references?: readonly StudioCommentReference[];
   /** 핀 그리기 주석. 없으면 필드 자체를 저장하지 않는다. */
   drawing?: StudioCommentDrawing;
+  target?: StudioCommentTarget;
+  visibility?: StudioCommentVisibility;
 }
 
 export interface StudioCommentReplyInput {
@@ -398,19 +353,10 @@ function normalizeMentions(value: unknown): StudioCommentActor[] {
 }
 
 const REFERENCE_SOURCE_KIND_ALIASES: Readonly<Record<string, StudioCommentReferenceSourceKind>> = {
-  url: "url",
-  link: "url",
-  upload: "upload",
-  file: "upload",
-  image: "upload",
-  "reference-board": "reference-board",
-  referenceboard: "reference-board",
-  board: "reference-board",
-  reference: "reference-board",
-  "compare-pool": "compare-pool",
-  comparepool: "compare-pool",
-  compare: "compare-pool",
-  pool: "compare-pool",
+  url: "url", link: "url", upload: "upload", file: "upload", image: "upload",
+  "reference-board": "reference-board", referenceboard: "reference-board", board: "reference-board",
+  reference: "reference-board", "compare-pool": "compare-pool", comparepool: "compare-pool",
+  compare: "compare-pool", pool: "compare-pool",
 };
 
 function normalizeReference(value: unknown): StudioCommentReference | null {
@@ -628,6 +574,8 @@ function normalizeThread(
   const mentions = normalizeMentions(
     firstValue(nestedComment, ["mentions"]) ?? firstValue(value, ["mentions"])
   );
+  const target = StudioCommentTargetSchema.safeParse(firstValue(value, ["target"]) ?? firstValue(nestedComment, ["target"]));
+  const visibility = StudioCommentVisibilitySchema.safeParse(firstValue(value, ["visibility"]) ?? firstValue(nestedComment, ["visibility"]));
   const references = normalizeReferences(
     firstValue(value, ["references", "referenceAttachments", "attachments"])
       ?? firstValue(nestedComment, ["references", "referenceAttachments", "attachments"])
@@ -647,6 +595,8 @@ function normalizeThread(
     ...(resolvedBy ? { resolvedBy } : {}),
     ...(assignee ? { assignee } : {}),
     ...(references ? { references } : {}),
+    ...(target.success ? { target: target.data } : {}),
+    ...(visibility.success ? { visibility: visibility.data } : {}),
   });
 }
 
@@ -842,6 +792,8 @@ export function addStudioCommentThread(
   const timestamp = canonicalNow(now);
   const references = canonicalReferences(input.references);
   const drawing = input.drawing ? StudioCommentDrawingSchema.parse(input.drawing) : undefined;
+  const target = input.target ? StudioCommentTargetSchema.parse(input.target) : undefined;
+  const visibility = input.visibility ? StudioCommentVisibilitySchema.parse(input.visibility) : undefined;
   const thread = StudioCommentThreadSchema.parse({
     id,
     anchor: canonicalInputAnchor(input.anchor),
@@ -854,6 +806,8 @@ export function addStudioCommentThread(
     resolved: false,
     ...(references ? { references } : {}),
     ...(drawing ? { drawing } : {}),
+    ...(target ? { target } : {}),
+    ...(visibility ? { visibility } : {}),
   });
   return { ...document, threads: [...document.threads, thread] };
 }

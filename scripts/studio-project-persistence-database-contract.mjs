@@ -25,7 +25,14 @@ REVOKE ALL (owner_id, project_id, revision, document, created_at, updated_at)
   ON TABLE public.${table} FROM PUBLIC, "${role}";
 GRANT SELECT, INSERT ON TABLE public.${table} TO "${role}";
 GRANT UPDATE (revision, document, updated_at) ON TABLE public.${table} TO "${role}";
-`).join("");
+`).join("") + `
+REVOKE ALL ON TABLE public.studio_project_member FROM PUBLIC, "${role}";
+REVOKE ALL (owner_id, project_id, user_id, role, status, invited_by, expires_at, created_at, updated_at)
+  ON TABLE public.studio_project_member FROM PUBLIC, "${role}";
+GRANT SELECT, INSERT ON TABLE public.studio_project_member TO "${role}";
+GRANT UPDATE (role, status, invited_by, expires_at, updated_at)
+  ON TABLE public.studio_project_member TO "${role}";
+`;
 }
 
 export function buildStudioProjectPersistenceCapabilitySql(value) {

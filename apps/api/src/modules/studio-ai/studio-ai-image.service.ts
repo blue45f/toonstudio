@@ -62,7 +62,7 @@ import {
   invalidIdempotencyKeyException,
   timeoutException,
   usageLedgerUnavailableException,
-} from "./studio-ai.service";
+} from "./studio-ai-service-exceptions";
 import {
   STUDIO_AI_IMAGE_MAX_REFERENCES,
   STUDIO_AI_IMAGE_REFERENCE_MAX_BYTES,

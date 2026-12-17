@@ -10,7 +10,9 @@ import {
   type StudioCommentActor,
   type StudioCommentAnchor,
   type StudioCommentReply,
+  type StudioCommentTarget,
   type StudioCommentThread,
+  type StudioCommentVisibility,
   type StudioCommentsDocument,
 } from "../review/comments";
 
@@ -21,6 +23,32 @@ import {
 } from "../status-i18n/studio-team-comment-error";
 
 import { api, toApiError } from "@/platform/api";
+import {
+  MAX_MESSAGE_LIMIT,
+  MAX_COMPLETE_SNAPSHOT_THREADS,
+  MAX_COMPLETE_SNAPSHOT_MESSAGES,
+  COMPLETE_SNAPSHOT_PAGE_SIZE,
+  MAX_COMPLETE_SNAPSHOT_PAGES,
+  StudioTeamCommentWorkIdSchema,
+  StudioTeamCommentOpaqueIdSchema,
+  StudioTeamCommentUserSchema,
+  StudioTeamCommentMessageSchema,
+  StudioTeamCommentThreadSchema,
+  StudioTeamCommentCapabilitiesSchema,
+  ListStudioTeamCommentsResponseSchema,
+  AddStudioTeamCommentReplyResponseSchema,
+  TransitionStudioTeamCommentResponseSchema,
+  ReanchorStudioTeamCommentResponseSchema,
+  ReadStudioTeamCommentResponseSchema,
+  ReadAllStudioTeamCommentsResponseSchema,
+  ListStudioTeamCommentsOptionsSchema,
+  GetStudioTeamCommentThreadOptionsSchema,
+  CreateStudioTeamCommentThreadInputSchema,
+  SetStudioTeamCommentVisibilityInputSchema,
+  StudioTeamCommentVisibilityResponseSchema,
+  AddStudioTeamCommentReplyInputSchema,
+  ReanchorStudioTeamCommentThreadInputSchema,
+} from "./team-comment-client-schemas";
 
 export {
   StudioTeamCommentInputError,
@@ -29,320 +57,6 @@ export {
 } from "../status-i18n/studio-team-comment-error";
 
 const TEAM_COMMENTS_BASE = "/creator/works";
-const MAX_WORK_ID_LENGTH = 160;
-const MAX_OPAQUE_ID_LENGTH = 160;
-const MAX_COMMENT_BODY_LENGTH = 4_000;
-const MAX_CURSOR_LENGTH = 512;
-const MAX_LIST_LIMIT = 50;
-const MAX_MESSAGE_LIMIT = 51;
-const MAX_COMPLETE_SNAPSHOT_THREADS = 200;
-const MAX_COMPLETE_SNAPSHOT_MESSAGES = 1_000;
-const COMPLETE_SNAPSHOT_PAGE_SIZE = 9;
-const MAX_COMPLETE_SNAPSHOT_PAGES = Math.ceil(
-  MAX_COMPLETE_SNAPSHOT_THREADS / COMPLETE_SNAPSHOT_PAGE_SIZE
-);
-
-const StudioTeamCommentWorkIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_WORK_ID_LENGTH);
-
-const StudioTeamCommentOpaqueIdSchema = z
-  .string()
-  .min(1)
-  .max(MAX_OPAQUE_ID_LENGTH)
-  .refine((value) => value.trim().length > 0)
-  .refine(
-    (value) =>
-      ![...value].some((character) => {
-        const codePoint = character.codePointAt(0) ?? 0;
-        return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
-      })
-  );
-
-const StudioTeamCommentMutationIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MAX_OPAQUE_ID_LENGTH)
-  .refine(
-    (value) =>
-      ![...value].some((character) => {
-        const codePoint = character.codePointAt(0) ?? 0;
-        return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
-      })
-  );
-
-const StudioTeamCommentBodySchema = z
-  .string()
-  .max(MAX_COMMENT_BODY_LENGTH)
-  .transform((value) => value.trim())
-  .pipe(z.string().min(1).max(MAX_COMMENT_BODY_LENGTH));
-const StudioTeamCommentSequenceSchema = z
-  .string()
-  .regex(/^(?:0|[1-9]\d{0,18})$/u)
-  .refine((value) => BigInt(value) <= BigInt("9223372036854775807"));
-const StudioTeamCommentExpectedActivitySequenceSchema =
-  StudioTeamCommentSequenceSchema.refine((value) => BigInt(value) > BigInt(0));
-const StudioTeamCommentCursorSchema = z
-  .string()
-  .min(1)
-  .max(MAX_CURSOR_LENGTH)
-  .regex(/^[A-Za-z0-9_-]+$/u);
-const StudioTeamCommentDateTimeSchema = z.iso.datetime({ offset: true });
-
-const StudioTeamCommentUserSchema = z
-  .object({
-    userId: StudioTeamCommentOpaqueIdSchema.nullable(),
-    name: z.string().trim().min(1).max(160),
-  })
-  .strict();
-
-const StudioTeamCommentMessageSchema = z
-  .object({
-    id: StudioTeamCommentOpaqueIdSchema,
-    author: StudioTeamCommentUserSchema,
-    body: z.string().min(1).max(MAX_COMMENT_BODY_LENGTH),
-    // The API always sends mentions; the default only tolerates a cached older API during a
-    // rolling deploy, where a missing field means the message predates the mentions contract.
-    mentions: z.array(StudioTeamCommentUserSchema).max(STUDIO_COMMENTS_MAX_MENTIONS).default([]),
-    createdAt: StudioTeamCommentDateTimeSchema,
-  })
-  .strict();
-
-const StudioTeamCommentThreadSchema = z
-  .object({
-    id: StudioTeamCommentOpaqueIdSchema,
-    workId: StudioTeamCommentWorkIdSchema,
-    anchor: StudioCommentAnchorSchema,
-    status: z.enum(["open", "resolved"]),
-    createdBy: StudioTeamCommentUserSchema,
-    resolvedBy: StudioTeamCommentUserSchema.nullable(),
-    resolvedAt: StudioTeamCommentDateTimeSchema.nullable(),
-    createdAt: StudioTeamCommentDateTimeSchema,
-    updatedAt: StudioTeamCommentDateTimeSchema,
-    latestActivitySequence: StudioTeamCommentSequenceSchema,
-    unread: z.boolean(),
-    messageCount: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
-    messages: z.array(StudioTeamCommentMessageSchema).max(MAX_MESSAGE_LIMIT),
-    messagesTruncated: z.boolean(),
-  })
-  .strict()
-  .superRefine((thread, context) => {
-    if (thread.status === "open" && (thread.resolvedAt !== null || thread.resolvedBy !== null)) {
-      context.addIssue({
-        code: "custom",
-        message: "open thread cannot include resolution metadata",
-        path: ["status"],
-      });
-    }
-    if (thread.status === "resolved" && (thread.resolvedAt === null || thread.resolvedBy === null)) {
-      context.addIssue({
-        code: "custom",
-        message: "resolved thread requires resolution metadata",
-        path: ["status"],
-      });
-    }
-    if (Date.parse(thread.updatedAt) < Date.parse(thread.createdAt)) {
-      context.addIssue({
-        code: "custom",
-        message: "updatedAt cannot precede createdAt",
-        path: ["updatedAt"],
-      });
-    }
-    if (thread.messageCount < thread.messages.length) {
-      context.addIssue({
-        code: "custom",
-        message: "messageCount cannot be smaller than returned messages",
-        path: ["messageCount"],
-      });
-    }
-    if (thread.messagesTruncated !== (thread.messageCount > thread.messages.length)) {
-      context.addIssue({
-        code: "custom",
-        message: "messagesTruncated must match the returned message window",
-        path: ["messagesTruncated"],
-      });
-    }
-
-    const messageIds = new Set<string>();
-    let previousCreatedAt = Number.NEGATIVE_INFINITY;
-    for (let index = 0; index < thread.messages.length; index += 1) {
-      const message = thread.messages[index];
-      if (messageIds.has(message.id)) {
-        context.addIssue({
-          code: "custom",
-          message: "duplicate message id",
-          path: ["messages", index, "id"],
-        });
-      }
-      messageIds.add(message.id);
-      const createdAt = Date.parse(message.createdAt);
-      if (createdAt < previousCreatedAt) {
-        context.addIssue({
-          code: "custom",
-          message: "messages must be ordered oldest first",
-          path: ["messages", index, "createdAt"],
-        });
-      }
-      previousCreatedAt = createdAt;
-    }
-  });
-
-const StudioTeamCommentCapabilitiesSchema = z
-  .object({
-    view: z.literal(true),
-    comment: z.boolean(),
-    resolve: z.boolean(),
-    reanchor: z.boolean().optional(),
-  })
-  .strict();
-
-const ListStudioTeamCommentsResponseSchema = z
-  .object({
-    workId: StudioTeamCommentWorkIdSchema,
-    capabilities: StudioTeamCommentCapabilitiesSchema,
-    items: z.array(StudioTeamCommentThreadSchema).max(MAX_LIST_LIMIT),
-    nextCursor: StudioTeamCommentCursorSchema.nullable(),
-  })
-  .strict()
-  .superRefine((response, context) => {
-    const threadIds = new Set<string>();
-    for (let index = 0; index < response.items.length; index += 1) {
-      const thread = response.items[index];
-      if (thread.workId !== response.workId) {
-        context.addIssue({
-          code: "custom",
-          message: "thread belongs to another work",
-          path: ["items", index, "workId"],
-        });
-      }
-      if (threadIds.has(thread.id)) {
-        context.addIssue({
-          code: "custom",
-          message: "duplicate thread id",
-          path: ["items", index, "id"],
-        });
-      }
-      threadIds.add(thread.id);
-    }
-  });
-
-const AddStudioTeamCommentReplyResponseSchema = z
-  .object({
-    threadId: StudioTeamCommentOpaqueIdSchema,
-    message: StudioTeamCommentMessageSchema,
-    latestActivitySequence: StudioTeamCommentSequenceSchema,
-  })
-  .strict();
-
-const TransitionStudioTeamCommentResponseSchema = z
-  .object({
-    threadId: StudioTeamCommentOpaqueIdSchema,
-    status: z.enum(["open", "resolved"]),
-    resolvedBy: StudioTeamCommentUserSchema.nullable(),
-    resolvedAt: StudioTeamCommentDateTimeSchema.nullable(),
-    updatedAt: StudioTeamCommentDateTimeSchema,
-    latestActivitySequence: StudioTeamCommentSequenceSchema,
-  })
-  .strict()
-  .superRefine((transition, context) => {
-    if (
-      transition.status === "open" &&
-      (transition.resolvedBy !== null || transition.resolvedAt !== null)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "open transition cannot include resolution metadata",
-        path: ["status"],
-      });
-    }
-    if (
-      transition.status === "resolved" &&
-      (transition.resolvedBy === null || transition.resolvedAt === null)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "resolved transition requires resolution metadata",
-        path: ["status"],
-      });
-    }
-  });
-
-const ReanchorStudioTeamCommentResponseSchema = z
-  .object({
-    threadId: StudioTeamCommentOpaqueIdSchema,
-    anchor: StudioCommentAnchorSchema,
-    updatedAt: StudioTeamCommentDateTimeSchema,
-    latestActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
-  })
-  .strict();
-
-const ReadStudioTeamCommentResponseSchema = z
-  .object({
-    threadId: StudioTeamCommentOpaqueIdSchema,
-    lastReadActivitySequence: StudioTeamCommentSequenceSchema,
-    readAt: StudioTeamCommentDateTimeSchema,
-  })
-  .strict();
-
-const ReadAllStudioTeamCommentsResponseSchema = z
-  .object({
-    workId: StudioTeamCommentWorkIdSchema,
-    readCount: z.number().int().min(0).max(MAX_COMPLETE_SNAPSHOT_THREADS),
-    readAt: StudioTeamCommentDateTimeSchema,
-  })
-  .strict();
-
-const ListStudioTeamCommentsOptionsSchema = z
-  .object({
-    status: z.enum(["all", "open", "resolved"]).default("all"),
-    limit: z.number().int().min(1).max(MAX_LIST_LIMIT).default(20),
-    messageLimit: z.number().int().min(1).max(MAX_MESSAGE_LIMIT).default(20),
-    cursor: StudioTeamCommentCursorSchema.optional(),
-  })
-  .strict()
-  .superRefine((query, context) => {
-    if (query.limit * query.messageLimit > 500) {
-      context.addIssue({
-        code: "custom",
-        message: "too many comment messages requested",
-        path: ["messageLimit"],
-      });
-    }
-  });
-
-const GetStudioTeamCommentThreadOptionsSchema = z
-  .object({
-    messageLimit: z.number().int().min(1).max(MAX_MESSAGE_LIMIT).default(MAX_MESSAGE_LIMIT),
-  })
-  .strict();
-
-const CreateStudioTeamCommentThreadInputSchema = z
-  .object({
-    mutationId: StudioTeamCommentMutationIdSchema.optional(),
-    anchor: StudioCommentAnchorSchema,
-    body: StudioTeamCommentBodySchema,
-    mentions: z.array(StudioCommentActorSchema).max(STUDIO_COMMENTS_MAX_MENTIONS).optional(),
-  })
-  .strict();
-
-const AddStudioTeamCommentReplyInputSchema = z
-  .object({
-    mutationId: StudioTeamCommentMutationIdSchema.optional(),
-    body: StudioTeamCommentBodySchema,
-    mentions: z.array(StudioCommentActorSchema).max(STUDIO_COMMENTS_MAX_MENTIONS).optional(),
-  })
-  .strict();
-
-const ReanchorStudioTeamCommentThreadInputSchema = z
-  .object({
-    mutationId: StudioTeamCommentMutationIdSchema.optional(),
-    anchor: StudioCommentAnchorSchema,
-    expectedActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
-  })
-  .strict();
 
 export type StudioTeamCommentAnchor = StudioCommentAnchor;
 export type StudioTeamCommentUser = z.infer<typeof StudioTeamCommentUserSchema>;
@@ -397,6 +111,13 @@ export type AddStudioTeamCommentReplyInput = Omit<
 export type ReanchorStudioTeamCommentThreadInput = z.input<
   typeof ReanchorStudioTeamCommentThreadInputSchema
 >;
+export type SetStudioTeamCommentVisibilityInput = z.input<
+  typeof SetStudioTeamCommentVisibilityInputSchema
+>;
+export type StudioTeamCommentVisibilityResponse = z.infer<
+  typeof StudioTeamCommentVisibilityResponseSchema
+>;
+export type { StudioCommentTarget, StudioCommentVisibility };
 
 export function createStudioTeamCommentMutationId(): string {
   const generated = globalThis.crypto?.randomUUID?.();
@@ -558,7 +279,8 @@ export async function listAllStudioTeamComments(
       capabilities
       && (capabilities.comment !== page.capabilities.comment
         || capabilities.resolve !== page.capabilities.resolve
-        || (capabilities.reanchor ?? false) !== (page.capabilities.reanchor ?? false))
+        || (capabilities.reanchor ?? false) !== (page.capabilities.reanchor ?? false)
+        || (capabilities.internal ?? false) !== (page.capabilities.internal ?? false))
     ) {
       throw new StudioTeamCommentResponseContractError("contractCapabilitiesChanged");
     }
@@ -615,6 +337,8 @@ export async function createStudioTeamCommentThread(
   const request = {
     anchor: input.anchor,
     body: input.body,
+    visibility: input.visibility ?? "internal",
+    target: input.target ?? null,
     // Sent only when non-empty: an older API still rejects unknown body fields, and an absent
     // field already means "no mentions" in the server contract.
     ...(mentions.length > 0 ? { mentions } : {}),
@@ -685,6 +409,37 @@ export async function reanchorStudioTeamCommentThread(
     validateScope: (response) => response.threadId === threadId,
     fallback: "팀 댓글 위치를 바꾸지 못했어요.",
     contractCode: "contractReanchorResponse",
+    signal,
+  });
+}
+
+export async function setStudioTeamCommentVisibility(
+  workIdValue: string,
+  threadIdValue: string,
+  inputValue: SetStudioTeamCommentVisibilityInput,
+  signal?: AbortSignal
+): Promise<StudioTeamCommentVisibilityResponse> {
+  const workId = canonicalWorkId(workIdValue);
+  const threadId = canonicalThreadId(threadIdValue);
+  const input = parseInput(
+    SetStudioTeamCommentVisibilityInputSchema,
+    inputValue,
+    "invalidCreateInput"
+  );
+  const mutationId = input.mutationId ?? createStudioTeamCommentMutationId();
+  return requestStudioTeamComment({
+    run: () => api.post<unknown>(`${commentThreadPath(workId, threadId)}/visibility`, {
+      visibility: input.visibility,
+      expectedActivitySequence: input.expectedActivitySequence,
+    }, {
+      signal,
+      headers: { "Idempotency-Key": mutationId },
+    }),
+    schema: StudioTeamCommentVisibilityResponseSchema,
+    validateScope: (response) =>
+      response.threadId === threadId && response.visibility === input.visibility,
+    fallback: "팀 댓글 공개 범위를 바꾸지 못했어요.",
+    contractCode: "contractTransitionResponse",
     signal,
   });
 }
@@ -893,6 +648,8 @@ export function studioTeamCommentThreadToLocalThread(
     createdAt: canonicalLocalTimestamp(thread.createdAt),
     updatedAt: canonicalLocalTimestamp(thread.updatedAt),
     replies,
+    visibility: thread.visibility,
+    ...(thread.target ? { target: thread.target } : {}),
     resolved: thread.status === "resolved",
     ...(thread.resolvedAt
       ? { resolvedAt: canonicalLocalTimestamp(thread.resolvedAt) }
