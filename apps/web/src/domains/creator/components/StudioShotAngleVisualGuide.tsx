@@ -535,7 +535,7 @@ export function StudioShotAngleGuideModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="studio-shot-angle-guide-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 [word-break:keep-all]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/55 p-4 [word-break:keep-all]"
     >
       <button
         type="button"

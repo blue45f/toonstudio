@@ -679,7 +679,7 @@ export function CharacterShaperOutputDock({
             onClose={event => { if (!event.currentTarget.open) releasePicker(); }}
             aria-labelledby={stageTitle}
             onKeyDown={event => event.stopPropagation()}
-            className="m-auto max-h-[min(80dvh,32rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl backdrop:bg-black/55 [word-break:keep-all]"
+            className="m-auto max-h-[min(80dvh,32rem)] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl backdrop:bg-scrim/55 [word-break:keep-all]"
           >
             <h2 id={stageTitle} className="text-base font-bold">{bt("캐릭터를 놓을 장면", "Choose a scene")}</h2>
             <p className="mb-4 mt-1 text-sm leading-relaxed text-fg-2">{bt(

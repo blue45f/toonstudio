@@ -55,6 +55,10 @@ describe("공통 한국어·가독성 계약", () => {
       const source = readFileSync(`${srcDir}${file}`, "utf8");
       // CSS의 text-[10px] 선택자는 바닥선 규칙 자체라 제외하고, 사용처(TSX)만 막는다.
       if (normalized.endsWith(".tsx") && source.includes("text-[10px]")) offenders.push(`${normalized}: text-[10px]`);
+      // 0.6875rem(11px) 아래 임의 크기와 font-black도 같은 바닥선으로 막는다.
+      if (normalized.endsWith(".tsx") && /text-\[0\.(?:5|6|65|68)rem\]|font-black/u.test(source)) {
+        offenders.push(`${normalized}: sub-11px 또는 font-black`);
+      }
       // dvh를 뺀 뒤에도 남는 vh는 모바일 브라우저 크롬 접힘 때 높이가 점프한다.
       if (/\d(?:\.\d+)?vh\b/u.test(source.replaceAll("dvh", ""))) offenders.push(`${normalized}: vh`);
     }
