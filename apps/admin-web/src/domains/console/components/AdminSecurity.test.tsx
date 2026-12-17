@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminSecurity } from "./AdminSecurity";
@@ -65,12 +65,19 @@ describe("AdminSecurity inline feedback", () => {
     await screen.findByText("192.168.0.1");
     fireEvent.click(screen.getByRole("button", { name: "admin.security.addIp" }));
     fireEvent.change(screen.getByLabelText("admin.security.thIp"), { target: { value: "not-an-ip" } });
-    api.mockRejectedValueOnce(new Error("Invalid IP address"));
+    const request = Promise.withResolvers<unknown>();
+    api.mockReturnValueOnce(request.promise);
     fireEvent.click(screen.getByRole("button", { name: "admin.security.submitAddIp" }));
-    const banner = await screen.findByRole("alert");
+    // While the request is pending, Escape must not discard the form.
+    const busyDialog = screen.getByRole("dialog", { busy: true });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog", { busy: true })).toBe(busyDialog);
+    // Flush the rejected submission and the dialog's updated keyboard listener together.
+    await act(async () => request.reject(new Error("Invalid IP address")));
+    const banner = screen.getByRole("alert");
     expect(banner.textContent).toContain("Invalid IP address");
     // The modal stays open so the operator can fix and retry.
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("dialog", { busy: false });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByLabelText("admin.security.thIp")).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
