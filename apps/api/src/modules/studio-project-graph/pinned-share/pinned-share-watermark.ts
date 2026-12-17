@@ -8,14 +8,17 @@ import { decode, encodePng } from "image-js";
 export function burnPinnedShareWatermark(input: {
   readonly bytes: Uint8Array;
   readonly mediaType: "image/png" | "image/jpeg" | "image/webp";
-  readonly width: number;
-  readonly height: number;
+  readonly width?: number;
+  readonly height?: number;
 }): Buffer {
   if (input.mediaType === "image/webp") {
     throw new Error("webp watermark derivative is not available");
   }
   const decoded = decode(input.bytes);
-  if (decoded.width !== input.width || decoded.height !== input.height) {
+  if (
+    (input.width !== undefined && decoded.width !== input.width) ||
+    (input.height !== undefined && decoded.height !== input.height)
+  ) {
     throw new Error("decoded page size does not match the pinned page");
   }
   const rgba = decoded.convertColor("RGBA");
