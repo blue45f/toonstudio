@@ -194,7 +194,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <span className="grid size-11 place-items-center rounded-xl bg-good/10 text-good">
             <CheckCircle2 size={22} aria-hidden="true" />
           </span>
-          <h1 className="mt-4 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
+          <h1 className="mt-4 font-sans text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
             {bt("이미 로그인되어 있어요", "You're already signed in")}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -245,7 +245,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           ) : null}
           <AuthForm variant="page" initialMode={mode} onSignedIn={handleSignedIn} />
           <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
-            <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
+            <h2 id={previewTitleId} className="font-sans text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
               {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
             </h2>
             <div className="mt-4 grid gap-2.5">
