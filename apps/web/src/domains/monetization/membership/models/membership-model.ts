@@ -138,10 +138,16 @@ export function canViewMembershipPost(
   return post.visibleTierIds.some((tierId) => viewerTierIds.includes(tierId));
 }
 
-/** 다음 결제일 계산 (1개월 후 같은 날짜). */
+/** 다음 결제일 계산 (1개월 후 같은 날짜, 없는 날짜는 말일로 맞춤). */
 export function nextBillingDate(from: Date = new Date()): string {
+  // setMonth를 그대로 쓰면 1월 31일이 3월 3일로 넘어가 2월이 사라진다.
+  // 서버 청구일 계산과 같은 UTC 말일 맞춤을 쓴다.
+  const day = from.getUTCDate();
   const next = new Date(from);
-  next.setMonth(next.getMonth() + 1);
+  next.setUTCDate(1);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+  next.setUTCDate(Math.min(day, lastDay));
   return next.toISOString();
 }
 
