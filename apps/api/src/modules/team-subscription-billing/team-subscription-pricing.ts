@@ -96,7 +96,15 @@ export const TEAM_SUBSCRIPTION_DUNNING_BACKOFF_DAYS: readonly number[] = Object.
 /** 다음 정기 정산일(월 단위). 실패 재시도와 달리 정상 정산 주기는 달력 기준 1개월이다. */
 export function nextMonthlyBillingDate(from: Date): Date {
   const next = new Date(from);
+  const day = next.getUTCDate();
+  // 말일(예: 1월 31일)에서 다음 달로 넘치지 않도록 1일로 옮긴 뒤 월을 올리고,
+  // 원래 일자를 다음 달 말일 이내로 클램프한다(1월 31일 → 2월 28/29일).
+  next.setUTCDate(1);
   next.setUTCMonth(next.getUTCMonth() + 1);
+  const lastDayOfNextMonth = new Date(
+    Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  next.setUTCDate(Math.min(day, lastDayOfNextMonth));
   return next;
 }
 
