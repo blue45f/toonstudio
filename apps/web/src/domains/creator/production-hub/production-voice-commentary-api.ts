@@ -33,7 +33,6 @@ const rawViewSchema = z.object({
 const createdSchema = z.object({ view: rawViewSchema, replayed: z.boolean() }).strict();
 const listSchema = z.object({ items: z.array(rawViewSchema) }).strict();
 const readSchema = rawViewSchema.extend({ signedRead: signedReadSchema }).strict();
-const deletedSchema = z.object({ view: rawViewSchema, replayed: z.boolean() }).strict();
 
 export interface ProductionVoiceCommentaryView {
   readonly track: VoiceCommentaryTrack;
@@ -103,18 +102,3 @@ export async function readProductionVoiceCommentary(
   return { ...toView(read), signedRead: read.signedRead };
 }
 
-export async function deleteProductionVoiceCommentary(input: {
-  readonly projectId: string;
-  readonly episodeId: string;
-  readonly trackId: string;
-  readonly operationId: string;
-  readonly expectedSha256: string;
-}, signal?: AbortSignal): Promise<{ view: ProductionVoiceCommentaryView; replayed: boolean }> {
-  const raw = await api.post<unknown>(
-    `${base(input.projectId, input.episodeId)}/${encodeURIComponent(input.trackId)}/delete`,
-    { operationId: input.operationId, expectedSha256: input.expectedSha256 },
-    { signal, retry: 0, cache: "no-store" },
-  );
-  const deleted = deletedSchema.parse(raw);
-  return { view: toView(deleted.view), replayed: deleted.replayed };
-}

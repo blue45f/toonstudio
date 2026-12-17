@@ -2,11 +2,11 @@ import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/con
 
 import { episodeHandoffHref, readHandoffEpisodeScope } from "./handoff-next-process-model";
 import { productionSurfacePath } from "./production-project-surfaces";
-import { productionTaskEpisodeId } from "./production-workboard-model";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export function handoffTaskDetailHref(projectId: string, task: ProductionTask, originEpisodeId: string | null): string {
   const params = new URLSearchParams({ openTask: task.id, productionView: "board", from: "handoff" });
-  const taskEpisodeId = productionTaskEpisodeId(task);
+  const taskEpisodeId = productionScopeEpisodeId(task.scope);
   if (taskEpisodeId) params.set("boardEpisode", taskEpisodeId);
   if (originEpisodeId) params.set("handoffEpisode", originEpisodeId);
   return productionSurfacePath(projectId, "production", params.toString());
@@ -31,7 +31,7 @@ export function readProductionBoardTaskLink(aggregate: ProductionProjectAggregat
   const returnHref = sourceEpisode.episode ? episodeHandoffHref(aggregate.projectId, sourceEpisode.episode.episodeId)
     : productionSurfacePath(aggregate.projectId, "handoff");
   const targetEpisodes = params.getAll("boardEpisode");
-  const taskEpisodeId = task ? productionTaskEpisodeId(task) : null;
+  const taskEpisodeId = task ? productionScopeEpisodeId(task.scope) : null;
   const coherentTarget = taskEpisodeId === null ? targetEpisodes.length === 0 : targetEpisodes.length === 1 && targetEpisodes[0] === taskEpisodeId
     && aggregate.episodes.some((episode) => episode.episodeId === taskEpisodeId && episode.state !== "cancelled" && episode.projectId === aggregate.projectId);
   return { requested: ids.length > 0, task: coherentTarget ? task : null, returnHref };

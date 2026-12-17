@@ -31,13 +31,6 @@ import type { EpisodeStageId } from "./production-project-surfaces";
 /** 작품의 무게감 — 가벼운 일상물부터 어둡고 무거운 작품까지 4단계. */
 export type WorkToneWeight = "light" | "steady" | "heavy" | "dark";
 
-export const WORK_TONE_WEIGHTS: readonly WorkToneWeight[] = Object.freeze([
-  "light",
-  "steady",
-  "heavy",
-  "dark",
-]);
-
 export const WORK_TONE_WEIGHT_LABELS: Readonly<Record<WorkToneWeight, BilingualLabel>> =
   Object.freeze({
     light: { ko: "가볍고 밝음", en: "Light and bright" },
@@ -48,13 +41,6 @@ export const WORK_TONE_WEIGHT_LABELS: Readonly<Record<WorkToneWeight, BilingualL
 
 /** 전개 속도 — 느린 호흡부터 쉼 없이 몰아치는 전개까지 4단계. */
 export type WorkTonePacing = "slow" | "steady" | "fast" | "relentless";
-
-export const WORK_TONE_PACINGS: readonly WorkTonePacing[] = Object.freeze([
-  "slow",
-  "steady",
-  "fast",
-  "relentless",
-]);
 
 export const WORK_TONE_PACING_LABELS: Readonly<Record<WorkTonePacing, BilingualLabel>> =
   Object.freeze({
@@ -327,13 +313,6 @@ const TONE_CHECK_STAGE_ASSERT: ToneCheckStageIsEpisodeStage = true;
 void TONE_CHECK_STAGE_ASSERT;
 
 export type ToneCheckVerdict = "fits" | "adjust" | "off-tone";
-
-export const TONE_CHECK_VERDICT_LABELS: Readonly<Record<ToneCheckVerdict, BilingualLabel>> =
-  Object.freeze({
-    fits: { ko: "톤에 맞아요", en: "On tone" },
-    adjust: { ko: "톤 조정 필요", en: "Needs a tone adjustment" },
-    "off-tone": { ko: "톤에서 벗어남", en: "Off tone" },
-  });
 
 /**
  * 톤·방향 체크 한 건. 체크한 사람이 그 단계 담당자와 달라야 유효하다 —

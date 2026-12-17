@@ -86,6 +86,7 @@ import { useT } from "@/shared/lib/i18n";
 
 import { Badge, CapabilityGrid, DemoWorkspace, ProcessNavigator } from "./ProductionManuscriptNavigator";
 import { VIEW_ITEMS, episodeLabels, type ManuscriptView } from "./production-manuscript-navigator-catalog";
+import { formatProductionShortDateTime } from "./production-format";
 
 const ProductionAdoptionCenter = lazy(async () => ({
   default: (await import("./ProductionAdoptionCenter")).ProductionAdoptionCenter,
@@ -180,17 +181,6 @@ function handleViewTabKey(
   setView(VIEW_ITEMS[next].id);
   const tabs = event.currentTarget.closest('[role="tablist"]');
   requestAnimationFrame(() => tabs?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus());
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function accessLabel(project: StudioProjectRecord): string {
@@ -1006,7 +996,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
                       {review.openRequiredCommentCount > 0 ? <Badge className="border-bad/35 bg-bad/10 text-bad"><LockKeyhole className="mr-1 size-3.5" aria-hidden="true" />필수 {review.openRequiredCommentCount}</Badge> : null}
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-semibold text-fg">{review.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-fg-3">{formatDate(review.updatedAt)} · 검토자 {review.reviewerIds.length}명</p>
+                    <p className="mt-1 text-xs leading-5 text-fg-3">{formatProductionShortDateTime(review.updatedAt)} · 검토자 {review.reviewerIds.length}명</p>
                   </button>
                   <Link
                     to={reviewHref(data, selectedProcess, review)}
@@ -1140,7 +1130,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       role="tabpanel"
       aria-labelledby="manuscript-tab-activity"
     >
-      <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-activity-title"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manuscript-activity-title" className="text-xl font-semibold text-fg">원고 활동</h2><p className="mt-1 text-sm text-fg-2">버전 생성과 검수 상태 변경을 ProjectGraph 시간순으로 표시해요.</p></div><Badge className="border-line bg-panel text-fg-2"><Clock3 className="mr-1 size-3.5" aria-hidden="true" />최근 {activities.length}건</Badge></div><ol className="mt-5 space-y-2">{activities.map((activity) => <li key={activity.id} className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]"><span className="flex size-10 items-center justify-center rounded-xl border border-line bg-card text-accent">{activity.kind === "revision" ? <History className="size-4" aria-hidden="true" /> : <MessageSquare className="size-4" aria-hidden="true" />}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-fg">{activity.title}</p><Badge className="border-line bg-card text-fg-3">{activity.artifactTitle}</Badge></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{activity.detail}</p></div><time className="text-xs text-fg-3" dateTime={activity.occurredAt}>{formatDate(activity.occurredAt)}</time></li>)}{activities.length === 0 ? <li className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">{t("productionHub.manuscript.emptyActivity", "표시할 활동이 없어요.")}</li> : null}</ol></section>
+      <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-activity-title"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manuscript-activity-title" className="text-xl font-semibold text-fg">원고 활동</h2><p className="mt-1 text-sm text-fg-2">버전 생성과 검수 상태 변경을 ProjectGraph 시간순으로 표시해요.</p></div><Badge className="border-line bg-panel text-fg-2"><Clock3 className="mr-1 size-3.5" aria-hidden="true" />최근 {activities.length}건</Badge></div><ol className="mt-5 space-y-2">{activities.map((activity) => <li key={activity.id} className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]"><span className="flex size-10 items-center justify-center rounded-xl border border-line bg-card text-accent">{activity.kind === "revision" ? <History className="size-4" aria-hidden="true" /> : <MessageSquare className="size-4" aria-hidden="true" />}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-fg">{activity.title}</p><Badge className="border-line bg-card text-fg-3">{activity.artifactTitle}</Badge></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{activity.detail}</p></div><time className="text-xs text-fg-3" dateTime={activity.occurredAt}>{formatProductionShortDateTime(activity.occurredAt)}</time></li>)}{activities.length === 0 ? <li className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">{t("productionHub.manuscript.emptyActivity", "표시할 활동이 없어요.")}</li> : null}</ol></section>
     </div> : null}
   </div>;
 }

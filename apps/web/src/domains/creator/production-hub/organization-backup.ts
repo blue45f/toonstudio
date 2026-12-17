@@ -1,5 +1,6 @@
 import type { TeamWorkspaceDetail } from "@toonstudio/contracts/production-workspace";
 import type { OrganizationNotice, OrganizationProfile } from "./organization-model";
+import { isRecord } from "./production-model-primitives";
 
 /**
  * 조직 단위 데이터 내보내기/백업 모델.
@@ -265,10 +266,6 @@ const unsafeKeys = new Set(["__proto__", "prototype", "constructor"]);
 
 function invalid(): never {
   throw new Error("Invalid ToonStudio organization backup");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readRecord(value: unknown): Record<string, unknown> {

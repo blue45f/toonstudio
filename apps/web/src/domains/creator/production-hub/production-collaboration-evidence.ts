@@ -14,6 +14,7 @@ import {
 import { currentEpisodeHandoff, episodeHandoffHref, handoffBoardHref, handoffNextProcess } from "./handoff-next-process-model";
 import { productionEpisodeRoomPath, productionSurfacePath } from "./production-project-surfaces";
 import { decisionsForProductionSubmission, plainSubmissionApproval, policyForProductionSubmission } from "./production-review-submission";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export type CollaborationApprovalState = "no-submission" | "no-policy" | "changes-requested" | "input-changed" | "waiting" | "confirm" | "approved";
 export type CollaborationHandoffState = "missing" | "preparing" | "ready" | "sent" | "accepted" | "unconfirmed";
@@ -70,11 +71,6 @@ const APPROVAL_PRIORITY: readonly SubmissionEvidence["state"][] = [
 function timestamp(value: string | null): number | null {
   const result = value ? Date.parse(value) : NaN;
   return Number.isFinite(result) ? result : null;
-}
-
-function episodeIdFor(deliverable: Deliverable): string | null {
-  return deliverable.scope.kind === "episode" ? deliverable.scope.id
-    : deliverable.scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id ?? null;
 }
 
 function submissionEvidence(
@@ -195,7 +191,7 @@ export function deriveProductionCollaborationEvidence(
   const episodeIds = new Set(uniqueEpisodes.map((episode) => episode.episodeId));
   for (const deliverable of aggregate.deliverables) {
     if (deliverable.projectId !== aggregate.projectId) continue;
-    const episodeId = episodeIdFor(deliverable);
+    const episodeId = productionScopeEpisodeId(deliverable.scope);
     if (!episodeId || !episodeIds.has(episodeId)) continue;
     const submission = deliverable.currentSubmissionId ? submissionById.get(deliverable.currentSubmissionId) : undefined;
     // 회차의 산출물 하나라도 현재 제출본이 없으면 나머지 승인본만으로 전체 승인을 만들지 않는다.
