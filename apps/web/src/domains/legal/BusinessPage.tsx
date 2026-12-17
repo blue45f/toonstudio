@@ -439,6 +439,8 @@ export function BusinessPage() {
             <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-panel/55 p-4">
               <input
                 type="checkbox"
+                required
+                aria-describedby={error ? "business-inquiry-error" : undefined}
                 checked={form.consentAccepted}
                 onChange={(event) => setField("consentAccepted", event.target.checked)}
                 className="mt-1 size-4 accent-[var(--color-accent)]"
@@ -450,7 +452,7 @@ export function BusinessPage() {
             </label>
 
             {error ? (
-              <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+              <p id="business-inquiry-error" role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
                 {error}
               </p>
             ) : null}

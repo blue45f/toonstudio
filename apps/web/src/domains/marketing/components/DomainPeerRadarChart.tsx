@@ -184,6 +184,29 @@ export function DomainPeerRadarChart(props: DomainPeerRadarChartProps): ReactEle
         })}
       </div>
 
+      <div
+        role="group"
+        aria-label={locale === "en" ? "Highlight an axis" : "축 강조 선택"}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {axes.map((axis) => (
+          <button
+            key={`radar-axis-btn-${axis.id}`}
+            type="button"
+            data-testid={`${testIdPrefix}-radar-axis-btn-${axis.id}`}
+            aria-pressed={focusedAxisId === axis.id}
+            onClick={() => setFocusedAxisId((curr) => (curr === axis.id ? null : axis.id))}
+            onFocus={() => setFocusedAxisId(axis.id)}
+            className={cn(
+              "dpb-interactive min-h-11 rounded-xl px-3 py-1.5 text-xs font-bold",
+              focusedAxisId === axis.id ? "dpb-chip-active" : "dpb-chip",
+            )}
+          >
+            {pickDomainText(axis.shortLabel, locale)}
+          </button>
+        ))}
+      </div>
+
       <svg
         data-testid={`${testIdPrefix}-peer-radar-svg`}
         viewBox={`0 0 ${width} ${height}`}

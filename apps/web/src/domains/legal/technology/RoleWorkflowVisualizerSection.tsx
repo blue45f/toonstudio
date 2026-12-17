@@ -245,7 +245,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
         </div>
 
         <svg
-          role="img"
+          role="group"
           aria-label={ko ? "직군별 8단계 웹툰 제작 흐름 그래프" : "8-stage role-based webtoon production flow graph"}
           data-testid="role-workflow-svg-graph"
           viewBox="0 0 920 264"
@@ -297,7 +297,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                 <g
                   role="button"
                   tabIndex={0}
-                  aria-label={`${stage.order}. ${pick(stage.name, locale)} (${statusLabel(status, locale)})`}
+                  aria-label={`${stage.order}. ${pick(stage.name, locale)} (${statusLabel(status, locale)}) — ${ko ? "눌러서 상태 변경" : "activate to change status"}`}
                   data-workflow-svg-node={stage.id}
                   data-role-active={isActive ? "true" : "false"}
                   data-stage-status={status}

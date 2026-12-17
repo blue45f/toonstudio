@@ -227,6 +227,7 @@ export function CreatorSupportApplicationSection({
               <input
                 type="checkbox"
                 className="mt-1"
+                required
                 checked={application.consentAccepted}
                 onChange={(event) =>
                   setApplication((current) => ({
@@ -247,6 +248,7 @@ export function CreatorSupportApplicationSection({
               </button>
               {applicationStatus ? (
                 <p
+                  id="creator-support-application-status"
                   role={applicationStatus.kind === "error" ? "alert" : "status"}
                   className="text-sm text-fg-2"
                 >
