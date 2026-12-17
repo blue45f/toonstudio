@@ -50,7 +50,8 @@ describe("strict isolated pinned-share contracts", () => {
   it("does not serialize source manuscript or private storage fields in guest responses", () => {
     const state = snapshot(), value = { id, title: "Shared", instructions: "", purpose: "external-review", role: "viewer", watermark: true,
       rightsStatement: "", revisionFingerprint: "a".repeat(64), expiresAt: state.expiresAt, leaseExpiresAt: state.createdAt, pages: state.pages, feedback: [] };
-    expect(pinnedShareViewSchema.safeParse(value).success).toBe(true);
+    expect(pinnedShareViewSchema.parse(value)).not.toHaveProperty("downloadPolicy");
+    expect(pinnedShareViewSchema.parse({ ...value, downloadPolicy: "blocked" }).downloadPolicy).toBe("blocked");
     for (const field of ["workId", "subject", "createdBy", "storageUrl", "token", "document"]) expect(pinnedShareViewSchema.safeParse({ ...value, [field]: "private" }).success).toBe(false);
   });
 });

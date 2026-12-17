@@ -322,6 +322,7 @@ export function StudioPinnedReviewSharePage() {
           <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
             <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />현재 원고가 아닌 고정 검수 이미지</p>
             <p className="mt-2 tabular-nums">만료 · {formatDate(view.expiresAt)}</p>
+            {view.downloadPolicy === "blocked" ? <p className="mt-1">{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
           </div>
         </div>
       </div>
@@ -355,7 +356,9 @@ export function StudioPinnedReviewSharePage() {
             renderWidth={currentPage.width} renderHeight={currentPage.height}
             label={bt(`${currentPage.ordinal + 1}페이지 검수 이미지 이동 영역`, `Page ${currentPage.ordinal + 1} review image viewport`)}>
             <div className="relative">
-              {imageUrl ? <img src={imageUrl} alt={`${currentPage.ordinal + 1}페이지 고정 검수 이미지`} className="block h-auto w-full max-w-none" /> : null}
+              {imageUrl ? <img src={imageUrl} alt={`${currentPage.ordinal + 1}페이지 고정 검수 이미지`} className="block h-auto w-full max-w-none"
+                draggable={view.downloadPolicy !== "blocked"}
+                onContextMenu={view.downloadPolicy === "blocked" ? (event) => event.preventDefault() : undefined} /> : null}
               {view.watermark && imageUrl ? <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
                 <span className="rotate-[-22deg] select-none text-5xl font-semibold tracking-[0.3em] text-fg/10 sm:text-7xl">REVIEW</span>
               </div> : null}

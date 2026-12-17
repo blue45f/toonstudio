@@ -5,7 +5,7 @@ import type { PoolClient } from "pg";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { pinnedShareAccessSchema, pinnedShareCreateSchema, pinnedShareCreatedSchema, pinnedShareFeedbackInputSchema,
   pinnedShareFeedbackSchema, pinnedShareOwnerViewSchema, pinnedShareSnapshotSchema, pinnedShareSourcesSchema, pinnedShareViewSchema,
-  pinnedSharePublicListSchema, type PinnedShareAccess, type PinnedShareCreate, type PinnedShareFeedbackInput, type PinnedShareOwnerView,
+  pinnedSharePublicListSchema, pinnedShareDownloadBlocked, type PinnedShareAccess, type PinnedShareCreate, type PinnedShareFeedbackInput, type PinnedShareOwnerView,
   type PinnedShareSnapshot } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { dbPool } from "../../../platform/database";
@@ -133,7 +133,9 @@ export class PinnedReviewShareRepository {
     return transact(async (client) => {
       const { row, snapshot } = await accessShare(client, access);
       return pinnedShareViewSchema.parse({ id: row.id, title: snapshot.input.title, instructions: snapshot.input.instructions,
-        purpose: snapshot.input.purpose, role: snapshot.input.role, watermark: snapshot.input.watermark, rightsStatement: snapshot.input.rightsStatement,
+        purpose: snapshot.input.purpose, role: snapshot.input.role, watermark: snapshot.input.watermark,
+        ...(pinnedShareDownloadBlocked(snapshot.input) ? { downloadPolicy: "blocked" } : {}),
+        rightsStatement: snapshot.input.rightsStatement,
         revisionFingerprint: snapshot.input.subject.rootGraphHash, expiresAt: snapshot.expiresAt,
         leaseExpiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 15_000)).toISOString(),
         pages: snapshot.pages, feedback: snapshot.input.purpose === "showcase" ? [] : await feedback(client, row.id) });
@@ -146,7 +148,8 @@ export class PinnedReviewShareRepository {
       if (!expected) return failShare("forbidden");
       const { pages, objects } = await pinnedShareImages(client, snapshot.input.subject, capture, [ordinal]);
       if (canonicalJson(pages[0]) !== canonicalJson(expected)) return failShare("unavailable");
-      return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime() };
+      return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime(),
+        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input) };
     });
   }
   comment(access: PinnedShareAccess, raw: PinnedShareFeedbackInput) {
