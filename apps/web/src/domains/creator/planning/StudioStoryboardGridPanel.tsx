@@ -198,7 +198,7 @@ export function StudioStoryboardGridPanel({
     return (
       <div className={cn("grid gap-3", CELL_SIZE_PRESETS[cellSize])}>
         {visibleRows.map((row) => {
-          const { page: page, originalIndex: index, label, review, metadataComplete } = row;
+          const { page, originalIndex: index, label, review, metadataComplete } = row;
           const isActive = page.id === currentPageId;
           const dropIndicator = reorderEnabled ? dnd.indicatorFor(index) : null;
           const displayName = pageDisplayName(page, index);
@@ -448,7 +448,7 @@ export function StudioStoryboardGridPanel({
               <ReviewBadge status={status} locked={false} />
               <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">{rows.length}</span>
             </header>
-            <div className="flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto pr-0.5">
+            <div className="flex max-h-[calc(100dvh-18rem)] flex-col gap-2 overflow-y-auto pr-0.5">
               {rows.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-line px-2 py-6 text-center text-xs text-fg-3">
                   해당 페이지 없음
@@ -471,7 +471,7 @@ export function StudioStoryboardGridPanel({
               <PriorityBadge priority={priority} issues={[]} />
               <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">{rows.length}</span>
             </header>
-            <div className="flex max-h-[calc(100vh-18rem)] flex-col gap-2 overflow-y-auto pr-0.5">
+            <div className="flex max-h-[calc(100dvh-18rem)] flex-col gap-2 overflow-y-auto pr-0.5">
               {rows.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-line px-2 py-6 text-center text-xs text-fg-3">
                   해당 페이지 없음

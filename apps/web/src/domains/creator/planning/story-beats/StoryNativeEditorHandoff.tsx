@@ -68,7 +68,7 @@ export function StoryNativeEditorHandoff({ projectId, documentId, token, editor 
     finally { releaseAuth(); controller.abort(); if (applying.current === controller) { applying.current = null; if (live.current === scope) setBusy(false); } }
   }
   const button = "min-h-11 rounded-lg border border-line px-3 text-xs focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";
-  return <aside className="fixed bottom-24 right-3 z-[31] max-h-[50vh] w-[min(calc(100vw-1.5rem),26rem)] space-y-3 overflow-y-auto rounded-xl border border-line bg-card p-3 text-sm text-fg shadow-lg [word-break:keep-all]" aria-label={t("story.handoff.label", "콘티 원본 인계")} data-testid="story-native-handoff">
+  return <aside className="fixed bottom-24 right-3 z-[31] max-h-[50dvh] w-[min(calc(100vw-1.5rem),26rem)] space-y-3 overflow-y-auto rounded-xl border border-line bg-card p-3 text-sm text-fg shadow-lg [word-break:keep-all]" aria-label={t("story.handoff.label", "콘티 원본 인계")} data-testid="story-native-handoff">
     <h2 className="font-semibold">{t("story.handoff.label", "콘티 원본 인계")}</h2>
     {source ? <p>{source.document.title} · {source.document.cuts.length}컷 · {source.document.cuts.filter((cut) => cut.generatedImage).length}장 {t("story.handoff.images", "원본 이미지")}</p> : !error ? <p role="status">{t("story.handoff.loading", "저장된 원본을 확인하는 중…")}</p> : null}
     <button type="button" className={button} disabled={!source || busy || !editor.writable || imported} onClick={() => { void apply(); }}>{imported ? t("story.handoff.alreadyApplied", "이 인계는 원고에 적용됨") : t("story.handoff.append", "기존 원고 뒤에 새 페이지 추가")}</button>

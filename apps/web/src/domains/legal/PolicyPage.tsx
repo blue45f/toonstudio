@@ -318,7 +318,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
           <aside className="policy-page__toc lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
             <div className="rounded-2xl border border-line bg-panel/60 p-4">
               <h2 className="font-display text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
-              <nav className="mt-3 max-h-[58vh] overflow-y-auto pr-1">
+              <nav className="mt-3 max-h-[58dvh] overflow-y-auto pr-1">
                 <ol className="space-y-1">
                   {outline.map((item, index) => (
                     <li key={item.id}>

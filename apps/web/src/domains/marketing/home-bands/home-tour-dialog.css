@@ -31,7 +31,7 @@
   padding: 0 clamp(0.875rem, 2.2vw, 1.5rem) 1.125rem;
   border: 1px solid var(--folio-rule);
   border-radius: 0.65rem;
-  inline-size: min(57rem, 100% - 1.5rem, 112vh);
+  inline-size: min(57rem, 100% - 1.5rem, 112dvh);
   max-inline-size: none;
   max-block-size: calc(100dvh - 2rem);
   overflow: auto;

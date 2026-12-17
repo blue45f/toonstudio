@@ -269,7 +269,7 @@ export function CreatorEcosystemViewerPage() {
             </div>
           ) : null}
         </div>
-        {loaded.value.pages[pageIndex] ? <img className="mt-4 max-h-[70vh] w-full rounded-xl border border-line bg-card object-contain" src={loaded.value.pages[pageIndex]!.image} alt={bt(`${loaded.value.title} ${pageIndex + 1}페이지 검토 미리보기`, `${loaded.value.title} page ${pageIndex + 1} review preview`)} /> : null}
+        {loaded.value.pages[pageIndex] ? <img className="mt-4 max-h-[70dvh] w-full rounded-xl border border-line bg-card object-contain" src={loaded.value.pages[pageIndex]!.image} alt={bt(`${loaded.value.title} ${pageIndex + 1}페이지 검토 미리보기`, `${loaded.value.title} page ${pageIndex + 1} review preview`)} /> : null}
       </div>
       <form className="rounded-2xl border border-line bg-card p-5" onSubmit={event => { event.preventDefault(); exportFeedback(); }}>
         <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><MessageSquareText size={18} className="text-accent" /> {bt("독자 검토", "Reader review")}</h2>

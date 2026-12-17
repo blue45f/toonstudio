@@ -248,7 +248,7 @@ export function MotionWebtoonSafeZoneOverlay(
     >
       <div
         style={{ height: `${topPct}%` }}
-        className="mw-safezone-band absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed px-2 text-[10px] font-semibold"
+        className="mw-safezone-band absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed px-2 text-[11px] font-semibold"
       >
         <span>{t(`상단 헤더 ${topPct}%`, `Top UI ${topPct}%`)}</span>
       </div>
@@ -260,7 +260,7 @@ export function MotionWebtoonSafeZoneOverlay(
             bottom: `${bottomPct}%`,
             width: `${rightPct}%`,
           }}
-          className="mw-safezone-band absolute right-0 flex items-center justify-center border-l border-dashed px-1 text-center text-[10px] font-semibold leading-tight"
+          className="mw-safezone-band absolute right-0 flex items-center justify-center border-l border-dashed px-1 text-center text-[11px] font-semibold leading-tight"
         >
           <span>{t(`우측 버튼 ${rightPct}%`, `Right rail ${rightPct}%`)}</span>
         </div>
@@ -268,7 +268,7 @@ export function MotionWebtoonSafeZoneOverlay(
 
       <div
         style={{ height: `${bottomPct}%` }}
-        className="mw-safezone-band absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed px-2 text-[10px] font-semibold"
+        className="mw-safezone-band absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed px-2 text-[11px] font-semibold"
       >
         <span>{t(`하단 캡션·음원 바 ${bottomPct}%`, `Bottom UI ${bottomPct}%`)}</span>
       </div>
@@ -297,7 +297,7 @@ export function MotionWebtoonSafeZoneOverlay(
         }}
         className="mw-safezone-frame absolute flex items-start justify-start rounded-md p-1.5"
       >
-        <span className="mw-safezone-pill rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums">
+        <span className="mw-safezone-pill rounded px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums">
           SAFE {preset.id} · {preset.videoWidth}×{preset.videoHeight}
         </span>
       </div>

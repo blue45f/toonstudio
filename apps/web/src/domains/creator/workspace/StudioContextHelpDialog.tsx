@@ -762,7 +762,7 @@ export function StudioContextHelpDialog({
         aria-modal="true"
         aria-labelledby="studio-context-help-title"
         tabIndex={-1}
-        className="flex h-[min(900px,94vh)] w-[min(1180px,96vw)] min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none"
+        className="flex h-[min(900px,94dvh)] w-[min(1180px,96vw)] min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none"
       >
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-5">
           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-accent/10 text-accent">

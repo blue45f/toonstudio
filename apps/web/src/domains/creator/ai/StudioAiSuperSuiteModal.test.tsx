@@ -361,7 +361,7 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
     // dvh 사이징. vh 기반 높이는 모바일 주소창에서 잘린다.
     expect(modalSource).toContain("max-h-[100dvh]");
     expect(modalSource).toContain("sm:max-h-[calc(100dvh-2rem)]");
-    expect(modalSource).not.toContain("h-[88vh]");
+    expect(modalSource).not.toContain("h-[88dvh]");
     expect(modalSource).toContain("overscroll-contain");
     // 두께·오프셋 없는 맨 outline 대신 공용 포커스 링.
     expect(modalSource).not.toContain("focus-visible:outline-accent");

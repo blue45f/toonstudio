@@ -619,7 +619,7 @@ export function validateAsset3dUniversalAgentGenerate3dCall(
 export const STUDIO_ASSET3D_FORMAT_BADGE_STYLES = {
   "3D": "bg-[rgba(72,22,155,0.62)]",
   Image: "bg-[rgba(13,104,25,0.62)]",
-  Workflow: "bg-[#1E54C19E]",
+  Workflow: "bg-cool/60",
   Folder: "bg-[rgba(58,60,68,0.62)]",
 } as const;
 

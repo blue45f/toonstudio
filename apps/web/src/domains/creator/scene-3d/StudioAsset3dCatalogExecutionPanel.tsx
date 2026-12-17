@@ -254,7 +254,7 @@ export function StudioAsset3dCatalogExecutionPanel({
             ({STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.length}종)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded-full bg-[#163D2F] px-2 py-0.5 text-xs font-semibold text-[#41D18D]">
+            <span className="rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good">
               66 AI-RIGGED
             </span>
             <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-xs font-semibold leading-none text-accent">
@@ -370,7 +370,7 @@ export function StudioAsset3dCatalogExecutionPanel({
                     motionLabelKo: archetypeMannequinApp.motionTask?.labelKo,
                   })
                 }
-                className="mt-1 rounded-md border border-[#338FFF]/70 bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-2.5 py-1 text-xs font-semibold text-on-scrim shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18),0px_3.75px_7.5px_0px_rgba(0,0,0,0.16)] transition-opacity hover:opacity-95"
+                className="mt-1 rounded-md border border-cool/70 bg-cool px-2.5 py-1 text-xs font-semibold text-on-scrim shadow-sm transition-opacity hover:opacity-95"
               >
                 데생 인형 포저에 선택 아키타입({archetypeMannequinApp.archetype.headTallRatio}등신)·모션(
                 {archetypeMannequinApp.posePresetId}) 즉시 적용

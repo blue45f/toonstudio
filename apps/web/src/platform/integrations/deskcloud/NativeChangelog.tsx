@@ -195,7 +195,7 @@ export function NativeChangelog() {
       {open && (
         <div
           role="presentation"
-          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 backdrop-blur-sm motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12vh]"
+          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 backdrop-blur-sm motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12dvh]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeDialog();
           }}
@@ -205,7 +205,7 @@ export function NativeChangelog() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="flex max-h-[min(680px,calc(100vh-2rem))] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.2s_var(--ease-out-expo)_both]"
+            className="flex max-h-[min(680px,calc(100dvh-2rem))] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.2s_var(--ease-out-expo)_both]"
           >
             <header className="flex items-center gap-2.5 border-b border-line px-5 py-4">
               <Compass size={18} className="text-accent" aria-hidden="true" />

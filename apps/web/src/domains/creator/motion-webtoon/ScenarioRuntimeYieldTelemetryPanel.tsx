@@ -264,7 +264,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           </dd>
           <dd
             data-testid="yield-kpi-roundtrip-breakdown"
-            className="mt-0.5 font-mono text-[10px] tabular-nums text-fg-2"
+            className="mt-0.5 font-mono text-[11px] tabular-nums text-fg-2"
           >
             {bt(
               `선화 ${retouchBreakdown.structuralLineartReworkCount} · 채색 ${retouchBreakdown.coloringPolishCount}`,
@@ -327,12 +327,12 @@ export function ScenarioRuntimeYieldTelemetryPanel({
             >
               <div className="flex items-center justify-between gap-1 font-semibold text-fg">
                 <span>{row.templateLabelKo}</span>
-                <span className="font-mono text-[10px] tabular-nums text-accent">
+                <span className="font-mono text-[11px] tabular-nums text-accent">
                   {row.observedValueKo}
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] text-fg-2">{row.confounderGuardKo}</p>
-              <p className="mt-0.5 text-[10px] text-fg-3">{row.prescriptionKo}</p>
+              <p className="mt-0.5 text-[11px] text-fg-2">{row.confounderGuardKo}</p>
+              <p className="mt-0.5 text-[11px] text-fg-3">{row.prescriptionKo}</p>
             </div>
           ))}
         </div>

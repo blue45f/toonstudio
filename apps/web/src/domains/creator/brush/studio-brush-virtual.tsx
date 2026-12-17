@@ -142,7 +142,7 @@ function VirtualBrushResponseDiagram({
                   fillOpacity={bar.opacity}
                 />
               </svg>
-              <span className="text-[10px] text-fg-2 tabular-nums">{bar.pct}%</span>
+              <span className="text-[11px] text-fg-2 tabular-nums">{bar.pct}%</span>
             </div>
           ))}
         </div>

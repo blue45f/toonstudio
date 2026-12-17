@@ -165,7 +165,7 @@ export function ProductionCommandPalette({
 
       {open ? (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center bg-canvas/75 px-3 pt-[10vh]"
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-canvas/75 px-3 pt-[10dvh]"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
@@ -213,7 +213,7 @@ export function ProductionCommandPalette({
               />
               <button type="button" className="text-xs font-semibold text-fg-3 hover:text-fg" onClick={() => setOpen(false)}>ESC</button>
             </div>
-            <div id="production-command-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">
+            <div id="production-command-results" role="listbox" className="max-h-[60dvh] overflow-y-auto p-2">
               {filtered.map((item, index) => {
                 const Icon = item.icon;
                 const active = index === activeIndex;

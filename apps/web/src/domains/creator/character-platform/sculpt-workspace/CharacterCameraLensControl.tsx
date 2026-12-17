@@ -196,7 +196,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
           data-character-lens-panel="true"
           className={cn(
             "col-span-2 min-w-0 space-y-2 rounded-2xl border border-line/70 bg-panel p-2.5 text-xs text-fg-2 shadow-sm max-md:basis-full",
-            "md:absolute md:left-2 md:top-full md:z-40 md:mt-1 md:max-h-[min(24rem,70vh)] md:w-[22rem] md:max-w-[calc(100%-1rem)] md:overflow-y-auto md:shadow-lg",
+            "md:absolute md:left-2 md:top-full md:z-40 md:mt-1 md:max-h-[min(24rem,70dvh)] md:w-[22rem] md:max-w-[calc(100%-1rem)] md:overflow-y-auto md:shadow-lg",
           )}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

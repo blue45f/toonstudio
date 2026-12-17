@@ -156,7 +156,7 @@ function Ai3dProgressStageBar({ job, busy }: { readonly job: Studio3dGenerationJ
           return (
             <div key={label} className="space-y-1">
               <div className={`h-1.5 w-full rounded-full ${barClass}`} />
-              <span className={`block text-[10px] leading-tight ${current ? "font-bold text-fg" : done ? "font-semibold text-good" : "text-fg-3"}`}>
+              <span className={`block text-[11px] leading-tight ${current ? "font-bold text-fg" : done ? "font-semibold text-good" : "text-fg-3"}`}>
                 {label}
               </span>
             </div>

@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -38,5 +40,24 @@ describe("공통 한국어·가독성 계약", () => {
     // 마지막에 로드돼 '최종 권한'을 갖는 보정 시트가 11px로 되돌리지 않는다.
     expect(journeyReadability).not.toMatch(/font-size: 0\.6\d*rem;/u);
     expect(journeyReadability).toContain("font-size: 0.75rem;");
+  });
+
+  it("작업 화면 라벨도 10px 아래로 내려가지 않고, 패널 높이는 dvh를 쓴다", () => {
+    const srcDir = fileURLToPath(new URL("../../", import.meta.url));
+    const offenders: string[] = [];
+    const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).filter(
+      (file) => (file.endsWith(".tsx") || file.endsWith(".css")) && !file.endsWith(".test.tsx"),
+    );
+    for (const file of files) {
+      const normalized = file.split(sep).join("/");
+      // 라우터 구현은 별도 작업 범위라 이 계약에서 제외한다.
+      if (normalized.includes("/router/")) continue;
+      const source = readFileSync(`${srcDir}${file}`, "utf8");
+      // CSS의 text-[10px] 선택자는 바닥선 규칙 자체라 제외하고, 사용처(TSX)만 막는다.
+      if (normalized.endsWith(".tsx") && source.includes("text-[10px]")) offenders.push(`${normalized}: text-[10px]`);
+      // dvh를 뺀 뒤에도 남는 vh는 모바일 브라우저 크롬 접힘 때 높이가 점프한다.
+      if (/\d(?:\.\d+)?vh\b/u.test(source.replaceAll("dvh", ""))) offenders.push(`${normalized}: vh`);
+    }
+    expect(offenders).toEqual([]);
   });
 });

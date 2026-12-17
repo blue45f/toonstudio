@@ -242,7 +242,7 @@ function EditorCanvas({ mode, source, preset, disabled, onResult, original }: Pr
       <button className={control} type="button" disabled={!history.future.length} onClick={() => { setError(""); setHistory(old => step(old, false)); }}>{t("다시 실행", "Redo")}</button>
       <button className={control} type="button" onClick={() => { setIndex(0); change(initial(w, h, preset)); }}>{t("편집 초기화", "Reset edits")}</button>
     </div>
-    <canvas ref={canvas} className="mx-auto block h-auto max-h-[60vh] max-w-full touch-none rounded-lg border border-line"
+    <canvas ref={canvas} className="mx-auto block h-auto max-h-[60dvh] max-w-full touch-none rounded-lg border border-line"
       width={mode === "collage" ? 1600 : w} height={mode === "collage" ? 2000 : h}
       role="img" aria-label={t("편집 미리보기", "Edit preview")}
       onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} onLostPointerCapture={cancelDrag} />

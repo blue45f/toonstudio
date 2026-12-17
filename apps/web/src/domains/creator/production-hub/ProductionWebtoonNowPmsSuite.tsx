@@ -28,7 +28,7 @@ const WEBTOON_NOW_TABLE_CSS = `
 .webtoon-now-table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
-  max-block-size: min(440px, 75vh);
+  max-block-size: min(440px, 75dvh);
   container-type: inline-size;
   border: 1px solid #cbd5e1;
   border-radius: 10px;

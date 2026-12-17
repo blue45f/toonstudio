@@ -544,7 +544,7 @@ export function StudioShotAngleGuideModal({
         onClick={onClose}
         className="fixed inset-0 cursor-default border-0 bg-transparent p-0"
       />
-      <div className="relative z-10 flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-card text-fg shadow-xl">
+      <div className="relative z-10 flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-card text-fg shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div>
             <h3 id="studio-shot-angle-guide-title" className="text-base font-bold text-fg [text-wrap:balance]">

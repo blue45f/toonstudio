@@ -135,7 +135,7 @@ export function MarketWebtoon3dViewerModal({
         onClick={onClose}
         className="absolute inset-0 min-h-11 min-w-11 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
       />
-      <div className="relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl sm:h-[88vh]">
+      <div className="relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl sm:h-[88dvh]">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-line bg-raised px-5 py-3.5">
           <div className="flex items-center gap-3">

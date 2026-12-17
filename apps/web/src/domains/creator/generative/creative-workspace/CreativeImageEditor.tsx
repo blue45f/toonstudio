@@ -144,7 +144,7 @@ export function CreativeImageEditor({ onSave }: CreativeImageEditorProps) {
       {atLimit && <p className="text-sm text-fg-2">{historyMessage}</p>}
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <CreativeMarkupPreview size={editing.current} disabled={busy || showOriginal || atLimit} draft={markup} onChange={setMarkup} onApply={commit}>
-          <canvas ref={canvas} role="img" aria-label={showOriginal ? bt("원본 이미지", "Original image") : bt("편집 결과 미리보기", "Edited image preview")} className="block h-auto max-h-[65vh] max-w-full object-contain" />
+          <canvas ref={canvas} role="img" aria-label={showOriginal ? bt("원본 이미지", "Original image") : bt("편집 결과 미리보기", "Edited image preview")} className="block h-auto max-h-[65dvh] max-w-full object-contain" />
         </CreativeMarkupPreview>
         <div className="min-w-0 space-y-3">
           <fieldset disabled={controlsLocked || atLimit} className="min-w-0 space-y-2 rounded-2xl border border-line p-3"><legend className="px-1 text-sm font-bold">{bt("회전·반전", "Rotate and flip")}</legend><div className="grid grid-cols-2 gap-2">

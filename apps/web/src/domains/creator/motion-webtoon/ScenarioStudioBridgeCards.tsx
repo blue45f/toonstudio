@@ -66,7 +66,7 @@ export function ScenarioStudioBridgeCards(
               {balloonSafeZoneShortBadgeKo(guide.balloonSafeZoneLayout) ? (
                 <p
                   data-testid="runtime-studio-guide-safezone-badge"
-                  className="mt-0.5 inline-block rounded bg-raised px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent"
+                  className="mt-0.5 inline-block rounded bg-raised px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent"
                 >
                   {balloonSafeZoneShortBadgeKo(guide.balloonSafeZoneLayout)}
                 </p>

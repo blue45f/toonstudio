@@ -321,7 +321,7 @@ export function StudioAssetRightsManifestPanel({
   return (
     <section
       aria-label="소재 사용권 및 납품 감사"
-      className="flex max-h-[min(82vh,58rem)] min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xl"
+      className="flex max-h-[min(82dvh,58rem)] min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xl"
       data-testid="studio-asset-rights-manifest-panel"
     >
       <header className="shrink-0 border-b border-line bg-card/70 px-3 py-3 sm:px-4">

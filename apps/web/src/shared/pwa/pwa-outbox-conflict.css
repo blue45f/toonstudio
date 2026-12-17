@@ -16,7 +16,7 @@
 .pwa-conflict__dialog {
   position: relative;
   width: min(620px, 100%);
-  max-height: min(84vh, 680px);
+  max-height: min(84dvh, 680px);
   overflow: auto;
   padding: 32px 28px 28px;
   border-radius: 24px;

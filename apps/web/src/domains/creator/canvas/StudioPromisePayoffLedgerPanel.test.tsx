@@ -97,7 +97,7 @@ describe("StudioPromisePayoffLedgerPanel", () => {
     expect(screen.getByRole("tablist", { name: "약속 원장 필터" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "새 약속 등록" }).className)
       .toContain("min-h-11");
-    expect(container.innerHTML).toContain("max-h-[42vh]");
+    expect(container.innerHTML).toContain("max-h-[42dvh]");
     expect(container.innerHTML).toContain("overscroll-contain");
     expect(screen.getByText("로컬 결정 규칙")).toBeTruthy();
   });

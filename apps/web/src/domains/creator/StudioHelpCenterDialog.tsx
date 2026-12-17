@@ -138,8 +138,8 @@ function useStudioDiagnostics(active: boolean) {
     let cancelled = false;
     setState((current) => ({ ...current, running: true }));
     const collect = async () => {
-      const [{ probeStudioCapabilitySnapshot, studioCapabilityProbeInputFromGlobals }] =
-        await Promise.all([import("./studio-capability-probe")]);
+      const { probeStudioCapabilitySnapshot, studioCapabilityProbeInputFromGlobals } =
+        await import("./studio-capability-probe");
       const [snapshot, sqlite, storage] = await Promise.all([
         probeStudioCapabilitySnapshot(studioCapabilityProbeInputFromGlobals()).catch(
           () => null,
@@ -584,7 +584,7 @@ function LicensePanel() {
             <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs tabular-nums text-fg">
               전체 고지 원문 보기 ({notice.text.length.toLocaleString("ko-KR")}자)
             </summary>
-            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
+            <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {notice.text}
             </pre>
           </details>
@@ -727,7 +727,7 @@ function BugReportPanel({
             <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs text-fg">
               보낼 내용 미리 보기
             </summary>
-            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
+            <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {formatStudioBugReportMarkdown(packaged)}
             </pre>
           </details>
@@ -771,7 +771,7 @@ export function StudioHelpCenterDialog({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/45 px-4 py-[6vh] backdrop-blur-sm`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/45 px-4 py-[6dvh] backdrop-blur-sm`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

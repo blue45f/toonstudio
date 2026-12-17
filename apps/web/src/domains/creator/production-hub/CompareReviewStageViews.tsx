@@ -206,7 +206,7 @@ export function ComparePaneStage({
       <div
         ref={(el) => { attachSizeEl(el); registerStage(el); }}
         className={cn("crv-stage relative w-full overflow-hidden bg-canvas", interactive ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
-        style={{ height: "min(58vh, 540px)" }}
+        style={{ height: "min(58dvh, 540px)" }}
         onWheel={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
           if (rect.width <= 0 || rect.height <= 0) return;
@@ -374,7 +374,7 @@ export function LayeredCompareStage({
       role="presentation"
       ref={(el) => { attachSizeEl(el); if (mode === "slider") slider.attachStage(el); }}
       className={cn("crv-stage relative w-full overflow-hidden rounded-2xl bg-canvas", interactive ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
-      style={{ height: "min(58vh, 540px)" }}
+      style={{ height: "min(58dvh, 540px)" }}
       data-testid={`crv-stage-${mode}`}
       onWheel={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();

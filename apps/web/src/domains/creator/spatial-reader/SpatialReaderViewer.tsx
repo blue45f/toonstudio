@@ -162,7 +162,7 @@ export function SpatialReaderViewer({
         <div className="relative">
           <div
             ref={hostRef}
-            className="h-[min(70vh,650px)] min-h-80 overflow-hidden rounded-2xl border border-line bg-canvas"
+            className="h-[min(70dvh,650px)] min-h-80 overflow-hidden rounded-2xl border border-line bg-canvas"
             aria-label={formatI18nTemplate(bt("{n}번째 컷의 공간 감상 화면", "Spatial view of panel {n}"), { n: index + 1 })}
           />
           {!runtimeReady ? (
@@ -179,7 +179,7 @@ export function SpatialReaderViewer({
         </div>
       ) : (
         <div className="flex min-h-72 items-center justify-center rounded-2xl border border-line bg-canvas p-4 sm:p-6">
-          <img src={panel.src} alt={panel.alt || panel.title} className="max-h-[72vh] max-w-full object-contain" />
+          <img src={panel.src} alt={panel.alt || panel.title} className="max-h-[72dvh] max-w-full object-contain" />
         </div>
       )}
 

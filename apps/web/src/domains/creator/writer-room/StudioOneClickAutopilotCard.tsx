@@ -274,7 +274,7 @@ export function StudioOneClickAutopilotCard({
               <CameraAngleDiagramSvg angleId={AUTOPILOT_ANGLE_DIAGRAM_IDS[preset]} className="h-7 w-9 shrink-0" />
               <div className="min-w-0 leading-tight [word-break:keep-all]">
                 <span className="block truncate text-[11px] font-semibold text-fg">{AUTOPILOT_CAMERA_LABELS[preset]}</span>
-                <span className="block truncate text-[10px] text-fg-3">{caption}</span>
+                <span className="block truncate text-[11px] text-fg-3">{caption}</span>
               </div>
             </div>
           ))}

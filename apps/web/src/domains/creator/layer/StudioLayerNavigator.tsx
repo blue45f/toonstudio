@@ -1609,7 +1609,7 @@ export function StudioLayerNavigator({
                 : `${activeGroup?.name ?? "그룹"} 그룹 작업`
           }
           tabIndex={-1}
-          className="absolute inset-x-2 bottom-2 z-40 max-h-[min(28rem,68vh)] overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl"
+          className="absolute inset-x-2 bottom-2 z-40 max-h-[min(28rem,68dvh)] overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-2 border-b border-line pb-2">
             <div className="min-w-0">
