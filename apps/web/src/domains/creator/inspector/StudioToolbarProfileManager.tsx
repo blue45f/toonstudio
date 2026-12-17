@@ -37,10 +37,16 @@ export function StudioToolbarProfileManager({ value, onChange }: {
     <ul className="space-y-2">
       {profiles.map((profile) => <li key={profile.id} className="space-y-2 rounded-lg border border-line p-2">
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${action} min-w-0 break-words`} aria-pressed={value.activeProfileId === profile.id && studioToolbarProfileMatches(profile, value)}
+          <button type="button" className={`${action} min-w-0 break-words ${value.activeProfileId === profile.id && studioToolbarProfileMatches(profile, value) ? "border-accent font-semibold" : ""}`} aria-pressed={value.activeProfileId === profile.id && studioToolbarProfileMatches(profile, value)}
             ref={(node) => { if (node) buttons.current.set(profile.id, node); else buttons.current.delete(profile.id); }}
-            onClick={() => onChange({ ...value, visibleIds: [...profile.visibleIds], view: profile.view, activeProfileId: profile.id })}>{profile.name}</button>
+            onClick={() => onChange({ ...value, visibleIds: [...profile.visibleIds], view: profile.view, activeProfileId: profile.id })}>
+            {profile.name}
+            {value.activeProfileId === profile.id && studioToolbarProfileMatches(profile, value)
+              ? <span className="ml-1.5 rounded bg-accent px-1 py-0.5 text-xs font-semibold text-on-accent">현재 구성</span>
+              : null}
+          </button>
           <button type="button" className={action} aria-label={`${profile.name} 구성을 현재 배치로 업데이트`}
+            title={studioToolbarProfileMatches(profile, value) ? "이미 지금 배치와 같은 구성이에요" : undefined}
             disabled={studioToolbarProfileMatches(profile, value)}
             onClick={() => { setUpdating(profile.id); setEditing(null); setDeleting(null); setError(""); }}>현재 배치 저장</button>
           <button type="button" className={action} aria-label={`${profile.name} 구성 이름 변경`}
@@ -49,7 +55,7 @@ export function StudioToolbarProfileManager({ value, onChange }: {
             onClick={() => { setDeleting(profile.id); setEditing(null); setUpdating(null); setError(""); }}>삭제</button>
         </div>
         {editing === profile.id ? <div className="space-y-2">
-          <label className="block text-xs">새 구성 이름
+          <label className="block text-xs">새 구성 이름 <span className="text-fg-3 tabular-nums">{name.length}/48</span>
             <input ref={nameInput} aria-label={`${profile.name} 구성 새 이름`} value={name} maxLength={48}
               onChange={(event) => { setName(event.currentTarget.value); setError(""); }}
               onKeyDown={(event) => {

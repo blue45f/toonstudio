@@ -170,7 +170,7 @@ export function applyStudioAppSettingsProfile(
         mouse: { wheel: "pan", reverseWheel: false, middleButton: "pan", rightButton: "context" },
         touch: { ...settings.touch, oneFingerDrag: "draw", ...STUDIO_PROFILE_TAP_GESTURES, palmRejection: true },
         grids: { ...settings.grids, snapToPixelGrid: false, showAlignmentGuides: false },
-        other: { pressureCurve: 1, reduceMotion: false },
+        other: { ...settings.other, pressureCurve: 1 },
       });
     case "pen-display":
       return normalizeStudioAppSettings({

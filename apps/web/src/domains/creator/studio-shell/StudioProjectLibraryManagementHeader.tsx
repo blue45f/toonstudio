@@ -173,7 +173,7 @@ export function StudioProjectLibraryManagementHeader({
                     <Archive size={14} aria-hidden="true" />{bi("선택 보관", "Archive selected")}
                   </button>
                   <button type="button" onClick={() => trashProjects(selectedProjects.map((project) => project.id))} className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-12 gap-1.5 text-danger" })}>
-                    <Trash2 size={14} aria-hidden="true" />{bi("선택 삭제", "Trash selected")}
+                    <Trash2 size={14} aria-hidden="true" />{bi("선택 휴지통으로 이동", "Move selected to Trash")}
                   </button>
                 </>
               ) : view === "archived" ? (
@@ -182,7 +182,7 @@ export function StudioProjectLibraryManagementHeader({
                     <RotateCcw size={14} aria-hidden="true" />{bi("선택 복원", "Restore selected")}
                   </button>
                   <button type="button" onClick={() => trashProjects(selectedProjects.map((project) => project.id))} className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-12 gap-1.5 text-danger" })}>
-                    <Trash2 size={14} aria-hidden="true" />{bi("선택 삭제", "Trash selected")}
+                    <Trash2 size={14} aria-hidden="true" />{bi("선택 휴지통으로 이동", "Move selected to Trash")}
                   </button>
                 </>
               ) : (
@@ -211,9 +211,12 @@ export function StudioProjectLibraryManagementHeader({
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12 gap-1.5" })}
           >
             <RotateCcw size={14} aria-hidden="true" />
-            {view === "trash"
-              ? bi("전체 복원", "Restore all")
-              : bi("전체 복원", "Restore all")}
+            {formatI18nTemplate(
+              String(view === "trash"
+                ? bi("휴지통 전체 {value0}개 복원", "Restore all {value0} in Trash")
+                : bi("보관함 전체 {value0}개 복원", "Restore all {value0} archived")),
+              { value0: listedProjects.length },
+            )}
           </button>
           {view === "trash" ? (
             <button
@@ -222,7 +225,7 @@ export function StudioProjectLibraryManagementHeader({
               className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-12 gap-1.5 text-danger" })}
             >
               <Trash2 size={14} aria-hidden="true" />
-              {bi("휴지통 비우기", "Empty Trash")}
+              {formatI18nTemplate(String(bi("휴지통 전체 {value0}개 비우기", "Empty Trash ({value0})")), { value0: listedProjects.length })}
             </button>
           ) : null}
         </section>
@@ -287,7 +290,7 @@ export function StudioProjectLibrarySearchRow({
           onChange={(event: ChangeEvent<HTMLSelectElement>) => setSort(event.target.value as StudioProjectLibrarySortMode)}
           className="min-h-[44px] rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg outline-none focus:border-accent"
         >
-          <option value="recent">{bi("최근 작업순", "Recently opened")}</option>
+          <option value="recent">{bi("최근 연 순", "Recently opened")}</option>
           <option value="name">{bi("이름순", "Name")}</option>
           <option value="created">{bi("최근 생성순", "Recently created")}</option>
         </select>

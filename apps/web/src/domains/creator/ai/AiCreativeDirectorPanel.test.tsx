@@ -136,8 +136,10 @@ describe("AiCreativeDirectorPanel", () => {
     const row = within(screen.getByRole("region", { name: "AI 생성 검토 대기열" })).getByText("첫 번째 요청").closest("li");
     const newerRow = within(screen.getByRole("region", { name: "AI 생성 검토 대기열" })).getByText("두 번째 요청").closest("li");
     if (!row || !newerRow) throw new Error("두 작업이 대기열에 없습니다.");
-    fireEvent.click(within(newerRow).getByRole("button", { name: "결과 승인" }));
-    fireEvent.click(within(row).getByRole("button", { name: "결과 승인" }));
+    fireEvent.click(within(newerRow).getByRole("button", { name: "채택" }));
+    fireEvent.click(within(newerRow).getByRole("button", { name: "채택안 승인" }));
+    fireEvent.click(within(row).getByRole("button", { name: "채택" }));
+    fireEvent.click(within(row).getByRole("button", { name: "채택안 승인" }));
     fireEvent.click(within(row).getByRole("button", { name: /클립보드에 복사|사본으로 적용/u }));
     await waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith("첫 번째 제안"));
     expect(await within(row).findByText("복사 완료")).toBeTruthy();
@@ -159,7 +161,8 @@ describe("AiCreativeDirectorPanel", () => {
 
     const row = within(screen.getByRole("region", { name: "AI 생성 검토 대기열" })).getByText("유지할 요청").closest("li");
     if (!row) throw new Error("작업이 대기열에 없습니다.");
-    fireEvent.click(within(row).getByRole("button", { name: "결과 승인" }));
+    fireEvent.click(within(row).getByRole("button", { name: "채택" }));
+    fireEvent.click(within(row).getByRole("button", { name: "채택안 승인" }));
     fireEvent.click(within(row).getByRole("button", { name: /클립보드에 복사|사본으로 적용/u }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     expect(row.dataset.status).toBe("approved");
@@ -180,10 +183,8 @@ describe("AiCreativeDirectorPanel", () => {
     fireEvent.change(screen.getByLabelText(/요청 내용/u), { target: { value: "서아린, 17세" } });
     fireEvent.click(screen.getByRole("button", { name: "루나에게 요청" }));
 
-    const failure = await screen.findByText("무료 한도가 모두 소진됐어요.");
-    expect(failure.closest('[role="alert"]')).toBeTruthy();
     const queue = screen.getByRole("region", { name: "AI 생성 검토 대기열" });
-    expect(within(queue).getByRole("alert").textContent).toContain("오류 (AI_ERROR): 무료 한도가 모두 소진됐어요.");
+    expect((await within(queue).findByRole("alert")).textContent).toBe("무료 한도가 모두 소진됐어요.");
     await waitFor(() => expect(screen.queryByRole("heading", { name: /루나의 제안/u })).toBeNull());
   });
 

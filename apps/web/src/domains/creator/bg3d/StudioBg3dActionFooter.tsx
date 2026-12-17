@@ -186,7 +186,7 @@ export function StudioBg3dActionFooter({
               value={sixPass ? "six-pass" : "color"} disabled={isPreparing || outputFormatLocked}
               onChange={event => onChooseSixPass(event.currentTarget.value === "six-pass")}>
               <option value="color">컬러 한 장</option>
-              <option value="six-pass" disabled={!!sixPassUnavailableReason}>웹툰 6패스</option>
+              <option value="six-pass" disabled={!!sixPassUnavailableReason}>선화·음영 등 6개 레이어로 분리</option>
             </select>
           </label>
           {sixPassUnavailableReason && !sixPass && <p className="mt-1 leading-relaxed break-keep text-fg-2">{sixPassUnavailableReason}</p>}
@@ -236,7 +236,7 @@ export function StudioBg3dActionFooter({
           </button>
           <button
             type="button"
-            aria-label={simpleMode ? "3D 장면 저장" : "3D 소재 저장"}
+            aria-label={simpleMode ? "3D 장면을 라이브러리에 저장(원고 미반영)" : "3D 소재를 라이브러리에 저장(원고 미반영)"}
             className={cx(
               CONTROL_BUTTON,
               "shrink-0 whitespace-nowrap border-line bg-card text-fg-2 hover:bg-raised hover:text-fg max-[359px]:size-11 max-[359px]:px-0",
@@ -245,7 +245,7 @@ export function StudioBg3dActionFooter({
             onClick={onSave}
           >
             <Save size={14} strokeWidth={1.5} className="min-[360px]:mr-1.5" aria-hidden />
-            <span className="max-[359px]:sr-only">{simpleMode ? "장면 저장" : "소재 저장"}</span>
+            <span className="max-[359px]:sr-only">{simpleMode ? "라이브러리에 저장" : "라이브러리에 저장"}</span>
           </button>
         </div>
         <button
@@ -263,7 +263,7 @@ export function StudioBg3dActionFooter({
           <span>
             {fixedCutLabel ?? (mutationKind === "unlink"
               ? materializationKind === "detached-editable-composite"
-                ? "3D 원본 유지 · 한 장으로 정리"
+                ? "3D 원본은 두고 한 장 이미지로 정리"
                 : "연결 해제하고 배경 업데이트"
               : mutationKind === "relink"
                 ? "원본 다시 연결하고 업데이트"
@@ -277,7 +277,7 @@ export function StudioBg3dActionFooter({
                         ? "선화만 추가"
                         : toneOutputType === "color"
                           ? "컬러 배경 추가"
-                          : "톤 배경 추가")}
+                          : "음영 배경 추가")}
           </span>
         </button>
       </footer>

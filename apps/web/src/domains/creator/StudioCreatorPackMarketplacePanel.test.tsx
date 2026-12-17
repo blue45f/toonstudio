@@ -13,8 +13,8 @@ const panelSource = readFileSync(
 describe("StudioCreatorPackMarketplacePanel", () => {
   it("stays lazy while collapsed", () => {
     const html = renderToStaticMarkup(<StudioCreatorPackMarketplacePanel />);
-    expect(html).toContain("Creator Pack 통합 마켓");
-    expect(html).toContain("13 FREE");
+    expect(html).toContain("Creator Pack 모음");
+    expect(html).toContain("13개 베타 제공");
     expect(html).not.toContain("data-studio-creator-pack=");
   });
 

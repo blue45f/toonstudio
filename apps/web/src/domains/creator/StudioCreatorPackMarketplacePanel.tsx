@@ -138,7 +138,7 @@ function PackCard({
           <div className="flex flex-wrap items-center gap-1">
             <h4 className="text-xs font-bold text-fg">{pack.metadata.name}</h4>
             <span className="rounded-full border border-good/35 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
-              FREE
+              베타 제공
             </span>
             <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               {KIND_LABEL[pack.resourceKind]}
@@ -252,9 +252,9 @@ export function StudioCreatorPackMarketplacePanel({
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-1.5">
-              <strong className="text-xs text-fg">Creator Pack 통합 마켓</strong>
+              <strong className="text-xs text-fg">Creator Pack 모음</strong>
               <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
-                13 FREE
+                13개 베타 제공
               </span>
             </span>
             <span className="mt-0.5 block truncate text-xs text-fg-3">

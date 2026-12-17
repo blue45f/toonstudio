@@ -328,7 +328,9 @@ export function StudioMultilingualBalloonFitCard({
         : importDialogueFromXliff(interchangePayload).entries;
     const reinjected = reinjectLocalizedDialogueEntries(baseInterchangeEntries, imported);
     setReinjectSummaryKo(
-      `${interchangeFormat.toUpperCase()} 역주입 완료 · 반영 ${reinjected.updatedCount}건 · 유지 ${reinjected.unchangedCount}건 · 미매칭 ${reinjected.unmatchedIds.length}건`,
+      onReinjectDialogue
+        ? `${interchangeFormat.toUpperCase()} 역주입 완료 · 반영 ${reinjected.updatedCount}건 · 유지 ${reinjected.unchangedCount}건 · 미매칭 ${reinjected.unmatchedIds.length}건`
+        : `${interchangeFormat.toUpperCase()} 역주입 미리보기 · 원고에는 아직 반영되지 않았어요 · 반영 예정 ${reinjected.updatedCount}건`,
     );
     onReinjectDialogue?.(reinjected.entries);
   };

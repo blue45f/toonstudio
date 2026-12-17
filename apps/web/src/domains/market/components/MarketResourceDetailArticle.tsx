@@ -218,18 +218,18 @@ export function MarketResourceDetailArticle({
           <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="inline-flex min-h-6 items-center rounded-md bg-accent px-2 text-xs font-bold text-on-accent"
+            className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-accent px-2 text-xs font-bold text-on-accent"
           >
             {kind.label}
           </span>
-          <span className="inline-flex min-h-6 items-center rounded-md bg-raised px-2 text-xs font-semibold text-fg">
+          <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-raised px-2 text-xs font-semibold text-fg">
             v{record.resourceVersion}
           </span>
           {record.containsAi ? (
-            <span className="inline-flex min-h-6 items-center rounded-md border border-warn/40 bg-raised px-2 text-xs font-semibold text-fg">
+            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-warn/40 bg-raised px-2 text-xs font-semibold text-fg">
               {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 포함")}</span>
           ) : (
-            <span className="inline-flex min-h-6 items-center rounded-md border border-good/40 bg-raised px-2 text-xs font-semibold text-fg">
+            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-good/40 bg-raised px-2 text-xs font-semibold text-fg">
               {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 미포함으로 공개")}</span>
           )}
         </div>
@@ -253,7 +253,7 @@ export function MarketResourceDetailArticle({
             <button
               type="button"
               onClick={() => setViewer3dOpen(true)}
-              className="inline-flex min-h-6 items-center gap-1 rounded-md bg-accent/20 border border-accent/40 px-2 text-xs font-bold text-accent hover:bg-accent/30 transition-colors"
+              className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center gap-1 rounded-md bg-accent/20 border border-accent/40 px-2 text-xs font-bold text-accent hover:bg-accent/30 transition-colors"
             >
               <Box className="size-3" />
               <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "3D 렌더 모드 예시 보기")}</span>
@@ -402,7 +402,7 @@ export function MarketResourceDetailArticle({
                   <li key={tag}>
                     <Link
                       href={`/market/browse?tag=${encodeURIComponent(tag)}`}
-                      className="inline-flex min-h-6 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
                     >
                       #{tag}
                     </Link>
@@ -555,7 +555,7 @@ export function MarketResourceDetailArticle({
                   ) : null}
                   <Link
                     href={`/u/${encodeURIComponent(record.publisher.id)}`}
-                    className="inline-flex min-h-6 max-w-full items-center break-all underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-6 pointer-coarse:min-h-11 max-w-full items-center break-all underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                   >
                     {record.publisher.name}
                   </Link>
@@ -591,7 +591,7 @@ export function MarketResourceDetailArticle({
                 </span>
                 <Link
                   href={`/market/browse?publisher=${encodeURIComponent(record.publisher.id)}`}
-                  className="inline-flex min-h-6 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                  className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                 >
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>
               </span>
@@ -605,14 +605,14 @@ export function MarketResourceDetailArticle({
                       href={license.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                     >
                       {license.label}
                     </a>
                   ) : (
                     <Link
                       href="/terms"
-                      className="inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
                     >
                       {license.label}
                     </Link>
@@ -650,7 +650,7 @@ export function MarketResourceDetailArticle({
                 href={record.provenance.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-6 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
               >
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "원본 소스 ↗")}</a>
             </div>

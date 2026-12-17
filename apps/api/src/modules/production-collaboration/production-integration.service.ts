@@ -12,9 +12,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 
-import type {
-  ProductionProjectAggregate,
-} from "@toonstudio/contracts/production";
+import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { ProductionCollaborationService } from "./production-collaboration.service";
 import {
@@ -50,7 +48,8 @@ import {
   createDocumensoEnvelope,
   documensoFailureState,
   type ProductionPdfUpload,
-} from "./production-documenso-provider";import {
+} from "./production-documenso-provider";
+import {
   createGoogleGmailDraft,
   exchangeGoogleAuthorizationCode,
   googleAuthorizationUrl,
@@ -59,9 +58,7 @@ import {
   syncGoogleCalendar,
   uploadGoogleDriveArtifact,
 } from "./production-google-workspace";
-import {
-  ProductionExternalHttpError,
-} from "./production-integration-http";
+import { ProductionExternalHttpError } from "./production-integration-http";
 import {
   appendProductionRedirectQuery,
   assertGoogleCallbackViewer,
@@ -73,9 +70,7 @@ import {
   ProductionIntegrationRepository,
   type ProductionIntegrationProvider,
 } from "./production-integration.repository";
-import {
-  sendProductionNotification,
-} from "./production-notification-provider";
+import { sendProductionNotification } from "./production-notification-provider";
 import { reportIgnoredWebPushHostEntries } from "./production-web-push-policy";
 import { registerWebPushSubscription } from "./production-web-push-subscription";
 import {

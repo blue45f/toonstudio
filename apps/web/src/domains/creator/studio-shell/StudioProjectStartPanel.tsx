@@ -28,7 +28,7 @@ function projectStartActions(bt: (ko: string, en: string) => string): readonly S
       icon: FileUp,
       title: bt("그리던 파일이 있어요", "I have work-in-progress files"),
       visual: "/brand/atelier-editorial/start-blank-atelier.webp",
-      description: bt("그리던 PSD, ORA, 이미지, 브러시, 3D 파일의 원본을 유지한 채 그대로 가져와요.", "Analyze PSD, ORA, image, brush and 3D files while preserving the originals."),
+      description: bt("원본 파일은 그대로 두고 가져와요. 형식에 따라 일부 기능은 바뀔 수 있어요.", "Your original files stay untouched. Some features may change depending on the format."),
     },
     {
       href: "/production",

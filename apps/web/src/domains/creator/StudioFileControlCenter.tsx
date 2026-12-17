@@ -11,7 +11,6 @@ import {
   RefreshCcw,
   ShieldCheck,
   Trash2,
-  TriangleAlert,
   Upload,
 } from "lucide-react";
 import {
@@ -652,7 +651,7 @@ export function StudioFileControlCenter(): ReactElement {
               <Upload size={14} aria-hidden /> 파일 선택 또는 놓기
             </label>
             <p className="mt-2 text-xs text-fg-3">
-              .toonproject.zip · JSON · PSD · ORA · CBZ · WILL 및 변환 필요 형식
+              .toonstudio · .toonproject.zip · JSON · PSD · ORA · CLIP · CBZ · WILL 및 변환 필요 형식
             </p>
           </div>
           {report ? <FileReport report={report} onOpenImporter={invokeAction} /> : null}
@@ -710,7 +709,7 @@ export function StudioFileControlCenter(): ReactElement {
                       { name: file.name },
                       "{name} 가져오기 선택기 열기",
                     )}
-                    className="shrink-0 rounded-md border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-canvas pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     다시 선택
                   </button>
@@ -722,7 +721,7 @@ export function StudioFileControlCenter(): ReactElement {
           </ul>
         ) : (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-raised/70 px-3 py-2.5 text-xs text-fg-3">
-            <TriangleAlert size={13} aria-hidden />{" "}
+            <Clock3 size={13} aria-hidden />{" "}
             {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없어요.")}
           </div>
         )}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioAiJobQueuePanel } from "./StudioAiJobQueuePanel";
@@ -125,7 +125,8 @@ describe("StudioAiJobQueuePanel", () => {
     const estimate = screen.getByTestId("studio-generation-estimate");
     expect(estimate.textContent).toContain("12");
     expect(estimate.textContent).toContain("크레딧 예상");
-    expect(estimate.textContent).toContain("예정 단가 10원/C");
+    expect(estimate.textContent).toContain("예정 단가 환산 약 120원 (10원/C)");
+    expect(estimate.textContent).toContain("베타 기간에는 청구되지 않아요.");
     expect(estimate.textContent).toContain("자동으로 돌아와요");
 
     fireEvent.click(screen.getByRole("button", { name: /외부 전송 동의 후 시작/ }));
@@ -134,7 +135,13 @@ describe("StudioAiJobQueuePanel", () => {
     const bar = screen.getByRole("progressbar");
     expect(bar.getAttribute("aria-valuenow")).toBe("65");
 
-    fireEvent.click(screen.getByRole("button", { name: /결과 승인/ }));
+    const previewRow = within(screen.getByTestId("studio-ai-job-item-job-preview"));
+    const approveBeforeSelection = previewRow.getByRole("button", { name: "후보를 먼저 채택하세요" }) as HTMLButtonElement;
+    expect(approveBeforeSelection.disabled).toBe(true);
+    fireEvent.click(approveBeforeSelection);
+    expect(onApprove).not.toHaveBeenCalled();
+    fireEvent.click(previewRow.getAllByRole("button", { name: "채택" })[0]!);
+    fireEvent.click(previewRow.getByRole("button", { name: "채택안 승인" }));
     expect(onApprove).toHaveBeenCalledWith("job-preview");
 
     fireEvent.click(screen.getByRole("button", { name: /사본으로 적용/ }));
@@ -143,11 +150,11 @@ describe("StudioAiJobQueuePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /선택 영역에 적용/ }));
     expect(onApply).toHaveBeenCalledWith("job-approved", "selection");
 
-    expect(screen.getByRole("alert").textContent).toContain("TIMEOUT");
+    expect(within(screen.getByTestId("studio-ai-job-item-job-failed")).getByRole("alert").textContent).toBe("응답 시간이 초과되었습니다.");
     expect(screen.getByText(/실패한 작업의 결과는 원고에 적용되지 않았어요/u)).toBeTruthy();
     // 정산 데이터가 없으면 환불 금액 숫자를 표시하지 않는다.
     expect(screen.queryByTestId("studio-ai-job-refund-job-failed")).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: /다시 생성/ })[2]);
+    fireEvent.click(within(screen.getByTestId("studio-ai-job-item-job-failed")).getByRole("button", { name: /다시 생성/ }));
     expect(onRetry).toHaveBeenCalledWith("job-failed");
   });
 

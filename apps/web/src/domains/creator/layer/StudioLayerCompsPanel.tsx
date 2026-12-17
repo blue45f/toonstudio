@@ -92,6 +92,7 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   const [newCompName, setNewCompName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [editingCompId, setEditingCompId] = useState<string | null>(null);
+  const [pendingCompAction, setPendingCompAction] = useState<{ id: string; kind: "update" | "delete" } | null>(null);
   const [editNameText, setEditNameText] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -129,6 +130,8 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   };
 
   const handleApplyComp = (comp: StudioLayerComp) => {
+    if (disabled || operationRef.current) return;
+    setPendingCompAction(null);
     runAction(() => onApplyComp(comp), subStatusText("studio.subStatus.comps.applyFailed", "저장한 보기를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
   };
 
@@ -147,8 +150,14 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   };
 
   const handleUpdateComp = (compId: string) => {
+    if (disabled || operationRef.current) return;
     const target = effectiveComps.find((c) => c.id === compId);
     if (!target) return;
+    if (pendingCompAction?.id !== compId || pendingCompAction.kind !== "update") {
+      setPendingCompAction({ id: compId, kind: "update" });
+      return;
+    }
+    setPendingCompAction(null);
     runAction(
       () => onCaptureComp
         ? onCaptureComp(target.name, target.id)
@@ -159,6 +168,13 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   };
 
   const handleDeleteComp = (compId: string) => {
+    if (disabled || operationRef.current) return;
+    if (!effectiveComps.some((c) => c.id === compId)) return;
+    if (pendingCompAction?.id !== compId || pendingCompAction.kind !== "delete") {
+      setPendingCompAction({ id: compId, kind: "delete" });
+      return;
+    }
+    setPendingCompAction(null);
     runAction(
       () => updateComps(effectiveComps.filter((c) => c.id !== compId)),
       subStatusText("studio.subStatus.comps.deleteFailed", "저장한 보기를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
@@ -169,12 +185,16 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   const handleSaveRename = () => {
     if (!editingCompId) return;
     const trimmed = editNameText.trim();
+    if (!trimmed) {
+      setActionError("보기 이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      return;
+    }
     runAction(
-      () => trimmed ? updateComps(
+      () => updateComps(
         effectiveComps.map((c) =>
           c.id === editingCompId ? { ...c, name: trimmed } : c,
         ),
-      ) : true,
+      ),
       subStatusText("studio.subStatus.comps.renameFailed", "보기 이름을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
       () => setEditingCompId(null),
     );
@@ -221,7 +241,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "min-h-11 gap-1 px-2.5 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),
@@ -247,6 +267,14 @@ return (
         </p>
       ) : null}
 
+      {pendingCompAction ? (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs leading-relaxed text-fg">
+          {pendingCompAction.kind === "update"
+            ? "기존 저장 상태를 현재 레이어 상태로 덮어써요. 확정 버튼을 한 번 더 눌러 주세요."
+            : "저장한 보기를 삭제해요. 확정 버튼을 한 번 더 눌러 주세요."}
+        </p>
+      ) : null}
+
       {isCreating ? (
         <div className="flex items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/25 p-2">
           <input
@@ -257,6 +285,7 @@ return (
             value={newCompName}
             onChange={(e) => setNewCompName(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.key === "Process") return;
               if (disabled || operationRef.current) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -271,7 +300,7 @@ return (
             }}
             placeholder="이름 (예: 대사 없는 클린본)"
             className={cn(
-              "min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg placeholder:text-fg-3",
+              "min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base text-fg placeholder:text-fg-3 sm:text-xs",
               STUDIO_FOCUS_RING,
             )}
           />
@@ -281,7 +310,7 @@ return (
             className={buttonClass({
               size: "sm",
               variant: "solid",
-              className: cn("h-7 px-2.5 text-xs", STUDIO_FOCUS_RING),
+              className: cn("min-h-11 px-2.5 text-xs", STUDIO_FOCUS_RING),
             })}
           >
             보기 저장
@@ -327,6 +356,7 @@ return (
                       value={editNameText}
                       onChange={(e) => setEditNameText(e.target.value)}
                       onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.key === "Process") return;
                         if (disabled || operationRef.current) {
                           e.preventDefault();
                           e.stopPropagation();
@@ -340,7 +370,7 @@ return (
                         }
                       }}
                       className={cn(
-                        "w-full rounded-lg border border-accent/50 bg-card px-2 py-1 text-xs text-fg",
+                        "min-h-11 w-full rounded-lg border border-accent/50 bg-card px-2 py-1 text-base text-fg sm:text-xs",
                         STUDIO_FOCUS_RING,
                       )}
                     />
@@ -350,7 +380,7 @@ return (
                       aria-label="보기 이름 저장"
                       title="보기 이름 저장"
                       className={cn(
-                        "rounded-md p-1.5 text-accent hover:bg-accent-soft",
+                        "grid min-h-11 min-w-11 place-items-center rounded-md text-accent hover:bg-accent-soft",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                       )}
@@ -362,7 +392,7 @@ return (
                   <button
                     type="button"
                     className={cn(
-                      "flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-transparent p-1 text-left text-inherit",
+                      "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-transparent p-1 text-left text-inherit",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -384,19 +414,21 @@ return (
                   </button>
                 )}
 
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => handleUpdateComp(comp.id)}
-                    aria-label="현재 레이어 상태로 덮어쓰기"
-                    title="현재 레이어 상태로 덮어쓰기"
+                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? `${comp.name} 보기 덮어쓰기 확정` : `${comp.name} 보기 현재 레이어 상태로 덮어쓰기`}
+                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? "덮어쓰기 확정" : "현재 레이어 상태로 덮어쓰기"}
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-raised hover:text-fg",
+                      pendingCompAction?.id === comp.id && pendingCompAction.kind === "update"
+                        ? "min-h-11 rounded-md border border-warning/50 bg-warning/10 px-2 text-xs font-semibold text-warning"
+                        : "grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
                   >
-                    <FolderSync size={13} aria-hidden />
+                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "update" ? "덮어쓰기 확정" : <FolderSync size={13} aria-hidden />}
                   </button>
 
                   <button
@@ -409,7 +441,7 @@ return (
                     aria-label="보기 이름 바꾸기"
                     title="보기 이름 바꾸기"
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-raised hover:text-fg",
+                      "grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -420,15 +452,17 @@ return (
                   <button
                     type="button"
                     onClick={() => handleDeleteComp(comp.id)}
-                    aria-label="저장한 보기 삭제"
-                    title="저장한 보기 삭제"
+                    aria-label={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? `${comp.name} 보기 삭제 확정` : `${comp.name} 저장한 보기 삭제`}
+                    title={pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? "삭제 확정" : "저장한 보기 삭제"}
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-danger/10 hover:text-danger",
+                      pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete"
+                        ? "ml-1 min-h-11 rounded-md border border-danger/50 bg-danger/10 px-2 text-xs font-semibold text-danger"
+                        : "ml-1 grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-danger/10 hover:text-danger",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
                   >
-                    <Trash2 size={12} aria-hidden />
+                    {pendingCompAction?.id === comp.id && pendingCompAction.kind === "delete" ? "삭제 확정" : <Trash2 size={12} aria-hidden />}
                   </button>
                 </div>
               </div>
@@ -447,7 +481,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1.5 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "min-h-11 gap-1.5 px-2.5 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),

@@ -226,7 +226,7 @@ describe("StudioInspectorBubbleAppearanceControls", () => {
     const props = appearanceProps();
     const { rerender } = render(<StudioInspectorBubbleAppearanceControls {...props} />);
 
-    fireEvent.click(screen.getByLabelText("말풍선 테두리 커스텀"));
+    fireEvent.click(screen.getByLabelText("말풍선 테두리 직접 설정"));
     expect(props.onPatch).toHaveBeenLastCalledWith({
       stroke: "#16100c",
       strokeWidth: 3,
@@ -244,7 +244,7 @@ describe("StudioInspectorBubbleAppearanceControls", () => {
       target: { value: "6.5" },
     });
     expect(props.onPatch).toHaveBeenLastCalledWith({ strokeWidth: 6.5 });
-    fireEvent.click(screen.getByLabelText("말풍선 테두리 커스텀"));
+    fireEvent.click(screen.getByLabelText("말풍선 테두리 직접 설정"));
     expect(props.onPatch).toHaveBeenLastCalledWith({
       stroke: undefined,
       strokeWidth: undefined,

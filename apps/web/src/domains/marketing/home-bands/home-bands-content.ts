@@ -37,7 +37,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     destination: { ko: "검토·승인 인박스", en: "Review inbox" },
     badge: { ko: "회차 협업", en: "Team flow" },
     title: { ko: "팀 협업·승인", en: "Team review & approval" },
-    line: { ko: "팀 마감과 수정 요청을 챙기고 완성작을 독자 발견으로 이어 줘요.", en: "Track deadlines and team notes, then connect finished episodes to reader discovery." },
+    line: { ko: "팀 마감과 수정 요청을 챙겨요. 완성작은 출고 후 독자 발견에서 소개돼요.", en: "Track deadlines and team notes. Finished episodes are featured in reader discovery after release." },
   },
   {
     id: "draw",

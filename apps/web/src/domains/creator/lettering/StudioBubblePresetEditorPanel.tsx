@@ -183,7 +183,7 @@ export function StudioBubblePresetEditorPanel({
 
   return (
     <section
-      aria-label="꿈툰(Ggumtoon) 66종 말풍선 및 40종 서체 식자 스튜디오"
+      aria-label="말풍선 프리셋 미리보기"
       data-testid="ggumtoon-bubble-editor-panel"
       className="mx-2.5 mt-2.5 space-y-2.5 rounded-xl border border-accent/30 bg-card/90 p-2.5 text-xs"
     >
@@ -191,7 +191,7 @@ export function StudioBubblePresetEditorPanel({
         <div className="flex items-center gap-1.5">
           <Compass size={13} className="text-accent" aria-hidden="true" />
           <h4 className="text-xs font-bold text-fg">
-            꿈툰(Ggumtoon) 말풍선 66종 · 한국어 40서체 식자 엔진
+            말풍선 프리셋 미리보기
           </h4>
         </div>
         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
@@ -202,7 +202,7 @@ export function StudioBubblePresetEditorPanel({
       {/* 말풍선 66종 / 효과 3종 전환 및 번호 검색 */}
       <div className="space-y-1.5 rounded-lg border border-line/60 bg-raised/70 p-2">
         <div className="flex items-center justify-between gap-1.5">
-          <div className="flex gap-1" role="tablist" aria-label="꿈툰 말풍선 및 효과 카테고리">
+          <div className="flex gap-1" role="tablist" aria-label="말풍선 및 효과 카테고리">
             <button
               type="button"
               role="tab"
@@ -216,7 +216,7 @@ export function StudioBubblePresetEditorPanel({
                   : "bg-card text-fg-3 hover:text-fg",
               )}
             >
-              말풍선 (66종)
+              말풍선
             </button>
             <button
               type="button"
@@ -267,12 +267,9 @@ export function StudioBubblePresetEditorPanel({
           ))}
         </div>
         <p className="text-xs text-fg-3">
-          선택 소재:{" "}
-          <strong data-testid="ggumtoon-selected-tpl-src" className="text-fg-2">
-            {filteredTemplates.find((t) => t.id === selectedTemplateId)?.src ??
-              "/bubbles/bubble-57.png"}
-          </strong>{" "}
-          · 검색 결과 {filteredTemplates.length}개
+          {filteredTemplates.length === 0
+            ? "검색 결과가 없어요. 번호를 바꿔 보세요."
+            : `검색 결과 ${filteredTemplates.length}개 · 누르면 기본 말풍선이 삽입돼요. 모양·서체 조정은 아직 원고에 적용되지 않는 미리보기예요.`}
         </p>
       </div>
 

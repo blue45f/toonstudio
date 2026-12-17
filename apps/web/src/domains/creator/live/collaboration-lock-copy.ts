@@ -28,7 +28,7 @@ export function describeStudioCollaborationLock(
       : "공동 문서를 불러오는 동안 편집과 저장을 사용할 수 없어요.";
   }
   if (input.collaborationOperationSyncPending) {
-    return "같은 화면의 원고 연산을 동기화하고 있어요. CRDT 문서와 장면 런타임이 모두 준비되면 편집이 자동으로 열려요.";
+    return "같은 화면의 원고 변경을 맞추고 있어요. 동기화가 끝나면 편집이 자동으로 열려요.";
   }
   if (input.sharedDocument.role === "commenter") {
     if (input.studioTeamCommentCapabilities?.comment === true) {

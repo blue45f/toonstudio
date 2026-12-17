@@ -141,6 +141,11 @@ function CutsFeedItem({
             </Link>
           </h2>
           {clip.remix ? <CutsRemixBadge clip={clip} /> : null}
+          {isDemoSample ? (
+            <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2">
+              {t("샘플 클립", "Sample clip")}
+            </span>
+          ) : null}
         </div>
         <p className="cuts-item__byline">
           {t("{{author}} · {{episode}}화 {{episodeTitle}}", "{{author}} · Ep.{{episode}} {{episodeTitle}}")
@@ -150,8 +155,8 @@ function CutsFeedItem({
         </p>
         <div className="cuts-item__stats" aria-label={t("조회수", "Views")}>
           <span>{formatClipDuration(clip.durationMs)}</span>
-          <span><Eye size={13} aria-hidden="true" /> {formatCutsCount(clip.views)}</span>
-          {rewardEligible ? (
+          {isDemoSample ? null : <span><Eye size={13} aria-hidden="true" /> {formatCutsCount(clip.views)}</span>}
+          {rewardEligible && !isDemoSample ? (
             <Link href="/cuts/rewards" className="cuts-item__fund">
               <Coins size={12} aria-hidden="true" /> {t("리워드 대상", "Reward fund")}
             </Link>
@@ -173,7 +178,7 @@ function CutsFeedItem({
           aria-label={liked ? t("좋아요 취소", "Unlike") : t("좋아요", "Like")}
         >
           <span className="cuts-action__icon"><Heart size={22} aria-hidden="true" fill={liked ? "currentColor" : "none"} /></span>
-          {formatCutsCount(clip.likes)}
+          {isDemoSample ? t("좋아요", "Like") : formatCutsCount(clip.likes)}
         </button>
         <button
           type="button"

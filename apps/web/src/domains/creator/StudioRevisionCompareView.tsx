@@ -71,8 +71,8 @@ const CHANGE_KIND_LABELS: Readonly<Record<StudioRevisionChangeKind, string>> = {
   "document-review-changed": "검수·댓글 변경",
   "publication-metadata-changed": "게시 설정 변경",
   "document-extension-changed": "문서 설정 변경",
-  "page-added": "페이지 추가",
-  "page-removed": "페이지 삭제",
+  "page-added": "복원 후 페이지 추가",
+  "page-removed": "복원 후 페이지 삭제",
   "page-order-changed": "페이지 순서 변경",
   "page-resized": "페이지 크기 변경",
   "page-style-changed": "페이지 배경·스타일 변경",
@@ -80,8 +80,8 @@ const CHANGE_KIND_LABELS: Readonly<Record<StudioRevisionChangeKind, string>> = {
   "page-animation-changed": "페이지 애니메이션 변경",
   "page-metadata-changed": "페이지 메모·연출 변경",
   "page-properties-changed": "페이지 속성 변경",
-  "element-added": "요소 추가",
-  "element-removed": "요소 삭제",
+  "element-added": "복원 후 요소 추가",
+  "element-removed": "복원 후 요소 삭제",
   "element-reparented": "요소 페이지 이동",
   "element-order-changed": "레이어 순서 변경",
   "element-type-changed": "요소 종류 변경",
@@ -240,7 +240,7 @@ export function StudioRevisionCompareView({
 
   return (
     <section
-      aria-label={`서버 revision ${targetRevision} 변경 검토`}
+      aria-label={`서버 저장 #${targetRevision}로 복원할 때의 변경 검토`}
       aria-busy={loading || restoring}
       className="flex min-h-0 flex-1 flex-col"
       data-testid="studio-revision-compare"
@@ -260,7 +260,7 @@ export function StudioRevisionCompareView({
             <GitCompareArrows size={15} className="text-accent" aria-hidden /> 변경 검토
           </p>
           <p className="mt-0.5 truncate text-xs text-fg-3">
-            서버 r{targetRevision}와 현재 편집본 · 기준 r{baseRevision}
+            현재 편집본 → 서버 저장 #{targetRevision}로 복원하면 · 현재 서버 기준 #{baseRevision}
           </p>
         </div>
         <span className="hidden rounded-full border border-accent/25 bg-accent-soft/20 px-2.5 py-1 text-xs font-semibold text-accent sm:inline-flex">
@@ -318,9 +318,9 @@ export function StudioRevisionCompareView({
               <div className="flex items-start gap-2.5 rounded-xl border border-warn/35 bg-warn/10 px-3 py-3 text-warn">
                 <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-bold">서버 r{baseRevision} 이후 로컬 변경 {unsavedDiff.totalChanges.toLocaleString("ko-KR")}건</p>
+                  <p className="text-xs font-bold">서버 저장 #{baseRevision} 이후 이 기기에서 바꾼 내용 {unsavedDiff.totalChanges.toLocaleString("ko-KR")}건</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                    복원 직전에 지금 편집본을 이름 붙인 브라우저 복구 지점으로 자동 보관해요. 보관하지 못하면 복원도 시작하지 않아요.
+                    복원 직전에 지금 편집본을 이 기기의 저장 기록으로 자동 보관해요. 보관하지 못하면 복원도 시작하지 않아요.
                   </p>
                 </div>
               </div>
@@ -328,8 +328,8 @@ export function StudioRevisionCompareView({
               <div className="flex items-start gap-2.5 rounded-xl border border-good/25 bg-good-soft/30 px-3 py-3 text-good">
                 <CheckCircle2 size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-bold">현재 편집본이 서버 r{baseRevision}와 같아요</p>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-3">저장되지 않은 로컬 변경은 감지되지 않았어요.</p>
+                  <p className="text-xs font-bold">현재 편집본이 서버 저장 #{baseRevision}와 같아요</p>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">서버에 저장되지 않은 변경은 감지되지 않았어요.</p>
                 </div>
               </div>
             )}
@@ -361,7 +361,7 @@ export function StudioRevisionCompareView({
                 <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2.5">
                   <div>
                     <h3 className="text-xs font-bold text-fg">의미 있는 변경 {diff.totalChanges.toLocaleString("ko-KR")}건</h3>
-                    <p className="mt-0.5 text-xs text-fg-3">페이지·레이어 ID 기준으로 추가, 삭제, 이동, 내용을 구분했어요.</p>
+                    <p className="mt-0.5 text-xs text-fg-3">복원했을 때 생기는 추가·삭제·이동·내용 변경을 구분했어요.</p>
                   </div>
                   <ShieldCheck size={17} className="shrink-0 text-good" aria-label="민감 데이터 비노출 비교" />
                 </div>

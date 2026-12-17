@@ -219,7 +219,12 @@ describe("TitleEpisodeSection — 회차 데이터가 있을 때", () => {
   });
 
   it("최신부터 정렬로 행을 그리고 썸네일·제목·날짜·좋아요·배지를 보여준다", () => {
-    renderSection(makeTitle(), EPISODES);
+    vi.setSystemTime(new Date("2026-08-18T12:00:00Z"));
+    try {
+      renderSection(makeTitle(), EPISODES);
+    } finally {
+      vi.useRealTimers();
+    }
     const list = screen.getByRole("list");
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(4);

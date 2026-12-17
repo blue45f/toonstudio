@@ -102,14 +102,14 @@ describe("연재 캘린더 오늘 표시", () => {
     mockResource({ error: "연결 실패" });
     renderPage();
     expect(screen.getByRole("alert").textContent).toContain("연재 캘린더를 불러오지 못했어요.");
-    expect(screen.getByText("수요일")).toBeTruthy();
+    expect(screen.getByText(/오늘은/u).closest("p")?.textContent).toContain("수요일");
     expect(screen.queryByText("월요일")).toBeNull();
   });
 
   it("불러오는 동안에도 오늘 요일은 실제 날짜를 표시한다", () => {
     mockResource({ loading: true });
     renderPage();
-    expect(screen.getByText("수요일")).toBeTruthy();
+    expect(screen.getByText(/오늘은/u).closest("p")?.textContent).toContain("수요일");
     expect(screen.queryByText("월요일")).toBeNull();
   });
 
@@ -137,7 +137,7 @@ describe("연재 캘린더 오늘 표시", () => {
     vi.setSystemTime(new Date("2026-10-11T12:00:00+09:00"));
     mockResource({ error: "연결 실패" });
     renderPage();
-    expect(screen.getByText("일요일")).toBeTruthy();
+    expect(screen.getByText(/오늘은/u).closest("p")?.textContent).toContain("일요일");
     expect(screen.queryByText("월요일")).toBeNull();
   });
 });
@@ -146,7 +146,7 @@ describe("연재 캘린더 오늘 표시", () => {
 describe("API failure must not mean zero releases", () => {
   it.each([{error:"local backend unavailable"},{loading:true}])("keeps unknown counts distinct from zero: %o", (state) => {
     mockResource(state); renderPage();
-    const lede = screen.getByText("수요일").closest("p");
+    const lede = screen.getByText(/오늘은/u).closest("p");
     expect(lede?.textContent).not.toContain("0편");
     expect(screen.queryByText("전체 연재")).toBeNull();
     expect(screen.getByRole("button", {name:/내보내기/}).hasAttribute("disabled")).toBe(true);

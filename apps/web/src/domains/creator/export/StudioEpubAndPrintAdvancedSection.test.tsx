@@ -38,7 +38,7 @@ describe("StudioEpubAndPrintAdvancedSection", () => {
     expect(onChange).toHaveBeenLastCalledWith({ epubProgressionDirection: "rtl" });
 
     const exportBtn = screen.getByRole("button", {
-      name: "EPUB 3.0 전자책 패키지 생성 (24쪽)",
+      name: "EPUB 3.0 전자책 패키지 생성 (전체 24쪽)",
     });
     expect(exportBtn.className).toContain("min-h-11");
     fireEvent.click(exportBtn);

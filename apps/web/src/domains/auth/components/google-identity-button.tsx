@@ -303,7 +303,7 @@ export function GoogleIdentityButton({
             <button
               type="button"
               onClick={() => setAttempt((value) => value + 1)}
-              className="mt-2 min-h-9 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               {state.phase === "load"
                 ? authRestStatusText("authRest.status.google.retryLoadModule", "Google 로그인 모듈 다시 불러오기")

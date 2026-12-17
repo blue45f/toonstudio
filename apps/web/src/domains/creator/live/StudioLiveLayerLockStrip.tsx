@@ -27,7 +27,7 @@ export function StudioLiveLayerLockStrip({
   }, []);
 
   const targetResource = useMemo(
-    () => (activeLayerId ? `layer:${activeLayerId}` : `page:${activePageId}`),
+    () => (activeLayerId ? `layer:${activePageId}:${activeLayerId}` : `page:${activePageId}`),
     [activeLayerId, activePageId],
   );
   const targetLabel = activeLayerId ? "레이어" : "페이지";
@@ -82,7 +82,7 @@ export function StudioLiveLayerLockStrip({
       className="flex flex-wrap items-center gap-1"
       data-studio-live-lock-strip="true"
       role="group"
-      aria-label="레이어 잠금 및 주목 핑"
+      aria-label={`${targetLabel} 잠금 및 주목 핑`}
     >
       <button
         type="button"
@@ -117,7 +117,7 @@ export function StudioLiveLayerLockStrip({
             ? `${existingLock.owner.displayName} 잠금`
             : ownedByMe
               ? `${targetLabel} 잠금 중`
-              : "레이어 잠금"}
+              : `${targetLabel} 잠금`}
         </span>
       </button>
 

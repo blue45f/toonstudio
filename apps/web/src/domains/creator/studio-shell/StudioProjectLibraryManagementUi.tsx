@@ -181,6 +181,10 @@ export function StudioProjectRenameForm({
       <button type="button" onClick={onClose} className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 rounded-lg" })}>
         {bi("취소", "Cancel")}
       </button>
+      <p className="w-full text-xs text-fg-3">
+        {bi("목록에 보이는 작품 이름만 바꿔요. 원고 안 제목은 그대로예요.", "Only the name in this list changes. The title inside the manuscript stays.")}
+        {" "}{value.length}/{STUDIO_PROJECT_TITLE_MAX}
+      </p>
       {error ? <p id={errorId} role="alert" className="w-full text-xs text-danger">{error}</p> : null}
     </form>
   );

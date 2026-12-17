@@ -69,7 +69,7 @@ export function StudioExportInFlightCancelBar({
             type="button"
             data-testid="studio-export-cancel-btn"
             onClick={onCancel}
-            className="flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-warn/50 bg-warn/15 px-2.5 text-xs font-bold text-warn transition hover:bg-warn/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-warn/50 bg-warn/15 px-2.5 text-xs font-bold text-warn transition hover:bg-warn/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <X size={13} aria-hidden />
             {bt("내보내기 취소", "Cancel export")}
@@ -79,7 +79,7 @@ export function StudioExportInFlightCancelBar({
               type="button"
               data-testid="studio-export-cancel-and-return-btn"
               onClick={onCancelAndReturn}
-              className="flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <ArrowLeft size={13} aria-hidden />
               {bt("취소하고 작업공간 복귀", "Cancel & return")}
@@ -127,7 +127,7 @@ export function StudioExportInFlightCancelBar({
           type="button"
           onClick={onDismissCancelled}
           aria-label={bt("취소 안내 닫기", "Dismiss cancel notice")}
-          className="rounded p-1 text-fg-3 hover:bg-warn/15 hover:text-fg"
+          className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded text-fg-3 hover:bg-warn/15 hover:text-fg"
         >
           <X size={13} aria-hidden />
         </button>
@@ -137,7 +137,7 @@ export function StudioExportInFlightCancelBar({
           type="button"
           data-testid="studio-export-after-cancel-return-btn"
           onClick={onReturnToWorkspace}
-          className="mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
         >
           <ArrowLeft size={12} aria-hidden />
           {bt("작업공간으로 돌아가기", "Return to workspace")}

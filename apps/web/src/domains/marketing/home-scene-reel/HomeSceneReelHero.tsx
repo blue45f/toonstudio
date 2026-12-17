@@ -33,6 +33,9 @@ export function HomeSceneReelHero() {
         <h1 id="creator-hero-title" className="home-cover__title" data-script={bi("hangul", "latin")}>
           {headline}
         </h1>
+        <p className="mt-2 text-sm">
+          {bi("베타 운영 중 · 지금은 결제 없음 · 1인 개발", "In beta · no payment yet · built by one person")}
+        </p>
       </div>
       <div className="home-cover__dock">
         <HomeNowCard />
@@ -50,6 +53,9 @@ export function HomeSceneReelHero() {
         >
           <PenLine size={20} aria-hidden="true" />
           <span>{bi("그리기", "Draw")}</span>
+        </Link>
+        <Link className="scene-action" href="/production">
+          {bi("팀 협업·승인 시작", "Start team review")}
         </Link>
       </div>
       {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="home-cover__notice" />}

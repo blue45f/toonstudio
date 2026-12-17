@@ -1132,12 +1132,7 @@ export async function getChallenge(key: string, signal?: AbortSignal): Promise<C
 }
 
 // 마감 D-day — 음수면 마감 지남, null이면 상시. (UI 표기용 순수 헬퍼)
-export function challengeDday(endsAt: string | null, now: Date = new Date()): number | null {
-  if (!endsAt) return null;
-  const end = new Date(endsAt).getTime();
-  if (!Number.isFinite(end)) return null;
-  return Math.ceil((end - now.getTime()) / 86_400_000);
-}
+export { challengeDday } from "./creator-challenge-deadline";
 
 // ── 창작자 팔로우/공개 프로필 ──────────────────────────────────────────
 export interface CreatorProfile {

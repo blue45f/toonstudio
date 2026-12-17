@@ -79,7 +79,7 @@ describe("StudioExportMenuPanel open raster interchange", () => {
 
     await waitFor(() => expect(exportCurrentPageToRasterInterchange).toHaveBeenCalledWith("tga"));
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("TGA 파일을 저장했어요.")).toBeTruthy();
+    expect(screen.getByText("TGA 파일 다운로드를 시작했어요.")).toBeTruthy();
   });
 
   it("shows codec loss warnings instead of claiming a lossless BMP export", async () => {
@@ -194,7 +194,7 @@ describe("StudioExportMenuPanel open raster interchange", () => {
 
     await waitFor(() => expect(oraButton.textContent).toContain("ORA"));
     const oraStatus = document.querySelector('[aria-label="문서 교환 포맷"] [aria-live="polite"]');
-    expect(oraStatus?.textContent).toMatch(/OpenRaster를 저장했어요/u);
+    expect(oraStatus?.textContent).toMatch(/OpenRaster 다운로드를 시작했어요/u);
     expect(capturePagesForPreset).toHaveBeenCalledWith("current");
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: "image/openraster" }));
   });
@@ -249,7 +249,7 @@ describe("StudioExportMenuPanel open raster interchange", () => {
     fireEvent.click(screen.getByRole("button", { name: "InkML" }));
 
     await waitFor(() => expect(exportCurrentPageToInkMl).toHaveBeenCalledTimes(1));
-    expect(screen.getByText(/InkML 1개 획을 검증해 저장했어요/u)).toBeTruthy();
+    expect(screen.getByText(/InkML 1개 획을 검증해 다운로드를 시작했어요/u)).toBeTruthy();
     expect(screen.getByText(/숨김·지우개·도형 1개/u)).toBeTruthy();
     expect(URL.createObjectURL).toHaveBeenCalledWith(
       expect.objectContaining({ type: "application/inkml+xml;charset=utf-8" }),

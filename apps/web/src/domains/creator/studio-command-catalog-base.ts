@@ -753,7 +753,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "edit.clear-selection",
-      labels: [ko("선택 제거", "선택 영역 안의 내용을 지워요."), en("Clear selection")],
+      labels: [ko("선택 영역 내용 삭제", "선택 영역 안의 내용을 지워요."), en("Delete selection contents")],
       aliases: [ps("Clear"), krita("Clear"), csp("삭제")],
       shortcut: "Delete",
       origins: [
@@ -1259,7 +1259,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     // 화면 구성 세 단계(간단히·집중·전체). 문서 팝오버의 '화면 구성'과 같은 이름으로도 찾힌다.
     defineCommand({ id: "window.density-simple", labels: [ko("간단히 레이아웃", "기본 화면 구성으로 돌아가요."), en("Simple layout")],
       aliases: [ours("화면 구성 간단히"), ours("간단히"), ours("기본 화면")], origins: [menu("window/density-simple")] }),
-    defineCommand({ id: "window.density-focus", labels: [ko("슈퍼심플 레이아웃"), en("Focus layout")],
+    defineCommand({ id: "window.density-focus", labels: [ko("집중 작업"), en("Focus layout")],
       aliases: [ours("슈퍼심플"), ours("화면 구성 집중"), ours("집중"), procreate("Minimal UI")], origins: [menu("window/density-focus")] }),
     defineCommand({ id: "window.density-full", labels: [ko("전체 레이아웃"), en("Full layout")],
       aliases: [ours("전체 레이아웃"), ours("화면 구성 전체")], origins: [menu("window/density-full")] }),
@@ -2560,7 +2560,7 @@ export const COMMAND_CONFLICTS: readonly StudioCommandConflict[] = Object.freeze
     key: "Delete",
     commandIds: ["edit.clear-selection", "edit.delete-selection"],
     detail:
-      "`Delete` 키 경로만 말풍선 포인트 / 픽셀 영역 / 엘리먼트 3분기를 갖는다. 메뉴의 `선택 제거`(내용 지우기)와 팔레트·라디얼의 `선택 삭제`(요소 삭제)가 다른 결과를 낸다.",
+      "`Delete` 키 경로만 말풍선 포인트 / 픽셀 영역 / 엘리먼트 3분기를 갖는다. 메뉴의 `선택 영역 내용 삭제`(내용 지우기)와 팔레트·라디얼의 `선택 삭제`(요소 삭제)가 다른 결과를 낸다.",
     evidence: [
       "StudioPage.tsx:24030-24058 (키보드 3분기)",
       "studio-edit-controls.ts:64 (clear-selection, Delete)",

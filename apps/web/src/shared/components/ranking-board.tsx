@@ -59,7 +59,7 @@ import {
 } from "@/shared/lib/ranking";
 import { useSavedTitleIds } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
-import { applyTitleFilters, countActiveTitleFilters } from "@/shared/lib/title-filters";
+import { applyTitleFilters, countActiveTitleFilters, EMPTY_TITLE_FILTERS } from "@/shared/lib/title-filters";
 import { useRememberedFilters } from "@/shared/lib/use-remembered-filters";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -326,6 +326,16 @@ export function RankingBoard({
   const platformItems = presentPlatforms?.length
     ? PLATFORM_FILTER_ITEMS.filter((item) => item.value === "all" || item.value === platform || presentPlatforms.includes(item.value))
     : PLATFORM_FILTER_ITEMS;
+  const resetAllFilters = () => {
+    setType("all");
+    setGenre("all");
+    setStatus("all");
+    setPricing("all");
+    setMinRating(0);
+    setRisingOnly(false);
+    handlePlatformChange("all");
+    setClientFilters(EMPTY_TITLE_FILTERS);
+  };
   const advancedFilterCount = clientFilterCount
     + Number(type !== "all") + Number(genre !== "all") + Number(status !== "all")
     + Number(pricing !== "all") + Number(minRating > 0) + Number(risingOnly)
@@ -501,10 +511,25 @@ export function RankingBoard({
       ) : visibleRanked.length === 0 ? (
         <div className="rounded-xl border border-line bg-panel/30 px-5 py-14 text-center">
           <BookOpen className="mx-auto mb-3 text-fg-3" size={24} />
-          <p className="text-sm font-medium text-fg">{restStatusText("rest.status.ranking.emptyFiltered", "해당 조건의 작품이 없어요.")}</p>
-          <p className="mt-1 text-sm text-fg-3">
-            {clientFilterCount > 0 ? "찜·장르·이용가 필터를 넓혀보세요." : "장르나 플랫폼 필터를 넓혀보세요."}
-          </p>
+          {ranked.length === 0 && advancedFilterCount === 0 ? (
+            <>
+              <p className="text-sm font-medium text-fg">아직 집계된 랭킹이 없어요.</p>
+              <p className="mt-1 text-sm text-fg-3">잠시 뒤 다시 불러와 주세요.</p>
+              <button type="button" onClick={retry} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 hover:bg-raised">
+                다시 불러오기
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-fg">{restStatusText("rest.status.ranking.emptyFiltered", "해당 조건의 작품이 없어요.")}</p>
+              <p className="mt-1 text-sm text-fg-3">
+                적용 중인 조건 {advancedFilterCount}개 때문에 결과가 비었어요. 조건을 넓히거나 모두 초기화해 보세요.
+              </p>
+              <button type="button" onClick={resetAllFilters} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 hover:bg-raised">
+                조건 모두 초기화
+              </button>
+            </>
+          )}
         </div>
       ) : view === "list" ? (
         <StaggerReveal

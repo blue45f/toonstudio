@@ -7,7 +7,7 @@
  *
  * 심리스 타일 섹션(Krita식): 현재 타일을 픽셀로 래스터해(rasterizeTile 주입,
  * 기본 = 브라우저 캔버스) 3×3 반복 미리보기와 이음새 점수를 보여주고,
- * "이음새 부드럽게(심리스 변환)" 토글 + feather 슬라이더로 변환 전/후를
+ * "이음새 미리보기" 토글 + feather 슬라이더로 변환 전/후를
  * 비교하는 패널 로컬 분석 도구다 — 문서(스펙)에는 아무것도 쓰지 않는다.
  *
  * 라이브 랩 드로잉 섹션(StudioWrapAroundCanvas): 후처리 변환과 별개로,
@@ -198,7 +198,7 @@ function SeamlessTileSection({
           title="타일을 반 칸씩 밀어 이어 붙이고 이음새를 페더 폭만큼 섞어 반복 경계를 숨겨요. 다시 누르면 원본 타일로 돌아가요."
         >
           <Blend className="size-3.5" aria-hidden />
-          이음새 부드럽게(심리스 변환)
+          이음새 미리보기
         </button>
       </div>
 
@@ -207,7 +207,7 @@ function SeamlessTileSection({
         <canvas
           ref={previewCanvasRef}
           role="img"
-          aria-label={seamlessOn ? "심리스 변환 후 3×3 반복 미리보기" : "타일 3×3 반복 미리보기"}
+          aria-label={seamlessOn ? "이음새를 부드럽게 한 3×3 반복 미리보기" : "타일 3×3 반복 미리보기"}
           className="block h-28 w-full rounded-lg border border-line/60 bg-card [image-rendering:pixelated]"
         />
       ) : (
@@ -217,7 +217,7 @@ function SeamlessTileSection({
       )}
 
       <StudioSliderRow
-        label="feather 폭"
+        label="번짐 폭"
         min={SEAMLESS_FEATHER_RANGE.min}
         max={SEAMLESS_FEATHER_RANGE.max}
         step={SEAMLESS_FEATHER_RANGE.step}
@@ -238,7 +238,7 @@ function SeamlessTileSection({
             ? r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamComputing", "이음새 점수를 계산하는 중...")
             : r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamUnavailable", "이음새 점수를 계산할 수 없어요.")
           : analysis.after == null
-            ? `이음새 점수 ${formatSeamScore(analysis.before)} — 변환하면 반복 경계가 부드러워져요.`
+            ? `이음새 점수 ${formatSeamScore(analysis.before)} — 미리보기를 켜면 반복 경계가 얼마나 부드러워지는지 볼 수 있어요. 원고 패턴에는 적용되지 않아요.`
             : `이음새 점수 ${formatSeamScore(analysis.before)} → ${formatSeamScore(analysis.after)} · 미리보기 전용이라 원고 패턴에는 적용되지 않아요.`}
       </p>
     </div>

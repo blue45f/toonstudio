@@ -8,6 +8,7 @@ import {
   type ExternalAdoptionBlueprint,
 } from "./engineering-guides-data";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { cx } from "@/shared/lib/cx";
 
 interface EngineeringAdoptionGuideSectionProps {
@@ -28,6 +29,7 @@ const COPY = {
     anchorsLabel: "대조 가능한 실제 저장소 구현 파일",
     copyChecklist: "도입 체크리스트 복사 (Markdown)",
     copiedChecklist: "체크리스트 복사됨",
+    copyFailed: "복사 실패 · 다시 눌러 주세요",
   },
   en: {
     eyebrow: "PORTABLE ARCHITECTURE PLAYBOOKS · 6 CORE PATTERNS",
@@ -42,6 +44,7 @@ const COPY = {
     anchorsLabel: "Verified Reference Implementations in Repository",
     copyChecklist: "Copy Adoption Checklist (Markdown)",
     copiedChecklist: "Checklist copied",
+    copyFailed: "Copy failed · try again",
   },
 } as const;
 
@@ -80,6 +83,7 @@ export function EngineeringAdoptionGuideSection({
     "wasm64-dual-abi-bootstrap",
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   const copy = COPY[locale];
 
   const activeGuide =
@@ -88,13 +92,13 @@ export function EngineeringAdoptionGuideSection({
 
   const handleCopyChecklist = async (): Promise<void> => {
     const markdown = formatAdoptionChecklistMarkdown(activeGuide, locale);
-    try {
-      await navigator.clipboard?.writeText(markdown);
-      setCopiedId(activeGuide.id);
-      setTimeout(() => setCopiedId((prev) => (prev === activeGuide.id ? null : prev)), 2000);
-    } catch {
-      setCopiedId(null);
-    }
+    const ok = await copyText(markdown);
+    setCopiedId(ok ? activeGuide.id : null);
+    setCopyFailedId(ok ? null : activeGuide.id);
+    setTimeout(() => {
+      setCopiedId((prev) => (prev === activeGuide.id ? null : prev));
+      setCopyFailedId((prev) => (prev === activeGuide.id ? null : prev));
+    }, 2500);
   };
 
   return (
@@ -177,7 +181,7 @@ export function EngineeringAdoptionGuideSection({
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-bold text-fg-2 transition-colors duration-150 hover:border-accent/45 hover:text-accent motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]"
           >
             {copiedId === activeGuide.id ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            <span>{copiedId === activeGuide.id ? copy.copiedChecklist : copy.copyChecklist}</span>
+            <span>{copiedId === activeGuide.id ? copy.copiedChecklist : copyFailedId === activeGuide.id ? copy.copyFailed : copy.copyChecklist}</span>
           </button>
         </div>
 

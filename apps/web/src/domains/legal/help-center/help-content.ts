@@ -130,6 +130,16 @@ export const QUESTIONS: readonly HelpQuestion[] = [
     keywords: ["에셋 마켓 라이선스 사용권 상업 이용", "assets market license commercial use"],
   },
   {
+    question: ["요금은 언제부터 받나요?", "When does pricing start?"],
+    answer: [
+      "베타 기간에는 결제를 받지 않아요. 정식 요금은 사업계획서 기준으로 2027년 6월부터 과금을 시작할 예정이에요. 개인 월 9,900원, 팀 5석 29,000원, 팀 15석 79,000원, 제작사 990,000원이며 모두 부가세 별도예요.",
+      "We don't take payments during the beta. Regular billing is planned from June 2027 per the business plan: Personal KRW 9,900/mo, Team 5 seats KRW 29,000, Team 15 seats KRW 79,000, Studio KRW 990,000, all excluding VAT.",
+    ],
+    href: "/pricing",
+    link: ["정식 요금 확인", "See regular pricing"],
+    keywords: ["요금 가격 결제 과금 크레딧 멤버십 무료 베타", "pricing price billing credits membership free beta"],
+  },
+  {
     question: ["로그인이 안 되면 어떻게 하나요?", "What if I can't sign in?"],
     answer: [
       "로그인하지 않아도 작품 탐색과 이 기기에서의 로컬 편집은 바로 쓸 수 있어요. 로그인 창에서 연결 오류가 나면 서비스 상태를 먼저 확인하고, 계속되면 이용 문의로 알려 주세요.",

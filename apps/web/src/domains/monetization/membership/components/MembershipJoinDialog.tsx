@@ -112,7 +112,7 @@ export function MembershipJoinDialog({
               </div>
             </div>
             <Dialog.Close
-              className="rounded-lg p-1 text-fg-3 transition hover:bg-fg/5 hover:text-fg"
+              className="grid size-11 place-items-center rounded-lg text-fg-3 transition hover:bg-fg/5 hover:text-fg"
               aria-label={t("membership.join.close")}
             >
               <X className="h-5 w-5" aria-hidden />

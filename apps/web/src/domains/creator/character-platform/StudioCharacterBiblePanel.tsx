@@ -218,8 +218,8 @@ function CharacterFieldEditor({ entry, meta, onPatch }: CharacterFieldEditorProp
         <button
           type="button"
           aria-pressed={locked}
-          aria-label={`${meta.label} ${locked ? "잠금 해제" : "AI 제약으로 잠그기"}`}
-          title={locked ? "AI 제약 해제" : "AI가 바꾸지 못하도록 잠그기"}
+          aria-label={`${meta.label} ${locked ? "AI 고정 해제" : "AI가 바꾸지 않게 고정"}`}
+          title={locked ? "AI 고정 해제 · 직접 고칠 수는 있어요" : "AI가 바꾸지 않게 고정해요. 직접 고칠 수는 있어요"}
           onClick={() =>
             onPatch({
               lockedFields: locked
@@ -227,14 +227,14 @@ function CharacterFieldEditor({ entry, meta, onPatch }: CharacterFieldEditorProp
                 : [...entry.lockedFields, meta.field],
             })
           }
-          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             locked
               ? "border-accent/45 bg-accent-soft text-accent hover:bg-accent-soft/70"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
           {locked ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
-          {locked ? "잠김" : "잠금"}
+          {locked ? "AI 고정됨" : "AI 고정"}
         </button>
       </div>
 
@@ -700,7 +700,7 @@ function CharacterRelationshipsSection({
           type="button"
           aria-pressed={locked}
           aria-label={`관계 ${locked ? "잠금 해제" : "AI 제약으로 잠그기"}`}
-          title={locked ? "AI 제약 해제" : "AI가 바꾸지 못하도록 잠그기"}
+          title={locked ? "AI 고정 해제 · 직접 고칠 수는 있어요" : "AI가 바꾸지 않게 고정해요. 직접 고칠 수는 있어요"}
           onClick={() =>
             onPatch({
               lockedFields: locked
@@ -708,14 +708,14 @@ function CharacterRelationshipsSection({
                 : [...entry.lockedFields, "relationships"],
             })
           }
-          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             locked
               ? "border-accent/45 bg-accent-soft text-accent hover:bg-accent-soft/70"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
           {locked ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
-          {locked ? "잠김" : "잠금"}
+          {locked ? "AI 고정됨" : "AI 고정"}
         </button>
       </div>
 

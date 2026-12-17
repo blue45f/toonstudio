@@ -645,7 +645,7 @@ describe("StudioLayerNavigator selection interaction", () => {
     expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "delete-items" }));
 
     fireEvent.doubleClick(row(/주인공 대사/));
-    const renameInput = screen.getByRole("textbox", { name: "레이어 이름 편집" });
+    const renameInput = screen.getByRole("textbox", { name: "레이어 이름 편집, 최대 160자" });
     fireEvent.keyDown(renameInput, { key: "Backspace" });
     fireEvent.keyDown(renameInput, { key: "Delete" });
     expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "delete-items" }));
