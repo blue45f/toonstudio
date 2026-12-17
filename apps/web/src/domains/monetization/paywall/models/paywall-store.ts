@@ -41,6 +41,13 @@ function readPolicies(): EarlyAccessPolicy[] {
   }
 }
 
+export class PaywallStoreWriteError extends Error {
+  constructor() {
+    super("paywall_store_write_failed");
+    this.name = "PaywallStoreWriteError";
+  }
+}
+
 function writePolicies(policies: readonly EarlyAccessPolicy[]): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -92,7 +99,9 @@ export function upsertEarlyAccessPolicy(input: {
       previewCutCount: normalizedPreviewCuts,
       updatedAt: now,
     };
-    writePolicies(policies.map((policy) => (policy.id === existing.id ? updated : policy)));
+    if (!writePolicies(policies.map((policy) => (policy.id === existing.id ? updated : policy)))) {
+      throw new PaywallStoreWriteError();
+    }
     return updated;
   }
   const created: EarlyAccessPolicy = {
@@ -107,7 +116,7 @@ export function upsertEarlyAccessPolicy(input: {
     updatedAt: now,
   };
   policies.push(created);
-  writePolicies(policies);
+  if (!writePolicies(policies)) throw new PaywallStoreWriteError();
   return created;
 }
 
