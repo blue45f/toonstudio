@@ -130,6 +130,7 @@ export interface MarketplaceSettlementStore {
   updateSettlement(
     id: string,
     patch: Partial<MarketplaceSettlementRecord>,
+    expectedStatus?: MarketplaceSettlementStatus,
   ): Promise<MarketplaceSettlementRecord | null>;
   listSettlements(
     filter: MarketplaceSettlementListFilter,
@@ -269,11 +270,16 @@ export const dbMarketplaceSettlementStore: MarketplaceSettlementStore = {
     if (!row) throw new Error("marketplace_settlement_create_failed");
     return row;
   },
-  async updateSettlement(id, patch) {
+  async updateSettlement(id, patch, expectedStatus) {
     const [row] = await db
       .update(marketplaceSellerSettlements)
       .set({ ...patch, updatedAt: new Date() })
-      .where(eq(marketplaceSellerSettlements.id, id))
+      .where(expectedStatus
+        ? and(
+            eq(marketplaceSellerSettlements.id, id),
+            eq(marketplaceSellerSettlements.status, expectedStatus),
+          )
+        : eq(marketplaceSellerSettlements.id, id))
       .returning();
     return row ?? null;
   },
@@ -350,9 +356,11 @@ export class InMemoryMarketplaceSettlementStore implements MarketplaceSettlement
   async updateSettlement(
     id: string,
     patch: Partial<MarketplaceSettlementRecord>,
+    expectedStatus?: MarketplaceSettlementStatus,
   ) {
     const existing = this.settlements.get(id);
     if (!existing) return null;
+    if (expectedStatus && existing.status !== expectedStatus) return null;
     const updated: MarketplaceSettlementRecord = {
       ...existing,
       ...patch,
