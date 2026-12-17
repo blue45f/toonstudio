@@ -591,7 +591,7 @@ describe("StudioEcosystemService", () => {
         "user-author",
       );
     }
-    expect(service.listCafePosts().items).toHaveLength(200);
+    expect(service.listCafePosts().items).toHaveLength(50); // 목록 응답 상한
 
     for (let i = 0; i < 205; i += 1) {
       service.upsertPlazaPresence({ nickname: `사용자 ${i}` }, `user-${i}`);
