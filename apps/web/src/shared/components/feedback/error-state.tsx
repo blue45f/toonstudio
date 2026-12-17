@@ -47,7 +47,7 @@ export function ErrorState({
     >
       <BrokenPanelGlyph size={64} plate={plate} className="row-span-5 max-sm:w-12" />
       <p className={cn("text-base", LAYOUT_UI_TYPE.title)}>{title}</p>
-      <p className={LAYOUT_UI_TYPE.body}>{cause ?? message ?? t("common.loading.empty")}</p>
+      <p className={LAYOUT_UI_TYPE.body}>{cause ?? message ?? t("common.retry.all")}</p>
       {dataSafetyNote ? (
         <p className={cn("flex items-start gap-1.5", LAYOUT_UI_TYPE.body)}>
           <span aria-hidden="true" className="mt-0.5 inline-flex text-fg-3">
