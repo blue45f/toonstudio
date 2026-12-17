@@ -3,6 +3,7 @@ import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react"
 import { useLocation, useParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
+import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { readStudioLaunchDensity } from "../workspace/launch-mode";
@@ -463,8 +464,16 @@ function SectionWorkflow({
     section === "export" &&
     (view === "preflight" || view === "targets" || view === "packages");
 
+  const onboardingModuleId =
+    section === "story" ? "planning"
+    : section === "assets" ? "stage"
+    : section === "export" ? "export"
+    : section === "production" && view === "documents" ? "drawing"
+    : null;
+
   return (
     <>
+      {onboardingModuleId ? <ModuleOnboardingFor moduleId={onboardingModuleId} className="mb-4" /> : null}
       {section === "export" ? (
         <Suspense fallback={<EpisodeDeliveryPackFallback />}>
           <StudioEpisodeDeliveryPackPanel key={projectId} projectId={projectId} locale={locale} />
