@@ -190,6 +190,56 @@ describe("CommentTriageWorkspace", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("같은 제목 댓글은 접근성 이름에 순번이 붙어 서로 구분된다", () => {
+    const initial: QualityToolsState = {
+      ...createDefaultQualityToolsState(),
+      commentTriageItems: [
+        createCommentTriageItem({
+          id: "same-1",
+          title: "같은 제목",
+          authorId: "creator",
+          severity: "fix-required",
+          createdAt: "2026-12-17T10:00:00.000Z",
+        }),
+        createCommentTriageItem({
+          id: "same-2",
+          title: "같은 제목",
+          authorId: "creator",
+          severity: "fix-required",
+          createdAt: "2026-12-17T10:01:00.000Z",
+        }),
+        createCommentTriageItem({
+          id: "other-1",
+          title: "다른 제목",
+          authorId: "creator",
+          severity: "fix-required",
+          createdAt: "2026-12-17T10:02:00.000Z",
+        }),
+      ],
+    };
+    render(<Harness initial={initial} />);
+
+    // 삭제·상태·심각도 이름이 순번으로 갈린다. 순번은 목록 자리다.
+    expect(button(/"같은 제목" 1번째 댓글 삭제$/)).toBeTruthy();
+    expect(button(/"같은 제목" 2번째 댓글 삭제$/)).toBeTruthy();
+    expect(button(/"같은 제목" 1번째 댓글 수락/)).toBeTruthy();
+    expect(button(/"같은 제목" 2번째 댓글 수락/)).toBeTruthy();
+    expect(screen.getByLabelText(/"같은 제목" 1번째 댓글 심각도 변경/)).toBeTruthy();
+    expect(screen.getByLabelText(/"같은 제목" 2번째 댓글 심각도 변경/)).toBeTruthy();
+    const deleteNames = screen
+      .getAllByRole("button", { name: /댓글 삭제$/ })
+      .map((element) => element.getAttribute("aria-label"));
+    expect(new Set(deleteNames).size).toBe(deleteNames.length);
+
+    // 제목이 하나뿐인 댓글은 순번 없이 기존 이름 그대로다.
+    expect(button(/"다른 제목" 댓글 삭제$/)).toBeTruthy();
+
+    // 삭제 확인 이름도 순번을 따라간다.
+    fireEvent.click(button(/"같은 제목" 2번째 댓글 삭제$/));
+    expect(button(/"같은 제목" 2번째 댓글 삭제 확인/)).toBeTruthy();
+    expect(document.activeElement).toBe(button(/"같은 제목" 2번째 댓글 삭제 확인/));
+  });
+
   it("목록은 앞 50건만 그리고 더보기로 펼친다", () => {
     const initial: QualityToolsState = {
       ...createDefaultQualityToolsState(),

@@ -111,7 +111,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   const [loadUnreadable, setLoadUnreadable] = useState(initialLoad?.kind === "unreadable");
   const [saveFailed, setSaveFailed] = useState(false);
   const [tabConflict, setTabConflict] = useState(false);
-  // 다른 탭 값으로 실제로 교체한 횟수. 설정의 기억 구간을 다시 맞출 때 쓴다.
+  // 다른 탭 값으로 실제로 교체한 횟수. 설정의 지난 안내를 닫을 때 쓴다.
   const [externalReplacementCount, setExternalReplacementCount] = useState(0);
   // 확인 무효화 횟수. 교체뿐 아니라 충돌로 덮지 않은 경우에도 올린다.
   // 다른 탭의 새 값을 보지 못한 확인으로 그 값을 덮지 않기 위해서다.
@@ -177,6 +177,12 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   const readyTools = QUALITY_TOOLS.filter((tool) => !tool.preparing);
   const preparingTools = QUALITY_TOOLS.filter((tool) => tool.preparing);
 
+  // 앵커 이동은 해시와 스크롤을 브라우저 기본 동작에 맡기고, 키보드·스크린
+  // 리더 포커스만 대상 자리로 옮긴다. preventScroll이라 스크롤이 튀지 않는다.
+  const focusAnchorTarget = (anchorId: string) => {
+    document.getElementById(anchorId)?.focus({ preventScroll: true });
+  };
+
   const renderTool = (tool: QualityTool) => {
     const open = openId === tool.id;
     const buttonId = `production-quality-tool-${tool.id}-button`;
@@ -206,6 +212,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           {tool.anchorId ? (
             <a
               href={`#${tool.anchorId}`}
+              onClick={() => focusAnchorTarget(tool.anchorId ?? "")}
               className="mx-3 mb-2 inline-flex min-h-11 items-center rounded-lg text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {bt(tool.anchorLabelKo ?? "이동", tool.anchorLabelEn ?? "Go")}
@@ -223,7 +230,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
       className="mt-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
       aria-labelledby="production-quality-gaps-title"
     >
-      <h2 id="production-quality-gaps-title" className="scroll-mt-24 px-1 text-sm font-semibold text-fg [word-break:keep-all]">
+      <h2 id="production-quality-gaps-title" tabIndex={-1} className="scroll-mt-24 rounded-lg px-1 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {bt("제작 품질 도구", "Production quality tools")}
       </h2>
       <p className="mt-1 px-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
@@ -240,6 +247,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           <a
             key={shortcut.anchorId}
             href={`#${shortcut.anchorId}`}
+            onClick={() => focusAnchorTarget(shortcut.anchorId)}
             className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {bt(shortcut.labelKo, shortcut.labelEn)}
@@ -286,7 +294,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         </summary>
         <ul className="grid gap-2 px-2 pb-2 sm:grid-cols-2">{preparingTools.map(renderTool)}</ul>
       </details>
-      <div id="quality-comment-triage" className="scroll-mt-24">
+      <div id="quality-comment-triage" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {/* 신호로 삭제 확인만 닫는다. 다시 마운트하지 않아 입력·역할이 남는다. */}
         <CommentTriageWorkspace
           state={state}
@@ -294,10 +302,10 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           externalReplacementSignal={confirmationInvalidationCount}
         />
       </div>
-      <div id="quality-cut-alt-text" className="scroll-mt-24">
+      <div id="quality-cut-alt-text" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <CutAltTextWorkspace />
       </div>
-      <div id="quality-tools-settings" className="scroll-mt-24">
+      <div id="quality-tools-settings" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <QualityToolsSettings
           state={state}
           onStateChange={handleStateChange}

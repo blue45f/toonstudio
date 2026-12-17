@@ -200,6 +200,31 @@ describe("ProductionQualityGapsPanel", () => {
     expect(document.getElementById("quality-tools-settings")).toBeTruthy();
   });
 
+  it("앵커를 누르면 대상 자리로 포커스도 옮겨간다", () => {
+    render(<ProductionQualityGapsPanel />);
+
+    // 바로가기 칩: 대상은 탭 순서에 끼지 않는 tabIndex=-1 자리다.
+    fireEvent.click(screen.getByRole("link", { name: "설정" }));
+    const settingsTarget = document.getElementById("quality-tools-settings");
+    expect(settingsTarget?.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(settingsTarget);
+
+    fireEvent.click(screen.getByRole("link", { name: "컷 대체텍스트" }));
+    expect(document.activeElement).toBe(document.getElementById("quality-cut-alt-text"));
+
+    // 도구 설명 안 이동 링크도 마찬가지다.
+    fireEvent.click(screen.getByRole("button", { name: /댓글 심각도와 트리아지/ }));
+    fireEvent.click(screen.getByRole("link", { name: "댓글 트리아지로 이동" }));
+    const triageTarget = document.getElementById("quality-comment-triage");
+    expect(triageTarget?.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(triageTarget);
+
+    // 랜딩 해시로 들어오는 패널 제목 자리도 포커스를 받을 수 있다.
+    expect(screen.getByRole("heading", { name: "제작 품질 도구" }).getAttribute("tabindex")).toBe(
+      "-1",
+    );
+  });
+
   it("저장소가 없는 환경에서 바꾸면 저장 실패 안내가 뜬다", () => {
     vi.stubGlobal("localStorage", undefined);
     render(<ProductionQualityGapsPanel userId="user-a" />);
@@ -242,6 +267,74 @@ describe("ProductionQualityGapsPanel", () => {
     expect(end.value).toBe("07:15");
   });
 
+  it("꺼 둔 조용한 시간 구간은 새로고침 뒤에도 그대로 남는다", () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+
+    // 꺼진 채로 바꾼 구간이 상태에 저장된다.
+    fireEvent.change(screen.getByLabelText("조용한 시간 시작"), {
+      target: { value: "23:30" },
+    });
+    expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).toContain(
+      '"rememberedQuietHours":{"startMinuteOfDay":1410,"endMinuteOfDay":480}',
+    );
+    expect(
+      screen.getByRole("switch", { name: /조용한 시간 23:30–08:00/ }).getAttribute("aria-checked"),
+    ).toBe("false");
+
+    // 새로고침(다시 마운트)해도 꺼진 상태와 구간이 유지된다.
+    cleanup();
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    expect((screen.getByLabelText("조용한 시간 시작") as HTMLInputElement).value).toBe("23:30");
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 23:30–08:00/ });
+    expect(quietHours.getAttribute("aria-checked")).toBe("false");
+
+    // 켜서 종료를 바꾸고 다시 꺼도 마지막 구간이 남는다.
+    fireEvent.click(quietHours);
+    fireEvent.change(screen.getByLabelText("조용한 시간 종료"), {
+      target: { value: "07:15" },
+    });
+    fireEvent.click(screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }));
+    cleanup();
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    expect(
+      screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }).getAttribute("aria-checked"),
+    ).toBe("false");
+    expect((screen.getByLabelText("조용한 시간 종료") as HTMLInputElement).value).toBe("07:15");
+
+    // 초기화하면 기억 구간도 사라져 기본 구간으로 돌아간다.
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    fireEvent.click(screen.getByRole("button", { name: "초기화하기" }));
+    expect(screen.getByRole("switch", { name: /조용한 시간 22:00–08:00/ })).toBeTruthy();
+    expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).not.toContain(
+      "rememberedQuietHours",
+    );
+  });
+
+  it("기억 구간이 없던 기존 상태로 켜져 있었으면 끌 때 그 구간을 기억한다", () => {
+    const state = createDefaultQualityToolsState();
+    localStorage.setItem(
+      qualityToolsStateStorageKey("user-a"),
+      serializeQualityToolsState({
+        ...state,
+        notificationPolicy: {
+          ...state.notificationPolicy,
+          quietHours: { startMinuteOfDay: 21 * 60, endMinuteOfDay: 6 * 60 },
+        },
+      }),
+    );
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 21:00–06:00/ });
+    expect(quietHours.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(quietHours);
+
+    cleanup();
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    expect(
+      screen.getByRole("switch", { name: /조용한 시간 21:00–06:00/ }).getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
   it("다른 탭에서 같은 계정 키가 바뀌면 상태를 다시 읽는다", () => {
     render(<ProductionQualityGapsPanel userId="user-a" />);
     const softLock = screen.getByRole("switch", { name: /소프트 락/ });
@@ -278,6 +371,7 @@ describe("ProductionQualityGapsPanel", () => {
             { ...valid, id: "bad", severity: "urgent" },
             { ...valid, title: "중복 댓글" },
           ],
+          rememberedQuietHours: { startMinuteOfDay: 1410, endMinuteOfDay: 435 },
         }),
       ],
       "state.json",
@@ -293,6 +387,10 @@ describe("ProductionQualityGapsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "덮어쓰고 가져오기" }));
     expect(screen.getByText("상태를 가져왔어요.")).toBeTruthy();
     expect(screen.getByText(/가져온 댓글/)).toBeTruthy();
+    // 파일에 있던 기억 구간이 꺼진 조용한 시간 라벨에 그대로 보인다.
+    expect(
+      screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }).getAttribute("aria-checked"),
+    ).toBe("false");
   });
 
   it("가져올 댓글이 없으면 빈 상태 경고를 보여 준다", async () => {
