@@ -4,6 +4,7 @@
  * - 생략·"rgb" 는 이 옵션이 생기기 전의 결과(아래 다이제스트는 변경 전 코드로 뽑아 둔 값)와 한 바이트도 다르지 않고,
  *   WASM 빠른 경로도 예전과 같은 인자로 탄다.
  * - "pigment" 는 WASM 빠른 경로를 건너뛰고, 색만 7밴드 KM 혼색으로 바꾼다(알파는 두 방식이 같다).
+ *   물감 비율이 0·1 에 아주 가까운 붓 가장자리에서는 기존 보간으로 매끄럽게 이어져 계단이 생기지 않는다.
  *
  * node 환경에는 WASM 묶음이 없어 다리 함수가 늘 false 를 돌려주지만, 여기서는 호출 여부·인자를 보려고 다리를 모의한다.
  */
@@ -15,6 +16,7 @@ import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-co
 import {
   smudgeBrushWeight,
   smudgeStroke,
+  type SmudgeMixModel,
   type SmudgePixelPoint,
   type SmudgeStrokeOptions,
 } from "../workspace/smudge";
@@ -36,6 +38,8 @@ type Rgba = readonly [number, number, number, number];
 
 const BLUE: Rgba = [0, 71, 171, 255];
 const YELLOW: Rgba = [255, 211, 0, 255];
+const BLACK: Rgba = [0, 0, 0, 255];
+const WHITE: Rgba = [255, 255, 255, 255];
 const SMUDGE_PREMULTIPLY_EPSILON = 1 / 1020;
 
 function fill(w: number, h: number, colorAt: (x: number, y: number) => Rgba): Uint8ClampedArray {
@@ -231,6 +235,23 @@ describe("smudgeStroke mixModel — 생략·rgb 는 기존 경로 그대로", ()
     },
   );
 
+  it.each([{ hardness: 0.35 }, { hardness: 0.35, mixModel: "rgb" }] as const)(
+    "옵션 %j 는 가장자리 단단함 값을 WASM 빠른 경로에 그대로 넘긴다",
+    (options) => {
+      runScenario(scenarioByName("알파가 섞인 잡음"), options);
+
+      expect(bridge.tryWasmSmudgeStrokeInPlace).toHaveBeenCalledTimes(1);
+      expect(bridge.tryWasmSmudgeStrokeInPlace.mock.calls[0]![4]).toStrictEqual({
+        radiusPx: 7.5,
+        strength: 0.65,
+        hardness: 0.35,
+        fingerRgba: [0, 0, 0, 255],
+        fingerAmount: 0,
+        fingerDecay: 0.18,
+      });
+    },
+  );
+
   it.each([undefined, { mixModel: "rgb" }] as const)(
     "옵션 %j 는 WASM 빠른 경로가 처리하면 JS 루프를 돌지 않는다",
     (options) => {
@@ -266,7 +287,7 @@ describe("smudgeStroke mixModel — pigment", () => {
     expect(pixelAt(rgb, scenario.w, 56, row)).toEqual([146, 151, 73, 255]);
     expect(pixelAt(pigment, scenario.w, 56, row)).toEqual([85, 187, 83, 255]);
     expect(pixelAt(rgb, scenario.w, 60, row)).toEqual([194, 179, 40, 255]);
-    expect(pixelAt(pigment, scenario.w, 60, row)).toEqual([108, 195, 74, 255]);
+    expect(pixelAt(pigment, scenario.w, 60, row)).toEqual([107, 195, 74, 255]);
 
     // 물감: x=55..61 이 모두 g > r, g > b 이고 그 차이가 70 이상이다(실측 72~102).
     for (let x = 55; x <= 61; x += 1) {
@@ -369,16 +390,18 @@ describe("smudgeStroke mixModel — pigment", () => {
     }
     // 프로세스가 달라도 같은 값인지 — 실행해 뽑아 둔 다이제스트.
     expect(sha256(runScenario(scenarioByName("파랑에서 노랑으로"), { mixModel: "pigment" })))
-      .toBe("a7832be0f1e7d080671674bbd795b7e603f217b02613c9690233c1b55d774a05");
+      .toBe("21b990fd13f0264d882b738e26a025420a529c705b1005d55d098c557d35bad5");
     expect(sha256(runScenario(scenarioByName("알파가 섞인 잡음"), { mixModel: "pigment" })))
-      .toBe("8f482392034af5c5c97e9ccc2b62c3fb040485ef30992c3f9dd865765d11188a");
+      .toBe("1dd119bef5148e6bedc9c0a84d3dd7b16cec270970719fd5a71d99e413e2a4d2");
   });
 });
 
 /**
  * 도장 한 번(리샘플 결과가 두 점)의 기대값을 명세의 식으로 따로 계산한다.
- * 색: 두 알파가 모두 엡실론보다 크고 한 채널이라도 8 넘게 다르면 KM7(dest, src, f),
- *     f = srcA·amount / (destA·(1 − amount) + srcA·amount). 아니면 기존 프리멀티플라이드 보간.
+ * 색: 두 알파가 모두 엡실론보다 크고 한 채널이라도 8 넘게 다르면 물감 비율
+ *     f = srcA·amount / (destA·(1 − amount) + srcA·amount) 로 섞는다. f 가 0·1 에서 1/16 이상 떨어져 있으면 KM7(dest, src, f),
+ *     1/64 이하로 가까우면 기존 프리멀티플라이드 보간, 그 사이는 같은 f 의 직선 보간에서 KM7 쪽으로 smoothstep 만큼 옮긴 값이다.
+ *     나머지 픽셀은 기존 프리멀티플라이드 보간.
  * 알파: 방식과 무관하게 dest + (src − dest)·amount.
  */
 function expectedSingleDab(
@@ -390,11 +413,17 @@ function expectedSingleDab(
   radiusPx: number,
   strength: number,
   hardness: number | undefined,
-): { readonly data: Uint8ClampedArray; readonly pigmentPixels: number; readonly lerpPixels: number } {
+): {
+  readonly data: Uint8ClampedArray;
+  readonly pigmentPixels: number;
+  readonly rampPixels: number;
+  readonly lerpPixels: number;
+} {
   const data = new Uint8ClampedArray(before);
   const mixed = new Float64Array(3);
   const clampIndex = (value: number, max: number): number => Math.min(max, Math.max(0, value));
   let pigmentPixels = 0;
+  let rampPixels = 0;
   let lerpPixels = 0;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
@@ -410,12 +439,19 @@ function expectedSingleDab(
       const idx = (y * w + x) * 4;
       if (outAlpha > SMUDGE_PREMULTIPLY_EPSILON) {
         const farApart = [0, 1, 2].some((channel) => Math.abs(dest[channel]! - src[channel]!) > 8);
-        if (destA > SMUDGE_PREMULTIPLY_EPSILON && srcA > SMUDGE_PREMULTIPLY_EPSILON && farApart) {
-          mixKm7SpectralSrgb8Into(
-            dest[0]!, dest[1]!, dest[2]!, src[0]!, src[1]!, src[2]!,
-            (srcA * amount) / (destA * (1 - amount) + srcA * amount),
-            mixed,
-          );
+        const f = (srcA * amount) / (destA * (1 - amount) + srcA * amount);
+        const edge = Math.min(f, 1 - f);
+        if (destA > SMUDGE_PREMULTIPLY_EPSILON && srcA > SMUDGE_PREMULTIPLY_EPSILON && farApart && edge > 1 / 64) {
+          mixKm7SpectralSrgb8Into(dest[0]!, dest[1]!, dest[2]!, src[0]!, src[1]!, src[2]!, f, mixed);
+          if (edge < 1 / 16) {
+            const ramp = (edge - 1 / 64) / (1 / 16 - 1 / 64);
+            const k = ramp * ramp * (3 - 2 * ramp);
+            for (let channel = 0; channel < 3; channel += 1) {
+              const straight = dest[channel]! + (src[channel]! - dest[channel]!) * f;
+              mixed[channel] = straight + (mixed[channel]! - straight) * k;
+            }
+            rampPixels += 1;
+          }
           data.set(mixed, idx);
           pigmentPixels += 1;
         } else {
@@ -431,7 +467,7 @@ function expectedSingleDab(
       data[idx + 3] = dest[3]! + (src[3]! - dest[3]!) * amount;
     }
   }
-  return { data, pigmentPixels, lerpPixels };
+  return { data, pigmentPixels, rampPixels, lerpPixels };
 }
 
 describe("smudgeStroke mixModel — pigment 식", () => {
@@ -453,6 +489,8 @@ describe("smudgeStroke mixModel — pigment 식", () => {
     const expected = expectedSingleDab(before, W, H, PREV, CURR, RADIUS, strength, hardness);
 
     expect(expected.pigmentPixels).toBeGreaterThan(20);
+    // 붓 가장자리 이음 구간(1/64 < f < 1/16)도 실제로 지나야 그 식까지 본 것이다(실측 9·11 픽셀).
+    expect(expected.rampPixels).toBeGreaterThan(5);
     expect(expected.lerpPixels).toBeGreaterThan(5);
     expect(Array.from(actual)).toEqual(Array.from(expected.data));
     // 같은 입력의 rgb 결과와는 달라야 이 비교가 물감 분기를 실제로 본 것이다.
@@ -479,5 +517,73 @@ describe("smudgeStroke mixModel — pigment 식", () => {
     mixKm7SpectralSrgb8Into(0, 0, 0, 9, 0, 0, 0.5, mixed);
     expect(centerAfter([9, 0, 0, 255])).toEqual([...new Uint8ClampedArray(mixed), 255]);
     expect(centerAfter([9, 0, 0, 255])[1]).toBeGreaterThan(0);
+  });
+
+  /** 도장 중심 픽셀의 결과 — 가중치 1 이고 두 색이 불투명이라 물감 비율 f 가 strength 와 같다. */
+  const centerMix = (dest: Rgba, src: Rgba, strength: number, mixModel: SmudgeMixModel): Rgba => {
+    const data = fill(W, H, (x, y) => (x === PREV.x && y === PREV.y ? src : dest));
+    smudgeStroke(data, W, H, [PREV, CURR], RADIUS, strength, { mixModel });
+    return pixelAt(data, W, CURR.x, CURR.y);
+  };
+
+  // KM7 코어는 t 가 0·1 일 때만 끝색을 그대로 돌려주고, 바로 안쪽에서는 검정 채널을 7 안팎으로 들뜨게 한다.
+  // 그대로 쓰면 가중치가 0 에 가까운 붓 가장자리에서 검정 선이 한 번에 7 단계 밝아져 계단이 생긴다.
+  it.each([
+    ["검정 위로 흰색", BLACK, WHITE],
+    ["흰색 위로 검정", WHITE, BLACK],
+    ["어두운 빨강 위로 검정", [60, 0, 0, 255], BLACK],
+  ] as const)("%s: 물감 비율이 0·1 에서 1/64 안쪽이면 기존 보간과 같다", (_name, dest, src) => {
+    for (const f of [1e-5, 1e-3, 0.004, 0.01, 0.015, 0.985, 0.99, 0.996, 0.999, 0.99999]) {
+      expect(centerMix(dest, src, f, "pigment")).toEqual(centerMix(dest, src, f, "rgb"));
+    }
+    // 1/16 이상 안쪽은 여전히 물감 혼색이다.
+    expect(centerMix(dest, src, 0.5, "pigment")).not.toEqual(centerMix(dest, src, 0.5, "rgb"));
+  });
+
+  it("검정과 흰색 사이에서 물감 비율을 1/512 씩 바꿔도 한 번에 3 단계 넘게 뛰지 않고 한 방향으로만 변한다", () => {
+    for (const [dest, src] of [[BLACK, WHITE], [WHITE, BLACK]] as const) {
+      const direction = Math.sign(src[0] - dest[0]);
+      let previous = dest[0]; // f = 0 이면 dest 그대로다.
+      let largestStep = 0;
+      for (let step = 1; step <= 512; step += 1) {
+        const value = step === 512 ? src[0] : centerMix(dest, src, step / 512, "pigment")[0]; // f = 1 이면 src 그대로다.
+        expect((value - previous) * direction).toBeGreaterThanOrEqual(0);
+        largestStep = Math.max(largestStep, Math.abs(value - previous));
+        previous = value;
+      }
+      // 실측 2(기존 보간은 1). 이음 구간이 없으면 양 끝에서 7 이 뛴다.
+      expect(largestStep).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("검정 선을 가로질러 문질러도 물감 비율이 1/64 에 못 미치는 붓 가장자리 줄은 rgb 방식과 같다", () => {
+    const w = 160;
+    const h = 120;
+    const lineArt = (): Uint8ClampedArray => fill(w, h, (x) => (x >= 76 && x < 84 ? BLACK : WHITE));
+    const points = [{ x: 40, y: 60 }, { x: 120, y: 60 }];
+    const rgb = lineArt();
+    smudgeStroke(rgb, w, h, points, 30, 0.45, { mixModel: "rgb" });
+    const pigment = lineArt();
+    smudgeStroke(pigment, w, h, points, 30, 0.45, { mixModel: "pigment" });
+    const untouched = lineArt();
+
+    // 도장 중심이 모두 y = 60 위에 있어 |dy| ≥ 25 줄은 어느 도장에서도 amount ≤ 0.45·(1 − 25/30)² = 0.0125 < 1/64 이고,
+    // 소스도 같은 줄에서 읽는다.
+    let compared = 0;
+    let touchedInk = 0;
+    for (let y = 0; y < h; y += 1) {
+      const dy = Math.abs(y - 60);
+      if (dy < 25 || dy >= 30) continue;
+      for (let x = 0; x < w; x += 1) {
+        expect(pixelAt(pigment, w, x, y)).toEqual(pixelAt(rgb, w, x, y));
+        compared += 1;
+        if (x >= 76 && x < 84 && pixelAt(rgb, w, x, y)[0] !== pixelAt(untouched, w, x, y)[0]) touchedInk += 1;
+      }
+    }
+    expect(compared).toBe(10 * w);
+    // 문지르기가 이 줄의 검정 선에 실제로 닿았다(실측 54 픽셀).
+    expect(touchedInk).toBeGreaterThan(20);
+    // 붓 안쪽 줄은 여전히 물감 방식이 다르다.
+    expect(Array.from(pigment)).not.toEqual(Array.from(rgb));
   });
 });
