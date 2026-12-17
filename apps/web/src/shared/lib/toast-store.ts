@@ -41,12 +41,39 @@ export const useToastStore = create<ToastState>()((set, get) => ({
   show: (message, options) => {
     const clean = message.trim();
     if (!clean) return 0;
+    const tone = options?.tone ?? "default";
+    // 오류는 읽고 다음 행동을 정할 시간이 필요해 성공보다 오래 남긴다.
+    const duration =
+      options?.durationMs ?? (tone === "error" ? 9000 : options?.action ? DEFAULT_DURATION * 2 : DEFAULT_DURATION);
+    // 같은 문구·톤 연타는 새로 쌓지 않고 기존 토스트의 타이머만 연장한다.
+    const existing = get().toasts.find((t) => t.message === clean && t.tone === tone && !t.action && !options?.action);
+    if (existing) {
+      const old = timers.get(existing.id);
+      if (old) globalThis.clearTimeout(old);
+      if (typeof globalThis.setTimeout === "function") {
+        timers.set(existing.id, globalThis.setTimeout(() => get().dismiss(existing.id), duration));
+      }
+      return existing.id;
+    }
     const id = nextId++;
-    const toast: Toast = { id, message: clean, tone: options?.tone ?? "default", action: options?.action };
-    set((s) => ({ toasts: [...s.toasts, toast].slice(-MAX_TOASTS) }));
+    const toast: Toast = { id, message: clean, tone, action: options?.action };
+    set((s) => {
+      const next = [...s.toasts, toast];
+      // 상한을 넘으면 오류·액션 토스트를 먼저 보호하고 나머지를 오래된 순으로 밀어낸다.
+      while (next.length > MAX_TOASTS) {
+        const dropAt = next.findIndex((t) => t.tone !== "error" && !t.action);
+        const [dropped] = next.splice(dropAt === -1 ? 0 : dropAt, 1);
+        const timer = timers.get(dropped.id);
+        if (timer) {
+          globalThis.clearTimeout(timer);
+          timers.delete(dropped.id);
+        }
+      }
+      return { toasts: next };
+    });
 
     if (typeof globalThis.setTimeout === "function") {
-      const timer = globalThis.setTimeout(() => get().dismiss(id), options?.durationMs ?? (options?.action ? DEFAULT_DURATION * 2 : DEFAULT_DURATION));
+      const timer = globalThis.setTimeout(() => get().dismiss(id), duration);
       timers.set(id, timer);
     }
     return id;
