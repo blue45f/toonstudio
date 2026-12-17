@@ -65,13 +65,15 @@ describe("회차 단가 모델", () => {
 });
 
 describe("신뢰 규정과 무료 진입 표시", () => {
-  it("확정 항목과 확정 필요 항목을 구분한다", () => {
+  it("사업 결정 항목이 전부 확정 상태다", () => {
     const byId = Object.fromEntries(TRUST_POLICY_ITEMS.map((item) => [item.id, item]));
-    expect(byId.training?.status).toBe("confirmed");
-    expect(byId["failure-refund"]?.status).toBe("confirmed");
-    expect(byId.commercial?.status).toBe("needs-decision");
-    expect(byId["credit-expiry"]?.status).toBe("needs-decision");
-    expect(byId["shutdown-export"]?.status).toBe("needs-decision");
+    for (const id of ["training", "failure-refund", "commercial", "credit-expiry", "shutdown-export", "market-split", "api-limits"]) {
+      expect(byId[id]?.status).toBe("confirmed");
+    }
+    expect(byId.commercial?.bodyKo).toContain("베타 기간이라 실결제가 없어요");
+    expect(byId["credit-expiry"]?.bodyKo).toContain("90일 이월");
+    expect(byId["shutdown-export"]?.bodyKo).toContain("180일");
+    expect(byId["market-split"]?.bodyKo).toContain("창작자 70%");
   });
 
   it("무료 진입 수치는 정책 정본에서 가져오고 결제는 꺼져 있다", () => {
@@ -83,11 +85,11 @@ describe("신뢰 규정과 무료 진입 표시", () => {
     expect(FREE_ENTRY_DISPLAY.paymentsEnabled).toBe(false);
   });
 
-  it("화면에 실측 전과 확정 필요를 그대로 보여준다", () => {
+  it("화면에 실측 전 표시를 그대로 보여주고 확정 필요는 없다", () => {
     render(createElement(MemoryRouter, null, createElement(TrustAndEpisodeCostSection)));
     expect(screen.getByText(/카드 등록 없이 시작해요/u)).toBeTruthy();
     expect(screen.getByText(/실측 전 모델값/u)).toBeTruthy();
-    expect(screen.getAllByText("확정 필요").length).toBe(3);
+    expect(screen.queryAllByText("확정 필요").length).toBe(0);
     expect(screen.getByText("330C")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "100컷" }));
     expect(screen.getByText("810C")).toBeTruthy();
