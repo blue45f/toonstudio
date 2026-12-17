@@ -221,6 +221,16 @@ describe("Cloudflare static response rules", () => {
     expect(rendered.match(/! Cache-Control/gu)).toHaveLength(1);
   });
 
+  it("does not cache the stable Vite release metadata or manifest at the browser or CDN", () => {
+    // A stale manifest must not outlive the HTML and SW from its Worker version.
+    const headers = readFileSync("apps/web/public/_headers", "utf8");
+    for (const sidecar of ["/.vite/build-meta.json", "/.vite/manifest.json"]) {
+      expect(headers).toContain(`${sidecar}\n  Cache-Control: no-store\n  CDN-Cache-Control: no-store\n`);
+    }
+    const hashedAssetsRule = headers.split("\n\n").find((rule) => rule.startsWith("/assets/*\n"));
+    expect(hashedAssetsRule).toContain("Cache-Control: public, max-age=31536000, immutable");
+  });
+
   it("gives the catalog manifests and wildcard *manifest*.json paths a single revalidating Cache-Control in production rules", () => {
     const headers = readFileSync("apps/web/public/_headers", "utf8");
     for (const manifest of [
