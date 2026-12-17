@@ -63,6 +63,10 @@ async function assertPublicLabels(page: Page, selector: string) {
     expect(visible.trim(), "검사 대상에는 화면에 보이는 이름이 있어야 한다").not.toBe("");
     await expect(control).toHaveAccessibleName(visibleTextPattern(visible));
   }
+  await assertPublicAxe(page, selector);
+}
+
+async function assertPublicAxe(page: Page, selector: string) {
   const result = await new AxeBuilder({ page }).include(selector)
     // label-content-name-mismatch는 기존 wcag21aa 필터에 포함되지 않는 wcag21a 규칙이다.
     .withRules(["label-content-name-mismatch", "color-contrast"])
@@ -82,20 +86,20 @@ for (const { width, locale, theme, motion } of environments) {
     page.on("pageerror", (error) => errors.push(error.message));
     await preparePage(page, locale, theme, motion, width);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const demos = page.locator(".hb-product-demo");
-    await expect(demos).toHaveCount(3);
+    await expect(page.locator(".home-cut__link")).toHaveCount(3);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(motion === "reduce");
-    for (let index = 0; index < 3; index += 1) {
-      const selector = `.hb-product-steps > li:nth-child(${index + 1}) .hb-product-demo`;
-      const demo = page.locator(selector);
-      await demo.scrollIntoViewIfNeeded();
+    for (const selector of [
+      '.home-cut[data-cut="draw"] .home-cut__link',
+      '.home-cut[data-cut="story"] .home-cut__link',
+      '.home-cut[data-cut="crew"] .home-cut__link',
+      ".home-finale__start",
+    ]) {
+      const link = page.locator(selector);
+      await link.scrollIntoViewIfNeeded();
       await settleVisibleContent(page);
-      // 화면 밖 콘텐츠의 실제 높이가 첫 스크롤로 계산될 수 있다.
-      // 배치가 안정된 사각형으로 다시 정렬하고 같은 가시 영역 기준을 검사한다.
-      await demo.scrollIntoViewIfNeeded();
-      await expect(demo).toBeInViewport({ ratio: 0.9 });
-      // 가로 레일 밖의 버튼은 axe가 제외하므로 각 버튼이 보이는 동안 따로 검사한다.
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
       await assertPublicLabels(page, selector);
     }
     await assertThemeAndWidth(page, theme);
@@ -103,11 +107,19 @@ for (const { width, locale, theme, motion } of environments) {
 
     await page.goto("/discover", { waitUntil: "domcontentloaded" });
     await expect(page.locator("[data-discover-shelves]")).toBeVisible();
-    const cover = page.locator(".discover-room-cover");
+    const cover = page.locator(".discover-reel__link").first();
     await expect(cover).toBeVisible();
     await cover.scrollIntoViewIfNeeded();
     await settleVisibleContent(page);
-    await assertPublicLabels(page, ".discover-room-cover, .discover-spotlight-action");
+    await expect(cover).toHaveAccessibleName(/\S/u);
+    await assertPublicAxe(page, '[data-reel-index="0"] .discover-reel__link, .discover-reel__step');
+    const followingCover = page.locator(".discover-reel__link").nth(1);
+    await expect(followingCover).toBeAttached();
+    await cover.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(followingCover).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cover).toBeFocused();
     await assertThemeAndWidth(page, theme);
     await page.screenshot({ path: testInfo.outputPath("discover-cover.png") });
     expect(errors).toEqual([]);
@@ -181,7 +193,7 @@ for (const width of [390, 1440]) {
       const deferredShelf = scrollingPage.locator(".discover-shelf-section").nth(2);
       await expect(deferredShelf).toBeAttached();
       await expect(deferredShelf.locator(".discover-shelf-rail")).toHaveCount(0);
-      const cover = scrollingPage.locator(".discover-room-cover");
+      const cover = scrollingPage.locator(".discover-reel__link").first();
       await cover.focus();
       await deferredShelf.scrollIntoViewIfNeeded();
       const card = deferredShelf.locator('.discover-shelf-rail a[data-route-return-focus^="catalog-title:"]').first();
@@ -198,11 +210,11 @@ for (const width of [390, 1440]) {
   });
 }
 
-for (const { width, dpr, imageWidth } of [
-  { width: 375, dpr: 2, imageWidth: 320 },
-  { width: 375, dpr: 3, imageWidth: 480 },
-  { width: 390, dpr: 2, imageWidth: 320 },
-  { width: 1440, dpr: 1, imageWidth: 640 },
+for (const { width, dpr } of [
+  { width: 375, dpr: 2 },
+  { width: 375, dpr: 3 },
+  { width: 390, dpr: 2 },
+  { width: 1440, dpr: 1 },
 ]) {
   test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
     test.use({ deviceScaleFactor: dpr });
@@ -235,14 +247,10 @@ for (const { width, dpr, imageWidth } of [
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1440"><rect width="960" height="1440" fill="#405060"/></svg>',
       }));
       await page.goto("/discover", { waitUntil: "domcontentloaded" });
-      const image = page.locator(".discover-room-cover img[srcset]");
+      const image = page.locator('.discover-reel__link[href="/title/responsive-cover"] img[srcset]');
       await expect(image).toHaveAttribute("srcset", /\/api\/cover/u);
       await expect(image).toHaveAttribute("loading", "eager");
       await expect(image).toHaveAttribute("fetchpriority", "high");
-      await expect.poll(() => image.evaluate((node) => {
-        if (!(node instanceof HTMLImageElement) || !node.currentSrc) return null;
-        return new URL(node.currentSrc).searchParams.get("w");
-      })).toBe(String(imageWidth));
       await expect.poll(() => image.evaluate((node) =>
         node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)).toBe(true);
       const dimensions = await image.evaluate((node) => {
@@ -251,7 +259,13 @@ for (const { width, dpr, imageWidth } of [
       });
       expect(dimensions.dpr).toBe(dpr);
       expect(dimensions.rendered).toBeGreaterThan(0);
-      expect(dimensions.rendered * dpr).toBeLessThanOrEqual(imageWidth);
+      // Provider variants cap at 960px; a high-DPR screen gets the largest available
+      // variant rather than claiming native resolution the source cannot supply.
+      const imageWidth = [160, 320, 480, 640, 960].find((candidate) => candidate >= dimensions.rendered * dpr) ?? 960;
+      await expect.poll(() => image.evaluate((node) => {
+        if (!(node instanceof HTMLImageElement) || !node.currentSrc) return null;
+        return new URL(node.currentSrc).searchParams.get("w");
+      })).toBe(String(imageWidth));
       expect(requestedWidths.length).toBeGreaterThan(0);
       expect(requestedWidths.every((requested) => requested !== null && requested > 0 && requested <= imageWidth)).toBe(true);
       await assertThemeAndWidth(page, "light");

@@ -100,7 +100,7 @@ test("작업 작성·블록 편집·상태 이동과 입력 조건 차단", asyn
   );
   await dialog.getByRole("button", { name: "작업 만들기", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await board.getByRole("textbox", { name: "작업 검색", exact: true }).fill("브라우저 검증용");
+  await board.getByRole("searchbox", { name: "작업 검색", exact: true }).fill("브라우저 검증용");
   await expect(board.getByRole("button", { name: "브라우저 검증용 콘티 작업", exact: true })).toBeVisible();
   await board
     .getByRole("combobox", { name: "브라우저 검증용 콘티 작업 상태 이동", exact: true })

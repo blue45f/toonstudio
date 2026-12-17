@@ -1,8 +1,5 @@
 import { Check } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
-import { useT } from "@/shared/lib/i18n";
-
-import "../studio-brush-canvas-status-i18n";
 import {
   auditPaletteLuminanceContrast,
   simulateColorVisionHex,
@@ -10,15 +7,15 @@ import {
 } from "./oklch-colorblind-softproof";
 
 /** One Tab stop per color set. Arrow navigation never applies a color. */
-export function StudioColorSwatches({ title, colors, value, onChoose, softProofMode = "none", showContrastAudit = false }: {
+export function StudioColorSwatches({ title, colors, value, onChoose, softProofMode = "none", showContrastAudit = false, emptyMessage }: {
   readonly title: string;
   readonly colors: readonly string[];
   readonly value: string;
   readonly onChoose: (color: string) => void;
   readonly softProofMode?: ColorVisionSoftProofMode;
   readonly showContrastAudit?: boolean;
+  readonly emptyMessage?: string;
 }) {
-  const t = useT();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState<string | null>(null);
@@ -63,6 +60,6 @@ export function StudioColorSwatches({ title, colors, value, onChoose, softProofM
         명도 대비 최소 {contrastAudit.minWcagRatio}:1 · 밝기 차이 {contrastAudit.minOklchDeltaL}
         {contrastAudit.warningKo ? ` — ${contrastAudit.warningKo}` : " · 색약 3종 변별 양호"}
       </p> : null}
-    </> : <p className="text-xs leading-relaxed text-fg-2">{title === "최근 선택 색" ? t("studio.brushCanvasStatus.color.swatchesRecentEmpty", "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요.") : `${title}에 표시할 색상이 아직 없어요.`}</p>}
+    </> : <p className="text-xs leading-relaxed text-fg-2">{emptyMessage ?? `${title}에 표시할 색상이 아직 없어요.`}</p>}
   </section>;
 }

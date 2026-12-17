@@ -111,8 +111,8 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
       if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.paletteSaveFailed", "팔레트를 저장하지 못했어요. 다시 시도해 주세요."));
     } finally { saveRef.current = false; if (aliveRef.current) setSaving(false); }
   };
-  const swatches = (title: string, colors: readonly string[]) => <StudioColorSwatches
-    key={title} title={title} colors={colors} value={session.color} onChoose={choose} />;
+  const swatches = (title: string, colors: readonly string[], emptyMessage?: string) => <StudioColorSwatches
+    key={title} title={title} colors={colors} value={session.color} onChoose={choose} emptyMessage={emptyMessage} />;
 
   return <div role="presentation" data-studio-color-editor="true" data-studio-shortcut-boundary="true"
     data-studio-color-editor-compact={compact || undefined} className="space-y-3 text-[13px]"
@@ -187,7 +187,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
     </div>
     <div id={`${id}-panel-palettes`} role="tabpanel" aria-labelledby={`${id}-tab-palettes`} hidden={tab !== "palettes"} className="space-y-3">
       {tab === "palettes" ? <>
-        {swatches("문서 사용 색", authored)}
+        {swatches("문서 사용 색", authored, t("studio.brushCanvasStatus.color.swatchesAuthoredEmpty", "이 원고에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요."))}
         <details className="rounded-lg border border-line p-2">
           <summary className="min-h-9 cursor-pointer text-xs font-semibold">추천 팔레트</summary>
           {paletteFailure ? <p role="alert" className="text-xs text-warn">{t("studio.brushCanvasStatus.color.paletteLoadFailed", "추천 팔레트를 불러오지 못했어요.")} <button type="button" className={button} onClick={() => setPaletteRetry((value) => value + 1)}>{t("studio.brushCanvasStatus.color.reload", "다시 불러오기")}</button></p>
@@ -292,7 +292,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
       {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지돼요.</p> : null}
       {error && session.valid ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
     </div>
-    {historyStatus === "loading" && recent.length === 0 ? null : swatches("최근 선택 색", recent)}
+    {historyStatus === "loading" && recent.length === 0 ? null : swatches("최근 선택 색", recent, t("studio.brushCanvasStatus.color.swatchesRecentEmpty", "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요."))}
     {historyStatus === "loading" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentLoading", "최근 색을 불러오는 중…")}</p>
       : historyStatus === "saving" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentSaving", "최근 색 저장 중…")}</p>
         : historyStatus === "session-only" ? <div className="space-y-2 rounded-lg border border-line p-2">

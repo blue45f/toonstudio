@@ -71,7 +71,7 @@ afterEach(async () => {
 describe("제작 팀 작업 보드", () => {
   it("검색과 목록 전환으로 작업을 찾는다", () => {
     mount();
-    fireEvent.change(screen.getByRole("textbox", { name: "작업 검색" }), { target: { value: "콘티" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "콘티" } });
     expect(screen.getByTestId("production-card-board-ready")).toBeTruthy();
     expect(screen.queryByTestId("production-card-board-draft")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
@@ -117,7 +117,7 @@ describe("제작 팀 작업 보드", () => {
   it("필터 변경 후 보이지 않는 작업을 함께 이동하지 않는다", () => {
     mount();
     fireEvent.click(screen.getByRole("checkbox", { name: "콘티 작업 선택" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "작업 검색" }), { target: { value: "배경" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "배경" } });
     expect((screen.getByRole("button", { name: "선택 작업 이동" }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("블록 설명과 우선순위를 포함한 작업을 생성한다", async () => {
@@ -388,7 +388,7 @@ it("검색 필터를 초기화해도 사용자의 열 배치와 접힘을 유지
   fireEvent.click(screen.getByText("보드 열 맞춤 설정"));
   fireEvent.click(screen.getByRole("button", { name: "제작 중 열 앞으로" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "검수" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "작업 검색" }), { target: { value: "콘티" } });
+  fireEvent.change(screen.getByRole("searchbox", { name: "작업 검색" }), { target: { value: "콘티" } });
   fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
   expect(screen.getByTestId("production-card-board-draft")).toBeTruthy();
   expect(document.querySelector<HTMLElement>("[data-production-drop-column]")?.dataset.productionDropColumn).toBe("working");

@@ -13,6 +13,9 @@ import { armTitleCoverTransition, canUseSafeCoverViewTransition } from "@/shared
 import type { DiscoverHomeSnapshot } from "./discover-home";
 import { pickDiscoverReel } from "./discover-reel-pick";
 
+// Match the full-width mobile track and the desktop 3:4 slide in discover-cover-reel.css.
+const REEL_POSTER_SIZES = "(min-width: 48rem) min(calc(75svh - 10.125rem), 34.5rem), (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 2rem)";
+
 function ReelSlide({ title, index, onStep }: {
   readonly title: Title;
   readonly index: number;
@@ -34,10 +37,9 @@ function ReelSlide({ title, index, onStep }: {
         data-route-return-focus={`catalog-title:${title.id}`}
         onClick={() => armTitleCoverTransition(posterRef.current, title.slug)}
         className="discover-reel__link"
-        aria-label={title.title}
       >
         <div ref={posterRef} className="discover-reel__poster">
-          <TitlePoster title={title} size="hero" priority={index === 0} titleAs="div" unframed />
+          <TitlePoster title={title} size="hero" priority={index === 0} titleAs="div" unframed sizes={REEL_POSTER_SIZES} />
         </div>
       </Link>
     </li>

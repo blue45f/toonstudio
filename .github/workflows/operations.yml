@@ -443,6 +443,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/operations.yml
+            /.github/ci/operations.suites.json
+            /scripts/lib/ci-suite-source.mjs
             /scripts/run-onpod-admin-readonly-audit.mjs
             /scripts/run-onpod-admin-readonly-audit.test.mjs
             /scripts/onpod-admin-db-audit-payload.mjs
