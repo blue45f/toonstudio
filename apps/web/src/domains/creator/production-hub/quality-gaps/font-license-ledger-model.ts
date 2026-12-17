@@ -173,7 +173,7 @@ export function evaluateFontUsages(
   for (const record of ledger.records) {
     if (!recordByFontId.has(record.fontId)) recordByFontId.set(record.fontId, record);
   }
-  const results: FontUsageResult[] = [...usesByFont.entries()].map(([fontId, useSet]) => {
+  const results = [...usesByFont.entries()].map(([fontId, useSet]): FontUsageResult => {
     const intendedUses = FONT_USE_KINDS.filter((use) => useSet.has(use));
     const record = recordByFontId.get(fontId) ?? null;
     if (intendedUses.length === 0) {
