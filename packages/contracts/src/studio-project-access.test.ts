@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canStudioProjectRoleSeeComment,
+  countBillableStudioProjectSeats,
   resolveStudioProjectAccess,
   studioProjectPermissionsForRole,
+  studioProjectRoleBilling,
 } from "./studio-project-access";
 
 const member = (role: string, status = "active", expiresAt: string | null = null) => ({
@@ -84,5 +87,31 @@ describe("팀 공유 프로젝트 권한", () => {
   it("역할별 권한 표는 판정 결과와 같다", () => {
     expect(studioProjectPermissionsForRole("editor").decideReview).toBe(false);
     expect(studioProjectPermissionsForRole("reviewer").writeDocuments).toBe(false);
+  });
+
+  it("검토·게스트는 좌석·크레딧 과금 대상이 아니다", () => {
+    expect(studioProjectRoleBilling("reviewer")).toEqual({
+      billableSeat: false,
+      canSpendCredits: false,
+    });
+    expect(studioProjectRoleBilling("guest").billableSeat).toBe(false);
+    expect(
+      countBillableStudioProjectSeats({
+        includeOwner: true,
+        members: [
+          { role: "editor", status: "active" },
+          { role: "reviewer", status: "active" },
+          { role: "guest", status: "active" },
+          { role: "editor", status: "pending" },
+        ],
+      }),
+    ).toBe(2);
+  });
+
+  it("내부 댓글은 게스트에게 보이지 않고 외부 댓글은 보인다", () => {
+    expect(canStudioProjectRoleSeeComment("guest", "internal")).toBe(false);
+    expect(canStudioProjectRoleSeeComment("guest", "external")).toBe(true);
+    expect(canStudioProjectRoleSeeComment("reviewer", "internal")).toBe(true);
+    expect(canStudioProjectRoleSeeComment(null, "external")).toBe(false);
   });
 });

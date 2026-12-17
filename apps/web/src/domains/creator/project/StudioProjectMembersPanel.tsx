@@ -9,6 +9,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   STUDIO_PROJECT_ROLE_LABELS,
+  countBillableStudioProjectSeats,
+  studioProjectRoleBilling,
   type StudioProjectAssignableRole,
 } from "@toonstudio/contracts/studio-project-access";
 
@@ -192,8 +194,8 @@ export function StudioProjectMembersPanel(
               }
             >
               <option value="editor">편집 — 문서 작성</option>
-              <option value="reviewer">검토 — 승인·수정 요청</option>
-              <option value="guest">게스트 — 기간 한정 검토</option>
+              <option value="reviewer">검토 — 승인·수정 요청 · 좌석 무료</option>
+              <option value="guest">게스트 — 기간 한정 검토 · 좌석 무료</option>
             </select>
           </label>
           {role === "guest" ? (
@@ -220,6 +222,11 @@ export function StudioProjectMembersPanel(
         </form>
       ) : null}
 
+      <p className="text-xs text-fg-2">
+        유료 좌석 {countBillableStudioProjectSeats({ includeOwner: true, members })}석
+        · 검토·게스트는 좌석과 생성 크레딧 과금 대상이 아니에요.
+      </p>
+
       {members.length > 0 ? (
         <ul className="space-y-1.5">
           {members.map((member) => (
@@ -234,6 +241,9 @@ export function StudioProjectMembersPanel(
                 {member.expiresAt
                   ? ` · ${new Date(member.expiresAt).toLocaleDateString("ko-KR")}까지`
                   : ""}
+                {studioProjectRoleBilling(member.role).billableSeat
+                  ? " · 유료 좌석"
+                  : " · 좌석 무료"}
               </span>
               {access?.permissions.manageMembers &&
               member.status !== "revoked" ? (

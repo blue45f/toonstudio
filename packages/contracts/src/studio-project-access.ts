@@ -238,3 +238,62 @@ export const SaveStudioProjectMemberSchema = z
 export type SaveStudioProjectMember = z.infer<
   typeof SaveStudioProjectMemberSchema
 >;
+
+/**
+ * 검토자 무료 과금 설계.
+ *
+ * 검토·게스트는 좌석 과금 대상이 아니고 생성 크레딧을 쓰지 않는다.
+ * 외부 검토자를 초대할 때 좌석 비용이 붙으면 승인 중심 흐름 자체가
+ * 막히기 때문이다. 실결제 연결은 하지 않으며, 이 모델은 좌석 수 계산과
+ * 화면 표시의 단일 기준이다.
+ */
+export interface StudioProjectRoleBilling {
+  /** 유료 좌석으로 세는가. */
+  readonly billableSeat: boolean;
+  /** 생성 크레딧을 쓸 수 있는가. */
+  readonly canSpendCredits: boolean;
+}
+
+export const STUDIO_PROJECT_ROLE_BILLING: Readonly<
+  Record<StudioProjectRole, StudioProjectRoleBilling>
+> = {
+  owner: Object.freeze({ billableSeat: true, canSpendCredits: true }),
+  editor: Object.freeze({ billableSeat: true, canSpendCredits: true }),
+  reviewer: Object.freeze({ billableSeat: false, canSpendCredits: false }),
+  guest: Object.freeze({ billableSeat: false, canSpendCredits: false }),
+};
+
+export function studioProjectRoleBilling(
+  role: StudioProjectRole,
+): StudioProjectRoleBilling {
+  return STUDIO_PROJECT_ROLE_BILLING[role];
+}
+
+/** 활성 멤버 중 유료 좌석 수. 소유자는 멤버 행이 없어 따로 센다. */
+export function countBillableStudioProjectSeats(input: {
+  readonly includeOwner: boolean;
+  readonly members: readonly {
+    readonly role: unknown;
+    readonly status: unknown;
+  }[];
+}): number {
+  let seats = input.includeOwner ? 1 : 0;
+  for (const member of input.members) {
+    const role = normalizeStudioProjectAssignableRole(member.role);
+    if (!role || member.status !== "active") continue;
+    if (STUDIO_PROJECT_ROLE_BILLING[role].billableSeat) seats += 1;
+  }
+  return seats;
+}
+
+/** 내부 댓글은 팀(소유자·편집·검토)만, 외부 댓글은 게스트까지 본다. */
+export type StudioCommentVisibility = "internal" | "external";
+
+export function canStudioProjectRoleSeeComment(
+  role: StudioProjectRole | null,
+  visibility: StudioCommentVisibility,
+): boolean {
+  if (!role) return false;
+  if (visibility === "external") return true;
+  return role !== "guest";
+}
