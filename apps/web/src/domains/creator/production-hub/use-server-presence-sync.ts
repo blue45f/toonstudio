@@ -53,8 +53,10 @@ export function useServerPresenceSync(options: {
     if (!enabled) return;
     const transport = createPresenceTransport(projectId, (path, body) => api.post(path, body));
     let stopped = false;
+    let sequence = 0;
 
     const roundTrip = async (leaving: boolean) => {
+      const mine = ++sequence;
       const local = bridgeRef.current.readLocal();
       const request: PresenceSyncRequest = {
         episodeId,
@@ -66,7 +68,9 @@ export function useServerPresenceSync(options: {
       };
       try {
         const snapshot = await transport.sync(request);
-        if (stopped || leaving) return;
+        // 주기보다 응답이 느리면 왕복이 겹친다. 늦게 도착한 옛 스냅샷이
+        // 이미 반영한 최신 상태를 되돌리지 않게 최신 왕복만 반영한다.
+        if (stopped || leaving || mine !== sequence) return;
         const current = bridgeRef.current.readLocal();
         bridgeRef.current.applyMerged(applyPresenceSnapshot({
           localPresence: current.presence,

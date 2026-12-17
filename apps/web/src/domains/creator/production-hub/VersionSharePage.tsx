@@ -9,7 +9,7 @@ import {
   PencilLine,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -120,16 +120,26 @@ export function VersionSharePage() {
     }
   }, []);
 
+  // 토큰이 바뀌거나 새 확인이 시작되면 이전 요청의 늦은 응답이 최신 화면을
+  // 덮지 않게 세대 토큰으로 가린다. submitting 해제도 최신 요청만 한다.
+  const loadGeneration = useRef(0);
   const load = useCallback((withPassword?: string) => {
+    const generation = ++loadGeneration.current;
     if (!token) {
       setState({ kind: "blocked", status: "not_found" });
       return;
     }
     setSubmitting(true);
     resolveVersionShare(token, withPassword)
-      .then(applyResolution)
-      .catch(() => setState({ kind: "error" }))
-      .finally(() => setSubmitting(false));
+      .then((resolution) => {
+        if (loadGeneration.current === generation) applyResolution(resolution);
+      })
+      .catch(() => {
+        if (loadGeneration.current === generation) setState({ kind: "error" });
+      })
+      .finally(() => {
+        if (loadGeneration.current === generation) setSubmitting(false);
+      });
   }, [applyResolution, token]);
 
   useEffect(() => {

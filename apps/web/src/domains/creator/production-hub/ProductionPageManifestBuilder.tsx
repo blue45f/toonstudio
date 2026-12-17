@@ -14,7 +14,7 @@ import {
   Replace,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -105,6 +105,15 @@ export function ProductionPageManifestBuilder({
   const [busy, setBusy] = useState<"load" | "download" | "import" | null>(null);
   const [progress, setProgress] = useState(0);
   const [lastArchive, setLastArchive] = useState<ProductionPageManifestArchiveResult | null>(null);
+  // 비동기 작업이 끝났을 때 화면이 아직 있는지, 원본이 그대로인지 확인한다.
+  // 언마운트 뒤 다운로드·편집기 이동이 뒤늦게 실행되면 안 된다.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  const sourceIdRef = useRef<string | null>(null);
+  sourceIdRef.current = source?.id ?? null;
 
   useEffect(() => {
     if (selectedIndex >= pages.length && pages.length > 0) setSelectedIndex(pages.length - 1);
@@ -148,8 +157,14 @@ export function ProductionPageManifestBuilder({
     setBusy("load");
     setProgress(0);
     setNotice("");
+    const requestedSourceId = source.id;
     try {
       const all = await collectProductionReviewManifestPages(source, { translate: modelTranslate });
+      if (!mountedRef.current) return;
+      if (sourceIdRef.current !== requestedSourceId) {
+        setNotice(t("productionHub.pageManifest.loadStale", "불러오는 동안 원본 검수본이 바뀌어 결과를 버렸어요. 다시 불러와 주세요."));
+        return;
+      }
       setPages(all);
       setBaseline(all);
       setSelectedIndex(0);
@@ -177,6 +192,7 @@ export function ProductionPageManifestBuilder({
         translate: modelTranslate,
         onProgress: ({ completedFiles, totalFiles }) => setProgress(Math.round((completedFiles / Math.max(1, totalFiles)) * 100)),
       });
+      if (!mountedRef.current) return;
       setLastArchive(result);
       if (mode === "download") {
         downloadProductionPageManifestArchive(result);
@@ -211,7 +227,7 @@ export function ProductionPageManifestBuilder({
     <div className="mt-5 grid gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
         <label className="text-xs font-bold text-fg-2">{hubText("페이지를 가져올 고정 검수본")}
-          <select value={source?.id ?? ""} disabled={invalidExplicitSource} onChange={(event) => { const next = new URLSearchParams(params); next.set("builderSourceReview", event.target.value); setParams(next, { replace: true }); }} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg">
+          <select value={source?.id ?? ""} disabled={invalidExplicitSource || Boolean(busy)} onChange={(event) => { const next = new URLSearchParams(params); next.set("builderSourceReview", event.target.value); setParams(next, { replace: true }); }} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg">
             <option value="" disabled>{hubText("검수본 선택")}</option>
             {compatibleCandidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.episodeLabel} · {candidate.processLabel} · {candidate.review.title}</option>)}
           </select>
@@ -231,14 +247,14 @@ export function ProductionPageManifestBuilder({
             return <article key={item.sha256} className="rounded-xl border border-line bg-card p-2">
               <StudioReviewImage preview={item} label={formatI18nTemplate(hubText("{v0}페이지"), { v0: item.ordinal + 1 })} className="block h-32 w-full rounded-lg object-contain" figureClassName="" />
               <p className="mt-2 text-xs font-bold text-fg">{formatI18nTemplate(hubText("{v0}페이지"), { v0: item.ordinal + 1 })}</p>
-              <div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("추가")}</button><button type="button" onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("선택 위치 교체")}</button></div>
+              <div className="mt-2 flex flex-wrap gap-1"><button type="button" disabled={Boolean(busy)} onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("추가")}</button><button type="button" disabled={Boolean(busy)} onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("선택 위치 교체")}</button></div>
             </article>;
           })}
         </div> : preview.result && !preview.result.ok ? <p className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2" role="alert">{t("productionHub.pageManifest.pagesUnavailable", "현재 계정에서 이 고정 검수본의 페이지를 사용할 수 없어요.")}</p> : null}
       </div>
 
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-fg">{formatI18nTemplate(hubText("새 페이지 구성 · {v0}장"), { v0: pages.length })}</h3><p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(hubText("선택 위치 {v0}"), { v0: pages.length ? formatI18nTemplate(hubText("{v0}번째"), { v0: selectedIndex + 1 }) : hubText("없음") })}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice(hubText("구성을 비웠어요.")); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" />{" "}{hubText("전체 비우기")}</button> : null}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-fg">{formatI18nTemplate(hubText("새 페이지 구성 · {v0}장"), { v0: pages.length })}</h3><p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(hubText("선택 위치 {v0}"), { v0: pages.length ? formatI18nTemplate(hubText("{v0}번째"), { v0: selectedIndex + 1 }) : hubText("없음") })}</p></div>{pages.length ? <button type="button" disabled={Boolean(busy)} onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice(hubText("구성을 비웠어요.")); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" />{" "}{hubText("전체 비우기")}</button> : null}</div>
         {baseline.length > 0 ? <div className="mt-3 flex flex-wrap gap-2" aria-label={hubText("페이지 구성 변경 요약")}>
           {(["reused", "changed", "new", "duplicate", "missing"] as const).map((state) => <span key={state} className={cn("inline-flex min-h-7 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{STATE_LABELS[state]} {summary[state]}</span>)}
         </div> : null}
@@ -250,7 +266,7 @@ export function ProductionPageManifestBuilder({
               <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-xs font-bold text-fg">{index + 1}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-fg">{formatI18nTemplate(hubText("원본 {v0}페이지 · {v1}"), { v0: page.sourceOrdinal + 1, v1: page.sourceReviewId })}</span><span className="mt-0.5 block truncate text-xs text-fg-3">{page.sha256.slice(0, 12)}… · {(page.byteLength / 1024).toFixed(1)} KB</span></span>
               <span className={cn("inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{state === "reused" ? <Check className="mr-1 size-3" aria-hidden="true" /> : null}{STATE_LABELS[state]}</span>
-            </button><div className="mt-1 flex justify-end gap-1"><button type="button" disabled={index === 0} onClick={() => setPages(moveProductionManifestPage(pages, index, index - 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 위로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowUp className="size-4" aria-hidden="true" /></button><button type="button" disabled={index === pages.length - 1} onClick={() => setPages(moveProductionManifestPage(pages, index, index + 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 아래로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowDown className="size-4" aria-hidden="true" /></button><button type="button" onClick={() => setPages(removeProductionManifestPage(pages, index))} aria-label={formatI18nTemplate(hubText("{v0}페이지 제거"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-bad"><Trash2 className="size-4" aria-hidden="true" /></button></div></li>;
+            </button><div className="mt-1 flex justify-end gap-1"><button type="button" disabled={index === 0 || Boolean(busy)} onClick={() => setPages(moveProductionManifestPage(pages, index, index - 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 위로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowUp className="size-4" aria-hidden="true" /></button><button type="button" disabled={index === pages.length - 1 || Boolean(busy)} onClick={() => setPages(moveProductionManifestPage(pages, index, index + 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 아래로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowDown className="size-4" aria-hidden="true" /></button><button type="button" disabled={Boolean(busy)} onClick={() => setPages(removeProductionManifestPage(pages, index))} aria-label={formatI18nTemplate(hubText("{v0}페이지 제거"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-bad"><Trash2 className="size-4" aria-hidden="true" /></button></div></li>;
           })}
         </ol>}
         {busy ? <div className="mt-4 rounded-xl border border-accent/30 bg-accent-soft/20 p-3 text-xs text-fg-2" role="status"><LoaderCircle className="mr-2 inline size-4 animate-spin text-accent" aria-hidden="true" /> {busy === "load" ? hubText("고정 검수본의 전체 페이지 목록을 확인하는 중…") : formatI18nTemplate(hubText("페이지 바이트·SHA-256 검증 및 archive 구성 중 · {v0}%"), { v0: progress })}</div> : null}

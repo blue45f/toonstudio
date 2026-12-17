@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import {
   listProductionManuscriptSnapshots,
   mergeProductionManuscriptSnapshots,
+  updateProductionManuscriptSnapshotMemo,
   type ProductionManuscriptSnapshot,
 } from "./production-manuscript-snapshots";
 import {
@@ -112,6 +113,7 @@ export interface ManuscriptVersionShareSyncResult {
 }
 
 const inFlight = new Map<string, Promise<ManuscriptVersionShareSyncResult | null>>();
+const trailing = new Map<string, Promise<ManuscriptVersionShareSyncResult | null>>();
 
 async function runSync(
   artifactId: string,
@@ -215,12 +217,24 @@ async function runSync(
 
   markMigrated(artifactId);
 
-  const mergedSnapshots = mergeProductionManuscriptSnapshots(
+  // 동기화가 도는 동안 바꾼 메모는 병합 전에 잡아 둔다. 서버 값으로 덮은 뒤에는
+  // 그 변경 자체가 사라져 후행 동기화가 밀어 넣을 것도 남지 않는다.
+  const memoEditsDuringSync = listProductionManuscriptSnapshots(artifactId)
+    .filter((current) => {
+      const captured = localSnapshotById.get(current.id);
+      return captured !== undefined && current.memo !== captured.memo;
+    });
+  let mergedSnapshots = mergeProductionManuscriptSnapshots(
     artifactId,
     serverSnapshots
       .map(serverSnapshotToLocal)
       .filter((snapshot): snapshot is ProductionManuscriptSnapshot => snapshot !== null),
   );
+  for (const edited of memoEditsDuringSync) {
+    if (mergedSnapshots.find((snapshot) => snapshot.id === edited.id)?.memo !== edited.memo) {
+      mergedSnapshots = updateProductionManuscriptSnapshotMemo(artifactId, edited.id, edited.memo);
+    }
+  }
   const mergedLinks = mergeVersionShareLinks(
     artifactId,
     [...serverShareById.values()].map(serverShareToLocal),
@@ -228,17 +242,31 @@ async function runSync(
   return { snapshots: mergedSnapshots, links: mergedLinks };
 }
 
-/** 아티팩트 단위 동기화. 동시 호출은 하나로 합친다. 서버에 닿지 않으면 null. */
+/** 아티팩트 단위 동기화. 동시 호출은 후행 재실행 하나로 합친다. 서버에 닿지 않으면 null. */
 export function syncManuscriptVersionShare(
   artifactId: string,
 ): Promise<ManuscriptVersionShareSyncResult | null> {
   const pending = inFlight.get(artifactId);
-  if (pending) return pending;
-  const promise = runSync(artifactId).finally(() => {
-    inFlight.delete(artifactId);
-  });
-  inFlight.set(artifactId, promise);
-  return promise;
+  if (!pending) {
+    const promise = runSync(artifactId).finally(() => {
+      inFlight.delete(artifactId);
+    });
+    inFlight.set(artifactId, promise);
+    return promise;
+  }
+  // 진행 중인 동기화에 그냥 합류하면, 그 동기화가 로컬을 읽은 뒤에 생긴 변경
+  // (링크 발급·회수·메모)은 서버에 닿지 않은 채 끝난다. 후행 동기화를 한 번
+  // 예약해 그 변경까지 반드시 전파한다.
+  let queued = trailing.get(artifactId);
+  if (!queued) {
+    const rerun = () => {
+      trailing.delete(artifactId);
+      return syncManuscriptVersionShare(artifactId);
+    };
+    queued = pending.then(rerun, rerun);
+    trailing.set(artifactId, queued);
+  }
+  return queued;
 }
 
 /**

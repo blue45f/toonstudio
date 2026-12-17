@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createProductionManuscriptSnapshot,
   listProductionManuscriptSnapshots,
+  updateProductionManuscriptSnapshotMemo,
   mergeProductionManuscriptSnapshots,
 } from "./production-manuscript-snapshots";
 import {
@@ -271,5 +272,94 @@ describe("syncManuscriptVersionShare", () => {
     await syncManuscriptVersionShare(ARTIFACT);
     expect(createSnapshot).toHaveBeenCalled();
     expect(createShare).not.toHaveBeenCalled();
+  });
+});
+
+describe("동기화 중 변경 경합", () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((res) => { resolve = res; });
+    return { promise, resolve };
+  }
+
+  it("동기화가 도는 동안 만든 스냅샷·링크는 후행 동기화가 서버로 올린다", async () => {
+    const existing = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-0", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "");
+    // 기존 로컬 스냅샷 업로드에서 첫 동기화를 붙잡는다(로컬 목록을 이미 읽은 뒤다).
+    const gate = deferred<ServerManuscriptSnapshot>();
+    createSnapshot.mockReturnValueOnce(gate.promise);
+    const first = syncManuscriptVersionShare(ARTIFACT);
+    await vi.waitFor(() => expect(createSnapshot).toHaveBeenCalled());
+    // 첫 동기화가 도는 동안 새 버전과 링크를 만든다.
+    const snapshot = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-1", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "");
+    const link = createVersionShareLink(
+      ARTIFACT,
+      { snapshotId: snapshot!.id, snapshotName: snapshot!.name },
+      {},
+      { token: "during-sync-token-123456", origin: "https://example.com", now: "2026-10-01T00:00:00.000Z" },
+    );
+    const trailingSync = syncManuscriptVersionShare(ARTIFACT);
+    gate.resolve(serverSnapshot({ id: existing!.id, revisionId: "rev-0" }));
+    await first;
+    await trailingSync;
+    expect(createSnapshot).toHaveBeenCalledWith(ARTIFACT, expect.objectContaining({ id: snapshot!.id }));
+    expect(createShare).toHaveBeenCalledWith(ARTIFACT, expect.objectContaining({ id: link!.id }));
+  });
+
+  it("동기화가 도는 동안 회수한 링크는 병합으로 되살아나지 않고 서버에도 전파된다", async () => {
+    const snapshot = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-1", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "");
+    const link = createVersionShareLink(
+      ARTIFACT,
+      { snapshotId: snapshot!.id, snapshotName: snapshot!.name },
+      {},
+      { token: "revoke-during-sync-12345", origin: "https://example.com", now: "2026-10-01T00:00:00.000Z" },
+    );
+    const other = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-2", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "");
+    fetchSnapshots.mockResolvedValue([serverSnapshot({ id: snapshot!.id })]);
+    fetchShares.mockResolvedValue([serverShare({ id: link!.id, snapshotId: snapshot!.id })]);
+    // 로컬 전용 스냅샷 업로드에서 붙잡는다. 회수 전파 단계는 이미 지난 뒤다.
+    const gate = deferred<ServerManuscriptSnapshot>();
+    createSnapshot.mockReturnValueOnce(gate.promise);
+    const first = syncManuscriptVersionShare(ARTIFACT);
+    await vi.waitFor(() => expect(createSnapshot).toHaveBeenCalled());
+    revokeVersionShareLink(ARTIFACT, link!.id);
+    const trailingSync = syncManuscriptVersionShare(ARTIFACT);
+    gate.resolve(serverSnapshot({ id: other!.id, revisionId: "rev-2" }));
+    await first;
+    // 첫 병합만으로도 회수가 유지돼야 한다.
+    expect(listVersionShareLinks(ARTIFACT).find((candidate) => candidate.id === link!.id)?.revoked).toBe(true);
+    await trailingSync;
+    expect(revokeShare).toHaveBeenCalledWith(ARTIFACT, link!.id);
+    expect(listVersionShareLinks(ARTIFACT).find((candidate) => candidate.id === link!.id)?.revoked).toBe(true);
+  });
+
+  it("동기화가 도는 동안 바꾼 메모는 병합에 덮이지 않고 후행 동기화가 밀어 넣는다", async () => {
+    const snapshot = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-1", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "예전 메모");
+    const other = createProductionManuscriptSnapshot(ARTIFACT, {
+      revisionId: "rev-2", rootGraphHash: HASH, revisionKind: "checkpoint", revisionMessage: null,
+    }, "");
+    fetchSnapshots.mockResolvedValue([serverSnapshot({ id: snapshot!.id, memo: "예전 메모" })]);
+    // 로컬 전용 스냅샷 업로드에서 동기화를 붙잡아 그 사이 메모를 바꾼다.
+    const gate = deferred<ServerManuscriptSnapshot>();
+    createSnapshot.mockReturnValueOnce(gate.promise);
+    const first = syncManuscriptVersionShare(ARTIFACT);
+    await vi.waitFor(() => expect(createSnapshot).toHaveBeenCalled());
+    updateProductionManuscriptSnapshotMemo(ARTIFACT, snapshot!.id, "동기화 중 메모");
+    const trailingSync = syncManuscriptVersionShare(ARTIFACT);
+    gate.resolve(serverSnapshot({ id: other!.id, revisionId: "rev-2" }));
+    await first;
+    expect(listProductionManuscriptSnapshots(ARTIFACT)
+      .find((candidate) => candidate.id === snapshot!.id)?.memo).toBe("동기화 중 메모");
+    await trailingSync;
+    expect(updateMemo).toHaveBeenCalledWith(ARTIFACT, snapshot!.id, "동기화 중 메모");
   });
 });
