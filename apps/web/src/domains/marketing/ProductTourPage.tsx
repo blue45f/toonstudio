@@ -189,7 +189,7 @@ export function ProductTourPage() {
               {bi("챕터 목록 CSV", "Export chapters CSV")}
             </button>
           </div>
-          <p className="mk-body product-tour__facts" aria-label={copy.factsLabel}>{copy.facts.join(" · ")}</p>
+          <p className="mk-body product-tour__facts">{copy.facts.join(" · ")}</p>
         </div>
       </header>
 

@@ -520,7 +520,7 @@ export function AuthForm({
                           <div className="mb-3 flex items-center gap-3">
                             <div
                               aria-hidden="true"
-                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-on-scrim/15 text-xl font-bold text-fg shadow-[0_1px_0_oklch(0.95_0.01_85/0.12)_inset]"
+                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-on-scrim/15 text-xl font-bold text-fg shadow-[var(--atelier-specular-top)]"
                               style={{ background: avatarBackground }}
                             >
                               {avatarImage ? (
