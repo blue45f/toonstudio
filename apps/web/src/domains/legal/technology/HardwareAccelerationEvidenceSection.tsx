@@ -260,14 +260,13 @@ export function HardwareAccelerationEvidenceSection({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label={isEn ? "Evidence views" : "기술 실사 근거 보기 전환"}
         className="mt-5 flex flex-wrap gap-2"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "hardware"}
+          aria-pressed={activeTab === "hardware"}
           onClick={() => setActiveTab("hardware")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "hardware"
@@ -280,8 +279,7 @@ export function HardwareAccelerationEvidenceSection({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "lifecycle"}
+          aria-pressed={activeTab === "lifecycle"}
           onClick={() => setActiveTab("lifecycle")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "lifecycle"

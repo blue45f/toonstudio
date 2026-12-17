@@ -272,7 +272,7 @@ export function AtelierBeforeAfterSplitCurtain({
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label={isEn ? "Visual inspector mode" : "시각 비교 모드 선택"}
           className="flex flex-wrap gap-1.5"
         >
@@ -280,8 +280,7 @@ export function AtelierBeforeAfterSplitCurtain({
             <button
               key={item.id}
               type="button"
-              role="tab"
-              aria-selected={mode === item.id}
+              aria-pressed={mode === item.id}
               data-testid={`visual-diff-mode-${item.id}`}
               onClick={() => setMode(item.id)}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${

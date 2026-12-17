@@ -260,11 +260,10 @@ export function GlobalCompetitorLandscapeSection({
           </p>
         </div>
 
-        <div role="tablist" aria-label={isEn ? "Landscape view" : "전수 비교 보기 전환"} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={isEn ? "Landscape view" : "전수 비교 보기 전환"} className="flex flex-wrap gap-2">
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "directory"}
+            aria-pressed={tab === "directory"}
             data-testid="landscape-tab-directory"
             onClick={() => setTab("directory")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
@@ -282,8 +281,7 @@ export function GlobalCompetitorLandscapeSection({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "gaps"}
+            aria-pressed={tab === "gaps"}
             data-testid="landscape-tab-gaps"
             onClick={() => setTab("gaps")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${

@@ -92,7 +92,7 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
           </h2>
           <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2 sm:text-sm">{copy.subtitle}</p>
         </div>
-        <div role="tablist" aria-label={copy.tabGroupAria} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={copy.tabGroupAria} className="flex flex-wrap gap-2">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -100,9 +100,8 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
                 id={`telemetry-tab-${tab.id}`}
-                aria-selected={selected}
+                aria-pressed={selected}
                 aria-controls="telemetry-tabpanel"
                 data-testid={`telemetry-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
@@ -123,7 +122,6 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
 
       <div
         id="telemetry-tabpanel"
-        role="tabpanel"
         aria-labelledby={`telemetry-tab-${activeTab}`}
         className="mt-5 overflow-hidden rounded-2xl border border-line/75 bg-card p-3 sm:p-5"
       >

@@ -192,7 +192,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
 
       {/* 6직군 선택 바 */}
       <div
-        role="tablist"
+        role="group"
         aria-label={ko ? "제작 직군 선택" : "Select production role"}
         className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
       >
@@ -202,8 +202,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
             <button
               key={role.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               onClick={() => setSelectedRoleId(role.id)}
               className={cx(
                 "flex min-h-12 flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none",

@@ -116,7 +116,7 @@ export function EngineeringAdoptionGuideSection({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label={copy.tablistAria}
         className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
@@ -126,9 +126,8 @@ export function EngineeringAdoptionGuideSection({
             <button
               key={guide.id}
               type="button"
-              role="tab"
               id={`adoption-tab-${guide.id}`}
-              aria-selected={isSelected}
+              aria-pressed={isSelected}
               aria-controls="adoption-tabpanel"
               data-testid={`adoption-tab-${guide.id}`}
               onClick={() => setSelectedId(guide.id)}
@@ -157,7 +156,6 @@ export function EngineeringAdoptionGuideSection({
 
       <article
         id="adoption-tabpanel"
-        role="tabpanel"
         aria-labelledby={`adoption-tab-${activeGuide.id}`}
         data-testid={`adoption-panel-${activeGuide.id}`}
         className="mt-5 grid gap-5 rounded-2xl border border-line/75 bg-card p-4 sm:p-6"

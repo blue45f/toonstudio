@@ -15,13 +15,12 @@ export function PipelineWidget() {
   const current = PIPELINE_STEPS[step];
   return (
     <>
-      <div className="pipe-steps rv" role="tablist" aria-label="제작 파이프라인 단계">
+      <div className="pipe-steps rv" role="group" aria-label="제작 파이프라인 단계">
         {PIPELINE_STEPS.map((item, index) => (
           <button
             key={item.name}
             className={index === step ? "pipe-step active" : "pipe-step"}
-            role="tab"
-            aria-selected={index === step}
+            aria-pressed={index === step}
             type="button"
             onClick={() => setStep(index)}
           >
