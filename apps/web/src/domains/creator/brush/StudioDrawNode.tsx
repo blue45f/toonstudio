@@ -1552,7 +1552,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                   brush,
                   plannedDabs,
                   liveMaterialDabs: liveWetWashPlan?.dabs,
-                  seed: watercolorSeed,
+                  seed: watercolorSeed, wetPaperEnvironment: el.wetPaperEnvironment,
                   activeDraft,
                   durableDocumentRender,
                   enginePrograms: runtimeEnginePrograms,

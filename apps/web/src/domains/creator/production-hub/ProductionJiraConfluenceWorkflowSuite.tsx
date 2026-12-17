@@ -280,7 +280,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                 aria-label="현재 작업자 이름"
                 value={activeWorkerName}
                 onChange={(e) => setActiveWorkerName(e.target.value)}
-                style={{ ...INPUT_STYLE, minHeight: 40, marginLeft: 6, width: 145 }}
+                style={{ ...INPUT_STYLE, minHeight: 44, marginLeft: 6, width: 145 }}
               />
             </label>
             <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
@@ -290,14 +290,14 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                 aria-label="제출할 ShotGrid 버전 코드"
                 value={versionInput}
                 onChange={(e) => setVersionInput(e.target.value)}
-                style={{ ...INPUT_STYLE, minHeight: 40, marginLeft: 6, width: 72 }}
+                style={{ ...INPUT_STYLE, minHeight: 44, marginLeft: 6, width: 72 }}
               />
             </label>
             <select
               aria-label="티켓 상태 JQL 필터"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as WebtoonTicketStatus | "ALL")}
-              style={{ ...INPUT_STYLE, minHeight: 40, fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ ...INPUT_STYLE, minHeight: 44 }}
             >
               <option value="ALL">전체 상태</option>
               {(Object.keys(WEBTOON_TICKET_STATUS_META) as WebtoonTicketStatus[]).map((st) => (
@@ -314,7 +314,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               placeholder="티켓 키, 제목, 담당자 검색"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ ...INPUT_STYLE, minHeight: 40, fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ ...INPUT_STYLE, minHeight: 44 }}
             />
           </div>
         </div>
@@ -379,7 +379,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                         type="button"
                         data-testid={`jira-claim-btn-${ticket.issueKey}`}
                         onClick={(e) => { e.stopPropagation(); handleClaimTicket(ticket.issueKey); }}
-                        style={{ minHeight: 38, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #0284c7", background: "#e0f2fe", color: "#0369a1", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
+                        style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #0284c7", background: "#e0f2fe", color: "#0369a1", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                       >
                         일감 가져가기 (Claim & Start)
                       </button>
@@ -390,7 +390,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                         type="button"
                         data-testid={`jira-submit-review-btn-${ticket.issueKey}`}
                         onClick={(e) => { e.stopPropagation(); handleSubmitForReview(ticket.issueKey); }}
-                        style={{ minHeight: 38, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#d97706", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
+                        style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#d97706", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                       >
                         작업 완료 및 PD 자동 검수 알림 전송
                       </button>
@@ -402,7 +402,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                           type="button"
                           data-testid={`jira-pd-approve-btn-${ticket.issueKey}`}
                           onClick={(e) => { e.stopPropagation(); handlePdDecision(ticket.issueKey, "approve"); }}
-                          style={{ minHeight: 38, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#15803d", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
+                          style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#15803d", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                         >
                           PD 검수 승인 (후속 공정 잠금 해제)
                         </button>
@@ -410,7 +410,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                           type="button"
                           data-testid={`jira-pd-retake-btn-${ticket.issueKey}`}
                           onClick={(e) => { e.stopPropagation(); handlePdDecision(ticket.issueKey, "retake"); }}
-                          style={{ minHeight: 38, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #dc2626", background: "#fee2e2", color: "#b91c1c", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
+                          style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #dc2626", background: "#fee2e2", color: "#b91c1c", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                         >
                           리테이크 요청
                         </button>
@@ -424,7 +424,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "0.75rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(290px, 100%), 1fr))", gap: "0.75rem" }}>
         <div style={CARD_STYLE}>
           <h4 style={{ margin: 0, fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
             3. 담당 PD 실시간 자동 검수 알림 인박스 ({notifications.length}건)
@@ -454,7 +454,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                 type="button"
                 data-testid="confluence-sync-spec-btn"
                 onClick={() => handleSyncConfluenceSpecs(selectedTicket.issueKey)}
-                style={{ minHeight: 36, padding: "0.2rem 0.6rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+                style={{ minHeight: 44, padding: "0.2rem 0.6rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
               >
                 최신 설정집 버전 확인 완료 동기화
               </button>
@@ -472,7 +472,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                 <button
                   type="button"
                   onClick={() => handleBumpConfluenceVersion(page.id)}
-                  style={{ minHeight: 32, padding: "0.15rem 0.5rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+                  style={{ minHeight: 44, padding: "0.15rem 0.5rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
                 >
                   설정집 개정 (v{page.versionNumber + 1})
                 </button>

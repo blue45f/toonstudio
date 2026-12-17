@@ -23,11 +23,11 @@ import { useStudioMarketplaceCloudSyncFocus } from "./studio-marketplace-cloud-s
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioDrawingClarityBarFallback, StudioDrawingClarityEntry } from "./StudioDrawingClarityEntry";
-import { StudioProjectOpenRecoveryActions } from "./StudioProjectOpenRecoveryActions";
 
 const StudioOptionsBars = lazyRetry(() => import("../StudioOptionsBars").then((module) => ({ default: module.StudioOptionsBars })), "StudioOptionsBars");
 const LazyStudioDrawingClarityBar = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityBar })), "StudioDrawingClarityBar");
 const LazyStudioExportPreflightReturnBanner = lazyRetry(() => import("./StudioExportPreflightReturnBanner").then((module) => ({ default: module.StudioExportPreflightReturnBanner })), "StudioExportPreflightReturnBanner");
+const LazyStudioProjectOpenRecoveryActions = lazyRetry(() => import("./StudioProjectOpenRecoveryActions").then((module) => ({ default: module.StudioProjectOpenRecoveryActions })), "StudioProjectOpenRecoveryActions");
 
 export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
   const clarity = useStudioDrawingClarity();
@@ -517,7 +517,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
                 <button type="button" data-studio-status-error-dismiss aria-label="오류 메시지 닫기" className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setError(null)}>
                   <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
                 </button>
-                <StudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} />
+                {projectArchiveStatus?.tone === "bad" && projectArchiveStatus.text === error ? <Suspense fallback={null}><LazyStudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} /></Suspense> : null}
               </div>
             ) : null}
             {studioStatusNotice ? (

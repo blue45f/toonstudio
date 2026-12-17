@@ -172,7 +172,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-cut-count-input"
               value={targetCutCount}
               onChange={(event) => setTargetCutCount(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -186,7 +186,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-action-ratio-input"
               value={actionCutRatioPercent}
               onChange={(event) => setActionCutRatioPercent(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -200,7 +200,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-bg-ratio-input"
               value={bg3dCutRatioPercent}
               onChange={(event) => setBg3dCutRatioPercent(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -230,7 +230,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-budget-hours-input"
               value={weeklyDeadlineBudgetHours}
               onChange={(event) => setWeeklyDeadlineBudgetHours(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
         </div>

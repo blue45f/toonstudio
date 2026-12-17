@@ -247,8 +247,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
       .catch((cause: unknown) => {
         if (!alive || controller.signal.aborted) return;
         console.error(cause);
-        setProfileError(localized(locale,
-          "개인화 설정을 불러오지 못했어요. 연결을 확인한 뒤 화면을 다시 열어 주세요. 고른 내용은 이 화면에 남아 있어요.",
+        setProfileError(localized(locale, "개인화 설정을 불러오지 못했어요. 연결을 확인한 뒤 화면을 다시 열어 주세요. 고른 내용은 이 화면에 남아 있어요.",
           "Could not load personalization settings. Check your connection and reopen this screen. Your choices stay on this screen."));
       })
       .finally(() => {
@@ -411,8 +410,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
     } catch (cause) {
       if (!mountedRef.current) return;
       console.error(cause);
-      setProfileError(localized(locale,
-        "작업 환경을 저장하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요. 고른 내용은 이 화면에 남아 있어요.",
+      setProfileError(localized(locale, "작업 환경을 저장하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요. 고른 내용은 이 화면에 남아 있어요.",
         "Could not save your workspace. Check your connection and try again. Your choices stay on this screen."));
     } finally {
       savingRef.current = false;

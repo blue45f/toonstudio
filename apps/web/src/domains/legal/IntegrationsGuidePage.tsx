@@ -92,6 +92,7 @@ function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetC
           <span>{copied ? (ko ? "복사됨" : "Copied") : (ko ? "복사" : "Copy")}</span>
         </button>
       </div>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
       <pre tabIndex={0} role="region" aria-label={ko ? "코드 예시" : "Code example"} className="ig-code-pre font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <code>{snippet.code}</code>
       </pre>
@@ -604,6 +605,7 @@ export function IntegrationsGuidePage() {
                 </p>
               </div>
 
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
               <div className="ig-scroll-table" tabIndex={0} role="region" aria-label={ko ? "파일 형식별 입출력 규격 표" : "Roundtrip format table"}>
                 <table className="ig-table">
                   <caption className="sr-only">

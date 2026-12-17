@@ -354,7 +354,7 @@ export function InlineHelp({ label, children }: { readonly label: string; readon
         <span
           id={id}
           role="note"
-          className="absolute left-1/2 top-full z-30 mt-1 w-64 -translate-x-1/2 rounded-2xl border border-line bg-panel p-4 text-left text-xs leading-6 text-fg-2 shadow-xl"
+          className="absolute left-0 top-full z-30 mt-1 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-4 text-left text-xs leading-6 text-fg-2 shadow-xl sm:left-1/2 sm:-translate-x-1/2"
         >
           <span className="mb-1 block font-bold text-fg">{label}</span>
           {children}

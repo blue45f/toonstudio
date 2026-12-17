@@ -211,6 +211,7 @@ export function FortuneShareModal({
         </div>
 
         {/* 카드 미리보기 (이 노드를 그대로 PNG로 캡처) */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
         <div className="flex justify-start overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center" tabIndex={0} role="region" aria-label="공유 카드 미리보기">
           <FortuneShareCard
             ref={cardRef}

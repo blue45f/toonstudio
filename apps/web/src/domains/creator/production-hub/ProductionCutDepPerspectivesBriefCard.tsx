@@ -361,7 +361,7 @@ export function ProductionCutDepPerspectivesBriefCard(
 
             <pre
               data-testid="cutdep-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedScheduleMemo}
             </pre>

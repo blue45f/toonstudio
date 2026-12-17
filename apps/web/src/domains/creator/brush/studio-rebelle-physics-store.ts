@@ -6,8 +6,12 @@
  * - Metallic pigment foil reflectivity preset ("none" | "gold" | "silver" | "emerald" | "rose-gold")
  *
  * Pure zero-React module safe for both UI panels and Worker/renderer paths.
+ *
+ * 여기의 종이 기울기·건조는 다음에 그을 획의 설정이다. 포인터를 누를 때 획에 `wetPaperEnvironment`로 복사하고,
+ * 렌더러는 이 저장소에서 기울기·건조를 읽지 않는다.
  */
-export type StudioWetPaperDryingMode = "auto" | "dry" | "rewet";
+import type { StudioWetPaperDryingMode } from "@toonstudio/contracts/studio-wet-paper-environment";
+
 export type StudioMetallicFoilId = "none" | "gold" | "silver" | "emerald" | "rose-gold";
 
 export interface StudioMetallicFoilPreset {
@@ -134,22 +138,6 @@ export function resetStudioRebelleEnvironmentForTests(): void {
   if (currentEnv === DEFAULT_STUDIO_REBELLE_ENVIRONMENT) return;
   currentEnv = DEFAULT_STUDIO_REBELLE_ENVIRONMENT;
   notifyListeners();
-}
-
-/**
- * Converts canvas tilt (deg) & gravity strength into bounded LBM body acceleration `(ax, ay)`.
- */
-export function resolveWetPaperGravityAcceleration(
-  env: Pick<StudioRebelleEnvironmentState, "tiltXDeg" | "tiltYDeg" | "gravityStrength"> = currentEnv,
-): { readonly gravityAx: number; readonly gravityAy: number } {
-  if ((env.tiltXDeg === 0 && env.tiltYDeg === 0) || env.gravityStrength <= 0) {
-    return { gravityAx: 0, gravityAy: 0 };
-  }
-  const scale = 0.024 * clampRange(env.gravityStrength, 0, 1, 0.5);
-  return {
-    gravityAx: scale * Math.sin((env.tiltXDeg * Math.PI) / 180),
-    gravityAy: scale * Math.sin((env.tiltYDeg * Math.PI) / 180),
-  };
 }
 
 /**

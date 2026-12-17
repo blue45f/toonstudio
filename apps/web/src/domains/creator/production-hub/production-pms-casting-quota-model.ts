@@ -9,6 +9,7 @@ import type {
   AssistantCutTaskItem,
   WebtoonAssistantRole,
 } from "./production-pms-blueprint-model";
+import { escapeProductionCsvCell } from "./production-csv-utils";
 import {
   countWorkingDaysBetween,
   formatIsoDateUtc,
@@ -161,11 +162,17 @@ export function exportAssetBreakdownCsv(
   const header = "cut_id,asset_id,asset_name,category,quantity,license_tier,formats";
   const rows = castings.map((c) => {
     const asset = assetById.get(c.assetId);
-    const name = (asset?.name ?? c.assetId).replace(/"/gu, '""');
-    const category = asset?.category ?? "unknown";
-    const license = asset?.licenseTier ?? "unknown";
-    const formats = asset ? asset.formats.join("|") : "";
-    return `${c.cutId},${c.assetId},"${name}",${category},${c.quantity},${license},"${formats}"`;
+    // 모든 셀을 공용 이스케이프로 거친다: 쉼표·줄바꿈뿐 아니라 =, +, -, @로
+    // 시작하는 소재 이름·id의 수식 주입도 막는다.
+    return [
+      c.cutId,
+      c.assetId,
+      asset?.name ?? c.assetId,
+      asset?.category ?? "unknown",
+      c.quantity,
+      asset?.licenseTier ?? "unknown",
+      asset ? asset.formats.join("|") : "",
+    ].map(escapeProductionCsvCell).join(",");
   });
   return [header, ...rows].join("\n");
 }

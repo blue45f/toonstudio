@@ -55,27 +55,17 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { useMetaRobots } from "@/shared/seo/use-document-title";
+import {
+  clampPinPercent,
+  parsePinCoordinateFromNote,
+  resolveExternalReviewKeyboardPinAction,
+} from "./production-external-review-pin";
 
 type T = ReturnType<typeof useT>;
 
 type Decision = "comment" | "approve" | "request-changes";
 
 const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
-const PIN_PREFIX_PATTERN = /^\[(?:pin|핀):\s*(?:img(\d{1,3})\s+)?(\d{1,3})%,\s*(\d{1,3})%\]\s*/u;
-
-function parsePinCoordinateFromNote(note: string): { readonly imageIndex: number; readonly xPercent: number; readonly yPercent: number; readonly cleanNote: string } | null {
-  const match = PIN_PREFIX_PATTERN.exec(note);
-  if (!match) return null;
-  // 이미지 번호가 없는 옛 핀은 첫 이미지로 해석한다.
-  const imageIndex = match[1] ? Math.max(0, Number(match[1]) - 1) : 0;
-  const xPercent = Math.min(96, Math.max(4, Number(match[2])));
-  const yPercent = Math.min(96, Math.max(4, Number(match[3])));
-  return { imageIndex, xPercent, yPercent, cleanNote: note.slice(match[0].length) };
-}
-
-function clampPinPercent(raw: number): number {
-  return Number.isFinite(raw) ? Math.round(Math.min(96, Math.max(4, raw))) : 45;
-}
 
 function hasCurrentReviewAccess(view: ProductionExternalReviewView, projectId: string, reviewId: string): boolean {
   return view.projectId === projectId
@@ -483,43 +473,26 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     setPinPlacementKey(null);
   };
 
-  // 키보드만으로도 핀을 찍을 수 있게 한다. 방향키가 핀을 옮기고(Shift는 크게),
-  // Enter·Space는 현재 위치로 확정한다. 처음 누르면 가운데에서 시작한다.
   const movePinWithKeyboard = (
     submissionId: string,
     imageIndex: number,
     event: KeyboardEvent<HTMLButtonElement>,
   ) => {
-    const step = event.shiftKey ? 10 : 2;
-    const current =
-      selectedPin?.submissionId === submissionId && selectedPin.imageIndex === imageIndex
-        ? selectedPin
-        : { submissionId, imageIndex, xPercent: 50, yPercent: 50 };
-    const moves: Record<string, { xPercent: number; yPercent: number }> = {
-      ArrowLeft: { xPercent: current.xPercent - step, yPercent: current.yPercent },
-      ArrowRight: { xPercent: current.xPercent + step, yPercent: current.yPercent },
-      ArrowUp: { xPercent: current.xPercent, yPercent: current.yPercent - step },
-      ArrowDown: { xPercent: current.xPercent, yPercent: current.yPercent + step },
-    };
-    const move = moves[event.key];
-    if (move) {
-      event.preventDefault();
-      setSelectedPin({
-        submissionId,
-        imageIndex,
-        xPercent: clampPinPercent(move.xPercent),
-        yPercent: clampPinPercent(move.yPercent),
-      });
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
+    const action = resolveExternalReviewKeyboardPinAction(
+      submissionId,
+      imageIndex,
+      selectedPin,
+      event.key,
+      event.shiftKey,
+    );
+    if (!action) return;
+    event.preventDefault();
+    if (action.kind === "move") {
+      setSelectedPin(action.pin);
+    } else if (action.kind === "cancel") {
       setPinPlacementKey(null);
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      setSelectedPin(current);
+    } else {
+      setSelectedPin(action.pin);
       setPinPlacementKey(null);
     }
   };

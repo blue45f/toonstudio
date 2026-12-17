@@ -6,7 +6,7 @@
   "sources": [
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "e74802b8181eb9b549554db8b3f7a2a7a58d058df24f49ccb54c6dc2a6c9b00d"
+      "sha256": "fd615cf2f9ff7d1f3ec471963250c5e554facd9596598494bdcba8c11e8f2fc4"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scene-data.ts",
@@ -14,19 +14,19 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "853199953c670ff37f83262aeaab38051ac6b8c078c6a5b8b2c3bd3b85b9b90b"
+      "sha256": "d1aa1bba2b180807adef474a69be4bd893fbf9a866b1dc8e9fcbae6762afd953"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
-      "sha256": "8120afaba2d49e13a178c637b4e9dec66d06bfce50caddd32a264283cb352026"
+      "sha256": "085886368f66c92d7107b6cf2f779f931bd4290d3c988606b45928689cdb0cd3"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-pipeline-widget.tsx",
-      "sha256": "8f3a33f0f81c3baaf96a8ca30830524f247b7565db40d83f4f0a400cc480819d"
+      "sha256": "59d94a2e3395d17a411b9ecb4c4b5546172b60929556845f005342c6eb4cc901"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "1dc335e8185b6195066e7551a8998b02c1003370be1dd9cf88114ec96eec5711"
+      "sha256": "b3a65fab8cb5502a0e5384cc1a66e5260a49212c8deadd53737e2edbd68b4b66"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "tools/media/ir-present/narration.ko.json",
-      "sha256": "5dfcf4af73d4769b78cc1600322c21a3a67d0d34b4bb5c0cb0dd539aae87ca40"
+      "sha256": "67da767e51cacaf1fedca56ded2fdd66f6ce9a888a48a5eb0ab130e01d421945"
     },
     {
       "path": "apps/web/public/brand/product-tour/03-draw.png",
@@ -60,13 +60,13 @@
   "outputs": [
     {
       "file": "toonstudio-ir-deck.pptx",
-      "sha256": "2e22e9001c5fedd0a14484b6ef5db10c14acd1114aa57066425822dd705c1017",
-      "bytes": 569400
+      "sha256": "a0f79de41018d570c16db32e23aca6dc6428f634cbdc623a0f8e9c576b13494a",
+      "bytes": 569373
     },
     {
       "file": "toonstudio-ir-deck.pdf",
-      "sha256": "be428b13934b37a266513a415b4cf47e82de20f02fa5576f466980ed0d7af0f4",
-      "bytes": 738632
+      "sha256": "8d3165dd73d34f64080e2c2a11e4a3d52994857dba3f1db1b1dd024c943608a4",
+      "bytes": 738445
     }
   ],
   "tour": {

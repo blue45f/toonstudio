@@ -22,7 +22,7 @@ import {
   users,
 } from "../../platform/database";
 import { resolveCreatorCollaborationAccess } from "./creator-collaboration.policy";
-import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-protected-review-source";
+import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-external-review-source-protection";
 import {
   StudioPersonalKitDocumentSchema,
   StudioProductionWorkspaceDocumentSchema,
@@ -395,6 +395,8 @@ function projectExternalReviewPages(
     return { id: pageId, index, source };
   });
 }
+
+export { protectedExternalReviewSource };
 
 interface StudioProductionRepositoryOptions {
   readonly now?: () => Date;

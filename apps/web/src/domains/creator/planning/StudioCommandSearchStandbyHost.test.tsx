@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
 import {
   deferStudioCommandSearchAction,
+  hasDeferredStudioCommandSearchAction,
   hasStudioCommandSearchHost,
   requestStudioCommandSearch,
   takeDeferredStudioCommandSearchAction,
@@ -119,5 +120,77 @@ describe("StudioCommandSearchHost 대기 호스트(간단 그리기 화면)", ()
     deferStudioCommandSearchAction({ type: "inspector", route: { primary: "properties" } });
     vi.setSystemTime(new Date("2026-12-03T00:01:00Z"));
     expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+  });
+
+  it("맡긴 이동은 유효한지 보기만 해서는 꺼내지 않고, 꺼내 가거나 15초가 지나면 없다고 본다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-17T00:00:00Z"));
+    expect(hasDeferredStudioCommandSearchAction()).toBe(false);
+    deferStudioCommandSearchAction({ type: "palette", paletteId: "sub-tools" });
+    expect(hasDeferredStudioCommandSearchAction()).toBe(true);
+    expect(hasDeferredStudioCommandSearchAction()).toBe(true);
+    expect(takeDeferredStudioCommandSearchAction()).toEqual({ type: "palette", paletteId: "sub-tools" });
+    expect(hasDeferredStudioCommandSearchAction()).toBe(false);
+    deferStudioCommandSearchAction({ type: "inspector", route: { primary: "properties" } });
+    vi.setSystemTime(new Date("2026-12-17T00:00:15Z"));
+    expect(hasDeferredStudioCommandSearchAction()).toBe(true);
+    vi.setSystemTime(new Date("2026-12-17T00:00:15.001Z"));
+    expect(hasDeferredStudioCommandSearchAction()).toBe(false);
+    expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+  });
+
+  it("대기 호스트 창이 열린 채 인스펙터 호스트가 붙으면, 다음 ⌘K·메뉴 요청도 열린 창이 받아 창이 겹치지 않는다", async () => {
+    const standby = <StudioCommandSearchHost standby hideTrigger />;
+    const { rerender } = render(<>{standby}</>);
+    act(() => {
+      requestStudioCommandSearch({ scope: "all" });
+    });
+    await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+
+    rerender(<>{standby}<StudioCommandSearchHost hideTrigger /></>);
+    act(() => {
+      expect(requestStudioCommandSearchFromAppShell({ scope: "all" })).toBe(true);
+    });
+    act(() => {
+      requestStudioCommandSearch({ scope: "command" });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
+  });
+
+  it("다른 호스트의 창이 열려 있으면 넘겨받은 요청은 창을 겹쳐 열지 않고 처리됨으로 돌려준다", async () => {
+    const onRequestHandled = vi.fn();
+    const standby = <StudioCommandSearchHost standby hideTrigger />;
+    const { rerender } = render(<>{standby}</>);
+    act(() => {
+      requestStudioCommandSearch({ scope: "all" });
+    });
+    await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+
+    rerender(<>{standby}<StudioCommandSearchHost hideTrigger pendingRequest={{ scope: "inspector" }} onRequestHandled={onRequestHandled} /></>);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
+    expect(onRequestHandled).toHaveBeenCalledOnce();
+  });
+
+  it("새로 연 검색창은 아직 이어 받지 못한 이동을 버려, 나중에 붙는 인스펙터 호스트가 뒤에서 실행하지 않는다", async () => {
+    const onNavigateInspector = vi.fn();
+    // 대기 창에서 인스펙터 이동을 골랐지만 이어 받을 인스펙터 호스트가 아직 없다.
+    deferStudioCommandSearchAction({ type: "inspector", route: { primary: "properties" } });
+    const standby = <StudioCommandSearchHost standby hideTrigger />;
+    const { rerender } = render(<>{standby}</>);
+    act(() => {
+      requestStudioCommandSearch({ scope: "all" });
+    });
+    await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+
+    rerender(<>{standby}<StudioCommandSearchHost hideTrigger onNavigateInspector={onNavigateInspector} /></>);
+    expect(onNavigateInspector).not.toHaveBeenCalled();
+    expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+    expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
   });
 });

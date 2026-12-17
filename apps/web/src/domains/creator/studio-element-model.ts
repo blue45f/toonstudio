@@ -2,6 +2,7 @@ import type { StudioAutoColorLayerPair } from "@toonstudio/contracts/studio-auto
 import type { StudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
 import type { StudioSavedSelectionLibrary } from "./workspace/saved-selections";
 import type { StudioBg3dSixPassBundleImageReference } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
@@ -504,6 +505,12 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
    * substrate correction without a key would silently repaint every existing page.
    */
   paperModel?: StudioPaperSubstrateModel;
+  /**
+   * 획을 그을 때 고정한 젖은 종이 환경(종이 기울기·중력 세기·건조)이다. 젖은 종이 정착 굽기 레인만 읽는다.
+   * 없으면 중립(기울기 0, 자동 건조)이고, 이 키가 생기기 전의 모든 획과 같은 결과를 낸다. 축은 페이지
+   * 기준이라 획을 옮기거나 돌려도 흐르는 방향은 그대로다. 그은 뒤에는 바꾸지 않는다.
+   */
+  wetPaperEnvironment?: StudioWetPaperEnvironment;
   /**
    * Immutable outline-renderer snapshot captured at pointer start. New perfect-freehand/G-pen
    * strokes replay this contract instead of re-resolving mutable brush catalog semantics.

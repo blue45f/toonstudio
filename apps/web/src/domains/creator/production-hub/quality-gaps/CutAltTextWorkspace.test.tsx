@@ -315,6 +315,20 @@ describe("CutAltTextWorkspace 내려받기 실패", () => {
   });
 });
 
+describe("CutAltTextWorkspace 붙여넣기 상한", () => {
+  it("입력칸에 상한이 있고 닿으면 잘림을 알린다", async () => {
+    render(<CutAltTextWorkspace />);
+    const cutInput = screen.getByLabelText(/컷 목록/) as HTMLTextAreaElement;
+    const dialogueInput = screen.getByLabelText(/대사 목록/) as HTMLTextAreaElement;
+    expect(cutInput.maxLength).toBe(500_000);
+    expect(dialogueInput.maxLength).toBe(500_000);
+    expect(screen.queryByText(/500,000자 상한/)).toBeNull();
+
+    fireEvent.change(dialogueInput, { target: { value: "가".repeat(500_000) } });
+    expect(await screen.findByText(/500,000자 상한에 닿았어요/)).toBeTruthy();
+  });
+});
+
 describe("CutAltTextWorkspace 대사 형식 경계", () => {
   it("컷 이름이나 대사 본문이 빈 줄은 건너뛴 줄 수에 함께 센다", async () => {
     render(<CutAltTextWorkspace />);

@@ -325,6 +325,9 @@ export function StudioWetMixPanel({
         </summary>
         {tiltOpen ? (
           <div className="space-y-2 pt-1">
+            <p data-testid="wet-mix-paper-environment-hint" className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+              {text("studio.wetMix.paperEnvironment.nextStrokeHint")}
+            </p>
             <RebelleGravityCompassSvg tiltXDeg={rebelleEnv.tiltXDeg} tiltYDeg={rebelleEnv.tiltYDeg} />
             <StudioSliderRow
               label={text("studio.wetMix.paperEnvironment.tiltX")}
@@ -350,7 +353,7 @@ export function StudioWetMixPanel({
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "dry"}
                 disabled={locked}
-                onClick={() => triggerStudioWetPaperDryPulse()}
+                onClick={() => (rebelleEnv.dryingMode === "dry" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperDryPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.dryLabel")}
               >
                 {text("studio.wetMix.paperEnvironment.dry")}
@@ -358,7 +361,7 @@ export function StudioWetMixPanel({
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "rewet"}
                 disabled={locked}
-                onClick={() => triggerStudioWetPaperRewetPulse()}
+                onClick={() => (rebelleEnv.dryingMode === "rewet" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperRewetPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.rewetLabel")}
               >
                 {text("studio.wetMix.paperEnvironment.rewet")}

@@ -990,11 +990,7 @@ export function AuthForm({
                     <span className="text-lg leading-none" aria-hidden="true">
                       
                     </span>
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "Apple로 계속하기"
-                    )}
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "Apple로 계속하기")}
                   </button>
                 )}
                 {providers.github && (
@@ -1004,11 +1000,7 @@ export function AuthForm({
                     className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "GitHub로 계속하기"
-                    )}
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "GitHub로 계속하기")}
                   </button>
                 )}
               </div>

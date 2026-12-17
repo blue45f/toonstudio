@@ -641,7 +641,7 @@ export function OneClickVersionShare({
         setToastLeaving(false);
       }, 260);
     }, 1600);
-  }, [freshLink]);
+  }, [bt, freshLink]);
 
   const patchSettings = useCallback((patch: Partial<VersionShareSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));
