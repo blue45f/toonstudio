@@ -230,6 +230,7 @@ export function StudioGradientEnginePanel({
               </div>
             ))}
             <StudioPanelChip
+              disabled={current.stops.length >= GRADIENT_STOPS_MAX}
               onClick={() => {
                 if (current.stops.length < GRADIENT_STOPS_MAX) onChange(addGradientStop(current));
               }}
