@@ -41,6 +41,7 @@ import {
 } from "./production-episode-process-matrix-model";
 import { ProductionMatrixPresence } from "./ProductionMatrixPresence";
 import { linkedReviewScroll } from "../virtual-space/studio-review-comparison-model";
+import { productionErrorMessage } from "./production-error-message";
 
 export type { ProductionProcessStageCustomization };
 
@@ -208,7 +209,7 @@ export function ProductionEpisodeProcessMatrix({
       setSelected(new Set());
       setNotice(`${seededUpdates.length}개 셀의 담당자, 기한, 상태를 저장했어요.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.status.episodeProcessSaveFailed", "회차·공정 업무를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, t("productionHub.status.episodeProcessSaveFailed", "회차·공정 업무를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }

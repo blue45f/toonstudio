@@ -16,6 +16,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -185,6 +186,7 @@ export function ProductionCollabHubStageAndResubmitBar({
   const [changedCutIds, setChangedCutIds] = useState<readonly string[]>(() => [selectedCutId || "cut-01"]);
   const [resolveThreadIds, setResolveThreadIds] = useState<readonly string[]>([]);
   const [briefCopied, setBriefCopied] = useState(false);
+  const [briefCopyFailed, setBriefCopyFailed] = useState(false);
   const [internalNote, setInternalNote] = useState("");
   const note = resubmitNote ?? internalNote;
   const setNote = (next: string) => {
@@ -244,12 +246,9 @@ export function ProductionCollabHubStageAndResubmitBar({
         `- Approvals: ${currentApprovedCount}/${requiredCount} (${meta.previousApprovedReviewerIds.length} prior approval(s) reset)`,
       ),
     ].filter((line): line is string => Boolean(line));
-    try {
-      await navigator.clipboard?.writeText(lines.join("\n"));
-      setBriefCopied(true);
-    } catch {
-      // 클립보드 권한 제한 시 화면 요약으로 대체한다.
-    }
+    const ok = await copyText(lines.join("\n"));
+    setBriefCopied(ok);
+    setBriefCopyFailed(!ok);
   };
 
   return (
@@ -529,6 +528,7 @@ export function ProductionCollabHubStageAndResubmitBar({
                 {briefCopied ? <Check size={12} className="text-success" aria-hidden="true" /> : <ClipboardCopy size={12} aria-hidden="true" />}
                 {briefCopied ? bt("복사됨", "Copied") : bt("브리핑 복사", "Copy brief")}
               </button>
+              {briefCopyFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("복사하지 못했어요. 화면 요약을 직접 선택해 복사해 주세요.", "Could not copy. Select the summary on screen and copy it manually.")}</span> : null}
               <span
                 data-testid="collab-hub-prior-approval-reset"
                 className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2 py-0.5 text-xs font-bold text-warning"

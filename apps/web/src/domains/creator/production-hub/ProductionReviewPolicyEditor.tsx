@@ -10,6 +10,7 @@ import { reviewLaneLabel, roleTypeLabel } from "./production-labels";
 import { buildProductionReviewPolicy, productionReviewPolicyDraft, productionReviewPolicyScopes, productionReviewPolicyVoterCount } from "./production-review-policy-model";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
 import { useProductionReviewClock } from "./use-production-review-clock";
+import { productionErrorMessage } from "./production-error-message";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm";
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
@@ -66,7 +67,7 @@ function PolicyForm({ aggregate, canManage, execute, refresh, original, actorId,
     } catch (cause) {
       if (current()) {
         if (taskOutputRejectionDisposition(cause, actorId, aggregate.projectId) !== "sealed") { request.current = null; setSealed(false); }
-        setError(cause instanceof Error ? cause.message : bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept."));
+        setError(productionErrorMessage(cause, bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept.")));
       }
     } finally { saving.current = false; if (current()) setBusy(false); }
   };

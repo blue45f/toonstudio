@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ProductionRolePreset } from "./production-manuscript-competitive-model";
@@ -153,10 +154,7 @@ export function OnboardingPackagePanel({
           onClick={() => {
             setCopied(false);
             setCopyFailed(false);
-            void navigator.clipboard
-              .writeText(packageText)
-              .then(() => setCopied(true))
-              .catch(() => setCopyFailed(true));
+            void copyText(packageText).then((ok) => { setCopied(ok); setCopyFailed(!ok); });
           }}
         >
           {bt("패키지 복사", "Copy package")}

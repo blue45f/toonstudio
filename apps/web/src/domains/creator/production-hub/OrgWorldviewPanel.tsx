@@ -53,6 +53,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
   const [sharedItems, setSharedItems] = useState<readonly SharedLibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sourceError, setSourceError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -106,9 +107,13 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
         setAvailableWorkspaces(workspacesResult.value.workspaces);
         setAssetWorkspaceId((prev) => prev || workspacesResult.value?.workspaces[0]?.id || "");
       }
+      // 선택지가 비어 보이는 이유가 "없음"인지 "못 불러옴"인지 구분한다.
+      setSourceError(projectsResult.status === "rejected" || workspacesResult.status === "rejected"
+        ? bt("연결할 작품·팀 목록을 일부 불러오지 못했어요. 선택지가 비어 보여도 실제로는 있을 수 있어요. 다시 시도해 주세요.", "Some project/team lists could not be loaded, so empty choices may not mean none exist. Try again.")
+        : "");
     });
     return () => { cancelled = true; };
-  }, [organizationId, refresh]);
+  }, [organizationId, refresh, bt]);
 
   useEffect(() => {
     if (!selectedId) { setDetail(null); return; }
@@ -133,9 +138,9 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
         || item.placement.scope === "team"
         || item.placement.scope === "work"
       ));
-    }).catch(() => { /* 조직 공유 소재는 없어도 세계관 화면은 열린다 */ });
+    }).catch(() => { if (!cancelled) setSourceError(bt("공유 소재 목록을 불러오지 못했어요. 소재가 없어서가 아닐 수 있어요. 다시 시도해 주세요.", "The shared library could not be loaded; that may not mean it is empty. Try again.")); });
     return () => { cancelled = true; };
-  }, [organizationId, refresh]);
+  }, [organizationId, refresh, bt]);
 
   async function runMutation(task: () => Promise<unknown>, doneMessage: string, reset?: () => void): Promise<void> {
     setBusy(true);
@@ -160,6 +165,12 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
       {error && (
         <div role="alert" className="rounded-xl border border-bad p-4 text-sm">
           {error}
+          <button type="button" className="ml-3 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
+        </div>
+      )}
+      {sourceError && (
+        <div role="alert" className="rounded-xl border border-bad p-4 text-sm">
+          {sourceError}
           <button type="button" className="ml-3 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
         </div>
       )}

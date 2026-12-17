@@ -153,8 +153,17 @@ export function ProductionWizard({
 /* 첫 방문 3단계 스포트라이트 투어 — 한 번만, 건너뛰기 가능.             */
 /* ------------------------------------------------------------------ */
 
+function safeTourStorage(): Pick<Storage, "getItem" | "setItem"> | undefined {
+  // 저장소 차단 환경에서는 localStorage getter 자체가 던질 수 있다.
+  try {
+    return typeof localStorage === "undefined" ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ProductionSpotlightTour({
-  storage = typeof localStorage !== "undefined" ? localStorage : undefined,
+  storage = safeTourStorage(),
   onDone,
 }: {
   readonly storage?: Pick<Storage, "getItem" | "setItem"> | undefined;

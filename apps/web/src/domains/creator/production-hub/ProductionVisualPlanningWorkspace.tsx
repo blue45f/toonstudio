@@ -345,8 +345,9 @@ export function ProductionVisualPlanningWorkspace({
   const preferenceKey = `production-planning-view:${aggregate.projectId}:${showEpisodeRail ? "project" : "episode"}`;
   const [view, setView] = useState<PlanningView>(() => {
     if (typeof window === "undefined") return defaultView;
-    const stored = window.localStorage.getItem(preferenceKey);
-    return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    try { const stored = window.localStorage.getItem(preferenceKey);
+      return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    } catch { return defaultView; } // 저장소 접근이 막힌 환경에서도 화면은 열린다.
   });
   const [episodeQuery, setEpisodeQuery] = useState("");
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(
@@ -355,9 +356,7 @@ export function ProductionVisualPlanningWorkspace({
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [selectedCutId, setSelectedCutId] = useState<string | null>(null);
 
-  useEffect(() => {
-    window.localStorage.setItem(preferenceKey, view);
-  }, [preferenceKey, view]);
+  useEffect(() => { try { window.localStorage.setItem(preferenceKey, view); } catch { /* 이번 세션 선택은 상태로 유지된다. */ } }, [preferenceKey, view]);
 
   useEffect(() => {
     if (initialEpisodeId && currentEpisodePlans.some((plan) => plan.episodeId === initialEpisodeId)) {

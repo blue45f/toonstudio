@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { productionErrorMessage } from "./production-error-message";
 
 import {
   archiveStudioReviewSession,
@@ -166,13 +168,11 @@ export function ProductionGrandAtelierCollabHub() {
       pathname: location.pathname,
     });
     syncHubReviewUrl(selectedCutId, viewedSession.versionId);
-    try {
-      await navigator.clipboard?.writeText(`${origin}${relPath}`);
-    } catch {
-      // 클립보드 권한이 제한된 환경에서도 URL 쿼리 동기화로 고정 링크를 보존한다.
-    }
-    setReviewCopied(true);
-    setStatusNotice(bt(`고정 검수 링크를 복사했어요 (${deepLink.episodeId}, ${selectedCutId}, ${viewedSession.versionId}).`, `Copied review link (${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId}).`));
+    const ok = await copyText(`${origin}${relPath}`);
+    setReviewCopied(ok);
+    setStatusNotice(ok
+      ? bt(`고정 검수 링크를 복사했어요 (${deepLink.episodeId}, ${selectedCutId}, ${viewedSession.versionId}).`, `Copied review link (${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId}).`)
+      : bt("검수 링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.", "Could not copy the review link. Copy it from the address bar."));
   };
 
   const mismatchMessage = deepLink.cutIssue || deepLink.revisionIssue
@@ -183,13 +183,11 @@ export function ProductionGrandAtelierCollabHub() {
     : null;
 
   const copyUnifiedInvite = async () => {
-    try {
-      await navigator.clipboard?.writeText(unifiedInviteUrl);
-    } catch {
-      // 클립보드 미지원 환경에서도 링크는 읽기 전용 필드로 노출된다.
-    }
-    setInviteCopied(true);
-    setStatusNotice(bt("팀과 12화 원고에 함께 연결되는 초대 링크를 복사했어요.", "Copied unified team + Ep.12 invite link."));
+    const ok = await copyText(unifiedInviteUrl);
+    setInviteCopied(ok);
+    setStatusNotice(ok
+      ? bt("팀과 12화 원고에 함께 연결되는 초대 링크를 복사했어요.", "Copied unified team + Ep.12 invite link.")
+      : bt("초대 링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요.", "Could not copy the invite link. Select the link on screen and copy it manually."));
   };
 
   const handleSendInvite = () => {
@@ -260,9 +258,7 @@ export function ProductionGrandAtelierCollabHub() {
       );
     } catch (cause) {
       setPinError(
-        cause instanceof Error
-          ? `${cause.message} 작성한 핀 댓글과 좌표는 그대로 있어요.`
-          : bt("핀 댓글을 저장하지 못했어요. 작성한 내용과 좌표는 그대로 있으니 다시 보내 주세요.", "Could not save pin comment. Your text and coordinates were preserved."),
+        `${productionErrorMessage(cause, bt("핀 댓글을 저장하지 못했어요.", "Could not save pin comment."))} ${bt("작성한 핀 댓글과 좌표는 그대로 있어요.", "Your pin comment and coordinates were preserved.")}`,
       );
     }
   };

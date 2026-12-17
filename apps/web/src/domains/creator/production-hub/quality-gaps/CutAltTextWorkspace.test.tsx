@@ -297,6 +297,24 @@ describe("CutAltTextWorkspace", () => {
   });
 });
 
+describe("CutAltTextWorkspace 내려받기 실패", () => {
+  it("내려받기를 시작하지 못하면 조용히 넘기지 않고 알린다", async () => {
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn(() => { throw new Error("blocked"); }),
+    });
+    render(<CutAltTextWorkspace />);
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: { value: "1컷 | 주인공 | 늦겠다!" },
+    });
+    const download = await screen.findByRole("button", { name: /대사 스크립트.*내려받기/ });
+    await waitFor(() => expect((download as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(download);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText(/파일을 내려받지 못했어요/)).toBeTruthy();
+  });
+});
+
 describe("CutAltTextWorkspace 대사 형식 경계", () => {
   it("컷 이름이나 대사 본문이 빈 줄은 건너뛴 줄 수에 함께 센다", async () => {
     render(<CutAltTextWorkspace />);

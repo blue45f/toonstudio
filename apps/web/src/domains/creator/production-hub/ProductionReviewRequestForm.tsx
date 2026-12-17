@@ -27,6 +27,7 @@ import {
   type ReviewRequestDraft,
   type ProductionReviewRequestPlan,
 } from "./review-request-model";
+import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -140,7 +141,7 @@ export function ProductionReviewRequestForm({
     } catch (cause) {
       if (current()) {
         if (actor.id && taskOutputRejectionDisposition(cause, actor.id, aggregate.projectId) !== "sealed") { request.current = null; setSealed(false); }
-        setError(cause instanceof Error ? cause.message : bt("검수 요청을 보내지 못했어요. 입력 내용은 그대로 있어요.", "Could not send the request. Your input was preserved."));
+        setError(productionErrorMessage(cause, bt("검수 요청을 보내지 못했어요. 입력 내용은 그대로 있어요.", "Could not send the request. Your input was preserved.")));
       }
     } finally {
       sending.current = false;
