@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  Color,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -15,19 +16,29 @@ import { createSha256Portable } from "../../studio-sha256";
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { studioVrmAuthoringPositionRows } from "../../vrm/studio-vrm-authoring-positions";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../../vrm/studio-vrm-adaptive-face-deformer";
+import { buildCharacterSurfaceInkRibbon } from "../../contracts/character-document/character-surface-ink";
 
-import { buildCharacterSurfaceInkRibbon } from "./character-surface-ink";
+import {
+  characterSurfaceInkSessionOutlineColor,
+  resolveCharacterSurfaceInkColor,
+  type CharacterSurfaceInkOutlineSettings,
+} from "./character-surface-ink-outline-color";
 
 import type {
   CharacterInkVector3,
   CharacterInkVector4,
   CharacterSurfaceInkDocument,
+  CharacterSurfaceInkLayer,
   CharacterSurfaceInkStroke,
   CharacterTriangleSurface,
-} from "./character-surface-ink";
+} from "../../contracts/character-document/character-surface-ink-schema";
 import type { BufferAttribute, InterleavedBufferAttribute, Object3D, Scene } from "three";
 
 export const CHARACTER_SURFACE_INK_GROUP_NAME = "__toonstudio_character_surface_ink__";
+/** 펜선 리본의 기본 그리기 순서. 레이어 순번(맨 아래가 0)을 더해 위 레이어가 나중에 그려진다. */
+export const CHARACTER_SURFACE_INK_RENDER_ORDER = 10_000;
+/** 레이어 그룹 이름 접두사. 뒤에 layerId 가 붙는다(찾을 때는 이름 대신 userData 를 읽는다). */
+const LAYER_GROUP_NAME_PREFIX = "surface-ink-layer:";
 
 export function characterSurfaceObjectPath(object: Object3D): string {
   const parts: string[] = [];
@@ -214,76 +225,238 @@ export function disposeCharacterSurfaceInkGroup(group: Group): void {
   group.removeFromParent();
 }
 
-function materialFor(stroke: CharacterSurfaceInkStroke): MeshBasicMaterial {
-  return new MeshBasicMaterial({
-    color: stroke.style.color,
-    transparent: stroke.style.opacity < 1,
-    opacity: stroke.style.opacity,
+/**
+ * 리본마다 원본 표면과 외곽선 색을 고를 삼각형(첫 표면점). 객체 참조를 userData 에 두면 복제 · JSON 직렬화가
+ * 원본 메시까지 끌고 가므로 따로 기억한다. 리본이 사라지면 함께 사라진다.
+ */
+const ribbonSurfaces = new WeakMap<Mesh, { readonly source: Mesh; readonly triangleIndex: number | null }>();
+
+/** 재질 불투명도 = 획 불투명도 × 레이어 불투명도. 획 불투명도는 재질에 기억해 PSD · 슬라이더가 다시 곱한다. */
+function materialFor(stroke: CharacterSurfaceInkStroke, layerOpacity: number, color: string): MeshBasicMaterial {
+  const opacity = stroke.style.opacity * layerOpacity;
+  const material = new MeshBasicMaterial({
+    color,
+    transparent: opacity < 1,
+    opacity,
     side: DoubleSide,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
+  material.userData.toonstudioSurfaceInkStrokeOpacity = stroke.style.opacity;
+  if (stroke.style.colorSource === "outline") {
+    // 색은 그릴 때마다 정한다(획에 굽지 않는다). 외곽선 색이 바뀌면 이 표식이 달린 재질만 제자리에서 다시 칠한다.
+    material.userData.toonstudioSurfaceInkColorSource = "outline";
+    material.userData.toonstudioSurfaceInkFallbackColor = stroke.style.color;
+  }
+  return material;
 }
 
-export function rebuildCharacterSurfaceInkGroup(scene: Scene, document: CharacterSurfaceInkDocument, parent: Object3D = scene): Group {
+function createLayerGroup(layer: CharacterSurfaceInkLayer): Group {
+  const group = new Group();
+  group.name = `${LAYER_GROUP_NAME_PREFIX}${layer.layerId}`;
+  // 숨긴 레이어도 짓는다. PSD 캡처가 잠시 보이게 켤 수 있고, 보이는 것만 도는 순회는 지금처럼 건너뛴다.
+  group.visible = layer.visible;
+  // 선 범위(PSD)가 펜선 뿌리를 맨 위 그룹 하나로 찾도록 레이어 그룹도 펜선 표식을 단다.
+  group.userData.toonstudioSurfaceInk = true;
+  group.userData.toonstudioSurfaceInkLayerId = layer.layerId;
+  group.userData.toonstudioSurfaceInkLayerName = layer.name;
+  group.userData.toonstudioSurfaceInkLayerOpacity = layer.opacity;
+  group.userData.toonstudioSurfaceInkLayerVisible = layer.visible;
+  return group;
+}
+
+interface RibbonContext {
+  readonly layer: CharacterSurfaceInkLayer;
+  readonly layerIndex: number;
+  readonly sources: ReadonlyMap<string, Mesh>;
+  readonly sessionOutline: string | null;
+}
+
+function buildRibbon(stroke: CharacterSurfaceInkStroke, context: RibbonContext): Mesh | null {
+  if (stroke.status !== "valid") return null;
+  const source = context.sources.get(stroke.meshAssetId);
+  if (!source) return null;
+  const triangles = new Map<number, CharacterTriangleSurface>();
+  for (const anchor of stroke.anchors) {
+    const triangle = characterSurfaceTriangle(source, anchor.triangleIndex, true);
+    if (triangle) triangles.set(anchor.triangleIndex, triangle);
+  }
+  try {
+    const ribbon = buildCharacterSurfaceInkRibbon(stroke, triangles);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(ribbon.positions, 3));
+    geometry.setAttribute("normal", new Float32BufferAttribute(ribbon.normals, 3));
+    geometry.setAttribute("uv", new Float32BufferAttribute(ribbon.uvs, 2));
+    geometry.setAttribute("skinIndex", new Uint16BufferAttribute(ribbon.skinIndices, 4));
+    geometry.setAttribute("skinWeight", new Float32BufferAttribute(ribbon.skinWeights, 4));
+    geometry.setIndex(new Uint32BufferAttribute(ribbon.indices, 1));
+    geometry.computeBoundingSphere();
+    const triangleIndex = stroke.anchors[0]?.triangleIndex ?? null;
+    const color = resolveCharacterSurfaceInkColor(stroke.style, { mesh: source, triangleIndex }, context.sessionOutline);
+    const material = materialFor(stroke, context.layer.opacity, color);
+    const ink = source instanceof SkinnedMesh ? new SkinnedMesh(geometry, material) : new Mesh(geometry, material);
+    if (source instanceof SkinnedMesh && ink instanceof SkinnedMesh) {
+      ink.bindMode = source.bindMode;
+      ink.bind(source.skeleton, source.bindMatrix.clone());
+      ink.bindMatrixInverse.copy(source.bindMatrixInverse);
+    }
+    // 원본 메시 분류를 유지해 기존 PNG/PSD의 부분 마스크에서 펜선도 함께 격리한다.
+    ink.name = `surface-ink:${source.name}:${stroke.strokeId}`;
+    ink.userData.toonstudioSurfaceInk = true;
+    ink.userData.characterAuthoringDerivative = "surface-ink";
+    ink.userData.toonstudioSurfaceInkLayerId = context.layer.layerId;
+    ink.userData.toonstudioSurfaceInkStrokeId = stroke.strokeId;
+    if (typeof source.userData.toonstudioComponent === "string") ink.userData.toonstudioComponent = source.userData.toonstudioComponent;
+    ink.renderOrder = CHARACTER_SURFACE_INK_RENDER_ORDER + context.layerIndex;
+    ink.frustumCulled = false;
+    ink.matrixAutoUpdate = false;
+    // Keep one disposable group owner, but refresh each ribbon from its source on every
+    // scene transform update. A one-time world matrix copy detaches ink after pose edits.
+    // The parent is the ribbon's layer group, updated just before its children.
+    const updateMatrixWorld = ink.updateMatrixWorld.bind(ink);
+    ink.updateMatrixWorld = (force) => {
+      source.updateWorldMatrix(true, false);
+      if (ink.parent) ink.matrix.copy(ink.parent.matrixWorld).invert().multiply(source.matrixWorld);
+      else ink.matrix.copy(source.matrixWorld);
+      updateMatrixWorld(force);
+    };
+    ribbonSurfaces.set(ink, { source, triangleIndex });
+    return ink;
+  } catch {
+    // Corrupt/orphaned data remains recoverable but is omitted from rendering.
+    return null;
+  }
+}
+
+export interface CharacterSurfaceInkRebuildOptions {
+  /** 「외곽선 색 따라가기」 획에 쓸 세션 외곽선 색 설정. 없으면 원본 메시 외곽선 색 → 저장된 색 순서다. */
+  readonly outline?: CharacterSurfaceInkOutlineSettings | null;
+}
+
+/**
+ * 펜선 그룹을 다시 짓는다. 맨 위 그룹 아래에 레이어마다 그룹 하나(문서 순서, 맨 아래 먼저)를 두고 그 아래에 획
+ * 리본을 단다. 블렌드 모드는 쓰지 않는다(뷰포트 · PSD 모두 보통 합성).
+ */
+export function rebuildCharacterSurfaceInkGroup(
+  scene: Scene,
+  document: CharacterSurfaceInkDocument,
+  parent: Object3D = scene,
+  options: CharacterSurfaceInkRebuildOptions = {},
+): Group {
   const previous = scene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME);
   if (previous instanceof Group) disposeCharacterSurfaceInkGroup(previous);
   const group = new Group();
   group.name = CHARACTER_SURFACE_INK_GROUP_NAME;
   group.userData.toonstudioSurfaceInk = true;
   const sources = characterSurfaceSourceMap(scene);
-  for (const layer of document.layers) {
-    if (!layer.visible) continue;
+  const sessionOutline = characterSurfaceInkSessionOutlineColor(options.outline);
+  document.layers.forEach((layer, layerIndex) => {
+    const layerGroup = createLayerGroup(layer);
+    group.add(layerGroup);
     for (const stroke of layer.strokes) {
-      if (stroke.status !== "valid") continue;
-      const source = sources.get(stroke.meshAssetId);
-      if (!source) continue;
-      const triangles = new Map<number, CharacterTriangleSurface>();
-      for (const anchor of stroke.anchors) {
-        const triangle = characterSurfaceTriangle(source, anchor.triangleIndex, true);
-        if (triangle) triangles.set(anchor.triangleIndex, triangle);
-      }
-      try {
-        const ribbon = buildCharacterSurfaceInkRibbon(stroke, triangles);
-        const geometry = new BufferGeometry();
-        geometry.setAttribute("position", new Float32BufferAttribute(ribbon.positions, 3));
-        geometry.setAttribute("normal", new Float32BufferAttribute(ribbon.normals, 3));
-        geometry.setAttribute("uv", new Float32BufferAttribute(ribbon.uvs, 2));
-        geometry.setAttribute("skinIndex", new Uint16BufferAttribute(ribbon.skinIndices, 4));
-        geometry.setAttribute("skinWeight", new Float32BufferAttribute(ribbon.skinWeights, 4));
-        geometry.setIndex(new Uint32BufferAttribute(ribbon.indices, 1));
-        geometry.computeBoundingSphere();
-        const ink = source instanceof SkinnedMesh ? new SkinnedMesh(geometry, materialFor(stroke)) : new Mesh(geometry, materialFor(stroke));
-        if (source instanceof SkinnedMesh && ink instanceof SkinnedMesh) {
-          ink.bindMode = source.bindMode;
-          ink.bind(source.skeleton, source.bindMatrix.clone());
-          ink.bindMatrixInverse.copy(source.bindMatrixInverse);
-        }
-        // 원본 메시 분류를 유지해 기존 PNG/PSD의 부분 마스크에서 펜선도 함께 격리한다.
-        ink.name = `surface-ink:${source.name}:${stroke.strokeId}`;
-        ink.userData.toonstudioSurfaceInk = true;
-        ink.userData.characterAuthoringDerivative = "surface-ink";
-        if (typeof source.userData.toonstudioComponent === "string") ink.userData.toonstudioComponent = source.userData.toonstudioComponent;
-        ink.renderOrder = 10_000;
-        ink.frustumCulled = false;
-        ink.matrixAutoUpdate = false;
-        // Keep one disposable group owner, but refresh each ribbon from its source on every
-        // scene transform update. A one-time world matrix copy detaches ink after pose edits.
-        const updateMatrixWorld = ink.updateMatrixWorld.bind(ink);
-        ink.updateMatrixWorld = (force) => {
-          source.updateWorldMatrix(true, false);
-          ink.matrix.copy(group.matrixWorld).invert().multiply(source.matrixWorld);
-          updateMatrixWorld(force);
-        };
-        group.add(ink);
-      } catch {
-        // Corrupt/orphaned data remains recoverable but is omitted from rendering.
-      }
+      const ink = buildRibbon(stroke, { layer, layerIndex, sources, sessionOutline });
+      if (ink) layerGroup.add(ink);
     }
-  }
+  });
   parent.add(group);
   group.updateMatrixWorld(true);
   return group;
+}
+
+export interface CharacterSurfaceInkLayerGroupInfo {
+  readonly layerId: string;
+  readonly name: string;
+  readonly opacity: number;
+  readonly visible: boolean;
+}
+
+/** 레이어 그룹의 userData 를 읽는다. 레이어 그룹이 아니면 null. PSD 캡처가 문서 없이 레이어를 나눌 때 쓴다. */
+export function characterSurfaceInkLayerGroupInfo(object: Object3D): CharacterSurfaceInkLayerGroupInfo | null {
+  const data = object.userData;
+  const layerId: unknown = data.toonstudioSurfaceInkLayerId;
+  const name: unknown = data.toonstudioSurfaceInkLayerName;
+  const opacity: unknown = data.toonstudioSurfaceInkLayerOpacity;
+  const visible: unknown = data.toonstudioSurfaceInkLayerVisible;
+  if (!(object instanceof Group) || typeof layerId !== "string" || typeof name !== "string"
+    || typeof opacity !== "number" || typeof visible !== "boolean") return null;
+  return Object.freeze({ layerId, name, opacity, visible });
+}
+
+function ribbonMaterialOf(object: Object3D): MeshBasicMaterial | null {
+  if (!(object instanceof Mesh) || object.userData.toonstudioSurfaceInk !== true) return null;
+  const material = object.material;
+  return material instanceof MeshBasicMaterial ? material : null;
+}
+
+/**
+ * 「외곽선 색 따라가기」 리본의 색만 제자리에서 바꾼다(다시 짓지 않는다). 세션 외곽선 색이 바뀔 때 부른다. 세션
+ * 색이 없을 때는 원본 메시의 지금 외곽선 색을 읽으므로, 툰 재질 동기화가 MToon 외곽선 색을 바꾼 뒤에 부른다.
+ * 색이 실제로 바뀐 재질 수를 돌려준다.
+ */
+export function recolorCharacterSurfaceInkGroup(
+  group: Object3D,
+  outline: CharacterSurfaceInkOutlineSettings | null | undefined,
+): number {
+  const sessionOutline = characterSurfaceInkSessionOutlineColor(outline);
+  const next = new Color();
+  let changed = 0;
+  group.traverse((object) => {
+    const material = ribbonMaterialOf(object);
+    if (!material || material.userData.toonstudioSurfaceInkColorSource !== "outline" || !(object instanceof Mesh)) return;
+    const fallback: unknown = material.userData.toonstudioSurfaceInkFallbackColor;
+    const surface = ribbonSurfaces.get(object);
+    next.set(resolveCharacterSurfaceInkColor(
+      { color: typeof fallback === "string" ? fallback : `#${material.color.getHexString()}`, colorSource: "outline" },
+      { mesh: surface?.source ?? null, triangleIndex: surface?.triangleIndex ?? null },
+      sessionOutline,
+    ));
+    if (next.equals(material.color)) return;
+    material.color.copy(next);
+    changed += 1;
+  });
+  return changed;
+}
+
+/**
+ * 레이어 하나의 불투명도를 제자리에서 바꾼다(불투명도 슬라이더를 끄는 동안의 미리보기 — 문서 커밋은 놓을 때 한
+ * 번). 바뀐 리본 재질 수를 돌려준다.
+ */
+export function applyCharacterSurfaceInkLayerOpacity(group: Object3D, layerId: string, opacity: number): number {
+  if (!Number.isFinite(opacity)) return 0;
+  const layerOpacity = Math.min(1, Math.max(0, opacity));
+  let changed = 0;
+  for (const layerGroup of group.children) {
+    if (characterSurfaceInkLayerGroupInfo(layerGroup)?.layerId !== layerId) continue;
+    layerGroup.userData.toonstudioSurfaceInkLayerOpacity = layerOpacity;
+    layerGroup.traverse((object) => {
+      const material = ribbonMaterialOf(object);
+      const strokeOpacity: unknown = material?.userData.toonstudioSurfaceInkStrokeOpacity;
+      if (!material || typeof strokeOpacity !== "number") return;
+      const next = strokeOpacity * layerOpacity;
+      const transparent = next < 1;
+      if (material.opacity === next && material.transparent === transparent) return;
+      // 투명 여부가 바뀌면 셰이더 · 그리기 패스가 달라지므로 다시 컴파일하게 한다.
+      if (material.transparent !== transparent) material.needsUpdate = true;
+      material.opacity = next;
+      material.transparent = transparent;
+      changed += 1;
+    });
+  }
+  return changed;
+}
+
+/** 지우개 미리보기 — 이 획들의 리본을 잠시 숨긴다. 돌려준 함수가 숨긴 리본만 다시 보이게 한다. */
+export function hideCharacterSurfaceInkStrokes(group: Object3D, strokeIds: ReadonlySet<string>): () => void {
+  const hidden: Object3D[] = [];
+  group.traverse((object) => {
+    const strokeId: unknown = object.userData.toonstudioSurfaceInkStrokeId;
+    if (!(object instanceof Mesh) || !object.visible || typeof strokeId !== "string" || !strokeIds.has(strokeId)) return;
+    object.visible = false;
+    hidden.push(object);
+  });
+  return () => {
+    for (const object of hidden) object.visible = true;
+  };
 }
