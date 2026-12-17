@@ -628,7 +628,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   <>
                     <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]" onSubmit={submitInvite}>
                       <label className="flex flex-col gap-2 text-sm font-semibold">{bt("이메일로 초대", "Invite by email")}
-                        <input type="email" required maxLength={320} className={fieldClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" /></label>
+                        <input type="email" required autoComplete="off" maxLength={320} className={fieldClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" /></label>
                       <label className="flex flex-col gap-2 text-sm font-semibold">{bt("부여할 역할", "Role to grant")}
                         <select className={fieldClass} value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InvitableOrganizationRole)}>
                           {INVITABLE_ROLES.map((role) => (
@@ -666,7 +666,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             <Card hidden={activeScreen !== "invite"} title={bt("초대 수락", "Accept an invite")}>
               <form className="flex flex-col gap-3" onSubmit={submitPreview}>
                 <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 토큰", "Invite token")}
-                  <input maxLength={43} className={fieldClass} value={acceptToken} onChange={(event) => { setAcceptToken(event.target.value); setPreview(null); }} placeholder={bt("전달받은 토큰을 붙여 넣으세요", "Paste the token you received")} /></label>
+                  <input required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={43} className={fieldClass} value={acceptToken} onChange={(event) => { setAcceptToken(event.target.value); setPreview(null); }} placeholder={bt("전달받은 토큰을 붙여 넣으세요", "Paste the token you received")} /></label>
                 <button type="submit" disabled={acceptToken.trim().length !== 43 || busy} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-start`}>{bt("초대 확인", "Check invite")}</button>
               </form>
               {preview && (

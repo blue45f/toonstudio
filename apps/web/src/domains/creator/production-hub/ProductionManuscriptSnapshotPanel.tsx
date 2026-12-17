@@ -114,6 +114,7 @@ function SnapshotMemoField({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => { if (dirty) onCommit(snapshot.id, draft); }}
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === "Enter") (event.target as HTMLInputElement).blur();
       }}
       placeholder={hubText("메모를 입력하세요 (예: 콘티 수정 전)")}

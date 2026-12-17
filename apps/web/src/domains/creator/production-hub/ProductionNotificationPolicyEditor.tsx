@@ -47,17 +47,17 @@ function PolicyForAssignment({ aggregate, assignmentId, disabled, canManage, exe
   const modify = (patch: Partial<ProductionNotificationPolicy>) => { setDraft((value) => ({ ...value, ...patch })); setConfirmed(false); };
   const valid = (() => {
     const time = /^([01]\d|2[0-3]):[0-5]\d$/u;
-    if (!draft.timezone || !draft.channels.length || new Set(draft.channels).size !== draft.channels.length
+    if (!draft.timezone?.trim() || !draft.channels.length || new Set(draft.channels).size !== draft.channels.length
       || ![draft.dueSoonHours, draft.escalationHours].every((value) => Number.isInteger(value) && value > 0 && value <= 8760)) return false;
     if ((draft.quietHoursStart === null) !== (draft.quietHoursEnd === null)
       || (draft.quietHoursStart !== null && (!time.test(draft.quietHoursStart) || !time.test(draft.quietHoursEnd!)))) return false;
-    try { new Intl.DateTimeFormat("en", { timeZone: draft.timezone }); return true; } catch { return false; }
+    try { new Intl.DateTimeFormat("en", { timeZone: draft.timezone.trim() }); return true; } catch { return false; }
   })();
   const save = async () => {
     if (pending.current || locked || changed || !valid || !confirmed) return;
     const own = generation.current, session = getAuthSessionRevision();
     const current = () => own === generation.current && session === getAuthSessionRevision();
-    const submitted = { ...draft, updatedAt: new Date().toISOString() };
+    const submitted = { ...draft, timezone: draft.timezone?.trim(), updatedAt: new Date().toISOString() };
     pending.current = true; setBusy(true); setNotice("");
     try {
       await execute({ type: "upsert-operations-record", record: { kind: "notification-policy", value: submitted }, expectedNotificationPolicy: existing ?? null }, bt("알림 정책을 저장했어요.", "Notification policy saved."));
@@ -76,7 +76,7 @@ function PolicyForAssignment({ aggregate, assignmentId, disabled, canManage, exe
       <label className="block text-sm">{bt("묶음 주기", "Digest cadence")}<select className={`${field} mt-1 w-full`} value={draft.digest} onChange={(event) => modify({ digest: event.target.value as ProductionNotificationPolicy["digest"] })}>
         <option value="immediate">{bt("즉시", "Immediate")}</option><option value="daily">{bt("매일", "Daily")}</option><option value="weekly">{bt("매주", "Weekly")}</option>
       </select></label>
-      <label className="block text-sm">{bt("시간대", "Timezone")}<input className={`${field} mt-1 w-full`} value={draft.timezone ?? ""} maxLength={120} placeholder="Asia/Seoul" onChange={(event) => modify({ timezone: event.target.value.trim() })} /></label>
+      <label className="block text-sm">{bt("시간대", "Timezone")}<input className={`${field} mt-1 w-full`} value={draft.timezone ?? ""} maxLength={120} placeholder="Asia/Seoul" autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(event) => modify({ timezone: event.target.value })} /></label>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.quietHoursStart !== null || draft.quietHoursEnd !== null} onChange={(event) => modify({ quietHoursStart: event.target.checked ? "22:00" : null, quietHoursEnd: event.target.checked ? "08:00" : null })} />{bt("조용한 시간 사용", "Use quiet hours")}</label>
       {draft.quietHoursStart !== null || draft.quietHoursEnd !== null ? <div className="grid min-w-0 gap-2 sm:grid-cols-2">
         <label className="min-w-0 text-sm">{bt("조용한 시간 시작", "Quiet hours start")}<input type="time" className={`${field} mt-1 w-full min-w-0`} value={draft.quietHoursStart ?? ""} onChange={(event) => modify({ quietHoursStart: event.target.value })} /></label>
@@ -84,8 +84,8 @@ function PolicyForAssignment({ aggregate, assignmentId, disabled, canManage, exe
       </div> : null}
       {draft.quietHoursStart !== null && draft.quietHoursStart === draft.quietHoursEnd ? <p className="text-xs">{bt("시작과 종료가 같으면 조용한 시간을 적용하지 않아요.", "Equal start and end times mean no quiet period.")}</p> : null}
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-sm">{bt("마감 전 알림 시간", "Due-soon hours")}<input type="number" min={1} max={8760} className={`${field} mt-1 w-full`} value={draft.dueSoonHours} onChange={(event) => modify({ dueSoonHours: Number(event.target.value) })} /></label>
-        <label className="text-sm">{bt("지연 알림 기준 시간", "Escalation hours")}<input type="number" min={1} max={8760} className={`${field} mt-1 w-full`} value={draft.escalationHours} onChange={(event) => modify({ escalationHours: Number(event.target.value) })} /></label>
+        <label className="text-sm">{bt("마감 전 알림 시간", "Due-soon hours")}<input type="number" min={1} max={8760} step={1} inputMode="numeric" required className={`${field} mt-1 w-full`} value={draft.dueSoonHours || ""} onChange={(event) => modify({ dueSoonHours: Number(event.target.value) })} /></label>
+        <label className="text-sm">{bt("지연 알림 기준 시간", "Escalation hours")}<input type="number" min={1} max={8760} step={1} inputMode="numeric" required className={`${field} mt-1 w-full`} value={draft.escalationHours || ""} onChange={(event) => modify({ escalationHours: Number(event.target.value) })} /></label>
       </div>
       <fieldset className="min-w-0">
         <legend className="text-sm">{bt("받을 채널", "Channels")}</legend>

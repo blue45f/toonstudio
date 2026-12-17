@@ -49,10 +49,23 @@ describe("TeamInviteWizard", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it("잘못된 이메일 형식을 안내한다", () => {
+  it("잘못된 이메일 형식은 입력 중이 아니라 포커스를 떠날 때 안내한다", () => {
     render(<TeamInviteWizard projects={PROJECTS} onInvite={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText(/초대받을 이메일/), { target: { value: "not-an-email" } });
+    const email = screen.getByLabelText(/초대받을 이메일/);
+    fireEvent.change(email, { target: { value: "not-an-email" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.blur(email);
     expect(screen.getByRole("alert").textContent).toContain("이메일 형식");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(email.getAttribute("autocomplete")).toBe("off");
+  });
+
+  it("유효한 이메일에서 Enter를 누르면 다음 단계로 간다", () => {
+    render(<TeamInviteWizard projects={PROJECTS} onInvite={vi.fn()} />);
+    const email = screen.getByLabelText(/초대받을 이메일/);
+    fireEvent.change(email, { target: { value: "teammate@example.com" } });
+    fireEvent.keyDown(email, { key: "Enter" });
+    expect(screen.getByRole("heading", { name: "역할 정하기" })).toBeTruthy();
   });
 
   it("초대 실패 시 에러를 안내한다", async () => {

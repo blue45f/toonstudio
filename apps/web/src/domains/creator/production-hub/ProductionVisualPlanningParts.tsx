@@ -52,6 +52,7 @@ export function InlineText({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape") {
       setDraft(value);
       event.currentTarget.blur();

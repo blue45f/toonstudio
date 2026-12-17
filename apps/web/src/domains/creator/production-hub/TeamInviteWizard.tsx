@@ -62,6 +62,7 @@ export function TeamInviteWizard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [emailTouched, setEmailTouched] = useState(false);
 
   const emailValid = EMAIL_RE.test(email.trim());
 
@@ -121,14 +122,23 @@ export function TeamInviteWizard({
               <input
                 type="email"
                 required
+                autoComplete="off"
+                enterKeyHint="next"
+                aria-invalid={emailTouched && !emailValid}
+                aria-describedby={emailTouched && !emailValid ? "team-invite-email-error" : undefined}
                 maxLength={320}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+                onBlur={() => setEmailTouched(true)}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.key === "Enter" && emailValid) { event.preventDefault(); setIndex(1); }
+                }}
                 placeholder="teammate@example.com"
                 className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
               />
-              {!emailValid && email.length > 0 ? (
-                <span role="alert" className="mt-1 block text-xs font-normal text-bad">
+              {emailTouched && !emailValid ? (
+                <span id="team-invite-email-error" role="alert" className="mt-1 block text-xs font-normal text-bad">
                   {hubText("이메일 형식을 확인해 주세요.")}
                 </span>
               ) : null}

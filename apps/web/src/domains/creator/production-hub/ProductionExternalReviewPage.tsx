@@ -216,6 +216,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   const [responseQuery, setResponseQuery] = useState("");
   const [draftRestored, setDraftRestored] = useState(false);
   const draftLoaded = useRef(false);
+  const reviewerNameRef = useRef<HTMLInputElement>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const [fieldError, setFieldError] = useState<"name" | "note" | null>(null);
   const mayEditDraft = Boolean(view?.review.permissions.some((permission) => permission === "comment" || permission === "approve"));
   const mounted = useRef(false);
   const readGeneration = useRef(0);
@@ -375,13 +378,18 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     event.preventDefault();
     if (linkInvalid || !view || submitting || !hasCurrentReviewAccess(view, projectId, reviewId) || !allowedDecisions.includes(decision)) return;
     if (!reviewerName.trim()) {
+      setFieldError("name");
       setError(t("extreview.error.nameRequired"));
+      reviewerNameRef.current?.focus();
       return;
     }
     if (decision !== "approve" && !note.trim()) {
+      setFieldError("note");
       setError(t("extreview.error.noteRequired"));
+      noteRef.current?.focus();
       return;
     }
+    setFieldError(null);
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -677,7 +685,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                 <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-fg-3">
                   <Search className="size-4 shrink-0" aria-hidden="true" />
                   <span className="sr-only">{t("extreview.search.label")}</span>
-                  <input className="w-full bg-transparent text-sm text-fg outline-none" value={responseQuery} onChange={(event) => setResponseQuery(event.target.value)} placeholder={t("extreview.search.placeholder")} />
+                  <input type="search" enterKeyHint="search" className="w-full bg-transparent text-sm text-fg outline-none" value={responseQuery} onChange={(event) => setResponseQuery(event.target.value)} placeholder={t("extreview.search.placeholder")} />
                 </label>
                 {responseTags.length > 0 ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -725,11 +733,11 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
               <p className="mt-3 text-xs leading-6 text-fg-2">{t("extreview.readonly.desc")}</p>
             </div>
           ) : (
-          <form onSubmit={(event) => void submit(event)} className="rounded-3xl border border-accent/30 bg-card p-5">
+          <form noValidate onSubmit={(event) => void submit(event)} className="rounded-3xl border border-accent/30 bg-card p-5">
             <fieldset disabled={submitting || expired} className="contents">
             <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="text-base font-semibold">{t("extreview.form.title")}</h2></div>
             {expired ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{t("extreview.form.expired")}</div> : null}
-            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input ref={reviewerNameRef} required aria-invalid={fieldError === "name"} aria-describedby={fieldError === "name" ? "extreview-form-error" : undefined} className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => { setReviewerName(event.target.value); if (fieldError === "name") { setFieldError(null); setError(null); } }} autoComplete="name" /></label>
             {selectedPin ? (
               <div data-extreview-selected-pin="true" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent tabular-nums">
                 <span className="inline-flex items-center gap-1.5" role="status" aria-live="polite">
@@ -747,9 +755,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
               </div>
             ) : null}
             <fieldset className="mt-4"><legend className="text-xs font-semibold text-fg-2">{t("extreview.form.decision")}</legend><div className="mt-2 grid gap-2">{allowedDecisions.map((value) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-bold", decision === value ? decisionTone(value) : "border-line bg-panel text-fg-2")}><input type="radio" name="decision" value={value} checked={decision === value} onChange={() => setDecision(value)} />{decisionLabel(t, value)}</label>)}</div></fieldset>
-            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.note")}<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={note} onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder={decision === "approve" ? t("extreview.form.notePlaceholderApprove") : t("extreview.form.notePlaceholderOther")} /></label>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.note")}<textarea ref={noteRef} required={decision !== "approve"} aria-invalid={fieldError === "note"} aria-describedby={fieldError === "note" ? "extreview-form-error" : undefined} className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={note} onChange={(event) => { setNote(event.target.value); if (fieldError === "note") { setFieldError(null); setError(null); } }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder={decision === "approve" ? t("extreview.form.notePlaceholderApprove") : t("extreview.form.notePlaceholderOther")} /></label>
             {success ? <div role="status" className="mt-3 rounded-lg border border-good/35 bg-good/10 p-3 text-xs text-fg">{success}</div> : null}
-            {error ? <div role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{error}</div> : null}
+            {error ? <div id="extreview-form-error" role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 p-3 text-xs text-fg">{error}</div> : null}
             <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileCheck2 className="size-4" aria-hidden="true" />}{submitting ? t("extreview.form.submitting") : t("extreview.form.record", { decision: decisionLabel(t, decision) })}</button>
             <p className="mt-3 text-xs leading-5 text-fg-3">{t("extreview.form.auditNote")}</p>
             </fieldset>

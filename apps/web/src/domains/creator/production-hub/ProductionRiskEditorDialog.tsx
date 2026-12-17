@@ -129,6 +129,8 @@ export function ProductionRiskEditorDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const mitigationRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
   const manualFieldsEditable = !risk || risk.source === "manual";
@@ -160,6 +162,7 @@ export function ProductionRiskEditorDialog({
 
   const setDraftValue = <K extends keyof RiskDraft>(key: K, value: RiskDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+    setError(null);
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -170,6 +173,9 @@ export function ProductionRiskEditorDialog({
     const mitigation = draft.mitigation.trim();
     if (!title || !description || !mitigation) {
       setError(t("productionHub.status.riskFieldsRequired", "제목, 설명, 대응 계획을 모두 입력해 주세요."));
+      if (!title && manualFieldsEditable) titleRef.current?.focus();
+      else if (!description && manualFieldsEditable) descriptionRef.current?.focus();
+      else mitigationRef.current?.focus();
       return;
     }
     const now = new Date().toISOString();
@@ -277,6 +283,7 @@ export function ProductionRiskEditorDialog({
         onClick={onClose}
       />
       <form
+        noValidate
         role="dialog"
         aria-modal="true"
         aria-labelledby="production-risk-editor-title"
@@ -313,6 +320,8 @@ export function ProductionRiskEditorDialog({
               <FieldLabel>{hubText("위험 제목")}</FieldLabel>
               <input
                 ref={titleRef}
+                aria-invalid={Boolean(error) && !draft.title.trim()}
+                aria-describedby={error ? "production-risk-editor-error" : undefined}
                 value={draft.title}
                 onChange={(event) => setDraftValue("title", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
@@ -325,6 +334,9 @@ export function ProductionRiskEditorDialog({
             <label className="block lg:col-span-2">
               <FieldLabel>{hubText("원인과 예상 영향")}</FieldLabel>
               <textarea
+                ref={descriptionRef}
+                aria-invalid={Boolean(error) && !draft.description.trim()}
+                aria-describedby={error ? "production-risk-editor-error" : undefined}
                 value={draft.description}
                 onChange={(event) => setDraftValue("description", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
@@ -464,6 +476,9 @@ export function ProductionRiskEditorDialog({
               <FieldLabel>{hubText("원인 코드")}</FieldLabel>
               <input
                 value={draft.causeCodes}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 onChange={(event) => setDraftValue("causeCodes", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg disabled:opacity-65"
@@ -484,6 +499,9 @@ export function ProductionRiskEditorDialog({
             <label className="block lg:col-span-2">
               <FieldLabel>{hubText("대응 계획")}</FieldLabel>
               <textarea
+                ref={mitigationRef}
+                aria-invalid={Boolean(error) && !draft.mitigation.trim()}
+                aria-describedby={error ? "production-risk-editor-error" : undefined}
                 value={draft.mitigation}
                 onChange={(event) => setDraftValue("mitigation", event.target.value)}
                 disabled={saving}
@@ -507,7 +525,7 @@ export function ProductionRiskEditorDialog({
           </div>
 
           {error ? (
-            <div role="alert" className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad">
+            <div id="production-risk-editor-error" role="alert" className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad">
               {error}
             </div>
           ) : null}

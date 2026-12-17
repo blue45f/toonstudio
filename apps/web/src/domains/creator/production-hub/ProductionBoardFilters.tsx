@@ -129,6 +129,8 @@ export function ProductionBoardFilters({
           <span className="sr-only">{productionText("작업 검색")}</span>
           <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 text-fg-3" />
           <input
+            type="search"
+            enterKeyHint="search"
             aria-label={productionText("작업 검색")}
             aria-busy={searchDraft !== filters.query}
             ref={searchRef}

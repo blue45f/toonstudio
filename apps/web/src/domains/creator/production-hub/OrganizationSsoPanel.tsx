@@ -238,7 +238,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
       </ul>
 
       {selected && detail && (
-        <section aria-label={bt("선택한 제공자", "Selected provider")} className="space-y-3 rounded-xl border border-line bg-raised p-4">
+        <form aria-label={bt("선택한 제공자", "Selected provider")} className="space-y-3 rounded-xl border border-line bg-raised p-4" onSubmit={(event) => { event.preventDefault(); void update(); }}>
           <h3 className="inline-flex items-center gap-1.5 text-sm font-bold"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{selected.displayName}</h3>
           <dl className="space-y-1 text-sm text-fg-2">
             <div><dt className="inline font-bold">{bt("제공자", "Provider")}: </dt><dd className="inline">{selected.issuerHost}</dd></div>
@@ -258,13 +258,13 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
           </dl>
           <div>
             <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-display-name">{bt("표시 이름", "Display name")}</label>
-            <input id="sso-edit-display-name" className={inputClass} value={editDisplayName} onChange={(event) => setEditDisplayName(event.target.value)} />
+            <input id="sso-edit-display-name" className={inputClass} required value={editDisplayName} onChange={(event) => setEditDisplayName(event.target.value)} />
           </div>
           {selected.kind === "oidc" ? (
             <>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-client-id">{bt("Client ID", "Client ID")}</label>
-                <input id="sso-edit-client-id" className={inputClass} value={editClientId} placeholder={selected.clientIdMasked ?? ""} onChange={(event) => setEditClientId(event.target.value)} />
+                <input id="sso-edit-client-id" className={inputClass} autoComplete="off" autoCapitalize="none" spellCheck={false} value={editClientId} placeholder={selected.clientIdMasked ?? ""} onChange={(event) => setEditClientId(event.target.value)} />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-client-secret">{bt("Client Secret (바꿀 때만 입력)", "Client secret (only to change)")}</label>
@@ -275,11 +275,11 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
             <>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-saml-sso-url">{bt("SAML SSO URL", "SAML SSO URL")}</label>
-                <input id="sso-edit-saml-sso-url" className={inputClass} value={editSamlSsoUrl} onChange={(event) => setEditSamlSsoUrl(event.target.value)} />
+                <input id="sso-edit-saml-sso-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} className={inputClass} value={editSamlSsoUrl} onChange={(event) => setEditSamlSsoUrl(event.target.value)} />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-saml-certificate">{bt("서명 인증서 (바꿀 때만 입력)", "Signing certificate (only to change)")}</label>
-                <textarea id="sso-edit-saml-certificate" className={`${inputClass} min-h-24 font-mono`} value={editSamlCertificate} onChange={(event) => setEditSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+                <textarea id="sso-edit-saml-certificate" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={editSamlCertificate} onChange={(event) => setEditSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               </div>
               <label className={checkClass}><input type="checkbox" checked={editSignAuthnRequest} onChange={(event) => setEditSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest 서명 켜기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
               {editSignAuthnRequest && (
@@ -293,12 +293,12 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-signing-private-key">{bt("SP 서명 개인키 (바꿀 때만 입력)", "SP signing private key (only to change)")}</label>
-                    <textarea id="sso-edit-signing-private-key" className={`${inputClass} min-h-24 font-mono`} value={editSigningPrivateKey} onChange={(event) => setEditSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
+                    <textarea id="sso-edit-signing-private-key" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={editSigningPrivateKey} onChange={(event) => setEditSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
                     <p className="mt-1 text-xs text-fg-3">{bt("서버에 암호화해서 저장하고, 화면에는 절대 다시 보여 주지 않아요. 인증서와 함께 입력해야 해요.", "Stored encrypted on the server and never shown again. Enter together with the certificate.")}</p>
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-signing-certificate">{bt("SP 서명 인증서 (바꿀 때만 입력)", "SP signing certificate (only to change)")}</label>
-                    <textarea id="sso-edit-signing-certificate" className={`${inputClass} min-h-24 font-mono`} value={editSigningCertificate} onChange={(event) => setEditSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+                    <textarea id="sso-edit-signing-certificate" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={editSigningCertificate} onChange={(event) => setEditSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
                     <p className="mt-1 text-xs text-fg-3">{bt("이 인증서가 SP 메타데이터에 노출돼 IdP가 서명을 검증해요.", "This certificate is exposed in the SP metadata so the IdP can verify signatures.")}</p>
                   </div>
                 </>
@@ -314,13 +314,13 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
           )}
           <div>
             <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-domains">{bt("허용 도메인 (쉼표로 구분)", "Allowed domains (comma-separated)")}</label>
-            <input id="sso-edit-domains" className={inputClass} value={editDomains} onChange={(event) => setEditDomains(event.target.value)} />
+            <input id="sso-edit-domains" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={editDomains} onChange={(event) => setEditDomains(event.target.value)} />
           </div>
           <label className={checkClass}><input type="checkbox" checked={editAutoProvision} onChange={(event) => setEditAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
           <label className={checkClass}><input type="checkbox" checked={editRequireSso} onChange={(event) => setEditRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
           <label className={checkClass}><input type="checkbox" checked={editEnabled} onChange={(event) => setEditEnabled(event.target.checked)} />{bt("이 제공자 켜기", "Enable this provider")}</label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass} disabled={busy} onClick={() => void update()}>{bt("저장", "Save")}</button>
+            <button type="submit" className={buttonClass} disabled={busy}>{bt("저장", "Save")}</button>
             <button type="button" className={outlineButtonClass} disabled={busy} onClick={() => void run(
               async () => { await deleteSsoProvider(organizationId, selected.id); setSelectedId(null); },
               bt("SSO 제공자를 삭제했어요.", "SSO provider deleted."),
@@ -344,10 +344,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
                 </ul>
               )}
           </div>
-        </section>
+        </form>
       )}
 
-      <section aria-label={bt("제공자 등록", "Register a provider")} className="space-y-3 rounded-xl border border-line bg-raised p-4">
+      <form aria-label={bt("제공자 등록", "Register a provider")} onSubmit={(event) => { event.preventDefault(); void create(); }} className="space-y-3 rounded-xl border border-line bg-raised p-4">
         <h3 className="inline-flex items-center gap-1.5 text-sm font-bold"><KeyRound className="size-4 text-accent" aria-hidden="true" />{bt("회사 계정 제공자 등록", "Register a company account provider")}</h3>
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-kind">{bt("종류", "Type")}</label>
@@ -359,28 +359,28 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
         {kind === "saml" && (
           <div>
             <label className="mb-1 block text-sm font-bold" htmlFor="sso-metadata-xml">{bt("IdP 메타데이터 XML (붙여넣으면 아래가 채워져요)", "IdP metadata XML (paste to fill in below)")}</label>
-            <textarea id="sso-metadata-xml" className={`${inputClass} min-h-24 font-mono`} value={metadataXml} onChange={(event) => setMetadataXml(event.target.value)} placeholder="<md:EntityDescriptor …>" />
+            <textarea id="sso-metadata-xml" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={metadataXml} onChange={(event) => setMetadataXml(event.target.value)} placeholder="<md:EntityDescriptor …>" />
             <button type="button" className={`${outlineButtonClass} mt-2`} disabled={busy || !metadataXml.trim()} onClick={() => void parseMetadata()}>{bt("메타데이터에서 채우기", "Fill in from metadata")}</button>
           </div>
         )}
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-display-name">{bt("표시 이름", "Display name")}</label>
-          <input id="sso-display-name" className={inputClass} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder={bt("예: 예시 회사 구글 워크스페이스", "e.g. Example company Google Workspace")} />
+          <input id="sso-display-name" className={inputClass} required value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder={bt("예: 예시 회사 구글 워크스페이스", "e.g. Example company Google Workspace")} />
         </div>
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-issuer">{kind === "saml" ? bt("엔티티 ID (IdP Issuer)", "Entity ID (IdP Issuer)") : bt("Issuer URL (https)", "Issuer URL (https)")}</label>
-          <input id="sso-issuer" className={inputClass} value={issuer} onChange={(event) => setIssuer(event.target.value)} placeholder={kind === "saml" ? "https://idp.example.com/saml" : "https://accounts.google.com"} />
+          <input id="sso-issuer" type={kind === "oidc" ? "url" : "text"} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={inputClass} value={issuer} onChange={(event) => setIssuer(event.target.value)} placeholder={kind === "saml" ? "https://idp.example.com/saml" : "https://accounts.google.com"} />
           {kind === "oidc" && <p className="mt-1 text-xs text-fg-3">{bt("Entra ID는 https://login.microsoftonline.com/테넌트/v2.0 형태예요.", "For Entra ID use https://login.microsoftonline.com/<tenant>/v2.0.")}</p>}
         </div>
         {kind === "oidc" ? (
           <>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-client-id">{bt("Client ID", "Client ID")}</label>
-              <input id="sso-client-id" className={inputClass} value={clientId} onChange={(event) => setClientId(event.target.value)} />
+              <input id="sso-client-id" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={clientId} onChange={(event) => setClientId(event.target.value)} />
             </div>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-client-secret">{bt("Client Secret", "Client secret")}</label>
-              <input id="sso-client-secret" type="password" autoComplete="off" className={inputClass} value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} />
+              <input id="sso-client-secret" type="password" autoComplete="off" required className={inputClass} value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} />
               <p className="mt-1 text-xs text-fg-3">{bt("서버에 암호화해서 저장하고, 화면에는 절대 다시 보여 주지 않아요.", "Stored encrypted on the server and never shown again.")}</p>
             </div>
           </>
@@ -388,11 +388,11 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
           <>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-saml-sso-url">{bt("SAML SSO URL (https)", "SAML SSO URL (https)")}</label>
-              <input id="sso-saml-sso-url" className={inputClass} value={samlSsoUrl} onChange={(event) => setSamlSsoUrl(event.target.value)} placeholder="https://idp.example.com/sso/saml" />
+              <input id="sso-saml-sso-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={inputClass} value={samlSsoUrl} onChange={(event) => setSamlSsoUrl(event.target.value)} placeholder="https://idp.example.com/sso/saml" />
             </div>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-saml-certificate">{bt("서명 인증서 (PEM)", "Signing certificate (PEM)")}</label>
-              <textarea id="sso-saml-certificate" className={`${inputClass} min-h-24 font-mono`} value={samlCertificate} onChange={(event) => setSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+              <textarea id="sso-saml-certificate" required autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={samlCertificate} onChange={(event) => setSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               <p className="mt-1 text-xs text-fg-3">{bt("IdP 서명 인증서의 공개키만 저장해요. 개인키는 절대 넣지 마세요.", "Only the public signing certificate is stored. Never paste a private key.")}</p>
             </div>
             <label className={checkClass}><input type="checkbox" checked={signAuthnRequest} onChange={(event) => setSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest에 서명하기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
@@ -407,12 +407,12 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-bold" htmlFor="sso-signing-private-key">{bt("SP 서명 개인키 (PEM)", "SP signing private key (PEM)")}</label>
-                  <textarea id="sso-signing-private-key" className={`${inputClass} min-h-24 font-mono`} value={signingPrivateKey} onChange={(event) => setSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
+                  <textarea id="sso-signing-private-key" required autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={signingPrivateKey} onChange={(event) => setSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
                   <p className="mt-1 text-xs text-fg-3">{bt("서버에 암호화해서 저장하고, 화면에는 절대 다시 보여 주지 않아요.", "Stored encrypted on the server and never shown again.")}</p>
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-bold" htmlFor="sso-signing-certificate">{bt("SP 서명 인증서 (PEM)", "SP signing certificate (PEM)")}</label>
-                  <textarea id="sso-signing-certificate" className={`${inputClass} min-h-24 font-mono`} value={signingCertificate} onChange={(event) => setSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+                  <textarea id="sso-signing-certificate" required autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={signingCertificate} onChange={(event) => setSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
                   <p className="mt-1 text-xs text-fg-3">{bt("이 인증서가 SP 메타데이터에 노출돼 IdP가 서명을 검증해요.", "This certificate is exposed in the SP metadata so the IdP can verify signatures.")}</p>
                 </div>
               </>
@@ -421,12 +421,12 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
         )}
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-domains">{bt("허용 도메인 (쉼표로 구분, 최대 10개)", "Allowed domains (comma-separated, max 10)")}</label>
-          <input id="sso-domains" className={inputClass} value={domains} onChange={(event) => setDomains(event.target.value)} placeholder="example.com" />
+          <input id="sso-domains" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={domains} onChange={(event) => setDomains(event.target.value)} placeholder="example.com" />
         </div>
         <label className={checkClass}><input type="checkbox" checked={autoProvision} onChange={(event) => setAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
         <label className={checkClass}><input type="checkbox" checked={requireSso} onChange={(event) => setRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
-        <button type="button" className={buttonClass} disabled={busy || !displayName.trim() || !issuer.trim() || (kind === "oidc" ? !clientId.trim() || !clientSecret : !samlSsoUrl.trim() || !samlCertificate.trim() || (signAuthnRequest && (!signingPrivateKey.trim() || !signingCertificate.trim()))) || !domains.trim()} onClick={() => void create()}>{bt("제공자 등록", "Register provider")}</button>
-      </section>
+        <button type="submit" className={buttonClass} disabled={busy || !displayName.trim() || !issuer.trim() || (kind === "oidc" ? !clientId.trim() || !clientSecret : !samlSsoUrl.trim() || !samlCertificate.trim() || (signAuthnRequest && (!signingPrivateKey.trim() || !signingCertificate.trim()))) || !domains.trim()}>{bt("제공자 등록", "Register provider")}</button>
+      </form>
     </div>
   );
 }
