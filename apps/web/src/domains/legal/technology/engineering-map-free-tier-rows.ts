@@ -38,8 +38,8 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
         `25 MiB per file (a code constant). Everything else, such as requests and bandwidth: ${NO_RECORD_EN}.`,
       ),
       "on-exceed": t(
-        "25 MiB를 넘는 파일은 배포 전 검사가 막고, 검토된 대형 자산 6개만 압축 사본→R2 순으로 내려줍니다. 둘 다 안 되고 별도 원본도 없으면 Core API를 깨우지 않고 503으로 답합니다.",
-        "Files over 25 MiB are stopped by a pre-deploy check; only six reviewed large assets are served, from a compressed copy first and then R2. If both fail and no separate origin is set, it answers 503 without waking the Core API.",
+        "25 MiB를 넘는 파일은 배포 전 검사가 막고, 검토된 대형 자산 7개만 압축 사본→R2 순으로 내려줍니다. 둘 다 안 되고 별도 원본도 없으면 Core API를 깨우지 않고 503으로 답합니다.",
+        "Files over 25 MiB are stopped by a pre-deploy check; only seven reviewed large assets are served, from a compressed copy first and then R2. If both fail and no separate origin is set, it answers 503 without waking the Core API.",
       ),
       kind: INFRA,
     },

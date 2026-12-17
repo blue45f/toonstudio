@@ -18,8 +18,8 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기), 자동 명암 깊이 추정(Depth Anything V2 Small)에 씁니다.",
-        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer) and depth estimation for auto shading's AI depth (Depth Anything V2 Small).",
+        "AI 모델을 내 기기에서 돌리는 엔진. 배경 제거(U-2-Netp), 채색(Tag2Pix·사용자 가중치), 확대(Real-ESRGAN), 윤곽(TEED), 애니풍(AnimeGANv2), 물체 선택(SlimSAM), 말풍선 글자(검출기·PP-OCRv5), 명암 깊이(Depth Anything V2 Small), 오디오 전사(Whisper base, Transformers.js 경유)에 씁니다.",
+        "Runs AI models on your device without a server: background removal (U-2-Netp), colorizing (Tag2Pix, user weights), upscaling (Real-ESRGAN), edges (TEED), anime style (AnimeGANv2), object select (SlimSAM), balloon text (detector, PP-OCRv5), shading depth (Depth Anything V2 Small) and audio transcription (Whisper base, via Transformers.js).",
       ),
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
