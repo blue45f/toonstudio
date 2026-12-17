@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} მ წინ",
   "search.explorer.time.hoursAgo": "{count} საათის წინ",
   "search.explorer.time.daysAgo": "{count} წ წ წ წინ",
-  "search.explorer.loadMore": "დატვირთეთ მეტი"
+  "search.explorer.loadMore": "დატვირთეთ მეტი",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

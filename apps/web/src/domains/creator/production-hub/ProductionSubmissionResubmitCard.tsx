@@ -351,7 +351,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-bold text-fg">
           <FileDiff className="size-4 text-accent" aria-hidden="true" />
-          {formatI18nTemplate(bt("{v0}차 재제출 검수 브리핑 (이전 {v1}차 대체)", "Rev. {v0} resubmission brief (supersedes rev. {v1})"), { v0: submission.revisionRef.revision, v1: String(summary.previousRevisionNumber) ?? submission.revisionRef.revision - 1 })}
+          {formatI18nTemplate(bt("{v0}차 재제출 검수 브리핑 (이전 {v1}차 대체)", "Rev. {v0} resubmission brief (supersedes rev. {v1})"), { v0: submission.revisionRef.revision, v1: summary.previousRevisionNumber ?? submission.revisionRef.revision - 1 })}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <button

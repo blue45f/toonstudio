@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} minuta më parë",
   "search.explorer.time.hoursAgo": "{count} orë më parë",
   "search.explorer.time.daysAgo": "{count} ditë më parë",
-  "search.explorer.loadMore": "Ngarko më shumë"
+  "search.explorer.loadMore": "Ngarko më shumë",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

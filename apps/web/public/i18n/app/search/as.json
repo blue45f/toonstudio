@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} মিনিট আগতে",
   "search.explorer.time.hoursAgo": "{count} ঘণ্টা আগতে",
   "search.explorer.time.daysAgo": "{count} দিন আগতে",
-  "search.explorer.loadMore": "অধিক লোড কৰক"
+  "search.explorer.loadMore": "অধিক লোড কৰক",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

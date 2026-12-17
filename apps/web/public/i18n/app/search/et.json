@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} minutit tagasi",
   "search.explorer.time.hoursAgo": "{count} tundi tagasi",
   "search.explorer.time.daysAgo": "{count} päeva tagasi",
-  "search.explorer.loadMore": "Laadi rohkem"
+  "search.explorer.loadMore": "Laadi rohkem",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

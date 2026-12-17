@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} min. prieš",
   "search.explorer.time.hoursAgo": "{count} val. prieš",
   "search.explorer.time.daysAgo": "prieš {count} d.",
-  "search.explorer.loadMore": "Įkelti daugiau"
+  "search.explorer.loadMore": "Įkelti daugiau",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

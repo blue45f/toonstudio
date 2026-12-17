@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} នាទីមុន",
   "search.explorer.time.hoursAgo": "{count} ម៉ោងមុន",
   "search.explorer.time.daysAgo": "{count} ថ្ងៃមុន",
-  "search.explorer.loadMore": "ផ្ទុកបន្ថែម"
+  "search.explorer.loadMore": "ផ្ទុកបន្ថែម",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

@@ -105,7 +105,8 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
             return (
               <li key={day} data-wall-day={day} data-today={isToday ? "true" : undefined}
                 data-over={drag?.over === day ? "true" : undefined} className="manuscript-wall__day">
-                <span className="manuscript-wall__date" aria-label={formatI18nTemplate(bt("{v0}요일 {v1}일{v2}", "{v0} {v1}{v2}"), { v0: bt(WEEKDAYS.ko[index], WEEKDAYS.en[index]), v1: String(Number(day.slice(8))), v2: String(isToday ? bt(" 오늘", " today") : "") })}>
+                <span className="manuscript-wall__date">
+                  <span className="sr-only">{formatI18nTemplate(bt("{v0}요일 {v1}일{v2}", "{v0} {v1}{v2}"), { v0: bt(WEEKDAYS.ko[index], WEEKDAYS.en[index]), v1: String(Number(day.slice(8))), v2: String(isToday ? bt(" 오늘", " today") : "") })}</span>
                   <span aria-hidden="true">{WEEKDAYS[locale][index]}</span>
                   <b aria-hidden="true">{Number(day.slice(8))}</b>
                 </span>

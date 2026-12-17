@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "Преди {count}m",
   "search.explorer.time.hoursAgo": "преди {count}h",
   "search.explorer.time.daysAgo": "Преди {count}д",
-  "search.explorer.loadMore": "Натоварвай още"
+  "search.explorer.loadMore": "Натоварвай още",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

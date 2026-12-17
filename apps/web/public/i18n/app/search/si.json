@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "මිනිත්තු {count}කට පෙර",
   "search.explorer.time.hoursAgo": "පැය {count}කට පෙර",
   "search.explorer.time.daysAgo": "දින {count}කට පෙර",
-  "search.explorer.loadMore": "තවත් පූරණය කරන්න"
+  "search.explorer.loadMore": "තවත් පූරණය කරන්න",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

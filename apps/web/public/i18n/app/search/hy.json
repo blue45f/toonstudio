@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} րոպե առաջ",
   "search.explorer.time.hoursAgo": "{count} ժամ առաջ",
   "search.explorer.time.daysAgo": "{count} օր առաջ",
-  "search.explorer.loadMore": "Բեռնել ավելին"
+  "search.explorer.loadMore": "Բեռնել ավելին",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

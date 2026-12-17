@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "před {count} min",
   "search.explorer.time.hoursAgo": "před {count} hod",
   "search.explorer.time.daysAgo": "před {count} dny",
-  "search.explorer.loadMore": "Načíst další"
+  "search.explorer.loadMore": "Načíst další",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

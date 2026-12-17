@@ -59,6 +59,8 @@ function failRetryableHttp(status, path) {
   throw error;
 }
 
+class WasmDownloadTimeoutError extends Error {}
+
 function retryDelayMs(attempt, timeoutMs) {
   const cap = Math.max(1, Math.floor(timeoutMs / 4));
   const jitter = Math.floor(Math.random() * Math.min(50, cap));
@@ -225,7 +227,7 @@ async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs) {
     fail("허용하지 않은 R2 CAS 다운로드 주소입니다.");
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error(`WASM 다운로드 시간 초과: ${artifact.path}`)), timeoutMs);
+  const timer = setTimeout(() => controller.abort(new WasmDownloadTimeoutError(`WASM 다운로드 시간 초과: ${artifact.path}`)), timeoutMs);
   try {
     const response = await abortable(fetchImpl(casUrl.href, {
       redirect: "manual",
@@ -251,7 +253,8 @@ async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs) {
     try {
       return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs);
     } catch (error) {
-      if (!error?.retryableHttpStatus || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
+      const retryable = error instanceof WasmDownloadTimeoutError || Boolean(error?.retryableHttpStatus);
+      if (!retryable || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs(attempt, timeoutMs)));
     }
   }

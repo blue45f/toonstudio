@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} хв таму",
   "search.explorer.time.hoursAgo": "{count} г таму",
   "search.explorer.time.daysAgo": "{count} д таму",
-  "search.explorer.loadMore": "Загрузіць больш"
+  "search.explorer.loadMore": "Загрузіць больш",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

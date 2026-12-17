@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} minuuttia sitten",
   "search.explorer.time.hoursAgo": "{count} tuntia sitten",
   "search.explorer.time.daysAgo": "{count} päivää sitten",
-  "search.explorer.loadMore": "Lataa lisää"
+  "search.explorer.loadMore": "Lataa lisää",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} မိနစ်အကြာ",
   "search.explorer.time.hoursAgo": "{count} နာရီအကြာ",
   "search.explorer.time.daysAgo": "{count} ရက်အကြာ",
-  "search.explorer.loadMore": "ပိုများထည့်ပါ"
+  "search.explorer.loadMore": "ပိုများထည့်ပါ",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

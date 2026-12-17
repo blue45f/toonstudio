@@ -59,7 +59,7 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
       expect((await h.request("/auth/signup", { body: { email, password, name } })).status).toBe(201);
       const token = h.outbox.get(email);
       if (!token) throw new Error("실제 가입 메일의 인증 토큰이 없습니다.");
-      expect((await h.request("/auth/email/verify", { body: { token } })).status).toBe(201);
+      expect((await h.request("/auth/email/verify", { body: { token, password } })).status).toBe(201);
       const login = await h.request<{ user: { id: string; role: string }; token?: string }>("/auth/login", { body: { email, password } });
       expect(login.status).toBe(201); expect(login.body.user.role).toBe("user"); expect(login.body.token).toBeUndefined();
       if (!login.cookie) throw new Error("실제 로그인 세션 쿠키가 없습니다.");

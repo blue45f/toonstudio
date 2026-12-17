@@ -84,5 +84,10 @@
   "search.explorer.time.minutesAgo": "{count} minutu duela",
   "search.explorer.time.hoursAgo": "{count} ordu duela",
   "search.explorer.time.daysAgo": "{count} egun duela",
-  "search.explorer.loadMore": "Kargatu gehiago"
+  "search.explorer.loadMore": "Kargatu gehiago",
+  "search.explorer.filterClose": "Close filters",
+  "search.explorer.filterActiveCount": "{count} filters applied",
+  "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+  "search.explorer.filterShowResults": "Show {count} results",
+  "search.explorer.filterShow": "Show results"
 }

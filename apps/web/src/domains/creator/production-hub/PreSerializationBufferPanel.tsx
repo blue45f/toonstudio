@@ -1,5 +1,5 @@
 import { CalendarClock, Layers, TriangleAlert } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
@@ -144,14 +144,15 @@ export function AggregatePreSerializationBufferPanel({
   aggregate: Pick<ProductionProjectAggregate, "projectId" | "episodes" | "releasePlans" | "seasonPlans">;
   roleLens: CreatorRoleLens;
 }>) {
+  const [today] = useState(() => productionSeoulDateIso(Date.now()));
   const digest = useMemo(
     () => derivePreSerializationBuffer({
       episodes: aggregate.episodes,
       releasePlans: aggregate.releasePlans ?? [],
       seasonPlans: aggregate.seasonPlans,
-      today: productionSeoulDateIso(Date.now()),
+      today,
     }),
-    [aggregate],
+    [aggregate, today],
   );
   return <PreSerializationBufferPanel digest={digest} roleLens={roleLens} projectId={aggregate.projectId} />;
 }

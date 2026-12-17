@@ -139,7 +139,7 @@ beforeEach(() => {
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
   useResources.mockReturnValue(marketPage());
-  useCommerce.mockReturnValue({ config: null, loading: false, isPaidMode: false });
+  useCommerce.mockReturnValue({ config: null, loading: false, failed: false, isPaidMode: false });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width: 47.99rem"),
     media: query,
@@ -191,7 +191,7 @@ describe("마켓 권리 선택과 실제 목록", () => {
     [false, ["cc0-bg", "by-brush", "tagged-standard"]],
     [true, ["cc0-bg", "by-brush"]],
   ] as const)("유료 모드 %s에서 무료 태그의 적용 범위와 비상업 라이선스 제외를 지킨다", (isPaidMode, ids) => {
-    useCommerce.mockReturnValue({ config: null, loading: false, isPaidMode });
+    useCommerce.mockReturnValue({ config: null, loading: false, failed: false, isPaidMode });
     useResources.mockReturnValue(marketPage([
       ...resources,
       resource("tagged-standard", "brush", "toonstudio-standard", false, ["  FrEe  "]),

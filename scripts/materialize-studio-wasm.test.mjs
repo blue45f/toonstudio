@@ -295,6 +295,22 @@ test("응답과 본문 읽기의 제한 시간이 지나면 취소하고 게시�
   }
 });
 
+test("첫 다운로드만 시간 초과하면 새 요청으로 산출물 전체를 검증한다", async (t) => {
+  const f = fixture(t);
+  let firstSignal;
+  const result = await materializeStudioWasm({
+    root: f.root,
+    timeoutMs: 100,
+    fetchImpl: (url, options) => {
+      if (firstSignal) return f.fetchImpl(url, options);
+      firstSignal = options.signal;
+      return new Promise(() => {});
+    },
+  });
+  assert.equal(firstSignal.aborted, true);
+  assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
+});
+
 test("다운로드 도중 소스나 매니페스트가 바뀌면 게시하지 않는다", async (t) => {
   for (const manifestChanged of [false, true]) {
     const f = fixture(t);
