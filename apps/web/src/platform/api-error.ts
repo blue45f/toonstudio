@@ -217,8 +217,8 @@ function messageFor(
       : null;
   if (kind === "offline") return withKeptInput(intent, "인터넷 연결이 끊겼어요. 연결되면 다시 시도해 주세요.", "You're offline. Try again once you're connected.");
   if (kind === "timeout") return withKeptInput(intent, "서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.", "The server is taking too long. Please try again shortly.");
-  if (kind === "unreachable") return bi("서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.", "Can't reach the server. Please try again on this screen.");
-  if (kind === "capability_unavailable") return withKeptInput(intent, "일부 온라인 기능을 일시적으로 사용할 수 없어요.", "Some online features are temporarily unavailable.");
+  if (kind === "unreachable") return withKeptInput(intent, "서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.", "Can't reach the server. Please try again on this screen.");
+  if (kind === "capability_unavailable") return withKeptInput(intent, "일부 온라인 기능을 일시적으로 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요. 탐색과 로컬 편집은 계속할 수 있어요.", "Some online features are temporarily unavailable. Please try again shortly — browsing and local editing still work.");
   if (kind === "rate_limited") {
     return retrySeconds
       ? bi(`요청이 많아 잠시 제한됐어요. 약 ${retrySeconds}초 후 다시 시도해 주세요.`, `Too many requests right now. Try again in about ${retrySeconds} seconds.`)
@@ -229,7 +229,7 @@ function messageFor(
   // 일반 권한 문구로 뭉개지 않는다. 사유가 없을 때만 일반 문구를 쓴다.
   const noPermission = ["이 작업을 할 권한이 없어요.", "You don't have permission to do this."] as const;
   if (kind === "forbidden") return safeServerMessage ? localizeAuthoredMessage(safeServerMessage, noPermission) : bi(...noPermission);
-  if (kind === "conflict") return bi("다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.", "This was changed somewhere else. Check the latest version.");
+  if (kind === "conflict") return withKeptInput(intent, "다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.", "This was changed somewhere else. Check the latest version.");
   const notFound = ["요청한 항목을 찾을 수 없어요.", "We couldn't find what you asked for."] as const;
   if (kind === "not_found") return safeServerMessage ? localizeAuthoredMessage(safeServerMessage, notFound) : bi(...notFound);
   const invalid = ["입력한 내용을 확인해 주세요.", "Please check what you entered."] as const;
