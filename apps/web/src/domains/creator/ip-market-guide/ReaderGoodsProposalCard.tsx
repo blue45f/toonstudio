@@ -19,8 +19,8 @@ export interface ReaderGoodsProposalCardProps {
 const STATUS_LABEL: Readonly<Record<ReaderGoodsProposal["status"], string>> = {
   voting: "팬 투표 진행 중",
   "goal-reached": "투표 목표 달성 · 작가 승인 대기",
-  "creator-approved": "작가 1클릭 승인 완료 · 제작 예약",
-  "in-production": "POD 제작 진행 중",
+  "creator-approved": "예제 승인 흐름 완료",
+  "in-production": "예제 제작 단계",
 };
 
 export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardProps) {
@@ -68,8 +68,8 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
       </div>
 
       <p className="img-hub-muted">
-        독자가 웹툰 명장면 컷을 지정해 아크릴 스탠드·포토카드·키링·담요 목업을 제안하고, 팬 투표 목표를
-        달성하면 작가가 1클릭으로 승인해 제작과 제안자 로열티·초판 혜택을 자동 정산해요.
+        베타 예제예요. 실제 투표·주문·제작·정산은 열리지 않았고, 아래 수치와 금액은 고정 예시 입력으로
+        계산한 값이에요. 독자 제안부터 작가 승인까지의 흐름만 체험할 수 있어요.
       </p>
 
       <ul className="img-hub-step-list">
@@ -99,14 +99,21 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
 
               <p className="img-hub-muted">{proposal.mockupNoteKo}</p>
 
-              <div className="img-hub-progress-track">
+              <div
+                className="img-hub-progress-track"
+                role="progressbar"
+                aria-label={`${proposal.titleKo} 예제 투표 진행률`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={votePercent}
+              >
                 <div className="img-hub-progress-fill" style={{ width: `${votePercent}%` }} />
               </div>
 
               <div className="img-hub-section-head">
                 <span className="img-hub-muted img-hub-num">
                   팬 투표 {proposal.voteCount.toLocaleString("ko-KR")} /{" "}
-                  {proposal.voteGoal.toLocaleString("ko-KR")}표 ({votePercent}%) · 제안자 예상 로열티 ₩
+                  {proposal.voteGoal.toLocaleString("ko-KR")}표 ({votePercent}%) · 제안자 예시 로열티 ₩
                   {settlement.proposerRoyaltyKrw.toLocaleString("ko-KR")} ({settlement.proposerRoyaltyPercent}%)
                 </span>
                 <div className="img-hub-pill-row">
@@ -115,15 +122,15 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
                     className="img-hub-btn"
                     onClick={() => handleVote(proposal.id, 10)}
                   >
-                    팬 투표 +10
+                    예제 표 +10
                   </button>
                   <button
                     type="button"
                     className={canApprove ? "img-hub-btn img-hub-btn-primary" : "img-hub-btn"}
-                    disabled={isApproved}
+                    disabled={isApproved || !canApprove}
                     onClick={() => handleApprove(proposal)}
                   >
-                    {isApproved ? "작가 승인 완료" : "작가 1클릭 승인"}
+                    {isApproved ? "예제 승인 완료" : canApprove ? "승인 흐름 체험" : "목표 도달 후 체험"}
                   </button>
                 </div>
               </div>
