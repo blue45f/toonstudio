@@ -72,7 +72,6 @@ export function MembershipPolicyPage() {
   );
   const activities = catalog?.activityRewards ?? Object.values(ACTIVITY_POINT_POLICIES);
   const pointExpiryDays = (catalog?.economy ?? MEMBERSHIP_ECONOMY_POLICY).pointExpiryDays;
-  const heroLines = t(COPY.heroTitle).split("\n");
 
   const tabs: readonly IntroTab<MembershipTab>[] = [
     ...(userId ? [{ id: "mine", label: t(TAB_COPY.tabMine), icon: UserRound } satisfies IntroTab<MembershipTab>] : []),

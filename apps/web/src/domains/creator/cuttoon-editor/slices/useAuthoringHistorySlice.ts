@@ -274,10 +274,7 @@ export function useAuthoringHistorySlice({
   const studioAuthoringCommands = createStudioAuthoringSourceCommands({
     getSnapshot: () => {
       const page = (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find((candidate) => candidate.id === currentPageIdRef.current);
-      // 단추·단축키·두/세 손가락 톡이 모두 이 출구로 나간다. 같은 되감기/앞감기 표시를 한 번 띄운다.
-  const undoWithFeedback = () => { undo(); if (!masterEditMode) signalStudioHistoryFeedback("undo"); };
-  const redoWithFeedback = () => { redo(); if (!masterEditMode) signalStudioHistoryFeedback("redo"); };
-  return { pageId: currentPageIdRef.current, elements: page?.elements ?? activeElementsRef.current, groups: page?.groups ?? [],
+      return { pageId: currentPageIdRef.current, elements: page?.elements ?? activeElementsRef.current, groups: page?.groups ?? [],
         selectedIds: marqueeIdsRef.current.length ? marqueeIdsRef.current : selectedIdRef.current ? [selectedIdRef.current] : [] };
     },
     captureTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
@@ -620,6 +617,9 @@ export function useAuthoringHistorySlice({
   forwardSlots.moveLayer = moveLayer;
   forwardSlots.reorder = reorder;
   forwardSlots.yieldQuickStart = yieldQuickStart;
+  // 단추·단축키·두/세 손가락 톡이 모두 이 출구로 나간다. 같은 되감기/앞감기 표시를 한 번 띄운다.
+  const undoWithFeedback = () => { undo(); if (!masterEditMode) signalStudioHistoryFeedback("undo"); };
+  const redoWithFeedback = () => { redo(); if (!masterEditMode) signalStudioHistoryFeedback("redo"); };
   return {
     insertStockImage, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
     openQuickComicWizard, dismissMobileHint, showMobileHint, openQuickStartMenu, openWorkMetadataStep,

@@ -6,13 +6,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVirtualSpaceMenuSheet } from "../StudioVirtualSpaceActionSheet";
 import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import { SpaceEmotePicker } from "./SpaceEmotePicker";
+import { SPACE_DOCK_MENU_GROUPS } from "./space-dock-model";
 import type { SpaceDockMenuItem, SpaceDockPopover } from "./space-dock-model";
-
-export const SPACE_DOCK_MENU_GROUPS = {
-  work: ["작업", "Work"],
-  space: ["공간", "Space"],
-  help: ["도움", "Help"],
-} as const;
 
 /**
  * 모바일 5칸 도크: 리액션 · 참가자 · 작업 시작(가운데 강조) · 지도 · 더보기.

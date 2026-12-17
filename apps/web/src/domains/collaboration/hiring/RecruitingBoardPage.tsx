@@ -27,7 +27,7 @@ import { cn } from "@/shared/lib/utils";
 const SCOPE = "domains.collaboration.hiring.RecruitingBoardPage";
 
 /** 칸 순서는 계약의 지원 상태 순서를 따른다. 철회는 지원자만 하므로 보기만 한다. */
-export const BOARD_COLUMNS = ["submitted", "shortlisted", "selected", "declined", "withdrawn"] as const satisfies readonly ApplicationStatus[];
+const BOARD_COLUMNS = ["submitted", "shortlisted", "selected", "declined", "withdrawn"] as const satisfies readonly ApplicationStatus[];
 type Column = (typeof BOARD_COLUMNS)[number];
 type Movable = Exclude<Column, "withdrawn">;
 const COLUMN_EN: Record<Column, string> = { submitted: "Applied", shortlisted: "Talking", selected: "Joined", declined: "Not selected", withdrawn: "Withdrawn" };

@@ -1,7 +1,7 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { apiFetch } from "@/platform/api";
-import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Compass, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 

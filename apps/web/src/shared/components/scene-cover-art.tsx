@@ -8,7 +8,7 @@ const COVER_SCENES: readonly SceneId[] = [
 ];
 
 /** 작품 열쇠(id → slug → 제목)를 고르게 나눠 늘 같은 장면을 돌려준다. */
-export function coverSceneFor(seed: string): SceneId {
+function coverSceneFor(seed: string): SceneId {
   let hash = 0x811c9dc5;
   for (let index = 0; index < seed.length; index += 1) {
     hash ^= seed.charCodeAt(index);

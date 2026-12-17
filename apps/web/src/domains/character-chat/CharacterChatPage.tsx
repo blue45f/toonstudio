@@ -9,7 +9,7 @@
  */
 
 import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { Box, Check, ClipboardCopy, Compass, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
+import { Box, Check, ClipboardCopy, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 

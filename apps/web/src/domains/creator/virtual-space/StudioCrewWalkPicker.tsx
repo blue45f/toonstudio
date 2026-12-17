@@ -11,7 +11,7 @@ import "./studio-crew-walk-picker.css";
 interface WalkTile { readonly index: number; readonly sheet: string; readonly labelKo: string; readonly labelEn: string }
 
 /** 항구 출연진 17명 + 직군 원화 8종. 칸마다 128×192 걷기 시트(9열×4행)의 아래 방향 줄을 그대로 돌린다. */
-export function studioCrewWalkTiles(identity: string): readonly WalkTile[] {
+function studioCrewWalkTiles(identity: string): readonly WalkTile[] {
   const tiles: WalkTile[] = [];
   for (const key of STUDIO_CREW_KEYS) {
     const index = STUDIO_CHARACTER_SKINS.findIndex((skin) => skin.key === key);

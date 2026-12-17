@@ -4,7 +4,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { MANUAL_TOOLS, ManualToolTiles } from "./ManualToolTiles";
+import { MANUAL_TOOLS } from "./manual-tools";
+import { ManualToolTiles } from "./ManualToolTiles";
 
 describe("ManualToolTiles", () => {
   it("도구마다 장면 타일이 하나씩 있고, 누르면 그 자리에서 쓰는 법 한 줄이 열리고 다시 누르면 닫힌다", () => {

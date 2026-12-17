@@ -6,7 +6,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVirtualSpaceMenuSheet } from "../StudioVirtualSpaceActionSheet";
 import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import { SpaceEmotePicker } from "./SpaceEmotePicker";
-import { SPACE_DOCK_MENU_GROUPS } from "./SpaceMobileDock";
+import { SPACE_DOCK_MENU_GROUPS } from "./space-dock-model";
 import type { SpaceDockMenuItem, SpaceDockPopover } from "./space-dock-model";
 import "./space-calm-hud.css";
 

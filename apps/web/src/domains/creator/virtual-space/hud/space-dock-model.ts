@@ -359,3 +359,9 @@ export function useSpaceStatusExtras(): SpaceStatusExtrasSnapshot {
   }, []);
   return extras;
 }
+
+export const SPACE_DOCK_MENU_GROUPS = {
+  work: ["작업", "Work"],
+  space: ["공간", "Space"],
+  help: ["도움", "Help"],
+} as const;

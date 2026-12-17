@@ -119,7 +119,7 @@ export function RecommendSwipeDeck({ genres, round }: { readonly genres: readonl
     if (Math.abs(dx) > THROW_PX || (Math.abs(dx) > 24 && speed > THROW_SPEED)) decide(dx > 0 ? "like" : "skip");
     else setDrag({ x: 0, y: 0, active: false });
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowRight") { event.preventDefault(); decide("like"); }
     if (event.key === "ArrowLeft") { event.preventDefault(); decide("skip"); }
     if ((event.key === "Backspace" || event.key === "z") && index > 0) { event.preventDefault(); undo(); }
@@ -142,10 +142,8 @@ export function RecommendSwipeDeck({ genres, round }: { readonly genres: readonl
         <div
           className="swipe-deck"
           role="group"
-          tabIndex={0}
           aria-roledescription={bt("카드 더미", "card stack")}
-          aria-label={bt(`${index + 1}/${deck.length} ${current.title}. 오른쪽 화살표 좋다, 왼쪽 넘기기`, `${index + 1}/${deck.length} ${current.title}. Right arrow like, left skip`)}
-          onKeyDown={onKeyDown}
+          aria-label={`${index + 1}/${deck.length} ${current.title}`}
         >
           {deck.slice(index + 1, index + 3).reverse().map((title, back) => (
             <div key={title.id} className="swipe-deck__card is-under" data-depth={deck.slice(index + 1, index + 3).length - back} aria-hidden="true">
@@ -184,14 +182,14 @@ export function RecommendSwipeDeck({ genres, round }: { readonly genres: readonl
         </div>
       )}
       <div className="swipe-deck__controls">
-        <button type="button" className="swipe-deck__btn" data-kind="skip" onClick={() => decide("skip")} disabled={!current} aria-label={bt("넘기기", "Skip")}>
+        <button type="button" className="swipe-deck__btn" data-kind="skip" onClick={() => decide("skip")} onKeyDown={onKeyDown} disabled={!current} aria-label={bt("넘기기", "Skip")}>
           <X size={26} strokeWidth={2.6} aria-hidden="true" />
         </button>
         <span className="swipe-deck__count numeral" aria-hidden="true">{Math.min(index + 1, deck.length)}/{deck.length}</span>
-        <button type="button" className="swipe-deck__btn" data-kind="like" onClick={() => decide("like")} disabled={!current} aria-label={bt("좋다", "Like")}>
+        <button type="button" className="swipe-deck__btn" data-kind="like" onClick={() => decide("like")} onKeyDown={onKeyDown} disabled={!current} aria-label={bt("좋다", "Like")}>
           <Heart size={24} strokeWidth={2.6} aria-hidden="true" />
         </button>
-        <button type="button" className="swipe-deck__btn is-small" onClick={undo} disabled={index === 0} aria-label={bt("되돌리기", "Undo")}>
+        <button type="button" className="swipe-deck__btn is-small" onClick={undo} onKeyDown={onKeyDown} disabled={index === 0} aria-label={bt("되돌리기", "Undo")}>
           <RotateCcw size={18} aria-hidden="true" />
         </button>
       </div>

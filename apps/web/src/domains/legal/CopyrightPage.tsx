@@ -8,7 +8,8 @@ import {
   downloadCopyrightSectionsCsv,
   parseCopyrightQueryParam,
 } from "./copyright-sections-csv";
-import { DocumentReadingProgress, LegalRelatedDocs, useLegalHashDisclosure } from "./LegalDocTools";
+import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
+import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { DocumentToneSurface } from "./document-tone-surface";
 import "./legal-scene.css";
 

@@ -96,7 +96,7 @@ function InlineText({ text }: { text: string }) {
 }
 
 /** 조항 펼침을 한꺼번에 열고 닫는다. 본문은 그대로이고 접힘 상태만 바뀐다. */
-export function setAllPolicyClauses(open: boolean): void {
+function setAllPolicyClauses(open: boolean): void {
   document.querySelectorAll<HTMLDetailsElement>("details.policy-clause").forEach((node) => {
     node.open = open;
   });
@@ -123,7 +123,7 @@ function usePolicyClauseDisclosure(): void {
 }
 
 /** ⋯ 안의 공통 항목: 모두 펼치기, 인쇄, 조항 바로가기. */
-export function buildPolicyMoreItems(outline: readonly { id: string; label: string }[], extra: readonly MoreItem[]): MoreItem[] {
+function buildPolicyMoreItems(outline: readonly { id: string; label: string }[], extra: readonly MoreItem[]): MoreItem[] {
   return [
     { id: "expand", label: bi("모두 펼치기", "Expand all"), icon: ListTree, onSelect: () => setAllPolicyClauses(true) },
     { id: "collapse", label: bi("모두 접기", "Collapse all"), onSelect: () => setAllPolicyClauses(false) },
@@ -235,7 +235,7 @@ export function PolicyErrorFallback({ slug, label, onRetry }: { slug: PolicySlug
   );
 }
 
-function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; eyebrow: string; fallbackName: string }) {
+function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackName: string }) {
   useBilingualI18nRevision();
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
@@ -343,7 +343,7 @@ function PolicySummary({ slug, effective }: { slug: PolicySlug; effective: strin
 }
 
 export function TermsPage() {
-  return <PolicyPageShell slug="terms-of-service" eyebrow={bi("이용약관", "TERMS")} fallbackName="이용약관" />;
+  return <PolicyPageShell slug="terms-of-service" fallbackName="이용약관" />;
 }
 
 export function PrivacyPage() {

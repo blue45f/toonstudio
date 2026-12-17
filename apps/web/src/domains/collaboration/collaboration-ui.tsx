@@ -2,11 +2,12 @@ import { ArrowUpRight, Bookmark } from "lucide-react";
 
 import {
   COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS,
-  COLLABORATION_TYPES, collaborationBudget, safeCollaborationUrl,
+  COLLABORATION_TYPES, collaborationBudget, safeCollaborationUrl, collaborationDeadline
 } from "@toonstudio/contracts/collaboration";
 import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 
 import type { CollaborationPost } from "@toonstudio/contracts/collaboration";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -18,7 +19,6 @@ import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
-import { collaborationDeadline } from "@toonstudio/contracts/collaboration";
 
 export const collabInput = "mt-2 min-h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
 const collabButtonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -98,8 +98,9 @@ const ROLE_SCENE: Record<string, SceneId> = {
 const DAY = 86_400_000;
 /** 마감까지 남은 날을 30일 고리로 보인다. 마감이 없거나 지났으면 고리를 비운다. */
 function DeadlineRing({ deadline, rolling }: { deadline: string; rolling: string }) {
+  const [now] = useState(() => Date.now());
   const at = deadline ? collaborationDeadline(deadline) : null;
-  const days = at === null ? null : Math.max(0, Math.ceil((at - Date.now()) / DAY));
+  const days = at === null ? null : Math.max(0, Math.ceil((at - now) / DAY));
   const share = days === null ? 0 : Math.min(days, 30) / 30;
   const r = 18, c = 2 * Math.PI * r;
   return (

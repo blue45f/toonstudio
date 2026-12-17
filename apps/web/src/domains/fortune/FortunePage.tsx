@@ -15,7 +15,6 @@ import { charThemeVars } from "./fortune-theme";
 import { FortuneCharacterPickerSection } from "./FortuneCharacterPickerSection";
 import { FortuneCharacterSidebar } from "./FortuneCharacterSidebar";
 import { FortuneLoading } from "./FortuneLoading";
-import { FortunePageHeader } from "./FortunePageHeader";
 import { FortuneResultPanel } from "./FortuneResultPanel";
 import { FortuneShareModal } from "./FortuneShareModal";
 import { FortuneToolInputForms } from "./FortuneToolInputForms";
