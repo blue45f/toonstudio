@@ -530,6 +530,11 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       });
       return;
     }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setPinPlacementKey(null);
+      return;
+    }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       setSelectedPin(current);
@@ -664,7 +669,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                               <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
                             </a>
                             {placingHere ? (
-                              <button type="button" data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요`, `Place feedback pin on image ${imageIndex + 1}. Move with arrow keys, confirm with Enter`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} onKeyDown={(event) => movePinWithKeyboard(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
+                              <button type="button" autoFocus data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요`, `Place feedback pin on image ${imageIndex + 1}. Move with arrow keys, confirm with Enter`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} onKeyDown={(event) => movePinWithKeyboard(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
                             ) : null}
                             {imageIndex === 0 ? parsedPins.map((pin) => (
                               <span key={pin.responseId} style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }} title={`${pin.author} · ${pin.xPercent}% ${pin.yPercent}%`} className="pointer-events-none absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-card bg-warn text-xs font-bold text-on-accent tabular-nums">{pin.number}</span>
@@ -772,7 +777,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
             {selectedPin ? (
               <div data-extreview-selected-pin="true" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent tabular-nums">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5" role="status" aria-live="polite">
                   <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                   {bt(`선택된 핀 좌표: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`, `Pinned: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`)}
                 </span>
