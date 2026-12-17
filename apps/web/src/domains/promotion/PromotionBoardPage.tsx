@@ -125,32 +125,32 @@ export function PromotionBoardPage() {
       id: "canvas-first-ep-hook",
       label: bt("첫 화 직행 표지 카드", "Ep 1 Direct Cover Card"),
       metric: bt(
-        "대표 표지 클릭 비중 7.8% · 1화 끝까지 읽고 관심작품 등록 34%",
-        "Featured cover click share 7.8% · Ep 1 completion-to-follow 34%",
+        "대표 표지에서 1화로 바로 이어지는 진입 경로",
+        "A direct path from the featured cover into episode 1",
       ),
     },
     {
       id: "pixiv-comic-pv-reel",
       label: bt("성우·모션 예고 숏폼", "Voice & Motion Teaser Reel"),
       metric: bt(
-        "보이스 예고 영상 완주율 61% · 책갈피 저장 전환 29%",
-        "Voice teaser completion 61% · bookmark save conversion 29%",
+        "짧은 예고로 분위기를 전하고 책갈피 저장을 유도",
+        "A short teaser sets the mood and invites bookmarking",
       ),
     },
     {
       id: "tapas-ink-earlybird",
       label: bt("초반 3화 동시 공개·응원 캠페인", "3-Episode Launch & Reader Cheer"),
       metric: bt(
-        "첫 3화 연속 공개 시 첫 주 구독 유지율 42% · 독자 응원 참여 +2.4배",
-        "Week-1 retention with 3 launch episodes 42% · reader cheer +2.4x",
+        "첫 3화를 함께 공개해 정주행 진입을 돕고 응원을 모음",
+        "Launching three episodes together helps binge entry and gathers support",
       ),
     },
     {
       id: "comiket-booth-crosspromo",
       label: bt("동인·작가 연합 교차 소개", "Indie Circle Cross-Showcase"),
       metric: bt(
-        "작가 간 축전·회지 샘플 교차 노출 시 신규 독자 유입 +38%",
-        "Creator guest-art & sample booklet cross-showcase new reader inflow +38%",
+        "작가 간 축전·샘플 교차 노출로 새 독자에게 닿음",
+        "Guest art and sample cross-showcases reach new readers",
       ),
     },
   ];

@@ -448,7 +448,7 @@ export function MarketBrowseFacetBar({
                 </button>
                 <Link
                   href={`/market/creator/${encodeURIComponent(creator.id)}`}
-                  aria-label={`${creator.name} 스토어 이동`}
+                  aria-label={t(`${creator.name} 스토어 이동`, `Go to ${creator.name} store`)}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2.5 py-1 text-xs font-medium text-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {t("스토어", "Store")}
@@ -482,7 +482,7 @@ export function MarketBrowseFacetBar({
                   </button>
                   <button
                     type="button"
-                    aria-label={`${preset.name} 프리셋 삭제`}
+                    aria-label={t(`${preset.name} 프리셋 삭제`, `Delete preset ${preset.name}`)}
                     onClick={() => removeFilterPreset(preset.id)}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-accent/25 px-2 py-1 text-fg-3 hover:text-bad focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
@@ -513,7 +513,7 @@ export function MarketBrowseFacetBar({
                   </button>
                   <button
                     type="button"
-                    aria-label={`최근 검색어 ${term} 삭제`}
+                    aria-label={t(`최근 검색어 ${term} 삭제`, `Delete recent search ${term}`)}
                     onClick={() => removeRecentSearch(term)}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2 py-1 text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >

@@ -134,7 +134,7 @@ export function TrustAndEpisodeCostSection(): ReactElement {
             {TRUST_POLICY_ITEMS.map((item) => (
               <li key={item.id} className="rounded-2xl border border-line bg-panel p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-fg [word-break:keep-all]">{item.titleKo}</p>
+                  <p className="text-sm font-bold text-fg [word-break:keep-all]">{bt(item.titleKo, item.titleEn)}</p>
                   <span
                     className={
                       item.status === "confirmed"
@@ -145,7 +145,7 @@ export function TrustAndEpisodeCostSection(): ReactElement {
                     {item.status === "confirmed" ? bt("확정", "Confirmed") : bt("확정 필요", "To decide")}
                   </span>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{item.bodyKo}</p>
+                <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{bt(item.bodyKo, item.bodyEn)}</p>
               </li>
             ))}
           </ul>
