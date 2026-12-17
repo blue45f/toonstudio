@@ -64,7 +64,7 @@ const COPY = {
     radarTableRegionAria: "6축 능력 추정 지수 비교표",
     radarLegendCurrent: "ToonStudio (현재)",
     radarLegendExpand: "확장·목표 범위",
-    newTabHint: " (새 창에서 열림)",
+    newTabHint: " (새 탭에서 열림)",
     cardRivalLabel: "타사 강점 (정직 인정)",
     cardTsLabel: "ToonStudio 대응 현황",
     pipelineTitle: "웹툰 1화 8개 세부 공정 파이프라인 커버리지 히트맵",

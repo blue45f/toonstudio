@@ -352,8 +352,8 @@ export const SCENE_NODES_B: ReactNode[] = [
           </ul>
           <p style={{ marginTop: 16 }}>확정된 투자 제안은 없습니다. 참고용 시드 시나리오 틀(추정치·가정)만 둡니다: 3~5억 원, 배분 개발 40% · 영업·마케팅 30% · AI·인프라 20% · 운영·법무 10%. 이 배분은 사업계획서 시나리오 틀이며, 확정 배분이 아닙니다.</p>
           <div className="ask-actions">
-            <a className="btn btn-primary" href="/" target="_blank" rel="noopener">제품 직접 보기</a>
-            <a className="btn btn-ghost" href="https://github.com/blue45f/toonstudio" target="_blank" rel="noopener">소스코드 확인하기</a>
+            <a className="btn btn-primary" href="/" target="_blank" rel="noopener">실제 서비스 열기 (새 탭)</a>
+            <a className="btn btn-ghost" href="https://github.com/blue45f/toonstudio" target="_blank" rel="noopener">GitHub 소스코드 (새 탭)</a>
           </div>
         </div>
       </div>
@@ -374,8 +374,8 @@ export const SCENE_NODES_B: ReactNode[] = [
       <p className="rv">들어주셔서 감사합니다. 질문은 실제 제품 화면으로 바로 보여드리면서 답할게요 — 아래 제품 투어에서 챕터별로 열 수 있습니다.</p>
       <div className="links rv">
         <a className="btn btn-primary" href={productTourChapterHref(productTourChapterById("overview").start)} target="_blank" rel="noopener">제품 투어 영상 열기</a>
-        <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 체험하기</a>
-        <a className="btn btn-ghost" href="https://github.com/blue45f/toonstudio" target="_blank" rel="noopener">GitHub 소스코드</a>
+        <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 열기 (새 탭)</a>
+        <a className="btn btn-ghost" href="https://github.com/blue45f/toonstudio" target="_blank" rel="noopener">GitHub 소스코드 (새 탭)</a>
       </div>
       <div className="vision rv">
         <div className="v-head"><b>장기 비전 — 웹툰 포털로의 진화</b><span className="v-tag">추진 계획</span></div>

@@ -24,8 +24,8 @@ const COPY = {
     policyBody: "기능, 화면 구성, 이용 범위, 운영 정책은 테스트 결과에 따라 자주 바뀔 수 있어요.",
     backupTitle: "중요한 작업은 별도 백업",
     backupBody: "원본 파일과 중요한 결과물은 로컬 파일이나 별도 저장소에 반드시 백업해 주세요.",
-    showDetails: "자세히",
-    hideDetails: "접기",
+    showDetails: "베타 안내 자세히",
+    hideDetails: "베타 안내 접기",
     action: "알겠어요",
     // 다시 여는 곳은 셸마다 다르다: 공개 머리는 BETA 칩, 작업공간은 레일이나 더보기 판의 '베타 안내' 줄.
     reopen: {
@@ -44,8 +44,8 @@ const COPY = {
     policyBody: "Features, interface structure, availability, and operating policies may change frequently based on test results.",
     backupTitle: "Keep a separate backup",
     backupBody: "Back up original files and important results locally or in another storage location.",
-    showDetails: "Details",
-    hideDetails: "Hide details",
+    showDetails: "Beta details",
+    hideDetails: "Hide beta details",
     action: "Got it",
     reopen: {
       chip: "Press BETA in the header to read this again any time.",

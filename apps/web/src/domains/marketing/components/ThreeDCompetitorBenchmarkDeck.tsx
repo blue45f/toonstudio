@@ -89,7 +89,7 @@ const COPY = {
     avgBadgePrefix: "10축 평균",
     addCompare: "비교함에 담기",
     inCompare: "비교 중 (해제)",
-    newTabHint: " (새 창에서 열림)",
+    newTabHint: " (새 탭에서 열림)",
     emptyText: "검색어와 선택한 카테고리에 맞는 3D 서비스가 없습니다.",
     resetBtn: "필터 초기화",
     positionEyebrow: "SELF POSITION · CURRENT VS TARGET · OFFLINE FACTORY",
