@@ -135,10 +135,10 @@ export function formatPresenceLocation(
   const episodePart: BilingualLabel | null = episodeLabel
     ? { ko: episodeLabel, en: episodeLabel }
     : parsed.episodeNumber !== null
-      ? { ko: `${parsed.episodeNumber}화`, en: `Episode ${parsed.episodeNumber}` }
+      ? { ko: "{v0}화", en: "Episode {v0}", values: { v0: parsed.episodeNumber } }
       : null;
   const pagePart: BilingualLabel | null = parsed.pageNumber !== null
-    ? { ko: `${parsed.pageNumber}페이지`, en: `Page ${parsed.pageNumber}` }
+    ? { ko: "{v0}페이지", en: "Page {v0}", values: { v0: parsed.pageNumber } }
     : null;
   const stageKnown = presenceStageLabel(location.stageId);
   const stagePart: BilingualLabel | null = stageKnown
@@ -150,10 +150,25 @@ export function formatPresenceLocation(
   if (!parts.length) {
     return location.pageId ? { ko: location.pageId, en: location.pageId } : null;
   }
-  return {
-    ko: parts.map((part) => part.ko).join(" · "),
-    en: parts.map((part) => part.en).join(" · "),
-  };
+  // 조각마다 자리표시 번호를 다시 매겨 값과 형식 문자열을 분리한 채 합친다.
+  const values: Record<string, string | number> = {};
+  const koParts: string[] = [];
+  const enParts: string[] = [];
+  for (const part of parts) {
+    let ko = part.ko;
+    let en = part.en;
+    for (const [name, value] of Object.entries(part.values ?? {})) {
+      const key = `v${Object.keys(values).length}`;
+      values[key] = value;
+      ko = ko.split(`{${name}}`).join(`{${key}}`);
+      en = en.split(`{${name}}`).join(`{${key}}`);
+    }
+    koParts.push(ko);
+    enParts.push(en);
+  }
+  const ko = koParts.join(" · ");
+  const en = enParts.join(" · ");
+  return Object.keys(values).length ? { ko, en, values } : { ko, en };
 }
 
 /* --------------------------------- 이동 경로 --------------------------------- */

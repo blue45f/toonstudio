@@ -418,10 +418,10 @@ export function ProductionManuscriptSnapshotPanel({
         </label>
         <div className="grid overflow-hidden rounded-2xl border border-line">
           <div className="col-start-1 row-start-1">
-            <SnapshotDetailCard snapshot={comparable.left} caption={`아래 · ${comparable.left.name}`} isHead={isHeadSnapshot(comparable.left)} isApproved={isApprovedSnapshot(comparable.left)} />
+            <SnapshotDetailCard snapshot={comparable.left} caption={formatI18nTemplate(hubText("아래 · {v0}"), { v0: comparable.left.name })} isHead={isHeadSnapshot(comparable.left)} isApproved={isApprovedSnapshot(comparable.left)} />
           </div>
           <div className="col-start-1 row-start-1" style={{ opacity: opacity / 100 }}>
-            <SnapshotDetailCard snapshot={comparable.right} caption={`위 · ${comparable.right.name}`} isHead={isHeadSnapshot(comparable.right)} isApproved={isApprovedSnapshot(comparable.right)} />
+            <SnapshotDetailCard snapshot={comparable.right} caption={formatI18nTemplate(hubText("위 · {v0}"), { v0: comparable.right.name })} isHead={isHeadSnapshot(comparable.right)} isApproved={isApprovedSnapshot(comparable.right)} />
           </div>
         </div>
         <p className="text-xs leading-5 text-fg-2">

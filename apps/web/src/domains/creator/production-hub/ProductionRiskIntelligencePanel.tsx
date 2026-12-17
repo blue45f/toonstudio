@@ -208,37 +208,37 @@ export function ProductionRiskIntelligencePanel({
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           <RiskMetric
-            label="긴급·높음"
+            label={hubText("긴급·높음")}
             value={intelligence.criticalCount + intelligence.highCount}
-            detail={`긴급 ${intelligence.criticalCount} · 높음 ${intelligence.highCount}`}
+            detail={formatI18nTemplate(hubText("긴급 {v0} · 높음 {v1}"), { v0: intelligence.criticalCount, v1: intelligence.highCount })}
             icon={AlertTriangle}
             tone={intelligence.criticalCount > 0 ? "danger" : intelligence.highCount > 0 ? "warning" : "success"}
           />
           <RiskMetric
-            label="예측 마감 초과"
+            label={hubText("예측 마감 초과")}
             value={intelligence.predictedOverrunTaskCount}
-            detail="현재 조건을 유지할 때 늦어질 작업"
+            detail={hubText("현재 조건을 유지할 때 늦어질 작업")}
             icon={CalendarClock}
             tone={intelligence.predictedOverrunTaskCount > 0 ? "danger" : "success"}
           />
           <RiskMetric
-            label="의존성 병목"
+            label={hubText("의존성 병목")}
             value={intelligence.dependencyBottleneckCount}
-            detail="선행 작업이 시작 시점을 제한"
+            detail={hubText("선행 작업이 시작 시점을 제한")}
             icon={GitBranch}
             tone={intelligence.dependencyBottleneckCount > 0 ? "warning" : "success"}
           />
           <RiskMetric
-            label="배정·용량"
+            label={hubText("배정·용량")}
             value={intelligence.capacityRiskCount}
-            detail="미배정 또는 담당자 과부하"
+            detail={hubText("미배정 또는 담당자 과부하")}
             icon={UserRoundX}
             tone={intelligence.capacityRiskCount > 0 ? "warning" : "success"}
           />
           <RiskMetric
-            label="Revision 연결"
+            label={hubText("Revision 연결")}
             value={intelligence.revisionGapCount}
-            detail="입력·산출물 추적 누락"
+            detail={hubText("입력·산출물 추적 누락")}
             icon={FileWarning}
             tone={intelligence.revisionGapCount > 0 ? "warning" : "success"}
           />

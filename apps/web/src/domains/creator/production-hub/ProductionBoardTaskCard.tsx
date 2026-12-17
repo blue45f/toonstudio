@@ -31,6 +31,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { productionScopeEpisodeId } from "./production-scope-episode";
+import { hubLabelText } from "./production-hub-text";
 
 const STATUS_TONE: Readonly<Record<ProductionTaskStatus, ProductionTone>> = {
   draft: "neutral",
@@ -319,7 +320,7 @@ export function ProductionBoardTaskCard({
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
           <ProductionPill tone={STATUS_TONE[task.status]}>{boardStatusLabel(task.status, bt)}</ProductionPill>
           {signals.map((signal) => (
-            <ProductionPill key={signal.id} tone={signal.tone}>{bt(signal.label.ko, signal.label.en)}</ProductionPill>
+            <ProductionPill key={signal.id} tone={signal.tone}>{hubLabelText(bt, signal.label)}</ProductionPill>
           ))}
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-fg-2">

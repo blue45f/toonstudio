@@ -315,8 +315,8 @@ export function ProductionScheduleWorkspace({
     const base = parseDate(task.dueAt) ?? startOfDay(now);
     const nextDate = addDays(startOfDay(base), deltaDays);
     const nextIso = new Date(`${dateOnly(nextDate)}T09:00:00+09:00`).toISOString();
-    const label = deltaDays > 0 ? `+${deltaDays}일` : `${deltaDays}일`;
-    saveTask(task, { dueAt: nextIso }, `${task.title} 마감일을 ${label} 조정했어요.`);
+    const label = formatI18nTemplate(hubText(deltaDays > 0 ? "+{v0}일" : "{v0}일"), { v0: deltaDays });
+    saveTask(task, { dueAt: nextIso }, formatI18nTemplate(hubText("{v0} 마감일을 {v1} 조정했어요."), { v0: task.title, v1: label }));
   }, [canEdit, now, saveTask]);
 
   const jumpToTaskWindow = useCallback((task: ProductionTask) => {

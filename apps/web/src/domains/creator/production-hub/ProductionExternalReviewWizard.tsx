@@ -114,7 +114,7 @@ export function ProductionExternalReviewWizard({
       }}
       onComplete={() => onCancel?.()}
       onCancel={onCancel}
-      completeLabel="닫기"
+      completeLabel={hubText("닫기")}
       hideNextOnSteps={[1]}
       isNextDisabled={(stepIndex) => stepIndex === 0 && !canProceedFromStep0}
     >
@@ -160,7 +160,7 @@ export function ProductionExternalReviewWizard({
               <fieldset>
                 <legend className="flex items-center gap-1 text-sm font-semibold">
                   {hubText("검수자 권한")}
-                  <InlineHelp label="검수자 권한">
+                  <InlineHelp label={hubText("검수자 권한")}>
                     {hubText("검수자는 로그인 없이 링크로만 참여해요. 승인 권한을 주면 \"승인/수정 요청\" 버튼이 보이고, 댓글 권한만 주면 의견만 남길 수 있어요.")}
                   </InlineHelp>
                 </legend>

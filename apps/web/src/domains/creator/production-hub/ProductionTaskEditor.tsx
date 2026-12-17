@@ -177,7 +177,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
   };
   return (
     <ProductionWorkspaceDialog
-      title={isNew ? "새 제작 작업" : task.title}
+      title={isNew ? hubText("새 제작 작업") : task.title}
       description={productionText(
         "작업 지시, 담당자, 고정 입력과 완료 기준을 한곳에서 정리하세요. 상태 이동과 공식 승인은 별도 절차로 보호돼요.",
       )}

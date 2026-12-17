@@ -18,6 +18,7 @@ import {
 import { ProductionAvatar } from "./production-ui";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubLabelText } from "./production-hub-text";
 
 /** 회차 룸이 채널에 싣는 프레즌스 메시지 형태(ProductionEpisodeReviewRoom과 계약). */
 interface PagePresenceBroadcast {
@@ -108,7 +109,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
           const location = derivePresenceLocation({ pageId: entry.pageId, stageId: entry.stageId ?? null });
           const locationLabel = formatPresenceLocation(location);
           const locationHref = buildPresenceLocationHref(location, projectId);
-          const locationText = locationLabel ? bt(locationLabel.ko, locationLabel.en) : entry.pageId;
+          const locationText = locationLabel ? hubLabelText(bt, locationLabel) : entry.pageId;
           return (
             <li key={`${entry.pageId}::${entry.actorId}`}>
               <span

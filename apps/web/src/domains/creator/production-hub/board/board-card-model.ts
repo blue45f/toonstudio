@@ -87,7 +87,7 @@ export function boardCardSignals(
       return status !== undefined && !FINISHED.has(status);
     }).length;
     if (waiting > 0)
-      signals.push({ id: "dependency", tone: "warning", label: { ko: `선행 ${waiting}개 대기`, en: `Waiting on ${waiting}` } });
+      signals.push({ id: "dependency", tone: "warning", label: { ko: "선행 {v0}개 대기", en: "Waiting on {v0}", values: { v0: waiting } } });
     if (task.inputRevisionRefs.length === 0)
       signals.push({ id: "input-pin", tone: "warning", label: { ko: "입력 버전 고정 필요", en: "Pin input version" } });
   }

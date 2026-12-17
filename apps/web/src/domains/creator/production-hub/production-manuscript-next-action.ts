@@ -31,7 +31,7 @@ function nextAction(
     label: { ko: "편집기에서 시작", en: "Start in the editor" },
   };
   if (process.openRequiredFeedbackCount > 0) return {
-    title: { ko: `필수 수정 ${process.openRequiredFeedbackCount}개를 처리하세요`, en: `Resolve ${process.openRequiredFeedbackCount} required changes` },
+    title: { ko: "필수 수정 {v0}개를 처리하세요", en: "Resolve {v0} required changes", values: { v0: process.openRequiredFeedbackCount } },
     detail: { ko: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 수정본으로 보완해요.", en: "Check the marked location and assignee, then make the changes in a new revision." },
     kind: "feedback",
     label: { ko: "필수 수정 확인", en: "View required changes" },

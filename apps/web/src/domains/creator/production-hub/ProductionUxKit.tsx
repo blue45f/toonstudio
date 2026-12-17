@@ -37,7 +37,7 @@ export function ProductionWizard({
   onIndexChange,
   onComplete,
   onCancel,
-  completeLabel = "완료",
+  completeLabel = hubText("완료"),
   /** 이 단계에서는 다음/완료 버튼을 숨긴다 (본문이 자체 액션을 가질 때). */
   hideNextOnSteps = [],
   /** 이 단계에서는 다음/완료 버튼을 비활성화한다 (입력 검증 등). */
@@ -258,7 +258,7 @@ export function ProductionSpotlightTour({
 export function PresenceAvatarStack({
   members,
   max = 5,
-  label = "함께 보는 사람",
+  label = hubText("함께 보는 사람"),
 }: {
   readonly members: readonly PresenceMember[];
   readonly max?: number;

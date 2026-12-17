@@ -23,7 +23,7 @@ import type { ProductionManuscriptProcess } from "./production-manuscript-model"
 import { productionManuscriptFlow, type ProductionManuscriptFlowDestination, type ProductionManuscriptFlowStageId } from "./production-manuscript-next-action";
 import { ProductionManuscriptLifecyclePanel } from "./ProductionManuscriptLifecyclePanel";
 import { ProductionQuickExportPanel } from "./ProductionQuickExportPanel";
-import { hubText } from "./production-hub-text";
+import { hubLabelText, hubText } from "./production-hub-text";
 
 const STAGE_ICONS: Readonly<Record<ProductionManuscriptFlowStageId, typeof Edit3>> = {
   work: Edit3, submission: Send, approval: BadgeCheck, release: PackageCheck,
@@ -69,12 +69,12 @@ export function ProductionUnifiedManuscriptFlow({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bt("다음 추천 작업", "Next action")}</p>
-          <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{bt(action.title.ko, action.title.en)}</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{bt(action.detail.ko, action.detail.en)}</p>
+          <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{hubLabelText(bt, action.title)}</h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubLabelText(bt, action.detail)}</p>
         </div>
         {action.kind === "editor" && editorHref ? (
           <Link to={editorHref} className={buttonClass({ size: "sm", className: "min-h-11 shrink-0" })}>
-            <Edit3 className="size-4" aria-hidden="true" /> {bt(action.label.ko, action.label.en)}
+            <Edit3 className="size-4" aria-hidden="true" /> {hubLabelText(bt, action.label)}
           </Link>
         ) : action.kind !== "editor" ? (
           <button type="button" onClick={() => onOpen(action.kind)} className={buttonClass({ size: "sm", className: "min-h-11 shrink-0" })}>
@@ -82,7 +82,7 @@ export function ProductionUnifiedManuscriptFlow({
               : action.kind === "workbench" ? <GitCompareArrows className="size-4" aria-hidden="true" />
                 : action.kind === "feedback" ? <MessageSquare className="size-4" aria-hidden="true" />
                   : <Send className="size-4" aria-hidden="true" />}
-            {bt(action.label.ko, action.label.en)}<ArrowRight className="size-4" aria-hidden="true" />
+            {hubLabelText(bt, action.label)}<ArrowRight className="size-4" aria-hidden="true" />
           </button>
         ) : null}
       </div>

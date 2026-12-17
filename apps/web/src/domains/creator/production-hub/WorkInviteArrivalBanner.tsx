@@ -11,6 +11,7 @@ import {
   type StudioTeamInvitationSummary,
 } from "../workspace/team-client";
 import { workInviteArrivalModel } from "./work-invite-arrival-model";
+import { hubLabelText } from "./production-hub-text";
 
 type ArrivalState =
   | { readonly kind: "loading" }
@@ -131,10 +132,10 @@ export function WorkInviteArrivalBanner({
         WORK INVITATIONS
       </p>
       <h2 id="work-invite-arrival-title" className="mt-2 text-lg font-semibold">
-        {bt(arrival.headline.ko, arrival.headline.en)}
+        {hubLabelText(bt, arrival.headline)}
       </h2>
       <p className="mt-1 text-sm leading-6 text-fg-2">
-        {bt(arrival.description.ko, arrival.description.en)}
+        {hubLabelText(bt, arrival.description)}
       </p>
       <ul className="mt-4 space-y-2">
         {arrival.items.map((item) => (
@@ -170,7 +171,7 @@ export function WorkInviteArrivalBanner({
       </ul>
       {arrival.moreLabel ? (
         <p className="mt-3 text-sm leading-6 text-fg-2">
-          {bt(arrival.moreLabel.ko, arrival.moreLabel.en)}
+          {hubLabelText(bt, arrival.moreLabel)}
         </p>
       ) : null}
     </section>

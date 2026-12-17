@@ -36,8 +36,11 @@ describe("작품 초대 도착 신호", () => {
     ]);
     expect(arrival).not.toBeNull();
     expect(arrival!.count).toBe(2);
-    expect(arrival!.headline.ko).toBe("대기 중인 작품 초대 2건");
-    expect(arrival!.headline.en).toBe("2 work invitations waiting");
+    expect(arrival!.headline).toEqual({
+      ko: "대기 중인 작품 초대 {v0}건",
+      en: "{v0} work invitations waiting",
+      values: { v0: 2 },
+    });
     expect(arrival!.moreCount).toBe(0);
     expect(arrival!.moreLabel).toBeNull();
   });
@@ -91,7 +94,8 @@ describe("작품 초대 도착 신호", () => {
     expect(arrival!.count).toBe(WORK_INVITE_ARRIVAL_PREVIEW_LIMIT + 2);
     expect(arrival!.items).toHaveLength(WORK_INVITE_ARRIVAL_PREVIEW_LIMIT);
     expect(arrival!.moreCount).toBe(2);
-    expect(arrival!.moreLabel?.ko).toContain("작품 초대 2건이 더 있어요");
+    expect(arrival!.moreLabel?.ko).toContain("작품 초대 {v0}건이 더 있어요");
+    expect(arrival!.moreLabel?.values).toEqual({ v0: 2 });
     // 입력 배열을 정렬 때문에 변형하지 않는다.
     expect(many[0]!.workId).toBe("work-0");
   });

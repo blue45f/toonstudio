@@ -61,7 +61,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils"; import { hubLabelText } from "./production-hub-text";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -652,7 +652,7 @@ function ProductionWorkBoardForProject({
         processes={processOptions}
         defaultProcess={filters.process || processOptions[0]?.key || "story-lock"}
         disabled={false}
-        contextLabel={lane ? bt(lane.title.ko, lane.title.en) : null}
+        contextLabel={lane ? hubLabelText(bt, lane.title) : null}
         onSubmit={(titles, processKey) => addCards(titles, processKey, laneId)}
       />
     );

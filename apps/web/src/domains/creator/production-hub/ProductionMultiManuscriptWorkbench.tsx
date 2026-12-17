@@ -157,7 +157,7 @@ function WorkbenchPane({
                   current?.ordinal === page.ordinal ? "border-accent bg-accent-soft/25" : "border-line bg-panel",
                 )}
               >
-                <StudioReviewImage preview={page} label={`${page.ordinal + 1}페이지`} className="block h-auto max-h-64 w-full rounded-lg object-contain" figureClassName="" />
+                <StudioReviewImage preview={page} label={formatI18nTemplate(hubText("{v0}페이지"), { v0: page.ordinal + 1 })} className="block h-auto max-h-64 w-full rounded-lg object-contain" figureClassName="" />
                 <span className="mt-2 block text-xs font-bold text-fg">{formatI18nTemplate(hubText("{v0}페이지"), { v0: page.ordinal + 1 })}</span>
               </button>
             ))}
@@ -194,11 +194,11 @@ function WorkbenchPane({
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only manuscript viewport needs keyboard scrolling.
             tabIndex={0}
             role="region"
-            aria-label={`${candidate.artifactTitle} ${current ? `${current.ordinal + 1}페이지` : "페이지"}`}
+            aria-label={formatI18nTemplate(hubText("{v0} {v1}"), { v0: candidate.artifactTitle, v1: current ? formatI18nTemplate(hubText("{v0}페이지"), { v0: current.ordinal + 1 }) : hubText("페이지") })}
           >
             {current ? (
               <div style={{ width: `${zoom}%` }} className="mx-auto min-w-[12rem]">
-                <StudioReviewImage preview={current} label={`${candidate.artifactTitle} ${current.ordinal + 1}페이지`} className="block h-auto w-full rounded-lg" figureClassName="" />
+                <StudioReviewImage preview={current} label={formatI18nTemplate(hubText("{v0} {v1}페이지"), { v0: candidate.artifactTitle, v1: current.ordinal + 1 })} className="block h-auto w-full rounded-lg" figureClassName="" />
               </div>
             ) : null}
           </div>

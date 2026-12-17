@@ -229,7 +229,7 @@ export function ProductionPageManifestBuilder({
             const page = loadedPages[index];
             if (!page) return null;
             return <article key={item.sha256} className="rounded-xl border border-line bg-card p-2">
-              <StudioReviewImage preview={item} label={`${item.ordinal + 1}페이지`} className="block h-32 w-full rounded-lg object-contain" figureClassName="" />
+              <StudioReviewImage preview={item} label={formatI18nTemplate(hubText("{v0}페이지"), { v0: item.ordinal + 1 })} className="block h-32 w-full rounded-lg object-contain" figureClassName="" />
               <p className="mt-2 text-xs font-bold text-fg">{formatI18nTemplate(hubText("{v0}페이지"), { v0: item.ordinal + 1 })}</p>
               <div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("추가")}</button><button type="button" onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" />{" "}{hubText("선택 위치 교체")}</button></div>
             </article>;

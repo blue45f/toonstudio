@@ -21,7 +21,7 @@ describe("스윔레인 묶기", () => {
     const lanes = groupBoardLanes(aggregate, aggregate.tasks, "episode");
     expect(lanes.map((lane) => lane.id)).toEqual(["episode:episode-12", "episode:episode-13"]);
     expect(lanes.flatMap((lane) => lane.tasks).map((task) => task.id).sort()).toEqual(aggregate.tasks.map((task) => task.id).sort());
-    expect(lanes[0]?.hint).toEqual({ ko: "12화", en: "Episode 12" });
+    expect(lanes[0]?.hint).toEqual({ ko: "{v0}화", en: "Episode {v0}", values: { v0: 12 } });
   });
 
   it("담당별로 묶을 때 여러 담당자가 있어도 첫 담당자의 줄에만 두고 담당 없는 카드는 마지막 줄에 모은다", () => {

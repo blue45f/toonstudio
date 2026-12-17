@@ -93,11 +93,9 @@ export function workInviteArrivalModel(
   return {
     count,
     headline: {
-      ko: `대기 중인 작품 초대 ${count}건`,
-      en:
-        count === 1
-          ? "1 work invitation waiting"
-          : `${count} work invitations waiting`,
+      ko: "대기 중인 작품 초대 {v0}건",
+      en: count === 1 ? "1 work invitation waiting" : "{v0} work invitations waiting",
+      values: { v0: count },
     },
     description: {
       ko: "작품마다 초대한 사람과 내 역할을 확인하고, 수락 지점에서 바로 수락하거나 거절할 수 있어요.",
@@ -108,8 +106,11 @@ export function workInviteArrivalModel(
     moreLabel:
       moreCount > 0
         ? {
-            ko: `이 밖에 작품 초대 ${moreCount}건이 더 있어요. 각 작품의 팀·권한 화면에서 모두 확인할 수 있어요.`,
-            en: `${moreCount} more work invitation${moreCount === 1 ? "" : "s"} — you can review all of them from each work's team & access screen.`,
+            ko: "이 밖에 작품 초대 {v0}건이 더 있어요. 각 작품의 팀·권한 화면에서 모두 확인할 수 있어요.",
+            en: moreCount === 1
+              ? "1 more work invitation — you can review all of them from each work's team & access screen."
+              : "{v0} more work invitations — you can review all of them from each work's team & access screen.",
+            values: { v0: moreCount },
           }
         : null,
   };

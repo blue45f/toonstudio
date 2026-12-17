@@ -56,7 +56,7 @@ describe("현재 원고의 다음 협업 행동", () => {
       openRequiredFeedbackCount: 2,
     }));
     expect(flow.action.kind).toBe("feedback");
-    expect(flow.action.title.ko).toBe("필수 수정 2개를 처리하세요");
+    expect(flow.action.title).toEqual({ ko: "필수 수정 {v0}개를 처리하세요", en: "Resolve {v0} required changes", values: { v0: 2 } });
     expect(flow.currentApproval).toBe(false);
     expect(flow.currentRelease).toBe(false);
   });

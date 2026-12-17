@@ -578,7 +578,7 @@ function RiskPolicyPanel({
   return (
     <Section
       title={hubText("자동 감지 정책")}
-      description="자동 오픈 기준, 안정화 시간, 알림 주기와 차단, 작업량, 검수, 연재 버퍼 임계값을 조정해요."
+      description={hubText("자동 오픈 기준, 안정화 시간, 알림 주기와 차단, 작업량, 검수, 연재 버퍼 임계값을 조정해요.")}
       action={<button type="button" className={buttonClass({ size: "sm" })} disabled={!canManage || saving || Boolean(validationError)} onClick={() => void save()}><SlidersHorizontal className="size-4" aria-hidden="true" />{" "}{hubText("정책 저장")}</button>}
     >
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
@@ -777,17 +777,17 @@ export function ProductionRiskWorkspace({
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-        <MetricCard label="긴급" value={String(evaluation.summary.critical)} detail="지금 조치가 필요한 위험" icon={ShieldAlert} tone={evaluation.summary.critical > 0 ? "danger" : "success"} />
-        <MetricCard label="높은 위험" value={String(evaluation.summary.high)} detail="게시·후행 작업 영향 가능" icon={AlertTriangle} tone={evaluation.summary.high > 0 ? "warning" : "success"} />
-        <MetricCard label="실제 초과" value={String(evaluation.summary.actualOverdue)} detail="마감을 지난 미완료 항목" icon={Clock3} tone={evaluation.summary.actualOverdue > 0 ? "danger" : "success"} />
-        <MetricCard label="예상 초과" value={String(evaluation.summary.forecastSlip)} detail="현재 속도 기준 마감 초과" icon={CalendarClock} tone={evaluation.summary.forecastSlip > 0 ? "warning" : "success"} />
-        <MetricCard label="차단 장기화" value={String(evaluation.summary.blocked)} detail="정책 기준을 넘긴 차단" icon={Workflow} tone={evaluation.summary.blocked > 0 ? "warning" : "success"} />
-        <MetricCard label="영향 회차" value={String(evaluation.summary.affectedEpisodeCount)} detail={`일정 신뢰도 ${evaluation.schedule.confidence}`} icon={ListChecks} tone={evaluation.summary.affectedEpisodeCount > 0 ? "accent" : "success"} />
+        <MetricCard label={hubText("긴급")} value={String(evaluation.summary.critical)} detail={hubText("지금 조치가 필요한 위험")} icon={ShieldAlert} tone={evaluation.summary.critical > 0 ? "danger" : "success"} />
+        <MetricCard label={hubText("높은 위험")} value={String(evaluation.summary.high)} detail={hubText("게시·후행 작업 영향 가능")} icon={AlertTriangle} tone={evaluation.summary.high > 0 ? "warning" : "success"} />
+        <MetricCard label={hubText("실제 초과")} value={String(evaluation.summary.actualOverdue)} detail={hubText("마감을 지난 미완료 항목")} icon={Clock3} tone={evaluation.summary.actualOverdue > 0 ? "danger" : "success"} />
+        <MetricCard label={hubText("예상 초과")} value={String(evaluation.summary.forecastSlip)} detail={hubText("현재 속도 기준 마감 초과")} icon={CalendarClock} tone={evaluation.summary.forecastSlip > 0 ? "warning" : "success"} />
+        <MetricCard label={hubText("차단 장기화")} value={String(evaluation.summary.blocked)} detail={hubText("정책 기준을 넘긴 차단")} icon={Workflow} tone={evaluation.summary.blocked > 0 ? "warning" : "success"} />
+        <MetricCard label={hubText("영향 회차")} value={String(evaluation.summary.affectedEpisodeCount)} detail={formatI18nTemplate(hubText("일정 신뢰도 {v0}"), { v0: evaluation.schedule.confidence })} icon={ListChecks} tone={evaluation.summary.affectedEpisodeCount > 0 ? "accent" : "success"} />
       </div>
 
       <Section
         title={hubText("위험 필터")}
-        description="기본값은 현재 대응이 필요한 위험만 보여 줘요. 종료된 항목은 상태 필터에서 선택해요."
+        description={hubText("기본값은 현재 대응이 필요한 위험만 보여 줘요. 종료된 항목은 상태 필터에서 선택해요.")}
         action={<Filter className="size-4 text-fg-3" aria-hidden="true" />}
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -798,8 +798,8 @@ export function ProductionRiskWorkspace({
           <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("등록 방식")}</span><select value={searchParams.get("source") ?? "all"} onChange={(event) => updateParam("source", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">{hubText("전체")}</option><option value="automatic">{hubText("자동 감지")}</option><option value="manual">{hubText("직접 등록")}</option></select></label>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <ProductionRiskMultiFilter label="회차" options={episodeOptions} selected={episodeIds} onChange={(values) => updateParam("episode", values.join(","))} />
-          <ProductionRiskMultiFilter label="담당자" options={ownerOptions} selected={ownerAssignmentIds} onChange={(values) => updateParam("owner", values.join(","))} />
+          <ProductionRiskMultiFilter label={hubText("회차")} options={episodeOptions} selected={episodeIds} onChange={(values) => updateParam("episode", values.join(","))} />
+          <ProductionRiskMultiFilter label={hubText("담당자")} options={ownerOptions} selected={ownerAssignmentIds} onChange={(values) => updateParam("owner", values.join(","))} />
         </div>
       </Section>
       <ProductionRiskViewSwitcher value={view} onChange={(value) => updateParam("view", value)} />

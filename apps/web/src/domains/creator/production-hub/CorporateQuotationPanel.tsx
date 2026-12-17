@@ -358,7 +358,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                       </select>
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-semibold">{bt("대상 번호 (청구 주문번호 또는 법인 결제 ID)", "Target ID (charge order ID or payment ID)")}
-                      <input className={inputClass} value={convertTargetId} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : "결제 ID"} required />
+                      <input className={inputClass} value={convertTargetId} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
                     </label>
                     <button type="submit" className={buttonClass} disabled={busy}>{bt("전환 기록", "Record conversion")}</button>
                   </form>

@@ -46,7 +46,7 @@ function episodeLanes(
       return {
         id: `episode:${episodeId}`,
         title: { ko: title, en: title },
-        hint: plan ? { ko: `${plan.episodeNumber}화`, en: `Episode ${plan.episodeNumber}` } : null,
+        hint: plan ? { ko: "{v0}화", en: "Episode {v0}", values: { v0: plan.episodeNumber } } : null,
         tasks: laneTasks,
       };
     });

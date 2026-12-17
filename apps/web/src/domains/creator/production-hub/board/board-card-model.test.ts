@@ -55,7 +55,7 @@ describe("카드 신호", () => {
     const pinned = boardCardSignals(boardTask({ id: "a2", status: "blocked", assignmentIds: [] }), statusById);
     expect(pinned.map((signal) => signal.id)).toEqual(["blocked", "unassigned"]);
     const waiting = boardCardSignals(boardTask({ id: "b", status: "draft", dependencyTaskIds: ["dep-open", "dep-done"], assignmentIds: ["x"] }), statusById);
-    expect(waiting[0]).toMatchObject({ id: "dependency", label: { ko: "선행 1개 대기" } });
+    expect(waiting[0]).toMatchObject({ id: "dependency", label: { ko: "선행 {v0}개 대기", en: "Waiting on {v0}", values: { v0: 1 } } });
     expect(boardCardSignals(boardTask({ id: "c", status: "needs-input", assignmentIds: ["x"], inputRevisionRefs: [] }), statusById)).toHaveLength(2);
   });
 
