@@ -25,6 +25,7 @@ import type { StudioFloatingSurfaceLayout } from "./inspector/floating-surface";
 import { StudioPublishQualityChecks } from "./components/StudioPublishQualityChecks";
 import { buildAutoCheckLoop } from "./publishing/auto-check-loop";
 import { StudioAutoCheckLoopSection } from "./publishing/StudioAutoCheckLoopSection";
+import { StudioDeliveryPackageSection } from "./publishing/StudioDeliveryPackageSection";
 import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./workspace/StudioDesktopFloatingSurface";
 import type {
   StudioPublishComplianceChecklist,
@@ -290,6 +291,7 @@ export function StudioPublishPreflightPanel({
               lettering: bubbles.length > 0, rights: assets.length > 0,
             },
           })} />
+          <StudioDeliveryPackageSection documentWidthPx={documentWidthPx} documentHeightPx={documentHeightPx} aiUsage={aiUsage} aiDisclosure={disclosure} />
 
           {/* 8개 출고 타깃 원클릭 전환기 */}
           <section aria-label="출고 타깃 8종 선택" className="mb-4 border-b border-line/70 pb-4">
