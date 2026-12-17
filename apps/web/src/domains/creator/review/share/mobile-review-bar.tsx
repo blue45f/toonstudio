@@ -34,8 +34,8 @@ export function StudioMobileReviewBar({
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto flex max-w-7xl gap-1.5">
-        <button type="button" className={button} disabled={!canPrev} onClick={onPrev}>이전 컷</button>
-        <button type="button" className={button} disabled={!canNext} onClick={onNext}>다음 컷</button>
+        <button type="button" className={button} disabled={!canPrev} onClick={onPrev}>이전</button>
+        <button type="button" className={button} disabled={!canNext} onClick={onNext}>다음</button>
         {canComment ? (
           <button
             type="button"
@@ -43,14 +43,20 @@ export function StudioMobileReviewBar({
             aria-pressed={pinArmed}
             onClick={onTogglePin}
           >
-            {pinArmed ? "이미지를 눌러 핀 찍기" : "핀 댓글"}
+            {pinArmed ? "위치 찍기" : "핀 댓글"}
           </button>
         ) : null}
         {canComment ? (
           <button type="button" className={button} onClick={onGoComment}>댓글</button>
         ) : null}
         {canDecide ? (
-          <button type="button" className={button} onClick={onGoDecision}>승인·수정</button>
+          <button
+            type="button"
+            className={`${button} border-accent bg-accent text-on-accent`}
+            onClick={onGoDecision}
+          >
+            결정하기
+          </button>
         ) : null}
       </div>
     </nav>

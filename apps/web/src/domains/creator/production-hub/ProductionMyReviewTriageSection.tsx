@@ -342,7 +342,9 @@ export function ProductionMyReviewTriageSection({
           className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-5 text-center text-xs text-fg-2"
         >
           <p className="font-semibold text-fg">
-            {bt("고른 상태와 담당자에 맞는 검수 항목이 없어요.", "No review items match the selected status and assignee filters.")}
+            {queue.countsByStatus.all === 0
+              ? bt("처리할 검수가 없어요. 새 검수 요청이 오면 여기에 모입니다.", "Nothing to review. New review requests will gather here.")
+              : bt("고른 상태와 담당자에 맞는 검수 항목이 없어요.", "No review items match the selected status and assignee filters.")}
           </p>
           {hasActiveFilter ? (
             <button
