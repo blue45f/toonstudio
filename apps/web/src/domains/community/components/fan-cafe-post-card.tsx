@@ -15,6 +15,7 @@ import type { FanCafePost } from "@/shared/lib/types";
 import { COMMUNITY_SCOPE_LABEL } from "@/shared/lib/community-ui";
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { useApp } from "@/shared/lib/store";
+import { toast } from "@/shared/lib/toast-store";
 import { cn, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -48,9 +49,13 @@ export default function FanPostCard({
         }),
       );
       if (res.ok) onDeleted?.(post.id);
-      else setDeleting(false);
+      else {
+        setDeleting(false);
+        toast("글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.", { tone: "error" });
+      }
     } catch {
       setDeleting(false);
+      toast("글을 삭제하지 못했어요. 연결을 확인해 주세요.", { tone: "error" });
     }
   }
 
