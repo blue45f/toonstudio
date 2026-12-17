@@ -8,6 +8,7 @@ import {
 import type { PolicyDocument } from "@toonstudio/contracts/legal-policy";
 
 import { apiPath } from "@/platform/api";
+import { getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 export {
   getStaticPolicyDocument,
@@ -30,12 +31,13 @@ export function shortContentHash(hash: string): string {
   return hash.slice(0, 12);
 }
 
-/** Format an effective date in Korean/KST. */
-export function formatPolicyDate(iso: string | null): string | null {
+/** Format an effective date in the active locale (KST). */
+export function formatPolicyDate(iso: string | null, locale?: string): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("ko-KR", {
+  const active = (locale ?? getActiveI18nLocale()).toLowerCase();
+  return new Intl.DateTimeFormat(active.startsWith("ko") ? "ko-KR" : "en-US", {
     dateStyle: "long",
     timeZone: "Asia/Seoul",
   }).format(date);

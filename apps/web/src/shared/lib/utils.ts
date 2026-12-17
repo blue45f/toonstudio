@@ -53,9 +53,10 @@ export function formatFull(n: number, locale = "ko"): string {
 // ISO 날짜 -> "3일 전" / "3 days ago"
 export function relativeDate(
   iso: string,
-  now = new Date("2025-05-29T00:00:00Z"),
-  locale = "ko",
+  now = new Date(),
+  locale?: string,
 ): string {
+  locale ??= typeof document !== "undefined" ? document.documentElement.lang || "ko" : "ko";
   const then = new Date(iso);
   const diff = now.getTime() - then.getTime();
   const day = 24 * 60 * 60 * 1000;

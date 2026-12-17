@@ -246,7 +246,7 @@ export const SCENE_NODES_B: ReactNode[] = [
     <div className="scene-inner top" key="s21">
       <p className="kicker rv">Business Model · Unit Economics</p>
       <h2 className="headline rv">무료로 시작해, 팀으로 확장하고,<br />소재 마켓까지 <em>이어지는</em> 구조</h2>
-      <p className="lede rv">가격 정책은 심플하게, <strong>기본 무료 + AI 크레딧 중심</strong>입니다. 개인 구독 월 9,900원(20GB), 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다. 서비스도 아직 베타라, 쓰면서 다듬어 가는 중이에요.</p>
+      <p className="lede rv">가격 정책은 심플하게, <strong>기본 무료 + AI 크레딧 중심</strong>입니다. 개인 구독 월 9,900원(20GB), 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 990,000원으로 2년차에 엽니다. 서비스도 아직 베타라, 쓰면서 다듬어 가는 중이에요.</p>
       <div className="tiers rv">
         <div className="tier">
           <div className="t-name">Free<small>개인 창작자 누구나</small></div>
@@ -260,7 +260,7 @@ export const SCENE_NODES_B: ReactNode[] = [
         </div>
         <div className="tier">
           <div className="t-name">Team<small>제작팀</small></div>
-          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 제작팀용 플랜이에요. 교육기관 도입은 확대 단계에서 검토합니다. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다.</p>
+          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 제작팀용 플랜이에요. 교육기관 도입은 확대 단계에서 검토합니다. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 990,000원으로 2년차에 엽니다.</p>
           <div className="price">월 29,000원부터<small>팀 5석 29,000원 · 팀 15석 79,000원 — 부가세 별도</small></div>
         </div>
         <div className="tier">
@@ -279,7 +279,7 @@ export const SCENE_NODES_B: ReactNode[] = [
         <div className="mp-step hot">
           <span className="mp-tag">2027년 6월 과금 시작</span>
           <b>유료 플랜 — 요금제 확정</b>
-          <p>개인 구독 월 9,900원(20GB), 팀 5석 29,000원(80GB), 팀 15석 79,000원(250GB), 부가세 별도. 제작사 월 99만 원은 2년차에 엽니다. 무료 제공 범위는 검증 후 정합니다.</p>
+          <p>개인 구독 월 9,900원(20GB), 팀 5석 29,000원(80GB), 팀 15석 79,000원(250GB), 부가세 별도. 제작사 월 990,000원은 2년차에 엽니다. 무료 제공 범위는 검증 후 정합니다.</p>
         </div>
       </div>
       <div className="rv" style={{ marginTop: 22 }}>

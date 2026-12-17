@@ -656,7 +656,7 @@ export function IrPitchPage() {
             })}
           </ol>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
-            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 99만 원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
+            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 990,000원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
           </p>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
             <span className="font-bold text-fg">{bi("장기 비전 — 웹툰 포털로 진화", "Long-term vision — evolving into a webtoon portal")}</span>
