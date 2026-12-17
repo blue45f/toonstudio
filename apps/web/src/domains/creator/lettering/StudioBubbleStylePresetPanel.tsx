@@ -127,7 +127,7 @@ export function StudioBubbleStylePresetPanel({
     >
       <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">분위기 스와치</p>
       <p className="mb-2 text-xs leading-snug text-fg-3">
-        색·선·모양을 한 번에. 장면에 맞는 말투를 골라 보세요.
+        색·선·모양·글꼴·그림자를 한 번에 바꿔요. 장면에 맞는 말투를 골라 보세요.
       </p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {BUBBLE_STYLE_PRESETS.map((preset) => {
@@ -139,12 +139,14 @@ export function StudioBubbleStylePresetPanel({
             (preset.variant ? selected.variant === preset.variant : true) &&
             (preset.strokeStyle
               ? normalizeStrokeStyle(selected.strokeStyle).dash === preset.strokeStyle.dash
-              : true);
+              : true) &&
+            (preset.font ? selected.font === preset.font : true);
 
           return (
             <button
               key={preset.id}
               type="button"
+              aria-pressed={isMatch}
               onClick={() => {
                 onApplyPreset({
                   fill: preset.fill,
