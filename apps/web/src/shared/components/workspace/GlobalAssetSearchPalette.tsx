@@ -402,7 +402,7 @@ export function GlobalAssetSearchPalette({
                         handleOpenDestination(asset, asset.hubHref);
                       }}
                     >
-                      <span>{bt("소재 허브", "Asset hub")}</span>
+                      <span>{bt("작품 재료", "Project Assets")}</span>
                       <ArrowRight size={13} strokeWidth={1.8} aria-hidden="true" />
                     </button>
                   </div>
