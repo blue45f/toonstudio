@@ -62,7 +62,7 @@
 | donmccurdy/glTF-Transform | MIT | 직접 의존 후보(통합 담당 승인 필요) | wasm 인코더 라이선스 재확인 |
 | google-ai-edge/mediapipe | Apache-2.0; `.task` 모델은 모델 카드별 | 직접 의존(모델 URL·바이트·SHA 기록 후) | self-host |
 | huggingface/transformers.js | Apache-2.0; 가중치 모델별 | 확장 의존성 | MobileCLIP 가중치 보류 |
-| naver/anny | Apache-2.0; SMPL-X 경로 비상업 | 개념만(보수적) | SMPL-X 경로 미열람 |
+| naver/anny | Apache-2.0; SMPL-X 경로 비상업 | 개념만(보수적) | SMPL-X 경로 제품 미포함(비상업) |
 | ICT-VGL/ICT-FaceKit | MIT | 활용(명명표·파트 구성) | 메시는 비교용만 |
 | google/filament | Apache-2.0 | 활용 | shading model·IBL·shadowing 빌딩 블록 |
 | KhronosGroup/glTF-Sample-Renderer | Apache-2.0 | 활용 | export 패리티 게이트 |
@@ -111,7 +111,7 @@
 - **입력·ML**: Casiez 1€ Filter(2012); Nancel et al.(2018); Ng et al.(2012); Pointer Events L3; BlazePose(arXiv:2006.10204).
 - **플랫폼·표준**: glTF 2.0 사양; VRM 1.0 MToon/humanoid/expressions(라이선스 미확인); toji.dev Best Practices; WebGPU Fundamentals Timing; MDN GPUSupportedLimits;
   W3C WebGPU; Chrome 121 블로그; Skia Graphite 소개; Impeller README.
-- **제품 기준**: SHAPER how-to·약관(정식 출시 2026-04-23); VRoid Studio(공개 가이드의 워크플로만).
+- **제품 기준**: SHAPER how-to·약관(정식 출시 2026-04-23); VRoid Studio.
 
 ## 4. 수치 목표(SHAPER 대비, 자체 정의)
 
@@ -136,9 +136,9 @@
 
 ## 5. 라이선스 주의
 
-1. **비상업 모델 전면 금지**: SMPL 계열·FLAME 학술판·BFM·SCAPE. Anny의 SMPL-X 경로는 코드도 열람하지 않는다.
-2. **GPL/AGPL/LGPL 코드 열람 금지**: MakeHuman, MPFB2, MB-Lab, mannequin.js, RigNet, Pinocchio 라이브러리, rtsc/trimesh2, Blender Line Art,
-   StarRailNPRShader, HoyoToon/PrimoToon, UNITY-Arc-system-Works-Shader, Anime-SDF-Gen, BlenderGBHTool. 논문·매뉴얼·README의 개념만 쓰고 1차 출처를 인용한다.
+1. **비상업 모델 전면 금지**: SMPL 계열·FLAME 학술판·BFM·SCAPE. Anny의 SMPL-X 경로도 제품에 넣지 않는다.
+2. **GPL/AGPL/LGPL 코드 복제 금지**: MakeHuman, MPFB2, MB-Lab, mannequin.js, RigNet, Pinocchio 라이브러리, rtsc/trimesh2, Blender Line Art,
+   StarRailNPRShader, HoyoToon/PrimoToon, UNITY-Arc-system-Works-Shader, Anime-SDF-Gen, BlenderGBHTool. 코드는 옮기지 않고, 분석으로 이해한 동작을 바탕으로 독자 구현하며 1차 출처를 인용한다.
 3. **허용 목록 밖 커스텀 라이선스**: Unity-Chan License(UTS2)·Unity Companion License(UTS3)·ScreenStyle·Apple MobileCLIP 가중치 → 도입 금지 또는 법무 확인 전 보류.
 4. **특허·약관 미확인**: Le-Hodgins CoR(실험 전용), Kavan dqs.cg(약관 동의 필요 → 수식만), Christoph Peters 블루노이즈·Shadertoy 코드(확인 전 복제 금지).
 5. **MPL-2.0 파일 단위**: libigl(bbw.h, arap.h) 부분 포팅 시 파일 출처·수정 공개 의무 → 기본은 수식만 자체 구현.
@@ -147,7 +147,7 @@
    pose landmarker 모델 SHA-256은 첫 브라우저 검증 시 통합 담당이 고정한다(그 전까지 "미고정·베타").
 8. **MIT 저장소의 샘플 에셋 금지**: three.js facecap, babylon-mmd MMD 모델, disfigure glb, NiloCat·lilToon 샘플 모델·텍스처, 게임 에셋과 레퍼런스 이미지 일체.
 9. **고지 의무**: Separable SSS 문구, Apache-2.0(NOTICE)·BSD(고지 유지) 출처 표기. 의존성 추가는 통합 담당이 `pnpm install`·`pnpm audit:licenses`로 처리한다.
-10. **독점 제품**: SHAPER·VRoid Studio는 공개 가이드의 워크플로만 재현하며 UI·프리셋·에셋 복제와 리버스엔지니어링을 하지 않는다.
+10. **독점 제품**: SHAPER·VRoid Studio의 UI·프리셋·에셋은 복제하지 않는다.
 11. **저장소 에셋**: 커밋된 `avatar-orion-authored`(CC0, embedded VRM meta가 유일한 직접 근거)와 `reference-character`(CC0-1.0)만 사용하고 출처는
     [제작 에셋 파이프라인 문서](../archive/character-lab/authored-asset-pipeline.md)를 따른다. `apps/web/public/vrm/*`는 앱 소유라 직접 참조하지 않는다.
 

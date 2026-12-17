@@ -49,9 +49,7 @@ ToonStudio은 사람과 여러 코딩 에이전트가 많은 worktree에서 동�
 
 ## 언어 정책
 
-사람이 읽는 저장소 기록은 한글을 기본으로 한다. Conventional Commits의 type/scope, 코드 식별자,
-명령어, 오류 원문, 외부 고유명사는 검색 가능성과 표준 호환성을 위해 원문을 유지한다.
-commitlint는 사람 작성 커밋 제목에 한글이 없으면 실패한다. `deps`, `release`, `generated`,
+기준은 [AGENTS.md 2절](../../AGENTS.md)이다. commitlint는 사람 작성 커밋 제목에 한글이 없으면 실패한다. `deps`, `release`, `generated`,
 `automation` 같은 외부 자동화 scope와 revert는 제한적으로 예외 처리한다.
 
 ## 명령
@@ -85,10 +83,7 @@ pnpm harness:verify -- --full
 
 ## 로컬 시크릿·토큰 처리
 
-실제 API 토큰·키·자격증명은 루트 AGENTS.md의 로컬 시크릿 정책을 따른다. 사용자가 전달한 실제
-값을 작업에 사용할 필요가 있으면 .env.infrastructure.local 같은 Git-ignored 로컬 secret store에
-즉시 저장하고, 하네스·문서·테스트에는 환경변수 이름만 기록한다. 실제 값은 로그, PR, 커밋, 문서,
-채팅 결과로 재출력하지 않는다.
+시크릿은 [AGENTS.md 9절](../../AGENTS.md)을 따른다.
 
 ## 역공학(REA) 분석 엔진 정책
 

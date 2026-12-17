@@ -1,6 +1,6 @@
 # 병렬 개발과 실행 경로 복구
 
-- 문서 상태: `migration`
+- 문서 상태: `current`
 - 기준일: 2026-12-09
 - 대상: ToonStudio 개발 작업의 실행 환경, worktree, 원격 체크포인트
 - 정책 정본: [AGENTS.md](../../AGENTS.md), [배포 빠른 시작](ai-deployment-quickstart.md)
@@ -133,11 +133,9 @@ Mac에서는 Codex의 기본 터미널 실행 기능 또는 공식 Local MCP를 
 
 Local MCP가 없는 경우 공식 설치 문서를 따른다. 기존 이름이 있으면 덮어쓰지 말고 현재 설정부터 확인한다. 설치·연결 확인과 로컬 AI 클라이언트 재시작은 별도 단계이며, 웹 ChatGPT의 도구 연결이 자동 변경되지는 않는다.
 
-2026-12-09에 별도 설치한 개발 도구 작업본은 Mac의 `$HOME/Documents/Codex/toonstudio-development`에 있다. 해당 경로에서 `node scripts/agent-workspace.mjs status`와 `route`를 실행할 수 있다. 이 작업본은 스크립트 검증용 sparse checkout이므로 앱 전체 빌드 환경으로 간주하지 않는다. 기능 작업자는 새 worktree의 담당 소스가 checkout돼 있는지 확인하고, 필요한 경로와 의존성을 그 작업본에서 준비한다.
-
 ## 8. 부트스트랩과 중단 복구
 
-새 실행 환경에서는 원격 저장소를 정상 인증 경로로 clone하거나 기존 clone에서 최신 ref를 가져온다. 그 환경에서 적용이 확인된 커밋의 `AGENTS.md`와 이 문서를 먼저 읽고, `node scripts/agent-workspace.mjs status`가 실행되는지 확인한다. 스크립트가 아직 main에 없다면 9절의 게시 브랜치·커밋을 사용하며 존재하지 않는 기능을 main에 있다고 가정하지 않는다.
+새 실행 환경에서는 원격 저장소를 정상 인증 경로로 clone하거나 기존 clone에서 최신 ref를 가져온다. 그 환경에서 적용이 확인된 커밋의 `AGENTS.md`와 이 문서를 먼저 읽고, `node scripts/agent-workspace.mjs status`가 실행되는지 확인한다.
 
 직접 clone도 막힌 경우 GitHub 커넥터로 필요한 소스를 동일한 원격 SHA에서 읽어 제한된 검토·검증을 계속할 수 있다. 이때 부분 소스 사본을 완전한 저장소로 보고하지 않는다. 전체 테스트에 필요한 의존성과 패키지 소스가 없으면 검증 가능한 범위와 남은 게이트를 명시하고, 정상 Git 접근이 가능한 환경에 원격 SHA로 인계한다.
 

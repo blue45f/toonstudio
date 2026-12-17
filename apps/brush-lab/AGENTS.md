@@ -6,7 +6,7 @@
 
 - `apps/brush-lab`(`@toonstudio/brush-lab`)은 서버 기능이 없는 정적 Vite 실험 앱이며 운영 배포 대상이 아니다. 브러시 품질·성능
   테스트만 한다(undo·레이어·문서·저장·서버 연동을 추가하지 않는다). "그리기" 탭은 **손맛 시험용 샌드박스(PNG 스냅샷만)**이며 이 범위를 넓히지 않는다.
-- `apps/web`, `apps/admin-web`, `apps/api`, `apps/character-lab`의 application source를 직접 import하지 않는다.
+- `apps/web`, `apps/admin-web`, `apps/api`의 application source를 직접 import하지 않는다.
   `@toonstudio/studio-brush-platform`·`@toonstudio/studio-project-model`은 `src/lanes/platform-baseline-lane.ts`에서만,
   `@toonstudio/studio-engine-registry`는 `src/bench/metrics/render-metrics.test.ts`에서만 쓴다.
   예외: 외부 엔진 비교 레인 `src/lanes/libmypaint-lane.ts`(와 그 테스트)만 `@toonstudio/studio-brush-platform/libmypaint`(집중 진입점)을 쓰고,

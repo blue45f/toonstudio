@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | 전역 수익화 토글 `monetizationEnabled` | `apps/api/src/server/app-config.ts` (기본 false, 관리자만 켤 수 있음) | 완성 |
 | 광고·스폰서 지면 `<AdSlot>` | `apps/web/src/shared/components/ad-slot.tsx` (꺼져 있으면 `return null`, 켜면 "AD·스폰서" 배지 자리표시자) | 자리표시자 (광고 네트워크 미연동) |
-| "어디서 봐" 라우터의 외부 링크 | `apps/web/src/shared/components/availability.tsx` `AvailabilityRouter` (`<a target="_blank" rel="noopener noreferrer">`) | 제휴 링크를 넣을 지점 (URL만 가공하면 됨) |
+| "어디서 봐" 라우터의 외부 링크 | `apps/web/src/shared/components/availability.tsx` `AvailabilityRouter` (`<a target="_blank" rel="noopener noreferrer">`) | 제휴 링크 구현됨: `packages/contracts/src/affiliate.ts` + `GET /api/go/:platformId` (사용처: availability·compare-view·price-compare) |
 | 구독 플랜 테이블 `monetization_plan` | `apps/api/src/platform/database/schema/admin.schema.ts:18` (code, priceCents, perks[], intervalDays) | 스키마 완성, 결제 미연동 |
 | 크리에이터 캠페인 `creator_campaign` | `schema/admin.schema.ts:36` (펀딩, 목표액과 모금액) | 스키마 완성 |
 | 수익 원장 `revenue_ledger` | `schema/admin.schema.ts:61` (kind, status pending/approved/paid, 정산 settledAt, reviewNote) | 스키마와 정산 워크플로 완성 |
-| 관리자 콘솔 (플랜, 캠페인, 수익, 정산) | `apps/api/src/modules/admin/admin.controller.ts`, `apps/web/src/domains/admin/components/AdminDashboard.tsx` | 완성 |
+| 관리자 콘솔 (플랜, 캠페인, 수익, 정산) | `apps/api/src/modules/admin/admin.controller.ts`, `apps/admin-web/src/domains/console/components/AdminDashboard.tsx` | 완성 |
 
 > 결론: **돈이 오가는 부분(결제와 정산)만 빼면 수익화 골격은 이미 80% 있다.** 그래서 전략의 핵심은 "무엇을 새로 짓느냐"가 아니라 **"운영비가 가장 적게 들고 차별점('어디서 봐' 라우터, 믿을 수 있는 리뷰)에 맞는 한두 가지를 먼저 켜느냐"**다.
 
@@ -35,8 +35,7 @@
 우리의 **첫째 차별점이 곧 첫째 수익원**이라는 점이 결정적이다. 사용자가 어디서 무료로, 기다무로, 유료로 볼지 비교하고 **'보러 가기'를 누르는 순간, 우리는 그 사용자를 플랫폼으로 보내게 된다**. 광고가 아니라 사용자가 *원해서* 누르는 마지막 결정이라 UX를 해치는 정도가 거의 없다. Trakt와 JustWatch가 바로 이 방식으로 돈을 번다.
 
 ### 구현 난이도 (★★☆☆☆ 낮음)
-- 링크를 넣을 지점이 이미 한 곳에 모여 있다. `AvailabilityRouter`의 `a.url`에 `lib/affiliate.ts` 모듈 하나를 끼워 `decorate(platformId, url)` 형태로 제휴 파라미터, 딥링크, 리다이렉트를 씌우면 된다.
-- 클릭 추적은 `/api/go/:platformId?to=...` 형태의 가벼운 리다이렉트 엔드포인트(NestJS) 하나면 된다. 클릭은 `revenue_ledger`의 `kind:"affiliate_click"`이나 따로 둔 가벼운 테이블에 쌓고, 정산은 제휴사 리포트와 맞춰 본다.
+- 구현돼 있다: `packages/contracts/src/affiliate.ts`(제휴 가능 플랫폼에만 파라미터)와 `GET /api/go/:platformId` 리다이렉트를 availability·compare-view·price-compare가 쓴다.
 - **'어디가 더 싼가'를 비교해 주는 것 자체가 제휴 링크의 효과를 높인다.** 이미 구현된 무료·기다무 우선 정렬은 사용자 신뢰를 얻고, 유료 소장으로 이어지는 전환은 단가가 높다.
 
 ### 한국 시장 상황 (중요한 제약)
@@ -50,7 +49,7 @@
 처음에는 작다. 트래픽에 비례하기 때문이다. 하지만 **추가 비용이 거의 없고, 차별점과 맞고, 사용자 신뢰를 해치지 않으므로** 가장 먼저 켤 후보다. 전환 단가가 큰 유료 소장이나 완결본 구매로 이어질수록 효과가 커진다.
 
 ### 위험
-- **약관과 저작권**: 딥링크 자체는 합법이지만, 제휴 파라미터를 허락 없이 붙이면 플랫폼 약관을 어길 수 있다. 제휴 계약이 있는 플랫폼에만 파라미터를 넣고, 나머지는 순수 딥링크로 둔다. `PRODUCT.md` Data Governance("운영 전 약관·제휴 가능성 검토")와 정확히 맞는다.
+- **약관과 저작권**: 딥링크 자체는 합법이지만, 제휴 파라미터를 허락 없이 붙이면 플랫폼 약관을 어길 수 있다. 제휴 계약이 있는 플랫폼에만 파라미터를 넣고, 나머지는 순수 딥링크로 둔다. [PRODUCT.md 「카탈로그, 랭킹, 마켓 데이터 관리」](./PRODUCT.md)와 맞는다.
 - **UX**: 리다이렉트가 느리면 신뢰가 떨어진다. `/api/go`는 바로 302로 응답하고, 추적은 비동기로 처리한다.
 - **투명성**: 제휴 링크라는 사실을 작은 라벨로 알려 우리 브랜드의 "정직, 속이지 않음" 원칙을 지킨다.
 
@@ -146,7 +145,7 @@
 ### 바로 할 것(Phase 1): **① 제휴 링크 "보러 가기" 라우터** ★ 가장 먼저
 **이유**: 우리의 첫째 차별점('어디서 봐')이 곧 수익원이다. 링크를 넣을 지점이 `AvailabilityRouter` 한 곳에 모여 있고, 추가 비용이 거의 없으며 UX를 해치지 않는다. "운영비 ≈ 0, 정적 CDN"이라는 제약을 깨지 않고, 사용자가 *원해서* 누르는 마지막 행동이라 "정직, 속이지 않음"이라는 브랜드 신뢰도 지킨다.
 
-**최소한의 시작**: `lib/affiliate.ts`(제휴할 수 있는 플랫폼에만 파라미터를 넣고 나머지는 순수 딥링크), `/api/go/:platformId` 가벼운 302 리다이렉트, 덧붙이기만 하는 클릭 로그. 제휴할 수 없는 플랫폼(네이버, 카카오)은 **클릭과 전환 실적을 쌓아 나중에 직접 B2B 제휴를 협상하는 근거**로 쓴다.
+제휴할 수 없는 플랫폼(네이버, 카카오)은 **클릭과 전환 실적을 쌓아 나중에 직접 B2B 제휴를 협상하는 근거**로 쓴다.
 
 ### 함께 준비할 것(Phase 2): **④ 데이터·인사이트 B2B** ★ 장기적으로 가장 중요한 축
 **이유**: 차별점(19개 소스 통합 데이터, 공개 산식, 어댑테이션 그래프)에 가장 잘 맞고 **마진과 고객당 단가가 가장 크다.** COCODA가 떠난 시장의 빈자리를 바로 노린다. 데이터 파이프라인이 이미 미리 계산돼 있어 상품화 난이도도 낮다. 다만 **데이터 정확도 증명과 긴 영업 기간**이 먼저 해결돼야 하므로, 제휴 링크로 트래픽과 데이터를 키우면서 함께 준비하는 것이 순서다. 5번(판권 발굴)은 이 라인의 한 기능으로 합친다.
