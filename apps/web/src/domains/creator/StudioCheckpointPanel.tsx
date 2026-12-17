@@ -114,6 +114,7 @@ export function StudioCheckpointPanel({
   onRestoreServer, onNavigateServerChange,
 }: StudioCheckpointPanelProps) {
   const [name, setName] = useState("");
+  const [confirmingCapacityCreate, setConfirmingCapacityCreate] = useState(false);
   const serverAvailable = Boolean(
     onReloadServer && onRestoreServer && serverWorkId &&
     getCurrentProject && getCurrentProjectGeneration && serverCurrentRevision
@@ -591,9 +592,14 @@ export function StudioCheckpointPanel({
           onSubmit={(event) => {
             event.preventDefault();
             if (interactionLocked) return;
+            if (localAtCapacity && !confirmingCapacityCreate) {
+              setConfirmingCapacityCreate(true);
+              return;
+            }
             const normalized = name.trim() || "이름 없는 저장 기록";
             onCreate(normalized);
             setName("");
+            setConfirmingCapacityCreate(false);
           }}
         >
           <div className="min-w-[12rem] flex-1">
@@ -613,8 +619,15 @@ export function StudioCheckpointPanel({
             disabled={interactionLocked}
             className="mt-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <BookmarkPlus size={14} aria-hidden /> 지금 상태 저장
+            <BookmarkPlus size={14} aria-hidden /> {localAtCapacity && confirmingCapacityCreate ? "가장 오래된 기록 삭제하고 저장" : "지금 상태 저장"}
           </button>
+          {localAtCapacity && confirmingCapacityCreate && checkpoints.length > 0 ? (
+            <p role="status" className="w-full rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg">
+              저장하면 가장 오래된 기록 ‘{checkpoints[checkpoints.length - 1]!.name}’({checkpointDate(checkpoints[checkpoints.length - 1]!.createdAt)})
+              {checkpointSnapshotMeta(checkpoints[checkpoints.length - 1]!).autoPreRestore ? " — 복원 전 자동 보관본이에요 —" : ""}가 영구 삭제돼요.
+              확정하려면 버튼을 한 번 더 눌러 주세요.
+            </p>
+          ) : null}
         </form> : null}
 
         {visibleError && (

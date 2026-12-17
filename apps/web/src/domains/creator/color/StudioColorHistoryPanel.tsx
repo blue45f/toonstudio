@@ -1,9 +1,7 @@
 /**
  * StudioColorHistoryPanel.tsx
  *
- * Clip Studio Paint Color History Palette (컬러 히스토리 팔레트).
- * Keeps a continuous, deduplicated log of every color selected and painted with
- * in the studio, allowing rapid one-click re-selection and manual registration.
+ * 사용한 색 기록 팔레트. 고른 색을 중복 없이 쌓아 다시 고를 수 있게 한다.
  */
 
 import { History, Plus, Trash2 } from "lucide-react";
@@ -56,6 +54,7 @@ export function StudioColorHistoryPanel({
   const history = controlledHistory ?? localHistory;
   const [hoveredHex, setHoveredHex] = useState<string | null>(null);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
+  const [pendingClear, setPendingClear] = useState(false);
   const cellRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
 
   const safeFocusedIndex =
@@ -70,6 +69,11 @@ export function StudioColorHistoryPanel({
   };
 
   const handleClearHistory = () => {
+    if (!pendingClear) {
+      setPendingClear(true);
+      return;
+    }
+    setPendingClear(false);
     if (controlledHistory) {
       onClearHistory?.();
       return;
@@ -128,10 +132,7 @@ export function StudioColorHistoryPanel({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/60">
         <div className="flex items-center gap-1.5 min-w-0">
           <History size={14} className="text-accent shrink-0" aria-hidden />
-          <span className="font-semibold truncate text-fg">컬러 히스토리 (Color History)</span>
-          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-accent/15 text-accent border border-accent/30 shrink-0">
-            CSP
-          </span>
+          <span className="font-semibold truncate text-fg">사용한 색 기록</span>
         </div>
 
         {/* Quick Action Buttons */}
@@ -148,7 +149,7 @@ export function StudioColorHistoryPanel({
           <button
             type="button"
             onClick={handleRegisterCurrent}
-            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs bg-card hover:bg-raised text-fg-2 hover:text-fg transition-colors border border-line font-medium"
+            className="flex min-h-11 items-center gap-0.5 rounded border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
             title="현재 선택된 색상을 히스토리에 추가"
           >
             <Plus size={11} aria-hidden />
@@ -157,14 +158,24 @@ export function StudioColorHistoryPanel({
           <button
             type="button"
             onClick={handleClearHistory}
-            className="p-1 rounded text-fg-3 hover:text-bad hover:bg-bad/10 transition-colors"
-            title="히스토리 전체 지우기"
-            aria-label="히스토리 전체 지우기"
+            className={pendingClear
+              ? "inline-flex min-h-11 items-center gap-1 rounded border border-bad/50 bg-bad/10 px-2 text-xs font-semibold text-bad"
+              : "grid size-11 place-items-center rounded text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad"}
+            title={pendingClear ? "한 번 더 누르면 기록을 지워요" : "색 기록 전체 지우기"}
+            aria-label={pendingClear
+              ? `${historyScope === "document" ? "이 작품" : "모든 작품"} 색 기록 ${history.length}색 지우기 확정`
+              : `${historyScope === "document" ? "이 작품" : "모든 작품"} 색 기록 ${history.length}색 전체 지우기`}
           >
-            <Trash2 size={12} aria-hidden />
+            {pendingClear ? "지우기 확정" : <Trash2 size={12} aria-hidden />}
           </button>
         </div>
       </div>
+
+      {pendingClear ? (
+        <p role="status" className="mt-2 rounded-lg border border-bad/40 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-fg">
+          {historyScope === "document" ? "이 작품" : "모든 작품"} 색 기록 {history.length}색을 지울까요? 확정 버튼을 한 번 더 눌러 주세요.
+        </p>
+      ) : null}
 
       {/* History Swatches Grid */}
       <div className="mt-2 min-h-16">
@@ -177,7 +188,7 @@ export function StudioColorHistoryPanel({
           <div
             data-studio-color-history-grid="true"
             aria-label="컬러 히스토리 2D 스와치 그리드 (방향키로 이동)"
-            className="grid grid-cols-8 gap-1 p-1 rounded-lg bg-card border border-line/70"
+            className="grid grid-cols-8 gap-1 rounded-lg border border-line/70 bg-card p-1 pointer-coarse:grid-cols-4"
           >
             {history.map((colorHex, index) => {
               const isMatch = activeColor.toLowerCase() === colorHex.toLowerCase();
@@ -209,7 +220,7 @@ export function StudioColorHistoryPanel({
                   aria-label={`${colorHex} 색상 선택`}
                   title={colorHex}
                   className={cn(
-                    "aspect-square rounded transition-transform hover:scale-110 relative [forced-color-adjust:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:z-20",
+                    "relative aspect-square rounded transition-transform [forced-color-adjust:none] hover:scale-110 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11",
                     isMatch ? "ring-2 ring-accent z-10 shadow-sm" : "hover:z-10",
                   )}
                   style={{ background: colorHex }}
@@ -222,7 +233,7 @@ export function StudioColorHistoryPanel({
 
       {/* Info Readout */}
       <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
-        <span>선택 색상: {hoveredHex ?? activeColor}</span>
+        <span>{hoveredHex && hoveredHex.toLowerCase() !== activeColor.toLowerCase() ? `미리보는 색: ${hoveredHex} · 현재 색: ${activeColor}` : `현재 색: ${activeColor}`}</span>
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-fg-3">({history.length}색 기록됨)</span>
           <span
