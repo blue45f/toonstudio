@@ -117,7 +117,7 @@ function brushLibraryAuthorityLabel(
   displayedTotal: string,
 ): string {
   if (authority === "sqlite") {
-    return frozenStatusText("studio.frozenStatus.brush.authoritySqlite", { total: displayedTotal }, "저장·가져오기·공유·재적용 · {total}개 · 무제한 · 로컬 SQL");
+    return frozenStatusText("studio.frozenStatus.brush.authoritySqlite", { total: displayedTotal }, "저장·가져오기·공유·재적용 · {total}개 · 이 기기에 저장");
   }
   if (authority === "memory-session") {
     return frozenStatusText("studio.frozenStatus.brush.authoritySession", { total: displayedTotal }, "세션 편집·가져오기·공유·재적용 · {total}개 · 비영속 메모리 · 브라우저 종료 시 사라짐");
@@ -961,7 +961,7 @@ export function StudioBrushLibraryPanel({
       {orderedBrushes.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
           {repositoryAuthority === "sqlite"
-            ? "현재 펜 설정을 저장하면 모바일에서도 바로 꺼내 쓸 수 있어요."
+            ? "현재 펜 설정을 저장하면 이 기기에서 다시 꺼내 쓸 수 있어요. 다른 기기에서는 파일로 공유해 가져오세요."
             : repositoryAuthority === "memory-session"
               ? "현재 펜 설정을 이 세션에 보관할 수 있어요. 브라우저를 닫기 전에 파일로 내보내 주세요."
               : "브러시 카탈로그를 준비하고 있어요."}

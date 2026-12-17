@@ -1156,7 +1156,7 @@ export function StudioBrushStudio({
             key={sensor}
             className="flex min-h-11 items-center justify-center rounded-lg border border-line bg-card/45 px-2 text-center font-medium"
           >
-            {sensor} 입력 준비
+            {sensor} 지원 시 사용
           </span>
         ))}
       </div>
