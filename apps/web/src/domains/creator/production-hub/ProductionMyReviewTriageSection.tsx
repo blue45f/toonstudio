@@ -71,6 +71,9 @@ function dueBadgeLabel(dueDeltaHours: number | null, bt: (ko: string, en: string
   };
 }
 
+/** 한 번에 그리는 검수 카드 수. 활동 피드와 같은 상한이다. */
+const PAGE_SIZE = 30;
+
 export interface ProductionMyReviewTriageSectionProps {
   readonly aggregates: readonly ProductionProjectAggregate[];
   readonly roleLens: CreatorRoleLens;
@@ -116,6 +119,15 @@ export function ProductionMyReviewTriageSection({
       }),
     [aggregates, bt, filters, now, roleLens, viewerAssignmentIds],
   );
+
+  // 큐는 전 프로젝트의 검수 컷을 모으므로 수백 장까지 늘어난다. 요약 카드는
+  // 전체를 쓰되 카드 목록만 상한까지 그리고, 필터가 바뀌면 처음으로 되돌린다.
+  const filterKey = `${filters.status}:${filters.assignee}`;
+  const [limitState, setLimitState] = useState<{ readonly filterKey: string; readonly limit: number }>(
+    { filterKey, limit: PAGE_SIZE },
+  );
+  const limit = limitState.filterKey === filterKey ? limitState.limit : PAGE_SIZE;
+  const shownItems = queue.filteredItems.slice(0, limit);
 
   const updateFilters = useCallback(
     (patch: Partial<{ readonly status: MyReviewTriageStatusFilter; readonly assignee: string }>) => {
@@ -278,7 +290,7 @@ export function ProductionMyReviewTriageSection({
 
       {queue.filteredItems.length > 0 ? (
         <ul className="mt-4 grid gap-2.5 lg:grid-cols-2" data-triage-list="true">
-          {queue.filteredItems.map((item) => {
+          {shownItems.map((item) => {
             const due = dueBadgeLabel(item.dueDeltaHours, bt);
             const targetHref = buildMyReviewTargetCutHref(item, filters);
             return (
@@ -337,7 +349,17 @@ export function ProductionMyReviewTriageSection({
             );
           })}
         </ul>
-      ) : (
+      ) : null}
+      {queue.filteredItems.length > shownItems.length ? (
+        <button
+          type="button"
+          onClick={() => setLimitState({ filterKey, limit: limit + PAGE_SIZE })}
+          className={buttonClass({ variant: "outline", className: "mt-3 min-h-11 w-full" })}
+        >
+          {bt(`검수 항목 더 보기 (${shownItems.length}/${queue.filteredItems.length})`, `Show more review items (${shownItems.length}/${queue.filteredItems.length})`)}
+        </button>
+      ) : null}
+      {queue.filteredItems.length === 0 ? (
         <div
           data-triage-empty="true"
           className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-5 text-center text-xs text-fg-2"
@@ -355,7 +377,7 @@ export function ProductionMyReviewTriageSection({
             </button>
           ) : null}
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
