@@ -33,6 +33,8 @@ export interface MoreMenuProps {
   /** 단추에 보이는 이름. 주면 점 세 개 대신 이름표 모양이 된다. */
   readonly text?: string;
   readonly className?: string;
+  /** 처음부터 열어 둔다. 메뉴를 받기 전에 이미 누른 경우에 쓴다. */
+  readonly defaultOpen?: boolean;
 }
 
 /** 이만큼 끌어내리면 닫힌다. */
@@ -58,8 +60,8 @@ function TriggerBody({ icon: Icon = MoreHorizontal, text }: Pick<MoreMenuProps, 
   );
 }
 
-function MoreSheet({ label, items, icon, text, className }: MoreMenuProps) {
-  const [open, setOpen] = useState(false);
+function MoreSheet({ label, items, icon, text, className, defaultOpen = false }: MoreMenuProps) {
+  const [open, setOpen] = useState(defaultOpen);
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
 
@@ -115,9 +117,9 @@ function MoreSheet({ label, items, icon, text, className }: MoreMenuProps) {
   );
 }
 
-function MorePopover({ label, items, icon, text, className }: MoreMenuProps) {
+function MorePopover({ label, items, icon, text, className, defaultOpen }: MoreMenuProps) {
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root defaultOpen={defaultOpen}>
       <DropdownMenu.Trigger asChild>
         <button type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
           <TriggerBody icon={icon} text={text} />
