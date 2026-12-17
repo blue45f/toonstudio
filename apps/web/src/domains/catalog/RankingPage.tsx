@@ -302,7 +302,7 @@ export function RankingTopThreeSpotlight({
       className="ranking-top3-grid ink-cascade mb-5 w-full"
     >
       {items.slice(0, 3).map((entry, idx) => {
-        const ratio = Math.min(100, Math.max(24, Math.round(((entry.score || 1) / maxScore) * 100)));
+        const ratio = Math.min(100, Math.max(2, Math.round(((entry.score || 1) / maxScore) * 100)));
         const completionPct = Math.max(0, Math.min(100, Math.round(entry.title.stats.completionRate)));
         const isLead = idx === 0;
         const isExpanded = expandedId === entry.title.id;
@@ -539,6 +539,14 @@ export function RankingPage() {
           axisKey={`${axis}-${period}-${platform}`}
           loading={podium.loading}
         />
+        {topItems.length > 0 ? (
+          <p className="-mt-3 mb-5 text-xs text-fg-3 [word-break:keep-all]">
+            {bt(
+              "상위 3편은 현재 관점·기간·플랫폼 기준이에요. 아래 보드의 장르 등 세부 필터는 반영되지 않아요.",
+              "The top 3 follow the current view, period, and platform. Detailed board filters below do not apply to them.",
+            )}
+          </p>
+        ) : null}
         <RankingBoard
           initialAxis={axis}
           initialPeriod={period}
