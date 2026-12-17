@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import {
   ALL_ATLAS_FEATURES,
@@ -44,24 +45,19 @@ export function StudioFeatureAtlasMenu({
   const searchId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   const closeAndRestoreFocus = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
 
+  useModalFocus(backdropRef, open, { onEscape: closeAndRestoreFocus });
+
   useEffect(() => {
     if (!open) return;
     searchInputRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeAndRestoreFocus();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, closeAndRestoreFocus]);
+  }, [open]);
 
   const filteredGroups = useMemo(
     () => filterAtlasDomains(query, activeDomain),
@@ -97,7 +93,7 @@ export function StudioFeatureAtlasMenu({
       </button>
 
       {open ? (
-        <div className="fsh-atlas-backdrop" data-testid="feature-atlas-backdrop">
+        <div ref={backdropRef} className="fsh-atlas-backdrop" data-testid="feature-atlas-backdrop">
           <button
             type="button"
             className="fsh-atlas-scrim"

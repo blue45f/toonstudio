@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { copyText } from "../../../shared/lib/copy-text";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
+import { useModalFocus } from "../../../shared/lib/use-modal-focus";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("browser-compat", ko, en);
@@ -29,6 +30,12 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
   const copyStateRef = useRef(true);
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(wrapperRef, isOpen, {
+    onEscape: () => {
+      if (!isBlocking) onClose();
+    },
+  });
   useEffect(() => {
     copyStateRef.current = true;
     return () => {
@@ -36,25 +43,6 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
       if (copyResetRef.current !== null) clearTimeout(copyResetRef.current);
     };
   }, []);
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const initialTarget = dialogRef.current?.querySelector<HTMLElement>("button, a[href]");
-    initialTarget?.focus();
-    const onWindowKeyDown = (event: KeyboardEvent) => {
-      if (!isBlocking && event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onWindowKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onWindowKeyDown);
-      if (previousFocus && document.contains(previousFocus)) {
-        previousFocus.focus();
-      }
-    };
-  }, [isBlocking, isOpen, onClose]);
   if (!isOpen) return null;
 
   const browser = getBrowserInfo();
@@ -83,19 +71,13 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 animate-fade-in duration-200">
+    <div ref={wrapperRef} className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 animate-fade-in duration-200">
       {/* 백드롭 레이어 (Glassmorphism & Backdrop Blur) */}
       <div
-        role={isBlocking ? "presentation" : "button"}
-        tabIndex={isBlocking ? undefined : 0}
-        aria-label={isBlocking ? undefined : bi("모달 닫기", "Close dialog")}
+        role="presentation"
+        aria-hidden="true"
         className="fixed inset-0 bg-canvas/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
         onClick={isBlocking ? undefined : onClose}
-        onKeyDown={(e) => {
-          if (!isBlocking && (e.key === "Enter" || e.key === "Escape" || e.key === " ")) {
-            onClose();
-          }
-        }}
       />
 
       {/* 모달 팝업 컨테이너 */}

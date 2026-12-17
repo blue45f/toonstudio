@@ -612,8 +612,9 @@ export function MarketComparePage() {
                 id="market-compare-table-scroll"
                 ref={tableViewportRef}
                 role="region"
+                tabIndex={0}
                 aria-label={t("소재 manifest 비교표", "Asset manifest comparison table")}
-                className="overflow-x-auto"
+                className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <table
                   className="w-full border-collapse text-left text-xs tabular-nums"

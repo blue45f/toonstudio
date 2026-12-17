@@ -312,8 +312,9 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
             <div className="dpb-scroll-wrap">
               <div
                 role="region"
+                tabIndex={0}
                 aria-label={copy.svgRegionAria}
-                className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
+                className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <DomainPeerGroupedBarSvg
                   locale={locale}
@@ -340,8 +341,9 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
         <div className="dpb-scroll-wrap">
           <div
             role="region"
+            tabIndex={0}
             aria-label={copy.matrixRegionAria}
-            className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider"
+            className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <table className="dpb-table w-full min-w-[38rem] border-collapse text-left text-xs">
             <thead>
