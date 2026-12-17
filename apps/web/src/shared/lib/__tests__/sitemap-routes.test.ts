@@ -3,8 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { HOME_MORE_LINKS } from "@/domains/marketing/home-bands/home-bands-content";
-
 const script = readFileSync(join(process.cwd(), "scripts/build-static-catalog.ts"), "utf8");
 const staticRoutes = script.match(/const STATIC_ROUTES = \[([\s\S]*?)\];/)?.[1] ?? "";
 
@@ -79,6 +77,8 @@ describe("home creator funnel", () => {
     expect(home).toContain('const START_FALLBACK_HREF = "/create";');
     expect(home).toContain("href={START_FALLBACK_HREF}");
     // 둘러보기(작품 찾기)는 홈 마지막 컷의 ⋯에서 한 번 닿는다.
-    expect(HOME_MORE_LINKS.filter((link) => link.href === "/discover")).toHaveLength(1);
+    const bands = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/home-bands/home-bands-content.ts"), "utf8");
+    const moreLinks = bands.slice(bands.indexOf("export const HOME_MORE_LINKS"));
+    expect(moreLinks.match(/\bhref: "\/discover"/gu)).toHaveLength(1);
   });
 });
