@@ -14,6 +14,17 @@ import {
   type StoryStagePipelineDocument,
   type StoryStructureMapDocument,
 } from "@toonstudio/contracts/studio-planning-persistence";
+import {
+  StudioProjectAccessSchema,
+  StudioProjectMemberSchema,
+  StudioProjectPermissionsSchema,
+  StudioProjectRoleSchema,
+  type SaveStudioProjectMember,
+  type StudioProjectAccessView,
+  type StudioProjectMember,
+  type StudioProjectPermissions,
+  type StudioProjectRole,
+} from "@toonstudio/contracts/studio-project-access";
 import { z } from "zod";
 
 import { apiPath } from "@/platform/api";
@@ -25,7 +36,9 @@ import { withCsrfProtection } from "@/shared/lib/csrf";
  * 구조 지도, 장면 카드, 단계 파이프라인, 후보 결정, 정체성 앵커 바이블을
  * 프로젝트 단위로 읽고 쓴다. 저장은 기준 리비전이 맞을 때만 반영되며,
  * 어긋나면 최신 스냅샷을 담은 conflict 오류로 알려 호출 쪽이 보관할
- * 버전을 고르게 한다. 게스트는 이 클라이언트를 쓰지 않는다.
+ * 버전을 고르게 한다. ownerId는 문서 이름공간 소유자이고 행위자는 세션이
+ * 정한다. 편집·검토 멤버는 소유자 이름공간을 지정해 같은 문서를 연다.
+ * 계정 없는 게스트는 이 클라이언트를 쓰지 않고 공유 링크로 검토한다.
  */
 
 export const StudioProjectDocumentKinds = [
@@ -54,6 +67,8 @@ export interface StudioProjectDocumentSnapshot<
   readonly revision: number;
   readonly document: StudioProjectDocuments[Kind];
   readonly updatedAt: string | null;
+  readonly role: StudioProjectRole;
+  readonly permissions: StudioProjectPermissions;
 }
 
 const DOCUMENT_SCHEMAS: {
@@ -76,6 +91,8 @@ function snapshotSchema<Kind extends StudioProjectDocumentKind>(kind: Kind) {
       revision: z.number().int().min(0),
       document: DOCUMENT_SCHEMAS[kind],
       updatedAt: z.string().nullable(),
+      role: StudioProjectRoleSchema,
+      permissions: StudioProjectPermissionsSchema,
     })
     .strict();
 }
@@ -112,9 +129,19 @@ export interface StudioProjectPersistenceClient {
 export function studioProjectDocumentPath(
   projectId: string,
   kind: StudioProjectDocumentKind,
+  ownerId?: string,
 ): string {
-  return `/api/studio/projects/${encodeURIComponent(projectId)}/${kind}`;
+  const base = `/api/studio/projects/${encodeURIComponent(projectId)}/${kind}`;
+  return ownerId ? `${base}?ownerId=${encodeURIComponent(ownerId)}` : base;
 }
+
+export type {
+  SaveStudioProjectMember,
+  StudioProjectAccessView,
+  StudioProjectMember,
+  StudioProjectPermissions,
+  StudioProjectRole,
+};
 
 export function createStudioProjectPersistenceClient(input: {
   readonly ownerId: string;
@@ -135,7 +162,7 @@ export function createStudioProjectPersistenceClient(input: {
     const timeout = setTimeout(abort, 30_000);
     try {
       const response = await fetchImpl(
-        apiPath(studioProjectDocumentPath(input.projectId, kind)),
+        apiPath(studioProjectDocumentPath(input.projectId, kind, body === undefined ? input.ownerId : undefined)),
         withCsrfProtection({
           credentials: "include",
           cache: "no-store",
@@ -246,4 +273,88 @@ export function identityAnchorBibleFromAnchors(
   anchors: readonly CharacterIdentityAnchor[],
 ): CharacterIdentityAnchorBibleDocument {
   return { version: 1, anchors: [...anchors] };
+}
+
+/* 팀 멤버·공유 프로젝트 */
+
+const memberListSchema = z.array(StudioProjectMemberSchema).max(200);
+
+async function memberRequest<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  init: { readonly method: string; readonly body?: unknown },
+  fetchImpl: typeof fetch,
+): Promise<T> {
+  const response = await fetchImpl(
+    apiPath(path),
+    withCsrfProtection({
+      credentials: "include",
+      cache: "no-store",
+      method: init.method,
+      headers: { "Content-Type": "application/json" },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    }),
+  );
+  if (response.status === 401 || response.status === 403) {
+    throw new StudioProjectPersistenceError("auth");
+  }
+  if (!response.ok) {
+    throw new StudioProjectPersistenceError(
+      response.status === 400 || response.status === 404 ? "invalid" : "network",
+    );
+  }
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) throw new StudioProjectPersistenceError("invalid");
+  return parsed.data;
+}
+
+export interface StudioProjectMemberClient {
+  access(): Promise<StudioProjectAccessView>;
+  listMembers(): Promise<readonly StudioProjectMember[]>;
+  saveMember(
+    memberId: string,
+    input: SaveStudioProjectMember,
+  ): Promise<StudioProjectMember>;
+  revokeMember(memberId: string): Promise<StudioProjectMember>;
+  respondInvite(accept: boolean): Promise<StudioProjectMember>;
+  listSharedProjects(): Promise<readonly StudioProjectMember[]>;
+}
+
+export function createStudioProjectMemberClient(input: {
+  readonly ownerId: string;
+  readonly projectId: string;
+  readonly fetchImpl?: typeof fetch;
+}): StudioProjectMemberClient {
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const base = `/api/studio/projects/${encodeURIComponent(input.projectId)}`;
+  const ownerQuery = `?ownerId=${encodeURIComponent(input.ownerId)}`;
+  return {
+    access: () =>
+      memberRequest(`${base}/access${ownerQuery}`, StudioProjectAccessSchema, { method: "GET" }, fetchImpl),
+    listMembers: () =>
+      memberRequest(`${base}/members${ownerQuery}`, memberListSchema, { method: "GET" }, fetchImpl),
+    saveMember: (memberId, memberInput) =>
+      memberRequest(
+        `${base}/members/${encodeURIComponent(memberId)}`,
+        StudioProjectMemberSchema,
+        { method: "PUT", body: memberInput },
+        fetchImpl,
+      ),
+    revokeMember: (memberId) =>
+      memberRequest(
+        `${base}/members/${encodeURIComponent(memberId)}`,
+        StudioProjectMemberSchema,
+        { method: "DELETE" },
+        fetchImpl,
+      ),
+    respondInvite: (accept) =>
+      memberRequest(
+        `${base}/members/respond`,
+        StudioProjectMemberSchema,
+        { method: "POST", body: { ownerId: input.ownerId, accept } },
+        fetchImpl,
+      ),
+    listSharedProjects: () =>
+      memberRequest("/api/studio/shared-projects", memberListSchema, { method: "GET" }, fetchImpl),
+  };
 }

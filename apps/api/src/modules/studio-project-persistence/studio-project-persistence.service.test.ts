@@ -25,9 +25,17 @@ function fixture() {
   const repository = {
     get: vi.fn(async () => latest),
     save: vi.fn(async () => latest),
+    getMember: vi.fn(async () => null),
+    listMembers: vi.fn(async () => []),
+    saveMember: vi.fn(async () => null),
+    revokeMember: vi.fn(async () => null),
+    respondMemberInvite: vi.fn(async () => null),
+    listSharedProjects: vi.fn(async () => []),
   } as unknown as StudioProjectPersistenceRepository & {
     get: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    getMember: ReturnType<typeof vi.fn>;
+    saveMember: ReturnType<typeof vi.fn>;
   };
   const service = new StudioProjectPersistenceService(repository);
   return {
@@ -48,7 +56,7 @@ describe("프로젝트 문서 저장 API", () => {
   it("로그인하지 않은 조회·저장은 저장소를 호출하지 않는다", async () => {
     const { controller, repository } = fixture();
     await expect(
-      controller.getStoryStructureMap("project-1", undefined),
+      controller.getStoryStructureMap("project-1", undefined, undefined),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(
       controller.saveStoryStructureMap("project-1", saveBody, undefined),
@@ -57,9 +65,14 @@ describe("프로젝트 문서 저장 API", () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  it("검증된 계정과 요청을 시작한 계정이 같을 때만 저장한다", async () => {
+  it("소유자는 저장하고 멤버가 아닌 계정은 저장하지 못한다", async () => {
     const { controller, repository } = fixture();
-    await controller.saveStoryStructureMap("project-1", saveBody, "owner-a");
+    const saved = await controller.saveStoryStructureMap(
+      "project-1",
+      saveBody,
+      "owner-a",
+    );
+    expect(saved.role).toBe("owner");
     expect(repository.save).toHaveBeenCalledWith(
       "story-structure-map",
       "owner-a",
@@ -71,6 +84,119 @@ describe("프로젝트 문서 저장 API", () => {
       controller.saveStoryStructureMap("project-1", saveBody, "owner-b"),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repository.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("편집 멤버는 소유자 이름공간에 저장하고 검토 멤버는 읽을 수만 있다", async () => {
+    const { controller, repository } = fixture();
+    const member = (userId: string, role: string) => ({
+      ownerId: "owner-a",
+      projectId: "project-1",
+      userId,
+      role,
+      status: "active",
+      invitedBy: "owner-a",
+      expiresAt: null,
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    });
+    repository.getMember.mockImplementation(
+      async (_owner: string, _project: string, userId: string) =>
+        userId === "editor-1"
+          ? member(userId, "editor")
+          : member(userId, "reviewer"),
+    );
+    const saved = await controller.saveStoryStructureMap(
+      "project-1",
+      saveBody,
+      "editor-1",
+    );
+    expect(saved.role).toBe("editor");
+    expect(saved.permissions.decideReview).toBe(false);
+    const read = await controller.getStoryStructureMap(
+      "project-1",
+      "owner-a",
+      "reviewer-1",
+    );
+    expect(read.role).toBe("reviewer");
+    expect(read.permissions.writeDocuments).toBe(false);
+    await expect(
+      controller.saveStoryStructureMap("project-1", saveBody, "reviewer-1"),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("검토 멤버는 단계 결정만 저장하고 본문 변경은 거절된다", async () => {
+    const { controller, repository, service } = fixture();
+    repository.getMember.mockResolvedValue({
+      ownerId: "owner-a",
+      projectId: "project-1",
+      userId: "reviewer-1",
+      role: "reviewer",
+      status: "active",
+      invitedBy: "owner-a",
+      expiresAt: null,
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+    });
+    const current = emptyStoryStagePipelineDocument("project-1");
+    const withText = {
+      ...current,
+      stages: {
+        ...current.stages,
+        keywords: {
+          ...current.stages.keywords,
+          status: "in-review" as const,
+          text: "밤의 서점",
+          revision: 1,
+        },
+      },
+    };
+    repository.get.mockResolvedValue({
+      ownerId: "owner-a",
+      projectId: "project-1",
+      revision: 3,
+      document: withText,
+      updatedAt: null,
+    });
+    const decided = {
+      ...withText,
+      stages: {
+        ...withText.stages,
+        keywords: {
+          ...withText.stages.keywords,
+          status: "approved" as const,
+          decisions: [
+            {
+              kind: "approved" as const,
+              decidedBy: "reviewer-1",
+              decidedAt: 1,
+              note: "",
+            },
+          ],
+        },
+      },
+    };
+    await service.save("story-stage-pipeline", "reviewer-1", "project-1", {
+      expectedOwnerId: "owner-a",
+      baseRevision: 3,
+      document: decided,
+    });
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    const rewritten = {
+      ...decided,
+      stages: {
+        ...decided.stages,
+        keywords: { ...decided.stages.keywords, text: "다른 이야기" },
+      },
+    };
+    await expect(
+      service.save("story-stage-pipeline", "reviewer-1", "project-1", {
+        expectedOwnerId: "owner-a",
+        baseRevision: 3,
+        document: rewritten,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    void controller;
   });
 
   it("계약에 맞지 않는 문서는 저장소에 닿기 전에 거절한다", async () => {
@@ -146,7 +272,9 @@ describe("프로젝트 문서 저장 API", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(ConflictException);
       if (error instanceof ConflictException) {
-        expect(error.getResponse()).toMatchObject({ latest });
+        expect(error.getResponse()).toMatchObject({
+          latest: { ...latest, role: "owner" },
+        });
       }
     }
     expect(repository.get).toHaveBeenCalledWith(

@@ -283,6 +283,7 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "studio_pinned_review_share",
   "studio_project_graph",
   "studio_project_library_entry",
+  "studio_project_member",
   "studio_recording_booth_asset",
   "studio_review",
   "studio_review_comment",

@@ -76,6 +76,7 @@ const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPan
 const LazyFactConcordancePanel = lazy(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })));
 const LazyStoryStructureMap = lazy(() => import("./StudioStoryStructureMap").then((m) => ({ default: m.StudioStoryStructureMap })));
 const LazyPlanningDetailPanel = lazy(() => import("./StudioPlanningDetailPanel").then((m) => ({ default: m.StudioPlanningDetailPanel })));
+const LazyProjectMembersPanel = lazy(() => import("../project/StudioProjectMembersPanel").then((m) => ({ default: m.StudioProjectMembersPanel })));
 const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
 const LazyStudioStoryLivingSpecWorkbench = lazy(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })));
 
@@ -84,6 +85,8 @@ export interface StudioProjectStoryPlanningProps {
   readonly view: StudioProjectStoryPlanningView;
   readonly onViewChange?: (view: StudioProjectStoryPlanningView) => void;
   readonly currentUserId?: string;
+  /** 문서 이름공간 소유자. 공유 프로젝트를 열 때만 현재 사용자와 다르다. */
+  readonly projectOwnerId?: string;
 }
 
 function safeLoad<T>(reader: () => T): T | null {
@@ -233,7 +236,7 @@ function PlanningPacingOverview({ projectId, pickedEpisodeId }: { readonly proje
   );
 }
 
-export function StudioProjectStoryPlanning({ projectId, view, onViewChange, currentUserId }: StudioProjectStoryPlanningProps) {
+export function StudioProjectStoryPlanning({ projectId, view, onViewChange, currentUserId, projectOwnerId }: StudioProjectStoryPlanningProps) {
   const [activeView, setActiveView] = useState<StudioProjectStoryPlanningView>(() => normalizeStudioStoryPlanningView(view));
   const [pickedEpisodeId, setPickedEpisodeId] = useState<string | null>(null);
   const [timelineCards, setTimelineCards] = useState<readonly PlotlineCard[]>([]);
@@ -254,6 +257,11 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
   return (
     <div className="space-y-4" data-story-planning-root={activeView}>
       <StoryPlanningViewSwitcher activeView={activeView} onSelectView={selectView} />
+      {currentUserId && projectOwnerId && (activeView === "structure" || activeView === "planning-detail") ? (
+        <Suspense fallback={null}>
+          <LazyProjectMembersPanel ownerId={projectOwnerId} projectId={projectId} currentUserId={currentUserId} />
+        </Suspense>
+      ) : null}
       <PlanningPacingOverview projectId={projectId} pickedEpisodeId={pickedEpisodeId} />
       <div role="tabpanel" id={`story-planning-panel-${activeView}`} aria-labelledby={`story-planning-tab-${activeView}`} data-story-planning-panel={activeView}>
         {activeView === "episodes" ? (
