@@ -284,9 +284,10 @@ export async function listWorks(opts: {
           : sort === "views"
             ? [desc(creatorWorks.views), desc(creatorWorks.createdAt), desc(creatorWorks.id)]
             : [desc(creatorWorks.createdAt), desc(creatorWorks.id)];
+    // 시리즈 회차 목록은 회차가 잘리면 안 되므로 발견 목록보다 넉넉히 잡는다.
     const limit = Number.isFinite(opts.limit)
-      ? Math.max(1, Math.min(500, Math.floor(opts.limit as number)))
-      : 200;
+      ? Math.max(1, Math.min(1000, Math.floor(opts.limit as number)))
+      : opts.seriesId ? 1000 : 200;
     const rows = await q.orderBy(...orderBy).limit(limit);
 
     // 뷰어가 좋아요한 작품 집합
