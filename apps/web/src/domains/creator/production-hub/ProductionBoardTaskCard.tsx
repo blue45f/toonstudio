@@ -286,16 +286,17 @@ export function ProductionBoardTaskCard({
             onCancel={() => onEditingTitleChange(false)}
           />
         ) : (
-          <button
-            type="button"
-            data-board-open
-            onClick={onOpen}
-            onDoubleClick={() => {
-              if (editable) onEditingTitleChange(true);
-            }}
-            className="min-h-11 w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <h4 className="break-words text-sm font-bold leading-6 text-fg group-hover:text-accent">
+          <h4 className="break-words text-sm font-bold leading-6 text-fg group-hover:text-accent">
+            <button
+              type="button"
+              data-board-open
+              aria-label={task.title}
+              onClick={onOpen}
+              onDoubleClick={() => {
+                if (editable) onEditingTitleChange(true);
+              }}
+              className="min-h-11 w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
               {segments.map((segment, index) =>
                 segment.match ? (
                   <mark key={index} className="rounded-sm bg-accent-soft px-0.5 text-accent">{segment.text}</mark>
@@ -303,8 +304,8 @@ export function ProductionBoardTaskCard({
                   <span key={index}>{segment.text}</span>
                 ),
               )}
-            </h4>
-          </button>
+            </button>
+          </h4>
         )}
         {editable && !editingTitle ? (
           <button
