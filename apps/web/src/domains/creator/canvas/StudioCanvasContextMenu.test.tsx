@@ -86,7 +86,7 @@ describe("StudioCanvasContextMenu", () => {
     const props = createProps();
 
     render(<StudioCanvasContextMenu {...props} />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "이메레스로 저장" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "내 틀 보관함에 저장(이메레스)" }));
 
     expect(props.onSaveAsEmeres).toHaveBeenCalledOnce();
     expect(props.onClose).not.toHaveBeenCalled();

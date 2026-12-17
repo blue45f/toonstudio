@@ -287,7 +287,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            이메레스로 저장
+            내 틀 보관함에 저장(이메레스)
           </button>
           <div className="my-1 h-px bg-line" />
           <button
