@@ -55,8 +55,37 @@ describe("buildLocalizationBoard 회차×언어 집계", () => {
       { episodeId: "ep1", languageCode: "en", stages: {} },
     ]);
     expect(board.rows[0]?.[0]?.state).toBe("unknown");
+    expect(board.rows[0]?.[0]?.nextStage).toBe("translation");
     expect(board.overall.completionRatio).toBeNull();
     expect(board.overall.unknownCells).toBe(1);
+  });
+
+  it("미기록 공정을 건너뛰지 않고 nextStage 후보에 넣는다", () => {
+    const board = buildLocalizationBoard(EPISODES, LANGUAGES, [
+      {
+        episodeId: "ep1",
+        languageCode: "en",
+        stages: { translation: "done", lettering: "in-progress" },
+      },
+      { episodeId: "ep1", languageCode: "ja", stages: { translation: "done" } },
+      {
+        episodeId: "ep2",
+        languageCode: "en",
+        stages: {
+          translation: "done",
+          review: "done",
+          lettering: "done",
+          proofread: "done",
+        },
+      },
+    ]);
+    // 검수 기록이 비어 있으면 식자 중이어도 검수가 먼저다.
+    expect(board.rows[0]?.[0]?.nextStage).toBe("review");
+    expect(board.rows[0]?.[1]?.nextStage).toBe("review");
+    expect(board.rows[1]?.[0]?.nextStage).toBe("publish-ready");
+    // 칸 자체가 없으면 다음 공정을 정하지 않는다.
+    expect(board.rows[1]?.[1]?.state).toBe("missing");
+    expect(board.rows[1]?.[1]?.nextStage).toBeNull();
   });
 
   it("일부 공정만 done이어도 전부 기록·완료가 아니면 done 칸이 아니다", () => {
@@ -132,11 +161,26 @@ describe("팽창률·말풍선 넘침 사전 검사", () => {
     expect(result.risk).toBe("unknown");
   });
 
-  it("번역문이 없거나 원문이 비면 팽창률은 null이다", () => {
+  it("번역문이 없거나 비었거나 원문이 비면 팽창률은 null이다", () => {
     const untranslated = assessBubbleFit({ lineId: "l5", sourceText: "원문", capacityUnits: 10 });
     expect(untranslated.translatedUnits).toBeNull();
     expect(untranslated.expansionRatio).toBeNull();
     expect(untranslated.risk).toBe("unknown");
+
+    for (const translatedText of ["", "   "]) {
+      const empty = assessBubbleFit({
+        lineId: "l5-empty",
+        sourceText: "원문",
+        translatedText,
+        capacityUnits: 10,
+      });
+      expect(empty.translatedUnits).toBeNull();
+      expect(empty.expansionRatio).toBeNull();
+      expect(empty.deltaUnits).toBeNull();
+      expect(empty.fillRatio).toBeNull();
+      expect(empty.risk).toBe("unknown");
+      expect(empty.suggestedMinCapacityUnits).toBeNull();
+    }
 
     const emptySource = assessBubbleFit({
       lineId: "l6",
@@ -161,7 +205,7 @@ describe("팽창률·말풍선 넘침 사전 검사", () => {
     const summary = summarizeBubbleFit([
       { lineId: "a", sourceText: "가나다라", translatedText: "abcd", capacityUnits: 10 },
       { lineId: "b", sourceText: "가나다라", translatedText: "abcdefghijkl", capacityUnits: 10 },
-      { lineId: "c", sourceText: "가나다라" },
+      { lineId: "c", sourceText: "가나다라", translatedText: "", capacityUnits: 10 },
     ]);
     expect(summary.results.map((result) => result.lineId)).toEqual(["a", "b", "c"]);
     expect(summary.overflowCount).toBe(1);

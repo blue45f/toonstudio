@@ -58,8 +58,8 @@ import {
   type CreditPurchaseWallet,
 } from "./credit-purchase-intent";
 import type { MembershipRewardService } from "./membership-wallet.tokens";
-import { MembershipWalletService } from "./membership-wallet.service";
 import { requireUserId } from "./membership-wallet-service-helpers";
+import { MembershipWalletService } from "./membership-wallet.service";
 import {
   PAID_OPERATIONS_SETTING_STORE,
   resolvePaidOperationsEnabled,

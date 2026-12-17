@@ -18,6 +18,7 @@ import { buildHiringAutomationCapabilitySql } from "./creator-hiring-automation-
 import { buildCareerConfirmationCapabilitySql } from "./creator-career-confirmation-database-contract.mjs";
 import { buildAdminDatabaseFeatureCapabilitySql } from "./admin-database-feature-contracts.mjs";
 import { buildFeedbackCapabilitySql } from "./feedback-database-contract.mjs";
+import { loadCommentVisibilityReadySql } from "./production-database-static-health-sql.mjs";
 import {
   buildAuthRuntimeAclViolationSql,
   buildTrafficAnalyticsRuntimeAclViolationSql,
@@ -54,7 +55,8 @@ const EXPECTED_SPECIAL_CAPABILITIES = Object.freeze([
   "authUserStatusIndexReady",
   "commentActivityReanchorReady",
   "commentMutationMessageNullable",
-  "commentMutationReanchorReady", "commentVisibilityReady",
+  "commentMutationReanchorReady",
+  "commentVisibilityReady",
   "customerSupportAclReady",
   "marketplaceCloudLibraryAclReady",
   "marketplaceCloudLibraryTriggerReady",
@@ -310,13 +312,7 @@ export function loadHealthReadinessContract(
     "REQUIRED_DATABASE_MIGRATIONS",
   );
   const specialCapabilities = extractSpecialCapabilities(source);
-  if (
-    specialCapabilities.length !== EXPECTED_SPECIAL_CAPABILITIES.length ||
-    specialCapabilities.some(
-      (capability, index) =>
-        capability !== EXPECTED_SPECIAL_CAPABILITIES[index],
-    )
-  ) {
+  if (specialCapabilities.join(",") !== EXPECTED_SPECIAL_CAPABILITIES.join(",")) {
     fail(
       "Health readiness special capability contract changed; update the production verifier in the same release",
     );
@@ -913,6 +909,10 @@ BEGIN
       AND NOT attribute.attisdropped
   ) THEN
     RAISE EXCEPTION 'team-comment nullable mutation message capability is missing';
+  END IF;
+
+  IF NOT (${loadCommentVisibilityReadySql()}) THEN
+    RAISE EXCEPTION 'team-comment visibility and target capability is missing';
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_extension WHERE extname = 'pg_trgm') THEN RAISE EXCEPTION 'pg_trgm extension is missing'; END IF;
