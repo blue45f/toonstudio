@@ -402,7 +402,7 @@ export function CommandPalette({
     ];
     if (!effectiveQuery) return entries;
     return entries.filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score);
-  }, [activeMode, effectiveQuery, pages]);
+  }, [activeMode, bi, effectiveQuery, pages]);
   const toolAliasMatchById = new Map(
     rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
   );
