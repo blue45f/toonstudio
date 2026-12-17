@@ -455,7 +455,7 @@ export function CutAltTextWorkspace() {
             </label>
             <button
               type="button"
-              aria-label={bt("대사 스크립트 텍스트 파일 내려받기", "Download the dialogue script as a text file")}
+              aria-label={bt("대사 스크립트 내려받기 (텍스트 파일)", "Download dialogue script as a text file")}
               disabled={!hasScript}
               className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               onClick={downloadScript}

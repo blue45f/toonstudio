@@ -75,7 +75,11 @@ describe("CutAltTextWorkspace", () => {
       },
     });
 
-    expect(await screen.findByRole("button", { name: /대사 스크립트.*내려받기/ })).toBeTruthy();
+    const downloadButton = await screen.findByRole("button", {
+      name: "대사 스크립트 내려받기 (텍스트 파일)",
+    });
+    // 접근성 이름이 보이는 글자(대사 스크립트 내려받기)로 시작해 음성 제어로도 부를 수 있다.
+    expect(downloadButton.textContent).toBe("대사 스크립트 내려받기");
     const preview = screen.getByLabelText("대사 스크립트 미리보기");
     await waitFor(() => expect(preview.textContent).toContain("주인공: 늦겠다!"));
     expect(preview.textContent).toContain("[1컷]");
