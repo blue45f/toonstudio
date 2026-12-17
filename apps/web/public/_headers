@@ -165,6 +165,14 @@
   Cross-Origin-Embedder-Policy: credentialless
   Cross-Origin-Resource-Policy: same-origin
 
+/.vite/build-meta.json
+  Cache-Control: no-store
+  CDN-Cache-Control: no-store
+
+/.vite/manifest.json
+  Cache-Control: no-store
+  CDN-Cache-Control: no-store
+
 /audio/playlist.json
   Cache-Control: no-store
   CDN-Cache-Control: no-store
