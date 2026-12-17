@@ -7,6 +7,8 @@ import {
   verify as verifySignature,
 } from "node:crypto";
 
+import { isPublicHttpsUrl } from "./education-lti.policy";
+
 /**
  * 교육 LTI 1.3 Tool Provider용 JWT 처리(순수 함수 + 주입 가능한 fetch).
  * 조직 SSO의 OIDC 모듈과 같은 검사 골격(서명·iss·aud·exp·iat·nonce)을
@@ -92,13 +94,7 @@ interface Jwk {
 const jwksCache = new Map<string, { expiresAt: number; keys: Jwk[] }>();
 
 function isHttpsUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isPublicHttpsUrl(value);
 }
 
 function decodeJwtObject(value: string): Record<string, unknown> {
@@ -145,6 +141,7 @@ async function fetchPlatformJwks(
   try {
     response = await fetchImpl(keySetUrl, {
       headers: { Accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch {

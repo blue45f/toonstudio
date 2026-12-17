@@ -39,7 +39,7 @@ describe("HandoffProofAndGuestService", () => {
           },
         ],
         zeroUnauthorizedAiConfirmed: true,
-      }),
+      }, "issuer-1"),
     ).toThrow(/사용권 미확인 소재/);
 
     const cert = svc.issueDeliveryRightsCertificate({
@@ -61,7 +61,7 @@ describe("HandoffProofAndGuestService", () => {
         },
       ],
       zeroUnauthorizedAiConfirmed: true,
-    });
+    }, "issuer-1");
 
     expect(cert.sha256Digest).toHaveLength(64);
     expect(cert.assetCount).toBe(2);
@@ -73,6 +73,12 @@ describe("HandoffProofAndGuestService", () => {
       svc.verifyDeliveryRightsCertificate(cert.certificateId, "0".repeat(64))
         .valid,
     ).toBe(false);
+    expect(svc.verifyDeliveryRightsCertificate(cert.certificateId).valid).toBe(false);
+    expect(cert.attestationBasis).toBe("issuer-declared");
+    expect(() => svc.issueDeliveryRightsCertificate({
+      workTitle: "x", episodeLabel: "1화", creatorName: "y",
+      verifiedAssets: [], zeroUnauthorizedAiConfirmed: true,
+    }, undefined)).toThrow(/로그인/);
   });
 
   it("mints zero-signup guest review link, accepts mandatory pin, and blocks access immediately on revoke", () => {
@@ -80,12 +86,13 @@ describe("HandoffProofAndGuestService", () => {
     const link = svc.createGuestReviewLink({
       workspaceId: "ws-ep48",
       episodeCutLabel: "48화 08~12컷 비교 검수",
-      createdByUserId: "pd-kim",
       ttlHours: 24,
-    });
+    }, "pd-kim");
 
-    expect(link.token.startsWith("grv_")).toBe(true);
-    const withPin = svc.submitGuestReviewPin(link.token, {
+    expect(link.token?.startsWith("grv_")).toBe(true);
+    expect(link.token!.length).toBeGreaterThan(40);
+    expect(svc.getGuestReviewSession(link.token!).token).toBeUndefined();
+    const withPin = svc.submitGuestReviewPin(link.token!, {
       reviewerLabel: "원작사 담당 편집자",
       cutNumber: 8,
       noteKo: "책상 위 소품 그림자 방향만 창가 쪽으로 맞춰 주세요.",
@@ -94,8 +101,9 @@ describe("HandoffProofAndGuestService", () => {
     expect(withPin.pins).toHaveLength(1);
     expect(withPin.pins[0]?.mandatory).toBe(true);
 
-    svc.revokeGuestReviewLink(link.token);
-    expect(() => svc.getGuestReviewSession(link.token)).toThrow(
+    expect(() => svc.revokeGuestReviewLink(link.token!, "other-user")).toThrow(/만 회수/);
+    svc.revokeGuestReviewLink(link.token!, "pd-kim");
+    expect(() => svc.getGuestReviewSession(link.token!)).toThrow(
       /회수된 외부 검수 링크/,
     );
   });
@@ -107,7 +115,7 @@ describe("HandoffProofAndGuestService", () => {
       enabled: true,
       provider: "openai",
       keyTailHint: "sk-proj-super-secret-9A7F",
-    });
+    }, "owner-1");
 
     expect(policy.enabled).toBe(true);
     expect(policy.maskedKeyHint).toBe("****-9A7F");
@@ -115,39 +123,24 @@ describe("HandoffProofAndGuestService", () => {
     expect(policy.platformTokenChargeKrw).toBe(0);
   });
 
-  it("enforces bounded FIFO eviction on in-memory stores to prevent unbounded memory growth", () => {
+  it("가득 차면 남의 기록을 밀어내지 않고 새 발급을 거절한다", () => {
     const svc = new HandoffProofAndGuestService();
-    const firstLink = svc.createGuestReviewLink({
-      workspaceId: "ws-oldest",
-      episodeCutLabel: "1화",
-      createdByUserId: "pd-0",
-    });
-    for (let i = 0; i < HANDOFF_PROOF_STORE_MAX_ENTRIES; i += 1) {
-      svc.createGuestReviewLink({
-        workspaceId: `ws-${i}`,
-        episodeCutLabel: `${i + 2}화`,
-        createdByUserId: "pd-loop",
-      });
-    }
-    expect(() => svc.getGuestReviewSession(firstLink.token)).toThrow(
-      /유효하지 않은 외부 검수 링크/,
+    const firstLink = svc.createGuestReviewLink(
+      { workspaceId: "ws-oldest", episodeCutLabel: "1화" },
+      "pd-0",
     );
-
-    svc.configureStudioByokPolicy({
-      workspaceId: "byok-oldest",
-      enabled: true,
-      provider: "openai",
-      keyTailHint: "sk-1111",
-    });
-    for (let i = 0; i < HANDOFF_PROOF_STORE_MAX_ENTRIES; i += 1) {
-      svc.configureStudioByokPolicy({
-        workspaceId: `byok-${i}`,
-        enabled: true,
-        provider: "gemini",
-        keyTailHint: `gk-${i}`,
-      });
+    for (let i = 1; i < HANDOFF_PROOF_STORE_MAX_ENTRIES; i += 1) {
+      svc.createGuestReviewLink(
+        { workspaceId: `ws-${i}`, episodeCutLabel: `${i + 1}화` },
+        "pd-loop",
+      );
     }
-    expect(svc.getStudioByokPolicy("byok-oldest").enabled).toBe(false);
-    expect(svc.getStudioByokPolicy(`byok-${HANDOFF_PROOF_STORE_MAX_ENTRIES - 1}`).enabled).toBe(true);
+    expect(() =>
+      svc.createGuestReviewLink(
+        { workspaceId: "ws-overflow", episodeCutLabel: "넘침" },
+        "pd-loop",
+      ),
+    ).toThrow(/가득/);
+    expect(svc.getGuestReviewSession(firstLink.token!).workspaceId).toBe("ws-oldest");
   });
 });

@@ -71,7 +71,6 @@ export function HandoffProofGuestDiffPanel({
       const res = await studioEcosystemClient.createGuestReviewLink({
         workspaceId: "ws-ep-review",
         episodeCutLabel: `${workTitle} · ${episodeLabel}`,
-        createdByUserId: "studio-pd",
         ttlHours: 48,
       });
       setGuestToken(res.token);

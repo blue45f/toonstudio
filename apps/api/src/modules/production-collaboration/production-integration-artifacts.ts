@@ -288,7 +288,9 @@ function revisionIngredient(reference: RevisionRef) {
 }
 
 function csvCell(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
+  const raw = value === null || value === undefined ? "" : String(value);
+  // 스프레드시트 수식 주입 방지: 수식으로 읽히는 선행 문자는 작은따옴표로 무력화한다.
+  const text = /^[=+\-@\t\r]/u.test(raw) ? `'${raw}` : raw;
   return `"${text.replaceAll('"', '""')}"`;
 }
 
