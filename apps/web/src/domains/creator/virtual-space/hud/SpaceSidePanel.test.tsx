@@ -69,12 +69,16 @@ describe("SpaceSidePanel", () => {
     expect(screen.getByRole("tab", { name: "참가자" }).tabIndex).toBe(-1);
   });
 
-  it("상세 화면은 소속 탭을 선택 상태로 두고 뒤로 가기 버튼을 제공한다", () => {
-    render(<Harness initial="work" />);
-    const panel = screen.getByRole("complementary", { name: "검수·작업함" });
+  it.each([true, false])("검수 상세에서 돌아갈 때 소속 탭으로 초점이 이동한다 (desktop=%s)", (desktop) => {
+    render(<Harness initial="work" desktop={desktop} />);
+    const role = desktop ? "complementary" : "dialog";
+    const panel = screen.getByRole(role, { name: "검수·작업함" });
     expect(within(panel).getByRole("tab", { name: "오늘" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(within(panel).getByRole("button", { name: "오늘의 제작 동선으로 돌아가기" }));
-    expect(screen.getByRole("complementary", { name: "오늘의 제작 동선" })).toBeTruthy();
+    const back = within(panel).getByRole("button", { name: "오늘의 제작 동선으로 돌아가기" });
+    back.focus();
+    fireEvent.click(back);
+    const parent = screen.getByRole(role, { name: "오늘의 제작 동선" });
+    expect(document.activeElement).toBe(within(parent).getByRole("tab", { name: "오늘" }));
   });
 
   it("Esc와 닫기 버튼으로 닫히고, keepAlive 내용은 닫혀도 입력값을 유지한다", () => {
