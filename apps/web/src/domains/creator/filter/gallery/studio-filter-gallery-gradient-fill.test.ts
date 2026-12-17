@@ -506,14 +506,14 @@ describe("render.gradient · 조건부 표시와 새 매개변수의 작업량",
     const registered = findStudioFilterGalleryEffect("render.gradient")!;
     expect(registered.costFor?.({ coverage: "over" })).toBeCloseTo(effect.cost * 1.3, 6);
     expect(registered.costFor?.({ pigment: true })).toBeCloseTo(effect.cost * 1.1, 6);
-    expect(registered.costFor?.({ middle2: true, middle3: true })).toBeCloseTo(effect.cost * 1.05 * 1.05, 6);
-    expect(registered.costFor?.({ middle2: true, opacity4: 50, middle3: true, opacity5: 0 })).toBeCloseTo(effect.cost * 1.05 * 1.05 * 1.1 * 1.1, 6);
+    expect(registered.costFor?.({ middle2: true, middle3: true })).toBeCloseTo(effect.cost * 1.1 * 1.1, 6);
+    expect(registered.costFor?.({ middle2: true, opacity4: 50, middle3: true, opacity5: 0 })).toBeCloseTo(effect.cost * 1.1 * 1.1 * 1.1 * 1.1, 6);
     // 그라데이션만 남기기는 합성을 건너뛰어 기본값보다 가벼우므로 cost 그대로다.
     expect(registered.costFor?.({ coverage: "replace" })).toBe(effect.cost);
     // 머리말에 적은 가장 무거운 조합(타원·소프트 라이트·반전·마디 다섯·불투명도 0·50%·투명한 곳까지·물감처럼 섞기)의 costFor.
     expect(registered.costFor?.({
       shape: "ellipse", blend: "soft-light", edge: "reverse", coverage: "over", pigment: true, middle: true, middle2: true, middle3: true,
       opacity1: 0, opacity2: 50, opacity3: 50, opacity4: 50, opacity5: 50,
-    })).toBeCloseTo(4.52, 2);
+    })).toBeCloseTo(3.97, 2);
   });
 });

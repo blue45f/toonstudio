@@ -11,7 +11,7 @@ import { episodeManuscriptPath, taskBoardPath, TASK_VIEWS, taskViews } from "./p
 import { ProductionDueTime, ProductionViewFilters } from "./ProductionWorkFocus";
 import { useProductionWorkFocus } from "./use-production-work-focus";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionTaskQueue({
   aggregate, todos, now,
@@ -56,20 +56,20 @@ export function ProductionTaskQueue({
           >
             {expanded
               ? bt("다섯 건만 보기", "Show first five")
-              : bt(`${visible.length}건 모두 보기`, `Show all ${visible.length}`)}
+              : formatI18nTemplate(bt("{v0}건 모두 보기", "Show all {v0}"), { v0: visible.length })}
           </button>
         ) : null}
       </div>
       <p role="status" className={visible.length ? "sr-only" : "py-4 text-sm"}>
         {visible.length
-          ? bt(`마감순 ${visible.length}건 중 ${displayed.length}건 표시`, `Showing ${displayed.length} of ${visible.length} by deadline`)
+          ? formatI18nTemplate(bt("마감순 {v0}건 중 {v1}건 표시", "Showing {v1} of {v0} by deadline"), { v0: visible.length, v1: displayed.length })
           : bt("이 조건에 맞는 할 일이 없어요.", "No tasks match this filter.")}
       </p>
       <ul id={listId} className="production-task-list">
         {displayed.map(({ task, episodeId, reviewRequested }) => {
           const episode = episodeId && episodes.has(episodeId) ? episodeId : null;
           const number = episode ? episodes.get(episode) : null;
-          const episodeLabel = number == null ? episode : bt(`${number}화`, `Ep. ${number}`);
+          const episodeLabel = number == null ? episode : formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: number });
           return (
             <li key={task.id}>
               <ProductionDueTime value={task.dueAt} now={now} bt={bt} />

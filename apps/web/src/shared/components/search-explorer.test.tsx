@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SearchExplorer } from "./search-explorer";
 
 vi.mock("@/shared/lib/i18n", () => ({
-  useT: () => (key: string) => key,
+  useT: () => (key: string) => key === "search.explorer.filterShow" ? "결과 보기" : key,
   // search-explorer가 side-effect로 평가하는 search-i18n.ts가 모듈 스코프에서 호출한다.
   registerI18nLocaleEntries: (_locale: string, _entries: Readonly<Record<string, string>>) => undefined,
   registerI18nEnglishSourceEntries: (_entries: Readonly<Record<string, string>>) => undefined,
@@ -63,6 +63,21 @@ describe("SearchExplorer", () => {
     expect(screen.getByLabelText("location").textContent).toContain("platforms=naver-webtoon");
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("판타지");
     unmount();
+  });
+
+  it("검색어 지우기 후 입력에 초점을 돌리고, 한글 조합 중 Escape는 검색어를 남긴다", () => {
+    render(<MemoryRouter initialEntries={["/search?q=판타지"]}><SearchExplorer /></MemoryRouter>);
+    const input = screen.getByRole("searchbox") as HTMLInputElement;
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(input.value).toBe("판타지");
+    const field = input.closest<HTMLElement>("[data-search-query-field]");
+    if (!field) throw new Error("검색 입력 영역이 없습니다.");
+    fireEvent.click(within(field).getByRole("button", { name: "search.explorer.search.clear" }));
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "로맨스" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input.value).toBe("");
   });
 
   it("uses a focus-contained mobile filter sheet and writes filters to the URL", async () => {

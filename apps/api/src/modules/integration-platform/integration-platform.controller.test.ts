@@ -1,5 +1,9 @@
-import { UnauthorizedException } from "@nestjs/common";
-import { HEADERS_METADATA } from "@nestjs/common/constants";
+import { RequestMethod, UnauthorizedException } from "@nestjs/common";
+import {
+  HEADERS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from "@nestjs/common/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IntegrationPlatformController } from "./integration-platform.controller";
@@ -58,6 +62,24 @@ describe("IntegrationPlatformController access boundaries", () => {
     });
     expect(mocks.requireAdminUser).toHaveBeenCalledWith("admin-1");
     expect(service.runtime).toHaveBeenCalledOnce();
+  });
+
+  it("게시 패키지 경로는 웹 클라이언트 호출 경로와 같다", () => {
+    // 웹 integration-platform-client.ts의 buildPublishPackage가
+    // POST /integrations/publish/package 로 호출한다. 서버 경로가 어긋나면 항상 404다.
+    const handler = IntegrationPlatformController.prototype.buildPublishPackage;
+    const controllerPath = Reflect.getMetadata(
+      PATH_METADATA,
+      IntegrationPlatformController,
+    ) as string;
+    const handlerPath = Reflect.getMetadata(PATH_METADATA, handler) as string;
+
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+      RequestMethod.POST,
+    );
+    expect(`/${controllerPath}/${handlerPath}`).toBe(
+      "/integrations/publish/package",
+    );
   });
 
   it("exposes explicit public shared Cache-Control on developer-manifest and leaves private catalog uncached", () => {

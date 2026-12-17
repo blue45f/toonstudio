@@ -41,9 +41,11 @@ describe("studio start entry wiring (A5)", () => {
   });
 
   it("온보딩 완료 기본 CTA는 양식 직행이 아니라 정문이다", () => {
-    const source = read("../onboarding/CreatorAdaptiveOnboardingGate.tsx");
-    expect(source).toContain('href: "/create"');
-    expect(source).not.toContain('href: "/studio/new"');
+    const gate = read("../onboarding/CreatorAdaptiveOnboardingGate.tsx");
+    const action = read("../onboarding/creator-onboarding-completion-action.ts");
+    expect(gate).toContain("completionActionForGoals");
+    expect(action).toContain('href: "/create"');
+    expect(action).not.toContain('href: "/studio/new"');
   });
 
   it("생성 양식에는 관문으로 돌아가는 복귀 링크가 상시 있다", () => {

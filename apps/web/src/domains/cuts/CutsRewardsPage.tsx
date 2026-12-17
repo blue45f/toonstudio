@@ -479,6 +479,7 @@ export function CutsRewardsPage() {
                   </button>
                 </div>
               ) : (
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
                 <div className="cuts-rewards__table-wrap" tabIndex={0} role="region" aria-label={t("보상 내역 표", "Rewards table")}>
                   <table className="cuts-rewards__table">
                     <thead>

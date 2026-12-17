@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -70,7 +70,8 @@ export function ProductionSettlementGuardPerspectivesCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -110,20 +111,20 @@ export function ProductionSettlementGuardPerspectivesCard(
 
   const handleCopyBrief = async () => {
     if (!report) return;
-    await copyText(report.briefClipboardText);
-    setFeedback(bt("30초 정산 브리프를 복사했어요.", "Copied 30s settlement brief."));
+    const ok = await copyText(report.briefClipboardText);
+    showFeedback(ok ? bt("30초 정산 브리프를 복사했어요.", "Copied 30s settlement brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
   };
 
   const handleCopyMemo = async () => {
     if (!report) return;
-    await copyText(report.calibratedSettlementMemo);
-    setFeedback(bt("파트너 정산 안내 메모를 복사했어요.", "Copied partner settlement memo."));
+    const ok = await copyText(report.calibratedSettlementMemo);
+    showFeedback(ok ? bt("파트너 정산 안내 메모를 복사했어요.", "Copied partner settlement memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
   };
 
   const handleSendToFreshIdeas = () => {
     if (!report) return;
     publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-    setFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
+    showFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
   };
 
   return (
@@ -142,10 +143,7 @@ export function ProductionSettlementGuardPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `정산 ${summary.settledOrderCount}/${summary.totalOrders} 완료 · 초과 수정 가드 ${summary.scopeCreepOrderCount}건`,
-                `${summary.settledOrderCount}/${summary.totalOrders} settled · ${summary.scopeCreepOrderCount} surcharge guard(s)`,
-              )}
+              {formatI18nTemplate(bt("정산 {v0}/{v1} 완료 · 초과 수정 가드 {v2}건", "{v0}/{v1} settled · {v2} surcharge guard(s)"), { v0: summary.settledOrderCount, v1: String(summary.totalOrders), v2: summary.scopeCreepOrderCount })}
             </p>
           </div>
         </div>
@@ -272,7 +270,7 @@ export function ProductionSettlementGuardPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.stageLabel}`, `DO NOW · ${report.doNowAction.stageLabel}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.stageLabel })
                     : bt("DO NOW · 전 발주 에스크로 마감 완료", "DO NOW · All Escrow Orders Settled")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -285,11 +283,8 @@ export function ProductionSettlementGuardPerspectivesCard(
                   data-testid="settlement-guard-donow-btn"
                   onClick={() => {
                     onSettleOrderEscrow(report.doNowAction!.orderId);
-                    setFeedback(
-                      bt(
-                        `${report.doNowAction!.orderCode} 발주건을 정산 완료로 확정했어요.`,
-                        `Marked ${report.doNowAction!.orderCode} as settled.`,
-                      ),
+                    showFeedback(
+                      formatI18nTemplate(bt("{v0} 발주건을 정산 완료로 확정했어요.", "Marked {v0} as settled."), { v0: String(report.doNowAction!.orderCode) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"
@@ -380,7 +375,7 @@ export function ProductionSettlementGuardPerspectivesCard(
 
             <pre
               data-testid="settlement-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedSettlementMemo}
             </pre>
@@ -411,7 +406,7 @@ export function ProductionSettlementGuardPerspectivesCard(
                 <Send className="size-3.5" aria-hidden="true" />
                 {bt("Fresh Ideas 시드로 보내기", "Send Seed to Fresh Ideas")}
               </button>
-              {feedback ? <span className="text-xs text-good">{feedback}</span> : null}
+              {feedback ? <span role={feedback.ok ? "status" : "alert"} className={`text-xs ${feedback.ok ? "text-good" : "font-semibold text-bad"}`}>{feedback.message}</span> : null}
             </div>
           </div>
         </div>

@@ -704,7 +704,7 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     const f = await pinnedShareFixture(), access = { token: f.created.token! };
     const input = { id: randomUUID(), pageOrdinal: 0, reviewerName: "External display name", body: "Please clarify this submitted page." };
     const first = await f.shares.comment(access, input); expect(await f.shares.comment(access, input)).toEqual(first);
-    expect((await f.shares.view(access)).feedback).toEqual([first]);
+    expect((await f.shares.view(access)).feedback).toEqual([]); expect((await pool.query('SELECT id FROM studio_pinned_review_feedback WHERE "shareId"=$1', [f.shareInput.id])).rows).toEqual([{ id: first.id }]);
     await expect(f.shares.comment(access, { ...input, body: "A different request" })).rejects.toMatchObject({ code: "conflict" });
     await expect(f.shares.comment(access, { ...input, id: randomUUID(), pageOrdinal: 1 })).rejects.toMatchObject({ code: "forbidden" });
     expect((await graph.getReview(f.actor, f.captured.subject.reviewId)).status).toBe("open");

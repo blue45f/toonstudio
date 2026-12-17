@@ -9,6 +9,9 @@ import type {
 import { cn } from "@/shared/lib/utils";
 
 import type { ProductionRiskMatrixCell, ProductionRiskViewMode } from "./production-risk-url-state";
+import { handleTabListKeyDown } from "./production-roving-selection";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export type { ProductionRiskViewMode } from "./production-risk-url-state";
 
@@ -56,7 +59,7 @@ export function ProductionRiskViewSwitcher({
     <div
       className="flex w-full gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1 sm:w-auto"
       role="tablist"
-      aria-label="위험 보기 방식"
+      aria-label={hubText("위험 보기 방식")}
     >
       {(Object.keys(VIEW_LABELS) as ProductionRiskViewMode[]).map((mode) => (
         <button
@@ -64,6 +67,8 @@ export function ProductionRiskViewSwitcher({
           type="button"
           role="tab"
           aria-selected={value === mode}
+          tabIndex={value === mode ? 0 : -1}
+          onKeyDown={handleTabListKeyDown}
           onClick={() => onChange(mode)}
           className={cn(
             "min-h-9 shrink-0 rounded-lg px-3 text-xs font-bold transition-colors",
@@ -270,7 +275,7 @@ export function ProductionRiskMatrixView({
         <div
           className="grid grid-cols-[5.5rem_repeat(5,minmax(7.5rem,1fr))] gap-2"
           role="grid"
-          aria-label="위험 확률 영향도 매트릭스"
+          aria-label={hubText("위험 확률 영향도 매트릭스")}
           aria-rowcount={6}
           aria-colcount={6}
         >
@@ -328,7 +333,7 @@ export function ProductionRiskMatrixView({
                   <button
                     ref={(node) => { cellRefs.current[refIndex] = node; }}
                     type="button"
-                    aria-label={`발생 가능성 ${probability}, 영향도 ${impact}, 위험 ${cellRisks.length}건`}
+                    aria-label={formatI18nTemplate(hubText("발생 가능성 {v0}, 영향도 {v1}, 위험 {v2}건"), { v0: probability, v1: String(impact), v2: cellRisks.length })}
                     aria-pressed={selected}
                     onClick={() => onSelectCell(selected ? null : cell)}
                     onKeyDown={(event) => onCellKeyDown(event, row, column)}

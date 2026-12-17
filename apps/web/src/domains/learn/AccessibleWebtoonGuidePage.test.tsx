@@ -131,7 +131,7 @@ describe("링크", () => {
     const expectedHrefs: Record<string, string> = {
       "Studio 매뉴얼: 기본 단축키": "/studio/manual/shortcuts",
       "사용 환경 안내 (마이크 권한·기능 진단)": "/studio/environment",
-      "설정 열기 (화면·음성 탭)": "/settings",
+      "설정 열기 (화면 탭)": "/settings",
       "게시 화면 (작품 대체 텍스트)": "/studio/publish",
       "캐릭터 토크 열기": "/character-chat",
       "캐릭터 챗 관리 (작가용)": "/character-chat/manage",

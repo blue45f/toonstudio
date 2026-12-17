@@ -1,7 +1,7 @@
 import { FilePlus2, Link2, Pin, X } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { compareSourceKey, type ComparePoolItem, type CompareSourceKind } from "./compare-review-model";
@@ -133,12 +133,12 @@ export function CompareSourcePoolStrip({
               >
                 <span className="rounded bg-raised px-1.5 text-xs">{bt(badge.ko, badge.en)}</span>
                 {item.label}
-                {paneIndex >= 0 ? <span aria-label={bt(`페인 ${paneIndex + 1}`, `Pane ${paneIndex + 1}`)}>{paneIndex + 1}</span> : null}
+                {paneIndex >= 0 ? <span aria-label={formatI18nTemplate(bt("페인 {v0}", "Pane {v0}"), { v0: String(paneIndex + 1) })}>{paneIndex + 1}</span> : null}
               </button>
               {!readOnly ? (
                 <button
                   type="button"
-                  aria-label={bt(`${item.label} 풀에서 제거`, `Remove ${item.label} from pool`)}
+                  aria-label={formatI18nTemplate(bt("{v0} 풀에서 제거", "Remove {v0} from pool"), { v0: item.label })}
                   onClick={() => onRemove(item)}
                   className="px-1.5 text-fg-3 hover:text-fg"
                 >

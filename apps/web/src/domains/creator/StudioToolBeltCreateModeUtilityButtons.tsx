@@ -15,6 +15,7 @@ import { studioChromeIconClass, STUDIO_ICON_SIZE, STUDIO_ICON_STROKE } from "./w
 import { studioToolButtonClass } from "./studio-panel-ui";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { ReaderViewToggle } from "./reader-preview/ReaderViewToggle";
+import { preloadStudioHostPublishContinuityRuntime } from "./cuttoon-edit/studio-host-publish-continuity-runtime-loader";
 
 import type { StudioToolBeltContentProps, StudioToolBeltHintMap } from "./StudioToolBeltContent";
 
@@ -211,6 +212,9 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
         <button
           type="button"
           onClick={() => setContinuityOpen(true)}
+          onPointerEnter={preloadStudioHostPublishContinuityRuntime}
+          onPointerDown={preloadStudioHostPublishContinuityRuntime}
+          onFocus={preloadStudioHostPublishContinuityRuntime}
           aria-pressed={continuityOpen}
           aria-label="마감·품질 검사"
           className={cn(toolBtn(continuityOpen), iconToolBtnTouch)}

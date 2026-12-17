@@ -74,7 +74,9 @@ describe("같은 제출 버전의 고정 대본 읽기", () => {
     const f = fixture("graph/project@one");
     render(<ProductionSubmissionWriterRoom aggregate={f.aggregate} submission={f.submission} />);
     fireEvent.click(screen.getByRole("button", { name: "제출 고정 대본 열기" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Invalid pinned review subject");
+    const alertText = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alertText).toContain("고정 대본을 확인하지 못했어요.");
+    expect(alertText).not.toContain("Invalid pinned review subject");
     expect(getStudioWriterRoomCapture).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText("고정 Writer Room 전체 본문")).toBeNull();
     expect(screen.queryByRole("link", { name: "이 고정 검수의 의견·결정 열기" })).toBeNull();

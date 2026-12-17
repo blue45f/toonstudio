@@ -3,8 +3,11 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { productionErrorMessage } from "./production-error-message";
+import { handleTabListKeyDown } from "./production-roving-selection";
 
 import {
   archiveStudioReviewSession,
@@ -77,7 +80,7 @@ export function ProductionGrandAtelierCollabHub() {
     if (nextPresetId !== jobPresetId) {
       const summary = describeCollabHubPresetTransition(jobPresetId, nextPresetId);
       setRoleTransition(summary);
-      setStatusNotice(bt(`직무 역할을 바꿨어요(이전 '${summary.previousRoleKo}', 지금 '${summary.currentRoleKo}'). ${summary.nextActionsKo}`, `Role switched: ${summary.previousRoleEn} → ${summary.currentRoleEn}. ${summary.nextActionsEn}`));
+      setStatusNotice(formatI18nTemplate(bt("직무 역할을 바꿨어요(이전 '{v0}', 지금 '{v1}'). {v2}", "Role switched: {v0} → {v1}. {v2}"), { v0: bt(summary.previousRoleKo, summary.previousRoleEn), v1: bt(summary.currentRoleKo, summary.currentRoleEn), v2: bt(summary.nextActionsKo, summary.nextActionsEn) }));
     }
     setJobPresetId(nextPresetId);
   };
@@ -166,13 +169,11 @@ export function ProductionGrandAtelierCollabHub() {
       pathname: location.pathname,
     });
     syncHubReviewUrl(selectedCutId, viewedSession.versionId);
-    try {
-      await navigator.clipboard?.writeText(`${origin}${relPath}`);
-    } catch {
-      // 클립보드 권한이 제한된 환경에서도 URL 쿼리 동기화로 고정 링크를 보존한다.
-    }
-    setReviewCopied(true);
-    setStatusNotice(bt(`고정 검수 링크를 복사했어요 (${deepLink.episodeId}, ${selectedCutId}, ${viewedSession.versionId}).`, `Copied review link (${deepLink.episodeId} · ${selectedCutId} · ${viewedSession.versionId}).`));
+    const ok = await copyText(`${origin}${relPath}`);
+    setReviewCopied(ok);
+    setStatusNotice(ok
+      ? formatI18nTemplate(bt("고정 검수 링크를 복사했어요 ({v0}, {v1}, {v2}).", "Copied review link ({v0} · {v1} · {v2})."), { v0: deepLink.episodeId, v1: selectedCutId, v2: viewedSession.versionId })
+      : bt("검수 링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.", "Could not copy the review link. Copy it from the address bar."));
   };
 
   const mismatchMessage = deepLink.cutIssue || deepLink.revisionIssue
@@ -183,13 +184,11 @@ export function ProductionGrandAtelierCollabHub() {
     : null;
 
   const copyUnifiedInvite = async () => {
-    try {
-      await navigator.clipboard?.writeText(unifiedInviteUrl);
-    } catch {
-      // 클립보드 미지원 환경에서도 링크는 읽기 전용 필드로 노출된다.
-    }
-    setInviteCopied(true);
-    setStatusNotice(bt("팀과 12화 원고에 함께 연결되는 초대 링크를 복사했어요.", "Copied unified team + Ep.12 invite link."));
+    const ok = await copyText(unifiedInviteUrl);
+    setInviteCopied(ok);
+    setStatusNotice(ok
+      ? bt("팀과 12화 원고에 함께 연결되는 초대 링크를 복사했어요.", "Copied unified team + Ep.12 invite link.")
+      : bt("초대 링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요.", "Could not copy the invite link. Select the link on screen and copy it manually."));
   };
 
   const handleSendInvite = () => {
@@ -202,7 +201,7 @@ export function ProductionGrandAtelierCollabHub() {
       ...current,
     ]);
     setInviteHandle("");
-    setStatusNotice(bt(`${trimmed} 님을 '${activePreset.titleKo}' 권한으로 연결했어요.`, `Invited ${trimmed} as ${activePreset.titleEn}.`));
+    setStatusNotice(formatI18nTemplate(bt("{v0} 님을 '{v1}' 권한으로 연결했어요.", "Invited {v0} as {v1}."), { v0: String(trimmed), v1: bt(activePreset.titleKo, activePreset.titleEn) }));
   };
 
   const ensureMutable = (current: StudioReviewSession, nowIso: string): StudioReviewSession => {
@@ -255,14 +254,12 @@ export function ProductionGrandAtelierCollabHub() {
       setCommentBody("");
       setStatusNotice(
         planned.alreadyExisted
-          ? bt(`${targetId}에 같은 핀 댓글이 이미 있어서 다시 만들지 않았어요.`, `Same pin comment already exists once at ${targetId}; skipped duplicate.`)
-          : bt(`${targetId} 위치에 검수 핀 댓글을 남겼어요.`, `Added pin comment at ${targetId}.`),
+          ? formatI18nTemplate(bt("{v0}에 같은 핀 댓글이 이미 있어서 다시 만들지 않았어요.", "Same pin comment already exists once at {v0}; skipped duplicate."), { v0: targetId })
+          : formatI18nTemplate(bt("{v0} 위치에 검수 핀 댓글을 남겼어요.", "Added pin comment at {v0}."), { v0: targetId }),
       );
     } catch (cause) {
       setPinError(
-        cause instanceof Error
-          ? `${cause.message} 작성한 핀 댓글과 좌표는 그대로 있어요.`
-          : bt("핀 댓글을 저장하지 못했어요. 작성한 내용과 좌표는 그대로 있으니 다시 보내 주세요.", "Could not save pin comment. Your text and coordinates were preserved."),
+        `${productionErrorMessage(cause, bt("핀 댓글을 저장하지 못했어요.", "Could not save pin comment."))} ${bt("작성한 핀 댓글과 좌표는 그대로 있어요.", "Your pin comment and coordinates were preserved.")}`,
       );
     }
   };
@@ -302,10 +299,7 @@ export function ProductionGrandAtelierCollabHub() {
         actionKind: "approved",
       });
       setStatusNotice(
-        bt(
-          `구버전(${approved.versionId}) 승인으로만 기록했어요. 최신본(${reconciled.latestHead.versionId}) 승인과 최신 상태는 그대로 두었어요.`,
-          `Recorded as older revision (${approved.versionId}) approval; latest (${reconciled.latestHead.versionId}) state was preserved.`,
-        ),
+        formatI18nTemplate(bt("구버전({v0}) 승인으로만 기록했어요. 최신본({v1}) 승인과 최신 상태는 그대로 두었어요.", "Recorded as older revision ({v0}) approval; latest ({v1}) state was preserved."), { v0: approved.versionId, v1: reconciled.latestHead.versionId }),
       );
       return;
     }
@@ -333,10 +327,7 @@ export function ProductionGrandAtelierCollabHub() {
         actionKind: "changes-requested",
       });
       setStatusNotice(
-        bt(
-          `구버전(${updated.versionId}) 수정 요청으로만 처리했어요. 최신본(${reconciled.latestHead.versionId}) 상태는 그대로 두었어요.`,
-          `Handled on older revision (${updated.versionId}); preserved latest (${reconciled.latestHead.versionId}).`,
-        ),
+        formatI18nTemplate(bt("구버전({v0}) 수정 요청으로만 처리했어요. 최신본({v1}) 상태는 그대로 두었어요.", "Handled on older revision ({v0}); preserved latest ({v1})."), { v0: updated.versionId, v1: reconciled.latestHead.versionId }),
       );
       return;
     }
@@ -371,7 +362,7 @@ export function ProductionGrandAtelierCollabHub() {
     setSession(result.restored);
     setHistory(result.history);
     if (isHistoricalView) syncHubReviewUrl(selectedCutId, result.restored.versionId);
-    setStatusNotice(bt(`${versionId} 시점으로 안전하게 복원했어요. 직전 상태는 자동으로 백업해 두었어요.`, `Safely restored ${versionId} (previous state backed up).`));
+    setStatusNotice(formatI18nTemplate(bt("{v0} 시점으로 안전하게 복원했어요. 직전 상태는 자동으로 백업해 두었어요.", "Safely restored {v0} (previous state backed up)."), { v0: versionId }));
   };
 
   const handleResubmitHubRevision = (input: {
@@ -398,10 +389,7 @@ export function ProductionGrandAtelierCollabHub() {
       syncHubReviewUrl(selectedCutId, transition.next.versionId);
     }
     setStatusNotice(
-      bt(
-        `${nextVersionId} 새 리비전을 다시 제출했어요. 기존 승인은 넘어오지 않아 0/${transition.next.requiredReviewerIds.length || 1}부터 다시 검수해요.`,
-        `Resubmitted ${nextVersionId}. Approvals reset to 0/${transition.next.requiredReviewerIds.length || 1}.`,
-      ),
+      formatI18nTemplate(bt("{v0} 새 리비전을 다시 제출했어요. 기존 승인은 넘어오지 않아 0/{v1}부터 다시 검수해요.", "Resubmitted {v0}. Approvals reset to 0/{v1}."), { v0: nextVersionId, v1: transition.next.requiredReviewerIds.length || 1 }),
     );
   };
 
@@ -504,7 +492,7 @@ export function ProductionGrandAtelierCollabHub() {
             </div>
             {followingMember ? (
               <span className="rounded-full border border-success/40 bg-success-soft/20 px-3 py-1 text-xs font-semibold text-success">
-                {bt(`현재 시점 따라가기 중: ${followingMember}`, `Following: ${followingMember}`)}
+                {formatI18nTemplate(bt("현재 시점 따라가기 중: {v0}", "Following: {v0}"), { v0: followingMember })}
               </span>
             ) : null}
           </div>
@@ -617,6 +605,8 @@ export function ProductionGrandAtelierCollabHub() {
                 type="button"
                 role="tab"
                 aria-selected={selectedCutId === cut.cutId}
+                tabIndex={selectedCutId === cut.cutId ? 0 : -1}
+                onKeyDown={handleTabListKeyDown}
                 onClick={() => handleSelectHubCut(cut.cutId)}
                 className={cn(
                   "min-h-11 rounded-lg border px-3 text-xs font-semibold tabular-nums",

@@ -327,6 +327,7 @@ export function HardwareAccelerationEvidenceSection({
             ))}
           </div>
 
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 근거표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
           <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
@@ -371,6 +372,7 @@ export function HardwareAccelerationEvidenceSection({
           </div>
         </div>
       ) : (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 근거표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
         <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <table className="w-full min-w-[660px] border-collapse text-left text-xs">
             <thead>

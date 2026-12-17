@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { deriveProductionAutomationExecutionPlan, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ProductionClientCommand } from "./production-api";
 
 const button = "min-h-11 rounded-lg border border-line px-3 text-sm disabled:opacity-50";
@@ -46,7 +46,7 @@ function ExecutionForProject({ aggregate, canManage, disabled, execute }: Props)
     {preview ? <section className="space-y-3 rounded-lg border border-line p-3" aria-label={bt("자동화 실행 미리보기", "Automation execution preview")}>
       <h4 className="font-semibold">{bt("자동화 실행 미리보기", "Automation execution preview")}</h4>
       <p className="text-xs text-fg-2">{bt("아직 저장하지 않았어요. 현재 서버 규칙과 프로젝트 버전을 다시 대조한 뒤 확인한 변경만 적용해요. 생성된 업무의 예상 시간은 임의로 채우지 않아요.", "Nothing has been saved. The server will rederive these changes from current rules and project revision. New task effort is left unknown, not invented.")}</p>
-      <p className="text-sm">{bt(`업무 ${preview.plan.tasks.length}개 · 알림 ${preview.plan.notifications.length}개 · 중복 ${preview.plan.suppressedTaskCount + preview.plan.suppressedNotificationCount}개 제외`, `${preview.plan.tasks.length} tasks · ${preview.plan.notifications.length} notifications · ${preview.plan.suppressedTaskCount + preview.plan.suppressedNotificationCount} duplicates suppressed`)}</p>
+      <p className="text-sm">{formatI18nTemplate(bt("업무 {v0}개 · 알림 {v1}개 · 중복 {v2}개 제외", "{v0} task(s) · {v1} notification(s) · {v2} duplicate(s) suppressed"), { v0: preview.plan.tasks.length, v1: preview.plan.notifications.length, v2: String(preview.plan.suppressedTaskCount + preview.plan.suppressedNotificationCount) })}</p>
       <ul className="max-h-60 space-y-1 overflow-auto text-sm">{preview.plan.tasks.map((task) => <li key={task.id}>{bt("새 업무", "New task")}: {task.title}</li>)}{preview.plan.notifications.map((notice) => <li key={notice.id}>{bt("알림", "Notification")}: {notice.title} — {notice.body}</li>)}</ul>
       {preview.revision !== aggregate.revision ? <p role="alert">{bt("프로젝트가 변경되어 이 미리보기는 적용할 수 없어요.", "The project changed; this preview cannot be applied.")}</p> : null}
       <label className="flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-5" disabled={disabled || busy || preview.revision !== aggregate.revision} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />{bt("표시된 업무와 알림만 저장하는 것을 확인했어요.", "I confirm saving only the displayed tasks and notifications.")}</label>

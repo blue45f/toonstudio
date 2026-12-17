@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { z } from "zod";
 
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 
@@ -33,6 +32,7 @@ import { DemoTag } from "./auth-demo-tag";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
+import { authSchema, type AuthFormValues } from "./auth-form-schema";
 import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy";
 
 import {
@@ -47,23 +47,6 @@ import { cn } from "@/shared/lib/utils";
 import { signIn } from "@/domains/auth/public/session/auth-session-store";
 import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
-
-const authSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "이메일을 입력해 주세요.")
-    .email("이메일 형식을 확인해 주세요."),
-  password: z
-    .string()
-    .min(1, "비밀번호를 입력해 주세요.")
-    .max(128, "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요."),
-  name: z.string(),
-  avatar: z.string(),
-  image: z.string().nullable(),
-});
-
-type AuthFormValues = z.infer<typeof authSchema>;
 
 export interface AuthFormProps {
   initialMode?: "login" | "signup";
@@ -353,7 +336,7 @@ export function AuthForm({
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
       <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
         <div className={cn(
-          "flex items-center gap-3",
+          "flex items-center gap-3", variant === "page" && "mb-6",
           variant === "dialog" && "-mx-5 border-b border-line bg-panel px-5 py-3 sm:-mx-7 sm:px-7 [@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:top-0 [@media(min-height:24rem)]:z-20"
         )}>
           {variant === "dialog" ? <ToonStudioMark className="size-11 shrink-0 rounded-xl" /> : null}
@@ -381,7 +364,7 @@ export function AuthForm({
         </div>
         <p
           id={descriptionId}
-          className={cn("mt-3 text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "mb-7" : "mb-5")}
+          className={cn("text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "sr-only" : "mt-3 mb-5")}
         >
           {mode === "login"
             ? authFormCopy("domains.auth.components.auth.modal", "ko", "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요.")
@@ -1009,11 +992,7 @@ export function AuthForm({
                     <span className="text-lg leading-none" aria-hidden="true">
                       
                     </span>
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "Apple로 계속하기"
-                    )}
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "Apple로 계속하기")}
                   </button>
                 )}
                 {providers.github && (
@@ -1023,11 +1002,7 @@ export function AuthForm({
                     className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "GitHub로 계속하기"
-                    )}
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "GitHub로 계속하기")}
                   </button>
                 )}
               </div>

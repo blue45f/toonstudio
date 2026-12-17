@@ -312,6 +312,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
             <div className="dpb-scroll-wrap">
               <div
                 role="region"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
                 tabIndex={0}
                 aria-label={copy.svgRegionAria}
                 className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -341,6 +342,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
         <div className="dpb-scroll-wrap">
           <div
             role="region"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
             tabIndex={0}
             aria-label={copy.matrixRegionAria}
             className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

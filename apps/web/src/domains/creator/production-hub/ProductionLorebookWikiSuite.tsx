@@ -27,6 +27,8 @@ import {
   type LorebookWikiPage,
   type NotionSyncedBlockContainer,
 } from "./production-lorebook-wiki-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_CHARACTERS: readonly CharacterSheetArchiveItem[] = [
   {
@@ -233,7 +235,7 @@ export function ProductionNotionLorebookWikiSuite() {
     const targetName =
       characters.find((c) => c.characterId === relTargetId)?.name ?? relTargetId;
     setNotice(
-      `'${sourceName} ↔ ${targetName}' 인물 관계를 ${relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향"}으로 저장했어요.`,
+      formatI18nTemplate(hubText("'{v0} ↔ {v1}' 인물 관계를 {v2}으로 저장했어요."), { v0: sourceName, v1: targetName, v2: relMirrorInverse ? "양방향 대칭 미러링(relation_toggle_inverse_on)" : "단방향" }),
     );
   };
 
@@ -242,7 +244,7 @@ export function ProductionNotionLorebookWikiSuite() {
       updateSyncedBlockCanonicalContent(prev, activeSyncedBlockId, syncedDraft),
     );
     setNotice(
-      `동기화 블록(${activeSyncedBlockId}) 원본을 수정하여 참조 중인 모든 회차 시놉시스·캐릭터 시트에 실시간 반영했어요.`,
+      formatI18nTemplate(hubText("동기화 블록({v0}) 원본을 수정하여 참조 중인 모든 회차 시놉시스·캐릭터 시트에 실시간 반영했어요."), { v0: activeSyncedBlockId }),
     );
   };
 
@@ -256,7 +258,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
   return (
     <section
-      aria-label="작품 설정집, 전체 줄거리, 인물 관계도, 캐릭터 시트 아카이브"
+      aria-label={hubText("작품 설정집, 전체 줄거리, 인물 관계도, 캐릭터 시트 아카이브")}
       className="rounded-3xl border border-line bg-card p-5 shadow-sm space-y-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
@@ -311,7 +313,7 @@ export function ProductionNotionLorebookWikiSuite() {
               <Palette className="size-4 text-accent" aria-hidden="true" />
               캐릭터 시트 이미지 &amp; 지정 컬러칩 아카이브
             </h4>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="캐릭터 시트 선택">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={hubText("캐릭터 시트 선택")}>
               {characters.map((char) => (
                 <button
                   key={char.characterId}
@@ -332,7 +334,7 @@ export function ProductionNotionLorebookWikiSuite() {
           </div>
 
           <article
-            aria-label={`${selectedCharacter.name} 캐릭터 시트 상세`}
+            aria-label={formatI18nTemplate(hubText("{v0} 캐릭터 시트 상세"), { v0: selectedCharacter.name })}
             className="rounded-xl border border-line bg-card p-4 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -413,7 +415,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
             {/* 노션 Toggle 블록 (스포일러 설정) & 자동 역링크(Backlinks) */}
             <details className="rounded-lg border border-line bg-panel p-2.5 text-xs">
-              <summary className="cursor-pointer font-bold text-fg">
+              <summary className="min-h-11 content-center cursor-pointer font-bold text-fg">
                 스포일러·복선 토글 블록 열기 (`toggle`)
               </summary>
               <p className="mt-1.5 text-fg-2">{selectedCharacter.hiddenSpoilerToggle}</p>
@@ -484,7 +486,7 @@ export function ProductionNotionLorebookWikiSuite() {
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
                 기준 캐릭터 (Record 1)
                 <select
-                  aria-label="관계 기준 캐릭터"
+                  aria-label={hubText("관계 기준 캐릭터")}
                   value={relSourceId}
                   onChange={(e) => setRelSourceId(e.target.value)}
                   className="min-h-8 rounded border border-line bg-panel px-2 text-fg"
@@ -499,7 +501,7 @@ export function ProductionNotionLorebookWikiSuite() {
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
                 상대 캐릭터 (Record 2)
                 <select
-                  aria-label="관계 상대 캐릭터"
+                  aria-label={hubText("관계 상대 캐릭터")}
                   value={relTargetId}
                   onChange={(e) => setRelTargetId(e.target.value)}
                   className="min-h-8 rounded border border-line bg-panel px-2 text-fg"
@@ -514,7 +516,7 @@ export function ProductionNotionLorebookWikiSuite() {
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
                 관계 유형
                 <select
-                  aria-label="인물 관계 유형"
+                  aria-label={hubText("인물 관계 유형")}
                   value={relKind}
                   onChange={(e) => setRelKind(e.target.value as CharacterRelationKind)}
                   className="min-h-8 rounded border border-line bg-panel px-2 text-fg"
@@ -535,7 +537,7 @@ export function ProductionNotionLorebookWikiSuite() {
                 호감·신뢰도 (-100~100)
                 <input
                   type="number"
-                  aria-label="인물 관계 호감도"
+                  aria-label={hubText("인물 관계 호감도")}
                   value={relAffinity}
                   onChange={(e) => setRelAffinity(Number(e.target.value) || 0)}
                   className="min-h-8 rounded border border-line bg-panel px-2 text-fg"
@@ -545,14 +547,14 @@ export function ProductionNotionLorebookWikiSuite() {
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               관계 설정 메모
               <input
-                aria-label="인물 관계 설정 메모"
+                aria-label={hubText("인물 관계 설정 메모")}
                 value={relNote}
                 onChange={(e) => setRelNote(e.target.value)}
                 className="min-h-8 rounded border border-line bg-panel px-2 text-fg"
               />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+              <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
                 <input
                   type="checkbox"
                   checked={relMirrorInverse}
@@ -581,7 +583,7 @@ export function ProductionNotionLorebookWikiSuite() {
               공용 설정 블록 (전 회차 자동 반영)
             </h4>
             <select
-              aria-label="편집할 동기화 블록 선택"
+              aria-label={hubText("편집할 동기화 블록 선택")}
               value={activeSyncedBlockId}
               onChange={(e) => {
                 const nextId = e.target.value;
@@ -602,7 +604,7 @@ export function ProductionNotionLorebookWikiSuite() {
             원본 설정 블록을 한 번 수정하면 이 설정을 불러온 모든 회차 줄거리와 캐릭터 시트에 실시간 반영돼요.
           </p>
           <textarea
-            aria-label="동기화 블록 원본 내용"
+            aria-label={hubText("동기화 블록 원본 내용")}
             rows={3}
             value={syncedDraft}
             onChange={(e) => setSyncedDraft(e.target.value)}

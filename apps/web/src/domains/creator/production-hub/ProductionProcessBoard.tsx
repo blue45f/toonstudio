@@ -6,7 +6,7 @@ import { ProductionBoardScroller } from "./ProductionBoardScroller";
 import { PRODUCTION_DEFAULT_PROCESS_ORDER, productionProcessLabel } from "./production-labels";
 import { productionProcessColumns } from "./production-workboard-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -41,7 +41,7 @@ export function ProductionProcessBoard({
           return (
             <section
               key={column.key}
-              aria-label={bt(`${label} 공정 열`, `${label} column`)}
+              aria-label={formatI18nTemplate(bt("{v0} 공정 열", "{v0} column"), { v0: label })}
               className={cn("min-h-64 rounded-2xl border p-3", full ? "border-warn/50 bg-warn/5" : "border-line bg-raised/50")}
             >
               <header className="mb-3 flex min-h-11 items-center justify-between gap-2">
@@ -57,8 +57,8 @@ export function ProductionProcessBoard({
               >
                 <Gauge className="size-3.5" aria-hidden="true" />
                 {column.wipLimit === null
-                  ? bt(`작업 중 ${column.wip}`, `${column.wip} in progress`)
-                  : bt(`작업 중 ${column.wip}/${column.wipLimit}${full ? " · 한도 도달" : ""}`, `${column.wip}/${column.wipLimit} in progress${full ? " · at limit" : ""}`)}
+                  ? formatI18nTemplate(bt("작업 중 {v0}", "{v0} in progress"), { v0: String(column.wip) })
+                  : formatI18nTemplate(bt("작업 중 {v0}/{v1}{v2}", "{v0}/{v1} in progress{v2}"), { v0: String(column.wip), v1: String(column.wipLimit), v2: String(full ? bt(" · 한도 도달", " · at limit") : "") })}
               </p>
               <div className="space-y-3">{column.tasks.map(renderCard)}</div>
               {column.tasks.length === 0 ? (

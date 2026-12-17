@@ -21,10 +21,10 @@ import { DistributionBars, GenreSpectrum, MeterBar } from "@/shared/components/u
 import { RatingInline, Stars } from "@/shared/components/ui/stars";
 import { useTheme } from "@/shared/lib/theme";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("design-system", ko, en);
-import { cn } from "@/shared/lib/utils";
 
 function useResolvedToken(variable: string): string {
   const [value, setValue] = useState("");

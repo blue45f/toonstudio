@@ -48,8 +48,6 @@ export const CONSENSUS_REGISTERABLE_DECISIONS = [
   "request-changes",
   "veto",
 ] as const;
-export type ConsensusRegisterableDecision = (typeof CONSENSUS_REGISTERABLE_DECISIONS)[number];
-
 export interface ConsensusDecisionDraft {
   /** 판정을 내리는 검수자의 배정 ID. 다른 사람 이름으로는 등록할 수 없다. */
   readonly assignmentId: string;

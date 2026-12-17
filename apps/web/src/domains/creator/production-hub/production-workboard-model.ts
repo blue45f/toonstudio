@@ -6,6 +6,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
 } from "@toonstudio/contracts/production";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export const BOARD_STATUS_LABELS: Readonly<Record<ProductionTaskStatus, string>> = {
   draft: "초안",
@@ -136,11 +137,6 @@ export function readProductionBoardGroup(params: URLSearchParams): ProductionBoa
   const value = params.get("boardGroup");
   return BOARD_GROUP_OPTIONS.find((option) => option === value) ?? "none";
 }
-export function productionTaskEpisodeId(task: ProductionTask): string | null {
-  return task.scope.kind === "episode"
-    ? task.scope.id
-    : task.scope.ancestors.find((scope) => scope.kind === "episode")?.id ?? null;
-}
 const CLOSED_STATUSES: ReadonlySet<ProductionTaskStatus> = new Set(["approved", "done", "cancelled", "out-of-scope"]);
 const REVIEW_STATUSES: ReadonlySet<ProductionTaskStatus> = new Set(["internal-review", "external-review", "conditionally-approved"]);
 const DAY_MS = 86_400_000;
@@ -254,7 +250,7 @@ export function filterProductionBoardTasks(
   const process = filters.process ? canonicalProductionProcessKey(filters.process) : "";
   const tasks = aggregate.tasks.filter((task) => {
     if (!filters.archived && (task.status === "cancelled" || task.status === "out-of-scope")) return false;
-    if (filters.episode && productionTaskEpisodeId(task) !== filters.episode) return false;
+    if (filters.episode && productionScopeEpisodeId(task.scope) !== filters.episode) return false;
     if (process && canonicalProductionProcessKey(task.processKey) !== process) return false;
     if (filters.assignment && !task.assignmentIds.includes(filters.assignment)) return false;
     if (filters.priority && (task.priority ?? "normal") !== filters.priority) return false;

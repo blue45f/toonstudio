@@ -55,11 +55,11 @@ import {
   readProductionBoardGroup,
   readProductionBoardLayout,
   type ProductionBoardColumn,
-} from "./production-workboard-model";
+} from "./production-workboard-model"; import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -498,7 +498,7 @@ function ProductionWorkBoardForProject({
       actions.show({ tone: "success", message });
       return true;
     } catch (cause) {
-      setDialogError(cause instanceof Error ? cause.message : bt("변경을 저장하지 못했어요.", "Couldn't save the change."));
+      setDialogError(productionErrorMessage(cause, bt("변경을 저장하지 못했어요.", "Couldn't save the change.")));
       return false;
     } finally {
       saving.current = false;
@@ -749,7 +749,7 @@ function ProductionWorkBoardForProject({
           className="pointer-events-none fixed inset-x-4 top-20 z-[170] mx-auto max-w-xl rounded-xl border border-accent bg-panel p-3 text-sm shadow-lg"
         >
           <strong className="break-words">
-            {dragTask ? `${dragTask.title}${drag.ids.length > 1 ? ` ${bt(`외 ${drag.ids.length - 1}개`, `+${drag.ids.length - 1} more`)}` : ""}` : `${drag.ids.length} ${bt("개 작업 이동", "tasks selected for moving")}`}
+            {dragTask ? `${dragTask.title}${drag.ids.length > 1 ? ` ${formatI18nTemplate(bt("외 {v0}개", "+{v0} more"), { v0: String(drag.ids.length - 1) })}` : ""}` : `${drag.ids.length} ${bt("개 작업 이동", "tasks selected for moving")}`}
           </strong>
           <p className="mt-1 break-words">
             {columnTitle} · {dragPreview.reason}

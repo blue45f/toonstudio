@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { ProductionTask } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import type { ProductionBoardColumn } from "../production-workboard-model";
@@ -59,7 +59,7 @@ export function BoardColumn({
   const bt = useBilingual("ProductionBoardColumn");
   const title = bt(column.title, column.titleEn);
   const hidden = collapsed && !dragging;
-  const label = bt(`${column.title} 열`, `${column.titleEn} column`);
+  const label = formatI18nTemplate(bt("{v0} 열", "{v0} column"), { v0: title });
   return (
     <section
       aria-label={laneLabel ? `${label} · ${laneLabel}` : label}
@@ -125,7 +125,7 @@ export function BoardColumn({
         ) : null}
         {tasks.length > limit ? (
           <button type="button" className={cn(buttonClass({ variant: "outline" }), "mt-3 min-h-11 w-full text-xs")} onClick={onMore}>
-            {bt(`더 보기 (${tasks.length - limit}개)`, `Show more (${tasks.length - limit})`)}
+            {formatI18nTemplate(bt("더 보기 ({v0}개)", "Show more ({v0})"), { v0: String(tasks.length - limit) })}
           </button>
         ) : null}
         {footer}

@@ -14,7 +14,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   evaluatePinFeedbackPacket,
   type PinFeedbackEvaluation,
@@ -122,6 +123,7 @@ export function ManuscriptPinFeedback({
   const bt = useBilingual("ManuscriptPinFeedback");
   const viewerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const shortcutsButtonRef = useRef<HTMLButtonElement>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   const [placing, setPlacing] = useState(false);
@@ -195,14 +197,31 @@ export function ManuscriptPinFeedback({
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
+        // 팝오버가 언마운트되면 포커스가 body로 떨어지므로, 닫기 전에 있던 자리를 기억해 돌려준다.
+        const active = document.activeElement;
+        const focusInsidePopover =
+          active instanceof HTMLElement && active.closest(".manuscript-pin-popover") !== null;
         if (shortcutsOpen) {
           setShortcutsOpen(false);
+          if (active instanceof HTMLElement && active.closest('[data-testid="manuscript-pin-shortcuts-popover"]')) {
+            requestAnimationFrame(() => shortcutsButtonRef.current?.focus());
+          }
           return;
         }
+        const closingPinId = selectedPin?.id ?? null;
         setPlacing(false);
         setDraft(null);
         setSelectedId(null);
         setComposerBody("");
+        if (focusInsidePopover) {
+          requestAnimationFrame(() => {
+            const pinButton = closingPinId
+              ? Array.from(canvasRef.current?.querySelectorAll<HTMLButtonElement>("[data-pin-id]") ?? [])
+                  .find((button) => button.dataset.pinId === closingPinId)
+              : null;
+            (pinButton ?? canvasRef.current)?.focus();
+          });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -248,7 +267,7 @@ export function ManuscriptPinFeedback({
       setReplyBody("");
       flyToPin(next);
       setLiveStatus(
-        bt(`핀 ${next.number}번으로 이동했어요.`, `Moved to pin #${next.number}.`),
+        formatI18nTemplate(bt("핀 {v0}번으로 이동했어요.", "Moved to pin #{v0}."), { v0: next.number }),
       );
     },
     [sidebarPins, selectedId, flyToPin, bt],
@@ -256,18 +275,18 @@ export function ManuscriptPinFeedback({
 
   const handleCopySummary = useCallback(() => {
     const markdown = formatManuscriptPinSummaryMarkdown(numberedPins, { pageLabel: pageId });
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(markdown).catch(() => {
-        /* 클립보드 권한 차단 환경에서도 상태 표시는 안전하게 처리 */
-      });
-    }
-    setCopiedSummary(true);
-    setLiveStatus(bt("핀 피드백 체크리스트를 복사했어요.", "Copied pin feedback checklist."));
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedSummary(false);
-      copyTimerRef.current = null;
-    }, 2000);
+    void copyText(markdown).then((ok) => {
+      setCopiedSummary(ok);
+      setLiveStatus(ok
+        ? bt("핀 피드백 체크리스트를 복사했어요.", "Copied pin feedback checklist.")
+        : bt("체크리스트를 복사하지 못했어요. 핀 목록을 직접 선택해 복사해 주세요.", "Could not copy the checklist. Select the pin list and copy it manually."));
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (!ok) return;
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedSummary(false);
+        copyTimerRef.current = null;
+      }, 2000);
+    });
   }, [numberedPins, pageId, bt]);
 
   /** 뷰어 단축키 (C: 핀 꽂기, H: 핀 숨김/보기, [/K: 이전 핀, ]/J: 다음 핀, ?: 도움말) */
@@ -345,6 +364,30 @@ export function ManuscriptPinFeedback({
       ArrowUp: [0, KEYBOARD_PAN_STEP],
       ArrowDown: [0, -KEYBOARD_PAN_STEP],
     };
+    // 배치 모드에서 Enter: 클릭할 수 없는 키보드 사용자를 위해 보이는 화면 가운데에 핀을 꽂는다.
+    if (event.key === "Enter" && placing && !draft && event.target === event.currentTarget) {
+      event.preventDefault();
+      const canvas = canvasRef.current;
+      const viewer = viewerRef.current;
+      let x = 0.5;
+      let y = 0.5;
+      if (canvas && viewer) {
+        const canvasRect = canvas.getBoundingClientRect();
+        const viewerRect = viewer.getBoundingClientRect();
+        if (canvasRect.width > 0 && canvasRect.height > 0) {
+          x = clampPinCoordinate((viewerRect.left + viewerRect.width / 2 - canvasRect.left) / canvasRect.width);
+          y = clampPinCoordinate((viewerRect.top + viewerRect.height / 2 - canvasRect.top) / canvasRect.height);
+        }
+      }
+      setOverlapWarning(isPinOverlapping({ x, y }, numberedPins));
+      setPinsHidden(false);
+      setDraft({ x, y, createdAt: new Date().toISOString() });
+      setComposerBody("");
+      setComposerUrgent(false);
+      setSelectedId(null);
+      setLiveStatus(bt("화면 가운데에 새 핀을 꽂았어요. 코멘트를 입력해 주세요.", "Dropped a new pin at the center of the view. Enter a comment."));
+      return;
+    }
     const delta = panDelta[event.key];
     if (!delta) return;
     event.preventDefault();
@@ -353,7 +396,7 @@ export function ManuscriptPinFeedback({
       panX: prev.panX + delta[0],
       panY: prev.panY + delta[1],
     }));
-  }, []);
+  }, [placing, draft, numberedPins, bt]);
 
   const handlePanStart = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -394,6 +437,8 @@ export function ManuscriptPinFeedback({
     setComposerBody("");
     setComposerUrgent(false);
     setOverlapWarning(false);
+    // 작성 팝오버가 사라지며 포커스가 body로 떨어지지 않게 캔버스로 돌려준다.
+    requestAnimationFrame(() => canvasRef.current?.focus());
   }, []);
 
   const submitDraft = useCallback(() => {
@@ -406,9 +451,25 @@ export function ManuscriptPinFeedback({
   }, [draft, packetEvaluation.submittable, composerBody, composerUrgent, onAddPin, cancelDraft]);
 
   const closeThread = useCallback(() => {
+    const closingPinId = selectedId;
     setSelectedId(null);
     setReplyBody("");
-  }, []);
+    requestAnimationFrame(() => {
+      const pinButton = closingPinId
+        ? Array.from(canvasRef.current?.querySelectorAll<HTMLButtonElement>("[data-pin-id]") ?? [])
+            .find((button) => button.dataset.pinId === closingPinId)
+        : null;
+      (pinButton ?? canvasRef.current)?.focus();
+    });
+  }, [selectedId]);
+
+  const handleDeletePin = useCallback((pinId: string) => {
+    onDeletePin?.(pinId);
+    setSelectedId(null);
+    setReplyBody("");
+    // 스레드 팝오버와 핀 버튼이 함께 사라지므로 캔버스로 포커스를 돌려준다.
+    requestAnimationFrame(() => canvasRef.current?.focus());
+  }, [onDeletePin]);
 
   const submitReply = useCallback(() => {
     if (!selectedPin) return;
@@ -454,8 +515,8 @@ export function ManuscriptPinFeedback({
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 위와 동일: 키보드 포커스를 받아 화살표 키로 패닝할 수 있어야 함
             tabIndex={0}
             aria-label={bt(
-              "원고 뷰어. 핀 꽂기 모드(C)에서 클릭하면 핀이 꽂혀요. 화살표 키로 화면 이동, [ 와 ] 키로 핀 순회, H 키로 핀 숨김 전환이 가능해요.",
-              "Manuscript viewer. Click in pin placement mode (C) to drop a pin. Arrow keys pan, [ and ] cycle pins, H hides pins.",
+              "원고 뷰어. 핀 꽂기 모드(C)에서 클릭하거나 Enter를 누르면 핀이 꽂혀요. 화살표 키로 화면 이동, [ 와 ] 키로 핀 순회, H 키로 핀 숨김 전환이 가능해요.",
+              "Manuscript viewer. Click or press Enter in pin placement mode (C) to drop a pin. Arrow keys pan, [ and ] cycle pins, H hides pins.",
             )}
           >
             <img
@@ -470,13 +531,11 @@ export function ManuscriptPinFeedback({
                   key={pin.id}
                   type="button"
                   className="manuscript-pin"
+                  data-pin-id={pin.id}
                   data-status={pin.status}
                   data-selected={pin.id === selectedId || undefined}
                   style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
-                  aria-label={bt(
-                    `핀 ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                    `Pin ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                  )}
+                  aria-label={formatI18nTemplate(bt("핀 {v0}, {v1}, {v2}", "Pin {v0}, {v1}, {v2}"), { v0: pin.number, v1: String(manuscriptPinStatusLabel(bt, pin.status)), v2: pin.authorName })}
                   onClick={(event) => {
                     event.stopPropagation();
                     setSelectedId(pin.id);
@@ -531,7 +590,7 @@ export function ManuscriptPinFeedback({
                 onReplyBodyChange={setReplyBody}
                 onSubmitReply={submitReply}
                 onToggleResolve={onToggleResolve}
-                onDeletePin={onDeletePin}
+                onDeletePin={onDeletePin ? handleDeletePin : undefined}
                 assigneeOptions={assigneeOptions}
                 onAssign={onAssign}
                 onClose={closeThread}
@@ -608,6 +667,7 @@ export function ManuscriptPinFeedback({
           <button
             type="button"
             className="manuscript-pin-tool-btn"
+            ref={shortcutsButtonRef}
             data-testid="manuscript-pin-shortcuts-btn"
             data-active={shortcutsOpen || undefined}
             onClick={() => setShortcutsOpen((prev) => !prev)}
@@ -630,7 +690,10 @@ export function ManuscriptPinFeedback({
               <span>{bt("검수 단축키", "Review shortcuts")}</span>
               <button
                 type="button"
-                onClick={() => setShortcutsOpen(false)}
+                onClick={() => {
+                  setShortcutsOpen(false);
+                  requestAnimationFrame(() => shortcutsButtonRef.current?.focus());
+                }}
                 aria-label={bt("단축키 안내 닫기", "Close shortcuts")}
                 className="px-1.5 py-0.5 text-fg-3 hover:text-fg"
               >
@@ -639,6 +702,7 @@ export function ManuscriptPinFeedback({
             </div>
             <ul className="mt-2 space-y-1 text-fg-2">
               <li><kbd className="font-mono font-bold text-fg">C</kbd> · {bt("핀 꽂기 모드 전환", "Toggle pin placement")}</li>
+              <li><kbd className="font-mono font-bold text-fg">Enter</kbd> · {bt("배치 모드에서 화면 가운데 핀 꽂기", "Drop a pin at view center in placement mode")}</li>
               <li><kbd className="font-mono font-bold text-fg">[ / ]</kbd> ({bt("또는", "or")} <kbd className="font-mono font-bold text-fg">K / J</kbd>) · {bt("이전/다음 핀으로 이동", "Previous / next pin")}</li>
               <li><kbd className="font-mono font-bold text-fg">H</kbd> · {bt("핀 숨기고 원본 작화 확인", "Hide pins to inspect clean art")}</li>
               <li><kbd className="font-mono font-bold text-fg">⌘/Ctrl+Enter</kbd> · {bt("코멘트·답글 바로 등록", "Submit comment or reply")}</li>

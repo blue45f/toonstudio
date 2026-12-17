@@ -344,8 +344,8 @@ body,
   background-image:
     linear-gradient(to right, var(--color-card) 30%, transparent),
     linear-gradient(to left, var(--color-card) 30%, transparent),
-    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent),
-    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent);
+    radial-gradient(farthest-side at 0 50%, oklch(0 0 0 / 0.18), transparent),
+    radial-gradient(farthest-side at 100% 50%, oklch(0 0 0 / 0.18), transparent);
   background-position: 0 0, 100% 0, 0 0, 100% 0;
   background-repeat: no-repeat;
   background-size: 2.5rem 100%, 2.5rem 100%, 0.875rem 100%, 0.875rem 100%;

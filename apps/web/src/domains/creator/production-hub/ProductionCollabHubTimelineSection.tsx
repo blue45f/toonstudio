@@ -1,11 +1,12 @@
 import { Eye, History, Layers, Lock, RotateCcw, Save, ShieldCheck } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import type { StudioReviewSession } from "../review/review-workflow";
 import { REVISION_NOTES, WEBTOON_JOB_PRESETS, type WebtoonJobPreset, type WebtoonJobPresetId } from "./production-grand-atelier-collab-model";
+import { handleRadioGroupKeyDown } from "./production-roving-selection";
 
 export function ProductionCollabHubRbacCard({
   activePreset,
@@ -45,6 +46,8 @@ export function ProductionCollabHubRbacCard({
               role="radio"
               data-testid={`collab-role-${preset.id}`}
               aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
+              onKeyDown={handleRadioGroupKeyDown}
               onClick={() => onSelectPreset(preset.id)}
               className={cn(
                 "flex min-h-20 flex-col items-start justify-between rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
@@ -159,7 +162,7 @@ export function ProductionCollabHubTimelineSection({
                 <span className="text-xs tabular-nums text-fg-3">{item.updatedAt.slice(0, 16).replace("T", " ")}</span>
               </div>
               <p className="mt-1 text-xs font-medium text-fg-2">
-                {meta ? `${meta.authorKo} — ${bt(meta.memoKo, meta.memoEn)}` : bt(`보관된 핀 스레드 ${item.threads.length}건 스냅샷`, `Saved snapshot (${item.threads.length} pin threads)`)}
+                {meta ? `${meta.authorKo} — ${bt(meta.memoKo, meta.memoEn)}` : formatI18nTemplate(bt("보관된 핀 스레드 {v0}건 스냅샷", "Saved snapshot ({v0} pin thread(s))"), { v0: item.threads.length })}
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
                 <button

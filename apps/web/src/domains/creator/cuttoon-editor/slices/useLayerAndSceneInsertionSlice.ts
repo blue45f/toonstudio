@@ -18,7 +18,7 @@ import { createStudioLayerOperations } from "../../layer/studio-layer-operations
 import { isEffectivelyLocked } from "../../layer/layers";
 import { withMasterElements } from "../../workspace/master-page";
 import { reduceStudioMenuSession } from "../../studio-menu-session-model";
-import { createStudioPageVectorOps } from "../../studio-page-vector-ops";
+import { createDeferredStudioPageVectorOps } from "../../vector/studio-page-vector-ops-deferred";
 import type { StudioPublishAiProvenance } from "../../studio-publish-preflight";
 import type { StudioRasterAsset } from "../../render/studio-raster-assets";
 import { buildStudioRasterAssetElements } from "../../render/studio-raster-asset-elements";
@@ -407,7 +407,7 @@ export function useLayerAndSceneInsertionSlice({
    */
   const {
     applyPaperVectorRefinement, applyPathBooleanCombine, applyPathBooleanCombineSync,
-  } = createStudioPageVectorOps({
+  } = createDeferredStudioPageVectorOps({
     paperVectorRefinementUnavailableReason, selected, elementById, nodeSmoothStrength, pageEditLocked, masterEditMode, activePage, animTimeline,
     drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, pathBooleanRunIdRef, pathBooleanActiveRef,
     pathBooleanAbortRef, pathBooleanClientRef, paperVectorRefinementRunIdRef, paperVectorRefinementActiveRef, paperVectorRefinementAbortRef,

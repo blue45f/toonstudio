@@ -80,6 +80,7 @@ describe("AssetPointsWalletPage URL ledger filters, search & CSV export", () => 
 
     const csv = buildAssetPointsLedgerCsv(useAssetPointsStore.getState().events, true);
     expect(csv.startsWith("\uFEFF")).toBe(true);
-    expect(csv).toContain("spend,-20,소재 구매 · 먹물 펜촉 브러시");
+    // 공용 CSV 셀 보호가 "-"로 시작하는 칸 앞에 '를 붙인다(수식 주입 방지).
+    expect(csv).toContain("spend,'-20,소재 구매 · 먹물 펜촉 브러시");
   });
 });

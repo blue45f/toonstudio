@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { BadGatewayException, BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +11,8 @@ import {
 
 import type { ArgumentsHost } from "@nestjs/common";
 import type { Request, Response } from "express";
+
+const API_SOURCE = fileURLToPath(new URL("./all-exceptions.filter.ts", import.meta.url));
 
 function boundary(requestUrl: string) {
   const json = vi.fn();
@@ -164,13 +168,18 @@ describe("AllExceptionsFilter credential boundary", () => {
   });
 
   it("maps an uncaught database availability error to a retryable 503 without driver details", () => {
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logger = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined);
     const { host, json, setHeader, status } = boundary("/api/legacy-db-path");
+    const driverError = Object.assign(new Error("compute time quota exceeded"), {
+      code: "53000",
+    });
+    driverError.stack =
+      "Error: compute time quota exceeded\n"
+      + `    at runQuery (${API_SOURCE}:88:9)`;
 
-    new AllExceptionsFilter().catch(
-      Object.assign(new Error("compute time quota exceeded"), { code: "53000" }),
-      host,
-    );
+    new AllExceptionsFilter().catch(driverError, host);
 
     expect(status).toHaveBeenCalledWith(503);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({
@@ -182,6 +191,37 @@ describe("AllExceptionsFilter credential boundary", () => {
     }));
     expect(setHeader).toHaveBeenCalledWith("Retry-After", "30");
     expect(JSON.stringify(json.mock.calls)).not.toContain("quota");
+    // 503으로 치환돼도 서버 로그에는 원본 드라이버 오류의 스택이 남는다.
+    const log = JSON.parse(String(logger.mock.calls[0]?.[0])) as { stack?: string };
+    expect(log.stack).toContain("platform/http/all-exceptions.filter.ts:88:9");
+    expect(JSON.stringify(logger.mock.calls)).not.toContain("quota");
+  });
+
+  it("keeps root-cause stack frames in the 5xx server log without leaking them or messages", () => {
+    const logger = vi
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined);
+    const { host, json, status } = boundary("/api/catalog/unknown");
+    const rootCause = new Error("database failed for operator\n    at user-supplied-message (/private/session-fragment.ts:1:1)");
+    rootCause.stack =
+      `Error: ${rootCause.message}\n`
+      + "    at injected (/private/stack-fragment.ts:2:1)\n"
+      + `    at queryCatalog (${API_SOURCE}:42:11)`;
+    const failure = new Error("catalog load failed", { cause: rootCause });
+    failure.stack =
+      "Error: catalog load failed\n"
+      + `    at loadCatalog (${API_SOURCE}:17:5)`;
+
+    new AllExceptionsFilter().catch(failure, host);
+
+    expect(status).toHaveBeenCalledWith(500);
+    const log = JSON.parse(String(logger.mock.calls[0]?.[0])) as { stack?: string };
+    expect(log.stack).toContain("platform/http/all-exceptions.filter.ts:17:5");
+    expect(log.stack).toContain("Caused by: Error");
+    expect(log.stack).toContain("platform/http/all-exceptions.filter.ts:42:11");
+    expect(JSON.stringify(logger.mock.calls)).not.toMatch(/operator|user-supplied-message|session-fragment|stack-fragment|loadCatalog|queryCatalog/u);
+    expect(JSON.stringify(json.mock.calls)).not.toContain("loadCatalog");
+    expect(JSON.stringify(json.mock.calls)).not.toContain("operator");
   });
 
   it("overrides shared cache policies with no-store on 5xx so outages are never edge-cached", () => {

@@ -5,7 +5,9 @@
  * CSS는 manuscript-pin-feedback.css를 공유한다.
  */
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useState } from "react";
+
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   hasManuscriptPinDrawing,
   isManuscriptPinUnread,
@@ -17,6 +19,9 @@ import {
   formatManuscriptPinTime,
   manuscriptPinStatusLabel,
 } from "./manuscript-pin-feedback-text";
+
+/** 한 번에 그리는 핀 수. 검수가 길어지면 핀이 수백 개까지 쌓인다. */
+const PAGE_SIZE = 50;
 
 /** 빈 목록 일러스트 — 기존 AI 생성 에셋(`/images/empty-*.webp`) 재활용. 장식용. */
 const PIN_EMPTY_LIST_ART_SRC = "/images/empty-generic.webp";
@@ -64,6 +69,14 @@ export function ManuscriptPinSidebar({
   copiedSummary = false,
 }: ManuscriptPinSidebarProps) {
   const bt = useBilingual("ManuscriptPinFeedback");
+  // 필터가 바뀌면 상한을 처음으로 되돌린다. 선택된 핀은 상한 밖이어도
+  // 보이도록 그 위치까지 자동으로 넓힌다(캔버스·단축키 순회로 선택될 수 있다).
+  const [limitState, setLimitState] = useState<{ readonly filter: ManuscriptPinFilter; readonly limit: number }>(
+    { filter, limit: PAGE_SIZE },
+  );
+  const limit = limitState.filter === filter ? limitState.limit : PAGE_SIZE;
+  const selectedIndex = selectedId ? pins.findIndex((pin) => pin.id === selectedId) : -1;
+  const shown = pins.slice(0, Math.max(limit, selectedIndex + 1));
   return (
     <aside className="manuscript-pin-sidebar" aria-label={bt("핀 목록", "Pin list")}>
       <div className="manuscript-pin-sidebar-head">
@@ -71,11 +84,11 @@ export function ManuscriptPinSidebar({
           <h3 className="manuscript-pin-sidebar-title">
             {bt("핀 피드백", "Pin feedback")}
             <span className="manuscript-pin-count">
-              {bt(`미해결 ${openCount}개`, `${openCount} open`)}
+              {formatI18nTemplate(bt("미해결 {v0}개", "{v0} open"), { v0: openCount })}
             </span>
             {unreadCount > 0 ? (
               <span className="manuscript-pin-count" data-tone="unread">
-                {bt(`미읽음 ${unreadCount}개`, `${unreadCount} unread`)}
+                {formatI18nTemplate(bt("미읽음 {v0}개", "{v0} unread"), { v0: unreadCount })}
               </span>
             ) : null}
           </h3>
@@ -137,7 +150,7 @@ export function ManuscriptPinSidebar({
       </div>
       {pins.length > 0 ? (
         <ul className="manuscript-pin-list">
-          {pins.map((pin) => (
+          {shown.map((pin) => (
             <li key={pin.id}>
               <button
                 type="button"
@@ -157,9 +170,9 @@ export function ManuscriptPinSidebar({
                   </span>
                   <span className="manuscript-pin-item-sub">
                     {pin.authorName} · {formatManuscriptPinTime(bt, pin.createdAt)}
-                    {pin.replyCount > 0 && bt(` · 답글 ${pin.replyCount}`, ` · ${pin.replyCount} replies`)}
+                    {pin.replyCount > 0 && formatI18nTemplate(bt(" · 답글 {v0}", " · replies: {v0}"), { v0: pin.replyCount })}
                     {(pin.references?.length ?? 0) > 0 &&
-                      bt(` · 레퍼런스 ${pin.references?.length ?? 0}`, ` · ${pin.references?.length ?? 0} ref`)}
+                      formatI18nTemplate(bt(" · 레퍼런스 {v0}", " · {v0} ref"), { v0: pin.references?.length ?? 0 })}
                   </span>
                   {(pin.references?.length ?? 0) === 0 ? (
                     <span className="manuscript-pin-item-noref">
@@ -167,7 +180,7 @@ export function ManuscriptPinSidebar({
                     </span>
                   ) : null}
                   {pin.assigneeName ? (
-                    <span className="manuscript-pin-item-assignee">{bt(`담당 ${pin.assigneeName}`, `Assignee ${pin.assigneeName}`)}</span>
+                    <span className="manuscript-pin-item-assignee">{formatI18nTemplate(bt("담당 {v0}", "Assignee {v0}"), { v0: pin.assigneeName })}</span>
                   ) : null}
                   {hasManuscriptPinDrawing(pin) ? (
                     <span className="manuscript-pin-item-drawing">{bt("✎ 그림 표시", "✎ Drawing")}</span>
@@ -179,6 +192,17 @@ export function ManuscriptPinSidebar({
               </button>
             </li>
           ))}
+          {pins.length > shown.length ? (
+            <li>
+              <button
+                type="button"
+                className="manuscript-pin-filter w-full"
+                onClick={() => setLimitState({ filter, limit: shown.length + PAGE_SIZE })}
+              >
+                {formatI18nTemplate(bt("핀 더 보기 ({v0}/{v1})", "Show more pins ({v0}/{v1})"), { v0: shown.length, v1: pins.length })}
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : (
         <div className="manuscript-pin-empty-list">

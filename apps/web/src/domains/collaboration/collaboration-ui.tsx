@@ -24,17 +24,14 @@ export function CollabField({ label, hint, children }: { label: string; hint?: s
 export function CollabNotice({ children, error = false }: { children: ReactNode; error?: boolean }) {
   return <div role={error ? "alert" : "status"} className={`rounded-2xl border p-4 text-sm leading-relaxed ${error ? "border-bad/40 bg-bad/10 text-bad" : "border-accent/30 bg-accent/10 text-fg"}`}>{children}</div>;
 }
+/** 손님 안내는 짧게 하나. 보기는 누구나, 지원·저장만 로그인. */
 export function CollabLogin() {
+  const bt = useBilingual("domains.collaboration.CollabLogin");
   return (
     <CollabNotice>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>공고 열람은 누구나 가능해요. 등록·지원·저장은 로그인 후 이용할 수 있어요.</span>
-        <Link
-          href="/me"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-2"
-        >
-          로그인 / 회원가입
-        </Link>
+        <span className="[word-break:keep-all]">{bt("지원·저장은 로그인 후", "Log in to apply or save")}</span>
+        <Link href="/me" className={collabButton}>{bt("로그인", "Log in")}</Link>
       </div>
     </CollabNotice>
   );

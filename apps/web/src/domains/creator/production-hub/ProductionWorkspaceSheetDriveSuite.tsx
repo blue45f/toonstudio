@@ -30,6 +30,8 @@ import {
   type SpreadsheetProcessCell,
   type SpreadsheetProcessColumnKey,
 } from "./production-workspace-sheet-drive-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 function buildCells(
   episodeId: string,
@@ -265,7 +267,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
 
   return (
     <section
-      aria-label="구글 워크스페이스 스프레드시트 마감 체크리스트 및 드라이브 원고 공유 폴더 상시 동기화"
+      aria-label={hubText("구글 워크스페이스 스프레드시트 마감 체크리스트 및 드라이브 원고 공유 폴더 상시 동기화")}
       className="rounded-3xl border border-line bg-card p-5 shadow-sm space-y-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
@@ -326,7 +328,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             <label className="flex items-center gap-1.5 font-semibold text-fg-2">
               담당자 필터 뷰 (Filter View)
               <select
-                aria-label="스프레드시트 담당자 필터"
+                aria-label={hubText("스프레드시트 담당자 필터")}
                 value={assigneeFilter}
                 onChange={(e) => setAssigneeFilter(e.target.value)}
                 className="min-h-8 rounded-lg border border-line bg-card px-2 text-fg"
@@ -343,7 +345,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             <label className="flex items-center gap-1.5 font-semibold text-fg-2">
               조건부 서식 필터
               <select
-                aria-label="스프레드시트 조건부 서식 상태 필터"
+                aria-label={hubText("스프레드시트 조건부 서식 상태 필터")}
                 value={toneFilter}
                 onChange={(e) =>
                   setToneFilter(e.target.value as ConditionalFormatTone | "all")
@@ -366,7 +368,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
 
         <div className="overflow-x-auto rounded-2xl border border-line">
           <table
-            aria-label="스프레드시트 회차별 공정 마감 체크리스트"
+            aria-label={hubText("스프레드시트 회차별 공정 마감 체크리스트")}
             className="w-full border-collapse text-left text-xs"
           >
             <thead className="border-b border-line bg-raised text-fg-2">
@@ -424,7 +426,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                           <div className="flex flex-col items-center gap-1">
                             <input
                               type="checkbox"
-                              aria-label={`${row.episodeTitle} ${col.label} 마감 체크`}
+                              aria-label={formatI18nTemplate(hubText("{v0} {v1} 마감 체크"), { v0: row.episodeTitle, v1: col.label })}
                               checked={cell.checked}
                               onChange={() => handleToggleCell(row.episodeId, col.key)}
                               className="size-4 accent-accent cursor-pointer"
@@ -531,7 +533,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
 
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="드라이브 공유 폴더 회차 선택"
+              aria-label={hubText("드라이브 공유 폴더 회차 선택")}
               value={selectedEpisodeForDrive}
               onChange={(e) => setSelectedEpisodeForDrive(e.target.value)}
               className="min-h-8 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg"
@@ -560,7 +562,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             return (
               <article
                 key={folder.folderId}
-                aria-label={`${folder.folderPath} 동기화 폴더`}
+                aria-label={formatI18nTemplate(hubText("{v0} 동기화 폴더"), { v0: folder.folderPath })}
                 className={cn(
                   "rounded-xl border bg-card p-3 text-xs space-y-2",
                   folder.syncState === "conflict"

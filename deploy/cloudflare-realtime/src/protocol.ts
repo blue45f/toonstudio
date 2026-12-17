@@ -133,7 +133,7 @@ export interface CommentChangedPayload {
   readonly kind: "comment.changed";
   readonly threadId: string;
   readonly activitySequence: string;
-  readonly change: "created" | "replied" | "resolved" | "reopened" | "reanchored";
+  readonly change: "created" | "replied" | "resolved" | "reopened" | "reanchored" | "visibility";
 }
 
 export type CommentPayload = CommentChangedPayload;
@@ -624,7 +624,7 @@ function validateCommentPayload(value: unknown): value is CommentPayload {
       value.change === "replied" ||
       value.change === "resolved" ||
       value.change === "reopened" ||
-      value.change === "reanchored")
+      value.change === "reanchored" || value.change === "visibility")
   );
 }
 

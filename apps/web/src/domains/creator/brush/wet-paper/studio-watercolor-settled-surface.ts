@@ -8,7 +8,11 @@
  * - 젖은 종이 레인(커밋 렌더): dab 계획은 다른 레인과 같은 재질 스케일 베이스 워시이고, 정착 시뮬레이션 래스터가
  *   준비되면 그 래스터가 획을 대신 그린다(`wetPaperBake`). 갈필은 초안·정착 대기 중에 같은 침착 표면을 쓴다.
  * SVG 내보내기는 같은 프로그램 해석(`resolveStudioWetPaperBakeProgramIdForBrush`)을 쓰고 동기로 굽는다.
+ * 젖은 종이 정착 베이크는 획에 기록된 환경(`wetPaperEnvironment`)으로 굽고, 포인터를 누를 때 그 키를 쓸지는
+ * `resolveStudioWetPaperStrokeEnvironment`가 렌더러와 같은 판단으로 정한다.
  */
+
+import { normalizeStudioWetPaperEnvironment, type StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 
 import {
   requestStudioLivingInkSettledBakeDabs,
@@ -19,6 +23,7 @@ import {
   resolveStudioBrushAliasWatercolorMaterialStage,
   type StudioBrushAliasWatercolorDab,
 } from "../studio-brush-alias-profile";
+import { resolveStudioBrushRuntimeProgramSet } from "../studio-brush-composition-runtime";
 import { resolveStudioBrushEngineLaneWatercolorMaterial } from "../studio-brush-engine-lane-catalog";
 
 import { releaseStudioDryBrushLiveBakeRequester, requestStudioDryBrushLiveBake, requestStudioWetPaperBake } from "./studio-wet-paper-host";
@@ -43,6 +48,30 @@ export function resolveStudioWetPaperBakeProgramIdForBrush(
   return resolveStudioBrushEngineLaneWatercolorMaterial(brushId)?.wetPaperBakeProgramId ?? null;
 }
 
+/**
+ * 포인터를 누를 때 획에 기록할 젖은 종이 환경. 렌더러가 이 획을 젖은 종이 정착 베이크로 그릴 수 있을 때만
+ * 정규화한 환경을 돌려주고, 아니면 `undefined`다(키를 쓰지 않는다). 판단은 렌더러와 같다: 자유 곡선 펜 획이어야
+ * 하고, 해석한 프로그램 세트에 재질 프로그램이 있으면 `StudioDrawNode`의 재질 분기가 먼저 그리므로 제외하며,
+ * 블룸·리빙잉크 오버라이드가 베이크를 막는 브러시도 제외한다. 중립 환경은 언제나 `undefined`다.
+ */
+export function resolveStudioWetPaperStrokeEnvironment(
+  element: {
+    readonly kind?: string;
+    readonly mode?: string;
+    readonly brush?: string;
+    readonly brushEnginePrograms?: StudioBrushEngineProgramSet | null;
+  },
+  environment: unknown,
+): StudioWetPaperEnvironment | undefined {
+  if ((element.kind ?? "freehand") !== "freehand" || element.mode === "eraser" || typeof element.brush !== "string") {
+    return undefined;
+  }
+  const programs = resolveStudioBrushRuntimeProgramSet(element.brush, element.brushEnginePrograms);
+  if (programs?.material) return undefined;
+  if (resolveStudioWetPaperBakeProgramIdForBrush(element.brush, programs) === null) return undefined;
+  return normalizeStudioWetPaperEnvironment(environment);
+}
+
 export interface StudioWatercolorSettledSurfaceInput {
   readonly brush: string;
   /** 플래너 dab(재질 스케일 전). */
@@ -51,6 +80,8 @@ export interface StudioWatercolorSettledSurfaceInput {
   readonly liveMaterialDabs?: readonly StudioBrushAliasWatercolorDab[];
   /** 획 고정 시드(`watercolorBrushSeedFromKey(element.id)`). */
   readonly seed: number;
+  /** 획에 기록된 젖은 종이 환경(`DrawEl.wetPaperEnvironment`). 정착 베이크만 읽고, 없으면 중립이다. */
+  readonly wetPaperEnvironment?: StudioWetPaperEnvironment;
   readonly activeDraft: boolean;
   /** 커밋 문서 렌더 여부. 갈필 초안은 별도로 같은 베이크를 요청한다. */
   readonly durableDocumentRender: boolean;
@@ -102,7 +133,7 @@ export function resolveStudioWatercolorSettledSurface(
   const wetPaperBake = wetPaperProgramId && input.durableDocumentRender && !input.activeDraft
     ? requestStudioWetPaperBake(
         dabs,
-        { seed, programId: wetPaperProgramId },
+        { seed, programId: wetPaperProgramId, wetPaperEnvironment: input.wetPaperEnvironment },
         input.color,
         input.onBakeReady,
         input.bakeGeneration,

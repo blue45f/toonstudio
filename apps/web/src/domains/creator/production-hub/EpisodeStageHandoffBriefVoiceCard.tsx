@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from "lucid
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -60,7 +60,8 @@ export function EpisodeStageHandoffBriefVoiceCard(
   const [appliedCommitment, setAppliedCommitment] = useState("");
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(
     () =>
@@ -113,7 +114,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
   const handleCopyBrief = (): void => {
     void copyText(report.briefClipboardText)
       .then((ok) => {
-        if (ok) setFeedback(bt("30초 공정 인계 브리프를 복사했어요.", "Copied 30s stage handoff brief."));
+        showFeedback(ok ? bt("30초 공정 인계 브리프를 복사했어요.", "Copied 30s stage handoff brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
@@ -121,14 +122,14 @@ export function EpisodeStageHandoffBriefVoiceCard(
   const handleCopyMemo = (): void => {
     void copyText(report.calibratedPartnerMemo)
       .then((ok) => {
-        if (ok) setFeedback(bt("파트너 인계 메모를 복사했어요.", "Copied partner handoff memo."));
+        showFeedback(ok ? bt("파트너 인계 메모를 복사했어요.", "Copied partner handoff memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
 
   const handleSendSeed = (): void => {
     publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-    setFeedback(
+    showFeedback(
       bt(
         "공정 인계 맥락을 Fresh Ideas 시드함으로 보냈어요.",
         "Sent stage handoff context to Fresh Ideas seed inbox.",
@@ -146,10 +147,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
         <div className="flex flex-wrap items-center gap-2">
           <Scale className="size-4 text-accent" aria-hidden="true" />
           <span className="font-bold">
-            {bt(
-              `30초 [${report.stageLabel}] 인계 브리프 · 파트너 말투 메모`,
-              `30s [${report.stageLabel}] Handoff Brief · Partner Voice Memo`,
-            )}
+            {formatI18nTemplate(bt("30초 [{v0}] 인계 브리프 · 파트너 말투 메모", "30s [{v0}] Handoff Brief · Partner Voice Memo"), { v0: report.stageLabel })}
           </span>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
@@ -349,15 +347,15 @@ export function EpisodeStageHandoffBriefVoiceCard(
 
             <pre
               data-testid="stage-handoff-memo-preview"
-              className="whitespace-pre-wrap rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedPartnerMemo}
             </pre>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                <span>{feedback}</span>
+                <span>{feedback.message}</span>
               </p>
             ) : null}
           </div>

@@ -1,718 +1,191 @@
-/*
- * 공개 홈 히어로 아래 네 밴드 — 한 색 바탕 위에 원고 재료(재단선·망점·잘라 낸 실제 화면)로 리듬을 준다.
- * 빛 번짐(원형 그라디언트)·색 그림자 없음. 안료는 저장소 토큰(--spectrum-pigment-*)만.
- * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지. GPU 합성 속성만 전이.
+/* 공개 홈 = 한 편의 짧은 웹툰. 첫 컷 아래로 장면 컷, 직접 그려 보는 칸, 노을 컷이 이어진다.
+ * 원시 색·전체 전환·보라 금지. 종이와 먹(내레이션 칸)은 테마와 무관한 원고 색이다.
  */
-
-.creator-home .home-vivid > .hb-stage {
-  --hb-on: var(--folio-ink);
-  --hb-shade: var(--folio-paper);
-  --hb-soft: color-mix(in oklch, var(--hb-on) 76%, transparent);
-  --hb-faint: color-mix(in oklch, var(--hb-on) 16%, transparent);
-  --hb-raise: color-mix(in oklch, var(--hb-on) 7%, var(--hb-shade));
-  --hb-pigment-draw: var(--spectrum-pigment-draw);
-  --hb-pigment-story: var(--spectrum-pigment-character);
-  --hb-pigment-together: var(--spectrum-pigment-market);
-  --hb-pigment-cobalt: var(--spectrum-pigment-3d);
-  --hb-gutter: max(var(--home-vivid-gutter, 1rem), min(4.25vw, 4rem));
-  --hb-content-max: calc(94rem - 2 * var(--hb-gutter));
-  --hb-ease: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+.home-story {
+  --home-slant: clamp(1.75rem, 7vw, 5.5rem);
+  --home-gutter: 0.625rem;
   display: grid;
   inline-size: 100%;
-  margin: 0;
-  padding-block-end: clamp(1.5rem, 4vw, 3.5rem);
-  background: var(--hb-shade);
-  color: var(--hb-on);
-}
-
-:root[data-theme="light"] .creator-home .home-vivid > .hb-stage {
-  --hb-on: var(--color-fg);
-  --hb-shade: var(--color-canvas);
-  --hb-soft: var(--color-fg-2);
-  --hb-faint: var(--color-line);
-  --hb-raise: var(--color-panel);
-}
-
-.hb-band {
-  position: relative;
-  inline-size: min(100% - 2 * var(--hb-gutter), var(--hb-content-max));
-  margin-inline: auto;
-  padding-block: clamp(2.75rem, 7vw, 6rem) 0;
-}
-
-/* 밴드 사이의 재단선: 양 끝 재단 표시(ㄱ자) + 가는 점선. 원고 종이의 가장자리를 빌린 구분이다. */
-.hb-band:not(.hb-finale)::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: clamp(1rem, 2.5vw, 2rem);
-  block-size: 0.875rem;
-  background:
-    linear-gradient(var(--hb-faint), var(--hb-faint)) left top / 0.875rem 1px no-repeat,
-    linear-gradient(var(--hb-faint), var(--hb-faint)) left top / 1px 0.875rem no-repeat,
-    linear-gradient(var(--hb-faint), var(--hb-faint)) right top / 0.875rem 1px no-repeat,
-    linear-gradient(var(--hb-faint), var(--hb-faint)) right top / 1px 0.875rem no-repeat,
-    repeating-linear-gradient(to right, var(--hb-faint) 0 0.375rem, transparent 0.375rem 0.75rem) 1.5rem top / calc(100% - 3rem) 1px no-repeat;
-  pointer-events: none;
-}
-
-/* ---------- 제목: 크고 짧게, 줄 단위 마스크 리빌 ---------- */
-.hb-head { display: grid; gap: 0.75rem; margin-block-end: clamp(1.25rem, 3vw, 2.25rem); }
-
-.reference-dashboard .hb-title {
-  margin: 0;
-  color: var(--hb-on);
-  font-size: clamp(1.875rem, 5.2vw + 0.6rem, 3.75rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  word-break: keep-all;
-  text-wrap: balance;
-}
-
-.hb-line { display: block; padding-block-end: 0.08em; }
-.hb-line > span { display: block; }
-.hb-line--accent > span { color: var(--hb-pigment-draw); }
-
-.reference-dashboard .hb-lede {
-  margin: 0;
-  max-inline-size: 34rem;
-  color: var(--hb-soft);
-  font-size: clamp(1rem, 1vw + 0.8rem, 1.25rem);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-/*
- * 밴드가 처음 화면에 들어올 때 한 번: 이미 보이는 상태에서 8px 올라와 자리를 잡는다.
- * 투명에서 시작하지 않으므로 빠르게 내려도 빈 화면이 없다.
- */
-.hb-band[data-reveal="pending"] .hb-line > span { translate: 0 0.5rem; }
-.hb-band[data-reveal="pending"] .hb-rise { translate: 0 0.5rem; }
-.hb-band[data-reveal="shown"] .hb-line > span { transition: translate 360ms var(--hb-ease); }
-.hb-band[data-reveal="shown"] .hb-line--accent > span { transition-delay: 60ms; }
-.hb-band[data-reveal="shown"] .hb-rise {
-  transition: translate 360ms var(--hb-ease);
-  transition-delay: calc(120ms + var(--hb-i, 0) * 50ms);
-}
-
-/* 한 번의 선택이 어떤 작업으로 이어지는지 썸네일과 설명을 한 줄에 묶어서 보여준다. */
-.reference-dashboard .hb-start-grid {
-  list-style: none;
-  display: grid;
-  margin: 0;
-  padding: 0;
   min-inline-size: 0;
+  overflow-x: clip;
+  background: var(--color-canvas);
+  color: var(--color-fg);
 }
-.hb-start-item {
-  position: relative;
-  min-inline-size: 0;
-  --card-pigment: var(--hb-pigment-draw);
-}
-.hb-start-item[data-start-path="story"] { --card-pigment: var(--hb-pigment-story); }
-.hb-start-item[data-start-path="together"] { --card-pigment: var(--hb-pigment-together); }
-.reference-dashboard .hb-start-card {
-  display: grid;
-  grid-template-columns: clamp(4.25rem, 18vw, 8rem) minmax(0, 1fr) auto;
-  align-items: center;
-  padding: clamp(0.9rem, 2.5vw, 1.35rem);
-  border: 1px solid var(--hb-faint);
-  border-block-start: 3px solid var(--card-pigment);
-  border-radius: 0.875rem;
-  background: var(--hb-raise);
-  box-shadow: var(--elevation-1, 0 0.25rem 0.75rem color-mix(in oklch, var(--hb-on) 7%, transparent));
-  gap: clamp(0.675rem, 2.85vw, 1.4rem);
-  block-size: 100%;
-  min-inline-size: 0;
-  text-decoration: none;
-  transition:
-    transform 200ms var(--hb-ease),
-    scale 145ms var(--hb-ease),
-    border-color 150ms ease,
-    box-shadow 200ms var(--hb-ease);
-  color: var(--hb-on);
-}
-.hb-start-card:active { scale: 0.98; }
-.hb-start-card:focus-visible { outline: 2px solid var(--folio-action); outline-offset: 0.35rem; }
-.hb-start-art {
-  display: block;
-  position: relative;
-  align-self: stretch;
-  inline-size: 100%;
-  min-block-size: 5rem;
-  overflow: hidden;
-  background: color-mix(in oklch, var(--card-pigment) 11%, var(--hb-raise));
-  border-radius: 0.5rem;
-}
-.hb-start-art picture { position: absolute; inset: 0; }
-.reference-dashboard .hb-start-art picture > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transition: transform 420ms var(--hb-ease);
-}
-.hb-start-copy {
-  display: grid;
-  align-content: start;
-  gap: 0.35rem;
-  min-inline-size: 0;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.hb-start-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-}
-.hb-start-copy > strong {
-  letter-spacing: -0.035em;
-  font-weight: 760;
-  font-size: clamp(1.1rem, 4.7vw, 1.5rem);
-  line-height: 1.22;
-  text-wrap: balance;
-}
-.hb-start-copy > span:last-child {
-  color: var(--hb-soft);
-  font-size: clamp(0.875rem, 3.55vw, 0.96875rem);
-  line-height: 1.45;
-  letter-spacing: -0.014em;
-  text-wrap: pretty;
-}
-.hb-start-destination {
+
+/* 내레이션 칸(이름표): 그림 위에 걸친 종이 상자 */
+.home-cut__tag,
+.home-try__tag,
+.home-finale__narration {
   display: inline-flex;
   align-items: center;
-  column-gap: 0.45rem;
-  color: var(--hb-soft);
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-.hb-start-destination::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.75rem;
-  flex: none;
-  background: var(--card-pigment);
-  transform: skewX(-13deg);
-}
-.hb-start-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--card-pigment) 40%, transparent);
-  background: color-mix(in oklch, var(--card-pigment) 13%, var(--hb-shade));
-  color: var(--hb-on);
-  font-size: 0.75rem;
-  font-weight: 650;
-  line-height: 1.25;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.4375rem;
+  border: 2px solid var(--color-scrim);
+  background: var(--color-on-scrim);
+  color: var(--color-scrim);
+  box-shadow: 4px 4px 0 0 var(--color-scrim);
+  font-size: clamp(1.25rem, 5.2vw, 1.75rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   white-space: nowrap;
-}
-.hb-start-arrow {
-  display: grid;
-  place-items: center;
-  min-inline-size: 1.25rem;
-  color: var(--hb-on);
-  transition: translate 210ms var(--hb-ease);
-}
-.hb-start-item[data-lead="true"] .hb-start-arrow { color: var(--folio-action); }
-
-.hb-notice {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0.875rem 0 0;
-  padding: 0.75rem 1rem;
-  border-radius: 0.875rem;
-  background: var(--hb-raise);
-  color: var(--hb-on);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  word-break: keep-all;
-}
-.hb-notice > a { display: inline-flex; align-items: center; justify-self: start; gap: 0.375rem; color: var(--hb-on); font-weight: 700; text-decoration: underline; }
-
-@media (min-width: 768px) {
-  .reference-dashboard .hb-start-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1rem, 2.2vw, 2rem);
-  }
-  .reference-dashboard .hb-start-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    gap: 1.15rem 0.5rem;
-    padding: 1.15rem 1.2rem 1.35rem;
-  }
-  .hb-start-art {
-    grid-column: 1 / -1;
-    aspect-ratio: 1.92;
-    border-block-end: 2px solid color-mix(in oklch, var(--card-pigment) 65%, transparent);
-  }
-  .hb-start-copy { gap: 0.55rem; }
-  .hb-start-copy > strong { font-size: clamp(1.25rem, 2.1vw, 1.9rem); }
-  .hb-start-arrow { margin-block-start: 1.75rem; }
-  .hb-start-arrow svg { width: 1.5rem; height: 1.5rem; }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .reference-dashboard .hb-start-card:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in oklch, var(--card-pigment) 48%, var(--hb-faint));
-    border-block-start-color: var(--card-pigment);
-    box-shadow: var(--elevation-3, 0 1.25rem 2.5rem color-mix(in oklch, var(--hb-on) 12%, transparent));
-  }
-  .hb-start-card:hover .hb-start-art img { transform: scale(1.04); }
-  .hb-start-card:hover .hb-start-arrow { translate: 0.25rem 0; }
-  :dir(rtl) .hb-start-card:hover .hb-start-arrow { translate: -0.25rem 0; }
-}
-.hb-start-card:is(:hover, :focus-visible) .hb-start-copy > strong { color: var(--folio-action); }
-
-/* ---------- B. 10초 직접 해 보기 (따뜻한 페이퍼 플린스) ---------- */
-.hb-try-stage {
-  min-inline-size: 0;
-  padding: 0;
-  border-radius: 1.5rem;
-  border: 1px solid var(--hb-faint);
-  background: var(--hb-shade);
-}
-.hb-try-stage:has(> .hip-pad-demo) {
-  border-color: transparent;
-  background: transparent;
-}
-
-.hb-try-placeholder {
-  aspect-ratio: 320 / 168;
-  border: 1px solid var(--hb-faint);
-  border-radius: 1.25rem;
-  background: var(--hb-raise);
-}
-
-@media (min-width: 1024px) {
-  .hb-try {
-    display: grid;
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
-    align-items: center;
-    gap: clamp(2rem, 4vw, 4rem);
-  }
-  .hb-try .hb-head { margin-block-end: 0; }
-}
-
-/* ---------- C. 실제 편집기 화면을 크게 잘라 낸 세 조각과 증거 세 줄 ---------- */
-/* 화면 밖에 있는 시연과 마지막 장면은 필요할 때 그린다. 휴대폰의 가로 넘김과
-   키보드 초점 테두리를 가두지 않도록 시연은 넓은 화면의 세로 배열에만 적용한다. */
-@media screen {
-  .hb-finale:not(:focus-within) {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 19rem;
-  }
-}
-
-@media screen and (min-width: 1024px) {
-  .hb-proof:not(:focus-within) {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 55rem;
-  }
-}
-
-.hb-product-caption {
-  margin-block: -0.5rem 1.125rem;
-  color: var(--hb-soft);
-  line-height: 1.5;
   word-break: keep-all;
 }
 
-/* 폰: 가로로 넘기는 한 줄(scroll-snap). 화면 끝까지 흘러 넘겨 볼 수 있다는 것이 보인다. */
-.reference-dashboard .hb-product-steps {
-  display: flex;
-  gap: 0.875rem;
-  margin: 0 calc(-1 * var(--hb-gutter)) clamp(2rem, 4vw, 3.25rem);
-  padding: 0 var(--hb-gutter) 0.5rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--hb-gutter);
+/* 장면 컷: 사선 거터로 잘린 큰 그림. 컷 전체가 누르는 자리다. */
+.home-cuts__list {
+  display: grid;
+  margin: 0;
+  padding: var(--home-gutter) 0 0;
   list-style: none;
 }
 
-.hb-product-step {
-  display: grid;
-  flex: 0 0 auto;
-  inline-size: min(84vw, 22rem);
-  min-inline-size: 0;
-  scroll-snap-align: start;
-}
-
-.hb-product-demo {
-  display: grid;
-  grid-template-rows: auto auto;
-  align-content: start;
-  gap: 0.625rem;
-  min-inline-size: 0;
-  inline-size: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0.875rem;
-  background: transparent;
-  color: var(--hb-on);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.hb-product-demo:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: -3px;
-}
-
-.hb-product-play {
-  position: absolute;
-  inset-inline-end: 0.625rem;
-  inset-block-end: 0.625rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--hb-shade);
-  border-radius: 2rem;
-  background: var(--hb-on);
-  color: var(--hb-shade);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.hb-product-demo:is(:focus-visible, :hover) .hb-product-shot {
-  border-color: var(--hb-on);
-}
-
-.hb-product-demo:is(:focus-visible, :hover) .hb-product-step-label strong {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hb-proof:not([data-reveal="static"]) .hb-product-play { transition: translate 180ms var(--hb-ease); }
-  .hb-proof:not([data-reveal="static"]) .hb-product-demo:hover .hb-product-play { translate: 0 -0.1875rem; }
-}
-
-/* 조각 상자의 크기는 상자(비율·그리드 높이)가 정하고, 그림은 그 상자를 빈틈없이 덮는다.
-   그림을 흐름에서 빼야 그리드가 늘린 큰 조각 높이까지 채우고 object-position도 듣는다. */
-.hb-product-shot {
+.home-cut {
+  --tl: 0px;
+  --tr: 0px;
+  --bl: 100%;
+  --br: 100%;
   position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 1px solid var(--hb-faint);
-  border-radius: 0.875rem;
-  background: var(--hb-raise);
+  block-size: clamp(22rem, 64svh, 40rem);
+  margin-block-start: calc(var(--home-gutter) - var(--home-slant));
+  clip-path: polygon(0 var(--tl), 100% var(--tr), 100% var(--br), 0 var(--bl));
 }
 
-/* 홈 공용 규칙(.creator-home … img { block-size: auto })보다 앞서야 그림이 상자 높이를 받는다. */
-.reference-dashboard .hb-product-step .hb-product-shot > img {
+.home-cut:first-child { margin-block-start: 0; }
+.home-cut[data-top="rise"] { --tl: var(--home-slant); --tr: 0px; }
+.home-cut[data-top="fall"] { --tl: 0px; --tr: var(--home-slant); }
+.home-cut[data-bottom="rise"] { --bl: 100%; --br: calc(100% - var(--home-slant)); }
+.home-cut[data-bottom="fall"] { --bl: calc(100% - var(--home-slant)); --br: 100%; }
+.home-cut:last-child { --bl: 100%; --br: 100%; }
+
+.home-cut__link {
   position: absolute;
   inset: 0;
   display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: 0% 0%;
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hb-product-step-label {
+.home-cut__scene {
+  position: absolute;
+  inset: -8% 0;
+  display: block;
+  transition: transform 260ms var(--ease-out-expo);
+}
+
+.home-cut__tag {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(var(--home-slant) + 1rem);
+  inset-inline-start: 1rem;
+  transition: transform 160ms var(--ease-out-expo), box-shadow 160ms var(--ease-out-expo);
+}
+
+.home-cut:nth-child(even) .home-cut__tag { inset-inline: auto 1rem; }
+.home-cut[data-cut="draw"] .home-cut__tag { inset-block: calc(var(--home-slant) * 0.5 + 1rem) auto; }
+.home-cut:last-child .home-cut__tag { inset-block-end: 1.25rem; }
+
+.home-cut__link:active .home-cut__tag { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 var(--color-scrim); transition-duration: 60ms; }
+.home-cut__link:focus-visible { outline: none; }
+.home-cut__link:focus-visible .home-cut__tag { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+
+/* 스크롤에 붙어 그림이 조금 움직인다. 지원하지 않거나 움직임을 줄이면 정지. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-cuts[data-home-motion="on"] .home-cut__scene {
+      animation: home-cut-drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@keyframes home-cut-drift {
+  from { transform: translate3d(0, -5%, 0); }
+  to { transform: translate3d(0, 5%, 0); }
+}
+
+/* 바로 그려 보는 칸 */
+.home-try {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(2.5rem, 8vw, 4.5rem) max(1rem, env(safe-area-inset-right)) clamp(2.5rem, 8vw, 4.5rem) max(1rem, env(safe-area-inset-left));
+  scroll-margin-block-start: calc(var(--site-header-height, 60px) + 0.5rem);
+}
+
+.home-try__tag { margin: 0; transform: rotate(-1.5deg); }
+.home-try__stage { inline-size: 100%; min-inline-size: 0; }
+.home-try__placeholder { aspect-ratio: 4 / 3; border: 2px solid var(--color-line-strong); background: var(--color-raised); }
+
+/* 마지막 컷: 노을과 단추 하나 */
+.home-finale {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  block-size: clamp(26rem, 78svh, 44rem);
+  background: var(--color-scrim);
+}
+
+.home-finale .home-finale__scene { position: absolute; inset: 0; z-index: 0; }
+
+.home-finale__narration {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  transform: rotate(-1.2deg);
+}
+
+.home-finale__title { margin: 0; font: inherit; }
+
+.home-finale__dock {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--hb-on);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  word-break: keep-all;
 }
 
-.hb-product-step-label > svg {
-  flex: none;
-  color: var(--hb-soft);
-}
+.home-finale__start { flex: 1 1 auto; min-block-size: 3.5rem; }
 
-/* 넓은 화면: 큰 조각 하나(원고 그리기)와 작은 조각 둘의 비대칭 배치. */
-@media (min-width: 768px) {
-  .reference-dashboard .hb-product-steps {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    margin-inline: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  .hb-product-step { inline-size: auto; }
-  .hb-product-step[data-home-product-step="draw"] {
-    grid-row: 1 / span 2;
-  }
-  .hb-product-step[data-home-product-step="draw"] .hb-product-demo {
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-content: stretch;
-  }
-  .hb-product-step[data-home-product-step="draw"] .hb-product-shot { aspect-ratio: auto; min-block-size: 18rem; }
-  .hb-product-step:not([data-home-product-step="draw"]) .hb-product-shot { aspect-ratio: 16 / 10; }
-}
-
-.reference-dashboard .hb-proof-list {
-  display: grid;
-  gap: 0.875rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hb-proof-item {
-  --proof-pigment: var(--hb-pigment-draw);
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  padding: clamp(1.1rem, 2.2vw, 1.45rem);
-  border-radius: 1rem;
-  border: 1px solid color-mix(in oklch, var(--proof-pigment) 28%, var(--hb-faint));
-  border-block-start: 3px solid var(--proof-pigment);
-  background: var(--hb-raise);
-  box-shadow: var(--elevation-1, 0 0.25rem 0.75rem color-mix(in oklch, var(--hb-on) 7%, transparent));
-  transition:
-    transform 190ms var(--hb-ease),
-    border-color 150ms ease,
-    box-shadow 190ms var(--hb-ease);
-}
-
-.hb-proof-item[data-proof="browser"] { --proof-pigment: var(--hb-pigment-draw); }
-.hb-proof-item[data-proof="local"] { --proof-pigment: var(--hb-pigment-together); }
-.hb-proof-item[data-proof="psd"] { --proof-pigment: var(--hb-pigment-cobalt); }
-
-.hb-proof-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.hb-proof-emblem {
-  display: grid;
-  place-items: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: 0.875rem;
-  border: 1px solid color-mix(in oklch, var(--proof-pigment) 42%, transparent);
-  background: color-mix(in oklch, var(--proof-pigment) 15%, var(--hb-shade));
-  box-shadow: inset 0 1px 0 oklch(0.98 0.006 82 / 0.16);
-}
-
-.hb-proof-emblem-ring {
-  display: grid;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: 0.625rem;
-  border: 1px solid color-mix(in oklch, var(--proof-pigment) 34%, transparent);
-  background: color-mix(in oklch, var(--proof-pigment) 10%, var(--hb-raise));
-}
-
-.hb-proof-icon {
-  color: var(--proof-pigment);
-}
-
-.hb-proof-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--proof-pigment) 38%, transparent);
-  background: color-mix(in oklch, var(--proof-pigment) 12%, var(--hb-shade));
-  color: var(--hb-on);
-  font-family: var(--font-display, ui-monospace, monospace);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.hb-proof-item > strong {
-  font-size: clamp(1.15rem, 1.35vw + 0.65rem, 1.45rem);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-  word-break: keep-all;
-}
-
-.hb-proof-line {
-  color: var(--hb-soft);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-
-@media (min-width: 1024px) {
-  .reference-dashboard .hb-proof-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-  }
-}
-
-/* ---------- D. 마지막 한 번 더 (에디토리얼 피날레) ---------- */
-.hb-finale {
-  isolation: isolate;
-  display: grid;
-  min-block-size: clamp(22rem, 60vw, 32rem);
-  align-items: end;
-  margin-block-start: clamp(2.75rem, 7vw, 6rem);
-  padding: clamp(1.75rem, 5vw, 4rem);
-  padding-block-start: calc(15rem + clamp(1rem, 4vw, 2rem));
-  overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid var(--hb-faint);
-  background: var(--hb-shade);
-}
-
-.hb-finale-art { position: absolute; inset: 0 0 auto; z-index: -1; block-size: 16rem; }
-.hb-finale-art picture,
-.reference-dashboard .hb-finale-art picture > img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: 50% 35%;
-}
-.hb-finale-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 52%, var(--hb-shade) 100%);
-}
-
-@media (min-width: 768px) {
-  .hb-finale { padding-block-start: clamp(1.75rem, 5vw, 4rem); }
-  .hb-finale-art { inset: 0 0 0 auto; inline-size: 52%; block-size: auto; }
-  /* 리마스터 16:9 WebP 아트워크가 우측 절반을 선명하게 채우고 왼쪽 텍스트 영역과 부드럽게 이어진다. */
-  .reference-dashboard .hb-finale-art picture > img { object-position: 50% 45%; }
-  .hb-finale-art::after { background: linear-gradient(to right, var(--hb-shade) 0%, transparent 24%); }
-  .hb-finale .hb-finale-copy { max-inline-size: 48%; }
-}
-
-.hb-finale-copy { display: grid; gap: 1.5rem; max-inline-size: 40rem; }
-.reference-dashboard .hb-title--finale { font-size: clamp(2.25rem, 6vw + 0.6rem, 4.5rem); }
-
-.hb-finale-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.625rem 1.25rem;
-}
-
-.reference-dashboard .hb-finale-start {
-  display: inline-flex;
-  flex: 1 1 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  min-block-size: 3.5rem;
-  padding-inline: 1.85rem;
-  border-radius: var(--site-control-radius, 0.625rem);
-  border: 1px solid transparent;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: 1.125rem;
-  font-weight: 700;
-  touch-action: manipulation;
-  transition:
-    scale 120ms var(--hb-ease),
-    translate 160ms var(--hb-ease),
-    background-color 140ms ease;
-}
-
-.hb-finale-start:active { scale: 0.97; }
-.hb-finale-start > svg { transition: translate 200ms var(--hb-ease); }
-
-.reference-dashboard .hb-finale-next {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  margin-inline: 0;
-  color: var(--hb-on);
-  font-size: 1rem;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklch, var(--hb-on) 42%, transparent);
-  text-underline-offset: 0.3125rem;
-}
-
-.hb-finale-start:focus-visible,
-.hb-finale-next:focus-visible {
-  outline: 2px solid var(--hb-on);
-  outline-offset: 3px;
-}
-
-@media (min-width: 768px) {
-  .reference-dashboard .hb-finale-start { flex: 0 0 auto; }
+.home-finale__more {
+  flex: 0 0 auto;
+  border: 2px solid var(--color-scrim);
+  background: var(--color-on-scrim);
+  color: var(--color-scrim);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .reference-dashboard .hb-finale-start:hover {
-    background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent));
-  }
-  .hb-finale-start:hover > svg { translate: 3px 0; }
-  .hb-finale-next:hover { text-decoration-color: var(--hb-on); }
+  .home-cut__link:hover .home-cut__tag { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 0 var(--color-scrim); }
+  .home-cut__link:hover .home-cut__scene { transform: scale(1.02); }
 }
 
-@media (max-width: 639px) {
-  .hb-band {
-    padding-block: 2rem 0;
-  }
-  .hb-head {
-    gap: 0.5rem;
-    margin-block-end: 1rem;
-  }
-  .hb-start-grid { gap: 0.75rem; }
-  .hb-finale {
-    margin-block-start: 2rem;
-    padding: 1.25rem;
-    padding-block-start: 14.5rem;
-  }
-  .hb-finale-copy {
-    gap: 1rem;
-  }
-  .hb-finale-actions {
-    gap: 0.5rem;
-  }
+@media (min-width: 48rem) {
+  .home-cut { block-size: clamp(26rem, 74svh, 46rem); }
+  .home-cut__tag { inset-inline-start: clamp(1.5rem, 6vw, 6rem); padding: 0.5rem 1.25rem 0.5625rem; box-shadow: 6px 6px 0 0 var(--color-scrim); }
+  .home-cut:nth-child(even) .home-cut__tag { inset-inline: auto clamp(1.5rem, 6vw, 6rem); }
+  .home-try { justify-items: center; }
+  .home-try__tag { justify-self: center; }
+  .home-try__stage { max-inline-size: min(52rem, calc((100svh - var(--site-header-height, 60px) - 16rem) * 4 / 3)); }
+  .home-finale__narration { inset-block-start: auto; inset-block-end: 7.5rem; inset-inline-start: clamp(1.5rem, 6vw, 6rem); }
+  .home-finale__dock { inset-inline: clamp(1.5rem, 6vw, 6rem) auto; inset-block-end: 2.5rem; inline-size: min(24rem, 40vw); }
 }
 
-/* ---------- 움직임 줄이기: 리빌 없이 끝 상태, 누름·호버 변형 없음 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .hb-band .hb-line > span,
-  .hb-band .hb-rise { opacity: 1; translate: none; transition: none; }
-  .hb-start-card,
-  .hb-start-art img,
-  .hb-start-arrow,
-  .hb-proof-item,
-  .hb-finale-start,
-  .hb-finale-start > svg { transition: none; translate: none; transform: none; }
-  .hb-start-card:active,
-  .hb-finale-start:active { scale: none; }
+  .home-cut__scene,
+  .home-cut__tag { transition: none; animation: none; }
 }
-
-:root[data-design-theme="contrast"] .hb-start-card,
-:root[data-design-theme="contrast"] .hb-proof-item,
-:root[data-design-theme="contrast"] .hb-product-shot,
-:root[data-design-theme="contrast"] .hb-finale { border-color: var(--hb-on); box-shadow: none; }
 
 @media (forced-colors: active) {
-  .hb-try-stage,
-  .hb-start-card,
-  .hb-product-shot,
-  .hb-product-play,
-  .hb-proof-item,
-  .hb-proof-emblem,
-  .hb-proof-chip,
-  .hb-start-badge,
-  .hb-finale,
-  .hb-finale-start { border: 1px solid CanvasText; box-shadow: none; }
-  .hb-start-art::after,
-  .hb-finale-art::after { background: none; }
+  .home-cut__tag,
+  .home-try__tag,
+  .home-finale__narration { border-color: CanvasText; background: Canvas; color: CanvasText; }
 }
+
+/* 제목 색은 둘레의 제목 규칙과 무관하게 원고 먹으로 고정한다. */
+.home-story :is(.home-try__tag, .home-finale__title) { color: var(--color-scrim); }

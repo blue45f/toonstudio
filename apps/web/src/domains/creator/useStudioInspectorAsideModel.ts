@@ -6,7 +6,7 @@ import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
   studioSubToolPaletteCategoryIdForBrushId,
 } from "./brush/studio-sub-tool-palette-data";
-import { STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT } from "./layer/studio-layer-border-effect";
+import { STUDIO_LAYER_BORDER_EFFECT_OPEN_EVENT } from "./layer/studio-layer-border-effect-events";
 import { summarizeStudioRasterPreparationSources } from "./render/studio-raster-edit-preparation";
 import {
   resolveStudioRasterToolAvailability,

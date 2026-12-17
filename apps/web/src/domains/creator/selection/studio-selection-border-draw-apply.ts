@@ -4,6 +4,7 @@
  * 자연 크기로 덮임 정도를 Worker 에서 계산해 색을 입혀 원본 위에 한 번 덧그린 뒤, 최신 모델로 대상·src·선택이
  * 그대로인지와 편집 가능 여부(AI 레이어 편집과 같은 대상 검사)를 다시 확인하고 commit 한 번으로 바꾼다(실행 취소
  * 한 번). 반영 뒤에는 ⌘Z 가 선택 이력이 아니라 문서 이력으로 가게 선택 이력을 새로 만들되 선택은 그대로 둔다.
+ * 같은 경로로 선택 범위의 안쪽 플래시(경계에서 안쪽으로 뻗는 선)도 굽는다. `kind` 가 없는 요청은 테두리다.
  */
 import {
   hasStudioSelectionBorderCoverage,
@@ -15,7 +16,8 @@ import {
 import { inspectStudioFreeLayerEditTarget } from "../ai/studio-free-image-layer-edit-target";
 import { isSelectionUsable } from "../studio-selection-tools";
 
-import type { StudioSelectionBorderDrawWorkerRequest } from "./studio-selection-border-draw-worker-protocol";
+import type { StudioSelectionDrawWorkerRequest } from "./studio-selection-border-draw-worker-protocol";
+import type { StudioSelectionInnerFlashOptions } from "./studio-selection-inner-flash-options";
 import type { El } from "../studio-element-model";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
@@ -42,15 +44,28 @@ export interface StudioSelectionBorderDrawImage {
 
 export interface StudioSelectionBorderDrawIo<Image extends StudioSelectionBorderDrawImage> {
   loadImage(src: string, signal: AbortSignal): Promise<Image>;
-  coverage(request: StudioSelectionBorderDrawWorkerRequest, signal: AbortSignal): Promise<Uint8ClampedArray>;
+  coverage(request: StudioSelectionDrawWorkerRequest, signal: AbortSignal): Promise<Uint8ClampedArray>;
   /** 원본 위에 덧그림 RGBA 를 얹어 PNG data URL 로 굽는다. */
   compose(image: Image, overlay: Uint8ClampedArray<ArrayBuffer>, signal: AbortSignal): Promise<string>;
   resolveColor(color: string): StudioSelectionBorderDrawColor | null;
 }
 
-export interface StudioSelectionBorderDrawRequest extends StudioSelectionBorderDrawOptions {
+export interface StudioSelectionBorderLineDrawRequest extends StudioSelectionBorderDrawOptions {
   /** 칠할 색(CSS 색, 보통 현재 색 `#rrggbb`). */
   readonly color: string;
+}
+
+export interface StudioSelectionInnerFlashDrawRequest {
+  readonly kind: "inner-flash";
+  /** 칠할 색(CSS 색, 보통 현재 색 `#rrggbb`). */
+  readonly color: string;
+  readonly flash: StudioSelectionInnerFlashOptions;
+}
+
+export type StudioSelectionBorderDrawRequest = StudioSelectionBorderLineDrawRequest | StudioSelectionInnerFlashDrawRequest;
+
+export function isStudioSelectionInnerFlashDrawRequest(request: StudioSelectionBorderDrawRequest): request is StudioSelectionInnerFlashDrawRequest {
+  return "kind" in request && request.kind === "inner-flash";
 }
 
 type ImageLayer = Extract<El, { type: "image" }>;
@@ -85,7 +100,15 @@ export async function drawStudioSelectionBorder<Image extends StudioSelectionBor
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     if (!(width >= 1 && height >= 1)) return "failed";
-    const coverage = await io.coverage({
+    const coverage = await io.coverage(isStudioSelectionInnerFlashDrawRequest(request) ? {
+      kind: "inner-flash",
+      width,
+      height,
+      flash: request.flash,
+      selection,
+      flipX: element.flipped === true,
+      flipY: element.flippedY === true,
+    } : {
       width,
       height,
       widthPx: request.widthPx,

@@ -38,7 +38,7 @@ CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
 ```
 
 검증은 `/api/health/live`, `/api/health/ready`, JSON 계약, redirect 부재와 `x-vercel-id` 부재를 확인한다.
-무료 티어 인스턴스는 30분 무요청 시 절전 후 cold start가 있을 수 있으므로 timeout은 이를 허용하지만 readiness 실패를 성공으로 취급하지 않는다.
+현재 API는 Standard always-on이라 절전 복귀 503을 정상으로 보지 않는다. Free 플랜 전환은 인프라 지도 8절의 목표(target)로만 남아 있다. readiness 실패를 성공으로 취급하지 않는다.
 
 5. Cloudflare 정적 배포를 dry-run한 다음 검토된 Core origin으로 한 번만 배포한다.
 
@@ -63,7 +63,7 @@ pnpm run cloudflare:static:deploy
 - 현행 Core API는 서울 onpod `toonstudio-api`이며 build/start에서 migration이나 `drizzle-kit push`를 실행하지 않는다.
 - 로컬 마스터 비밀 사본은 `.env.infrastructure.local`에 두며 터미널, PR, 로그, GitHub summary에 출력하지 않는다.
 - `render.yaml`의 `toonspectrum-core-api`는 2026-10-23 삭제된 퇴역 Blueprint 기록이며, 재배포·폴백·롤백 대상으로 사용하지 않는다.
-- 무료 인스턴스의 cold start와 메모리 한도는 운영 등급 제약이다. SLA나 상위 플랜 전환이 필요할 때만 별도 비용 승인을 받는다.
+- 현재 API는 Standard always-on이라 절전 복귀 503을 정상으로 보지 않는다. Free 플랜 전환은 인프라 지도 8절의 목표(target)로만 남아 있다. SLA나 상위 플랜 전환이 필요할 때만 별도 비용 승인을 받는다.
 
 ## Cloudflare 경계
 

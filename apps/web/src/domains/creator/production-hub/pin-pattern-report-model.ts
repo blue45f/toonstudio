@@ -17,7 +17,6 @@ import {
   MANUSCRIPT_PIN_URGENT_PREFIX,
   resolvePinStatusFromThread,
   stripManuscriptPinUrgentPrefix,
-  type ManuscriptPinFeedbackPin,
   type ManuscriptPinStatus,
 } from "./manuscript-pin-feedback-model";
 import type { BilingualLabel } from "./production-labels";
@@ -190,20 +189,6 @@ export function pinPatternSourcesFromDocument(document: StudioCommentsDocument):
 }
 
 /** 화면 표시용 핀 목록(페이지 단위 파생)을 집계 입력으로 변환한다. */
-export function pinPatternSourcesFromFeedbackPins(
-  pins: readonly ManuscriptPinFeedbackPin[],
-  pageId: string | null,
-): PinPatternSourcePin[] {
-  return pins.map((pin) => ({
-    threadId: pin.threadId ?? pin.id,
-    pageId,
-    body: stripManuscriptPinUrgentPrefix(pin.body),
-    status: pin.status,
-    wasUrgent: pin.status === "urgent" || pin.body.startsWith(MANUSCRIPT_PIN_URGENT_PREFIX),
-    createdAt: pin.createdAt,
-  }));
-}
-
 /* ------------------------------------------------------------------ */
 /* 패턴 리포트                                                         */
 /* ------------------------------------------------------------------ */

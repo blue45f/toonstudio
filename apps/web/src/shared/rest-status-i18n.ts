@@ -7,7 +7,7 @@
  * placeholder는 대상이 아니며 로딩·실패·빈 상태 문구만 다룬다.
  *
  * 진입 그래프(앱 셸·Studio 첫 청크) 소비 파일이 쓰는 키 4개와 해석 헬퍼는 `./rest-status-i18n-core` 로 옮겼다.
- * 이 모듈은 지연 표면 전용 키 43개만 등록하고 코어를 함께 불러오므로, 지연 소비 파일의 import 경로와 호출은
+ * 이 모듈은 지연 표면 전용 키 45개만 등록하고 코어를 함께 불러오므로, 지연 소비 파일의 import 경로와 호출은
  * 그대로다. 진입 그래프에 닿는 파일에서는 이 모듈 대신 코어를 import 한다.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
@@ -35,6 +35,8 @@ registerI18nLocaleEntries("ko", {
   "rest.status.comparePicker.searching": "검색 중",
   "rest.status.comparePicker.noResults": "결과 없음",
   "rest.status.comparePicker.searchPrompt": "비교할 작품을 검색하세요",
+  "rest.status.comparePicker.searchFailed": "검색하지 못했어요",
+  "rest.status.comparePicker.retry": "다시 시도",
   "rest.status.library.emptyShelf": "아직 담은 작품이 없어요",
   "rest.status.library.emptyRated": "평가한 작품이 없어요",
   "rest.status.library.emptySubscriptions": "구독한 연재가 없어요",
@@ -82,6 +84,8 @@ registerI18nLocaleEntries("en", {
   "rest.status.comparePicker.searching": "Searching",
   "rest.status.comparePicker.noResults": "No results",
   "rest.status.comparePicker.searchPrompt": "Search for a title to compare",
+  "rest.status.comparePicker.searchFailed": "Search failed",
+  "rest.status.comparePicker.retry": "Retry",
   "rest.status.library.emptyShelf": "No saved titles yet",
   "rest.status.library.emptyRated": "No rated titles yet",
   "rest.status.library.emptySubscriptions": "No subscribed series yet",

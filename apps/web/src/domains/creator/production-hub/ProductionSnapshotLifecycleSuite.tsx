@@ -17,6 +17,8 @@ import {
   type TextProcessBlockItem,
   type WorkerContributionSplitMode,
 } from "./production-snapshot-lifecycle-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const DIFF_BADGE_LABELS: Readonly<Record<SnapshotPageDiffBadge, { readonly label: string; readonly bg: string; readonly color: string }>> = {
   new: { label: "신규 등록", bg: "#dcfce7", color: "#166534" },
@@ -182,7 +184,7 @@ export function ProductionSnapshotLifecycleSuite() {
 
   return (
     <section
-      aria-label="버전 라이프사이클, 페이지 5종 배지 인스펙터, 2단계 마감, 텍스트 블록 Diff"
+      aria-label={hubText("버전 라이프사이클, 페이지 5종 배지 인스펙터, 2단계 마감, 텍스트 블록 Diff")}
       data-testid="production-snapshot-lifecycle-suite"
       style={{
         display: "grid",
@@ -359,12 +361,12 @@ export function ProductionSnapshotLifecycleSuite() {
             소요 작업 시간(h):
             <input
               type="number"
-              aria-label="소요 작업 시간"
+              aria-label={hubText("소요 작업 시간")}
               min={1}
               max={240}
               value={workDurationHours}
               onChange={(e) => setWorkDurationHours(Math.max(1, Number(e.target.value) || 1))}
-              style={{ width: "4rem", padding: "0.18rem 0.35rem", fontSize: "0.76rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "4rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
           <span data-testid="derived-process-start-readout" style={{ fontSize: "0.75rem", color: "#475569" }}>
@@ -390,10 +392,10 @@ export function ProductionSnapshotLifecycleSuite() {
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             마감 시 미해결 공개 피드백:
             <select
-              aria-label="마감 시 미해결 공개 피드백 처리"
+              aria-label={hubText("마감 시 미해결 공개 피드백 처리")}
               value={openFeedbackAction}
               onChange={(e) => setOpenFeedbackAction(e.target.value as OpenFeedbackFinalizeAction)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="complete-all">미해결 피드백 일괄 완료 처리</option>
               <option value="keep-open">미해결 상태로 유지</option>
@@ -403,11 +405,11 @@ export function ProductionSnapshotLifecycleSuite() {
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             기여도 배분 방식:
             <select
-              aria-label="작업자 기여도 배분 방식"
+              aria-label={hubText("작업자 기여도 배분 방식")}
               data-testid="worker-contribution-split-select"
               value={splitMode}
               onChange={(e) => setSplitMode(e.target.value as WorkerContributionSplitMode)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="time-proportional">시간 비율 배분 (합계 100%)</option>
               <option value="equal">인원 균등 배분 (합계 100%)</option>
@@ -462,11 +464,11 @@ export function ProductionSnapshotLifecycleSuite() {
               총 컷 수 직접 지정:
               <input
                 type="number"
-                aria-label="총 컷 수 수동 오버라이드"
-                placeholder="자동 합산"
+                aria-label={hubText("총 컷 수 수동 오버라이드")}
+                placeholder={hubText("자동 합산")}
                 value={manualTotalCuts}
                 onChange={(e) => setManualTotalCuts(e.target.value)}
-                style={{ width: "4.5rem", padding: "0.15rem 0.3rem", fontSize: "0.75rem" }}
+                className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.15rem 0.3rem" }}
               />
             </label>
           </div>
@@ -516,12 +518,12 @@ export function ProductionSnapshotLifecycleSuite() {
                   컷 수:
                   <input
                     type="number"
-                    aria-label={`${page.pageNumber}페이지 컷 수`}
+                    aria-label={formatI18nTemplate(hubText("{v0}페이지 컷 수"), { v0: page.pageNumber })}
                     min={0}
                     max={100}
                     value={page.cutCount}
                     onChange={(e) => handlePageCutChange(page.pageNumber, Number(e.target.value) || 0)}
-                    style={{ width: "3.5rem", padding: "0.12rem 0.3rem", fontSize: "0.75rem" }}
+                    className="min-h-11 text-base lg:text-xs" style={{ width: "3.5rem", padding: "0.12rem 0.3rem" }}
                   />
                 </label>
               </div>
@@ -543,7 +545,7 @@ export function ProductionSnapshotLifecycleSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
           <strong style={{ fontSize: "0.84rem" }}>텍스트 공정 블록 딥링크 &amp; 버전 간 나란히 Diff 비교</strong>
-          <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             <input
               type="checkbox"
               checked={showBlankPlaceholders}
@@ -554,7 +556,7 @@ export function ProductionSnapshotLifecycleSuite() {
         </div>
 
         {copiedBlockLink && (
-          <p data-testid="copied-block-deeplink-readout" style={{ margin: 0, fontSize: "0.75rem", color: "#0369a1" }}>
+          <p data-testid="copied-block-deeplink-readout" style={{ margin: 0, color: "#0369a1" }}>
             복사된 블록 URL: <code>{copiedBlockLink}</code>
           </p>
         )}
@@ -613,7 +615,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 type="button"
                 data-testid={`copy-block-url-${row.right?.blockId ?? row.left?.blockId ?? row.rowIndex}`}
                 onClick={() => handleCopyBlockUrl(row.right?.blockId ?? row.left?.blockId ?? `row-${row.rowIndex}`)}
-                style={{ padding: "0.18rem 0.45rem", fontSize: "0.75rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
+                style={{ padding: "0.18rem 0.45rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
               >
                 블록 URL 복사
               </button>

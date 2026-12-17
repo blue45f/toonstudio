@@ -27,7 +27,7 @@ import {
   useState,
 } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./process-compare.css";
 import {
@@ -142,22 +142,22 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
   const poolCounts = useMemo(() => countProcessCompareItemsBySourceKind(poolItems), [poolItems]);
 
   const addFiles = useCallback((files: readonly File[]) => {
+    // 일부만 읽혀도 성공으로 덮지 않는다. 전부 끝난 뒤 실패를 알린다.
+    let pending = files.length; let failed = 0;
+    const settle = (ok: boolean) => { if (!ok) failed += 1; pending -= 1;
+      if (pending === 0) setPoolError(failed === 0 ? null : bt("일부 파일을 넣지 못했어요. 이미지 파일인지 확인하고 다시 시도해 주세요.", "Some files could not be added. Check they are images and try again.")); };
     for (const file of files) {
-      if (!file.type.startsWith("image/")) continue;
+      if (!file.type.startsWith("image/")) { settle(false); continue; }
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result !== "string") return;
+        if (typeof reader.result !== "string") { settle(false); return; }
         const dataUrl: string = reader.result;
         setAddedItems((prev) => mergeProcessCompareItems(prev, [buildExternalCompareItem({
-          assetId: externalCompareAssetIdForFile(file),
-          label: file.name,
-          imageUrl: dataUrl,
-          createdAt: file.lastModified > 0 ? new Date(file.lastModified).toISOString() : new Date().toISOString(),
-        })]));
-        setPoolError(null);
+          assetId: externalCompareAssetIdForFile(file), label: file.name, imageUrl: dataUrl,
+          createdAt: file.lastModified > 0 ? new Date(file.lastModified).toISOString() : new Date().toISOString() })]));
+        settle(true);
       };
-      reader.onerror = () => setPoolError(bt("파일을 읽지 못했어요. 다른 이미지를 시도해 주세요.", "Could not read that file. Try another image."));
-      reader.readAsDataURL(file);
+      reader.onerror = reader.onabort = () => settle(false); reader.readAsDataURL(file);
     }
   }, [bt]);
 
@@ -334,10 +334,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
     setSources(result.sources);
     setLayout(2);
     setMode("panes");
-    const text = bt(
-      `${label.ko}: ${result.current.processLabel} · ${result.current.revisionLabel} ↔ ${result.counterpart.processLabel} · ${result.counterpart.revisionLabel}`,
-      `${label.en}: ${result.current.processLabel} · ${result.current.revisionLabel} ↔ ${result.counterpart.processLabel} · ${result.counterpart.revisionLabel}`,
-    );
+    const text = formatI18nTemplate(bt("{v0}: {v1} · {v2} ↔ {v3} · {v4}", "{v0}: {v1} · {v2} ↔ {v3} · {v4}"), { v0: bt(label.ko, label.en), v1: String(result.current.processLabel), v2: String(result.current.revisionLabel), v3: String(result.counterpart.processLabel), v4: String(result.counterpart.revisionLabel) });
     setPresetMessage({ tone: "ok", text });
     setLiveMessage(text);
   }, [bt, poolItems, sources]);
@@ -421,7 +418,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
               type="file"
               accept="image/*"
               multiple
-              hidden
+              className="sr-only"
               aria-label={bt("외부 이미지 파일 추가", "Add external image files")}
               onChange={(event) => {
                 addFiles([...(event.target.files ?? [])]);
@@ -839,7 +836,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
                   step={0.01}
                   value={offset.dx}
                   onChange={(e) => setOffsets((prev) => setProcessComparePaneOffset(prev, key, { dx: Number(e.target.value), dy: offset.dy }))}
-                  aria-label={bt(`${index + 1}번 페인 가로 정렬 오프셋`, `Pane ${index + 1} horizontal alignment offset`)}
+                  aria-label={formatI18nTemplate(bt("{v0}번 페인 가로 정렬 오프셋", "Pane {v0} horizontal alignment offset"), { v0: String(index + 1) })}
                 />
               </label>
               <label>
@@ -851,7 +848,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
                   step={0.01}
                   value={offset.dy}
                   onChange={(e) => setOffsets((prev) => setProcessComparePaneOffset(prev, key, { dx: offset.dx, dy: Number(e.target.value) }))}
-                  aria-label={bt(`${index + 1}번 페인 세로 정렬 오프셋`, `Pane ${index + 1} vertical alignment offset`)}
+                  aria-label={formatI18nTemplate(bt("{v0}번 페인 세로 정렬 오프셋", "Pane {v0} vertical alignment offset"), { v0: String(index + 1) })}
                 />
               </label>
               <span className="pcv-align-val">{`${Math.round(offset.dx * 100)}%, ${Math.round(offset.dy * 100)}%`}</span>

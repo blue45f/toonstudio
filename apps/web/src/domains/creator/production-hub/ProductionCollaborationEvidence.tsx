@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   deriveProductionCollaborationEvidence,
@@ -52,24 +52,24 @@ const ACTION_COPY: Readonly<Record<CollaborationNextAction, { readonly title: Co
 function durationCopy(milliseconds: number, bt: Translate): string {
   const minutes = milliseconds / 60_000;
   if (minutes < 1) return bt("1분 미만", "Under 1 min");
-  if (minutes < 60) return bt(`${Math.round(minutes)}분`, `${Math.round(minutes)} min`);
+  if (minutes < 60) return formatI18nTemplate(bt("{v0}분", "{v0} min"), { v0: String(Math.round(minutes)) });
   const hours = Math.round(minutes / 6) / 10;
-  if (hours < 24) return bt(`${hours}시간`, `${hours} hr`);
+  if (hours < 24) return formatI18nTemplate(bt("{v0}시간", "{v0} hr"), { v0: hours });
   const days = Math.round(hours / 2.4) / 10;
-  return bt(`${days}일`, `${days} days`);
+  return formatI18nTemplate(bt("{v0}일", "{v0} day(s)"), { v0: days });
 }
 
 function EpisodeAction({ episode, bt }: { readonly episode: CollaborationEpisodeEvidence; readonly bt: Translate }) {
   const action = ACTION_COPY[episode.nextAction];
   const label = episode.episodeNumber === null ? episode.title ?? bt("회차 작업", "Episode work")
-    : bt(`${episode.episodeNumber}화`, `Episode ${episode.episodeNumber}`) + (episode.title ? ` · ${episode.title}` : "");
+    : formatI18nTemplate(bt("{v0}화", "Episode {v0}"), { v0: episode.episodeNumber }) + (episode.title ? ` · ${episode.title}` : "");
   return <article className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3 sm:p-4" aria-label={label}>
     <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere] [word-break:keep-all]">
         <p className="text-sm font-semibold text-fg-2">{label}</p>
         <h3 className="text-base font-bold text-fg">{bt(...action.title)}</h3>
         {episode.blockingQuestionCount > 0 ? <p className="text-sm text-fg-2">
-          {bt(`답변·해결을 확인할 질문 ${episode.blockingQuestionCount}개`, `${episode.blockingQuestionCount} questions need an answer or resolution`)}
+          {formatI18nTemplate(bt("답변·해결을 확인할 질문 {v0}개", "Questions needing an answer or resolution: {v0}"), { v0: episode.blockingQuestionCount })}
         </p> : null}
       </div>
       <Link to={episode.href} className={buttonClass({ variant: "outline", className: "min-h-11 shrink-0 whitespace-normal text-center" })}>
@@ -115,15 +115,15 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
     <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 [overflow-wrap:anywhere]">
       <div className="min-w-0 rounded-xl bg-panel p-3">
         <dt className="text-sm text-fg-2">{bt("연결된 팀원", "Connected members")}</dt>
-        <dd className="mt-1 text-xl font-bold text-fg">{metrics ? bt(`${metrics.activeAccountCount}명`, `${metrics.activeAccountCount} members`) : exampleValue}
+        <dd className="mt-1 text-xl font-bold text-fg">{metrics ? formatI18nTemplate(bt("{v0}명", "{v0} member(s)"), { v0: metrics.activeAccountCount }) : exampleValue}
           <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{bt("중복 계정·초대 중 제외", "Excludes duplicates and pending invites")}</span>
         </dd>
       </div>
       <div className="min-w-0 rounded-xl bg-panel p-3">
         <dt className="text-sm text-fg-2">{bt("승인 확인", "Confirmed approvals")}</dt>
-        <dd className="mt-1 text-xl font-bold text-fg">{metrics ? bt(`${metrics.approvedEpisodeCount}회차`, `${metrics.approvedEpisodeCount} episodes`) : exampleValue}
+        <dd className="mt-1 text-xl font-bold text-fg">{metrics ? formatI18nTemplate(bt("{v0}회차", "{v0} episode(s)"), { v0: metrics.approvedEpisodeCount }) : exampleValue}
           <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{metrics
-            ? bt(`현재 제출본 ${metrics.currentSubmissionCount}건 기준`, `Based on ${metrics.currentSubmissionCount} current submissions`)
+            ? formatI18nTemplate(bt("현재 제출본 {v0}건 기준", "Based on {v0} current submissions"), { v0: metrics.currentSubmissionCount })
             : bt("현재 제출본의 승인 기준", "Approval of current submissions")}</span>
         </dd>
       </div>
@@ -131,7 +131,7 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
         <dt className="text-sm text-fg-2">{bt("전달 → 수락", "Sent → accepted")}</dt>
         <dd className="mt-1 text-xl font-bold text-fg">{metrics ? <>
           <span aria-hidden="true">{metrics.sentHandoffCount} → {metrics.acceptedHandoffCount}</span>
-          <span className="sr-only">{bt(`전달 ${metrics.sentHandoffCount}건, 수락 ${metrics.acceptedHandoffCount}건`, `${metrics.sentHandoffCount} sent, ${metrics.acceptedHandoffCount} accepted`)}</span>
+          <span className="sr-only">{formatI18nTemplate(bt("전달 {v0}건, 수락 {v1}건", "{v0} sent, {v1} accepted"), { v0: metrics.sentHandoffCount, v1: metrics.acceptedHandoffCount })}</span>
         </> : exampleValue}
           <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{bt("현재 회차 인계 기록", "Current episode handoffs")}</span>
         </dd>
@@ -141,13 +141,10 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
       <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0 space-y-1">
         <p>{bt("제출 → 최근 검수 결정", "Submission → latest review decision")} · <strong className="font-semibold text-fg">
-          {timing?.medianMs != null ? bt(`중앙값 ${durationCopy(timing.medianMs, bt)}`, `Median ${durationCopy(timing.medianMs, bt)}`)
+          {timing?.medianMs != null ? formatI18nTemplate(bt("중앙값 {v0}", "Median {v0}"), { v0: String(durationCopy(timing.medianMs, bt)) })
             : evidence.isExample ? bt("예시 집계 제외", "Example excluded") : bt("확인 필요", "Needs verification")}
         </strong></p>
-        <p className="text-xs leading-5">{timing ? bt(
-          `측정 ${timing.sampleSize}건 · 결정 대기 ${timing.pendingCount}건 · 시각 확인 필요 ${timing.unavailableCount}건`,
-          `${timing.sampleSize} measured · ${timing.pendingCount} awaiting decisions · ${timing.unavailableCount} timestamps to verify`,
-        ) : bt("실제 프로젝트의 제출·검수 기록으로 측정해요.", "Measured from submissions and decisions in a real project.")}</p>
+        <p className="text-xs leading-5">{timing ? formatI18nTemplate(bt("측정 {v0}건 · 결정 대기 {v1}건 · 시각 확인 필요 {v2}건", "{v0} measured · {v1} awaiting decisions · {v2} timestamp(s) to verify"), { v0: timing.sampleSize, v1: timing.pendingCount, v2: timing.unavailableCount }) : bt("실제 프로젝트의 제출·검수 기록으로 측정해요.", "Measured from submissions and decisions in a real project.")}</p>
       </div>
     </div>
     {nextEpisode ? <EpisodeAction episode={nextEpisode} bt={bt} /> : <div className="space-y-2 rounded-xl border border-dashed border-line p-4">
@@ -160,7 +157,7 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
       <details className="group min-w-0 flex-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-sm font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-          {remainingEpisodes.length ? bt(`다른 회차 ${remainingEpisodes.length}개 · 집계 기준`, `${remainingEpisodes.length} more episodes · measurement details`) : bt("집계 기준 보기", "View measurement details")}
+          {remainingEpisodes.length ? formatI18nTemplate(bt("다른 회차 {v0}개 · 집계 기준", "{v0} more episodes · measurement details"), { v0: remainingEpisodes.length }) : bt("집계 기준 보기", "View measurement details")}
           <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-3 pt-2">
@@ -174,7 +171,7 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
       <div className="flex flex-wrap items-center gap-1">
         {evidence.isExample ? (
           <Link
-            to="/production#ai-collab-compare"
+            to="/compare/studio#ai-collab-compare"
             className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 justify-start whitespace-normal" })}
           >
             {bt("AI 도구와 협업·승인 비교", "Compare with AI tools")}

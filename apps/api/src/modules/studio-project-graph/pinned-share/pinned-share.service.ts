@@ -7,6 +7,7 @@ import { PRIVATE_OBJECT_STORAGE_PORT, type PrivateObjectStoragePort } from "../.
 import { PrivateSignedReadUrlSchema } from "../../../platform/adapters/private-object-storage/private-object-storage.contract";
 import { PinnedReviewShareRepository } from "./pinned-share.repository";
 import { failShare, PinnedShareError } from "./pinned-share-storage";
+import { renderPinnedShareWatermark } from "./pinned-share-watermark";
 
 export const PINNED_SHARE_FETCH = Symbol("PINNED_SHARE_FETCH");
 @Injectable()
@@ -24,6 +25,10 @@ export class PinnedReviewShareService {
       if (code === "expired" || code === "revoked" || code === "superseded") throw new GoneException(body);
       if (code === "conflict") throw new ConflictException(body);
       if (code === "quota") throw new HttpException(body, 429);
+      if (code === "protected-preview-unsupported") throw new BadRequestException({
+        code: body.code,
+        message: "보호 검수 링크의 선택 페이지를 워터마크 이미지로 만들 수 없어요. 크기 제한에 맞는 PNG·JPEG 또는 정적 WebP 원고로 다시 내보내 주세요.",
+      });
       if (code === "invalid-source") throw new BadRequestException(body);
       throw new ServiceUnavailableException(body);
     }
@@ -68,11 +73,26 @@ export class PinnedReviewShareService {
     if (received !== original.page.byteLength || requestSignal.aborted) return failShare("unavailable");
     const bytes = Buffer.concat(chunks);
     if (createHash("sha256").update(bytes).digest("hex") !== original.page.sha256) return failShare("unavailable");
-    // No signed URL or bytes escape before a second current ACL/revoke/approval check.
+    let protectedBytes: Buffer | undefined;
+    if (original.watermark || original.downloadBlocked) {
+      try {
+        protectedBytes = await renderPinnedShareWatermark({
+          bytes, mediaType: original.page.mediaType,
+          width: original.page.width, height: original.page.height,
+        });
+      } catch {
+        return failShare("unavailable");
+      }
+    }
+    // 변환과 저장소 읽기가 모두 끝난 뒤 현재 권한과 보호 정책을 재확인한다.
     const current = await this.repository.image(access, ordinal);
     if (intent === "download" && current.downloadBlocked) return failShare("forbidden");
     if (current.shareId !== original.shareId || canonicalJson(current.page) !== canonicalJson(original.page)
-      || canonicalJson(current.object) !== canonicalJson(original.object) || current.expiresAt <= Date.now()) return failShare("unavailable");
-    return { bytes, page: current.page };
+      || canonicalJson(current.object) !== canonicalJson(original.object) || current.expiresAt <= Date.now()
+      || current.watermark !== original.watermark || current.downloadBlocked !== original.downloadBlocked
+      || requestSignal.aborted) return failShare("unavailable");
+    return protectedBytes
+      ? { bytes: protectedBytes, page: { ...current.page, mediaType: "image/png" as const } }
+      : { bytes, page: current.page };
   }
 }

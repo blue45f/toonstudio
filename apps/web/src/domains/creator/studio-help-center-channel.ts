@@ -152,6 +152,11 @@ export function deferStudioCommandSearchAction(action: StudioCommandSearchDeferr
 
 export const subscribeStudioCommandSearchDeferredActions = deferredActionChannel.subscribe;
 
+/** 맡긴 이동이 아직 유효한지 본다(꺼내 가지 않는다). 모바일 시트가 이어 받을 호스트를 열지 정할 때 쓴다. */
+export function hasDeferredStudioCommandSearchAction(): boolean {
+  return deferredAction !== null && Date.now() - deferredAction.at <= DEFERRED_ACTION_TTL_MS;
+}
+
 export function takeDeferredStudioCommandSearchAction(): StudioCommandSearchDeferredAction | null {
   const pending = deferredAction;
   deferredAction = null;

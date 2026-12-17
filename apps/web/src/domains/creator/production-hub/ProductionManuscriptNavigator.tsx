@@ -27,6 +27,7 @@ import {
 } from "./production-manuscript-navigator-catalog";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
 import { productionManuscriptAttention } from "./production-manuscript-ux";
+import { hubText } from "./production-hub-text";
 
 export function Badge({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return <span className={cn("inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-bold", className)}>{children}</span>;
@@ -43,7 +44,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
   const previous = index > 0 ? processes[index - 1] : null;
   const next = index >= 0 && index < processes.length - 1 ? processes[index + 1] : null;
   const attention = productionManuscriptAttention(selected);
-  return <section className="rounded-2xl border border-line bg-card p-3 sm:p-4" aria-label="선택한 원고 공정">
+  return <section className="rounded-2xl border border-line bg-card p-3 sm:p-4" aria-label={hubText("선택한 원고 공정")}>
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +59,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
       <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"
-          aria-label="이전 공정"
+          aria-label={hubText("이전 공정")}
           disabled={!previous}
           onClick={() => previous && onSelect(previous, view)}
           data-manuscript-touch-target=""
@@ -84,7 +85,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
         </label>
         <button
           type="button"
-          aria-label="다음 공정"
+          aria-label={hubText("다음 공정")}
           disabled={!next}
           onClick={() => next && onSelect(next, view)}
           data-manuscript-touch-target=""

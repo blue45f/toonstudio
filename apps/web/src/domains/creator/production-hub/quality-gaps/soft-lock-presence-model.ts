@@ -92,7 +92,9 @@ export interface SoftLockDecision {
   readonly lock: SoftLock | null;
   /** 충돌 상대(기존 락 보유자). 충돌이 없으면 null. */
   readonly conflictingLock: SoftLock | null;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 function newLock(request: SoftLockRequest, settings: SoftLockPresenceSettings, reason?: string): SoftLock {
@@ -125,6 +127,7 @@ export function evaluateSoftLockRequest(
       lock: null,
       conflictingLock: null,
       detail: { ko: "소프트 락이 꺼져 있어 락을 걸지 않아요.", en: "Soft lock is off, so no lock is taken." },
+      detailValues: {},
     };
   }
   if (existing === null || existing.resourceId !== request.resourceId || !isSoftLockActive(existing, request.nowMs)) {
@@ -133,6 +136,7 @@ export function evaluateSoftLockRequest(
       lock: newLock(request, settings),
       conflictingLock: null,
       detail: { ko: "편집 락을 잡았어요.", en: "Edit lock acquired." },
+      detailValues: {},
     };
   }
   if (existing.holderId === request.userId) {
@@ -141,6 +145,7 @@ export function evaluateSoftLockRequest(
       lock: { ...existing, expiresAtMs: request.nowMs + settings.lockTtlMs },
       conflictingLock: null,
       detail: { ko: "편집 락을 갱신했어요.", en: "Edit lock renewed." },
+      detailValues: {},
     };
   }
   if (request.force === true) {
@@ -155,6 +160,7 @@ export function evaluateSoftLockRequest(
           ko: "강제 해제는 사유를 남기고 편집 권한이 있을 때만 할 수 있어요.",
           en: "Force release needs a reason and an editing role.",
         },
+        detailValues: {},
       };
     }
     return {
@@ -162,9 +168,10 @@ export function evaluateSoftLockRequest(
       lock: newLock(request, settings, reason),
       conflictingLock: existing,
       detail: {
-        ko: `${existing.holderName}의 락을 사유를 남기고 넘겨받았어요: ${reason}`,
-        en: `Took over ${existing.holderName}'s lock with a recorded reason: ${reason}`,
+        ko: "{holderName}의 락을 사유를 남기고 넘겨받았어요: {reason}",
+        en: "Took over {holderName}'s lock with a recorded reason: {reason}",
       },
+      detailValues: { holderName: existing.holderName, reason },
     };
   }
   return {
@@ -172,9 +179,10 @@ export function evaluateSoftLockRequest(
     lock: null,
     conflictingLock: existing,
     detail: {
-      ko: `${existing.holderName}이(가) 편집 중이에요. 끝나면 이어서 편집할 수 있어요.`,
-      en: `${existing.holderName} is editing. You can continue when they finish.`,
+      ko: "{holderName}이(가) 편집 중이에요. 끝나면 이어서 편집할 수 있어요.",
+      en: "{holderName} is editing. You can continue when they finish.",
     },
+    detailValues: { holderName: existing.holderName },
   };
 }
 
@@ -194,7 +202,9 @@ export type SoftLockReleaseOutcome =
 
 export interface SoftLockReleaseDecision {
   readonly outcome: SoftLockReleaseOutcome;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** 락 해제를 판정한다. 보유자 본인 해제가 원칙이고, 타인 해제는 강제 해제 규칙을 따른다. */
@@ -206,10 +216,15 @@ export function evaluateSoftLockRelease(
     return {
       outcome: "already-expired",
       detail: { ko: "이미 만료된 락이에요.", en: "The lock has already expired." },
+      detailValues: {},
     };
   }
   if (lock.holderId === request.userId) {
-    return { outcome: "released", detail: { ko: "편집 락을 풀었어요.", en: "Edit lock released." } };
+    return {
+      outcome: "released",
+      detail: { ko: "편집 락을 풀었어요.", en: "Edit lock released." },
+      detailValues: {},
+    };
   }
   if (request.force === true) {
     const reason = request.forceReason?.trim() ?? "";
@@ -218,9 +233,10 @@ export function evaluateSoftLockRelease(
       return {
         outcome: "released",
         detail: {
-          ko: `${lock.holderName}의 락을 사유를 남기고 풀었어요: ${reason}`,
-          en: `Released ${lock.holderName}'s lock with a recorded reason: ${reason}`,
+          ko: "{holderName}의 락을 사유를 남기고 풀었어요: {reason}",
+          en: "Released {holderName}'s lock with a recorded reason: {reason}",
         },
+        detailValues: { holderName: lock.holderName, reason },
       };
     }
     return {
@@ -229,14 +245,16 @@ export function evaluateSoftLockRelease(
         ko: "강제 해제는 사유를 남기고 편집 권한이 있을 때만 할 수 있어요.",
         en: "Force release needs a reason and an editing role.",
       },
+      detailValues: {},
     };
   }
   return {
     outcome: "not-holder",
     detail: {
-      ko: `${lock.holderName}의 락이라 본인만 풀 수 있어요.`,
-      en: `Only ${lock.holderName} can release this lock.`,
+      ko: "{holderName}의 락이라 본인만 풀 수 있어요.",
+      en: "Only {holderName} can release this lock.",
     },
+    detailValues: { holderName: lock.holderName },
   };
 }
 
@@ -300,7 +318,9 @@ export interface EditConflictWarning {
   readonly level: EditConflictLevel;
   /** 충돌 상대 이름 목록(중복 제거). */
   readonly conflictingNames: readonly string[];
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /**
@@ -344,9 +364,10 @@ export function evaluateEditConflict(input: {
       level: "warn",
       conflictingNames: [...names],
       detail: {
-        ko: `${joined}이(가) 같은 곳을 편집 중이에요. 동시에 고치면 덮어쓸 수 있어요.`,
-        en: `${joined} is editing the same place. Editing at once may overwrite changes.`,
+        ko: "{names}이(가) 같은 곳을 편집 중이에요. 동시에 고치면 덮어쓸 수 있어요.",
+        en: "Editing the same place: {names}. Editing at once may overwrite changes.",
       },
+      detailValues: { names: joined },
     };
   }
 
@@ -357,9 +378,10 @@ export function evaluateEditConflict(input: {
       level: "info",
       conflictingNames: [],
       detail: {
-        ko: `${watcherNames.join(" · ")}이(가) 보고 있어요.`,
-        en: `${watcherNames.join(" · ")} is viewing.`,
+        ko: "{names}이(가) 보고 있어요.",
+        en: "Viewing: {names}.",
       },
+      detailValues: { names: watcherNames.join(" · ") },
     };
   }
 
@@ -367,5 +389,6 @@ export function evaluateEditConflict(input: {
     level: "none",
     conflictingNames: [],
     detail: { ko: "겹치는 편집이 없어요.", en: "No overlapping editing." },
+    detailValues: {},
   };
 }

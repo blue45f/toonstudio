@@ -12,8 +12,10 @@
  * - 핀 할 일이 없으면 섹션 자체를 그리지 않는다(빈 껍데기 금지).
  *   로딩·에러는 호스트가 명시적으로 요청했을 때만 그린다.
  */
+import { useMemo, useState } from "react";
+
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import type { ProductionTask } from "../production-workflow/studio-production-workspace";
@@ -22,13 +24,16 @@ import {
   summarizePinTasks,
 } from "./pin-task-sync-model";
 
+// 항목마다 만들면 생성 비용이 그대로 렌더 비용이 된다(800개 실측 약 310ms).
+const DUE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+
+/** 한 번에 그리는 미해결 핀 수. 인계 분류 목록과 같은 20개 단위로 늘린다. */
+const PAGE_SIZE = 20;
+
 function formatDue(due: string): string | null {
   const timestamp = Date.parse(due);
   if (!Number.isFinite(timestamp)) return null;
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-  }).format(new Date(timestamp));
+  return new Intl.DateTimeFormat(getCurrentUiLocale(), DUE_FORMAT_OPTIONS).format(new Date(timestamp));
 }
 
 export interface PinTaskInboxSectionProps {
@@ -49,8 +54,14 @@ export function PinTaskInboxSection({
   onOpenTask,
 }: PinTaskInboxSectionProps) {
   const bt = useBilingual("PinTaskInboxSection");
-  const summary = summarizePinTasks(tasks);
-  const open = collectOpenPinTasks(tasks);
+  // 요약·목록 모두 정렬(localeCompare 포함)을 거친다. 작업 2,000개에서 정렬 한 번이
+  // 약 8ms라, 부모가 다시 그릴 때마다 반복하지 않도록 tasks 기준으로 묶어 둔다.
+  const { summary, open } = useMemo(
+    () => ({ summary: summarizePinTasks(tasks), open: collectOpenPinTasks(tasks) }),
+    [tasks],
+  );
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const shown = open.slice(0, visibleCount);
 
   if (loading) {
     return (
@@ -88,10 +99,7 @@ export function PinTaskInboxSection({
         <p className="text-sm font-semibold text-fg">{bt("미해결 검수 핀", "Open review pins")}</p>
         {summary.urgentOpenCount > 0 ? (
           <span className="text-xs font-bold text-fg-2">
-            {bt(
-              `필수 수정 핀 ${summary.urgentOpenCount}개가 승인을 막고 있어요`,
-              `${summary.urgentOpenCount} required-fix pin(s) blocking approval`,
-            )}
+            {formatI18nTemplate(bt("필수 수정 핀 {v0}개가 승인을 막고 있어요", "{v0} required-fix pin(s) blocking approval"), { v0: summary.urgentOpenCount })}
           </span>
         ) : summary.openCount > 0 ? (
           <span className="text-xs text-fg-3">
@@ -101,13 +109,13 @@ export function PinTaskInboxSection({
           <span className="text-xs font-bold text-fg-2">{bt("핀이 모두 해결됐어요", "All pins are resolved")}</span>
         )}
         <span className="ml-auto text-xs text-fg-3">
-          {bt(`열림 ${summary.openCount} · 해결 ${summary.resolvedCount}`, `${summary.openCount} open · ${summary.resolvedCount} resolved`)}
+          {formatI18nTemplate(bt("열림 {v0} · 해결 {v1}", "{v0} open · {v1} resolved"), { v0: summary.openCount, v1: summary.resolvedCount })}
         </span>
       </div>
 
       {open.length > 0 ? (
         <ul className="mt-3 space-y-2">
-          {open.map((task) => {
+          {shown.map((task) => {
             const dueLabel = formatDue(task.due);
             const urgent = task.priority === "urgent";
             const body = (
@@ -125,9 +133,9 @@ export function PinTaskInboxSection({
                 </div>
                 <p className="mt-1 text-xs text-fg-3">
                   {task.owner
-                    ? bt(`담당 ${task.owner}`, `Owner ${task.owner}`)
+                    ? formatI18nTemplate(bt("담당 {v0}", "Owner {v0}"), { v0: task.owner })
                     : bt("담당자 미정", "Unassigned")}
-                  {dueLabel ? ` · ${bt(`기한 ${dueLabel}`, `Due ${dueLabel}`)}` : ""}
+                  {dueLabel ? ` · ${formatI18nTemplate(bt("기한 {v0}", "Due {v0}"), { v0: dueLabel })}` : ""}
                   {task.status === "doing"
                     ? ` · ${bt("진행 중", "In progress")}`
                     : task.status === "blocked"
@@ -156,12 +164,19 @@ export function PinTaskInboxSection({
         </ul>
       ) : null}
 
+      {open.length > shown.length ? (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+          className={buttonClass({ variant: "outline", className: "mt-3 min-h-11 w-full" })}
+        >
+          {formatI18nTemplate(bt("핀 더 보기 ({v0}/{v1})", "Show more pins ({v0}/{v1})"), { v0: shown.length, v1: open.length })}
+        </button>
+      ) : null}
+
       {summary.groups.length > 1 ? (
         <p className="mt-3 text-xs leading-5 text-fg-3">
-          {bt(
-            `담당자별 열림: ${summary.groups.map((group) => `${group.label || "담당자 미정"} ${group.tasks.length}`).join(" · ")}`,
-            `Open by owner: ${summary.groups.map((group) => `${group.label || "Unassigned"} ${group.tasks.length}`).join(" · ")}`,
-          )}
+          {formatI18nTemplate(bt("담당자별 열림: {v0}", "Open by owner: {v0}"), { v0: summary.groups.map((group) => `${group.label || bt("담당자 미정", "Unassigned")} ${group.tasks.length}`).join(" · ") })}
         </p>
       ) : null}
     </section>

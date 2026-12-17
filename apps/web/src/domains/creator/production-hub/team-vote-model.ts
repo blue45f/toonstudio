@@ -11,6 +11,8 @@
  * - 회차 룸 로컬 저장(localStorage) 키·직렬화·방어적 복원 — 깨진 저장본은 사유와 함께 거부한다.
  */
 
+import { isRecord } from "./production-model-primitives";
+
 export type TeamVoteStatus = "open" | "closed";
 
 export interface TeamVoteOption {
@@ -156,10 +158,6 @@ export function teamVoteStorageKey(projectId: string, episodeId: string): string
 
 export function serializeTeamVoteSessions(sessions: readonly TeamVoteSession[]): string {
   return JSON.stringify({ version: 1, sessions });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseSession(value: unknown): TeamVoteSession | null {

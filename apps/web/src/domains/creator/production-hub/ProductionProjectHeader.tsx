@@ -21,7 +21,7 @@ import { parseRoleLens } from "./use-preferred-role-lens";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const ROLE_LENS_OPTIONS: readonly { readonly value: CreatorRoleLens; readonly ko: string; readonly en: string }[] = [
   { value: "story", ko: "스토리 작가", en: "Story writer" },
@@ -53,7 +53,7 @@ function ProcessLensSummary({ aggregate, lens }: { readonly aggregate: Productio
   if (summary.total === 0) {
     return (
       <span className="text-xs text-fg-3" role="status">
-        {bt(`${label} 작업이 아직 없어요`, `No ${label} tasks yet`)}
+        {formatI18nTemplate(bt("{v0} 작업이 아직 없어요", "No {v0} tasks yet"), { v0: label })}
       </span>
     );
   }
@@ -90,7 +90,7 @@ function SaveStatus({ saveState, revision, isDemo }: { readonly saveState: Produ
       ? isDemo ? bt("이 브라우저에 반영됨", "Applied in this browser") : bt("저장됨", "Saved")
       : saveState === "error"
         ? bt("저장 실패", "Save failed")
-        : isDemo ? bt("샘플 · 서버 저장 안 함", "Sample · not saved to server") : bt(`버전 ${revision}`, `Version ${revision}`);
+        : isDemo ? bt("샘플 · 서버 저장 안 함", "Sample · not saved to server") : formatI18nTemplate(bt("버전 {v0}", "Version {v0}"), { v0: revision });
   return (
     <span className="inline-flex min-h-11 items-center gap-1.5 text-xs tabular-nums text-fg-3" role="status">
       {isDemo ? <CloudOff className="size-3.5" aria-hidden="true" /> : null}
@@ -133,6 +133,7 @@ export function ProductionProjectHeader({
   onRoleLensChange,
   saveState,
   isDemo,
+  compact = false,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly access: ProductionProjectAccess;
@@ -140,6 +141,8 @@ export function ProductionProjectHeader({
   readonly onRoleLensChange: (value: CreatorRoleLens) => void;
   readonly saveState: ProductionSaveState;
   readonly isDemo: boolean;
+  /** 회차 방처럼 그림이 주인공인 쪽: 진행 띠·공정 요약을 빼고 한 줄로 줄인다(작품 개요에 그대로 있다). */
+  readonly compact?: boolean;
 }) {
   const bt = useBilingual("ProductionProjectHeader");
   const [processLens, setProcessLens] = usePreferredProcessLens(aggregate.projectId);
@@ -206,7 +209,7 @@ export function ProductionProjectHeader({
               </label>
             </div>
           </details>
-          <ProcessLensSummary aggregate={aggregate} lens={processLens} />
+          {compact ? null : <ProcessLensSummary aggregate={aggregate} lens={processLens} />}
           <SaveStatus saveState={saveState} revision={aggregate.revision} isDemo={isDemo} />
           {isDemo ? (
             <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/studio/new">
@@ -224,9 +227,11 @@ export function ProductionProjectHeader({
           )}
         </div>
       </div>
-      <div className={`mx-auto mt-3 ${LAYOUT_TOKENS.width.app} border-t border-line pt-3`}>
-        <ProductionProjectStatusStrip aggregate={aggregate} />
-      </div>
+      {compact ? null : (
+        <div className={`mx-auto mt-3 ${LAYOUT_TOKENS.width.app} border-t border-line pt-3`}>
+          <ProductionProjectStatusStrip aggregate={aggregate} />
+        </div>
+      )}
     </header>
   );
 }

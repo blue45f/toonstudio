@@ -4,6 +4,20 @@ export const STUDIO_TEMPLATE_GUTTER_MIN = 8;
 export const STUDIO_TEMPLATE_GUTTER_MAX = 48;
 export const STUDIO_TEMPLATE_GUTTER_STEP = 2;
 
+/**
+ * 컷 간격 의미 프리셋. 숫자만으로는 호흡이 어떻게 달라지는지 알기 어려워
+ * 장면 전환의 성격으로 고르게 한다. 값은 슬라이더 범위 안의 짝수다.
+ */
+export const STUDIO_GUTTER_SEMANTIC_PRESETS = [
+  { id: "tight", labelKo: "촘촘하게", hintKo: "빠른 액션·연속 동작", gutter: 8 },
+  { id: "dialogue", labelKo: "대화 호흡", hintKo: "일상 대화·설명", gutter: 16 },
+  { id: "pause", labelKo: "한 박자 쉼", hintKo: "감정 전환·여운", gutter: 28 },
+  { id: "scene-change", labelKo: "장면 전환", hintKo: "시간·장소가 바뀔 때", gutter: 44 },
+] as const;
+
+export type StudioGutterSemanticPresetId =
+  (typeof STUDIO_GUTTER_SEMANTIC_PRESETS)[number]["id"];
+
 export type StudioTemplateGutterUnavailableReason =
   | "no-template"
   | "no-panels"

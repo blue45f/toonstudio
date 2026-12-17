@@ -159,4 +159,11 @@ describe("Studio workspace recommendation model", () => {
     expect(pixai?.reaMechanismEn).toContain("own fal.ai key");
     expect(pixai?.reaMechanismEn).toContain("no PixAI/SeaArt-style pose-fixed generation");
   });
+
+  it("세부 항목의 한국어 내재화 설명은 명사형으로 끝내고 '-는다.' 같은 평서형 종결을 섞지 않는다(REA 12 정정 포함)", () => {
+    const subs = STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS.flatMap((benchmark) => benchmark.subEnhancements);
+    for (const sub of subs) expect(sub.reaMechanismKo, sub.id).not.toMatch(/[가-힣]다\.(?:\s|$)/u);
+    const pixai = subs.find((sub) => sub.id === "studio-pixai-graphite-18lang-simulrelease");
+    expect(pixai?.reaMechanismKo).toContain("포즈 프리셋 문구로만 프롬프트에 넣음.");
+  });
 });

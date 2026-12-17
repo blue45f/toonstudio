@@ -94,7 +94,7 @@ export function validateStudioCompetitorRegistry(registry, options = {}) { // NO
     issues.push("updatedAt must use YYYY-MM-DD");
   }
   if (typeof registry.purpose !== "string" || registry.purpose.trim().length < 40) {
-    issues.push("purpose must explain the benchmarking and clean-room boundary");
+    issues.push("purpose must describe the registry in at least 40 characters");
   }
   if (!Array.isArray(registry.products)) {
     issues.push("products must be an array");

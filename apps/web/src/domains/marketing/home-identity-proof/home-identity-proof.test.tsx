@@ -17,7 +17,7 @@ import {
   probeHomeDemoPersistence,
   saveHomeDemoStrokes,
 } from "./home-demo-persistence";
-import { resolveCanvasTokenColor } from "./home-sketch-pad-canvas";
+import { resolveCanvasTokenColor, strokeWidths } from "./home-sketch-pad-canvas";
 import { HomeTenSecondProofStrip } from "./HomeTenSecondProofStrip";
 
 const SOURCE_FILES = [
@@ -150,8 +150,8 @@ function strokeCount(): string | null {
   return document.querySelector('[data-proof-card="local-sketch"]')?.getAttribute("data-stroke-count") ?? null;
 }
 
-describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => {
-  it("저장 확인 중에도 패드를 바로 보여 주고, 포인터 가드와 포커스 유지 지우기를 지킨다", async () => {
+describe("바로 그려 보는 칸 — 닿는 즉시 그리기·저장 정직성", () => {
+  it("저장 확인 중에도 종이를 바로 보여 주고, 포인터 가드와 포커스 유지 지우기를 지킨다", async () => {
     stubMockCanvasContext();
     let resolveProbe: ((result: persistence.HomeDemoPersistenceProbeResult) => void) | undefined;
     vi.spyOn(persistence, "probeHomeDemoPersistence").mockImplementationOnce(
@@ -159,12 +159,11 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     );
 
     render(<HomeTenSecondProofStrip />);
-    // 확인 중에도 같은 자리에 패드가 있어 레이아웃이 튀지 않는다.
     expect(document.querySelector('[data-proof-card="local-sketch"]')?.getAttribute("data-persistence")).toBe("pending");
     await act(async () => { resolveProbe?.({ supported: true, reason: "ok" }); });
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
 
-    const pad = screen.getByRole("img", { name: "10초 체험용 스케치 패드" });
+    const pad = screen.getByLabelText(/^스케치 종이/u);
 
     // 우클릭(button=2)과 보조 포인터(isPrimary=false)는 무시된다.
     fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 9, button: 2, isPrimary: true });
@@ -186,22 +185,50 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     fireEvent.lostPointerCapture(pad, { pointerId: 3 });
     await waitFor(() => expect(strokeCount()).toBe("2"));
 
-    // 지우기 버튼은 native disabled 없이 aria-disabled로 포커스를 유지한다.
+    // 지우기 뒤 같은 자리에 '되돌리기'가 서고, 되돌리면 지우기 단추로 초점이 돌아온다.
     const clearWrite = vi.spyOn(persistence, "clearHomeDemoStrokes");
-    const clearBtn = screen.getByRole("button", { name: "지우기" });
-    clearBtn.focus();
-    fireEvent.click(clearBtn);
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     await waitFor(() => expect(strokeCount()).toBe("0"));
-    expect(clearBtn.getAttribute("aria-disabled")).toBe("true");
-    expect(clearBtn.hasAttribute("disabled")).toBe(false);
-    expect(document.activeElement).toBe(clearBtn);
-
-    // The delete is queued behind the stroke writes. Let it finish before swapping the fake DB.
     await waitFor(() => expect(clearWrite).toHaveBeenCalledTimes(1));
     await act(async () => {
       expect(await clearWrite.mock.results[0]?.value).toBe(true);
     });
     expect(await loadHomeDemoStrokes()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(strokeCount()).toBe("2");
+    const clearBtn = screen.getByRole("button", { name: "지우기" });
+    expect(document.activeElement).toBe(clearBtn);
+    expect(clearBtn.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("손가락은 누르는 순간 바로 그리고, 켜기·끝내기 단추를 거치지 않는다", async () => {
+    stubMockCanvasContext();
+    render(<HomeTenSecondProofStrip />);
+    const pad = screen.getByLabelText(/^스케치 종이/u);
+    expect(screen.queryByRole("button", { name: "여기서 그려 보기" })).toBeNull();
+    fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 5, pointerType: "touch", button: 0, isPrimary: true, buttons: 1 });
+    expect(document.querySelector('[data-proof-card="local-sketch"]')?.getAttribute("data-drawing")).toBe("true");
+    fireEvent.pointerMove(pad, { clientX: 40, clientY: 40, pointerId: 5, pointerType: "touch", buttons: 1 });
+    fireEvent.pointerUp(pad, { clientX: 40, clientY: 40, pointerId: 5, pointerType: "touch" });
+    await waitFor(() => expect(strokeCount()).toBe("1"));
+    expect(screen.queryByRole("button", { name: "그리기 끝내기" })).toBeNull();
+    const css = readFileSync("apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css", "utf8");
+    expect(css).toMatch(/\.hip-pad-canvas \{[^}]*touch-action: none/u);
+  });
+
+  it("유령 선은 빈 종이에서 한 번 그어 보이고, 움직임을 줄이면 정지하며, 첫 획이 생기면 사라진다", async () => {
+    stubMockCanvasContext();
+    const first = render(<HomeTenSecondProofStrip />);
+    const ghost = () => document.querySelector(".hip-pad-ghost");
+    expect(ghost()?.getAttribute("data-ghost")).toBe("draw");
+    expect(ghost()?.getAttribute("aria-hidden")).toBe("true");
+    first.unmount();
+    render(<HomeTenSecondProofStrip ghost={false} />);
+    expect(ghost()?.getAttribute("data-ghost")).toBe("still");
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    expect(ghost()).toBeNull();
+    // 안내 문단이 없다: 보이는 글은 문제가 있을 때만 나온다.
+    expect(document.querySelectorAll(".hip-pad-meta")).toHaveLength(0);
   });
 
   it("화면을 다시 열면 직전 지우기를 기다린다. 다음 저장소의 원고는 건드리지 않는다", async () => {
@@ -229,9 +256,8 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
 
   it("저장 확인 중 그은 선과 원래 있던 선을 합쳐 남긴다", async () => {
     stubMockCanvasContext();
-    const existing = persistence.createSampleDemoStroke(0, "ink");
+    const existing = persistence.createSampleDemoStroke(0, "cobalt");
     expect(await saveHomeDemoStrokes([existing])).toBe(true);
-    expect(await loadHomeDemoStrokes()).toEqual([existing]);
     let finish: ((result: persistence.HomeDemoPersistenceProbeResult) => void) | undefined;
     vi.spyOn(persistence, "probeHomeDemoPersistence").mockImplementationOnce(
       () => new Promise((resolve) => { finish = resolve; }),
@@ -245,28 +271,27 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
       const saved = await loadHomeDemoStrokes();
       expect(saved).toHaveLength(2);
       expect(saved[0]?.id).toBe(existing.id);
-      expect(saved[1]?.pigment).toBe("vermilion");
+      expect(saved[1]?.pigment).toBe("ink");
     });
   });
 
-  it("지우기 직후 선을 되살리면 초점과 저장된 선도 복원한다", async () => {
+  it("잘 남았다는 소식은 화면 읽기에만 알리고, 지운 선을 되살리면 저장도 되살린다", async () => {
     stubMockCanvasContext();
     render(<HomeTenSecondProofStrip />);
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
-    await screen.findByText(/새로고침해도 그대로예요/u);
-    const clear = screen.getByRole("button", { name: "지우기" });
-    fireEvent.click(clear);
+    const kept = await screen.findByText("이 브라우저에 남았어요");
+    expect(kept.className).toBe("sr-only");
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     expect(strokeCount()).toBe("0");
-    expect(screen.queryByRole("button", { name: "투명 PNG 받기" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "지우기 취소" }));
-    expect(document.activeElement).toBe(clear);
+    expect(screen.getByRole("button", { name: "투명 PNG 받기" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
     expect(strokeCount()).toBe("1");
-    await screen.findByText(/새로고침해도 그대로예요/u);
+    await screen.findByText("이 브라우저에 남았어요");
     expect(await loadHomeDemoStrokes()).toHaveLength(1);
   });
 
-  it("투명 파일을 만들지 못해도 화면의 선과 다운로드 버튼은 그대로 둔다", async () => {
+  it("투명 파일을 만들지 못해도 화면의 선과 받기 단추는 그대로 둔다", async () => {
     stubMockCanvasContext();
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementationOnce((send) => send(null));
     render(<HomeTenSecondProofStrip />);
@@ -278,48 +303,23 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(download.getAttribute("aria-busy")).toBe("false");
   });
 
-  it("손가락은 '여기서 그려 보기'를 누른 뒤에만 그리고, '그리기 끝내기'로 다시 스크롤로 돌아간다", async () => {
-    stubMockCanvasContext();
-    render(<HomeTenSecondProofStrip />);
-    const pad = screen.getByRole("img", { name: "10초 체험용 스케치 패드" });
-
-    fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 4, pointerType: "touch", button: 0, isPrimary: true, buttons: 1 });
-    fireEvent.pointerUp(pad, { clientX: 40, clientY: 40, pointerId: 4, pointerType: "touch" });
-    expect(strokeCount()).toBe("0");
-    expect(pad.getAttribute("data-touch-draw")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "여기서 그려 보기" }));
-    expect(pad.getAttribute("data-touch-draw")).toBe("armed");
-    expect(screen.queryByRole("button", { name: "여기서 그려 보기" })).toBeNull();
-    fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 5, pointerType: "touch", button: 0, isPrimary: true, buttons: 1 });
-    fireEvent.pointerUp(pad, { clientX: 40, clientY: 40, pointerId: 5, pointerType: "touch" });
-    await waitFor(() => expect(strokeCount()).toBe("1"));
-
-    fireEvent.click(screen.getByRole("button", { name: "그리기 끝내기" }));
-    expect(pad.getAttribute("data-touch-draw")).toBeNull();
-  });
-
-  it("지연된 저장 응답이 지우기 이후 거짓 보관 문구를 되살리지 않고, 저장 실패를 솔직히 알린다", async () => {
+  it("지연된 저장 응답이 지우기 이후 거짓 보관 소식을 되살리지 않고, 저장 실패를 솔직히 알린다", async () => {
     stubMockCanvasContext();
     let resolveStaleSave: ((ok: boolean) => void) | undefined;
     const saveSpy = vi.spyOn(persistence, "saveHomeDemoStrokes").mockImplementationOnce(
       () => new Promise((resolve) => { resolveStaleSave = resolve; }),
     );
-
     render(<HomeTenSecondProofStrip />);
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
-
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
     fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     await act(async () => { resolveStaleSave?.(true); });
-    expect(screen.queryByText(/새로고침해도 그대로예요/u)).toBeNull();
+    expect(screen.queryByText("이 브라우저에 남았어요")).toBeNull();
 
-    // 저장 실패 시 실패 안내를 노출한다.
     saveSpy.mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
     expect(await screen.findByText("이 브라우저에 저장하지 못했어요")).toBeTruthy();
 
-    // 지우기 실패 시에도 실패 안내를 노출한다.
     vi.spyOn(persistence, "clearHomeDemoStrokes").mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     expect(await screen.findByText("이 브라우저에 저장하지 못했어요")).toBeTruthy();
@@ -330,12 +330,11 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     stubMockCanvasContext();
     render(<HomeTenSecondProofStrip />);
     await waitFor(() => expect(document.querySelector('[data-persistence="no"]')).not.toBeNull());
-    expect(screen.getByText("이 브라우저에는 남지 않아요. 가볍게 그려 보세요.")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/바로 남아요|새로고침해도/u);
+    expect(screen.getByText("이 브라우저엔 남지 않아요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
     expect(strokeCount()).toBe("1");
+    expect(screen.queryByText("이 브라우저에 남았어요")).toBeNull();
 
-    // 구형 브라우저처럼 oklch() 대입이 무시되는 Canvas 컨텍스트를 시뮬레이션한다.
     const canvas = document.createElement("canvas");
     vi.spyOn(window, "getComputedStyle").mockReturnValue({
       getPropertyValue: () => "oklch(0.985 0.008 88)",
@@ -350,15 +349,17 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(resolveCanvasTokenColor(canvas, legacyCtx, "--hip-paper", "ivory")).toBe("ivory");
   });
 
-  it("4가지 아티스트 안료 스와치(주홍·코발트·에메랄드·먹색) 클릭·방향키 조작을 반영하고 2차 베지어 곡선 및 IndexedDB 색상을 보존한다", async () => {
+  it("색은 먹·주황·군청 셋이고 방향키로 고르며, 곡선과 고른 색을 그대로 남긴다", async () => {
     const quadraticSpy = vi.fn();
+    const widths: number[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       ((contextId: string) =>
         contextId === "2d"
           ? ({
               fillStyle: "",
               strokeStyle: "",
-              lineWidth: 1,
+              get lineWidth() { return widths.at(-1) ?? 1; },
+              set lineWidth(next: number) { widths.push(next); },
               lineCap: "round",
               lineJoin: "round",
               fillRect: vi.fn(),
@@ -373,35 +374,39 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     );
     render(<HomeTenSecondProofStrip />);
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
-
     const card = document.querySelector('[data-proof-card="local-sketch"]');
-    expect(card?.getAttribute("data-active-pigment")).toBe("vermilion");
+    expect(card?.getAttribute("data-active-pigment")).toBe("ink");
 
-    const palette = screen.getByRole("button", { name: /잉크 색.*주홍/u });
-    expect(palette.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: "주홍" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "지우기" })).toBeNull();
-    fireEvent.click(palette);
-    expect(palette.getAttribute("aria-expanded")).toBe("true");
-    const vermilionBtn = screen.getByRole("button", { name: "주홍" });
-    vermilionBtn.focus();
-    fireEvent.keyDown(vermilionBtn, { key: "ArrowRight" });
-    const cobaltBtn = screen.getByRole("button", { name: "코발트" });
-    expect(document.activeElement).toBe(cobaltBtn);
-    expect(cobaltBtn.getAttribute("aria-pressed")).toBe("true");
+    const swatches = screen.getAllByRole("radio");
+    expect(swatches.map((swatch) => swatch.getAttribute("aria-label"))).toEqual(["먹", "주황", "군청"]);
+    expect(swatches.filter((swatch) => swatch.tabIndex === 0)).toHaveLength(1);
+    swatches[0]?.focus();
+    fireEvent.keyDown(swatches[0] as HTMLElement, { key: "End" });
+    const cobalt = screen.getByRole("radio", { name: "군청" });
+    expect(document.activeElement).toBe(cobalt);
+    expect(cobalt.getAttribute("aria-checked")).toBe("true");
     expect(card?.getAttribute("data-active-pigment")).toBe("cobalt");
-    fireEvent.keyDown(cobaltBtn, { key: "Escape" });
-    expect(document.activeElement).toBe(palette);
-    expect(palette.textContent).toContain("코발트");
-    expect(palette.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
     await waitFor(() => expect(strokeCount()).toBe("1"));
     expect(quadraticSpy).toHaveBeenCalled();
+    // 긋는 빠르기를 따라 굵기가 바뀐다(한 획 안에서 굵기가 하나가 아니다).
+    expect(new Set(widths.filter((width) => width > 3)).size).toBeGreaterThan(1);
+    await waitFor(async () => {
+      const persisted = await loadHomeDemoStrokes();
+      expect(persisted).toHaveLength(1);
+      expect(persisted[0]?.pigment).toBe("cobalt");
+    });
+  });
 
-    const persisted = await loadHomeDemoStrokes();
-    expect(persisted).toHaveLength(1);
-    expect(persisted[0]?.pigment).toBe("cobalt");
+  it("빠르기 굵기는 느린 곳이 굵고 획 끝은 가늘어진다", () => {
+    const slow = Array.from({ length: 12 }, (_, index) => ({ x: 0.1 + index * 0.002, y: 0.5 }));
+    const fast = Array.from({ length: 12 }, (_, index) => ({ x: 0.05 + index * 0.08, y: 0.5 }));
+    const slowWidths = strokeWidths(slow);
+    const fastWidths = strokeWidths(fast);
+    expect(slowWidths[6] ?? 0).toBeGreaterThan(fastWidths[6] ?? 0);
+    expect(slowWidths[0] ?? 0).toBeLessThan(slowWidths[6] ?? 0);
+    expect(slowWidths.at(-1) ?? 0).toBeLessThan(slowWidths[6] ?? 0);
   });
 
   it("영어 모드에서 패드의 글자와 접근성 이름에 한글이 없다", async () => {
@@ -409,10 +414,10 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     stubMockCanvasContext();
     render(<HomeTenSecondProofStrip />);
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "Draw here" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a sample line" }));
     expect(document.body.textContent).not.toMatch(/[가-힣]/u);
-    for (const element of document.querySelectorAll("[aria-label]")) {
-      expect(element.getAttribute("aria-label") ?? "").not.toMatch(/[가-힣]/u);
+    for (const element of document.querySelectorAll("[aria-label], [title]")) {
+      expect(`${element.getAttribute("aria-label") ?? ""} ${element.getAttribute("title") ?? ""}`).not.toMatch(/[가-힣]/u);
     }
   });
 
@@ -434,5 +439,8 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(css).toContain("scale: none");
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toContain("outline: 2px solid Highlight");
+    // 누르는 자리는 44px 이상(2.75rem).
+    expect(css).toMatch(/\.hip-swatch \{[^}]*inline-size: 2\.75rem/u);
+    expect(css).toMatch(/\.hip-pad-action \{[^}]*min-block-size: 2\.75rem/u);
   });
 });

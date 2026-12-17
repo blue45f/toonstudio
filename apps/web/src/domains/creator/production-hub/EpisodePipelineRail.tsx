@@ -17,7 +17,7 @@ import { buildEpisodePipelineRail, episodePipelineTargetHref } from "./episode-p
 import { deriveEpisodeStageStates, selectStepperEpisode, type EpisodeStageStatus } from "./production-episode-stage";
 import { EPISODE_STAGES } from "./production-project-surfaces";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const STATUS_LABEL: Readonly<Record<EpisodeStageStatus, { readonly ko: string; readonly en: string }>> = Object.freeze({
@@ -35,7 +35,7 @@ export function EpisodePipelineRail({ aggregate }: { readonly aggregate: Product
   const knownCount = rail.segments.filter((segment) => segment.status !== "unknown").length;
   const episodeTitle = selection?.title
     ?? (selection?.episodeNumber != null
-      ? bt(`${selection.episodeNumber}화`, `Episode ${selection.episodeNumber}`)
+      ? formatI18nTemplate(bt("{v0}화", "Episode {v0}"), { v0: selection.episodeNumber })
       : bt("대표 회차", "Featured episode"));
 
   return (
@@ -50,7 +50,7 @@ export function EpisodePipelineRail({ aggregate }: { readonly aggregate: Product
         </h3>
         {knownCount > 0 ? (
           <span className="text-xs font-bold tabular-nums text-fg-3">
-            {bt(`완료 ${doneCount}/${rail.segments.length}단계`, `${doneCount}/${rail.segments.length} stages done`)}
+            {formatI18nTemplate(bt("완료 {v0}/{v1}단계", "{v0}/{v1} stage(s) done"), { v0: doneCount, v1: rail.segments.length })}
           </span>
         ) : null}
       </div>
@@ -86,10 +86,7 @@ export function EpisodePipelineRail({ aggregate }: { readonly aggregate: Product
               <Link
                 to={href}
                 aria-current={segment.status === "current" ? "step" : undefined}
-                aria-label={bt(
-                  `${segment.label.ko} · ${statusLabel.ko} — ${stage?.primaryAction.label.ko ?? ""}`,
-                  `${segment.label.en} · ${statusLabel.en} — ${stage?.primaryAction.label.en ?? ""}`,
-                )}
+                aria-label={formatI18nTemplate(bt("{v0} · {v1} — {v2}", "{v0} · {v1} — {v2}"), { v0: bt(segment.label.ko, segment.label.en), v1: bt(statusLabel.ko, statusLabel.en), v2: stage ? bt(stage.primaryAction.label.ko, stage.primaryAction.label.en) : "" })}
                 className={cn(
                   "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   segment.status === "current" && "border-accent bg-accent text-on-accent",

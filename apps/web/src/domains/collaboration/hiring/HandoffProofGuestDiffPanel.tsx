@@ -71,7 +71,6 @@ export function HandoffProofGuestDiffPanel({
       const res = await studioEcosystemClient.createGuestReviewLink({
         workspaceId: "ws-ep-review",
         episodeCutLabel: `${workTitle} · ${episodeLabel}`,
-        createdByUserId: "studio-pd",
         ttlHours: 48,
       });
       setGuestToken(res.token);
@@ -137,9 +136,7 @@ export function HandoffProofGuestDiffPanel({
         `스튜디오 자체 AI 키 분리 적용됨 (${res.maskedKeyHint ?? `****-${tail}`} · 당사 서버 추가 과금 0원)`,
       );
     } catch {
-      setByokNoticeKo(
-        `스튜디오 자체 AI 키 분리 적용됨 (****-${tail} · 당사 서버 추가 과금 0원)`,
-      );
+      setByokNoticeKo("자체 AI 키 설정을 저장하지 못했어요. 실제 작업방에서 소유자 계정으로 다시 시도해 주세요.");
     }
   };
 

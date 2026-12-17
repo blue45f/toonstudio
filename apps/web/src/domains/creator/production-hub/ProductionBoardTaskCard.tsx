@@ -23,13 +23,14 @@ import {
   BOARD_MOVE_TARGETS,
   boardPriorityLabel,
   boardStatusLabel,
-  productionTaskEpisodeId,
 } from "./production-workboard-model";
-import { ProductionAvatarStack, ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionAvatarStack, ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 const STATUS_TONE: Readonly<Record<ProductionTaskStatus, ProductionTone>> = {
   draft: "neutral",
@@ -101,7 +102,7 @@ function TitleEditor({ task, onCommit, onCancel }: { readonly task: ProductionTa
       rows={2}
       value={value}
       maxLength={MAX_TITLE}
-      aria-label={bt(`${task.title} · 제목 수정`, `${task.title} · rename`)}
+      aria-label={formatI18nTemplate(bt("{v0} · 제목 수정", "{v0} · rename"), { v0: task.title })}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setValue(event.target.value.replace(/\r?\n/gu, " "))}
       onBlur={() => finish(true)}
@@ -207,7 +208,7 @@ export function ProductionBoardTaskCard({
   const assigneeOptions = boardAssigneeOptions(aggregate, task);
   const signals = boardCardSignals(task, statusById);
   const processName = productionProcessLabel(aggregate, task.processKey, bt);
-  const episodeId = productionTaskEpisodeId(task);
+  const episodeId = productionScopeEpisodeId(task.scope);
   const episodeNumber = episodeId ? aggregate.episodePlans.find((plan) => plan.episodeId === episodeId)?.episodeNumber : undefined;
   const priority = task.priority ?? "normal";
   const segments = highlightSegments(task.title, query);
@@ -245,7 +246,7 @@ export function ProductionBoardTaskCard({
             <label className="-ml-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg focus-within:ring-2 focus-within:ring-accent">
               <input
                 type="checkbox"
-                aria-label={bt(`${task.title} 선택`, `Select ${task.title}`)}
+                aria-label={formatI18nTemplate(bt("{v0} 선택", "Select {v0}"), { v0: task.title })}
                 checked={selected}
                 disabled={!movable || busy}
                 data-board-no-drag
@@ -257,7 +258,7 @@ export function ProductionBoardTaskCard({
             {priority === "urgent" || priority === "high" ? (
               <ProductionPill tone={priority === "urgent" ? "danger" : "warning"}>{boardPriorityLabel(priority, bt)}</ProductionPill>
             ) : null}
-            {episodeNumber !== undefined ? <ProductionPill>{bt(`${episodeNumber}화`, `Ep. ${episodeNumber}`)}</ProductionPill> : null}
+            {episodeNumber !== undefined ? <ProductionPill>{formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: episodeNumber })}</ProductionPill> : null}
           </div>
           {showMoveHandle ? (
             <button
@@ -267,7 +268,7 @@ export function ProductionBoardTaskCard({
               aria-describedby={moveHelpId}
               aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape"
               style={{ touchAction: "none" }}
-              aria-label={bt(`${task.title} 드래그 핸들`, `${task.title} drag handle`)}
+              aria-label={formatI18nTemplate(bt("{v0} 드래그 핸들", "{v0} drag handle"), { v0: task.title })}
               className="production-board-handle flex min-h-11 min-w-11 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-3 outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-30"
             >
               <GripVertical size={17} aria-hidden="true" />
@@ -309,7 +310,7 @@ export function ProductionBoardTaskCard({
             type="button"
             data-board-no-drag
             onClick={() => onEditingTitleChange(true)}
-            aria-label={bt(`${task.title} 제목 수정`, `Rename ${task.title}`)}
+            aria-label={formatI18nTemplate(bt("{v0} 제목 수정", "Rename {v0}"), { v0: task.title })}
             className="production-board-rename absolute right-12 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg-3 opacity-0 outline-none hover:bg-raised hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100 pointer-coarse:opacity-100"
           >
             <Pencil size={15} aria-hidden="true" />
@@ -328,14 +329,14 @@ export function ProductionBoardTaskCard({
               data-board-no-drag
               disabled={busy}
               aria-expanded={panel === "due"}
-              aria-label={bt(`${task.title} 기한 수정`, `Edit due date for ${task.title}`)}
+              aria-label={formatI18nTemplate(bt("{v0} 기한 수정", "Edit due date for {v0}"), { v0: task.title })}
               onClick={() => setPanel((current) => (current === "due" ? "none" : "due"))}
               className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
               {due ? (
                 <ProductionPill tone={due.tone} className="gap-1">
                   <CalendarClock size={12} aria-hidden="true" />
-                  <span title={bt(due.title.ko, due.title.en)}>{bt(due.label.ko, due.label.en)}</span>
+                  <span title={due.title}>{due.label}</span>
                 </ProductionPill>
               ) : (
                 <span className="inline-flex items-center gap-1 text-fg-3">
@@ -347,7 +348,7 @@ export function ProductionBoardTaskCard({
           ) : due ? (
             <ProductionPill tone={due.tone} className="gap-1">
               <CalendarClock size={12} aria-hidden="true" />
-              <span title={bt(due.title.ko, due.title.en)}>{bt(due.label.ko, due.label.en)}</span>
+              <span title={due.title}>{due.label}</span>
             </ProductionPill>
           ) : (
             <span className="inline-flex items-center gap-1 text-fg-3">
@@ -363,7 +364,7 @@ export function ProductionBoardTaskCard({
             </span>
           ) : null}
           {checklist ? (
-            <span className="inline-flex items-center gap-1.5" title={bt(`체크리스트 ${checklist.done}/${checklist.total}`, `Checklist ${checklist.done}/${checklist.total}`)}>
+            <span className="inline-flex items-center gap-1.5" title={formatI18nTemplate(bt("체크리스트 {v0}/{v1}", "Checklist {v0}/{v1}"), { v0: checklist.done, v1: checklist.total })}>
               <ListChecks size={13} aria-hidden="true" />
               <span className="tabular-nums">{checklist.done}/{checklist.total}</span>
               <span aria-hidden="true" className="h-1 w-8 overflow-hidden rounded-full bg-raised">
@@ -389,7 +390,7 @@ export function ProductionBoardTaskCard({
               // eslint-disable-next-line jsx-a11y/no-autofocus -- 사용자가 방금 "기한 수정"을 눌러 열었으므로 곧바로 날짜를 고를 수 있어야 한다.
               autoFocus
               type="date"
-              aria-label={bt(`${task.title} 기한 날짜`, `Due date for ${task.title}`)}
+              aria-label={formatI18nTemplate(bt("{v0} 기한 날짜", "Due date for {v0}"), { v0: task.title })}
               defaultValue={localDateInputValue(task.dueAt)}
               disabled={busy}
               onChange={(event) => {
@@ -426,7 +427,7 @@ export function ProductionBoardTaskCard({
               data-board-no-drag
               disabled={busy}
               aria-expanded={panel === "assignees"}
-              aria-label={bt(`${task.title} 담당자 수정`, `Edit assignees for ${task.title}`)}
+              aria-label={formatI18nTemplate(bt("{v0} 담당자 수정", "Edit assignees for {v0}"), { v0: task.title })}
               onClick={() => setPanel((current) => (current === "assignees" ? "none" : "assignees"))}
               className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg px-1 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
@@ -438,7 +439,7 @@ export function ProductionBoardTaskCard({
             </div>
           )}
           <select
-            aria-label={bt(`${task.title} 상태 이동`, `Move ${task.title}`)}
+            aria-label={formatI18nTemplate(bt("{v0} 상태 이동", "Move {v0}"), { v0: task.title })}
             disabled={!movable || busy}
             value=""
             data-board-no-drag

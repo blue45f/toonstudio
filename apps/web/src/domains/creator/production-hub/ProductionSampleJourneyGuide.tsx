@@ -7,7 +7,7 @@ import { ProductionSampleBadge } from "./production-ui";
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -44,7 +44,7 @@ export function ProductionSampleJourneyGuide({ location, episodeId }: {
             <ProductionSampleBadge label={bt("샘플 프로젝트", "Sample project")} />
             <h2 id="production-sample-journey-title" className="text-sm font-bold text-fg">
               {episodeNumber
-                ? bt(`밤의 우편배달부 · ${episodeNumber}화`, `The Midnight Postman · Episode ${episodeNumber}`)
+                ? formatI18nTemplate(bt("밤의 우편배달부 · {v0}화", "The Midnight Postman · Episode {v0}"), { v0: episodeNumber })
                 : bt("밤의 우편배달부 · 함께 만드는 순서", "The Midnight Postman · Team workflow")}
             </h2>
           </div>
@@ -108,7 +108,7 @@ export function ProductionSampleJourneyGuide({ location, episodeId }: {
                   </span>
                   <span className="min-w-0">
                     <span className={cn("block truncate text-xs font-bold", current ? "text-accent" : "text-fg")}>
-                      {room && episodeNumber ? bt(`${episodeNumber}화`, `Episode ${episodeNumber}`) : bt(step.label.ko, step.label.en)}
+                      {room && episodeNumber ? formatI18nTemplate(bt("{v0}화", "Episode {v0}"), { v0: episodeNumber }) : bt(step.label.ko, step.label.en)}
                     </span>
                     <span className="block text-xs leading-5 text-fg-3">
                       {room === "episode-11" ? bt("공개 전 점검 기록", "Release record")

@@ -41,7 +41,10 @@ import {
   downloadProductionPageManifestArchive,
   type ProductionPageManifestArchiveResult,
 } from "./production-page-manifest-archive";
+import { productionErrorMessage } from "./production-error-message";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const STATE_LABELS = {
   reused: "재사용",
@@ -137,7 +140,7 @@ export function ProductionPageManifestBuilder({
       return;
     }
     setPages(replaceProductionManifestPage(pages, selectedIndex, page));
-    setNotice(`${selectedIndex + 1}번째 페이지를 ${source?.review.title ?? "선택 검수본"}의 ${page.sourceOrdinal + 1}페이지로 교체했어요.`);
+    setNotice(formatI18nTemplate(hubText("{v0}번째 페이지를 {v1}의 {v2}페이지로 교체했어요."), { v0: String(selectedIndex + 1), v1: source?.review.title ?? "선택 검수본", v2: String(page.sourceOrdinal + 1) }));
   };
 
   const loadAllPages = async () => {
@@ -151,9 +154,9 @@ export function ProductionPageManifestBuilder({
       setBaseline(all);
       setSelectedIndex(0);
       setLastArchive(null);
-      setNotice(`${all.length}페이지 전체를 불러왔어요. 이후 교체, 삽입, 제거한 차이를 페이지별로 표시해요.`);
+      setNotice(formatI18nTemplate(hubText("{v0}페이지 전체를 불러왔어요. 이후 교체, 삽입, 제거한 차이를 페이지별로 표시해요."), { v0: all.length }));
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(null);
     }
@@ -177,14 +180,14 @@ export function ProductionPageManifestBuilder({
       setLastArchive(result);
       if (mode === "download") {
         downloadProductionPageManifestArchive(result);
-        setNotice(`${pages.length}페이지 CBZ를 만들었어요. 원본 검수본과 source manifest가 함께 보존돼요.`);
+        setNotice(formatI18nTemplate(hubText("{v0}페이지 CBZ를 만들었어요. 원본 검수본과 source manifest가 함께 보존돼요."), { v0: pages.length }));
       } else if (editorHref) {
         const file = new File([result.blob], result.fileName, { type: result.blob.type, lastModified: Date.now() });
-        setNotice("편집기로 전달해요. 가져온 페이지를 확인한 뒤 기존 저장·revision 흐름으로 저장하세요.");
+        setNotice(hubText("편집기로 전달해요. 가져온 페이지를 확인한 뒤 기존 저장·revision 흐름으로 저장하세요."));
         openImportHandoff(editorHref, file);
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.status.manifestPackageFailed", "페이지 버전 패키지를 만들지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, t("productionHub.status.manifestPackageFailed", "페이지 버전 패키지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(null);
     }
@@ -235,19 +238,19 @@ export function ProductionPageManifestBuilder({
       </div>
 
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice("구성을 비웠어요."); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
-        {baseline.length > 0 ? <div className="mt-3 flex flex-wrap gap-2" aria-label="페이지 구성 변경 요약">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice(hubText("구성을 비웠어요.")); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
+        {baseline.length > 0 ? <div className="mt-3 flex flex-wrap gap-2" aria-label={hubText("페이지 구성 변경 요약")}>
           {(["reused", "changed", "new", "duplicate", "missing"] as const).map((state) => <span key={state} className={cn("inline-flex min-h-7 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{STATE_LABELS[state]} {summary[state]}</span>)}
         </div> : null}
         {summary.missing > 0 ? <p className="mt-3 rounded-xl border border-bad/35 bg-bad/10 p-3 text-xs font-bold text-bad" role="alert">기준 버전에서 빠진 페이지가 {summary.missing}장 있어요. 출력하거나 편집기로 넘기기 전에 의도한 제거인지 확인하세요.</p> : null}
-        {pages.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-line p-8 text-center"><CopyPlus className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">왼쪽의 고정 검수 페이지를 추가하세요</p><p className="mt-1 text-xs text-fg-2">첫 구성은 비교 기준으로 보존되고 이후 교체·삽입 결과를 신규/변경/재사용으로 표시해요.</p></div> : <ol className="mt-4 space-y-2" aria-label="새 버전 페이지 순서">
+        {pages.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-line p-8 text-center"><CopyPlus className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">왼쪽의 고정 검수 페이지를 추가하세요</p><p className="mt-1 text-xs text-fg-2">첫 구성은 비교 기준으로 보존되고 이후 교체·삽입 결과를 신규/변경/재사용으로 표시해요.</p></div> : <ol className="mt-4 space-y-2" aria-label={hubText("새 버전 페이지 순서")}>
           {pages.map((page, index) => {
             const state = productionManifestPageState(page, index, baseline, pages);
             return <li key={`${page.id}:${index}`}><button type="button" onClick={() => setSelectedIndex(index)} className={cn("flex min-h-16 w-full items-center gap-3 rounded-xl border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selectedIndex === index ? "border-accent bg-accent-soft/20" : "border-line bg-card")}>
               <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-xs font-bold text-fg">{index + 1}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-fg">원본 {page.sourceOrdinal + 1}페이지 · {page.sourceReviewId}</span><span className="mt-0.5 block truncate text-xs text-fg-3">{page.sha256.slice(0, 12)}… · {(page.byteLength / 1024).toFixed(1)} KB</span></span>
               <span className={cn("inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{state === "reused" ? <Check className="mr-1 size-3" aria-hidden="true" /> : null}{STATE_LABELS[state]}</span>
-            </button><div className="mt-1 flex justify-end gap-1"><button type="button" disabled={index === 0} onClick={() => setPages(moveProductionManifestPage(pages, index, index - 1))} aria-label={`${index + 1}페이지 위로`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowUp className="size-4" aria-hidden="true" /></button><button type="button" disabled={index === pages.length - 1} onClick={() => setPages(moveProductionManifestPage(pages, index, index + 1))} aria-label={`${index + 1}페이지 아래로`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowDown className="size-4" aria-hidden="true" /></button><button type="button" onClick={() => setPages(removeProductionManifestPage(pages, index))} aria-label={`${index + 1}페이지 제거`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-bad"><Trash2 className="size-4" aria-hidden="true" /></button></div></li>;
+            </button><div className="mt-1 flex justify-end gap-1"><button type="button" disabled={index === 0} onClick={() => setPages(moveProductionManifestPage(pages, index, index - 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 위로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowUp className="size-4" aria-hidden="true" /></button><button type="button" disabled={index === pages.length - 1} onClick={() => setPages(moveProductionManifestPage(pages, index, index + 1))} aria-label={formatI18nTemplate(hubText("{v0}페이지 아래로"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowDown className="size-4" aria-hidden="true" /></button><button type="button" onClick={() => setPages(removeProductionManifestPage(pages, index))} aria-label={formatI18nTemplate(hubText("{v0}페이지 제거"), { v0: String(index + 1) })} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-bad"><Trash2 className="size-4" aria-hidden="true" /></button></div></li>;
           })}
         </ol>}
         {busy ? <div className="mt-4 rounded-xl border border-accent/30 bg-accent-soft/20 p-3 text-xs text-fg-2" role="status"><LoaderCircle className="mr-2 inline size-4 animate-spin text-accent" aria-hidden="true" /> {busy === "load" ? "고정 검수본의 전체 페이지 목록을 확인하는 중…" : `페이지 바이트·SHA-256 검증 및 archive 구성 중 · ${progress}%`}</div> : null}

@@ -453,9 +453,7 @@ export function StudioProductionBiblePanelSurface({
           id,
           kind,
           name: `${kindLabel(kind)} ${bible.entries.filter((entry) => entry.kind === kind).length + 1}`,
-        }),
-        id
-      );
+        }), id);
       setFilter(kind);
       setQuery("");
     } catch (cause) {

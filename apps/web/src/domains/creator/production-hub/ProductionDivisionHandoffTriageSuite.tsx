@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ProductionCommandRevisionChangedError, type ProductionCommandExecutor } from "./production-command-execution";
 import { buildDivisionHandoffQueue, divisionQueueCandidateMatches, type DivisionQueueFilter } from "./production-division-handoff-queue";
@@ -13,6 +13,7 @@ import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionAssignmentName, productionProcessLabel, submissionStatusLabel, taskStatusLabel } from "./production-labels";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 import { ProductionDivisionEnergyPerspectivesCard } from "./ProductionDivisionEnergyPerspectivesCard";
+import { productionErrorMessage } from "./production-error-message";
 
 export interface ProductionDivisionHandoffTriageSuiteProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -74,12 +75,12 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
     if (!preview.allowed) { setError(preview.reason); return; }
     busy.current = true; setPendingId(id); setError(null); setNotice(null);
     try {
-      const message = bt(`${entry.task.title}: ${actionLabel(entry.action.target, bt)} 완료`, `${entry.task.title}: ${actionLabel(entry.action.target, bt)} completed`);
+      const message = formatI18nTemplate(bt("{v0}: {v1} 완료", "{v0}: {v1} completed"), { v0: entry.task.title, v1: String(actionLabel(entry.action.target, bt)) });
       await execute({ type: "transition-task-batch", transitions: preview.transitions }, message, { expectedRevision: aggregate.revision });
       if (mounted.current) setNotice(message);
     } catch (cause) {
       if (mounted.current && (!refresh || cause instanceof ProductionCommandRevisionChangedError)) {
-        setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again."));
+        setError(productionErrorMessage(cause, bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again.")));
       }
     } finally {
       busy.current = false;
@@ -100,9 +101,9 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
     }
   };
   return <ProductionSectionCard
-    title={bt(`분업 인계 작업함 · ${episodeLabel}`, `Division handoff queue · ${episodeLabel}`)}
+    title={formatI18nTemplate(bt("분업 인계 작업함 · {v0}", "Division handoff queue · {v0}"), { v0: episodeLabel })}
     description={bt("담당자, 선행 작업, 고정 입력 버전과 제출본을 확인하고 다음 공정으로 넘겨요. 승인은 연결된 검수에서 기록해요.", "Check owners, dependencies, pinned inputs and submissions before handing work on. Record approvals in the linked review.")}
-    action={<ProductionPill tone="neutral">{bt(`작업 ${entries.length}개`, `${entries.length} tasks`)}</ProductionPill>}
+    action={<ProductionPill tone="neutral">{formatI18nTemplate(bt("작업 {v0}개", "{v0} task(s)"), { v0: entries.length })}</ProductionPill>}
   >
     <div data-testid="division-handoff-queue" className="min-w-0 space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label={bt("인계 작업 필터", "Handoff task filters")}>
@@ -162,21 +163,21 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
                     {!dependency.complete && ["approved", "done"].includes(dependency.task.status) ? <span className="text-warn">{bt("최신 승인본 확인 필요", "Check current approved outputs")}</span> : null}
                   </Link> : <p className="break-all text-bad">{bt("선행 작업을 찾을 수 없어요", "Upstream task not found")}: {dependency.id}</p>}
                 </li>)}</ul> : <p className="mt-2 text-fg-3">{bt("지정된 선행 작업 없음", "No upstream tasks specified")}</p>}
-                <p className="mt-2 text-fg-2">{bt(`고정 입력 ${task.inputRevisionRefs.length}개`, `${task.inputRevisionRefs.length} pinned inputs`)}</p>
+                <p className="mt-2 text-fg-2">{formatI18nTemplate(bt("고정 입력 {v0}개", "{v0} pinned inputs"), { v0: task.inputRevisionRefs.length })}</p>
                 {task.inputRevisionRefs.map((revision) => <p key={`${revision.id}:${revision.revision}:${revision.digest}`} className="mt-1 break-all font-mono text-xs text-fg-3">{revision.id} · r{revision.revision} · {revision.digest.slice(0, 12)}</p>)}
                 {task.inputRevisionRefs.length > 0 && !entry.inputVersionsCurrent ? <p className="mt-2 text-warn">{bt("고정 입력이 선행 공정의 최신 승인본과 달라요. 작업 상세에서 입력 버전을 확인하세요.", "Pinned inputs differ from the upstream approved version. Check input versions in task details.")}</p> : null}
-                {entry.uncheckedCount ? <p className="mt-2 text-warn">{bt(`미완료 체크 항목 ${entry.uncheckedCount}개`, `${entry.uncheckedCount} unchecked items`)}</p> : null}
+                {entry.uncheckedCount ? <p className="mt-2 text-warn">{formatI18nTemplate(bt("미완료 체크 항목 {v0}개", "{v0} unchecked items"), { v0: entry.uncheckedCount })}</p> : null}
               </div>
               <div className="rounded-xl border border-line bg-card p-3">
                 <p className="font-bold text-fg">{bt("넘길 제출본과 검수 담당", "Deliverables and reviewers")}</p>
                 {entry.outputs.length ? <ul className="mt-2 space-y-2">{entry.outputs.map((output) => <li key={output.id} className="break-words text-fg-2">
                   <p>{output.deliverable?.type ?? output.id} {output.deliverable ? `· ${output.deliverable.expectedFormat}` : bt("· 산출물 연결 확인 필요", "· Check deliverable link")}</p>
                   <p className="mt-1 text-fg-3">{output.current ? `r${output.current.revisionRef.revision} · ${submissionStatusLabel(output.current.status, bt)}` : bt("현재 제출본 없음", "No current submission")}</p>
-                  {output.approved ? <p className="mt-1 text-good">{bt(`마지막 승인본 r${output.approved.revisionRef.revision}`, `Last approved r${output.approved.revisionRef.revision}`)}</p> : null}
+                  {output.approved ? <p className="mt-1 text-good">{formatI18nTemplate(bt("마지막 승인본 r{v0}", "Last approved r{v0}"), { v0: output.approved.revisionRef.revision })}</p> : null}
                   {output.approved && output.current?.id !== output.approved.id ? <p className="mt-1 text-warn">{bt("현재 제출본은 승인본과 달라요.", "The current submission differs from the approved one.")}</p> : null}
                 </li>)}</ul> : <p className="mt-2 text-fg-3">{bt("연결된 산출물 없음", "No linked deliverables")}</p>}
                 <p className="mt-2 text-fg-2">{entry.activeReviewerIds.length ? entry.activeReviewerIds.map((id) => productionAssignmentName(aggregate, id)).join(" · ") : bt("유효한 검수자 미배정", "No eligible reviewer assigned")}</p>
-                {task.dueAt ? <p className="mt-2 text-fg-3">{bt("마감", "Due")}: <time dateTime={task.dueAt}>{new Date(task.dueAt).toLocaleString()}</time></p> : null}
+                {task.dueAt ? <p className="mt-2 text-fg-3">{bt("마감", "Due")}: <time dateTime={task.dueAt}>{new Date(task.dueAt).toLocaleString(getCurrentUiLocale())}</time></p> : null}
               </div>
             </div>
             {action && !action.preview.allowed ? <p className="mt-3 rounded-lg border border-warn/30 bg-warn/10 p-2.5 text-xs text-fg">{action.preview.reason}</p> : null}
@@ -193,7 +194,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
       </ul> : <ProductionEmptyState title={entries.length ? bt("조건에 맞는 작업이 없어요", "No matching tasks") : bt("분업 작업을 만들어 주세요", "Create division tasks")}
         description={entries.length ? bt("다른 필터를 선택하거나 검색어를 지워 주세요.", "Choose another filter or clear the search.") : bt("제작 보드에서 회차 작업을 만들고 담당자와 입력 버전을 연결하면 인계 상태가 여기에 표시돼요.", "Create episode tasks on the process board, then connect owners and input revisions to see handoff status here.")}
         action={<Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production`} className={buttonClass({ variant: "outline", className: "min-h-11" })}>{bt("제작 보드 열기", "Open process board")}</Link>} />}
-      {matches.length > limit ? <button type="button" onClick={() => setLimit((value) => value + 20)} className={buttonClass({ variant: "outline", className: "min-h-11 w-full" })}>{bt(`작업 더 보기 · ${Math.min(limit, matches.length)}/${matches.length}`, `Show more tasks · ${Math.min(limit, matches.length)}/${matches.length}`)}</button> : null}
+      {matches.length > limit ? <button type="button" onClick={() => setLimit((value) => value + 20)} className={buttonClass({ variant: "outline", className: "min-h-11 w-full" })}>{formatI18nTemplate(bt("작업 더 보기 · {v0}/{v1}", "Show more tasks · {v0}/{v1}"), { v0: String(Math.min(limit, matches.length)), v1: matches.length })}</button> : null}
     </div>
   </ProductionSectionCard>;
 }

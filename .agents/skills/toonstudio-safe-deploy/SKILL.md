@@ -39,77 +39,15 @@ node scripts/deploy-secrets-map.mjs --json
 node scripts/deploy-secrets-map.mjs --check-contract
 ```
 
-## 3. 5단계 정본 배포·검증·롤백 절차
+## 3. 배포·검증·롤백 절차
 
-대상은 항상 **깨끗한 `origin/main` 끝의 소문자 40자리 SHA 1개**이며, 해당 SHA의 GitHub Actions 필수 CI(`core`, `verify`)가 모두 `completed` + `success`여야 한다.
+정본은 [AI 배포 빠른 시작](../../../docs/operations/ai-deployment-quickstart.md) 2절의 5단계 표(검증·빌드·배포·상태 확인·롤백)와 `AGENTS.md` 8절이다. 배포·롤백 명령은 이 파일에 다시 적지 않는다.
 
-### 단계 1 — 사전 정책·계약 검증
+배포 후에는 정적 자산 엣지 캐시도 확인한다.
+
 ```sh
-pnpm run deploy:verify
-pnpm run deploy:preflight
-```
-`offline-contract-only`(`deploymentAuthorized: false`) 결과만으로 원격 CI 통과나 배포 승인을 주장하지 않는다.
-
-### 단계 2 — 빌드 및 불변 산출물 확인
-```sh
-# 웹 빌드 + 번들·제품 투어 청크 게이트 (dist/.vite/build-meta.json 의 gitSha == HEAD 40자리 SHA 확인)
-pnpm run build && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks
-```
-Core API는 불변 태그 `ghcr.io/blue45f/toonspectrum-core-api:<40자리-sha>`만 사용한다(`:latest` 금지).
-
-### 단계 3 — 운영 배포 (클라우드 1줄 스마트 배포 또는 로컬 실행)
-```sh
-# A) 클라우드 GitHub Actions 수동 워크플로 1줄 스마트 배포 (권장)
-gh workflow run cloud-production-deploy.yml -f mode=smart-release
-# 단위 지정 시:
-gh workflow run cloud-production-deploy.yml -f mode=web-only
-gh workflow run cloud-production-deploy.yml -f mode=api-only -f onpod_confirm=CONFIRM-ONPOD-TOONSTUDIO-API
-gh workflow run cloud-production-deploy.yml -f mode=dry-run
-
-# B) CLI 디스패처 연동
-pnpm run deploy:cloud -- --status
-pnpm run deploy:cloud -- --smart --watch
-pnpm run deploy:cloud -- --web --watch
-pnpm run deploy:cloud -- --api-onpod --confirm-onpod --watch
-pnpm run deploy:cloud -- --sync-api-env --confirm-onpod
-
-# C) 로컬 정적 웹 배포 (드라이런 → 운영; 셸 CLOUDFLARE_API_TOKEN 충돌 시 OAuth 자가치유)
-pnpm run deploy:web:dry-run
-pnpm run deploy:web
-env -u CLOUDFLARE_API_TOKEN pnpm run deploy:web -- --wrangler-oauth
-
-# D) 로컬 서울 onpod Core API 불변 이미지 교체 (직전 정상 40자리 SHA 먼저 기록!)
-onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:<40자리-sha>
-```
-
-### 단계 4 — 배포 후 스모크 및 엣지 캐시 `HIT` 확인
-```sh
-# 1) 서울 onpod 원점 live/ready 200 확인
-pnpm run deploy:status:origin
-
-# 2) 운영 배포 직후 자동 스모크 (원점 live/ready + SPA 4경로 + /studio COOP/COEP 헤더)
-node scripts/verify-production-post-deploy-smoke.mjs
-
-# 3) 웹 변경 시 제품 투어 실재생 확인
-pnpm run verify:product-tour-live
-
-# 4) 엣지 경유 원점 인증·무인증 원점 차단·정적 자산 엣지 캐시 HIT 확인
-curl -sS https://www.toonstudio.cloud/api/health/capabilities   # edgeOriginAuth === "enforced"
-curl -sS -o /dev/null -w "%{http_code}\n" https://toonstudio-api.onpod.ai/api/auth/providers  # 403 확인
 curl -sSI https://www.toonstudio.cloud/ | grep -iE "cf-cache-status|cache-control|cross-origin"
 ```
-> `https://www.toonstudio.cloud/api/health/live`의 `200` 단독 응답은 엣지 Worker 자체 응답이므로 Core API 생존·운영 반영 증거로 보고하지 않는다. 실브라우저 렌더링과 `deploy:status:origin`·`verify-production-post-deploy-smoke.mjs`·엣지 `HIT`까지 확인한 뒤 라이브 반영으로 보고한다.
-
-### 단계 5 — 장애 시 즉시 안전 롤백
-```sh
-# Core API 안전 롤백 (직전 정상 40자리 SHA 이미지로 지정 교체)
-onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:<직전-정상-40자리-sha>
-
-# 웹 Worker 안전 롤백 (컷오버 이전 70517470 이하 버전 절대 금지)
-pnpm exec wrangler deployments list --name toonspectrum-web
-pnpm exec wrangler versions deploy <직전-정상-version-id>@100 --name toonspectrum-web --yes
-```
-롤백 직후 반드시 단계 4 스모크를 재실행해 정상 복구를 확인한다.
 
 ## 4. 절대 금지 가드레일 (치명적 파괴 명령 차단)
 

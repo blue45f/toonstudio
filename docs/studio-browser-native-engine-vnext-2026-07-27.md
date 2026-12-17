@@ -218,6 +218,8 @@ algorithm from public standards and measured input/output behavior, but it must 
 rename, decompile, or paste proprietary implementation code. The result must use a ToonStudio
 schema, ToonStudio tests, and a clean implementation history.
 
+2026-12-17 덧붙임: 현재는 소유자 결정에 따라 분석 결과도 독자 구현의 근거로 쓴다. 상용 구현 코드를 옮기거나 이름만 바꿔 붙이는 것은 계속 금지한다.
+
 | Public behavior reference | Independently owned implementation status |
 | --- | --- |
 | [CLIP STUDIO PAINT brush customization](https://help.clip-studio.com/en-us/manual_en/240_brushes/Customizing_brush_tools.htm) and documented input dynamics/start-end behavior | Versioned professional-dynamics plan, monotone response curves, accepted-sample timing, velocity smoothing, length/percentage taper, and deterministic deposition are implemented as provider-neutral code; live Studio authority integration remains gated. |

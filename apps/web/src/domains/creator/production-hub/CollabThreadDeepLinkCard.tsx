@@ -21,7 +21,10 @@ import {
 } from "../workspace/team-comment-client";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+// 메시지마다 만들면 생성 비용이 렌더 비용이 된다(800개 실측 약 310ms).
+const MESSAGE_TIME_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
 const ANCHOR_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
   page: { ko: "페이지 핀", en: "Page pin" },
@@ -143,7 +146,7 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
                 <p className="flex flex-wrap items-baseline gap-2 text-xs">
                   <span className="font-bold text-fg">{message.author.name}</span>
                   <time className="text-fg-3" dateTime={message.createdAt}>
-                    {new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.createdAt))}
+                    {new Intl.DateTimeFormat(getCurrentUiLocale(), MESSAGE_TIME_OPTIONS).format(new Date(message.createdAt))}
                   </time>
                   {message.mentions.length > 0 ? (
                     <span className="text-accent">{message.mentions.map((mention) => `@${mention.name}`).join(" ")}</span>

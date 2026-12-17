@@ -263,6 +263,21 @@ function factScan(): Readonly<Record<"bvhProvider" | "greetingProximity", readon
 
 const DND_LIBRARIES = /dnd-kit|react-dnd|react-beautiful-dnd|sortablejs|interactjs|@use-gesture|react-aria/iu;
 
+/**
+ * 번들 모델로 기기 안에서 추론하는 ONNX 기능 8종과 각 기능이 쓰는 번들 파일. 합집합이 assets/*.onnx 와 정확히 같아야 한다.
+ * 채색(Tag2Pix)은 상용 번들에서 가중치를 뺐고 사용자 가중치를 등록하는 화면도 없어 기기에서 돌지 않으므로 세지 않는다.
+ */
+const ON_DEVICE_ONNX_FEATURE_FILES: Readonly<Record<string, readonly string[]>> = {
+  "배경 제거": ["u2netp.onnx"],
+  "선 추출": ["teed.onnx"],
+  "4배 확대": ["realesrgan-anime-6b.onnx"],
+  "화풍 변환": ["animegan2-face-paint-512-v2.onnx"],
+  "클릭 물체 선택": ["slimsam-77-vision-encoder-q8.onnx", "slimsam-77-mask-decoder-q8.onnx"],
+  "말풍선 글자 읽기": ["comic-text-bubble-detector-v4s-int8.onnx", "korean-ppocrv5-mobile-rec.onnx"],
+  "자동 명암 AI 입체": ["depth-anything-v2-small-q4f16.onnx"],
+  "오디오 전사": ["whisper-base-encoder-q8.onnx", "whisper-base-decoder-merged-q8.onnx"],
+};
+
 const LESSON_FACTS: readonly LessonFact[] = [
   {
     lesson: "seminar-opening", claim: "24초 브랜드 필름과 스토리 챕터 40개", needles: ["24초", "40개"],
@@ -402,7 +417,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-3d-toolkit", claim: "three-mesh-bvh 공급자는 구현됨·미연결(테스트 밖 호출 0건)이지만 three-bvh-csg 가 안에서 쓴다", needles: ["studio-three-mesh-bvh-provider.ts", "구현됨·미연결", "three-bvh-csg가 안에서 쓰므로", "CSG Worker 번들"],
+    lesson: "seminar-3d-toolkit", claim: "three-mesh-bvh 공급자는 3D 펜 선 BVH 모듈이 불러 쓰고 three-bvh-csg 도 안에서 쓴다", needles: ["studio-three-mesh-bvh-provider.ts", "character-surface-ink-bvh.ts", "three-bvh-csg도 안에서 쓰므로", "CSG Worker 번들"],
     check: () => {
       // three-bvh-csg 는 three-mesh-bvh 를 짝 의존성으로 요구하고, CSG 전문 처리 모듈이 three-bvh-csg 를 가져다 쓴다.
       expect(readText("package.json")).toMatch(/"three-bvh-csg": "[^"]+"[\s\S]*"three-mesh-bvh": "[^"]+"/u);
@@ -410,8 +425,9 @@ const LESSON_FACTS: readonly LessonFact[] = [
       const csgManifest = readIfPresent("node_modules", "three-bvh-csg", "package.json");
       if (csgManifest !== null) expect((JSON.parse(csgManifest) as { readonly peerDependencies?: Record<string, string> }).peerDependencies).toHaveProperty("three-mesh-bvh");
       expect(repoExists("apps", "web", "src", "domains", "creator", "studio-three-mesh-bvh-provider.ts")).toBe(true);
-      // 공급자 파일 자신을 빼면, 테스트 밖에서 이 모듈을 가져다 쓰는 파일이 없어야 '구현됨·미연결'이다.
-      expect(factScan().bvhProvider.filter((file) => !file.endsWith("studio-three-mesh-bvh-provider.ts"))).toEqual([]);
+      // 공급자 파일 자신을 빼고 테스트 밖에서 이 모듈을 가져다 쓰는 곳에 3D 펜 선(대칭 그리기·지우개 판정)의 BVH 모듈이 있다.
+      expect(factScan().bvhProvider.filter((file) => !file.endsWith("studio-three-mesh-bvh-provider.ts")))
+        .toContain("apps/web/src/domains/creator/character-platform/surface-ink/character-surface-ink-bvh.ts");
     },
   },
   {
@@ -478,16 +494,22 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-local-ai", claim: "기기 안 이미지 AI 8종(채색·배경 제거·선 추출·4배 확대·화풍 변환·클릭 물체 선택·말풍선 글자 읽기·자동 명암 AI 입체)", needles: ["8종", "4배 확대", "클릭 물체 선택", "말풍선 글자 읽기"],
+    lesson: "seminar-local-ai", claim: "번들 모델로 기기 안에서 추론하는 AI 8종(배경 제거·선 추출·4배 확대·화풍 변환·클릭 물체 선택·말풍선 글자 읽기·자동 명암 AI 입체·오디오 전사), 채색은 번들 가중치가 없어 빠짐", needles: ["8종", "배경 제거", "선 추출", "4배 확대", "화풍 변환", "클릭 물체 선택", "말풍선 글자 읽기", "자동 명암 AI 입체", "오디오 전사"],
     check: () => {
-      expect(cardText("onnx-runtime-web-inference")).toContain("채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택, 말풍선 글자 읽기");
+      expect(Object.keys(ON_DEVICE_ONNX_FEATURE_FILES)).toHaveLength(8);
+      expect(Object.values(ON_DEVICE_ONNX_FEATURE_FILES).every((files) => files.length > 0)).toBe(true);
+      expect(Object.values(ON_DEVICE_ONNX_FEATURE_FILES).flat().sort()).toEqual(onnxModelFiles().map((file) => file.name).sort());
+      // 채색(Tag2Pix)은 사용자 가중치가 등록되기 전에는 모델을 불러오지 않고 이유를 던진다.
+      expect(readText("apps", "web", "src", "domains", "creator", "studio-onnx-runtime-assets.ts")).toContain("throw new Error(STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON);");
+      expect(cardText("onnx-runtime-web-inference")).toContain("말풍선 글자 읽기, 자동 명암 AI 입체, 오디오 전사(Whisper base)");
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 11개 합계 165,812,665바이트, 가장 큰 Whisper base 디코더 53,693,315바이트", needles: ["11개", "165,812,665바이트", "53.7MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 기능 8종·모델 파일 11개 합계 165,812,665바이트, 가장 큰 Whisper base 디코더 53,693,315바이트", needles: ["8종", "11개", "165,812,665바이트", "53.7MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
       expect(files).toHaveLength(11);
+      expect(Object.keys(ON_DEVICE_ONNX_FEATURE_FILES)).toHaveLength(8);
       expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(165_812_665);
       expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "whisper-base-decoder-merged-q8.onnx", bytes: 53_693_315 });
       expect(cardText("transformers-js-translation")).toContain("123");

@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 
 import { cx } from "@/shared/lib/cx";
-import { useBilingualCopy } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SIZES = { xs: 11, sm: 13, md: 16, lg: 22 } as const;
 
@@ -15,7 +15,7 @@ export function Stars({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const bt = useBilingualCopy();
+  const bt = useBilingual("shared-stars");
   const px = SIZES[size];
   const pct = Math.max(0, Math.min(100, (value / 5) * 100));
   return (
@@ -67,7 +67,7 @@ export function RatingInline({
   estimated?: boolean;
   className?: string;
 }) {
-  const bt = useBilingualCopy();
+  const bt = useBilingual("shared-stars");
   if (estimated) {
     return (
       <span className={cx("inline-flex items-center gap-1.5", className)}>

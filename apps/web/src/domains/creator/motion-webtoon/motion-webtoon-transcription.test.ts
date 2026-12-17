@@ -345,16 +345,46 @@ describe("applyTranscriptionSegments", () => {
 
 describe("Groq 전사 화면 노출과 운영 CSP", () => {
   it("GROQ_TRANSCRIPTION_UI_ALLOWED는 운영 CSP connect-src가 Groq 전사 주소를 그대로 허용할 때만 true다", () => {
-    const headers = readFileSync(
-      new URL("../../../../../../config/http-response-headers.json", import.meta.url),
-      "utf8",
-    );
-    const connect = /connect-src[^;"]*/u.exec(headers)?.[0] ?? "";
-    expect(connect).toContain("'self'");
+    const headersConfig = JSON.parse(
+      readFileSync(
+        new URL("../../../../../../config/http-response-headers.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      headers: ReadonlyArray<{
+        source: string;
+        headers: ReadonlyArray<{ key: string; value: string }>;
+      }>;
+    };
+    const csp =
+      headersConfig.headers
+        .find((rule) => rule.source === "/(.*)")
+        ?.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? "";
+    const connectTokens =
+      csp
+        .split(";")
+        .map((directive) => directive.trim())
+        .find((directive) => directive.startsWith("connect-src "))
+        ?.split(/\s+/u)
+        .slice(1) ?? [];
+    expect(connectTokens).toContain("'self'");
     // CSP 출처는 경로까지 맞아야 허용한다. 표준 Groq 연결 주소에 전사 경로를 붙인 주소가 토큰으로 있어야 한다
     // (위 "본인 Groq 키로 전사 엔드포인트를 호출하고 구간을 돌려준다" 시험이 클라이언트가 이 주소를 부르는지 확인한다).
-    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
-    expect(GROQ_TRANSCRIPTION_UI_ALLOWED).toBe(connect.split(/\s+/u).includes(endpoint));
+    const allowsGroqTranscription = connectTokens.some((token) => {
+      try {
+        const parsed = new URL(token);
+        return (
+          parsed.protocol === "https:" &&
+          parsed.hostname === "api.groq.com" &&
+          parsed.pathname === "/openai/v1/audio/transcriptions" &&
+          parsed.search === "" &&
+          parsed.hash === ""
+        );
+      } catch {
+        return false;
+      }
+    });
+    expect(GROQ_TRANSCRIPTION_UI_ALLOWED).toBe(allowsGroqTranscription);
   });
 
   it("전사 오디오 확장자는 Groq·기기 안 전사가 함께 쓰는 9개다", () => {

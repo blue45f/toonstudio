@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLocation, useParams } from "react-router-dom";
 
 import {
@@ -14,8 +14,8 @@ const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("TitleDetailBreadcrumb", ko, en);
 
 /**
- * 작품 상세 상단 탐색 경로 — 진입한 목록·필터·검색·랭킹·캘린더 맥락을 유지한 채 되돌아가며,
- * 직접 주소로 들어온 경우에도 기본 목록(/explore)과 작품 찾기(/discover) 경로를 함께 연다.
+ * 작품 상세 상단 돌아가기 — 진입한 목록·필터·검색·랭킹·캘린더 맥락을 유지한 채 되돌아간다.
+ * 직접 주소로 들어오면 기본 목록(/explore)으로 돌아간다. 현재 작품 이름은 화면 읽기에만 알린다.
  */
 export function TitleDetailBreadcrumb({ title }: { title?: string }) {
   useBilingualI18nRevision();
@@ -49,25 +49,8 @@ export function TitleDetailBreadcrumb({ title }: { title?: string }) {
             {bi(origin.labelKo, origin.labelEn)}
           </Link>
         </li>
-        <li aria-hidden="true" className="shrink-0 text-fg-3"><ChevronRight size={14} /></li>
-        <li aria-current="page" className="min-w-0 truncate text-fg-3" title={current}>{current}</li>
+        <li aria-current="page" className="sr-only">{current}</li>
       </ol>
-      <div className="flex shrink-0 items-center gap-1 text-xs text-fg-3">
-        {!origin.href.startsWith("/discover") ? (
-          <Link
-            href="/discover"
-            className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {bi("작품 찾기", "Discover")}
-          </Link>
-        ) : null}
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {bi("홈", "Home")}
-        </Link>
-      </div>
     </nav>
   );
 }

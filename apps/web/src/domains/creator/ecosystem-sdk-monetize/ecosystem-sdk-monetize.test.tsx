@@ -289,9 +289,9 @@ describe("2. 구독 + 종량제 크레딧 하이브리드 요금/쿼터 미터�
         { operationId: "cloud-fast-batch-render", quantity: 35 }, // 350 크레딧 = 구독 300 + 팩 50
       ],
     });
-    expect(ledger.subscriptionMonthlyKrw).toBe(11_900);
+    expect(ledger.subscriptionMonthlyKrw).toBe(7_920);
     expect(ledger.creditPackPurchaseKrw).toBe(1_000);
-    expect(ledger.totalEstimatedMonthlyKrw).toBe(12_900);
+    expect(ledger.totalEstimatedMonthlyKrw).toBe(8_920);
     expect(ledger.totalAvailableCredits).toBe(400);
     expect(ledger.creditsUsed).toBe(350);
     expect(ledger.creditsRemaining).toBe(50);

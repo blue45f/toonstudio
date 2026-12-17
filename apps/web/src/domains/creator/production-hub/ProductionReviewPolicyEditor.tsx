@@ -3,13 +3,14 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { eligibleProductionReviewAssignments, REVIEW_LANES, type ProductionProjectAggregate, type ReviewPolicy, type ReviewPolicyLane } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, roleTypeLabel } from "./production-labels";
 import { buildProductionReviewPolicy, productionReviewPolicyDraft, productionReviewPolicyScopes, productionReviewPolicyVoterCount } from "./production-review-policy-model";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
 import { useProductionReviewClock } from "./use-production-review-clock";
+import { productionErrorMessage } from "./production-error-message";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm";
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
@@ -23,7 +24,7 @@ export function ProductionReviewPolicyEditor(props: Props) {
   const original = props.aggregate.reviewPolicies.find((policy) => policy.id === selected) ?? null;
   if (!props.canManage) return null;
   const scopeLabels = new Map(productionReviewPolicyScopes(props.aggregate).map((entry) => [entry.key, entry.label] as const));
-  return <section className="rounded-2xl border border-line bg-card p-4" aria-label={bt("제작 검수 정책", "Production review policy")}>
+  return <section id="production-review-policy" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={bt("제작 검수 정책", "Production review policy")}>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold">{bt("제작 검수 기준", "Production review rules")}</h2><p className="mt-1 text-sm text-fg-2">{bt("회차·산출물별 검수 역할, 독립 계정 정족수와 응답 기한을 정해요.", "Set scoped reviewer roles, independent-account quorum and response deadlines.")}</p></div>
       <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => select("new")}>{bt("검수 기준 만들기", "Create review rules")}</button></div>
     <div className="mt-3 flex flex-wrap gap-2">{props.aggregate.reviewPolicies.map((policy) => <button key={policy.id} type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => select(policy.id)}>{scopeLabels.get(canonicalJson(policy.scope)) ?? policy.scope.id} · {policy.quorumBasis === "accounts" ? bt("계정 인원", "Accounts") : bt("역할표 기준 · 기존 정책", "Assignment votes · existing policy")}</button>)}</div>
@@ -66,7 +67,7 @@ function PolicyForm({ aggregate, canManage, execute, refresh, original, actorId,
     } catch (cause) {
       if (current()) {
         if (taskOutputRejectionDisposition(cause, actorId, aggregate.projectId) !== "sealed") { request.current = null; setSealed(false); }
-        setError(cause instanceof Error ? cause.message : bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept."));
+        setError(productionErrorMessage(cause, bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept.")));
       }
     } finally { saving.current = false; if (current()) setBusy(false); }
   };
@@ -84,7 +85,7 @@ function PolicyForm({ aggregate, canManage, execute, refresh, original, actorId,
         <fieldset><legend className="text-sm font-semibold">{bt("검수 항목", "Review lanes")}</legend><div className="mt-2 flex flex-wrap gap-3">{REVIEW_LANES.map((lane) => <label key={lane} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.lanes.some((entry) => entry.lane === lane)} onChange={(event) => patch({ lanes: event.target.checked ? [...draft.lanes, { lane, eligibleAssignmentIds: [], requiredAssignmentIds: [], vetoAssignmentIds: [], quorum: 1, blocksPublication: true }] : draft.lanes.filter((entry) => entry.lane !== lane) })} />{reviewLaneLabel(lane, bt)}</label>)}</div></fieldset>
         {draft.lanes.map((lane) => <fieldset key={lane.lane} className="space-y-3 rounded-xl border border-line p-3"><legend className="px-1 font-semibold">{reviewLaneLabel(lane.lane, bt)}</legend>
           <label className="block text-sm">{bt("필요 승인 수", "Required approvals")}<input className={FIELD} type="number" min={1} required value={lane.quorum} onChange={(event) => updateLane({ ...lane, quorum: Number(event.target.value) })} /></label>
-          <p className="text-xs text-fg-2">{scope ? bt(`선택한 유효 ${draft.quorumBasis === "accounts" ? "계정" : "역할"} ${productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)}개`, `${productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)} eligible ${draft.quorumBasis === "accounts" ? "accounts" : "assignments"} selected`) : ""}</p>
+          <p className="text-xs text-fg-2">{scope ? formatI18nTemplate(bt("선택한 유효 {v0} {v1}개", "{v1} eligible {v0} selected"), { v0: String(draft.quorumBasis === "accounts" ? bt("계정", "accounts") : bt("역할", "assignments")), v1: String(productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)) }) : ""}</p>
           <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={lane.blocksPublication} onChange={(event) => updateLane({ ...lane, blocksPublication: event.target.checked })} />{bt("공개 전 필수 항목", "Required before publication")}</label>
           {!eligible.length ? <p className="text-sm text-fg-2">{bt("이 범위를 포함하는 활성·계정 연결 역할이 없어요. 회차 범위로 좁히거나 팀 배정을 먼저 설정하세요.", "No active linked assignment covers this scope. Choose a narrower episode scope or configure team assignments first.")}</p> : null}
           {eligible.map((assignment) => { const chosen = lane.eligibleAssignmentIds.includes(assignment.id), name = aggregate.parties.find((party) => party.id === assignment.partyId)?.publicDisplayName ?? assignment.id;

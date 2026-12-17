@@ -42,7 +42,12 @@ const MAX_SNAPSHOTS_PER_ARTIFACT = PRODUCTION_MANUSCRIPT_SNAPSHOT_RETENTION;
 type SnapshotTable = Record<string, readonly ProductionManuscriptSnapshot[]>;
 
 function storageAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  // 쿠키·저장소 차단 환경에서는 localStorage getter 자체가 던질 수 있다.
+  try {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 function readTable(): SnapshotTable {

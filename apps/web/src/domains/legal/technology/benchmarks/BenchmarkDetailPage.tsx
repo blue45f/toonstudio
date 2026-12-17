@@ -493,6 +493,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
         </div>
       ) : (
         <>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 벤치마크 표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
           <div tabIndex={0} role="region" aria-label={copy.toolbarHeading} className="mt-6 hidden overflow-x-auto rounded-3xl border border-line/75 bg-card/85 shadow-sm lg:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>

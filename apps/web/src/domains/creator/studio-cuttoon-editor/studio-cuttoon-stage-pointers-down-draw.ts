@@ -21,6 +21,8 @@ import {
 import { getStudioPenButtonPolicySnapshot } from "../brush/studio-pen-button-policy-store";
 import { beginStudioStrokePointerSession } from "../brush/studio-pen-pointer-session";
 import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-pressure-profile-store";
+import { getStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
+import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studio-watercolor-settled-surface";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
@@ -268,6 +270,9 @@ export function bindStudioCuttoonStagePointersDownDraw(
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)
           : null;
       if (linked3dCorrection) next = { ...next, linked3dCorrection };
+      // 패널의 종이 기울기·건조는 포인터를 누른 이 순간에 한 번만 읽어 획에 고정한다. 중립이면 키를 쓰지 않는다.
+      const wetPaperEnvironment = resolveStudioWetPaperStrokeEnvironment(next, getStudioRebelleEnvironment());
+      if (wetPaperEnvironment) next = { ...next, wetPaperEnvironment };
       const snappedOriginResult = snapStudioDownDrawInitialShapeOrigin(
         h,
         api,

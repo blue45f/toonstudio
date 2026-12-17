@@ -7,8 +7,9 @@
 import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "../production-labels";
-import type { ProductionTone } from "../production-ui";
+import type { ProductionTone } from "../production-tone";
 import { formatProductionDday } from "../production-format";
+import { getCurrentUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { productionTaskDueInfo } from "../production-workboard-model";
 
 export interface BoardChecklistProgress {
@@ -27,9 +28,10 @@ export function boardChecklistProgress(task: Pick<ProductionTask, "briefBlocks">
 
 export interface BoardDueBadge {
   readonly tone: ProductionTone;
-  readonly label: BilingualLabel;
+  /** 현재 UI 로케일로 포맷한 배지 문구. 날짜 문자열을 번역 원본으로 등록하지 않는다. */
+  readonly label: string;
   /** 색만으로 상태를 전하지 않도록 함께 쓰는 한 줄 설명(마감 날짜). */
-  readonly title: BilingualLabel;
+  readonly title: string;
 }
 
 /**
@@ -41,22 +43,17 @@ export function boardDueBadge(task: ProductionTask, now: number): BoardDueBadge 
   const info = productionTaskDueInfo(task, now);
   if (info.state === "none" || !task.dueAt) return null;
   const date = new Date(task.dueAt);
-  const short: BilingualLabel = {
-    ko: date.toLocaleDateString("ko-KR", { month: "short", day: "numeric" }),
-    en: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-  };
-  const title: BilingualLabel = {
-    ko: date.toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-    en: date.toLocaleString("en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-  };
+  const locale = getCurrentUiLocale();
+  const short = date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+  const title = date.toLocaleString(locale, { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
   if (info.state === "closed" || info.state === "later") return { tone: "neutral", title, label: short };
   // 오늘인데 시각만 지난 경우(days=0인 지남)는 D-day 문법으로 구분이 안 돼 "오늘 지남"으로 따로 적는다.
-  const signal: BilingualLabel =
+  const signal =
     info.state === "overdue" && info.days === 0
-      ? { ko: "오늘 지남", en: "Overdue today" }
-      : { ko: formatProductionDday(info.days, (ko) => ko), en: formatProductionDday(info.days, (_ko, en) => en) };
+      ? translateBilingualPair("ProductionBoardDueBadge", "오늘 지남", "Overdue today")
+      : formatProductionDday(info.days, (ko, en) => translateBilingualPair("ProductionBoardDueBadge", ko, en));
   const tone: ProductionTone = info.state === "overdue" ? "danger" : info.days <= 2 ? "warning" : "neutral";
-  return { tone, title, label: { ko: `${short.ko} · ${signal.ko}`, en: `${short.en} · ${signal.en}` } };
+  return { tone, title, label: `${short} · ${signal}` };
 }
 
 export type BoardSignalId = "blocked" | "needs-input" | "input-pin" | "dependency" | "unassigned";

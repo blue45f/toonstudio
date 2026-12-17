@@ -419,6 +419,7 @@ export function DeckPresenterPanel({
             {slide.evidence?.length ? (
               <ul className="grid gap-1.5">
                 {slide.evidence.map((path) => (
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
                   <li key={path}><code tabIndex={0} role="region" aria-label={path} className="block overflow-x-auto whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 font-mono text-xs text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{path}</code></li>
                 ))}
               </ul>

@@ -26,11 +26,13 @@ import { useRef, useState } from "react";
 import { PRODUCTION_ROLE_LABELS, PRODUCTION_ROLE_TYPES, type ProductionProjectAggregate, type ProductionProcessStep, type ProductionWorkflowProfile } from "@toonstudio/contracts/production";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { ProductionWorkflowImpact } from "./ProductionWorkflowImpact";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { moveProductionItem } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -148,7 +150,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
       );
       saved = true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : bt("공정 설정을 저장하지 못했어요.", "Could not save the workflow settings."));
+      setError(productionErrorMessage(cause, bt("공정 설정을 저장하지 못했어요.", "Could not save the workflow settings.")));
     } finally {
       saving.current = false;
       setBusy(false);
@@ -306,7 +308,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                       type="button"
                       draggable={canManage && !busy}
                       disabled={!canManage || busy}
-                      aria-label={`${step.name} 드래그 핸들`}
+                      aria-label={formatI18nTemplate(hubText("{v0} 드래그 핸들"), { v0: step.name })}
                       onDragStart={(event) => {
                         setDragKey(step.key);
                         event.dataTransfer.setData("application/x-toonstudio-production-step", step.key);
@@ -336,7 +338,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                     <button
                       type="button"
                       disabled={!canManage || busy || index === 0}
-                      aria-label={`${step.name} 위로 이동`}
+                      aria-label={formatI18nTemplate(hubText("{v0} 위로 이동"), { v0: step.name })}
                       className="flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-raised disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-accent"
                       onClick={() => move(index, index - 1)}
                     >
@@ -345,7 +347,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                     <button
                       type="button"
                       disabled={!canManage || busy || index === profile.steps.length - 1}
-                      aria-label={`${step.name} 아래로 이동`}
+                      aria-label={formatI18nTemplate(hubText("{v0} 아래로 이동"), { v0: step.name })}
                       className="flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-raised disabled:opacity-30 focus-visible:ring-2 focus-visible:ring-accent"
                       onClick={() => move(index, index + 1)}
                     >
@@ -550,10 +552,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                   className="rounded-xl border border-warn/40 bg-warn/10 p-4"
                 >
                   <p className="text-sm">
-                    {bt(
-                      `이 공정에는 아직 끝나지 않은 작업이 ${countOpenProductionTasksForStep(aggregate.tasks, active.key)}개 있어요. 이대로 저장하면 삭제가 거부돼요. 작업을 완료하거나 작업 편집에서 다른 공정으로 옮긴 뒤 삭제하세요.`,
-                      "This step still has unfinished tasks. Saving now will reject the removal. Finish the tasks or move them to another step first.",
-                    )}
+                    {formatI18nTemplate(bt("이 공정에는 아직 끝나지 않은 작업이 {v0}개 있어요. 이대로 저장하면 삭제가 거부돼요. 작업을 완료하거나 작업 편집에서 다른 공정으로 옮긴 뒤 삭제하세요.", "This step still has {v0} unfinished task(s). Saving now will reject the removal. Finish the tasks or move them to another step first."), { v0: countOpenProductionTasksForStep(aggregate.tasks, active.key) })}
                   </p>
                   <button
                     type="button"

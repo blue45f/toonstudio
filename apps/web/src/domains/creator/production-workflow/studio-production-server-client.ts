@@ -86,6 +86,7 @@ export interface StudioExternalReviewSnapshot {
       readonly id: string;
       readonly index: number;
       readonly source: string;
+      readonly unavailable?: "owner-reexport-required";
     }[];
   };
   readonly feedback: readonly StudioExternalReviewFeedback[];
@@ -271,13 +272,22 @@ const ExternalReviewSchema = z.object({
     pages: z.array(z.object({
       id: OpaqueIdSchema,
       index: z.number().int().min(0).max(10_000),
-      source: z.string().min(1).max(4_000_000),
+      source: z.string().max(4_000_000),
+      unavailable: z.literal("owner-reexport-required").optional(),
     }).strict()).max(500),
   }).strict(),
   feedback: z.array(ExternalFeedbackSchema).max(MAX_REVIEW_FEEDBACK),
 }).strict().superRefine((review, context) => {
+  const protectedReview = review.link.watermark || !review.link.allowDownload;
   const pageIds = new Set<string>();
+  if (protectedReview && review.work.cover && !review.work.cover.startsWith("data:image/png;base64,")) {
+    context.addIssue({ code: "custom", path: ["work", "cover"], message: "protected review cover requires a PNG derivative" });
+  }
   for (const [index, page] of review.work.pages.entries()) {
+    if (page.unavailable ? !protectedReview || page.source !== ""
+      : !page.source || (protectedReview && !page.source.startsWith("data:image/png;base64,"))) {
+      context.addIssue({ code: "custom", path: ["work", "pages", index, "source"], message: "invalid protected review source" });
+    }
     if (pageIds.has(page.id)) {
       context.addIssue({ code: "custom", path: ["work", "pages", index, "id"], message: "duplicate page id" });
     }

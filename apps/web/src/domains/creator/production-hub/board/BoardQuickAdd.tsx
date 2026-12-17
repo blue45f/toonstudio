@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 
 import { QUICK_ADD_MAX_CARDS, QUICK_ADD_MAX_TITLE, splitQuickAddTitles } from "./board-quick-add-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -116,7 +116,7 @@ export function BoardQuickAdd({ open, onOpenChange, processes, defaultProcess, d
           )}
         >
           <Plus className="size-4" aria-hidden="true" />
-          {titles.length > 1 ? bt(`카드 ${titles.length}장 추가`, `Add ${titles.length} cards`) : bt("추가", "Add")}
+          {titles.length > 1 ? formatI18nTemplate(bt("카드 {v0}장 추가", "Add {v0} card(s)"), { v0: titles.length }) : bt("추가", "Add")}
         </button>
         <button
           type="button"

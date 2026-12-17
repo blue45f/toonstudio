@@ -24,6 +24,8 @@ import {
   type PresenceMember,
   type WizardStepDefinition,
 } from "./production-ux-kit/production-ux-kit-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 /* ------------------------------------------------------------------ */
 /* 3단계 마법사 셸 — 3클릭 원칙: 어떤 협업 플로우도 최대 3단계.         */
@@ -63,7 +65,7 @@ export function ProductionWizard({
   return (
     <div className={cn("rounded-3xl border border-line bg-card p-5 sm:p-6", className)} data-slot="production-wizard">
       {/* 진행 표시 */}
-      <ol className="flex items-center gap-2" aria-label={`전체 ${stepCount}단계 중 ${current + 1}단계`}>
+      <ol className="flex items-center gap-2" aria-label={formatI18nTemplate(hubText("전체 {v0}단계 중 {v1}단계"), { v0: stepCount, v1: String(current + 1) })}>
         {steps.map((definition, index) => {
           const state = states[index];
           return (
@@ -73,7 +75,7 @@ export function ProductionWizard({
                 onClick={() => onIndexChange(index)}
                 disabled={index > current}
                 aria-current={index === current ? "step" : undefined}
-                aria-label={`${index + 1}단계: ${definition.title}${state === "done" ? " (완료)" : ""}`}
+                aria-label={formatI18nTemplate(hubText("{v0}단계: {v1}{v2}"), { v0: String(index + 1), v1: definition.title, v2: state === "done" ? hubText(" (완료)") : "" })}
                 className={cn(
                   "grid min-h-11 min-w-11 place-items-center rounded-full border text-sm font-bold",
                   state === "done" && "border-good/40 bg-good/10 text-good",
@@ -91,7 +93,7 @@ export function ProductionWizard({
           );
         })}
       </ol>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="마법사 진행률">
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={hubText("마법사 진행률")}>
         <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${progress}%` }} />
       </div>
 
@@ -153,8 +155,17 @@ export function ProductionWizard({
 /* 첫 방문 3단계 스포트라이트 투어 — 한 번만, 건너뛰기 가능.             */
 /* ------------------------------------------------------------------ */
 
+function safeTourStorage(): Pick<Storage, "getItem" | "setItem"> | undefined {
+  // 저장소 차단 환경에서는 localStorage getter 자체가 던질 수 있다.
+  try {
+    return typeof localStorage === "undefined" ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function ProductionSpotlightTour({
-  storage = typeof localStorage !== "undefined" ? localStorage : undefined,
+  storage = safeTourStorage(),
   onDone,
 }: {
   readonly storage?: Pick<Storage, "getItem" | "setItem"> | undefined;
@@ -208,7 +219,7 @@ export function ProductionSpotlightTour({
           <button
             type="button"
             onClick={() => close(true)}
-            aria-label="투어 건너뛰기"
+            aria-label={hubText("투어 건너뛰기")}
             className="grid min-h-11 min-w-11 place-items-center rounded-xl text-fg-3 hover:bg-raised hover:text-fg"
           >
             <X size={18} aria-hidden="true" />
@@ -256,14 +267,14 @@ export function PresenceAvatarStack({
   const { visible, overflowCount } = slicePresenceMembers(members, max);
   if (members.length === 0) return null;
   return (
-    <div className="flex items-center gap-2" data-slot="presence-avatar-stack" aria-label={`${label}: ${members.length}명`}>
+    <div className="flex items-center gap-2" data-slot="presence-avatar-stack" aria-label={formatI18nTemplate(hubText("{v0}: {v1}명"), { v0: label, v1: members.length })}>
       <Users size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
       <div className="flex -space-x-2">
         {visible.map((member) => (
           <span
             key={member.id}
-            title={`${member.name} · ${member.roleLabel}${member.active ? " · 지금 보고 있음" : ""}`}
-            aria-label={`${member.name} (${member.roleLabel})${member.active ? ", 지금 보고 있음" : ""}`}
+            title={formatI18nTemplate(hubText("{v0} · {v1}{v2}"), { v0: member.name, v1: member.roleLabel, v2: member.active ? hubText(" · 지금 보고 있음") : "" })}
+            aria-label={formatI18nTemplate(hubText("{v0} ({v1}){v2}"), { v0: member.name, v1: member.roleLabel, v2: member.active ? hubText(", 지금 보고 있음") : "" })}
             className={cn(
               "grid size-8 place-items-center rounded-full border-2 border-card text-xs font-bold",
               presenceAvatarTone(member.id),
@@ -276,7 +287,7 @@ export function PresenceAvatarStack({
         {overflowCount > 0 ? (
           <span
             className="grid size-8 place-items-center rounded-full border-2 border-card bg-raised text-xs font-bold text-fg-2"
-            aria-label={`그 외 ${overflowCount}명`}
+            aria-label={formatI18nTemplate(hubText("그 외 {v0}명"), { v0: overflowCount })}
           >
             +{overflowCount}
           </span>
@@ -334,9 +345,15 @@ export function InlineHelp({ label, children }: { readonly label: string; readon
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open) {
+            event.preventDefault();
+            setOpen(false);
+          }
+        }}
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`${label} 도움말`}
+        aria-label={formatI18nTemplate(hubText("{v0} 도움말"), { v0: label })}
         className="grid min-h-11 min-w-11 place-items-center rounded-full text-fg-3 transition-colors hover:bg-raised hover:text-accent"
       >
         <CircleHelp size={16} aria-hidden="true" />
@@ -345,7 +362,7 @@ export function InlineHelp({ label, children }: { readonly label: string; readon
         <span
           id={id}
           role="note"
-          className="absolute left-1/2 top-full z-30 mt-1 w-64 -translate-x-1/2 rounded-2xl border border-line bg-panel p-4 text-left text-xs leading-6 text-fg-2 shadow-xl"
+          className="absolute left-0 top-full z-30 mt-1 w-[min(16rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-4 text-left text-xs leading-6 text-fg-2 shadow-xl sm:left-1/2 sm:-translate-x-1/2"
         >
           <span className="mb-1 block font-bold text-fg">{label}</span>
           {children}

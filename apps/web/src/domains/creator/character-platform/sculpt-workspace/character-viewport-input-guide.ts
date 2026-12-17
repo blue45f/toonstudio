@@ -121,11 +121,52 @@ function makeGuideItem(keycap: string, labelKo: string, labelEn: string): Viewpo
   return Object.freeze({ keycap, actionKo: labelKo, labelKo, labelEn });
 }
 
+/** 3D 펜선 그리기 중 도구. */
+export type CharacterInkShortcutTool = "pen" | "eraser";
+
+const INK_TOOL_BY_KEY: ReadonlyMap<string, CharacterInkShortcutTool> = new Map<string, CharacterInkShortcutTool>([["b", "pen"], ["e", "eraser"]]);
+const INK_TOOL_BY_CODE: ReadonlyMap<string, CharacterInkShortcutTool> = new Map<string, CharacterInkShortcutTool>([["KeyB", "pen"], ["KeyE", "eraser"]]);
+
+/**
+ * 3D 펜선 그리기 중 도구 단축키(B 펜 · E 지우개). 보조 키를 누르지 않았을 때만 고른다. 입력란 포커스 여부는 부르는
+ * 쪽이 먼저 걸러야 한다(글자 · 색 · 범위 입력 중에는 단축키를 쓰지 않는다).
+ *
+ * `key` 는 지금 자판 배열이 내는 글자라, 라틴 글자가 아닌 한 글자를 내는 배열(한글 두벌식의 ㅠ · ㄷ, 러시아어 등)에서는
+ * B · E 자리를 눌러도 b · e 가 오지 않는다. 그때만 물리 키 자리(`code`)로 고른다. 라틴 글자를 내는 다른 배열(드보락
+ * 등)은 글자를 따르고, 이름 있는 키(Process 등)는 자리로 고르지 않는다.
+ */
+export function resolveCharacterInkToolShortcut(event: {
+  readonly key: string;
+  readonly code?: string;
+  readonly metaKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
+}): CharacterInkShortcutTool | null {
+  if (event.metaKey || event.ctrlKey || event.altKey) return null;
+  const byKey = INK_TOOL_BY_KEY.get(event.key.toLowerCase());
+  if (byKey) return byKey;
+  const singleNonLatin = [...event.key].length === 1 && !/^[\u0020-\u007e]$/u.test(event.key);
+  return singleNonLatin && event.code ? INK_TOOL_BY_CODE.get(event.code) ?? null : null;
+}
+
 export function resolveViewportKeycapStatusGuide(input: {
   readonly tab?: string;
   readonly drawingActive?: boolean;
   readonly cameraStyle?: CameraControlStyle;
+  /** 3D 펜선 그리기 중 고른 도구. 그리기 중일 때만 도구 단축키를 함께 안내한다. */
+  readonly inkTool?: CharacterInkShortcutTool;
 }): readonly ViewportKeycapGuideItem[] {
+  if (input.drawingActive && input.tab === "ink") {
+    return Object.freeze([
+      input.inkTool === "eraser"
+        ? makeGuideItem("LMB", "표면 펜선 지우기", "Erase surface strokes")
+        : makeGuideItem("LMB", "표면 펜선 그리기", "Draw surface stroke"),
+      makeGuideItem("B", "펜", "Pen"),
+      makeGuideItem("E", "지우개", "Eraser"),
+      makeGuideItem("Ctrl+Z", "획 실행 취소", "Undo stroke"),
+      makeGuideItem("Esc", "드로잉 종료", "Exit drawing"),
+    ]);
+  }
   if (input.drawingActive || input.tab === "draw" || input.tab === "ink") {
     return Object.freeze([
       makeGuideItem("LMB", "표면 펜선 그리기", "Draw surface stroke"),

@@ -62,17 +62,21 @@ describe("StudioCompetitorBenchmarkPage CSV & URL sync", () => {
 
     const root = screen.getByTestId("studio-benchmark-page");
     expect(screen.getByTestId(`benchmark-axis-panel-${targetAxis}`)).toBeTruthy();
-    expect(screen.getByTestId("studio-benchmark-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("studio-benchmark-export-csv").className).toContain("min-h-11");
+    expect(screen.getByTestId(`benchmark-dot-axis-${targetAxis}`).getAttribute("aria-selected")).toBe("true");
     expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);
+
+    // 주소 복사·CSV는 더보기 안으로 옮겼다.
+    fireEvent.keyDown(root.querySelector('button[aria-label="More"]') as HTMLElement, { key: "Enter" });
+    const labels = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent ?? "");
+    expect(labels.some((label) => label.includes("Copy link"))).toBe(true);
+    expect(labels.some((label) => label.includes("Download CSV"))).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     const targetPersona = BENCHMARK_PERSONAS[0]!.id;
     fireEvent.click(screen.getByTestId(`benchmark-persona-${targetPersona}`));
     expect(screen.getByTestId(`benchmark-persona-spotlight-${targetPersona}`)).toBeTruthy();
 
-    const heroStage = screen.getByTestId("benchmark-hero-visual-stage");
-    expect(heroStage.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-benchmark.webp"]')).toBeTruthy();
-    expect(screen.getByTestId("benchmark-hero-spectrum-bars").querySelectorAll("li")).toHaveLength(7);
+    expect(screen.queryByTestId("benchmark-hero-spectrum-bars")).toBeNull();
     expect(screen.getByTestId("benchmark-device-card-digitizer").querySelector('img[src="/assets/studio/vibrant-sprites/device-digitizer.webp"]')).toBeTruthy();
     expect(screen.getByTestId("benchmark-device-card-vr-headset").querySelector('img[src="/assets/studio/vibrant-sprites/device-vr-headset.webp"]')).toBeTruthy();
     expect(root.textContent ?? "").not.toMatch(/[\uAC00-\uD7A3]/u);

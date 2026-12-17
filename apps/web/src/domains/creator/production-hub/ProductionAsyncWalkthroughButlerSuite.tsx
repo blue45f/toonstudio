@@ -14,7 +14,7 @@ import {
   type ButlerRuleTriggerMode,
 } from "./production-async-walkthrough-butler-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const BUTLER_MODE_OPTIONS: readonly {
   readonly value: ButlerRuleTriggerMode;
@@ -107,10 +107,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
               className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2"
             >
               <Zap className="size-3.5 text-good" aria-hidden="true" />
-              {bt(
-                `타임스탬프 핀 ${evaluation.resolvedPins}/${evaluation.totalPins} (${evaluation.completionRatioPct}%) · 블로커 ${evaluation.unresolvedBlockerCount}건`,
-                `Pins ${evaluation.resolvedPins}/${evaluation.totalPins} (${evaluation.completionRatioPct}%) · Blockers ${evaluation.unresolvedBlockerCount}`,
-              )}
+              {formatI18nTemplate(bt("타임스탬프 핀 {v0}/{v1} ({v2}%) · 블로커 {v3}건", "Pins {v0}/{v1} ({v2}%) · Blockers {v3}"), { v0: evaluation.resolvedPins, v1: evaluation.totalPins, v2: String(evaluation.completionRatioPct), v3: evaluation.unresolvedBlockerCount })}
             </span>
           </div>
           <h3 className="mt-2 text-base font-bold text-fg sm:text-lg">
@@ -151,7 +148,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             {BUTLER_MODE_OPTIONS.map((option) => (
               <label
                 key={option.value}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
+                className="min-h-11 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
               >
                 <input
                   type="radio"
@@ -166,7 +163,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
             ))}
           </div>
           <div className="flex flex-wrap gap-4 pt-1 text-xs text-fg-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="min-h-11 inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 name="auto-notify-assignee"
@@ -175,7 +172,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
               />
               <span>{bt("이동 즉시 후행 공정 작가 자동 멘션", "Auto-ping next stage artist")}</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="min-h-11 inline-flex cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
                 name="auto-unlock-milestone"
@@ -200,10 +197,10 @@ export function ProductionAsyncWalkthroughButlerSuite(
             autoCapitalize="off"
             spellCheck={false}
             onChange={(event) => setClipCode(event.target.value)}
-            className="rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg"
+            className="min-h-11 rounded-lg border border-line bg-panel px-2.5 py-1.5 font-mono text-xs text-fg"
           />
           <span className="text-xs text-fg-3 tabular-nums">
-            {bt(`현재 재생 헤드: ${activeTimestampSec}초 구간`, `Playhead: ${activeTimestampSec}s`)}
+            {formatI18nTemplate(bt("현재 재생 헤드: {v0}초 구간", "Playhead: {v0}s"), { v0: String(activeTimestampSec) })}
           </span>
         </div>
       </form>

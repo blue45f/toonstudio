@@ -30,6 +30,7 @@ import type {
 } from "@toonstudio/contracts/production";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 회차 흐름의 0단계 — 연재 시작 전 준비(사전제작). 기존 1~7단계 앞에 온다. */
 export const EPISODE_FLOW_STAGE_ZERO = Object.freeze({
@@ -350,10 +351,7 @@ export function preSerializationBufferWarning(
 ): { readonly tone: "danger" | "warning"; readonly title: string; readonly reason: string } | null {
   if (digest.riskLevel === "safe") return null;
   const unknownNote = digest.unknownEpisodeCount > 0
-    ? localize(
-        ` 판정할 수 없는 회차 ${digest.unknownEpisodeCount}개는 준비 회차에서 뺐어요.`,
-        ` ${digest.unknownEpisodeCount} episode(s) that could not be assessed were left out.`,
-      )
+    ? formatI18nTemplate(localize(" 판정할 수 없는 회차 {v0}개는 준비 회차에서 뺐어요.", " {v0} episode(s) that could not be assessed were left out."), { v0: digest.unknownEpisodeCount })
     : "";
   if (digest.riskLevel === "critical") {
     return {
@@ -372,10 +370,7 @@ export function preSerializationBufferWarning(
   if (digest.phase === "stage-0") {
     return {
       tone: digest.riskLevel === "danger" ? "danger" : "warning",
-      title: localize(
-        `연재 시작까지 준비 회차가 ${digest.shortfall}회 부족해요`,
-        `${digest.shortfall} more prepared episode(s) needed before launch`,
-      ),
+      title: formatI18nTemplate(localize("연재 시작까지 준비 회차가 {v0}회 부족해요", "{v0} more prepared episode(s) needed before launch"), { v0: String(digest.shortfall) }),
       reason: localize(
         `지금 ${digest.preparedCount}/${digest.targetPreparedCount}회가 준비됐어요.${digest.daysUntilLaunch !== null ? ` 시작일까지 ${digest.daysUntilLaunch}일 남았어요.` : ""}${digest.requiredPacePerWeek !== null && digest.requiredPacePerWeek > 0 ? ` 목표를 채우려면 주 ${digest.requiredPacePerWeek}회 속도가 필요해요.` : ""}${unknownNote}`,
         `${digest.preparedCount} of ${digest.targetPreparedCount} episode(s) are ready.${digest.daysUntilLaunch !== null ? ` ${digest.daysUntilLaunch} day(s) left until launch.` : ""}${digest.requiredPacePerWeek !== null && digest.requiredPacePerWeek > 0 ? ` Finishing the target needs ${digest.requiredPacePerWeek} episode(s) per week.` : ""}${unknownNote}`,
@@ -384,10 +379,7 @@ export function preSerializationBufferWarning(
   }
   return {
     tone: digest.riskLevel === "danger" ? "danger" : "warning",
-    title: localize(
-      `준비 회차가 ${digest.preparedCount}회분뿐이에요`,
-      `Only ${digest.preparedCount} prepared episode(s) left`,
-    ),
+    title: formatI18nTemplate(localize("준비 회차가 {v0}회분뿐이에요", "Only {v0} prepared episode(s) left"), { v0: digest.preparedCount }),
     reason: localize(
       `주당 ${digest.netBurnPerWeek}회씩 줄고 있어요.${digest.projectedExhaustionDate ? ` 지금 속도면 ${digest.projectedExhaustionDate}쯤 준비 회차가 소진돼요.` : ""}${unknownNote}`,
       `The buffer shrinks by ${digest.netBurnPerWeek} episode(s) per week.${digest.projectedExhaustionDate ? ` At this pace it runs out around ${digest.projectedExhaustionDate}.` : ""}${unknownNote}`,

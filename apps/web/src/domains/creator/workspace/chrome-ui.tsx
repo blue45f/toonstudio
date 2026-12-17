@@ -1081,19 +1081,10 @@ export function StudioRailToolButton({
   );
 
   if (!description) return button;
+  const shortcut = studioRailShortcutSuffix(label) ?? undefined;
   const hint = hintPreview === undefined
-    ? studioToolHintFromLabel(
-        label,
-        description,
-        studioRailShortcutSuffix(label) ?? undefined
-      )
-    : studioToolHintFromLabel(
-        label,
-        description,
-        studioRailShortcutSuffix(label) ?? undefined,
-        hintPreview,
-        hintPreviewVariant
-      );
+    ? studioToolHintFromLabel(label, description, shortcut)
+    : studioToolHintFromLabel(label, description, shortcut, hintPreview, hintPreviewVariant);
   return (
     <StudioToolHintTarget
       disabled={disabled}

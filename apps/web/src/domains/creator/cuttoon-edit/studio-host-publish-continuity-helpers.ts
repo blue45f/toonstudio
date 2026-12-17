@@ -2,36 +2,14 @@ import {
   filterAssetsByLabel,
   filterBgSceneSections,
 } from "../studio-assets";
-import type { StudioCharacterBible } from "../studio-character-bible";
-import type { StudioCommentThread } from "../review/comments";
 import { formatStudioCommunityAssetCredit } from "../workspace/community-asset-license";
-import {
-  lintStudioContinuity,
-  type StudioContinuityIssue,
-  type StudioStoryBeat,
-} from "../project/continuity";
+// 연속성 린트·게시 패키지·제작 인사이트 계산은 studio-host-publish-continuity-runtime.ts 가 맡는다.
+// 장면 타입만 쓰므로 import type 으로 두어 연속성 모듈을 첫 청크에 끌어오지 않는다.
+import type { StudioStoryBeat } from "../project/continuity";
 import type { FrameEl } from "../studio-element-model";
 import { pageDisplayName } from "../studio-page-meta";
 import type { PageState } from "../project/page-state";
 import { EMPTY_STUDIO_OPTIONAL_ASSETS } from "../project/page-editor-ui-contracts";
-import {
-  computeStudioProductionInsights,
-  type StudioProductionInsights,
-} from "../workspace/production-insights";
-import { buildStudioProductionInsightsInput } from "../workspace/production-projection";
-import type { StudioPublishComplianceResult } from "../publishing/publish-compliance";
-import {
-  getStudioPublishPlatformPreset,
-  planStudioPublishCanvasSlices,
-  planStudioPublishPackage,
-  type StudioPublishPackagePlan,
-  type StudioPublishPackageSettings,
-} from "../studio-publish-package";
-import {
-  validateStudioPublishPreflight,
-  type StudioPublishPreflightInput,
-  type StudioPublishProfile,
-} from "../studio-publish-preflight";
 import type {
   FxPickerSection,
   StudioOptionalAssetPacks,
@@ -74,23 +52,6 @@ export function deriveStudioContinuityScenes(
   );
 }
 
-export function deriveStudioContinuityIssues(
-  active: boolean,
-  characters: StudioCharacterBible["characters"],
-  continuityScenes: readonly StudioContinuitySceneEntry[],
-): StudioContinuityIssue[] {
-  if (!active) return [];
-  return lintStudioContinuity({
-    characters: characters.map((character) => ({
-      name: character.name,
-      appearance: character.appearance,
-      voice: character.voice,
-      goal: character.goal,
-    })),
-    beats: continuityScenes.map((scene) => scene.beat),
-  });
-}
-
 export function collectStudioPublishPackageCreditsText(
   manualCredits: string,
   pages: readonly PageState[],
@@ -114,102 +75,6 @@ export function collectStudioPublishPackageCreditsText(
     }
   }
   return [...credits.values()].join("\n");
-}
-
-export interface BuildStudioPublishPackagePlanInput {
-  readonly open: boolean;
-  readonly pages: readonly PageState[];
-  readonly canvasWidth: number;
-  readonly currentPageId: string;
-  readonly title: string;
-  readonly episodeTitle: string;
-  readonly settings: StudioPublishPackageSettings;
-  readonly getCreditsText: () => string;
-}
-
-export function buildStudioPublishPackagePlan(
-  input: BuildStudioPublishPackagePlanInput,
-): StudioPublishPackagePlan | null {
-  if (!input.open) return null;
-  const canvases = input.pages.map((page) => ({
-    id: page.id,
-    width: input.canvasWidth,
-    height: page.canvasH,
-  }));
-  const slices = planStudioPublishCanvasSlices({
-    destination: input.settings.destination,
-    seriesTitle: input.title,
-    canvases,
-    format: input.settings.outputFormat,
-  });
-  const preset = getStudioPublishPlatformPreset(input.settings.destination);
-  const thumbnails = preset.thumbnails
-    .filter((thumbnail) =>
-      input.settings.requestedThumbnailSlots.includes(thumbnail.slot),
-    )
-    .map((thumbnail) => ({
-      id: `planned-thumbnail-${thumbnail.slot}`,
-      sourceCanvasId: input.currentPageId,
-      slot: thumbnail.slot,
-      mimeType: thumbnail.allowedMimeTypes[0],
-      width: thumbnail.width,
-      height: thumbnail.height,
-    }));
-  return planStudioPublishPackage({
-    settings: input.settings,
-    seriesTitle: input.title,
-    episodeTitle: input.episodeTitle,
-    canvases,
-    episodeImages: slices.map((slice, index) => ({
-      id: `planned-episode-image-${index + 1}`,
-      sourceCanvasId: slice.sourceCanvasId,
-      mimeType: slice.mimeType,
-      width: slice.output.width,
-      height: slice.output.height,
-      fileName: slice.fileName,
-    })),
-    thumbnails,
-    creditsText: input.getCreditsText(),
-  });
-}
-
-export interface DeriveStudioProductionInsightsInput {
-  readonly open: boolean;
-  readonly pages: readonly PageState[];
-  readonly publishProfile: StudioPublishProfile;
-  readonly continuityIssues: readonly StudioContinuityIssue[];
-  readonly publishComplianceResult: StudioPublishComplianceResult;
-  readonly commentThreads: readonly StudioCommentThread[];
-  readonly buildPreflightInput: () => StudioPublishPreflightInput;
-}
-
-export function deriveStudioProductionInsightsResult(
-  input: DeriveStudioProductionInsightsInput,
-): StudioProductionInsights | null {
-  if (!input.open) return null;
-  const productionPreflightResult = validateStudioPublishPreflight(
-    input.buildPreflightInput(),
-    input.publishProfile,
-  );
-  return computeStudioProductionInsights(
-    buildStudioProductionInsightsInput(input.pages, [
-      ...input.continuityIssues.map((issue) => ({ severity: issue.severity, resolved: false })),
-      ...productionPreflightResult.issues
-        .filter((issue) => issue.code !== "EDITORIAL_COMMENTS_OPEN")
-        .map((issue) => ({
-          severity: issue.severity,
-          resolved: false,
-        })),
-      ...input.publishComplianceResult.issues.map((issue) => ({
-        severity: issue.severity,
-        resolved: false,
-      })),
-      ...input.commentThreads.map((thread) => ({
-        severity: "warning" as const,
-        resolved: thread.resolved,
-      })),
-    ]),
-  );
 }
 
 export function deriveStudioProductionBibleAssetOptions(

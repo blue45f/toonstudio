@@ -6,9 +6,9 @@ import {
   assertStudioSelectionBorderDrawWorkerRequest,
   isStudioSelectionBorderDrawCoverage,
   STUDIO_SELECTION_BORDER_DRAW_WORKER_PROTOCOL_VERSION,
-  type StudioSelectionBorderDrawWorkerRequest,
   type StudioSelectionBorderDrawWorkerResponseMessage,
   type StudioSelectionBorderDrawWorkerRunMessage,
+  type StudioSelectionDrawWorkerRequest,
 } from "./studio-selection-border-draw-worker-protocol";
 
 export interface StudioSelectionBorderDrawWorkerLike {
@@ -39,7 +39,7 @@ function abortError(): Error {
 }
 
 export async function runStudioSelectionBorderDrawWorker(
-  request: StudioSelectionBorderDrawWorkerRequest,
+  request: StudioSelectionDrawWorkerRequest,
   options: { readonly signal?: AbortSignal; readonly workerFactory?: StudioSelectionBorderDrawWorkerFactory } = {},
 ): Promise<Uint8ClampedArray> {
   const { signal } = options;

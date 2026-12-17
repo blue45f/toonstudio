@@ -14,13 +14,6 @@ import type { BilingualLabel } from "../production-labels";
 /** verified=권리 확인됨 · unverified=미검증 · restricted=사용 제한됨 */
 export type AssetRightsStatus = "verified" | "unverified" | "restricted";
 
-export const ASSET_RIGHTS_STATUS_LABELS: Readonly<Record<AssetRightsStatus, BilingualLabel>> =
-  Object.freeze({
-    verified: { ko: "권리 확인됨", en: "Rights verified" },
-    unverified: { ko: "권리 미검증", en: "Rights unverified" },
-    restricted: { ko: "사용 제한됨", en: "Use restricted" },
-  });
-
 export interface AssetManifestEntry {
   readonly id: string;
   /** 패키지 안 경로 또는 파일명. 중복 판정의 기준이다. */
@@ -56,6 +49,8 @@ export const DEFAULT_ASSET_GATE_POLICY: AssetGatePolicy = Object.freeze({
 
 export type AssetGateIssueCode =
   | "empty-manifest"
+  | "missing-id"
+  | "missing-path"
   | "missing-asset"
   | "duplicate-id"
   | "duplicate-path"
@@ -76,18 +71,13 @@ export interface AssetGateIssue {
   readonly severity: AssetGateIssueSeverity;
   /** 문제가 붙은 자산 id. 매니페스트 전체 문제면 undefined. */
   readonly assetId?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** pass=통과 · warn=경고 있음(진행 가능) · block=차단(진행 불가) */
 export type AssetGateVerdict = "pass" | "warn" | "block";
-
-export const ASSET_GATE_VERDICT_LABELS: Readonly<Record<AssetGateVerdict, BilingualLabel>> =
-  Object.freeze({
-    pass: { ko: "통과", en: "Pass" },
-    warn: { ko: "경고", en: "Warning" },
-    block: { ko: "차단", en: "Blocked" },
-  });
 
 export interface AssetGateResult {
   readonly verdict: AssetGateVerdict;
@@ -128,7 +118,7 @@ function duplicatedValues(values: readonly string[]): readonly string[] {
  * 매니페스트를 검증한다.
  * - expectedAssetIds를 주면 누락 자산을 차단 문제로 올린다. 주지 않으면 누락은
  *   판정하지 않는다(기대 목록을 지어내지 않는다).
- * - id·경로 중복은 차단, 같은 해시(같은 내용 재사용 가능)는 경고다.
+ * - 빈 id·경로와 id·경로 중복은 차단, 같은 해시(같은 내용 재사용 가능)는 경고다.
  * - 빈 매니페스트는 통과가 아니라 차단이다(검증할 자산이 없는 출고는 막는다).
  */
 export function evaluateAssetManifestGate(
@@ -151,6 +141,7 @@ export function evaluateAssetManifestGate(
         ko: "매니페스트에 자산이 하나도 없어요.",
         en: "The manifest contains no assets.",
       },
+      detailValues: {},
     });
   }
 
@@ -164,34 +155,42 @@ export function evaluateAssetManifestGate(
       severity: "block",
       assetId,
       detail: {
-        ko: `기대 자산이 매니페스트에 없어요: ${assetId}`,
-        en: `Expected asset is missing from the manifest: ${assetId}`,
+        ko: "기대 자산이 매니페스트에 없어요: {assetId}",
+        en: "Expected asset is missing from the manifest: {assetId}",
       },
+      detailValues: { assetId },
     });
   }
 
-  const duplicateIds = duplicatedValues(entries.map((entry) => entry.id));
+  // 빈 값끼리의 겹침은 중복이 아니라 아래 missing-id/missing-path로만 알린다.
+  const duplicateIds = duplicatedValues(
+    entries.map((entry) => entry.id).filter((id) => id.trim().length > 0),
+  );
   for (const assetId of duplicateIds) {
     issues.push({
       code: "duplicate-id",
       severity: "block",
       assetId,
       detail: {
-        ko: `자산 id가 중복됐어요: ${assetId}`,
-        en: `Duplicate asset id: ${assetId}`,
+        ko: "자산 id가 중복됐어요: {assetId}",
+        en: "Duplicate asset id: {assetId}",
       },
+      detailValues: { assetId },
     });
   }
 
-  const duplicatePaths = duplicatedValues(entries.map((entry) => entry.path.trim()));
+  const duplicatePaths = duplicatedValues(
+    entries.map((entry) => entry.path.trim()).filter((path) => path.length > 0),
+  );
   for (const path of duplicatePaths) {
     issues.push({
       code: "duplicate-path",
       severity: "block",
       detail: {
-        ko: `자산 경로가 중복됐어요: ${path}`,
-        en: `Duplicate asset path: ${path}`,
+        ko: "자산 경로가 중복됐어요: {path}",
+        en: "Duplicate asset path: {path}",
       },
+      detailValues: { path },
     });
   }
 
@@ -203,22 +202,49 @@ export function evaluateAssetManifestGate(
       code: "duplicate-hash",
       severity: "warn",
       detail: {
-        ko: `같은 내용 해시의 자산이 여럿이에요: ${hash}`,
-        en: `Multiple assets share the same content hash: ${hash}`,
+        ko: "같은 내용 해시의 자산이 여럿이에요: {hash}",
+        en: "Multiple assets share the same content hash: {hash}",
       },
+      detailValues: { hash },
     });
   }
 
   for (const entry of entries) {
+    const assetId = entry.id.trim().length > 0 ? entry.id : undefined;
+    if (assetId === undefined) {
+      issues.push({
+        code: "missing-id",
+        severity: "block",
+        detail: {
+          ko: "자산 id가 비어 있는 항목이 있어요.",
+          en: "An entry has an empty asset id.",
+        },
+        detailValues: {},
+      });
+    }
+    if (entry.path.trim().length === 0) {
+      issues.push({
+        code: "missing-path",
+        severity: "block",
+        ...(assetId !== undefined ? { assetId } : {}),
+        detail: {
+          ko: "자산 경로가 비어 있는 항목이 있어요.",
+          en: "An entry has an empty asset path.",
+        },
+        detailValues: {},
+      });
+    }
+
     if (requireHash && normalizeHash(entry.hash) === undefined) {
       issues.push({
         code: "missing-hash",
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `해시가 없어요: ${entry.path}`,
-          en: `Missing hash: ${entry.path}`,
+          ko: "해시가 없어요: {path}",
+          en: "Missing hash: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
 
@@ -229,9 +255,10 @@ export function evaluateAssetManifestGate(
           severity: "block",
           assetId: entry.id,
           detail: {
-            ko: `크기를 알 수 없어요: ${entry.path}`,
-            en: `Missing size: ${entry.path}`,
+            ko: "크기를 알 수 없어요: {path}",
+            en: "Missing size: {path}",
           },
+          detailValues: { path: entry.path },
         });
       }
     } else if (!Number.isInteger(entry.sizeBytes) || entry.sizeBytes <= 0) {
@@ -240,9 +267,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `크기가 올바르지 않아요: ${entry.path}`,
-          en: `Invalid size: ${entry.path}`,
+          ko: "크기가 올바르지 않아요: {path}",
+          en: "Invalid size: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (policy.maxSizeBytes !== undefined && entry.sizeBytes > policy.maxSizeBytes) {
       issues.push({
@@ -250,9 +278,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `크기 상한을 넘었어요: ${entry.path}`,
-          en: `Size exceeds the limit: ${entry.path}`,
+          ko: "크기 상한을 넘었어요: {path}",
+          en: "Size exceeds the limit: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
 
@@ -263,9 +292,10 @@ export function evaluateAssetManifestGate(
         severity: "warn",
         assetId: entry.id,
         detail: {
-          ko: `형식 표기가 없어요: ${entry.path}`,
-          en: `Missing format: ${entry.path}`,
+          ko: "형식 표기가 없어요: {path}",
+          en: "Missing format: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (allowedFormats.length > 0 && !allowedFormats.includes(format)) {
       issues.push({
@@ -273,9 +303,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `허용되지 않은 형식이에요: ${entry.path} (${format})`,
-          en: `Unsupported format: ${entry.path} (${format})`,
+          ko: "허용되지 않은 형식이에요: {path} ({format})",
+          en: "Unsupported format: {path} ({format})",
         },
+        detailValues: { path: entry.path, format },
       });
     }
 
@@ -285,9 +316,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `사용이 제한된 자산이에요: ${entry.path}`,
-          en: `Use of this asset is restricted: ${entry.path}`,
+          ko: "사용이 제한된 자산이에요: {path}",
+          en: "Use of this asset is restricted: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (entry.rightsStatus === "unverified") {
       issues.push({
@@ -295,9 +327,10 @@ export function evaluateAssetManifestGate(
         severity: policy.unverifiedRights,
         assetId: entry.id,
         detail: {
-          ko: `권리가 검증되지 않은 자산이에요: ${entry.path}`,
-          en: `Rights are unverified for this asset: ${entry.path}`,
+          ko: "권리가 검증되지 않은 자산이에요: {path}",
+          en: "Rights are unverified for this asset: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
   }

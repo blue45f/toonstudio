@@ -3,7 +3,7 @@ import type { TeamWorkspaceSummary } from "@toonstudio/contracts/production-work
 import { isWorkspaceManager } from "@toonstudio/contracts/production-workspace";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage } from "@/platform/api";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getTeamWorkspace, getTeamAuditLog } from "./team-workspace-api";
 import type { LocalOrganizationState } from "./organization-model";
 import {
@@ -121,10 +121,7 @@ export function OrganizationBackupPanel({
       const missing = backup.coverage.missingAuditWorkspaceIds.length;
       setStatus(
         missing > 0
-          ? bt(
-              `백업 파일을 만들었어요. 감사 로그를 읽을 수 없는 팀 ${missing}개는 파일에 "포함 못 함"으로 표시했어요.`,
-              `Backup file created. ${missing} team(s) whose audit log couldn't be read are marked as not included in the file.`,
-            )
+          ? formatI18nTemplate(bt("백업 파일을 만들었어요. 감사 로그를 읽을 수 없는 팀 {v0}개는 파일에 \"포함 못 함\"으로 표시했어요.", "Backup file created. {v0} team(s) whose audit log couldn't be read are marked as not included in the file."), { v0: String(missing) })
           : bt("백업 파일을 만들었어요.", "Backup file created."),
       );
     } catch (cause) {
@@ -199,20 +196,20 @@ export function OrganizationBackupPanel({
           <p className="font-bold">{bt("검증 완료: 올바른 조직 백업 파일이에요", "Verified — this is a valid organization backup file")}</p>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
             <div><dt className="text-fg-2">{bt("조직", "Organization")}</dt><dd>{verification.organizationName}</dd></div>
-            <div><dt className="text-fg-2">{bt("내보낸 시각", "Exported at")}</dt><dd>{new Date(verification.exportedAt).toLocaleString(bt("ko-KR", "en-US"))}</dd></div>
+            <div><dt className="text-fg-2">{bt("내보낸 시각", "Exported at")}</dt><dd>{new Date(verification.exportedAt).toLocaleString(getCurrentUiLocale())}</dd></div>
             <div><dt className="text-fg-2">{bt("포함 항목", "Sections")}</dt><dd>{verification.sections.map((section) => bt(ORGANIZATION_BACKUP_SECTION_LABELS[section].ko, ORGANIZATION_BACKUP_SECTION_LABELS[section].en)).join(" · ")}</dd></div>
             <div>
               <dt className="text-fg-2">{bt("개수", "Counts")}</dt>
-              <dd>{bt(`팀 ${verification.counts.teams} · 구성원 ${verification.counts.members} · 작품 ${verification.counts.projects} · 감사 기록 ${verification.counts.auditEntries} · 공지 ${verification.counts.notices}`, `Teams ${verification.counts.teams} · Members ${verification.counts.members} · Projects ${verification.counts.projects} · Audit entries ${verification.counts.auditEntries} · Notices ${verification.counts.notices}`)}</dd>
+              <dd>{formatI18nTemplate(bt("팀 {v0} · 구성원 {v1} · 작품 {v2} · 감사 기록 {v3} · 공지 {v4}", "Teams {v0} · Members {v1} · Projects {v2} · Audit entries {v3} · Notices {v4}"), { v0: verification.counts.teams, v1: verification.counts.members, v2: verification.counts.projects, v3: String(verification.counts.auditEntries), v4: String(verification.counts.notices) })}</dd>
             </div>
           </dl>
           {verification.missingAuditWorkspaceIds.length > 0 && (
-            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 포함되지 않은 팀이 ${verification.missingAuditWorkspaceIds.length}개 있어요(권한·오류).`, `${verification.missingAuditWorkspaceIds.length} team(s) have no audit log in this file (permission or error).`)}</p>
+            <p className="mt-2 text-sm text-warn">{formatI18nTemplate(bt("감사 로그가 포함되지 않은 팀이 {v0}개 있어요(권한·오류).", "{v0} team(s) have no audit log in this file (permission or error)."), { v0: verification.missingAuditWorkspaceIds.length })}</p>
           )}
           {verification.truncatedAuditWorkspaceIds.length > 0 && (
-            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 상한까지만 담긴 팀이 ${verification.truncatedAuditWorkspaceIds.length}개 있어요.`, `${verification.truncatedAuditWorkspaceIds.length} team(s) have a truncated audit log (page limit).`)}</p>
+            <p className="mt-2 text-sm text-warn">{formatI18nTemplate(bt("감사 로그가 상한까지만 담긴 팀이 {v0}개 있어요.", "{v0} team(s) have a truncated audit log (page limit)."), { v0: verification.truncatedAuditWorkspaceIds.length })}</p>
           )}
-          <p className="mt-2 text-xs text-fg-3">{bt(`내용 체크섬 ${verification.checksum}: 구조, 개수, 체크섬이 모두 일치할 때만 이 화면이 표시돼요.`, `Content checksum ${verification.checksum} — this panel only appears when structure, counts, and checksum all match.`)}</p>
+          <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("내용 체크섬 {v0}: 구조, 개수, 체크섬이 모두 일치할 때만 이 화면이 표시돼요.", "Content checksum {v0} — this panel only appears when structure, counts, and checksum all match."), { v0: String(verification.checksum) })}</p>
         </div>
       )}
     </div>

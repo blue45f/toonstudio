@@ -116,6 +116,7 @@ import {
   type StudioBrushLiveTestPadProps,
 } from "./StudioBrushLiveTestPad";
 import { StudioBrushScatterControls } from "./StudioBrushScatterControls";
+import { StudioBrushStudioScrollBody } from "./StudioBrushStudioScrollBody";
 import { StudioBrushTaperLengthControls } from "./StudioBrushTaperLengthControls";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 import { StudioBrushUnifiedMediaControls } from "./StudioBrushUnifiedMediaControls";
@@ -1351,78 +1352,77 @@ export function StudioBrushStudio({
           </button>
         </header>
 
-        {restoreAction}
+        <StudioBrushStudioScrollBody section={category}>
+          {restoreAction}
 
-        <StudioBrushGoalStart
-          activePresetId={matchedPreset}
-          activeSection={category}
-          onSelectPreset={(presetId) =>
-            onSelectDynamicsPreset(
-              presetId,
-              studioBrushDynamicsPresetSelectionSettings(presetId),
-            )
-          }
-          onOpenSection={(section) => setCategory(section)}
-        />
+          <StudioBrushGoalStart
+            activePresetId={matchedPreset}
+            activeSection={category}
+            onSelectPreset={(presetId) =>
+              onSelectDynamicsPreset(
+                presetId,
+                studioBrushDynamicsPresetSelectionSettings(presetId),
+              )
+            }
+            onOpenSection={(section) => setCategory(section)}
+          />
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[10.5rem_minmax(0,1fr)_16.5rem]">
-          <div
-            role="tablist"
-            aria-label="현재 브러시 편집 설정 분류"
-            className="order-2 flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none] sm:order-1 sm:flex-col sm:overflow-x-visible sm:border-b-0 sm:border-r sm:p-3"
-          >
-            {CATEGORY_ITEMS.map(({ id, label, description, Icon }) => {
-              const active = category === id;
-              return (
-                <button
-                  key={id}
-                  id={`${tabIdBase}-${id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-controls={tabPanelId}
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => setCategory(id)}
-                  onKeyDown={handleCategoryKeyDown}
-                  className={cn(
-                    "flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 text-left transition-colors sm:w-full",
-                    STUDIO_FOCUS_RING,
-                    active ? "bg-accent-soft text-fg" : "text-fg-2 hover:bg-raised",
-                  )}
-                >
-                  <Icon size={15} className={active ? "text-accent" : "text-fg-3"} aria-hidden />
-                  <span>
-                    <span className="block whitespace-nowrap text-xs font-semibold">{label}</span>
-                    <span className="hidden text-xs text-fg-3 sm:block">{description}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <section
-            id={tabPanelId}
-            role="tabpanel"
-            aria-labelledby={`${tabIdBase}-${category}`}
-            className="order-3 min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:order-2 sm:px-5 sm:py-4"
-          >
-            {content}
-          </section>
-
-          <aside className="order-1 shrink-0 border-b border-line p-2 sm:order-3 sm:border-b-0 sm:border-l sm:p-3">
-            <div className="space-y-3 sm:sticky sm:top-3">
-              <StudioBrushDynamicsPreview {...liveTestPadProps} />
-              <div className="hidden rounded-xl border border-line bg-card/45 p-3 sm:block">
-                <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-                  <RotateCw size={14} className="text-accent" aria-hidden /> 재현 가능한 획
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                  산포와 무작위 질감은 획 ID로 고정되어 다시 열기, SVG 내보내기, 협업 재생에서도 같은 모양을 유지해요.
-                </p>
-              </div>
+          <div className="flex flex-col max-sm:shrink-0 sm:grid sm:min-h-[var(--studio-brush-columns-min-height,15rem)] sm:flex-1 sm:grid-cols-[10.5rem_minmax(0,1fr)_16.5rem] sm:grid-rows-[minmax(0,1fr)]">
+            <div
+              role="tablist"
+              aria-label="현재 브러시 편집 설정 분류"
+              className="order-2 flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none] max-sm:sticky max-sm:top-[var(--studio-brush-tabs-top,auto)] max-sm:z-10 max-sm:bg-panel sm:order-1 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-3"
+            >
+              {CATEGORY_ITEMS.map(({ id, label, description, Icon }) => {
+                const active = category === id;
+                return (
+                  <button
+                    key={id}
+                    id={`${tabIdBase}-${id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={tabPanelId}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setCategory(id)}
+                    onKeyDown={handleCategoryKeyDown}
+                    className={cn(
+                      "flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 text-left transition-colors sm:w-full",
+                      STUDIO_FOCUS_RING,
+                      active ? "bg-accent-soft text-fg" : "text-fg-2 hover:bg-raised",
+                    )}
+                  >
+                    <Icon size={15} className={active ? "text-accent" : "text-fg-3"} aria-hidden />
+                    <span>
+                      <span className="block whitespace-nowrap text-xs font-semibold">{label}</span>
+                      <span className="hidden text-xs text-fg-3 sm:block">{description}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </aside>
-        </div>
+
+            <section id={tabPanelId} role="tabpanel" aria-labelledby={`${tabIdBase}-${category}`}
+              className="relative order-3 px-3 py-3 max-sm:min-h-[var(--studio-brush-settings-min-height,0px)] max-sm:scroll-mt-[var(--studio-brush-pinned-height,0px)] max-sm:**:scroll-mt-[var(--studio-brush-pinned-height,0px)] sm:order-2 sm:min-h-0 sm:overflow-y-auto sm:px-5 sm:py-4"
+            >
+              {content}
+            </section>
+
+            <aside className="order-1 shrink-0 border-b border-line p-2 sm:order-3 sm:border-b-0 sm:border-l sm:p-3 max-sm:sticky max-sm:top-[var(--studio-brush-preview-top,auto)] max-sm:z-10 max-sm:bg-panel sm:min-h-0 sm:overflow-y-auto sm:[scrollbar-width:none]">
+              <div className="space-y-3 sm:sticky sm:top-3">
+                <StudioBrushDynamicsPreview {...liveTestPadProps} />
+                <div className="hidden rounded-xl border border-line bg-card/45 p-3 sm:block">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
+                    <RotateCw size={14} className="text-accent" aria-hidden /> 재현 가능한 획
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
+                    산포와 무작위 질감은 획 ID로 고정되어 다시 열기, SVG 내보내기, 협업 재생에서도 같은 모양을 유지해요.
+                  </p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </StudioBrushStudioScrollBody>
       </div>
     </div>
   ) : null;

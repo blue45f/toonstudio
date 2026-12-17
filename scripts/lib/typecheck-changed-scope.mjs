@@ -218,9 +218,17 @@ export function buildScopedTsconfig({ project, files, scratchDir }) {
     : existsSync(resolve(projectDir, "node_modules/@types"))
       ? [resolve(projectDir, "node_modules/@types")]
       : null;
+  // tsgo는 types를 적지 않으면 @types를 자동으로 읽지 않는다. 전체 검사에서는 다른 파일이 node 타입을
+  // 끌어오지만 변경 파일 몇 개만 볼 때는 빠지므로, 원본이 types를 정하지 않았다면 여기서 넣는다.
+  const needsNodeTypes = !Array.isArray(baseConfig.compilerOptions?.types)
+    && Boolean(baseTypeRoots?.some((root) => existsSync(resolve(root, "node"))));
+  const compilerOptions = {
+    ...(baseTypeRoots ? { typeRoots: baseTypeRoots } : {}),
+    ...(needsNodeTypes ? { types: ["node"] } : {}),
+  };
   const scopedConfig = {
     extends: project,
-    ...(baseTypeRoots ? { compilerOptions: { typeRoots: baseTypeRoots } } : {}),
+    ...(Object.keys(compilerOptions).length > 0 ? { compilerOptions } : {}),
     files: uniqueFiles,
     include: [...new Set(dtsIncludes)],
     ...(Array.isArray(baseConfig.exclude)

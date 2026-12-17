@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronDown, FolderOpen, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -56,6 +57,16 @@ function dismissKey(pathname: string, projectId: string): string {
   return `${DISMISS_KEY_PREFIX}${area}:${projectId}`;
 }
 
+/** 공개 머리가 비워 둔 오른쪽 자리. 있으면 표지 단추를 그 자리에 둔다(머리 아래 띠를 만들지 않는다). */
+function useHeaderReturnAnchor(): HTMLElement | null {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    setAnchor(document.querySelector<HTMLElement>("[data-manuscript-return-anchor]"));
+  }, []);
+  return anchor;
+}
+
 export function ActiveProjectContextBridge() {
   const { pathname, search, key: historyKey } = useLocation();
   const navigationType = useNavigationType();
@@ -69,6 +80,7 @@ export function ActiveProjectContextBridge() {
   const summaryRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const headerAnchor = useHeaderReturnAnchor();
   const routeKey = `${pathname}${search}`;
   const explicitProjectId = useMemo(
     () => activeProjectIdFromLocation(pathname, search),
@@ -161,6 +173,8 @@ export function ActiveProjectContextBridge() {
     connected ? selectedProject?.id : undefined, selectedProject?.lastOpenedDocumentId,
   );
   if (!connected || !selectedProject) return null;
+  // 예제·샘플 원고는 돌아갈 '내 원고'가 아니다. 진짜 원고에만 표지 단추를 둔다.
+  if (selectedProject.id === EXAMPLE_PROJECT_ID || selectedProject.id === SAMPLE_PROJECT_ID) return null;
 
   const contextual = contextualProjectHref(pathname, selectedProject.id);
   const projectHref = `/studio/p/${encodeURIComponent(selectedProject.id)}/overview`;
@@ -195,18 +209,14 @@ export function ActiveProjectContextBridge() {
     } catch { /* 복귀 표식이 없어도 기존 링크 이동은 계속한다. */ }
   };
 
-  const sampleKind = selectedProject.id === EXAMPLE_PROJECT_ID
-    ? "example"
-    : selectedProject.id === SAMPLE_PROJECT_ID ? "sample" : null;
-
-  // 공개 허브에서는 머리 아래 띠 대신 오른쪽 끝의 접힌 칩 하나로 둔다. 펼친 메뉴는 떠 있는 면으로 열려 본문을 밀지 않는다.
-  return (
+  // 머리 오른쪽의 동그란 표지 단추(44px): 누르면 그 원고로 돌아간다. 작품 바꾸기·연결 행동은 옆 접힘 메뉴에 그대로 있다.
+  const bridge = (
     <aside
       ref={asideRef}
       data-active-project-context="true"
       data-active-project-variant="chip"
       aria-label={korean ? "현재 작품 연결" : "Current work connection"}
-      className="relative z-30 mx-auto mt-2 flex w-full max-w-[var(--site-content-max,82.5rem)] items-center justify-end gap-2 px-[var(--site-page-gutter,1rem)]"
+      className={headerAnchor ? "relative flex items-center gap-1" : "relative z-30 mx-auto mt-2 flex w-full max-w-[var(--site-content-max,82.5rem)] items-center justify-end gap-1 px-[var(--site-page-gutter,1rem)]"}
     >
       {returnHref && (
         <Link
@@ -215,8 +225,7 @@ export function ActiveProjectContextBridge() {
           data-active-manuscript-return="true"
           aria-label={korean ? `${selectedProject.title} 원고로 돌아가기` : `Return to ${selectedProject.title}`}
         >
-          <ArrowRight size={17} className="rotate-180" aria-hidden="true" />
-          {korean ? "원고로" : "Resume"}
+          <span aria-hidden="true" className="active-manuscript-return__cover">{selectedProject.title.trim().slice(0, 1) || "·"}</span>
         </Link>
       )}
       <details
@@ -231,19 +240,12 @@ export function ActiveProjectContextBridge() {
         <summary
           ref={summaryRef}
           aria-controls={menuId}
-          className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 rounded-[var(--site-control-radius,0.625rem)] border border-line bg-panel px-3 text-fg transition-colors hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
+          data-tooltip={selectedProject.title}
+          className="grid size-11 cursor-pointer list-none place-items-center rounded-full text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
         >
-          <FolderOpen size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-2" />
+          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           <span className="sr-only">{korean ? "현재 작품" : "Current work"}</span>
-          {sampleKind && (
-            <span data-active-project-sample={sampleKind} className="shrink-0 rounded-sm border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
-              {sampleKind === "example" ? korean ? "예제" : "Example" : korean ? "샘플" : "Sample"}
-            </span>
-          )}
-          <strong title={selectedProject.title} data-active-project-title="true" className="block min-w-0 max-w-[11rem] truncate text-[13px] font-medium text-fg sm:max-w-[16rem]">
-            {selectedProject.title}
-          </strong>
-          <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          <strong data-active-project-title="true" className="sr-only">{selectedProject.title}</strong>
         </summary>
         <div ref={menuRef} id={menuId} role="region" aria-label={korean ? "현재 작품 메뉴" : "Current work menu"} className="absolute right-0 top-[calc(100%+4px)] z-40 grid w-[min(24rem,calc(100vw-2rem))] gap-3 rounded-xl border border-line bg-panel p-3.5 shadow-[var(--elevation-2)]">
           <div className="min-w-0">
@@ -281,6 +283,7 @@ export function ActiveProjectContextBridge() {
       </details>
     </aside>
   );
+  return headerAnchor ? createPortal(bridge, headerAnchor) : bridge;
 }
 
 export default ActiveProjectContextBridge;

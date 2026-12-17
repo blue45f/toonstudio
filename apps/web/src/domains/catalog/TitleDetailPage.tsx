@@ -335,10 +335,15 @@ export function TitleDetailPage() {
         firstEpisodeHref={firstEpisodeHref}
         trustSeal={trustSeal}
       />
-      <TitleVisualSummaryStrip title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} remixBlueprint={remixBlueprint} />
-
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
+
+      {/* 표지·제목·이어 보기 다음은 모두 펼쳐서 본다: 한눈에 보기 도식, 결정 띠, 어디서 봐·3컷 시작. */}
+      <details id="title-at-a-glance" data-testid="title-at-a-glance" className="title-purpose-section">
+        <summary>
+          <span>{bi("한눈에 보기", "At a glance")}</span>
+        </summary>
+      <TitleVisualSummaryStrip title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} remixBlueprint={remixBlueprint} />
       <TitleDetailQuickDecisionRibbon
         title={title}
         episodes={episodes}
@@ -388,7 +393,7 @@ export function TitleDetailPage() {
               <Link
                 href={quickThreeCutHref}
                 data-testid="title-promoted-three-cut-cta"
-                className="ink-arrow inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2"
+                className="ink-arrow inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent"
               >
                 <PenLine size={14} strokeWidth={1.6} aria-hidden="true" />
                 <span>{bi("이 연출 템플릿으로 3컷 시작", "Start 3-cut with this template")}</span>
@@ -398,6 +403,7 @@ export function TitleDetailPage() {
           </section>
         );
       })()}
+      </details>
 
       <div id="title-episodes-anchor" tabIndex={-1} className="title-primary-episodes">
         <TitleEpisodeSection title={title} episodes={episodes} />

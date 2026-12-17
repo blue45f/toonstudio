@@ -86,6 +86,7 @@ import { useT } from "@/shared/lib/i18n";
 
 import { Badge, CapabilityGrid, DemoWorkspace, ProcessNavigator } from "./ProductionManuscriptNavigator";
 import { VIEW_ITEMS, episodeLabels, type ManuscriptView } from "./production-manuscript-navigator-catalog";
+import { formatProductionShortDateTime } from "./production-format"; import { hubText } from "./production-hub-text";
 
 const ProductionAdoptionCenter = lazy(async () => ({
   default: (await import("./ProductionAdoptionCenter")).ProductionAdoptionCenter,
@@ -180,17 +181,6 @@ function handleViewTabKey(
   setView(VIEW_ITEMS[next].id);
   const tabs = event.currentTarget.closest('[role="tablist"]');
   requestAnimationFrame(() => tabs?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus());
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function accessLabel(project: StudioProjectRecord): string {
@@ -695,7 +685,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             {canEditProject && selectedProcess?.headRevision ? <button
               type="button"
               onClick={takeHeaderSnapshot}
-              title="현재 작업본을 버전 스냅샷으로 저장"
+              title={hubText("현재 작업본을 버전 스냅샷으로 저장")}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
               <Camera className="size-4" aria-hidden="true" /> 스냅샷 저장
@@ -773,7 +763,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             {priorityAttention.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div> : null}
-        {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-4 rounded-2xl border border-line bg-panel p-4" role="region" aria-label="원고 운영 단축키">
+        {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-4 rounded-2xl border border-line bg-panel p-4" role="region" aria-label={hubText("원고 운영 단축키")}>
           <div className="grid gap-2 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-3">
             <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">1–9</kbd>보기 탭 전환</p>
             <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">/</kbd>원고 검색</p>
@@ -789,7 +779,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         <div
           className="grid w-full min-w-0 max-w-full grid-cols-3 gap-1 overflow-hidden sm:flex sm:overflow-x-auto sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden lg:flex-1"
           role="tablist"
-          aria-label="원고 운영 보기"
+          aria-label={hubText("원고 운영 보기")}
         >
           {VIEW_ITEMS.map(({ id, label, icon: Icon }, index) => <button
             key={id}
@@ -816,7 +806,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         <div className="flex items-center gap-1 self-start lg:self-auto">
           <button
             type="button"
-            aria-label="이전 회차"
+            aria-label={hubText("이전 회차")}
             disabled={!previousEpisodeId}
             onClick={() => chooseEpisode(previousEpisodeId)}
             data-manuscript-touch-target=""
@@ -838,7 +828,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
           </label>
           <button
             type="button"
-            aria-label="다음 회차"
+            aria-label={hubText("다음 회차")}
             disabled={!nextEpisodeId}
             onClick={() => chooseEpisode(nextEpisodeId)}
             data-manuscript-touch-target=""
@@ -982,7 +972,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             원고 공정 다시 선택
           </button>
         </div> : selectedProcess && selectedProcess.reviews.length > 0 ? <div className="mt-5 grid gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
-          <aside className="rounded-2xl border border-line bg-panel p-3" aria-label="검수본 선택">
+          <aside className="rounded-2xl border border-line bg-panel p-3" aria-label={hubText("검수본 선택")}>
             <div className="flex items-center justify-between gap-2 px-1">
               <h3 className="text-sm font-semibold text-fg">검수 이력</h3>
               <Badge className="border-line bg-card text-fg-3">{selectedProcess.reviews.length}건</Badge>
@@ -1006,11 +996,11 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
                       {review.openRequiredCommentCount > 0 ? <Badge className="border-bad/35 bg-bad/10 text-bad"><LockKeyhole className="mr-1 size-3.5" aria-hidden="true" />필수 {review.openRequiredCommentCount}</Badge> : null}
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-semibold text-fg">{review.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-fg-3">{formatDate(review.updatedAt)} · 검토자 {review.reviewerIds.length}명</p>
+                    <p className="mt-1 text-xs leading-5 text-fg-3">{formatProductionShortDateTime(review.updatedAt)} · 검토자 {review.reviewerIds.length}명</p>
                   </button>
                   <Link
                     to={reviewHref(data, selectedProcess, review)}
-                    aria-label="고정 검수본 열기"
+                    aria-label={hubText("고정 검수본 열기")}
                     data-manuscript-touch-target=""
                     className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-accent hover:underline"
                   >
@@ -1140,7 +1130,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       role="tabpanel"
       aria-labelledby="manuscript-tab-activity"
     >
-      <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-activity-title"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manuscript-activity-title" className="text-xl font-semibold text-fg">원고 활동</h2><p className="mt-1 text-sm text-fg-2">버전 생성과 검수 상태 변경을 ProjectGraph 시간순으로 표시해요.</p></div><Badge className="border-line bg-panel text-fg-2"><Clock3 className="mr-1 size-3.5" aria-hidden="true" />최근 {activities.length}건</Badge></div><ol className="mt-5 space-y-2">{activities.map((activity) => <li key={activity.id} className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]"><span className="flex size-10 items-center justify-center rounded-xl border border-line bg-card text-accent">{activity.kind === "revision" ? <History className="size-4" aria-hidden="true" /> : <MessageSquare className="size-4" aria-hidden="true" />}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-fg">{activity.title}</p><Badge className="border-line bg-card text-fg-3">{activity.artifactTitle}</Badge></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{activity.detail}</p></div><time className="text-xs text-fg-3" dateTime={activity.occurredAt}>{formatDate(activity.occurredAt)}</time></li>)}{activities.length === 0 ? <li className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">{t("productionHub.manuscript.emptyActivity", "표시할 활동이 없어요.")}</li> : null}</ol></section>
+      <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-activity-title"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manuscript-activity-title" className="text-xl font-semibold text-fg">원고 활동</h2><p className="mt-1 text-sm text-fg-2">버전 생성과 검수 상태 변경을 ProjectGraph 시간순으로 표시해요.</p></div><Badge className="border-line bg-panel text-fg-2"><Clock3 className="mr-1 size-3.5" aria-hidden="true" />최근 {activities.length}건</Badge></div><ol className="mt-5 space-y-2">{activities.map((activity) => <li key={activity.id} className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]"><span className="flex size-10 items-center justify-center rounded-xl border border-line bg-card text-accent">{activity.kind === "revision" ? <History className="size-4" aria-hidden="true" /> : <MessageSquare className="size-4" aria-hidden="true" />}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-fg">{activity.title}</p><Badge className="border-line bg-card text-fg-3">{activity.artifactTitle}</Badge></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{activity.detail}</p></div><time className="text-xs text-fg-3" dateTime={activity.occurredAt}>{formatProductionShortDateTime(activity.occurredAt)}</time></li>)}{activities.length === 0 ? <li className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">{t("productionHub.manuscript.emptyActivity", "표시할 활동이 없어요.")}</li> : null}</ol></section>
     </div> : null}
   </div>;
 }

@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -73,7 +73,8 @@ export function ProductionCutDepPerspectivesBriefCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -127,10 +128,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `임계 ${dagReport.criticalPathHours}h · 병렬 단축 ${dagReport.parallelSavedHours}h · 여유 ${dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h`}`,
-                `Critical ${dagReport.criticalPathHours}h · Saved ${dagReport.parallelSavedHours}h · Slack ${dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h`}`,
-              )}
+              {formatI18nTemplate(bt("임계 {v0}h · 병렬 단축 {v1}h · 여유 {v2}", "Critical {v0}h · Saved {v1}h · Slack {v2}"), { v0: dagReport.criticalPathHours, v1: dagReport.parallelSavedHours, v2: dagReport.slackHours >= 0 ? `+${dagReport.slackHours}h` : `${dagReport.slackHours}h` })}
             </p>
           </div>
         </div>
@@ -254,7 +252,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · 임계 경로 ${report.doNowAction.savedHours}h 회복안`, `DO NOW · Recover ${report.doNowAction.savedHours}h on Critical Path`)
+                    ? formatI18nTemplate(bt("DO NOW · 임계 경로 {v0}h 회복안", "DO NOW · Recover {v0}h on Critical Path"), { v0: report.doNowAction.savedHours })
                     : bt("DO NOW · 안전 마감 버퍼(+10h 이상) 확보됨", "DO NOW · Safe Slack Buffer Locked")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -267,11 +265,8 @@ export function ProductionCutDepPerspectivesBriefCard(
                   data-testid="cutdep-donow-apply-btn"
                   onClick={() => {
                     onApplyScheduleAdjustment(report.doNowAction!);
-                    setFeedback(
-                      bt(
-                        `임계 경로 ${report.doNowAction!.savedHours}h 단축안을 적용했어요.`,
-                        `Applied ${report.doNowAction!.savedHours}h critical-path recovery.`,
-                      ),
+                    showFeedback(
+                      formatI18nTemplate(bt("임계 경로 {v0}h 단축안을 적용했어요.", "Applied {v0}h critical-path recovery."), { v0: String(report.doNowAction!.savedHours) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"
@@ -360,7 +355,7 @@ export function ProductionCutDepPerspectivesBriefCard(
 
             <pre
               data-testid="cutdep-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedScheduleMemo}
             </pre>
@@ -369,8 +364,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.briefClipboardText);
-                  setFeedback(bt("30초 임계경로 브리프를 복사했어요.", "Copied 30s DAG brief."));
+                  void copyText(report.briefClipboardText).then((ok) => showFeedback(ok ? bt("30초 임계경로 브리프를 복사했어요.", "Copied 30s DAG brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -380,8 +374,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.calibratedScheduleMemo);
-                  setFeedback(bt("일정 조율 메모를 복사했어요.", "Copied schedule sync memo."));
+                  void copyText(report.calibratedScheduleMemo).then((ok) => showFeedback(ok ? bt("일정 조율 메모를 복사했어요.", "Copied schedule sync memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -393,14 +386,14 @@ export function ProductionCutDepPerspectivesBriefCard(
                 data-testid="cutdep-seed-btn"
                 onClick={() => {
                   publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-                  setFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
+                  showFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-accent transition-colors hover:bg-raised"
               >
                 <Send className="size-3.5" aria-hidden="true" />
                 {bt("Fresh Ideas 시드로 보내기", "Send Seed to Fresh Ideas")}
               </button>
-              {feedback ? <span className="text-xs text-good">{feedback}</span> : null}
+              {feedback ? <span role={feedback.ok ? "status" : "alert"} className={`text-xs ${feedback.ok ? "text-good" : "font-semibold text-bad"}`}>{feedback.message}</span> : null}
             </div>
           </div>
         </div>

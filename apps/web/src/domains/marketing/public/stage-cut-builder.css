@@ -1,0 +1,254 @@
+/* 한 컷이 일곱 단계로 완성되는 그림. 원시 색·전체 전환·보라 금지. 종이와 먹은 테마와 무관한 원고 색이다. */
+.stage-cut {
+  --stage-paper: var(--color-on-scrim);
+  --stage-ink: var(--color-scrim);
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--color-fg);
+}
+
+.stage-cut__narration {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.375rem 0.875rem 0.4375rem;
+  border: 2px solid var(--stage-ink);
+  background: var(--stage-paper);
+  box-shadow: 4px 4px 0 0 var(--stage-ink);
+  transform: rotate(-1.2deg);
+  pointer-events: none;
+}
+
+.stage-cut__title {
+  margin: 0;
+  color: var(--stage-ink);
+  font-size: clamp(1.5rem, 7.4vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.stage-cut__title[data-script="latin"] { white-space: normal; max-inline-size: 11em; }
+
+/* 그림: 폰에서는 끝에서 끝까지, 넓은 화면에서는 가운데 큰 판. */
+.stage-cut__frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  inline-size: 100%;
+  background: var(--stage-ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage-cut__page {
+  position: absolute;
+  inset: 0;
+  background: var(--stage-paper);
+  transition: inset 520ms var(--ease-out-expo), border-width 520ms var(--ease-out-expo), border-radius 520ms var(--ease-out-expo);
+}
+
+/* 연재: 원고가 폰 화면 안으로 들어간다. */
+.stage-cut__page[data-release="true"] {
+  inset: 9% 24% 7%;
+  border: 0.5rem solid var(--stage-ink);
+  border-radius: 1.5rem;
+  overflow: hidden;
+}
+
+.stage-cut__layer {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 360ms var(--ease-out-expo), transform 360ms var(--ease-out-expo);
+}
+
+.stage-cut__layer[data-on="true"] { opacity: 1; }
+.stage-cut__backdrop { inset: 0; }
+
+/* 기획: 컷 나누기 밑그림. 언제나 보인다. */
+.stage-cut__grid { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.stage-cut__grid rect {
+  fill: none;
+  stroke: var(--stage-ink);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.stage-cut__main { inset: 6% 6% 38%; overflow: hidden; outline: 2px solid var(--stage-ink); }
+.stage-cut__left { inset: 66% 52% 6% 6%; overflow: hidden; outline: 2px solid var(--stage-ink); }
+.stage-cut__right { inset: 66% 6% 6% 52%; overflow: hidden; outline: 2px solid var(--stage-ink); }
+
+/* 인물: 연필 밑그림. 작화가 올라오면 그 아래로 숨는다. */
+.stage-cut__pencil { filter: grayscale(1) contrast(0.8) brightness(1.25); }
+.stage-cut__pencil[data-on="true"] { opacity: 0.55; }
+
+.stage-cut__balloon {
+  inset-block-start: 9%;
+  inset-inline-end: 9%;
+  inline-size: 34%;
+}
+
+.stage-cut__balloon path { fill: var(--stage-paper); stroke: var(--stage-ink); stroke-width: 2.5; }
+
+.stage-cut__marks { inset: 0; inline-size: 100%; block-size: 100%; }
+.stage-cut__marks :is(ellipse, path) {
+  fill: none;
+  stroke: var(--color-bad);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-dashoffset 520ms var(--ease-out-expo);
+}
+
+.stage-cut__marks[data-on="true"] :is(ellipse, path) { stroke-dashoffset: 0; }
+
+.stage-cut__stamp {
+  inset-block-end: 4%;
+  inset-inline-end: 4%;
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border: 3px solid var(--color-good);
+  border-radius: 0.5rem;
+  background: var(--stage-paper);
+  color: var(--color-good);
+  transform: rotate(-10deg) scale(1.6);
+}
+
+.stage-cut__stamp[data-on="true"] { transform: rotate(-10deg) scale(1); }
+
+/* 막대: 일곱 눈금 위를 밀거나 눌러 단계를 고른다. */
+.stage-cut__controls {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.stage-cut__scrub { display: grid; gap: 0.25rem; }
+
+/* 눈에 보이는 막대는 그림으로 그리고, 실제 조작은 그 위에 투명하게 겹친 범위 입력 하나가 맡는다. */
+.stage-cut__rail { position: relative; block-size: 2.75rem; border-radius: 0.5rem; }
+
+.stage-cut__track {
+  position: absolute;
+  /* 눈금 이름(일곱 칸)의 가운데와 손잡이 자리가 맞도록 반 칸씩 들인다. */
+  inset-inline: calc(100% / 14);
+  inset-block-start: 50%;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-accent) var(--stage-fill, 0%), var(--color-line-strong) var(--stage-fill, 0%));
+  transform: translateY(-50%);
+}
+
+.stage-cut__thumb {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--stage-fill, 0%);
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 3px solid var(--color-panel);
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+  transform: translate(-50%, -50%);
+  transition: inset-inline-start 200ms var(--ease-out-expo);
+}
+
+.stage-cut__range {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.stage-cut__rail:has(.stage-cut__range:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+.stage-cut__ticks {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-fg-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.stage-cut__ticks [data-current="true"] { color: var(--color-fg); font-weight: 900; }
+
+.stage-cut__dock { display: flex; align-items: center; gap: 0.5rem; }
+.stage-cut__open { flex: 1 1 auto; min-block-size: 3.5rem; }
+.stage-cut__footnote { color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.5; word-break: keep-all; }
+
+@media (min-width: 48rem) {
+  .stage-cut { gap: 1rem; }
+  .stage-cut__frame { aspect-ratio: 16 / 10; max-block-size: calc(100svh - var(--site-header-height, 60px) - 12rem); }
+  .stage-cut__page[data-release="true"] { inset: 6% 36% 5%; }
+  .stage-cut__narration { inset-block-start: 1.25rem; inset-inline-start: 1.25rem; padding: 0.5rem 1.125rem 0.5625rem; box-shadow: 6px 6px 0 0 var(--stage-ink); }
+  .stage-cut__title { font-size: clamp(2rem, 3.6vw, 3.25rem); }
+  .stage-cut__controls { grid-template-columns: minmax(0, 1fr) min(22rem, 34%); align-items: center; gap: 1rem 2rem; padding-inline: 0; }
+  .stage-cut__ticks { font-size: 0.9375rem; }
+  .stage-cut__footnote { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-cut__page,
+  .stage-cut__layer,
+  .stage-cut__thumb,
+  .stage-cut__marks :is(ellipse, path) { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .stage-cut__narration { border-color: CanvasText; background: Canvas; }
+  .stage-cut__title { color: CanvasText; }
+  .stage-cut__grid rect { stroke: CanvasText; }
+  .stage-cut__marks :is(ellipse, path) { stroke: Highlight; }
+}
+
+/* 소개 쪽에 놓일 때: 폰에서는 그림이 끝에서 끝까지 닿게 둘레 여백을 걷는다. */
+@media (max-width: 47.99rem) {
+  .creator-home[data-creator-experience] .cf-shell.stage-cut-shell { padding-inline: 0; }
+  /* 쪽 둘레 여백 안에 놓일 때도 그림만은 화면 끝까지 닿는다. */
+  .stage-cut-bleed .stage-cut__frame { inline-size: 100vw; margin-inline: calc(50% - 50vw); }
+  .stage-cut-bleed .stage-cut__controls { padding-inline: 0; }
+}
+
+.stage-cut-more { margin-block: 1.5rem 3rem; }
+/* 접힌 동안 안쪽은 그리지도 세지도 않는다(펼치면 그대로 나타난다). */
+.stage-cut-more:not([open]) > :not(summary) { display: none; }
+
+.stage-cut-more__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--color-fg);
+  font-size: 1rem;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+  word-break: keep-all;
+}
+
+.stage-cut-more__summary::-webkit-details-marker { display: none; }
+.stage-cut-more__summary::after { content: "+"; font-size: 1.25rem; line-height: 1; color: var(--color-fg-2); }
+.stage-cut-more[open] > .stage-cut-more__summary::after { content: "−"; }
+.stage-cut-more__summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }

@@ -3,7 +3,7 @@
  * 설명, 종이 기울기·건조 구역. 물감 질감 슬라이더 여섯 개는 `studio-wet-mix-texture-i18n` 에 있다.
  *
  * 패널 청크가 평가될 때 ko/en 을 동기 등록한다. 화면은 `t(key, 한국어 폴백)` 으로 부르므로 키가 등록되기 전이나 누락돼도 한국어
- * 문구가 보인다. `{name}`·`{summary}`·`{label}` 은 패널이 값을 채우는 자리다(도구 이름·요약은 `studio-retouch-help` 에서 온다).
+ * 문구가 보인다. `{name}`·`{summary}`·`{label}` 은 패널이 값을 채우는 자리다(도구 이름·요약은 `workspace/retouch-help` 에서 온다).
  * 두 로케일의 키 목록과 자리 표시는 시험이 고정한다.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
@@ -44,6 +44,7 @@ export const STUDIO_WET_MIX_PANEL_I18N_KO = Object.freeze({
   "studio.wetMix.paperEnvironment.rewetLabel": "종이 다시 적시기",
   "studio.wetMix.paperEnvironment.reset": "수평 복원",
   "studio.wetMix.paperEnvironment.resetLabel": "기울기 및 건조 초기화",
+  "studio.wetMix.paperEnvironment.nextStrokeHint": "다음에 그리는 획부터 적용돼요. 이미 그린 획은 바뀌지 않아요.",
 });
 
 export const STUDIO_WET_MIX_PANEL_I18N_EN = Object.freeze({
@@ -82,6 +83,7 @@ export const STUDIO_WET_MIX_PANEL_I18N_EN = Object.freeze({
   "studio.wetMix.paperEnvironment.rewetLabel": "Rewet the paper",
   "studio.wetMix.paperEnvironment.reset": "Reset to level",
   "studio.wetMix.paperEnvironment.resetLabel": "Reset tilt and drying",
+  "studio.wetMix.paperEnvironment.nextStrokeHint": "Applies to the strokes you draw next. Strokes you already drew stay the same.",
 });
 
 registerI18nLocaleEntries("ko", STUDIO_WET_MIX_PANEL_I18N_KO);

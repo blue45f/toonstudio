@@ -9,8 +9,19 @@ import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill } from "./production-ui";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export type EpisodeFileBoxFilter = "all" | "manuscript" | "deliverable";
+
+/** 리비전 종류 영어 라벨. 한국어 라벨(productionManuscriptRevisionLabel)과 짝을 이룬다. */
+const REVISION_KIND_EN: Readonly<Record<string, string>> = {
+  autosave: "Autosave",
+  checkpoint: "Checkpoint",
+  submission: "Review submission",
+  "review-snapshot": "Review snapshot",
+  approved: "Approved",
+  release: "Release",
+};
 
 interface ProductionEpisodeFileBoxDrawerProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -49,10 +60,7 @@ export function ProductionEpisodeFileBoxDrawer({
           {bt("회차 파일함 (원고 · 납품 파일 한곳 보기)", "Episode File Box (Manuscripts & Deliverables)")}
         </span>
         <span className="text-xs font-normal tabular-nums text-fg-3">
-          {bt(
-            `공정 아티팩트 ${compareProcesses.length}건 · 납품 ${episodeDeliverableFiles.length}건`,
-            `${compareProcesses.length} artifacts · ${episodeDeliverableFiles.length} deliverables`,
-          )}
+          {formatI18nTemplate(bt("공정 아티팩트 {v0}건 · 납품 {v1}건", "{v0} artifact(s) · {v1} deliverable(s)"), { v0: compareProcesses.length, v1: episodeDeliverableFiles.length })}
         </span>
       </summary>
       {fileBoxOpen ? (
@@ -105,10 +113,7 @@ export function ProductionEpisodeFileBoxDrawer({
                       </div>
                       <p className="mt-1 text-fg-3">
                         {proc.headRevision
-                          ? bt(
-                              `최신 리비전 · ${productionManuscriptRevisionLabel(proc.headRevision.kind)} (${proc.headRevision.id.slice(0, 8)})`,
-                              `Latest rev · ${proc.headRevision.kind} (${proc.headRevision.id.slice(0, 8)})`,
-                            )
+                          ? formatI18nTemplate(bt("최신 리비전 · {v0} ({v1})", "Latest rev · {v0} ({v1})"), { v0: bt(productionManuscriptRevisionLabel(proc.headRevision.kind), REVISION_KIND_EN[proc.headRevision.kind] ?? proc.headRevision.kind), v1: proc.headRevision.id.slice(0, 8) })
                           : bt("리비전 없음", "No revision")}
                       </p>
                     </li>

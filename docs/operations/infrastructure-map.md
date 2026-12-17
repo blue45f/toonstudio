@@ -284,7 +284,8 @@ PY
 ```sh
 # 전제: 변경된 읽기 전용 워크플로가 main에 반영됐고, 현재 origin/main의 정확한 SHA를 확인했다.
 : "${TOONSPECTRUM_AUDIT_MAIN_SHA:?현재 origin/main의 검토한 40자리 SHA가 필요하다}"
-gh workflow run onpod-admin-readonly-audit.yml --ref main \
+gh workflow run operations.yml --ref main \
+  -f target=onpod-admin-readonly-audit \
   -f release_sha="$TOONSPECTRUM_AUDIT_MAIN_SHA" \
   -f allow_paid_running_app=true
 ```
@@ -293,7 +294,7 @@ gh workflow run onpod-admin-readonly-audit.yml --ref main \
 
 ```sh
 A=https://toonstudio-api.onpod.ai
-curl -sS -m 40 --retry 12 --retry-delay 4 --retry-all-errors "$A/api/health/live"        # 200 {"status":"ok"}. 절전에서 깰 때 첫 응답은 503일 수 있다
+curl -sS -m 40 --retry 12 --retry-delay 4 --retry-all-errors "$A/api/health/live"        # 200 {"status":"ok"}. 현재 Standard always-on이라 503은 정상이 아니다
 onpod logs toonstudio-api --tail 80                                                      # "Nest application successfully started" 확인
 onpod exec toonstudio-api -- sh -c 'grep -E "VmRSS|VmHWM" /proc/1/status; cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak'
 # 엣지 비밀이 필요한 경로는 헤더 파일로 전달한다(명령줄에 값을 쓰지 않는다)
@@ -396,14 +397,8 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 
 | 항목 | 필요한 것 | 상태 |
 | --- | --- | --- |
-| 마켓플레이스 ACL 준비성(7.3절) | 선택지 B 채택·적용 | **완료**(2026-10-23) |
-| 클라이언트 IP 전달(7.3절) | Worker 릴리스 → API 이미지 → 환경변수 | **완료**(2026-10-23) |
-| 원격에만 있던 비밀값 확보(5.1절) | Render API로 백업 후 onpod 주입 | **완료**(2026-10-23) |
-| 컷오버: Worker `CORE_API_ORIGIN`·`CORE_ORIGIN_SECRET` 전환 | 소유자 일괄 승인(2026-10-23 03:55 KST) | **완료**(05:14 KST) |
-| Render 서비스 20개(Core API 1·검증용 정적 사이트 19) | 백업 후 삭제 | **완료**(2026-10-23) |
 | `origin.toonstudio.cloud` CNAME(퇴역 Vercel, `DEPLOYMENT_NOT_FOUND`)과 Vercel 팀의 `toonstudio.cloud` 도메인 등록 | DNS 레코드 삭제의 명시 승인. 레코드를 먼저 지우고 Vercel 도메인을 지운다(순서가 바뀌면 남은 CNAME을 남이 가져갈 수 있다) | 대기 |
 | Supabase `toonspectrum-collaboration` 정리 | 데이터 삭제라 소유자가 대시보드에서 직접 삭제(또는 일시정지) | 대기 |
-| Neon `toonspectrum-production` | 소유자가 Neon 사용을 중단하며 2026-10-22에 삭제. 복구하지 않는다 | **완료** |
 | 비소유 런타임 역할(선택지 A) | onpod 지원 문의(`support@onpod.ai`). 공식 운영 전 강화 과제 | 대기 |
 | onpod 전권 토큰 → 범위·만료 키 | 2026-11-16 CI 위임 키 분리 후, 2026-12-08 새 canonical `toonstudio-api` 범위의 배포 키로 로컬 0600 저장소와 GitHub `production-deploy`의 `ONPOD_DEPLOY_TOKEN` 동기화. 로컬 CLI 전권 키(`ONPOD_TOKEN`)는 로컬 전용으로 유지 | **완료**(2026-12-08, 전환 대상 범위 재발급·동기화) |
 | 클라우드 무(無)-로컬-env 배포용 Cloudflare 토큰 | GitHub `production-deploy` Environment에 `CLOUDFLARE_API_TOKEN`(Workers Scripts:Edit + Workers R2 Storage:Edit) 1회 등록(`pnpm run deploy:auth -- --set-cloudflare-token --sync-github`) | 대기(로컬은 Wrangler OAuth 사용 중, 부모 셸 옛 토큰은 401 확인) |
@@ -413,7 +408,7 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 | DB 백업 복원 검증 | PITR·스냅숏 설정 및 읽기 전용 원장 감사와 별개로 복원 성공·데이터 일치·DB RTO/RPO를 검증한다 | 미검증 |
 | `AGENTS.md` 8절·`deploy/STANDING_APPROVAL.json`·`deploy/DEPLOY_MANIFEST.json`에 onpod 비파괴 운영 상시 승인 반영 | 2026-12-02 소유자 지시로 `onpod-core-api-image-deploy`·`onpod-core-api-plan-optimization`·`onpod-core-api-env-sync` 편입 및 퇴역 `render-core-api-image-deploy` 제거 | **완료**(2026-12-02) |
 | 0093 마이그레이션의 비한정 CREATE(7.2절) 수정 | 소유자 승인된 새 forward 마이그레이션 또는 파일 수정. [음성 메모 백업·복원 복구 절차](studio-review-voice-note-backup-repair.md) 참조 | 대기 |
-| 운영 DB 마이그레이션·진단 워크플로 대상 | 현역 `cloud-production-deploy.yml`·`scripts/cloud-deploy-onpod.mjs`의 onpod 추가형 적용과 `onpod-admin-readonly-audit.yml` 결과 확인. 과거 Neon·Supabase 대상 워크플로를 현재 DB에 실행하지 않는다 | **current** — 2026-12-04 적용·읽기 전용 감사 확인, 과거 경로 정리는 별도 |
+| 운영 DB 마이그레이션·진단 워크플로 대상 | 현역 `cloud-production-deploy.yml`·`scripts/cloud-deploy-onpod.mjs`의 onpod 추가형 적용과 `operations.yml`의 `onpod-admin-readonly-audit` 스위트 결과 확인. 과거 Neon·Supabase 대상 워크플로를 현재 DB에 실행하지 않는다 | **current** — 2026-12-04 적용·읽기 전용 감사 확인, 과거 경로 정리는 별도 |
 | ₩0 Onpod Free(512 MiB · 30분 유휴 절전) 전환 준비성 | API 320 MiB 힙 상한 + 바이트 스캔·지연 카탈로그(`CATALOG_LOAD_MODE=lazy`) + Cloudflare 엣지 서킷 브레이커·정적 스냅샷 확장 + Workers AI 무료 오프로드 코드 반영 완료(`2026-12-14`). 격리 Free 팟 512 MiB 실측·엣지 재배포·승인은 별도 | **target** — 저장소 준비 완료, 운영 플랜 전환·실측 미적용 |
 
 ## 9. 변경 이력

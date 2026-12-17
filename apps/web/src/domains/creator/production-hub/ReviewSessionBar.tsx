@@ -15,7 +15,8 @@ import type { ReviewSessionSummaryExport } from "./review-session-summary-export
 import { ProductionAvatar, ProductionPill } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface ReviewSessionBarProps {
@@ -79,6 +80,7 @@ export function ReviewSessionBar({
 }: ReviewSessionBarProps) {
   const bt = useBilingual("ReviewSessionBar");
   const [copiedDigest, setCopiedDigest] = useState(false);
+  const [digestCopyFailed, setDigestCopyFailed] = useState(false);
   const display = deriveSessionPresence(session, selfActorId, now);
   const selfParticipant = display.participants.find((p) => p.isSelf);
   const isHost = Boolean(session && selfActorId && session.hostActorId === selfActorId);
@@ -100,10 +102,7 @@ export function ReviewSessionBar({
     const summary = summarizeReviewSession(session, now);
     const copyEndedDigest = async () => {
       const lines = [
-        bt(
-          `## 함께 보기 결정 요약 (참여 ${summary.participantCount}명 · 승인 ${summary.approvals}건 · 수정 요청 ${summary.changeRequests}건)`,
-          `## Review Session Digest (${summary.participantCount} joined · ${summary.approvals} approvals · ${summary.changeRequests} change requests)`,
-        ),
+        formatI18nTemplate(bt("## 함께 보기 결정 요약 (참여 {v0}명 · 승인 {v1}건 · 수정 요청 {v2}건)", "## Review Session Digest ({v0} joined · {v1} approval(s) · {v2} change requests)"), { v0: summary.participantCount, v1: String(summary.approvals), v2: String(summary.changeRequests) }),
         ...summary.decisions.map((decision, idx) => {
           const kindLabel =
             decision.kind === "approve"
@@ -114,22 +113,16 @@ export function ReviewSessionBar({
           return `${idx + 1}. [${kindLabel}] ${decision.displayName} — ${decision.summary}`;
         }),
       ];
-      try {
-        await navigator.clipboard?.writeText(lines.join("\n"));
-        setCopiedDigest(true);
-      } catch {
-        setCopiedDigest(false);
-      }
+      const ok = await copyText(lines.join("\n"));
+      setCopiedDigest(ok);
+      setDigestCopyFailed(!ok);
     };
     return (
       <div data-review-session="ended" className="rounded-2xl border border-line bg-panel px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
           <p className="text-xs font-semibold leading-5 text-fg" role="status">
-            {bt(
-              `함께 보기가 끝났어요. 참여 ${summary.participantCount}명 · 승인 ${summary.approvals}건 · 수정 요청 ${summary.changeRequests}건이 기록됐어요.`,
-              `The review session ended. ${summary.participantCount} joined · ${summary.approvals} approvals · ${summary.changeRequests} change requests recorded.`,
-            )}
+            {formatI18nTemplate(bt("함께 보기가 끝났어요. 참여 {v0}명 · 승인 {v1}건 · 수정 요청 {v2}건이 기록됐어요.", "The review session ended. {v0} joined · {v1} approval(s) · {v2} change requests recorded."), { v0: summary.participantCount, v1: String(summary.approvals), v2: String(summary.changeRequests) })}
           </p>
           <button
             type="button"
@@ -140,6 +133,7 @@ export function ReviewSessionBar({
             <ClipboardCopy className="size-3" aria-hidden="true" />
             {copiedDigest ? bt("복사됨", "Copied") : bt("결정 요약 복사", "Copy digest")}
           </button>
+          {digestCopyFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("복사하지 못했어요. 결정 요약을 직접 선택해 복사해 주세요.", "Could not copy. Select the digest and copy it manually.")}</span> : null}
         </div>
         {summary.decisions.length ? (
           <ul className="mt-2 space-y-1" aria-label={bt("세션 결정 이력", "Session decisions")}>
@@ -265,10 +259,10 @@ export function ReviewSessionBar({
                   participant.attention === "focus" ? "border-line bg-panel text-fg-3" : "border-accent/40 bg-card text-fg",
                 )}
                 title={participant.attention === "focus"
-                  ? bt(`${participant.displayName} · 집중 중 (위치 숨김)`, `${participant.displayName} · focusing (position hidden)`)
+                  ? formatI18nTemplate(bt("{v0} · 집중 중 (위치 숨김)", "{v0} · focusing (position hidden)"), { v0: participant.displayName })
                   : locationLabel
-                    ? bt(`${participant.displayName} · ${locationLabel.ko}`, `${participant.displayName} · ${locationLabel.en}`)
-                    : bt(`${participant.displayName} · 함께 보는 중`, `${participant.displayName} · viewing together`)}
+                    ? formatI18nTemplate(bt("{v0} · {v1}", "{v0} · {v1}"), { v0: String(participant.displayName), v1: bt(locationLabel.ko, locationLabel.en) })
+                    : formatI18nTemplate(bt("{v0} · 함께 보는 중", "{v0} · viewing together"), { v0: participant.displayName })}
               >
                 <ProductionAvatar name={participant.displayName} size="sm" />
                 <span className="max-w-28 truncate">
@@ -294,8 +288,8 @@ export function ReviewSessionBar({
                   type="button"
                   onClick={() => onLocateParticipant(participant.actorId)}
                   className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/40 bg-card px-2 text-xs font-bold text-accent outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-                  aria-label={bt(`${participant.displayName}님 위치로 이동`, `Go to where ${participant.displayName} is`)}
-                  title={bt(`${participant.displayName}님이 보는 화면으로 이동해요`, `Jump to what ${participant.displayName} is viewing`)}
+                  aria-label={formatI18nTemplate(bt("{v0}님 위치로 이동", "Go to where {v0} is"), { v0: participant.displayName })}
+                  title={formatI18nTemplate(bt("{v0}님이 보는 화면으로 이동해요", "Jump to what {v0} is viewing"), { v0: participant.displayName })}
                 >
                   <Navigation className="size-3" aria-hidden="true" />
                   {bt("이동", "Go")}

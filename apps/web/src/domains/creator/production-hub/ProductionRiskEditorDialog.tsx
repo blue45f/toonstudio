@@ -1,3 +1,4 @@
+import { productionErrorMessage } from "./production-error-message";
 import "./production-hub-i18n";
 import { useT } from "@/shared/lib/i18n";
 import { Save, ShieldAlert, X } from "lucide-react";
@@ -20,6 +21,9 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
+import { productionScopeEpisodeId } from "./production-scope-episode";
+import { hubText } from "./production-hub-text";
 
 interface ProductionRiskEditorDialogProps {
   readonly open: boolean;
@@ -75,11 +79,6 @@ function splitValues(value: string): readonly string[] {
     .filter(Boolean))]);
 }
 
-function episodeIdFromScope(scope: ScopeRef): string | null {
-  if (scope.kind === "episode") return scope.id;
-  return scope.ancestors.find((entry) => entry.kind === "episode")?.id ?? null;
-}
-
 function initialDraft(
   risk: ProductionRisk | null,
   defaultOwnerAssignmentId: string | null,
@@ -91,7 +90,7 @@ function initialDraft(
     probability: risk?.probability ?? 3,
     impact: risk?.impact ?? 3,
     ownerAssignmentId: risk?.ownerAssignmentId ?? defaultOwnerAssignmentId ?? "",
-    episodeId: risk ? episodeIdFromScope(risk.scope) ?? "" : "",
+    episodeId: risk ? productionScopeEpisodeId(risk.scope) ?? "" : "",
     causeCodes: risk?.causeCodes.join(", ") ?? "manual",
     earlySignals: risk?.earlySignals.join("\n") ?? "",
     mitigation: risk?.mitigation ?? "담당자와 대응 방법을 확인해요.",
@@ -130,6 +129,7 @@ export function ProductionRiskEditorDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
   const manualFieldsEditable = !risk || risk.source === "manual";
 
@@ -141,19 +141,13 @@ export function ProductionRiskEditorDialog({
     if (!open) return;
     setDraft(initialDraft(risk, defaultOwnerAssignmentId));
     setError(null);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const focusTimer = window.setTimeout(() => titleRef.current?.focus(), 0);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !savingRef.current) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => window.clearTimeout(focusTimer);
   }, [defaultOwnerAssignmentId, onClose, open, risk]);
+  // Tab 가둠·배경 inert·닫을 때 포커스 복귀·Escape(저장 중에는 닫지 않음)는 공용 훅이 맡는다.
+  useModalFocus(dialogRef, open, {
+    onEscape: () => { if (!savingRef.current) onClose(); },
+  });
   const activeAssignments = useMemo(
     () => aggregate.assignments.filter((assignment) => assignment.status === "active"),
     [aggregate.assignments],
@@ -184,7 +178,7 @@ export function ProductionRiskEditorDialog({
     const selectedTasks = aggregate.tasks.filter((task) => draft.affectedTaskIds.includes(task.id));
     const affectedEpisodeIds = [...new Set([
       draft.episodeId || null,
-      ...selectedTasks.map((task) => episodeIdFromScope(task.scope)),
+      ...selectedTasks.map((task) => productionScopeEpisodeId(task.scope)),
     ].filter((value): value is string => Boolean(value)))];
     const manualScope: ScopeRef = draft.episodeId
       ? { kind: "episode", id: draft.episodeId, ancestors: [{ kind: "project", id: aggregate.projectId }] }
@@ -266,17 +260,17 @@ export function ProductionRiskEditorDialog({
       await onSave(nextRisk);
       onClose();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : t("productionHub.status.riskSaveFailed", "위험 항목을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(saveError, t("productionHub.status.riskSaveFailed", "위험 항목을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6">
+    <div ref={dialogRef} className="fixed inset-0 z-[120] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6">
       <button
         type="button"
-        aria-label="위험 편집 창 닫기"
+        aria-label={hubText("위험 편집 창 닫기")}
         tabIndex={-1}
         className="absolute inset-0 cursor-default"
         disabled={saving}
@@ -305,7 +299,7 @@ export function ProductionRiskEditorDialog({
           </div>
           <button
             type="button"
-            aria-label="닫기"
+            aria-label={hubText("닫기")}
             className={buttonClass({ variant: "ghost", size: "sm" })}
             disabled={saving}
             onClick={onClose}
@@ -325,7 +319,7 @@ export function ProductionRiskEditorDialog({
                 maxLength={240}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm font-bold text-fg outline-none focus:border-accent disabled:opacity-65"
-                placeholder="예: 14화 채색 일정 초과 가능성"
+                placeholder={hubText("예: 14화 채색 일정 초과 가능성")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -337,7 +331,7 @@ export function ProductionRiskEditorDialog({
                 rows={3}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg outline-none focus:border-accent disabled:opacity-65"
-                placeholder="어떤 조건에서 발생하며 회차, 게시, 후행 작업에 어떤 영향을 주는지 기록하세요."
+                placeholder={hubText("어떤 조건에서 발생하며 회차, 게시, 후행 작업에 어떤 영향을 주는지 기록하세요.")}
               />
             </label>
             <label className="block">
@@ -463,7 +457,7 @@ export function ProductionRiskEditorDialog({
                 onChange={(event) => setDraftValue("trigger", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg disabled:opacity-65"
-                placeholder="예: 채색 진척률이 금요일 18시까지 70% 미만"
+                placeholder={hubText("예: 채색 진척률이 금요일 18시까지 70% 미만")}
               />
             </label>
             <label className="block">
@@ -484,7 +478,7 @@ export function ProductionRiskEditorDialog({
                 disabled={!manualFieldsEditable || saving}
                 rows={3}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="한 줄에 하나씩 입력하세요."
+                placeholder={hubText("한 줄에 하나씩 입력하세요.")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -496,7 +490,7 @@ export function ProductionRiskEditorDialog({
                 rows={3}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="발생 가능성 또는 영향을 줄이기 위해 지금 할 일을 기록하세요."
+                placeholder={hubText("발생 가능성 또는 영향을 줄이기 위해 지금 할 일을 기록하세요.")}
               />
             </label>
             <label className="block lg:col-span-2">
@@ -507,7 +501,7 @@ export function ProductionRiskEditorDialog({
                 disabled={saving}
                 rows={3}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg disabled:opacity-65"
-                placeholder="위험이 실제 발생했을 때 적용할 대안을 기록하세요."
+                placeholder={hubText("위험이 실제 발생했을 때 적용할 대안을 기록하세요.")}
               />
             </label>
           </div>

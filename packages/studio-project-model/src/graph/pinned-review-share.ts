@@ -96,6 +96,7 @@ export const pinnedShareViewSchema = z.object({ id: pinnedShareId, title: z.stri
   versionPolicy: z.enum(["pinned", "latest-only"]).optional(),
   rightsStatement: z.string().max(2000), revisionFingerprint: sha256, expiresAt: timestamp, leaseExpiresAt: timestamp,
   pages: z.array(pinnedSharePageSchema).min(1).max(100), feedback: z.array(pinnedShareFeedbackSchema).max(100),
+  decisions: z.array(pinnedShareDecisionSchema).max(100).optional(),
 }).strict();
 export type PinnedShareView = z.infer<typeof pinnedShareViewSchema>;
 export const pinnedShareOwnerViewSchema = z.object({ id: pinnedShareId, input: pinnedShareCreateSchema,

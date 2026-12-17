@@ -99,30 +99,31 @@ describe("route loading fallback", () => {
     expect(screen.queryByText("화면 요소를 준비하고 있어요.")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
     expect(screen.getByText("화면 요소를 준비하고 있어요.")).toBeTruthy();
-    expect(screen.queryByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeNull();
+    expect(screen.queryByText("연결이 느려 화면을 여는 데 시간이 걸리고 있어요.")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(2_500); });
-    expect(screen.getByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeTruthy();
+    expect(screen.getByText("연결이 느려 화면을 여는 데 시간이 걸리고 있어요.")).toBeTruthy();
   });
 
-  it("suggests popular routes with 44px touch targets when online loading stalls", async () => {
+  it("오래 걸리면 길 잃음 장면 하나와 44px 홈 단추 하나만 보인다", async () => {
     vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={["/studio/bg3d"]}>
         <RouteFallback accessibleTitle="정밀 CAD" />
       </MemoryRouter>,
     );
-    expect(screen.queryByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeNull();
+    expect(document.querySelector(".lost-scene")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(4_600); });
-    expect(screen.getByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeTruthy();
-    const hrefs = ["/", "/discover", "/studio", "/search", "/help"];
-    for (const href of hrefs) {
-      const link = document.querySelector(`a[href="${href}"]`);
-      expect(link, href).not.toBeNull();
-      expect(link?.className).toContain("min-h-11");
+    expect(document.querySelector(".lost-scene")).not.toBeNull();
+    const home = screen.getByRole("link", { name: "홈으로" });
+    expect(home.getAttribute("href")).toBe("/");
+    expect(home.className).toContain("scene-action");
+    expect(home.getAttribute("data-tone")).toBe("fill");
+    for (const href of ["/discover", "/studio", "/search", "/help"]) {
+      expect(document.querySelector(`a[href="${href}"]`), href).toBeNull();
     }
   });
 
-  it("hides reload quick links while offline and offers 44px recheck and /offline-draw/ actions", async () => {
+  it("연결이 끊기면 홈 단추 대신 44px '연결 다시 확인'과 오프라인 그림판을 보인다", async () => {
     vi.useFakeTimers();
     let online = false;
     const onLineSpy = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
@@ -133,13 +134,10 @@ describe("route loading fallback", () => {
         </MemoryRouter>,
       );
       await act(async () => { await vi.advanceTimersByTimeAsync(4_600); });
-      expect(screen.queryByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeNull();
-      for (const href of ["/", "/discover", "/studio", "/search", "/help"]) {
-        expect(document.querySelector(`a[href="${href}"]`), href).toBeNull();
-      }
+      expect(screen.queryByRole("link", { name: "홈으로" })).toBeNull();
       const recheckButton = screen.getByRole("button", { name: "연결 다시 확인" });
       const offlineDrawLink = screen.getByRole("link", { name: "오프라인 그림판 열기" });
-      expect(recheckButton.className).toContain("min-h-11");
+      expect(recheckButton.className).toContain("scene-action");
       expect(offlineDrawLink.getAttribute("href")).toBe("/offline-draw/");
       expect(offlineDrawLink.className).toContain("min-h-11");
 
@@ -148,7 +146,7 @@ describe("route loading fallback", () => {
 
       online = true;
       await act(async () => { recheckButton.click(); });
-      expect(screen.getByText("기다리는 동안 다른 경로를 둘러보세요.")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
     } finally {
       onLineSpy.mockRestore();
     }

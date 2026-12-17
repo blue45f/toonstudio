@@ -1,3 +1,4 @@
+import { UnsupportedProtectedReviewSourceError } from "./studio-external-review-source-protection";
 import {
   BadRequestException,
   ConflictException,
@@ -134,6 +135,12 @@ export class StudioProductionService {
             ? "검토 링크를 찾을 수 없어요."
             : "사용자 계정을 찾을 수 없어요.";
         throw new NotFoundException(message);
+      }
+      if (error instanceof UnsupportedProtectedReviewSourceError) {
+        throw new BadRequestException({
+          code: "studio_production_protected_review_source_unsupported",
+          message: "확인 가능한 보호 검수 이미지가 필요해요. 원고 편집기에서 해당 페이지를 PNG·JPEG로 다시 내보낸 뒤, 승인된 검수본의 ‘고정 검수본 공유’에서 워터마크를 켠 새 링크를 만들어 주세요. 기존 링크가 더 필요 없다면 회수하세요.",
+        });
       }
       if (error instanceof StudioProductionInvalidPageError) {
         throw new BadRequestException(

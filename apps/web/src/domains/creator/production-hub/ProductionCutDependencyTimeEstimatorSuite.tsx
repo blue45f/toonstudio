@@ -12,7 +12,7 @@ import {
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 import { ProductionCutDepPerspectivesBriefCard } from "./ProductionCutDepPerspectivesBriefCard";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionCutDependencyTimeEstimatorSuite({
   defaultTargetCuts = 68,
@@ -69,8 +69,8 @@ export function ProductionCutDependencyTimeEstimatorSuite({
           </ProductionPill>
           <ProductionPill tone={toneForRisk}>
             {report.slackHours >= 0
-              ? bt(`마감 여유 +${report.slackHours}h`, `Slack +${report.slackHours}h`)
-              : bt(`마감 초과 ${report.slackHours}h`, `Overrun ${report.slackHours}h`)}
+              ? formatI18nTemplate(bt("마감 여유 +{v0}h", "Slack +{v0}h"), { v0: report.slackHours })
+              : formatI18nTemplate(bt("마감 초과 {v0}h", "Overrun {v0}h"), { v0: report.slackHours })}
           </ProductionPill>
         </div>
       }
@@ -107,10 +107,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               {report.criticalPathHours}h
             </p>
             <p className="text-xs text-fg-2">
-              {bt(
-                `3D 배경 · 선화 동시 진행으로 ${report.parallelSavedHours}h 단축`,
-                `Saves ${report.parallelSavedHours}h via 3D BG + Inking concurrency`
-              )}
+              {formatI18nTemplate(bt("3D 배경 · 선화 동시 진행으로 {v0}h 단축", "Saves {v0}h via 3D BG + Inking concurrency"), { v0: report.parallelSavedHours })}
             </p>
           </div>
 
@@ -122,10 +119,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               {weeklyDeadlineBudgetHours}h
             </p>
             <p className="text-xs text-fg-3">
-              {bt(
-                `여유 시간: ${report.slackHours >= 0 ? `+${report.slackHours}h` : `${report.slackHours}h`}`,
-                `Net buffer: ${report.slackHours >= 0 ? `+${report.slackHours}h` : `${report.slackHours}h`}`
-              )}
+              {formatI18nTemplate(bt("여유 시간: {v0}", "Net buffer: {v0}"), { v0: report.slackHours >= 0 ? `+${report.slackHours}h` : `${report.slackHours}h` })}
             </p>
           </div>
 
@@ -172,7 +166,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-cut-count-input"
               value={targetCutCount}
               onChange={(event) => setTargetCutCount(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -186,7 +180,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-action-ratio-input"
               value={actionCutRatioPercent}
               onChange={(event) => setActionCutRatioPercent(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -200,7 +194,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-bg-ratio-input"
               value={bg3dCutRatioPercent}
               onChange={(event) => setBg3dCutRatioPercent(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
 
@@ -230,7 +224,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
               data-testid="dag-budget-hours-input"
               value={weeklyDeadlineBudgetHours}
               onChange={(event) => setWeeklyDeadlineBudgetHours(Number(event.target.value))}
-              className="mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
+              className="min-h-11 mt-1 w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg"
             />
           </label>
         </div>
@@ -297,10 +291,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
           <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
             <Zap className="size-3.5" aria-hidden="true" />
             <Timer className="size-3.5" aria-hidden="true" />
-            {bt(
-              `병렬 단축 -${report.parallelSavedHours}h`,
-              `Parallel Saved -${report.parallelSavedHours}h`
-            )}
+            {formatI18nTemplate(bt("병렬 단축 -{v0}h", "Parallel Saved -{v0}h"), { v0: report.parallelSavedHours })}
           </span>
         </div>
       </div>

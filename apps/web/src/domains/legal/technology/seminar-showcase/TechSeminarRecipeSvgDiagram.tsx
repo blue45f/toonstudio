@@ -67,6 +67,7 @@ export function TechSeminarRecipeSvgDiagram({
         </span>
       </div>
 
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 도식의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
       <div tabIndex={0} role="region" aria-label={diagram.caption} className="overflow-x-auto rounded-xl overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <svg
           role="img"

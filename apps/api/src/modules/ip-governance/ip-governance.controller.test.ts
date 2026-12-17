@@ -142,7 +142,7 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
     expect(await service.getLiveTrustSeal(input.slug)).toMatchObject({ seal: newest.seal, supersededSealDigestHash: null });
   });
 
-  it("상태를 바꾸는 POST는 모두 서버 역할 가드를 거친다: 발급·재발급·정산은 관리자만, 철회는 관리자·운영자", () => {
+  it("민감한 라우트는 모두 서버 역할 가드를 거친다: 발급·재발급·정산은 관리자만, 철회·정산 보류 알림 조회는 관리자·운영자", () => {
     const guardsOf = (methodName: keyof IpGovernanceController) =>
       (Reflect.getMetadata("__guards__", IpGovernanceController.prototype[methodName]) as unknown[] | undefined) ?? [];
 
@@ -152,6 +152,7 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
       ]);
     }
     expect(guardsOf("revokeTitleTrustSeal")).toEqual([IpGovernanceOperatorGuard]);
+    expect(guardsOf("getTitleCreatorAlerts")).toEqual([IpGovernanceOperatorGuard]);
   });
 });
 

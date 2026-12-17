@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -130,10 +130,7 @@ export function ProductionErpBottleneckPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `가동 ${fleetSummary.totalSeriesCount}편 · 채색 지연 ${fleetSummary.coloringDelayedCount}편 · 세이브 부족 ${fleetSummary.lowBufferSeriesCount}편`,
-                `${fleetSummary.totalSeriesCount} active · ${fleetSummary.coloringDelayedCount} color delayed · ${fleetSummary.lowBufferSeriesCount} low buffer`,
-              )}
+              {formatI18nTemplate(bt("가동 {v0}편 · 채색 지연 {v1}편 · 세이브 부족 {v2}편", "{v0} active · {v1} color delayed · {v2} low buffer"), { v0: fleetSummary.totalSeriesCount, v1: fleetSummary.coloringDelayedCount, v2: fleetSummary.lowBufferSeriesCount })}
             </p>
           </div>
         </div>
@@ -257,7 +254,7 @@ export function ProductionErpBottleneckPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.assistantLabel}`, `DO NOW · ${report.doNowAction.assistantLabel}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.assistantLabel })
                     : bt("DO NOW · 전 어시스턴트 병목 해소 완료", "DO NOW · All Assistant Seats Balanced")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -271,10 +268,7 @@ export function ProductionErpBottleneckPerspectivesCard(
                   onClick={() => {
                     onRebalanceAssistant(report.doNowAction!.assistantId);
                     showFeedback(
-                      bt(
-                        `${report.doNowAction!.assistantLabel} 부하 분산을 실행했어요.`,
-                        `Rebalanced ${report.doNowAction!.assistantLabel}.`,
-                      ),
+                      formatI18nTemplate(bt("{v0} 부하 분산을 실행했어요.", "Rebalanced {v0}."), { v0: String(report.doNowAction!.assistantLabel) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"
@@ -363,7 +357,7 @@ export function ProductionErpBottleneckPerspectivesCard(
 
             <pre
               data-testid="erp-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedErpMemo}
             </pre>

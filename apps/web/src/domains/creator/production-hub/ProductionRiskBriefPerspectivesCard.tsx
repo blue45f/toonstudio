@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -126,10 +126,7 @@ export function ProductionRiskBriefPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `긴급·높음 ${intelligence.criticalCount + intelligence.highCount}건 · 초과 예측 ${intelligence.predictedOverrunTaskCount}건`,
-                `${intelligence.criticalCount + intelligence.highCount} high/critical · ${intelligence.predictedOverrunTaskCount} projected overruns`,
-              )}
+              {formatI18nTemplate(bt("긴급·높음 {v0}건 · 초과 예측 {v1}건", "{v0} high/critical · {v1} projected overruns"), { v0: String(intelligence.criticalCount + intelligence.highCount), v1: intelligence.predictedOverrunTaskCount })}
             </p>
           </div>
         </div>
@@ -253,7 +250,7 @@ export function ProductionRiskBriefPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowSignal
-                    ? bt(`DO NOW · ${report.doNowSignal.label}`, `DO NOW · ${report.doNowSignal.label}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowSignal.label })
                     : bt("DO NOW · 활성 예측 위험 없음", "DO NOW · No Active Risk Signals")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -357,7 +354,7 @@ export function ProductionRiskBriefPerspectivesCard(
 
             <pre
               data-testid="risk-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedRiskMemo}
             </pre>

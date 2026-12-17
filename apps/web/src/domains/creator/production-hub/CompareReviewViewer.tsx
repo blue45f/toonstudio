@@ -28,7 +28,7 @@ import {
   useState,
 } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -71,7 +71,7 @@ import {
   ComparePaneStage,
   LayeredCompareStage,
   OffsetEditor,
-  type CompareDraftPin as DraftPin,
+  type CompareDraftPin as DraftPin, type CompareStagePointEvent,
 } from "./CompareReviewStageViews";
 import { MANUSCRIPT_PIN_URGENT_PREFIX, type ManuscriptPinAssigneeOption } from "./manuscript-pin-feedback-model";
 import { resolveMentionActors, useMentionAutocomplete } from "./manuscript-pin-mention-autocomplete";
@@ -328,7 +328,7 @@ export function CompareReviewViewer({
 
   /** 스테이지 안 콘텐츠 박스 클릭 → 이미지 정규화 좌표. pin/스포이드 공용. */
   const pointFromEvent = useCallback(
-    (event: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
+    (event: CompareStagePointEvent) => {
       const rect = event.currentTarget.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
       const local = {
@@ -349,7 +349,7 @@ export function CompareReviewViewer({
   );
 
   const handleImageClick = useCallback(
-    (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: React.MouseEvent<HTMLElement>) => {
+    (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: CompareStagePointEvent) => {
       if (pinMode && canEdit) {
         const point = pointFromEvent(event);
         if (!point) return;
@@ -713,7 +713,7 @@ export function CompareReviewViewer({
 
         {session.mode === "blink" ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5">
+            <label className="min-h-11 inline-flex items-center gap-1.5">
               <input type="checkbox" checked={blinkOn} onChange={(e) => setBlinkOn(e.target.checked)} />
               {bt("자동 전환", "Auto toggle")}
             </label>
@@ -754,7 +754,7 @@ export function CompareReviewViewer({
 
       {/* ── 고급: 정렬 오프셋·상하 반전·깜빡 주기 ── */}
       <details className="rounded-xl border border-line bg-panel px-3 py-2">
-        <summary className="cursor-pointer text-xs font-bold text-fg-2">{bt("고급 설정", "Advanced settings")}</summary>
+        <summary className="min-h-11 content-center cursor-pointer text-xs font-bold text-fg-2">{bt("고급 설정", "Advanced settings")}</summary>
         <div className="mt-2 flex flex-wrap items-start gap-4 pb-1">
           <fieldset className="min-w-64">
             <legend className="text-xs font-bold text-fg-3">
@@ -926,8 +926,8 @@ export function CompareReviewViewer({
           <h3 className="text-xs font-semibold text-fg">{bt("비교 핀", "Compare pins")}</h3>
           <span className="text-xs text-fg-3">
             {focusedItem
-              ? bt(`${focusedItem.label} 기준 · 미해결 ${openPinCount} · 긴급 ${urgentPinCount}`, `${focusedItem.label} · ${openPinCount} open · ${urgentPinCount} urgent`)
-              : bt(`미해결 ${openPinCount} · 긴급 ${urgentPinCount}`, `${openPinCount} open · ${urgentPinCount} urgent`)}
+              ? formatI18nTemplate(bt("{v0} 기준 · 미해결 {v1} · 긴급 {v2}", "{v0} · {v1} open · {v2} urgent"), { v0: focusedItem.label, v1: openPinCount, v2: urgentPinCount })
+              : formatI18nTemplate(bt("미해결 {v0} · 긴급 {v1}", "{v0} open · {v1} urgent"), { v0: openPinCount, v1: urgentPinCount })}
           </span>
           {focusedPins.length > 0 ? (
             <span className="inline-flex items-center gap-1" role="group" aria-label={bt("핀 순서 이동", "Step through pins")}>
@@ -993,8 +993,8 @@ export function CompareReviewViewer({
                 <p className="text-sm font-bold leading-6 text-fg">{selectedPin.body}</p>
                 <p className="mt-0.5 text-xs text-fg-3">
                   {selectedPin.authorName} · {selectedPin.createdAt.slice(0, 10)}
-                  {selectedPin.pairedLabel ? bt(` · ${selectedPin.pairedLabel}와 비교 중`, ` · compared with ${selectedPin.pairedLabel}`) : ""}
-                  {selectedPin.assigneeName ? bt(` · 담당 ${selectedPin.assigneeName}`, ` · Assignee ${selectedPin.assigneeName}`) : ""}
+                  {selectedPin.pairedLabel ? formatI18nTemplate(bt(" · {v0}와 비교 중", " · compared with {v0}"), { v0: selectedPin.pairedLabel }) : ""}
+                  {selectedPin.assigneeName ? formatI18nTemplate(bt(" · 담당 {v0}", " · Assignee {v0}"), { v0: selectedPin.assigneeName }) : ""}
                 </p>
               </div>
               {canEdit ? (

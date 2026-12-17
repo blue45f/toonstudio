@@ -266,20 +266,8 @@ export class CatalogService implements OnModuleInit {
       throw new BadRequestException({ error: error instanceof Error ? error.message : "Invalid search page" });
     }
     const q = validatedSearchQuery(query.q);
-    this.ensureCatalogLoaded();
-    void this.mergeKmasOnSiteAccess().catch(() => {});
-    const kmasLive = page.ids !== undefined ? null : await getKmasSearchData({ q, limit: page.pageSize, page: page.page }).catch((error) => {
-      if (error instanceof RangeError) throw new BadRequestException("KMAS page exceeds provider limit");
-      console.error("KMAS live search failed; falling back to existing catalog search", error);
-      return null;
-    });
-    if (kmasLive) {
-      const pagination = searchPagination(kmasLive.total, page);
-      if (page.page >= 10_000) { pagination.hasMore = false; pagination.nextPage = null; }
-      return { ...kmasLive, pagination, typeCountScope: "page" as const };
-    }
-
-    const sort = validSorts.has(query.sort as SortKey) ? (query.sort as SortKey) : "popular";
+    const requestedSort = validSorts.has(query.sort as SortKey) ? (query.sort as SortKey) : undefined;
+    const sort = requestedSort ?? "popular";
     const filters: SearchFilters = {
       q,
       types: list(query.types, validTypes),
@@ -294,6 +282,29 @@ export class CatalogService implements OnModuleInit {
       freeOnly: boolParam(query.freeOnly),
       adaptedOnly: boolParam(query.adaptedOnly),
     };
+    const hasRequestedFilters = Boolean(
+      filters.types || filters.genres || filters.tags || filters.status || filters.platforms ||
+      filters.ageRatings || filters.minRating !== undefined || filters.yearMin !== undefined ||
+      filters.yearMax !== undefined || filters.freeOnly || filters.adaptedOnly
+    );
+    this.ensureCatalogLoaded();
+    void this.mergeKmasOnSiteAccess().catch(() => {});
+    // KMAS 라이브 검색은 제목 질의 한 페이지만 돌려주므로 요청된 필터·정렬을 전체
+    // 결과에 적용할 수 없다. 받은 페이지에만 적용하면 total·순서가 실제와 달라지므로,
+    // 필터나 관련도 외 정렬이 요청되면 라이브를 건너뛰고 아래 로컬 카탈로그 검색에서
+    // 정확히 적용한다(응답도 typeCountScope "all"로 구분된다).
+    const canUseKmasLive = page.ids === undefined && !hasRequestedFilters &&
+      (requestedSort === undefined || requestedSort === "relevance");
+    const kmasLive = !canUseKmasLive ? null : await getKmasSearchData({ q, limit: page.pageSize, page: page.page }).catch((error) => {
+      if (error instanceof RangeError) throw new BadRequestException("KMAS page exceeds provider limit");
+      console.error("KMAS live search failed; falling back to existing catalog search", error);
+      return null;
+    });
+    if (kmasLive) {
+      const pagination = searchPagination(kmasLive.total, page);
+      if (page.page >= 10_000) { pagination.hasMore = false; pagination.nextPage = null; }
+      return { ...kmasLive, pagination, typeCountScope: "page" as const };
+    }
     // Saved-title filtering happens BEFORE scoring, not after cutting the first page.
     const catalogState = getCatalogState();
     const result = this.searchCache.get(TITLES, { ...filters, ids: page.ids }, sort, catalogState.revision, !shouldMergeKmasOnAccess());

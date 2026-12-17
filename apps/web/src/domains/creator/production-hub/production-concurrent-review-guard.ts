@@ -6,6 +6,7 @@ import type {
   ScopeRef,
   Submission,
 } from "@toonstudio/contracts/production";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export type ProductionRoleLens = "story" | "art" | "producer";
 
@@ -74,7 +75,7 @@ export function episodeOptionLabel(
   const plan = [...aggregate.episodePlans]
     .filter((entry) => entry.episodeId === episodeId)
     .sort((left, right) => right.revision - left.revision)[0];
-  return plan ? localize(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`) : episodeId;
+  return plan ? formatI18nTemplate(localize("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title }) : episodeId;
 }
 
 export function uniqueId(prefix: string): string {

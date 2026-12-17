@@ -9,6 +9,7 @@ import {
   type MonitoringSubtab,
   type MonitoringTableRow,
 } from "./production-monitoring-suite-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_MONITORING_ROWS: readonly MonitoringTableRow[] = [
   {
@@ -312,12 +313,12 @@ export function ProductionMonitoringSuite() {
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem" }}>
           <input
             type="search"
-            aria-label="모니터링 키워드 검색"
+            aria-label={hubText("모니터링 키워드 검색")}
             data-testid="monitoring-search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="회차, 공정, 작업자, 내용 검색"
-            style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", width: "13rem" }}
+            placeholder={hubText("회차, 공정, 작업자, 내용 검색")}
+            className="min-h-11 text-base lg:text-xs" style={{ padding: "0.22rem 0.5rem", width: "13rem" }}
           />
 
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
@@ -385,7 +386,7 @@ export function ProductionMonitoringSuite() {
           }}
         >
           <strong>CSV 내보내기 미리보기 ({filteredRows.length}행 · {visibleColumns.length}컬럼):</strong>
-          <pre style={{ margin: "0.35rem 0 0", whiteSpace: "pre-wrap", fontFamily: "monospace" }}>
+          <pre style={{ margin: "0.35rem 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "monospace" }}>
             {csvPreview}
           </pre>
         </div>

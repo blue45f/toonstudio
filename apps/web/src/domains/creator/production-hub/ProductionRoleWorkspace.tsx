@@ -42,19 +42,20 @@ import {
 
 import type { ProductionClientCommand } from "./production-api";
 import { ProductionRoleTaskInspector } from "./ProductionRoleTaskInspector";
-import { buildProductionRoleDispatch } from "./production-role-dispatch";
+import { buildProductionRoleDispatch } from "./production-role-dispatch"; import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { productionToneClass, type ProductionTone } from "./production-tone";
+import { productionScopeEpisodeId } from "./production-scope-episode"; import { hubText } from "./production-hub-text";
 
 export type ProductionRoleLens = "story" | "art" | "producer";
 type WorkspaceView = "workcells" | "pipeline" | "crew";
 type DepartmentFilter = "lens" | "all" | ProductionDepartmentKey;
-type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 
-const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
+const DATE_ONLY_OPTIONS: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 const CLOSED_STATUSES = new Set<ProductionTaskStatus>(["done", "cancelled", "out-of-scope"]);
 const REVIEW_STATUSES = new Set<ProductionTaskStatus>([
   "internal-review",
@@ -116,12 +117,11 @@ const STATUS_COLUMNS: readonly {
 ];
 
 function formatDay(value: string | null): string {
-  if (!value) return "기한 미정";
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_ONLY.format(date) : "기한 미정";
+  const date = value ? new Date(value) : null;
+  return date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(getCurrentUiLocale(), DATE_ONLY_OPTIONS).format(date) : hubText("기한 미정");
 }
 
-function statusTone(status: ProductionTaskStatus): Tone {
+function statusTone(status: ProductionTaskStatus): ProductionTone {
   if (status === "done" || status === "approved") return "success";
   if (status === "blocked" || status === "cancelled") return "danger";
   if (status === "changes-requested" || status === "paused" || status === "conditionally-approved") return "warning";
@@ -129,7 +129,7 @@ function statusTone(status: ProductionTaskStatus): Tone {
   return "neutral";
 }
 
-function healthTone(health: ProductionRoleWorkcell["health"]): Tone {
+function healthTone(health: ProductionRoleWorkcell["health"]): ProductionTone {
   if (health === "healthy") return "success";
   if (health === "blocked" || health === "unfilled") return "danger";
   return "warning";
@@ -142,18 +142,9 @@ function coverageLabel(coverage: ProductionRoleWorkcell["coverage"]): string {
   return "미충원";
 }
 
-function toneClass(tone: Tone): string {
-  return {
-    neutral: "border-line bg-raised text-fg-2",
-    accent: "border-accent/35 bg-accent-soft text-accent",
-    success: "border-good/35 bg-good/10 text-good",
-    warning: "border-warn/35 bg-warn/10 text-warn",
-    danger: "border-bad/35 bg-bad/10 text-bad",
-  }[tone];
-}
-function Pill({ children, tone = "neutral" }: { readonly children: ReactNode; readonly tone?: Tone }) {
+function Pill({ children, tone = "neutral" }: { readonly children: ReactNode; readonly tone?: ProductionTone }) {
   return (
-    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-semibold", toneClass(tone))}>
+    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-semibold", productionToneClass(tone))}>
       {children}
     </span>
   );
@@ -198,10 +189,10 @@ function MetricTile({
   readonly value: string;
   readonly detail: string;
   readonly icon: LucideIcon;
-  readonly tone?: Tone;
+  readonly tone?: ProductionTone;
 }) {
   return (
-    <div className={cn("rounded-2xl border p-3.5", toneClass(tone))}>
+    <div className={cn("rounded-2xl border p-3.5", productionToneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
@@ -271,7 +262,7 @@ function TaskCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border", toneClass(statusTone(task.status)))}>
+          <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg border", productionToneClass(statusTone(task.status)))}>
             <Icon className="size-3.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -357,7 +348,7 @@ export function ProductionCrewCoverage({
               )}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className={cn("flex size-9 items-center justify-center rounded-xl border", toneClass(healthTone(workcell.health)))}>
+                <span className={cn("flex size-9 items-center justify-center rounded-xl border", productionToneClass(healthTone(workcell.health)))}>
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <Pill tone={workcell.coverage === "covered"
@@ -418,7 +409,7 @@ function DepartmentSidebar({
   readonly onChange: (value: DepartmentFilter) => void;
 }) {
   return (
-    <nav aria-label="직군 작업 셀" className="rounded-2xl border border-line bg-card p-2.5">
+    <nav aria-label={hubText("직군 작업 셀")} className="rounded-2xl border border-line bg-card p-2.5">
       <button
         type="button"
         aria-pressed={filter === "lens"}
@@ -463,7 +454,7 @@ function DepartmentSidebar({
             >
               <span className={cn(
                 "flex size-7 shrink-0 items-center justify-center rounded-lg border",
-                toneClass(healthTone(workcell.health)),
+                productionToneClass(healthTone(workcell.health)),
               )}>
                 <Icon className="size-3.5" aria-hidden="true" />
               </span>
@@ -578,11 +569,6 @@ function PipelineView({
     </div>
   );
 }
-function taskEpisodeId(task: ProductionTask): string | null {
-  if (task.scope.kind === "episode") return task.scope.id;
-  return task.scope.ancestors.find((entry) => entry.kind === "episode")?.id ?? null;
-}
-
 function EmptyInspector() {
   return (
     <aside className="rounded-2xl border border-dashed border-line bg-card p-6 text-center">
@@ -626,14 +612,14 @@ export function ProductionRoleWorkspace({
     const values = new Set<string>();
     for (const episode of aggregate.episodes) values.add(episode.episodeId);
     for (const task of aggregate.tasks) {
-      const episodeId = taskEpisodeId(task);
+      const episodeId = productionScopeEpisodeId(task.scope);
       if (episodeId) values.add(episodeId);
     }
     return [...values].sort((left, right) => left.localeCompare(right, "ko-KR", { numeric: true }));
   }, [aggregate.episodes, aggregate.tasks]);
   const episodeTasks = useMemo(() => aggregate.tasks.filter((task) => {
     if (CLOSED_STATUSES.has(task.status) && task.status !== "done") return false;
-    return episodeFilter === "all" || taskEpisodeId(task) === episodeFilter;
+    return episodeFilter === "all" || productionScopeEpisodeId(task.scope) === episodeFilter;
   }), [aggregate.tasks, episodeFilter]);
   const visibleTasks = useMemo(() => episodeTasks.filter((task) => {
     const departmentKey = inferProductionTaskDepartment(task, aggregate.assignments);
@@ -658,7 +644,7 @@ export function ProductionRoleWorkspace({
     setSelectedTaskId(requestedTask.id);
     setView("workcells");
     setQuery("");
-    setEpisodeFilter(taskEpisodeId(requestedTask) ?? "all");
+    setEpisodeFilter(productionScopeEpisodeId(requestedTask.scope) ?? "all");
     setDepartmentFilter(department ?? "all");
   }, [aggregate.assignments, aggregate.tasks, requestedTaskId]);
   useEffect(() => {
@@ -698,9 +684,9 @@ export function ProductionRoleWorkspace({
       await execute({ type: "upsert-task-batch",
         tasks: currentPlan.map(({ task, assignmentId }) => ({ ...task, assignmentIds: [assignmentId] })),
         expectedTasks: currentPlan.map(({ task }) => task),
-      }, bt(`${currentPlan.length}개 미배정 작업을 역할·업무량에 맞게 배치했어요.`, `Assigned ${currentPlan.length} tasks by role and workload.`));
+      }, formatI18nTemplate(bt("{v0}개 미배정 작업을 역할·업무량에 맞게 배치했어요.", "Assigned {v0} task(s) by role and workload."), { v0: currentPlan.length }));
     } catch (cause) {
-      setAssignmentError(cause instanceof Error ? cause.message : bt("담당 배정을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save assignments. Try again."));
+      setAssignmentError(productionErrorMessage(cause, bt("담당 배정을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save assignments. Try again.")));
     } finally { assigning.current = false; setAssignmentBusy(false); }
   };
 
@@ -745,7 +731,7 @@ export function ProductionRoleWorkspace({
         </div>
         <div className="border-t border-line bg-panel/70 p-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="제작 보기 방식">
+            <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("제작 보기 방식")}>
               {([
                 ["workcells", "직군 보드", ListFilter],
                 ["pipeline", "공정 흐름", GitBranch],
@@ -769,7 +755,7 @@ export function ProductionRoleWorkspace({
               <PanelTopOpen className="size-4" aria-hidden="true" />
               <span className="sr-only">회차 필터</span>
               <select
-                aria-label="제작 회차 필터"
+                aria-label={hubText("제작 회차 필터")}
                 value={episodeFilter}
                 onChange={(event) => setEpisodeFilter(event.target.value)}
                 className="bg-transparent font-semibold text-fg outline-none"
@@ -785,10 +771,10 @@ export function ProductionRoleWorkspace({
               <span className="sr-only">제작 작업 검색</span>
               <input
                 type="search"
-                aria-label="제작 작업 검색"
+                aria-label={hubText("제작 작업 검색")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="작업, 담당자, 회차 검색"
+                placeholder={hubText("작업, 담당자, 회차 검색")}
                 className="min-h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
               />
             </label>

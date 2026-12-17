@@ -111,7 +111,9 @@ describe("팀 공유 프로젝트 권한", () => {
   it("내부 댓글은 게스트에게 보이지 않고 외부 댓글은 보인다", () => {
     expect(canStudioProjectRoleSeeComment("guest", "internal")).toBe(false);
     expect(canStudioProjectRoleSeeComment("guest", "external")).toBe(true);
-    expect(canStudioProjectRoleSeeComment("reviewer", "internal")).toBe(true);
+    expect(canStudioProjectRoleSeeComment("reviewer", "internal")).toBe(false);
+    expect(canStudioProjectRoleSeeComment("editor", "internal")).toBe(true);
+    expect(canStudioProjectRoleSeeComment("owner", "internal")).toBe(true);
     expect(canStudioProjectRoleSeeComment(null, "external")).toBe(false);
   });
 });

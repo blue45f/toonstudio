@@ -16,9 +16,11 @@ import {
   type ProductionBulkTaskEdit,
 } from "./production-bulk-task-edit";
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -65,9 +67,7 @@ export function ProductionTaskBulkEditor({
     plan = buildProductionBulkEditPlan(aggregate, snapshots, edit, at, modelTranslate);
   } catch (cause) {
     problem =
-      cause instanceof Error
-        ? cause.message
-        : t("productionHub.status.bulkEditCheckFailed", "변경 내용을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      productionErrorMessage(cause, t("productionHub.status.bulkEditCheckFailed", "변경 내용을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."));
   }
   const dirty =
     edit.priority !== "keep" ||
@@ -86,7 +86,7 @@ export function ProductionTaskBulkEditor({
     );
   };
   const dueLabel = (due: string | null) =>
-    due ? new Date(due).toLocaleString("ko-KR") : productionText("기한 미정");
+    due ? new Date(due).toLocaleString(getCurrentUiLocale()) : productionText("기한 미정");
   const submit = async () => {
     if (
       saving.current ||
@@ -124,9 +124,7 @@ export function ProductionTaskBulkEditor({
       savedCount = currentPlan.tasks.length;
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : t("productionHub.taskBulk.applyFailed", "일괄 변경에 실패했어요. 작성한 설정은 그대로 남아 있으니 다시 시도해 주세요.")
+        productionErrorMessage(cause, t("productionHub.taskBulk.applyFailed", "일괄 변경에 실패했어요. 작성한 설정은 그대로 남아 있으니 다시 시도해 주세요."))
       );
     } finally {
       saving.current = false;

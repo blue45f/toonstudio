@@ -1,5 +1,6 @@
 import { buildStudioProjectPersistenceCapabilitySql, buildStudioProjectPersistenceRuntimeAclSql } from "./studio-project-persistence-database-contract.mjs";
 import { expect, test } from "vitest";
+import { COMMENT_VISIBILITY_READY_SQL } from "../apps/api/src/modules/health/health-comment-visibility.ts";
 import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 import { buildCharacterCanonCapabilitySql, buildCharacterCanonRuntimeAclSql } from "./character-canon-database-contract.mjs";
 import { buildComicWorldCapabilitySql, buildComicWorldRuntimeAclSql } from "./comic-world-database-contract.mjs";
@@ -54,6 +55,7 @@ test("loads the runtime health readiness relation and cutover contract", () => {
   expect(contract.relationNames).toContain("member_message_report");
   expect(contract.relationNames).toContain("traffic_share_event");
   expect(contract.relationNames).toContain("creator_role_workspace_preference");
+  expect(contract.specialCapabilities).toContain("commentVisibilityReady");
   expect(contract.migrationIds).toEqual([
     "0017_creator_work_live_lock_revision",
     "0025_auth_lifecycle_contract",
@@ -71,6 +73,8 @@ test("loads the runtime health readiness relation and cutover contract", () => {
 
 test("generated verification covers runtime capabilities and exact migration checksums", () => {
   const sql = buildProductionCapabilityVerificationSql("webdex_runtime");
+  expect(sql).toContain(`IF NOT (${COMMENT_VISIBILITY_READY_SQL}) THEN
+    RAISE EXCEPTION 'team-comment visibility and target capability is missing';`);
   expect(sql).toContain(buildAiOperationsCapabilitySql("webdex_runtime"));
   expect(sql).toContain(buildCustomerSupportCapabilitySql("webdex_runtime"));
   expect(sql).toContain(buildStudioAiPersistenceRuntimeAclViolationSql("webdex_runtime"));

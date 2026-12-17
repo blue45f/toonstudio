@@ -35,6 +35,11 @@
   padding: 0;
 }
 
+/* 손가락 포인터에서는 전역 높이 바닥(44~48px)만 걸려 핀이 세로 타원이 되므로 너비도 함께 받친다. */
+@media (pointer: coarse) {
+  .crv-pin { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
 .crv-pin--open {
   background: var(--accent, oklch(0.62 0.19 245));
 }

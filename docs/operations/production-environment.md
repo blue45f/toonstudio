@@ -2,7 +2,7 @@
 
 툰스튜디오 운영 자격 증명은 Git 저장소에 평문으로 저장하지 않는다. 정적 웹의 기본 권위는
 Cloudflare Static Assets, 동적 Core API의 기본 권위는 onpod `toonstudio-api`(서울, 2026-10-23 컷오버)다. Render `toonspectrum-core-api`는 같은 날 삭제했다. 인프라 현재 사실은 [인프라 지도](infrastructure-map.md)가 정본이고, 아래 Render 절은 퇴역 기록이다. 실제
-비밀값은 공급자의 encrypted environment, Render Secret File 또는 GitHub `production` Environment
+비밀값은 공급자의 encrypted environment 또는 GitHub `production` Environment
 Secrets에 보관하고 저장소에는 변수명·검증 규칙·자동화 코드만 둔다. Vercel 런타임과 배포 코드는
 퇴역했으며 Cloudflare/Render 운영 경로에 포함하지 않는다.
 
@@ -169,8 +169,8 @@ CORE_API_ORIGIN=https://toonstudio-api.onpod.ai \
 4. 응답에 `x-vercel-id`가 없음
 5. 응답 본문이 제한된 크기의 JSON 계약과 일치함
 
-무료 Render는 inactivity 후 cold start가 발생할 수 있으므로 충분한 timeout을 사용하지만 503 readiness나
-DB schema 실패를 성공으로 취급하지 않는다.
+현재 API는 Standard always-on이라 절전 복귀 503을 정상으로 보지 않는다. Free 플랜 전환은 인프라 지도 8절의 목표(target)로만 남아 있다.
+503 readiness나 DB schema 실패를 성공으로 취급하지 않는다.
 
 ## Cloudflare 운영 환경
 
@@ -197,7 +197,7 @@ production 모드(`scripts/deploy-cloudflare-static.mjs --production`)는 승인
 요구하며 하나라도 어긋나면 빌드 전에 중단한다. SHA 값은 비밀이 아니지만 승인 기록이므로 `HEAD`에서 자동으로
 채우지 않고 승인된 값을 입력한다.
 
-`/api/health`와 `/api/health/live`는 Cloudflare edge에서 응답하고 `/api/health/ready`만 Render의 DB·schema
+`/api/health`와 `/api/health/live`는 Cloudflare edge에서 응답하고 `/api/health/ready`만 onpod Core API의 DB·schema
 readiness를 확인한다. 대형 파일은 Static Assets sidecar와 R2가 담당하며 Core API를 파일 fallback으로
 사용하지 않는다.
 
@@ -216,6 +216,6 @@ DB migration용 direct URL과 runtime `DATABASE_URL`은 역할과 권한이 다�
 
 1. 해당 공급자에서 키를 즉시 폐기한다.
 2. 새 키를 발급한다.
-3. Render와 필요한 GitHub Environment Secret을 갱신한다.
+3. onpod `toonstudio-api` 환경변수와 필요한 GitHub Environment Secret을 갱신한다(인프라 지도 6.1절 마스킹 규칙).
 4. 해당 runtime을 수동 재배포하고 readiness·로그인·OAuth를 검증한다.
 5. 노출 기간의 접근 로그와 비용 사용량을 확인한다.

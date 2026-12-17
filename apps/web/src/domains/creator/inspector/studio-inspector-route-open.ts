@@ -26,17 +26,62 @@ export function requestStudioInspectorPanelOpen(editor: HTMLElement | null, trig
   return detail.handled;
 }
 
+const PRESSABLE = 'button,[role="button"],a[href],[role^="menuitem"],[role="tab"],[role="option"],summary,input,select';
+
+/** 누른 단추가 없는 요청인가(초점이 문서 몸통·작업 영역 같은 큰 칸에 있을 때). 편집기가 스스로 연 요청이다. */
+function isUnpromptedRequest(trigger: HTMLElement | null): boolean {
+  return trigger === null || trigger.closest(PRESSABLE) === null;
+}
+
+/**
+ * 편집기를 막 연 뒤 사용자가 아직 아무것도 누르거나 치지 않았는가. 편집기마다 마운트할 때 켜고 첫 입력에서 끈다.
+ * 이 동안 편집기가 스스로 보낸 열기 요청(첫 도구 고르기 등)은 경로만 골라 두고 패널을 펴지 않는다:
+ * 첫 화면은 종이와 도구만.
+ */
+let awaitingFirstInput = false;
+
+function watchFirstInput(): () => void {
+  if (typeof window === "undefined") return () => {};
+  awaitingFirstInput = true;
+  const stop = () => {
+    window.removeEventListener("pointerdown", seen, true);
+    window.removeEventListener("keydown", seen, true);
+    window.removeEventListener("click", seen, true);
+  };
+  const seen = () => {
+    awaitingFirstInput = false;
+    stop();
+  };
+  // 화면 읽기 프로그램의 누름은 pointerdown 없이 click만 보낸다.
+  window.addEventListener("pointerdown", seen, true);
+  window.addEventListener("keydown", seen, true);
+  window.addEventListener("click", seen, true);
+  return () => {
+    awaitingFirstInput = false;
+    stop();
+  };
+}
+
+function isUnpromptedBeforeFirstInput(trigger: HTMLElement | null): boolean {
+  return awaitingFirstInput && isUnpromptedRequest(trigger);
+}
+
 /** 간결한 그리기 셸은 rightPanelOpen 대신 자신의 패널 상태를 사용한다. */
 export function useStudioCompactInspectorOpen(
   editorRoot: RefObject<HTMLElement | null>,
   compact: boolean,
   clarity: DrawingClarityState | null,
 ): void {
+  useEffect(watchFirstInput, []);
   useEffect(() => {
     if (!compact || !clarity) return;
     const onOpen = (event: Event) => {
       const detail: unknown = event instanceof CustomEvent ? event.detail : null;
       if (!isPanelOpenDetail(detail) || detail.editor !== editorRoot.current) return;
+      if (isUnpromptedBeforeFirstInput(detail.trigger)) {
+        detail.handled = true;
+        return;
+      }
       const trigger = detail.trigger?.isConnected ? detail.trigger : detail.editor;
       clarity.reveal("layers", trigger);
       detail.handled = true;
@@ -54,13 +99,18 @@ export function openStudioInspectorRouteSurface(input: {
   readonly setRightPanelOpen: (open: boolean) => void;
   readonly scheduleMobileSheet: (sheet: NonNullable<StudioMobileSheet>, beforeOpen: () => void) => void;
   readonly setSelectionReturnFocus: (value: boolean) => void;
+  /** false 면 간결한 셸의 패널을 자동으로 열거나 덮어쓰지 않는다(초기 도구 복원 등 사용자 요청이 아닌 호출). */
+  readonly revealCompactClarity?: boolean;
 }): void {
   const active = typeof document === "undefined" ? null : document.activeElement;
   const trigger = active instanceof HTMLElement ? active : null;
   const returnToSelection = trigger?.matches('[data-studio-selection-properties-trigger="true"]') ?? false;
   input.selectRoute(input.route);
-  const compactOpened = requestStudioInspectorPanelOpen(input.editor, trigger);
-  input.setRightPanelOpen(true);
+  // 첫 입력 전 편집기가 스스로 연 요청: 경로만 골라 두고 패널·시트는 펴지 않는다.
+  if (isUnpromptedBeforeFirstInput(trigger)) return;
+  const revealCompact = input.revealCompactClarity !== false;
+  const compactOpened = revealCompact && requestStudioInspectorPanelOpen(input.editor, trigger);
+  if (revealCompact || input.editor?.getAttribute("data-studio-drawing-clarity") !== "true") input.setRightPanelOpen(true);
   // 태블릿의 간결한 셸이 열렸으면 같은 속성 도구를 모바일 시트로 다시 열지 않는다.
   if (!compactOpened && input.mobileSheetTarget !== null) {
     input.scheduleMobileSheet(input.mobileSheetTarget, () => {

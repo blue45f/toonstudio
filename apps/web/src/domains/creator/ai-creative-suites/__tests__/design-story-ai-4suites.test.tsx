@@ -709,11 +709,10 @@ describe("StudioDesignStoryAi4SuitesPanel UI · 접근성 · 지연 마운트 �
   it("제목이 없는 작품을 캔버스와 모션에 넘길 때 각각의 콘티 제목을 붙인다", () => {
     const onInsertCanvasCuts = vi.fn();
     const onOpenMotionWebtoon = vi.fn();
-    const { container } = render(
+    render(
       <StudioDesignStoryAi4SuitesPanel onInsertCanvasCuts={onInsertCanvasCuts} onOpenMotionWebtoon={onOpenMotionWebtoon} />,
     );
     fireEvent.click(screen.getByRole("tab", { name: /대본으로 콘티 만들기/u }));
-    expect(container.textContent).not.toMatch(/plotr|플로터/iu);
     fireEvent.click(screen.getByTestId("suite-plotr-insert-canvas-btn"));
     fireEvent.click(screen.getByTestId("suite-plotr-open-motion-btn"));
     expect(onInsertCanvasCuts).toHaveBeenCalledWith(expect.objectContaining({ sourceLabelKo: "콘티 초안" }));

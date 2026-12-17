@@ -35,13 +35,6 @@ export interface VersionShareLink {
   readonly revoked: boolean;
 }
 
-export const DEFAULT_VERSION_SHARE_SETTINGS: VersionShareSettings = Object.freeze({
-  permission: "comment",
-  expiresInDays: 7,
-  watermark: true,
-  password: "",
-});
-
 export const VERSION_SHARE_EXPIRY_OPTIONS = [1, 3, 7, 14, 30] as const;
 
 const STORAGE_KEY = "toonstudio.version-share-links.v1";
@@ -49,7 +42,12 @@ const TOKEN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123
 const TOKEN_LENGTH = 24;
 
 function storageAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  // 쿠키·저장소 차단 환경에서는 localStorage getter 자체가 던질 수 있다.
+  try {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 /**

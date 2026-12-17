@@ -43,22 +43,19 @@ export type ChangedCutBadgeKind =
   | "needs-check"
   | "not-approved";
 
-export const CHANGED_CUT_BADGE_LABELS: Readonly<Record<ChangedCutBadgeKind, BilingualLabel>> =
-  Object.freeze({
-    approved: { ko: "승인됨", en: "Approved" },
-    "changed-after-approval": { ko: "승인 후 변경됨", en: "Changed after approval" },
-    "needs-check": { ko: "승인 확인 필요", en: "Approval needs checking" },
-    "not-approved": { ko: "미승인", en: "Not approved" },
-  });
-
 export interface CutApprovalEvaluation {
   readonly cutId: string;
   readonly validity: ApprovalValidity;
   readonly badge: ChangedCutBadgeKind;
-  /** 실제로 비교에 쓴 재료. 둘 다 false면 unknown이다. */
+  /**
+   * 비교할 수 있는 재료가 있었는지. 해시가 있으면 해시가 판정을 정하고
+   * 리비전은 참고로만 남는다. 둘 다 false면 unknown이다.
+   */
   readonly comparedByHash: boolean;
   readonly comparedByRevision: boolean;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 function normalizeHash(hash: string | undefined): string | undefined {
@@ -101,6 +98,7 @@ export function evaluateCutApproval(
         ko: "승인된 컷이 현재 목록에 없어요.",
         en: "The approved cut is not in the current list.",
       },
+      detailValues: {},
     };
   }
 
@@ -124,6 +122,7 @@ export function evaluateCutApproval(
             ko: "승인 후 컷 내용이 바뀌어 승인이 해제됐어요.",
             en: "The cut changed after approval, so the approval no longer stands.",
           },
+      detailValues: {},
     };
   }
 
@@ -141,6 +140,7 @@ export function evaluateCutApproval(
             ko: "승인 후 리비전이 바뀌어 승인이 해제됐어요.",
             en: "The revision changed after approval, so the approval no longer stands.",
           },
+      detailValues: {},
     };
   }
 
@@ -154,6 +154,7 @@ export function evaluateCutApproval(
       ko: "승인 시점 해시·리비전이 없어 지금 내용과 비교할 수 없어요.",
       en: "No approved hash or revision is recorded, so the current content cannot be compared.",
     },
+    detailValues: {},
   };
 }
 
@@ -184,10 +185,65 @@ export interface ApprovalInvalidationSummary {
   readonly verificationNeededCutIds: readonly string[];
   /** 승인 기록이 둘 이상인 컷 id. 어느 기록이 정본인지 이 모델이 정하지 않는다. */
   readonly duplicateApprovalCutIds: readonly string[];
+  /**
+   * 현재 컷 목록에 둘 이상 들어온 컷 id(중복 제거, 입력 순서).
+   * 어느 현재 상태가 정본인지 정할 수 없어 해당 승인은 unknown으로 판정한다.
+   */
+  readonly duplicateCurrentCutIds: readonly string[];
 }
 
 function uniqueInOrder(ids: readonly string[]): readonly string[] {
   return [...new Set(ids)];
+}
+
+function duplicatedCutIds(cutIds: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  // 중복 목록을 배열 includes로 확인하면 중복이 많을 때 O(n²)가 된다.
+  // Set 삽입 순서는 처음 중복이 발견된 순서와 같아 결과 순서는 그대로다.
+  const duplicated = new Set<string>();
+  for (const cutId of cutIds) {
+    if (seen.has(cutId)) duplicated.add(cutId);
+    else seen.add(cutId);
+  }
+  return [...duplicated];
+}
+
+/**
+ * 현재 컷 목록을 대조용으로 준비한다. 중복 컷은 마지막 기록으로 조용히
+ * 덮지 않고 duplicateCurrentCutIds에 명시해 unknown 판정으로 돌린다.
+ */
+function indexCurrentCuts(currents: readonly CurrentCutState[]): {
+  readonly currentByCutId: ReadonlyMap<string, CurrentCutState>;
+  readonly duplicateCurrentCutIds: readonly string[];
+  readonly duplicateCurrentCutIdSet: ReadonlySet<string>;
+} {
+  const duplicateCurrentCutIds = duplicatedCutIds(currents.map((current) => current.cutId));
+  return {
+    currentByCutId: new Map(currents.map((current) => [current.cutId, current])),
+    duplicateCurrentCutIds,
+    duplicateCurrentCutIdSet: new Set(duplicateCurrentCutIds),
+  };
+}
+
+function evaluateAgainstCurrents(
+  approval: CutApproval,
+  indexed: ReturnType<typeof indexCurrentCuts>,
+): CutApprovalEvaluation {
+  if (indexed.duplicateCurrentCutIdSet.has(approval.cutId)) {
+    return {
+      cutId: approval.cutId,
+      validity: "unknown",
+      badge: badgeFor("unknown"),
+      comparedByHash: false,
+      comparedByRevision: false,
+      detail: {
+        ko: "현재 컷 목록에 {cutId}가 두 번 들어 있어 어느 상태가 정본인지 알 수 없어요.",
+        en: "Cut {cutId} appears twice in the current list, so it is unclear which state counts.",
+      },
+      detailValues: { cutId: approval.cutId },
+    };
+  }
+  return evaluateCutApproval(approval, indexed.currentByCutId.get(approval.cutId));
 }
 
 /** 승인 목록 전체를 현재 컷 목록과 대조해 집계한다. 입력 순서를 유지한다. */
@@ -195,10 +251,8 @@ export function evaluateApprovalInvalidation(
   approvals: readonly CutApproval[],
   currents: readonly CurrentCutState[],
 ): ApprovalInvalidationSummary {
-  const currentByCutId = new Map(currents.map((current) => [current.cutId, current]));
-  const evaluations = approvals.map((approval) =>
-    evaluateCutApproval(approval, currentByCutId.get(approval.cutId)),
-  );
+  const indexed = indexCurrentCuts(currents);
+  const evaluations = approvals.map((approval) => evaluateAgainstCurrents(approval, indexed));
 
   const approvalCountByCutId = new Map<string, number>();
   for (const approval of approvals) {
@@ -231,6 +285,7 @@ export function evaluateApprovalInvalidation(
         .filter((approval) => (approvalCountByCutId.get(approval.cutId) ?? 0) > 1)
         .map((approval) => approval.cutId),
     ),
+    duplicateCurrentCutIds: indexed.duplicateCurrentCutIds,
   };
 }
 
@@ -251,12 +306,12 @@ export function partitionApprovalsByValidity(
   approvals: readonly CutApproval[],
   currents: readonly CurrentCutState[],
 ): ApprovalPartition {
-  const currentByCutId = new Map(currents.map((current) => [current.cutId, current]));
+  const indexed = indexCurrentCuts(currents);
   const kept: CutApproval[] = [];
   const invalidated: CutApproval[] = [];
   const heldForCheck: CutApproval[] = [];
   for (const approval of approvals) {
-    const evaluation = evaluateCutApproval(approval, currentByCutId.get(approval.cutId));
+    const evaluation = evaluateAgainstCurrents(approval, indexed);
     if (evaluation.validity === "valid") kept.push(approval);
     else if (evaluation.validity === "invalidated") invalidated.push(approval);
     else heldForCheck.push(approval);

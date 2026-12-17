@@ -1,6 +1,8 @@
 # ToonStudio Creator Continuity & PWA v1
 
 작성일: 2026-09-09  
+상태: **retired** — 2026-09 설계 기록. 현행 규격은 [DESIGN.md](../../DESIGN.md)·[PRODUCT.md](../../PRODUCT.md)를 따른다.
+
 대상: `/`, 공통 AppShell, Web App Manifest
 
 ## 1. 목표

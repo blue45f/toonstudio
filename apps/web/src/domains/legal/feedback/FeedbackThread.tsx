@@ -9,14 +9,14 @@ import { useApp } from "@/shared/lib/store";
 import { legalStatusText } from "../legal-status-i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("feedback", ko, en);
-
 import { feedbackTimeLabel } from "@toonstudio/contracts/feedback";
 import {
   assertFeedbackComments,
   isFeedbackComment,
 } from "./feedback-response";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("feedback", ko, en);
 
 const ROOT_DRAFT = "root";
 const MAX_REPLY_DEPTH = 4;

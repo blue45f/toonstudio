@@ -54,6 +54,10 @@ export function createStudioSmudgeModuleWorker(): StudioSmudgeWorkerLike | null 
 
 const DEFAULT_READY_TIMEOUT_MS = 3_000;
 const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
+const MAX_TIMEOUT_MS = 120_000;
+// 물감 혼색은 화소마다 7밴드 KM 을 풀어 기본 방식보다 몇 배 느리다. 큰 그림의 긴 획이 30초를 넘겨
+// 버려지지 않게, 호출부가 제한 시간을 정하지 않았으면 허용 상한까지 기다린다.
+const PIGMENT_OPERATION_TIMEOUT_MS = MAX_TIMEOUT_MS;
 const DEFAULT_IDLE_TIMEOUT_MS = 45_000;
 const SMUDGE_DIRECT_MAX_IMAGE_PIXELS = 4 * 1024 * 1024;
 const SMUDGE_MAX_IMAGE_PIXELS = 64 * 1024 * 1024;
@@ -86,7 +90,7 @@ function throwIfAborted(signal: AbortSignal | undefined): void {
 
 function boundedTimeout(value: number | undefined, fallback: number): number {
   if (!Number.isFinite(value)) return fallback;
-  return Math.max(1, Math.min(120_000, Math.round(value!)));
+  return Math.max(1, Math.min(MAX_TIMEOUT_MS, Math.round(value!)));
 }
 
 function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWorkerRunRequest {
@@ -228,7 +232,10 @@ function runSmudgeWithWorker(
         if (!settled) {
           operationTimer = setTimeout(
             onOperationTimeout,
-            boundedTimeout(options.operationTimeoutMilliseconds, DEFAULT_OPERATION_TIMEOUT_MS),
+            boundedTimeout(
+              options.operationTimeoutMilliseconds,
+              request.mixModel === "pigment" ? PIGMENT_OPERATION_TIMEOUT_MS : DEFAULT_OPERATION_TIMEOUT_MS,
+            ),
           );
         }
       } catch (error) {

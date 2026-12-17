@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useId, useState } from "react";
 
 import { nightMailScene } from "@/shared/components/site-experience/night-mail-art";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSaveData } from "@/shared/lib/use-save-data";
 
 import "./series-week-preview.css";
@@ -120,7 +120,7 @@ export function SeriesWeekPreview({ demo, sampleEpisode, onSampleEpisode }: Seri
       </div>
       {canOpen && episodeId ? (
         <Link className="series-week__open" to={`/production/projects/sample-project/episodes/${episodeId}`}>
-          {bt(`${active.ko[0]} 열기`, `Open ${active.en[0]}`)}
+          {formatI18nTemplate(bt("{v0} 열기", "Open {v0}"), { v0: bt(active.ko[0], active.en[0]) })}
           <ArrowRight size={17} aria-hidden="true" />
         </Link>
       ) : null}

@@ -93,9 +93,9 @@
     ADR-0008의 4단 구분(직접 번들 / 동적·격리 검토 / 격리 필수 / reference-only)을 그대로 적용한다.
 17. **금지**: Mixbox(CC BY-NC 4.0) — 코드·LUT·계수·문자열 일체 유입 금지(경계 테스트로 `mixbox` 문자열 검색). GPL/AGPL 저장소
     (Krita, GIMP, MyPaint 앱, Drawpile, harmony, Milton, Darkly, Ciallo, MakeHuman·MPFB2·MB-Lab, StarRailNPRShader, HoyoToon, Anime-SDF-Gen,
-    mannequin.js, RigNet 등)는 코드 열람·복제 금지이고 공개 문서·논문의 **개념만** 쓴다. CC BY-SA 자료는 읽은 뒤 독자 구현한다.
-18. 경쟁 제품(CLIP STUDIO PAINT, Procreate, Photoshop, Rebelle, SHAPER, VRoid Studio)의 코드·브러시 파일(.abr/.brush/.sut)·톤·UI 에셋·프리셋 복제와
-    리버스엔지니어링을 하지 않는다. 공개 매뉴얼의 파라미터 의미와 기능 목록만 벤치마크 기준으로 쓴다. 비상업 모델(SMPL 계열, FLAME 학술판, BFM)은 전면 금지.
+    mannequin.js, RigNet 등)의 코드는 옮기지 않는다. 분석으로 이해한 동작을 바탕으로 독자 구현한다. CC BY-SA 자료도 읽은 뒤 독자 구현한다.
+18. 경쟁 제품(CLIP STUDIO PAINT, Procreate, Photoshop, Rebelle, SHAPER, VRoid Studio)의 코드·브러시 파일(.abr/.brush/.sut)·톤·UI 에셋·프리셋을
+    복제하지 않는다. 비상업 모델(SMPL 계열, FLAME 학술판, BFM)은 전면 금지.
 19. 특허 주의: NVIDIA decoupled look-back 스캔(US9928033B2)은 `experimental.chainedScan` 플래그로만 두고 승격 대상에서 제외, Adobe 절차적 벡터
     수채(US8917282B2·US8917283B2)·가상 붓모→벡터(US8605095B2·US8760438)는 미채택, Le-Hodgins CoR 스키닝은 실험 전용. 법무 검토 전에는 보수적 값을 택한다.
 20. MIT 저장소의 샘플 에셋(three.js facecap, babylon-mmd MMD 모델, disfigure glb, NiloCat·lilToon 샘플)과 모델 가중치(MediaPipe `.task`, HF ONNX)는

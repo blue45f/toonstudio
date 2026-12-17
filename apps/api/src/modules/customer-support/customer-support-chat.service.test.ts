@@ -56,7 +56,7 @@ afterEach(() => {
 describe("1:1 AI 고객센터 세션 및 8개 도메인 지식 베이스", () => {
   it("startSession은 세션 ID, 6종 빠른 질문 칩, ₩0 과금 차단 상태를 반환한다", () => {
     const service = createService();
-    const started = service.startSession({ currentPath: "/studio/bg3d" }, { forwardedFor: "127.0.0.1" });
+    const started = service.startSession({ currentPath: "/studio/bg3d" }, { clientIp: "127.0.0.1" });
 
     expect(started.sessionId).toMatch(/^[0-9a-f-]{36}$/u);
     expect(started.costKrw).toBe(0);
@@ -85,7 +85,7 @@ describe("1:1 AI 고객센터 세션 및 8개 도메인 지식 베이스", () =>
     ["export-billing", "웹툰 세로 이미지와 PDF 내보내기 오류가 나고 결제 확인도 필요해요.", "/studio/pdf-workbench"],
   ])("%s 주제를 정확히 분류하고 검증된 원클릭 액션 링크(%s)를 반환한다", async (expectedTopic, prompt, expectedLink) => {
     const service = createService();
-    const reply = await service.sendMessage({ message: prompt }, { forwardedFor: "10.0.0.2" });
+    const reply = await service.sendMessage({ message: prompt }, { clientIp: "10.0.0.2" });
 
     expect(reply.topicId).toBe(expectedTopic);
     expect(reply.mode).toBe("deterministic-kb");
@@ -127,7 +127,7 @@ describe("1:1 AI 고객센터 세션 및 8개 도메인 지식 베이스", () =>
           { role: "assistant", content: "프로덕션 허브에서 점유자를 확인해 주세요.", topicId: "collab-os-locks" },
         ],
       },
-      { forwardedFor: "10.0.0.8" },
+      { clientIp: "10.0.0.8" },
     );
 
     expect(reply.topicId).toBe("collab-os-locks");
@@ -271,7 +271,7 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
         oneLineIssue: `내보내기 PDF가 계속 멈춰요 (${emailSample})`,
         currentPath: "/studio/support",
       },
-      { forwardedFor: "10.0.0.5" },
+      { clientIp: "10.0.0.5" },
     );
 
     expect(filled.requiredFieldCount).toBe(1);
@@ -309,10 +309,10 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
       nowMs: () => now,
     });
 
-    await service.sendMessage({ message: "무료 AI 한도 알려줘" }, { forwardedFor: "198.51.100.10" });
-    await service.sendMessage({ message: "작업 파일 복구 알려줘" }, { forwardedFor: "198.51.100.10" });
+    await service.sendMessage({ message: "무료 AI 한도 알려줘" }, { clientIp: "198.51.100.10" });
+    await service.sendMessage({ message: "작업 파일 복구 알려줘" }, { clientIp: "198.51.100.10" });
     await expect(
-      service.sendMessage({ message: "세 번째 요청" }, { forwardedFor: "198.51.100.10" }),
+      service.sendMessage({ message: "세 번째 요청" }, { clientIp: "198.51.100.10" }),
     ).rejects.toMatchObject({ status: 429 });
 
     // 로그인 사용자는 독립 버킷과 별도 한도를 가진다
@@ -325,7 +325,7 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
 
     // 61초가 지나면 슬라이딩 윈도우가 열려 다시 정상 응답한다
     now += 61_000;
-    const recovered = await service.sendMessage({ message: "다시 질문해요" }, { forwardedFor: "198.51.100.10" });
+    const recovered = await service.sendMessage({ message: "다시 질문해요" }, { clientIp: "198.51.100.10" });
     expect(recovered.costKrw).toBe(0);
   });
 
@@ -344,15 +344,15 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
 
   it("컨트롤러 aiChat과 aiChatAutofillTicket은 게스트와 로그인 사용자 모두 정상 응답한다", async () => {
     const { controller } = createControllerHarness();
-    const guestStart = await controller.aiChat(undefined, "203.0.113.7", { action: "start" });
+    const guestStart = await controller.aiChat(undefined, { headers: {}, socket: { remoteAddress: "203.0.113.7" } }, { action: "start" });
     expect("greeting" in guestStart).toBe(true);
 
-    const guestReply = await controller.aiChat(undefined, "203.0.113.7", {
+    const guestReply = await controller.aiChat(undefined, { headers: {}, socket: { remoteAddress: "203.0.113.7" } }, {
       message: SUPPORT_CHAT_QUICK_PROMPTS[0].prompt,
     });
     expect("assistantTurn" in guestReply && guestReply.topicId === "local-backup-opfs").toBe(true);
 
-    const autofill = controller.aiChatAutofillTicket("signed-in-user", undefined, {
+    const autofill = controller.aiChatAutofillTicket("signed-in-user", { headers: {}, socket: { remoteAddress: "203.0.113.8" } }, {
       oneLineIssue: "분업 OS 컷 잠금이 안 풀려요",
     });
     expect(autofill.category).toBe("collab-os-locks");

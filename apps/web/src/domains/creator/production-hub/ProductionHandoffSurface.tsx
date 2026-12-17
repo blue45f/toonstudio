@@ -22,7 +22,7 @@ import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./p
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -93,7 +93,7 @@ export function ProductionHandoffSurface({
   }
   const episodeNameFor = (episodeId: string) => {
     const plan = aggregate.episodePlans.filter((entry) => entry.episodeId === episodeId).sort((left, right) => right.revision - left.revision)[0];
-    return plan ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`) : episodeId;
+    return plan ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title }) : episodeId;
   };
   const activeHandoffs = aggregate.episodes.map((episode) => currentEpisodeHandoff(aggregate, episode)).filter((entry) => entry !== null);
   const handoff = requestedEpisode ? activeHandoffs.find((entry) => entry.episodeId === requestedEpisode.episodeId) : activeHandoffs[0];
@@ -129,7 +129,7 @@ export function ProductionHandoffSurface({
       {activeHandoffs.length > 1 ? (
         <div className="xl:col-span-2">
           <ProductionSectionCard
-            title={bt(`진행 중인 인계 ${activeHandoffs.length}건`, `${activeHandoffs.length} handoffs in progress`)}
+            title={formatI18nTemplate(bt("진행 중인 인계 {v0}건", "{v0} handoff(s) in progress"), { v0: activeHandoffs.length })}
             description={bt("회차를 골라 인계 내용을 확인하세요. 주간 연재는 여러 회차의 인계가 함께 진행돼요.", "Pick an episode to review its handoff. A weekly series often runs several episode handoffs in parallel.")}
           >
             <div className="flex flex-wrap gap-2" role="group" aria-label={bt("인계 선택", "Choose a handoff")}>
@@ -180,7 +180,7 @@ export function ProductionHandoffSurface({
             <p className="mt-1 text-4xl font-bold text-fg">{readiness.score}<span className="text-base text-fg-3">/100</span></p>
           </div>
           <ProductionPill tone={readiness.ready ? "success" : "danger"}>
-            {readiness.ready ? bt("작화 시작 가능", "Ready for art") : bt(`막힌 항목 ${readiness.hardBlocks.length}개`, `${readiness.hardBlocks.length} blockers`)}
+            {readiness.ready ? bt("작화 시작 가능", "Ready for art") : formatI18nTemplate(bt("막힌 항목 {v0}개", "{v0} blocker(s)"), { v0: readiness.hardBlocks.length })}
           </ProductionPill>
         </div>
         {nextProcess && nextProcessLabel && nextBoardHref ? (
@@ -192,27 +192,18 @@ export function ProductionHandoffSurface({
                   data-testid="handoff-open-next-process"
                   className={buttonClass({ className: "min-h-11 w-full gap-1.5" })}
                 >
-                  {bt(`다음 공정 열기 · ${nextProcessLabel}`, `Open the next process · ${nextProcessLabel}`)}
+                  {formatI18nTemplate(bt("다음 공정 열기 · {v0}", "Open the next process · {v0}"), { v0: nextProcessLabel })}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
                 <p className="mt-2 text-xs leading-4 text-fg-3">
                   {nextProcess.taskCount > 0
-                    ? bt(
-                        `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 제작 보드에 있어요.`,
-                        `${nextProcess.openTaskCount} of ${nextProcess.taskCount} ${nextProcessLabel} tasks for this episode are open on the board.`,
-                      )
-                    : bt(
-                        `${episodeName} ${nextProcessLabel} 작업이 아직 없어요. 제작 보드에서 만들 수 있어요.`,
-                        `No ${nextProcessLabel} tasks yet for this episode — you can create them on the board.`,
-                      )}
+                    ? formatI18nTemplate(bt("{v0} {v1} 작업 {v2}개 중 열린 작업 {v3}개가 제작 보드에 있어요.", "{v3} of {v2} {v1} task(s) for {v0} are open on the board."), { v0: episodeName, v1: nextProcessLabel, v2: nextProcess.taskCount, v3: nextProcess.openTaskCount })
+                    : formatI18nTemplate(bt("{v0} {v1} 작업이 아직 없어요. 제작 보드에서 만들 수 있어요.", "No {v1} tasks yet for {v0} — you can create them on the board."), { v0: episodeName, v1: nextProcessLabel })}
                 </p>
               </>
             ) : (
               <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2">
-                {bt(
-                  `막힌 항목 ${readiness.hardBlocks.length}개를 해결하면 다음 공정(${nextProcessLabel})을 바로 열 수 있어요.`,
-                  `Clear the ${readiness.hardBlocks.length} blockers to open the next process (${nextProcessLabel}) right away.`,
-                )}
+                {formatI18nTemplate(bt("막힌 항목 {v0}개를 해결하면 다음 공정({v1})을 바로 열 수 있어요.", "Clear the {v0} blocker(s) to open the next process ({v1}) right away."), { v0: readiness.hardBlocks.length, v1: nextProcessLabel })}
               </p>
             )}
           </div>
@@ -241,11 +232,8 @@ export function ProductionHandoffSurface({
 
       <div className="space-y-4">
         <ProductionSectionCard
-          title={bt(`스토리 → 작화 · ${episodeName}`, `Story → art · ${episodeName}`)}
-          description={bt(
-            `스토리 ${handoff.storyLockRef ? `버전 ${handoff.storyLockRef.revision}` : "미확정"} · 인계 버전 ${handoff.handoffRevision}`,
-            `Story ${handoff.storyLockRef ? `version ${handoff.storyLockRef.revision}` : "not locked"} · handoff version ${handoff.handoffRevision}`,
-          )}
+          title={formatI18nTemplate(bt("스토리 → 작화 · {v0}", "Story → art · {v0}"), { v0: episodeName })}
+          description={formatI18nTemplate(bt("스토리 {v0} · 인계 버전 {v1}", "Story {v0} · handoff version {v1}"), { v0: String(handoff.storyLockRef ? formatI18nTemplate(bt("버전 {v0}", "version {v0}"), { v0: String(handoff.storyLockRef.revision) }) : bt("미확정", "not locked")), v1: String(handoff.handoffRevision) })}
           action={<ProductionPill tone="accent">{bt(statusLabel.ko, statusLabel.en)}</ProductionPill>}
         >
           <div className="grid gap-3 md:grid-cols-2">
@@ -326,8 +314,8 @@ export function ProductionHandoffSurface({
                       isDemo={isDemo}
                       execute={execute}
                       lockedHint={isDemo
-                        ? bt(`${owner}님(답변 담당)만 기록할 수 있어요. 위 "내 역할"을 스토리 작가로 바꿔 보세요.`, `Only ${owner} (answer owner) can record it. Switch "My role" above to Story writer.`)
-                        : bt(`${owner}님(답변 담당)만 기록할 수 있어요.`, `Only ${owner} (answer owner) can record it.`)}
+                        ? formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요. 위 \"내 역할\"을 스토리 작가로 바꿔 보세요.", "Only {v0} (answer owner) can record it. Switch \"My role\" above to Story writer."), { v0: owner })
+                        : formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요.", "Only {v0} (answer owner) can record it."), { v0: owner })}
                     />
                   ) : null}
                 </article>
