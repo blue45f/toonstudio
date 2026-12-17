@@ -171,9 +171,9 @@ export function BenchmarkHubPage() {
     <PageShell surfaceKind="explanation">
       <AboutSectionNav />
 
-      <header className="mt-5 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
+      <header className="mt-5 rounded-4xl border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Scale size={15} aria-hidden="true" />
             {copy.eyebrow}
           </p>
@@ -215,7 +215,7 @@ export function BenchmarkHubPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
+                <p className="font-display text-xs font-bold tracking-[0.1em] text-accent">
                   {copy.telemetryEyebrow}
                 </p>
                 <h2 className="mt-0.5 break-keep text-base font-bold text-fg">
@@ -375,7 +375,7 @@ export function BenchmarkHubPage() {
       <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
 
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
           {copy.suitesEyebrow}
         </p>
         <h2 id="benchmark-suites-heading" className="mt-1 break-keep text-2xl font-bold text-fg sm:text-3xl">
@@ -494,7 +494,7 @@ export function BenchmarkHubPage() {
         <details className="group rounded-3xl border border-line/80 bg-panel/80 p-5 sm:p-6">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
             <div className="space-y-1">
-              <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+              <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
                 {copy.charterEyebrow}
               </p>
               <h2 id="benchmark-charter-heading" className="break-keep text-lg font-bold text-fg sm:text-xl">
@@ -530,10 +530,10 @@ export function BenchmarkHubPage() {
       <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={BENCHMARK_SNAPSHOT_DATE} className="mt-10" />
 
       <section
-        className="mt-12 rounded-[2rem] border border-line/75 bg-panel/75 p-6 sm:p-8"
+        className="mt-12 rounded-4xl border border-line/75 bg-panel/75 p-6 sm:p-8"
         aria-labelledby="benchmark-cross-heading"
       >
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
           {copy.crossEyebrow}
         </p>
         <h2 id="benchmark-cross-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">

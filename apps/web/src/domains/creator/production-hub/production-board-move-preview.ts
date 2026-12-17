@@ -1,3 +1,4 @@
+import { productionErrorMessage } from "./production-error-message";
 import "./production-hub-i18n";
 import { transitionProductionTaskBatch } from "@toonstudio/contracts/production-workflow";
 import type {
@@ -44,7 +45,7 @@ function evaluate(
     const changed = transitionProductionTaskBatch(aggregate, transitions, at);
     return { allowed: true, reason: translate("productionHub.boardMove.available", "이동 가능"), transitions, changed };
   } catch (cause) {
-    return DENIED(cause instanceof Error ? cause.message : translate("productionHub.boardMove.checkFailed", "이동 조건을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."));
+    return DENIED(productionErrorMessage(cause, translate("productionHub.boardMove.checkFailed", "이동 조건을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.")));
   }
 }
 

@@ -22,7 +22,7 @@ import {
   preserveManualReturnQuery,
   resolveManualIncomingReturnContext,
 } from "./manual-workbench-model";
-import { MANUAL_CATEGORIES, MANUAL_UPDATED } from "./studio-manual-data";
+import { MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED } from "./studio-manual-data";
 import {
   findManualArticle,
   findManualCategory,
@@ -111,9 +111,23 @@ export function StudioManualPage() {
   const location = useLocation();
   const { articleId } = useParams<{ articleId: string }>();
   const article = findManualArticle(articleId);
-  const initialSearch = parseManualSearchParams(location.search);
-  const [query, setQuery] = useState(initialSearch.query);
-  const [category, setCategory] = useState(initialSearch.category);
+  const [searchState, setSearchState] = useState(() => ({
+    source: location.search,
+    ...parseManualSearchParams(location.search),
+  }));
+  // 검색어를 타이핑할 때는 로컬 입력을 유지하고, 같은 경로의 새 주소를 열 때만 다시 읽는다.
+  const search = searchState.source === location.search ? searchState : {
+    source: location.search,
+    ...parseManualSearchParams(location.search),
+  };
+  if (search !== searchState) setSearchState(search);
+  const { query, category } = search;
+  function setQuery(query: string) {
+    setSearchState({ ...search, query });
+  }
+  function setCategory(category: string) {
+    setSearchState({ ...search, category });
+  }
   const [copiedManualLink, setCopiedManualLink] = useState(false);
   const [dismissedReturnTo, setDismissedReturnTo] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -151,8 +165,7 @@ export function StudioManualPage() {
   }, []);
 
   function resetSearch() {
-    setQuery("");
-    setCategory("all");
+    setSearchState({ ...search, query: "", category: "all" });
   }
   function navigateDocument() {
     resetSearch();
@@ -284,11 +297,11 @@ export function StudioManualPage() {
                   <SceneAction to={manualStudioHref(article)} label={bt("스튜디오 열기", "Open Studio")} icon={ArrowRight} />
                 </div>
                 {searchBar}
-                {searching ? null : <ManualToolTiles />}
+                {searching ? null : <ManualPictureMap currentSearch={location.search} onNavigate={navigateDocument} />}
                 {searching ? null : (
-                  <details className="manual-map-more">
-                    <summary>{bt("화면 지도", "Screen map")}</summary>
-                    <ManualPictureMap currentSearch={location.search} onNavigate={navigateDocument} />
+                  <details className="manual-map-more manual-no-print">
+                    <summary>{bt("도구 그림 안내", "Visual tool guide")}</summary>
+                    <ManualToolTiles />
                   </details>
                 )}
               </section>
@@ -321,7 +334,7 @@ export function StudioManualPage() {
                       {bt("5단계 공정 체크", "5-stage checks")}
                     </a>
                     <Link to={preserveManualReturnQuery("/studio/manual/shortcuts#shortcut-table", location.search)} onClick={navigateDocument} className="manual-jump-pill">
-                      {bt("단축키 표 (14종)", "Shortcuts (14)")}
+                      {bt(`단축키 표 (${MANUAL_SHORTCUTS.length}종)`, `Shortcuts (${MANUAL_SHORTCUTS.length})`)}
                     </Link>
                     <Link to={preserveManualReturnQuery("/studio/manual/ai-director#zero-billing-credits", location.search)} onClick={navigateDocument} className="manual-jump-pill">
                       {bt("₩0 무료 크레딧 활용", "₩0 free credits")}

@@ -139,7 +139,7 @@ export function TimelapseClipDetailModal({
               controls
               playsInline
               preload="metadata"
-              className="h-full max-h-[60vh] w-full object-contain"
+              className="h-full max-h-[60dvh] w-full object-contain"
             >
               <track
                 kind="captions"
@@ -154,7 +154,7 @@ export function TimelapseClipDetailModal({
                 <img
                   src={clip.thumbnailDataUrl}
                   alt={b("클립 썸네일", "Clip thumbnail")}
-                  className="max-h-[40vh] rounded-lg object-contain"
+                  className="max-h-[40dvh] rounded-lg object-contain"
                 />
               ) : null}
               <p className="max-w-[300px] text-xs leading-relaxed text-fg-3">

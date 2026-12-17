@@ -8,6 +8,7 @@ import {
   formatStudioCredits,
   resolveStudioCandidatePreviewUrl,
   studioCandidateOptionsFromOutputRefs,
+  studioSettlementFromBillingReceipt,
 } from "./generation-detail-model";
 
 const CANDIDATES = [
@@ -201,5 +202,19 @@ describe("안전·신뢰 표면 모델", () => {
     expect(external[1].detailKo).toContain("전송한 입력은 모델 학습에 쓰지 않아요");
     expect(external[1].state).toBe("notice");
     expect(external[2].detailKo).toContain("내보낼 때도 유지");
+  });
+});
+
+describe("정산 영수증 변환", () => {
+  it("캡처·해제·미청구·미확인을 구분한다", () => {
+    expect(studioSettlementFromBillingReceipt({ status: "captured", reservedCredits: 8, chargedCredits: 8 }))
+      .toEqual({ chargedCredits: 8, refundedCredits: 0 });
+    expect(studioSettlementFromBillingReceipt({ status: "released", reservedCredits: 8, chargedCredits: 0 }))
+      .toEqual({ chargedCredits: 0, refundedCredits: 8 });
+    expect(studioSettlementFromBillingReceipt({ status: "not_charged", reservedCredits: 0, chargedCredits: 0 }))
+      .toEqual({ chargedCredits: 0, refundedCredits: 0 });
+    expect(studioSettlementFromBillingReceipt({ status: "unknown", reservedCredits: 8, chargedCredits: null }))
+      .toEqual({ chargedCredits: null, refundedCredits: null });
+    expect(studioSettlementFromBillingReceipt(undefined)).toBeUndefined();
   });
 });

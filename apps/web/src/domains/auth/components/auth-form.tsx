@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { z } from "zod";
 
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 
@@ -33,6 +32,7 @@ import { DemoTag } from "./auth-demo-tag";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
+import { authSchema, type AuthFormValues } from "./auth-form-schema";
 import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy";
 
 import {
@@ -47,23 +47,6 @@ import { cn } from "@/shared/lib/utils";
 import { signIn } from "@/domains/auth/public/session/auth-session-store";
 import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
-
-const authSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "이메일을 입력해 주세요.")
-    .email("이메일 형식을 확인해 주세요."),
-  password: z
-    .string()
-    .min(1, "비밀번호를 입력해 주세요.")
-    .max(128, "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요."),
-  name: z.string(),
-  avatar: z.string(),
-  image: z.string().nullable(),
-});
-
-type AuthFormValues = z.infer<typeof authSchema>;
 
 export interface AuthFormProps {
   initialMode?: "login" | "signup";
@@ -353,8 +336,7 @@ export function AuthForm({
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
       <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
         <div className={cn(
-          "flex items-center gap-3",
-          variant === "page" && "mb-6",
+          "flex items-center gap-3", variant === "page" && "mb-6",
           variant === "dialog" && "-mx-5 border-b border-line bg-panel px-5 py-3 sm:-mx-7 sm:px-7 [@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:top-0 [@media(min-height:24rem)]:z-20"
         )}>
           {variant === "dialog" ? <ToonStudioMark className="size-11 shrink-0 rounded-xl" /> : null}
@@ -382,11 +364,7 @@ export function AuthForm({
         </div>
         <p
           id={descriptionId}
-          className={cn(
-            "text-sm leading-relaxed text-fg-3 [word-break:keep-all]",
-            // 페이지형은 그림과 단추가 설명을 맡는다. 설명은 화면 읽기 프로그램에만 남긴다.
-            variant === "page" ? "sr-only" : "mt-3 mb-5",
-          )}
+          className={cn("text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "sr-only" : "mt-3 mb-5")}
         >
           {mode === "login"
             ? authFormCopy("domains.auth.components.auth.modal", "ko", "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요.")
@@ -411,7 +389,7 @@ export function AuthForm({
               {authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
             </button>
           </div> : null}
-          <form className="flex flex-col gap-3.5" onSubmit={submit}>
+          <form className="flex flex-col gap-3.5" noValidate onSubmit={submit}>
             {mode === "signup" && (
               <>
                 <label
@@ -421,7 +399,7 @@ export function AuthForm({
                   {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "닉네임"
+                    "닉네임 (선택)"
                   )}
                   <span className="relative mt-1.5 block">
                     <UserRound
@@ -438,7 +416,7 @@ export function AuthForm({
                         "ko",
                         "표시할 이름을 입력하세요"
                       )}
-                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                      className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                     />
                   </span>
                 </label>
@@ -525,7 +503,7 @@ export function AuthForm({
                           <div className="mb-3 flex items-center gap-3">
                             <div
                               aria-hidden="true"
-                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[oklch(0.95_0.01_85/0.16)] text-xl font-bold text-fg shadow-[0_1px_0_oklch(0.95_0.01_85/0.12)_inset]"
+                              className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-on-scrim/15 text-xl font-bold text-fg shadow-[var(--atelier-specular-top)]"
                               style={{ background: avatarBackground }}
                             >
                               {avatarImage ? (
@@ -553,6 +531,7 @@ export function AuthForm({
                               type="file"
                               accept="image/png,image/jpeg,image/webp"
                               className="sr-only"
+                              tabIndex={-1}
                               onChange={onAvatarImageChange}
                             />
                             <button
@@ -627,7 +606,7 @@ export function AuthForm({
                                   )}
                                 >
                                   <span
-                                    className="size-7 shrink-0 rounded-lg border border-[oklch(0.95_0.01_85/0.14)]"
+                                    className="size-7 shrink-0 rounded-lg border border-on-scrim/15"
                                     style={{
                                       background: `radial-gradient(circle at 32% 24%, ${preset.accent}, transparent 35%), linear-gradient(145deg, ${preset.color}, oklch(0.26 0.04 60))`,
                                     }}
@@ -676,6 +655,7 @@ export function AuthForm({
                   type="email"
                   autoComplete="email"
                   inputMode="email"
+                  enterKeyHint="next"
                   placeholder={authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
@@ -685,7 +665,7 @@ export function AuthForm({
                   aria-describedby={
                     errors.email ? "auth-email-error" : undefined
                   }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-3.5 text-base sm:text-sm font-normal text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                 />
               </span>
             </label>
@@ -736,6 +716,7 @@ export function AuthForm({
                   autoComplete={
                     mode === "signup" ? "new-password" : "current-password"
                   }
+                  enterKeyHint="go"
                   placeholder={
                     mode === "signup"
                       ? authFormCopy(
@@ -757,7 +738,7 @@ export function AuthForm({
                       ? "auth-password-help"
                       : undefined
                   }
-                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+                  className="h-12 w-full rounded-xl border border-line bg-canvas pl-11 pr-14 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-fg-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
                 />
                 <button
                   type="button"
@@ -1011,21 +992,17 @@ export function AuthForm({
                     <span className="text-lg leading-none" aria-hidden="true">
                       
                     </span>
-                    Apple로 계속하기
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "Apple로 계속하기")}
                   </button>
                 )}
                 {providers.github && (
                   <button
                     type="button"
                     onClick={() => signIn("github")}
-                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-[oklch(0.22_0.015_70)] text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-scrim text-sm font-bold text-on-scrim shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
-                    {authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "GitHub로 계속하기"
-                    )}
+                    {authFormCopy("domains.auth.components.auth.modal", "ko", "GitHub로 계속하기")}
                   </button>
                 )}
               </div>

@@ -53,6 +53,8 @@ function openThread(
     workId: "work/한글",
     anchor: PAGE_ANCHOR,
     status: "open",
+    visibility: "internal",
+    target: null,
     createdBy: ACTOR,
     resolvedBy: null,
     resolvedAt: null,
@@ -256,6 +258,8 @@ describe("Studio team comment API client", () => {
           elementId: "el-1",
         },
         body: "첫 댓글",
+        visibility: "internal",
+        target: null,
       },
       {
         signal: undefined,
@@ -304,6 +308,8 @@ describe("Studio team comment API client", () => {
       {
         anchor: PAGE_ANCHOR,
         body: "@민호 확인 부탁드려요",
+        visibility: "internal",
+        target: null,
         mentions: [
           { userId: "user-2", name: "민호" },
           { userId: null, name: "외부 검수자" },
@@ -606,6 +612,7 @@ describe("Studio team comment local v1 projection", () => {
           resolved: true,
           resolvedAt: RESOLVED_AT,
           resolvedBy: { id: "user-1", displayName: "하린" },
+          visibility: "internal",
         },
       ],
     });

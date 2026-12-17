@@ -477,6 +477,9 @@ export async function generateStudioLoraImage(
   poll: StudioLoraGenerationPollOptions = {},
 ): Promise<StudioLoraResult<FalGeneratedImage>> {
   if (!options.prompt.trim()) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationPromptRequired", "생성할 장면을 입력하세요."));
+  // 유료 제출 전 방어선 — 주소가 있는데 https가 아니면(예전 로컬 의사 주소 lora://·http·data:) 그 사유를 밝혀 막는다.
+  // 빈 주소와, https여도 공개 가중치 파일(.safetensors)이 아닌 주소는 바로 아래 가중치 파일 검증이 막는다.
+  if (options.loraFileUrl.trim() && !/^https:\/\//iu.test(options.loraFileUrl.trim())) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationModelUrlNotHttps", "학습된 모델 파일 주소가 https 주소가 아니라서 생성을 보내지 않았어요. fal 학습이 끝난 모델을 다시 선택해 주세요."));
   if (!isStudioLoraWeightsFile({ url: options.loraFileUrl })) return failure("invalid_input", aiErrorText("studio.aiError.fal.generationModelUrlMissing", "학습된 모델 파일 주소가 없어요."));
   const submission = await submitFalQueueRequest(
     deps,

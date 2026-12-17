@@ -261,7 +261,7 @@ jobs:
           set -euo pipefail
           digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null || true)"
           if [[ -n "$digest" ]]; then
-            printf 'key=%s-%s-static-catalog-v1-%s\n' \
+            printf 'key=%s-%s-static-catalog-v2-%s\n' \
               "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
           fi
 
@@ -270,11 +270,7 @@ jobs:
         if: ${{ steps.static-catalog-key.outputs.key != '' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            apps/web/public/data
-            apps/web/public/sitemap.xml
-            apps/web/public/sitemaps
-            node_modules/.cache/toonstudio-gen/static-catalog.json
+          path: ~/.cache/toonstudio-static-catalog
           key: ${{ steps.static-catalog-key.outputs.key }}
 
       - name: Restore Cloudflare static asset sidecar cache
@@ -290,6 +286,7 @@ jobs:
         shell: bash
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+          STATIC_CATALOG_CACHE_HIT: ${{ steps.static-catalog-cache.outputs.cache-hit }}
           VITE_CATALOG_SOURCE: ${{ vars.VITE_CATALOG_SOURCE || 'static' }}
           VITE_STUDIO_LIVE_ORIGIN: ${{ vars.VITE_STUDIO_LIVE_ORIGIN || 'https://www.toonstudio.cloud' }}
           VITE_STUDIO_REALTIME_ORIGIN: ${{ vars.VITE_STUDIO_REALTIME_ORIGIN || 'https://realtime.toonstudio.cloud' }}
@@ -298,7 +295,37 @@ jobs:
           VITE_KAKAO_JAVASCRIPT_KEY: ${{ secrets.VITE_KAKAO_JAVASCRIPT_KEY }}
         run: |
           set -euo pipefail
+          CATALOG_CACHE_DIR="$HOME/.cache/toonstudio-static-catalog"
+          export TOONSTUDIO_CATALOG_CACHE_FILE="$CATALOG_CACHE_DIR/static-catalog.json"
+          if [[ "$STATIC_CATALOG_CACHE_HIT" == "true" ]] && [[ -d "$CATALOG_CACHE_DIR/public/data" ]]; then
+            rm -rf apps/web/public/data apps/web/public/sitemaps apps/web/public/assets/search
+            mkdir -p apps/web/public/assets
+            cp -a "$CATALOG_CACHE_DIR/public/data" apps/web/public/data
+            if [[ -d "$CATALOG_CACHE_DIR/public/sitemaps" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/sitemaps" apps/web/public/sitemaps
+            fi
+            if [[ -f "$CATALOG_CACHE_DIR/public/sitemap.xml" ]]; then
+              cp "$CATALOG_CACHE_DIR/public/sitemap.xml" apps/web/public/sitemap.xml
+            fi
+            if [[ -d "$CATALOG_CACHE_DIR/public/assets/search" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/assets/search" apps/web/public/assets/search
+            fi
+          fi
           pnpm run build:bundle
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]] && [[ "$STATIC_CATALOG_CACHE_HIT" != "true" ]] && [[ -d apps/web/public/data ]]; then
+            rm -rf "$CATALOG_CACHE_DIR/public"
+            mkdir -p "$CATALOG_CACHE_DIR/public/assets"
+            cp -a apps/web/public/data "$CATALOG_CACHE_DIR/public/data"
+            if [[ -d apps/web/public/sitemaps ]]; then
+              cp -a apps/web/public/sitemaps "$CATALOG_CACHE_DIR/public/sitemaps"
+            fi
+            if [[ -f apps/web/public/sitemap.xml ]]; then
+              cp apps/web/public/sitemap.xml "$CATALOG_CACHE_DIR/public/sitemap.xml"
+            fi
+            if [[ -d apps/web/public/assets/search ]]; then
+              cp -a apps/web/public/assets/search "$CATALOG_CACHE_DIR/public/assets/search"
+            fi
+          fi
           pnpm run check:studio-bundle
           pnpm run check:product-tour-remotion-chunks
           TOONSTUDIO_SIDECAR_CACHE_DIR="$HOME/.cache/toonstudio-cf-sidecars" pnpm run prepare:cloudflare-static-assets
@@ -330,11 +357,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && steps.static-catalog-key.outputs.key != '' && steps.static-catalog-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: |
-            apps/web/public/data
-            apps/web/public/sitemap.xml
-            apps/web/public/sitemaps
-            node_modules/.cache/toonstudio-gen/static-catalog.json
+          path: ~/.cache/toonstudio-static-catalog
           key: ${{ steps.static-catalog-key.outputs.key }}
 
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용

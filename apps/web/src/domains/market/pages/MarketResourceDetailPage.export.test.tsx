@@ -125,11 +125,12 @@ describe("MarketResourceDetailPage ?focus= deep-link & spec CSV export", () => {
     expect(screen.queryByTestId("scene-journey")).toBeNull();
 
     // 보기 전환·주소 복사·CSV는 더보기 한 곳에 있다.
-    const moreAction = (name: string) => {
+    // 보기 전환은 켜짐 상태가 있는 menuitemcheckbox, 복사·CSV는 동작 menuitem이다.
+    const moreAction = (name: string, role: "menuitem" | "menuitemcheckbox" = "menuitem") => {
       fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-      fireEvent.click(screen.getByRole("menuitem", { name }));
+      fireEvent.click(screen.getByRole(role, { name }));
     };
-    moreAction("전체 보기");
+    moreAction("전체 보기", "menuitemcheckbox");
     expect(screen.getByTestId("detail-article")).toBeTruthy();
     expect(screen.getByTestId("scene-journey")).toBeTruthy();
 

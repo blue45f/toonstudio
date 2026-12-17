@@ -154,6 +154,9 @@ export function StudioInspectorTypographySection({
               </button>
             ))}
           </div>
+          <p className="mt-1.5 text-xs leading-5 text-fg-3 [word-break:keep-all]">
+            기본 글꼴은 상업 사용이 가능한 라이선스(OFL 등)예요. 최종 조건은 글꼴별 라이선스를 확인해 주세요. 직접 올린 글꼴의 상업·임베딩 권한은 본인이 확인해야 해요.
+          </p>
         </div>
         <div className="mt-3 border-t border-line/30 pt-3">
           <StudioCustomFontsPanel

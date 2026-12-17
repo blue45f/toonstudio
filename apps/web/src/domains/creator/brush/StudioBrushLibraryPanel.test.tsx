@@ -133,7 +133,7 @@ describe("StudioBrushLibraryPanel", () => {
     expect(html).toContain('aria-label="내 브러시"');
     expect(html).toContain("내 브러시 · 사용자 설정");
     expect(html).toContain("로컬 SQL 브러시 카탈로그 연결 중…");
-    expect(html).not.toContain("1개 · 무제한");
+    expect(html).not.toContain("1개 · 이 기기에 저장");
     expect(html).not.toContain("1/120");
     expect(html).not.toContain("Infinity");
     expect(html).toContain(
@@ -263,7 +263,7 @@ describe("StudioBrushLibraryPanel", () => {
     expect(screen.getByText("관리 · 덮어쓰기, 복제, 공유")).toBeTruthy();
   });
 
-  it("빈 상태는 모바일에서도 저장 브러시를 재사용할 수 있음을 안내한다", () => {
+  it("빈 상태는 카탈로그 준비 중임을 안내한다", () => {
     const html = renderToStaticMarkup(
       <StudioBrushLibraryPanel
         currentSnapshot={snapshot}
@@ -309,7 +309,7 @@ describe("StudioBrushLibraryPanel", () => {
     }
 
     const { container } = render(<Harness />);
-    await waitFor(() => expect(screen.getByText(/1개 · 무제한 · 로컬 SQL/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/1개 · 이 기기에 저장/)).toBeTruthy());
     expect(
       container.querySelector("[data-studio-brush-library-authority]")
         ?.getAttribute("data-studio-brush-library-authority"),
@@ -334,7 +334,7 @@ describe("StudioBrushLibraryPanel", () => {
     });
     notifyStudioBrushLibraryChanged();
     await waitFor(() => expect(screen.getByText("마켓 설치 펜")).toBeTruthy());
-    expect(screen.getByText(/2개 · 무제한 · 로컬 SQL/u)).toBeTruthy();
+    expect(screen.getByText(/2개 · 이 기기에 저장/u)).toBeTruthy();
   });
 
   it("첫 repository 열기 실패 뒤 같은 패널에서 새 generation으로 복구한다", async () => {
@@ -425,7 +425,7 @@ describe("StudioBrushLibraryPanel", () => {
     expect(container.textContent).not.toContain("호환 저장소");
   });
 
-  it("무제한 SQLite 카탈로그를 256개 keyset 페이지로 읽고 명시적으로 이어 붙인다", async () => {
+  it("SQLite 카탈로그를 256개 keyset 페이지로 읽고 명시적으로 이어 붙인다", async () => {
     const second: StudioSavedBrush = {
       ...saved,
       id: "saved-2",
@@ -483,7 +483,7 @@ describe("StudioBrushLibraryPanel", () => {
     }
 
     const { container } = render(<Harness />);
-    await waitFor(() => expect(screen.getByText(/2개 · 무제한 · 로컬 SQL/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/2개 · 이 기기에 저장/u)).toBeTruthy());
     expect(query).toHaveBeenNthCalledWith(1, { cursor: null, limit: 256 });
     expect(container.querySelector("[data-studio-brush-library-loaded-count]")
       ?.getAttribute("data-studio-brush-library-loaded-count")).toBe("1");
@@ -501,7 +501,7 @@ describe("StudioBrushLibraryPanel", () => {
       target: { value: "두 번째" },
     });
 
-    await waitFor(() => expect(screen.getByText(/1개 · 무제한 · 로컬 SQL/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/1개 · 이 기기에 저장/u)).toBeTruthy());
     expect(query).toHaveBeenLastCalledWith({
       cursor: null,
       limit: 256,
@@ -520,7 +520,7 @@ describe("StudioBrushLibraryPanel", () => {
     render(<StudioBrushLibraryPanel currentSnapshot={snapshot} brushes={[]}
       onBrushesChange={vi.fn()} onApplyBrush={vi.fn()} onBrushDeleted={vi.fn()}
       repositoryFactory={async () => product} />);
-    await waitFor(() => expect(screen.getByText(/0개 · 무제한 · 로컬 SQL/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/0개 · 이 기기에 저장/u)).toBeTruthy());
     const payload = { ...JSON.parse(writeBrushJson(saved)), enginePrograms };
     fireEvent.change(screen.getByLabelText(
       "브러시 설정 · Photoshop ABR · Clip Studio SUT/SUTG · libmypaint MYB · Krita KPP/번들 가져오기",
@@ -560,7 +560,7 @@ describe("StudioBrushLibraryPanel", () => {
     }
 
     render(<Harness />);
-    await waitFor(() => expect(screen.getByText(/0개 · 무제한 · 로컬 SQL/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/0개 · 이 기기에 저장/u)).toBeTruthy());
     const bytes = buildKritaBundleFixture({ compression: "stored" });
     const input = screen.getByLabelText(
       "브러시 설정 · Photoshop ABR · Clip Studio SUT/SUTG · libmypaint MYB · Krita KPP/번들 가져오기",
@@ -577,7 +577,7 @@ describe("StudioBrushLibraryPanel", () => {
     await act(() => vi.dynamicImportSettled());
     await waitFor(() => expect(putMany).toHaveBeenCalledOnce());
     expect(putMany.mock.calls[0]?.[0]).toHaveLength(3);
-    await waitFor(() => expect(screen.getByText(/3개 · 무제한 · 로컬 SQL/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/3개 · 이 기기에 저장/u)).toBeTruthy());
     const status = screen.getByRole("status").textContent ?? "";
     expect(status).toContain("Krita 번들");
     expect(status).toContain("CC0-1.0");
@@ -680,7 +680,7 @@ describe("StudioBrushLibraryPanel", () => {
     expect(screen.getByText("수채 기본")).toBeTruthy();
     expect(screen.getByText("실험 수채")).toBeTruthy();
     // 격리 프리셋 브러시는 저장소에는 남지만(5개 로드) 새 목록에는 나타나지 않는다.
-    expect(screen.getByText(/5개 · 무제한 · 로컬 SQL/u)).toBeTruthy();
+    expect(screen.getByText(/5개 · 이 기기에 저장/u)).toBeTruthy();
     expect(screen.queryByText("격리 지펜")).toBeNull();
   });
 

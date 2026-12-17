@@ -69,7 +69,8 @@ export function ProductionDivisionEnergyPerspectivesCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -111,7 +112,7 @@ export function ProductionDivisionEnergyPerspectivesCard(
     if (!report) return;
     void copyText(report.calibratedHandoffMemo)
       .then((ok) => {
-        if (ok) setFeedback(bt("분업 중재 메모를 복사했어요.", "Copied division mediation memo."));
+        showFeedback(ok ? bt("분업 중재 메모를 복사했어요.", "Copied division mediation memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
@@ -119,7 +120,7 @@ export function ProductionDivisionEnergyPerspectivesCard(
   const handleSendSeed = (): void => {
     if (!report) return;
     publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-    setFeedback(
+    showFeedback(
       bt(
         "분업 인계 중재 요약을 Fresh Ideas 시드함으로 전송했어요.",
         "Sent division handoff summary to Fresh Ideas seed inbox.",
@@ -236,7 +237,7 @@ export function ProductionDivisionEnergyPerspectivesCard(
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-on-accent">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
                     DO NOW · {report.doNowAction.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">{report.doNowAction.taskTitle}</span>
@@ -325,9 +326,9 @@ export function ProductionDivisionEnergyPerspectivesCard(
             </div>
 
             {feedback ? (
-              <p className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-[11px] font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                <span>{feedback}</span>
+                <span>{feedback.message}</span>
               </p>
             ) : null}
           </div>

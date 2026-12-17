@@ -8,8 +8,9 @@ import {
   FlipHorizontal2, FlipVertical2, Lasso, Maximize2, Minimize2, Move, Paintbrush, Pentagon,
   Pipette, RotateCcw, RotateCw, Scissors, Redo2, Square, Undo2, Compass, X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { evaluateShrinkAndReferenceSelectionSummary, type ShrinkTargetBackgroundMode } from "./selection/studio-shrink-selection";
+import { useState } from "react";
+import { StudioShrinkSelectionDetails } from "./selection/StudioShrinkSelectionDetails";
+import { StudioRegionToolsPanel } from "./selection/StudioRegionToolsPanel";
 import { COLOR_RANGE_FUZZINESS_DEFAULT, COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
 import { SelectionFeatherEdgeIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
@@ -326,6 +327,10 @@ export type StudioSelectionToolsPanelProps = {
   onCopyToNewLayer?: () => void;
   /** 선택 픽셀을 새 레이어로 오려내기(원본에서 삭제) — 복사와 한 쌍으로만 노출한다. */
   onCutToNewLayer?: () => void;
+  /** 개체 분리 — 선택을 잘라 새 레이어로, 원본에는 배경이 남는다. 없으면 영역 분리 섹션을 숨긴다. */
+  onSeparateObject?: () => void;
+  /** 배경만 남기기 — 선택 밖만 복사해 배경 레이어로 만든다. */
+  onKeepBackgroundOnly?: () => void;
   // ── 색상 범위(Select > Color Range) — 전부 optional. onColorRangeApply 가 없으면 섹션 자체가
   //    렌더되지 않아 기존 렌더 사이트는 코드/마크업 변경 없이 그대로 컴파일·동작한다. ──
   /** 추출한 샘플 색 목록 — 페이지가 소유(캔버스 클릭 샘플링 결과). */
@@ -393,6 +398,8 @@ export function StudioSelectionToolsPanel({
   onContentAwareFill,
   onCopyToNewLayer,
   onCutToNewLayer,
+  onSeparateObject,
+  onKeepBackgroundOnly,
   colorRangeSamples = [],
   colorRangeFuzziness = COLOR_RANGE_FUZZINESS_DEFAULT,
   colorRangePickArmed = false,
@@ -415,11 +422,6 @@ export function StudioSelectionToolsPanel({
   const [rotateAmount, setRotateAmount] = useState(15);
   const [contentScale, setContentScale] = useState(1);
   const [contentRotate, setContentRotate] = useState(15);
-  const [shrinkTargetMode, setShrinkTargetMode] = useState<ShrinkTargetBackgroundMode>("transparent-or-surrounding");
-  const [shrinkGapRadius, setShrinkGapRadius] = useState(2);
-  const shrinkSummary = useMemo(() => evaluateShrinkAndReferenceSelectionSummary({
-    normalizedOuterPoints: selection?.subpaths[0]?.points, targetMode: shrinkTargetMode, closeGapRadius: shrinkGapRadius,
-  }), [selection?.subpaths, shrinkGapRadius, shrinkTargetMode]);
 
   const usable = isSelectionUsable(selection);
   const subpathCount = selection?.subpaths.length ?? 0;
@@ -1443,31 +1445,15 @@ export function StudioSelectionToolsPanel({
             </StudioToolHintTarget>
           </div>
         ) : null}
-        <details className="rounded-lg border border-line/70 bg-card/45 px-2.5 py-1.5 text-xs [word-break:keep-all]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            <span>축소 선택 · 참조 선화 자동 선택 기준</span>
-            <span className="tabular-nums text-xs text-fg-3">밀착 {shrinkSummary.shrunkSelectedPx}px · 구멍 {shrinkSummary.preservedHoles}개</span>
-          </summary>
-          <div className="space-y-2 border-t border-line/50 pt-2">
-            <label className="flex min-h-11 items-center justify-between gap-2 text-fg-2">
-              <span>배경 판정 기준</span>
-              <select aria-label="축소 선택 배경 판정 기준" disabled={busy} value={shrinkTargetMode} onChange={(e) => setShrinkTargetMode(e.target.value as ShrinkTargetBackgroundMode)} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45">
-                <option value="transparent-or-surrounding">투명 영역 및 시작 테두리 색</option>
-                <option value="transparent">투명 영역만 제외</option>
-                <option value="surrounding-color">시작 테두리 유사 색 제외</option>
-              </select>
-            </label>
-            <label className="flex min-h-11 items-center justify-between gap-2 text-fg-2">
-              <span>참조 선화 틈 닫기</span>
-              <select aria-label="참조 선화 틈 닫기" disabled={busy} value={shrinkGapRadius} onChange={(e) => setShrinkGapRadius(Number(e.target.value))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45">
-                <option value={0}>사용 안 함 (0px)</option>
-                <option value={2}>표준 봉합 (2px)</option>
-                <option value={4}>넓은 틈 봉합 (4px)</option>
-              </select>
-            </label>
-            <p className="text-xs leading-relaxed text-fg-3">참조 자동 선택 판정 면적 {shrinkSummary.referenceSelectedPx}px · 닫힌 선화 안쪽 구멍도 함께 보존돼요.</p>
-          </div>
-        </details>
+        {onSeparateObject || onKeepBackgroundOnly ? (
+          <StudioRegionToolsPanel
+            hasSelection={canAdjust}
+            busy={busy}
+            onSeparateObject={onSeparateObject}
+            onKeepBackgroundOnly={onKeepBackgroundOnly}
+          />
+        ) : null}
+        <StudioShrinkSelectionDetails busy={busy} selection={selection} />
       </div>
     </section>
   );

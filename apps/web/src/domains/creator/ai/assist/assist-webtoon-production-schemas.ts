@@ -225,7 +225,8 @@ export interface AssistContinuityForeshadowView {
   readonly mode: "continuity-foreshadow";
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
-  readonly continuityHealthScore: number;
+  /** AI 감수 결과의 점수. 기본 템플릿은 대본을 분석하지 않으므로 점수가 없다(null). */
+  readonly continuityHealthScore: number | null;
   readonly executiveSummaryKo: string;
   readonly conflicts: ReadonlyArray<{
     readonly cutNumber: number;
@@ -331,6 +332,12 @@ export function clampInt(raw: number, min: number, max: number, fallback: number
   return Math.max(min, Math.min(max, Math.round(raw)));
 }
 
+/**
+ * 기본 템플릿(모델 호출 없이 로컬 콘티 파이프라인으로 만든 폴백)의 model 표시. 실제 모델 이름을 적으면 AI가 만든
+ * 결과처럼 읽히므로 쓰지 않는다. 패널은 source가 deterministic-fallback이면 이 값을 보여 주지 않는다.
+ */
+export const ASSIST_PRODUCTION_TEMPLATE_MODEL = "local-template";
+
 const EYE_PATH_DIRECTION_LABEL: Readonly<Record<ScrollEyePathCutDiagnosticView["eyePathPattern"], string>> = {
   "s-curve-optimal": "S자 시선 흐름",
   "z-zig-zag": "좌우 왕복 시선",
@@ -382,7 +389,7 @@ export function buildDeterministicScrollEyePathReport(
   return Object.freeze({
     mode: "scroll-eyepath",
     source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
     overallReadabilityScore: master.directingResult.globalKWebtoonReadiness?.verticalScrollRhythmScore ?? 91,
     sCurveContinuitySummaryKo:
       "390×844px 모바일 뷰포트에서 좌상→중앙 피사체→우하단 말풍선으로 이어지는 S-curve 시선 유도와 액션 낙차 여백이 균형을 이뤄요.",
@@ -441,7 +448,7 @@ export function buildDeterministicColorScriptReport(
   return Object.freeze({
     mode: "color-script",
     source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
     episodeArcColorSummaryKo:
       "도입부 골든아워(3800K)에서 갈등 고조 시 네온 나이트(6800K)와 클라이맥스 심연 역광(3200K 고대비)으로 전환되는 4막 컬러 스크립트예요.",
     emotionalTurningPointCutNumber: cuts[cuts.length - 1]?.cutPlan.cutNumber ?? 1,
@@ -470,9 +477,9 @@ export function buildDeterministicContinuityForeshadowReport(
   return Object.freeze({
     mode: "continuity-foreshadow",
     source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
-    continuityHealthScore: 93,
-    executiveSummaryKo: `${protagonist}와(과) ${partner}의 시드 토큰(${master.genvasCharacterPoseLock.characterIdentityToken})과 180도 대화 시선 축이 전 컷에서 일관되게 유지돼요.`,
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
+    continuityHealthScore: null,
+    executiveSummaryKo: `${protagonist}와(과) ${partner}의 캐릭터 토큰(${master.genvasCharacterPoseLock.characterIdentityToken})이 전 컷 프롬프트에 들어가는지, 180도 대화 시선 축이 컷마다 이어지는지 확인해 보세요.`,
     conflicts: Object.freeze([
       {
         cutNumber: 2,
@@ -486,7 +493,7 @@ export function buildDeterministicContinuityForeshadowReport(
         category: "character-appearance-drift" as const,
         severity: "info" as const,
         conflictDescriptionKo: `액션 클로즈업 전환 시 ${protagonist}의 시그니처 의상·장신구 디테일이 생략될 수 있어요.`,
-        concreteFixSuggestionKo: `프롬프트에 '${master.genvasCharacterPoseLock.characterIdentityToken}' 시드 토큰을 유지하세요.`,
+        concreteFixSuggestionKo: `프롬프트에 '${master.genvasCharacterPoseLock.characterIdentityToken}' 캐릭터 토큰을 유지하세요.`,
       },
     ]),
     foreshadowPayoffs: Object.freeze([
@@ -552,8 +559,8 @@ export function buildDeterministicActingSfxReport(
   return Object.freeze({
     mode: "acting-sfx",
     source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
-    genvasConsistencySummaryKo: `${master.genvasCharacterPoseLock.copyrightProvenanceBadge.labelKo} · 전 컷 캐릭터 시드(${master.genvasCharacterPoseLock.characterIdentityToken}) 및 SFX·말풍선 동시 연출 완료`,
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
+    genvasConsistencySummaryKo: `전 컷 프롬프트에 캐릭터 토큰(${master.genvasCharacterPoseLock.characterIdentityToken})이 들어가는지, SFX와 말풍선이 인물 표정을 가리지 않는지 컷마다 확인해 보세요.`,
     cutChoreographies: Object.freeze(cutChoreographies),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,
@@ -582,7 +589,8 @@ export interface AssistMultiCharacterWardrobeView {
   readonly mode: "multi-character-wardrobe-lock";
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
-  readonly wardrobeComplianceScore: number;
+  /** AI 감수 결과의 준수도. 기본 템플릿은 대본을 분석하지 않으므로 점수가 없다(null). */
+  readonly wardrobeComplianceScore: number | null;
   readonly factionUniformSummaryKo: string;
   readonly castUniformSpecs: ReadonlyArray<{
     readonly characterOrGroupRole: string;
@@ -597,6 +605,12 @@ export interface AssistMultiCharacterWardrobeView {
   readonly estimatedUsd: number | null;
 }
 
+/**
+ * 제복/문장 탭 기본 템플릿의 요약(사전 키·ko 기본 문구). 모델 호출 없는 예시라 점수나 '고정해요' 같은 보장 없이 확인할
+ * 거리로 쓰고, 템플릿 데이터와 화면이 같은 문구를 쓴다. 사전은 ai/studio-production-assist-i18n이 등록한다.
+ */
+export const WARDROBE_TEMPLATE_SUMMARY_COPY: readonly [key: string, ko: string] = ["studio.productionAssist.wardrobe.templateSummary", "아래 복식 규칙은 예시 템플릿이에요. 주연·조연·배경 엑스트라의 소속, 계급장(견장 줄 수), 가문 휘장 위치가 컷마다 섞이지 않는지 내 설정에 맞춰 확인해 보세요."];
+
 export function buildDeterministicMultiCharacterWardrobeReport(
   input: WebtoonProductionAssistInput = {},
 ): AssistMultiCharacterWardrobeView {
@@ -605,10 +619,9 @@ export function buildDeterministicMultiCharacterWardrobeReport(
   return Object.freeze({
     mode: "multi-character-wardrobe-lock",
     source: "deterministic-fallback",
-    model: "claude-sonnet-5-5",
-    wardrobeComplianceScore: 97,
-    factionUniformSummaryKo:
-      "[다중 인물·군중 제복 & 문장(Crest) 규율 락] 주연·조연·배경 엑스트라 간의 소속(황실 근위대·아카데미 학년·마법 길드)·계급장(견장 줄 수)·가문 휘장 위치가 컷마다 섞이지 않도록 복식 계층을 고정해요.",
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
+    wardrobeComplianceScore: null,
+    factionUniformSummaryKo: WARDROBE_TEMPLATE_SUMMARY_COPY[1],
     castUniformSpecs: Object.freeze([
       {
         characterOrGroupRole: protagonist,
@@ -673,7 +686,8 @@ export interface AssistWeatherTimeProgressionView {
   readonly mode: "weather-time-progression-lock";
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
-  readonly weatherContinuityScore: number;
+  /** AI 감수 결과의 연속성 점수. 기본 템플릿은 대본을 분석하지 않으므로 점수가 없다(null). */
+  readonly weatherContinuityScore: number | null;
   readonly atmosphericArcSummaryKo: string;
   readonly cutWeatherLocks: ReadonlyArray<{
     readonly cutNumber: number;
@@ -694,6 +708,12 @@ export interface AssistWeatherTimeProgressionView {
   readonly usage: AssistTokenUsage;
   readonly estimatedUsd: number | null;
 }
+
+/**
+ * 날씨 탭 기본 템플릿의 요약(사전 키·ko 기본 문구). 컷별 수치는 고정 예시라 점수나 '원천 차단해요' 같은 보장 없이 확인할
+ * 거리로 쓰고, 템플릿 데이터와 화면이 같은 문구를 쓴다. 사전은 ai/studio-production-assist-i18n이 등록한다.
+ */
+export const WEATHER_TEMPLATE_SUMMARY_COPY: readonly [key: string, ko: string] = ["studio.productionAssist.weather.templateSummary", "아래 컷별 수치는 예시 템플릿이에요. 비를 맞은 뒤 다음 컷에서 머리카락과 옷이 갑자기 마르지 않는지, 빗줄기 각도와 시간에 따른 그림자 길이가 거꾸로 가지 않는지 컷마다 확인해 보세요."];
 
 export function buildDeterministicWeatherTimeProgressionReport(
   input: WebtoonProductionAssistInput = {},
@@ -733,10 +753,9 @@ export function buildDeterministicWeatherTimeProgressionReport(
   return Object.freeze({
     mode: "weather-time-progression-lock",
     source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
-    weatherContinuityScore: 96,
-    atmosphericArcSummaryKo:
-      "[컷간 날씨·젖은 의상/모발·그림자 길이 물리 연속성 락] 비를 맞은 직후 다음 컷에서 머리카락과 셔츠가 갑자기 마르거나, 빗줄기 각도(-18°)·시간 경과에 따른 그림자 길이가 역행하는 현상을 원천 차단해요.",
+    model: ASSIST_PRODUCTION_TEMPLATE_MODEL,
+    weatherContinuityScore: null,
+    atmosphericArcSummaryKo: WEATHER_TEMPLATE_SUMMARY_COPY[1],
     cutWeatherLocks: Object.freeze(cutWeatherLocks),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,

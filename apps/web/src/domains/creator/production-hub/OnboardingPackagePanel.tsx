@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ProductionRolePreset } from "./production-manuscript-competitive-model";
 import {
@@ -60,10 +61,10 @@ export function OnboardingPackagePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold">
-          {bt(`온보딩 패키지 · ${pkg.roleLabel.ko}`, `Onboarding package · ${pkg.roleLabel.en}`)}
+          {formatI18nTemplate(bt("온보딩 패키지 · {v0}", "Onboarding package · {v0}"), { v0: bt(pkg.roleLabel.ko, pkg.roleLabel.en) })}
         </h3>
         <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
-          {bt(`담당 공정: ${pkg.processScope.ko}`, `Stage: ${pkg.processScope.en}`)}
+          {formatI18nTemplate(bt("담당 공정: {v0}", "Stage: {v0}"), { v0: bt(pkg.processScope.ko, pkg.processScope.en) })}
         </span>
       </div>
       <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -153,10 +154,7 @@ export function OnboardingPackagePanel({
           onClick={() => {
             setCopied(false);
             setCopyFailed(false);
-            void navigator.clipboard
-              .writeText(packageText)
-              .then(() => setCopied(true))
-              .catch(() => setCopyFailed(true));
+            void copyText(packageText).then((ok) => { setCopied(ok); setCopyFailed(!ok); });
           }}
         >
           {bt("패키지 복사", "Copy package")}

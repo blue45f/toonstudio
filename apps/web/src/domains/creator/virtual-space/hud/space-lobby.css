@@ -99,7 +99,7 @@
   position: relative;
   z-index: 1;
   width: min(68%, 300px);
-  height: min(48vh, 380px);
+  height: min(48dvh, 380px);
   object-fit: contain;
   object-position: bottom;
 }
@@ -338,7 +338,7 @@
    고른 캐릭터를 크게 세우고, 피커는 한 번에 더 많이 보이게 높인다. */
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__character {
   width: min(74%, 320px);
-  height: min(52vh, 400px);
+  height: min(52dvh, 400px);
   animation: space-lobby-character-in .45s ease backwards;
 }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__form {

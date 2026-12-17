@@ -23,6 +23,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (reason.trim().length < 10) { setError(tx("신고 사유를 10자 이상 적어 주세요.")); return; }
     setBusy(true);
     setError(null);
     try {
@@ -42,7 +43,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
 
   return (
     <details className="mt-6 rounded-2xl border border-line bg-card px-5 py-4">
-      <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-fg-2">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-fg-2">
         <Flag size={15} aria-hidden />
         {tx("도용·스팸·부적절한 게시물 신고")}
       </summary>
@@ -51,7 +52,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
           {tx("신고를 접수했어요. 운영자가 검토해요.")}
         </p>
       ) : (
-        <form className="mt-3" onSubmit={(event) => void submit(event)}>
+        <form className="mt-3" noValidate onSubmit={(event) => void submit(event)}>
           <label className="flex flex-col gap-1.5 text-sm font-medium text-fg-2">
             {tx("신고 사유")}
             <textarea
@@ -61,12 +62,13 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               rows={4}
-              placeholder={tx(
-                "구체적인 사유와 확인할 수 있는 출처를 적어 주세요. 신고 내용은 공개 댓글에 표시되지 않아요.",
-              )}
-              className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent/60"
+              placeholder={tx("구체적인 사유와 확인할 수 있는 출처를 적어 주세요.")}
+              className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg outline-none focus:border-accent/60"
             />
           </label>
+          <p className="mt-1.5 text-xs text-fg-3">
+            {tx("신고 내용은 공개 댓글에 표시되지 않아요. 10자 이상 적어 주세요.")} · {reason.length}/1000
+          </p>
           {error && (
             <p role="alert" className="mt-2 text-xs text-bad">
               {error}

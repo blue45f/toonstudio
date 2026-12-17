@@ -112,7 +112,7 @@ function serializeWetPaperBake(
   if (ctx.wetPaperBake === "base-wash") return null;
   const programId = resolveStudioWetPaperBakeProgramIdForBrush(brush, runtimeEnginePrograms);
   if (!programId) return null;
-  const settings = normalizeStudioWetPaperBakeSettings({ seed, phase: "settled", programId });
+  const settings = normalizeStudioWetPaperBakeSettings({ seed, phase: "settled", programId, wetPaperEnvironment: el.wetPaperEnvironment });
   if (!settings) return null;
   // 굽기가 다루지 않는 색은 풀기 전에 걸러 작업량을 쓰지 않는다.
   if (!parseStudioWetPaperPigmentColor(stroke)) return null;

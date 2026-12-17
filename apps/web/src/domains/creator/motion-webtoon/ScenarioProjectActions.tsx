@@ -34,7 +34,7 @@ export interface AppliedSeasonScenarioEpisodePayload {
 
 type SeasonSnapshot = Omit<AppliedSeasonScenarioEpisodePayload, "statusKo" | "restore">;
 
-type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "error"> & { readonly switchingSeason?: boolean };
+type Project = Pick<ReturnType<typeof useScenarioProject>, "busy" | "dirty" | "revision" | "projects" | "listing" | "refresh" | "cancel" | "localWarning" | "localSaving" | "localSaved" | "error"> & { readonly switchingSeason?: boolean };
 interface Props {
   readonly actorId: string | null;
   readonly project: Project;
@@ -318,6 +318,11 @@ export function ScenarioProjectActions({
             : project.dirty ? bt("저장할 변경 있음", "Unsaved changes")
               : project.revision > 0 ? bt("서버 저장됨", "Saved on server") : bt("새 원고", "New draft")}
         </span>
+        {actorId && (project.localSaving || project.localSaved) ? (
+          <span role="status" className="text-xs text-fg-2">
+            {project.localSaving ? bt("기기 저장 중…", "Saving on this device…") : bt("이 기기에 저장됨", "Saved on this device")}
+          </span>
+        ) : null}
         {project.busy && !project.switchingSeason ? <button type="button" className={BUTTON} onClick={project.cancel}>{bt("요청 취소", "Cancel request")}</button> : null}
         {onSendToFreshIdeas ? (
           <button

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { formatProductionDay, formatProductionDday, nextProductionMidnight, productionDaysUntil, productionReleaseSlot } from "./production-format";
+import {
+  formatProductionDateTime,
+  formatProductionDay,
+  formatProductionDday,
+  formatProductionSeoulDate,
+  formatProductionShortDateTime,
+  nextProductionMidnight,
+  productionDaysUntil,
+  productionReleaseSlot,
+} from "./production-format";
 
 const ko = (text: string) => text;
 const en = (_ko: string, text: string) => text;
@@ -44,5 +53,22 @@ describe("연재 일정의 한국 시각", () => {
     expect(productionReleaseSlot("2026-02-29")).toBeNull();
     expect(productionDaysUntil("2026-02-30", 0)).toBeNull();
     expect(formatProductionDay("2026-02-30", "미정")).toBe("미정");
+  });
+});
+
+describe("공통 날짜·시각 표기", () => {
+  it("읽을 수 없는 값은 각 표기의 대체 문구를 쓴다", () => {
+    expect(formatProductionShortDateTime("not-a-date")).toBe("—");
+    expect(formatProductionDateTime(null, "미정")).toBe("미정");
+    expect(formatProductionDateTime("not-a-date", "미정")).toBe("미정");
+    expect(formatProductionSeoulDate(null)).toBe("-");
+    expect(formatProductionSeoulDate("not-a-date")).toBe("not-a-date");
+  });
+
+  it("서울 달력일로 날짜를 보여 준다", () => {
+    // UTC 12-17 16:00은 서울 12-18 새벽이다.
+    expect(formatProductionSeoulDate("2026-12-17T16:00:00Z")).toContain("12. 18");
+    expect(formatProductionShortDateTime("2026-12-17T00:00:00Z")).toContain("12");
+    expect(formatProductionDateTime("2026-12-17T00:00:00Z", "미정")).toContain("2026");
   });
 });

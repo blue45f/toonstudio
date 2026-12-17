@@ -10,6 +10,9 @@ import {
   type CollabInboxTab,
   type CollabNotificationCategory,
 } from "./collab-notification-model";
+import { handleTabListKeyDown } from "./production-roving-selection";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export interface CollabNotificationInboxProps {
   readonly items: readonly CollabInboxItem[];
@@ -21,6 +24,9 @@ export interface CollabNotificationInboxProps {
   readonly onOpenItem?: (item: CollabInboxItem) => void;
   readonly onMarkAllRead?: () => void;
 }
+
+/** 한 번에 그리는 알림 수. 활동 피드(ProductionActivityWorkspace)와 같은 상한이다. */
+const PAGE_SIZE = 30;
 
 const CATEGORY_LABELS: Readonly<Record<CollabNotificationCategory, string>> = {
   mention: "멘션",
@@ -86,9 +92,14 @@ export function CollabNotificationInbox({
   onMarkAllRead,
 }: CollabNotificationInboxProps) {
   const t = useT();
+  const bt = useBilingual("CollabNotificationInbox");
   const [tab, setTab] = useState<CollabInboxTab>("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const summary = useMemo(() => summarizeCollabInbox(items), [items]);
   const visible = useMemo(() => filterCollabInbox(items, tab), [items, tab]);
+  // 알림은 프로젝트가 길어질수록 수백~수천 건으로 쌓인다. 전부 그리면 상대 시각
+  // 파싱까지 항목 수만큼 반복되므로 상한까지만 그리고 더 보기로 늘린다.
+  const shown = visible.slice(0, visibleCount);
   const referenceNow = now ?? new Date();
 
   if (loading) {
@@ -100,7 +111,7 @@ export function CollabNotificationInbox({
   }
 
   return (
-    <section aria-label="통합 협업 알림" className="flex min-h-0 flex-col">
+    <section aria-label={hubText("통합 협업 알림")} className="flex min-h-0 flex-col">
       {error ? (
         <p role="alert" className="mb-3 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-xs leading-relaxed text-bad">
           {error}
@@ -132,7 +143,7 @@ export function CollabNotificationInbox({
         ) : null}
       </div>
 
-      <div role="tablist" aria-label="협업 알림 분류" className="mt-3 flex gap-1 overflow-x-auto pb-0.5">
+      <div role="tablist" aria-label={hubText("협업 알림 분류")} className="mt-3 flex gap-1 overflow-x-auto pb-0.5">
         {TABS.map(({ id, label }) => {
           const count =
             id === "all"
@@ -147,7 +158,9 @@ export function CollabNotificationInbox({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(id)}
+              tabIndex={active ? 0 : -1}
+              onKeyDown={handleTabListKeyDown}
+              onClick={() => { setTab(id); setVisibleCount(PAGE_SIZE); }}
               className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 active
                   ? "border-accent bg-accent text-on-accent"
@@ -165,13 +178,15 @@ export function CollabNotificationInbox({
         })}
       </div>
 
+      <p role="status" className="sr-only">{shown.length}건 표시 중</p>
       {visible.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-line p-6 text-center text-xs leading-relaxed text-fg-3">
           {t(EMPTY_COPY_KEYS[tab] ?? "productionHub.status.inboxEmptyAll", EMPTY_COPY[tab] ?? "")}
         </div>
       ) : (
+        <>
         <ul className="mt-3 space-y-1.5">
-          {visible.map((item) => (
+          {shown.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
@@ -213,6 +228,16 @@ export function CollabNotificationInbox({
             </li>
           ))}
         </ul>
+        {visible.length > shown.length ? (
+          <button
+            type="button"
+            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {formatI18nTemplate(bt("알림 더 보기 ({v0}/{v1})", "Show more notifications ({v0}/{v1})"), { v0: shown.length, v1: visible.length })}
+          </button>
+        ) : null}
+        </>
       )}
     </section>
   );

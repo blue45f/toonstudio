@@ -45,7 +45,7 @@
   "paywall.preview.supporter": "Supporter",
   "paywall.preview.supporterOpen": "Can read now",
   "paywall.preview.title": "Reader view preview",
-  "paywall.titleNotice.body": "This title releases to supporters {days} days early. It becomes free if you wait.",
+  "paywall.titleNotice.body": "This title releases to supporters {days} days early. Support and membership are not open yet during the beta; it becomes free if you wait.",
   "paywall.titleNotice.label": "Early access notice",
   "paywall.titleNotice.title": "Supporter early access in effect"
 }

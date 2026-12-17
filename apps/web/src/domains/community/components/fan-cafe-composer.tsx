@@ -194,7 +194,7 @@ export function FanCafeComposerColumn({
                 maxLength={FAN_CAFE_POST_TITLE_MAX_LENGTH}
                 aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 제목")}
                 placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 제목")}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
+                className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <div className="text-right text-xs tabular-nums text-fg-3">
                 {title.length}/{FAN_CAFE_POST_TITLE_MAX_LENGTH}
@@ -206,7 +206,7 @@ export function FanCafeComposerColumn({
                 rows={5}
                 aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 본문")}
                 placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "해석, 질문, 응원, 팬아트 메모를 남겨보세요")}
-                className="resize-none rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
+                className="resize-none rounded-lg border border-line bg-canvas px-3 py-2.5 text-base sm:text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <div className="text-right text-xs tabular-nums text-fg-3">
                 {text.length}/{FAN_CAFE_POST_TEXT_MAX_LENGTH}
@@ -217,7 +217,7 @@ export function FanCafeComposerColumn({
                 maxLength={FAN_CAFE_POST_TAGS_MAX_LENGTH}
                 aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 태그 (선택)")}
                 placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "#정주행 #해석 처럼 태그 추가")}
-                className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
+                className="min-h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
               <input
                 ref={attachInputRef}

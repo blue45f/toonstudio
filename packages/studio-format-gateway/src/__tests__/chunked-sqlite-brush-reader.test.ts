@@ -26,8 +26,9 @@ import {
   type BrushRun,
   type BrushVectorObjects,
 } from "../../../../tests/corpus/formats/chunked-sqlite-brush-fixtures";
-import { buildClipDocument, FIXTURE_CANVAS_ID } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
+import { buildClipDocument, FIXTURE_CANVAS_ID, type FixtureDocumentSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
+import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
 import { createNodeSqliteOpener, type NodeSqliteOptions } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
 import { CLIP_BRUSH_LIMITS, readClipBrushStyles, type ClipBrushLimits } from "../chunked-sqlite-brush-reader";
 import {
@@ -199,10 +200,13 @@ describe("importChunkedSqliteDocument: 브러시 설정(vectorBrushStyles)", () 
   });
 
   it("옵션이 거짓이면 null이고, 가리키는 설정이 없으면(0만) 표가 없어도 빈 결과다. 둘 다 브러시 표를 묻지 않는다", async () => {
-    const log = newLog();
-    const off = await importSpec(brushSpec([stroke(11)], standardBrushes), { openSqlite: createNodeSqliteOpener({ log }) });
-    expect(off.brushStyles).toBeNull();
-    expect(log.selects.filter(isBrushRequest)).toEqual([]);
+    // 옵션을 빼도, false로 줘도 읽지 않는다(true일 때만 읽는다).
+    for (const option of [{}, { vectorBrushStyles: false }]) {
+      const log = newLog();
+      const off = await importSpec(brushSpec([stroke(11)], standardBrushes), { ...option, openSqlite: createNodeSqliteOpener({ log }) });
+      expect(off.brushStyles).toBeNull();
+      expect(log.selects.filter(isBrushRequest)).toEqual([]);
+    }
 
     const empty = await read([stroke(0), shape(0, 0)], undefined, {}, () => undefined);
     expect([empty.styles, empty.warnings, empty.requests]).toEqual([new Map(), [], []]);
@@ -230,6 +234,37 @@ describe("importChunkedSqliteDocument: 브러시 설정(vectorBrushStyles)", () 
       addStyle(run, 11, { NextIndex: 0 });
     });
     expect([result.ids, result.warnings]).toEqual([[11, 12, 13], []]);
+  });
+
+  it("관리자는 루트 폴더가 아니라 캔버스의 번호로 찾는다", async () => {
+    // 루트 폴더 번호(5)를 캔버스 번호와 다르게 둔다.
+    const log = newLog();
+    const base = brushSpec([stroke(11)], standardBrushes);
+    const spec: FixtureDocumentSpec = { ...base, canvas: { rootFolder: 5 }, layers: [{ id: 5, children: [2] }, ...base.layers.slice(1)] };
+    const result = await importSpec(spec, { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener({ log }) });
+
+    expect([[...result.brushStyles!.keys()], messages(result.warnings)]).toEqual([[11], []]);
+    expect(log.selects.filter(isBrushRequest)[0]?.where).toEqual({ column: "MainId", in: [FIXTURE_CANVAS_ID] });
+  });
+
+  it("벡터 레이어 여럿과 한 레이어의 목록 여럿이 가리키는 설정을 모두 읽는다", async () => {
+    // 레이어 2의 둘째 목록(22)과 둘째 벡터 레이어(3)만 가리키는 설정을 따로 둔다.
+    const spec: FixtureDocumentSpec = {
+      layers: [
+        { id: 1, children: [2, 3] },
+        { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22 } },
+        { id: 3, name: "ink", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } },
+      ],
+      vectorLists: [
+        { id: 21, layerId: 2, data: encodeVectorData([stroke(11)]) },
+        { id: 22, layerId: 2, data: encodeVectorData([stroke(12)]) },
+        { id: 31, layerId: 3, data: encodeVectorData([stroke(13)]) },
+      ],
+      afterBuild: standardBrushes,
+    };
+    const result = await importSpec(spec, { vectorBrushStyles: true, openSqlite: createNodeSqliteOpener() });
+
+    expect([[...result.brushStyles!.keys()], messages(result.warnings)]).toEqual([[11, 12, 13], []]);
   });
 });
 
@@ -406,6 +441,15 @@ describe("importChunkedSqliteDocument: 브러시 설정 사슬", () => {
     const noColumn = await chain("ALTER TABLE BrushStyle DROP COLUMN NextIndex", [stroke(11), stroke(13)]);
     expect([noColumn.ids, noColumn.warnings]).toEqual([[13], [outside(11)]]);
     expect(columnNames(noColumn.requests[2])).toEqual(["MainId", "CanvasId"]);
+
+    // 열이 없을 때 그 자리로 당겨진 DualStyleIndex 칸을 다음 번호로 읽지 않는다: 13의 둘째 설정 11은 딸린 설정일 뿐 사슬에 들지 않는다.
+    const dualOnly = await read([stroke(11), stroke(13)], (run) => {
+      addBrushColumns(run, { DualStyleIndex: "INTEGER" });
+      run("UPDATE BrushStyle SET DualStyleIndex = 11 WHERE MainId = 13");
+      run("ALTER TABLE BrushStyle DROP COLUMN NextIndex");
+    });
+    expect([dualOnly.ids, dualOnly.styles.get(13)!.dualStyle?.id, dualOnly.warnings]).toEqual([[13], 11, [outside(11)]]);
+    expect(columnNames(dualOnly.requests[2])).toEqual(["MainId", "CanvasId", "DualStyleIndex"]);
   });
 
   it("표나 열쇠 열(MainId·CanvasId)이 없으면 알리고 그 표를 읽지 않는다", async () => {
@@ -454,6 +498,13 @@ describe("importChunkedSqliteDocument: 브러시 설정 사슬", () => {
     // 판독기가 행을 거꾸로 주면 11의 둘째 행(NextIndex 14, StyleFlag 7)이 처음 행이다.
     const reversed = await read(objects, change, { transformRows: (request, rows) => (request.table === "BrushStyle" ? [...rows].reverse() : rows) });
     expect([reversed.ids, reversed.styles.get(11)!.integers.StyleFlag, reversed.warnings]).toEqual([[11, 14], 7, [dup, outside(12)]]);
+  });
+
+  it("MainId가 정수가 아닌 행은 어느 번호로도 찾지 않으므로 사슬에도 겹침 검사에도 쓰지 않는다", async () => {
+    const result = await read([stroke(11), stroke(12), stroke(13)], (run) => {
+      for (const id of [null, null, "eleven", "eleven", 11.5, 11.5]) addStyle(run, id, { NextIndex: 14 });
+    });
+    expect([result.ids, result.warnings]).toEqual([[11, 12, 13], []]);
   });
 
   it("판독기가 정수를 수(number)로 주어도 같은 결과다", async () => {
@@ -611,6 +662,12 @@ describe("importChunkedSqliteDocument: 효과 그래프", () => {
       32,
       [["clip-brush-chain-invalid", `BrushEffectorGraphData MainId 32의 NextIndex가 수가 아니라 사슬을 거기서 끝냈다${OWN_CHAIN_RULE}`], graphMissingShortened("브러시 설정 11", "SizeEffector", 31)],
     ]);
+    // 가리킨 그래프가 끊긴 사슬에 하나도 없을 때도 같은 글이다.
+    const textLinkOnly = await read([stroke(11)], sql("UPDATE BrushEffectorGraphData SET NextIndex = 'next' WHERE MainId = 32"));
+    expect([pressureGraphOf(textLinkOnly).id, textLinkOnly.warnings]).toEqual([
+      null,
+      [["clip-brush-chain-invalid", `BrushEffectorGraphData MainId 32의 NextIndex가 수가 아니라 사슬을 거기서 끝냈다${OWN_CHAIN_RULE}`], graphMissingShortened("브러시 설정 11", "SizeEffector", 31)],
+    ]);
   });
 
   it("ControlNumber·ControlDataSize가 NULL이거나 열이 없으면 CSP처럼 0으로 읽는다", async () => {
@@ -642,6 +699,49 @@ describe("importChunkedSqliteDocument: 효과 그래프", () => {
     const unused = await read([stroke(14), stroke(12)], sql("UPDATE BrushStyle SET SizeEffector = NULL WHERE MainId = 12"));
     expect(unused.tables).toEqual(["Canvas", "BrushStyleManager", "BrushStyle", "BrushStyle"]);
     expect(unused.requests[3]?.where?.in).toEqual([12]);
+
+    // 속도 비트가 있어도 그래프 번호 칸이 없으면(13의 SizeEffector) 그래프를 가리키지 않는다.
+    const velocityOnly = await read([stroke(13)], sql("UPDATE BrushStyle SET FlowEffector = NULL WHERE MainId = 13"));
+    expect([velocityOnly.styles.get(13)!.effectors.SizeEffector!.velocityGraphId, velocityOnly.warnings, velocityOnly.tables]).toEqual([
+      null,
+      [],
+      ["Canvas", "BrushStyleManager", "BrushStyle", "BrushStyle"],
+    ]);
+  });
+
+  it("그래프 표에 DualStyleIndex 열이 있어도 그래프 사슬을 훑을 때 그 열은 묻지 않는다", async () => {
+    // DualStyleIndex는 설정 표의 열이라, 그래프 표에 같은 이름의 열이 있어도 그래프 사슬의 열에 넣지 않는다.
+    const graphDual = await read([stroke(12)], sql("ALTER TABLE BrushEffectorGraphData ADD COLUMN DualStyleIndex INTEGER DEFAULT 31"));
+    expect([graphDual.tables, columnNames(graphDual.requests[4]), graphDual.warnings]).toEqual([STANDARD_TABLES, ["MainId", "CanvasId", "NextIndex"], []]);
+  });
+
+  it("속도 그래프 번호도 모아 읽고, 그래프 사슬에 없으면 알린다", async () => {
+    const result = await read([stroke(11)], sql("UPDATE BrushStyle SET SizeEffector = ?, FlowEffector = ? WHERE MainId = 11", effectorBytes(0x41, f(0.25), u(32)), effectorBytes(0x41, f(0.5), u(77))));
+    const { SizeEffector: size, FlowEffector: flow } = result.styles.get(11)!.effectors;
+    expect([size!.velocityGraphId, size!.velocityGraph!.id, pointsOf(size!.velocityGraph)]).toEqual([32, 32, [[0, 1], [0.3, 0.6], [0.7, 0.2], [1, 0]]]);
+    expect([flow!.velocityGraphId, flow!.velocityGraph!.id, pointsOf(flow!.velocityGraph)]).toEqual([77, null, CLIP_BRUSH_DEFAULT_GRAPH_POINTS.velocity]);
+    expect(result.requests[5]?.where?.in).toEqual([32]);
+    expect(result.warnings).toEqual([graphMissing("브러시 설정 11", "FlowEffector", 77)]);
+  });
+
+  it("그래프는 효과가 가리킨 차례와 상관없이 번호가 작은 것부터 묻는다", async () => {
+    const result = await read(
+      [stroke(11), stroke(12)],
+      sql("UPDATE BrushStyle SET SizeEffector = CASE MainId WHEN 11 THEN ? ELSE ? END WHERE MainId IN (11, 12)", effectorBytes(0x11, f(0.25), u(32)), effectorBytes(0x21, f(0.5), u(31), f(0.75))),
+    );
+    expect([result.styles.get(11)!.effectors.SizeEffector!.pressureGraph!.id, result.styles.get(12)!.effectors.SizeEffector!.tiltGraph!.id, result.warnings]).toEqual([32, 31, []]);
+    expect(result.requests[5]?.where?.in).toEqual([31, 32]);
+  });
+
+  it("기본 곡선은 결과마다 한 번 만들어 그 결과의 효과들이 함께 쓴다", async () => {
+    const change = sql("UPDATE BrushStyleManager SET FirstGraphData = 0");
+    const first = await read([stroke(11), stroke(13)], change);
+    const shared = first.styles.get(11)!.effectors.SizeEffector!.pressureGraph!;
+    expect([shared.id, pointsOf(shared)]).toEqual([null, CLIP_BRUSH_DEFAULT_GRAPH_POINTS.pressure]);
+    expect(first.styles.get(13)!.effectors.FlowEffector!.pressureGraph).toBe(shared);
+    // 타입 배열은 얼릴 수 없어 결과 사이에는 나누지 않는다.
+    const second = await read([stroke(11), stroke(13)], change);
+    expect(second.styles.get(11)!.effectors.SizeEffector!.pressureGraph).not.toBe(shared);
   });
 
   it("관리자의 그래프 사슬이 없으면(열이 없거나 NULL·0) 그래프 표를 읽지 않고 기본 곡선을 쓴다", async () => {
@@ -719,8 +819,12 @@ describe("importChunkedSqliteDocument: 둘째 설정(DualStyleIndex)", () => {
       const result = await read([stroke(11)], withDual(`UPDATE BrushStyle SET DualStyleIndex = ${value} WHERE MainId = 11`));
       expect([value, result.styles.get(11)!.dualStyleId, result.styles.get(11)!.dualStyle?.id, result.warnings]).toEqual([value, 14, 14, []]);
     }
+    // MainId가 0인 행이 있어도 0은 "둘째 설정 없음"이라 찾지 않는다.
     for (const value of ["NULL", "0", "4294967296", "0.5"]) {
-      const result = await read([stroke(11)], withDual(`UPDATE BrushStyle SET DualStyleIndex = ${value} WHERE MainId = 11`));
+      const result = await read(
+        [stroke(11)],
+        withDual(`UPDATE BrushStyle SET DualStyleIndex = ${value} WHERE MainId = 11`, `INSERT INTO BrushStyle (MainId, CanvasId, NextIndex) VALUES (0, ${FIXTURE_CANVAS_ID}, 0)`),
+      );
       expect([value, result.styles.get(11)!.dualStyleId, result.styles.get(11)!.dualStyle, result.warnings, result.tables]).toEqual([value, 0, null, [], STANDARD_TABLES]);
     }
   });
@@ -761,16 +865,53 @@ describe("importChunkedSqliteDocument: 둘째 설정(DualStyleIndex)", () => {
     expect(shared.styles.get(11)!.dualStyle).not.toBe(shared.styles.get(12)!.dualStyle);
     expect(shared.warnings).toEqual([]);
   });
+
+  it("둘째 설정도 가리킨 차례와 상관없이 번호가 작은 것부터 묻는다", async () => {
+    const ordered = await read([stroke(11), stroke(12)], withDual("UPDATE BrushStyle SET DualStyleIndex = 14 WHERE MainId = 11", "UPDATE BrushStyle SET DualStyleIndex = 13 WHERE MainId = 12"));
+    expect(ordered.requests.filter((request) => isBrushBatch(request) && request.table === "BrushStyle").map((request) => request.where?.in)).toEqual([[11, 12], [13, 14]]);
+    expect([ordered.styles.get(11)!.dualStyle?.id, ordered.styles.get(12)!.dualStyle?.id, ordered.warnings]).toEqual([14, 13, []]);
+  });
 });
 
 describe("importChunkedSqliteDocument: 브러시 설정 읽기의 실패", () => {
   it("사슬에 든 행을 묶음 조회에서 다시 찾지 못하면 그 설정만 빼고 알린다", async () => {
-    const result = await read([stroke(11), stroke(12), stroke(13)], undefined, {
+    const dropTwelve: NodeSqliteOptions = {
       transformRows: (request, rows) => (isBrushBatch(request) && request.table === "BrushStyle" ? rows.filter((row) => Number(row[0]) !== 12) : rows),
-    });
+    };
+    const unreadable = ["clip-brush-unreadable", "사슬에 든 브러시 설정 12의 행을 다시 찾지 못해 싣지 않았다"];
+    const result = await read([stroke(11), stroke(12), stroke(13)], undefined, dropTwelve);
 
     expect(result.ids).toEqual([11, 13]);
-    expect(result.warnings).toEqual([["clip-brush-unreadable", "사슬에 든 브러시 설정 12의 행을 다시 찾지 못해 싣지 않았다"]]);
+    expect(result.warnings).toEqual([unreadable]);
+
+    // 같은 번호의 행이 한도(64개)와 같으면 한도 안이라 같은 글을 남긴다(한도를 넘으면 한도 진단만 남는다).
+    const crowded = await read(
+      [stroke(11), stroke(12), stroke(13)],
+      (run) => {
+        for (let row = 1; row < CLIP_BRUSH_LIMITS.maxSameIdRows; row += 1) addStyle(run, 12, { CanvasId: 2, NextIndex: 0 });
+      },
+      dropTwelve,
+    );
+    expect([crowded.ids, crowded.warnings, crowded.unsupported]).toEqual([[11, 13], [unreadable], []]);
+  });
+
+  it("판독기가 청하지 않은 번호의 행을 주어도 쓰지 않는다", async () => {
+    // 다른 캔버스에도 13의 행이 있어 묶음은 두 행을 청한다(판독기는 청한 행 수보다 많이 주지 못한다).
+    const result = await read([stroke(13)], (run) => addStyle(run, 13, { CanvasId: 2, NextIndex: 0 }), {
+      transformRows: (request, rows) => {
+        if (!isBrushBatch(request) || request.table !== "BrushStyle") return rows;
+        // 다른 캔버스의 행을, 이 캔버스의 13 행을 베껴 번호를 99로, SizeEffector를 그래프 32를 가리키게 바꾼 행으로 갈아 끼운다.
+        const at = request.columns.findIndex((column) => column.name === "SizeEffector");
+        const own = rows.find((row) => Number(row[1]) === FIXTURE_CANVAS_ID)!;
+        const extra = [...own];
+        extra[0] = BigInt(99);
+        extra[at] = effectorBytes(0x11, f(0.5), u(32));
+        return rows.map((row) => (row === own ? row : extra));
+      },
+    });
+
+    expect([result.ids, result.warnings]).toEqual([[13], []]);
+    expect(result.requests.filter((request) => isBrushBatch(request) && request.table === "BrushEffectorGraphData").map((request) => request.where?.in)).toEqual([[31]]);
   });
 
   it("판독기가 실패하면 알리고 나머지 가져오기는 계속하며, 중단은 그대로 던진다", async () => {
@@ -825,7 +966,16 @@ async function readDirect(afterBuild: (run: BrushRun) => void, styleIds: Iterabl
       if (paces.length === options.abortAtPace) throw new ClipDocumentError("중단", "aborted");
     };
     const styles = await readClipBrushStyles(ctx, unsupported, options.canvasId ?? FIXTURE_CANVAS_ID, styleIds, { limits: { ...CLIP_BRUSH_LIMITS, ...options.limits }, pace });
-    return { styles, ids: [...styles.keys()], warnings: messages(ctx.warnings.toArray()), unsupported: unsupported.toArray(), requests: log.selects.filter(isBrushRequest), batches: batches(), paces };
+    return {
+      styles,
+      ids: [...styles.keys()],
+      warnings: messages(ctx.warnings.toArray()),
+      issues: ctx.warnings.toArray(),
+      unsupported: unsupported.toArray(),
+      requests: log.selects.filter(isBrushRequest),
+      batches: batches(),
+      paces,
+    };
   } finally {
     await db.close();
   }
@@ -868,6 +1018,22 @@ describe("readClipBrushStyles: 캔버스 열쇠", () => {
     expect(second.requests[0]?.where).toEqual({ column: "MainId", in: [2] });
   });
 
+  it("Canvas 표가 없거나, 캔버스의 관리자 칸이 비었거나, 가리킨 관리자 행이 없으면 semantic 경고 하나만 남기고 빈 결과다", async () => {
+    const managerMissing = (why: string) => ({ scope: "semantic", code: "clip-brush-manager-missing", message: `${why} ${MANAGER_MISSING}` });
+    const noCanvas = await readDirect((run) => run("DROP TABLE Canvas"), [1]);
+    expect([noCanvas.ids, noCanvas.issues, noCanvas.unsupported]).toEqual([[], [managerMissing("Canvas 표에 BrushStyleManager 열이 없어")], []]);
+    const emptyCell = await readDirect(createBrushTables, [1]);
+    expect([emptyCell.ids, emptyCell.issues, emptyCell.unsupported]).toEqual([[], [managerMissing("Canvas.BrushStyleManager가 NULL이거나 0이라")], []]);
+    const noRow = await readDirect(
+      (run) => {
+        createBrushTables(run);
+        linkCanvas(run, 5);
+      },
+      [1],
+    );
+    expect([noRow.ids, noRow.issues, noRow.unsupported]).toEqual([[], [managerMissing(`MainId가 5이고 이 캔버스(${FIXTURE_CANVAS_ID})에 딸린 BrushStyleManager 행이 없어`)], []]);
+  });
+
   it("캔버스 행이 없으면 관리자가 없다", async () => {
     const result = await readDirect(twoCanvases, [21], { canvasRows: 2, canvasId: 7 });
     expect([result.ids, result.warnings]).toEqual([[], [["clip-brush-manager-missing", `Canvas.BrushStyleManager가 NULL이거나 0이라 ${MANAGER_MISSING}`]]]);
@@ -889,12 +1055,37 @@ describe("readClipBrushStyles: 한도와 묶음", () => {
     expect(Object.isFrozen(CLIP_BRUSH_LIMITS)).toBe(true);
   });
 
+  it("묶음 조회(설정, 둘째 설정, 그래프)마다 그 앞에서, 설정을 만들기 시작할 때 한 번 양보한다", async () => {
+    // 둘째 설정이 없고 효과가 그래프를 가리키지 않으면 묶음은 설정 하나다: 그 앞 한 번, 설정을 만들기 시작할 때 한 번.
+    const plainStyles = await readDirect(twoStyles, [1, 2]);
+    expect([plainStyles.ids, plainStyles.batches.length, plainStyles.paces]).toEqual([[1, 2], 1, [0, 1]]);
+
+    const all = await readDirect(
+      (run) => {
+        createBrushTables(run);
+        addBrushColumns(run, { DualStyleIndex: "INTEGER" });
+        linkCanvas(run, 1);
+        addManager(run, 1, FIXTURE_CANVAS_ID, 31, 1);
+        addStyle(run, 1, { NextIndex: 2, DualStyleIndex: 9, SizeEffector: effectorBytes(0x11, f(0.5), u(31)) });
+        addStyle(run, 2, { NextIndex: 0 });
+        addStyle(run, 9, { NextIndex: 0 });
+        addGraph(run, 31, 0, 2, 16, graphBytes([[0, 1], [1, 0]]));
+      },
+      [1, 2],
+    );
+    expect([all.ids, all.warnings, all.unsupported]).toEqual([[1, 2], [], []]);
+    expect(all.batches.map((request) => [request.table, request.where?.in])).toEqual([
+      ["BrushStyle", [1, 2]],
+      ["BrushStyle", [9]],
+      ["BrushEffectorGraphData", [31]],
+    ]);
+    expect(all.paces).toEqual([0, 1, 2, 3]);
+  });
+
   it("사슬을 만들 행이 한도를 넘으면 그 표를 읽지 않고 resource로 알린다(한도와 같으면 읽는다)", async () => {
     const exact = await readDirect(twoStyles, [1, 2], { limits: { maxChainRows: 2 } });
     expect([exact.ids, exact.unsupported, exact.warnings]).toEqual([[1, 2], [], []]);
     expect(exact.requests[2]?.limit).toBe(3);
-    // 효과가 그래프를 가리키지 않아 그래프 묶음은 없다: 설정 묶음 앞 한 번, 설정을 만들기 시작할 때 한 번.
-    expect(exact.paces).toEqual([0, 1]);
 
     const over = await readDirect(twoStyles, [1, 2], { limits: { maxChainRows: 1 } });
     expect([over.ids, over.unsupported, over.warnings]).toEqual([[], [tooLong("BrushStyle 행이 한도 1개를 넘어 이 표의 행을 읽지 않았다")], []]);
@@ -984,6 +1175,19 @@ describe("readClipBrushStyles: 한도와 묶음", () => {
     expect(over.batches.map((request) => [request.table, request.where?.in, request.limit])).toEqual([["BrushStyle", [1], 1]]);
   });
 
+  it("점이 받는 한도 밖까지 있는 그래프는 resource로 알린다", async () => {
+    const wide = Array.from({ length: 16 }, (_, index) => [index / 15, index / 15] as const);
+    const result = await readDirect((run) => {
+      standardBrushes(run);
+      run("UPDATE BrushEffectorGraphData SET ControlNumber = 16, ControlDataSize = 300, ControlPoints = ? WHERE MainId = 31", graphBytes(wide, 300));
+    }, [11]);
+    expect([result.ids, result.warnings, result.unsupported]).toEqual([
+      [11],
+      [],
+      [{ scope: "resource", code: "clip-brush-graph-too-large", message: "그래프 31의 점이 4096바이트 밖까지 있어 읽지 않고 기본 곡선을 썼다" }],
+    ]);
+  });
+
   it("설정과 그래프를 500개씩 묶어 읽는다", async () => {
     const count = 501;
     const result = await readDirect(
@@ -1015,30 +1219,38 @@ describe("readClipBrushStyles: 한도와 묶음", () => {
   });
 
   it("같은 번호의 행이 많으면 묶음을 행 2048개 안쪽에서 끊는다", async () => {
-    const ids = 40;
-    const rowsPerId = 60;
-    const result = await readDirect(
-      (run) => {
-        createBrushTables(run);
-        linkCanvas(run, 1);
-        addManager(run, 1, FIXTURE_CANVAS_ID, 0, 1);
-        run("BEGIN");
-        for (let id = 1; id <= ids; id += 1) {
-          // 이 캔버스의 행을 그 번호의 마지막에 둔다: 행 한도가 모자라면 받지 못한다.
-          for (let row = 1; row < rowsPerId; row += 1) addStyle(run, id, { CanvasId: 2, NextIndex: 0, PenRadius: -1 });
-          addStyle(run, id, { NextIndex: id < ids ? id + 1 : 0, PenRadius: id });
-        }
-        run("COMMIT");
-      },
-      Array.from({ length: ids }, (_, index) => index + 1),
-    );
+    const readMany = (ids: number, rowsPerId: number) =>
+      readDirect(
+        (run) => {
+          createBrushTables(run);
+          linkCanvas(run, 1);
+          addManager(run, 1, FIXTURE_CANVAS_ID, 0, 1);
+          run("BEGIN");
+          for (let id = 1; id <= ids; id += 1) {
+            // 이 캔버스의 행을 그 번호의 마지막에 둔다: 행 한도가 모자라면 받지 못한다.
+            for (let row = 1; row < rowsPerId; row += 1) addStyle(run, id, { CanvasId: 2, NextIndex: 0, PenRadius: -1 });
+            addStyle(run, id, { NextIndex: id < ids ? id + 1 : 0, PenRadius: id });
+          }
+          run("COMMIT");
+        },
+        Array.from({ length: ids }, (_, index) => index + 1),
+      );
 
+    const result = await readMany(40, 60);
     expect([result.warnings, result.unsupported]).toEqual([[], []]);
-    expect([...result.styles.values()].map((style) => style.values.PenRadius)).toEqual(Array.from({ length: ids }, (_, index) => index + 1));
+    expect([...result.styles.values()].map((style) => style.values.PenRadius)).toEqual(Array.from({ length: 40 }, (_, index) => index + 1));
     // 34 × 60 = 2040 ≤ 2048 < 35 × 60.
     expect(result.batches.map((request) => [request.where?.in.length, request.limit])).toEqual([
       [34, 2040],
       [6, 360],
+    ]);
+
+    // 행 수의 합이 2048에 꼭 맞으면 그 묶음에 넣는다: 32 × 64 = 2048.
+    const exact = await readMany(33, 64);
+    expect([exact.warnings, exact.unsupported, exact.ids.length]).toEqual([[], [], 33]);
+    expect(exact.batches.map((request) => [request.where?.in.length, request.limit])).toEqual([
+      [32, 2048],
+      [1, 64],
     ]);
   });
 

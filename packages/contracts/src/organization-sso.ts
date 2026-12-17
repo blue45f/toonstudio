@@ -20,6 +20,7 @@ import {
   isOrganizationManager,
   type OrganizationRole,
 } from "./production-organization";
+import { isPublicHttpsUrl } from "./public-https-url";
 
 export type OrganizationSsoProviderKind = "oidc" | "saml";
 
@@ -142,6 +143,8 @@ export function normalizeSsoIssuer(value: unknown): string | null {
     return null;
   }
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
+  // 서버가 discovery·JWKS를 직접 호출하므로 사설·루프백 issuer는 받지 않는다.
+  if (!isPublicHttpsUrl(trimmed)) return null;
   if (!url.hostname || url.port) return null;
   const path = url.pathname.replace(/\/+$/u, "");
   return `https://${url.hostname}${path}`;

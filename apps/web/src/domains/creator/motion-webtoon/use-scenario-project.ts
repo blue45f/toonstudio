@@ -25,6 +25,7 @@ import {
   type ScenarioDraftStorageReceipt,
 } from "./scenario-node-storage";
 
+import { scenarioStorageFailureMessage } from "./scenario-storage-error";
 import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
 import { restoreScenarioRecoveryCandidate, preserveActiveScenarioDraft, type ScenarioRecoveryPreview } from "./scenario-storage-recovery";
 import { savedScenarioDraftSchema } from "./scenario-storage-contract";
@@ -63,6 +64,8 @@ export function useScenarioProject(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localWarning, setLocalWarning] = useState<string | null>(null);
+  const [localSaving, setLocalSaving] = useState(false);
+  const [localSaved, setLocalSaved] = useState(false);
   const [projects, setProjects] = useState<ScenarioNodeProjectListResponse["projects"]>([]);
   const [listing, setListing] = useState(false);
 
@@ -72,6 +75,7 @@ export function useScenarioProject(
     persistNeeded.current = true;
     pendingDrafts.current.set(actorId, { draft: owned, warning: null });
     setDraft(owned);
+    setLocalSaved(false);
     queueLocalSave(owned, captureDeviceScope());
   };
   // 자동 저장과 회차 전환 모두 같은 영수증으로 쓰고 SQLite 재조회로만 성공을 확정한다.
@@ -105,16 +109,25 @@ export function useScenarioProject(
     issuedSnapshots.add(snapshot);
     const write = async (): Promise<void> => {
       if (!valid()) return;
-      const saved = await saveAndConfirm(snapshot, valid).catch(() => false);
+      setLocalSaving(true);
+      let failure: unknown = null;
+      const saved = await saveAndConfirm(snapshot, valid).catch((cause: unknown) => {
+        failure = cause;
+        return false;
+      });
       if (!valid() || current.current !== snapshot) return;
       if (saved) {
         persistNeeded.current = false;
         pendingDrafts.current.delete(actorId);
         setLocalWarning(null);
+        setLocalSaved(true);
       } else {
-        pendingDrafts.current.set(actorId, { draft: snapshot, warning: LOCAL_SAVE_FAILED });
-        setLocalWarning(LOCAL_SAVE_FAILED);
+        const warning = scenarioStorageFailureMessage(failure, "draft", LOCAL_SAVE_FAILED);
+        pendingDrafts.current.set(actorId, { draft: snapshot, warning });
+        setLocalWarning(warning);
+        setLocalSaved(false);
       }
+      setLocalSaving(false);
     };
     // 첫 편집은 즉시 저장을 시작하고, ACK 대기 중 후속 편집은 같은 큐에서 순서대로 처리한다.
     const writing = persistQueue.current ? persistQueue.current.then(write) : write();
@@ -146,6 +159,8 @@ export function useScenarioProject(
     setDraft(current.current);
     persistNeeded.current = Boolean(recovered);
     setLocalWarning(recovered ? recovered.warning ?? RECOVERED_PENDING_DRAFT : null);
+    setLocalSaving(false);
+    setLocalSaved(false);
     hydrated.current = actorId === null;
     setHydrating(!hydrated.current);
     const before = current.current;
@@ -166,6 +181,7 @@ export function useScenarioProject(
             persistNeeded.current = false;
             pendingDrafts.current.delete(actorId);
             setLocalWarning(null);
+            setLocalSaved(true);
           } else if (loaded.warning) setLocalWarning(`${RECOVERED_PENDING_DRAFT} ${loaded.warning}`);
         } else if (loaded.warning) setLocalWarning(loaded.warning);
         else {
@@ -190,10 +206,13 @@ export function useScenarioProject(
             storageReceipt.current = acknowledged.receipt;
           }
           setLocalWarning(null);
+          // 기기에 이미 있던 원고만 저장됨으로 표시한다. writerId가 없는 기본 원고는 아직 저장된 적이 없다.
+          setLocalSaved(loaded.draft.writerId !== undefined);
         }
         if (stillCurrent()) hydrated.current = true;
-      })().catch(() => {
-        if (stillCurrent()) setLocalWarning("기기 복구본을 읽지 못해 편집과 저장을 잠시 멈췄어요. 기존 원고를 보존했으며 다시 확인할 수 있어요.");
+      })().catch((cause: unknown) => {
+        if (stillCurrent()) setLocalWarning(scenarioStorageFailureMessage(cause, "draft",
+          "기기 복구본을 읽지 못해 편집과 저장을 잠시 멈췄어요. 기존 원고를 보존했으며 다시 확인할 수 있어요."));
       }).finally(() => {
         if (stillCurrent()) setHydrating(false);
       });
@@ -228,10 +247,12 @@ export function useScenarioProject(
       storageReceipt.current = acknowledged.receipt;
       current.current = restored; setDraft(restored);
       persistNeeded.current = false; pendingDrafts.current.delete(actorId);
-      hydrated.current = true; setLocalWarning(null); setError(null);
+      hydrated.current = true; setLocalWarning(null); setError(null); setLocalSaved(true);
       return restored.graph;
     } catch (cause) {
-      if (valid()) setLocalWarning(cause instanceof Error ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요.");
+      if (valid()) setLocalWarning(scenarioStorageFailureMessage(cause, "draft",
+        cause instanceof Error && !/Worker|Sqlite|OPFS/u.test(cause.message)
+          ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요."));
       return null;
     } finally { if (valid()) setHydrating(false); }
   };
@@ -263,11 +284,11 @@ export function useScenarioProject(
       }
       storageReceipt.current = acknowledged.receipt;
       current.current = { ...loaded.draft, writerId: writerId.current };
-      setDraft(current.current); setLocalWarning(null);
+      setDraft(current.current); setLocalWarning(null); setLocalSaved(true);
       canResume = true;
       return true;
     } catch (cause) {
-      if (valid()) setLocalWarning(cause instanceof Error ? cause.message : "이전 원고를 가져오지 못했어요. 원문은 보존했어요.");
+      if (valid()) setLocalWarning(scenarioStorageFailureMessage(cause, "draft", "이전 원고를 가져오지 못했어요. 원문은 보존했어요."));
       return false;
     } finally { if (valid()) { hydrated.current = canResume; setHydrating(false); } }
   };
@@ -533,6 +554,8 @@ export function useScenarioProject(
     error,
     localWarning: [localWarning, [...pendingDrafts.current.keys()].some((pendingActor) => pendingActor !== actorId)
       ? "다른 계정에 저장을 확인하지 못한 편집본이 있어요. 해당 계정으로 돌아가 원고를 복구하고 저장을 확인해 주세요." : null].filter(Boolean).join(" ") || null,
+    localSaving,
+    localSaved,
     projects,
     listing,
     edit,

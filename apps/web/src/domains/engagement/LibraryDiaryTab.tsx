@@ -157,6 +157,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
 
   const remove = (id: string) => {
     if (!matchesCurrentOwner()) return;
+    if (!window.confirm("이 감상 기록을 삭제할까요? 메모까지 지워지고 되돌릴 수 없어요.")) return;
     deleteDiaryEntry(id);
     setNewEntryIds((ids) => ids.filter((candidate) => candidate !== id));
     setAnnouncement("감상 기록을 삭제했어요.");

@@ -209,10 +209,10 @@ export function StudioWorkAssetsPage({
               {bt("이어서 그리기", "Continue drawing")}
             </Link>
             <Link href="/studio/assets" className={SECONDARY_ACTION_CLASS}>
-              {bt("소재 허브에서 가져오기", "Get from asset hub")}
+              {bt("작품 재료에서 가져오기", "Get from Project Assets")}
             </Link>
             <Link href="/showcase" data-studio-route-exit="site" className={SECONDARY_ACTION_CLASS}>
-              {bt("창작 게시판으로", "To creator board")}
+              {bt("창작 쇼케이스로", "To Creator Showcase")}
             </Link>
           </div>
         </header>
@@ -355,8 +355,8 @@ export function StudioWorkAssetsPage({
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-2">
               {mineEmpty
                 ? bt(
-                    "편집기에서 이미지를 저장하거나 소재 허브에서 소재를 가져오면 이 작품에서 바로 쓸 수 있어요.",
-                    "Save an image from the editor or bring materials from the asset hub to use them in this work right away.",
+                    "편집기에서 이미지를 저장하거나 작품 재료에서 소재를 가져오면 이 작품에서 바로 쓸 수 있어요.",
+                    "Save an image from the editor or bring materials from Project Assets to use them in this work right away.",
                   )
                 : bt(
                     "검색어나 분류를 바꾸면 다른 소재를 볼 수 있어요.",
@@ -366,7 +366,7 @@ export function StudioWorkAssetsPage({
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {mineEmpty ? (
                 <Link href="/studio/assets" className={PRIMARY_ACTION_CLASS}>
-                  {bt("소재 허브 열기", "Open asset hub")}
+                  {bt("작품 재료 열기", "Open Project Assets")}
                 </Link>
               ) : (
                 <button

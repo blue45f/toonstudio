@@ -23,6 +23,7 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import type { ProductionPersonalInboxItem } from "./production-dashboard-api";
 import { REVIEW_LANE_LABELS, type BilingualLabel, type ProductionLocalize } from "./production-labels";
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 검수자가 반드시 확인할 체크포인트. 작업의 completionCriteria로 그대로 남는다. */
 export type ReviewRequestCheckpointId =
@@ -52,8 +53,6 @@ export const REVIEW_REQUEST_DEFAULT_CHECKPOINTS: readonly ReviewRequestCheckpoin
 export const REVIEW_REQUEST_DEFAULT_DUE_DAYS = 3;
 
 /** 검수 요청 작업이 속하는 공정. 모든 규모(개인·팀·스튜디오) 기본 워크플로에 있는 최종 교정 단계. */
-export const REVIEW_REQUEST_PROCESS_KEY = "joint-proof";
-
 /** `yyyy-mm-dd` (로컬 날짜 입력값). */
 export function toLocalDateInputValue(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -222,7 +221,7 @@ export function buildReviewRequestPlan(
     dueAt: new Date(`${draft.dueDate}T23:59:00`).toISOString(),
     completionCriteria: [...new Set([...task.completionCriteria, ...draft.checkpointIds.map((id) => reviewRequestCheckpointLabel(id, input.localize))])],
     briefBlocks: [...(task.briefBlocks ?? []).filter((entry) => entry.id !== `${input.id}-note`), { id: `${input.id}-note`, kind: "paragraph",
-      text: input.localize(`검수 요청 · ${laneLabel}${note ? ` · ${note}` : ""}`, `Review request · ${laneLabel}${note ? ` · ${note}` : ""}`) }],
+      text: formatI18nTemplate(input.localize("검수 요청 · {v0}{v1}", "Review request · {v0}{v1}"), { v0: laneLabel, v1: note ? ` · ${note}` : "" }) }],
   };
   const candidate = { ...aggregate, tasks: aggregate.tasks.map((entry) => entry.id === task.id ? prepared : entry) };
   const preview = task.status === "in-progress" ? previewProductionBoardMove(candidate, [task.id], "internal-review", input.at) : null;

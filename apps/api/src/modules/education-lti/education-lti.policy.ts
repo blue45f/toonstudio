@@ -4,6 +4,8 @@
  * 딥 링킹 콘텐츠 항목 검증을 한 곳에 둔다.
  */
 
+import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+
 export interface LtiPlatformInput {
   readonly name: string;
   readonly issuer: string;
@@ -17,14 +19,10 @@ export interface LtiPlatformInput {
 const MAX_TEXT_LENGTH = 2_048;
 const MAX_ID_LENGTH = 512;
 
+export { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+
 function isHttpsUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.length > MAX_TEXT_LENGTH) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isPublicHttpsUrl(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -6,6 +6,8 @@ import { ProductionTaskBriefEnergyVoiceBar } from "./ProductionTaskBriefEnergyVo
 import { moveProductionItem } from "./production-workboard-model";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly blocks: readonly ProductionTaskBriefBlock[];
@@ -27,7 +29,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
   const move = (from: number, to: number) => {
     if (disabled) return;
     onChange(moveProductionItem(blocks, from, to));
-    setNotice(`${from + 1}번째 블록을 ${to + 1}번째로 이동했어요.`);
+    setNotice(formatI18nTemplate(hubText("{v0}번째 블록을 {v1}번째로 이동했어요."), { v0: String(from + 1), v1: String(to + 1) }));
   };
   return (
     <section
@@ -101,7 +103,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                   type="button"
                   draggable={!disabled}
                   disabled={disabled}
-                  aria-label={`${index + 1}번 블록 드래그`}
+                  aria-label={formatI18nTemplate(hubText("{v0}번 블록 드래그"), { v0: String(index + 1) })}
                   className={cn(
                     buttonClass({ variant: "ghost", size: "icon" }),
                     "min-h-11 min-w-11 cursor-grab",
@@ -118,7 +120,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                 <button
                   type="button"
                   disabled={disabled || index === 0}
-                  aria-label={`${index + 1}번 블록 위로`}
+                  aria-label={formatI18nTemplate(hubText("{v0}번 블록 위로"), { v0: String(index + 1) })}
                   className={cn(buttonClass({ variant: "ghost", size: "icon" }), "min-h-11 min-w-11")}
                   onClick={() => move(index, index - 1)}
                 >
@@ -127,7 +129,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                 <button
                   type="button"
                   disabled={disabled || index === blocks.length - 1}
-                  aria-label={`${index + 1}번 블록 아래로`}
+                  aria-label={formatI18nTemplate(hubText("{v0}번 블록 아래로"), { v0: String(index + 1) })}
                   className={cn(buttonClass({ variant: "ghost", size: "icon" }), "min-h-11 min-w-11")}
                   onClick={() => move(index, index + 1)}
                 >
@@ -136,7 +138,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                 <button
                   type="button"
                   disabled={disabled}
-                  aria-label={`${index + 1}번 블록 삭제`}
+                  aria-label={formatI18nTemplate(hubText("{v0}번 블록 삭제"), { v0: String(index + 1) })}
                   className={cn(
                     buttonClass({ variant: "ghost", size: "icon" }),
                     "min-h-11 min-w-11 text-bad",
@@ -154,14 +156,12 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                   disabled={disabled}
                   checked={block.checked ?? false}
                   onChange={(event) => patch(block.id, { checked: event.target.checked })}
-                  aria-label={`${index + 1}번 체크 항목 완료`}
+                  aria-label={formatI18nTemplate(hubText("{v0}번 체크 항목 완료"), { v0: String(index + 1) })}
                   className="mt-3 size-5 shrink-0"
                 />
               ) : null}
               <textarea
-                aria-label={`${index + 1}번 ${
-                  BLOCK_TYPES.find((entry) => entry.kind === block.kind)?.label ?? "본문"
-                }`}
+                aria-label={formatI18nTemplate(hubText("{v0}번 {v1}"), { v0: String(index + 1), v1: BLOCK_TYPES.find((entry) => entry.kind === block.kind)?.label ?? "본문" })}
                 disabled={disabled}
                 value={block.text}
                 maxLength={4000}

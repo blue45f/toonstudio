@@ -21,6 +21,8 @@ import {
   ReadStudioTeamCommentResponseSchema,
   ReanchorStudioTeamCommentCommandSchema,
   ReanchorStudioTeamCommentResponseSchema,
+  SetStudioTeamCommentVisibilityCommandSchema,
+  StudioTeamCommentVisibilityResponseSchema,
   StudioTeamCommentThreadSchema,
   TransitionStudioTeamCommentResponseSchema,
 } from "./studio-team-comment.dto";
@@ -40,6 +42,7 @@ import type {
   CreateStudioTeamCommentThreadDto,
   ListStudioTeamCommentsQueryDto,
   ReanchorStudioTeamCommentCommand,
+  SetStudioTeamCommentVisibilityCommand,
   StudioTeamCommentListResponse,
   StudioTeamCommentReadAllResponse,
   StudioTeamCommentReadResponse,
@@ -47,6 +50,7 @@ import type {
   StudioTeamCommentReplyResponse,
   StudioTeamCommentThread,
   StudioTeamCommentTransitionResponse,
+  StudioTeamCommentVisibilityResponse,
 } from "./studio-team-comment.dto";
 import type { StudioTeamCommentRepository } from "./studio-team-comment.repository";
 
@@ -146,6 +150,22 @@ export class StudioTeamCommentService {
     return ReanchorStudioTeamCommentResponseSchema.parse(response);
   }
 
+  async setVisibility(
+    actorUserId: string,
+    workId: string,
+    threadId: string,
+    body: SetStudioTeamCommentVisibilityCommand
+  ): Promise<StudioTeamCommentVisibilityResponse> {
+    const input = SetStudioTeamCommentVisibilityCommandSchema.parse(body);
+    const response = await this.run(() => this.repository.setVisibility(
+      actorUserId,
+      workId,
+      threadId,
+      input
+    ));
+    return StudioTeamCommentVisibilityResponseSchema.parse(response);
+  }
+
   async markRead(
     actorUserId: string,
     workId: string,
@@ -184,7 +204,9 @@ export class StudioTeamCommentService {
             ? "이 작품에 팀 검수 댓글을 작성할 권한이 없어요."
             : error.operation === "resolve"
               ? "이 작품의 팀 검수 댓글을 해결하거나 다시 열 권한이 없어요."
-              : "이 댓글의 위치를 변경할 권한이 없어요.";
+              : error.operation === "internal"
+                ? "내부 댓글은 편집 권한자만 만들거나 공개 범위를 바꿀 수 있어요."
+                : "이 댓글의 위치를 변경할 권한이 없어요.";
         throw new ForbiddenException(message);
       }
       if (error instanceof StudioTeamCommentActivityConflictError) {

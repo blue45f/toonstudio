@@ -34,6 +34,7 @@ const thread = {
   workId: "work-1",
   anchor: { type: "point" as const, pageId: "page-1", x: 0.1, y: 0.2 },
   status: "open" as const,
+  visibility: "internal" as const,
   createdBy: user,
   resolvedBy: null,
   resolvedAt: null,
@@ -56,6 +57,7 @@ const repository = {
   reanchor: vi.fn(),
   markRead: vi.fn(),
   markAllRead: vi.fn(),
+  setVisibility: vi.fn(),
 };
 
 function service(): StudioTeamCommentService {
@@ -134,6 +136,8 @@ describe("StudioTeamCommentService", () => {
       anchor: thread.anchor,
       body: "검수 본문",
       mentions: [{ userId: "artist-2", name: "민호" }],
+      visibility: "internal",
+      target: null,
     });
     expect(repository.addReply).toHaveBeenCalledWith(
       "artist-1",
@@ -193,6 +197,8 @@ describe("StudioTeamCommentService", () => {
       anchor: thread.anchor,
       body: "구버전 댓글",
       mentions: [],
+      visibility: "internal",
+      target: null,
       mutationId: expect.stringMatching(
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
       ),

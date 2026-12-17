@@ -20,6 +20,8 @@ import {
   type ProductionManuscriptProcess,
 } from "./production-manuscript-model";
 import { listProductionManuscriptSnapshots } from "./production-manuscript-snapshots";
+import { formatProductionShortDateTime } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 type Destination = "versions" | "feedback" | "delivery";
 
@@ -54,17 +56,6 @@ function phaseTone(phase: ProductionManuscriptLifecyclePhase): string {
   return "border-line bg-raised text-fg-2";
 }
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 function RevisionIdentity({
   label,
   revision,
@@ -88,7 +79,7 @@ function RevisionIdentity({
         {productionManuscriptRevisionLabel(revision.kind)}
       </p>
       <p className="mt-1 truncate font-mono text-xs text-fg-3">{revision.id}</p>
-      <p className="mt-1 text-xs text-fg-2">{formatDate(revision.createdAt)}</p>
+      <p className="mt-1 text-xs text-fg-2">{formatProductionShortDateTime(revision.createdAt)}</p>
     </> : <p className="mt-2 text-sm font-bold text-fg-3">{fallback}</p>}
   </div>;
 }
@@ -139,7 +130,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
       </div>
     </div>
 
-    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label="원고 제작 단계">
+    <ol className="mt-5 grid grid-cols-5 gap-1" aria-label={hubText("원고 제작 단계")}>
       {STAGES.map(({ id, label, icon: Icon }, index) => {
         const current = index === activeStage;
         const completed = index < activeStage || process.lifecyclePhase === "released";

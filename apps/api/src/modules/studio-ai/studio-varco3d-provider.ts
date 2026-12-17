@@ -1,3 +1,5 @@
+import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+
 import {
   STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
   Studio3dGenerationProviderError,
@@ -21,6 +23,7 @@ const DEFAULT_FIRST_POLL_DELAY_MS = 3_000;
 const DEFAULT_MAX_POLL_DELAY_MS = 20_000;
 const DEFAULT_DEADLINE_MS = 10 * 60_000;
 const DEFAULT_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 
 export type Varco3dSurface = "nc-openapi" | "studio";
 
@@ -487,19 +490,26 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
         message: "VARCO 3D download response did not include a GLB URL.",
       });
     }
-    const parsedUrl = new URL(glbUrl);
-    if (
-      parsedUrl.protocol !== "https:" &&
-      parsedUrl.hostname !== "127.0.0.1" &&
-      parsedUrl.hostname !== "localhost"
-    ) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(glbUrl);
+    } catch {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-response",
+        message: "VARCO 3D returned an insecure artifact URL.",
+      });
+    }
+    // 공개 https만 받는다. 로컬 개발용 http 루프백만 예외로 둔다.
+    const localDevUrl = parsedUrl.protocol === "http:"
+      && (parsedUrl.hostname === "127.0.0.1" || parsedUrl.hostname === "localhost");
+    if (!localDevUrl && !isPublicHttpsUrl(glbUrl)) {
       throw new Studio3dGenerationProviderError({
         code: "invalid-response",
         message: "VARCO 3D returned an insecure artifact URL.",
       });
     }
 
-    const binaryResp = await this.#fetch(glbUrl, { method: "GET", signal });
+    const binaryResp = await this.#fetch(glbUrl, { method: "GET", redirect: "error", signal });
     if (!binaryResp.ok) {
       throw new Studio3dGenerationProviderError({
         code: "provider-unavailable",
@@ -508,7 +518,7 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
         responseStatus: binaryResp.status,
       });
     }
-    const bytes = new Uint8Array(await binaryResp.arrayBuffer());
+    const bytes = await readBoundedArtifactBytes(binaryResp);
     const filename = `${job.taskUuid}.glb`;
     return {
       schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
@@ -521,6 +531,40 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
       filename,
     };
   }
+}
+
+async function readBoundedArtifactBytes(response: Response): Promise<Uint8Array> {
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_ARTIFACT_BYTES) {
+    throw new Studio3dGenerationProviderError({
+      code: "invalid-response",
+      message: "VARCO 3D GLB artifact exceeds the size limit.",
+    });
+  }
+  if (!response.body) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_ARTIFACT_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-response",
+        message: "VARCO 3D GLB artifact exceeds the size limit.",
+      });
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 export function createVarco3dProvider(config: Varco3dProviderConfig): Varco3dProvider {

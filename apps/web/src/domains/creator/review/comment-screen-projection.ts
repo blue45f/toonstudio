@@ -30,7 +30,7 @@ function finiteOr(value: number, fallback: number): number {
  * internals or forcing a Stage render.
  */
 export function projectStudioPointCommentToScreen(options: {
-  anchor: Extract<StudioCommentAnchor, { type: "point" }>;
+  anchor: Extract<StudioCommentAnchor, { type: "point" | "region" }>;
   canvasWidth: number;
   canvasHeight: number;
   canvasFlipH: boolean;
@@ -46,8 +46,9 @@ export function projectStudioPointCommentToScreen(options: {
     documentHeight: canvasHeight,
     canvasFlipH: options.canvasFlipH,
     canvasRotation: options.canvasRotation,
-    x: options.anchor.x * canvasWidth,
-    y: options.anchor.y * canvasHeight,
+    // 영역 댓글은 중심점을 화면 위치로 쓴다.
+    x: (options.anchor.x + (options.anchor.type === "region" ? options.anchor.width / 2 : 0)) * canvasWidth,
+    y: (options.anchor.y + (options.anchor.type === "region" ? options.anchor.height / 2 : 0)) * canvasHeight,
   });
 
   return {

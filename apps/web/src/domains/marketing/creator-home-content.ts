@@ -14,7 +14,7 @@ export const CREATOR_FILM = {
 export const CREATOR_FILM_CHAPTER_LINKS = [
   { href: "/story-lab", ko: "스토리 연구실", en: "Story Lab" },
   { href: "/studio/canvas", ko: "드로잉 캔버스", en: "Drawing canvas" },
-  { href: "/studio/bg3d", ko: "3D 배경 스튜디오", en: "3D background studio" },
+  { href: "/studio/bg3d", ko: "3D 배경", en: "3D backgrounds" },
   { href: "/studio/new", ko: "새 작품 시작", en: "Start a new work" },
 ] as const;
 
@@ -48,7 +48,7 @@ export const HOME_COPY = {
     chapterLabels: ["아이디어의 시작", "그리는 즐거움", "이야기와 공간", "지금 시작하기"],
     afterFilmTitle: "24초면 충분해요. 이제 직접 만들어 볼 차례예요.",
     inspirationEyebrow: "CREATE. SHARE. DISCOVER.", inspirationTitle: "다 만들었다면, 나누고 둘러보세요.",
-    galleryTitle: "다른 창작자의 이야기를 만나세요", galleryBody: "창작 갤러리에서 여러 창작자의 표현과 이야기를 살펴보세요.", galleryAction: "창작 갤러리 보기",
+    galleryTitle: "다른 창작자의 이야기를 만나세요", galleryBody: "창작 쇼케이스에서 여러 창작자의 표현과 이야기를 살펴보세요.", galleryAction: "창작 쇼케이스 보기",
     galleryArt: "/images/section-community.webp", galleryArtAlt: "모닥불을 둘러싸고 이야기를 나누는 여러 창작자",
     exploreTitle: "좋아하는 작품에서 영감을 얻으세요", exploreBody: "웹툰과 웹소설 탐색, 통합 랭킹도 한곳에서 바로 볼 수 있어요.", exploreAction: "작품 탐색", ranking: "랭킹 보기",
     exploreArt: "/images/section-explore.webp", exploreArtAlt: "빛나는 작품 표지로 가득한 끝없는 서가와 그 위의 돋보기",

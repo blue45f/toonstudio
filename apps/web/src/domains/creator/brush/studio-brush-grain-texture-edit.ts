@@ -6,23 +6,37 @@
  * 샘플러가 세기로 쓰는 값은 `grain.texture.depth`다. 발자국 적분 경로는 섹션이 있으면 amount 를 보지
  * 않고 섹션을 그대로 적용한다. 그래서 둘이 어긋나면 "질감 진하기"를 움직여도 그림이 바뀌지 않거나
  * (섹션이 생긴 뒤에도 amount 만 쓰던 예전 화면의 결함) 팁 모양에 따라 결과가 갈린다. 여기서 만드는
- * 패치는 언제나 두 값을 같은 수로 쓴다.
+ * 패치는 언제나 두 값을 같은 수로 쓴다. 종이 질감(R8) 소스는 amount 가 0 이면 어느 경로도 그레인을 쓰지
+ * 않으므로, 그런 브러시는 섹션에 깊이가 남아 있어도 진하기 0(꺼짐)으로 읽고 그 진하기로 고친다. 진하기나 방식을
+ * 고치기 전의 편집(체크박스·흔들림·최소 깊이)은 그 브러시를 꺼진 채로 둔다 — 예전 체크박스도 amount 를 건드리지
+ * 않았다. 절차적 노이즈로 바꿀 때도 꺼진 채로 옮긴다(`studioBrushGrainTextureProceduralSourcePatch`).
  *
  * 진하기 0 은 끄기다. 높이 계열이 아닌 방식은 깊이 0 에서 아무 효과가 없어 섹션을 둔 채로 꺼진다.
- * 높이 계열(높이·선형 높이)은 깊이 0 이 "붓이 종이에 닿지 않음"이라 색이 전혀 묻지 않는다. 이 상태는
- * 꺼진 것으로 보이면서 획이 그려지지 않으므로 만들지 않는다 — 진하기를 내리면 가장 낮은 칸에서 멈추고,
- * 진하기 0 인 채로 높이 계열이 되면 기본 진하기로 켠다.
+ * 높이 계열(높이·선형 높이)은 깊이가 "붓이 종이에 눌리는 깊이"라 깊이 0 에서 색이 전혀 묻지 않고, 엔진이
+ * 깊이를 1/255 단위로 반올림하므로 1/510 밑의 깊이도 0 과 같다. 그래서 높이 계열에서는 진하기 한 칸(1%)
+ * 밑의 깊이를 모두 0 처럼 다룬다. 이 상태는 꺼진 것으로 보이면서 획이 그려지지 않으므로 만들지 않는다 —
+ * 진하기를 내리면 1% 에서 멈추고, 그 밖의 편집(진하기 0 인 채로 높이 계열을 고르는 등)은 기본 진하기로 켠다.
+ * 렌더러는 깊이 흔들림을 획마다 한 번 뽑으므로, 부드럽지 않은 높이 계열에서 낮게 뽑힌 획은 통째로 빈다. 그래서
+ * 한 획의 깊이(깊이 × 최소 깊이)가 1% 밑으로 내려갈 수 있으면 최소 깊이를 칸 단위로 올린다. 이 하한에 붙은
+ * 최소 깊이는 진하기·흔들림·방식이 바뀌면 새 하한을 따라 다시 내려온다 — 한 번 올라간 값이 남아 흔들림을 지우지
+ * 않도록. 선형 높이는 닿는 높이가 패턴보다 낮아도 패턴만큼 옅게 칠하므로 이 하한이면 획이 비지 않는다. 높이는
+ * 닿는 높이가 패턴 값을 넘는 곳에만 칠해서, 하한이 빈 획을 막는 것은 패턴 값이 0 까지 내려가는 질감(대비가 있는
+ * 절차적 노이즈)뿐이다. 가장 어두운 값도 밝은 매끄러운 종이 질감에서는 흔들림이 크면 여전히 빈 획이 생기고, 화면
+ * 안내가 이 한계를 알린다. 부드러운 질감은 깊이가 얕을수록 질감 없이 그대로 칠하므로 획이 비지 않아 올리지 않는다.
  *
  * 편집 뒤 섹션이 아무 효과 없는 기본 곱하기로 돌아오면 섹션을 지워(`texture: null`) 예전 그레인
  * 브러시와 같은 직렬화로 되돌린다. 이 화면이 다루지 않는 값(패턴 밝기·대비, 깊이 컨트롤)이 남은
- * 섹션은 지우지 않으며, 그 값들은 어떤 편집에서도 그대로 둔다.
+ * 섹션은 지우지 않으며, 그 값들은 어떤 편집에서도 그대로 둔다. 예외는 하나다: 꺼진 종이 질감 브러시를 절차적
+ * 노이즈로 옮길 때 부드럽지 않은 높이 계열 섹션은 꺼진 채로 남길 방법이 없어(깊이 0 은 빈 획) 통째로 지운다.
  *
  * 숫자 범위는 엔진 정규화(`normalizeStudioBrushTextureSettingsV1`, 곧
  * `STUDIO_BRUSH_TEXTURE_LIMITS_V1`)가 정한다. 이 모듈은 범위를 따로 적지 않는다.
  */
 import {
+  STUDIO_BRUSH_TEXTURE_HEIGHT_REACH_V1,
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
   normalizeStudioBrushTextureSettingsV1,
+  resolveStudioBrushTextureLevelV1,
   studioBrushTextureIsPlainMultiplyV1,
   type NormalizedStudioBrushTextureSettingsV1,
   type StudioBrushTextureCombineModeV1,
@@ -33,8 +47,50 @@ import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material
 /** 꺼진 브러시(진하기 0)를 질감 섹션 편집으로 켤 때 쓰는 진하기. 예전 체크박스가 쓰던 값과 같다. */
 export const STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH = 0.5;
 
-/** 높이 계열 섹션에서 진하기를 0 으로 내리면 대신 쓰는 값이자 진하기 슬라이더의 하한. 슬라이더 한 칸(1%)이다. */
+/**
+ * 높이 계열 섹션에서 진하기를 이보다 낮게 내리면 대신 쓰는 값이자 진하기 슬라이더의 하한. 슬라이더 한
+ * 칸(1%)이다. 깊이 흔들림이 있어도 한 획의 깊이는 이 밑으로 내려가지 않는다.
+ */
 export const STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH = 0.01;
+
+/** 최소 깊이 슬라이더 한 칸(1%)의 역수. 최소 깊이의 하한을 칸에 맞춰 올릴 때 쓴다. */
+const MINIMUM_DEPTH_STEPS_PER_UNIT = 100;
+/** 나눗셈의 부동소수 오차 때문에 하한이 한 칸 더 올라가지 않게 빼 두는 값. */
+const STEP_ROUNDING_GUARD = 1e-9;
+/**
+ * 그레인 대비가 0 인 절차적 패턴이 실제로 닿는 범위의 끝. 패턴은 0 이상 1 미만이고 정확히 0 인 점은 격자 해시가
+ * 0 인 곳(2³² 분의 1)뿐이라, 열린 구간 (0, 1)로 보고 양 끝을 이만큼 안쪽에서 잰다.
+ */
+const OPEN_PATTERN_EDGE = 1e-6;
+
+/**
+ * 절차적 노이즈 소스에서 방식이 그림에 주는 효과가 다른 방식과 같아지거나 아주 좁아지는 경우.
+ * - `same-as-multiply`: 곱하기와 똑같은 그림이 된다.
+ * - `no-texture`: 질감이 보이지 않는다(그레인을 끈 것과 같다).
+ * - `soft-no-texture`: 부드러운 질감을 켠 높이 계열이라 질감이 보이지 않는다(부드러운 질감을 끄면 보인다).
+ * - `darkest-specks`: 질감의 가장 어두운 점(패턴 값이 정확히 0 인 곳)에만 질감이 남는다.
+ */
+export type StudioBrushGrainTextureProceduralNote =
+  | "same-as-multiply"
+  | "no-texture"
+  | "soft-no-texture"
+  | "darkest-specks";
+
+/**
+ * 절차적 노이즈는 커버리지 1 에 질감을 섞는다(종이 질감처럼 팁 알파가 커버리지로 들어가지 않는다). 커버리지
+ * 1 에서 어둡게 min(1, 1−d+d·t)와 선형 번 lerp(1, max(0, t), d)는 곱하기 1−d+d·t 와 같고, 오버레이·색상
+ * 닷지·색상 번은 패턴 값과 깊이에 상관없이 1 이다. 부드러운 질감은 깊이 1 의 결과를 깊이²만큼 섞을 뿐이고,
+ * 뒤집기·밝기·대비는 패턴 값만, 깊이 흔들림은 깊이만 바꾸므로 이 관계는 어떤 섹션 값에서도 그대로다. 높이
+ * 계열의 깊이 1 결과는 커버리지 1 에서 언제나 1 이라, 부드러운 높이 계열은 깊이와 상관없이 질감이 없다.
+ * 하드 믹스는 패턴 값에 따라 달라 `hardMixProceduralNoteOf`가 따로 정한다.
+ */
+const PROCEDURAL_NOTES: Readonly<Partial<Record<StudioBrushTextureCombineModeV1, StudioBrushGrainTextureProceduralNote>>> = {
+  darken: "same-as-multiply",
+  "linear-burn": "same-as-multiply",
+  overlay: "no-texture",
+  "color-dodge": "no-texture",
+  "color-burn": "no-texture",
+};
 
 /** 한 번의 편집. 적힌 항목만 바뀌고 나머지는 지금 값을 유지한다. */
 export interface StudioBrushGrainTextureEdit {
@@ -66,11 +122,44 @@ export interface StudioBrushGrainTextureView {
   readonly invertForEraser: boolean;
   /** 최소 깊이가 쓰이는 설정인가. 깊이 흔들림이 있거나 깊이 컨트롤이 걸린 섹션에서만 쓰인다. */
   readonly minimumDepthApplies: boolean;
+  /**
+   * 최소 깊이 슬라이더의 하한. 부드럽지 않은 높이 계열에서 깊이 흔들림이 한 획의 깊이를 1% 밑으로 뽑지 않도록
+   * 엔진 하한보다 올라간다.
+   */
+  readonly minimumDepthFloor: number;
+  /**
+   * 깊이 흔들림이 어떤 질감에서는 획을 통째로 비울 수 있는 설정인가(`jitterCanEmptyStrokesOf`). 화면은 최소 깊이에
+   * 하한이 있어도 매끄러운 질감에서는 빈 획이 생길 수 있다고 알린다.
+   */
+  readonly jitterCanEmptyStrokes: boolean;
+  /** 절차적 노이즈 소스에서 고른 방식이 곱하기와 같거나 질감을 지우거나 아주 좁게 남기면 그 사실, 아니면 null. */
+  readonly proceduralNote: StudioBrushGrainTextureProceduralNote | null;
 }
 
-/** 섹션이 없으면 진하기만 담은 기본 섹션으로 읽는다. 나머지 값은 엔진 기본값이다. */
+/**
+ * 종이 질감(R8) 소스인데 amount 가 0 인가. 이때 렌더러는 섹션 깊이와 상관없이 그레인을 쓰지 않는다 — 종이 질감
+ * 경로는 amount > 0 일 때만 켜지고, 절차적 샘플러는 R8 소스에서 언제나 1 을 돌려준다.
+ */
+function paperGrainIsOff(grain: NormalizedStudioBrushGrainSettings): boolean {
+  return grain.source !== undefined && grain.amount <= 0;
+}
+
+/** 화면의 "질감 진하기" 값. 섹션이 있으면 texture.depth, 없으면 amount. 꺼진 종이 질감 브러시는 0 이다. */
+export function studioBrushGrainTextureStrength(grain: NormalizedStudioBrushGrainSettings): number {
+  if (paperGrainIsOff(grain)) return 0;
+  return grain.texture ? grain.texture.depth : grain.amount;
+}
+
+/**
+ * 지금 섹션. 섹션이 없으면 진하기만 담은 기본 섹션으로 읽는다(나머지 값은 엔진 기본값). 깊이는 화면의 진하기라,
+ * 꺼진 종이 질감 브러시에서 진하기가 아닌 편집이 섹션에 숨어 있던 깊이로 그레인을 켜지 않는다.
+ */
 function sectionOf(grain: NormalizedStudioBrushGrainSettings): NormalizedStudioBrushTextureSettingsV1 {
-  return grain.texture ?? normalizeStudioBrushTextureSettingsV1({ depth: grain.amount });
+  const strength = studioBrushGrainTextureStrength(grain);
+  if (!grain.texture) return normalizeStudioBrushTextureSettingsV1({ depth: strength });
+  return grain.texture.depth === strength
+    ? grain.texture
+    : normalizeStudioBrushTextureSettingsV1({ ...grain.texture, depth: strength });
 }
 
 function finiteOr(value: number | undefined, fallback: number): number {
@@ -82,6 +171,71 @@ function isHeightMode(mode: StudioBrushTextureCombineModeV1): boolean {
   return mode === "height" || mode === "linear-height";
 }
 
+/** 이 깊이를 살아 있는 진하기로 보는가. 높이 계열은 한 칸(1%) 밑을 0 과 같이 본다. */
+function isLiveDepth(mode: StudioBrushTextureCombineModeV1, depth: number): boolean {
+  return isHeightMode(mode) ? depth >= STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH : depth > 0;
+}
+
+/**
+ * 깊이가 얕으면 색이 묻지 않는 섹션인가. 부드럽지 않은 높이 계열만 그렇다 — 부드러운 질감은 깊이 1 의 결과를
+ * 깊이²만큼 원래 커버리지에 섞으므로, 깊이가 얕을수록 질감 없이 그대로 칠해진다.
+ */
+function inksNothingWhenShallow(section: NormalizedStudioBrushTextureSettingsV1): boolean {
+  return isHeightMode(section.mode) && section.soft !== true;
+}
+
+/**
+ * 최소 깊이가 내려갈 수 있는 가장 낮은 값. 부드럽지 않은 높이 계열에서 깊이 흔들림이 한 획의 깊이(깊이 ×
+ * max(최소 깊이, 1 − 흔들림))를 1% 밑으로 내릴 수 있으면, 깊이 × 최소 깊이가 1% 이상이 되도록 칸 단위로
+ * 올린다. 깊이 컨트롤은 지금 렌더러가 입력 표본을 넘기지 않아 깊이를 바꾸지 않으므로 넣지 않는다. 진하기가
+ * 살아 있지 않은 섹션은 다음 편집에서 진하기부터 고쳐지므로 엔진 하한을 그대로 둔다.
+ */
+function minimumDepthFloorOf(section: NormalizedStudioBrushTextureSettingsV1): number {
+  const { min, max } = STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth;
+  if (!inksNothingWhenShallow(section) || section.depthJitter <= 0 || !isLiveDepth(section.mode, section.depth)) return min;
+  if (section.depth * (1 - section.depthJitter) >= STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH) return min;
+  const steps = Math.ceil(
+    (STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH / section.depth) * MINIMUM_DEPTH_STEPS_PER_UNIT - STEP_ROUNDING_GUARD,
+  );
+  return Math.min(max, Math.max(min, steps / MINIMUM_DEPTH_STEPS_PER_UNIT));
+}
+
+/**
+ * 깊이 흔들림이 어떤 질감에서는 획을 통째로 비울 수 있는가. 높이는 닿는 높이(12 × 깊이 × 커버리지)가 패턴 값보다
+ * 큰 곳에만 칠한다. 패턴이 0 까지 내려가는 질감은 1% 하한으로 충분하지만, 가장 어두운 값도 밝은 매끄러운 질감
+ * (켄트지는 104/255)은 한 획의 깊이가 그 값의 1/12 밑으로 뽑히면 그 획이 빈다. 그래서 흔들림이 한 획의 깊이를
+ * 1/12(닿는 높이가 가장 밝은 패턴 값에도 못 미칠 수 있는 깊이) 밑으로 내릴 수 있으면 그렇다고 본다. 선형 높이는
+ * 닿는 높이가 낮아도 패턴만큼 옅게 칠할 뿐 비지 않고, 부드러운 질감은 얕을수록 그대로 칠하며, 최소 깊이가 100% 면
+ * 흔들림이 깊이를 바꾸지 않는다.
+ */
+function jitterCanEmptyStrokesOf(section: NormalizedStudioBrushTextureSettingsV1): boolean {
+  if (section.mode !== "height" || section.soft === true) return false;
+  const lowest = section.depth * Math.max(section.minimumDepth, 1 - section.depthJitter);
+  return lowest < section.depth && lowest * STUDIO_BRUSH_TEXTURE_HEIGHT_REACH_V1 < 1;
+}
+
+/**
+ * 편집 뒤의 최소 깊이. 지금 하한에 붙어 있는 값 — 도우미가 올렸거나 사용자가 슬라이더 맨 아래에 둔 값 — 은
+ * 최소 깊이를 직접 고치지 않는 편집에서 새 하한을 따라 오르내린다. 그래서 진하기를 1% 까지 내렸다 올리거나 방식을
+ * 높이 계열로 지나쳐 골라도 최소 깊이가 제자리로 돌아온다. 하한 위(또는 예전 저장본처럼 하한 밑)에 있던 값은
+ * 사용자의 값으로 보고 그대로 두되, 새 하한보다 낮으면 하한까지만 올린다. 하한이 사용자의 값을 넘어 올라가면 그때부터
+ * 하한에 붙으므로, 진하기를 다시 올리면 그 값이 아니라 새 하한으로 내려온다 — 하한에 가려진 값을 따로 기억할 곳이
+ * 섹션에 없어서다. 하한은 도우미가 정한 칸 값이고 정규화는 범위를 자를 뿐이라, 붙어 있는지는 같은 계산의 결과와
+ * 정확히 같은지로 가린다.
+ */
+function settledMinimumDepth(
+  current: NormalizedStudioBrushTextureSettingsV1,
+  next: NormalizedStudioBrushTextureSettingsV1,
+  minimumDepthEdited: boolean,
+): number {
+  const floor = minimumDepthFloorOf(next);
+  const currentFloor = minimumDepthFloorOf(current);
+  const onFloor = !minimumDepthEdited
+    && currentFloor > STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth.min
+    && current.minimumDepth === currentFloor;
+  return onFloor ? floor : Math.max(next.minimumDepth, floor);
+}
+
 /**
  * 지워도 그림이 같은 섹션인가. 엔진의 순수 곱하기 판정에 최소 깊이 0 을 더한다 — 흔들림이 0 이라
  * 지금은 쓰이지 않는 최소 깊이라도 값이 남아 있으면 지우지 않는다.
@@ -91,9 +245,9 @@ function isIdentitySection(section: NormalizedStudioBrushTextureSettingsV1): boo
 }
 
 /**
- * 섹션이 남는데 진하기가 0 일 때 실제로 쓸 진하기.
- * - 높이 계열: 0 을 두지 않는다. 진하기를 직접 내린 편집이면 가장 낮은 칸에서 멈추고, 그 밖의 편집
- *   (꺼진 브러시에서 높이 계열을 고르는 등)은 기본 진하기로 켠다.
+ * 섹션이 남는데 진하기가 살아 있지 않을 때(0, 높이 계열은 1% 밑) 실제로 쓸 진하기.
+ * - 높이 계열: 1% 밑을 두지 않는다. 진하기를 직접 내린 편집이면 가장 낮은 칸에서 멈추고, 그 밖의 편집
+ *   (꺼진 브러시에서 높이 계열을 고르거나 1% 밑으로 저장된 브러시를 고치는 등)은 기본 진하기로 켠다.
  * - 그 밖의 방식: 섹션이 없던 꺼진 브러시가 섹션을 얻는 편집이면 기본 진하기로 켠다 — 고른 효과가
  *   보이고 진하기 표시가 맞도록. 진하기를 직접 0 으로 내렸거나 이미 섹션이 있던 브러시는 꺼진 채로 둔다.
  */
@@ -110,16 +264,58 @@ function strengthAtZero(
   return !strengthEdited && !hadSection ? STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH : 0;
 }
 
-/** 화면의 "질감 진하기" 값. 섹션이 있으면 texture.depth, 없으면 amount. */
-export function studioBrushGrainTextureStrength(grain: NormalizedStudioBrushGrainSettings): number {
-  return grain.texture ? grain.texture.depth : grain.amount;
+/**
+ * 요약 칩이 "꺼짐" 대신 진하기를 보이는가. 칩과 슬라이더가 같은 값을 읽도록 화면의 진하기가 0 보다 크면
+ * 켜짐이다. 부드럽지 않은 높이 계열 섹션은 진하기가 0 이어도 그레인이 없는 것이 아니라 색이 묻지 않는 것이라
+ * 켜짐으로 본다(부드러운 높이 계열의 진하기 0 은 질감 없이 그대로 칠해지므로 꺼짐이다). 꺼진 종이 질감 브러시는
+ * 어떤 섹션이든 그레인 없이 그대로 칠해지므로 꺼짐이다.
+ */
+export function studioBrushGrainTextureIsOn(grain: NormalizedStudioBrushGrainSettings): boolean {
+  if (paperGrainIsOff(grain)) return false;
+  return studioBrushGrainTextureStrength(grain) > 0 || (grain.texture !== undefined && inksNothingWhenShallow(grain.texture));
 }
 
-/** "질감 진하기" 슬라이더의 하한. 높이 계열 섹션만 0 까지 내려가지 않는다. */
+/**
+ * "질감 진하기" 슬라이더의 하한. 높이 계열 섹션만 0 까지 내려가지 않는다. 꺼진 종이 질감 브러시는 진하기 0 을
+ * 그대로 보이도록 엔진 하한이다(진하기를 고치면 높이 계열은 1% 부터 켜진다).
+ */
 export function studioBrushGrainTextureMinimumStrength(grain: NormalizedStudioBrushGrainSettings): number {
-  return grain.texture && isHeightMode(grain.texture.mode)
+  return grain.texture && isHeightMode(grain.texture.mode) && !paperGrainIsOff(grain)
     ? STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH
     : STUDIO_BRUSH_TEXTURE_LIMITS_V1.depth.min;
+}
+
+/**
+ * 하드 믹스는 커버리지 1 에서 lerp(1, 1 + t > 1 ? 1 : 0, d)라, 레벨을 거친 패턴 값 t(밝기·대비·뒤집기를 적용한
+ * 값)가 정확히 0 인 곳에만 질감을 남긴다. 절차적 노이즈의 패턴은 clamp01((노이즈 − 0.5)(1 + 4·그레인 대비) + 0.5)
+ * 이고 노이즈는 0 이상 1 미만인 격자 해시를 섞은 값이라, 그레인 대비가 있으면 패턴이 0 과 1 에 닿고 없으면 열린
+ * 구간 (0, 1) 안에만 머문다. 레벨 조정은 패턴에 대해 단조라(뒤집기는 방향만 바꾼다) t 의 가장 작은 값은 패턴 범위의
+ * 한쪽 끝에서 나온다. 그 값이 0 이면 가장 어두운 점에 질감이 남고, 0 보다 크면 — 중립 레벨에 그레인 대비 0 이거나,
+ * 가져온 브러시처럼 밝기를 올리거나 대비를 낮춘 레벨이면 — 그레인을 끈 것과 같은 획이다.
+ */
+function hardMixProceduralNoteOf(
+  grain: NormalizedStudioBrushGrainSettings,
+  section: NormalizedStudioBrushTextureSettingsV1,
+): StudioBrushGrainTextureProceduralNote {
+  const lowest = grain.contrast > 0 ? 0 : OPEN_PATTERN_EDGE;
+  const highest = grain.contrast > 0 ? 1 : 1 - OPEN_PATTERN_EDGE;
+  const darkest = Math.min(
+    resolveStudioBrushTextureLevelV1(section, lowest),
+    resolveStudioBrushTextureLevelV1(section, highest),
+  );
+  return darkest === 0 ? "darkest-specks" : "no-texture";
+}
+
+/** 절차적 노이즈 소스에서 지금 섹션이 곱하기와 같은 그림이거나 질감을 지우거나 아주 좁게 남기면 그 사실. */
+function proceduralNoteOf(
+  grain: NormalizedStudioBrushGrainSettings,
+  section: NormalizedStudioBrushTextureSettingsV1,
+): StudioBrushGrainTextureProceduralNote | null {
+  // 종이 질감(R8) 소스는 팁 알파를 커버리지로 섞어 방식마다 그림이 달라 알릴 것이 없다.
+  if (grain.source !== undefined) return null;
+  if (isHeightMode(section.mode) && section.soft === true) return "soft-no-texture";
+  if (section.mode === "hard-mix") return hardMixProceduralNoteOf(grain, section);
+  return PROCEDURAL_NOTES[section.mode] ?? null;
 }
 
 export function studioBrushGrainTextureView(
@@ -135,14 +331,20 @@ export function studioBrushGrainTextureView(
     soft: section.soft === true,
     invertForEraser: section.invertForEraser === true,
     minimumDepthApplies: section.depthJitter > 0 || section.depthControl !== null,
+    minimumDepthFloor: minimumDepthFloorOf(section),
+    jitterCanEmptyStrokes: jitterCanEmptyStrokesOf(section),
+    proceduralNote: proceduralNoteOf(grain, section),
   };
 }
 
 /**
  * 편집 하나를 그레인 패치로 바꾼다.
- * - 섹션이 필요 없으면(기본 곱하기) `{ amount: 진하기, texture: null }`.
  * - 섹션이 남으면 `{ amount: 섹션 깊이, texture: 섹션 }` — 두 값이 항상 같다.
- * - 섹션이 남는데 진하기가 0 이면 `strengthAtZero`가 정한 값을 두 곳에 쓴다.
+ * - 섹션이 남는데 진하기가 살아 있지 않으면(0, 높이 계열은 1% 밑) `strengthAtZero`가 정한 값을 두 곳에 쓴다.
+ *   꺼진 종이 질감 브러시에서 진하기도 방식도 고치지 않는 편집은 예외로, 진하기 0 그대로 꺼진 채 둔다.
+ * - 최소 깊이는 `settledMinimumDepth`가 정한다: 하한 밑에 두지 않고, 하한에 붙은 값은 하한을 따라간다.
+ * - 그렇게 정한 섹션이 기본 곱하기면 `{ amount: 진하기, texture: null }`. 진하기를 살리기 전 값을 쓴다 — 기본
+ *   곱하기는 진하기 0 이 곧 끄기라 살릴 까닭이 없다.
  */
 export function studioBrushGrainTextureEditPatch(
   grain: NormalizedStudioBrushGrainSettings,
@@ -160,28 +362,53 @@ export function studioBrushGrainTextureEditPatch(
     soft: edit.soft ?? (current.soft === true),
     invertForEraser: edit.invertForEraser ?? (current.invertForEraser === true),
   });
-  if (isIdentitySection(next)) return { amount: next.depth, texture: null };
-  if (next.depth > 0) return { amount: next.depth, texture: next };
-  // 숫자가 아닌 진하기는 위에서 지금 값으로 읽혔으므로, 진하기를 고친 편집으로도 치지 않는다.
-  const strength = strengthAtZero(next.mode, Number.isFinite(edit.strength), grain.texture !== undefined);
-  return {
-    amount: strength,
-    texture: strength > 0 ? normalizeStudioBrushTextureSettingsV1({ ...next, depth: strength }) : next,
-  };
+  // 숫자가 아닌 값은 위에서 지금 값으로 읽혔으므로, 그 항목을 고친 편집으로도 치지 않는다.
+  const strengthEdited = Number.isFinite(edit.strength);
+  // 꺼진 종이 질감 브러시는 진하기나 방식을 고치기 전에는 꺼진 채로 둔다(깊이 0 = 보이던 진하기). amount 0 이 종이
+  // 질감 경로를 끄므로 높이 계열이라도 빈 획이 되지 않아, 기본 진하기로 켤 까닭이 없다.
+  const staysPaperOff = paperGrainIsOff(grain) && !strengthEdited && next.mode === current.mode;
+  const depth = isLiveDepth(next.mode, next.depth) || staysPaperOff
+    ? next.depth
+    : strengthAtZero(next.mode, strengthEdited, grain.texture !== undefined);
+  const live = depth === next.depth ? next : normalizeStudioBrushTextureSettingsV1({ ...next, depth });
+  const minimumDepth = settledMinimumDepth(current, live, Number.isFinite(edit.minimumDepth));
+  const settled = minimumDepth === live.minimumDepth
+    ? live
+    : normalizeStudioBrushTextureSettingsV1({ ...live, minimumDepth });
+  if (isIdentitySection(settled)) return { amount: next.depth, texture: null };
+  return { amount: depth, texture: settled };
 }
 
 /**
  * 꺼진 그레인을 켜는 패치. 이미 켜져 있으면 null 이다. 종이 질감을 골랐는데 진하기가 0 이라 아무것도
- * 보이지 않는 일을 막는 데 쓴다. amount 와 진하기 가운데 하나라도 0 이면 꺼진 것으로 본다 — 종이 질감
- * 에셋은 amount 가 0 이면, 섹션은 깊이가 0 이면 그려지지 않는다. 켤 때는 화면에 보이던 진하기를 쓰고,
- * 그것이 0 이면 기본 진하기를 쓴다.
+ * 보이지 않는 일을 막는 데 쓴다. amount 가 0 이거나 진하기가 살아 있지 않으면(0, 높이 계열은 1% 밑) 꺼진
+ * 것으로 본다 — 종이 질감 에셋은 amount 가 0 이면, 섹션은 깊이가 0 이면(높이 계열은 1% 밑이면) 그려지지
+ * 않는다. 켤 때는 화면에 보이던 진하기를 쓰고, 그것이 살아 있지 않으면 기본 진하기를 쓴다.
  */
 export function studioBrushGrainTextureEnablePatch(
   grain: NormalizedStudioBrushGrainSettings,
 ): StudioBrushGrainTexturePatch | null {
   const strength = studioBrushGrainTextureStrength(grain);
-  if (grain.amount > 0 && strength > 0) return null;
+  const live = grain.texture ? isLiveDepth(grain.texture.mode, strength) : strength > 0;
+  if (grain.amount > 0 && live) return null;
   return studioBrushGrainTextureEditPatch(grain, {
-    strength: strength > 0 ? strength : STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH,
+    strength: live ? strength : STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH,
   });
+}
+
+/**
+ * 절차적 노이즈를 고를 때 소스와 함께 쓸 패치. 꺼진 종이 질감 브러시가 아니면 null 이다(소스만 바꾸면 된다).
+ * 꺼진 종이 질감 브러시는 섹션에 깊이가 숨어 있어도 꺼짐·진하기 0 으로 보이는데, 절차적 노이즈의 발자국 경로는
+ * amount 를 보지 않고 섹션을 그대로 적용하므로 소스만 바꾸면 숨은 깊이로 켜진다. 그래서 보이던 그대로 꺼진 채
+ * 옮긴다: amount 0, 섹션 깊이 0. 부드럽지 않은 높이 계열은 깊이 0 에서 색이 묻지 않아 섹션을 남기면 빈 획이 되므로
+ * 섹션을 지우고(진하기를 올리면 곱하기로 켜진다), 남은 섹션이 기본 곱하기여도 지운다.
+ */
+export function studioBrushGrainTextureProceduralSourcePatch(
+  grain: NormalizedStudioBrushGrainSettings,
+): StudioBrushGrainTexturePatch | null {
+  if (!paperGrainIsOff(grain)) return null;
+  const section = sectionOf(grain);
+  return inksNothingWhenShallow(section) || isIdentitySection(section)
+    ? { amount: 0, texture: null }
+    : { amount: 0, texture: section };
 }

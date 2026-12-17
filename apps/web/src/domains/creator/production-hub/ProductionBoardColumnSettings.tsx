@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, GripVertical, PanelsTopLeft } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { orderedProductionColumns, reorderProductionColumn, collapsedProductionColumns } from "./production-board-columns";
 
@@ -12,10 +12,17 @@ export function ProductionBoardColumnSettings({ order, collapsed, busy, onChange
 }) {
   const bt = useBilingual("ProductionBoardColumnSettings");
   const [dragId, setDragId] = useState<string | null>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const columns = orderedProductionColumns(order);
   const collapsedIds = collapsedProductionColumns(collapsed);
   const reorder = (id: string, to: number) => { if (!busy) onChange("boardColumns", reorderProductionColumn(order, id, to)); };
-  return <details className="group/columns relative">
+  // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 팝오버 컨테이너의 Escape 닫기 위임 핸들러일 뿐이며 실제 조작은 summary·내부 버튼이 담당한다.
+  return <details ref={detailsRef} className="group/columns relative" onKeyDown={(event) => {
+    if (event.key !== "Escape" || !detailsRef.current?.open) return;
+    event.preventDefault();
+    detailsRef.current.open = false;
+    detailsRef.current.querySelector("summary")?.focus();
+  }}>
     <summary className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent group-open/columns:border-accent group-open/columns:text-accent [&::-webkit-details-marker]:hidden">
       <PanelsTopLeft size={16} className="shrink-0" aria-hidden="true" />
       <span className="max-sm:sr-only">{bt("보드 열 맞춤 설정", "Customize board columns")}</span>

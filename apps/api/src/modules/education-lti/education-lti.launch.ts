@@ -7,6 +7,8 @@ import {
   verify as verifySignature,
 } from "node:crypto";
 
+import { isPublicHttpsUrl } from "./education-lti.policy";
+
 /**
  * 교육 LTI 1.3 Tool Provider용 JWT 처리(순수 함수 + 주입 가능한 fetch).
  * 조직 SSO의 OIDC 모듈과 같은 검사 골격(서명·iss·aud·exp·iat·nonce)을
@@ -92,13 +94,12 @@ interface Jwk {
 const jwksCache = new Map<string, { expiresAt: number; keys: Jwk[] }>();
 
 function isHttpsUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isPublicHttpsUrl(value);
+}
+
+function publicHttpsClaim(record: Record<string, unknown>, key: string): string | null {
+  const value = stringClaim(record, key);
+  return value && isPublicHttpsUrl(value) ? value : null;
 }
 
 function decodeJwtObject(value: string): Record<string, unknown> {
@@ -145,6 +146,7 @@ async function fetchPlatformJwks(
   try {
     response = await fetchImpl(keySetUrl, {
       headers: { Accept: "application/json" },
+      redirect: "error",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch {
@@ -320,8 +322,10 @@ export async function verifyLtiIdToken(
     agsRaw && typeof agsRaw === "object" && !Array.isArray(agsRaw)
       ? {
           scope: stringArrayClaim(agsRaw as Record<string, unknown>, "scope"),
-          lineitems: stringClaim(agsRaw as Record<string, unknown>, "lineitems"),
-          lineitem: stringClaim(agsRaw as Record<string, unknown>, "lineitem"),
+          // lineitem 주소는 나중에 Bearer 토큰을 붙여 서버가 호출하므로,
+          // 공개 https가 아니면 버려 내부 주소 호출(SSRF)을 막는다.
+          lineitems: publicHttpsClaim(agsRaw as Record<string, unknown>, "lineitems"),
+          lineitem: publicHttpsClaim(agsRaw as Record<string, unknown>, "lineitem"),
         }
       : null;
   const deepLinkingRaw = payload[LTI_DEEP_LINKING_SETTINGS_CLAIM];
@@ -483,6 +487,7 @@ export async function requestAgsAccessToken(
   try {
     response = await fetchImpl(tokenEndpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: params,
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -514,9 +519,11 @@ export async function getAgsLineitemScoreMaximum(
   },
 ): Promise<number | null> {
   const { lineitemUrl, accessToken, fetchImpl = fetch } = input;
+  if (!isPublicHttpsUrl(lineitemUrl)) return null;
   let response: Response;
   try {
     response = await fetchImpl(lineitemUrl, {
+      redirect: "error",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/vnd.ims.lis.v2.lineitem+json",
@@ -561,10 +568,14 @@ export async function postAgsScore(
     timestamp: new Date(now).toISOString(),
   };
   if (comment) body.comment = comment;
+  if (!isPublicHttpsUrl(lineitemUrl)) {
+    throw new EducationLtiLaunchError("ags_post_failed", "LMS 성적 주소가 올바르지 않아요.");
+  }
   let response: Response;
   try {
     response = await fetchImpl(lineitemUrl, {
       method: "POST",
+      redirect: "error",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/vnd.ims.lis.v2.score+json",

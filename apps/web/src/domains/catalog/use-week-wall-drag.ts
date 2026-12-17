@@ -26,6 +26,7 @@ export function useWeekWallDrag(ref: RefObject<HTMLDivElement | null>, selected:
   return {
     onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
       if (event.pointerType !== "mouse" || event.button !== 0) return;
+      delete event.currentTarget.dataset.dragged;
       drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft, moved: false };
     },
     onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -41,13 +42,18 @@ export function useWeekWallDrag(ref: RefObject<HTMLDivElement | null>, selected:
       delete event.currentTarget.dataset.dragging;
       drag.current = null;
     },
+    onPointerCancel(event: ReactPointerEvent<HTMLDivElement>) {
+      delete event.currentTarget.dataset.dragging;
+      delete event.currentTarget.dataset.dragged;
+      drag.current = null;
+    },
     onPointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
       delete event.currentTarget.dataset.dragging;
       drag.current = null;
     },
     /** 끌다가 놓은 자리의 칸이 눌리지 않게 막는다. */
     onClickCapture(event: ReactMouseEvent<HTMLDivElement>) {
-      if (event.currentTarget.dataset.dragged === "true") {
+      if (event.detail > 0 && event.currentTarget.dataset.dragged === "true") {
         event.stopPropagation();
         event.preventDefault();
       }

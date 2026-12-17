@@ -1,11 +1,14 @@
 import { Module } from "@nestjs/common";
 
-import { StudioProjectPersistenceController } from "./studio-project-persistence.controller";
+import {
+  StudioProjectPersistenceController,
+  StudioSharedProjectController,
+} from "./studio-project-persistence.controller";
 import { studioProjectPersistenceRepositoryProvider } from "./studio-project-persistence.repository";
 import { StudioProjectPersistenceService } from "./studio-project-persistence.service";
 
 @Module({
-  controllers: [StudioProjectPersistenceController],
+  controllers: [StudioProjectPersistenceController, StudioSharedProjectController],
   providers: [
     studioProjectPersistenceRepositoryProvider,
     StudioProjectPersistenceService,

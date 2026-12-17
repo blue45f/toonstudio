@@ -36,6 +36,14 @@ describe("장면 목록", () => {
 });
 
 describe("ScenePanel", () => {
+  it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
+    const { container } = render(<ScenePanel scene="pinboard" />);
+    expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(SCENES.crew.wide.src);
+    expect(container.querySelector("video")).toBeNull();
+    expect(SCENES.pinboard.clip).toBeUndefined();
+  });
+
   it("그림을 이름과 함께 보여 주고, 곁에 이름표가 있으면 화면 읽기에서 건너뛴다", () => {
     const { rerender, container } = render(<ScenePanel scene="draw" />);
     expect(screen.getByRole("img", { name: SCENES.draw.ko })).toBeTruthy();
@@ -53,18 +61,37 @@ describe("ScenePanel", () => {
   it("가리키면 작은 영상이 붙고, 링크 안에는 멈춤 단추를 넣지 않는다", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
-    render(<MemoryRouter><PictureTile to="/learn" scene="vanish" label="원근" /></MemoryRouter>);
-    const tile = screen.getByRole("link", { name: "원근" });
+    render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
+    const tile = screen.getByRole("link", { name: "붓" });
     expect(tile.querySelector("video")).toBeNull();
     fireEvent.pointerEnter(tile);
-    expect(tile.querySelector("video")?.getAttribute("src")).toBe(SCENES.vanish.clip?.small);
+    expect(tile.querySelector("video")?.getAttribute("src")).toBe(SCENES.brush.clip?.small);
     expect(tile.querySelector("button")).toBeNull();
+  });
+
+  it("play()가 약속을 돌려주지 않거나 바로 던져도 터지지 않고 정지 그림이 남는다", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValue(undefined as unknown as Promise<void>);
+    render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
+    const tile = screen.getByRole("link", { name: "붓" });
+    expect(() => fireEvent.pointerEnter(tile)).not.toThrow();
+    await Promise.resolve();
+    expect(play).toHaveBeenCalled();
+    expect(tile.querySelector("img")?.getAttribute("src")).toBe(SCENES.brush.wide.src);
+
+    play.mockClear();
+    play.mockImplementation(() => { throw new Error("NotAllowedError"); });
+    fireEvent.pointerLeave(tile);
+    expect(() => fireEvent.pointerEnter(tile)).not.toThrow();
+    await Promise.resolve();
+    expect(play).toHaveBeenCalled();
+    expect(tile.querySelector("img")?.getAttribute("src")).toBe(SCENES.brush.wide.src);
   });
 
   it("움직임을 줄인 환경에서는 가리켜도 정지 그림만 보인다", () => {
     media(["prefers-reduced-motion"]);
-    render(<MemoryRouter><PictureTile to="/learn" scene="vanish" label="원근" /></MemoryRouter>);
-    const tile = screen.getByRole("link", { name: "원근" });
+    render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
+    const tile = screen.getByRole("link", { name: "붓" });
     fireEvent.pointerEnter(tile);
     expect(tile.querySelector("video")).toBeNull();
   });

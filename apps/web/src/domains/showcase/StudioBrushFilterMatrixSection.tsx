@@ -217,7 +217,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         </div>
       </section>
 
-      {/* 2. 올인원 스튜디오 6대 핵심 역량 */}
+      {/* 2. 스튜디오 6대 핵심 역량 */}
       <section
         aria-labelledby="nextgen-capabilities-heading"
         data-testid="studio-nextgen-capabilities-section"
@@ -225,12 +225,12 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
       >
         <h2 id="nextgen-capabilities-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
-            ? "드로잉을 넘어선 올인원 스튜디오 6대 핵심 역량"
+            ? "드로잉 밖까지 이어지는 스튜디오 6대 핵심 역량"
             : "6 Next-Gen All-in-One Studio Capabilities Beyond 2D Drawing"}
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {locale === "ko"
-            ? "단순 페인팅 앱과 달리 실제 .pptx OOXML 제작, 미리캔버스·Canva·Figma 올인원 웹 디자인, HLC/CRDT 오프라인 무손실 병합, 홀로그램 WebXR 5-평면 웹툰, 아이디어→완성 웹툰 6단계 파이프라인, UHD 4K~8K 엣지 그리드까지 한 스튜디오에 통합했어요."
+            ? "단순 페인팅 앱과 달리 실제 .pptx OOXML 제작, 웹 디자인 도구 수준의 편집, HLC/CRDT 오프라인 무손실 병합, 홀로그램 WebXR 5-평면 웹툰, 아이디어에서 완성 웹툰까지의 제작 흐름, UHD 4K~8K 엣지 그리드까지 한곳에 모았어요."
             : "Unifies native .pptx OOXML authoring, MiriCanvas/Canva/Figma web design, HLC/CRDT lossless offline merging, 5-plane Holographic WebXR comics, a 6-stage Idea-to-Webtoon pipeline, and UHD 4K-8K edge rendering inside one workspace."}
         </p>
 

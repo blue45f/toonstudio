@@ -3,12 +3,15 @@ import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import { canonicalJson } from "@toonstudio/studio-project-model";
-import { pinnedShareAccessSchema, pinnedShareCreateSchema, pinnedShareCreatedSchema, pinnedShareFeedbackInputSchema,
+import { pinnedShareAccessSchema, pinnedShareCreateSchema, pinnedShareCreatedSchema, pinnedShareDecisionInputSchema,
+  pinnedShareDecisionSchema, pinnedShareFeedbackInputSchema,
   pinnedShareFeedbackSchema, pinnedShareOwnerViewSchema, pinnedShareSnapshotSchema, pinnedShareSourcesSchema, pinnedShareViewSchema,
-  pinnedSharePublicListSchema, type PinnedShareAccess, type PinnedShareCreate, type PinnedShareFeedbackInput, type PinnedShareOwnerView,
+  pinnedSharePublicListSchema, pinnedShareDownloadBlocked, pinnedShareGuestDecisionEnabled, pinnedShareLatestOnly,
+  type PinnedShareAccess, type PinnedShareCreate, type PinnedShareDecisionInput, type PinnedShareFeedbackInput, type PinnedShareOwnerView,
   type PinnedShareSnapshot } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { dbPool } from "../../../platform/database";
+import { supportsPinnedShareWatermark } from "./pinned-share-watermark";
 import { PinnedShareError, failShare, pinnedShareCapture, pinnedShareImages, requireShareManager, shareHash, tokenHash } from "./pinned-share-storage";
 
 async function transact<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -38,10 +41,21 @@ async function feedback(client: PoolClient, shareId: string) {
     return pinnedShareFeedbackSchema.parse({ ...parsed.data, createdAt: row.createdAt.toISOString() });
   });
 }
+async function decisions(client: PoolClient, shareId: string) {
+  const rows = (await client.query<{ content: unknown; revisionFingerprint: string; createdAt: Date; requestHash: string; id: string }>(
+    'SELECT content,"revisionFingerprint","createdAt","requestHash",id FROM studio_pinned_review_decision WHERE "shareId"=$1 ORDER BY "createdAt",id LIMIT 101', [shareId])).rows;
+  if (rows.length > 100) return failShare("unavailable");
+  return rows.map((row) => {
+    const parsed = pinnedShareDecisionInputSchema.safeParse(row.content);
+    if (!parsed.success || parsed.data.id !== row.id || shareHash(parsed.data) !== row.requestHash) return failShare("unavailable");
+    return pinnedShareDecisionSchema.parse({ ...parsed.data, revisionFingerprint: row.revisionFingerprint, createdAt: row.createdAt.toISOString() });
+  });
+}
 async function ownerView(client: PoolClient, row: Row): Promise<PinnedShareOwnerView> {
   const snapshot = readSnapshot(row);
   return pinnedShareOwnerViewSchema.parse({ id: row.id, input: snapshot.input, createdAt: snapshot.createdAt,
-    expiresAt: snapshot.expiresAt, revokedAt: row.revokedAt?.toISOString() ?? null, feedback: await feedback(client, row.id) });
+    expiresAt: snapshot.expiresAt, revokedAt: row.revokedAt?.toISOString() ?? null, feedback: await feedback(client, row.id),
+    decisions: await decisions(client, row.id) });
 }
 async function accessShare(client: PoolClient, raw: PinnedShareAccess, write = false) {
   const access = pinnedShareAccessSchema.parse(raw);
@@ -59,6 +73,17 @@ async function accessShare(client: PoolClient, raw: PinnedShareAccess, write = f
   if ("publicId" in access && snapshot.input.purpose !== "showcase") return failShare("not-found");
   const capture = await pinnedShareCapture(client, snapshot.input.subject);
   if (snapshot.input.purpose === "showcase" && (!capture.approvalDigest || capture.approvalDigest !== snapshot.approvalDigest)) return failShare("revoked");
+  if (pinnedShareLatestOnly(snapshot.input)) {
+    // 최신 버전만 노출하는 링크는 같은 검토의 새 공유가 생기면 영구히 닫힌다.
+    // 새 공유가 회수·만료돼도 옛 링크가 되살아나지 않는다.
+    // 이전 버전이 게스트 화면에 남지 않게 서버에서 거절한다.
+    const newer = (await client.query<{ id: string }>(
+      `SELECT id FROM studio_pinned_review_share
+       WHERE "workId"=$1 AND "reviewId"=$2 AND id<>$3 AND "createdAt">$4
+       LIMIT 1`,
+      [row.workId, row.reviewId, row.id, row.createdAt])).rows[0];
+    if (newer) return failShare("superseded");
+  }
   return { row, snapshot, capture };
 }
 @Injectable()
@@ -90,6 +115,9 @@ export class PinnedReviewShareRepository {
       const capture = await pinnedShareCapture(client, input.subject);
       if (input.purpose === "showcase" && !capture.approvalDigest) return failShare("invalid-source");
       const { pages } = await pinnedShareImages(client, input.subject, capture, input.pageOrdinals);
+      if ((input.watermark || pinnedShareDownloadBlocked(input)) && pages.some((page) => !supportsPinnedShareWatermark(page))) {
+        return failShare("protected-preview-unsupported");
+      }
       const createdAt = new Date(), expiresAt = new Date(createdAt.getTime() + input.expiresInHours * 3600_000);
       const snapshot = pinnedShareSnapshotSchema.parse({ contract: "studio-pinned-review-share-v1", input, pages, createdBy: actor,
         managerDigest, createdAt: createdAt.toISOString(), expiresAt: expiresAt.toISOString(), approvalDigest: input.purpose === "showcase" ? capture.approvalDigest : null });
@@ -133,10 +161,15 @@ export class PinnedReviewShareRepository {
     return transact(async (client) => {
       const { row, snapshot } = await accessShare(client, access);
       return pinnedShareViewSchema.parse({ id: row.id, title: snapshot.input.title, instructions: snapshot.input.instructions,
-        purpose: snapshot.input.purpose, role: snapshot.input.role, watermark: snapshot.input.watermark, rightsStatement: snapshot.input.rightsStatement,
+        purpose: snapshot.input.purpose, role: snapshot.input.role, watermark: snapshot.input.watermark,
+        ...(pinnedShareDownloadBlocked(snapshot.input) ? { downloadPolicy: "blocked" } : {}),
+        guestDecision: pinnedShareGuestDecisionEnabled(snapshot.input) ? "approve-or-request-changes" : "none",
+        versionPolicy: pinnedShareLatestOnly(snapshot.input) ? "latest-only" : "pinned",
+        rightsStatement: snapshot.input.rightsStatement,
         revisionFingerprint: snapshot.input.subject.rootGraphHash, expiresAt: snapshot.expiresAt,
         leaseExpiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 15_000)).toISOString(),
-        pages: snapshot.pages, feedback: snapshot.input.purpose === "showcase" ? [] : await feedback(client, row.id) });
+        pages: snapshot.pages, feedback: [], // 게스트에게는 다른 검수자의 의견을 노출하지 않는다. 소유자 화면에서만 본다.
+        decisions: snapshot.input.purpose === "showcase" ? [] : (await decisions(client, row.id)).map((d) => ({ ...d, reviewerName: "외부 검수자" })) });
     });
   }
   image(access: PinnedShareAccess, ordinal: number) {
@@ -146,7 +179,8 @@ export class PinnedReviewShareRepository {
       if (!expected) return failShare("forbidden");
       const { pages, objects } = await pinnedShareImages(client, snapshot.input.subject, capture, [ordinal]);
       if (canonicalJson(pages[0]) !== canonicalJson(expected)) return failShare("unavailable");
-      return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime() };
+      return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime(),
+        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input), watermark: snapshot.input.watermark };
     });
   }
   comment(access: PinnedShareAccess, raw: PinnedShareFeedbackInput) {
@@ -165,6 +199,25 @@ export class PinnedReviewShareRepository {
       const createdAt = new Date();
       await client.query('INSERT INTO studio_pinned_review_feedback ("shareId",id,"requestHash",content,"createdAt") VALUES ($1,$2,$3,$4::jsonb,$5)', [row.id, input.id, shareHash(input), JSON.stringify(input), createdAt]);
       return pinnedShareFeedbackSchema.parse({ ...input, createdAt: createdAt.toISOString() });
+    });
+  }
+  decision(access: PinnedShareAccess, raw: PinnedShareDecisionInput) {
+    const input = pinnedShareDecisionInputSchema.parse(raw);
+    return transact(async (client) => {
+      const { row, snapshot } = await accessShare(client, access, true);
+      if (!pinnedShareGuestDecisionEnabled(snapshot.input) || snapshot.input.role !== "commenter") return failShare("forbidden");
+      const previous = (await client.query<{ content: unknown; requestHash: string; revisionFingerprint: string; createdAt: Date }>('SELECT content,"requestHash","revisionFingerprint","createdAt" FROM studio_pinned_review_decision WHERE "shareId"=$1 AND id=$2', [row.id, input.id])).rows[0];
+      if (previous) {
+        if (previous.requestHash !== shareHash(input) || canonicalJson(previous.content) !== canonicalJson(input)) return failShare("conflict");
+        return pinnedShareDecisionSchema.parse({ ...input, revisionFingerprint: previous.revisionFingerprint, createdAt: previous.createdAt.toISOString() });
+      }
+      const count = (await client.query<{ total: string; recent: string }>(`SELECT COUNT(*)::text AS total,
+        COUNT(*) FILTER (WHERE "createdAt">=statement_timestamp()-interval '1 minute')::text AS recent FROM studio_pinned_review_decision WHERE "shareId"=$1`, [row.id])).rows[0]!;
+      if (Number(count.total) >= 100 || Number(count.recent) >= 10) return failShare("quota");
+      const createdAt = new Date();
+      const revisionFingerprint = snapshot.input.subject.rootGraphHash;
+      await client.query('INSERT INTO studio_pinned_review_decision ("shareId",id,"requestHash",content,"revisionFingerprint","createdAt") VALUES ($1,$2,$3,$4::jsonb,$5,$6)', [row.id, input.id, shareHash(input), JSON.stringify(input), revisionFingerprint, createdAt]);
+      return pinnedShareDecisionSchema.parse({ ...input, revisionFingerprint, createdAt: createdAt.toISOString() });
     });
   }
   async publicList(cursor: string | null) {

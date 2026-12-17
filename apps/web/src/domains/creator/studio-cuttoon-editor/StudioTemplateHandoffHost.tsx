@@ -173,7 +173,7 @@ export function StudioTemplateHandoffHost() {
           </p>
           <p className="mt-1 text-sm font-semibold text-fg">{appliedTitle}</p>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            새 문서에 기본 구조와 편집 가능한 항목을 준비했어요. 이미지와 외부 소재는 쓰기 전에 권리를 다시 확인해 주세요.
+            새 문서에 템플릿 구조 정보를 저장했어요. 페이지·컷·레이어 자동 생성은 아직 연결되지 않았어요. 이미지와 외부 소재는 쓰기 전에 권리를 다시 확인해 주세요.
           </p>
         </div>
         <button

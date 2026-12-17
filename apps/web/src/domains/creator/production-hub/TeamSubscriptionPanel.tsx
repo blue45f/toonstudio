@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getApiErrorMessage } from "@/platform/api";
 import {
   assignTeamSubscriptionTier,
@@ -18,20 +18,14 @@ import {
   type TeamSubscriptionTier,
   type TeamSubscriptionTierId,
 } from "@/domains/monetization/public/team-subscription";
+import { formatProductionSeoulDate } from "./production-format";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function formatKrw(amount: number): string {
-  return `${amount.toLocaleString("ko-KR")}원`;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "-";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
+  return `${amount.toLocaleString(getCurrentUiLocale())}${translateBilingualPair("TeamSubscriptionPanel", "원", " KRW")}`;
 }
 
 function formatLimit(value: number | null, unit: string): string {
@@ -187,20 +181,20 @@ export function TeamSubscriptionPanel({ organizationId, myRole }: { organization
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-sm text-fg-2">{bt("좌석", "Seats")}</dt>
               <dd className="mt-1 text-lg font-bold">
-                {status.seatCount === null ? "-" : bt(`구독 ${status.seatCount}개`, `${status.seatCount} subscribed`)}
+                {status.seatCount === null ? "-" : formatI18nTemplate(bt("구독 {v0}개", "{v0} subscribed"), { v0: status.seatCount })}
                 {status.seatCap === null ? "" : ` / ${bt("상한", "cap")} ${status.seatCap}${bt("개", "")}`}
               </dd>
             </div>
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-sm text-fg-2">{bt("다음 정산일", "Next billing date")}</dt>
-              <dd className="mt-1 text-lg font-bold">{formatDate(status.nextBillingAt)}</dd>
-              <dd className="mt-1 text-xs text-fg-3">{bt("마지막 청구", "Last charge")}: {formatDate(status.lastChargeAt)}</dd>
+              <dd className="mt-1 text-lg font-bold">{formatProductionSeoulDate(status.nextBillingAt)}</dd>
+              <dd className="mt-1 text-xs text-fg-3">{bt("마지막 청구", "Last charge")}: {formatProductionSeoulDate(status.lastChargeAt)}</dd>
             </div>
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-sm text-fg-2">{bt("연체", "Failed attempts")}</dt>
               <dd className="mt-1 text-lg font-bold">{status.failedAttempts}{bt("회", " attempts")}</dd>
-              <dd className="mt-1 text-xs text-fg-3">{bt("다음 재시도", "Next retry")}: {formatDate(status.nextRetryAt)}</dd>
-              {status.cancelledAt && <dd className="mt-1 text-xs text-danger">{bt("해지일", "Cancelled")}: {formatDate(status.cancelledAt)}</dd>}
+              <dd className="mt-1 text-xs text-fg-3">{bt("다음 재시도", "Next retry")}: {formatProductionSeoulDate(status.nextRetryAt)}</dd>
+              {status.cancelledAt && <dd className="mt-1 text-xs text-danger">{bt("해지일", "Cancelled")}: {formatProductionSeoulDate(status.cancelledAt)}</dd>}
             </div>
           </dl>
         </section>
@@ -297,7 +291,7 @@ export function TeamSubscriptionPanel({ organizationId, myRole }: { organization
                   <span className="font-bold">{formatKrw(charge.amount)}</span>
                   <span className="rounded-full border px-2 py-0.5 text-xs font-bold">{charge.status}</span>
                   <span className="text-xs text-fg-3">{charge.method}</span>
-                  <span className="text-xs text-fg-3">{formatDate(charge.approvedAt)}</span>
+                  <span className="text-xs text-fg-3">{formatProductionSeoulDate(charge.approvedAt)}</span>
                   <span className="text-xs text-fg-3">{charge.orderId}</span>
                 </li>
               ))}

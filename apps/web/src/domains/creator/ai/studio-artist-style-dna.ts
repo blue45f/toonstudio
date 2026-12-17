@@ -1,9 +1,9 @@
 /**
  * studio-artist-style-dna.ts
  *
- * 웹툰 작가 그림체별 모델(Style LoRA / 화풍 프로필)의 DNA 특성 추출, 멀티 화풍 블렌딩,
- * 스토리보드 전 컷 화풍 일관성 감사, 그리고 외부 BYOK 키가 없을 때도 즉시 동작하는
- * 기본 내장 화풍 프리뷰 합성 엔진.
+ * 화풍 바인딩(fal에서 학습한 LoRA 또는 내장 화풍 프롬프트 프리셋)에서 화풍 프롬프트 특성을 뽑고, 두 화풍을
+ * 프롬프트 가중치로 섞고, 스토리보드 전 컷 프롬프트에 트리거 워드가 들어갔는지 점검한다. 모델을 부르거나
+ * 이미지를 만들지 않는 순수 규칙 모듈이다(REA 12에서 키 없는 로컬 미리보기 그림 합성을 걷어 냈다).
  */
 
 import type {
@@ -23,7 +23,7 @@ import {
 export const BUILTIN_ARTIST_STYLE_PRESETS: readonly StoryboardArtistStyleBinding[] = Object.freeze([
   {
     modelId: "preset-k-romance-fine",
-    artistLabel: "K-로맨스 섬세 세필 모델",
+    artistLabel: "K-로맨스 섬세 세필 프리셋",
     triggerWord: "k_romance_fine_style",
     lineWeight: "fine",
     shadingMode: "soft-gradient",
@@ -31,7 +31,7 @@ export const BUILTIN_ARTIST_STYLE_PRESETS: readonly StoryboardArtistStyleBinding
   },
   {
     modelId: "preset-k-action-ink",
-    artistLabel: "K-액션 강렬 먹선 모델",
+    artistLabel: "K-액션 강렬 먹선 프리셋",
     triggerWord: "k_action_ink_style",
     lineWeight: "bold",
     shadingMode: "cel",
@@ -39,7 +39,7 @@ export const BUILTIN_ARTIST_STYLE_PRESETS: readonly StoryboardArtistStyleBinding
   },
   {
     modelId: "preset-k-fantasy-cel",
-    artistLabel: "K-판타지 하이엔드 셀 모델",
+    artistLabel: "K-판타지 하이엔드 셀 프리셋",
     triggerWord: "k_fantasy_cel_style",
     lineWeight: "balanced",
     shadingMode: "painterly",
@@ -47,13 +47,37 @@ export const BUILTIN_ARTIST_STYLE_PRESETS: readonly StoryboardArtistStyleBinding
   },
   {
     modelId: "preset-k-noir-thriller",
-    artistLabel: "K-스릴러 느와르 해칭 모델",
+    artistLabel: "K-스릴러 느와르 해칭 프리셋",
     triggerWord: "k_noir_hatch_style",
     lineWeight: "brush",
     shadingMode: "hatching",
     paletteMood: "noir",
   },
 ]);
+
+/**
+ * 내장 프리셋의 표시 문구(i18n 키·한국어 기본 문구). 프리셋은 학습한 모델이 아니라 화풍 프롬프트 묶음이라 화면에는
+ * "프리셋"으로 보인다. 사전은 ai/studio-lora-style-i18n이 등록하고, 이 표를 그리는 콘티 디렉터가 그 모듈을 싣는다.
+ */
+export const BUILTIN_ARTIST_STYLE_PRESET_LABELS: Readonly<Record<string, readonly [key: string, ko: string]>> = Object.freeze({
+  "preset-k-romance-fine": ["studio.loraStyle.preset.romanceFine", "K-로맨스 섬세 세필 프리셋"],
+  "preset-k-action-ink": ["studio.loraStyle.preset.actionInk", "K-액션 강렬 먹선 프리셋"],
+  "preset-k-fantasy-cel": ["studio.loraStyle.preset.fantasyCel", "K-판타지 하이엔드 셀 프리셋"],
+  "preset-k-noir-thriller": ["studio.loraStyle.preset.noirHatching", "K-스릴러 느와르 해칭 프리셋"],
+});
+
+/** 이름 없이 데이터셋 점검으로 만든 화풍 바인딩의 기본 이름(사전 키·ko 기본 문구). */
+export const DEFAULT_DATASET_ARTIST_LABEL_COPY: readonly [key: string, ko: string] = ["studio.loraStyle.datasetDefaultLabel", "작가 커스텀 화풍"];
+
+/**
+ * 화풍 바인딩 이름의 사전 문구. 내장 프리셋과 기본 이름은 문구를 돌려줘 현재 화면 언어로 보이게 하고, 작가가 붙인
+ * 이름(학습한 LoRA·섞은 화풍 등)은 null을 돌려줘 그대로 보이게 한다.
+ */
+export function artistStyleLabelCopy(style: Pick<StoryboardArtistStyleBinding, "modelId" | "artistLabel">): readonly [key: string, ko: string] | null {
+  const preset = BUILTIN_ARTIST_STYLE_PRESET_LABELS[style.modelId ?? ""];
+  if (preset) return preset;
+  return style.artistLabel === DEFAULT_DATASET_ARTIST_LABEL_COPY[1] ? DEFAULT_DATASET_ARTIST_LABEL_COPY : null;
+}
 
 export interface ArtistStyleDnaPresetDescriptor {
   readonly id: string;
@@ -237,7 +261,7 @@ export function buildArtistStyleDnaProfile(
     positiveStylePrompt,
     stylePreservationNegativePrompt,
     genreCompatibility: Object.freeze(genreCompatibility),
-    summaryKo: `${STUDIO_ARTIST_LINE_WEIGHT_LABELS[lineWeight]} · ${STUDIO_ARTIST_SHADING_MODE_LABELS[shadingMode]} · ${STUDIO_ARTIST_PALETTE_MOOD_LABELS[paletteMood]} (권장 가중치 ${recommendedLoraScale})`,
+    summaryKo: `${STUDIO_ARTIST_LINE_WEIGHT_LABELS[lineWeight]} · ${STUDIO_ARTIST_SHADING_MODE_LABELS[shadingMode]} · ${STUDIO_ARTIST_PALETTE_MOOD_LABELS[paletteMood]}`,
   });
 }
 
@@ -249,8 +273,8 @@ export interface BlendArtistStyleOptions {
 }
 
 /**
- * 두 개의 작가 그림체 모델(예: 선화 작가 모델 + 채색/배경 모델)을 가중치 기반으로 블렌딩해
- * 단일 `StoryboardArtistStyleBinding`으로 합성한다.
+ * 두 화풍 바인딩(예: 선화 쪽 화풍 + 채색·배경 쪽 화풍)을 트리거 워드 가중치로 섞어 하나의
+ * `StoryboardArtistStyleBinding`으로 묶는다. 프롬프트 표기만 섞을 뿐 모델 가중치를 합치지는 않는다.
  */
 export function blendArtistStyleModels(
   primary: StoryboardArtistStyleBinding,
@@ -299,7 +323,7 @@ export function auditStoryboardStyleConsistency(
       genreMatchScore: 75,
       warnings: style
         ? []
-        : ["연결된 작가 그림체 모델이 없어 기본 웹툰 화풍으로만 연출됐어요. 화풍 모델을 연결하면 컷 간 선화·채색 일관성이 높아져요."],
+        : ["연결된 화풍이 없어 기본 웹툰 연출 프롬프트만 썼어요. 화풍을 연결하면 컷마다 같은 화풍 프롬프트가 들어가요."],
       cutRecommendations: [],
       dnaProfile: style ? buildArtistStyleDnaProfile(style) : null,
     });
@@ -353,64 +377,6 @@ export function auditStoryboardStyleConsistency(
   });
 }
 
-/**
- * 외부 fal.ai BYOK 키가 없을 때도 작가의 화풍 프로필(`lineWeight`, `shadingMode`, `paletteMood`)과
- * 장면 프롬프트를 바탕으로 캔버스에 즉시 삽입 가능한 고해상도 스타일 프리뷰 SVG Data URL을 결정적으로 합성한다.
- */
-export function synthesizeLocalStyleModelPreviewDataUrl(options: {
-  readonly artistLabel: string;
-  readonly triggerWord: string;
-  readonly prompt: string;
-  readonly lineWeight?: StudioArtistLineWeight;
-  readonly shadingMode?: StudioArtistShadingMode;
-  readonly paletteMood?: StudioArtistPaletteMood;
-  readonly width?: number;
-  readonly height?: number;
-}): { readonly dataUrl: string; readonly width: number; readonly height: number } {
-  const width = options.width ?? 832;
-  const height = options.height ?? 1216;
-  const mood = options.paletteMood ?? "vibrant";
-  const line = options.lineWeight ?? "balanced";
-
-  const bgGradient =
-    mood === "noir"
-      ? ["#0f172a", "#1e1b4b"]
-      : mood === "monochrome"
-        ? ["#18181b", "#52525b"]
-        : mood === "pastel"
-          ? ["#fdf2f8", "#e0e7ff"]
-          : ["#1e1b4b", "#312e81"];
-  const fgStroke = mood === "pastel" ? "#1e293b" : "#f8fafc";
-  const accentStroke = mood === "noir" ? "#38bdf8" : mood === "pastel" ? "#ec4899" : "#a855f7";
-  const strokeWidth = line === "bold" ? 6 : line === "brush" ? 5 : line === "fine" ? 2 : 3.5;
-
-  const safeLabel = options.artistLabel.replace(/[<>&"']/gu, "").slice(0, 28);
-  const safePrompt = options.prompt.replace(/[<>&"']/gu, "").slice(0, 44);
-  const safeTrigger = options.triggerWord.replace(/[<>&"']/gu, "").slice(0, 24);
-
-  const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bgGradient[0]}"/><stop offset="100%" stop-color="${bgGradient[1]}"/></linearGradient></defs>`,
-    `<rect width="${width}" height="${height}" fill="url(#bg)"/>`,
-    `<line x1="60" y1="${Math.round(height * 0.68)}" x2="${width - 60}" y2="${Math.round(height * 0.42)}" stroke="${accentStroke}" stroke-width="${strokeWidth}" stroke-opacity="0.55"/>`,
-    `<circle cx="${Math.round(width * 0.5)}" cy="${Math.round(height * 0.44)}" r="150" fill="none" stroke="${fgStroke}" stroke-width="${strokeWidth}"/>`,
-    `<rect x="72" y="88" width="${width - 144}" height="150" rx="22" fill="none" stroke="${fgStroke}" stroke-width="2" stroke-dasharray="10 6" stroke-opacity="0.65"/>`,
-    `<text x="104" y="148" fill="${fgStroke}" font-family="sans-serif" font-size="26" font-weight="bold">[${safeLabel}] (${safeTrigger})</text>`,
-    `<text x="104" y="196" fill="${fgStroke}" font-family="sans-serif" font-size="22" opacity="0.88">${safePrompt}</text>`,
-    `</svg>`,
-  ].join("");
-
-  const encoded = globalThis.btoa(
-    Array.from(new TextEncoder().encode(svg), (byte) => String.fromCharCode(byte)).join(""),
-  );
-
-  return Object.freeze({
-    dataUrl: `data:image/svg+xml;base64,${encoded}`,
-    width,
-    height,
-  });
-}
-
 export type ArtistTrainingSampleShotType =
   | "close-up"
   | "bust"
@@ -442,6 +408,18 @@ export interface ArtistDatasetShotCoverage {
   readonly diversityRatio: number;
 }
 
+/** 데이터셋 점검 안내의 종류. 화면은 ARTIST_DATASET_COACHING_TIP_COPY의 문구를 현재 언어로 보인다. */
+export type ArtistDatasetCoachingTipId = "fewSamples" | "addFullBody" | "addCloseUp" | "raiseResolution" | "checklistDone";
+
+/** 데이터셋 점검 안내 문구(사전 키·ko 기본 문구). fewSamples의 {count}는 report.sampleCount로 채운다. */
+export const ARTIST_DATASET_COACHING_TIP_COPY: Readonly<Record<ArtistDatasetCoachingTipId, readonly [key: string, ko: string]>> = Object.freeze({
+  fewSamples: ["studio.loraStyle.datasetTip.fewSamples", "현재 학습 샘플이 {count}장이에요. 표정 클로즈업·반신·전신 원고를 4~8장 이상 모으면 작가 고유의 필압과 눈매를 학습할 자료가 넉넉해져요."],
+  addFullBody: ["studio.loraStyle.datasetTip.addFullBody", "전신(full-body) 샘플을 1장 이상 넣으면 롱샷·액션 컷에 쓸 캐릭터 등신대와 체형을 학습할 자료가 생겨요."],
+  addCloseUp: ["studio.loraStyle.datasetTip.addCloseUp", "얼굴 클로즈업(close-up) 샘플을 넣으면 감정 연기 컷에 쓸 눈동자 하이라이트와 속눈썹 선화를 학습할 자료가 생겨요."],
+  raiseResolution: ["studio.loraStyle.datasetTip.raiseResolution", "일부 샘플의 짧은 변이 768px보다 작아요. 고해상도 원고에서 잘라 낸 이미지를 쓰면 가는 선화 디테일이 덜 뭉개져요."],
+  checklistDone: ["studio.loraStyle.datasetTip.checklistDone", "해상도와 샷 구성 점검 항목을 모두 채웠어요. 이 점검은 이미지 크기와 샷 정보만 보며, 실제 화풍 재현은 fal 학습을 마친 뒤 생성 결과로 확인해요."],
+});
+
 export interface ArtistDatasetAnalysisReport {
   readonly sampleCount: number;
   readonly readinessScore: number;
@@ -455,17 +433,18 @@ export interface ArtistDatasetAnalysisReport {
     readonly sampleId: string;
     readonly caption: string;
   }[];
-  readonly coachingTips: readonly string[];
+  /** 점검 안내(앞에서부터 중요한 순). 항목을 모두 채우면 checklistDone 하나만 남는다. */
+  readonly coachingTipIds: readonly ArtistDatasetCoachingTipId[];
   readonly synthesizedStyleBinding: StoryboardArtistStyleBinding;
   readonly dnaProfile: ArtistStyleDnaProfile;
 }
 
 /**
- * 웹툰 작가가 학습 데이터로 제공한 원고/일러스트 샘플 목록을 정밀 분석해
- * 1) 선화·명암·색감 화풍 DNA(`inferredTraits`)를 자동 추출하고,
- * 2) 샷 다양성(클로즈업·바스트·전신·액션·배경)과 해상도 적합도를 평가해 `readinessScore`(0..100)를 산출하며,
- * 3) 각 샘플별 LoRA 학습용 트리거 워드 캡션(`autoCaptions`)과 즉시 스토리보드에 바인딩 가능한
- *    `synthesizedStyleBinding` 및 `dnaProfile`을 생성한다.
+ * 학습 데이터 후보 샘플의 메타데이터(선 밀도·명암 대비·채도·샷 종류·크기)를 점검해
+ * 1) 평균값으로 선화·명암·색감 특성(`inferredTraits`)을 고르고,
+ * 2) 샷 다양성(클로즈업·바스트·전신·액션·배경)과 해상도로 준비 점수(`readinessScore`, 0..100)를 내며,
+ * 3) 샘플별 학습 캡션 예시(`autoCaptions`)와 화풍 프롬프트 바인딩(`synthesizedStyleBinding`, `dnaProfile`)을 만든다.
+ * 픽셀을 분석하거나 모델을 학습하지 않는다. 실제 학습은 fal 키를 등록한 LoRA 학습 패널에서 한다.
  */
 export function analyzeArtistDatasetSamples(
   samples: readonly ArtistStyleTrainingSample[],
@@ -475,7 +454,7 @@ export function analyzeArtistDatasetSamples(
     readonly modelId?: string;
   } = {},
 ): ArtistDatasetAnalysisReport {
-  const artistLabel = options.artistLabel?.trim() || "작가 커스텀 화풍 모델";
+  const artistLabel = options.artistLabel?.trim() || DEFAULT_DATASET_ARTIST_LABEL_COPY[1];
   const triggerWord =
     options.triggerWord?.trim() ||
     `artist_${artistLabel.replace(/[^a-zA-Z0-9가-힣]/gu, "_").slice(0, 16)}_style`;
@@ -538,32 +517,12 @@ export function analyzeArtistDatasetSamples(
   const resScore = Math.round(highResRatio * 20);
   const readinessScore = count === 0 ? 0 : Math.min(100, Math.max(25, countScore + diversityScore + resScore));
 
-  const coachingTips: string[] = [];
-  if (count < 4) {
-    coachingTips.push(
-      `현재 학습 샘플이 ${count}장이에요. 표정 클로즈업, 반신, 전신 원고를 최소 4~8장 제공하면 작가 고유 필압과 눈매 특징이 훨씬 정교하게 학습돼요.`,
-    );
-  }
-  if (!hasFullBody) {
-    coachingTips.push(
-      "전신(full-body) 비율 샘플을 1장 이상 추가하면 롱샷·액션 컷에서 캐릭터 등신대와 체형 일관성이 크게 향상돼요.",
-    );
-  }
-  if (!hasCloseUp) {
-    coachingTips.push(
-      "얼굴 클로즈업(close-up) 샘플을 추가하면 감정 연기 컷에서 작가 특유의 눈동자 하이라이트와 속눈썹 선화가 선명하게 보존돼요.",
-    );
-  }
-  if (highResRatio < 1 && count > 0) {
-    coachingTips.push(
-      "일부 샘플의 단변 해상도가 768px 미만이에요. 고해상도 원고 클롭본을 사용하면 세필 선화 디테일 손실을 막을 수 있어요.",
-    );
-  }
-  if (coachingTips.length === 0) {
-    coachingTips.push(
-      "학습 데이터셋의 해상도, 샷 다양성, 화풍 밀도가 모두 최상급이에요. 즉시 작가 전용 그림체 모델을 생성해 전 회차 스토리보드에 연결할 수 있어요.",
-    );
-  }
+  const coachingTipIds: ArtistDatasetCoachingTipId[] = [];
+  if (count < 4) coachingTipIds.push("fewSamples");
+  if (!hasFullBody) coachingTipIds.push("addFullBody");
+  if (!hasCloseUp) coachingTipIds.push("addCloseUp");
+  if (highResRatio < 1 && count > 0) coachingTipIds.push("raiseResolution");
+  if (coachingTipIds.length === 0) coachingTipIds.push("checklistDone");
 
   const synthesizedStyleBinding: StoryboardArtistStyleBinding = Object.freeze({
     modelId: options.modelId?.trim() || `custom-dataset-${triggerWord}`,
@@ -601,7 +560,7 @@ export function analyzeArtistDatasetSamples(
       diversityRatio,
     }),
     autoCaptions,
-    coachingTips: Object.freeze(coachingTips),
+    coachingTipIds: Object.freeze(coachingTipIds),
     synthesizedStyleBinding,
     dnaProfile,
   });

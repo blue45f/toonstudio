@@ -14,7 +14,7 @@ import {
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 import { ProductionLayerMergeBriefPerspectivesCard } from "./ProductionLayerMergeBriefPerspectivesCard";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export function ProductionLayerOwnersMergeGateSuite() {
   const bt = useBilingual("domains.creator.production.handoff.layerOwnersMergeGate");
@@ -49,10 +49,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
         <ProductionPill tone={summary.protectedBranchReady ? "success" : "warning"}>
           {summary.protectedBranchReady
             ? bt("최종 합본 잠금 가능", "Ready for Final Merge Lock")
-            : bt(
-                `합본 대기 (${summary.blockedRuleCount}개 파트 승인 필요)`,
-                `Waiting (${summary.blockedRuleCount} part approvals pending)`,
-              )}
+            : formatI18nTemplate(bt("합본 대기 ({v0}개 파트 승인 필요)", "Waiting ({v0} part approvals pending)"), { v0: summary.blockedRuleCount })}
         </ProductionPill>
       }
     >
@@ -69,10 +66,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
           <p className="text-fg-3">{bt("연결된 공용 3D·브러시 소재", "Linked Shared Assets")}</p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
-            {bt(
-              `${summary.totalLinkedAssets}개 표준 소재`,
-              `${summary.totalLinkedAssets} linked assets`,
-            )}
+            {formatI18nTemplate(bt("{v0}개 표준 소재", "{v0} linked assets"), { v0: String(summary.totalLinkedAssets) })}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
@@ -80,7 +74,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
             {bt("재수정으로 초기화된 승인", "Reset Prior Approvals")}
           </p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
-            {bt(`${summary.staleDismissedTotal}건`, `${summary.staleDismissedTotal} reset`)}
+            {formatI18nTemplate(bt("{v0}건", "{v0} reset"), { v0: summary.staleDismissedTotal })}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
@@ -168,10 +162,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                     {rule.staleDismissedCount > 0 ? (
                       <span className="ml-1.5 text-xs text-warn">
                         (
-                        {bt(
-                          `Stale 무효화 ${rule.staleDismissedCount}건`,
-                          `${rule.staleDismissedCount} stale dismissed`,
-                        )}
+                        {formatI18nTemplate(bt("Stale 무효화 {v0}건", "{v0} stale dismissed"), { v0: rule.staleDismissedCount })}
                         )
                       </span>
                     ) : null}
@@ -237,7 +228,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
             {rules.map((rule) => (
               <label
                 key={rule.id}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-fg-2"
+                className="min-h-11 inline-flex cursor-pointer items-center gap-1.5 text-fg-2"
               >
                 <input
                   type="radio"
@@ -267,7 +258,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                 autoCapitalize="off"
                 spellCheck={false}
                 placeholder="rev_99f1a04"
-                className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg"
+                className="min-h-11 mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg"
               />
               <span id={revisionHelpId} className="mt-0.5 block text-xs text-fg-3">
                 {bt(

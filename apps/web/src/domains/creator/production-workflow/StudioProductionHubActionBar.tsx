@@ -45,7 +45,7 @@ export function StudioProductionHubActionBar(props: {
         }
         className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-accent/60 hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
       >
-        제작 허브 표면 CSV
+        연재 관리 표면 CSV
       </button>
     </div>
   );

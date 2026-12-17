@@ -31,13 +31,6 @@ import type { Request, Response } from "express";
 
 type QueryMap = Record<string, string | string[] | undefined>;
 
-interface TitleQuery {
-  ids?: string;
-  q?: string;
-  limit?: string | number;
-  sort?: string;
-}
-
 interface ReviewLikePostPayload {
   picked?: unknown;
   seedId?: unknown;
@@ -62,20 +55,6 @@ interface SearchQuery {
   yearMax?: string;
   freeOnly?: string;
   adaptedOnly?: string;
-}
-
-interface KmasBookAndWebtoonQuery {
-  title?: string;
-  isbn?: string;
-  listSeCd?: string;
-  pictrWritrNm?: string;
-  sntncWritrNm?: string;
-  pltfomCdNm?: string;
-  plscmpnIdNm?: string;
-  startDate?: string;
-  endDate?: string;
-  pageNo?: string;
-  viewItemCnt?: string;
 }
 
 @Controller()
@@ -255,8 +234,10 @@ export class CatalogController {
 
   @Get("/search")
   @Header("Cache-Control", "no-store, max-age=0")
-  async getSearch(@Query() query: SearchQuery) {
-    return this.catalogService.getSearchData(query);
+  async getSearch(@Query() query: QueryMap) {
+    // ?ids[]=x 같은 배열·객체 쿼리가 문자열 자리로 흘러 500이 되지 않게
+    // 다른 목록 경로와 같은 정규화를 거친다.
+    return this.catalogService.getSearchData(normalizeQueryMap(query));
   }
 
   // Large saved collections are submitted in the body instead of leaking into URLs.
@@ -276,8 +257,8 @@ export class CatalogController {
 
   @Get("/kmas/book-webtoons")
   @Header("Cache-Control", "no-store, max-age=0")
-  async getKmasBookAndWebtoons(@Query() query: KmasBookAndWebtoonQuery) {
-    return this.catalogService.getKmasBookAndWebtoonData(query);
+  async getKmasBookAndWebtoons(@Query() query: QueryMap) {
+    return this.catalogService.getKmasBookAndWebtoonData(normalizeQueryMap(query));
   }
 
   @Post("/kmas/merge-on-access")
@@ -303,8 +284,8 @@ export class CatalogController {
 
   @Get("/titles")
   @Header("Cache-Control", "no-store, max-age=0")
-  async listTitles(@Query() query: TitleQuery) {
-    return this.catalogService.getTitles(query);
+  async listTitles(@Query() query: QueryMap) {
+    return this.catalogService.getTitles(normalizeQueryMap(query));
   }
 
   @Get("/titles/:id")
@@ -347,10 +328,20 @@ export class CatalogController {
 
     // 쿼리의 줄바꿈은 URL 파서가 걷어내 검증은 통과하므로, 원본 문자열 대신 검증·정규화된 목적지를
     // 남기고 헤더 값도 한 줄로 정화한다(가짜 로그 줄 삽입 방지).
-    const referrer = sanitizeLogValue(req.headers["referer"] || "direct");
-    const userAgent = sanitizeLogValue(req.headers["user-agent"] || "unknown");
+    // 로그에는 호스트만 남긴다. 경로 조각에도 작품·사용자 식별자가 실릴 수 있고,
+    // 원본 User-Agent는 기기 지문 재료라 대략적인 기기 종류로 줄인다.
+    const hostForLog = (value: string): string => {
+      try {
+        return new URL(value).hostname;
+      } catch {
+        return "direct";
+      }
+    };
+    const referrerHost = sanitizeLogValue(hostForLog(req.headers["referer"] || ""));
+    const rawUserAgent = req.headers["user-agent"] || "";
+    const deviceClass = /mobile|android|iphone|ipad/iu.test(rawUserAgent) ? "mobile" : "desktop";
     const timestamp = new Date().toISOString();
-    console.log(`[Affiliate Click] platform=${platformId} timestamp=${timestamp} to=${sanitizeLogValue(destination)} referrer=${referrer} ua=${userAgent}`);
+    console.log(`[Affiliate Click] platform=${sanitizeLogValue(platformId)} timestamp=${timestamp} toHost=${sanitizeLogValue(hostForLog(destination))} referrerHost=${referrerHost} device=${deviceClass}`);
 
     const finalUrl = buildAffiliateUrl(platformId, destination);
     res.redirect(302, finalUrl);

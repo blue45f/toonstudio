@@ -19,8 +19,6 @@ import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SceneHead } from "@/shared/components/scene/SceneHead";
-import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -30,7 +28,6 @@ import { creatorHomeLocale } from "./creator-home-content";
 import { IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT, IR_DECK_STATUS, IR_DECK_UPDATED_AT } from "./ir-pitch-data";
 import { ProductTourPlayer } from "./ProductTourPlayer";
 import { ProductTourAdditions } from "./ProductTourAdditions";
-import "./public/intro-panels.css";
 import { ProductTourMadeNote } from "./ProductTourMadeNote";
 import { ProductTourTechLinks } from "./ProductTourTechLinks";
 import { RouteConditionBadges } from "./RouteConditionBadges";
@@ -164,36 +161,41 @@ export function ProductTourPage() {
   return (
     <div className="mk-page product-tour" lang={locale}>
       <div className="mk-shell pt-4">
-        <SceneHead
-          scene="cinema"
-          title={bi("둘러보기", "Tour")}
-          titleId="product-tour-title"
-          corner={<SiteContextualSubNav />}
-          action={{ label: bi("재생", "Play"), icon: CirclePlay, onSelect: () => watchScene(heroStart)({ preventDefault() {} } as unknown as MouseEvent<HTMLAnchorElement>) }}
-          more={[{ label: copy.start, to: "/create", icon: ArrowRight }] satisfies MoreItem[]}
-          moreLabel={bi("더보기", "More")}
-        />
+        <SiteContextualSubNav pathnameOverride="/product-tour" />
       </div>
+      <header className="mk-shell product-tour__hero">
+        <div className="product-tour__hero-copy">
+          <h1 className="mk-title">{copy.title[0]} <em>{copy.title[1]}</em></h1>
+          <p className="mk-lead">{copy.intro}</p>
+          <div className="mk-actions">
+            <a className="mk-button mk-button--primary min-h-11" href="#product-tour-video" onClick={watchScene(heroStart)}><CirclePlay size={18} aria-hidden="true" />{copy.watch}</a>
+            <Link className="mk-button min-h-11" href="/create">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <button
+              type="button"
+              data-testid="product-tour-copy-link"
+              onClick={() => void handleCopyTourLink()}
+              className="mk-button min-h-11"
+            >
+              {copiedLink ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("투어 주소 복사", "Copy tour link")}
+            </button>
+            <button
+              type="button"
+              data-testid="product-tour-export-csv"
+              onClick={handleExportChaptersCsv}
+              className="mk-button min-h-11"
+            >
+              <Download size={16} aria-hidden="true" />
+              {bi("챕터 목록 CSV", "Export chapters CSV")}
+            </button>
+          </div>
+          <p className="mk-body product-tour__facts">{copy.facts.join(" · ")}</p>
+        </div>
+      </header>
 
       <section className="product-tour__player-shell" aria-label={copy.watch}>
         <ProductTourPlayer key={tourStartParam} locale={locale} controllerRef={playerController} />
       </section>
-
-      <details className="mk-shell intro-more product-tour__tools">
-        <summary>{bi("투어 정보", "Tour info")}</summary>
-        <div className="intro-more__body">
-          <p className="mk-body product-tour__facts" aria-label={copy.factsLabel}>{copy.facts.join(" · ")}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="product-tour-copy-link" onClick={() => void handleCopyTourLink()} className="mk-button min-h-11">
-              {copiedLink ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-              {copiedLink ? bi("링크 복사됨", "Link copied") : bi("투어 주소 복사", "Copy tour link")}
-            </button>
-            <button type="button" data-testid="product-tour-export-csv" onClick={handleExportChaptersCsv} className="mk-button min-h-11">
-              <Download size={16} aria-hidden="true" />{bi("챕터 목록 CSV", "Export chapters CSV")}
-            </button>
-          </div>
-        </div>
-      </details>
 
       <section className="mk-shell product-tour__more" aria-labelledby="product-tour-features-title">
         <div className="product-tour__more-head">
@@ -249,7 +251,7 @@ export function ProductTourPage() {
                       {/* 실제 제품 화면 캡처만 그림으로 둔다. 개념 도해(생성형 그림)는 그리지 않고 시간만 적는다. */}
                       {chapter.visual === "capture" ? (
                         <figure data-visual={chapter.visual}>
-                          <img src={chapter.image} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
+                          <img src={chapter.image} alt={bi(`${title} 실제 제품 화면`, `${title} — actual product screen`)} width={1440} height={1000} loading="lazy" decoding="async" />
                           <figcaption>{formatProductTourTime(chapter.start)}</figcaption>
                           <span className="product-tour__visual-badge">
                             <ImageIcon size={13} aria-hidden="true" />

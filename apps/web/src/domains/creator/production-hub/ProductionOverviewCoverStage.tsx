@@ -3,7 +3,7 @@ import { Suspense, useState } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyStudioZeroBarrierUxPanel = lazyRetry(
@@ -42,7 +42,7 @@ export function ProductionOverviewCoverStage({ aggregate }: { readonly aggregate
       <div className="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
         <img
           src={coverImageUrl}
-          alt={bt(`${aggregate.title} 표지`, `${aggregate.title} cover`)}
+          alt={formatI18nTemplate(bt("{v0} 표지", "{v0} cover"), { v0: aggregate.title })}
           width={768}
           height={1024}
           fetchPriority="high"

@@ -263,12 +263,12 @@ export const CREDIT_PLAYBOOK_RECIPES: readonly CreditPlaybookRecipe[] = Object.f
       }),
       Object.freeze({
         id: "stage-bg3d-camera",
-        labelKo: "3D 배경 작업실 카메라 화각 배치",
+        labelKo: "3D 배경 카메라 화각 배치",
         detailKo: "검수 완료된 GLB 소품을 장면에 올려 웹툰 컷 앵글 캡처에 써요.",
       }),
     ]),
     routes: Object.freeze([
-      Object.freeze({ href: "/studio/bg3d", labelKo: "3D 배경 작업실 열기" }),
+      Object.freeze({ href: "/studio/bg3d", labelKo: "3D 배경 열기" }),
     ]),
   }),
   Object.freeze({

@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-export type ExtraPanelId = "overview" | "review" | "pins" | "flow";
+export type ExtraPanelId = "overview" | "review" | "pins" | "flow" | "quality";
 
 export interface ExtraPanel {
   readonly id: ExtraPanelId;

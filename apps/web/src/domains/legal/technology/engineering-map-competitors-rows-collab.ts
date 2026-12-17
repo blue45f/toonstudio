@@ -182,7 +182,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
       "배움: 직군별 작업 셀, 회차 필터, 잔여 공수, 차단, 검수, 인력 공백 지표. 다르게 한 점: 외형을 따라 하지 않고 웹툰의 열 개 직군 모델로 재구성.",
       "Learned: role work cells, episode filters, remaining effort, and blocked, review and staffing-gap indicators. Done differently: the look is not copied; the idea is rebuilt around ten webtoon roles.",
     ),
-    overlap: t("제작 허브의 직군별 작업 공간(10개 작업 셀).", "The production hub's role workspace (ten work cells)."),
+    overlap: t("연재 관리의 직군별 작업 공간(10개 작업 셀).", "The production hub's role workspace (ten work cells)."),
     evidence: ["docs/webtoon-production-role-workcells-v5.md", `${CREATOR}/production-hub/ProductionRoleWorkspace.tsx`],
   }),
   row({
@@ -198,7 +198,7 @@ export const COMPETITOR_ROWS_COLLAB: readonly EngineeringMapRow[] = [
       "배움: 직군별 대기열, 담당자와 검수자 분리, 단계 게이트, 역할·범위 기반 자동 배치. 외형 복제는 하지 않음.",
       "Learned: per-role queues, separate assignee and reviewer, stage gates, and role- and scope-based auto assignment. Its look is not copied.",
     ),
-    overlap: t("제작 허브의 직군별 작업 공간과 검수 대기열.", "The production hub's role workspace and review queues."),
+    overlap: t("연재 관리의 직군별 작업 공간과 검수 대기열.", "The production hub's role workspace and review queues."),
     evidence: ["docs/webtoon-production-role-workcells-v5.md", `${CREATOR}/production-hub/ProductionRoleWorkspace.tsx`],
   }),
   watch({

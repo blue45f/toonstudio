@@ -1019,7 +1019,7 @@ export function StudioRolePersonalizationCenter({
             <p className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-xs text-bad" role="alert">{productionError}</p>
           ) : workQueue.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs leading-5 text-fg-2">
-              {localized(locale, "현재 직무와 직접 연결된 열린 업무가 없어요. 제작 관리에서 담당자와 직무를 지정하면 여기에 표시돼요.", "No open work is directly connected to this role. Assign people and production roles to populate this queue.")}
+              {localized(locale, "현재 직무와 직접 연결된 열린 업무가 없어요. 연재 관리에서 담당자와 직무를 지정하면 여기에 표시돼요.", "No open work is directly connected to this role. Assign people and production roles to populate this queue.")}
             </p>
           ) : (
             <div className="space-y-2">

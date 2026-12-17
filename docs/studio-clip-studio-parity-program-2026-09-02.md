@@ -9,6 +9,8 @@
 
 공식 공개 자료만 기능 기준의 1차 출처로 사용한다.
 
+2026-12-17 덧붙임: 현재는 소유자 결정에 따라 제품 동작 관찰과 분석 결과도 기능 기준의 근거로 쓴다. 코드·프리셋·에셋 복제 금지는 그대로다.
+
 - 최신 릴리스 노트: https://www.clipstudio.net/en/dl/release_note/latest/
 - 전체 릴리스 노트: https://www.clipstudio.net/en/dl/release_note/
 - 공식 기능 페이지: https://www.clipstudio.net/en/functions/

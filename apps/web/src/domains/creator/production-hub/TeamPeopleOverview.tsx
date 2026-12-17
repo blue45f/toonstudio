@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { isWorkspaceManager, type TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 /**
@@ -59,19 +59,19 @@ export function TeamPeopleOverviewStrip({ items }: { items: readonly TeamWorkspa
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("참여 팀", "Teams")}</dt>
-          <dd className="mt-1 text-lg font-semibold">{bt(`${items.length}곳`, `${items.length}`)}</dd>
+          <dd className="mt-1 text-lg font-semibold">{formatI18nTemplate(bt("{v0}곳", "{v0}"), { v0: items.length })}</dd>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("전체 구성원", "Members")}</dt>
-          <dd className="mt-1 text-lg font-semibold">{bt(`${memberTotal}명`, `${memberTotal}`)}</dd>
+          <dd className="mt-1 text-lg font-semibold">{formatI18nTemplate(bt("{v0}명", "{v0}"), { v0: memberTotal })}</dd>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("대기 중 초대", "Pending invites")}</dt>
-          <dd className="mt-1 text-lg font-semibold">{bt(`${pendingTotal}건`, `${pendingTotal}`)}</dd>
+          <dd className="mt-1 text-lg font-semibold">{formatI18nTemplate(bt("{v0}건", "{v0}"), { v0: pendingTotal })}</dd>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
           <dt className="text-xs font-semibold text-fg-3">{bt("연결된 작품", "Linked projects")}</dt>
-          <dd className="mt-1 text-lg font-semibold">{bt(`${projectTotal}개`, `${projectTotal}`)}</dd>
+          <dd className="mt-1 text-lg font-semibold">{formatI18nTemplate(bt("{v0}개", "{v0}"), { v0: projectTotal })}</dd>
         </div>
       </dl>
     </section>

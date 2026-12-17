@@ -16,6 +16,7 @@ import { characterPresetInkKeysForParts } from "../presets/character-part-preset
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
+import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
 import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../sculpt-workspace/character-accessory-settings";
 import { projectCharacterShaperDocument } from "../sculpt-workspace/character-sculpt-document-projection";
 import {
@@ -358,6 +359,8 @@ export function useCharacterPlatformWorkbench(
   const uiBinding = options.documentAuthority ? documentBinding : binding;
   const authorityDocument = characterDocumentCompatibilityView(authoring.snapshot.document);
   const documentV3 = authoring.snapshot.previewDocument ?? authoring.snapshot.document;
+  // 「외곽선 색 따라가기」 펜선은 세션 외곽선 색을 따른다(바뀌면 리본 색만 제자리에서 바꾼다).
+  const { shaperMaterial } = useCharacterShaperMaterialSettings();
   const surfaceInk = useCharacterSurfaceInkRuntime({
     h,
     modelKey: modelId,
@@ -381,6 +384,7 @@ export function useCharacterPlatformWorkbench(
     authoringRedo: authoring.redo,
     authoringCanUndo: authoring.snapshot.canUndo,
     authoringCanRedo: authoring.snapshot.canRedo,
+    outline: shaperMaterial,
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });
@@ -542,7 +546,7 @@ export function useCharacterPlatformWorkbench(
       let committed: { readonly ok: boolean; readonly reason: string | null };
       const plan = inkChoice && characterPartPresetHasInk(preset) ? planCharacterPresetInkCommit({
         preset, choice: inkChoice, captureRef: h.captureRef, vrm: h.vrm, modelKey: modelId,
-        current: authoring.authority.getSnapshot().document.surfaceInk,
+        current: authoring.authority.getSnapshot().document.surfaceInk, layerId: surfaceInk.activeLayerId,
         write: (next) => {
           const current = authoring.authority.getSnapshot().document;
           const receipt = authoring.dispatch({
@@ -573,7 +577,7 @@ export function useCharacterPlatformWorkbench(
       setNotice([`${preset.name} 프리셋을 적용했어요.`, summary].filter(Boolean).join(" "));
       return true;
     },
-    [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId],
+    [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId, surfaceInk.activeLayerId],
   );
 
   const exportPresets = useCallback(

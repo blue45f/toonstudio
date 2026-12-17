@@ -39,7 +39,7 @@ import { ProductionTaskQueue } from "./ProductionTaskQueue";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const LENS_LABELS: Readonly<Record<CreatorRoleLens, { readonly ko: string; readonly en: string }>> = Object.freeze({
@@ -96,7 +96,7 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
     case "overdue":
       return {
         tone: "warning" as const,
-        title: bt(`기한이 지난 작업 ${step.count}건`, `${step.count} overdue tasks`),
+        title: formatI18nTemplate(bt("기한이 지난 작업 {v0}건", "{v0} overdue tasks"), { v0: step.count }),
         detail: bt("마감이 지난 일부터 담당자와 일정을 다시 정하세요.", "Filter overdue work on the board and adjust owners or dates."),
         action: bt("기한 지난 작업 보기", "See overdue work"),
         href: productionSurfacePath(projectId, "production", "boardFocus=overdue"),
@@ -104,7 +104,7 @@ function nextStepCopy(step: ProductionDashboardNextStep, projectId: string, bt: 
     case "review":
       return {
         tone: "accent" as const,
-        title: bt(`검수 대기 ${step.count}건`, `${step.count} waiting for review`),
+        title: formatI18nTemplate(bt("검수 대기 {v0}건", "{v0} waiting for review"), { v0: step.count }),
         detail: bt("원고 위 핀 코멘트와 역할별 승인을 확인하세요.", "Check pinned comments and role approvals."),
         action: bt("검수 열기", "Open review"),
         href: productionSurfacePath(projectId, "review"),
@@ -214,7 +214,7 @@ export function ProductionProjectDashboard({
                 <span className="text-2xl text-fg-3">%</span>
               </p>
               <p className="pb-2 text-sm tabular-nums text-fg-2">
-                {bt(`작업 ${progress.total}개 중 ${progress.completed}개 승인·완료`, `${progress.completed} of ${progress.total} tasks approved or done`)}
+                {formatI18nTemplate(bt("작업 {v0}개 중 {v1}개 승인·완료", "{v1} of {v0} task(s) approved or done"), { v0: progress.total, v1: String(progress.completed) })}
               </p>
             </div>
             <div
@@ -228,9 +228,9 @@ export function ProductionProjectDashboard({
               <div className="h-full bg-accent" style={{ width: `${progress.percent}%` }} />
             </div>
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold tabular-nums text-fg-2">
-              <li className="inline-flex items-center gap-1"><ClipboardCheck className="size-4 text-accent" aria-hidden="true" />{bt(`검수 중 ${progress.inReview}`, `${progress.inReview} in review`)}</li>
-              <li className="inline-flex items-center gap-1"><AlertTriangle className={cn("size-4", progress.blocked > 0 && "text-bad")} aria-hidden="true" />{bt(`막힘·입력 필요 ${progress.blocked}`, `${progress.blocked} blocked`)}</li>
-              <li className="inline-flex items-center gap-1"><CheckCircle2 className="size-4 text-good" aria-hidden="true" />{bt(`완료 ${progress.completed}`, `${progress.completed} done`)}</li>
+              <li className="inline-flex items-center gap-1"><ClipboardCheck className="size-4 text-accent" aria-hidden="true" />{formatI18nTemplate(bt("검수 중 {v0}", "{v0} in review"), { v0: progress.inReview })}</li>
+              <li className="inline-flex items-center gap-1"><AlertTriangle className={cn("size-4", progress.blocked > 0 && "text-bad")} aria-hidden="true" />{formatI18nTemplate(bt("막힘·입력 필요 {v0}", "{v0} blocked"), { v0: progress.blocked })}</li>
+              <li className="inline-flex items-center gap-1"><CheckCircle2 className="size-4 text-good" aria-hidden="true" />{formatI18nTemplate(bt("완료 {v0}", "{v0} done"), { v0: String(progress.completed) })}</li>
             </ul>
           </div>
           <NowCard
@@ -255,7 +255,7 @@ export function ProductionProjectDashboard({
         aside={
           <span className="text-xs text-fg-3">
             {dashboard.todoScope === "role"
-              ? bt(`${lens.ko} 관점 · 위 "내 역할"에서 바꿀 수 있어요`, `${lens.en} view · change it in "My role" above`)
+              ? formatI18nTemplate(bt("{v0} 관점 · 위 \"내 역할\"에서 바꿀 수 있어요", "{v0} view · change it in \"My role\" above"), { v0: bt(lens.ko, lens.en) })
               : bt("내가 담당하거나 검수할 작업", "Assigned to me or waiting for my review")}
           </span>
         }
@@ -297,7 +297,7 @@ export function ProductionProjectDashboard({
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-sm font-semibold text-fg group-hover:text-accent">
-                          {episode.episodeNumber ? bt(`${episode.episodeNumber}화 · ${episode.title}`, `Ep. ${episode.episodeNumber} · ${episode.title}`) : episode.title}
+                          {episode.episodeNumber ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: episode.episodeNumber, v1: episode.title }) : episode.title}
                         </span>
                         <ProductionPill tone={episodeStateTone(episode.state)}>{episodeStateLabel(episode.state, bt)}</ProductionPill>
                       </span>
@@ -308,8 +308,8 @@ export function ProductionProjectDashboard({
                         <span className="text-xs tabular-nums text-fg-3">{episode.progressPercent}%</span>
                       </span>
                       <span className="mt-1 block text-xs tabular-nums text-fg-3">
-                        {bt(`열린 작업 ${episode.openTaskCount}`, `${episode.openTaskCount} open`)}
-                        {episode.overdueCount ? <span className="text-bad"> · {bt(`기한 지남 ${episode.overdueCount}`, `${episode.overdueCount} overdue`)}</span> : null}
+                        {formatI18nTemplate(bt("열린 작업 {v0}", "{v0} open"), { v0: episode.openTaskCount })}
+                        {episode.overdueCount ? <span className="text-bad"> · {formatI18nTemplate(bt("기한 지남 {v0}", "{v0} overdue"), { v0: episode.overdueCount })}</span> : null}
                       </span>
                     </span>
                     <span className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:flex-col sm:items-end">

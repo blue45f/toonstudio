@@ -233,3 +233,129 @@ export function canonicalStudioCommentAnchorKey(value: StudioCommentAnchor): str
     anchor.y.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
   ]);
 }
+
+/**
+ * 댓글이 가리키는 원고 대상 — 어느 버전의 어느 회차·컷 지적인지 고정한다.
+ * 버전이 바뀌어도 댓글은 작성 당시 버전에 남는다. 없는 칸은 적지 않는다.
+ */
+export const StudioCommentTargetSchema = z
+  .object({
+    versionId: IdSchema.optional(),
+    episodeId: IdSchema.optional(),
+    cutId: IdSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (target) => Boolean(target.versionId || target.episodeId || target.cutId),
+    "댓글 대상은 버전·회차·컷 중 하나는 있어야 해요.",
+  );
+export type StudioCommentTarget = z.infer<typeof StudioCommentTargetSchema>;
+
+/** 내부 댓글은 팀만, 외부 댓글은 게스트 검토자까지 본다. 기본값은 내부다. */
+export const StudioCommentVisibilitySchema = z.enum(["internal", "external"]);
+export type StudioCommentVisibility = z.infer<
+  typeof StudioCommentVisibilitySchema
+>;
+export const STUDIO_COMMENT_VISIBILITY_LABELS: Readonly<
+  Record<StudioCommentVisibility, string>
+> = { internal: "내부", external: "외부" };
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/**
+ * 캔버스 드래그를 댓글 앵커로 바꾼다. 좌표는 페이지 정규화(0..1)다.
+ * 한 변이라도 최소 크기보다 작으면 영역이 아니라 시작점 핀으로 본다.
+ */
+export function studioCommentAnchorFromDrag(input: {
+  readonly pageId: string;
+  readonly start: { readonly x: number; readonly y: number };
+  readonly end: { readonly x: number; readonly y: number };
+}): Extract<StudioCommentAnchor, { type: "point" | "region" }> {
+  const round4 = (value: number) => Math.round(value * 10_000) / 10_000;
+  const x1 = round4(clamp01(input.start.x));
+  const y1 = round4(clamp01(input.start.y));
+  const x2 = round4(clamp01(input.end.x));
+  const y2 = round4(clamp01(input.end.y));
+  const width = Math.abs(x2 - x1);
+  const height = Math.abs(y2 - y1);
+  if (width < STUDIO_COMMENT_REGION_MIN_SIZE || height < STUDIO_COMMENT_REGION_MIN_SIZE) {
+    return { type: "point", pageId: input.pageId, x: x1, y: y1 };
+  }
+  return {
+    type: "region",
+    pageId: input.pageId,
+    x: Math.min(x1, x2),
+    y: Math.min(y1, y2),
+    width: round4(width),
+    height: round4(height),
+  };
+}
+
+/** 피드백 3요소 패킷(설명+영역+레퍼런스)의 레퍼런스 첨부 상한 — 스레드당 최대 4개. */
+export const STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD = 4;
+export const STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH = 120;
+export const STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH = 2_048;
+
+/**
+ * 레퍼런스 첨부 출처. url=직접 링크, upload=업로드 이미지, reference-board=회차/개인
+ * 레퍼런스 보드 항목, compare-pool=비교 검수 풀 항목. 보드·풀 출처는 sourceId로
+ * 원본 항목과 연결돼 비교 검수 핀에서도 같은 레퍼런스를 따라갈 수 있다.
+ */
+export const StudioCommentReferenceSourceKindSchema = z.enum([
+  "url", "upload", "reference-board", "compare-pool",
+]);
+
+export type StudioCommentReferenceSourceKind = z.infer<
+  typeof StudioCommentReferenceSourceKindSchema
+>;
+
+/**
+ * 피드백 레퍼런스 첨부 1건 — "어떻게 바꿔야 하는지"를 보여 주는 기준 이미지.
+ * We-toon 실증(Ko et al., UIST '22): 텍스트 모호함과 부적절한 레퍼런스가 수정
+ * 왕복 반복의 주원인이므로, 레퍼런스는 본문과 분리된 구조화 필드로 저장한다.
+ */
+export const StudioCommentReferenceSchema = z
+  .object({
+    id: IdSchema,
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(STUDIO_COMMENTS_MAX_REFERENCE_LABEL_LENGTH),
+    sourceKind: StudioCommentReferenceSourceKindSchema,
+    sourceId: IdSchema.optional(),
+    imageUrl: z
+      .string()
+      .trim()
+      .min(1)
+      .max(STUDIO_COMMENTS_MAX_REFERENCE_URL_LENGTH)
+      .optional(),
+  })
+  .strict()
+  .superRefine((reference, context) => {
+    if (
+      (reference.sourceKind === "reference-board" ||
+        reference.sourceKind === "compare-pool") &&
+      !reference.sourceId
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "board and compare-pool references require sourceId",
+        path: ["sourceId"],
+      });
+    }
+    if (
+      (reference.sourceKind === "url" || reference.sourceKind === "upload") &&
+      !reference.imageUrl
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "url and upload references require imageUrl",
+        path: ["imageUrl"],
+      });
+    }
+  });
+
+export type StudioCommentReference = z.infer<typeof StudioCommentReferenceSchema>;

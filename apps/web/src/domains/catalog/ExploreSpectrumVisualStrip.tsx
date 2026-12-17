@@ -96,7 +96,6 @@ export function ExploreSpectrumVisualStrip({
         <GenreSpectrum
           genres={displayGenres}
           height={4}
-          interactive
           label={bt("선택 장르 스펙트럼 바", "Active genre spectrum bar")}
         />
       </div>

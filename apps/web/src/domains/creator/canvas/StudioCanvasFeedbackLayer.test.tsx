@@ -4,7 +4,8 @@ import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCanvasFeedbackLayer } from "./StudioCanvasFeedbackLayer";
-import { signalStudioHistoryFeedback, signalStudioZoomPreview } from "./studio-canvas-feedback-events";
+import { signalStudioZoomPreview } from "./studio-canvas-feedback-events";
+import { signalStudioCanvasHistory } from "./studio-canvas-history-feedback";
 import { startStudioScrollInertia } from "./studio-scroll-inertia";
 
 function mount(zoom = 1, onFit = vi.fn()) {
@@ -23,14 +24,16 @@ describe("StudioCanvasFeedbackLayer", () => {
   afterEach(() => vi.useRealTimers());
 
   it("되돌리기·다시하기 순간 가운데 표시를 0.4초 띄우고 화면 읽기에는 한 번만 알린다", () => {
-    mount();
-    act(() => signalStudioHistoryFeedback("undo"));
+    const { viewportRef } = mount();
+    act(() => signalStudioCanvasHistory(document.createElement("div"), "undo"));
+    expect(document.querySelector("[data-studio-history-flash]")).toBeNull();
+    act(() => signalStudioCanvasHistory(viewportRef.current, "undo"));
     expect(document.querySelector('[data-studio-history-flash="undo"]')).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("되돌림");
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
     act(() => vi.advanceTimersByTime(400));
     expect(document.querySelector("[data-studio-history-flash]")).toBeNull();
-    act(() => signalStudioHistoryFeedback("redo"));
+    act(() => signalStudioCanvasHistory(viewportRef.current, "redo"));
     expect(document.querySelector('[data-studio-history-flash="redo"]')).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("다시 함");
   });

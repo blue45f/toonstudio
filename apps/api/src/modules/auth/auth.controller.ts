@@ -109,6 +109,7 @@ import {
 import {
   ensureUserLifecycleSchema,
   getUserAuthBlock,
+  isSessionAllowed,
   normalizeSessionVersion,
   revokeUserSessions,
 } from "../../server/user-lifecycle";
@@ -1328,7 +1329,17 @@ export class AuthController {
     const signedCookiePrincipal = verifySessionToken(
       resolveSessionCookieValue(request.headers.cookie),
     );
-    const actorId = userId ?? signedCookiePrincipal?.userId;
+    // 서명만 맞는 옛 쿠키로 actor를 되살리면, 이미 회수된 토큰을 가진 쪽이
+    // 반복 호출로 새 세션까지 계속 강제 로그아웃시킬 수 있다. 쿠키 경로는
+    // 현재 세션 버전과 일치할 때만 인정한다(미들웨어가 검증한 x-user-id는 그대로).
+    const cookieActorId = signedCookiePrincipal
+      && await isSessionAllowed(
+        signedCookiePrincipal.userId,
+        signedCookiePrincipal.sessionVersion,
+      )
+      ? signedCookiePrincipal.userId
+      : undefined;
+    const actorId = userId ?? cookieActorId;
     if (!actorId) {
       clearAuthSessionCookie(response);
       return { ok: true };
@@ -1345,9 +1356,8 @@ export class AuthController {
       clearAuthSessionCookie(response);
       return { ok: true };
     } catch {
-      // Keep the signed cookie on a failed durable revocation. Even if its DB
-      // session version has already advanced, the next /logout request may
-      // safely recover its actor id solely to retry closing realtime sockets.
+      // Keep the signed cookie on a failed durable revocation so the same
+      // still-current session can retry /logout.
       throw new ServiceUnavailableException({
         error: "로그아웃 세션 정리를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.",
       });

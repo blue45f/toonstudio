@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import * as suiteEngine from "../serial-studio-suite";
+
 import { StudioSerialStudioSuitePanel } from "../StudioSerialStudioSuitePanel";
 import {
   buildSerialStudioCrossAdaptationBanner,
@@ -21,21 +23,19 @@ import {
   SERIAL_STUDIO_WEB_COIN_PLANS,
   resolveSerialStudioEpisodeAccess,
   shouldTriggerSerialStudioAutoLike,
-  translateSerialStudioEpisodeTextBoxes,
+  normalizeSerialStudioEpisodeEnglishText,
   validateSerialStudioSettlementRegistration,
 } from "../serial-platform-economy";
 import {
   clampSerialStudioSpacerPanelHeight,
   computeSerialStudioCoverOrBannerCrop,
   computeSerialStudioSpacerGradientCoordinates,
-  generateSerialStudioAiNovelEpisode,
   generateSerialStudioCharacterSheetCandidates,
   generateSerialStudioSceneImages,
   generateSerialStudioStyleCandidates,
   SERIAL_STUDIO_GENRES,
   SERIAL_STUDIO_OPENAI_SIZES,
   SERIAL_STUDIO_SERIAL_POLICIES,
-  SERIAL_STUDIO_CREDIT_COSTS,
   SERIAL_STUDIO_STYLE_QUICK_PRESETS,
   SERIAL_STUDIO_WEEKDAYS,
   isSerialStudioEpisodeAutomaticallyFree,
@@ -93,48 +93,40 @@ describe("Ggumtoon AI Creation Studio Engine (ggumtoon-studio-suite)", () => {
     expect(draftCheck.payload?.serial_day).toBe("수,토");
   });
 
-  it("generates 3 style candidates (3 credits / 1 credit regen) and auto-detects character definitions", () => {
+  it("plans 3 style candidate slots without credits and picks sample characters from the style description", () => {
     expect(SERIAL_STUDIO_STYLE_QUICK_PRESETS).toHaveLength(5);
-    expect(SERIAL_STUDIO_CREDIT_COSTS.style_generate_initial).toBe(3);
-    expect(SERIAL_STUDIO_CREDIT_COSTS.style_regenerate).toBe(1);
+    // REA 17: 크레딧 비용표와 재생성 할인은 가짜 과금이라 걷어냈다.
+    expect("SERIAL_STUDIO_CREDIT_COSTS" in suiteEngine).toBe(false);
 
     const styleRes = generateSerialStudioStyleCandidates({
       workId: "work-1",
       genre: "로맨스",
       prompt: "화려한 황궁 회랑의 황녀와 북부 대공 청년",
-      currentCredits: 20,
     });
     expect(styleRes.ok).toBe(true);
     if (styleRes.ok) {
-      expect(styleRes.creditsUsed).toBe(3);
-      expect(styleRes.images).toHaveLength(3);
+      expect(styleRes.slotIds).toHaveLength(3);
+      for (const slot of styleRes.slotIds) expect(slot).not.toContain("://");
+      expect(Object.keys(styleRes).some((key) => /credit/iu.test(key))).toBe(false);
       expect(styleRes.detectedCharacters).toHaveLength(2);
+      for (const character of styleRes.detectedCharacters) expect(character.faceImageUrl).toBeNull();
     }
 
-    const regenRes = generateSerialStudioStyleCandidates({
-      workId: "work-1",
-      genre: "로맨스",
-      prompt: "화려한 황궁 회랑의 황녀",
-      currentCredits: 17,
-      isRegeneration: true,
-    });
-    expect(regenRes.ok).toBe(true);
-    if (regenRes.ok) {
-      expect(regenRes.creditsUsed).toBe(1);
-    }
+    const empty = generateSerialStudioStyleCandidates({ workId: "work-1", genre: "로맨스", prompt: "   " });
+    expect(empty.ok).toBe(false);
   });
 
-  it("generates 3 character sheet candidates, scenes (normal 3 / highlight 5 credits), and inpaint 3 candidates (3 credits)", () => {
+  it("plans character sheet, scene (normal 3 / highlight 1) and inpaint slots without URLs or credits", () => {
     const charRes = generateSerialStudioCharacterSheetCandidates({
       workId: "work-1",
       name: "강하준",
       appearancePrompt: "은발에 검푸른 제복을 입은 북부 대공",
-      currentCredits: 20,
     });
     expect(charRes.ok).toBe(true);
     if (charRes.ok) {
-      expect(charRes.creditsUsed).toBe(9);
-      expect(charRes.imageUrls).toHaveLength(3);
+      expect(charRes.slotIds).toHaveLength(3);
+      for (const slot of charRes.slotIds) expect(slot).not.toContain("://");
+      expect(Object.keys(charRes).some((key) => /credit|url/iu.test(key))).toBe(false);
     }
 
     expect(SERIAL_STUDIO_OPENAI_SIZES.map((s) => s.id)).toEqual([
@@ -163,13 +155,13 @@ describe("Ggumtoon AI Creation Studio Engine (ggumtoon-studio-suite)", () => {
       workTitle: "별빛 검술",
       workGenre: "판타지",
       isCuttoon: false,
-      lastConfirmedImageUrl: "https://cdn.toonstudio.local/prev.webp",
-      currentCredits: 20,
+      lastConfirmedImageUrl: "scene-0-normal-1024x1536-slot-1",
     });
     expect(normalScene.ok).toBe(true);
     if (normalScene.ok) {
-      expect(normalScene.creditsUsed).toBe(3);
-      expect(normalScene.images).toHaveLength(3);
+      expect(normalScene.slotIds).toHaveLength(3);
+      for (const slot of normalScene.slotIds) expect(slot).not.toContain("://");
+      expect(Object.keys(normalScene).some((key) => /credit/iu.test(key))).toBe(false);
       expect(normalScene.effectiveReferenceSource).toBe("previous_scene_url");
     }
 
@@ -194,27 +186,26 @@ describe("Ggumtoon AI Creation Studio Engine (ggumtoon-studio-suite)", () => {
       workGenre: "판타지",
       isCuttoon: true,
       lastConfirmedImageUrl: null,
-      currentCredits: 20,
     });
     expect(highlightCuttoon.ok).toBe(true);
     if (highlightCuttoon.ok) {
-      expect(highlightCuttoon.creditsUsed).toBe(5);
       expect(highlightCuttoon.effectiveSize).toBe("1024x1024");
-      expect(highlightCuttoon.images).toHaveLength(1);
+      expect(highlightCuttoon.slotIds).toEqual(["scene-2-highlight-1024x1024-slot-1"]);
     }
 
     const inpaint = runSerialStudioSceneInpaint({
       sceneId: "scene-1",
-      baseImageUrl: "https://cdn.toonstudio.local/prev.webp",
+      baseSlotId: "scene-1-normal-1024x1536-slot-1",
       editPrompt: "검 끝에 푸른 오러 광채 추가",
       size: "1024x1536",
-      currentCredits: 10,
     });
     expect(inpaint.ok).toBe(true);
     if (inpaint.ok) {
-      expect(inpaint.creditsUsed).toBe(3);
-      expect(inpaint.inpaintedImages).toHaveLength(3);
+      expect(inpaint.slotIds).toEqual(["scene-1-edit-slot-1", "scene-1-edit-slot-2", "scene-1-edit-slot-3"]);
+      expect(Object.keys(inpaint).some((key) => /credit/iu.test(key))).toBe(false);
     }
+    const missing = runSerialStudioSceneInpaint({ sceneId: "scene-1", baseSlotId: "", editPrompt: "광채", size: "1024x1536" });
+    expect(missing.ok).toBe(false);
   });
 
   it("clamps spacer textPanel height (80~2000px), computes gradient trigonometry, and enforces episode/upload rules", () => {
@@ -269,17 +260,9 @@ describe("Ggumtoon AI Creation Studio Engine (ggumtoon-studio-suite)", () => {
     });
     expect(pdfInvalid.valid).toBe(false);
 
-    const novelGen = generateSerialStudioAiNovelEpisode({
-      workTitle: "회귀 황녀의 첫 무도회",
-      genre: "로맨스",
-      plotSummary: "황태자와의 첫 대면과 숨겨진 성검의 각성",
-      currentCredits: 10,
-    });
-    expect(novelGen.ok).toBe(true);
-    if (novelGen.ok) {
-      expect(novelGen.creditsUsed).toBe(3);
-      expect(novelGen.generatedText).toContain("회귀 황녀의 첫 무도회");
-    }
+    // REA 17: 가짜 AI 웹소설 본문 생성기(템플릿 문장 + 크레딧 차감)는 걷어냈다. 실제 대본 초안은
+    // StudioSerialScriptDraftSection(무료 우선 서버 텍스트 AI)이 맡고 그 테스트가 따로 고정한다.
+    expect("generateSerialStudioAiNovelEpisode" in suiteEngine).toBe(false);
   });
 });
 
@@ -374,10 +357,13 @@ describe("Ggumtoon Platform Economy, Viewer & Settlement Engine (ggumtoon-platfo
     expect(SERIAL_STUDIO_NOVEL_VIEWER_THEMES).toHaveLength(3);
     expect(SERIAL_STUDIO_NOVEL_FONT_SIZES).toEqual({ sm: 14, md: 17, lg: 20 });
 
-    const translated = translateSerialStudioEpisodeTextBoxes([
+    // REA 17: `[EN] 원문` 가짜 번역 대신 작가가 적은 영문만 쓰고, 없으면 빈 칸이다.
+    const viewerBoxes = normalizeSerialStudioEpisodeEnglishText([
       { id: "tb-1", y: 20, align: "center", fontSize: 17, text: "여기서 물러설 수 없다!" },
+      { id: "tb-2", y: 40, align: "left", fontSize: 17, text: "가자.", text_en: "  Let's go.  " },
     ]);
-    expect(translated[0]?.text_en).toContain("[EN]");
+    expect(viewerBoxes[0]?.text_en).toBe("");
+    expect(viewerBoxes[1]?.text_en).toBe("Let's go.");
 
     const banner = buildSerialStudioCrossAdaptationBanner({
       currentWorkType: "novel",
@@ -437,6 +423,15 @@ describe("StudioSerialStudioSuitePanel UI Integration", () => {
 
     expect(screen.getByTestId("studio-ggumtoon-suite-panel")).toBeDefined();
 
+    const panel = screen.getByTestId("studio-ggumtoon-suite-panel");
+    expect(screen.getByTestId("serial-suite-sample-plan-notice").textContent).toContain("예시 계획");
+    const assertNoFakeCharge = () => {
+      for (const fake of ["+50", "크레딧", "cdn.toonstudio.local", "/api/studio", "생성 완료", "파싱 완료"]) {
+        expect(panel.textContent, fake).not.toContain(fake);
+      }
+    };
+    assertNoFakeCharge();
+
     // Tab 1: Style & Character
     fireEvent.click(screen.getByTestId("ggumtoon-generate-style-btn"));
     expect(screen.getByTestId("ggumtoon-detected-characters-summary")).toBeDefined();
@@ -453,11 +448,16 @@ describe("StudioSerialStudioSuitePanel UI Integration", () => {
     fireEvent.click(screen.getByTestId("ggumtoon-run-inpaint-btn"));
     expect(screen.getByTestId("ggumtoon-inpaint-results-summary")).toBeDefined();
     expect(screen.getByTestId("ggumtoon-spacer-clamped-height")).toBeDefined();
+    assertNoFakeCharge();
 
     // Tab 3: Novel & Episode Upload
+    // 가짜 본문 생성 버튼 대신 실제 대본 초안 칸이 있고, 줄거리 없이는 AI를 부르지 않으며 대본도 바꾸지 않는다.
     fireEvent.click(screen.getByTestId("ggumtoon-tab-NOVEL_UPLOAD"));
-    fireEvent.click(screen.getByTestId("ggumtoon-generate-novel-btn"));
-    expect(onApplyScript).toHaveBeenCalled();
+    expect(screen.queryByTestId("ggumtoon-generate-novel-btn")).toBeNull();
+    expect(screen.getByTestId("serial-script-draft-section")).toBeDefined();
+    expect((screen.getByTestId("serial-script-draft-generate") as HTMLButtonElement).disabled).toBe(true);
+    expect(onApplyScript).not.toHaveBeenCalled();
+    assertNoFakeCharge();
 
     // Tab 4: Platform Economy & Settlement
     fireEvent.click(screen.getByTestId("ggumtoon-tab-PLATFORM_ECONOMY"));

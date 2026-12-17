@@ -63,8 +63,13 @@ describe("/learn 장면 첫 화면", () => {
     state.progress.lessons[first.id] = { checks: [], answer: null, notes: "", completed: true };
     mount();
     openMenu("거르기");
-    fireEvent.click(screen.getByRole("menuitem", { name: "끝냄" }));
+    const done = screen.getByRole("menuitemcheckbox", { name: "끝냄" });
+    expect(done.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(done);
     expect(screen.getByTestId("location").textContent).toBe("/learn?show=done");
+    openMenu("거르기");
+    expect(screen.getByRole("menuitemcheckbox", { name: "끝냄" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     const tiles = within(screen.getByRole("group", { name: "강의 목록" })).getAllByRole("link");
     expect(tiles).toHaveLength(1);
     expect(tiles[0]?.getAttribute("aria-label")).toContain("완료");

@@ -1,9 +1,10 @@
 /**
  * StudioAiStoryboardDirectorSection.tsx
  *
- * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 작가 그림체별 모델 바인딩·DNA 분석·화풍 블렌딩,
- * 간단한 스케치(프리셋 + 자유 드로잉 스트로크 기하 분석) 의도 결합,
- * 375px 모바일 세로 스크롤 콘티 시뮬레이터, 웹툰 스토리라인 및 대사 추천·다국어 식자 프리뷰 통합 섹션.
+ * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 화풍 바인딩(fal 학습 LoRA·화풍 프롬프트 프리셋)과 프롬프트 가중치 7:3 섞기,
+ * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 375px 모바일 세로 스크롤 콘티 시뮬레이터,
+ * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·다국어 식자 프리뷰를 묶는 섹션. 콘티는 모델을
+ * 부르지 않는 로컬 규칙으로 만든다(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다).
  */
 import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Layers } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
@@ -26,7 +27,6 @@ import {
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";
 
-import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import {
   bindLoraJobAsArtistStyle,
   STORYBOARD_ROUGH_SKETCH_PRESETS,
@@ -36,7 +36,7 @@ import {
   type StoryboardRoughSketchPresetId,
 } from "./studio-ai-storyboard-director";
 import { PANEL_CARD_CLASS, TEXT_FIELD_CLASS } from "./studio-ai-super-suite-options";
-import { auditStoryboardStyleConsistency, blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
+import { blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESET_LABELS, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
 import { listCompletedStudioStyleModels } from "./studio-lora-training";
 import { useStudioLoraModelLibrary } from "./use-studio-lora-model-library";
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
@@ -47,9 +47,17 @@ import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCa
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-lora-style-i18n";
+
 const STORYLINE_GENRES = ["판타지", "로맨스", "로판", "액션", "스릴러", "일상"] as const;
+/** 주 화풍 목록의 묶음 — fal에서 학습을 마친 LoRA(결과 파일 주소가 있다)와 화풍 프롬프트 프리셋을 나눠 보인다. */
+const STYLE_GROUPS: ReadonlyArray<{ readonly id: string; readonly trained: boolean; readonly label: readonly [key: string, ko: string] }> = [
+  { id: "trained", trained: true, label: ["studio.loraStyle.director.trainedGroup", "fal 학습 LoRA"] },
+  { id: "preset", trained: false, label: ["studio.loraStyle.director.presetGroup", "화풍 프롬프트 프리셋"] },
+];
 
 export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly idPrefix: string;
@@ -66,14 +74,8 @@ export function StudioAiStoryboardDirectorSection({
   idPrefix, scriptInput, onScriptInputChange, statusForCopy, onCopy, onApplyPrompt,
   onSendCutToStyleFilter, onSendDialogueToEmotionLab, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
+  const t = useT();
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
-  const effectiveAi = useMemo(() => {
-    try {
-      return loadEffectiveStudioAiSettings(globalThis.sessionStorage);
-    } catch {
-      return loadEffectiveStudioAiSettings(null);
-    }
-  }, []);
 
   const loraJobs = useStudioLoraModelLibrary();
   const availableArtistStyles = useMemo<readonly StoryboardArtistStyleBinding[]>(() => {
@@ -109,6 +111,12 @@ export function StudioAiStoryboardDirectorSection({
   }, [primaryArtistStyle, secondaryArtistStyle]);
 
   const activeArtistStyle = blendedStyleBinding ?? primaryArtistStyle;
+  /** 내장 프리셋은 현재 화면 언어의 이름으로, 학습한 LoRA는 작가가 붙인 이름 그대로 보인다. */
+  const styleLabel = (style: StoryboardArtistStyleBinding) => {
+    const preset = BUILTIN_ARTIST_STYLE_PRESET_LABELS[style.modelId ?? ""];
+    return preset ? t(...preset) : style.artistLabel;
+  };
+  const blendLabel = blendedStyleBinding && primaryArtistStyle && secondaryArtistStyle ? `${styleLabel(primaryArtistStyle)} × ${styleLabel(secondaryArtistStyle)}` : null;
   const styleDnaProfile = useMemo(
     () => (activeArtistStyle ? buildArtistStyleDnaProfile(activeArtistStyle) : null),
     [activeArtistStyle],
@@ -116,7 +124,7 @@ export function StudioAiStoryboardDirectorSection({
 
   const freehandAnalysis = useMemo(() => {
     if (!selectedStrokeTemplateId) return null;
-    const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((t) => t.id === selectedStrokeTemplateId);
+    const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((item) => item.id === selectedStrokeTemplateId);
     return tpl ? analyzeFreehandRoughSketchStrokes(tpl.strokes, sketchNote) : null;
   }, [selectedStrokeTemplateId, sketchNote]);
 
@@ -138,11 +146,6 @@ export function StudioAiStoryboardDirectorSection({
         targetLocale,
       }),
     [storyboardDirector, scriptInput, activeArtistStyle, defaultSketch, creatorLevel, targetLocale],
-  );
-
-  const styleConsistencyAudit = useMemo(
-    () => auditStoryboardStyleConsistency(storyboardResult, { genre: storyGenre }),
-    [storyboardResult, storyGenre],
   );
 
   const plannedStoryboard = useMemo(() => {
@@ -187,7 +190,7 @@ export function StudioAiStoryboardDirectorSection({
 
   const generateFromSketchOnly = () => {
     if (freehandAnalysis) {
-      const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((t) => t.id === selectedStrokeTemplateId);
+      const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((item) => item.id === selectedStrokeTemplateId);
       onScriptInputChange(sketchNote.trim() || `${tpl?.label ?? "자유 스케치"} — ${freehandAnalysis.geometryNote}`);
       return;
     }
@@ -215,24 +218,21 @@ export function StudioAiStoryboardDirectorSection({
     onScriptInputChange(lines.join("\n"));
   };
 
-  const engineModeBadgeText =
-    effectiveAi.source === "byok-session" ? "내 키 연동됨" : "내장 화풍·스토리보드 엔진 활성 (키 없이 사용)";
-
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. 작가 그림체 모델 바인딩 & DNA 프로필 & 창작자 모드 */}
+      {/* 1. 화풍 바인딩(fal 학습 LoRA·화풍 프롬프트 프리셋) & 화풍 프롬프트 요약 & 창작자 모드 */}
       <div className={PANEL_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Palette size={14} className="text-accent" aria-hidden />
-              작가 그림체별 모델 연결 & 창작 지원 모드
+              {t("studio.loraStyle.director.title", "작가 화풍 프롬프트 & 창작 지원 모드")}
             </span>
             <span
               data-testid="storyboard-ai-engine-mode-badge"
               className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
             >
-              {engineModeBadgeText}
+              {t("studio.loraStyle.director.engineBadge", "로컬 규칙 콘티 (모델 호출 없음)")}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="창작자 모드">
@@ -245,33 +245,40 @@ export function StudioAiStoryboardDirectorSection({
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
-            주 그림체 모델 (LoRA / K-웹툰 화풍)
+            {t("studio.loraStyle.director.primaryLabel", "주 화풍 (fal 학습 LoRA · 화풍 프롬프트 프리셋)")}
             <select
-              aria-label="그림체 모델 선택"
+              aria-label={t("studio.loraStyle.director.primarySelect", "주 화풍 선택")}
               value={selectedStyleModelId}
               onChange={(e) => setSelectedStyleModelId(e.target.value)}
               className={cn(TEXT_FIELD_CLASS, STUDIO_TOUCH_TARGET)}
             >
               <option value="">연결 안 함 (기본 웹툰 연출)</option>
-              {availableArtistStyles.map((style) => (
-                <option key={style.modelId ?? style.triggerWord} value={style.modelId ?? ""}>
-                  {style.artistLabel} ({style.triggerWord})
-                </option>
-              ))}
+              {STYLE_GROUPS.map((group) => {
+                const styles = availableArtistStyles.filter((style) => Boolean(style.loraFileUrl) === group.trained);
+                return styles.length > 0 ? (
+                  <optgroup key={group.id} label={t(...group.label)}>
+                    {styles.map((style) => (
+                      <option key={style.modelId ?? style.triggerWord} value={style.modelId ?? ""}>
+                        {styleLabel(style)} ({style.triggerWord})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null;
+              })}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
-            보조 화풍 블렌딩 (선택 · 7:3 믹스)
+            {t("studio.loraStyle.director.secondaryLabel", "보조 화풍 (선택 · 프롬프트 가중치 7:3)")}
             <select
-              aria-label="보조 화풍 블렌딩 선택"
+              aria-label={t("studio.loraStyle.director.secondarySelect", "보조 화풍 선택")}
               value={secondaryStyleModelId}
               onChange={(e) => setSecondaryStyleModelId(e.target.value)}
               className={cn(TEXT_FIELD_CLASS, STUDIO_TOUCH_TARGET)}
             >
-              <option value="">블렌딩 안 함 (단일 화풍)</option>
+              <option value="">{t("studio.loraStyle.director.noSecondary", "섞지 않음 (주 화풍만)")}</option>
               {availableArtistStyles.map((style) => (
                 <option key={`sec-${style.modelId ?? style.triggerWord}`} value={style.modelId ?? ""}>
-                  {style.artistLabel}
+                  {styleLabel(style)}
                 </option>
               ))}
             </select>
@@ -292,15 +299,21 @@ export function StudioAiStoryboardDirectorSection({
           </label>
         </div>
 
+        {/* 콘티는 화풍을 프롬프트로만 반영한다: fal 학습 LoRA를 골라도 가중치 파일은 불러오지 않고 트리거 워드만 넣는다. */}
+        {primaryArtistStyle?.loraFileUrl || secondaryArtistStyle?.loraFileUrl ? (
+          <p data-testid="storyboard-trained-lora-hint" className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {t("studio.loraStyle.director.trainedHint", "fal 학습 LoRA를 골라도 이 콘티는 컷 프롬프트에 그 트리거 워드만 넣어요. 프롬프트를 배경·캐릭터 생성기로 보내도 LoRA 파일은 불러오지 않으니, 학습한 LoRA로 그리려면 AI 도구 '캐릭터'의 '캐릭터·화풍 학습 (LoRA)'에서 '학습 모델로 생성'을 쓰세요.")}
+          </p>
+        ) : null}
+
         {styleDnaProfile ? (
           <div
             data-testid="artist-style-dna-summary"
             className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs tabular-nums text-fg-2"
           >
-            <span className="font-bold text-accent">화풍 DNA 분석:</span>{" "}
-            {styleDnaProfile.strokePressureCurve} · {styleDnaProfile.shadowLayering} · 권장 LoRA{" "}
-            {styleDnaProfile.recommendedLoraScale} / CFG {styleDnaProfile.recommendedGuidanceScale}
-            {blendedStyleBinding ? ` · 블렌딩(${blendedStyleBinding.artistLabel})` : ""}
+            <span className="font-bold text-accent">{t("studio.loraStyle.director.summaryTitle", "화풍 프롬프트 요약:")}</span>{" "}
+            {styleDnaProfile.summaryKo}
+            {blendLabel ? ` · ${t("studio.loraStyle.director.summaryWeights", { label: blendLabel }, "프롬프트 가중치 7:3 ({label})")}` : ""}
           </div>
         ) : null}
       </div>
@@ -454,7 +467,7 @@ export function StudioAiStoryboardDirectorSection({
           role="group"
           aria-label="자유 드로잉 스케치 스트로크 템플릿"
         >
-          <span className="text-xs font-semibold text-fg-3">드로잉 스트로크 분석:</span>
+          <span className="text-xs font-semibold text-fg-3">{t("studio.loraStyle.director.strokeTemplates", "내장 스트로크 템플릿:")}</span>
           {ROUGH_SKETCH_STROKE_TEMPLATES.map((tpl) => {
             const active = selectedStrokeTemplateId === tpl.id;
             return (
@@ -486,8 +499,7 @@ export function StudioAiStoryboardDirectorSection({
             data-testid="freehand-sketch-geometry-note"
             className="rounded border border-accent/40 bg-accent-soft px-2 py-1 text-xs font-semibold tabular-nums text-accent"
           >
-            스트로크 기하 분석 ({freehandAnalysis.confidenceScore}% 신뢰도):{" "}
-            {freehandAnalysis.geometryNote}
+            {t("studio.loraStyle.director.strokeNote", { note: freehandAnalysis.geometryNote }, "내장 스트로크 템플릿 분석: {note}")}
           </p>
         ) : null}
 
@@ -569,12 +581,6 @@ export function StudioAiStoryboardDirectorSection({
               {plannedStoryboard ? (
                 <span>· 예상 캔버스 높이: {plannedStoryboard.estimatedCanvasHeightPx}px</span>
               ) : null}
-              <span
-                data-testid="storyboard-style-consistency-badge"
-                className="rounded bg-accent-soft px-1.5 py-0.5 font-sans text-xs font-bold text-accent"
-              >
-                화풍 일관성 {styleConsistencyAudit.consistencyScore}점
-              </span>
               {storyboardResult.globalKWebtoonReadiness ? (
                 <span>
                   · 번역 말풍선 안전율:{" "}
@@ -669,7 +675,7 @@ export function StudioAiStoryboardDirectorSection({
                   <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
                   {activeArtistStyle && cut.artistStylePrompt ? (
                     <p className="font-mono text-xs text-fg-2">
-                      작가 그림체 모델 프롬프트 ({activeArtistStyle.artistLabel}): {cut.artistStylePrompt}
+                      {t("studio.loraStyle.director.stylePrompt", { label: blendLabel ?? styleLabel(activeArtistStyle), prompt: cut.artistStylePrompt }, "화풍 프롬프트 ({label}): {prompt}")}
                     </p>
                   ) : null}
                   {cut.creatorCoachingTip ? (

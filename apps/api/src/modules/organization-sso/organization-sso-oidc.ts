@@ -1,5 +1,7 @@
 import { createPublicKey, timingSafeEqual, verify as verifySignature } from "node:crypto";
 
+import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+
 /**
  * 조직 SSO용 OIDC 클라이언트(순수 함수 + 주입 가능한 fetch).
  * 구글 워크스페이스·Entra ID는 둘 다 표준 OIDC 제공자라 discovery·JWKS·
@@ -49,13 +51,8 @@ interface Jwk {
 let jwksCache: { uri: string; expiresAt: number; keys: Jwk[] } | null = null;
 
 function isHttpsUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
+  // discovery가 준 엔드포인트도 서버가 직접 호출하므로 공개 https만 받는다.
+  return isPublicHttpsUrl(value);
 }
 
 function decodeJwtObject(value: string): Record<string, unknown> {
@@ -74,7 +71,7 @@ function decodeJwtObject(value: string): Record<string, unknown> {
 async function fetchJson(url: string, init: RequestInit, fetchImpl: FetchImpl): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    response = await fetchImpl(url, { ...init, redirect: "error", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   } catch {
     throw new OrganizationSsoOidcError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
   }

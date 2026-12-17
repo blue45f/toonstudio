@@ -216,11 +216,11 @@ export function HardwareAccelerationEvidenceSection({
     <section
       data-testid="hardware-acceleration-evidence-section"
       aria-labelledby="hardware-acceleration-evidence-title"
-      className={`rounded-[2rem] border border-line/75 bg-panel/75 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`rounded-4xl border border-line/75 bg-panel/75 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Cpu className="size-4 shrink-0" aria-hidden="true" />
             {isEn
               ? "IR & TECHNICAL DUE-DILIGENCE EVIDENCE"
@@ -232,7 +232,7 @@ export function HardwareAccelerationEvidenceSection({
           >
             {isEn
               ? "Measured SIMD/WASM64 throughput, heterogeneous GPU/NPU roadmap & 10-stage workflow parity"
-              : "실측 WASM64·SIMD 성능, 차세대 GPU·NPU 아키텍처 및 웹툰 10단계 공정 정합성"}
+              : "실측 WASM64·SIMD 성능, GPU·NPU 아키텍처 및 웹툰 10단계 공정 정합성"}
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
             {isEn
@@ -260,14 +260,13 @@ export function HardwareAccelerationEvidenceSection({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label={isEn ? "Evidence views" : "기술 실사 근거 보기 전환"}
         className="mt-5 flex flex-wrap gap-2"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "hardware"}
+          aria-pressed={activeTab === "hardware"}
           onClick={() => setActiveTab("hardware")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "hardware"
@@ -280,8 +279,7 @@ export function HardwareAccelerationEvidenceSection({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "lifecycle"}
+          aria-pressed={activeTab === "lifecycle"}
           onClick={() => setActiveTab("lifecycle")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "lifecycle"
@@ -329,7 +327,8 @@ export function HardwareAccelerationEvidenceSection({
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-line/75 bg-card">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 근거표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+          <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">
@@ -373,7 +372,8 @@ export function HardwareAccelerationEvidenceSection({
           </div>
         </div>
       ) : (
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card">
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 근거표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+        <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <table className="w-full min-w-[660px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">

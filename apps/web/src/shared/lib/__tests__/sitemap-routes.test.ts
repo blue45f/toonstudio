@@ -70,10 +70,15 @@ describe("home creator funnel", () => {
   // marketing/CreatorHomeExperience 체인으로 렌더링되고, 첫 화면의 이동 링크는 HomeSceneReelHero 가 그린다.
   const home = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.tsx"), "utf8");
 
-  it("offers exactly the creation and discovery links in the home hero", () => {
-    // 내 작업은 전체 메뉴에서 연다. 첫 화면은 바로 그리기(스크립트가 없으면 /create)와 둘러보기를 각각 한 번 제공한다.
+  it("offers the creation link in the home hero and keeps discovery one step away on the home page", () => {
+    // 내 작업은 전체 메뉴에서 연다. 첫 컷은 바로 그리기 하나(스크립트가 없으면 /create)이고, 고정 주소 링크를 따로 두지 않는다.
     const homeDestinations = [...home.matchAll(/\bhref="([^"]+)"/gu)].map((match) => match[1]);
-    expect(homeDestinations).toEqual(["/discover"]);
+    expect(homeDestinations).toEqual([]);
     expect(home).toContain('const START_FALLBACK_HREF = "/create";');
+    expect(home).toContain("href={START_FALLBACK_HREF}");
+    // 둘러보기(작품 찾기)는 홈 마지막 컷의 ⋯에서 한 번 닿는다.
+    const bands = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/home-bands/home-bands-content.ts"), "utf8");
+    const moreLinks = bands.slice(bands.indexOf("export const HOME_MORE_LINKS"));
+    expect(moreLinks.match(/\bhref: "\/discover"/gu)).toHaveLength(1);
   });
 });

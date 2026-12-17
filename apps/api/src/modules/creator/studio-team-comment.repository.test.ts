@@ -321,7 +321,9 @@ describe("Studio team comment persistence contract", () => {
       "creator_work_team_comment_thread_id_check",
       "creator_work_team_comment_thread_resolution_state_check",
       "creator_work_team_comment_thread_status_check",
+      "creator_work_team_comment_thread_target_check",
       "creator_work_team_comment_thread_timestamp_order_check",
+      "creator_work_team_comment_thread_visibility_check",
     ]);
     expect(names(messages.checks)).toEqual([
       "creator_work_team_comment_message_body_check",
@@ -352,27 +354,27 @@ describe("Studio team comment persistence contract", () => {
     expect(resolveStudioTeamCommentAccess({
       actorUserId: "owner",
       ownerUserId: "owner",
-    })).toEqual({ view: true, comment: true, resolve: true, reanchor: true });
+    })).toEqual({ view: true, comment: true, resolve: true, reanchor: true, internal: true });
     expect(resolveStudioTeamCommentAccess({
       actorUserId: "commenter",
       ownerUserId: "owner",
       membership: { userId: "commenter", role: "commenter", status: "active" },
-    })).toEqual({ view: true, comment: true, resolve: false, reanchor: false });
+    })).toEqual({ view: true, comment: true, resolve: false, reanchor: false, internal: false });
     expect(resolveStudioTeamCommentAccess({
       actorUserId: "viewer",
       ownerUserId: "owner",
       membership: { userId: "viewer", role: "viewer", status: "active" },
-    })).toEqual({ view: true, comment: false, resolve: false, reanchor: false });
+    })).toEqual({ view: true, comment: false, resolve: false, reanchor: false, internal: false });
     expect(resolveStudioTeamCommentAccess({
       actorUserId: "pending",
       ownerUserId: "owner",
       membership: { userId: "pending", role: "editor", status: "pending" },
-    })).toEqual({ view: false, comment: false, resolve: false, reanchor: false });
+    })).toEqual({ view: false, comment: false, resolve: false, reanchor: false, internal: false });
     expect(resolveStudioTeamCommentAccess({
       actorUserId: "intruder",
       ownerUserId: "owner",
       membership: { userId: "other", role: "admin", status: "active" },
-    })).toEqual({ view: false, comment: false, resolve: false, reanchor: false });
+    })).toEqual({ view: false, comment: false, resolve: false, reanchor: false, internal: false });
   });
 
   it("redacts soft-deleted and missing comment identities", () => {
@@ -512,6 +514,8 @@ describe("Studio team comment persistence contract", () => {
       workId: "work-1",
       anchor: { type: "point", pageId: "page-1", x: 0.2, y: 0.3 },
       status: "open",
+      visibility: "internal",
+      target: null,
       createdBy: { userId: "owner", name: "작가" },
       resolvedBy: null,
       resolvedAt: null,

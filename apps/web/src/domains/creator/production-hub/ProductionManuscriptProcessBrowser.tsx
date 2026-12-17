@@ -36,6 +36,9 @@ import {
   type ProductionManuscriptSort,
 } from "./production-manuscript-ux";
 import { useT } from "@/shared/lib/i18n";
+import { formatProductionShortDateTime } from "./production-format";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly processes: readonly ProductionManuscriptProcess[];
@@ -57,17 +60,6 @@ interface Props {
     view: "versions" | "feedback" | "delivery",
   ) => void;
   readonly onReset: () => void;
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function ProcessKindIcon({ process, className }: {
@@ -103,7 +95,7 @@ function revisionSummary(process: ProductionManuscriptProcess, kind: "head" | "f
     : kind === "final" ? process.approvedRevision : process.releaseRevision;
   return revision ? {
     title: productionManuscriptRevisionLabel(revision.kind),
-    detail: formatDate(revision.createdAt),
+    detail: formatProductionShortDateTime(revision.createdAt),
   } : {
     title: kind === "head" ? "작업본 없음" : kind === "final" ? "미지정" : "미전달",
     detail: "—",
@@ -184,7 +176,7 @@ function ProcessCard({  process,
         </div>
         <p className="mt-1 text-xs text-fg-3">
           {process.artifact.scope.episodeId ?? "프로젝트 공통"}
-          {" · 최근 "}{formatDate(process.latestActivityAt)}
+          {" · 최근 "}{formatProductionShortDateTime(process.latestActivityAt)}
         </p>
       </div>
       <span className={cn(
@@ -211,7 +203,7 @@ function ProcessCard({  process,
         <p className="text-xs text-fg-3">필수 수정</p>
       </div>
     </div>
-    <div className="mt-3 grid grid-cols-3 gap-2" aria-label={`${process.artifact.title} 버전 기준`}>
+    <div className="mt-3 grid grid-cols-3 gap-2" aria-label={formatI18nTemplate(hubText("{v0} 버전 기준"), { v0: process.artifact.title })}>
       {(["head", "final", "release"] as const).map((kind) => {
         const value = revisionSummary(process, kind);
         return <div key={kind} className={cn(
@@ -267,7 +259,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
   return <div
     className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-line [contain:inline-size]"
     role="region"
-    aria-label="공정 한눈 보기 표"
+    aria-label={hubText("공정 한눈 보기 표")}
   >
     <table className="w-full min-w-[76rem] border-collapse text-left text-xs">
       <caption className="sr-only">
@@ -323,7 +315,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <p className="font-bold text-fg">
                   {productionManuscriptRevisionLabel(process.headRevision.kind)}
                 </p>
-                <p className="mt-0.5 text-fg-3">{formatDate(process.headRevision.createdAt)}</p>
+                <p className="mt-0.5 text-fg-3">{formatProductionShortDateTime(process.headRevision.createdAt)}</p>
               </> : "—"}
             </td>
             <td className="px-3 py-3">
@@ -331,7 +323,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 font-bold text-good">
                   <BadgeCheck className="size-3.5" aria-hidden="true" /> 확정
                 </span>
-                <p className="mt-1 text-xs text-fg-3">{formatDate(process.approvedRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.approvedRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미지정</span>}
             </td>
             <td className="px-3 py-3">
@@ -339,7 +331,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-1 font-bold text-accent">
                   <PackageCheck className="size-3.5" aria-hidden="true" /> 기록됨
                 </span>
-                <p className="mt-1 text-xs text-fg-3">{formatDate(process.releaseRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.releaseRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미전달</span>}
             </td>
             <td className="px-3 py-3 text-center font-bold text-fg">{process.openReviewCount}</td>
@@ -440,7 +432,7 @@ export function ProductionManuscriptProcessBrowser({
             spellCheck={false}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="원고명, 공정, 회차 검색  /"
+            placeholder={hubText("원고명, 공정, 회차 검색  /")}
             className="min-h-11 w-full rounded-xl border border-line bg-card pl-10 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
         </label>
@@ -458,13 +450,13 @@ export function ProductionManuscriptProcessBrowser({
               <option value="process">공정순</option>
             </select>
           </label>
-          <div className="inline-flex rounded-xl border border-line bg-card p-1" role="group" aria-label="원고 표시 방식">
+          <div className="inline-flex rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("원고 표시 방식")}>
             <button
               type="button"
               data-manuscript-touch-target=""
               aria-pressed={layout === "cards"}
-              aria-label="카드 보기"
-              title="카드 보기"
+              aria-label={hubText("카드 보기")}
+              title={hubText("카드 보기")}
               onClick={() => onLayoutChange("cards")}
               className={cn(
                 "flex min-h-11 min-w-11 items-center justify-center rounded-lg",
@@ -477,8 +469,8 @@ export function ProductionManuscriptProcessBrowser({
               type="button"
               data-manuscript-touch-target=""
               aria-pressed={layout === "matrix"}
-              aria-label="한눈 보기"
-              title="한눈 보기 (G)"
+              aria-label={hubText("한눈 보기")}
+              title={hubText("한눈 보기 (G)")}
               onClick={() => onLayoutChange("matrix")}
               className={cn(
                 "flex min-h-11 min-w-11 items-center justify-center rounded-lg",
@@ -490,7 +482,7 @@ export function ProductionManuscriptProcessBrowser({
           </div>
         </div>
       </div>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="원고 상태 필터">
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={hubText("원고 상태 필터")}>
         {filters.map((item) => <FilterChip
           key={item.id}
           active={filter === item.id}

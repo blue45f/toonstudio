@@ -15,6 +15,8 @@ import {
   type JiraProductionIssue,
   type JiraStatusCategory,
 } from "./production-jira-agile-workflow-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_CAPACITIES: readonly JiraAssigneeCapacityProfile[] = [
   {
@@ -273,7 +275,7 @@ export function ProductionJiraAgileWorkflowSuite() {
 
   return (
     <section
-      aria-label="지라 애자일 일감 배정 및 마감 트래킹 스위트"
+      aria-label={hubText("지라 애자일 일감 배정 및 마감 트래킹 스위트")}
       data-testid="jira-agile-workflow-suite"
       className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-5"
     >
@@ -359,15 +361,15 @@ export function ProductionJiraAgileWorkflowSuite() {
         <div className="lg:col-span-7 flex flex-wrap items-center gap-2 text-xs">
           <input
             type="search"
-            aria-label="지라 이슈 검색어"
+            aria-label={hubText("지라 이슈 검색어")}
             data-testid="jira-smart-search-input"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="이슈 키(TOON-402), 컷 설명, 담당자 검색..."
-            className="min-w-44 flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg"
+            placeholder={hubText("이슈 키(TOON-402), 컷 설명, 담당자 검색...")}
+            className="min-h-11 min-w-44 flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg"
           />
           <select
-            aria-label="공정 스텝 필터"
+            aria-label={hubText("공정 스텝 필터")}
             data-testid="jira-process-filter-select"
             value={processFilter}
             onChange={(e) => setProcessFilter(e.target.value as JiraProcessStep | "all")}
@@ -381,7 +383,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             <option value="typesetting">식자·후보정</option>
           </select>
           <select
-            aria-label="이슈 상태 필터"
+            aria-label={hubText("이슈 상태 필터")}
             data-testid="jira-status-filter-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as JiraStatusCategory | "all")}
@@ -394,7 +396,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             <option value="blocked">차단됨(Blocked)</option>
             <option value="done">완료(Done)</option>
           </select>
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium text-fg-2">
+          <label className="min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium text-fg-2">
             <input
               type="checkbox"
               data-testid="jira-only-risk-checkbox"
@@ -408,14 +410,14 @@ export function ProductionJiraAgileWorkflowSuite() {
         <div className="lg:col-span-5 flex flex-wrap items-center gap-1.5 text-xs">
           <input
             type="text"
-            aria-label="신규 일감 요약"
+            aria-label={hubText("신규 일감 요약")}
             data-testid="jira-new-issue-summary-input"
             value={newSummary}
             onChange={(e) => setNewSummary(e.target.value)}
-            className="min-w-36 flex-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
+            className="min-h-11 min-w-36 flex-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
           />
           <select
-            aria-label="신규 일감 난이도"
+            aria-label={hubText("신규 일감 난이도")}
             data-testid="jira-new-issue-difficulty-select"
             value={newDifficulty}
             onChange={(e) => setNewDifficulty(e.target.value as CutDifficultyTier)}
@@ -476,7 +478,7 @@ export function ProductionJiraAgileWorkflowSuite() {
                     {issue.cutCount}컷 · {issue.effortPoints}pt
                   </span>
                   <select
-                    aria-label={`${issue.issueKey} 상태 변경`}
+                    aria-label={formatI18nTemplate(hubText("{v0} 상태 변경"), { v0: issue.issueKey })}
                     data-testid={`jira-status-select-${issue.issueKey}`}
                     value={issue.status}
                     onChange={(e) =>
@@ -543,7 +545,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             {rules.map((rule) => (
               <label
                 key={rule.ruleId}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs"
+                className="min-h-11 flex items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs"
               >
                 <span className="font-medium text-fg">{rule.name}</span>
                 <input

@@ -11,7 +11,6 @@ import {
   GripVertical,
   Layers3,
   ListTree,
-  MessageSquareText,
   Plus,
   ScanLine,
   ScrollText,
@@ -24,23 +23,33 @@ import {
   useEffect,
   useMemo,
   useState,
-  type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import "./production-hub-i18n";
 import type {
   CutPlan,
   EpisodePlan,
-  PlanningDocumentStatus,
   ProductionProjectAggregate,
   ScenePlan,
 } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
+import { CutArtwork, EmptyCanvas, InlineText, MiniPill } from "./ProductionVisualPlanningParts";
+import {
+  EDITABLE_CLASS,
+  STATUS_LABELS,
+  isCanonicalStatus,
+  latestProjection,
+  nextCutRevision,
+  nextEpisodeRevision,
+  nextSceneRevision,
+  statusTone,
+} from "./production-visual-planning-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { getCurrentUiLocale, formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 type PlanningView = "board" | "scroll" | "outline";
 
@@ -69,251 +78,6 @@ const VIEW_OPTIONS: readonly {
   { id: "outline", label: "구조 보기", icon: ListTree },
 ];
 
-const STATUS_LABELS: Readonly<Record<PlanningDocumentStatus, string>> = {
-  draft: "초안",
-  review: "검토",
-  approved: "승인",
-  locked: "잠금",
-  superseded: "이전본",
-  archived: "보관",
-};
-
-const EDITABLE_CLASS =
-  "w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-fg outline-none transition-colors hover:border-line hover:bg-raised focus:border-accent/50 focus:bg-panel disabled:cursor-not-allowed disabled:opacity-60";
-
-function latestProjection<T extends { readonly revision: number }>(
-  values: readonly T[],
-  keyOf: (value: T) => string,
-): readonly T[] {
-  const current = new Map<string, T>();
-  for (const value of values) {
-    const key = keyOf(value);
-    const previous = current.get(key);
-    if (!previous || value.revision > previous.revision) current.set(key, value);
-  }
-  return [...current.values()];
-}
-
-function nextRevisionId(id: string, revision: number): string {
-  if (/-r\d+$/u.test(id)) return id.replace(/-r\d+$/u, `-r${revision}`);
-  return `${id}-r${revision}`;
-}
-
-function isCanonicalStatus(status: PlanningDocumentStatus): boolean {
-  return status === "approved" || status === "locked";
-}
-
-function nextEpisodeRevision(
-  current: EpisodePlan,
-  patch: Partial<EpisodePlan>,
-): EpisodePlan {
-  const fork = isCanonicalStatus(current.status);
-  const revision = current.revision + 1;
-  return {
-    ...current,
-    ...patch,
-    id: fork ? nextRevisionId(current.id, revision) : current.id,
-    revision,
-    status: fork ? "draft" : current.status,
-    approvedByAssignmentIds: fork ? [] : current.approvedByAssignmentIds,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-function nextSceneRevision(
-  current: ScenePlan,
-  patch: Partial<ScenePlan>,
-): ScenePlan {
-  const fork = isCanonicalStatus(current.status);
-  const revision = current.revision + 1;
-  return {
-    ...current,
-    ...patch,
-    id: fork ? nextRevisionId(current.id, revision) : current.id,
-    revision,
-    status: fork ? "draft" : current.status,
-    approvedByAssignmentIds: fork ? [] : current.approvedByAssignmentIds,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-function nextCutRevision(
-  current: CutPlan,
-  patch: Partial<CutPlan>,
-): CutPlan {
-  const fork = isCanonicalStatus(current.status);
-  const revision = current.revision + 1;
-  return {
-    ...current,
-    ...patch,
-    id: fork ? nextRevisionId(current.id, revision) : current.id,
-    revision,
-    status: fork ? "draft" : current.status,
-    approvedByAssignmentIds: fork ? [] : current.approvedByAssignmentIds,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-function statusTone(status: PlanningDocumentStatus): string {
-  if (status === "locked" || status === "approved") return "border-good/30 bg-good/10 text-good";
-  if (status === "review") return "border-warn/30 bg-warn/10 text-warn";
-  if (status === "superseded" || status === "archived") return "border-line bg-raised text-fg-3";
-  return "border-accent/30 bg-accent-soft text-accent";
-}
-
-function MiniPill({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return (
-    <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2",
-      className,
-    )}>
-      {children}
-    </span>
-  );
-}
-
-function InlineText({
-  label,
-  value,
-  onCommit,
-  disabled,
-  multiline = false,
-  allowEmpty = false,
-  className,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly onCommit: (value: string) => void;
-  readonly disabled: boolean;
-  readonly multiline?: boolean;
-  readonly allowEmpty?: boolean;
-  readonly className?: string;
-}) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-
-  const commit = () => {
-    const next = draft.trim();
-    if ((!next && !allowEmpty) || next === value) {
-      setDraft(value);
-      return;
-    }
-    onCommit(next);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (event.key === "Escape") {
-      setDraft(value);
-      event.currentTarget.blur();
-      return;
-    }
-    if (!multiline && event.key === "Enter") {
-      event.preventDefault();
-      event.currentTarget.blur();
-    }
-  };
-
-  if (multiline) {
-    return (
-      <textarea
-        aria-label={label}
-        value={draft}
-        rows={2}
-        disabled={disabled}
-        className={cn(EDITABLE_CLASS, "resize-y text-xs leading-5", className)}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={onKeyDown}
-      />
-    );
-  }
-
-  return (
-    <input
-      aria-label={label}
-      value={draft}
-      disabled={disabled}
-      className={cn(EDITABLE_CLASS, "text-sm", className)}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={onKeyDown}
-    />
-  );
-}
-
-function CutArtwork({
-  cut,
-  selected,
-  onSelect,
-  compact = false,
-}: {
-  readonly cut: CutPlan;
-  readonly selected: boolean;
-  readonly onSelect: () => void;
-  readonly compact?: boolean;
-}) {
-  const heightClass = compact
-    ? "min-h-28"
-    : cut.complexity >= 4
-      ? "min-h-52"
-      : cut.complexity >= 3
-        ? "min-h-44"
-        : "min-h-36";
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      aria-label={`${cut.cutId} 선택`}
-      onClick={onSelect}
-      className={cn(
-        "group relative w-full overflow-hidden rounded-xl border text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",
-        "bg-gradient-to-br from-raised via-panel to-accent-soft",
-        heightClass,
-        selected
-          ? "border-accent shadow-[0_0_0_2px_rgb(var(--accent)/0.14)]"
-          : "border-line hover:border-accent/45",
-      )}
-    >
-      <div className="absolute inset-x-4 top-4 h-px bg-line-strong/50" />
-      <div className="absolute left-[12%] top-[22%] h-1/3 w-1/3 rounded-[50%_45%_40%_55%] border border-line-strong/50 bg-card/50" />
-      <div className="absolute bottom-[18%] right-[9%] h-[38%] w-[42%] rounded-t-full border border-line-strong/40 bg-raised/80" />
-      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/88 p-2 backdrop-blur-sm">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-accent">{cut.cutId}</span>
-          <span className="text-xs text-fg-3">난도 {cut.complexity}</span>
-        </div>
-        <p className="mt-1 line-clamp-2 text-xs font-semibold leading-4 text-fg">{cut.framing}</p>
-        <p className="mt-1 line-clamp-1 text-xs text-fg-3">{cut.camera}</p>
-      </div>
-      {cut.dialogueRefs.length > 0 ? (
-        <div className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full border border-line bg-card text-fg-2 shadow-sm">
-          <MessageSquareText className="size-3.5" aria-hidden="true" />
-        </div>
-      ) : null}
-    </button>
-  );
-}
-
-function EmptyCanvas({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  readonly icon: typeof Film;
-  readonly title: string;
-  readonly description: string;
-  readonly action?: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-panel/40 p-8 text-center">
-      <Icon className="size-8 text-fg-3" aria-hidden="true" />
-      <p className="mt-3 text-sm font-bold text-fg">{title}</p>
-      <p className="mt-1 max-w-md text-xs leading-5 text-fg-2">{description}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
-    </div>
-  );
-}
 
 export function ProductionVisualPlanningWorkspace({
   aggregate,
@@ -345,8 +109,9 @@ export function ProductionVisualPlanningWorkspace({
   const preferenceKey = `production-planning-view:${aggregate.projectId}:${showEpisodeRail ? "project" : "episode"}`;
   const [view, setView] = useState<PlanningView>(() => {
     if (typeof window === "undefined") return defaultView;
-    const stored = window.localStorage.getItem(preferenceKey);
-    return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    try { const stored = window.localStorage.getItem(preferenceKey);
+      return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    } catch { return defaultView; } // 저장소 접근이 막힌 환경에서도 화면은 열린다.
   });
   const [episodeQuery, setEpisodeQuery] = useState("");
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(
@@ -355,9 +120,7 @@ export function ProductionVisualPlanningWorkspace({
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [selectedCutId, setSelectedCutId] = useState<string | null>(null);
 
-  useEffect(() => {
-    window.localStorage.setItem(preferenceKey, view);
-  }, [preferenceKey, view]);
+  useEffect(() => { try { window.localStorage.setItem(preferenceKey, view); } catch { /* 이번 세션 선택은 상태로 유지된다. */ } }, [preferenceKey, view]);
 
   useEffect(() => {
     if (initialEpisodeId && currentEpisodePlans.some((plan) => plan.episodeId === initialEpisodeId)) {
@@ -584,7 +347,7 @@ export function ProductionVisualPlanningWorkspace({
           {selectedEpisode ? `${selectedEpisode.episodeNumber}화 · ${selectedEpisode.title}` : "회차를 선택하세요"}
         </h2>
       </div>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label="기획 보기 방식">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("기획 보기 방식")}>
         {VIEW_OPTIONS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -618,13 +381,13 @@ export function ProductionVisualPlanningWorkspace({
           : "2xl:grid-cols-[minmax(0,1fr)_19rem]",
       )}>
         {showEpisodeRail ? (
-          <aside className="border-b border-line bg-panel/70 p-3 xl:border-b-0 xl:border-r" aria-label="회차 관리자">
+          <aside className="border-b border-line bg-panel/70 p-3 xl:border-b-0 xl:border-r" aria-label={hubText("회차 관리자")}>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <input
                 type="search"
-                aria-label="회차 검색"
-                placeholder="회차 검색"
+                aria-label={hubText("회차 검색")}
+                placeholder={hubText("회차 검색")}
                 value={episodeQuery}
                 onChange={(event) => setEpisodeQuery(event.target.value)}
                 className="min-h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none focus:border-accent/50"
@@ -698,11 +461,11 @@ export function ProductionVisualPlanningWorkspace({
                   <div className="flex flex-wrap gap-2">
                     <MiniPill className={statusTone(selectedEpisode.status)}>{STATUS_LABELS[selectedEpisode.status]} · {selectedEpisode.revision}차</MiniPill>
                     <MiniPill>{selectedEpisode.targetCutCount}컷 목표</MiniPill>
-                    <MiniPill>{selectedEpisode.targetScrollHeightPx.toLocaleString("ko-KR")}px</MiniPill>
+                    <MiniPill>{selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px</MiniPill>
                   </div>
                 </div>
                 <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
+                  <summary className="min-h-11 content-center flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
                     <ChevronDown className="size-3.5 text-fg-3" aria-hidden="true" />
                     회차 의도와 엔딩 직접 편집
                   </summary>
@@ -723,7 +486,7 @@ export function ProductionVisualPlanningWorkspace({
               <div className={cn("p-3 sm:p-4", compact ? "min-h-[28rem]" : "min-h-[34rem]")}>
                 {view === "board" ? (
                   episodeScenes.length > 0 ? (
-                    <div className="flex items-start gap-3 overflow-x-auto pb-3" aria-label="장면과 컷 보드">
+                    <div className="flex items-start gap-3 overflow-x-auto pb-3" aria-label={hubText("장면과 컷 보드")}>
                       {episodeScenes.map((scene) => {
                         const sceneCuts = episodeCuts.filter((cut) => cut.sceneId === scene.sceneId);
                         const active = scene.sceneId === selectedSceneId;
@@ -802,13 +565,13 @@ export function ProductionVisualPlanningWorkspace({
 
                 {view === "scroll" ? (
                   episodeCuts.length > 0 ? (
-                    <div className="mx-auto max-w-md rounded-[2rem] border border-line bg-card p-3 shadow-lg" aria-label="세로 스크롤 독자 미리보기">
+                    <div className="mx-auto max-w-md rounded-[2rem] border border-line bg-card p-3 shadow-lg" aria-label={hubText("세로 스크롤 독자 미리보기")}>
                       <div className="mb-3 flex items-center justify-between rounded-xl bg-raised px-3 py-2 text-xs text-fg-2">
-                        <span>모바일 독자뷰</span><span>{episodeCuts.length} 설계 컷 · {selectedEpisode.targetScrollHeightPx.toLocaleString("ko-KR")}px 목표</span>
+                        <span>모바일 독자뷰</span><span>{episodeCuts.length} 설계 컷 · {selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px 목표</span>
                       </div>
                       <div className="space-y-5 bg-canvas p-2">
                         {episodeScenes.map((scene) => (
-                          <section key={scene.sceneId} aria-label={`장면 ${scene.order}`}>
+                          <section key={scene.sceneId} aria-label={formatI18nTemplate(hubText("장면 {v0}"), { v0: scene.order })}>
                             <div className="mb-2 flex items-center gap-2 text-xs font-bold text-fg-3"><ScanLine className="size-3.5" aria-hidden="true" />Scene {scene.order} · {scene.emotionalBeat}</div>
                             <div className="space-y-3">
                               {episodeCuts.filter((cut) => cut.sceneId === scene.sceneId).map((cut) => (
@@ -827,7 +590,7 @@ export function ProductionVisualPlanningWorkspace({
 
                 {view === "outline" ? (
                   episodeScenes.length > 0 ? (
-                    <div className="space-y-3" aria-label="회차 구조 아웃라인">
+                    <div className="space-y-3" aria-label={hubText("회차 구조 아웃라인")}>
                       {episodeScenes.map((scene) => {
                         const sceneCuts = episodeCuts.filter((cut) => cut.sceneId === scene.sceneId);
                         return (
@@ -875,7 +638,7 @@ export function ProductionVisualPlanningWorkspace({
           )}
         </div>
 
-        <aside className="bg-panel/70 p-3 sm:p-4" aria-label="선택 항목 인스펙터">
+        <aside className="bg-panel/70 p-3 sm:p-4" aria-label={hubText("선택 항목 인스펙터")}>
           {selectedCut ? (
             <div className="space-y-4">
               <div>
@@ -885,11 +648,11 @@ export function ProductionVisualPlanningWorkspace({
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-fg">컷 인스펙터</h3>
-                  <div className="flex items-center gap-1" role="group" aria-label="컷 순서 이동">
+                  <div className="flex items-center gap-1" role="group" aria-label={hubText("컷 순서 이동")}>
                     <button
                       type="button"
                       className={buttonClass({ variant: "quiet", size: "icon" })}
-                      aria-label="이전 컷으로 이동"
+                      aria-label={hubText("이전 컷으로 이동")}
                       disabled={!canEdit || selectedCutIndex <= 0}
                       onClick={() => void moveCut(-1)}
                     ><ChevronLeft className="size-4" aria-hidden="true" /></button>
@@ -897,7 +660,7 @@ export function ProductionVisualPlanningWorkspace({
                     <button
                       type="button"
                       className={buttonClass({ variant: "quiet", size: "icon" })}
-                      aria-label="다음 컷으로 이동"
+                      aria-label={hubText("다음 컷으로 이동")}
                       disabled={!canEdit || selectedCutIndex < 0 || selectedCutIndex >= selectedSceneCuts.length - 1}
                       onClick={() => void moveCut(1)}
                     ><ChevronRight className="size-4" aria-hidden="true" /></button>
@@ -930,7 +693,7 @@ export function ProductionVisualPlanningWorkspace({
                       type="number"
                       min="0"
                       step="0.25"
-                      aria-label="컷 예상 공수"
+                      aria-label={hubText("컷 예상 공수")}
                       key={`${selectedCut.id}:${selectedCut.revision}:estimate`}
                       defaultValue={selectedCut.estimatedHours}
                       disabled={!canEdit}
@@ -945,7 +708,7 @@ export function ProductionVisualPlanningWorkspace({
                   </label>
                   <label className="text-xs font-bold text-fg-3">복잡도
                     <select
-                      aria-label="컷 복잡도"
+                      aria-label={hubText("컷 복잡도")}
                       value={selectedCut.complexity}
                       disabled={!canEdit}
                       className={cn(EDITABLE_CLASS, "mt-1 min-h-9 text-xs")}
@@ -961,10 +724,10 @@ export function ProductionVisualPlanningWorkspace({
                 <div className="rounded-2xl border border-line bg-card p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2"><FilePenLine className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">장면 맥락</h4></div>
-                    <div className="flex items-center gap-1" role="group" aria-label="장면 순서 이동">
-                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label="이전 장면으로 이동" disabled={!canEdit || selectedSceneIndex <= 0} onClick={() => void moveScene(-1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
+                    <div className="flex items-center gap-1" role="group" aria-label={hubText("장면 순서 이동")}>
+                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("이전 장면으로 이동")} disabled={!canEdit || selectedSceneIndex <= 0} onClick={() => void moveScene(-1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
                       <span className="min-w-10 text-center text-xs text-fg-3">{selectedSceneIndex + 1}/{episodeScenes.length}</span>
-                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label="다음 장면으로 이동" disabled={!canEdit || selectedSceneIndex < 0 || selectedSceneIndex >= episodeScenes.length - 1} onClick={() => void moveScene(1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
+                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("다음 장면으로 이동")} disabled={!canEdit || selectedSceneIndex < 0 || selectedSceneIndex >= episodeScenes.length - 1} onClick={() => void moveScene(1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
                     </div>
                   </div>
                   <div className="mt-3 block text-xs font-bold text-fg-3"><p>장면 목적</p>

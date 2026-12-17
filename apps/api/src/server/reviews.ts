@@ -64,25 +64,26 @@ export function normalizeReviewSort(sort?: string): ReviewSort {
   return SORTS.includes(sort as ReviewSort) ? (sort as ReviewSort) : "recent";
 }
 
-function sortReviews<T extends { createdAt: string; likes: number; rating: number }>(
+function sortReviews<T extends { id: string; createdAt: string; likes: number; rating: number }>(
   list: T[],
   sort: ReviewSort,
 ): T[] {
   const copy = [...list];
+  // 동률이면 유일한 id로 고정한다. offset 페이지 경계에서 순서가 흔들리면
+  // 같은 리뷰가 두 페이지에 나오거나 빠질 수 있다.
+  const byIdDesc = (a: T, b: T) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  const byRecent = (a: T, b: T) =>
+    +new Date(b.createdAt) - +new Date(a.createdAt) || byIdDesc(a, b);
   switch (sort) {
     case "likes":
-      return copy.sort(
-        (a, b) => b.likes - a.likes || b.createdAt.localeCompare(a.createdAt),
-      );
+      return copy.sort((a, b) => b.likes - a.likes || byRecent(a, b));
     case "high":
-      return copy.sort((a, b) => b.rating - a.rating);
+      return copy.sort((a, b) => b.rating - a.rating || byRecent(a, b));
     case "low":
-      return copy.sort((a, b) => a.rating - b.rating);
+      return copy.sort((a, b) => a.rating - b.rating || byRecent(a, b));
     case "recent":
     default:
-      return copy.sort(
-        (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
-      );
+      return copy.sort(byRecent);
   }
 }
 
@@ -118,7 +119,7 @@ export async function getReviewsData(opts: {
   userId?: string;
   viewerId?: string | null;
   includeHidden?: boolean;
-  /** 페이지 크기 (1~100). 없으면 전체 반환 — 기존 호출 호환. */
+  /** 페이지 크기 (1~100). 없거나 비정상 값이면 기본값 30. */
   limit?: number;
   /** 페이지 시작 offset (0 이상). */
   offset?: number;
@@ -150,7 +151,7 @@ export async function getReviewsData(opts: {
       .from(reviews)
       .innerJoin(users, eq(reviews.userId, users.id))
       .where(and(...conditions))
-      .orderBy(desc(reviews.createdAt));
+      .orderBy(desc(reviews.createdAt), desc(reviews.id));
 
     const reviewIds = dbRows.map((review) => review.id);
     const likeRows = reviewIds.length > 0
@@ -195,13 +196,13 @@ export async function getReviewsData(opts: {
       buildReviewFeedFromRows(feedRaw);
 
     // 페이지네이션 — 정렬된 전체 피드에서 페이지 구간만 잘라 반환한다.
-    // limit 미지정 시 전체 반환으로 기존 호출자(UserProfilePage 등)와 호환.
+    // limit 미지정·비정상 값이면 기본값 30, 상한 100 — 전체 반환 금지.
     const safeOffset = Number.isFinite(opts.offset)
       ? Math.max(0, Math.floor(opts.offset as number))
       : 0;
-    const pageSize = Number.isFinite(opts.limit)
-      ? Math.min(100, Math.max(1, Math.floor(opts.limit as number)))
-      : feed.length;
+    const pageSize = Number.isFinite(opts.limit) && (opts.limit as number) >= 1
+      ? Math.min(100, Math.floor(opts.limit as number))
+      : 30;
     const page = feed.slice(safeOffset, safeOffset + pageSize);
     const hasMore = safeOffset + page.length < feed.length;
 

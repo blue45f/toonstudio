@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { toast } from "@/shared/lib/toast-store";
 
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { useT } from "@/shared/lib/i18n";
 
 /**
@@ -51,8 +52,9 @@ export function useOptimisticProductionCommand({
         toast(successMessage ?? message, { tone: "success" });
       } catch (error) {
         rollback?.();
-        const detail = error instanceof Error && error.message ? ` — ${error.message}` : "";
-        toast(`${t("productionHub.command.failedRetry", "실패했어요. 다시 시도해 주세요")}${detail}`, { tone: "error" });
+        const base = t("productionHub.command.failedRetry", "실패했어요. 다시 시도해 주세요");
+        const detail = productionErrorMessage(error, base);
+        toast(detail === base ? base : `${base} — ${detail}`, { tone: "error" });
         throw error;
       } finally {
         pendingRef.current.delete(key);

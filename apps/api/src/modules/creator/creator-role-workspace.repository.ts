@@ -14,6 +14,7 @@ import {
   type CreatorSpecialtyId,
 } from "@toonstudio/contracts/creator-role-contract";
 import { dbClient } from "../../platform/database";
+import { escapeLikePattern } from "../community/sql-like";
 
 export interface CreatorRoleWorkspaceRecord {
   readonly projectKey: string;
@@ -216,26 +217,31 @@ export class CreatorRoleWorkspaceRepository {
     baseRevision: number,
     document: CreatorRoleWorkspacePreference,
   ): Promise<CreatorRoleWorkspaceRecord | null> {
-    const result = await dbClient.execute({
-      sql: `INSERT INTO "creator_role_workspace_preference" (
-          "userId", "projectKey", "revision", "document", "createdAt", "updatedAt"
-        )
-        SELECT ?, ?, 1, ?::jsonb, NOW(), NOW()
-        WHERE ? = 0
-        ON CONFLICT ("userId", "projectKey") DO UPDATE SET
-          "revision" = "creator_role_workspace_preference"."revision" + 1,
-          "document" = EXCLUDED."document",
-          "updatedAt" = NOW()
-        WHERE "creator_role_workspace_preference"."revision" = ?
-        RETURNING ${WORKSPACE_COLUMNS}`,
-      args: [
-        userId,
-        projectKey,
-        JSON.stringify(normalizeCreatorRoleWorkspacePreference(document)),
-        baseRevision,
-        baseRevision,
-      ],
-    });
+    const documentJson = JSON.stringify(
+      normalizeCreatorRoleWorkspacePreference(document),
+    );
+    // 생성과 수정을 분리한다. baseRevision > 0인 수정을 INSERT의 WHERE로 걸러 버리면
+    // 삽입할 행 자체가 없어 ON CONFLICT UPDATE가 실행되지 않으므로, 첫 저장 이후
+    // 모든 저장이 거짓 충돌(409)이 된다. 명시적인 조건부 UPDATE가 필요하다.
+    const result = baseRevision === 0
+      ? await dbClient.execute({
+        sql: `INSERT INTO "creator_role_workspace_preference" (
+            "userId", "projectKey", "revision", "document", "createdAt", "updatedAt"
+          )
+          VALUES (?, ?, 1, ?::jsonb, NOW(), NOW())
+          ON CONFLICT ("userId", "projectKey") DO NOTHING
+          RETURNING ${WORKSPACE_COLUMNS}`,
+        args: [userId, projectKey, documentJson],
+      })
+      : await dbClient.execute({
+        sql: `UPDATE "creator_role_workspace_preference" SET
+            "revision" = "creator_role_workspace_preference"."revision" + 1,
+            "document" = ?::jsonb,
+            "updatedAt" = NOW()
+          WHERE "userId" = ? AND "projectKey" = ? AND "revision" = ?
+          RETURNING ${WORKSPACE_COLUMNS}`,
+        args: [documentJson, userId, projectKey, baseRevision],
+      });
     return result.rows[0] ? workspaceRecord(result.rows[0], projectKey) : null;
   }
 
@@ -298,7 +304,7 @@ export class CreatorRoleWorkspaceRepository {
         COALESCE(u."name", '') ILIKE '%' || ? || '%'
         OR COALESCE(pref."document"->>'customRoleLabel', '') ILIKE '%' || ? || '%'
       )`);
-      args.push(filter.q, filter.q);
+      args.push(escapeLikePattern(filter.q), escapeLikePattern(filter.q));
     }
 
     const result = await dbClient.execute({

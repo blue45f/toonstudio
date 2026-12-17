@@ -24,6 +24,8 @@ import type { ProductionLocalize } from "../production-labels";
 import { applyOptimisticOps, statusPatch, type ProductionTaskPatch } from "./board-optimistic";
 import { boardWipForMove, boardWipOverflow } from "./board-wip";
 import type { BoardToastMessage } from "./BoardToast";
+import { productionErrorMessage } from "../production-error-message";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface BoardActionContext {
   /** 낙관적 덧씌움이 적용된, 지금 화면에 보이는 프로젝트 데이터. */
@@ -59,7 +61,7 @@ export interface BoardActions {
 }
 
 function errorText(cause: unknown, fallback: string): string {
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return productionErrorMessage(cause, fallback);
 }
 
 /** `getContext`는 호출할 때마다 최신 화면 데이터와 콜백을 돌려줘야 한다(비동기 저장 중에도 오래된 값을 쓰지 않도록). */
@@ -135,11 +137,8 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       ctx.show({
         tone: "warning",
         message: first
-          ? ctx.bt(
-              `'${first.name}' 공정은 동시에 ${first.limit}개까지만 작업할 수 있어요`,
-              `'${first.name}' allows only ${first.limit} tasks in progress at a time`,
-            )
-          : ctx.bt(`'${move.columnLabel}'(으)로 옮기지 못했어요`, `Couldn't move to '${move.columnLabel}'`),
+          ? formatI18nTemplate(ctx.bt("'{v0}' 공정은 동시에 {v1}개까지만 작업할 수 있어요", "'{v0}' allows only {v1} task(s) in progress at a time"), { v0: first.name, v1: String(first.limit) })
+          : formatI18nTemplate(ctx.bt("'{v0}'(으)로 옮기지 못했어요", "Couldn't move to '{v0}'"), { v0: move.columnLabel }),
         detail: preview.reason,
         action:
           first && ctx.onOpenWorkflow ? { label: ctx.bt("공정 설정", "Workflow"), run: ctx.onOpenWorkflow } : undefined,
@@ -149,10 +148,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
     }
     const count = preview.transitions.length;
     return commitTransitions(preview, {
-      message: ctx.bt(
-        `${count}개 작업을 ${move.columnLabel} 상태로 이동했어요.`,
-        `Moved ${count} ${count === 1 ? "task" : "tasks"} to ${move.columnLabel}.`,
-      ),
+      message: formatI18nTemplate(ctx.bt("{v0}개 작업을 {v1} 상태로 이동했어요.", "Moved {v0} task(s) to {v1}."), { v0: count, v1: move.columnLabel }),
       failure: ctx.bt("이동을 저장하지 못해 원래 자리로 되돌렸어요", "Couldn't save the move, so it was put back"),
       offerUndo: true,
       onOptimistic: move.onOptimistic,
@@ -254,7 +250,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
     const message =
       tasks.length === 1
         ? ctx.bt("카드를 추가했어요. 초안 상태로 시작해요.", "Card added as a draft.")
-        : ctx.bt(`카드 ${tasks.length}장을 추가했어요. 초안 상태로 시작해요.`, `Added ${tasks.length} draft cards.`);
+        : formatI18nTemplate(ctx.bt("카드 {v0}장을 추가했어요. 초안 상태로 시작해요.", "Added {v0} draft cards."), { v0: tasks.length });
     try {
       await ctx.execute(
         { type: "upsert-task-batch", tasks, expectedAbsentTaskIds: tasks.map((task) => task.id) },

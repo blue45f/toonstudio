@@ -24,6 +24,8 @@ import {
   type ViewerControlsState,
   type ViewerLayoutMode,
 } from "./production-viewer-controls-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export interface ProductionViewerControlsBarProps {
   readonly episodeLabel?: string;
@@ -200,7 +202,7 @@ export function ProductionViewerControlsBar({
 
   return (
     <section
-      aria-label="뷰어 단축키, 비교 동기화, 피드백 공개 범위 제어바"
+      aria-label={hubText("뷰어 단축키, 비교 동기화, 피드백 공개 범위 제어바")}
       data-testid="production-viewer-controls-bar"
       data-toolbar-dock={controls.toolbarDock}
       style={{
@@ -381,10 +383,10 @@ export function ProductionViewerControlsBar({
                 수동 오프셋(px):
                 <input
                   type="number"
-                  aria-label="수동 스크롤 오프셋"
+                  aria-label={hubText("수동 스크롤 오프셋")}
                   value={manualScrollOffsetPx}
                   onChange={(e) => setManualScrollOffsetPx(Number(e.target.value) || 0)}
-                  style={{ width: "4.5rem", padding: "0.15rem 0.3rem", fontSize: "0.75rem" }}
+                  className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.15rem 0.3rem" }}
                 />
               </label>
             )}
@@ -494,7 +496,7 @@ export function ProductionViewerControlsBar({
                 {slot.episodeLabel} · {slot.processLabel}
                 <button
                   type="button"
-                  aria-label={`${slot.episodeLabel} 사이드 뷰어 닫기`}
+                  aria-label={formatI18nTemplate(hubText("{v0} 사이드 뷰어 닫기"), { v0: slot.episodeLabel })}
                   onClick={() =>
                     setControls((prev) => ({
                       ...prev,
@@ -572,7 +574,7 @@ export function ProductionViewerControlsBar({
                   스크롤 위치(%):
                   <input
                     type="range"
-                    aria-label="원고 스크롤 중심 위치"
+                    aria-label={hubText("원고 스크롤 중심 위치")}
                     min={0}
                     max={100}
                     value={Math.round(scrollCenterRatio * 100)}

@@ -605,6 +605,7 @@ export function usePageCommitAndSharingSlice({
     rememberedPrimaryTool: initialToolDecision.rememberedPrimaryTool, requestedPrimaryTool: initialToolDecision.requestedPrimaryTool,
     startDrawing: () => {
       activatePrimaryCanvasTool("draw", "pen", false, initialToolDecision.requestedPrimaryTool ? "launch" : "command");
+      if (!isMobile && uiDensityMode !== "focus") openInspectorRoute({ primary: "properties" }, null, { revealCompactClarity: false });
     },
     uiBooleanPreferencesReady, workHydrated: workHydrated || workHydrationFailed || initialToolDecision.requestedPrimaryTool !== null,
   });

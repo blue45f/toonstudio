@@ -23,19 +23,19 @@ export function assertStudioCreditReservationLimit(amount: number, maxCredits: n
 
 /** 미리보기 가격을 재사용하지 않고 최종 단가를 한 번 계산해 검사·예약에 함께 쓴다. */
 export async function reserveStudioCreditsWithLimit<T>(input: StudioCreditReservationInput, dependencies: {
-  readonly prepare: () => Promise<number>;
+  readonly prepare: () => Promise<{ readonly dailyLimit: number; readonly cooldownSeconds: number }>;
   readonly estimate: (feature: CreditFeatureKey, units: number) => Promise<{ readonly credits: number }>;
   readonly reserve: (request: {
     userId: string; asset: "studio_credit"; amount: number; featureKey: CreditFeatureKey;
-    idempotencyKey: string; dailyLimit: number; metadata: Record<string, unknown>; maxCredits?: number;
+    idempotencyKey: string; dailyLimit: number; cooldownSeconds: number; metadata: Record<string, unknown>; maxCredits?: number;
   }) => Promise<T>;
 }): Promise<T> {
   assertStudioCreditReservationLimit(0, input.maxCredits);
-  const dailyLimit = await dependencies.prepare();
+  const { dailyLimit, cooldownSeconds } = await dependencies.prepare();
   const estimate = await dependencies.estimate(input.feature, input.units ?? 1);
   assertStudioCreditReservationLimit(estimate.credits, input.maxCredits);
   return dependencies.reserve({ userId: input.userId, asset: "studio_credit", amount: estimate.credits,
-    featureKey: input.feature, idempotencyKey: input.idempotencyKey, dailyLimit, metadata: input.metadata ?? {},
+    featureKey: input.feature, idempotencyKey: input.idempotencyKey, dailyLimit, cooldownSeconds, metadata: input.metadata ?? {},
     ...(input.maxCredits === undefined ? {} : { maxCredits: input.maxCredits }),
   });
 }

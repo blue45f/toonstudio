@@ -1,6 +1,7 @@
 import { defineAppRoutes } from "../app-route-definition";
 import { CollaborateWorkspaceRedirect } from "./collaborate-workspace-redirect";
 
+import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PageIntro } from "@/shared/components/page-intro/PageIntro";
 
@@ -102,11 +103,11 @@ export const communityRoutes = defineAppRoutes([
   { id: "community-promote-moderation", path: "/community/promote/moderation", element: <PageIntro variant="promote"><PromotionModerationPage /></PageIntro> },
   { id: "community-promote-edit", path: "/community/promote/:id/edit", element: <PageIntro variant="promote"><PromotionEditorPage /></PageIntro> },
   { id: "community-promote-post", path: "/community/promote/:id", element: <PageIntro variant="promote"><PromotionPostPage /></PageIntro> },
-  { id: "community-cafes", path: "/community/cafes", element: <PageIntro variant="community">{<CafesPage />}</PageIntro> },
+  { id: "community-cafes", path: "/community/cafes", element: <PageIntro variant="community">{withPageBreadcrumb("/community/cafes", <CafesPage />)}</PageIntro> },
   { id: "community-cafe-manage", path: "/community/cafes/:slug/manage", element: <PageIntro variant="community"><CafeManagePage /></PageIntro> },
   { id: "community-cafe", path: "/community/cafes/:slug", element: <PageIntro variant="community"><CafeDetailPage /></PageIntro> },
   { id: "community-post", path: "/community/post/:id", element: <PageIntro variant="community"><CommunityPostPage /></PageIntro> },
-  { id: "community-timelapses", path: "/community/timelapses", element: <PageIntro variant="community">{<TimelapseGalleryPage />}</PageIntro> },
+  { id: "community-timelapses", path: "/community/timelapses", element: <PageIntro variant="community">{withPageBreadcrumb("/community/timelapses", <TimelapseGalleryPage />)}</PageIntro> },
   { id: "community-scope", path: "/community/:scope", element: <PageIntro variant="community"><CommunityScopePage /></PageIntro> },
   { id: "community-pencafe", path: "/pencafe/:name", element: <PageIntro variant="pencafe"><PencafePage /></PageIntro> },
 ]);

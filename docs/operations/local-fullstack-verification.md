@@ -26,8 +26,8 @@ Google·GitHub·Kakao·Naver OAuth 뿐이다. 이메일 모드는 `disabled`, `r
 | `NODE_ENV=development`, HTTP, 세션 쿠키 `Secure` 없음 | 운영의 HTTPS 전용 쿠키·`Secure` 속성·엄격한 운영 env 검증 |
 | 로컬 단일 인스턴스 레이트리밋(`AUTH_RATE_LIMIT_MODE=single-instance-local`), loopback 프록시 신뢰 | Upstash 분산 레이트리밋, Cloudflare 엣지의 `cf-connecting-ip` 신뢰 경계 |
 | 이메일 발송 비활성(`AUTH_EMAIL_PROVIDER=disabled`), 소셜 제공자 미설정 | Resend 발송·인증 메일 링크, Google/GitHub/Kakao/Naver 실제 OAuth |
-| 임베디드 PostgreSQL 17(소유자/런타임 역할 분리 부트스트랩) | 운영 DB 토폴로지(Supabase)·네트워크·백업·실제 데이터 |
-| Vite 개발 서버 프록시, 객체 스토리지·실시간 클러스터(메모리) 비활성 | Cloudflare 정적 배포, CSP, Render 런타임 |
+| 임베디드 PostgreSQL 17(소유자/런타임 역할 분리 부트스트랩) | 운영 DB 토폴로지(onpod `toonstudio-db`)·네트워크·백업·실제 데이터 |
+| Vite 개발 서버 프록시, 객체 스토리지·실시간 클러스터(메모리) 비활성 | Cloudflare 정적 배포, CSP, onpod Core API 런타임 |
 
 ## 전제
 

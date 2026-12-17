@@ -574,11 +574,11 @@ export function StudioAdvancedRulerPanel({
         className="rounded-lg border border-line/70 bg-card/45 px-2.5 py-1.5 text-xs [word-break:keep-all]"
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          <span>다점 투시·대칭·분할 스냅 · 효과선</span>
+          <span>다점 투시·대칭·분할 스냅 · 효과선 (미리보기)</span>
           <span className="tabular-nums text-xs text-fg-3">1·2·3·5점</span>
         </summary>
         {proRulersOpened ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">미리보기를 불러오는 중이에요.</p>}>
             <LazyMangaRulersEffectLinesPanel
               defaultTab="rulers-snap"
               canvasWidth={canvasWidth}

@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -70,7 +70,8 @@ export function ProductionLayerMergeBriefPerspectivesCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -110,20 +111,20 @@ export function ProductionLayerMergeBriefPerspectivesCard(
 
   const handleCopyBrief = async () => {
     if (!report) return;
-    await copyText(report.briefClipboardText);
-    setFeedback(bt("30초 병합 브리프를 복사했어요.", "Copied 30s merge brief."));
+    const ok = await copyText(report.briefClipboardText);
+    showFeedback(ok ? bt("30초 병합 브리프를 복사했어요.", "Copied 30s merge brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
   };
 
   const handleCopyMemo = async () => {
     if (!report) return;
-    await copyText(report.calibratedMergeMemo);
-    setFeedback(bt("보이스 카드 병합 안내 메모를 복사했어요.", "Copied voice-calibrated merge memo."));
+    const ok = await copyText(report.calibratedMergeMemo);
+    showFeedback(ok ? bt("보이스 카드 병합 안내 메모를 복사했어요.", "Copied voice-calibrated merge memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
   };
 
   const handleSendToFreshIdeas = () => {
     if (!report) return;
     publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-    setFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
+    showFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
   };
 
   return (
@@ -142,10 +143,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `오너 규칙 ${summary.mergeableRuleCount}/${summary.totalRules} 충족 · 미충족 ${summary.blockedRuleCount}건`,
-                `${summary.mergeableRuleCount}/${summary.totalRules} owner rules ready · ${summary.blockedRuleCount} blocked`,
-              )}
+              {formatI18nTemplate(bt("오너 규칙 {v0}/{v1} 충족 · 미충족 {v2}건", "{v0}/{v1} owner rules ready · {v2} blocked"), { v0: summary.mergeableRuleCount, v1: String(summary.totalRules), v2: summary.blockedRuleCount })}
             </p>
           </div>
         </div>
@@ -272,7 +270,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.stageLabel}`, `DO NOW · ${report.doNowAction.stageLabel}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.stageLabel })
                     : bt("DO NOW · 전 레이어 병합 준비 완료", "DO NOW · All Layer Gates Ready")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -285,11 +283,8 @@ export function ProductionLayerMergeBriefPerspectivesCard(
                   data-testid="layer-merge-donow-btn"
                   onClick={() => {
                     onApproveBlockedRule(report.doNowAction!.ruleId);
-                    setFeedback(
-                      bt(
-                        `${report.doNowAction!.stageLabel} 차단 조건을 해제했어요.`,
-                        `Cleared blocked gate for ${report.doNowAction!.stageLabel}.`,
-                      ),
+                    showFeedback(
+                      formatI18nTemplate(bt("{v0} 차단 조건을 해제했어요.", "Cleared blocked gate for {v0}."), { v0: String(report.doNowAction!.stageLabel) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"
@@ -380,7 +375,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
 
             <pre
               data-testid="layer-merge-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedMergeMemo}
             </pre>
@@ -411,7 +406,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
                 <Send className="size-3.5" aria-hidden="true" />
                 {bt("Fresh Ideas 시드로 보내기", "Send Seed to Fresh Ideas")}
               </button>
-              {feedback ? <span className="text-xs text-good">{feedback}</span> : null}
+              {feedback ? <span role={feedback.ok ? "status" : "alert"} className={`text-xs ${feedback.ok ? "text-good" : "font-semibold text-bad"}`}>{feedback.message}</span> : null}
             </div>
           </div>
         </div>

@@ -31,6 +31,7 @@ import {
 } from "./production-project-surfaces";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
@@ -119,6 +120,7 @@ export function StageHandoffCard({
   // 앞 단계 데이터를 바꾸지 않는다.
   const [choice, setChoice] = useState<StageHandoffChoice>("pending");
   const [copiedHandoff, setCopiedHandoff] = useState(false);
+  const [handoffCopyFailed, setHandoffCopyFailed] = useState(false);
   const [pptProDrawingOpen, setPptProDrawingOpen] = useState(false);
   const chooseUse = () => {
     setChoice("use");
@@ -144,12 +146,9 @@ export function StageHandoffCard({
         `- ${bt("미동결 캐릭터 주의", "Unfrozen characters")}: ${handoff.unfrozenCharacters.map((c) => c.characterName).join(" · ")}`,
       );
     }
-    try {
-      await navigator.clipboard?.writeText(lines.join("\n"));
-      setCopiedHandoff(true);
-    } catch {
-      setCopiedHandoff(false);
-    }
+    const ok = await copyText(lines.join("\n"));
+    setCopiedHandoff(ok);
+    setHandoffCopyFailed(!ok);
   };
   // 미동결 안내 — 동결 기준본이 붙은 섹션과 별개로, 아직 기준본이 없는
   // 등장 캐릭터를 숨기지 않고 이름으로 알린다. ready 상태에서만 보인다.
@@ -338,6 +337,7 @@ export function StageHandoffCard({
           )}
         </>
       )}
+      {handoffCopyFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-bad">{bt("복사하지 못했어요. 인계 요약을 직접 선택해 복사해 주세요.", "Could not copy. Select the handover summary and copy it manually.")}</p> : null}
       {unfrozenNotice}
       <details
         data-testid="studio-ppt-pro-drawing-disclosure"

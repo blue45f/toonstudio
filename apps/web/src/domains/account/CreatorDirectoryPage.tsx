@@ -231,7 +231,7 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
         </div>
       ) : null}
       <Link
-        href={`/u/${encodeURIComponent(creator.id)}`}
+        href={`/u/${encodeURIComponent(creator.id)}?tab=works`}
         aria-label={`${creator.name} · ${t("프로필과 포트폴리오 보기", "View profile and portfolio")}`}
         className={buttonClass({ variant: "quiet", size: "sm", className: "mt-auto min-h-11 w-full pt-4" })}
       >
@@ -607,7 +607,7 @@ export function CreatorDirectoryPage() {
         ) : (
           <section aria-label={t("검색 결과", "Search results")}>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명`, `Public creators: ${result.items.length}`)}</h2>
+              <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명${result.nextOffset !== null ? "+" : ""}`, `Public creators: ${result.items.length}${result.nextOffset !== null ? "+" : ""}`)}</h2>
               <p className="text-xs text-fg-3">{t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}</p>
             </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

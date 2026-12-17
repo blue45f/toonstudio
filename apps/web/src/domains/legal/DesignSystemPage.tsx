@@ -20,7 +20,11 @@ import { Select } from "@/shared/components/ui/select";
 import { DistributionBars, GenreSpectrum, MeterBar } from "@/shared/components/ui/spectrum-bar";
 import { RatingInline, Stars } from "@/shared/components/ui/stars";
 import { useTheme } from "@/shared/lib/theme";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("design-system", ko, en);
 
 function useResolvedToken(variable: string): string {
   const [value, setValue] = useState("");
@@ -99,6 +103,11 @@ const TYPE_SCALE = [
   { cls: "eyebrow text-accent", label: "Eyebrow / 0.75rem · 문장형 트래킹", sample: "시작 안내 · Studio" },
 ];
 
+const NAV_EN: Record<string, string> = {
+  foundations: "Foundations", typography: "Typography", spacing: "Spacing, radius, depth",
+  motion: "Motion", components: "Components",
+};
+
 const DEMO_GENRES = ["로맨스", "판타지", "액션", "스릴러", "일상"];
 const DEMO_DIST: [number, number, number, number, number] = [12, 9, 22, 64, 140];
 
@@ -126,7 +135,7 @@ export function DesignSystemPage() {
   const [tag, setTag] = useState(true);
 
   useEffect(() => {
-    document.title = "디자인 시스템 · 툰스튜디오";
+    document.title = bi("디자인 시스템 · 툰스튜디오", "Design system · ToonStudio");
   }, []);
 
   const updateTokenQuery = (nextValue: string) => {
@@ -186,9 +195,9 @@ export function DesignSystemPage() {
         {/* ── 헤더 ── */}
         <header data-own-control-size="" className="flex flex-col gap-5 border-b border-line pb-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-[60ch]">
-            <p className="eyebrow text-accent">툰스튜디오 · DESIGN SYSTEM</p>
+            <p className="eyebrow text-accent">{bi("툰스튜디오 · DESIGN SYSTEM", "ToonStudio · DESIGN SYSTEM")}</p>
             <h1 className="mt-2 text-balance font-display text-4xl font-bold tracking-[-0.04em] text-fg sm:text-5xl">
-              활자와 스펙트럼
+              {bi("활자와 스펙트럼", "Type and spectrum")}
             </h1>
             <p className="mt-3 text-pretty text-sm leading-relaxed text-fg-2">
               따뜻한 잉크-블랙 위의 에디토리얼 다크. 이 페이지는 실제 토큰과 실제 컴포넌트를 그대로
@@ -199,22 +208,22 @@ export function DesignSystemPage() {
           <button
             type="button"
             onClick={toggle}
-            aria-label={isDark ? "야간 모드 (주간 모드로 전환)" : "주간 모드 (야간 모드로 전환)"}
+            aria-label={isDark ? bi("야간 모드 (주간 모드로 전환)", "Night mode (switch to day)") : bi("주간 모드 (야간 모드로 전환)", "Day mode (switch to night)")}
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-2 text-sm font-medium text-fg-2 transition-colors hover:text-fg",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             )}
           >
             {isDark ? <Sun size={15} /> : <Moon size={15} />}
-            {isDark ? "야간 모드" : "주간 모드"}
+            {isDark ? bi("야간 모드", "Night mode") : bi("주간 모드", "Day mode")}
           </button>
         </header>
 
         {/* ── 인-페이지 스티키 내비 ── */}
         <nav
           data-own-control-size=""
-          aria-label="디자인 시스템 섹션"
-          className="sticky top-2 z-30 mt-6 flex gap-1 overflow-x-auto rounded-full border border-line bg-panel/85 p-1 backdrop-blur rail"
+          aria-label={bi("디자인 시스템 섹션", "Design system sections")}
+          className="sticky top-[var(--site-header-sticky-offset,5rem)] z-30 mt-6 flex gap-1 overflow-x-auto rounded-full border border-line bg-panel/85 p-1 backdrop-blur rail"
         >
           {NAV.map((n) => (
             <a
@@ -222,14 +231,14 @@ export function DesignSystemPage() {
               href={`#${n.id}`}
               className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
-              {n.label}
+              {bi(n.label, NAV_EN[n.id] ?? n.label)}
             </a>
           ))}
         </nav>
 
         {/* ── 파운데이션: 색 ── */}
         <section id="foundations" className="scroll-mt-20 pt-14">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">색 · OKLCH 토큰</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2>
           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
             중립은 따뜻한 잉크(hue ≈ 64–70)에만 둡니다. 순수 검정·흰색 HEX 리터럴 사용을 금지합니다.
             persimmon 악센트는 라이브, 액티브, 프라이머리 신호 전용입니다.
@@ -243,8 +252,8 @@ export function DesignSystemPage() {
                 data-testid="design-token-search"
                 value={tokenQuery}
                 onChange={(event) => updateTokenQuery(event.target.value)}
-                placeholder="토큰 검색 (--color-canvas, accent, good…)"
-                aria-label="디자인 토큰 검색"
+                placeholder={bi("토큰 검색 (--color-canvas, accent, good…)", "Search tokens (--color-canvas, accent, good…)")}
+                aria-label={bi("디자인 토큰 검색", "Search design tokens")}
                 className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
               />
             </label>
@@ -256,7 +265,7 @@ export function DesignSystemPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
               >
                 {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {copiedLink ? "주소 복사됨" : "토큰 주소 복사"}
+                {copiedLink ? bi("주소 복사됨", "Link copied") : bi("토큰 주소 복사", "Copy token link")}
               </button>
               <button
                 type="button"
@@ -319,7 +328,7 @@ export function DesignSystemPage() {
 
         {/* ── 타이포그래피 ── */}
         <section id="typography" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">타이포그래피</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("타이포그래피", "Typography")}</h2>
           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
             grotesque = 데이터/인덱스 voice, serif = 문학 voice, sans = UI·한국어. 세 패밀리는 대비
             축에서만 짝지웁니다.
@@ -368,7 +377,7 @@ export function DesignSystemPage() {
 
         {/* ── 여백·반경·깊이 ── */}
         <section id="spacing" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">여백 · 반경 · 깊이</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
@@ -395,9 +404,11 @@ export function DesignSystemPage() {
               <p className="eyebrow text-fg-3">반경 & 깊이</p>
               <div className="mt-4 flex flex-wrap gap-4">
                 {[
-                  ["rounded-lg", "0.5rem"],
+                  ["rounded-lg", "--radius-lg · 0.875rem"],
                   ["rounded-xl", "--radius-xl · 1.1rem"],
                   ["rounded-2xl", "--radius-2xl · 1.4rem"],
+                  ["rounded-section", "--radius-section · 1.75rem"],
+                  ["rounded-4xl", "--radius-4xl · 2rem"],
                 ].map(([cls, label]) => (
                   <div key={cls} className="flex flex-col items-center gap-1.5">
                     <span className={cn("size-16 border border-line bg-raised surface-hl", cls)} />
@@ -423,7 +434,7 @@ export function DesignSystemPage() {
 
         {/* ── 모션 ── */}
         <section id="motion" className="scroll-mt-20 pt-16">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">모션</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("모션", "Motion")}</h2>
           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
             150–250ms, ease-out-expo. 상태 전달 전용. 모든 데모는{" "}
             <code className="font-display text-fg">prefers-reduced-motion</code>을 존중합니다(전역 base 레이어가
@@ -460,7 +471,7 @@ export function DesignSystemPage() {
 
         {/* ── 컴포넌트 갤러리 ── */}
         <section id="components" data-own-control-size="" className="scroll-mt-20 pt-16 [&_button]:min-h-11 [&_button]:min-w-11">
-          <h2 className="text-2xl font-bold tracking-tight text-fg">컴포넌트</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-fg">{bi("컴포넌트", "Components")}</h2>
           <p className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-fg-2">
             <code className="font-display text-fg">components/ui/*</code>의 실제 프리미티브입니다. 상태 캡션을
             달아 default / hover / active / disabled를 함께 보여줍니다.
@@ -552,7 +563,7 @@ export function DesignSystemPage() {
             </StateRow>
           </div>
 
-          <h3 className="mt-10 text-base font-semibold text-fg">시그니처</h3>
+          <h3 className="mt-10 text-base font-semibold text-fg">{bi("시그니처", "Signature")}</h3>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
               <p className="eyebrow text-fg-3">스펙트럼 바 · 장르 믹스 (호버 스크럽)</p>

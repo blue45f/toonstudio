@@ -167,7 +167,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: "cmd-open-market",
-    title: "창작 마켓",
+    title: "소재 마켓",
     subtitle: "무료 브러시와 팔레트, 3D 소품, 템플릿 둘러보기",
     category: "studio",
     icon: Store,
@@ -483,7 +483,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-studio",
     href: "/studio",
-    title: "웹툰 창작 스튜디오",
+    title: "내 작업",
     subtitle: "브라우저에서 2D와 3D를 함께 쓰는 만화 제작 작업실",
     icon: Paintbrush,
     shortcut: ["G", "S"],
@@ -496,7 +496,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-market",
     href: "/market",
-    title: "창작 마켓",
+    title: "소재 마켓",
     subtitle: "브러시와 팔레트, 3D 소재 같은 커뮤니티 리소스",
     icon: Store,
     shortcut: ["G", "M"],

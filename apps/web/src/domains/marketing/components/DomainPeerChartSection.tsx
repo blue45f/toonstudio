@@ -125,7 +125,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
   return (
     <section aria-labelledby={headingId} data-testid={`${testIdPrefix}-comparator-section`} className="dpb-card rounded-2xl p-5 sm:p-7 space-y-6">
       <div className="space-y-2">
-        <p className="dpb-eyebrow text-xs font-bold uppercase flex items-center gap-1.5">
+        <p className="dpb-eyebrow text-xs font-bold flex items-center gap-1.5">
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>{copy.eyebrow}</span>
         </p>
@@ -312,8 +312,10 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
             <div className="dpb-scroll-wrap">
               <div
                 role="region"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+                tabIndex={0}
                 aria-label={copy.svgRegionAria}
-                className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
+                className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <DomainPeerGroupedBarSvg
                   locale={locale}
@@ -340,8 +342,10 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
         <div className="dpb-scroll-wrap">
           <div
             role="region"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+            tabIndex={0}
             aria-label={copy.matrixRegionAria}
-            className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider"
+            className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <table className="dpb-table w-full min-w-[38rem] border-collapse text-left text-xs">
             <thead>

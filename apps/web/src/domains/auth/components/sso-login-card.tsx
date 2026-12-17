@@ -67,9 +67,12 @@ export function SsoLoginCard() {
           id="sso-login-email"
           type="email"
           autoComplete="email"
-          className="min-h-11 min-w-[12rem] flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-11 min-w-[12rem] flex-1 rounded-xl border border-line bg-canvas px-3 text-base sm:text-sm text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           value={email}
-          placeholder="name@example.com"
+          placeholder="name@company.com"
+          inputMode="email"
+          enterKeyHint="go"
+          disabled={busy}
           onChange={(event) => setEmail(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing && !busy) {
@@ -84,7 +87,7 @@ export function SsoLoginCard() {
           onClick={() => void discover()}
           className="min-h-11 grow whitespace-nowrap rounded-xl border border-line-strong bg-raised px-4 text-sm font-semibold text-fg outline-none transition-colors hover:border-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
-          {bt("회사 계정 찾기", "Find company account")}
+          {busy ? bt("찾는 중…", "Finding…") : bt("회사 계정 찾기", "Find company account")}
         </button>
       </div>
       {error && <p role="alert" className="mt-2 text-xs leading-relaxed text-bad">{error}</p>}
@@ -95,12 +98,14 @@ export function SsoLoginCard() {
               <button
                 type="button"
                 onClick={() => window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(provider.providerId)}/start`))}
-                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3 text-sm font-bold text-fg outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-bold text-fg outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                {bt(
-                  `${provider.displayName}(${provider.issuerHost})로 계속하기`,
-                  `Continue with ${provider.displayName} (${provider.issuerHost})`,
-                )}
+                <span className="min-w-0 text-center [overflow-wrap:anywhere]">
+                  {bt(
+                    `${provider.displayName}(${provider.issuerHost})로 계속하기`,
+                    `Continue with ${provider.displayName} (${provider.issuerHost})`,
+                  )}
+                </span>
               </button>
             </li>
           ))}

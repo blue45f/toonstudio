@@ -55,8 +55,8 @@ describe("라이브러리 라이선스 현황 데이터", () => {
 });
 
 describe("AI 모델 자산 라이선스 데이터", () => {
-  it("비상업 모델 제거 후 고지가 있는 허용형 모델 아홉 개의 크기·역할과 권리 상태를 담는다", () => {
-    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(9);
+  it("비상업 모델 제거 후 고지가 있는 허용형 모델 열한 개의 크기·역할과 권리 상태를 담는다", () => {
+    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(11);
     const expectedLicenses = new Map([
       ["u2netp.onnx", "Apache-2.0"],
       ["teed.onnx", "MIT"],
@@ -67,6 +67,8 @@ describe("AI 모델 자산 라이선스 데이터", () => {
       ["comic-text-bubble-detector-v4s-int8.onnx", "Apache-2.0 (modified)"],
       ["korean-ppocrv5-mobile-rec.onnx", "Apache-2.0"],
       ["depth-anything-v2-small-q4f16.onnx", "Apache-2.0"],
+      ["whisper-base-encoder-q8.onnx", "Apache-2.0"],
+      ["whisper-base-decoder-merged-q8.onnx", "Apache-2.0"],
     ]);
     for (const model of ENGINEERING_MODEL_ASSET_LICENSES) {
       expect(model.license, model.file).toBe(expectedLicenses.get(model.file));
@@ -77,7 +79,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     }
   });
 
-  it("배포 차단 모델은 번들 목록에서 완전히 제거되고 학습 출처 검토 두 모델(MIT 체크포인트·말풍선 검출기)만 유지된다", () => {
+  it("배포 차단 모델은 번들 목록에서 완전히 제거되고 학습 출처 검토 네 모델(MIT 체크포인트·말풍선 검출기·Whisper base 두 파일)만 유지된다", () => {
     const blocked = ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.rightsStatus !== "declared-permissive");
     expect(blocked).toHaveLength(0);
     expect(ENGINEERING_MODEL_ASSET_LICENSES.some((model) => model.file === "tag2pix.onnx")).toBe(false);
@@ -86,7 +88,12 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     expect(checkpointReview.map((model) => model.file)).toEqual(["animegan2-face-paint-512-v2.onnx"]);
     expect(checkpointReview[0]?.note?.ko).toContain("추가 검토");
     const provenanceReview = ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.note?.ko.includes("학습 출처") === true && model.note.ko.includes("추가 검토"));
-    expect(provenanceReview.map((model) => model.file)).toEqual(["animegan2-face-paint-512-v2.onnx", "comic-text-bubble-detector-v4s-int8.onnx"]);
+    expect(provenanceReview.map((model) => model.file)).toEqual([
+      "animegan2-face-paint-512-v2.onnx",
+      "comic-text-bubble-detector-v4s-int8.onnx",
+      "whisper-base-encoder-q8.onnx",
+      "whisper-base-decoder-merged-q8.onnx",
+    ]);
   });
 
   it("말풍선 글자 검출기는 허용형 파생본이지만 학습 출처 추가 검토를 밝히고, 인식기는 원본 그대로의 Apache-2.0이다", () => {

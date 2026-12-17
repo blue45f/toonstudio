@@ -183,7 +183,6 @@ export function StudioBackgroundPanel({
     { color: "#c8e8ff", label: "Sky", labelKey: "studio.background.quickColor.sky", id: "s-sky" },
   ] as const;
 
-  const sectionLoading = t("studio.background.sectionLoading");
 
   function localizeChipLabel(chip: { id: string; label: string; labelKey: string }) {
     const translated = t(chip.labelKey, chip.label);
@@ -307,7 +306,7 @@ export function StudioBackgroundPanel({
       {tab === "size" ? (
         sizeSlot ?? (
           <div className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-xs text-fg-3">
-            {sectionLoading}
+            이 화면에서는 크기 설정을 열 수 없어요.
           </div>
         )
       ) : (

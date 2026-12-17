@@ -222,10 +222,10 @@ export function HiringPositionsPage() {
   useDocumentTitle(bt("모집 조건으로 찾기 · 구인·의뢰", "Find by hiring terms · Gigs"));
 
   const roleRates = {
-    "lineart-assist": { ko: "선화·펜터치 어시 (평균 12,000원/컷)", en: "Line-art assist (avg 12,000 KRW/cut)", unitKrw: 12000 },
-    "flat-colorist": { ko: "밑색·채색 어시 (평균 9,000원/컷)", en: "Flat/color assist (avg 9,000 KRW/cut)", unitKrw: 9000 },
-    "bg3d-lt-artist": { ko: "3D 배경·6-Pass LT 배치 (평균 11,000원/컷)", en: "3D BG & 6-Pass LT (avg 11,000 KRW/cut)", unitKrw: 11000 },
-    "jp-en-typesetter": { ko: "한·일·영 다국어 식자·리드로잉 (평균 6,500원/컷)", en: "KR/JP/EN Typesetting (avg 6,500 KRW/cut)", unitKrw: 6500 },
+    "lineart-assist": { ko: "선화·펜터치 어시 (예시 단가 12,000원/컷)", en: "Line-art assist (example 12,000 KRW/cut)", unitKrw: 12000 },
+    "flat-colorist": { ko: "밑색·채색 어시 (예시 단가 9,000원/컷)", en: "Flat/color assist (example 9,000 KRW/cut)", unitKrw: 9000 },
+    "bg3d-lt-artist": { ko: "3D 배경·6-Pass LT 배치 (예시 단가 11,000원/컷)", en: "3D BG & 6-Pass LT (example 11,000 KRW/cut)", unitKrw: 11000 },
+    "jp-en-typesetter": { ko: "한·일·영 다국어 식자·리드로잉 (예시 단가 6,500원/컷)", en: "KR/JP/EN Typesetting (example 6,500 KRW/cut)", unitKrw: 6500 },
   } as const;
   const activeRate = roleRates[rolePreset];
   const episodeTotalKrw = activeRate.unitKrw * cutCountBudget;
@@ -260,7 +260,7 @@ export function HiringPositionsPage() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `toonstudio-hiring-escrow-${nowIso.slice(0, 10)}.csv`;
+    anchor.download = `toonstudio-hiring-split-example-${nowIso.slice(0, 10)}.csv`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
@@ -276,17 +276,17 @@ export function HiringPositionsPage() {
     </header>
     <section
       data-own-control-size=""
-      aria-label={bt("직무별 표준 단가 및 3단계 에스크로 시뮬레이터", "Role Rate & 3-Stage Escrow Simulator")}
+      aria-label={bt("직접 정산 예시 계산기", "Direct settlement example calculator")}
       data-testid="hiring-rate-escrow-bar"
       className="rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-extrabold text-fg">
-          {bt("웹툰 직무별 표준 단가 & 3단계 정산 보호 계산기", "Webtoon Standard Role Rate & 3-Stage Settlement Calculator")}
+          {bt("직접 정산 예시 계산 — 단가는 입력 예시이며 ToonStudio는 결제·에스크로를 중개하지 않아요", "Direct settlement example — rates are examples; ToonStudio does not intermediate payments or escrow")}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <span data-testid="hiring-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
-            {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% Escrow`)}
+            {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% split example`)}
           </span>
           <button
             type="button"
@@ -304,7 +304,7 @@ export function HiringPositionsPage() {
             className={`${collabButton} min-h-11 min-w-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
           >
             <FileSpreadsheet size={14} aria-hidden="true" />
-            {bt("에스크로 견적 CSV", "Escrow CSV")}
+            {bt("예시 계산 CSV", "Example CSV")}
           </button>
         </div>
       </div>
@@ -344,7 +344,7 @@ export function HiringPositionsPage() {
           ))}
         </div>
       </div>
-      {/* 3단계 정산 분할 막대 SVG (30% -> 30% -> 40%) */}
+      {/* 직접 정산 분할 예시 막대 SVG (30% -> 30% -> 40%) */}
       <div className="mt-3 rounded-xl border border-line bg-panel p-2.5">
         <svg viewBox="0 0 600 38" className="w-full" aria-hidden="true">
           <rect x="0" y="6" width="164" height="24" rx="7" fill="var(--color-accent)" fillOpacity="0.16" stroke="var(--color-accent)" strokeOpacity="0.5" strokeWidth="1" />

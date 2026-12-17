@@ -320,7 +320,9 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     // 고대비는 더보기 안에서 켠다.
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("false");
     fireEvent.keyDown(root.querySelector('button[aria-label="더보기"]') as HTMLElement, { key: "Enter" });
-    const contrastItem = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.includes("고대비"));
+    // 켜짐 상태가 있는 고르기 항목이라 menuitemcheckbox다.
+    const contrastItem = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find((item) => item.textContent?.includes("고대비"));
+    expect(contrastItem?.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(contrastItem as HTMLElement);
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("true");
 

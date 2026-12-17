@@ -80,7 +80,7 @@ export function StudioLayerNavigatorFilterPanel({
       tabIndex={-1}
       hidden={!open}
       className={cn(
-        "absolute inset-x-2 z-30 max-h-[min(36rem,62vh)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 shadow-2xl",
+        "absolute inset-x-2 z-30 max-h-[min(36rem,62dvh)] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 shadow-2xl",
         filterActive ? "top-[9.5rem]" : "top-[7.75rem]"
       )}
     >

@@ -4,6 +4,7 @@ import { BadgeInfo, Check, ChevronDown, HandHeart, Minus, Plus, Scale, ScrollTex
 import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/contracts/membership-wallet";
 
 import { BusinessPlanPricingSection } from "@/domains/marketing/membership/BusinessPlanPricingSection";
+import { TrustAndEpisodeCostSection } from "@/domains/marketing/membership/TrustAndEpisodeCostSection";
 import { CreditSubscriptionSynergyCard } from "@/domains/marketing/membership/CreditSubscriptionSynergyCard";
 import { PricingWorkstyleMatcher } from "@/domains/marketing/PricingWorkstyleMatcher";
 import {
@@ -61,6 +62,7 @@ const COPY = {
   startShort: defineBilingualText("pricingPage", "startShort", "Free로 시작", "Start free"),
   matcherTitle: defineBilingualText("pricingPage", "matcherTitle", "내게 맞는 등급", "Find my tier"),
   creditTitle: defineBilingualText("pricingPage", "creditTitle", "크레딧", "Credits"),
+  trustTitle: defineBilingualText("pricingPage", "trustTitle", "신뢰·회차 비용", "Trust and episode cost"),
   moreLabel: defineBilingualText("pricingPage", "moreLabel", "더보기", "More"),
   membershipShort: defineBilingualText("pricingPage", "membershipShort", "멤버십 정책", "Membership policy"),
   compareShort: defineBilingualText("pricingPage", "compareShort", "도구 비교", "Tool comparison"),
@@ -301,6 +303,10 @@ export function PricingPage() {
 
         <PricingFold id="credit-synergy-section" title={t(COPY.creditTitle)}>
           <CreditSubscriptionSynergyCard />
+        </PricingFold>
+
+        <PricingFold id="trust" title={t(COPY.trustTitle)}>
+          <TrustAndEpisodeCostSection />
         </PricingFold>
 
         <PricingFold id="faq" title={t(COPY.faqTitle)}>

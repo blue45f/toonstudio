@@ -8,6 +8,7 @@ export function buildCutsRewardsCsv(
   clips: readonly RewardClipBreakdown[],
 ): string {
   const headers = [
+    "ledger",
     "period",
     "status",
     "recipient",
@@ -19,6 +20,7 @@ export function buildCutsRewardsCsv(
     "amount_krw",
   ];
   const rows = clips.map((row) => [
+    "demo-no-actual-payout",
     period.id,
     period.status,
     recipientName,

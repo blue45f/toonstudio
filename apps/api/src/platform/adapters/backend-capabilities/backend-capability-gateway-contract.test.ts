@@ -17,6 +17,19 @@ describe("backend capability gateway contract", () => {
     ).toBe('{"a":{"x":["same",{"a":1,"b":2}],"y":true},"z":1}');
   });
 
+  it("orders keys by code unit, not locale, so digests are locale-independent", () => {
+    // Locale collation would interleave case and accents (a, ä, z, Z); the
+    // canonical order is fixed: "Z" (U+005A) < "a" < "z" < "ä" (U+00E4).
+    expect(canonicalJsonStringify({ ä: 3, z: 4, a: 1, Z: 2 })).toBe(
+      '{"Z":2,"a":1,"z":4,"ä":3}'
+    );
+    // RFC 8785 key order compares UTF-16 code units, so an astral key (lead
+    // surrogate U+D800) sorts before U+E000.
+    expect(
+      canonicalJsonStringify({ "\uE000": 2, "\u{10000}": 1 })
+    ).toBe('{"\u{10000}":1,"\uE000":2}');
+  });
+
   it("does not expose core authority operations as a routable command", () => {
     expect(
       BackendCapabilityGatewayCommandSchema.safeParse({

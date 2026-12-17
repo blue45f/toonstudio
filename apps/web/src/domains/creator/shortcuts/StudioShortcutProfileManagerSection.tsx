@@ -338,7 +338,7 @@ export function StudioShortcutProfileManagerSection({
                     `데드존 반경을 ${nextDeadzone}px로 설정했어요.`,
                   );
                 }}
-                className="mt-3 w-full accent-accent"
+                className="mt-1 min-h-11 w-full accent-accent pointer-coarse:min-h-11"
               />
             </label>
 
@@ -361,7 +361,7 @@ export function StudioShortcutProfileManagerSection({
                     `섹터 경계 떨림 보정 각도를 ±${nextHysteresis}°로 설정했어요.`,
                   );
                 }}
-                className="mt-3 w-full accent-accent"
+                className="mt-1 min-h-11 w-full accent-accent pointer-coarse:min-h-11"
               />
             </label>
           </div>

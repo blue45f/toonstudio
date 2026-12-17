@@ -210,7 +210,7 @@ export function MaterialAdvantageBanner({
           장면 소재 목록 열기
         </a>
         <SafeBannerLink href="/studio/bg3d" className={RESOURCE_BUTTON}>
-          3D 배경 스튜디오 열기
+          3D 배경 열기
         </SafeBannerLink>
         {inRouter ? (
           <button

@@ -632,4 +632,85 @@ describe("StudioBrushStudio", () => {
     expect(screen.getAllByTestId("studio-brush-live-test-canvas")).toHaveLength(1);
     expect(document.querySelectorAll('[data-studio-brush-studio-dialog="true"]')).toHaveLength(1);
   });
+
+  it("머리줄 아래의 복원 줄·목표 고르기·탭 줄·설정 탭 패널·미리보기를 스크롤 본문 하나에 담고 탭 연결을 지킨다", () => {
+    render(<StudioBrushStudio {...props()} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    const dialog = screen.getByRole("dialog", { name: "현재 브러시 편집" });
+    const scrollBodies = document.querySelectorAll('[data-studio-brush-studio-scroll-body="true"]');
+    expect(scrollBodies).toHaveLength(1);
+    const scrollBody = scrollBodies[0];
+    expect(scrollBody.children).toHaveLength(3);
+    const [restoreBar, goalStart, columns] = Array.from(scrollBody.children);
+    const tablist = screen.getByRole("tablist", { name: "현재 브러시 편집 설정 분류" });
+    const activeTab = tablist.querySelector('[role="tab"][aria-selected="true"]');
+    const tabPanel = document.getElementById(activeTab?.getAttribute("aria-controls") ?? "");
+    const canvases = screen.getAllByTestId("studio-brush-live-test-canvas");
+
+    expect(restoreBar.contains(screen.getByRole("button", { name: "이 브러시 기본값 복원" }))).toBe(true);
+    expect(goalStart.getAttribute("data-studio-brush-goal-start")).toBe("true");
+    expect(columns.contains(tablist)).toBe(true);
+    expect(tabPanel?.getAttribute("role")).toBe("tabpanel");
+    expect(tabPanel?.getAttribute("aria-labelledby")).toBe(activeTab?.id);
+    expect(columns.contains(tabPanel)).toBe(true);
+    expect(canvases).toHaveLength(1);
+    expect(columns.querySelector(":scope > aside")?.contains(canvases[0])).toBe(true);
+    const header = dialog.querySelector("header");
+    expect(header).not.toBeNull();
+    expect(dialog.contains(scrollBody)).toBe(true);
+    expect(scrollBody.contains(header)).toBe(false);
+  });
+
+  it("붙인 높이 여백은 스크롤 본문이 아니라 설정 탭 패널과 그 자손의 scroll-margin-top으로 둔다", () => {
+    render(<StudioBrushStudio {...props()} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    const scrollBody = document.querySelector('[data-studio-brush-studio-scroll-body="true"]');
+    const tablist = screen.getByRole("tablist", { name: "현재 브러시 편집 설정 분류" });
+    const activeTab = tablist.querySelector('[role="tab"][aria-selected="true"]');
+    const tabPanel = document.getElementById(activeTab?.getAttribute("aria-controls") ?? "");
+    const panelClasses = tabPanel?.className.split(/\s+/) ?? [];
+
+    // 본문의 scroll-padding-top은 붙어 있는 미리보기·탭 줄을 가려진 것으로 치게 해, 그 안으로 초점이 갈 때 본문이 튄다.
+    expect(scrollBody?.className).not.toMatch(/scroll-p/);
+    expect(panelClasses).toContain("max-sm:scroll-mt-[var(--studio-brush-pinned-height,0px)]");
+    expect(panelClasses).toContain("max-sm:**:scroll-mt-[var(--studio-brush-pinned-height,0px)]");
+  });
+
+  it("대화상자를 열 때는 스크롤 본문을 옮기지 않고, 탭을 고르면 설정 탭 패널의 처음으로 옮긴다", () => {
+    const assigned: number[] = [];
+    const scrollTopSetter = vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(function recordScrollTop(this: Element, value: number) {
+      if (this.hasAttribute("data-studio-brush-studio-scroll-body")) assigned.push(value);
+    });
+    try {
+      render(<StudioBrushStudio {...props()} />);
+      fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+      expect(assigned).toEqual([]);
+
+      const tipTab = screen.getByRole("tab", { name: /펜촉/ });
+      fireEvent.click(tipTab);
+      expect(tipTab.getAttribute("aria-selected")).toBe("true");
+      expect(assigned).toEqual([0]);
+    } finally {
+      scrollTopSetter.mockRestore();
+    }
+  });
+
+  it("설정 탭 패널이 위치 기준 상자라 숨은 PNG 펜촉 파일 입력(sr-only, absolute)이 대화상자 패널이 아니라 패널 안에 놓인다", () => {
+    render(<StudioBrushStudio {...props()} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /펜촉/ }));
+    const tablist = screen.getByRole("tablist", { name: "현재 브러시 편집 설정 분류" });
+    const activeTab = tablist.querySelector('[role="tab"][aria-selected="true"]');
+    const tabPanel = document.getElementById(activeTab?.getAttribute("aria-controls") ?? "");
+    const fileInputs = screen.getAllByLabelText("PNG 펜촉 파일 선택");
+
+    // 기준 상자가 overflow-hidden 대화상자 패널이면 입력은 본문과 함께 스크롤되지 않고, 키보드 초점이 입력에 갈 때
+    // 브라우저가 그 패널을 스크롤해 머리줄을 밀어낸다(휠·터치로 되돌릴 수 없다).
+    expect(tabPanel?.className.split(/\s+/)).toContain("relative");
+    expect(fileInputs.length).toBeGreaterThan(0);
+    for (const input of fileInputs) {
+      expect(input.className.split(/\s+/)).toContain("sr-only");
+      expect(tabPanel?.contains(input)).toBe(true);
+    }
+  });
 });

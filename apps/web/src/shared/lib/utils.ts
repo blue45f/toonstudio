@@ -15,7 +15,8 @@ export function keepInlineText(value: string): string {
 }
 
 // 12345 -> "1.2만" / "12.3K", 123456789 -> "1.2억" / "123M", 980 -> "980"
-export function formatCount(n: number, locale = "ko"): string {
+export function formatCount(n: number, locale?: string): string {
+  locale ??= typeof document !== "undefined" ? document.documentElement.lang || "ko" : "ko";
   const normLocale = (locale || "ko").toLowerCase();
   if (normLocale.startsWith("ko")) {
     if (n >= 1e8) {
@@ -42,7 +43,8 @@ export function formatCount(n: number, locale = "ko"): string {
   }
 }
 
-export function formatFull(n: number, locale = "ko"): string {
+export function formatFull(n: number, locale?: string): string {
+  locale ??= typeof document !== "undefined" ? document.documentElement.lang || "ko" : "ko";
   try {
     return n.toLocaleString(locale || "ko");
   } catch {
@@ -53,9 +55,10 @@ export function formatFull(n: number, locale = "ko"): string {
 // ISO 날짜 -> "3일 전" / "3 days ago"
 export function relativeDate(
   iso: string,
-  now = new Date("2025-05-29T00:00:00Z"),
-  locale = "ko",
+  now = new Date(),
+  locale?: string,
 ): string {
+  locale ??= typeof document !== "undefined" ? document.documentElement.lang || "ko" : "ko";
   const then = new Date(iso);
   const diff = now.getTime() - then.getTime();
   const day = 24 * 60 * 60 * 1000;

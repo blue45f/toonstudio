@@ -107,7 +107,7 @@ export function ProductionPlanningSurface({
           {brief ? (
             <div className="space-y-3">
               <div className="rounded-xl border border-accent/30 bg-accent-soft p-4">
-                <div className="flex flex-wrap items-center gap-2"><ProductionPill tone="accent">{planningStatusLabel(brief.status, bt)}</ProductionPill><ProductionPill>{bt(`${brief.revision}번째 버전`, `Version ${brief.revision}`)}</ProductionPill></div>
+                <div className="flex flex-wrap items-center gap-2"><ProductionPill tone="accent">{planningStatusLabel(brief.status, bt)}</ProductionPill><ProductionPill>{formatI18nTemplate(bt("{v0}번째 버전", "Version {v0}"), { v0: brief.revision })}</ProductionPill></div>
                 <h3 className="mt-3 text-lg font-bold text-fg">{brief.title}</h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-fg">{brief.logline}</p>
                 <p className="mt-2 text-xs leading-6 text-fg-2">{brief.synopsis}</p>
@@ -172,7 +172,7 @@ export function ProductionPlanningSurface({
           <div className="space-y-2">{aggregate.assetRequirements.map((entry) => <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3"><ProductionPill>{bt(ASSET_CATEGORY_LABELS[entry.category].ko, ASSET_CATEGORY_LABELS[entry.category].en)}</ProductionPill><span className="font-semibold text-fg">{entry.title}</span><ProductionPill tone={entry.status === "ready" ? "success" : entry.status === "blocked" ? "danger" : "warning"}>{bt(ASSET_STATUS_LABELS[entry.status].ko, ASSET_STATUS_LABELS[entry.status].en)}</ProductionPill><span className="ml-auto text-xs text-fg-3">{bt(ASSET_SOURCING_LABELS[entry.sourcing].ko, ASSET_SOURCING_LABELS[entry.sourcing].en)}</span><p className="w-full text-xs leading-5 text-fg-2">{entry.specification}</p></div>)}</div>
         </ProductionSectionCard>
         <ProductionSectionCard title={hubText("위험·결정 원장")} description={hubText("위험 대응과 창작·운영 결정을 회차·장면 범위에 고정해요.")}>
-          <div className="space-y-2">{openRisks.map((risk) => <div key={risk.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex flex-wrap items-center gap-2"><ProductionPill tone={risk.probability * risk.impact >= 12 ? "danger" : "warning"}>{bt(`가능성 ${risk.probability} × 영향 ${risk.impact}`, `Likelihood ${risk.probability} × impact ${risk.impact}`)}</ProductionPill><span className="font-semibold text-fg">{risk.title}</span><ProductionPill>{bt(RISK_STATUS_LABELS[risk.status].ko, RISK_STATUS_LABELS[risk.status].en)}</ProductionPill></div><p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation}</p></div>)}</div>
+          <div className="space-y-2">{openRisks.map((risk) => <div key={risk.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex flex-wrap items-center gap-2"><ProductionPill tone={risk.probability * risk.impact >= 12 ? "danger" : "warning"}>{formatI18nTemplate(bt("가능성 {v0} × 영향 {v1}", "Likelihood {v0} × impact {v1}"), { v0: risk.probability, v1: String(risk.impact) })}</ProductionPill><span className="font-semibold text-fg">{risk.title}</span><ProductionPill>{bt(RISK_STATUS_LABELS[risk.status].ko, RISK_STATUS_LABELS[risk.status].en)}</ProductionPill></div><p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation}</p></div>)}</div>
         </ProductionSectionCard>
       </div>
       <ProductionCutDependencyTimeEstimatorSuite

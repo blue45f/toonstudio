@@ -115,7 +115,7 @@ const COPY = {
     downloadTitle: "Download the comparison",
     downloadBody:
       "Save the 8-tool profile table, the 5-axis verified comparison, the decision guide and the Current/Target boundary as a PDF, DOCX or Markdown summary.",
-    profilesEyebrow: "8종 제작 도구 지형도",
+    profilesEyebrow: "8-tool landscape",
     profilesTitle: "Roles, pricing structures & interoperability across all 8 tools",
     profilesSubtitle:
       "Rather than claiming total replacement, ToonStudio respects each tool's strengths and connects via PSD, GLB, VRM and SKP round-trips.",
@@ -123,13 +123,13 @@ const COPY = {
     platformLabel: "Platforms",
     strengthLabel: "Core strength",
     interopLabel: "ToonStudio interop",
-    guideEyebrow: "상황별 선택 가이드",
+    guideEyebrow: "Choosing by situation",
     guideTitle: "When should you pick which tool?",
     guideSubtitle:
       "The best stack depends on your hardware, habits and team size — including cases where another tool fits better.",
     recommendedLabel: "Recommended stack",
     coexistenceLabel: "How they work together",
-    boundaryEyebrow: "현재 구현 vs 향후 목표",
+    boundaryEyebrow: "Current vs. target",
     boundaryTitle: "Clear boundary between Current implementation and Target goals",
     boundarySubtitle:
       "Ongoing migrations and unvalidated beta goals are disclosed openly rather than presented as finished milestones.",

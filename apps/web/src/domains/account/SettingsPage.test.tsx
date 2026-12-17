@@ -32,9 +32,9 @@ function renderSettings(entry = "/settings?view=display") {
 }
 
 /** 더보기(넓은 화면: 단추 곁 목록)에서 항목 하나를 고른다. */
-function chooseMore(name: string | RegExp) {
+function chooseMore(name: string | RegExp, role: "menuitem" | "menuitemcheckbox" = "menuitem") {
   fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-  fireEvent.click(screen.getByRole("menuitem", { name }));
+  fireEvent.click(screen.getByRole(role, { name }));
 }
 
 async function openFinder() {
@@ -318,13 +318,13 @@ describe("설정 검색", () => {
   it("전체 보기로 다섯 칸을 한 화면에 펼치고, 칸을 고르면 하나만 보는 상태로 돌아온다", () => {
     renderSettings();
     expect(screen.queryByRole("heading", { name: "데이터" })).toBeNull();
-    chooseMore("전체 보기");
+    chooseMore("전체 보기", "menuitemcheckbox");
     expect(screen.getByRole("heading", { name: "데이터" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "소리" })).toBeTruthy();
     expect(screen.getByTestId("delete-account")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    expect(screen.getByRole("menuitem", { name: "탭으로 보기" })).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("menuitem", { name: "탭으로 보기" }), { key: "Escape" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "탭으로 보기" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menuitemcheckbox", { name: "탭으로 보기" }), { key: "Escape" });
     fireEvent.click(screen.getByRole("tab", { name: "계정" }));
     expect(screen.getByTestId("delete-account").closest("[hidden]")).toBeNull();
     expect(screen.queryByRole("heading", { name: "데이터" })).toBeNull();

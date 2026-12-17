@@ -265,10 +265,12 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "studio_layered_stage_job",
   "studio_mutation_receipt",
   "studio_operation",
+  "studio_pinned_review_decision",
   "studio_pinned_review_feedback",
   "studio_pinned_review_share",
   "studio_project_graph",
   "studio_project_library_entry",
+  "studio_project_member",
   "studio_recording_booth_asset",
   "studio_review",
   "studio_review_comment",
@@ -365,6 +367,7 @@ export interface SchemaCatalogRow {
   commentActivityReanchorReady: boolean;
   commentMutationReanchorReady: boolean;
   commentMutationMessageNullable: boolean;
+  commentVisibilityReady: boolean;
   trigramExtensionReady: boolean;
 }
 

@@ -40,8 +40,6 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { SceneHead } from "@/shared/components/scene/SceneHead";
-
 type Filter = "all" | "unread" | "archived" | EngagementNotificationCategory;
 
 const VALID_FILTERS: readonly Filter[] = [
@@ -345,15 +343,41 @@ export function NotificationCenterPage() {
 
   return (
     <Container size="wide" className="py-8 sm:py-12">
-      <SceneHead scene="bell" size="strip" title={t("알림", "Alerts")} titleId="notifications-title"
-        corner={<SiteContextualSubNav />}
-        action={{ label: t("모두 읽음", "Read all"), icon: CheckCheck, onSelect: markAllNotificationsRead, disabled: unreadCount === 0 }}
-        more={[
-          ...(filter !== "archived" && readActiveItems.length > 0 ? [{ label: t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`), icon: Archive, onSelect: archiveAllRead }] : []),
-          { label: t("알림 설정", "Alert settings"), icon: Settings2, to: "/settings/notifications" },
-        ]} moreLabel={t("더보기", "More")} />
-      <div className="mt-3 flex flex-wrap items-end justify-end gap-4 empty:hidden">
-        <div className="flex flex-wrap gap-2 empty:hidden">
+      <SiteContextualSubNav pathnameOverride="/notifications" className="mb-5" />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">알림 센터</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
+            연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인해요.
+            플랫폼의 실제 공개 여부와 가격은 이동한 제공처에서 마지막으로 확인해 주세요.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => markAllNotificationsRead(enabledActive.filter((item) => !item.readAt).map((item) => item.id))}
+            disabled={unreadCount === 0}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <CheckCheck size={15} aria-hidden="true" /> 모두 읽음
+          </button>
+          {filter !== "archived" && readActiveItems.length > 0 ? (
+            <button
+              type="button"
+              data-testid="notification-archive-read-btn"
+              onClick={archiveAllRead}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            >
+              <Archive size={15} aria-hidden="true" />
+              {t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`)}
+            </button>
+          ) : null}
+          <Link
+            href="/settings/notifications"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <Settings2 size={15} aria-hidden="true" /> 알림 설정
+          </Link>
           {filter === "archived" && archivedCount > 0 ? (
             confirmingClearArchived ? (
               <div role="alert" data-testid="notification-clear-archived-confirm" className="flex flex-wrap items-center gap-2 rounded-xl border border-bad/40 bg-bad/10 px-3 py-1.5">
@@ -392,7 +416,7 @@ export function NotificationCenterPage() {
             )
           ) : null}
         </div>
-      </div>
+      </header>
 
       <p className="sr-only" role="status">읽지 않은 알림 {unreadCount}개</p>
 

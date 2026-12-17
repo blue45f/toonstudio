@@ -13,6 +13,18 @@ const ROUNDS = 3;
 const MAX_PLAYING = 2;
 const playing = new Map<string, () => void>();
 
+/**
+ * `play()` returns undefined in jsdom and older browsers, and may throw
+ * synchronously. Normalise it to a promise so a failure leaves the still frame.
+ */
+function safePlay(video: HTMLVideoElement): Promise<void> {
+  try {
+    return Promise.resolve(video.play());
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
 function claim(id: string, stop: () => void): void {
   playing.delete(id);
   playing.set(id, stop);
@@ -85,7 +97,7 @@ export function useScenePlayback(hasClip: boolean, mode: ScenePlayback, maxRound
   const start = useCallback(() => {
     if (!video) return;
     claim(id, stop);
-    video.play().then(() => setRunning(true), () => setRunning(false));
+    safePlay(video).then(() => setRunning(true), () => setRunning(false));
   }, [id, stop, video]);
 
   useEffect(() => {
@@ -124,7 +136,7 @@ export function useScenePlayback(hasClip: boolean, mode: ScenePlayback, maxRound
     rounds.current += 1;
     video.currentTime = 0;
     if (rounds.current < maxRounds) {
-      void video.play().catch(() => setRunning(false));
+      safePlay(video).catch(() => setRunning(false));
       return;
     }
     playing.delete(id);

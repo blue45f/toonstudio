@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,11 @@ import {
   escapeProductionLandingCsvCell,
   parsePortfolioHealthFilterParam,
 } from "./production-landing-csv";
+
+const landingMocks = vi.hoisted(() => ({
+  collabRecord: vi.fn(),
+  teamComments: vi.fn(),
+}));
 
 vi.mock("./ProductionMyReviewTriageSection", () => ({
   ProductionMyReviewTriageSection: ({ aggregates }: { aggregates: readonly { projectId: string }[] }) =>
@@ -77,7 +82,7 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       })),
       counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
-    getProductionProjectCollabRecord: vi.fn().mockImplementation(async (projectId: string) => ({
+    getProductionProjectCollabRecord: landingMocks.collabRecord.mockImplementation(async (projectId: string) => ({
       aggregate: {
         projectId,
         title: projectId,
@@ -93,10 +98,11 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
 });
 
 vi.mock("../workspace/team-comment-client", () => ({
-  listStudioTeamComments: vi.fn().mockResolvedValue({ items: [] }),
+  listStudioTeamComments: landingMocks.teamComments,
 }));
 
 beforeEach(() => {
+  landingMocks.teamComments.mockResolvedValue({ items: [] });
   useApp.setState({ userId: "user-1", sessionToken: "tok" });
 });
 
@@ -186,5 +192,59 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     expect(screen.getByText("수정할 컷 9")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "할 일 접기" }));
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
+  });
+});
+
+describe("ProductionLandingPage 협업 알림 부분 실패", () => {
+  it("일부 작품 알림을 못 불러오면 목록이 완전하지 않을 수 있다고 알린다", async () => {
+    landingMocks.teamComments.mockRejectedValueOnce(new Error("boom"));
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionLandingPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/일부 작품의 협업 알림을 불러오지 못했어요/)).toBeTruthy();
+    expect(screen.getByRole("article", { name: "안정 프로젝트" })).toBeTruthy();
+  });
+});
+
+describe("ProductionLandingPage 제작 품질 도구 연결", () => {
+  it("해시가 없으면 품질 도구 패널을 마운트하지 않는다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionLandingPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("article", { name: "안정 프로젝트" });
+    const toggle = screen.getByRole("button", { name: "품질 도구" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.getElementById("production-quality-gaps-title")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "제작 품질 도구" })).toBeNull();
+  });
+
+  it("품질 도구 해시로 들어오면 패널을 열고 제목으로 포커스를 옮긴다", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    try {
+      render(
+        <MemoryRouter initialEntries={["/production#production-quality-gaps-title"]}>
+          <ProductionLandingPage />
+        </MemoryRouter>,
+      );
+
+      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
+      const toggle = screen.getByRole("button", { name: "품질 도구" });
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.className).toContain("min-h-11");
+      expect(toggle.className).toContain("focus-visible:ring-2");
+      expect(screen.getByText(/베타 시범 서비스/u)).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
+      expect(scrollIntoView.mock.contexts).toContain(title);
+    } finally {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", descriptor);
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
   });
 });

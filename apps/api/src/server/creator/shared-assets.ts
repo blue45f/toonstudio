@@ -1,5 +1,5 @@
 // 공유 에셋(회원이 사이트에 올려 모두가 재사용) — 목록/게시/신고/모더레이션/콘텐츠 제공.
-import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 
 import {
   assertCreatorAssetListResponseBudget,
@@ -11,9 +11,9 @@ import {
   isCreatorAssetLicenseId,
   isCreatorAssetReportReason,
   normalizeCreatorAssetTags,
-  parseCreatorAssetCatalogSort,
 } from "@toonstudio/contracts/creator-asset-contract";
 import { creatorAssetReports, creatorAssets, db, users } from "../../platform/database";
+import { escapeLikePattern } from "../../modules/community/sql-like";
 import {
   assertCreatorAssetPersistedIntegrity,
   inspectCreatorAssetPayload,
@@ -30,6 +30,8 @@ import {
   QA_USER_ID_PREFIX,
   safeDate,
 } from "../../modules/creator/shared";
+
+import { sharedAssetCatalogOrder } from "./shared-assets-query-order";
 
 import type { CreatorAuthor } from "../../modules/creator/works-contract";
 import type {
@@ -141,7 +143,7 @@ function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; o
   }
   const search = clampText(opts.search, 80);
   if (search) {
-    const pattern = `%${search}%`;
+    const pattern = `%${escapeLikePattern(search)}%`;
     wheres.push(
       or(
         ilike(creatorAssets.name, pattern),
@@ -155,14 +157,7 @@ function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; o
   if (tag) wheres.push(sql`${creatorAssets.tags} @> ${JSON.stringify([tag])}::jsonb`);
   if (isCreatorAssetLicenseId(opts.license)) wheres.push(eq(creatorAssets.license, opts.license));
   if (ASSET_KINDS.has(opts.kind ?? "")) wheres.push(eq(creatorAssets.kind, opts.kind!));
-  const sort = parseCreatorAssetCatalogSort(opts.sort);
-  const order =
-    sort === "popular"
-      ? [desc(creatorAssets.downloads), desc(creatorAssets.createdAt)]
-      : sort === "name"
-        ? [asc(creatorAssets.name), desc(creatorAssets.createdAt)]
-        : [desc(creatorAssets.createdAt)];
-  return { wheres, order };
+  return { wheres, order: sharedAssetCatalogOrder(opts.sort) };
 }
 
 async function selectSharedAssets(
@@ -634,7 +629,7 @@ export async function listAssetModerationQueue(opts: {
     .innerJoin(creatorAssets, eq(creatorAssetReports.assetId, creatorAssets.id))
     .leftJoin(users, eq(creatorAssets.userId, users.id))
     .where(eq(creatorAssetReports.status, opts.status ?? "open"))
-    .orderBy(desc(creatorAssetReports.createdAt))
+    .orderBy(desc(creatorAssetReports.createdAt), desc(creatorAssetReports.id))
     .limit(limit)
     .offset(offset);
   const items = rows.map((row) => {

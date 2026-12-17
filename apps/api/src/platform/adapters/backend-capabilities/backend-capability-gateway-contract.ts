@@ -163,7 +163,9 @@ export type BackendCapabilityGatewayResponse = z.infer<
 
 /**
  * RFC 8785-inspired deterministic JSON for the supported JSON subset. Object keys are sorted at
- * every depth; values outside JSON (undefined, bigint, NaN, Date, functions) are rejected first.
+ * every depth by UTF-16 code unit (the RFC 8785 key order), never by locale, so idempotency
+ * digests over this output are identical in every runtime locale. Values outside JSON
+ * (undefined, bigint, NaN, Date, functions) are rejected first.
  */
 export function canonicalJsonStringify(value: unknown): string {
   const parsed = CanonicalJsonValueSchema.parse(value);
@@ -178,7 +180,7 @@ function stringifyCanonicalJson(value: CanonicalJsonValue): string {
     return `[${value.map(stringifyCanonicalJson).join(",")}]`;
   }
   return `{${Object.keys(value)
-    .sort()
+    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
     .map(
       (key) =>
         `${JSON.stringify(key)}:${stringifyCanonicalJson(value[key] ?? null)}`

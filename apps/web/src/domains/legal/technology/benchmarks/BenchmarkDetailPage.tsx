@@ -250,9 +250,9 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
         hubTabLabel={copy.hubTab}
       />
 
-      <header className="mt-6 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8">
+      <header className="mt-6 rounded-4xl border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.1em] text-accent">
             <CategoryIcon size={15} aria-hidden="true" />
             {dataset.eyebrow}
           </p>
@@ -493,7 +493,8 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
         </div>
       ) : (
         <>
-          <div className="mt-6 hidden overflow-x-auto rounded-3xl border border-line/75 bg-card/85 shadow-sm lg:block">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 벤치마크 표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+          <div tabIndex={0} role="region" aria-label={copy.toolbarHeading} className="mt-6 hidden overflow-x-auto rounded-3xl border border-line/75 bg-card/85 shadow-sm lg:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-panel/80">

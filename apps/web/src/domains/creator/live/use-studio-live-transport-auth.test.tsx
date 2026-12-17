@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   requestStudioLiveTransportAuthRecovery,
+  STUDIO_LIVE_ACTIVATE_EVENT,
+  useStudioLiveTransportActivation,
   useStudioLiveTransportAuth,
   type StudioLiveTransportAuthDependencies,
   type StudioLiveTransportAuthInput,
@@ -332,5 +334,32 @@ describe("useStudioLiveTransportAuth", () => {
 
     expect(live.requestTicket).toHaveBeenCalledTimes(6);
     expect(hook.result.current).toBe(live.factories[0]);
+  });
+});
+
+describe("useStudioLiveTransportActivation", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("단독 소유자 즉석 방은 활성화 신호 전까지 전송 인증을 닫아 두고, 한 번 열면 유지한다", () => {
+    const hook = renderHook(
+      (alreadyActive: boolean) => useStudioLiveTransportActivation(alreadyActive),
+      { initialProps: false },
+    );
+    expect(hook.result.current).toBe(false);
+
+    act(() => {
+      globalThis.dispatchEvent(new Event(STUDIO_LIVE_ACTIVATE_EVENT));
+    });
+    expect(hook.result.current).toBe(true);
+
+    hook.rerender(false);
+    expect(hook.result.current).toBe(true);
+  });
+
+  it("이미 협업 경로가 열린 탭은 신호를 기다리지 않는다", () => {
+    const hook = renderHook(() => useStudioLiveTransportActivation(true));
+    expect(hook.result.current).toBe(true);
   });
 });

@@ -642,7 +642,7 @@ export function ReferencePage() {
       )}
       {!storage.notes.length ? <div className="ref-empty"><Bookmark size={30} aria-hidden="true" /><RefEmptyArt art="library" /><h3>{t("ref.notesEmpty")}</h3><p>{t("ref.notesEmptyBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => switchView("search")}>{t("ref.searchTab")}<ArrowRight size={16} /></button></div>
         : filtered.length ? <div className="ref-note-list">{filtered.map(({ item, note, savedAt }) => <article key={item.id} data-testid={`reference-note-item-${item.id}`}>
-          <div><p className="ref-small">{item.genre || "KMAS"} · <time dateTime={savedAt}>{new Date(savedAt).toLocaleDateString()}</time></p><h3>{item.title}</h3><p className="ref-note-preview">{note || t("ref.noNote")}</p></div>
+          <div><p className="ref-small">{item.genre || "KMAS"} · <time dateTime={savedAt}>{new Date(savedAt).toLocaleDateString(document.documentElement.lang || undefined)}</time></p><h3>{item.title}</h3><p className="ref-note-preview">{note || t("ref.noNote")}</p></div>
           <button type="button" className="ref-button min-h-11" onClick={(event) => open(item, event.currentTarget, true)} aria-label={`${t("ref.edit")}: ${item.title}`}>{t("ref.edit")}<ArrowRight size={16} /></button>
         </article>)}</div> : <div className="ref-empty"><Search size={30} aria-hidden="true" /><RefEmptyArt art="search" /><h3>{t("ref.notesNoMatch")}</h3><p>{t("ref.notesNoMatchBody")}</p><button className="ref-button min-h-11" type="button" onClick={() => { setFilter(""); updateNoteGenre("all"); }}>{t("ref.clearNotesFilter")}</button></div>}
     </section>}

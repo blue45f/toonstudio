@@ -251,10 +251,10 @@ export function InsightsPage() {
           </div>
           <dl className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3">
             {[
-              { value: total, label: "수록 작품" },
-              { value: genreRows.length, label: "활성 장르" },
-              { value: platformTotal, label: "연재 플랫폼" },
-              { value: distSum, display: formatFull(distSum), label: "집계 평가 수" },
+              { value: total, label: b("수록 작품", "Catalog works") },
+              { value: genreRows.length, label: b("활성 장르", "Active genres") },
+              { value: platformTotal, label: b("연재 플랫폼", "Platforms") },
+              { value: distSum, display: formatFull(distSum), label: b("집계 평가 수", "Ratings counted") },
             ].map((item) => (
               <div key={item.label} className="flex items-baseline gap-2">
                 <dt className="order-2 text-xs text-fg-3">{item.label}</dt>
@@ -275,27 +275,26 @@ export function InsightsPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           <Panel
             className="lg:col-span-3 lg:row-span-2"
-            title="장르 분포 & 평균 평점"
-            aside={<Badge tone="neutral">{genreRows.length}개 장르</Badge>}
+            title={b("장르 분포 & 평균 평점", "Genre mix & average rating")}
+            aside={<Badge tone="neutral">{b(`${genreRows.length}개 장르`, `${genreRows.length} genres`)}</Badge>}
             insight={
               topGenre && bestRatedGenre ? (
-                <>
-                  <span className="text-fg-2">{topGenre.genre}</span>가 {topGenre.count}작으로 가장 두텁고,
-                  평점은 <span className="text-fg-2">{bestRatedGenre.genre}</span>(
-                  {bestRatedGenre.rating.toFixed(2)})가 가장 높아요.
-                </>
+b(
+                  `${topGenre.genre}가 ${topGenre.count}작으로 가장 두텁고, 평점은 ${bestRatedGenre.genre}(${bestRatedGenre.rating.toFixed(2)})가 가장 높아요.`,
+                  `${topGenre.genre} is the largest genre with ${topGenre.count} works; ${bestRatedGenre.genre} rates highest at ${bestRatedGenre.rating.toFixed(2)}.`,
+                )
               ) : (
-                "장르별 집계 데이터가 준비되는 대로 분포를 보여 드려요."
+                b("장르별 집계 데이터가 준비되는 대로 분포를 보여 드려요.", "The genre breakdown will appear once the data is ready.")
               )
             }
             action={
               topGenre ? (
                 <PanelAction
                   href={`/explore?genre=${encodeURIComponent(topGenre.genre)}`}
-                  label={`${topGenre.genre} 작품 탐색하기`}
+                  label={b(`${topGenre.genre} 작품 탐색하기`, `Explore ${topGenre.genre}`)}
                 />
               ) : (
-                <PanelAction href="/explore" label="작품 탐색하기" />
+                <PanelAction href="/explore" label={b("작품 탐색하기", "Explore works")} />
               )
             }
           >
@@ -314,17 +313,17 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-3"
-            title="웹툰 vs 웹소설"
+            title={b("웹툰 vs 웹소설", "Webtoon vs webnovel")}
             insight={
-              <>
-                평균 평점은 <span className="text-fg-2">{wn.rating >= wt.rating ? "웹소설" : "웹툰"}</span>
-                이 근소하게 앞서고, 누적 조회는 웹소설이 더 높아요.
-              </>
+b(
+                `평균 평점은 ${wn.rating >= wt.rating ? "웹소설" : "웹툰"}이, 평균 조회는 ${wn.views >= wt.views ? "웹소설" : "웹툰"}이 더 높아요.`,
+                `${wn.rating >= wt.rating ? "Webnovels" : "Webtoons"} lead on average rating; ${wn.views >= wt.views ? "webnovels" : "webtoons"} have more average views.`,
+              )
             }
             action={
               <PanelAction
                 href={`/explore?types=${betterType}`}
-                label={`${TYPE_LABEL[betterType]} 작품 보기`}
+                label={b(`${TYPE_LABEL[betterType]} 작품 보기`, "See these works")}
               />
             }
           >
@@ -336,24 +335,24 @@ export function InsightsPage() {
               aCount={wt.count}
               bCount={wn.count}
               metrics={[
-                { label: "평균 평점", a: wt.rating.toFixed(2), b: wn.rating.toFixed(2), aRaw: wt.rating, bRaw: wn.rating },
-                { label: "평균 조회", a: formatCount(wt.views), b: formatCount(wn.views), aRaw: wt.views, bRaw: wn.views },
-                { label: "몰입 지수", a: wt.binge.toFixed(0), b: wn.binge.toFixed(0), aRaw: wt.binge, bRaw: wn.binge },
+                { label: b("평균 평점", "Average rating"), a: wt.rating.toFixed(2), b: wn.rating.toFixed(2), aRaw: wt.rating, bRaw: wn.rating },
+                { label: b("평균 조회", "Average views"), a: formatCount(wt.views), b: formatCount(wn.views), aRaw: wt.views, bRaw: wn.views },
+                { label: b("몰입 지수", "Immersion index"), a: wt.binge.toFixed(0), b: wn.binge.toFixed(0), aRaw: wt.binge, bRaw: wn.binge },
               ]}
             />
           </Panel>
 
           <Panel
             className="lg:col-span-3"
-            title="원작 → 웹툰 파이프라인"
+            title={b("원작 → 웹툰 파이프라인", "Novel to webtoon pipeline")}
             insight={
-              <>
-                웹소설 {webnovelsCount}작 중 {adaptedNovelsCount}작이 웹툰으로 재탄생했어요. 원작 추적이
-                곧 차기 화제작 예측이에요.
-              </>
+b(
+                `웹소설 ${webnovelsCount}작 중 ${adaptedNovelsCount}작이 웹툰으로 재탄생했어요. 원작 추적이 곧 차기 화제작 예측이에요.`,
+                `${adaptedNovelsCount} of ${webnovelsCount} webnovels have been adapted into webtoons. Tracking originals is how we spot the next hit.`,
+              )
             }
             action={
-              <PanelAction href="/explore?adaptedOnly=true" label="웹툰화된 원작 찾기" />
+              <PanelAction href="/explore?adaptedOnly=true" label={b("웹툰화된 원작 찾기", "Find adapted originals")} />
             }
           >
             <div className="flex items-end gap-3">
@@ -361,38 +360,38 @@ export function InsightsPage() {
                 <CountUp value={Math.round(adaptPct)} />
               </span>
               <span className="numeral mb-1.5 text-xl text-fg-3">%</span>
-              <span className="mb-2 text-sm text-fg-3">웹툰화 비율</span>
+              <span className="mb-2 text-sm text-fg-3">{b("웹툰화 비율", "Adaptation rate")}</span>
             </div>
             <MeterBar
               className="mt-4"
               value={adaptedNovelsCount}
               max={webnovelsCount}
-              label="웹툰화된 웹소설"
+              label={b("웹툰화된 웹소설", "Adapted webnovels")}
               suffix={` / ${webnovelsCount}`}
             />
           </Panel>
 
           <Panel
             className="lg:col-span-2"
-            title="플랫폼 지형도"
+            title={b("플랫폼 지형도", "Platform landscape")}
             insight={
               topPlatform ? (
-                <>
-                  <span className="text-fg-2">{topPlatform.p.name}</span>이 {topPlatform.count}작으로 최다
-                  수록. 한 작품이 여러 플랫폼에 걸쳐 있어요.
-                </>
+b(
+                  `${topPlatform.p.name}이 ${topPlatform.count}작으로 최다 수록. 한 작품이 여러 플랫폼에 걸쳐 있어요.`,
+                  `${topPlatform.p.name} carries the most works (${topPlatform.count}). Many works span several platforms.`,
+                )
               ) : (
-                "연재 플랫폼 분포 데이터가 준비되는 대로 표시해요."
+                b("연재 플랫폼 분포 데이터가 준비되는 대로 표시해요.", "The platform breakdown will appear once the data is ready.")
               )
             }
             action={
               topPlatform ? (
                 <PanelAction
                   href={`/explore?platforms=${encodeURIComponent(topPlatform.id)}`}
-                  label={`${topPlatform.p.name} 작품 보기`}
+                  label={b(`${topPlatform.p.name} 작품 보기`, `See works on ${topPlatform.p.name}`)}
                 />
               ) : (
-                <PanelAction href="/explore" label="작품 탐색하기" />
+                <PanelAction href="/explore" label={b("작품 탐색하기", "Explore works")} />
               )
             }
           >
@@ -409,57 +408,57 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-2"
-            title="연도별 신작 추이"
+            title={b("연도별 신작 추이", "New works by year")}
             insight={
               peakYear ? (
-                <>
-                  {peakYear.label}년 {peakYear.value}작으로 정점. 수록작 분포가 시장 팽창기의 흔적을
-                  보여줘요.
-                </>
+b(
+                  `${peakYear.label}년 ${peakYear.value}작으로 정점. 수록작 분포가 시장 팽창기의 흔적을 보여줘요.`,
+                  `Peaked in ${peakYear.label} with ${peakYear.value} works — the catalog still shows the market's expansion years.`,
+                )
               ) : (
-                "연도별 집계 데이터가 준비되는 대로 추이를 보여 드려요."
+                b("연도별 집계 데이터가 준비되는 대로 추이를 보여 드려요.", "The yearly trend will appear once the data is ready.")
               )
             }
-            action={<PanelAction href="/explore?sort=newest" label="최신작 탐색하기" />}
+            action={<PanelAction href="/explore?sort=newest" label={b("최신작 탐색하기", "Explore the newest")} />}
           >
             <AreaChart
               points={yearPoints}
               color="var(--color-accent)"
-              label={peakYear ? `연도별 신작 추이: ${peakYear.label}년 ${peakYear.value}작으로 정점` : "연도별 신작 추이"}
+              label={peakYear ? b(`연도별 신작 추이: ${peakYear.label}년 ${peakYear.value}작으로 정점`, `New works by year: peaked in ${peakYear.label} with ${peakYear.value}`) : b("연도별 신작 추이", "New works by year")}
             />
           </Panel>
 
           <Panel
             className="lg:col-span-2"
-            title="전체 평점 분포"
+            title={b("전체 평점 분포", "Rating distribution")}
             aside={
               <div className="text-right">
                 <div className="numeral text-2xl text-accent tabular-nums">{weightedAvg.toFixed(2)}</div>
-                <div className="text-xs text-fg-3">가중 평균</div>
+                <div className="text-xs text-fg-3">{b("가중 평균", "Weighted average")}</div>
               </div>
             }
             insight={
-              <>
-                {formatFull(distSum)}건의 평가 중 4점 이상이 {fourPlusPct.toFixed(0)}%. 큐레이션된 인덱스답게
-                분포가 상단에 쏠려 있어요.
-              </>
+b(
+                `${formatFull(distSum)}건의 평가 중 4점 이상이 ${fourPlusPct.toFixed(0)}%. 큐레이션된 인덱스답게 분포가 상단에 쏠려 있어요.`,
+                `${fourPlusPct.toFixed(0)}% of ${formatFull(distSum)} ratings are 4 or higher — as expected from a curated index, the distribution leans high.`,
+              )
             }
-            action={<PanelAction href="/ranking?axis=rating" label="평점 랭킹 보기" />}
+            action={<PanelAction href="/ranking?axis=rating" label={b("평점 랭킹 보기", "See rating ranking")} />}
           >
             <DistributionBars dist={distTotal} />
           </Panel>
 
           <Panel
             className="lg:col-span-3"
-            title="가격 모델 분포"
+            title={b("가격 모델 분포", "Pricing models")}
             insight={
-              <>
-                연재 채널 {pricingTotal}곳 중 무료·기다무 진입로가 {freeShare.toFixed(0)}%. 시작 비용을
-                낮출 경로가 절반 이상 열려 있어요.
-              </>
+b(
+                `작품-채널 조합 ${pricingTotal}건 중 무료·기다무 진입로가 ${freeShare.toFixed(0)}%예요.`,
+                `Free or wait-free entry covers ${freeShare.toFixed(0)}% of ${pricingTotal} title-channel combinations.`,
+              )
             }
             action={
-              <PanelAction href="/explore?pricing=free,wait-free" label="무료·기다무 작품 찾기" />
+              <PanelAction href="/explore?pricing=free,wait-free" label={b("무료·기다무 작품 찾기", "Find free and wait-free works")} />
             }
           >
             <Donut
@@ -467,18 +466,18 @@ export function InsightsPage() {
               center={
                 <>
                   <span className="numeral text-2xl text-fg tabular-nums">{pricingTotal}</span>
-                  <span className="text-xs text-fg-3">연재 채널</span>
+                  <span className="text-xs text-fg-3">{b("작품-채널 조합", "Title-channel pairs")}</span>
                 </>
               }
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" title="독자 코드 TOP" insight="태그는 검색과 추천의 공통 언어로 사용돼요."
+          <Panel className="lg:col-span-3" title={b("독자 코드 TOP", "Top reader tags")} insight={b("태그는 검색과 추천의 공통 언어로 사용돼요.", "Tags are the shared language of search and recommendations.")}
             action={
               topTag ? (
                 <PanelAction
                   href={`/explore?tag=${encodeURIComponent(topTag)}`}
-                  label={`#${topTag} 작품 찾기`}
+                  label={b(`#${topTag} 작품 찾기`, `Find #${topTag} works`)}
                 />
               ) : undefined
             }
@@ -486,8 +485,8 @@ export function InsightsPage() {
             <TagCloud tags={tags.slice(0, 28)} />
           </Panel>
 
-          <Panel className="lg:col-span-3" title="급상승 신호 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있어요."
-            action={<PanelAction href="/ranking?axis=trending" label="급상승 랭킹 보기" />}
+          <Panel className="lg:col-span-3" title={b("급상승 신호 상위작", "Rising-signal leaders")} aside={<Badge tone="neutral">{b("추정", "Estimate")}</Badge>} insight={b("랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있어요.", "Read alongside the trending axis to gauge the market right now.")}
+            action={<PanelAction href="/ranking?axis=trending" label={b("급상승 랭킹 보기", "See trending ranking")} />}
           >
             <BarList
               max={trendingTop[0]?.stats.trendingScore ?? 1}
@@ -501,8 +500,8 @@ export function InsightsPage() {
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" title="완독률 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받아요."
-            action={<PanelAction href="/ranking?axis=binge" label="몰입작 랭킹 보기" />}
+          <Panel className="lg:col-span-3" title={b("완독률 상위작", "Completion-rate leaders")} aside={<Badge tone="neutral">{b("추정", "Estimate")}</Badge>} insight={b("정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받아요.", "Works readers finish earn more weight in long-term recommendations.")}
+            action={<PanelAction href="/ranking?axis=binge" label={b("몰입작 랭킹 보기", "See immersion ranking")} />}
           >
             <BarList
               max={completionTop[0]?.stats.completionRate ?? 1}
@@ -525,10 +524,10 @@ export function InsightsPage() {
               genres={genreRows.map((row) => row.genre)}
               height={10}
               interactive
-              label={`수록작 장르 스펙트럼 (${genreRows.length}개 장르)`}
+              label={b(`수록작 장르 스펙트럼 (${genreRows.length}개 장르)`, `Catalog genre spectrum (${genreRows.length} genres)`)}
             />
             <p className="mt-2 text-xs text-fg-3">
-              바 위에 커서를 올리면 그 지점의 장르가 표시돼요.
+              {b("바 위에 커서를 올리면 그 지점의 장르가 표시돼요.", "Hover over the bar to see the genre at that point.")}
             </p>
           </div>
         </SiteDisclosure>

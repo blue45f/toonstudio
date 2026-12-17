@@ -30,7 +30,6 @@ import type {
   ProductionTask,
   ProductionWorkspace,
 } from "../production-workflow/studio-production-workspace";
-import type { BilingualLabel } from "./production-labels";
 import {
   buildStageGateFollowUps,
   type StageConsensusGate,
@@ -67,13 +66,6 @@ export function gateFollowUpKindFromTaskId(taskId: string): StageGateFollowUpKin
   if (/:condition:\d+$/u.test(taskId)) return "condition";
   return null;
 }
-
-export const GATE_FOLLOWUP_KIND_LABELS: Readonly<Record<StageGateFollowUpKind, BilingualLabel>> =
-  Object.freeze({
-    "rejection-rework": { ko: "반려 재작업", en: "Rejection rework" },
-    condition: { ko: "합의 조건", en: "Consensus condition" },
-    "rereview-request": { ko: "재검토 요청", en: "Re-review request" },
-  });
 
 /* ------------------------------------------------------------------ */
 /* 후속 작업 → 할 일 변환                                               */

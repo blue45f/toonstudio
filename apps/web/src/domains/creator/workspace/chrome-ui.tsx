@@ -43,6 +43,7 @@ import {
 import {
   localizeStudioRailShellText,
   localizeStudioRailToolLabel,
+  studioRailShortcutSuffix,
 } from "../studio-rail-tool-localization";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
@@ -1080,19 +1081,10 @@ export function StudioRailToolButton({
   );
 
   if (!description) return button;
+  const shortcut = studioRailShortcutSuffix(label) ?? undefined;
   const hint = hintPreview === undefined
-    ? studioToolHintFromLabel(
-        label,
-        description,
-        label.match(/\(([^)]+)\)\s*$/u)?.[1]
-      )
-    : studioToolHintFromLabel(
-        label,
-        description,
-        label.match(/\(([^)]+)\)\s*$/u)?.[1],
-        hintPreview,
-        hintPreviewVariant
-      );
+    ? studioToolHintFromLabel(label, description, shortcut)
+    : studioToolHintFromLabel(label, description, shortcut, hintPreview, hintPreviewVariant);
   return (
     <StudioToolHintTarget
       disabled={disabled}

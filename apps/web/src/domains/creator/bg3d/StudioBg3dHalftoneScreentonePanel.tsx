@@ -163,7 +163,7 @@ export function StudioBg3dHalftoneScreentonePanel({
                   strength={Math.round(preset.dotSizeMax * 100)}
                   className="h-6 w-9"
                 />
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-fg-3">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-fg-3">
                   <span
                     aria-hidden="true"
                     className="size-2.5 rounded-full border border-line"

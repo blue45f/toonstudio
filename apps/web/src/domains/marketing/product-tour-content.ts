@@ -41,7 +41,7 @@ const CHAPTERS = [
       ko: "기획부터 원고 제작, 3D, 검토와 게시, 연재 운영까지 하나의 작품 흐름으로 연결하는 브라우저 기반 웹툰 제작 공간입니다.",
       en: "A browser-based webtoon workspace connecting planning, art, 3D, review, publishing and series operations around one work.",
     },
-    feature: { href: "/studio", ko: "내 작업실", en: "My studio" },
+    feature: { href: "/studio", ko: "내 작업", en: "My work" },
     related: [
       { href: "/about", ko: "서비스 소개", en: "About ToonStudio" },
       { href: "/studio/new?kind=webtoon&template=webtoon-vertical", ko: "새 웹툰 시작", en: "Start a webtoon" },
@@ -80,7 +80,7 @@ const CHAPTERS = [
     feature: { href: "/studio/canvas", ko: "빈 캔버스에 바로 그리기", en: "Draw on a blank canvas" },
     related: [
       { href: "/studio/assets/brushes/new", ko: "브러시 만들기", en: "Create a brush" },
-      { href: "/studio/assets", ko: "소재 라이브러리", en: "Asset library" },
+      { href: "/studio/assets", ko: "작품 재료", en: "Project assets" },
     ],
   },
   {
@@ -113,7 +113,7 @@ const CHAPTERS = [
       ko: "캐릭터 포즈, 배경, 카메라와 공간을 구성해 어려운 구도를 탐색하고 현재 컷의 2D 제작으로 다시 연결합니다. 사용할 소재의 이용 조건과 각 도구의 준비 상태를 확인해 장면을 구성합니다.",
       en: "Explore difficult compositions with character poses, environments, cameras and space, then return that context to 2D production. Check each asset's terms and tool readiness when composing a scene.",
     },
-    feature: { href: "/studio/bg3d", ko: "3D 배경 스튜디오", en: "3D background studio" },
+    feature: { href: "/studio/bg3d", ko: "3D 배경", en: "3D backgrounds" },
     related: [
       { href: "/studio/assets/characters/new", ko: "3D 캐릭터", en: "3D characters" },
       { href: "/studio/poser", ko: "포즈 스튜디오", en: "Pose studio" },
@@ -135,7 +135,7 @@ const CHAPTERS = [
     feature: { href: "/studio/space", ko: "가상 스튜디오", en: "Virtual studio" },
     related: [
       { href: "/collaborate", ko: "구인·의뢰", en: "Find collaborators" },
-      { href: "/studio/bg3d", ko: "3D 배경 스튜디오", en: "3D background studio" },
+      { href: "/studio/bg3d", ko: "3D 배경", en: "3D backgrounds" },
     ],
   },
   {
@@ -167,7 +167,7 @@ const CHAPTERS = [
       ko: "담당자, 제작 상태, 수정 요청, 변경 이력과 검토를 실제 작업물에 연결해 파일 전달만으로 생기는 누락을 줄입니다.",
       en: "Connect owners, production state, revision requests, history and review to the actual work instead of relying on file handoffs alone.",
     },
-    feature: { href: "/production", ko: "제작 관리", en: "Production" },
+    feature: { href: "/production", ko: "연재 관리", en: "Manage series" },
     related: [
       { href: "/production/projects/sample-project/overview", ko: "샘플 프로젝트 체험", en: "Try a sample project" },
       { href: "/studio/space", ko: "가상 스튜디오", en: "Virtual studio" },
@@ -183,13 +183,13 @@ const CHAPTERS = [
     ko: "학습·소재·사운드",
     en: "Learning, assets and sound",
     summary: {
-      ko: "웹툰 제작 강좌와 레퍼런스, 소재 라이브러리와 오디오 작업을 제작 도구 가까이에 두어 막힌 단계에서 바로 다음 행동을 찾습니다.",
+      ko: "웹툰 제작 강좌와 레퍼런스, 작품 재료와 오디오 작업을 제작 도구 가까이에 두어 막힌 단계에서 바로 다음 행동을 찾습니다.",
       en: "Keep webtoon lessons, references, assets and audio close to production so the next useful action is available when work stalls.",
     },
     feature: { href: "/learn", ko: "배우기", en: "Learn" },
     related: [
-      { href: "/studio/assets", ko: "소재 라이브러리", en: "Asset library" },
-      { href: "/studio/assets/audio", ko: "오디오 에셋", en: "Audio assets" },
+      { href: "/studio/assets", ko: "작품 재료", en: "Project assets" },
+      { href: "/studio/assets/audio", ko: "오디오 소재", en: "Audio assets" },
     ],
   },
   {

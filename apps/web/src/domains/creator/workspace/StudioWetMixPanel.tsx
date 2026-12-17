@@ -21,7 +21,7 @@
  * 그 선택과 물감 질감 선택은 브라우저에 기억돼 다시 열어도 이어진다(`brush/studio-wet-mix-preference-storage`).
  *
  * 보이는 문구는 `brush/studio-wet-mix-panel-i18n`·`brush/studio-wet-mix-texture-i18n` 의 번역 키로 읽고, 키가 없으면 거기 적힌
- * 한국어 문구를 그대로 보여 준다. 도구 이름·요약은 `studio-retouch-help` 의 값을 문구의 자리에 끼워 넣는다.
+ * 한국어 문구를 그대로 보여 준다. 도구 이름·요약은 `workspace/retouch-help` 의 값을 문구의 자리에 끼워 넣는다.
  */
 import { Droplets } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
@@ -325,6 +325,9 @@ export function StudioWetMixPanel({
         </summary>
         {tiltOpen ? (
           <div className="space-y-2 pt-1">
+            <p data-testid="wet-mix-paper-environment-hint" className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
+              {text("studio.wetMix.paperEnvironment.nextStrokeHint")}
+            </p>
             <RebelleGravityCompassSvg tiltXDeg={rebelleEnv.tiltXDeg} tiltYDeg={rebelleEnv.tiltYDeg} />
             <StudioSliderRow
               label={text("studio.wetMix.paperEnvironment.tiltX")}
@@ -350,7 +353,7 @@ export function StudioWetMixPanel({
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "dry"}
                 disabled={locked}
-                onClick={() => triggerStudioWetPaperDryPulse()}
+                onClick={() => (rebelleEnv.dryingMode === "dry" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperDryPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.dryLabel")}
               >
                 {text("studio.wetMix.paperEnvironment.dry")}
@@ -358,7 +361,7 @@ export function StudioWetMixPanel({
               <StudioToggleChip
                 active={rebelleEnv.dryingMode === "rewet"}
                 disabled={locked}
-                onClick={() => triggerStudioWetPaperRewetPulse()}
+                onClick={() => (rebelleEnv.dryingMode === "rewet" ? setStudioRebelleEnvironment({ dryingMode: "auto" }) : triggerStudioWetPaperRewetPulse())}
                 aria-label={text("studio.wetMix.paperEnvironment.rewetLabel")}
               >
                 {text("studio.wetMix.paperEnvironment.rewet")}

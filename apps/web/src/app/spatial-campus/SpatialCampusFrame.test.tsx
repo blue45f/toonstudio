@@ -16,15 +16,24 @@ vi.mock("@/shared/components/workspace/WorkspaceChrome", () => ({ WorkspaceBrand
 vi.mock("@/shared/components/open-search-button", () => ({ OpenSearchButton: () => <button type="button">Search</button> }));
 let mounts = 0;
 /** 예전 둘째 줄(보기·공개 화면·원고로)은 머리의 ⋯ 안에 있다. 키보드로 열고 항목을 고른다. */
-async function chooseMore(name: string) {
+/** 보기 방식·공개 화면처럼 켜짐 상태가 있는 항목은 menuitemcheckbox, 나머지 동작은 menuitem이다. */
+type MoreRole = "menuitem" | "menuitemcheckbox";
+async function chooseMore(name: string, role: MoreRole = "menuitem") {
   fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name }));
+  fireEvent.click(await screen.findByRole(role, { name }));
 }
 async function moreItemNames(): Promise<string[]> {
   fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
-  const names = (await screen.findAllByRole("menuitem")).map((item) => item.textContent ?? "");
+  await screen.findAllByRole("menuitem");
+  const names = Array.from(document.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'), (item) => item.textContent ?? "");
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   return names;
+}
+async function moreItemChecked(name: string): Promise<string | null> {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  const checked = (await screen.findByRole("menuitemcheckbox", { name })).getAttribute("aria-checked");
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  return checked;
 }
 function Draft() {
   const [value, setValue] = useState("");
@@ -59,7 +68,8 @@ describe("campus state continuity", () => {
     const input = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(input, { target: { value: "개인적인 꿈 기록" } });
     for (const mode of ["업무 보기", "집중 보기", "공간 보기"]) {
-      await chooseMore(mode);
+      await chooseMore(mode, "menuitemcheckbox");
+      expect(await moreItemChecked(mode)).toBe("true");
       expect(screen.getByRole("textbox", { name: "private draft" })).toBe(input);
       expect((input as HTMLTextAreaElement).value).toBe("개인적인 꿈 기록");
       expect(screen.getByTestId("location").textContent).toBe("/fortune?content=dream&cast=dark");
@@ -136,7 +146,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/fortune?content=dream"]}><Fixture /></MemoryRouter>);
     const input = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(input, { target: { value: "공유하면 안 되는 꿈 기록" } });
-    await chooseMore("공개 화면");
+    await chooseMore("공개 화면", "menuitemcheckbox");
 
     expect(view.container.querySelector('[data-campus-privacy="hidden"]')).toBeTruthy();
     expect(screen.getByRole("region", { name: "개인 작업 보호" })).toBeTruthy();
@@ -146,7 +156,7 @@ describe("campus state continuity", () => {
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("공유하면 안 되는 꿈 기록");
     expect(screen.getByTestId("location").textContent).toBe("/fortune?content=dream");
 
-    await chooseMore("가림 해제");
+    await chooseMore("가림 해제", "menuitemcheckbox");
     expect(screen.getByRole("textbox", { name: "private draft" })).toBe(input);
     expect((input as HTMLTextAreaElement).value).toBe("공유하면 안 되는 꿈 기록");
     expect(mounts).toBe(1);
@@ -155,7 +165,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/fortune"]}><Fixture /></MemoryRouter>);
     const previousInput = screen.getByRole("textbox", { name: "private draft" });
     fireEvent.change(previousInput, { target: { value: "user-A only" } });
-    await chooseMore("공개 화면");
+    await chooseMore("공개 화면", "menuitemcheckbox");
     expect(screen.getByRole("region", { name: "개인 작업 보호" })).toBeTruthy();
 
     actor.id = "user-B";
@@ -201,9 +211,9 @@ describe("campus domain projection aggregation", () => {
 
     const scene = await screen.findByTestId("scene");
     await waitFor(() => expect(scene.textContent).toContain("Private Project"));
-    await chooseMore("공개 화면");
+    await chooseMore("공개 화면", "menuitemcheckbox");
     await waitFor(() => expect(scene.textContent).not.toContain("Private Project"));
-    await chooseMore("가림 해제");
+    await chooseMore("가림 해제", "menuitemcheckbox");
     await waitFor(() => expect(scene.textContent).toContain("Private Project"));
   });
 });

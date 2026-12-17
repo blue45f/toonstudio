@@ -100,11 +100,3 @@
     animation: none;
   }
 }
-
-/* 레일 아래 '전체' 단추가 옆 '설정' 링크와 같아 보이게 단추 기본 모양을 지운다. */
-.workspace-support-nav button.workspace-support-link {
-  inline-size: 100%;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-}

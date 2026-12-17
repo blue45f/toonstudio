@@ -844,6 +844,12 @@ h1[data-type-variant="editorial"] {
     color: ButtonText !important;
     -webkit-text-fill-color: currentColor !important;
   }
+  :root[data-design-theme] .route-stage :where(button, input, select, textarea, summary, [role="button"]):disabled,
+  :root[data-design-theme] .route-stage :where([aria-disabled="true"]) {
+    color: GrayText !important;
+    border-color: GrayText !important;
+    -webkit-text-fill-color: GrayText !important;
+  }
   :where(button, a, input, select, textarea, summary, [role="button"]) {
     border-color: ButtonText !important;
   }

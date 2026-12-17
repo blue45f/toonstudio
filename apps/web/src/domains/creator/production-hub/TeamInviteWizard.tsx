@@ -6,7 +6,10 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
+import { productionErrorMessage } from "./production-error-message";
+import { handleRadioGroupKeyDown } from "./production-roving-selection";
 import { useT } from "@/shared/lib/i18n";
+import { hubText } from "./production-hub-text";
 
 export interface TeamInviteProject {
   readonly workId: string;
@@ -63,14 +66,14 @@ export function TeamInviteWizard({
   const emailValid = EMAIL_RE.test(email.trim());
 
   const invite = async () => {
-    if (!emailValid) return;
+    if (!emailValid || busy) return;
     setBusy(true);
     setError("");
     try {
       await onInvite({ email: email.trim(), tierId, projectWorkId, projectRole });
       setDone(true);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : t("productionHub.teamInvite.createFailed", "초대를 만들지 못했어요. 다시 시도해 주세요."));
+      setError(productionErrorMessage(cause, t("productionHub.teamInvite.createFailed", "초대를 만들지 못했어요. 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }
@@ -135,13 +138,15 @@ export function TeamInviteWizard({
         }
         if (stepIndex === 1) {
           return (
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="초대 역할">
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={hubText("초대 역할")}>
               {TIERS.map((tier) => (
                 <button
                   key={tier.id}
                   type="button"
                   role="radio"
                   aria-checked={tierId === tier.id}
+                  tabIndex={tierId === tier.id ? 0 : -1}
+                  onKeyDown={handleRadioGroupKeyDown}
                   onClick={() => setTierId(tier.id)}
                   className={cn(
                     "rounded-2xl border p-4 text-left",
@@ -169,7 +174,7 @@ export function TeamInviteWizard({
                 </InlineHelp>
               </span>
               <select
-                aria-label="함께 참여할 작품"
+                aria-label={hubText("함께 참여할 작품")}
                 value={projectWorkId}
                 onChange={(event) => setProjectWorkId(event.target.value)}
                 className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"

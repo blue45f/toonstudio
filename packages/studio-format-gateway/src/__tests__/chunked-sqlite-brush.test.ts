@@ -74,6 +74,11 @@ describe("parseClipBrushEffector", () => {
     });
     expect(effector.pressureGraph).toBe(pressure);
     // 뒤의 4바이트(0xDEAD)는 읽지 않는다.
+
+    // 칸이 더 큰 버퍼의 가운데에 있어도(byteOffset ≠ 0) 칸의 첫 바이트부터 읽는다.
+    const framed = new Uint8Array(bytes.byteLength + 8).fill(0xee);
+    framed.set(bytes, 4);
+    expect(parsed(framed.subarray(4, 4 + bytes.byteLength), graphs)).toEqual(effector);
   });
 
   it("기울기 최대 칸은 0x20이고 바이트가 남았을 때만 읽고, 속도 그래프 번호는 그 다음이다", () => {
@@ -133,6 +138,11 @@ describe("parseClipBrushGraph", () => {
   it("점 i를 i × ControlDataSize 자리에서 읽는다", () => {
     expect(parseClipBrushGraph(5, 3, 16, graphBytes([[0, 0.25], [0.5, 1], [1, 0]]))).toEqual(graphWith(5, [[0, 0.25], [0.5, 1], [1, 0]]));
     expect(pointsFrom(parseClipBrushGraph(5, 2, 24, graphBytes([[0, 1], [1, 0]], 24)))).toEqual([[0, 1], [1, 0]]);
+    // 칸이 더 큰 버퍼의 가운데에 있어도(byteOffset ≠ 0) 칸의 첫 바이트부터 읽는다.
+    const inner = graphBytes([[0, 0.25], [0.5, 1], [1, 0]]);
+    const framed = new Uint8Array(inner.byteLength + 16).fill(0x7f);
+    framed.set(inner, 8);
+    expect(parseClipBrushGraph(5, 3, 16, framed.subarray(8, 8 + inner.byteLength))).toEqual(graphWith(5, [[0, 0.25], [0.5, 1], [1, 0]]));
     // 간격 0이면 모든 점이 첫 자리다.
     expect(pointsFrom(parseClipBrushGraph(5, 3, 0, graphBytes([[0.25, 0.75]])))).toEqual([[0.25, 0.75], [0.25, 0.75], [0.25, 0.75]]);
     expect(parseClipBrushGraph(5, BigInt(3), BigInt(16), graphBytes([[0, 0], [0.5, 1], [1, 0]]))).toMatchObject({ id: 5 });
@@ -201,6 +211,8 @@ describe("parseClipBrushGraph", () => {
     expect(parseClipBrushGraph(5, 2, 16, twoPoints, 32)).toMatchObject({ id: 5 });
     expect(parseClipBrushGraph(5, 2, 16, twoPoints, 31)).toMatchObject({ id: 5 });
     expect(parseClipBrushGraph(5, 2, 17, twoPoints)).toBe("점 2개(간격 17)에 33바이트가 필요한데 ControlPoints는 32바이트다");
+    // limit을 주지 않으면 셀을 다 받은 것으로 본다: 판독기 한도(4096바이트)보다 긴 셀이어도 모자라면 깨진 그래프다.
+    expect(parseClipBrushGraph(5, 16, 400, new Uint8Array(5000))).toBe("점 16개(간격 400)에 6016바이트가 필요한데 ControlPoints는 5000바이트다");
   });
 });
 
@@ -209,6 +221,8 @@ describe("evaluateClipBrushGraph", () => {
     expect(evaluateClipBrushGraph(curve([[0, 0.25], [0.5, 0.75]]), 0.2)).toBe(0.45);
     expect(evaluateClipBrushGraph(curve([[0.3, 0.25], [0.3 + 5e-9, 0.75]]), 0.9)).toBe(0.25);
     expect(evaluateClipBrushGraph(curve([[0.3, 0.25], [0.30000002, 0.75]]), 0.30000001)).toBeCloseTo(0.5, 6);
+    // x가 줄어드는 두 점도 직선이다(첫 x가 둘째 x보다 1e-8 넘게 크면 같은 x가 아니다).
+    expect(evaluateClipBrushGraph(curve([[1, 0], [0, 1]]), 0.5)).toBe(0.5);
     expect(evaluateClipBrushGraph(curve([[0.5, 0.7]]), 0.5)).toBe(0);
     expect(evaluateClipBrushGraph(curve([]), 0.5)).toBe(0);
   });
@@ -230,6 +244,8 @@ describe("evaluateClipBrushGraph", () => {
     expect(evaluateClipBrushGraph(curve([[0, 0.2], [-0.5, 1], [0, 0.6]]), -0.25)).toBe(0.7000000000000001);
     // x가 모두 같으면 근이 없고, 직선도 첫 y다.
     expect(evaluateClipBrushGraph(curve([[0.5, 0], [0.5, 1], [0.5, 2]]), 0.7)).toBe(0);
+    // x가 1e-8 안에서만 다르면 1차 계수도 0으로 보아 근이 없다(나누면 t = 0.5, 값 0.5다).
+    expect(evaluateClipBrushGraph(curve([[0, 0], [1e-9, 1], [2e-9, 0]]), 1e-9)).toBe(0);
     // 입력이 NaN이면 판별식도 NaN이라 중근 갈래로 가고, CSP처럼 유한한 값이 나온다.
     expect(evaluateClipBrushGraph(bent, Number.NaN)).toBe(0.4666666666666667);
   });
@@ -245,12 +261,16 @@ describe("evaluateClipBrushGraph", () => {
       [0.5, 0.614591273501688], // 이음매 뒤, 가운데 조각
       [0.7, 0.65], // 이음매 위, 마지막 점까지
       [0.75, 0.5805612829385041], // 이음매 뒤, 마지막 점까지
+      [0.8, 0.5887301627791909], // 마지막 조각(입력 = 끝에서 둘째 점 x)
       [0.85, 0.6464945738147827], // 마지막 조각(입력 ≥ 끝에서 둘째 점 x)
       [1, 1],
       [1.5, 1.5833333333333333],
     ];
     expect(cases.map(([x]) => evaluateClipBrushGraph(six, x))).toEqual(cases.map(([, y]) => y));
     expect(evaluateClipBrushGraph(six, Number.NaN)).toBeNaN();
+    // 조각을 찾는 비교는 "점 x > 입력"이 아니면 넘어간다: 가운데 점의 x가 NaN이어도 그 점을 넘어가 입력이 든 조각을 쓴다.
+    const holed = curve([[0, 0], [0.1, 0.2], [Number.NaN, 0.4], [0.3, 0.6], [0.4, 0.8], [0.5, 1], [0.6, 0.5], [1, 0]]);
+    expect(evaluateClipBrushGraph(holed, 0.475)).toBe(0.9281249999999999);
 
     const tilt = createClipBrushDefaultGraphs().tilt;
     expect([0, 0.3, 0.6, 0.65, 0.9, 1].map((x) => evaluateClipBrushGraph(tilt, x))).toEqual([1, 0.9419945114007977, 0.6326530612244898, 0.5, 0.03337045290423453, 0]);
@@ -294,6 +314,9 @@ describe("applyClipBrushEffector", () => {
     expect(applyClipBrushEffector(1, parsed(effectorBytes(0x21, f(0.001), u(0))), input({ tilt: 0.3 }))).toBe(0.9420525290646999);
     // 손으로 만든 효과의 최소도 f32로 읽은 값처럼 쓴다(배정밀도 그대로면 1.2999999999999998).
     expect(applyClipBrushEffector(2, manual({ flags: 0x10, pressureMin: 0.3, pressureGraph: defaults.pressure }), input({ pressure: 0.5 }))).toBe(1.300000011920929);
+    expect(applyClipBrushEffector(2, manual({ flags: 0x100, fadeMin: 0.3 }), input({ fade: 0.5 }))).toBe(1.300000011920929);
+    // 기울기 최대도 f32로 줄인 뒤 뺀다: f32(f32(0.9) − f32(0.1)) = 0.79999995. 최대를 줄이지 않고 빼면 0.8000000119이고 값은 0.8535956218402039다.
+    expect(applyClipBrushEffector(1, manual({ flags: 0x20, tiltMin: 0.1, tiltMax: 0.9, tiltGraph: defaults.tilt }), input({ tilt: 0.3 }))).toBe(0.8535955656929557);
   });
 
   it("비트가 있어도 그래프가 null이면 그 효과는 건너뛴다", () => {
@@ -318,6 +341,11 @@ describe("clipBrushThickness·clipBrushFlow·clipBrushSize", () => {
     expect(clipBrushFlow(1.5, NO_EFFECT, half, false)).toBe(1);
     expect(clipBrushFlow(0.5, fade, half, false)).toBe(0.375);
     expect(clipBrushFlow(Number.NaN, NO_EFFECT, half, false)).toBeNaN();
+  });
+
+  it("두께·흐름·크기는 CSP의 값 조회 함수라 난수 비트(0x80)가 있어도 난수를 곱하지 않는다", () => {
+    const random = manual({ flags: 0x81, randomMin: 0.5 });
+    expect([clipBrushThickness(7, random, half), clipBrushFlow(0.5, random, half, false), clipBrushSize(9, random, half, false)]).toEqual([7, 0.5, 9]);
   });
 
   it("크기는 0x1뿐이거나 direct면 그대로, 아니면 효과를 건 값이다", () => {
@@ -399,7 +427,42 @@ describe("브러시 설정의 수 열과 기본값", () => {
     });
     expect(CLIP_BRUSH_VALUE_COLUMNS).toEqual(Object.keys(CLIP_BRUSH_VALUE_DEFAULTS));
     expect(CLIP_BRUSH_VALUE_COLUMNS).toHaveLength(33);
-    expect(CLIP_BRUSH_VALUE_COLUMNS.slice(0, 3)).toEqual(["PenRadius", "FlowBase", "Hardness"]);
+    // 열의 차례는 CSP가 행에서 읽는 차례다(R1). `toEqual`은 객체 열쇠의 차례를 보지 않으므로 목록을 따로 고정한다.
+    expect(CLIP_BRUSH_VALUE_COLUMNS).toEqual([
+      "PenRadius",
+      "FlowBase",
+      "Hardness",
+      "IntervalBase",
+      "ThicknessBase",
+      "RotationBase",
+      "RotationInSprayBase",
+      "RotationRandom",
+      "RotationRandomInSpray",
+      "TextureScale",
+      "TextureRotate",
+      "TextureOffsetX",
+      "TextureOffsetY",
+      "TextureBrightness",
+      "TextureContrast",
+      "TextureDensityBase",
+      "MixColorBase",
+      "MixAlphaBase",
+      "ColorExtension",
+      "BlurBase",
+      "SubColorBase",
+      "HueChangeBase",
+      "SaturationChangeBase",
+      "ValueChangeBase",
+      "SpraySizeBase",
+      "SprayDensityBase",
+      "SprayBias",
+      "WaterEdgeRadius",
+      "WaterEdgeAlphaPower",
+      "WaterEdgeValuePower",
+      "WaterEdgeBlur",
+      "WaterEdgeStrength",
+      "WaterEdgeVividness",
+    ]);
     expect([Object.isFrozen(CLIP_BRUSH_VALUE_DEFAULTS), Object.isFrozen(CLIP_BRUSH_VALUE_COLUMNS)]).toEqual([true, true]);
   });
 
@@ -431,10 +494,53 @@ describe("브러시 설정의 수 열과 기본값", () => {
     expect(CLIP_BRUSH_INTEGER_DEFAULTS.StyleFlag).toBe(0x1c600);
     expect(CLIP_BRUSH_INTEGER_COLUMNS).toEqual(Object.keys(CLIP_BRUSH_INTEGER_DEFAULTS));
     expect(CLIP_BRUSH_INTEGER_COLUMNS).toHaveLength(22);
+    // CSP가 행에서 읽는 차례(R1). 실수 열 사이에 끼어 읽히는 정수 열도 이 목록에서는 이 차례로 모인다.
+    expect(CLIP_BRUSH_INTEGER_COLUMNS).toEqual([
+      "StyleFlag",
+      "AntiAlias",
+      "MipmapIndexToPlot",
+      "AutoIntervalType",
+      "RotationEffector",
+      "RotationEffectorInSpray",
+      "PatternStyle",
+      "CompositeMode",
+      "DualCompositeMode",
+      "TexturePattern",
+      "TextureFlag",
+      "TextureComposite",
+      "UseWaterColor",
+      "WaterColorType",
+      "BrushColorMixingMode",
+      "BrushLMSLinearity",
+      "BlurKind",
+      "ChangeDrawColorTarget",
+      "SprayFlag",
+      "FixedSpray",
+      "WaterEdgeFlag",
+      "WaterEdgeStyle",
+    ]);
     expect([Object.isFrozen(CLIP_BRUSH_INTEGER_DEFAULTS), Object.isFrozen(CLIP_BRUSH_INTEGER_COLUMNS)]).toEqual([true, true]);
     // 효과 BLOB 열과 겹치는 이름이 없다(`RotationEffector`는 정수 열이다).
     expect(CLIP_BRUSH_EFFECTOR_COLUMNS.filter((name) => (CLIP_BRUSH_INTEGER_COLUMNS as readonly string[]).includes(name))).toEqual([]);
-    expect(CLIP_BRUSH_EFFECTOR_COLUMNS).toHaveLength(15);
+    // 효과 BLOB 열 15개(R1). 결과 `effectors`의 열쇠도 이 차례다.
+    expect(CLIP_BRUSH_EFFECTOR_COLUMNS).toEqual([
+      "SizeEffector",
+      "OpacityEffector",
+      "FlowEffector",
+      "IntervalEffector",
+      "ThicknessEffector",
+      "TextureDensityEffector",
+      "MixColorEffector",
+      "MixAlphaEffector",
+      "BlurEffector",
+      "SubColorEffector",
+      "SpraySizeEffector",
+      "SprayDensityEffector",
+      "HueChangeEffector",
+      "SaturationChangeEffector",
+      "ValueChangeEffector",
+    ]);
+    expect(Object.isFrozen(CLIP_BRUSH_EFFECTOR_COLUMNS)).toBe(true);
   });
 
   it("비트 묶음과 행 번호 열 10개만 부호 없는 32비트로 받는다", () => {

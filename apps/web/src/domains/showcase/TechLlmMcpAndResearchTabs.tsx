@@ -179,7 +179,11 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
 
           <pre
             data-testid="llm-client-config-json"
-            className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+            tabIndex={0}
+            role="region"
+            aria-label={locale === "ko" ? "클라이언트 설정 JSON" : "Client config JSON"}
+            className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <code>{configJson}</code>
           </pre>
@@ -262,7 +266,8 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
                 <p className="mb-1 text-xs font-bold text-fg-3">
                   {locale === "ko" ? "요청 예시" : "Sample request"}
                 </p>
-                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 코드 예시의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+                <pre tabIndex={0} role="region" aria-label={locale === "ko" ? "코드 예시" : "Code example"} className="overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
                   <code>{selectedTool.sampleRequestJson}</code>
                 </pre>
               </div>
@@ -270,7 +275,8 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
                 <p className="mb-1 text-xs font-bold text-fg-3">
                   {locale === "ko" ? "Dry-Run 응답" : "Dry-run response"}
                 </p>
-                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 코드 예시의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+                <pre tabIndex={0} role="region" aria-label={locale === "ko" ? "코드 예시" : "Code example"} className="overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
                   <code>{selectedTool.sampleDryRunJson}</code>
                 </pre>
               </div>
@@ -316,7 +322,8 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
                   : (locale === "ko" ? "명령 복사" : "Copy CLI")}
               </button>
             </div>
-            <pre className="mt-3 overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg">
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 CLI 코드 예시의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+            <pre tabIndex={0} role="region" aria-label={locale === "ko" ? "코드 예시" : "Code example"} className="mt-3 overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg">
               <code>{CLI_QUICK_RECIPES[locale]}</code>
             </pre>
           </div>

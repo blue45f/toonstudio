@@ -91,6 +91,35 @@ describe("입장코드 검증의 시도 기록(익명 호출)", () => {
     expect(writes).toEqual(["INSERT", "UPDATE"]);
   });
 
+  it("다른 사람이 이미 코드를 발급한 비프로젝트 공간에는 제3자가 코드를 끼워 넣지 못한다", async () => {
+    const queries: RecordedQuery[] = [];
+    const client = {
+      async query(sql: string, params: readonly unknown[] = []): Promise<QueryResult> {
+        queries.push({ sql, params });
+        const text = sql.replace(/\s+/gu, " ").trim();
+        if (/^(BEGIN|COMMIT|ROLLBACK)$/u.test(text)) return EMPTY;
+        if (text.startsWith('SELECT id FROM "user"')) {
+          return { rows: [{ id: params[0] }], rowCount: 1 };
+        }
+        // 제작 프로젝트가 아닌 공간
+        if (text.includes("FROM production_project")) return EMPTY;
+        // 다른 발급자의 기존 코드가 있다
+        if (text.includes('"createdByUserId" <>')) {
+          return { rows: [{ "?column?": 1 }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 1 };
+      },
+      release(): void {},
+    };
+    const pool = { connect: async () => client as unknown as PoolClient } as unknown as Pool;
+    const repository = new StudioVirtualSpaceAccessRepository(pool);
+
+    await expect(repository.issueEntryCode("stranger-1", { spaceId: "personal-home" }))
+      .rejects.toThrowError(/권한/);
+    expect(queries.some((query) => query.sql.includes("INSERT INTO \"studio_virtual_space_entry_code\"")))
+      .toBe(false);
+  });
+
   it("첫 실패의 응답 모양은 발급 여부와 무관하게 같다(존재 여부를 첫 호출로 알 수 없다)", async () => {
     const { pool } = fakePool({ issuedSpaces: new Set(["real-space"]) });
     const repository = new StudioVirtualSpaceAccessRepository(pool);

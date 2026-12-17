@@ -70,7 +70,7 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
     expect(url.searchParams.has("tracking")).toBe(false);
     fireEvent.change(field, { target: { value: "no-such-tool-1234" } });
     expect(screen.getByText(/일치하는 기능이 없어요/u)).toBeTruthy();
-    const csvItem = await openMoreItem("검색 결과 CSV");
+    const csvItem = await openMoreItem("검색 결과 CSV 받기");
     expect(csvItem.hasAttribute("disabled") || csvItem.getAttribute("aria-disabled") === "true" || csvItem.hasAttribute("data-disabled")).toBe(true);
     fireEvent.keyDown(csvItem, { key: "Escape" });
     expect(screen.queryByRole("navigation", { name: "영역 바로가기" })).toBeNull();
@@ -109,7 +109,7 @@ describe("FeaturesOverviewPage ?area & ?q deep-link filter + CSV export", () => 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain(`area=${targetId}`);
 
-    fireEvent.click(await openMoreItem("검색 결과 CSV"));
+    fireEvent.click(await openMoreItem("검색 결과 CSV 받기"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

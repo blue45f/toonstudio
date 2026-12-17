@@ -79,7 +79,7 @@ export function StudioStageCastArrival({ host, cast, leadId, onRetryLead }: {
       event.preventDefault();
       skip();
     }}
-    className="m-auto w-[min(22rem,92vw)] rounded-2xl border border-line bg-panel p-4 text-sm text-fg shadow-xl backdrop:bg-black/45 [word-break:keep-all]">
+    className="m-auto w-[min(22rem,92vw)] rounded-2xl border border-line bg-panel p-4 text-sm text-fg shadow-xl backdrop:bg-scrim/45 [word-break:keep-all]">
     {!cast
       ? <p role="alert">{bt("잠겨 있거나 배경에서 표현할 수 없는 항목이 있어 함께 배치할 수 없어요. 원고에서 주연을 확인해 주세요.", "The lead is locked or has unsupported features. Check the lead in the manuscript.")}</p>
       : leadError

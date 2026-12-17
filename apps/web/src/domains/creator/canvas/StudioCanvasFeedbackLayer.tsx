@@ -2,11 +2,9 @@ import { ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import {
-  STUDIO_HISTORY_FEEDBACK_EVENT,
-  STUDIO_ZOOM_PREVIEW_EVENT,
-  type StudioHistoryFeedbackAction,
-} from "./studio-canvas-feedback-events";
+import { STUDIO_ZOOM_PREVIEW_EVENT } from "./studio-canvas-feedback-events";
+import { STUDIO_CANVAS_HISTORY_EVENT } from "./studio-canvas-history-feedback";
+import type { StudioCanvasHistoryDirection } from "./studio-canvas-history-feedback";
 
 import type { RefObject } from "react";
 import "./studio-canvas-feedback.css";
@@ -37,7 +35,7 @@ export function StudioCanvasFeedbackLayer({
   const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedAt = useRef(0);
   const ghostRef = useRef<HTMLDivElement>(null);
-  const [flash, setFlash] = useState<{ action: StudioHistoryFeedbackAction; key: number } | null>(null);
+  const [flash, setFlash] = useState<{ action: StudioCanvasHistoryDirection; key: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const fitLabel = bt("화면 맞춤", "Fit to screen");
 
@@ -77,10 +75,12 @@ export function StudioCanvasFeedbackLayer({
   }, [viewportRef, showZoom]);
 
   useEffect(() => {
+    const node = viewportRef.current;
+    if (!node) return;
     let key = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onHistory = (event: Event) => {
-      const action = (event as CustomEvent<StudioHistoryFeedbackAction>).detail;
+      const action = (event as CustomEvent<StudioCanvasHistoryDirection>).detail;
       if (action !== "undo" && action !== "redo") return;
       key += 1;
       setFlash({ action, key });
@@ -88,12 +88,12 @@ export function StudioCanvasFeedbackLayer({
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => setFlash(null), HISTORY_FLASH_MS);
     };
-    globalThis.addEventListener(STUDIO_HISTORY_FEEDBACK_EVENT, onHistory);
+    node.addEventListener(STUDIO_CANVAS_HISTORY_EVENT, onHistory);
     return () => {
-      globalThis.removeEventListener(STUDIO_HISTORY_FEEDBACK_EVENT, onHistory);
+      node.removeEventListener(STUDIO_CANVAS_HISTORY_EVENT, onHistory);
       if (timer) clearTimeout(timer);
     };
-  }, [bt]);
+  }, [bt, viewportRef]);
 
   // 놓일 자리 미리보기: 기존 놓기 처리기가 받아들인 끌기(뷰포트에 drop-active 표시)만 따라간다.
   useEffect(() => {

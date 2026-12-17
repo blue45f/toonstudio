@@ -314,15 +314,15 @@ export function StudioLocalizationAiSyncPanel({
     <div
       data-testid="studio-localization-ai-sync-panel"
       className="space-y-4 rounded-2xl border border-line bg-panel p-4 text-fg"
-      style={{ borderTopWidth: "3px", borderTopColor: "var(--color-accent, oklch(0.62 0.18 272))" }}
+      style={{ borderTopWidth: "3px", borderTopColor: "var(--color-accent)" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
-            글로벌 현지화 · 일본 인쇄 · 로컬 AI · 협업 동기화 프로
+            글로벌 현지화 · 일본 인쇄 · 로컬 AI · 협업 동기화 (베타 예제)
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            과금 0원 로컬 우선 설계로 다국어 식자, 일본 세로쓰기·PDF/X-1a 출고, 웹소설 3D 콘티, 오프라인 합평을 한곳에서 처리해요.
+            베타 예제 화면이에요. 샘플 용어집·예시 좌표로 다국어 식자와 일본 세로쓰기·인쇄 규격을 미리보기하며, 실제 번역·출고는 실행되지 않아요.
           </p>
         </div>
         {statusNotice ? (

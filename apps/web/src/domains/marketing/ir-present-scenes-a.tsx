@@ -12,19 +12,19 @@ export const SCENE_NODES_A: ReactNode[] = [
           <span className="hero-eyebrow rv"><span className="dot" />베타 — 정식 오픈 전이지만, 지금 브라우저에서 실제로 돌아가고 있어요</span>
           <h1 className="hero-title rv">Toon<span className="accent">Studio</span></h1>
           <p className="hero-slogan rv">웹툰의 기획부터 연재·운영까지,<br />흩어진 제작 도구와 협업 과정을<br />브라우저 하나로 연결합니다.</p>
-          <p className="hero-sub rv">대본·콘티·2D 작화·3D 캐릭터와 배경·소재·파일·일정·협업·검수·연재·운영까지 — 작품 하나가 완성되고 계속 연재되는 데 필요한 과정을 설치 없이, 한 흐름으로 이은 올인원 웹툰 제작 스튜디오예요.</p>
+          <p className="hero-sub rv">대본·콘티·2D 작화·3D 캐릭터와 배경·소재·파일·일정·협업·검수·연재·운영까지 — 작품 하나가 완성되고 계속 연재되는 데 필요한 과정을 설치 없이, 한 흐름으로 이은 웹툰 제작 스튜디오예요.</p>
           <div className="hero-actions rv">
             <button className="btn btn-primary js-start" type="button">발표 시작하기
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
             </button>
-            <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 열기
+            <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 열기 (새 탭)
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M9 7h8v8" /></svg>
             </a>
           </div>
           <div className="hero-meta rv">
             <span><b>WebGPU 7밴드 KM 분광</b> 자체 클린룸 8종 엔진</span>
             <span><b>Wasm64 1 GiB 로컬 3D</b> 서버 GPU 비용 ₩0</span>
-            <span><b>베타 인프라 ₩0</b> 라이선스 감사 590 통과 · 0133 스키마</span>
+            <span><b>베타 인프라 ₩0</b> 라이선스 감사 590 통과 · 0133 스키마 (2026-11-22 실측)</span>
           </div>
         </div>
         <div className="hero-art rv" aria-hidden="true">
@@ -136,7 +136,7 @@ export const SCENE_NODES_A: ReactNode[] = [
     <div className="scene-inner top" key="s04">
       <p className="kicker rv">Pipeline</p>
       <h2 className="headline rv">그래서, <em>흐름부터</em> 붙였습니다</h2>
-      <p className="lede rv">일곱 단계를 눌러보세요. 앞 단계에서 만든 게 다음 단계 입력으로 그대로 넘어가니까, 파일을 들고 옮길 일이 없어요. 연재가 시작된 뒤의 운영까지 같은 흐름 안에 있습니다.</p>
+      <p className="lede rv">다섯 단계를 눌러보세요. 앞 단계에서 만든 게 다음 단계 입력으로 그대로 넘어가니까, 파일을 들고 옮길 일이 없어요. 연재가 시작된 뒤의 운영까지 같은 흐름 안에 있습니다.</p>
       <PipelineWidget />
       <p className="ops-title rv">연재 운영을 받쳐 주는 지원 기능</p>
       <div className="ops-grid rv">
@@ -170,7 +170,7 @@ export const SCENE_NODES_A: ReactNode[] = [
         </div>
         <div className="stat">
           <div className="num">3D</div>
-          <div className="label">3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개</div>
+          <div className="label">배치 가능한 3D 배경 소재 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개</div>
           <div className="desc">배경 씬에 소재를 놓고 구도와 원근을 조절해요. 소재마다 이용 조건을 확인합니다.</div>
         </div>
         <div className="stat">
@@ -184,7 +184,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <div className="desc">선화·채색에 맞는 브러시를 고르고 작업해요. 실험 기능과 기본 작화 도구는 구분합니다.</div>
         </div>
       </div>
-      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개 · 배치 가능 3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개 · 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개, {BG3D_ASSET_INVENTORY.measuredDate})입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
+      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개 · 배치 가능 배치 가능한 3D 배경 소재 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개 · 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개, {BG3D_ASSET_INVENTORY.measuredDate})입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
     </div>
   ),
   /* 06 역할별 UX */

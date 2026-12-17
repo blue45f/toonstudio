@@ -10,8 +10,8 @@ import {
   auditStoryboardStyleConsistency,
   blendArtistStyleModels,
   buildArtistStyleDnaProfile,
+  BUILTIN_ARTIST_STYLE_PRESET_LABELS,
   BUILTIN_ARTIST_STYLE_PRESETS,
-  synthesizeLocalStyleModelPreviewDataUrl,
 } from "./studio-artist-style-dna";
 import { createStudioLoraJobRecord } from "./studio-lora-training";
 import {
@@ -243,13 +243,20 @@ describe("StudioAiStoryboardDirector", () => {
     expect(plan.shots[0]?.beatId).toBe("directed-beat-1");
   });
 
-  it("builds artist style DNA profiles, blends multi-artist styles, Audits consistency, and synthesizes local style preview SVG", () => {
+  it("builds style prompt profiles, blends two styles by prompt weight, and audits trigger-word coverage", () => {
     const primary = BUILTIN_ARTIST_STYLE_PRESETS[0]!;
     const secondary = BUILTIN_ARTIST_STYLE_PRESETS[2]!;
+
+    // 내장 프리셋은 학습 모델이 아니라 화풍 프롬프트 묶음이다 — 표시 문구 표와 데이터 이름이 같고 "프리셋"으로 끝난다.
+    for (const preset of BUILTIN_ARTIST_STYLE_PRESETS) {
+      expect(preset.artistLabel.endsWith("프리셋")).toBe(true);
+      expect(BUILTIN_ARTIST_STYLE_PRESET_LABELS[preset.modelId ?? ""]?.[1]).toBe(preset.artistLabel);
+    }
 
     const dna = buildArtistStyleDnaProfile(primary);
     expect(dna.recommendedLoraScale).toBeGreaterThan(0.5);
     expect(dna.positiveStylePrompt.length).toBeGreaterThan(10);
+    expect(dna.summaryKo).not.toContain("권장");
 
     const blended = blendArtistStyleModels(primary, secondary, {
       primaryWeight: 0.7,
@@ -266,16 +273,6 @@ describe("StudioAiStoryboardDirector", () => {
     const audit = auditStoryboardStyleConsistency(directed, { genre: "액션" });
     expect(audit.consistencyScore).toBeGreaterThanOrEqual(80);
     expect(audit.triggerCoverageRatio).toBe(1);
-
-    const svgResult = synthesizeLocalStyleModelPreviewDataUrl({
-      artistLabel: primary.artistLabel,
-      triggerWord: primary.triggerWord,
-      prompt: "달빛 아래 검을 든 주인공",
-      lineWeight: primary.lineWeight,
-      shadingMode: primary.shadingMode,
-      paletteMood: primary.paletteMood,
-    });
-    expect(svgResult.dataUrl.startsWith("data:image/svg+xml;base64,")).toBe(true);
   });
 
   it("analyzes freehand 2D rough sketch strokes to infer camera angles, motion vectors, and SVG paths", () => {

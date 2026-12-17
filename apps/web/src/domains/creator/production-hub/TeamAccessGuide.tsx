@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 
 import type { BilingualLabel } from "./production-labels";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -99,10 +99,10 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
   const bt = useBilingual("TeamAccessGuide");
   const [ecosystemPanelOpen, setEcosystemPanelOpen] = useState(false);
   const limits = [
-    { label: bt("내가 만들 수 있는 팀", "Teams you can own"), value: bt(`${FREE_USAGE_POLICY.ownedWorkspaces}개`, `${FREE_USAGE_POLICY.ownedWorkspaces}`) },
-    { label: bt("팀당 연결 작품", "Projects per team"), value: bt(`${FREE_USAGE_POLICY.projectsPerWorkspace}개`, `${FREE_USAGE_POLICY.projectsPerWorkspace}`) },
-    { label: bt("팀당 구성원(대기 초대 포함)", "Members per team (incl. pending)"), value: bt(`${FREE_USAGE_POLICY.membersPerWorkspace}명`, `${FREE_USAGE_POLICY.membersPerWorkspace}`) },
-    { label: bt("동시에 열어 둘 공유 링크", "Active share links"), value: bt(`${FREE_USAGE_POLICY.activeShares}개`, `${FREE_USAGE_POLICY.activeShares}`) },
+    { label: bt("내가 만들 수 있는 팀", "Teams you can own"), value: formatI18nTemplate(bt("{v0}개", "{v0}"), { v0: String(FREE_USAGE_POLICY.ownedWorkspaces) }) },
+    { label: bt("팀당 연결 작품", "Projects per team"), value: formatI18nTemplate(bt("{v0}개", "{v0}"), { v0: String(FREE_USAGE_POLICY.projectsPerWorkspace) }) },
+    { label: bt("팀당 구성원(대기 초대 포함)", "Members per team (incl. pending)"), value: formatI18nTemplate(bt("{v0}명", "{v0}"), { v0: String(FREE_USAGE_POLICY.membersPerWorkspace) }) },
+    { label: bt("동시에 열어 둘 공유 링크", "Active share links"), value: formatI18nTemplate(bt("{v0}개", "{v0}"), { v0: String(FREE_USAGE_POLICY.activeShares) }) },
   ];
   return (
     <div className={cn("space-y-5", className)} data-team-access-guide="true">

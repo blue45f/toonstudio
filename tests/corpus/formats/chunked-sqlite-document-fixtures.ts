@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * 합성 픽스처: `CSFCHUNK` 문서(`.clip`)를 제3자 공개 명세(S1·S2, 교차 확인 표는 설계 문서
  * `chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`)가 적은 표·열 이름대로 만든다. 읽기 코드와 같은 이해에서 나온 인코더이므로

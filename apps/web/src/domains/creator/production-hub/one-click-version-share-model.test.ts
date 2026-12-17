@@ -153,3 +153,19 @@ describe("toExternalReviewPermission", () => {
     expect(toExternalReviewPermission("edit")).toBe("approver");
   });
 });
+
+describe("localStorage getter가 던지는 환경", () => {
+  it("저장소 차단 환경에서도 목록 조회가 던지지 않는다", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() { throw new Error("storage blocked"); },
+    });
+    try {
+      expect(listVersionShareLinks(ARTIFACT)).toEqual([]);
+    } finally {
+      if (descriptor) Object.defineProperty(window, "localStorage", descriptor);
+      else Reflect.deleteProperty(window, "localStorage");
+    }
+  });
+});

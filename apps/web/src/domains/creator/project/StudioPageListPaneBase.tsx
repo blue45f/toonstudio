@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronUp,
   Copy,
-  Eraser,
   FlipHorizontal2,
   GripVertical,
   LayoutTemplate,
@@ -35,10 +34,7 @@ import {
 
 import { StudioEdgeRailButton } from "../workspace/chrome-ui";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
-import {
-  studioDeletePageRequest,
-  studioDeletePagesBulkRequest,
-} from "../workspace/destructive-command-catalog";
+import { studioDeletePagesBulkRequest } from "../workspace/destructive-command-catalog";
 import {
   DEFAULT_STUDIO_PAGE_LIST_FLOATING_LAYOUT,
   loadStudioDetachablePanelState,
@@ -58,6 +54,7 @@ import {
   type StudioPageNavigationKey,
 } from "./page-navigation";
 import { StudioPageThumbnail } from "../studio-page-lazy-ui";
+import { StudioPageRowDestructiveActions } from "./StudioPageRowDestructiveActions";
 import {
   PAGE_NAME_MAX,
   PAGE_NOTE_MAX,
@@ -713,7 +710,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 data-testid="studio-page-select-visible"
                 onClick={selectAllVisiblePages}
                 disabled={visiblePageIds.length === 0}
-                className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised disabled:opacity-40"
+                className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised disabled:opacity-40 pointer-coarse:min-h-11"
               >
                 표시 전체 선택
               </button>
@@ -740,7 +737,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     setSelectedPageIds([]);
                     setSelectionAnchorPageId(currentPageId);
                   }}
-                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised"
+                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised pointer-coarse:min-h-11"
                 >
                   선택 해제
                 </button>
@@ -750,7 +747,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   type="button"
                   data-testid="studio-page-show-current"
                   onClick={clearNavigation}
-                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised"
+                  className="min-h-8 rounded-md px-2 font-semibold text-fg-2 hover:bg-raised pointer-coarse:min-h-11"
                 >
                   현재 페이지 보기
                 </button>
@@ -759,7 +756,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 <button
                   type="button"
                   onClick={clearNavigation}
-                  className="min-h-8 rounded-md px-2 font-semibold text-accent hover:bg-accent-soft"
+                  className="min-h-8 rounded-md px-2 font-semibold text-accent hover:bg-accent-soft pointer-coarse:min-h-11"
                 >
                   검색·필터 초기화
                 </button>
@@ -879,7 +876,10 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     void (async () => {
                       if (
                         !(await confirmStudioDestructiveAction(
-                          studioDeletePagesBulkRequest(liveSelectedPageIds.length),
+                          studioDeletePagesBulkRequest(
+                            liveSelectedPageIds.length,
+                            liveSelectedPageIds.length >= pages.length ? 1 : undefined,
+                          ),
                         ))
                       ) return;
                       deletePagesBulk(liveSelectedPageIds);
@@ -965,7 +965,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     }}
                     onKeyDown={(event) => handlePageSelectionKeyDown(event, p.id)}
                     aria-label={`${displayName} 선택`}
-                    aria-pressed={isActive || isMultiSelected}
+                    aria-pressed={isMultiSelected}
                     aria-current={isActive ? "page" : undefined}
                     aria-describedby={navigationHelpId}
                     className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -989,6 +989,16 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     <span className="shrink-0 text-xs tabular-nums text-fg-3">
                       {idx + 1}/{pages.length}
                     </span>
+                    {isActive ? (
+                      <span className="shrink-0 rounded bg-accent px-1 py-0.5 text-xs font-semibold text-on-accent">
+                        현재
+                      </span>
+                    ) : null}
+                    {isMultiSelected ? (
+                      <span className="shrink-0 rounded border border-accent px-1 py-0.5 text-xs font-semibold text-accent">
+                        ✓ 선택됨
+                      </span>
+                    ) : null}
                     {shotTagBadgeText(p) ? (
                       <span
                         className="shrink-0 rounded bg-accent-soft px-1 py-0.5 text-xs font-semibold text-accent lg:text-xs"
@@ -1174,7 +1184,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       title="이 앞에 빈 페이지 삽입"
                       aria-label="이 앞에 빈 페이지 삽입"
                     >
-                      <Plus size={14} aria-hidden />
+                      <span className="flex items-center gap-0.5 text-xs font-semibold">
+                        <Plus size={14} aria-hidden />앞
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1186,7 +1198,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       title="이 뒤에 빈 페이지 삽입"
                       aria-label="이 뒤에 빈 페이지 삽입"
                     >
-                      <Plus size={14} aria-hidden />
+                      <span className="flex items-center gap-0.5 text-xs font-semibold">
+                        <Plus size={14} aria-hidden />뒤
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1212,42 +1226,13 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     >
                       <FlipHorizontal2 size={14} aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        clearPageFor(p.id);
-                      }}
-                      className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 hover:bg-raised lg:rounded"
-                      title="이 페이지 내용 비우기"
-                      aria-label="이 페이지 내용 비우기"
-                    >
-                      <Eraser size={14} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (pages.length <= 1) return;
-                        void (async () => {
-                          if (
-                            !(await confirmStudioDestructiveAction(
-                              studioDeletePageRequest({
-                                pageNumber: idx + 1,
-                                elementCount: p.elements.length,
-                              }),
-                            ))
-                          ) return;
-                          deletePage(p.id);
-                        })();
-                      }}
-                      disabled={pages.length <= 1}
-                      className="grid size-11 shrink-0 place-items-center rounded-xl text-bad hover:bg-bad-soft/20 disabled:opacity-30 lg:rounded"
-                      title="페이지 삭제"
-                      aria-label="페이지 삭제"
-                    >
-                      <Trash2 size={14} aria-hidden />
-                    </button>
+                    <StudioPageRowDestructiveActions
+                      pageNumber={idx + 1}
+                      elementCount={p.elements.length}
+                      canDelete={pages.length > 1}
+                      onClear={() => clearPageFor(p.id)}
+                      onDelete={() => deletePage(p.id)}
+                    />
                   </div>
                 </div>
               );

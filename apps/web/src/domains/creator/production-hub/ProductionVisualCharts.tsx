@@ -1,4 +1,5 @@
 import { Building, Globe, KeyRound, ShieldCheck } from "lucide-react";
+import { hubText } from "./production-hub-text";
 
 export interface RoleMatrixRow {
   readonly label: string;
@@ -15,7 +16,7 @@ export function RolePermissionMatrixVisual({ rows }: { readonly rows: readonly R
       <div className="flex flex-wrap items-center gap-3">
         <img
           src="/brand/workflow-20260928/collaborate-640.webp"
-          alt="제작 팀 역할 협업 안내 이미지"
+          alt={hubText("제작 팀 역할 협업 안내 이미지")}
           loading="lazy"
           decoding="async"
           className="h-14 w-24 shrink-0 rounded-lg border border-line object-cover"

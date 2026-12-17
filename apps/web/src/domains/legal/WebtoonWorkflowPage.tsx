@@ -96,7 +96,7 @@ export function WebtoonWorkflowPage() {
       icon: copiedLink ? Check : Link2,
       onSelect: () => void handleCopyLink(),
     },
-    { label: bi("제작 단계 표 받기 (CSV)", "Export 7-stage CSV"), icon: Download, onSelect: handleExportCsv },
+    { label: bi("제작 단계 표 받기 (CSV)", "Export 5-stage CSV"), icon: Download, onSelect: handleExportCsv },
     { label: bi("내 작업으로 이동", "Go to My work"), to: "/studio", icon: FolderKanban },
     ...MORE_LINKS.map((link) => ({ label: bi(link.ko, link.en), to: link.href, icon: link.icon })),
   ];

@@ -40,7 +40,7 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
 
   const flatOptions: string[] = [
     ...(!value.trim() ? [] : suggestions.map((s) => s.value)),
-    ...(!value.trim() ? [...TRENDING_MATERIAL_KEYWORDS.slice(0, 6)] : []),
+    ...(!value.trim() ? TRENDING_MATERIAL_KEYWORDS.slice(0, 6) : []),
     ...recent.filter((term) => !value.trim() || term.toLowerCase().includes(value.trim().toLowerCase())),
   ].filter((term, index, all) => all.indexOf(term) === index).slice(0, 10);
 
@@ -75,21 +75,21 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
       {!value.trim() && <>
         <p className="md-suggest-section"><TrendingUp size={12} aria-hidden="true" className="mr-1 inline" />인기 검색어</p>
         {TRENDING_MATERIAL_KEYWORDS.slice(0, 6).map((term, index) => <button type="button" key={term} role="option" id={`${listId}-${index}`}
-          aria-selected={active === index} data-active={active === index} onClick={() => choose(term)}>
+          aria-selected={active === index} data-active={active === index} tabIndex={-1} onClick={() => choose(term)}>
           <TrendingUp size={14} aria-hidden="true" className="text-accent" />{term}<span className="md-suggest-kind">인기</span></button>)}
       </>}
       {value.trim() && suggestions.length > 0 && <>
         <p className="md-suggest-section">추천 검색어</p>
         {suggestions.map((suggestion, index) => <button type="button" key={`${suggestion.kind}:${suggestion.value}`} role="option" id={`${listId}-${index}`}
-          aria-selected={active === index} data-active={active === index} onClick={() => choose(suggestion.value)}>
+          aria-selected={active === index} data-active={active === index} tabIndex={-1} onClick={() => choose(suggestion.value)}>
           <Search size={14} aria-hidden="true" className="text-fg-3" />{suggestion.value}
           <span className="md-suggest-kind">{suggestion.kind === "tag" ? `소재 ${suggestion.count}개` : suggestion.kind === "keyword" ? (suggestion.count > 0 ? `한글 · ${suggestion.count}개` : "인기") : "제목"}</span></button>)}
       </>}
       {recent.length > 0 && <>
         <p className="md-suggest-section"><Clock3 size={12} aria-hidden="true" className="mr-1 inline" />최근 검색어
           <button type="button" className="ml-2 font-normal normal-case tracking-normal underline" onClick={(event) => { event.stopPropagation(); clearRecentMaterialSearches(); setRecent([]); }}>지우기</button></p>
-        {recent.filter((term) => !value.trim() || term.toLowerCase().includes(value.trim().toLowerCase())).slice(0, 5).map((term) => <button type="button" key={`recent:${term}`} role="option" aria-selected={false}
-          onClick={() => choose(term)}><Clock3 size={14} aria-hidden="true" className="text-fg-3" />{term}<span className="md-suggest-kind">최근</span></button>)}
+        {recent.filter((term) => !value.trim() || term.toLowerCase().includes(value.trim().toLowerCase())).slice(0, 5).map((term) => { const optionIndex = flatOptions.indexOf(term); return <button type="button" key={`recent:${term}`} role="option" id={optionIndex >= 0 ? `${listId}-${optionIndex}` : undefined} aria-selected={active === optionIndex} data-active={active === optionIndex} tabIndex={-1}
+          onClick={() => choose(term)}><Clock3 size={14} aria-hidden="true" className="text-fg-3" />{term}<span className="md-suggest-kind">최근</span></button>; })}
       </>}
     </div>}
   </div>;

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { episodePublishQcReviewHref, parseEpisodePublishQcSnapshot } from "./production-publish-qc-link";
 import { PRODUCTION_SAMPLE_PROJECT_ID } from "./production-sample-journey";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 링크를 만들 때의 참고 정보다. 이 값으로 권한, 승인 여부, 게시 설정, 편집 중인 파일을 변경하지 않는다. */
 export default function EpisodeReviewHandoff({ params }: { readonly params: URLSearchParams }) {
@@ -27,7 +27,7 @@ export default function EpisodeReviewHandoff({ params }: { readonly params: URLS
         <p className="inline-flex items-center gap-2 font-semibold">
           <ClipboardCheck className="size-5 shrink-0 text-accent" aria-hidden="true" />
           {sample && <span className="text-xs text-fg-2">{bt("예시 작품", "Sample")}</span>}
-          {number ? bt(`${number}화 점검 기록`, `Episode ${number} checks`) : bt("회차 점검 기록", "Episode checks")}
+          {number ? formatI18nTemplate(bt("{v0}화 점검 기록", "Episode {v0} checks"), { v0: number }) : bt("회차 점검 기록", "Episode checks")}
         </p>
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {items.map(([label, count]) => (
@@ -39,7 +39,7 @@ export default function EpisodeReviewHandoff({ params }: { readonly params: URLS
         </dl>
         <Link className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent" to={episodePublishQcReviewHref(snapshot)}>
           <ArrowLeft className="size-4" aria-hidden="true" />
-          {number ? bt(`${number}화로 돌아가기`, `Back to episode ${number}`) : bt("회차로 돌아가기", "Back to episode")}
+          {number ? formatI18nTemplate(bt("{v0}화로 돌아가기", "Back to episode {v0}"), { v0: number }) : bt("회차로 돌아가기", "Back to episode")}
         </Link>
       </div>
       <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">

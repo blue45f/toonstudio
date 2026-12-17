@@ -3,6 +3,7 @@ import { createProductionTaskWorkflowReader, eligibleAssignmentsForTask, type De
 
 import { previewProductionBoardMove, type ProductionBoardMovePreview } from "./production-board-move-preview";
 import { PRODUCTION_DEFAULT_PROCESS_ORDER } from "./production-labels";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export interface DivisionHandoffOutput {
   readonly id: string;
@@ -34,10 +35,6 @@ const NEXT_STATUS: Readonly<Partial<Record<ProductionTaskStatus, ProductionTaskS
   approved: "done",
 };
 
-export function divisionTaskEpisode(task: ProductionTask): string | null {
-  return task.scope.kind === "episode" ? task.scope.id : task.scope.ancestors.find((scope) => scope.kind === "episode")?.id ?? null;
-}
-
 /** 인계 작업함은 실제 작업·제출본 참조만 읽고 보드와 같은 상태 전환 검증을 사용한다. */
 export function buildDivisionHandoffQueue(
   aggregate: ProductionProjectAggregate,
@@ -60,7 +57,7 @@ export function buildDivisionHandoffQueue(
     return submission?.deliverableId === deliverableId && submission.projectId === aggregate.projectId ? submission : null;
   };
   return aggregate.tasks
-    .filter((task) => task.projectId === aggregate.projectId && (!episodeId || divisionTaskEpisode(task) === episodeId) && !["cancelled", "out-of-scope"].includes(task.status))
+    .filter((task) => task.projectId === aggregate.projectId && (!episodeId || productionScopeEpisodeId(task.scope) === episodeId) && !["cancelled", "out-of-scope"].includes(task.status))
     .sort((left, right) => position(left) - position(right) || (left.dueAt ?? "9999").localeCompare(right.dueAt ?? "9999") || left.title.localeCompare(right.title))
     .map((task) => {
       const target = NEXT_STATUS[task.status];
@@ -71,7 +68,7 @@ export function buildDivisionHandoffQueue(
       let cachedPreview: ProductionBoardMovePreview | undefined;
       return {
         task,
-        episodeId: divisionTaskEpisode(task),
+        episodeId: productionScopeEpisodeId(task.scope),
         dependencies: task.dependencyTaskIds.map((id) => {
           const dependency = tasks.get(id) ?? null;
           if (!dependencyComplete.has(id)) dependencyComplete.set(id, Boolean(dependency && ["approved", "done"].includes(dependency.status) && workflow.hasCurrentApprovedOutputs(dependency)));

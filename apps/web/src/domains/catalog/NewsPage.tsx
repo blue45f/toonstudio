@@ -14,6 +14,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+import { copyText } from "@/shared/lib/copy-text";
 
 type NewsCategory = "industry" | "adaptation" | "event" | "novel" | "title";
 type CategoryFilter = NewsCategory | "all";
@@ -203,12 +204,7 @@ export function NewsPage() {
   const handleCopyNewsLink = async () => {
     const qs = searchParams.toString();
     const shareUrl = `${window.location.origin}/news${qs ? `?${qs}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedLink(true);
+    setCopiedLink(await copyText(shareUrl));
   };
 
   const discoverStep = { href: "/discover", icon: Compass, title: bt("작품 탐색", "Discover stories"), body: bt("소식에 나온 작품을 검색하고 비슷한 작품을 찾아요.", "Search the stories in the news and find similar ones.") };

@@ -94,6 +94,33 @@ describe("프로젝트 문서 저장소", () => {
     expect(sql[1]).toContain("studio_identity_anchor_bible");
     expect(sql[2]).toContain("studio_scene_card_document");
   });
+
+  it("멤버 초대는 대기 상태로 넣고 거절·철회 후 재초대만 대기로 되돌린다", async () => {
+    const memberRow = {
+      owner_id: "owner-a",
+      project_id: "project-1",
+      user_id: "editor-1",
+      role: "editor",
+      status: "pending",
+      invited_by: "owner-a",
+      expires_at: null,
+      created_at: new Date("2026-12-17T00:00:00.000Z"),
+      updated_at: new Date("2026-12-17T00:00:00.000Z"),
+    };
+    const query = vi.fn(async (..._args: unknown[]) => ({ rows: [memberRow] }));
+    const repository = new PostgresStudioProjectPersistenceRepository({
+      query,
+    } as never);
+    await expect(
+      repository.saveMember("owner-a", "project-1", "editor-1", "owner-a", {
+        role: "editor",
+      }),
+    ).resolves.toMatchObject({ userId: "editor-1", status: "pending" });
+    expect(String(query.mock.calls[0]?.[0])).toContain(
+      "studio_project_member",
+    );
+    expect(String(query.mock.calls[0]?.[0])).toContain("'declined', 'revoked'");
+  });
 });
 
 describe("프로젝트 문서 마이그레이션 계약", () => {
@@ -124,6 +151,27 @@ describe("프로젝트 문서 마이그레이션 계약", () => {
       expect(migration).toContain(`REVOKE ALL ON public.${table} FROM PUBLIC`);
     }
     expect(migration).not.toMatch(/\bDROP TABLE\b|\bDELETE FROM\b|\bTRUNCATE\b/);
+  });
+
+  it("멤버 마이그레이션은 역할·상태 제약을 둔 추가형 테이블이다", () => {
+    const memberMigration = readFileSync(
+      new URL(
+        "../../platform/database/migrations/0167_studio_project_member.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(memberMigration).toContain(
+      "CREATE TABLE IF NOT EXISTS public.studio_project_member",
+    );
+    expect(memberMigration).toContain("'editor', 'reviewer', 'guest'");
+    expect(memberMigration).toContain(
+      "'pending', 'active', 'declined', 'revoked'",
+    );
+    expect(memberMigration).toContain(
+      "REVOKE ALL ON public.studio_project_member FROM PUBLIC",
+    );
+    expect(memberMigration).not.toMatch(/\bDROP TABLE\b|\bDELETE FROM\b/);
   });
 
   it("영역 앵커는 기존 앵커 종류를 모두 유지한 채 region만 더한다", () => {

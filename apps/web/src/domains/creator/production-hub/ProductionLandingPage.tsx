@@ -2,9 +2,10 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, MapPin, Workflow, Columns2, Download, Link2, LogIn, MoreHorizontal, Plus, RefreshCw, Users,
+  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, MapPin, Workflow, Columns2, Download, Link2, LogIn, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -31,12 +32,14 @@ import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSecti
 import { ProductionModuleVisualGrid, ProductionVisualFlowBoard } from "./ProductionVisualFlowBoard";
 import { ProductionManuscriptWall } from "./ProductionManuscriptWall";
 import { ProductionLandingExtras, type ExtraPanel, type ExtraPanelId } from "./ProductionLandingExtras";
+import { LandingLazySectionErrorBoundary } from "./ProductionLandingLazySection";
 import { exampleWall, wallFromTasks, wallReleases } from "./manuscript-wall-model";
 import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { reviewInboxItemHref } from "./review-request-model";
-import { ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";
+import { ProductionPill, ProductionSampleBadge } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 import { CollabNotificationInbox } from "./CollabNotificationInbox";
 import {
   collabInboxReadIds,
@@ -61,12 +64,40 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import "./manuscript-wall.css";
+
+function createLazyProductionQualityGapsPanel() {
+  return lazyRetry(
+    () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
+    "ProductionQualityGapsPanel",
+  );
+}
+
+export function QualityToolsPanelErrorBoundary({ children, onRetry }: { readonly children: ReactNode; readonly onRetry: () => void }) {
+  return (
+    <LandingLazySectionErrorBoundary
+      surface="production-quality-tools"
+      message={{ ko: "제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", en: "Production quality tools could not be opened. The rest of this page still works. Try again." }}
+      onRetry={onRetry}
+    >
+      {children}
+    </LandingLazySectionErrorBoundary>
+  );
+}
+
+/** 품질 도구 안의 자리. 이 해시로 들어오면 품질 도구를 열고 그 자리로 간다. */
+const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
+  "production-quality-gaps-title",
+  "quality-comment-triage",
+  "quality-cut-alt-text",
+  "quality-tools-settings",
+]);
 
 const SAMPLE_BASE = "/production/projects/sample-project";
 /** 예전 /production 쪽 안 앵커 → 옮긴 자리. */
@@ -98,6 +129,7 @@ function PortfolioSection({
   onRetry,
   collabItems,
   collabLoading,
+  collabError,
   onOpenCollabItem,
   onMarkAllCollabRead,
 }: {
@@ -109,6 +141,7 @@ function PortfolioSection({
   readonly onRetry: () => void;
   readonly collabItems: readonly CollabInboxItem[];
   readonly collabLoading: boolean;
+  readonly collabError: string | null;
   readonly onOpenCollabItem: (item: CollabInboxItem) => void;
   readonly onMarkAllCollabRead: (visible: readonly CollabInboxItem[]) => void;
 }) {
@@ -163,7 +196,7 @@ function PortfolioSection({
             onSelect={selectHealthFilter}
           />
           <p className="sr-only" role="status" aria-atomic="true">
-            {bt(`선택한 작품 ${visibleProjects.length}개 · 미배정 작업 ${unassigned}건`, `${visibleProjects.length} series selected · ${unassigned} unassigned tasks`)}
+            {formatI18nTemplate(bt("선택한 작품 {v0}개 · 미배정 작업 {v1}건", "{v0} series selected · {v1} unassigned tasks"), { v0: visibleProjects.length, v1: unassigned })}
           </p>
           {/* 헤더의 검수 요청 진입점이 이 앵커로 온다. */}
           <div id="review-inbox" className="scroll-mt-24">
@@ -171,7 +204,7 @@ function PortfolioSection({
               <h3 className="text-base font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
               <span className="flex flex-wrap items-center gap-2">
                 {reviewTaskCount > 0 ? (
-                  <ProductionPill tone="warning" className="tabular-nums">{bt(`승인 ${reviewTaskCount}`, `${reviewTaskCount} to approve`)}</ProductionPill>
+                  <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("승인 {v0}", "{v0} to approve"), { v0: reviewTaskCount })}</ProductionPill>
                 ) : null}
                 <span title={bt("마감일은 한국 시간 기준이에요.", "Due dates use Korea Standard Time (KST).")}>
                   <ProductionPill tone="accent" className="tabular-nums">{selectedTasks.length} · KST</ProductionPill>
@@ -190,7 +223,7 @@ function PortfolioSection({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <ProductionPill tone={bucket.tone}>{bt(bucket.label.ko, bucket.label.en)}</ProductionPill>
-                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"), bt("ko-KR", "en-US"))}</span>
+                      <span className="text-xs tabular-nums text-fg-3">{formatProductionDay(item.dueAt, bt("미정", "No date"), getCurrentUiLocale())}</span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-fg">{item.taskTitle}</p>
                     <p className="mt-1 truncate text-xs tabular-nums text-fg-3">
@@ -213,7 +246,7 @@ function PortfolioSection({
               <button type="button" aria-expanded={expandedTasks} onClick={() => setExpandedTasks((open) => !open)}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
                 {expandedTasks ? bt("할 일 접기", "Show fewer tasks")
-                  : bt(`할 일 ${selectedTasks.length - 8}건 더 보기`, `Show ${selectedTasks.length - 8} more tasks`)}
+                  : formatI18nTemplate(bt("할 일 {v0}건 더 보기", "Show {v0} more tasks"), { v0: selectedTasks.length - 8 })}
               </button>
             ) : null}
             <details className="group/notices mt-3 rounded-xl border border-line">
@@ -227,6 +260,7 @@ function PortfolioSection({
                 <CollabNotificationInbox
                   items={selectedNotices}
                   loading={collabLoading}
+                  error={collabError}
                   onOpenItem={onOpenCollabItem}
                   onMarkAllRead={() => onMarkAllCollabRead(selectedNotices)}
                 />
@@ -259,6 +293,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
+  const qualityToolAnchorId =
+    hash.startsWith("#") && QUALITY_TOOL_ANCHOR_IDS.has(hash.slice(1)) ? hash.slice(1) : null;
   const bt = useBilingual("ProductionLandingPage");
   const [projects, setProjects] = useState<readonly ProductionProjectSummary[]>([]);
   const [inboxItems, setInboxItems] = useState<readonly ProductionPersonalInboxItem[]>([]);
@@ -266,11 +302,26 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [collabItems, setCollabItems] = useState<readonly CollabInboxItem[]>([]);
   const [collabLoading, setCollabLoading] = useState(false);
+  const [collabError, setCollabError] = useState<string | null>(null);
   const [loadedAggregates, setLoadedAggregates] = useState<readonly ProductionProjectAggregate[]>([]);
   const [demoAggregate] = useState(() => openProductionDemoSession());
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   // 핀 검수 주소(?cut= 등)로 들어오면 그 체험을 바로 연다.
-  const [openPanel, setOpenPanel] = useState<ExtraPanelId | null>(hasCollabDeepLink ? "pins" : null);
+  const [openPanel, setOpenPanel] = useState<ExtraPanelId | null>(hasCollabDeepLink ? "pins" : qualityToolAnchorId !== null ? "quality" : null);
+  // 품질 도구는 처음 열 때 그리고, 닫았다 열어도 쓰던 값이 남게 둔다.
+  const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
+  const scrolledQualityAnchorRef = useRef<string | null>(null);
+  // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를 캐시해 청크를 다시 받지 않는다.
+  const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
+  const [qualityToolsLoadAttempt, setQualityToolsLoadAttempt] = useState(0);
+  const retryQualityToolsLoad = () => {
+    setLazyProductionQualityGapsPanel(createLazyProductionQualityGapsPanel());
+    setQualityToolsLoadAttempt((attempt) => attempt + 1);
+  };
+  const openExtra = (id: ExtraPanelId | null) => {
+    setOpenPanel(id);
+    if (id === "quality") setQualityToolsMounted(true);
+  };
   const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
   const reviewProjects = projectsLoading || projectsError || collabLoading ? []
     : loadedAggregates.filter((aggregate) => selection.projectIds.has(aggregate.projectId));
@@ -289,6 +340,42 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   useEffect(() => {
     if (hash === "#review-inbox" && !projectsLoading && projects.length === 0) setOpenPanel("review");
   }, [hash, projectsLoading, projects.length]);
+
+  // 해시가 품질 도구 자리로 바뀌면 연다. 사용자가 닫은 뒤에는 해시가 그대로라 다시 열리지 않는다.
+  useEffect(() => {
+    if (qualityToolAnchorId === null) return;
+    setOpenPanel("quality");
+    setQualityToolsMounted(true);
+  }, [hash, qualityToolAnchorId]);
+
+  // 늦게 실리는 패널이 그려진 뒤 그 자리로 한 번만 간다. 키보드 초점도 함께 옮긴다.
+  useEffect(() => {
+    if (qualityToolAnchorId === null) {
+      scrolledQualityAnchorRef.current = null;
+      return;
+    }
+    if (openPanel !== "quality" || !qualityToolsMounted || scrolledQualityAnchorRef.current === hash) return;
+    const scrollToAnchor = (): boolean => {
+      const target = document.getElementById(qualityToolAnchorId);
+      if (!target) return false;
+      scrolledQualityAnchorRef.current = hash;
+      target.scrollIntoView({ block: "start" });
+      target.focus({ preventScroll: true });
+      return true;
+    };
+    if (scrollToAnchor()) return;
+    const observer = new MutationObserver(() => {
+      if (!scrollToAnchor()) return;
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    });
+    const timeout = window.setTimeout(() => observer.disconnect(), 5000);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    };
+  }, [hash, openPanel, qualityToolAnchorId, qualityToolsLoadAttempt, qualityToolsMounted]);
 
   useEffect(() => {
     if (!userId) {
@@ -323,6 +410,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       setCollabItems([]);
       setLoadedAggregates([]);
       setCollabLoading(false);
+      setCollabError(null);
       return;
     }
     if (projectsLoading) {
@@ -362,16 +450,20 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           );
         }),
       ]),
-    ).then(() => {
+    ).then((results) => {
       if (!active) return;
       setLoadedAggregates(fetchedAggregates);
       setCollabItems(projectCollabInbox(events, readIds));
       setCollabLoading(false);
+      // 일부 작품만 실패해도 목록은 보여 주되, 완전한 목록으로 오인하지 않게 알린다.
+      setCollabError(results.some((result) => result.status === "rejected")
+        ? bt("일부 작품의 협업 알림을 불러오지 못했어요. 아래 목록이 완전하지 않을 수 있어요. 페이지를 새로고침해 다시 확인해 주세요.", "Some series' collaboration notices could not be loaded, so the list below may be incomplete. Refresh the page to check again.")
+        : null);
     });
     return () => {
       active = false;
     };
-  }, [userId, projectsLoading, projects, inboxItems]);
+  }, [bt, userId, projectsLoading, projects, inboxItems]);
 
   const handleOpenCollabItem = (item: CollabInboxItem) => {
     setCollabItems((previous) => {
@@ -451,6 +543,16 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       id: "flow", icon: Workflow, label: bt("제작 흐름", "How it flows"),
       content: <><ProductionVisualFlowBoard /><ProductionModuleVisualGrid /></>,
     },
+    {
+      id: "quality", icon: SlidersHorizontal, label: bt("품질 도구", "Quality tools"),
+      content: qualityToolsMounted ? (
+        <QualityToolsPanelErrorBoundary onRetry={retryQualityToolsLoad}>
+          <Suspense fallback={<p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">{bt("불러오는 중", "Loading")}</p>}>
+            <LazyProductionQualityGapsPanel userId={userId} />
+          </Suspense>
+        </QualityToolsPanelErrorBoundary>
+      ) : null,
+    },
   ];
 
   const action = userId
@@ -502,11 +604,12 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             onRetry={() => setProjectsReloadToken((token) => token + 1)}
             collabItems={collabItems}
             collabLoading={collabLoading}
+            collabError={collabError}
             onOpenCollabItem={handleOpenCollabItem}
             onMarkAllCollabRead={handleMarkAllCollabRead}
           /></div>
         ) : null}
-        <div className="production-home__rest"><ProductionLandingExtras panels={panels} open={openPanel} onOpen={setOpenPanel} /></div>
+        <div className="production-home__rest"><ProductionLandingExtras panels={panels} open={openPanel} onOpen={openExtra} /></div>
       </div>
     </div>
   );

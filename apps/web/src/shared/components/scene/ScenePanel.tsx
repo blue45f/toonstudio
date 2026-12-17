@@ -5,6 +5,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { SCENE_NARROW } from "./scene-breakpoint";
 import { sceneMedia } from "./scene-media";
 import type { SceneId } from "./scene-media";
 import type { SceneMedia, ScenePicture } from "./scene-types";
@@ -25,8 +26,6 @@ export interface ScenePanelProps {
   readonly className?: string;
   readonly children?: ReactNode;
 }
-
-export const SCENE_NARROW = "(max-width: 47.99rem)";
 
 function cropStyle(picture: ScenePicture): CSSProperties {
   return { "--scene-focus": picture.focus ?? "50% 50%" } as CSSProperties;

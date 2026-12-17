@@ -16,12 +16,13 @@
 | 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
-| DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
+| DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
 
 > 배경 프리셋은 현재 등록된 것이 없다(`theme-packs.json` totals.presets 0개, 2026-12-10 실측). 과거 2026-10-22 스냅샷(42팩·14,928개·226개)은 현재 수치로 쓰지 않는다. 14,928개는 실제 제공·권리 허용 수가 아니었다(원장 기록 2026-10-28).
 
 > **검증 목표(실적이 아님):** 작가 5,000명, MAU 20,000, 작품 1,000개, 구독자 1,000명. 이 수치는 달성 목표이며 현재 실적으로 읽지 않는다.
 > ToonStudio는 **1인 창업자**가 운영하는 제품이다. 문서·발표 자료에 실제 팀이 있는 것처럼 적지 않는다.
+> 지금은 정식 서비스·상업화 이전의 베타·시범 기간이라 실결제가 없다. 정식 요금은 개인 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원 · 제작사 990,000원(부가세 별도)이며 과금은 2027년 6월부터 시작할 예정이다.
 
 <br/>
 
@@ -44,7 +45,7 @@
 apps/
   web/                 사용자·창작자용 Vite/React 애플리케이션
   admin-web/           독립 관리자 UI, 기능 이전 중
-  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0164)
+  api/                 NestJS API (PostgreSQL 마이그레이션 원장 `scripts/production-database-migrations.manifest` 참조)
   mobile/              Capacitor Android/iOS wrapper
   desktop-sync/        로컬·클라우드 양방향 동기화
   brush-lab/           브러시 엔진 실험 앱, 배포 대상 아님
@@ -96,7 +97,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 
 - **공개 홈** `/` & **작품 시작하기** `/create`: 4장면 원고 릴 히어로, 3갈래 즉시 시작 카드(바로 그리기·이야기부터 만들기·연재 관리), 10초 그리기 체험과 무설치·로컬 저장·PSD 레이어 가져오기 증거 밴드
 - **내 작업** `/studio`: 원고 작업과 협업을 하는 곳입니다. 모바일에서도 쓸 수 있고, 컷툰과 업로드 작품 형식을 그대로 둔 채 팀 작업 목록에서 전환합니다.
-  - 원고: 멀티페이지 컷과 말풍선, 벡터·래스터 소재, 기본 G펜과 영속 즐겨찾기를 포함한 226종 브러시 카탈로그
+  - 원고: 멀티페이지 컷과 말풍선, 벡터·래스터 소재, 기본 G펜과 영속 즐겨찾기를 포함한 선택 가능한 브러시 226종 카탈로그
   - 3D: 표준 3D 파일과 VRM, 최대 64개 샷 보드와 컷별 LT Worker 합성 PNG 일괄 렌더, 시간대 무드 리그, 가림 관계를 인지하는 선화, 의미 재질 분석, 로컬 사진 포즈 스캔, 시각적 관절·손목 IK와 분석적 IK, 결정론적 물리 배치, VRM `baseColor` 표면 직접 페인팅, UV 아일랜드 Worker precompute
   - 저장과 복구: SQLite WASM + OPFS 로컬 내구성, 권한 검증 IndexedDB 원자 복구, SHA-256 PNG 무결성 저장, 기기 간 portable archive, 공개 manifest v3 Worker ZIP 패키징
   - 렌더링: WebGPU dirty-rect 부분 업로드 준비 계층과 Studio 전용 COOP/COEP 격리
@@ -314,7 +315,7 @@ DB는 **PostgreSQL**입니다.
 
 - **현재 운영 쓰기 권위 (`current`, 2026-10-23 컷오버)**: 서울 onpod PostgreSQL **`toonstudio-db`**(PG 17, 단일 소유자 역할). 접속 경로·비밀 저장 위치(`.env.infrastructure.local`)·허용 목록·스키마 반영 절차는 [`docs/operations/infrastructure-map.md`](docs/operations/infrastructure-map.md)와 [`deploy/onpod/README.md`](deploy/onpod/README.md)가 정본입니다.
 - **퇴역·미사용 자원 (`retired` / `legacy exception`)**: Render Core API는 `2026-10-23` 삭제, Neon `toonspectrum-production`은 `2026-10-22` 소유자 삭제 완료, Supabase `toonspectrum-collaboration`은 `legacy exception`(미사용·Core API 미연결) 상태입니다.
-- **저장소 마이그레이션 원장 (`2026-12-13` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0164_community_post_attachments.sql` **164개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(164행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
+- **저장소 마이그레이션 원장 (`2026-12-17` 기준)**: `apps/api/src/platform/database/migrations/`에 `0001`~`0169_studio_team_comment_visibility_target.sql` **169개** 번호 SQL이 있으며 `scripts/production-database-migrations.manifest`(169행)와 1:1 일치합니다(`scripts/lib/deploy-preflight-drift.mjs`로 드리프트 검증). `2026-10-29` 운영 DB 조회 시점(`0001`~`0113` 적용)은 오래된 스냅샷이므로 현재 운영 DB 적용 현황은 배포 기록으로 별도 확인합니다.
 - **불변·fail-closed 원칙**: 이미 적용한 migration은 재실행하지 않으며, 파일 변조·중단 상태·번호 누락을 fail-closed로 차단합니다. 필요한 capability가 빠진 프로세스는 요청 중 DDL을 실행하지 않고 부팅/readiness 단계에서 실패합니다.
 
 **A. 로컬 docker Postgres**
@@ -333,7 +334,7 @@ export STUDIO_LIVE_POSTGRES_URL="$DATABASE_URL"
 
 **C. 완전한 빈 로컬 DB 최초 provision (`db:bootstrap:production-empty`)**
 
-`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0164` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
+`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020` 이후 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
 
 ```bash
 release_sha="$(git rev-parse HEAD)"

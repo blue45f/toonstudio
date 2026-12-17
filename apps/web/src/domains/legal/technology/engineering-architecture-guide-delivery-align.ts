@@ -168,7 +168,7 @@ const FRONT_BACK_ALIGNMENT: ArchitectureGuideSection = {
         "배포한 API가 live·ready 응답 계약대로인지, 리다이렉트와 Vercel 흔적이 없는지 화면을 올리기 전 절차로 확인합니다.",
         "Before the screen ships, a step confirms that the deployed API follows the live and ready contract, with no redirects or Vercel traces.",
       ),
-      paths: ["scripts/verify-core-api-origin.mjs", ".github/workflows/production-readiness.yml"],
+      paths: ["scripts/verify-core-api-origin.mjs", ".github/workflows/manual-verification.yml"],
     },
     {
       what: t("공유 계약과 버전 문", "Shared contract and version gate"),

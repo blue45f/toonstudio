@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import {
   filterStudio2dScenes,
+  findVerifiedStudio2dReplacement,
   getStudio2dAssetMetadata,
+  isFeaturedStudio2dScene,
   isLargeStudio2dAsset,
   isRecommendedStudio2dScene,
+  isRightsUnverifiedStudio2dScene,
+  RIGHTS_UNVERIFIED_STUDIO_2D_ASSETS,
   STUDIO_2D_ASSET_METADATA,
   studio2dOrientation,
   studio2dResolutionLabel,
+  studio2dRightsLabelKo,
 } from "./studio-2d-asset-quality";
 import {
   ALL_BG_SCENES,
@@ -30,9 +35,11 @@ const anyScene = (id: string) => ALL_BG_SCENES.find((item) => item.id === id)!;
 describe("2D scene quality and discovery", () => {
   it("exposes only reviewed large raster originals in the default picker", () => {
     const result = filterStudio2dScenes(groups, { quality: "recommended" });
-    expect(result).toHaveLength(54 + STUDIO_ILLUSTRATION_BG_SCENES.length + STUDIO_BUNDLE_BG_SCENES.length);
-    expect(result.every(isRecommendedStudio2dScene)).toBe(true);
-    expect(filterStudio2dScenes(groups, { quality: "raster" })).toEqual(result);
+    expect(result).toHaveLength(48 + STUDIO_ILLUSTRATION_BG_SCENES.length + STUDIO_BUNDLE_BG_SCENES.length);
+    expect(result.every(isFeaturedStudio2dScene)).toBe(true);
+    const raster = filterStudio2dScenes(groups, { quality: "raster" });
+    expect(raster).toHaveLength(result.length + 6);
+    expect(raster.filter(isRightsUnverifiedStudio2dScene)).toHaveLength(6);
     expect(result).toContain(scene("webtoon-bedroom"));
     expect(result).toContain(scene("polyhaven-background-wide-street-01"));
   });
@@ -58,7 +65,7 @@ describe("2D scene quality and discovery", () => {
   it("retains every active ID exactly once after recommendation regrouping", () => {
     const sections = bgSceneSections(BG_SCENES);
     expect(sections[0].genre).toBe("추천");
-    expect(sections[0].scenes).toHaveLength(54 + STUDIO_ILLUSTRATION_BG_SCENES.length + STUDIO_BUNDLE_BG_SCENES.length);
+    expect(sections[0].scenes).toHaveLength(48 + STUDIO_ILLUSTRATION_BG_SCENES.length + STUDIO_BUNDLE_BG_SCENES.length);
     const ids = sections.flatMap((group) => group.scenes.map((item) => item.id));
     expect(new Set(ids).size).toBe(BG_SCENES.length);
     expect(ids).toHaveLength(BG_SCENES.length);
@@ -77,8 +84,9 @@ describe("2D scene quality and discovery", () => {
   });
   it("keeps high-quality raster scenes discoverable in their normalized genre", () => {
     expect(filterStudio2dScenes(groups, { genre: "일상·학원", quality: "raster" })).toContain(scene("polyhaven-background-wide-street-01"));
-    expect(filterStudio2dScenes(groups, { genre: "로맨스", quality: "recommended" })).toContain(scene("webtoon-rooftop-sunset"));
-    expect(filterStudio2dScenes(groups, { genre: "로맨스", quality: "recommended" })).toHaveLength(8 + STUDIO_ILLUSTRATION_BG_SCENES.filter((item) => item.genre === "로맨스").length);
+    expect(filterStudio2dScenes(groups, { genre: "로맨스", quality: "recommended" })).not.toContain(scene("webtoon-rooftop-sunset"));
+    expect(filterStudio2dScenes(groups, { genre: "로맨스" })).toContain(scene("webtoon-rooftop-sunset"));
+    expect(filterStudio2dScenes(groups, { genre: "로맨스", quality: "recommended" })).toHaveLength(7 + STUDIO_ILLUSTRATION_BG_SCENES.filter((item) => item.genre === "로맨스").length);
   });
   it("searches multiple terms across tags and time of day", () => {
     expect(filterStudio2dScenes(groups, { query: " 비   밤 " })).toContain(scene("webtoon-neon-alley"));
@@ -133,5 +141,33 @@ describe("2D scene quality and discovery", () => {
   it("returns zero results for incompatible filters instead of silently relaxing them", () => {
     expect(filterStudio2dScenes(groups, { quality: "vector", orientation: "portrait" })).toEqual([]);
     expect(filterStudio2dScenes(groups, { query: "존재하지않는배경" })).toEqual([]);
+  });
+
+  it("keeps rights-unverified legacy backgrounds out of recommendations with a verified replacement path", () => {
+    // 원장 실측: 레거시 9종 전부 권리 미검증, 그중 기본 목록 노출은 6종이다.
+    expect(RIGHTS_UNVERIFIED_STUDIO_2D_ASSETS).toHaveLength(9);
+    expect(RIGHTS_UNVERIFIED_STUDIO_2D_ASSETS.every(
+      (asset) => asset.rightsReview?.action === "verify-or-replace",
+    )).toBe(true);
+    const activeUnverified = BG_SCENES.filter(isRightsUnverifiedStudio2dScene);
+    expect(activeUnverified.map((item) => item.id).sort()).toEqual([
+      "webtoon-creator-room",
+      "webtoon-moonlit-forest",
+      "webtoon-neon-alley",
+      "webtoon-palace",
+      "webtoon-rooftop-sunset",
+      "webtoon-street",
+    ]);
+    for (const item of activeUnverified) {
+      expect(isRecommendedStudio2dScene(item)).toBe(true);
+      expect(isFeaturedStudio2dScene(item)).toBe(false);
+      expect(studio2dRightsLabelKo(item)).toBe("권리 미확인");
+      const replacement = findVerifiedStudio2dReplacement(item, BG_SCENES);
+      expect(replacement).not.toBeNull();
+      expect(isFeaturedStudio2dScene(replacement!)).toBe(true);
+    }
+    const verifiedOnly = filterStudio2dScenes(groups, { quality: "rights-verified" });
+    expect(verifiedOnly.some(isRightsUnverifiedStudio2dScene)).toBe(false);
+    expect(verifiedOnly.length).toBeGreaterThan(0);
   });
 });

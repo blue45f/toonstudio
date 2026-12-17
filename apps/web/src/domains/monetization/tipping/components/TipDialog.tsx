@@ -133,7 +133,7 @@ export function TipDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/65" />
         <Dialog.Content
-          className="fixed left-1/2 top-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-bg p-6 shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-bg p-6 shadow-2xl"
           aria-describedby={undefined}
         >
           <div className="flex items-start justify-between gap-4">
@@ -146,12 +146,16 @@ export function TipDialog({
               </Dialog.Description>
             </div>
             <Dialog.Close
-              className="rounded-lg p-1 text-fg-3 transition hover:bg-fg/5 hover:text-fg"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg text-fg-3 transition hover:bg-fg/5 hover:text-fg"
               aria-label={t("tipping.dialog.close")}
             >
               <X className="h-5 w-5" aria-hidden />
             </Dialog.Close>
           </div>
+
+          <p className="mt-3 rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-5 text-fg-2" role="note">
+            {t("tipping.dialog.checkoutDisabled")}
+          </p>
 
           {phase === "success" ? (
             <div className="mt-6 flex flex-col items-center gap-3 py-4 text-center">
@@ -185,7 +189,7 @@ export function TipDialog({
                         aria-checked={selected}
                         onClick={() => { setTierAmount(tier); setCustomAmount(""); }}
                         className={cn(
-                          "rounded-xl border px-2 py-2.5 text-sm font-semibold tabular-nums transition",
+                          "min-h-11 rounded-xl border px-2 py-2.5 text-sm font-semibold tabular-nums transition",
                           selected
                             ? "border-accent bg-accent/10 text-fg"
                             : "border-line text-fg-3 hover:border-fg/30 hover:text-fg",

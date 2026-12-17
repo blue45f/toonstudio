@@ -656,7 +656,12 @@ export function StudioProjectShellPage({ section, focusedWorkflow, primaryWorkfl
           className="mt-3 rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-4 sm:p-5"
           data-studio-project-planning={selectedView}
         >
-          <StudioProjectStoryPlanning projectId={displayProjectId} view={selectedView} />
+          <StudioProjectStoryPlanning
+            projectId={displayProjectId}
+            view={selectedView}
+            currentUserId={authUserId ?? undefined}
+            projectOwnerId={new URLSearchParams(location.search).get("ownerId") ?? authUserId ?? undefined}
+          />
         </div>
       ) : null}
 

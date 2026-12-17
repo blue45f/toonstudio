@@ -136,7 +136,7 @@ pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON
 
 - `2026-11-22` 보강: `scripts/lib/deploy-change-scope.mjs` 기반 `--smart` 선별 실행, `scripts/lib/deploy-preflight-drift.mjs` 드리프트 점검(마이그레이션 매니페스트·상시 승인·`build-meta.json`·env 키 존재 여부), `node scripts/verify-production-post-deploy-smoke.mjs` 배포 직후 스모크·안전 롤백 명령 안내 가드를 함께 지원합니다.
 - 정본 `deploy:cloud -- --api-onpod --confirm-onpod` 경로는 이미지 교체 전에 추가형 DB 마이그레이션을 검사하고 필요한 항목을 적용한다. API 환경 동기화 전용 경로도 같은 마이그레이션 검사·필요 적용을 수행한다. `api-only`는 DB 무변경을 뜻하지 않는다. API 환경 동기화는 별도 선택이며, `--sync-api-env` 또는 workflow 입력 `sync_api_env_onpod=true`를 선택한 실행은 그 변경도 기록한다.
-- 운영 읽기 전용 감사는 수동 `onpod-admin-readonly-audit.yml`에 현재 main의 정확한 `release_sha`를 전달한다. Pro 같은 실행 중인 단일 상시 가동 유료 앱은 `allow_paid_running_app=true`를 명시해야 하며 기본값은 `false`다. 이 허용은 재기동·플랜 변경·DB 변경을 포함하지 않는다([인프라 지도 6.5절](docs/operations/infrastructure-map.md#65-배포-확인)).
+- 운영 읽기 전용 감사는 수동 `operations.yml`의 `onpod-admin-readonly-audit` 스위트에 현재 main의 정확한 `release_sha`를 전달한다. Pro 같은 실행 중인 단일 상시 가동 유료 앱은 `allow_paid_running_app=true`를 명시해야 하며 기본값은 `false`다. 이 허용은 재기동·플랜 변경·DB 변경을 포함하지 않는다([인프라 지도 6.5절](docs/operations/infrastructure-map.md#65-배포-확인)).
 
 보안·비용 경계:
 - 전권 `ONPOD_TOKEN`, `ONPOD_DATABASE_URL*`, 퇴역 공급자 키, 개발용 `VITE_*` 비밀은 GitHub에 업로드하지 않으며 `toonstudio-api` 단일 앱 범위·90일 만료 키(`ONPOD_DEPLOY_TOKEN`)와 `DATABASE_URL`을 제외한 검증된 `ONPOD_API_ENV_JSON`만 `gh secret set`(표준 입력 파이프)으로 등록합니다.
@@ -181,8 +181,7 @@ Core API의 환경변수 이름과 계약은 `config/env/production.env.example`
 credential, path, query가 없는 별도 HTTPS origin이어야 하며 readiness와 origin provenance 검사를 통과해야 합니다.
 상시 플랫폼 헬스체크는 DB를 깨우지 않는 `/api/health/live`만 사용합니다. DB·스키마를 확인하는
 `/api/health/ready`는 수동 릴리스 게이트와 배포 후 점검에서만 호출하여 DB를 불필요하게 깨우거나 무료 한도를
-소모하지 않습니다. 이 규칙은 과거 Neon Free의 scale-to-zero와 월간 CU-hour 한도를 기준으로 정했고, 현재
-`render.yaml`도 같은 정책으로 `/api/health/live`만 상시 probe로 씁니다.
+소모하지 않습니다. 이 규칙은 과거 Neon Free의 scale-to-zero와 월간 CU-hour 한도를 기준으로 정했습니다.
 프런트의 상대경로 `/api/...`는 Cloudflare gateway를 통해 동일 origin 경험을 유지합니다.
 `/market/library`, `/market/publish` 같은 SPA 화면은 Worker를 실행하지 않고 Static Assets가
 처리하며, `/market`, `/market/browse`, `/market/resource/:id`의 crawler HTML만 OG endpoint로 갑니다.

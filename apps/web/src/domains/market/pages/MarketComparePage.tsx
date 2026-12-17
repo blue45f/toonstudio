@@ -86,7 +86,7 @@ export function MarketComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const onlyDiffs = parseMarketCompareDiffOnlyParam(searchParams.get("diff"));
   const rowQuery = parseMarketCompareRowQueryParam(searchParams.get("row"));
-  useDocumentTitle(t("소재 비교 · 창작 마켓", "Compare assets · Creator Market"));
+  useDocumentTitle(t("소재 비교 · 소재 마켓", "Compare assets · Material Market"));
   useMetaDescription(
     t(
       "마켓 소재의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 게시 manifest 기준으로 비교해요.",
@@ -612,8 +612,10 @@ export function MarketComparePage() {
                 id="market-compare-table-scroll"
                 ref={tableViewportRef}
                 role="region"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+                tabIndex={0}
                 aria-label={t("소재 manifest 비교표", "Asset manifest comparison table")}
-                className="overflow-x-auto"
+                className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <table
                   className="w-full border-collapse text-left text-xs tabular-nums"

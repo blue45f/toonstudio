@@ -268,6 +268,13 @@ export class EducationLtiService extends EducationServiceBase {
     let user = await this.ltiStore.findUserByEmail(claims.email);
     if (user) {
       if (user.status !== "active") throw new ForbiddenException("사용할 수 없는 계정이에요.");
+      // 플랫폼은 기관 소유자가 임의로 등록할 수 있어, LMS가 주장한
+      // 이메일만으로 기존 계정을 연결하면 계정 탈취가 된다. 기관
+      // 소유자 본인 계정만 연결하고, 나머지는 기존 로그인 뒤 연결을 요구한다.
+      const institution = await this.requireInstitution(platform.institutionId);
+      if (institution.ownerId !== user.id) {
+        throw new ForbiddenException("이미 가입된 이메일이에요. 기존 방식으로 로그인한 뒤 LMS 연결을 확인해 주세요.");
+      }
     } else {
       user = await this.ltiStore.createUser({
         id: createLtiId(),

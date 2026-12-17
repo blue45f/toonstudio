@@ -89,7 +89,7 @@ const COPY = {
     avgBadgePrefix: "10축 평균",
     addCompare: "비교함에 담기",
     inCompare: "비교 중 (해제)",
-    newTabHint: " (새 창에서 열림)",
+    newTabHint: " (새 탭에서 열림)",
     emptyText: "검색어와 선택한 카테고리에 맞는 3D 서비스가 없습니다.",
     resetBtn: "필터 초기화",
     positionEyebrow: "SELF POSITION · CURRENT VS TARGET · OFFLINE FACTORY",
@@ -320,7 +320,7 @@ export function ThreeDCompetitorBenchmarkDeck(
       {/* 히어로 헤더 */}
       <header className="tdb-shell rounded-2xl p-5 sm:p-7 space-y-5">
         <div className="space-y-2.5">
-          <p className="tdb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold uppercase">
+          <p className="tdb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold">
             <Box size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>
@@ -383,7 +383,7 @@ export function ThreeDCompetitorBenchmarkDeck(
       {/* 19종 3D 서비스 탐색 디렉터리 */}
       <section aria-labelledby="three-d-catalog-heading" className="space-y-5">
         <div className="space-y-1.5">
-          <p className="tdb-eyebrow font-display text-xs font-bold uppercase">{copy.catalogEyebrow}</p>
+          <p className="tdb-eyebrow font-display text-xs font-bold">{copy.catalogEyebrow}</p>
           <h2 id="three-d-catalog-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
             {copy.catalogTitle}
           </h2>
@@ -553,7 +553,7 @@ export function ThreeDCompetitorBenchmarkDeck(
           className="tdb-shell rounded-2xl p-5 sm:p-7 space-y-5"
         >
           <div className="space-y-1.5">
-            <p className="tdb-eyebrow font-display text-xs font-bold uppercase">{copy.positionEyebrow}</p>
+            <p className="tdb-eyebrow font-display text-xs font-bold">{copy.positionEyebrow}</p>
             <h2 id="three-d-self-position-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
               {copy.positionTitle}
             </h2>
@@ -636,7 +636,7 @@ export function ThreeDCompetitorBenchmarkDeck(
         className="space-y-5"
       >
         <div className="space-y-1.5">
-          <p className="tdb-eyebrow inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase">
+          <p className="tdb-eyebrow inline-flex items-center gap-1.5 font-display text-xs font-bold">
             <Layers size={14} aria-hidden="true" />
             <span>{copy.insightsEyebrow}</span>
           </p>

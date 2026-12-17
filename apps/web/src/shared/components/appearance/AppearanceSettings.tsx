@@ -161,7 +161,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
             <Monitor size={16} aria-hidden />
             <span className="appearance-option-copy">
               <span>{korean ? "시스템 설정 따르기" : "Follow system appearance"}</span>
-              <small>{korean ? "라이트, 다크, 고대비 자동 감지" : "Detects light, dark and high contrast"}</small>
+              <small>{korean ? "라이트·다크 감지, OS 고대비 감지 시 어두운 고대비로 전환돼요" : "Detects light/dark; OS high contrast switches to dark high contrast"}</small>
             </span>
           </label>
         </div>
@@ -215,7 +215,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
                             {label}
                             {preset.group === "signature" && <small>{korean ? "시그니처" : "Signature"}</small>}
                             <small className="appearance-card-mode">{preset.id === "contrast"
-                              ? korean ? "최대 대비" : "Maximum contrast"
+                              ? korean ? "어두움 · 최대 대비" : "Dark · maximum contrast"
                               : preset.mode === "light"
                                 ? korean ? "밝음" : "Light"
                                 : korean ? "어두움" : "Dark"}</small>

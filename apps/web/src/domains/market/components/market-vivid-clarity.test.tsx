@@ -196,10 +196,13 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     expect(screen.queryByTestId("market-active-marks")).toBeNull();
 
     fireEvent.keyDown(screen.getByRole("button", { name: "거르기" }), { key: "Enter" });
-    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    // 켜짐 상태가 있는 고르기 항목이라 모두 menuitemcheckbox다.
+    const choices = screen.getAllByRole("menuitemcheckbox");
+    const items = choices.map((item) => item.textContent);
     expect(items.slice(0, 5)).toEqual(["전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유"]);
     expect(items.slice(-4)).toEqual(["배경 3D 빨리 채우기", "선화·채색 브러시 찾기", "무료·상업용 안심 소재", "원고 위에서 먼저 시험"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "No-AI" }));
+    expect(choices.filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent)).toEqual(["전체"]);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "No-AI" }));
     expect(within(screen.getByTestId("market-active-marks")).getByRole("button", { name: "No-AI 해제" })).toBeTruthy();
 
     const starterSource = readFileSync(

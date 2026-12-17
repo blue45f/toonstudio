@@ -85,7 +85,7 @@ import { ProductionPill, ProductionSampleBadge } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { productionReviewLocalScope, productionReviewLocalScopeKey, type ProductionReviewLocalScope } from "./production-review-local-state";
@@ -800,10 +800,7 @@ function ScopedProductionEpisodeReviewRoom({
       : myLaneState.approved
         ? bt("내 역할의 승인이 이미 기록됐어요.", "Your approval is already recorded.")
         : urgentOpen + compareUrgentOpen > 0
-            ? bt(
-              `필수 수정 핀 ${urgentOpen + compareUrgentOpen}개${compareUrgentOpen > 0 ? ` (원고 ${urgentOpen} · 비교 ${compareUrgentOpen}${comparePinGate?.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : ""})` : ""}를 먼저 해결해야 승인할 수 있어요.`,
-              `Resolve ${urgentOpen + compareUrgentOpen} required-fix pins${compareUrgentOpen > 0 ? ` (page ${urgentOpen} · compare ${compareUrgentOpen})` : ""} before approving.`,
-            )
+            ? formatI18nTemplate(bt("필수 수정 핀 {v0}개{v1}를 먼저 해결해야 승인할 수 있어요.", "Resolve {v0} required-fix pins{v1} before approving."), { v0: urgentOpen + compareUrgentOpen, v1: compareUrgentOpen > 0 ? formatI18nTemplate(bt(" (원고 {v0} · 비교 {v1}{v2})", " (page {v0} · compare {v1}{v2})"), { v0: urgentOpen, v1: compareUrgentOpen, v2: comparePinGate?.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : "" }) : "" })
             : null;
 
   const episodeVoiceTracks = voiceTracksForEpisode(voiceTracks, episodeId);
@@ -1041,7 +1038,7 @@ function ScopedProductionEpisodeReviewRoom({
                       {reviewLaneLabel(lane.lane, bt)}
                       {lane.lane === myLane ? <span className="ml-1 font-normal text-accent">· {bt("내 역할", "You")}</span> : null}
                     </span>
-                    <span className="text-xs text-fg-3">{bt(`${lane.approvals}/${lane.requiredApprovals} 승인`, `${lane.approvals}/${lane.requiredApprovals} approved`)}</span>
+                    <span className="text-xs text-fg-3">{formatI18nTemplate(bt("{v0}/{v1} 승인", "{v0}/{v1} approved"), { v0: String(lane.approvals), v1: String(lane.requiredApprovals) })}</span>
                   </span>
                   <ProductionPill tone={lane.approved ? "success" : lane.changeRequested ? "danger" : "warning"}>
                     {lane.approved ? bt("승인", "Approved") : lane.changeRequested ? bt("수정 요청", "Changes") : bt("대기", "Waiting")}
@@ -1060,8 +1057,8 @@ function ScopedProductionEpisodeReviewRoom({
               {urgentOpen ? <ShieldAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" /> : <BadgeCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />}
               <span>
                 {urgentOpen
-                  ? bt(`필수 수정 핀 ${urgentOpen}개 · 미해결 핀 ${openPins}개`, `${urgentOpen} required fixes · ${openPins} open pins`)
-                  : bt(`필수 수정 없음 · 미해결 핀 ${openPins}개`, `No required fixes · ${openPins} open pins`)}
+                  ? formatI18nTemplate(bt("필수 수정 핀 {v0}개 · 미해결 핀 {v1}개", "{v0} required fixes · {v1} open pins"), { v0: urgentOpen, v1: openPins })
+                  : formatI18nTemplate(bt("필수 수정 없음 · 미해결 핀 {v0}개", "No required fixes · {v0} open pins"), { v0: openPins })}
               </span>
             </div>
           ) : null}
@@ -1071,8 +1068,8 @@ function ScopedProductionEpisodeReviewRoom({
               {compareUrgentOpen ? <ShieldAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" /> : <BadgeCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />}
               <span>
                 {compareUrgentOpen
-                  ? bt(`비교 필수 수정 핀 ${compareUrgentOpen}개 · 비교 미해결 핀 ${compareOpenPins}개${comparePinGate.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : ""}`, `${compareUrgentOpen} compare required fixes · ${compareOpenPins} open compare pins`)
-                  : bt(`비교 필수 수정 없음 · 비교 미해결 핀 ${compareOpenPins}개`, `No compare required fixes · ${compareOpenPins} open compare pins`)}
+                  ? formatI18nTemplate(bt("비교 필수 수정 핀 {v0}개 · 비교 미해결 핀 {v1}개{v2}", "{v0} compare required fixes · {v1} open compare pins{v2}"), { v0: compareUrgentOpen, v1: compareOpenPins, v2: comparePinGate.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : "" })
+                  : formatI18nTemplate(bt("비교 필수 수정 없음 · 비교 미해결 핀 {v0}개", "No compare required fixes · {v0} open compare pins"), { v0: compareOpenPins })}
               </span>
             </div>
           ) : null}
@@ -1088,7 +1085,7 @@ function ScopedProductionEpisodeReviewRoom({
             {approving
               ? bt("기록 중…", "Recording…")
               : myLane
-                ? bt(`${reviewLaneLabel(myLane, bt)} 승인`, `Approve ${reviewLaneLabel(myLane, bt)}`)
+                ? formatI18nTemplate(bt("{v0} 승인", "Approve {v0}"), { v0: String(reviewLaneLabel(myLane, bt)) })
                 : bt("승인", "Approve")}
           </button>
           <p id="episode-approval-lock-reason" className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-fg-3" role="status">

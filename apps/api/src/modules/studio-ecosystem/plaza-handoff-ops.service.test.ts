@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import type { StudioEcosystemService } from "./studio-ecosystem.service";
 import {
   PlazaHandoffOpsService,
   parsePsdHeaderBase64,
@@ -27,33 +28,68 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
     const events = new StudioEcosystemEventsService();
     const service = new PlazaHandoffOpsService(events);
 
-    const seeded = service.listTrustBadges().items.find((x) => x.avatarId === "av-1");
-    expect(seeded?.badgeTier).toBe("studio-anchor");
-    expect(seeded?.onTimeDeliveryRatePct).toBeGreaterThanOrEqual(95);
+    expect(service.listTrustBadges().items).toEqual([]);
+    expect(() => service.recordVerifiedHandoff({
+      avatarId: "av-new", handoffReference: "self", deliveredOnTime: true, passedFirstLock: true,
+    }, "av-new")).toThrow(/자기 인계/);
 
     let latest = service.recordVerifiedHandoff({
       avatarId: "av-new",
       nickname: "신규선화_민서",
+      handoffReference: "handoff-1",
       deliveredOnTime: true,
       passedFirstLock: true,
       responseMinutes: 8,
-    });
+    }, "pd-1");
+    expect(() => service.recordVerifiedHandoff({
+      avatarId: "av-new", handoffReference: "handoff-1",
+      deliveredOnTime: true, passedFirstLock: true,
+    }, "pd-1")).toThrow(/이미 기록/);
     expect(latest.badgeTier).toBe("unverified");
 
     service.recordVerifiedHandoff({
-      avatarId: "av-new",
-      deliveredOnTime: true,
-      passedFirstLock: true,
-      responseMinutes: 7,
-    });
+      avatarId: "av-new", handoffReference: "handoff-2",
+      deliveredOnTime: true, passedFirstLock: true, responseMinutes: 7,
+    }, "pd-1");
     latest = service.recordVerifiedHandoff({
-      avatarId: "av-new",
-      deliveredOnTime: true,
-      passedFirstLock: true,
-      responseMinutes: 9,
-    });
+      avatarId: "av-new", handoffReference: "handoff-3",
+      deliveredOnTime: true, passedFirstLock: true, responseMinutes: 9,
+    }, "pd-2");
     expect(latest.verifiedHandoffCount).toBe(3);
     expect(latest.badgeTier).toBe("verified-handoff");
+    expect(latest.distinctReporterCount).toBe(2);
+    expect(latest.basis).toBe("reporter-declared");
+
+    // 한 기록자가 혼자 쌓은 기록만으로는 배지가 오르지 않는다.
+    const solo = new PlazaHandoffOpsService();
+    let soloLatest = solo.recordVerifiedHandoff({
+      avatarId: "av-solo", handoffReference: "s-1",
+      deliveredOnTime: true, passedFirstLock: true,
+    }, "only-reporter");
+    for (const ref of ["s-2", "s-3", "s-4"]) {
+      soloLatest = solo.recordVerifiedHandoff({
+        avatarId: "av-solo", handoffReference: ref,
+        deliveredOnTime: true, passedFirstLock: true,
+      }, "only-reporter");
+    }
+    expect(soloLatest.verifiedHandoffCount).toBe(4);
+    expect(soloLatest.distinctReporterCount).toBe(1);
+    expect(soloLatest.badgeTier).toBe("unverified");
+  });
+
+  it("실제 파티의 인계 팩은 파티를 만든 사람만 정할 수 있어 제3자 선점이 막힌다", () => {
+    const ecosystem = {
+      plazaPartyCreatorUserId: (partyId: string) =>
+        partyId === "party-real-01" ? "party-owner" : null,
+    } as unknown as StudioEcosystemService;
+    const service = new PlazaHandoffOpsService(undefined, ecosystem);
+    const kit = {
+      workTitle: "선점 시도", canvasWidthPx: 1440, dpi: 300, colorProfile: "sRGB" as const,
+      brushSpecKo: "x", perspectiveGuideKo: "y", colorChips: [],
+    };
+    expect(() => service.saveStarterKit("party-real-01", kit, "intruder")).toThrow(/권한/);
+    expect(service.saveStarterKit("party-real-01", kit, "party-owner").partyId)
+      .toBe("party-real-01");
   });
 
   it("파티별 스타일시트·컬러칩·브러시 인계 팩을 저장하고 PSD(8BPS) 바이너리 헤더 및 필수 핀 잠금을 대조한다", () => {
@@ -67,7 +103,11 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       brushSpecKo: "주선 G펜 6px · 필압 40%",
       perspectiveGuideKo: "실내 1점 투시",
       colorChips: [{ roleKo: "여주 눈동자", hex: "#7c3aed" }],
-    });
+    }, "party-owner");
+    expect(() => service.saveStarterKit("party-rofan-01", {
+      workTitle: "탈취", canvasWidthPx: 1440, dpi: 300, colorProfile: "sRGB",
+      brushSpecKo: "x", perspectiveGuideKo: "y", colorChips: [],
+    }, "intruder")).toThrow(/권한/);
     expect(savedKit.colorChips[0]?.hex).toBe("#7C3AED");
 
     const okHeader = buildPsdHeaderBase64({
@@ -88,7 +128,7 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       reportedDpi: 300,
       changedLayerNames: ["선화_여주_수정"],
       unresolvedMandatoryPinCount: 0,
-    });
+    }, "party-owner");
     expect(passRes.passed).toBe(true);
     expect(passRes.parsedFromBinary).toBe(true);
     expect(passRes.issues).toHaveLength(0);
@@ -105,7 +145,17 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       reportedDpi: 72,
       changedLayerNames: [],
       unresolvedMandatoryPinCount: 2,
-    });
+    }, "party-owner");
+    // 빈 입력은 통과가 아니라 확인 불가로 막힌다.
+    const emptyRes = service.inspectManuscriptPreflight({
+      partyId: "party-rofan-01",
+      fileName: "empty.psd",
+    }, "party-owner");
+    expect(emptyRes.passed).toBe(false);
+    expect(emptyRes.issues.map((i) => i.code)).toEqual(
+      expect.arrayContaining(["missing_width", "missing_dpi", "missing_color_profile"]),
+    );
+
     expect(blockRes.passed).toBe(false);
     expect(blockRes.issues.map((i) => i.code)).toEqual(
       expect.arrayContaining([
@@ -126,24 +176,30 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       courseTitle: "2학기 디지털 웹툰 제작실습",
       instructorName: "박지훈 교수",
       cohortSize: 32,
-    });
+    }, "instructor-1");
     expect(room.feeKrw).toBe(0);
     expect(room.inviteCode).toMatch(/^ACAD-/u);
 
     const lockedSub = service.submitClassroomCut(room.classroomId, {
       studentName: "학부생_김서윤",
       episodeCutLabel: "중간과제 1화 1~10컷",
+      inviteCode: room.inviteCode,
       unresolvedPinCount: 1,
       passedSpecPreflight: true,
-    });
+    }, "student-1");
     expect(lockedSub.approvalLocked).toBe(true);
 
     const unlockedSub = service.submitClassroomCut(room.classroomId, {
       studentName: "학부생_김서윤",
       episodeCutLabel: "중간과제 1화 재제출본",
+      inviteCode: room.inviteCode,
       unresolvedPinCount: 0,
       passedSpecPreflight: true,
-    });
+    }, "student-1");
+    expect(() => service.submitClassroomCut(room.classroomId, {
+      studentName: "외부인", episodeCutLabel: "침입", passedSpecPreflight: true,
+    }, "outsider")).toThrow(/초대 코드/);
+    expect(service.listAcademyClassrooms("outsider").items[0]?.inviteCode).toBeUndefined();
     expect(unlockedSub.approvalLocked).toBe(false);
   });
 });

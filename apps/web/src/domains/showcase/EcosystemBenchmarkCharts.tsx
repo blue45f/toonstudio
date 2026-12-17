@@ -2,7 +2,7 @@
  * 생태계 경쟁사 벤치마킹 3대 인터랙티브 SVG 차트 컴포넌트 (+ 사이트 보드 re-export).
  *
  * 1) 6축 SVG 능력 레이더 (현재 구현 솔리드 + 확장/목표 점선 + 선택 경쟁사 중첩 + 표)
- * 2) 웹툰 1화 8단계 파이프라인 커버리지 SVG 히트맵 (키보드 행/열 선택 + sr-only 요약)
+ * 2) 웹툰 1화 8개 세부 공정 파이프라인 커버리지 SVG 히트맵 (키보드 행/열 선택 + sr-only 요약)
  * 3) P2P 개인 GPU · 원격 렌더 3축 비교 SVG 다이어그램 (로컬 구현 vs P2P/안전핀 목표 분리)
  */
 
@@ -64,12 +64,12 @@ const COPY = {
     radarTableRegionAria: "6축 능력 추정 지수 비교표",
     radarLegendCurrent: "ToonStudio (현재)",
     radarLegendExpand: "확장·목표 범위",
-    newTabHint: " (새 창에서 열림)",
+    newTabHint: " (새 탭에서 열림)",
     cardRivalLabel: "타사 강점 (정직 인정)",
     cardTsLabel: "ToonStudio 대응 현황",
-    pipelineTitle: "웹툰 1화 8단계 파이프라인 커버리지 히트맵",
+    pipelineTitle: "웹툰 1화 8개 세부 공정 파이프라인 커버리지 히트맵",
     pipelineNote: "기획·콘티부터 연재 출고까지 타사 도구 조합에서 생기는 파일 왕복·단절 구간과 ToonStudio 단일 파이프라인을 대조합니다.",
-    pipelineRegionAria: "웹툰 1화 8단계 파이프라인 히트맵 스크롤 영역",
+    pipelineRegionAria: "웹툰 1화 8개 세부 공정 파이프라인 히트맵 스크롤 영역",
     pipelineRowSelectAria: "비교 툴체인 행 선택",
     pipelineStageSelectAria: "웹툰 1화 공정 단계 선택",
     pipelineInspectPrefix: "선택 구간 상세",
@@ -93,9 +93,9 @@ const COPY = {
     newTabHint: " (opens in a new tab)",
     cardRivalLabel: "Competitor Strength (Candid)",
     cardTsLabel: "ToonStudio Response",
-    pipelineTitle: "8-Stage Single-Episode Webtoon Pipeline Coverage Heatmap",
+    pipelineTitle: "8-Step Single-Episode Webtoon Pipeline Coverage Heatmap",
     pipelineNote: "Contrasts file round-trip handoff gaps across legacy multi-tool chains against ToonStudio's single-tab episode workflow.",
-    pipelineRegionAria: "Scrollable 8-stage webtoon pipeline heatmap",
+    pipelineRegionAria: "Scrollable 8-step webtoon pipeline heatmap",
     pipelineRowSelectAria: "Select toolchain row to inspect",
     pipelineStageSelectAria: "Select episode pipeline stage to inspect",
     pipelineInspectPrefix: "Selected stage detail",
@@ -390,8 +390,8 @@ export function PipelineHeatmapChartView(props: { readonly locale: EcosystemLoca
   const svgHeight = headerHeight + PIPELINE_HEATMAP_ROWS.length * (cellHeight + 8) + 16;
   const heatmapAria =
     locale === "en"
-      ? "8-stage webtoon episode pipeline coverage heatmap comparing ToonStudio and competitor toolchains"
-      : "웹툰 1화 8단계 파이프라인 커버리지 SVG 히트맵";
+      ? "8-step webtoon episode pipeline coverage heatmap comparing ToonStudio and competitor toolchains"
+      : "웹툰 1화 8개 세부 공정 파이프라인 커버리지 SVG 히트맵";
 
   return (
     <div data-testid="ecosystem-pipeline-view" className="space-y-5">
@@ -407,7 +407,7 @@ export function PipelineHeatmapChartView(props: { readonly locale: EcosystemLoca
         <li className="eb-badge eb-badge-gap"><span aria-hidden="true">✕</span>{copy.pipelineLegendGap}</li>
       </ul>
 
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 8단계 히트맵을 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 8개 세부 공정 히트맵을 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
       <div tabIndex={0} role="region" aria-label={copy.pipelineRegionAria} className="eb-svg-frame eb-scroll-panel overflow-x-auto rounded-2xl p-4">
         <svg
           data-testid="ecosystem-pipeline-svg"
@@ -495,7 +495,7 @@ export function PipelineHeatmapChartView(props: { readonly locale: EcosystemLoca
         </ol>
       </div>
 
-      {/* 키보드·스크린 리더로 전 행(4종) × 전 단계(8단계) 도달 가능한 선택 컨트롤 */}
+      {/* 키보드·스크린 리더로 전 행(4종) × 전 단계(8개 세부 공정) 도달 가능한 선택 컨트롤 */}
       <div className="eb-linen rounded-2xl p-3.5 space-y-2.5">
         <div className="flex flex-wrap gap-2" role="group" aria-label={copy.pipelineRowSelectAria}>
           {PIPELINE_HEATMAP_ROWS.map((row) => (

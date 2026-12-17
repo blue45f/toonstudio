@@ -4,6 +4,9 @@ import {
   ACTIVITY_POINT_POLICIES,
   automaticCreatorLevel,
   estimateCreditCost,
+  evaluateFreeEntryUse,
+  FREE_ENTRY_POLICY,
+  isFreeEntryGenerationFeature,
   highestMembershipPlan,
   MEMBERSHIP_ECONOMY_POLICY,
   membershipPolicy,
@@ -89,5 +92,35 @@ describe("membership wallet policy", () => {
     expect(team.entitlements["storage.bytes"]).toBe(1_000_000_000_000);
     expect(free.entitlements["credit.monthlyIncluded"]).toBe(500);
     expect(free.entitlements["storage.warningRatio"]).toBe(0.8);
+  });
+
+  it("keeps planning free and bounds free generation by limits and cooldown", () => {
+    expect(FREE_ENTRY_POLICY.cardRequired).toBe(false);
+    expect(FREE_ENTRY_POLICY.monthlyIncludedCredits).toBe(500);
+    expect(FREE_ENTRY_POLICY.dailyCreditLimit).toBe(150);
+    expect(isFreeEntryGenerationFeature("ai.image.generate")).toBe(true);
+    expect(isFreeEntryGenerationFeature("ai.text.generate")).toBe(false);
+    expect(evaluateFreeEntryUse({
+      stage: "planning", requestedCredits: 8,
+      usedTodayCredits: 150, usedThisMonthCredits: 500, nowMs: 0,
+    })).toEqual({ allowed: true, credits: 0 });
+    expect(evaluateFreeEntryUse({
+      stage: "generation", requestedCredits: 8,
+      usedTodayCredits: 0, usedThisMonthCredits: 0,
+      lastGenerationAtMs: 0, nowMs: 10_000,
+    })).toEqual({ allowed: false, reason: "cooldown", retryAfterSeconds: 20 });
+    expect(evaluateFreeEntryUse({
+      stage: "generation", requestedCredits: 8,
+      usedTodayCredits: 145, usedThisMonthCredits: 0, nowMs: 100_000,
+    })).toEqual({ allowed: false, reason: "daily-limit", retryAfterSeconds: null });
+    expect(evaluateFreeEntryUse({
+      stage: "generation", requestedCredits: 8,
+      usedTodayCredits: 0, usedThisMonthCredits: 495, nowMs: 100_000,
+    })).toEqual({ allowed: false, reason: "monthly-limit", retryAfterSeconds: null });
+    expect(evaluateFreeEntryUse({
+      stage: "generation", requestedCredits: 8,
+      usedTodayCredits: 0, usedThisMonthCredits: 0,
+      lastGenerationAtMs: 0, nowMs: 31_000,
+    })).toEqual({ allowed: true, credits: 8 });
   });
 });

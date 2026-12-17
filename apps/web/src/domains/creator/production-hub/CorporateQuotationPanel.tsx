@@ -19,17 +19,12 @@ import {
   type CorporateQuotationEffectiveStatus,
   type CorporateQuotationItemKind,
 } from "@/platform/corporate-quotation-client";
+import { formatProductionSeoulDate } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "-";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-}
 
 function defaultValidUntil(): string {
   const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
@@ -151,6 +146,17 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
 
   function submitQuotation(event: FormEvent): void {
     event.preventDefault();
+    const invalidItem = items.some((item) => {
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(item.unitPriceKrw);
+      return !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10_000
+        || !Number.isSafeInteger(unitPrice) || unitPrice < 1
+        || !Number.isSafeInteger(quantity * unitPrice);
+    });
+    if (invalidItem) {
+      setError(bt("수량은 1~10,000개, 단가는 1원 이상의 정수여야 해요.", "Quantity must be 1-10,000 and unit price a positive whole number of won."));
+      return;
+    }
     const input = {
       companyName: companyName.trim(),
       businessNumber: businessNumber.trim(),
@@ -260,7 +266,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                     </select>
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("품목 설명", "Description")}
-                    <input className={inputClass} value={item.description} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} placeholder="팀 5석 12개월" required />
+                    <input className={inputClass} value={item.description} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} placeholder={hubText("팀 5석 12개월")} required />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("수량", "Quantity")}
                     <input type="number" min={1} max={10000} className={inputClass} value={item.quantity} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, quantity: event.target.value } : row))} required />
@@ -296,7 +302,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                   <span className="min-w-0 flex-1">{quotation.companyName} · {quotation.businessNumberMasked}</span>
                   <span className="font-bold">{formatCorporateQuotationKrw(quotation.totalAmountKrw)}</span>
                   <span className="text-xs text-fg-3">{bt("공급가액", "Supply")}: {formatCorporateQuotationKrw(quotation.supplyAmountKrw)} · {bt("부가세", "VAT")}: {formatCorporateQuotationKrw(quotation.vatAmountKrw)}</span>
-                  <span className="text-xs text-fg-3">{bt("유효기간", "Valid until")}: {formatDate(quotation.validUntil)}</span>
+                  <span className="text-xs text-fg-3">{bt("유효기간", "Valid until")}: {formatProductionSeoulDate(quotation.validUntil)}</span>
                 </div>
                 <ul className="mt-3 space-y-1 text-sm">
                   {quotation.items.map((item) => (
@@ -309,7 +315,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                   ))}
                 </ul>
                 {quotation.convertedToId && (
-                  <p className="mt-2 text-xs text-fg-3">{bt("전환됨", "Converted to")}: {quotation.convertedToTypeLabel} · {quotation.convertedToId}{quotation.convertedAt ? ` · ${formatDate(quotation.convertedAt)}` : ""}</p>
+                  <p className="mt-2 text-xs text-fg-3">{bt("전환됨", "Converted to")}: {quotation.convertedToTypeLabel} · {quotation.convertedToId}{quotation.convertedAt ? ` · ${formatProductionSeoulDate(quotation.convertedAt)}` : ""}</p>
                 )}
                 {quotation.status === "cancelled" && quotation.cancelReason && (
                   <p className="mt-2 text-xs text-danger">{bt("취소 사유", "Cancel reason")}: {quotation.cancelReason}</p>

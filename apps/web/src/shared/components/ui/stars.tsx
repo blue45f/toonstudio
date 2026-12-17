@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SIZES = { xs: 11, sm: 13, md: 16, lg: 22 } as const;
 
@@ -14,6 +15,7 @@ export function Stars({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
+  const bt = useBilingual("shared-stars");
   const px = SIZES[size];
   const pct = Math.max(0, Math.min(100, (value / 5) * 100));
   return (
@@ -21,7 +23,7 @@ export function Stars({
       role="img"
       className={cx("relative inline-flex shrink-0", className)}
       style={{ gap: px * 0.12 }}
-      aria-label={`별점 ${value.toFixed(1)} / 5`}
+      aria-label={bt(`별점 ${value.toFixed(1)} / 5`, `Rated ${value.toFixed(1)} out of 5`)}
     >
       <span className="inline-flex" style={{ gap: px * 0.12 }}>
         {Array.from({ length: 5 }).map((_, i) => (
@@ -65,10 +67,11 @@ export function RatingInline({
   estimated?: boolean;
   className?: string;
 }) {
+  const bt = useBilingual("shared-stars");
   if (estimated) {
     return (
       <span className={cx("inline-flex items-center gap-1.5", className)}>
-        <span className="text-sm text-fg-3">별점 정보가 없어요</span>
+        <span className="text-sm text-fg-3">{bt("별점 정보가 없어요", "No rating yet")}</span>
       </span>
     );
   }
@@ -77,7 +80,7 @@ export function RatingInline({
       <Stars value={value} size={size} />
       <span className="numeral text-sm text-fg">{value.toFixed(1)}</span>
       {count != null && (
-        <span className="text-xs text-fg-3 tnum">({count.toLocaleString("ko-KR")})</span>
+        <span className="text-xs text-fg-3 tnum">({count.toLocaleString(bt("ko-KR", "en-US"))})</span>
       )}
     </span>
   );

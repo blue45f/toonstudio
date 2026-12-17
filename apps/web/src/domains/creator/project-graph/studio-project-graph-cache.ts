@@ -18,6 +18,48 @@ export interface StudioProjectGraphCacheStorage {
   removeItem(key: string): void;
 }
 
+const MAX_SESSION_ALIASES = 16;
+let memoryScope: { actor: string | null; revision: number; storage: StudioProjectGraphCacheStorage } | null = null;
+
+function removeUnattributedGraphMetadata(): void {
+  try {
+    if (typeof window === "undefined") return;
+    const legacy = window.localStorage;
+    for (let index = legacy.length - 1; index >= 0; index -= 1) {
+      const key = legacy.key(index);
+      if (key?.startsWith(STUDIO_PROJECT_GRAPH_CACHE_PREFIX)) legacy.removeItem(key);
+    }
+  } catch {
+    // 저장소 차단은 현재 세션 메모리나 원고 보관에 영향을 주지 않는다.
+  }
+}
+
+/** 서버 메타데이터는 획·원고 OPFS와 달리 현재 인증 세대에서만 재사용한다. */
+export function studioProjectGraphSessionStorage(actor: string | null, revision: number): StudioProjectGraphCacheStorage | null {
+  if (memoryScope && revision < memoryScope.revision) return null;
+  if (!memoryScope || memoryScope.actor !== actor || memoryScope.revision !== revision) {
+    removeUnattributedGraphMetadata();
+    const values = new Map<string, string>();
+    memoryScope = {
+      actor, revision,
+      storage: {
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => {
+          values.delete(key);
+          while (values.size >= MAX_SESSION_ALIASES) {
+            const first = values.keys().next().value;
+            if (first === undefined) break;
+            values.delete(first);
+          }
+          values.set(key, value);
+        },
+        removeItem: (key) => { values.delete(key); },
+      },
+    };
+  }
+  return actor ? memoryScope.storage : null;
+}
+
 const cacheEntrySchema = z
   .object({
     schema: z.literal(STUDIO_PROJECT_GRAPH_CACHE_SCHEMA),
@@ -47,7 +89,6 @@ const cacheEntrySchema = z
 export interface StudioProjectGraphCacheEntry {
   readonly record: StudioProjectRecord;
   readonly cachedAt: number;
-  readonly stale: boolean;
 }
 
 function normalizedAlias(value: string): string | null {
@@ -77,7 +118,6 @@ export function readStudioProjectGraphCache(input: {
   readonly storage: StudioProjectGraphCacheStorage | null;
   readonly alias: string;
   readonly now?: number;
-  readonly allowExpired?: boolean;
 }): StudioProjectGraphCacheEntry | null {
   const key = studioProjectGraphCacheKey(input.alias);
   if (!input.storage || !key) return null;
@@ -104,15 +144,19 @@ export function readStudioProjectGraphCache(input: {
     return null;
   }
   const now = input.now ?? Date.now();
-  const stale = result.data.expiresAt <= now;
-  if (stale && input.allowExpired !== true) {
-    bestEffortRemove(input.storage, key);
+  if (result.data.expiresAt <= now) {
+    // 만료된 스냅샷은 어느 별칭으로 읽어도 다시 표시하지 않고, 프로젝트·작업
+    // 양쪽 키를 함께 지워 다른 별칭으로 되살아나지 않게 한다.
+    clearStudioProjectGraphCache({
+      storage: input.storage,
+      projectId: result.data.record.id,
+      workId: result.data.record.workId,
+    });
     return null;
   }
   return Object.freeze({
     record: result.data.record,
     cachedAt: result.data.cachedAt,
-    stale,
   });
 }
 

@@ -20,7 +20,8 @@ import { toDataURL } from "qrcode";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { copyText } from "@/shared/lib/copy-text";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -82,10 +83,7 @@ function formatExpiry(link: VersionShareLink, bt: BilingualText): string {
   if (link.revoked) return bt("회수됨", "Revoked");
   if (!link.expiresAt) return bt("만료 없음", "No expiry");
   if (isVersionShareLinkExpired(link)) return bt("만료됨", "Expired");
-  return bt(
-    `${formatDateTime(link.expiresAt, "ko-KR")} 만료`,
-    `Expires ${formatDateTime(link.expiresAt, "en-US")}`,
-  );
+  return formatI18nTemplate(bt("{v0} 만료", "Expires {v0}"), { v0: formatDateTime(link.expiresAt, getCurrentUiLocale()) });
 }
 
 /** 권한 라벨/설명 — 렌더마다 재생성되지 않도록 모듈 스코프에 둔다. */
@@ -208,7 +206,7 @@ function ShareSettingsPanel({ bt, headingId, settings, onPatch }: ShareSettingsP
         >
           <option value={0}>{bt("만료 없음", "No expiry")}</option>
           {VERSION_SHARE_EXPIRY_OPTIONS.map((days) => <option key={days} value={days}>
-            {bt(`${days}일 후 만료`, `Expires in ${days} days`)}
+            {formatI18nTemplate(bt("{v0}일 후 만료", "Expires in {v0} day(s)"), { v0: days })}
           </option>)}
         </select>
       </label>
@@ -263,10 +261,7 @@ function ShareLinkRevealCard({
     <div className="ocvs-link-reveal rounded-2xl border border-accent/35 bg-accent-soft/20 p-4 sm:p-5" role="status">
       <p className="flex items-center gap-2 text-sm font-semibold text-fg">
         <Check className="size-4 text-good" aria-hidden="true" />
-        {bt(
-          `${snapshot.name} 버전이 공유됐어요!`,
-          `${snapshot.name} is now shared!`,
-        )}
+        {formatI18nTemplate(bt("{v0} 버전이 공유됐어요!", "{v0} is now shared!"), { v0: snapshot.name })}
         <span className="ocvs-new-badge rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">{bt("NEW", "NEW")}</span>
       </p>
       <div className="mt-3 flex flex-col gap-3 lg:flex-row">
@@ -352,7 +347,7 @@ function ShareLinkRow({ bt, link, onRevoke }: ShareLinkRowProps) {
     {revocable ? <button
       type="button"
       onClick={() => onRevoke(link.id)}
-      aria-label={bt(`${link.snapshotName} 공유 링크 회수`, `Revoke ${link.snapshotName} share link`)}
+      aria-label={formatI18nTemplate(bt("{v0} 공유 링크 회수", "Revoke {v0} share link"), { v0: link.snapshotName })}
       className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-fg-3 hover:bg-bad/10 hover:text-bad"
     >
       <Trash2 className="size-3.5" aria-hidden="true" />
@@ -392,7 +387,7 @@ function VersionTimelineItem({
         </span> : null}
         {sharedCount > 0 ? <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
           <Link2 className="size-3" aria-hidden="true" />
-          {bt(`공유 중 ${sharedCount}`, `${sharedCount} shared`)}
+          {formatI18nTemplate(bt("공유 중 {v0}", "{v0} shared"), { v0: sharedCount })}
         </span> : null}
       </div>
       <p className="mt-1 truncate text-xs text-fg-3">
@@ -622,13 +617,15 @@ export function OneClickVersionShare({
 
   const handleCopy = useCallback(async () => {
     if (!freshLink) return;
-    try {
-      await navigator.clipboard.writeText(freshLink.url);
-    } catch {
-      // 클립보드 API 실패 시에도 토스트는 보여주고, input 포커스로 수동 복사를 유도한다.
-      document.getElementById("ocvs-share-url-input")?.focus();
+    const ok = await copyText(freshLink.url);
+    if (!ok) {
+      // 복사 실패를 성공 토스트로 알리지 않는다. 링크 칸을 골라 직접 복사하게 한다.
+      const input = document.getElementById("ocvs-share-url-input");
+      input?.focus();
+      if (input instanceof HTMLInputElement) input.select();
+      setError(bt("링크를 복사하지 못했어요. 선택된 링크를 직접 복사해 주세요.", "Could not copy the link. Copy the selected link manually.")); setErrorContext(null); return;
     }
-    setCopied(true);
+    setError(null); setCopied(true);
     setToastLeaving(false);
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => {
@@ -638,7 +635,7 @@ export function OneClickVersionShare({
         setToastLeaving(false);
       }, 260);
     }, 1600);
-  }, [freshLink]);
+  }, [bt, freshLink]);
 
   const patchSettings = useCallback((patch: Partial<VersionShareSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));

@@ -4,7 +4,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { marketAuthorityErrorMessage } from "../models/market-authority";
 import { updateCustomPublishedResource } from "../models/market-custom-registry";
@@ -19,6 +19,7 @@ import type {
 import { publishCreatorMarketplaceResource } from "@/platform/creator-marketplace-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 interface MarketEditResourceModalProps {
   readonly open: boolean;
@@ -62,6 +63,8 @@ export function MarketEditResourceModal({
   const [releaseNotes, setReleaseNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, open, { onEscape: onClose });
 
   if (!open) return null;
 
@@ -174,12 +177,13 @@ export function MarketEditResourceModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="market-edit-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/65 p-4 backdrop-blur-sm"
     >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="market-edit-title" className="flex items-center gap-2 text-base font-bold text-fg">
             <Edit className="size-4 text-accent" aria-hidden="true" />
@@ -199,7 +203,7 @@ export function MarketEditResourceModal({
           </button>
         </div>
 
-        <form onSubmit={(event) => void handleSubmit(event)} className="max-h-[80vh] space-y-4 overflow-y-auto p-5">
+        <form onSubmit={(event) => void handleSubmit(event)} className="max-h-[80dvh] space-y-4 overflow-y-auto p-5">
           {errorMessage ? (
             <div
               role="alert"

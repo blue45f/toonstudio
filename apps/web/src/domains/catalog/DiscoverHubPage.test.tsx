@@ -10,6 +10,7 @@ import { DiscoverHubPage } from "./DiscoverHubPage";
 import { ExploreReaDirectoryBar } from "./ExploreReaDirectoryBar";
 import { currentKstWeekDay, type DiscoverHomeSnapshot } from "./discover-home";
 import { EMPTY_TITLE_FILTERS } from "@/shared/lib/title-filters";
+import { sceneMedia } from "@/shared/components/scene/scene-media";
 
 const resource = vi.hoisted(() => ({ read: vi.fn(), reload: vi.fn() }));
 vi.mock("@/platform/use-api-resource", () => ({ useApiResource: resource.read }));
@@ -189,7 +190,8 @@ describe("DiscoverHubPage", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole("region", { name: "오늘의 작품" })).toBeNull();
-    expect(screen.getByRole("img", { name: "하늘을 나는 원고들" })).toBeTruthy();
+    const scene = screen.getByRole("img", { name: sceneMedia("gallery").ko });
+    expect(scene.querySelector("img")?.getAttribute("src")).toBe(sceneMedia("gallery").wide.src);
   });
 
   it("does not call a stale snapshot weekday 'today'", async () => {

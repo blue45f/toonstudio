@@ -14,7 +14,7 @@ import { productionEpisodeRoomPath, productionSurfacePath } from "./production-p
 import { ProductionPill } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /**
  * 프로젝트 셸 공통 현황 스트립.
@@ -48,12 +48,12 @@ export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate
         };
       case "overdue":
         return {
-          label: bt(`기한 지난 작업 ${nextStep.count}건 보기`, `See ${nextStep.count} overdue tasks`),
+          label: formatI18nTemplate(bt("기한 지난 작업 {v0}건 보기", "See {v0} overdue tasks"), { v0: nextStep.count }),
           href: productionSurfacePath(projectId, "production", "boardFocus=overdue"),
         };
       case "review":
         return {
-          label: bt(`검수 대기 ${nextStep.count}건 확인`, `Check ${nextStep.count} reviews waiting`),
+          label: formatI18nTemplate(bt("검수 대기 {v0}건 확인", "Check {v0} review(s) waiting"), { v0: nextStep.count }),
           href: productionSurfacePath(projectId, "review"),
         };
       case "board":
@@ -85,15 +85,15 @@ export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate
             <span className="block h-full rounded-full bg-accent" style={{ width: `${progress.percent}%` }} />
           </span>
           <span className="text-xs tabular-nums text-fg-2">
-            {progress.percent}% · {bt(`${progress.completed}/${progress.total} 완료`, `${progress.completed}/${progress.total} done`)}
+            {progress.percent}% · {formatI18nTemplate(bt("{v0}/{v1} 완료", "{v0}/{v1} done"), { v0: String(progress.completed), v1: progress.total })}
           </span>
         </span>
       )}
       {progress.blocked > 0 ? (
-        <ProductionPill tone="warning" className="tabular-nums">{bt(`막힌 작업 ${progress.blocked}`, `${progress.blocked} blocked`)}</ProductionPill>
+        <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("막힌 작업 {v0}", "{v0} blocked"), { v0: progress.blocked })}</ProductionPill>
       ) : null}
       {progress.inReview > 0 ? (
-        <ProductionPill tone="accent" className="tabular-nums">{bt(`검수 대기 ${progress.inReview}`, `${progress.inReview} in review`)}</ProductionPill>
+        <ProductionPill tone="accent" className="tabular-nums">{formatI18nTemplate(bt("검수 대기 {v0}", "{v0} in review"), { v0: progress.inReview })}</ProductionPill>
       ) : null}
       {urgentEpisode ? (
         <Link

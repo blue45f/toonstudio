@@ -12,6 +12,8 @@ import { productionAssignmentName, roleTypeLabel, type ProductionLocalize } from
 import { buildProductionReviewDeepLinkSearch } from "./production-review-deep-link-model";
 import { decisionsForProductionSubmission, policyForProductionSubmission } from "./production-review-submission";
 import { deriveSubmissionResubmissionSummary } from "./production-submission-resubmit-model";
+import { productionScopeEpisodeId } from "./production-scope-episode";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export type MyReviewTriageStatus = "changes-requested" | "resubmitted" | "awaiting-approval";
 export type MyReviewTriageStatusFilter = "all" | MyReviewTriageStatus;
@@ -114,11 +116,6 @@ export function buildMyReviewTargetCutHref(
   const query = search.toString();
   const base = `/production/projects/${encodeURIComponent(item.projectId)}/review`;
   return query ? `${base}?${query}` : base;
-}
-
-function resolveEpisodeIdForScope(scope: ScopeRef): string | null {
-  if (scope.kind === "episode") return scope.id;
-  return scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id ?? null;
 }
 
 function pickCutForScopes(cuts: readonly CutPlan[], scopes: readonly ScopeRef[], preferDialogue = false): CutPlan | null {
@@ -230,13 +227,13 @@ function extractAggregateTriageItems(
       .filter((entry) => entry.episodeId === episode.episodeId)
       .sort((left, right) => right.revision - left.revision)[0] ?? null;
     const episodeLabel = plan
-      ? bt(`${plan.episodeNumber}화`, `Ep. ${plan.episodeNumber}`)
+      ? formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: plan.episodeNumber })
       : episode.episodeId;
 
     const episodeDeliverables = aggregate.deliverables.filter(
       (deliverable) =>
         deliverable.projectId === aggregate.projectId
-        && resolveEpisodeIdForScope(deliverable.scope) === episode.episodeId,
+        && productionScopeEpisodeId(deliverable.scope) === episode.episodeId,
     );
     const deliverableById = new Map(episodeDeliverables.map((entry) => [entry.id, entry]));
 
@@ -312,31 +309,16 @@ function extractAggregateTriageItems(
       const dueAt = linkedTask?.dueAt ?? null;
       const title = linkedTask
         ? status === "resubmitted"
-          ? bt(
-              `${linkedTask.title} · ${submission.revisionRef.revision}차 재검수`,
-              `${linkedTask.title} · Rev. ${submission.revisionRef.revision} re-review`,
-            )
+          ? formatI18nTemplate(bt("{v0} · {v1}차 재검수", "{v0} · Rev. {v1} re-review"), { v0: linkedTask.title, v1: submission.revisionRef.revision })
           : status === "changes-requested"
-            ? bt(
-                `${linkedTask.title} · ${submission.revisionRef.revision}차 수정요청`,
-                `${linkedTask.title} · Rev. ${submission.revisionRef.revision} changes requested`,
-              )
-            : bt(
-                `${linkedTask.title} · ${submission.revisionRef.revision}차 승인 대기`,
-                `${linkedTask.title} · Rev. ${submission.revisionRef.revision} awaiting approval`,
-              )
-        : bt(
-            `${episodeLabel} · ${submission.revisionRef.revision}차 제출본`,
-            `${episodeLabel} · Submission rev. ${submission.revisionRef.revision}`,
-          );
+            ? formatI18nTemplate(bt("{v0} · {v1}차 수정요청", "{v0} · Rev. {v1} change(s) requested"), { v0: linkedTask.title, v1: submission.revisionRef.revision })
+            : formatI18nTemplate(bt("{v0} · {v1}차 승인 대기", "{v0} · Rev. {v1} awaiting approval"), { v0: linkedTask.title, v1: submission.revisionRef.revision })
+        : formatI18nTemplate(bt("{v0} · {v1}차 제출본", "{v0} · Submission rev. {v1}"), { v0: episodeLabel, v1: submission.revisionRef.revision });
 
       const detail = resubSummary?.note
         ? resubSummary.note
         : status === "resubmitted"
-          ? bt(
-              `이전 버전 대비 수정 제출된 ${submission.revisionRef.revision}차 본이에요. 대상 컷에서 바로 비교·판정하세요.`,
-              `Resubmitted revision ${submission.revisionRef.revision}; inspect and decide directly on the target cut.`,
-            )
+          ? formatI18nTemplate(bt("이전 버전 대비 수정 제출된 {v0}차 본이에요. 대상 컷에서 바로 비교·판정하세요.", "Resubmitted revision {v0}; inspect and decide directly on the target cut."), { v0: submission.revisionRef.revision })
           : status === "changes-requested"
             ? bt(
                 "검수 수정요청이 기록된 제출본이에요. 대상 컷 수정 후 새 리비전을 재제출하세요.",
@@ -399,10 +381,7 @@ function extractAggregateTriageItems(
         episodeId: episode.episodeId,
         episodeLabel,
         status: "changes-requested",
-        title: bt(
-          `${episodeLabel} · 마감 변경 수정요청`,
-          `${episodeLabel} · Change request`,
-        ),
+        title: formatI18nTemplate(bt("{v0} · 마감 변경 수정요청", "{v0} · Change request"), { v0: episodeLabel }),
         detail: changeRequest.reason,
         cutId: targetCut.cutId,
         cutLabel: `${targetCut.cutId} · ${targetCut.framing}`,
@@ -440,10 +419,7 @@ function extractAggregateTriageItems(
         episodeId: episode.episodeId,
         episodeLabel,
         status: "awaiting-approval",
-        title: bt(
-          `${episodeLabel} · 승인 전 차단 확인 대기`,
-          `${episodeLabel} · Blocking check awaiting approval`,
-        ),
+        title: formatI18nTemplate(bt("{v0} · 승인 전 차단 확인 대기", "{v0} · Blocking check awaiting approval"), { v0: episodeLabel }),
         detail: thread.question,
         cutId: targetCut.cutId,
         cutLabel: `${targetCut.cutId} · ${targetCut.framing}`,

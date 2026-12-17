@@ -20,6 +20,8 @@ import type {
   EducationRubricGrade,
   EducationRubricScoreMap,
 } from "./education.policy";
+import { isPublicHttpsUrl } from "@toonstudio/contracts/public-https-url";
+
 import { EDUCATION_RUBRIC_AXES } from "./education.policy";
 
 export class EducationCanvasError extends Error {
@@ -84,11 +86,15 @@ export function isCanvasId(value: unknown): value is string {
 }
 
 export function isCanvasBaseUrl(value: unknown): value is string {
+  // Bearer 토큰을 붙여 서버가 호출하므로 사설·루프백·자격증명·임의 포트
+  // 주소는 받지 않는다. 경로는 기존처럼 호스트만 허용한다.
   return (
     typeof value === "string" &&
     value.length > 0 &&
     value.length <= 200 &&
-    CANVAS_BASE_URL_PATTERN.test(value)
+    CANVAS_BASE_URL_PATTERN.test(value) &&
+    isPublicHttpsUrl(value) &&
+    !new URL(value).port
   );
 }
 
@@ -246,6 +252,7 @@ export async function sendCanvasSubmissionComment(
   let response: Response;
   try {
     response = await fetchImpl(url, {
+      redirect: "error",
       method: "PUT",
       headers: {
         Authorization: `Bearer ${input.apiToken}`,

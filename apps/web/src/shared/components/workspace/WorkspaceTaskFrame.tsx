@@ -10,7 +10,7 @@ import { WorkspaceBetaChip, WorkspaceAccountAction, WorkspaceBrand, WorkspaceSid
 import { workspaceNavigationContext, workspaceNavigationHref } from "./workspace-navigation-model";
 import type { WorkspaceTaskRoute } from "./workspace-task-route";
 import { useWorkspaceScrollRestoration } from "./useWorkspaceScrollRestoration";
-import { WorkspaceMoreMenu } from "./WorkspaceMoreMenu";
+import { WorkspaceMoreEntry } from "./WorkspaceMoreEntry";
 import "./workspace.css";
 import "./workspace-redesign.css";
 import "./workspace-task-frame.css";
@@ -74,7 +74,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
         </nav>
         <div className="workspace-focused-utilities">
           <span data-service-status-anchor="" className="contents" />
-          <WorkspaceMoreMenu withSearch />
+          <WorkspaceMoreEntry withSearch />
           <WorkspaceAccountAction showCampusControls={false} />
         </div>
       </header>
@@ -102,7 +102,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
             </button>
           )}
           <div id="workspace-audio-dock" className="relative flex shrink-0 items-center" />
-          <WorkspaceMoreMenu withSearch={narrow} />
+          <WorkspaceMoreEntry withSearch={narrow} />
           <WorkspaceAccountAction showCampusControls={false} />
         </div>
       </header>

@@ -21,7 +21,9 @@ export interface SupportQuickTemplate {
   readonly id: string;
   readonly category: SupportIntentCategory;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly subjectKo: string;
+  readonly subjectEn: string;
   readonly starterMessageKo: string;
 }
 
@@ -56,35 +58,45 @@ export const SUPPORT_QUICK_TEMPLATES: readonly SupportQuickTemplate[] = Object.f
     id: "tpl-recovery",
     category: "manuscript-recovery",
     labelKo: "원고 저장 복구",
+    labelEn: "Manuscript recovery",
     subjectKo: "원고 자동저장 복구 문의",
+    subjectEn: "Recovering autosaved manuscript",
     starterMessageKo: "작업 중이던 에피소드 원고의 이 브라우저 자동저장 복구 방법을 안내해 주세요.",
   },
   {
     id: "tpl-rights",
     category: "rights-license",
     labelKo: "소재·IP 상업 라이선스",
+    labelEn: "Material & IP licensing",
     subjectKo: "3D 소재·폰트 Rights BOM 검증 문의",
+    subjectEn: "Checking 3D material & font rights",
     starterMessageKo: "상업 연재 및 2차 IP 확장 전 Rights BOM 라이선스 충돌 해결 방법을 알고 싶어요.",
   },
   {
     id: "tpl-rbac",
     category: "rbac-security",
     labelKo: "팀 보안·역할 권한",
+    labelEn: "Team security & roles",
     subjectKo: "스튜디오 역할별 권한(RBAC) 설정 문의",
+    subjectEn: "Setting studio role permissions",
     starterMessageKo: "어시스턴트별 레이어 쓰기 권한과 외부 반출 워터마크 설정을 확인하고 싶어요.",
   },
   {
     id: "tpl-dispute",
     category: "recruitment-dispute",
     labelKo: "구인 광장·외주 정산",
+    labelEn: "Hiring & outsourcing",
     subjectKo: "구인 광장 매칭 및 표준계약서 문의",
+    subjectEn: "Hiring match & standard contract",
     starterMessageKo: "구인 광장 매칭 후 초과 컷 정산과 표준계약서 보호 절차를 확인하고 싶어요.",
   },
   {
     id: "tpl-mcp",
     category: "mcp-cli-api",
     labelKo: "MCP / CLI 연동",
+    labelEn: "MCP / CLI integration",
     subjectKo: "ToonStudio MCP 서버 및 CLI 연동 문의",
+    subjectEn: "ToonStudio MCP server & CLI setup",
     starterMessageKo: "외부 AI 에이전트에서 MCP/CLI로 드로잉 및 컷 생성을 자동화하는 방법을 알려주세요.",
   },
 ]);
@@ -110,8 +122,8 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       category: "billing-refund",
       confidence: 0.94,
       instantChecklistKo: [
-        "결제 내역은 [계정 > 결제 및 정산]에서 영수증과 상태를 바로 확인할 수 있어요.",
-        "중복 결제나 환불은 주문번호와 함께 1:1 상담원 연결을 눌러 주세요.",
+        "베타 기간에는 결제를 받지 않아요. 결제 화면에서 금액이 청구됐다면 화면 캡처와 함께 알려 주세요.",
+        "정식 서비스 요금은 사업계획서 기준(개인 월 9,900원부터)으로, 개시 시점에 다시 안내해요.",
       ],
       suggestHumanEscalation: true,
       estimatedQueueMinutes: 4,
@@ -150,7 +162,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       confidence: 0.9,
       instantChecklistKo: [
         "구인 광장 공고의 만화인 헬프데스크 6대 안전 점검 항목을 먼저 확인하세요.",
-        "정산·계약 분쟁은 증빙 스크린샷을 첨부해 1:1 운영자에게 접수할 수 있어요.",
+        "정산·계약 분쟁은 관련 화면 경로와 발생 시각을 적어 1:1 운영자에게 접수할 수 있어요.",
       ],
       suggestHumanEscalation: true,
       estimatedQueueMinutes: 4,
@@ -174,7 +186,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
     category: "general",
     confidence: 0.65,
     instantChecklistKo: [
-      "증상이 생긴 화면 경로와 스크린샷을 함께 남겨 주시면 더 빠르게 도와드릴 수 있어요.",
+      "증상이 생긴 화면 경로와 재현 순서를 함께 남겨 주시면 더 빠르게 도와드릴 수 있어요.",
     ],
     suggestHumanEscalation: false,
     estimatedQueueMinutes: 5,

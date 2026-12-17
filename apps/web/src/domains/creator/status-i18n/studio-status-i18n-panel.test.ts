@@ -289,7 +289,7 @@ const EXPECTED_KO: Readonly<Record<string, string>> = {
   "studio.panelStatus.checkpoint.serverLoading": "서버 버전을 불러오는 중…",
   "studio.panelStatus.colorPalette.analyzing": "이미지의 고유 배색을 분석하는 중…",
   "studio.panelStatus.colorPalette.copyAllFailed": "전체 복사 실패",
-  "studio.panelStatus.colorPalette.copyFailed": "복사 실패",
+  "studio.panelStatus.colorPalette.copyFailed": "적용됨 · 복사 실패",
   "studio.panelStatus.colorPalette.extractFailed": "색상 추출에 실패했어요.",
   "studio.panelStatus.colorPalette.noColors": "추출할 색이 없어요(투명 이미지).",
   "studio.panelStatus.colorPalette.saveFailed": "저장 실패 · 다시 시도",

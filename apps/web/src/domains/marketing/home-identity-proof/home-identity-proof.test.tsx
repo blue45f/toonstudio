@@ -163,7 +163,7 @@ describe("바로 그려 보는 칸 — 닿는 즉시 그리기·저장 정직성
     await act(async () => { resolveProbe?.({ supported: true, reason: "ok" }); });
     await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
 
-    const pad = screen.getByRole("img", { name: "스케치 종이" });
+    const pad = screen.getByLabelText(/^스케치 종이/u);
 
     // 우클릭(button=2)과 보조 포인터(isPrimary=false)는 무시된다.
     fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 9, button: 2, isPrimary: true });
@@ -204,7 +204,7 @@ describe("바로 그려 보는 칸 — 닿는 즉시 그리기·저장 정직성
   it("손가락은 누르는 순간 바로 그리고, 켜기·끝내기 단추를 거치지 않는다", async () => {
     stubMockCanvasContext();
     render(<HomeTenSecondProofStrip />);
-    const pad = screen.getByRole("img", { name: "스케치 종이" });
+    const pad = screen.getByLabelText(/^스케치 종이/u);
     expect(screen.queryByRole("button", { name: "여기서 그려 보기" })).toBeNull();
     fireEvent.pointerDown(pad, { clientX: 20, clientY: 20, pointerId: 5, pointerType: "touch", button: 0, isPrimary: true, buttons: 1 });
     expect(document.querySelector('[data-proof-card="local-sketch"]')?.getAttribute("data-drawing")).toBe("true");

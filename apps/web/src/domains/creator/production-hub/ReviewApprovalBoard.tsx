@@ -10,7 +10,7 @@ import {
   type ReviewStagesEvaluation,
 } from "./review-approval-surface-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface ReviewApprovalCut {
@@ -75,13 +75,13 @@ export function ReviewApprovalBoard({
     >
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
         <p className="flex items-baseline gap-1">
-          <span className="text-3xl font-black tabular-nums text-fg">
+          <span className="text-3xl font-extrabold tabular-nums text-fg">
             {summary.counts.approved}
           </span>
           <span className="text-sm font-bold tabular-nums text-fg-3">
             / {summary.total} {bt("컷 승인", "cuts approved")}
           </span>
-          <span className="ml-1 text-lg font-black tabular-nums text-accent">
+          <span className="ml-1 text-lg font-extrabold tabular-nums text-accent">
             {summary.approvedPercent}%
           </span>
         </p>
@@ -107,10 +107,7 @@ export function ReviewApprovalBoard({
         </ul>
         {commentSummary.total > 0 ? (
           <p className="text-xs font-bold text-fg-2">
-            {bt(
-              `댓글 ${commentSummary.open}개 열림 · ${commentSummary.resolved}개 해결`,
-              `${commentSummary.open} comments open · ${commentSummary.resolved} resolved`,
-            )}
+            {formatI18nTemplate(bt("댓글 {v0}개 열림 · {v1}개 해결", "{v0} comment(s) open · {v1} resolved"), { v0: commentSummary.open, v1: String(commentSummary.resolved) })}
           </p>
         ) : null}
       </div>
@@ -168,7 +165,7 @@ export function ReviewApprovalBoard({
           })}
           {hiddenCutCount > 0 ? (
             <li className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-fg-3">
-              {bt(`+${hiddenCutCount}컷`, `+${hiddenCutCount} more`)}
+              {formatI18nTemplate(bt("+{v0}컷", "+{v0} more"), { v0: hiddenCutCount })}
             </li>
           ) : null}
         </ul>

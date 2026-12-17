@@ -40,7 +40,7 @@ function assertCleanDocument(document: DownloadDocument): void {
 }
 
 describe("기능 지도 내려받기 문서", () => {
-  it("모든 기능 영역과 제작 7단계, 사업계획서 기준 절을 담는다", () => {
+  it("모든 기능 영역과 제작 5단계, 사업계획서 기준 절을 담는다", () => {
     const document = buildFeaturesOverviewDocument("ko");
     assertCleanDocument(document);
     const markdown = buildDocumentMarkdown(document);
@@ -55,7 +55,7 @@ describe("기능 지도 내려받기 문서", () => {
     for (const stage of WORKFLOW_STAGES) {
       expect(markdown).toContain(stage.ko.title);
     }
-    expect(markdown).toContain("클립스튜디오와 공존하며, 올인원으로 간다");
+    expect(markdown).toContain("기존 작화 도구와 함께 쓰며, 제작팀 협업·승인 흐름을 맡는다");
     expect(markdown).toContain("개인 9,900원/월(20GB)");
     expect(markdown).toContain("팀 5석 29,000원/월(80GB)");
     expect(markdown).toContain("팀 15석 79,000원/월(250GB)");

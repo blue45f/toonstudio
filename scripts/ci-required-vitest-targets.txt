@@ -236,7 +236,6 @@ apps/web/src/domains/creator/ai/__tests__/useStoryWorkspace.test.tsx
 apps/web/src/domains/creator/ai/canon/bundled-canon-avatars.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
 apps/web/src/domains/creator/ai/studio-ai-codec-lazy-boundary.test.ts
-apps/web/src/domains/creator/ai/studio-artist-style-preview.test.ts
 apps/web/src/domains/creator/ai/studio-comfy-safezone-provenance.test.tsx
 apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip.ui.test.tsx
 apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts
@@ -666,12 +665,15 @@ apps/web/src/domains/creator/catalog/studio-bundle-project-archive.test.ts
 apps/web/src/domains/creator/catalog/studio-bundle-source-credit.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
+apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.discovery.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-art-style-bridge.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-capture.test.ts
@@ -681,10 +683,13 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculp
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-mask-scope.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-worker-client.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-semantic-psd.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-viewport-input-guide.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-sculpt-psd.worker.test.ts
+apps/web/src/domains/creator/character-platform/surface-ink
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/use-character-authoring-inputs.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.i18n.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.menu.test.tsx
@@ -722,6 +727,9 @@ apps/web/src/domains/creator/color/palette-brand-clip-sqlite-authority-contract.
 apps/web/src/domains/creator/color/studio-color-proof.test.ts
 apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.test.tsx
 apps/web/src/domains/creator/components/AssetBoardShareButton.test.tsx
+apps/web/src/domains/creator/contracts/character-document/character-surface-ink-part-scope.test.ts
+apps/web/src/domains/creator/contracts/character-document/character-surface-ink-schema.test.ts
+apps/web/src/domains/creator/contracts/character-document/character-surface-ink.test.ts
 apps/web/src/domains/creator/contracts/studio-bg3d-bundle-reader-version.test.ts
 apps/web/src/domains/creator/contracts/studio-legacy-pigment-archive-persistence.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
@@ -1549,7 +1557,6 @@ scripts/bg3d-preserving-acl-contract.test.mjs
 scripts/bootstrap-empty-production-database.test.mjs
 scripts/browser-core-entry-isolation.test.ts
 scripts/build-static-catalog-sitemap.test.ts
-scripts/check-derived-code-isolation.test.mjs
 scripts/check-product-tour-remotion-chunks.test.mjs
 scripts/check-studio-eager-graph.test.mjs
 scripts/ci-core-regression-shards.test.mjs

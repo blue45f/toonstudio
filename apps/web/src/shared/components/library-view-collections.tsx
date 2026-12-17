@@ -13,6 +13,7 @@ import { MAX_COLLECTION_NAME_LENGTH } from "@/shared/lib/collection-contract";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { toast } from "@/shared/lib/toast-store";
+import { copyText } from "@/shared/lib/copy-text";
 import { encodePublicCollectionSnapshot, publicCollectionSlug } from "@/shared/lib/public-list-share";
 import Link from "@/shared/navigation/router-link";
 
@@ -44,19 +45,12 @@ async function shareCollection(collection: ReturnType<typeof useApp.getState>["c
       if ((cause as DOMException)?.name === "AbortError") return;
     }
   }
-  try {
-    await navigator.clipboard.writeText(url.toString());
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = url.toString();
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
+  const copied = await copyText(url.toString());
+  if (copied) {
+    toast(restStatusText("rest.status.libraryCollections.linkCopied", "공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정돼요."), { tone: "success" });
+  } else {
+    toast(restStatusText("rest.status.libraryCollections.linkCopyFailed", "링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요."), { tone: "error" });
   }
-  toast("공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정돼요.", { tone: "success" });
 }
 
 export function CollectionsTab({
@@ -212,7 +206,7 @@ export function CollectionsTab({
                         <Pencil size={14} />
                       </button>
                     )}
-                    <button type="button" onClick={() => onDelete(c.id)} aria-label="컬렉션 삭제" title="삭제" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-fg-3 transition-colors hover:text-bad">
+                    <button type="button" onClick={() => { if (confirm(restStatusText("rest.status.libraryCollections.deleteConfirm", `'${c.name}' 컬렉션(${c.titleIds.length}편)을 삭제할까요? 작품 자체와 별점·읽음 상태는 남아요.`))) { onDelete(c.id); toast(restStatusText("rest.status.libraryCollections.deleted", "컬렉션을 삭제했어요."), { tone: "success" }); } }} aria-label={restStatusText("rest.status.libraryCollections.deleteLabel", `${c.name} 컬렉션 삭제`)} title={restStatusText("rest.status.libraryCollections.delete", "삭제")} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-fg-3 transition-colors hover:text-bad">
                       <Trash2 size={15} />
                     </button>
                   </div>
@@ -224,6 +218,11 @@ export function CollectionsTab({
                         <MiniPoster title={t!} className="w-full" />
                       </Link>
                     ))}
+                    {c.titleIds.length > titles.length && (
+                      <span className="grid w-12 place-items-center rounded-lg border border-line text-xs font-semibold text-fg-2">
+                        +{c.titleIds.length - titles.length}
+                      </span>
+                    )}
                   </div>
                 ) : (
                   <p className="mt-4 text-xs text-fg-3">

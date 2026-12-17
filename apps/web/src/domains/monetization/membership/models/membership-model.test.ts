@@ -130,6 +130,12 @@ describe("nextBillingDate", () => {
     const next = nextBillingDate(new Date("2026-10-01T00:00:00.000Z"));
     expect(next.startsWith("2026-11-01")).toBe(true);
   });
+
+  it("월말은 다음 달 말일로 맞추고 달을 건너뛰지 않는다", () => {
+    expect(nextBillingDate(new Date("2026-01-31T00:00:00.000Z"))).toBe("2026-02-28T00:00:00.000Z");
+    expect(nextBillingDate(new Date("2028-01-31T00:00:00.000Z"))).toBe("2028-02-29T00:00:00.000Z");
+    expect(nextBillingDate(new Date("2026-03-31T00:00:00.000Z"))).toBe("2026-04-30T00:00:00.000Z");
+  });
 });
 
 describe("sumMonthlyRecurring", () => {

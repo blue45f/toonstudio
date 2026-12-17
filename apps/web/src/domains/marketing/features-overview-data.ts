@@ -427,7 +427,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         href: "/showcase/promo",
       },
       {
-        name: { ko: "작품 쇼케이스", en: "Showcase" },
+        name: { ko: "창작 쇼케이스", en: "Showcase" },
         description: { ko: "완성작과 홍보 페이지를 전시", en: "Exhibit finished works and promo pages" },
         href: "/showcase",
       },

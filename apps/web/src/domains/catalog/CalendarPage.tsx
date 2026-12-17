@@ -1,5 +1,6 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import "./catalog-page-controls.css";
-import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -9,10 +10,7 @@ import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
-import { SceneCoverArt } from "@/shared/components/scene-cover-art";
-import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { useWeekWallDrag } from "./use-week-wall-drag";
-import "./calendar-week-wall.css";
+import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
@@ -50,6 +48,8 @@ import { useApiResource } from "@/platform/use-api-resource";
 
 import { CalendarFilters } from "./CalendarFilters";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
+import { useWeekWallDrag } from "./use-week-wall-drag";
+import "./calendar-week-wall.css";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyCalendarTodayPulseRibbon = lazyRetry(
@@ -109,9 +109,18 @@ function CalendarCoverTile({
   readonly index: number;
 }) {
   const safeBackground = buildSafeCoverBackground({ cover: title.cover, genres: title.genres, angleDeg: 145 });
+  const glyph = title.title.replace(/[^\p{L}\p{N}]/gu, "").charAt(0) || "T";
   const tileFallback = (
-    <span aria-hidden="true" data-cover-fallback="true" className="relative block size-full overflow-hidden">
-      <SceneCoverArt seed={title.id || title.slug || title.title} />
+    <span
+      aria-hidden="true"
+      data-cover-fallback="true"
+      className="relative grid size-full place-items-center overflow-hidden p-2 text-center"
+    >
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-on-scrim/30" />
+      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_20%,color-mix(in_oklch,var(--color-scrim)_72%,transparent)_100%)]" />
+      <span className="relative font-display text-3xl font-bold text-on-scrim drop-shadow-[0_1px_8px_var(--color-scrim)]">
+        {glyph}
+      </span>
     </span>
   );
 
@@ -422,34 +431,71 @@ export function CalendarPage() {
     const target =
       document.getElementById(`${dayTabsId}-panel`) ??
       document.getElementById("calendar-today-col");
-    target?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    target?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest", inline: "center" });
   };
 
   return (
     <Container size="wide" className="calendar-page-layout py-5 sm:py-7">
-      <SceneHead
-        scene="calendar"
-        size="strip"
-        title={bt("요일별", "By day")}
-        titleId="calendar-title"
-        corner={<DiscoverHubNavTabs current="calendar" />}
-        action={{ label: bt("오늘", "Today"), onSelect: jumpToToday, icon: CalendarDays }}
-        moreLabel={bt("더보기", "More")}
-        more={[
-          { label: bt("내 서재만", "My library only"), icon: BookmarkCheck, active: filters.savedOnly, onSelect: () => setFilters({ ...filters, savedOnly: !filters.savedOnly }) },
-          { label: copiedLink ? bt("일정 링크 복사됨", "Schedule link copied") : bt("일정 링크 복사", "Copy schedule link"), icon: copiedLink ? Check : Link2, onSelect: () => void copyShareLink() },
-          { label: bt("내보내기 (.ics)", "Export (.ics)"), icon: CalendarPlus, onSelect: exportIcs, disabled: loading || !!error || exportable.size === 0 },
-        ]}
-      />
-      <p className="mt-3 text-sm text-fg-2 [word-break:keep-all]">
-        {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayLabel}</span>
-        {countsReady ? <span className="numeral tabular-nums text-fg-3"> · {todayCount.toLocaleString(locale)}</span> : null}
-      </p>
-      <details className="calendar-filter-fold mt-2 mb-3">
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
-          <SlidersHorizontal size={14} aria-hidden="true" />{bt("거르기", "Filters")}
-          {anyFilterActive ? <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /> : null}
-        </summary>
+      <div className="calendar-page-heading-wrap mb-4 flex flex-wrap items-end justify-between gap-3">
+        <header className="min-w-0">
+          <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
+            {bt("연재 캘린더", "Release Calendar")}
+          </h1>
+          <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">
+            {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayLabel}</span>{" · "}
+            {loading
+              ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
+              : countsReady
+                ? <>{todayCount.toLocaleString(locale)}{bt("편의 새 회차", " stories with new episodes")}</>
+                : bt("연재 편수를 확인할 수 없어요.", "Release counts are unavailable.")}
+          </p>
+        </header>
+
+        {!loading && !error && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={filters.savedOnly}
+              onClick={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none",
+                filters.savedOnly
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              <BookmarkCheck size={14} strokeWidth={1.6} aria-hidden="true" />
+              <span>{bt("내 서재만", "My library only")}</span>
+              {savedIds.size > 0 && (
+                <span className="numeral text-xs tabular-nums text-fg-3">
+                  {savedIds.size.toLocaleString(locale)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={jumpToToday}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft [word-break:keep-all] motion-reduce:transition-none"
+            >
+              {bt("오늘 보기", "View today")}
+            </button>
+            <button
+              type="button"
+              data-testid="calendar-copy-share-link"
+              onClick={() => void copyShareLink()}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
+            >
+              {copiedLink ? <Check size={14} strokeWidth={1.7} aria-hidden="true" className="text-good" /> : <Link2 size={14} strokeWidth={1.6} aria-hidden="true" />}
+              <span>
+                {copiedLink
+                  ? bt("일정 링크 복사됨", "Schedule link copied")
+                  : bt("일정 링크 복사", "Copy schedule link")}
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
       <CalendarFilters
         filters={filters}
         onChange={setFilters}
@@ -477,7 +523,7 @@ export function CalendarPage() {
         }
       />
 
-      </details>
+      <DiscoverHubNavTabs current="calendar" className="mb-4" />
 
       {!loading && !error ? (
         <details
@@ -561,22 +607,28 @@ export function CalendarPage() {
                     role="tab"
                     id={`${dayTabsId}-tab-${index}`}
                     aria-selected={on}
+                    aria-current={isToday ? "date" : undefined}
+                    aria-label={isToday ? bt(`오늘 ${WEEK_DAY_LABEL[day]?.[0] ?? day}`, `Today, ${WEEK_DAY_LABEL[day]?.[1] ?? day}`) : undefined}
                     aria-controls={`${dayTabsId}-panel`}
                     tabIndex={on ? 0 : -1}
                     onKeyDown={(event) => onDayKey(event, index)}
                     onClick={() => selectDay(index)}
-                    className={cn("week-wall__col", on && "is-selected", isToday && "is-today")}
+                    className={cn(
+                      "week-wall__col",
+                      on && "is-selected",
+                      isToday && "is-today",
+                    )}
                   >
                     <span className="week-wall__day">
-                      {(() => { const pair = WEEK_DAY_LABEL[day]; return pair ? bt(...pair) : day; })()}
-                      {isToday ? <span className="week-wall__today">{bt("오늘", "Today")}</span> : null}
+                      {WEEK_DAY_LABEL[day] ? bt(...WEEK_DAY_LABEL[day]) : day}
+                      {isToday && <span aria-hidden="true" className="ml-1 align-top text-xs text-accent">●</span>}
                     </span>
                     <span className="week-wall__covers" aria-hidden="true">
                       {items.slice(0, on ? 3 : 1).map((item) => (
                         <span key={item.id} className="week-wall__cover">
                           {isRenderableCoverUrl(item.coverImage) && item.coverImage
                             ? <img src={item.coverImage} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
-                            : <SceneCoverArt seed={item.id || item.slug || item.title} className="size-full object-cover" />}
+                            : <EditorialCoverMotif genres={item.genres} className="size-full text-fg-3" />}
                         </span>
                       ))}
                     </span>

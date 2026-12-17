@@ -99,7 +99,7 @@ export function resolveStudioChromeBudget(input: StudioChromeBudgetInput): Studi
     ? Math.max(STUDIO_EDITOR_CHROME_DIMENSIONS.inspectorMinPx, Math.min(STUDIO_EDITOR_CHROME_DIMENSIONS.inspectorMaxPx, input.pinnedInspectorWidthPx ?? 280))
     : 0;
   const requestedLeftW = input.leftPanelOpen ? Math.max(200, input.pinnedLeftWidthPx ?? 240) : 0;
-  const requestedContextH = input.contextRowRequested && input.densityMode === "full"
+  const requestedContextH = input.contextRowRequested && input.densityMode !== "focus"
     ? STUDIO_EDITOR_CHROME_DIMENSIONS.contextRowHeightPx
     : 0;
 
@@ -118,13 +118,13 @@ export function resolveStudioChromeBudget(input: StudioChromeBudgetInput): Studi
     leftPanelMode = "drawer";
     leftW = 0;
   }
-  if (ratioFor(leftW, rightW, contextH) < STUDIO_EDITOR_CHROME_DIMENSIONS.desktopMinCanvasRatio && contextH > 0) {
-    compactContextRow = true;
-    contextH = 0;
-  }
   if (ratioFor(leftW, rightW, contextH) < STUDIO_EDITOR_CHROME_DIMENSIONS.desktopMinCanvasRatio && inspectorMode === "pinned") {
     inspectorMode = "drawer";
     rightW = 0;
+  }
+  if (ratioFor(leftW, rightW, contextH) < STUDIO_EDITOR_CHROME_DIMENSIONS.desktopMinCanvasRatio && contextH > 0) {
+    compactContextRow = true;
+    contextH = 0;
   }
 
   const chromeAreaPx = computeDesktopChromeArea({ w, h, topbarH, contextH, railW, leftW, rightW });

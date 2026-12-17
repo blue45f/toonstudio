@@ -170,7 +170,7 @@ export function NativeNotify() {
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className="absolute left-0 top-12 flex max-h-[min(560px,calc(100vh-8rem))] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.18s_var(--ease-out-expo)_both]"
+          className="absolute left-0 top-12 flex max-h-[min(560px,calc(100dvh-8rem))] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.18s_var(--ease-out-expo)_both]"
         >
           <header className="flex items-center gap-2 border-b border-line px-4 py-3">
             <h2 id={titleId} className="flex-1 text-sm font-bold tracking-tight text-fg">

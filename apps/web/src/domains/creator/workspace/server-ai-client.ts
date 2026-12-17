@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from "react";
 
+import {
+  isStudioAiCreditBillingReceipt,
+  type StudioAiCreditBillingReceipt,
+} from "@toonstudio/contracts/studio-ai-credit-limit";
+
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
 import { fetchStudioAiStatusRaw } from "@/shared/ai/studio-ai-status-circuit";
 import { isOpenRouterConnection } from "@/shared/ai/ai-data-transfer-policy";
@@ -14,6 +19,14 @@ import {
 } from "@/shared/ai/user-ai-store";
 import { userAiRoutingSettings, type UserAiResolvedConnection } from "@/shared/ai/user-ai-types";
 import { aiErrorText } from "../ai/studio-ai-error-i18n";
+import {
+  count,
+  failoverReason,
+  isRecord,
+  parseStudioServerAiStatus,
+  provider,
+  text,
+} from "./server-ai-client-parsing";
 
 export type StudioServerAiTask = "assistant" | "composition" | "scenario" | "translation" | "dialogue" | "palette";
 export type StudioFreePoolProvider = "gemini" | "qwen" | "groq" | "sambanova" | "zai" | "mistral" | "cloudflare" | "openrouter" | "siliconflow" | "deepseek";
@@ -134,7 +147,11 @@ export type StudioServerAiCompletion = {
     totalTokens?: number;
   };
   failover?: StudioServerAiFailoverMetadata;
+  /** 서버 정산 영수증. 차감·환불 금액은 이 값으로만 표시한다. */
+  billing?: StudioAiCreditBillingReceipt;
 };
+
+export type { StudioAiCreditBillingReceipt };
 
 export type StudioServerAiResult<T> =
   | { ok: true; data: T }
@@ -148,127 +165,10 @@ export type StudioServerAiResult<T> =
         | "free_exhausted"
         | "login_required";
       error: string;
+      /** 실패 응답에 실린 정산 영수증(예약 해제·환불 금액). */
+      billing?: StudioAiCreditBillingReceipt;
     };
 
-function parseStudioServerAiStatus(value: unknown): StudioServerAiStatus {
-  const source = isRecord(value) ? value : {};
-  const providers = Array.isArray(source.providers)
-    ? source.providers.flatMap((candidate) => {
-        if (!isRecord(candidate)) return [];
-        const id = provider(candidate.id);
-        const label = text(candidate.label, 120);
-        const model = text(candidate.model, 200);
-        if (!id || !label || !model) return [];
-        return [{
-          id,
-          label,
-          configured: candidate.configured === true,
-          model,
-        }];
-      })
-    : [];
-  const rawSelection = isRecord(source.selection) ? source.selection : {};
-  const order = Array.isArray(rawSelection.order)
-    ? rawSelection.order.flatMap((candidate) => {
-        const parsed = provider(candidate);
-        return parsed ? [parsed] : [];
-      })
-    : [];
-  const selectedProvider = source.provider === "none"
-    ? "none"
-    : provider(source.provider) ?? "none";
-  const rawCapabilities = Array.isArray(source.capabilities)
-    ? source.capabilities
-    : [];
-  const capabilities = rawCapabilities.flatMap((candidate) => {
-    const parsed = text(candidate, 80);
-    return parsed ? [parsed] : [];
-  });
-  const rawQuota = isRecord(source.quota) ? source.quota : null;
-  const quota = rawQuota
-    && typeof rawQuota.enforced === "boolean"
-    && rawQuota.timezone === "UTC"
-    && rawQuota.failureMode === "closed"
-    && count(rawQuota.dailyRequestLimit) !== undefined
-    && count(rawQuota.dailyTokenLimit) !== undefined
-    ? {
-        enforced: rawQuota.enforced,
-        timezone: "UTC" as const,
-        failureMode: "closed" as const,
-        dailyRequestLimit: count(rawQuota.dailyRequestLimit)!,
-        dailyTokenLimit: count(rawQuota.dailyTokenLimit)!,
-        ...(count(rawQuota.globalDailyRequestLimit) === undefined
-          ? {}
-          : { globalDailyRequestLimit: count(rawQuota.globalDailyRequestLimit) }),
-        ...(count(rawQuota.globalDailyTokenLimit) === undefined
-          ? {}
-          : { globalDailyTokenLimit: count(rawQuota.globalDailyTokenLimit) }),
-      }
-    : undefined;
-  return {
-    configured: source.configured === true,
-    provider: selectedProvider,
-    model: text(source.model, 200) ?? "",
-    providers,
-    selection: {
-      default: "auto",
-      order,
-      fallback: rawSelection.fallback === true,
-      ...(failoverReason(rawSelection.fallbackPolicy) === undefined
-        ? {}
-        : { fallbackPolicy: failoverReason(rawSelection.fallbackPolicy) }),
-    },
-    capabilities,
-    requiresAuth: source.requiresAuth !== false,
-    ...(typeof source.operatorFunded === "boolean"
-      ? { operatorFunded: source.operatorFunded }
-      : {}),
-    ...(typeof source.freePool === "boolean" ? { freePool: source.freePool } : {}),
-    ...(text(source.settingsHref, 500) === undefined
-      ? {}
-      : { settingsHref: text(source.settingsHref, 500) }),
-    ...(quota ? { quota } : {}),
-    ...(parseFreeImageStatus(source.images) ?? {}),
-  };
-}
-
-const FREE_IMAGE_DATA_USAGES = ["training", "no-training", "unconfirmed", "varies"] as const;
-
-function parseFreeImageStatus(value: unknown): { images: StudioServerFreeImageStatus } | undefined {
-  if (!isRecord(value)) return undefined;
-  const width = count(value.width);
-  const height = count(value.height);
-  const userDailyLimit = count(value.userDailyLimit);
-  if (!width || !height || userDailyLimit === undefined) return undefined;
-  const dataTermsLabel = text(value.dataTermsLabel, 200);
-  const dataUsage = FREE_IMAGE_DATA_USAGES.find((usage) => usage === value.dataUsage);
-  const references = parseFreeImageReferenceStatus(value.references);
-  return {
-    images: {
-      configured: value.configured === true,
-      model: text(value.model, 200) ?? "",
-      width,
-      height,
-      userDailyLimit,
-      ...(dataUsage ? { dataUsage } : {}),
-      ...(dataTermsLabel ? { dataTermsLabel } : {}),
-      ...(references ? { references } : {}),
-    },
-  };
-}
-
-function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageReferenceStatus | undefined {
-  if (!isRecord(value)) return undefined;
-  const maxReferences = count(value.maxReferences);
-  const maxEdge = count(value.maxEdge);
-  if (!maxReferences || !maxEdge) return undefined;
-  return {
-    configured: value.configured === true,
-    model: text(value.model, 200) ?? "",
-    maxReferences: Math.min(maxReferences, 4),
-    maxEdge: Math.min(maxEdge, 1_024),
-  };
-}
 
 export const OFFLINE_STUDIO_SERVER_AI_STATUS: StudioServerAiStatus = {
   configured: false, provider: "none", model: "", providers: [], capabilities: [],
@@ -371,47 +271,6 @@ export function canonicalStudioServerAiOperationId(value: unknown): string | nul
   return typeof value === "string" && OPERATION_ID.test(value) ? value : null;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
-
-function provider(value: unknown): StudioServerAiProvider | undefined {
-  return value === "anthropic"
-    || value === "gemini"
-    || value === "qwen"
-    || value === "groq"
-    || value === "sambanova"
-    || value === "zai"
-    || value === "mistral"
-    || value === "cloudflare"
-    || value === "openrouter"
-    || value === "siliconflow"
-    || value === "deepseek"
-    || value === "user"
-    ? value
-    : undefined;
-}
-
-function text(value: unknown, limit: number): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const normalized = value.trim();
-  return normalized && normalized.length <= limit ? normalized : undefined;
-}
-
-function count(value: unknown): number | undefined {
-  return typeof value === "number"
-    && Number.isSafeInteger(value)
-    && value >= 0
-    && value <= 2_147_483_647
-    ? value
-    : undefined;
-}
-
-function failoverReason(value: unknown): StudioServerAiFailoverReason | undefined {
-  return value === "free_quota_exhausted" || value === "billing_quota_exhausted" || value === "premium_unavailable"
-    ? value
-    : undefined;
-}
 
 export function parseStudioServerAiFailoverMetadata(
   value: unknown,
@@ -462,6 +321,9 @@ export function parseStudioServerAiCompletion(value: unknown): StudioServerAiCom
     { provider: actualProvider, model },
   );
   const requestId = text(value.requestId, 240);
+  const billing = isStudioAiCreditBillingReceipt(value.billing)
+    ? value.billing
+    : undefined;
   return {
     content,
     provider: actualProvider,
@@ -469,7 +331,20 @@ export function parseStudioServerAiCompletion(value: unknown): StudioServerAiCom
     ...(requestId ? { requestId } : {}),
     ...(usage ? { usage } : {}),
     ...(failover ? { failover } : {}),
+    ...(billing ? { billing } : {}),
   };
+}
+
+function httpErrorBilling(error: unknown): StudioAiCreditBillingReceipt | undefined {
+  if (isAppApiError(error)) {
+    return isStudioAiCreditBillingReceipt(error.billing) ? error.billing : undefined;
+  }
+  if (error instanceof HTTPError && isRecord(error.data)) {
+    return isStudioAiCreditBillingReceipt(error.data.billing)
+      ? error.data.billing
+      : undefined;
+  }
+  return undefined;
 }
 
 function httpErrorCode(error: unknown): string | undefined {
@@ -636,10 +511,12 @@ export async function completeStudioServerText(
         error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
       };
     }
+    const billing = httpErrorBilling(error);
     return {
       ok: false,
       code: code === "FREE_AI_POOL_EXHAUSTED" ? "free_exhausted" : "http_error",
       error: await getApiErrorMessage(error, aiErrorText("studio.aiError.server.requestFailed", "자동 무료 AI 요청에 실패했어요.")),
+      ...(billing ? { billing } : {}),
     };
   }
 }

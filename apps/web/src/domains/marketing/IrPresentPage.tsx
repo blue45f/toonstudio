@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./ir-present-page.css";
 import "./ir-interactive-moat.css";
@@ -15,6 +17,9 @@ import { SCENE_META, TOTAL } from "./ir-present-scene-data";
 import { getIrNarrationSource, isIrNarrationCurrent } from "./ir-present-narration";
 import { SCENE_NODES_A } from "./ir-present-scenes-a";
 import { SCENE_NODES_B } from "./ir-present-scenes-b";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("ir-present", ko, en);
 
 const SHARED_PRODUCT_TOUR_BGM_SRC = "/brand/product-tour/toonstudio-product-tour-bgm.m4a";
 const BGM_BASE_VOLUME = 0.14;
@@ -32,7 +37,7 @@ const readBgmPref = (): boolean => {
 const SCENE_NODES = [...SCENE_NODES_A, ...SCENE_NODES_B];
 
 export function IrPresentPage() {
-  useDocumentTitle("툰스튜디오 IR · 발표 플레이어");
+  useDocumentTitle(bi("툰스튜디오 IR · 발표 플레이어", "ToonStudio IR · Presentation player"));
   const narrationAvailable = isIrNarrationCurrent()
     && SCENE_META.every((scene) => getIrNarrationSource(scene.audio) !== null);
 
@@ -54,6 +59,11 @@ export function IrPresentPage() {
   const [backward, setBackward] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const chaptersRef = useRef<HTMLDivElement>(null);
+  useModalFocus(chaptersRef, chaptersOpen, {
+    lockScroll: false,
+    onEscape: () => setChaptersOpen(false),
+  });
   const narrRef = useRef<HTMLAudioElement>(null);
   const bgmRef = useRef<HTMLAudioElement>(null);
   const idxRef = useRef(idx);
@@ -123,7 +133,7 @@ export function IrPresentPage() {
         setPlaying(false);
         duck(false);
         if (soundOnRef.current) setSoundMode("on");
-        showToast("발표가 끝났습니다 — 수고하셨습니다");
+        showToast(bi("발표가 끝났습니다 — 수고하셨습니다", "Presentation finished — thank you"));
       }
     }, ms);
   };
@@ -225,10 +235,10 @@ export function IrPresentPage() {
       if (document.fullscreenElement) void document.exitFullscreen();
       else {
         const p = stageRef.current?.requestFullscreen();
-        if (p) p.catch(() => showToast("이 브라우저에서는 전체화면이 제한됩니다"));
+        if (p) p.catch(() => showToast(bi("이 브라우저에서는 전체화면이 제한됩니다", "Fullscreen is restricted in this browser")));
       }
     } catch {
-      showToast("이 브라우저에서는 전체화면이 제한됩니다");
+      showToast(bi("이 브라우저에서는 전체화면이 제한됩니다", "Fullscreen is restricted in this browser"));
     }
   };
 
@@ -319,7 +329,7 @@ export function IrPresentPage() {
     window.addEventListener("keydown", unlock);
     const introTimer = window.setTimeout(() => {
       if (!playingRef.current && window.innerWidth > 720) {
-        showToast("← → 이동 · Space 자동 발표 · F 전체화면 · M 소리 · B 배경음 · C 목차", 4200);
+        showToast(bi("← → 이동 · Space 자동 발표 · F 전체화면 · M 소리 · B 배경음 · C 목차", "← → move · Space auto-play · F fullscreen · M sound · B music · C chapters"), 4200);
       }
     }, 900);
     return () => {
@@ -337,7 +347,7 @@ export function IrPresentPage() {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
       target !== null &&
-      (target.matches("input, select, textarea") ||
+      (target.matches("input, select, textarea, button, a") ||
         (target.closest('[data-ir-interactive-control="true"]') !== null &&
           (event.key === " " ||
             event.key === "Spacebar" ||
@@ -372,12 +382,12 @@ export function IrPresentPage() {
       unlockAudio();
       const next = !soundOnRef.current;
       applySound(next);
-      showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)");
+      showToast(next ? bi("소리를 켰습니다", "Sound on") : bi("소리를 껐습니다 (M)", "Sound off (M)"));
     } else if (k === "b" || k === "B") {
       unlockAudio();
       const next = !bgmOnRef.current;
       applyBgm(next);
-      showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)");
+      showToast(next ? bi("배경음을 켰습니다", "Music on") : bi("배경음을 껐습니다 (B)", "Music off (B)"));
     } else if (k === "c" || k === "C") {
       setChaptersOpen((open) => !open);
     } else if (k === "Escape" && chaptersOpen) {
@@ -394,7 +404,7 @@ export function IrPresentPage() {
     if (!(event.target instanceof Element) || !event.target.closest(".js-start")) return;
     unlockAudio();
     applyPlaying(true);
-    showToast("자동 발표를 시작합니다 — Space로 언제든 멈출 수 있어요");
+    showToast(bi("자동 발표를 시작합니다 — Space로 언제든 멈출 수 있어요", "Auto-play started — press Space to pause anytime"));
   });
 
   useEffect(() => {
@@ -429,15 +439,15 @@ export function IrPresentPage() {
   return (
     <div className="ir-present">
       <div className="stage" ref={stageRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <div className="progress-top" aria-hidden="true">
+        <div className="progress-top">
           <div className="segments">
             {SCENE_META.map((sceneMeta, i) => (
               <button
                 key={sceneMeta.title}
                 type="button"
-                aria-label={`${i + 1}번 씬 — ${sceneMeta.title}`}
+                aria-label={bi(`${i + 1}번 씬 — ${sceneMeta.title}`, `Scene ${i + 1} — ${sceneMeta.title}`)}
                 className={i < idx ? "done" : i === idx ? "now" : undefined}
-                onClick={(event) => { unlockAudio(); goTo(i); event.currentTarget.blur(); }}
+                onClick={() => { unlockAudio(); goTo(i); }}
               />
             ))}
           </div>
@@ -451,10 +461,10 @@ export function IrPresentPage() {
           ))}
         </div>
 
-        <button className="edge-nav edge-prev" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={() => { unlockAudio(); step(-1); }}>
+        <button className="edge-nav edge-prev" type="button" aria-label={bi("이전 씬", "Previous scene")} disabled={idx === 0} onClick={() => { unlockAudio(); step(-1); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <button className="edge-nav edge-next" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={() => { unlockAudio(); step(1); }}>
+        <button className="edge-nav edge-next" type="button" aria-label={bi("다음 씬", "Next scene")} disabled={idx === TOTAL - 1} onClick={() => { unlockAudio(); step(1); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
         </button>
 
@@ -462,56 +472,58 @@ export function IrPresentPage() {
 
         <footer className="hud">
           <span className="brand">Toon<b>Studio</b></span>
-          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" onClick={(event) => { setChaptersOpen((open) => !open); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" aria-expanded={chaptersOpen} onClick={() => { setChaptersOpen((open) => !open); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-            목차
+            {bi("목차", "Chapters")}
           </button>
           <span className="hud-counter"><b>{idx + 1}</b> / <span>{TOTAL}</span></span>
           <span className="hud-scene">{meta.title}</span>
           <div className="hud-center">
-            <button className="hud-btn min-h-11" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={(event) => { unlockAudio(); step(-1); event.currentTarget.blur(); }}>
+            <button className="hud-btn min-h-11" type="button" aria-label={bi("이전 씬", "Previous scene")} disabled={idx === 0} onClick={() => { unlockAudio(); step(-1); }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-              이전
+              {bi("이전", "Previous")}
             </button>
-            <button className="hud-btn primary min-h-11" type="button" aria-pressed={playing} onClick={(event) => { applyPlaying(!playingRef.current); event.currentTarget.blur(); }}>
+            <button className="hud-btn primary min-h-11" type="button" aria-pressed={playing} onClick={() => { applyPlaying(!playingRef.current); }}>
               <svg viewBox="0 0 24 24" fill="currentColor">
                 {playing ? <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
               </svg>
-              <span>{playing ? "정지" : "재생"}</span>
+              <span>{playing ? bi("정지", "Pause") : bi("재생", "Play")}</span>
             </button>
-            <button className="hud-btn min-h-11" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={(event) => { unlockAudio(); step(1); event.currentTarget.blur(); }}>
-              다음
+            <button className="hud-btn min-h-11" type="button" aria-label={bi("다음 씬", "Next scene")} disabled={idx === TOTAL - 1} onClick={() => { unlockAudio(); step(1); }}>
+              {bi("다음", "Next")}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
-          <span className={`sound-state ${soundMode}`} title={narrationAvailable ? undefined : "내레이션은 화면 문안과의 일치 확인 후 제공됩니다."}><span className="led" /><span className="txt">{soundMode === "off" ? "소리 꺼짐" : !narrationAvailable ? "화면 문안으로 진행" : soundMode === "narr" ? "내레이션 재생 중" : "소리 켜짐"}</span></span>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label="소리 켜기/끄기 (M)" onClick={(event) => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)"); event.currentTarget.blur(); }}>
+          <span className={`sound-state ${soundMode}`} title={narrationAvailable ? undefined : bi("내레이션은 화면 문안과의 일치 확인 후 제공됩니다.", "Narration will be provided after it is checked against the on-screen text.")}><span className="led" /><span className="txt">{soundMode === "off" ? bi("소리 꺼짐", "Sound off") : !narrationAvailable ? bi("화면 문안으로 진행", "Following on-screen text") : soundMode === "narr" ? bi("내레이션 재생 중", "Narration playing") : bi("소리 켜짐", "Sound on")}</span></span>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label={bi("소리 켜기/끄기 (M)", "Toggle sound (M)")} onClick={() => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? bi("소리를 켰습니다", "Sound on") : bi("소리를 껐습니다 (M)", "Sound off (M)")); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M15.5 8.5a5 5 0 0 1 0 7" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M18 6a8.5 8.5 0 0 1 0 12" /></svg>
-            소리
+            {bi("소리", "Sound")}
           </button>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label="배경음 켜기/끄기 (B)" onClick={(event) => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)"); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label={bi("배경음 켜기/끄기 (B)", "Toggle music (B)")} onClick={() => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? bi("배경음을 켰습니다", "Music on") : bi("배경음을 껐습니다 (B)", "Music off (B)")); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18.5v-13L19 3.5v13" /><circle cx="6.5" cy="18.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /><path style={{ display: bgmOn ? "none" : undefined }} d="M4 4l16 16" /></svg>
-            배경음
+            {bi("배경음", "Music")}
           </button>
-          <button className="hud-btn min-h-11" type="button" aria-label="전체화면 (F)" onClick={(event) => { toggleFullscreen(); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-label={bi("전체화면 (F)", "Fullscreen (F)")} onClick={() => { toggleFullscreen(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-            전체화면
+            {bi("전체화면", "Fullscreen")}
           </button>
-          <span className="hud-keys"><b>←</b> <b>→</b> 이동 · <b>Space</b> 재생 · <b>F</b> 전체화면 · <b>M</b> 소리 · <b>B</b> 배경음 · <b>C</b> 목차</span>
+          <span className="hud-keys"><b>←</b> <b>→</b> {bi("이동", "move")} · <b>Space</b> {bi("재생", "play")} · <b>F</b> {bi("전체화면", "fullscreen")} · <b>M</b> {bi("소리", "sound")} · <b>B</b> {bi("배경음", "music")} · <b>C</b> {bi("목차", "chapters")}</span>
         </footer>
 
         <div
+          ref={chaptersRef}
+          hidden={!chaptersOpen}
           className={chaptersOpen ? "chapters-overlay open" : "chapters-overlay"}
           role="dialog"
           aria-modal="true"
-          aria-label="발표 목차"
+          aria-label={bi("발표 목차", "Presentation chapters")}
         >
           <div className="chapters-panel">
-            <h2>발표 목차</h2>
-            <p className="sub">씬을 누르면 바로 그 장면으로 이동합니다. (단축키 C 또는 Esc로 닫기)</p>
+            <h2>{bi("발표 목차", "Presentation chapters")}</h2>
+            <p className="sub">{bi("씬을 누르면 바로 그 장면으로 이동합니다. (단축키 C 또는 Esc로 닫기)", "Select a scene to jump to it. (C or Esc to close)")}</p>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <label className="sr-only" htmlFor="ir-present-chapter-search">
-                발표 씬 검색
+                {bi("발표 씬 검색", "Search scenes")}
               </label>
               <input
                 id="ir-present-chapter-search"
@@ -519,7 +531,7 @@ export function IrPresentPage() {
                 data-testid="ir-present-chapter-search"
                 value={chapterQuery}
                 onChange={(event) => setChapterQuery(event.target.value)}
-                placeholder="씬 번호·제목 검색"
+                placeholder={bi("씬 번호·제목 검색", "Search scene number or title")}
                 className="min-h-11 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg"
               />
               <button
@@ -528,7 +540,7 @@ export function IrPresentPage() {
                 onClick={() => void handleCopySceneLink()}
                 className="btn btn-ghost min-h-11"
               >
-                {copiedSceneLink ? "씬 주소 복사됨" : "현재 씬 주소 복사"}
+                {copiedSceneLink ? bi("씬 주소 복사됨", "Scene link copied") : bi("현재 씬 주소 복사", "Copy scene link")}
               </button>
               <button
                 type="button"
@@ -537,7 +549,7 @@ export function IrPresentPage() {
                 onClick={handleExportCueSheetCsv}
                 className="btn btn-ghost min-h-11"
               >
-                큐시트 CSV 저장
+                {bi("큐시트 CSV 저장", "Save cue sheet CSV")}
               </button>
             </div>
             <div className="chapter-grid">
@@ -546,16 +558,16 @@ export function IrPresentPage() {
                   key={sceneRow.title}
                   type="button"
                   className={sceneRow.index === idx ? "chapter-item now min-h-11" : "chapter-item min-h-11"}
-                  onClick={(event) => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); event.currentTarget.blur(); }}
+                  onClick={() => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); }}
                 >
                   <span className="n">{String(sceneRow.index + 1).padStart(2, "0")}</span>
                   <span className="t">{sceneRow.title}{sceneRow.kicker ? <small>{sceneRow.kicker}</small> : null}</span>
-                  <span className="dur">약 {sceneRow.dwell}초</span>
+                  <span className="dur">{bi(`약 ${sceneRow.dwell}초`, `~${sceneRow.dwell}s`)}</span>
                 </button>
               ))}
             </div>
             <div className="chapters-close">
-              <button className="btn btn-ghost min-h-11" type="button" onClick={() => setChaptersOpen(false)}>닫기</button>
+              <button className="btn btn-ghost min-h-11" type="button" onClick={() => setChaptersOpen(false)}>{bi("닫기", "Close")}</button>
             </div>
           </div>
         </div>

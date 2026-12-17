@@ -2,10 +2,11 @@ import type { ToneStyleProfile } from "@toonstudio/contracts/scenario-node-pipel
 import type { ScenarioDeviceRecord } from "./scenario-device-store";
 import { MAX_SCENARIO_TONE_CHARS, SCENARIO_PROJECT_TONE_NAMESPACE, scenarioCustomTonesSchema, scenarioToneEnvelopeSchema } from "./scenario-storage-contract";
 import { assertScenarioCurrent, preserveScenarioSource, scenarioSourceFingerprint } from "./scenario-storage-compatibility";
+import { ScenarioStorageUserError } from "./scenario-storage-error";
 
 function parseTones(raw: string | null): { readonly profiles: readonly ToneStyleProfile[]; readonly sourceFingerprint?: string | null } {
   if (raw === null) return { profiles: [] };
-  if (raw.length > MAX_SCENARIO_TONE_CHARS + 200) throw new Error("저장한 문체가 크기 한도를 넘었어요. 원본은 보존했어요.");
+  if (raw.length > MAX_SCENARIO_TONE_CHARS + 200) throw new ScenarioStorageUserError("저장한 문체가 크기 한도를 넘었어요. 원본은 보존했어요.");
   const parsed: unknown = JSON.parse(raw);
   return Array.isArray(parsed) ? { profiles: scenarioCustomTonesSchema.parse(parsed) } : scenarioToneEnvelopeSchema.parse(parsed);
 }
@@ -17,7 +18,7 @@ export async function readCompatibleScenarioTones(record: ScenarioDeviceRecord, 
   const canonical = parseTones(record.raw);
   const sourceRaw = await record.database.kvGet(SCENARIO_PROJECT_TONE_NAMESPACE, actorId);
   assertScenarioCurrent(record.current);
-  if (sourceRaw !== null && sourceRaw.length > MAX_SCENARIO_TONE_CHARS) throw new Error("이전 문체가 크기 한도를 넘었어요. 원본은 보존했어요.");
+  if (sourceRaw !== null && sourceRaw.length > MAX_SCENARIO_TONE_CHARS) throw new ScenarioStorageUserError("이전 문체가 크기 한도를 넘었어요. 원본은 보존했어요.");
   const sourceFingerprint = sourceRaw === null ? null : await scenarioSourceFingerprint(sourceRaw);
   if (canonical.sourceFingerprint !== undefined && canonical.sourceFingerprint === sourceFingerprint) {
     return { profiles: canonical.profiles, sourceRaw, sourceFingerprint };
@@ -27,7 +28,7 @@ export async function readCompatibleScenarioTones(record: ScenarioDeviceRecord, 
   for (const profile of incoming) {
     const existing = merged.get(profile.id);
     if (existing && JSON.stringify(existing) !== JSON.stringify(profile)) {
-      throw new Error("같은 이름의 문체가 두 저장본에서 달라요. 두 원본을 보존했으며 자동으로 덮어쓰지 않았어요.");
+      throw new ScenarioStorageUserError("같은 이름의 문체가 두 저장본에서 달라요. 두 원본을 보존했으며 자동으로 덮어쓰지 않았어요.");
     }
     merged.set(profile.id, profile);
   }
@@ -41,10 +42,10 @@ export async function serializeCompatibleScenarioTones(record: ScenarioDeviceRec
   if (source.sourceRaw !== null) await preserveScenarioSource(record, actorId, null,
     { namespace: SCENARIO_PROJECT_TONE_NAMESPACE, key: actorId, raw: source.sourceRaw });
   const raw = JSON.stringify({ schemaVersion: 1, profiles: scenarioCustomTonesSchema.parse(profiles), sourceFingerprint: source.sourceFingerprint });
-  if (raw.length > MAX_SCENARIO_TONE_CHARS) throw new Error("문체 저장 한도를 넘었어요. 두 원본은 보존했어요.");
+  if (raw.length > MAX_SCENARIO_TONE_CHARS) throw new ScenarioStorageUserError("문체 저장 한도를 넘었어요. 두 원본은 보존했어요.");
   assertScenarioCurrent(record.current);
   if (await record.database.kvGet(SCENARIO_PROJECT_TONE_NAMESPACE, actorId) !== source.sourceRaw) {
-    throw new Error("다른 화면에서 문체가 바뀌었어요. 다시 확인한 뒤 저장해 주세요.");
+    throw new ScenarioStorageUserError("다른 화면에서 문체가 바뀌었어요. 다시 확인한 뒤 저장해 주세요.");
   }
   assertScenarioCurrent(record.current);
   return raw;

@@ -333,7 +333,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 onClick={() => void runKakaoShare()}
                 className={CHANNEL_CLASS}
               >
-                <span className="grid size-9 place-items-center rounded-full bg-[#fee500] text-sm font-bold text-[#191919]">
+                <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-[#fee500] text-sm font-bold text-[#191919]">
                   {busy === "kakao" ? (
                     <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
                   ) : (
@@ -351,7 +351,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 onClick={() => void runAppShare(channel)}
                 className={CHANNEL_CLASS}
               >
-                <span className={cn(
+                <span aria-hidden="true" className={cn(
                   "grid size-9 place-items-center rounded-full text-sm font-bold text-on-scrim",
                   channel === "instagram"
                     ? "bg-gradient-to-br from-accent via-pigment-draw to-pigment-character"

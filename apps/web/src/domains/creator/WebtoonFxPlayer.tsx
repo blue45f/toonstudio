@@ -428,19 +428,19 @@ function FxControlBar({
   const moodLabel = fx.bgmUrl ? "내 음악" : (findBgmMood(fx.bgmMood)?.label ?? "효과음");
 
   return (
-    <div className="pointer-events-auto fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-2 shadow-xl backdrop-blur">
+    <div className="pointer-events-auto fixed bottom-[var(--site-float-base,1rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 py-2 shadow-xl backdrop-blur">
       <button
         type="button"
         onClick={toggleAutoPlay}
         aria-pressed={autoPlay}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
+          "inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
           autoPlay ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"
         )}
-        title={autoPlay ? "자동 재생 멈춤" : "자동 재생 — 효과와 함께 스스로 스크롤"}
+        title={autoPlay ? "자동 재생 멈춤" : hasSound ? "자동 재생 — 효과와 소리와 함께 스스로 스크롤" : "자동 재생 — 효과와 함께 스스로 스크롤"}
       >
         {autoPlay ? <Pause size={13} /> : <Play size={13} />}
-        자동 재생
+        {hasSound ? "자동 재생 (소리 포함)" : "자동 재생"}
       </button>
       {hasSound && (
         <>
@@ -450,7 +450,7 @@ function FxControlBar({
             onClick={() => (soundOn ? stopSound() : startSound())}
             aria-pressed={soundOn}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
               soundOn ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"
             )}
             title={soundOn ? "소리 끄기 (배경음악·컷 효과음)" : "소리 켜기 (배경음악·컷 효과음)"}

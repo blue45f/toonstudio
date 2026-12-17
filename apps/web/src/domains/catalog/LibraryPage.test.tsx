@@ -105,7 +105,9 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
     expect(screen.queryByTestId("library-device-mark")).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("menuitem", { name: "저장 위치" }));
+    const storageItem = screen.getByRole("menuitemcheckbox", { name: "저장 위치" });
+    expect(storageItem.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(storageItem);
     let diagram = screen.getByRole("figure", { name: "저장 위치" });
     expect(diagram.closest("header")).not.toBeNull();
     expect(within(diagram).getByText("로그인됨")).toBeTruthy();
@@ -148,6 +150,8 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(heading.closest("header")?.textContent ?? "").not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("library-device-mark").getAttribute("aria-label")).toBe("Signed out, your shelf and notes are saved in this browser.");
     fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
-    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
+    const items = [...screen.getAllByRole("menuitem"), ...screen.getAllByRole("menuitemcheckbox")];
+    expect(items.some((item) => item.getAttribute("role") === "menuitemcheckbox")).toBe(true);
+    for (const item of items) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

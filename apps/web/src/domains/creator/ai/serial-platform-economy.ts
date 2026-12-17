@@ -3,7 +3,10 @@
  *
  * https://www.ggumtoon.com/ (꿈툰 플랫폼: 지갑·출석체크·기다무·바이럴 공유·뷰어·정산·어드민)
  * REA 역공학 분석(`0n5493b7spg.s.js`, `0_qdehbuvn5r3.js`, `0rdx-ygp7ub4e.js`, `0gfmlm~a9-5g..js`,
- * `0zs~t~wjid82~.js`, `0uhdfyo3fw~s4.js`, `0695ucpa4z0id.js`) 결과를 ToonStudio 도메인 엔진으로 내재화한 모듈.
+ * `0zs~t~wjid82~.js`, `0uhdfyo3fw~s4.js`, `0695ucpa4z0id.js`)에서 본 규칙을 옮긴 로컬 계산 모듈.
+ *
+ * 결제·정산·번역 서버를 부르지 않는다. 지갑·출석·정산 값은 화면의 예시 계획을 위한 계산이고, 뷰어 영문 칸은
+ * 작가가 적은 영문만 보여 준다(REA 17회차 정정).
  */
 
 import type { SerialStudioSerialType, SerialStudioWorkType } from "./serial-studio-suite";
@@ -385,20 +388,13 @@ export interface SerialStudioViewerTextBox {
 }
 
 /**
- * 0gfmlm~a9-5g..js (`/api/translate-episode`) 뷰어 텍스트 패널 한→영 실시간 번역기
+ * 뷰어 영문 칸 정리: 작가가 적은 `text_en`만 다듬어 돌려준다. 번역하지 않으며, 영문이 없으면 빈 문자열이다
+ * (예전의 `[EN] 원문` 가짜 번역은 REA 17회차에 걷어냈다).
  */
-export function translateSerialStudioEpisodeTextBoxes(
+export function normalizeSerialStudioEpisodeEnglishText(
   textBoxes: readonly SerialStudioViewerTextBox[],
 ): readonly SerialStudioViewerTextBox[] {
-  return textBoxes.map((box) => {
-    if (box.text_en && box.text_en.trim()) return box;
-    const raw = box.text.trim();
-    if (!raw) return { ...box, text_en: "" };
-    return {
-      ...box,
-      text_en: `[EN] ${raw}`,
-    };
-  });
+  return textBoxes.map((box) => ({ ...box, text_en: box.text_en?.trim() ?? "" }));
 }
 
 /**

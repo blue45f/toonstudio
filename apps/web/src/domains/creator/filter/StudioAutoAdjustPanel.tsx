@@ -19,10 +19,10 @@ import { cn } from "@/shared/lib/utils";
 
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(100% 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
-const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
+const RANGE_CLASS = "w-24 accent-accent cursor-pointer pointer-coarse:h-11 disabled:cursor-not-allowed disabled:opacity-40";
 const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg pointer-coarse:min-h-11 pointer-coarse:px-3";
 
 export function StudioAutoAdjustPanel({
   value,
@@ -58,12 +58,13 @@ export function StudioAutoAdjustPanel({
       {/* 모드 프리셋 칩 — 모드+강도를 절대값으로 덮어쓴다(누적 아님). */}
       <div className="flex flex-wrap gap-1.5">
         {AUTO_ADJUST_PRESETS.map((preset) => {
-          const active = preset.id === "none" && isIdentity;
+          const active = preset.value.mode === value.mode && (preset.value.mode === "none" || value.strength > 0);
           return (
             <button
               key={preset.id}
               type="button"
               onClick={() => onApplyPreset(preset.value)}
+              aria-pressed={active}
               title={preset.tip}
               className={cn(CHIP_CLASS, active && "border-accent bg-raised text-fg")}
             >
@@ -83,6 +84,8 @@ export function StudioAutoAdjustPanel({
             max={AUTO_STRENGTH_RANGE.max}
             step={AUTO_STRENGTH_RANGE.step}
             value={value.strength}
+            disabled={value.mode === "none"}
+            aria-label="자동 보정 강도"
             onChange={(e) => onPatch({ strength: Number(e.target.value) })}
             className={RANGE_CLASS}
           />
@@ -91,7 +94,7 @@ export function StudioAutoAdjustPanel({
       </label>
 
       {/* 사용법 힌트 — 프리셋으로 모드를 고른 뒤 강도로 세기 조절. */}
-      <p className="text-xs leading-snug text-fg-3">프리셋을 누른 뒤 강도로 세기를 조절하세요.</p>
+      <p className="text-xs leading-snug text-fg-3">{value.mode === "none" ? "프리셋을 고르면 강도를 조절할 수 있어요." : "강도로 세기를 조절하세요. 0%면 원본과 같아요."}</p>
     </div>
   );
 }

@@ -30,7 +30,13 @@ export function EventCard({ event }: { event: MarketingEvent }) {
   const animated = !prefersReducedMotion;
 
   const status = resolveMarketingEventStatus(event);
-  const countdown = getEventCountdown(event.endsAt);
+  // 카운트다운은 상태에 맞는 기준일로 계산한다 — 종료 이벤트에 "기간 한정"이,
+  // 시작 전 이벤트에 마감 D-day가 붙지 않게 한다.
+  const countdown = status === "active"
+    ? getEventCountdown(event.endsAt)
+    : status === "upcoming"
+      ? getEventCountdown(event.startsAt)
+      : null;
   const periodStart = formatEventDate(event.startsAt, lang);
   const periodEnd = event.endsAt ? formatEventDate(event.endsAt, lang) : "";
 
@@ -40,7 +46,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-64px" }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="overflow-hidden rounded-[2rem] border border-line-strong bg-panel shadow-xl shadow-black/5"
+      className="overflow-hidden rounded-4xl border border-line-strong bg-panel shadow-xl shadow-black/5"
     >
       <motion.div
         initial="rest"
@@ -50,7 +56,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
       >
         <Link
           href={`/events/${event.slug}`}
-          className="block rounded-[2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+          className="block rounded-4xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
         >
           <div className="relative aspect-[16/9] overflow-hidden">
             <EventArtwork event={event} zoomOnHover />
@@ -71,21 +77,26 @@ export function EventCard({ event }: { event: MarketingEvent }) {
                 <span
                   className={cx(
                     "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold",
-                    countdown.urgent
+                    countdown.urgent && status === "active"
                       ? "bg-warn text-on-accent shadow-[0_0_20px_3px_var(--color-warning-soft)]"
                       : "border border-on-scrim/25 bg-scrim/80 text-on-scrim",
                   )}
                 >
-                  {countdown.isToday
-                    ? t("page.events.countdown.today")
-                    : t("page.events.countdown.days", { days: countdown.daysLeft })}
-                  {countdown.urgent && (
+                  {status === "upcoming"
+                    ? text({
+                      ko: countdown.isToday ? "오늘 시작" : `시작 D-${countdown.daysLeft}`,
+                      en: countdown.isToday ? "Starts today" : `Starts in ${countdown.daysLeft}d`,
+                    })
+                    : countdown.isToday
+                      ? t("page.events.countdown.today")
+                      : t("page.events.countdown.days", { days: countdown.daysLeft })}
+                  {countdown.urgent && status === "active" && (
                     <span className="sr-only">
                       {t("page.events.countdown.urgentLabel")}
                     </span>
                   )}
                 </span>
-              ) : (
+              ) : status === "ended" ? null : (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/80 px-3 py-1 text-xs font-semibold text-on-scrim">
                   <CalendarDays size={13} aria-hidden="true" />
                   {event.endsAt

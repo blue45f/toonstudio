@@ -1,5 +1,5 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
-import { CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
+import { ArrowLeft, CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -7,6 +7,7 @@ import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv"
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./editorial-remix/pacing/ChallengeSparkRemixBar";
+import { StudioPageIntro } from "./page-intro/StudioPageIntro";
 import {
   buildThreeCutStoryboardSeedPacket,
   deconstructFreshIdeasThesis,
@@ -42,8 +43,6 @@ import {
   type ChallengeSummary,
   type WorkSummary,
 } from "@/platform/creator-client";
-
-import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const URGENT_DDAY = 3;
 const ONGOING_CARD_LIMIT = 4;
@@ -390,13 +389,50 @@ export function CreateChallengesPage() {
 
   return (
     <Container size="wide" className="py-10">
+      <Link
+        href={SHOWCASE_HOME_PATH}
+        className="mb-5 inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 transition-colors hover:text-fg"
+      >
+        <ArrowLeft size={15} aria-hidden />
+        {bt("창작 갤러리", "Creator gallery")}
+      </Link>
 
-      <SceneHead scene="summit" title={bt("도전", "Challenges")} titleId="challenges-title" className="mb-6"
-        action={{ label: bt("도전", "Join"), to: "/studio" }}
-        more={[
-          { label: bt("갤러리", "Gallery"), icon: LayoutGrid, to: SHOWCASE_HOME_PATH },
-          ...(challenges.length > 0 ? [{ label: bt("일정 CSV", "Schedule CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv }] : []),
-        ]} moreLabel={bt("더보기", "More")} />
+      <header className="mb-6 rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-accent">
+              {bt("주간 창작 주제", "Weekly theme")}
+            </p>
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+              {bt("창작 챌린지", "Creator challenges")}
+            </h1>
+            <StudioPageIntro motif="cards" className="mt-1" />
+            <p className="mt-2 max-w-2xl text-pretty break-keep text-base leading-relaxed text-fg-2 sm:text-sm">
+              {bt(
+                "매주 새 주제로 함께 그리는 창작 이벤트예요. 선정·상금 없이 주제만 함께 그려요. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
+                "A weekly drawing event with a fresh theme — no judging or prizes, just drawing together. Pick a theme and join straight from the Studio.",
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {challenges.length > 0 ? (
+              <button
+                type="button"
+                data-testid="challenges-export-csv"
+                onClick={handleExportCsv}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+              >
+                <FileSpreadsheet size={14} aria-hidden />
+                {bt("챌린지 일정 CSV", "Schedule CSV")}
+              </button>
+            ) : null}
+            <Link href={SHOWCASE_HOME_PATH} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}>
+              <LayoutGrid size={14} aria-hidden />
+              {bt("갤러리에서 작품 보기", "Browse the gallery")}
+            </Link>
+          </div>
+        </div>
+      </header>
 
       <ShowcaseStepStrip label={bt("챌린지 참여 방법", "How to join a challenge")} steps={steps} className="mb-8" />
 
@@ -465,9 +501,14 @@ export function CreateChallengesPage() {
             </div>
           ) : (
             <>
+              {ongoing.length === 0 ? (
+                <p className="rounded-2xl border border-line bg-panel/50 p-5 text-sm text-fg-2 [word-break:keep-all]">
+                  {bt("지금 진행 중인 챌린지가 없어요. 아래 지난 챌린지를 둘러보세요.", "No challenge is running right now. Browse past challenges below.")}
+                </p>
+              ) : (
               <ShowcaseRail
                 label={bt("진행 중인 챌린지", "Ongoing challenges")}
-                items={ongoing.length > 0 ? ongoing : filteredChallenges.slice(0, ONGOING_CARD_LIMIT)}
+                items={ongoing}
                 itemKey={(challenge) => challenge.id}
                 itemClassName={CHALLENGE_RAIL_ITEM}
                 gridClassName={CHALLENGE_RAIL_GRID}
@@ -479,6 +520,7 @@ export function CreateChallengesPage() {
                   />
                 )}
               />
+              )}
 
               {selected ? (
                 <section className="mt-8" aria-labelledby="challenge-entries-title">

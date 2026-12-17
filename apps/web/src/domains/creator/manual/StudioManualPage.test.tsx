@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioManualPage } from "./StudioManualPage";
@@ -56,9 +56,6 @@ describe("StudioManualPage", () => {
 
   it("화면 바꾸기로 3D·AI 등 다른 작업 화면 지도를 연다", () => {
     renderManual("/studio/manual");
-    // 첫 화면은 도구 장면 타일이고, 화면 지도는 펼침 안에 있다.
-    const mapMore = screen.getByText("화면 지도").closest("details");
-    if (mapMore) mapMore.open = true;
     fireEvent.keyDown(screen.getByRole("button", { name: "화면 바꾸기" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "3D 캐릭터·배경 작업실" }));
     const map = screen.getByRole("region", { name: "3D 캐릭터·배경 작업실 위치 도식" });
@@ -95,6 +92,27 @@ describe("StudioManualPage", () => {
     expect(search).toHaveProperty("value", "OST");
     const hrefs = within(screen.getByRole("region", { name: "검색 결과" })).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain("/studio/manual/music-ost");
+  });
+
+  it("같은 주소에서 새 검색 링크를 열면 검색어와 분류를 다시 읽는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/manual?q=지우개"]}>
+        <Link to="/studio/manual?q=OST&cat=ai-tools">OST 검색 링크</Link>
+        <Routes>
+          <Route path="/studio/manual" element={<StudioManualPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const searchbox = screen.getByRole("searchbox", { name: "매뉴얼 검색어" });
+    expect(searchbox).toHaveProperty("value", "지우개");
+    fireEvent.change(searchbox, { target: { value: "브러시" } });
+    expect(searchbox).toHaveProperty("value", "브러시");
+    fireEvent.click(screen.getByRole("link", { name: "OST 검색 링크" }));
+    expect(screen.getByRole("searchbox", { name: "매뉴얼 검색어" })).toBe(searchbox);
+    expect(searchbox).toHaveProperty("value", "OST");
+    expect(screen.getByRole("combobox", { name: "매뉴얼 분류" })).toHaveProperty("value", "ai-tools");
+    expect(within(screen.getByRole("region", { name: "검색 결과" }))
+      .getAllByRole("link").some((link) => link.getAttribute("href") === "/studio/manual/music-ost")).toBe(true);
   });
 
   it("moves focus to search with the slash key", () => {

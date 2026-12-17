@@ -130,7 +130,7 @@ export interface StudioInspectorAsideHandlers {
    */
   applyBuiltInBrushPreset?: (preset: BrushPreset) => void;
   applyContentAwareFill: () => Promise<void>;
-  extractPixelSelectionToLayer: (mode: "copy" | "cut") => Promise<void>;
+  extractPixelSelectionToLayer: (mode: "copy" | "cut" | "background-copy") => Promise<void>;
   applyCropToSelectedImage: () => Promise<void>;
   applyDynamicsPreset: (id: StudioBrushDynamicsPresetId, settings: NormalizedStudioBrushDynamicsSettings) => void;
   applyMagicResizePreset: (preset: MagicResizePreset) => void;

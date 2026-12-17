@@ -214,7 +214,7 @@ export function UiUxDesignComparisonSection(
       data-testid="uiux-design-comparison-section"
       aria-labelledby={`${uid}-heading`}
       className={cn(
-        "rounded-[2rem] border border-line/80 bg-panel p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7",
+        "rounded-4xl border border-line/80 bg-panel p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7",
         className,
       )}
     >
@@ -288,7 +288,8 @@ export function UiUxDesignComparisonSection(
           className="mt-6 space-y-4"
         >
           {/* 데스크톱 접근성 비교표 */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 비교표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+          <div tabIndex={0} role="region" aria-label={copy.tablistAria} className="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table
               data-testid="uiux-six-axis-table"
               className="w-full min-w-[46rem] border-collapse text-left text-xs leading-5"

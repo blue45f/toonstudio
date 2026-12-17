@@ -5,13 +5,7 @@
   "paths": {
     "/src/*": ["./apps/web/src/*"]
   },
-  "ignoreDependencies": ["cloudflare", "opentype.js"],
-  "ignoreUnresolved": [
-    "^/offline-draw/cache\\.js$",
-    "^/scripts/studio-hybrid-topology-browser\\.ts$",
-    "^/scripts/studio-material-morphology-browser\\.ts$",
-    "^/scripts/studio-mediapipe-runtime-browser\\.mts$"
-  ],
+  "ignoreDependencies": ["opentype.js"],
   "rules": {
     "cycles": "warn"
   },

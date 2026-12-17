@@ -6,6 +6,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioWriterRoomCapture } from "../writer-room/studio-writer-room-capture-client";
 import { studioVirtualSpaceReviewHref } from "../virtual-space/studio-virtual-space-review-invitation";
+import { productionErrorMessage } from "./production-error-message";
 
 const subscribe = (notify: () => void) => { const listener = () => notify(); listeners.add(listener); return () => { listeners.delete(listener); }; };
 const labels: Record<StudioWriterRoomStage, readonly [string, string]> = { premise: ["기획 전제", "Premise"], synopsis: ["시놉시스", "Synopsis"],
@@ -75,7 +76,7 @@ function WriterRoomReader({ aggregate, submission, actor, authRevision }: {
       const href = studioVirtualSpaceReviewHref(data.subject);
       setState({ kind: "ready", data, href });
     }).catch((cause: unknown) => {
-      if (!controller.signal.aborted && getAuthUserId() === actor && getAuthSessionRevision() === authRevision) setState({ kind: "error", message: cause instanceof Error ? cause.message : "고정 대본을 확인하지 못했어요." });
+      if (!controller.signal.aborted && getAuthUserId() === actor && getAuthSessionRevision() === authRevision) setState({ kind: "error", message: productionErrorMessage(cause, "고정 대본을 확인하지 못했어요.") });
     });
     return () => controller.abort();
   }, [opened, actor, authRevision, binding, evidence, attempt]);

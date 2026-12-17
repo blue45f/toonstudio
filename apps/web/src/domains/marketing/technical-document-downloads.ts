@@ -57,7 +57,7 @@ function pickText(copy: { ko: string; en: string }, locale: TechnicalDocumentLoc
 /** 사업계획서 최종 제출본(2026-11-30 멘토 검토) 기준. 부가세 제외. */
 const BUSINESS_PLAN_FACTS = {
   ko: {
-    positioning: "포지셔닝: 클립스튜디오와 공존하며, 올인원으로 간다.",
+    positioning: "포지셔닝: 기존 작화 도구와 함께 쓰며, 제작팀 협업·승인 흐름을 맡는다.",
     pricing:
       "요금제(부가세 제외, 과금은 2027년 6월부터): 개인 9,900원/월(20GB), 팀 5석 29,000원/월(80GB), 팀 15석 79,000원/월(250GB), 제작사 990,000원/월(2년차).",
     product:
@@ -123,8 +123,8 @@ export function buildFeaturesOverviewDocument(
     },
     {
       id: "workflow",
-      eyebrow: locale === "ko" ? "제작 7단계" : "SEVEN PRODUCTION STAGES",
-      title: locale === "ko" ? "기획에서 연재 운영까지 일곱 단계" : "Seven stages from planning to release",
+      eyebrow: locale === "ko" ? "제작 5단계" : "FIVE PRODUCTION STAGES",
+      title: locale === "ko" ? "기획부터 출고·독자 발견까지 다섯 단계" : "Five stages from planning to reader discovery",
       lead:
         locale === "ko"
           ? "각 단계는 실제 작업공간 한 곳으로 이어지고, 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 된다."

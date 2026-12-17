@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resetStudioRebelleEnvironmentForTests, setStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { resetStudioStrokeFocusActivityForTests } from "../studio-stroke-focus-activity";
 import type { DrawEl } from "../studio-element-model";
@@ -15,6 +16,7 @@ import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-poin
 
 afterEach(() => {
   resetStudioStrokeFocusActivityForTests();
+  resetStudioRebelleEnvironmentForTests();
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -30,7 +32,8 @@ function drawPointer(pointerType: "mouse" | "pen"): PointerEvent {
   });
 }
 
-function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?: boolean; nullPosition?: boolean; rejectPage?: boolean } = {}) {
+function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?: boolean; nullPosition?: boolean; rejectPage?: boolean; brush?: string } = {}) {
+  const brush = options.brush ?? "pen";
   let bounds = { left: 4, top: 4 };
   let point = { x: 0, y: 0 };
   const getBoundingClientRect = vi.fn(() => bounds);
@@ -58,7 +61,7 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?
   const prior: DrawEl = { id: "prior", type: "draw", brush: "pen", mode: "pen", kind: "freehand",
     points: [1, 1, 2, 2], stroke: "#111111", strokeWidth: 4, opacity: 1 };
   const host = {
-    tool: "draw", drawMode: options.backdrop ? "eraser" : "pen", brush: "pen", drawShape: "line",
+    tool: "draw", drawMode: options.backdrop ? "eraser" : "pen", brush, drawShape: "line",
     livingInkFinalizingRef: { current: false }, hokusaiLiveFinalizingRef: { current: false },
     appSettingsRef: { current: defaultStudioAppSettings() },
     drawingPointerTransportRef: { current: { getSession: () => null, start: () => ({ started: true }) } },
@@ -77,7 +80,7 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?
     studioCrdtDocumentRef: { current: null },
     brushCursorRef: { current: cursor }, brushCursorDrawRafRef: { current: null }, strokeGuideRef: { current: null },
     drawingAssistDocument: { advanced: { rulers: [], activeSnapRulerId: null } }, selected: null,
-    activeCatalogBrush: { id: "pen", name: "Pen" }, brushOpacity: 1, color: "#111111", strokeWidth: 4,
+    activeCatalogBrush: { id: brush, name: brush === "pen" ? "Pen" : brush }, brushOpacity: 1, color: "#111111", strokeWidth: 4,
     stabilizer: 0, stabilizerMode: "standard", postCorrection: 0, preserveCorners: true,
     pressureCurve: 1, pressureMinSize: 0, useVelocityPressure: false, velocitySensitivity: 1,
     effScale: 1, canvasH: 500, vanishingPoints: [], shapeFill: false, brushDynamics: {},
@@ -123,6 +126,35 @@ describe("pointer admission host wiring", () => {
     api.onStageDown({ target: { name: () => "bg", getStage: () => stage }, evt: pointer });
     expect(capturePendingCatalogInput).toHaveBeenCalledWith(pointer, stage);
     expect(api.tryStageDownDraw).not.toHaveBeenCalled();
+  });
+  it("젖은 종이 레인 획은 포인터를 누른 순간의 패널 기울기·건조를 획에 고정한다", () => {
+    setStudioRebelleEnvironment({ tiltXDeg: 25, dryingMode: "dry" });
+    const fixture = drawFixture({ brush: "watercolor--curtis-bake" });
+    fixture.dispatch(drawPointer("pen"));
+    expect(fixture.setError).not.toHaveBeenCalled();
+    const stroke = fixture.drawingRef.current;
+    expect(stroke?.brush).toBe("watercolor--curtis-bake");
+    const environment = stroke?.wetPaperEnvironment;
+    expect(environment).toEqual({ tiltXDeg: 25, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry" });
+    // 저장소의 다른 값(빛·금속·적심 횟수)은 획에 들어가지 않는다.
+    expect(Object.keys(environment ?? {})).toEqual(["tiltXDeg", "tiltYDeg", "gravityStrength", "dryingMode"]);
+    expect(fixture.firstDab.mock.calls[0]?.[0]).toBe(stroke);
+    // 그은 뒤 패널을 바꿔도 이미 고정한 값은 바뀌지 않는다.
+    setStudioRebelleEnvironment({ tiltXDeg: -40, dryingMode: "rewet" });
+    expect(fixture.drawingRef.current?.wetPaperEnvironment).toEqual({ tiltXDeg: 25, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry" });
+  });
+  it("패널이 중립이면 젖은 종이 레인 획에도 환경 키를 쓰지 않는다", () => {
+    const fixture = drawFixture({ brush: "watercolor--curtis-bake" });
+    fixture.dispatch(drawPointer("pen"));
+    expect(fixture.drawingRef.current?.brush).toBe("watercolor--curtis-bake");
+    expect(fixture.drawingRef.current).not.toHaveProperty("wetPaperEnvironment");
+  });
+  it("굽지 않는 브러시는 패널이 기울어 있어도 환경 키를 쓰지 않는다", () => {
+    setStudioRebelleEnvironment({ tiltXDeg: 25, dryingMode: "dry" });
+    const fixture = drawFixture();
+    fixture.dispatch(drawPointer("pen"));
+    expect(fixture.drawingRef.current?.brush).toBe("pen");
+    expect(fixture.drawingRef.current).not.toHaveProperty("wetPaperEnvironment");
   });
   it("asks the host to settle the previous page before starting a new draw operation", () => {
     const fixture = drawFixture({ rejectPage: true });

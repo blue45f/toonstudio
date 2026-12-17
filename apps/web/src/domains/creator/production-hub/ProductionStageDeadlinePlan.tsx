@@ -14,6 +14,8 @@ import {
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+import { hubText } from "./production-hub-text";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const LazyStudioRoleAiRescuePanel = lazyRetry(
   () =>
@@ -54,12 +56,14 @@ const BUFFER_STYLES: Readonly<Record<StageDeadlineBufferLevel, string>> = {
   unplanned: "border-line bg-panel",
 };
 
-const DATE_LABEL = new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", weekday: "short" });
+const DATE_LABEL_OPTIONS: Intl.DateTimeFormatOptions = { month: "numeric", day: "numeric", weekday: "short" };
 
 function formatDate(value: string | null): string {
-  if (!value) return "미정";
+  if (!value) return hubText("미정");
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_LABEL.format(date) : "미정";
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat(getCurrentUiLocale(), DATE_LABEL_OPTIONS).format(date)
+    : hubText("미정");
 }
 
 function relativeDays(days: number | null): string {
@@ -91,7 +95,7 @@ export function ProductionStageDeadlinePlan({
   const scheduleHref = `/production/projects/${encodeURIComponent(aggregate.projectId)}/schedule`;
 
   return (
-    <section aria-label="게시 역산 일정" className={cn("mt-3 rounded-xl border p-3", BUFFER_STYLES[plan.bufferLevel])}>
+    <section aria-label={hubText("게시 역산 일정")} className={cn("mt-3 rounded-xl border p-3", BUFFER_STYLES[plan.bufferLevel])}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <CalendarClock className="size-3.5 text-fg-3" aria-hidden="true" />
@@ -157,7 +161,7 @@ export function ProductionStageDeadlinePlan({
       <details
         data-testid="studio-role-ai-rescue-disclosure"
         className="group/role-ai-rescue mt-3 rounded-xl border border-line bg-panel"
-        aria-label="7대 직군별 AI 특화 자동화 · 6대 작가 노가다 박멸 보정 스위트"
+        aria-label={hubText("7대 직군별 AI 특화 자동화 · 6대 작가 노가다 박멸 보정 스위트")}
         onToggle={(event) => setRoleAiPanelOpen(event.currentTarget.open)}
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">

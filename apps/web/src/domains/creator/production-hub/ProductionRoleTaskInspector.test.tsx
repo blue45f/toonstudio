@@ -46,7 +46,8 @@ describe("역할 작업 상세의 실제 협업 명령", () => {
     const execute = vi.fn(async () => { throw new Error("workflow-task-conflict"); });
     const { task } = show("ready", execute);
     fireEvent.change(screen.getByRole("combobox", { name: `${task.title} 주 담당자` }), { target: { value: "assignment-art" } });
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("workflow-task-conflict"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요. 다시 시도해 주세요."));
+    expect(screen.getByRole("alert").textContent).not.toContain("workflow-task-conflict");
     expect(execute).toHaveBeenCalledWith({ type: "upsert-task-batch", expectedTasks: [task], tasks: [{ ...task, assignmentIds: ["assignment-art"] }] }, expect.any(String));
   });
 

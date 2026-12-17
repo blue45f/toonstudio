@@ -11,10 +11,13 @@ import {
   Film,
   Link2,
   MonitorPlay,
+  Pause,
+  Play,
   Ratio,
   Subtitles,
 } from "lucide-react";
-import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useReducedMotion } from "motion/react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { BRAND_FILM_CLOSING_CLIP } from "./brand-clips";
@@ -122,7 +125,7 @@ const FULL_TOUR_KEY = defineBilingualText(
   "brandFilmPage",
   "fullProductTour",
   "9분 18초 전체 제품 투어",
-  "9-minute full product tour",
+  "9-minute 18-second full product tour",
 );
 const PRODUCTION_ICONS = [Clapperboard, Ratio, Subtitles] as const;
 const BRAND_FILM_POSTER = `${SITE_URL}/brand/toonstudio-film-poster.jpg`;
@@ -141,6 +144,23 @@ export function BrandFilmPage() {
   const copy = translateParallelBilingualCopy(t, "brandFilmPage", PAGE_COPY);
   const filmCopy = bi(HOME_COPY.ko, HOME_COPY.en);
   const filmController = useRef<CreatorBrandFilmController>(null);
+  const reducedMotion = useReducedMotion();
+  const [closingVideoPaused, setClosingVideoPaused] = useState(false);
+  const closingVideoRef = useRef<HTMLVideoElement | null>(null);
+  const isClosingVideoPaused = Boolean(reducedMotion) || closingVideoPaused;
+
+  useEffect(() => {
+    const video = closingVideoRef.current;
+    if (!video) return;
+    if (isClosingVideoPaused) {
+      video.pause();
+    } else {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        void playPromise.catch(() => undefined);
+      }
+    }
+  }, [isClosingVideoPaused]);
   const visibleSpecs = useMemo(
     () => filterBrandFilmEditionSpecs(editionFilter),
     [editionFilter],
@@ -284,7 +304,7 @@ export function BrandFilmPage() {
               className="mk-button min-h-11"
             >
               <Download size={15} aria-hidden="true" />
-              {bi("제작 사양 CSV", "Export specs CSV")}
+              {bi("제작 사양 CSV 받기", "Export specs CSV")}
             </button>
           </div>
         </div>
@@ -329,7 +349,8 @@ export function BrandFilmPage() {
         <section className="mk-closing brand-film-page__closing" aria-labelledby="brand-film-closing-title">
           <div className="brand-film-page__closing-media" aria-hidden="true">
             <video
-              autoPlay
+              ref={closingVideoRef}
+              autoPlay={!isClosingVideoPaused}
               muted
               loop
               playsInline
@@ -348,6 +369,17 @@ export function BrandFilmPage() {
               <Film size={13} aria-hidden="true" />
               {copy.backdropBadge}
             </span>
+            {!reducedMotion ? (
+              <button
+                type="button"
+                className="brand-film-page__clip-badge min-h-11"
+                aria-pressed={closingVideoPaused}
+                onClick={() => setClosingVideoPaused((prev) => !prev)}
+              >
+                {closingVideoPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+                <span>{closingVideoPaused ? bi("배경 영상 재생", "Play backdrop video") : bi("배경 영상 일시정지", "Pause backdrop video")}</span>
+              </button>
+            ) : null}
           </div>
           <div className="mk-actions">
             <Link href="/create" className="mk-button mk-button--primary min-h-11">

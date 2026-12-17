@@ -219,18 +219,45 @@ export function studioDeletePageRequest(input: {
   };
 }
 
-/** ⑫ 선택한 페이지 일괄 삭제 — `deletePagesBulk` 가 `commitPages` 를 지난다. */
+/** 페이지 내용 비우기 — 페이지는 남고 요소만 사라진다. `clearPageFor` 가 커밋을 지나 ⌘Z 가능. */
+export function studioClearPageRequest(input: {
+  readonly pageNumber: number;
+  readonly elementCount: number;
+}): StudioDestructiveActionRequest {
+  return {
+    id: "studio.page.clear",
+    title: `${input.pageNumber}페이지 내용 비우기`,
+    losses: [
+      {
+        label: `${input.pageNumber}페이지의 요소`,
+        count: input.elementCount,
+        note: "페이지는 남고 내용만 비워져요",
+      },
+    ],
+    reversibility: "undoable",
+    confirmLabel: "내용 비우기",
+  };
+}
+
+/**
+ * ⑫ 선택한 페이지 일괄 삭제 — `deletePagesBulk` 가 `commitPages` 를 지난다.
+ * 전부 선택하면 첫 페이지가 보존되므로(`pages.ts`), 그 경우 남는 페이지를 명시한다.
+ */
 export function studioDeletePagesBulkRequest(
   pageCount: number,
+  keptPageNumber?: number,
 ): StudioDestructiveActionRequest {
+  const keepsOne = typeof keptPageNumber === "number" && pageCount > 1;
   return {
     id: "studio.page.delete-bulk",
     title: "선택한 페이지 삭제",
     losses: [
       {
         label: "선택한 페이지",
-        count: pageCount,
-        note: "각 페이지의 요소가 함께 사라져요",
+        count: keepsOne ? pageCount - 1 : pageCount,
+        note: keepsOne
+          ? `각 페이지의 요소가 함께 사라져요. ${keptPageNumber}페이지는 문서에 남습니다`
+          : "각 페이지의 요소가 함께 사라져요",
       },
     ],
     reversibility: "undoable",

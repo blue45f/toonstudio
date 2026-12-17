@@ -23,9 +23,11 @@ export interface AboutAudienceItem {
 }
 
 const WORLD_STAGE_STEPS = [
-  { index: "01", domain: "character" as const, ko: "기획·콘티 설계", en: "Story & storyboard" },
-  { index: "02", domain: "draw" as const, ko: "2D 작화·3D 무대·소재", en: "2D drawing, 3D sets & assets" },
-  { index: "03", domain: "collab" as const, ko: "팀 검수·출고·독자 발견", en: "Team review, export & discovery" },
+  { index: "01", domain: "character" as const, ko: "기획·콘티", en: "Plan & board" },
+  { index: "02", domain: "3d" as const, ko: "3D·소재·리서치", en: "3D, materials & research" },
+  { index: "03", domain: "draw" as const, ko: "작화·채색·식자", en: "Art, color & lettering" },
+  { index: "04", domain: "collab" as const, ko: "검수·연재 협업", en: "Review & collaborate" },
+  { index: "05", domain: "market" as const, ko: "출고·독자 발견", en: "Ship & discovery" },
 ] as const;
 
 export function AboutCreationWorldBanner({ locale }: { readonly locale: "ko" | "en" }) {
@@ -65,8 +67,8 @@ export function AboutCreationWorldBanner({ locale }: { readonly locale: "ko" | "
             <p className="font-display text-xs font-bold text-fg-3">CONNECTED ATELIER</p>
             <p className="mt-1 text-base font-bold text-fg [word-break:keep-all] sm:text-lg">
               {locale === "en"
-                ? "One connected desk from script to reader discovery"
-                : "콘티부터 3D·소재·작화·출고·독자 발견까지 하나의 작업실"}
+                ? "One connected desk from planning and review to reader discovery"
+                : "기획·콘티부터 검수·연재 협업, 출고·독자 발견까지 하나의 작업실"}
             </p>
             <p className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
               {locale === "en"

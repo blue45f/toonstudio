@@ -11,7 +11,7 @@ import {
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import { ProductionCommandRevisionChangedError, type ProductionCommandExecutor } from "./production-command-execution";
 import { loadProductionCommandRecovery } from "./production-command-recovery";
@@ -144,7 +144,7 @@ function RoleEditorScope(props: ScopedProps) {
       <button type="button" disabled={!team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline" })} onClick={() => open("new")}><UserPlus className="size-4" aria-hidden="true" />{bt("공정 역할 추가", "Add production role")}</button></div>
     <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={loading || recovering} className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => void loadTeam()}><RefreshCw className="size-3.5" aria-hidden="true" />{bt("작품 팀 다시 확인", "Refresh work team")}</button>
       {loading ? <p role="status" className="text-sm">{bt("실제 작품 팀 계정을 확인하고 있어요.", "Checking actual work-team accounts.")}</p> : null}
-      {team ? <p className="inline-flex items-center gap-1 text-xs text-fg-2"><ShieldCheck className="size-3.5 text-good" aria-hidden="true" />{bt(`현재 작품 팀 활성 계정 ${team.members.filter((member) => member.status === "active").length}명`, `${team.members.filter((member) => member.status === "active").length} active work-team accounts`)}</p> : null}</div>
+      {team ? <p className="inline-flex items-center gap-1 text-xs text-fg-2"><ShieldCheck className="size-3.5 text-good" aria-hidden="true" />{formatI18nTemplate(bt("현재 작품 팀 활성 계정 {v0}명", "{v0} active work-team accounts"), { v0: team.members.filter((member) => member.status === "active").length })}</p> : null}</div>
     <RolePermissionMatrixVisual rows={matrixRows} />
     {rosterError ? <p role="alert" className="text-sm text-bad">{rosterError}</p> : null}
     {recovery || props.hasUnconfirmedCommand ? <div className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-3"><p role="status" className="text-sm">{bt("응답을 확인하지 못한 이전 저장이 있어요. 같은 세션의 원래 요청을 복구한 뒤 새 역할을 저장할 수 있어요.", "A previous save is unconfirmed. Reconcile its original request in this session before saving another role.")}</p>
@@ -158,9 +158,9 @@ function RoleEditorScope(props: ScopedProps) {
       const guardrail = evaluateRoleAssignmentPermissionGuardrails(assignment);
       return <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><div className="min-w-0"><p className="font-semibold">{name} · {roleTypeLabel(assignment.roleType, bt)}</p>
         <p className="mt-1 text-xs text-fg-2">{scopes.get(canonicalJson(assignment.scope)) ?? assignment.scope.id} · {assignmentStatusLabel(assignment.status, bt)} · {party?.accountUserId ? member ? bt("작품 팀 계정 연결", "Linked active account") : bt("연결 계정이 현재 작품 팀에 없음", "Linked account is outside this work team") : bt("계정 미연결", "No linked account")}</p>
-        <p className="mt-1 text-xs text-fg-3">{bt(`허용 레이어 그룹: ${guardrail.profile.allowedLayerGroups.join(", ")} · 설정집 권한: ${guardrail.profile.canonWriteAccess}`, `Allowed layers: ${guardrail.profile.allowedLayerGroups.join(", ")} · Canon access: ${guardrail.profile.canonWriteAccess}`)}</p>
+        <p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(bt("허용 레이어 그룹: {v0} · 설정집 권한: {v1}", "Allowed layers: {v0} · Canon access: {v1}"), { v0: guardrail.profile.allowedLayerGroups.join(", "), v1: String(guardrail.profile.canonWriteAccess) })}</p>
         {guardrail.warnings.length > 0 ? <p className="mt-1 text-xs font-semibold text-warn">{guardrail.warnings[0]}</p> : null}</div>
-        <button type="button" disabled={!party || !team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline", size: "sm" })} aria-label={bt(`${name} ${roleTypeLabel(assignment.roleType, bt)} 역할 편집`, `Edit ${name} ${roleTypeLabel(assignment.roleType, bt)} role`)} onClick={() => open(assignment.id)}>{bt("역할 편집", "Edit role")}</button></li>;
+        <button type="button" disabled={!party || !team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline", size: "sm" })} aria-label={formatI18nTemplate(bt("{v0} {v1} 역할 편집", "Edit {v0} {v1} role"), { v0: name, v1: String(roleTypeLabel(assignment.roleType, bt)) })} onClick={() => open(assignment.id)}>{bt("역할 편집", "Edit role")}</button></li>;
     })}</ul>
     {selected && formTeam && (selected === "new" || formOriginal) ? <RoleForm key={selected} {...props} original={formOriginal} team={team ?? formTeam} loadTeam={loadTeam} current={current} onClose={close} /> : null}
   </section>;
@@ -262,7 +262,7 @@ function RoleForm({ aggregate, canManage, execute, refresh, hasUnconfirmedComman
         <label className="block text-sm font-semibold">{bt("연결할 작품 팀 계정", "Work-team account")}<select className={FIELD} value={draft.memberId} disabled={fixedAccount} required={!original} onChange={(event) => chooseMember(event.target.value)}>
           <option value="">{bt(original ? "계정 미연결 · 기존 역할 중지·종료 가능" : "활성 작품 팀 계정 선택", original ? "Unlinked · existing role may be paused or ended" : "Choose an active work-team account")}</option>
           {!hasSelectedMember && draft.memberId ? <option value={draft.memberId}>{bt("기존 연결 계정 · 현재 작품 팀에 없음", "Existing linked account · outside current work team")}</option> : null}
-          {members.map((member) => <option key={member.userId} value={member.userId}>{member.name === member.userId ? bt(`이름 미등록 계정 ${member.userId.slice(-6)}`, `Unnamed account ${member.userId.slice(-6)}`) : member.name} · {projectAccessRoleLabel(member.role, bt)}</option>)}
+          {members.map((member) => <option key={member.userId} value={member.userId}>{member.name === member.userId ? formatI18nTemplate(bt("이름 미등록 계정 {v0}", "Unnamed account {v0}"), { v0: String(member.userId.slice(-6)) }) : member.name} · {projectAccessRoleLabel(member.role, bt)}</option>)}
         </select></label>
         <label className="block text-sm font-semibold">{bt("제작 참여자", "Production party")}<select className={FIELD} value={draft.partyId ?? ""} disabled={Boolean(original) || !draft.memberId} onChange={(event) => chooseParty(event.target.value)}>
           {!original ? <option value="">{bt("선택 계정으로 새 참여자 만들기", "Create a party for the selected account")}</option> : null}
@@ -290,10 +290,7 @@ function RoleForm({ aggregate, canManage, execute, refresh, hasUnconfirmedComman
             <div className="space-y-2 rounded-xl border border-accent/30 bg-accent-soft/20 p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold text-fg">
-                  {bt(
-                    `${roleTypeLabel(draft.roleType, bt)} 권장 권한·레이어 기준`,
-                    `${roleTypeLabel(draft.roleType, bt)} recommended permissions & layer policy`,
-                  )}
+                  {formatI18nTemplate(bt("{v0} 권장 권한·레이어 기준", "{v0} recommended permissions & layer policy"), { v0: String(roleTypeLabel(draft.roleType, bt)) })}
                 </p>
                 {recommendedScopeEntry ? (
                   <button
@@ -313,10 +310,7 @@ function RoleForm({ aggregate, canManage, execute, refresh, hasUnconfirmedComman
               </div>
               <p className="leading-5 text-fg-2">{roleProfile.summaryKo}</p>
               <p className="text-xs text-fg-3">
-                {bt(
-                  `권장 범위: ${roleProfile.recommendedScopeKind} · 권장 레이어 그룹: ${roleProfile.allowedLayerGroups.join(", ")} · 설정집 접근: ${roleProfile.canonWriteAccess}`,
-                  `Recommended scope: ${roleProfile.recommendedScopeKind} · Recommended layers: ${roleProfile.allowedLayerGroups.join(", ")} · Canon: ${roleProfile.canonWriteAccess}`,
-                )}
+                {formatI18nTemplate(bt("권장 범위: {v0} · 권장 레이어 그룹: {v1} · 설정집 접근: {v2}", "Recommended scope: {v0} · Recommended layers: {v1} · Canon: {v2}"), { v0: roleProfile.recommendedScopeKind, v1: roleProfile.allowedLayerGroups.join(", "), v2: String(roleProfile.canonWriteAccess) })}
               </p>
               {draftGuardrail && draftGuardrail.warnings.length > 0 ? (
                 <ul className="space-y-1 rounded-lg border border-warn/40 bg-warn/10 p-2 text-warn">
@@ -334,7 +328,7 @@ function RoleForm({ aggregate, canManage, execute, refresh, hasUnconfirmedComman
           <label className="block text-sm font-semibold">{bt("역할 상태", "Role status")}<select className={FIELD} value={draft.assignmentStatus} onChange={(event) => { const status = ROLE_STATUSES.find((entry) => entry === event.target.value); if (status) patch({ assignmentStatus: status }); }}>{ROLE_STATUSES.map((status) => <option key={status} value={status}>{assignmentStatusLabel(status, bt)}</option>)}</select></label></div>
         {party ? <p className="text-xs text-fg-2">{bt("참여자 상태는 같은 참여자의 다른 역할에도 적용돼요. 역할 하나만 멈추려면 역할 상태를 바꾸세요.", "Party status affects that party's other roles too. Change role status to pause just this assignment.")}</p> : null}
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.lead} onChange={(event) => patch({ lead: event.target.checked })} />{bt("이 담당 범위의 리드 역할", "Lead role for this scope")}</label>
-        <p className="text-xs leading-6 text-fg-2" data-production-role-capabilities="">{bt(`저장할 capabilities: ${draft.capabilities.join(", ") || "없음"}. 프리셋을 적용하면 이 목록을 직군 기본값으로 교체해요. 계약, 크레딧, 결정권은 유지하며 작품 접근·레이어 편집 권한은 서버의 별도 검사를 따라요.`, `Capabilities to save: ${draft.capabilities.join(", ") || "none"}. Applying a preset replaces this list with role defaults. Agreements, credits and decision authority are preserved; work access and layer editing remain subject to separate server checks.`)}</p>
+        <p className="text-xs leading-6 text-fg-2" data-production-role-capabilities="">{formatI18nTemplate(bt("저장할 capabilities: {v0}. 프리셋을 적용하면 이 목록을 직군 기본값으로 교체해요. 계약, 크레딧, 결정권은 유지하며 작품 접근·레이어 편집 권한은 서버의 별도 검사를 따라요.", "Capabilities to save: {v0}. Applying a preset replaces this list with role defaults. Agreements, credits and decision authority are preserved; work access and layer editing remain subject to separate server checks."), { v0: String((draft.capabilities.join(", ") || bt("없음", "none"))) })}</p>
       </fieldset>}
       <div className="flex flex-wrap gap-2"><button type="submit" disabled={!draft || busy || sealed || denied || hasUnconfirmedCommand || !canManage} className={buttonClass()}>{bt("공정 역할 저장", "Save production role")}</button>
         <button type="button" disabled={busy || !refresh} className={buttonClass({ variant: "outline" })} onClick={() => void check()}>{bt(sealed ? "원래 저장 상태 확인" : "최신 상태 확인", sealed ? "Reconcile original save" : "Refresh current state")}</button></div>

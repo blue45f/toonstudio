@@ -25,6 +25,7 @@ const service = {
   reanchor: vi.fn(),
   markRead: vi.fn(),
   markAllRead: vi.fn(),
+  setVisibility: vi.fn(),
 };
 const livePublisher = {
   publish: vi.fn(),
@@ -75,6 +76,8 @@ describe("StudioTeamCommentController", () => {
       anchor: { type: "element", pageId: "page-1", elementId: "panel-1" },
       body: "선을 조금 더 굵게 해 주세요.",
       mentions: [],
+      visibility: "internal",
+      target: null,
     });
     expect(createPipe.transform(
       {
@@ -113,6 +116,8 @@ describe("StudioTeamCommentController", () => {
       anchor: { type: "page", pageId: "page-1" },
       body: "본문",
       mentions: [],
+      visibility: "internal",
+      target: null,
     });
     expect(replyPipe.transform(
       { body: "  구버전 답글  " },
@@ -136,6 +141,8 @@ describe("StudioTeamCommentController", () => {
         { userId: "user-2", name: "민호" },
         { userId: null, name: "외부 검수자" },
       ],
+      visibility: "internal",
+      target: null,
     });
     expect(replyPipe.transform(
       { body: "답글", mentions: [{ userId: "user-3", name: "지우" }] },

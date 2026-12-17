@@ -27,7 +27,7 @@ import {
   parseMemberRoleFilterParam,
   type MemberRoleFilter,
 } from "./team-workspace-csv";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   createStudioSpatialInviteFragment,
   type StudioSpatialInviteContext,
@@ -101,8 +101,8 @@ function TierEnforcementNote({ tier }: { tier: WorkspaceRoleTier }) {
   const bt = useBilingual("TeamWorkspacePage");
   return <p className="mt-2 text-xs leading-6 text-fg-3">
     {tier.workspaceEnforced
-      ? bt(`${tier.label.ko} 역할은 워크스페이스 서버에서 적용돼요.`, `The selected role (${tier.label.en}) is enforced by the workspace server.`)
-      : bt(`${tier.label.ko} 역할은 워크스페이스 서버에 '${ROLE_LABELS[tier.serverRole].ko}' 역할로 등록돼요. 워크스페이스에서는 서버가 세부 역할을 구분하지 않아요. 작품 권한도 함께 초대하면 세부 역할이 작품마다 서버에서 적용돼요.`, `The selected role (${tier.label.en}) registers as “${ROLE_LABELS[tier.serverRole].en}” on the workspace server (not server-enforced at the workspace level). Inviting with project permissions enforces the granular role per project on the server.`)}
+      ? formatI18nTemplate(bt("{v0} 역할은 워크스페이스 서버에서 적용돼요.", "The selected role ({v0}) is enforced by the workspace server."), { v0: bt(tier.label.ko, tier.label.en) })
+      : formatI18nTemplate(bt("{v0} 역할은 워크스페이스 서버에 '{v1}' 역할로 등록돼요. 워크스페이스에서는 서버가 세부 역할을 구분하지 않아요. 작품 권한도 함께 초대하면 세부 역할이 작품마다 서버에서 적용돼요.", "The selected role ({v0}) registers as “{v1}” on the workspace server (not server-enforced at the workspace level). Inviting with project permissions enforces the granular role per project on the server."), { v0: bt(tier.label.ko, tier.label.en), v1: bt(ROLE_LABELS[tier.serverRole].ko, ROLE_LABELS[tier.serverRole].en) })}
   </p>;
 }
 const fieldClass = "min-h-11 rounded-lg border border-line bg-canvas px-3 text-fg";
@@ -152,7 +152,7 @@ function UsageCard({ usage }: { usage: WorkspaceUsageResponse }) {
     <div><dt>{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd>{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
   </dl><p className="mt-4 text-sm text-fg-2">{usage.operationMode === "free" ? bt("지금은 무료로 운영 중이에요.", "Currently on the free plan.") : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")} {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
   <p className="mt-2 text-sm text-fg-2">{bt("원고 저장량과 서버 변환량 측정은 준비 중이에요. 측정하지 않은 사용량을 0으로 표시하지 않아요. 외부 유료 AI는 제공하지 않아요.", "Manuscript storage metering and server conversion tracking are coming soon. Unmetered usage is not shown as zero. External paid AI is not offered.")}</p>
-  <p className="mt-2 text-xs text-fg-3">{bt(`정책 ${usage.policy.version} · 기준판 ${usage.policyRevision} · 기존 작품 권한은 그대로예요.`, `Policy ${usage.policy.version} · edition ${usage.policyRevision} · existing project permissions are kept.`)}</p></Card>;
+  <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("정책 {v0} · 기준판 {v1} · 기존 작품 권한은 그대로예요.", "Policy {v0} · edition {v1} · existing project permissions are kept."), { v0: usage.policy.version, v1: usage.policyRevision })}</p></Card>;
 }
 function SignedOutTeamIntro() {
   const bt = useBilingual("TeamWorkspacePage");
@@ -186,7 +186,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const memberRoleFilter = parseMemberRoleFilterParam(searchParams.get("memberRole"));
-  const [copiedTeamUrl, setCopiedTeamUrl] = useState(false);
+  const [copiedTeamUrl, setCopiedTeamUrl] = useState<"idle" | "copied" | "failed">("idle");
   const onboardingId = searchParams.get("onboard") ?? "";
   const [onboarding] = useState<CollaborationOnboardingCandidate | null>(() => {
     const state = location.state as { collaborationOnboarding?: unknown } | null;
@@ -219,7 +219,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const [refresh, setRefresh] = useState(0);
 
   const selectMemberRoleFilter = (nextRole: MemberRoleFilter) => {
-    setCopiedTeamUrl(false);
+    setCopiedTeamUrl("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -235,7 +235,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     const query = searchParams.toString();
     const url = `${window.location.origin}${location.pathname}${query ? `?${query}` : ""}`;
     const ok = await copyText(url);
-    setCopiedTeamUrl(ok);
+    setCopiedTeamUrl(ok ? "copied" : "failed");
   };
 
   const handleExportTeamCsv = () => {
@@ -313,7 +313,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       role: onboardingProjectRole,
     });
     setOnboardingProjectInvited(true);
-    setNotice(bt(`${onboarding.name} 님에게 ${onboardingProject.title} 작품 권한 초대를 보냈어요.`, `Sent a project-permission invite for ${onboardingProject.title} to ${onboarding.name}.`));
+    setNotice(formatI18nTemplate(bt("{v0} 님에게 {v1} 작품 권한 초대를 보냈어요.", "Sent a project-permission invite for {v1} to {v0}."), { v0: onboarding.name, v1: onboardingProject.title }));
   }
   const onboardingRouteState = onboarding ? { collaborationOnboarding: onboarding } : undefined;
   return <div data-creator-workflow="team" data-route-ready="team-workspace" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
@@ -325,7 +325,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         {userId ? <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyTeamUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedTeamUrl ? bt("팀 관리 링크 복사됨", "Copied link") : bt("팀 관리 링크 복사", "Copy team link")}
+            {copiedTeamUrl === "copied" ? bt("팀 관리 링크 복사됨", "Copied link") : copiedTeamUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("팀 관리 링크 복사", "Copy team link")}
           </button>
           <button type="button" onClick={handleExportTeamCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />
@@ -341,13 +341,13 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {invitationLink && <Card title={bt("초대 링크가 준비됐어요", "Invite link ready")}><p className="mb-2 text-sm">{bt("이메일은 보내지 않았어요. 받을 사람에게 직접 전해 주세요. 인증된 수신자만 수락할 수 있어요.", "No email was sent. Share this directly with the recipient. Only a verified recipient can accept.")}</p>
       <input aria-label={bt("새 초대 링크", "New invite link")} readOnly value={invitationLink} className={`${fieldClass} w-full`} onFocus={(event) => event.currentTarget.select()} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { void navigator.clipboard.writeText(invitationLink).then(() => setNotice(bt("초대 링크를 복사했어요.", "Invite link copied."))).catch(() => setError(bt("복사 권한이 없어요. 링크를 선택해 직접 복사해 주세요.", "No clipboard permission. Select the link and copy it manually."))); }}>{bt("초대 링크 복사", "Copy invite link")}</button>
+        <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { void copyText(invitationLink).then((ok) => { if (ok) setNotice(bt("초대 링크를 복사했어요.", "Invite link copied.")); else setError(bt("링크를 복사하지 못했어요. 링크를 선택해 직접 복사해 주세요.", "Could not copy the link. Select it and copy it manually.")); }); }}>{bt("초대 링크 복사", "Copy invite link")}</button>
         <button type="button" className="inline-flex min-h-11 items-center px-2 underline" onClick={() => setInvitationLink("")}>{bt("링크 숨기기", "Hide link")}</button>
       </div></Card>}
     {loading && <p role="status">{bt("워크스페이스를 불러오는 중이에요.", "Loading the workspace…")}</p>}
-    {onboarding && !workspaceId && <Card title={bt(`${onboarding.name} 님 합류 설정`, `${onboarding.name} — join setup`)}>
+    {onboarding && !workspaceId && <Card title={formatI18nTemplate(bt("{v0} 님 합류 설정", "{v0} — join setup"), { v0: onboarding.name })}>
       <p className="text-sm leading-7 text-fg-2">{bt("합류를 확정한 지원자예요. 아래에서 들어갈 팀을 고르거나 새 워크스페이스를 만든 뒤, 팀 초대와 작품 권한을 이 화면에서 함께 설정하세요.", "This applicant confirmed joining. Pick a team below or create a workspace, then set team invites and project permissions on this screen.")}</p>
-      <p className="mt-2 text-xs text-fg-3">{bt(`지원서 ${onboarding.applicationId} · 계정 ${onboarding.userId}`, `Application ${onboarding.applicationId} · account ${onboarding.userId}`)}</p>
+      <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(bt("지원서 {v0} · 계정 {v1}", "Application {v0} · account {v1}"), { v0: onboarding.applicationId, v1: onboarding.userId })}</p>
     </Card>}
     {!workspaceId && loading && items.length === 0 && userId && <TeamPeopleOverviewSkeleton />}
     {!workspaceId && !loading && items.length > 0 && <TeamPeopleOverviewStrip items={items} />}
@@ -355,7 +355,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       {loading && items.length === 0 && <><WorkspaceListSkeletonCard /><WorkspaceListSkeletonCard /></>}
       {items.map((item) => <Link key={item.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-line p-4 hover:bg-raised" to={`/team/people/${item.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`} state={onboardingRouteState}>
         <ProductionAvatar name={item.name} size="lg" />
-        <span className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="mt-1 block text-sm">{bt(ROLE_LABELS[item.role].ko, ROLE_LABELS[item.role].en)} · {bt(`접근 가능한 작품 ${item.projectCount}개 · 구성원 ${item.memberCount}명`, `${item.projectCount} accessible projects · ${item.memberCount} members`)}</span></span></Link>)}
+        <span className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="mt-1 block text-sm">{bt(ROLE_LABELS[item.role].ko, ROLE_LABELS[item.role].en)} · {formatI18nTemplate(bt("접근 가능한 작품 {v0}개 · 구성원 {v1}명", "{v0} accessible projects · {v1} member(s)"), { v0: item.projectCount, v1: item.memberCount })}</span></span></Link>)}
       {!loading && items.length === 0 && <div data-testid="team-people-empty" className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <div className="min-w-0">
           <p>{bt("아직 참여한 팀이 없어요. 새 팀을 만들거나 초대를 수락해 주세요.", "No teams yet. Create one or accept an invite.")}</p>
@@ -375,9 +375,9 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {loading && workspaceId && !detail && <WorkspaceDetailSkeleton />}
     {detail && <><Card title={detail.workspace.name}><p className="text-sm text-fg-2">{bt("현재 역할:", "Current role:")} {bt(ROLE_LABELS[detail.workspace.role].ko, ROLE_LABELS[detail.workspace.role].en)}</p>
       <ul aria-label={bt("팀 요약", "Team summary")} className="mt-3 flex flex-wrap gap-2 text-sm">
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{bt(`구성원 ${detail.workspace.memberCount}명`, `${detail.workspace.memberCount} members`)}</li>
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{bt(`대기 초대 ${detail.workspace.pendingInvites}건`, `${detail.workspace.pendingInvites} pending invites`)}</li>
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{bt(`연결 작품 ${detail.workspace.projectCount}개`, `${detail.workspace.projectCount} linked projects`)}</li>
+        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("구성원 {v0}명", "{v0} member(s)"), { v0: detail.workspace.memberCount })}</li>
+        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("대기 초대 {v0}건", "{v0} pending invites"), { v0: String(detail.workspace.pendingInvites) })}</li>
+        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("연결 작품 {v0}개", "{v0} linked projects"), { v0: detail.workspace.projectCount })}</li>
       </ul>
       <nav aria-label={bt("사람·권한 바로가기", "People & access shortcuts")} className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {detail.workspace.role !== "guest" && <a className="inline-flex min-h-11 items-center underline" href="#team-people-members">{bt("구성원 보기", "View members")}</a>}
@@ -387,7 +387,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       {manager && <form className="mt-4 flex flex-wrap gap-3" onSubmit={(event) => { event.preventDefault(); void run(() => command({ type: "rename", name })); }}>
         <label className="flex flex-col gap-2">{bt("팀 이름", "Team name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
         <button type="submit" disabled={busy || !name.trim()} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-end`}>{bt("이름 저장", "Save name")}</button></form>}</Card>
-    {manager && onboarding && <Card title={bt(`${onboarding.name} 님 프로젝트 합류`, `${onboarding.name} — project join`)}>
+    {manager && onboarding && <Card title={formatI18nTemplate(bt("{v0} 님 프로젝트 합류", "{v0} — project join"), { v0: onboarding.name })}>
       <p className="text-sm leading-7 text-fg-2">{bt("채용한 사람을 팀에 넣고, 작품 권한을 주고, 첫 작업을 맡기는 순서예요. 권한은 하나씩 따로 적용되고, 이 화면에서 차례대로 끝낼 수 있어요.", "Carry hiring results into team membership, project access, and a first task. Each permission applies separately and can be completed in order on this screen.")}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 이메일", "Invite email")}<input type="email" className={fieldClass} value={email} maxLength={320} placeholder={bt("지원자 이메일", "Applicant email")} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -434,10 +434,10 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       <ul className="space-y-3">{visibleMembers.map((member) => <li key={member.userId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
       <ProductionAvatar name={member.displayName} imageUrl={member.userId === userId ? selfImageUrl : null} /><strong className="mr-auto">{member.displayName}</strong><span>{bt(ROLE_LABELS[member.role].ko, ROLE_LABELS[member.role].en)}</span>
       {manager && member.role !== "owner" && (detail.workspace.role === "owner" || member.role !== "admin") && <>
-        <select aria-label={bt(`${member.displayName} 역할`, `${member.displayName} — role`)} disabled={busy} value={member.role} className={fieldClass} onChange={(event) => { const role = roleValue(event.target.value); void run(() => command({ type: "change-member-role", userId: member.userId, role })); }}>
+        <select aria-label={formatI18nTemplate(bt("{v0} 역할", "{v0} — role"), { v0: member.displayName })} disabled={busy} value={member.role} className={fieldClass} onChange={(event) => { const role = roleValue(event.target.value); void run(() => command({ type: "change-member-role", userId: member.userId, role })); }}>
           {detail.workspace.role === "owner" && <option value="admin">{bt(ROLE_LABELS.admin.ko, ROLE_LABELS.admin.en)}</option>}<option value="member">{bt(ROLE_LABELS.member.ko, ROLE_LABELS.member.en)}</option><option value="guest">{bt(ROLE_LABELS.guest.ko, ROLE_LABELS.guest.en)}</option></select>
         <button type="button" disabled={busy} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} onClick={() => { if (window.confirm(bt("팀에서 제외할까요? 따로 준 작품 권한은 작품 설정에서 관리해 주세요.", "Removes them from the team. Project permissions granted separately are managed in project settings."))) void run(() => command({ type: "remove-member", userId: member.userId })); }}>{bt("팀에서 제외", "Remove from team")}</button>
-        {detail.workspace.role === "owner" && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(bt(`${member.displayName}에게 팀 소유권을 이전할까요? 작품 소유권은 바뀌지 않아요.`, `Transfer team ownership to ${member.displayName}? Project ownership stays unchanged.`))) void run(() => command({ type: "transfer-owner", userId: member.userId })); }}>{bt("소유권 이전", "Transfer ownership")}</button>}
+        {detail.workspace.role === "owner" && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0}에게 팀 소유권을 이전할까요? 작품 소유권은 바뀌지 않아요.", "Transfer team ownership to {v0}? Project ownership stays unchanged."), { v0: member.displayName }))) void run(() => command({ type: "transfer-owner", userId: member.userId })); }}>{bt("소유권 이전", "Transfer ownership")}</button>}
       </>}</li>)}</ul>
       {visibleMembers.length === 0 && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">{bt("선택한 역할에 해당하는 구성원이 없어요.", "No members match the selected role.")}</p>}
       <p className="mt-3 text-xs text-fg-3">{bt("여기 보이는 역할은 워크스페이스 서버가 적용하는 네 단계로, 소유자, 관리자, 구성원, 게스트가 있어요. 편집자, 검수자, 뷰어 같은 세부 역할은 워크스페이스 서버에 없어서 작품별 권한에서 서버가 적용해요.", "Shown roles are the four tiers the workspace server enforces (owner, admin, member, guest). Granular roles (editor, reviewer, viewer) aren't in the workspace server contract — they're enforced per project.")}</p></Card>}
@@ -447,7 +447,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold ${invitePreset.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
       <p className="mt-2 text-xs text-fg-2">{bt("허용:", "Allowed:")} {invitePreset.allowedActions.join(" · ")}</p>
       <p className="mt-1 text-xs text-fg-3">{bt("차단·별도 승인:", "Blocked / needs approval:")} {invitePreset.blockedActions.join(" · ")}</p>
-      <p className="mt-1 text-xs text-fg-2">{bt(`공정 범위: ${PRESET_PROCESS_SCOPE[invitePreset.id].ko}`, `Process scope: ${PRESET_PROCESS_SCOPE[invitePreset.id].en}`)} {bt("· 미리보기 전용, 서버 적용 없음", "· not server-enforced (preset preview)")}</p>
+      <p className="mt-1 text-xs text-fg-2">{formatI18nTemplate(bt("공정 범위: {v0}", "Process scope: {v0}"), { v0: bt(PRESET_PROCESS_SCOPE[invitePreset.id].ko, PRESET_PROCESS_SCOPE[invitePreset.id].en) })} {bt("· 미리보기 전용, 서버 적용 없음", "· not server-enforced (preset preview)")}</p>
       <p className="mt-1 text-xs text-fg-3">{bt("프리셋의 프로젝트 역할과 공정 범위는 미리보기라서 이 화면에서는 서버가 적용하지 않아요. 이 초대는 워크스페이스 역할만 적용하고, 작품별 권한을 자동으로 넓히지 않아요.", "Preset project roles and process scopes are previews and aren't enforced by the server on this screen. This invite only applies the workspace role — it doesn't widen per-project permissions.")}</p>
     </div><form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void run(async () => {
         await command({ type: "invite", email, role: inviteTier.serverRole });
@@ -481,8 +481,8 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       </select></label>}
       <button type="submit" disabled={busy || !email.trim() || (inviteEntryKind === "project-space" && !inviteProjectId)} className={buttonClass({ className: "min-h-11" })}>{bt("초대 링크 만들기", "Create invite link")}</button></form>
       <p className="mt-3 text-sm text-fg-2">{bt("초대 링크는 7일 동안 쓸 수 있고, 대기 중인 초대도 구성원 한도에 들어가요. 같은 이메일로 다시 발급하면 이전 링크는 쓸 수 없어요. 이메일은 자동으로 보내지 않아요. 입장 안내는 도착할 곳만 알려 주고 프로젝트 권한을 새로 주지 않아요.", "Valid for 7 days; pending invites count toward the member limit. Re-issuing for the same email invalidates the old link. No email is auto-sent. The landing guide only sets the destination — it doesn't grant project permissions.")}</p>
-      <ul className="mt-4 space-y-2">{detail.invites.map((invitation) => <li key={invitation.id} className="flex flex-wrap items-center gap-3"><ProductionAvatar name={invitation.email} size="sm" /><span>{invitation.email} · {bt(ROLE_LABELS[invitation.role].ko, ROLE_LABELS[invitation.role].en)} · {bt("만료", "Expires")} {new Date(invitation.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"))}</span>
-        <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { void run(() => command({ type: "revoke-invite", invitationId: invitation.id })); }}>{bt("초대 취소", "Cancel invite")}</button></li>)}</ul>
+      <ul className="mt-4 space-y-2">{detail.invites.map((invitation) => <li key={invitation.id} className="flex flex-wrap items-center gap-3"><ProductionAvatar name={invitation.email} size="sm" /><span>{invitation.email} · {bt(ROLE_LABELS[invitation.role].ko, ROLE_LABELS[invitation.role].en)} · {bt("만료", "Expires")} {new Date(invitation.expiresAt).toLocaleDateString(getCurrentUiLocale())}</span>
+        <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0} 님의 초대를 취소할까요? 발급된 링크는 쓸 수 없게 돼요. 다시 초대하면 새 링크가 발급돼요.", "Cancel the invite for {v0}? The issued link will stop working. Re-inviting creates a new link."), { v0: invitation.email }))) void run(() => command({ type: "revoke-invite", invitationId: invitation.id })); }}>{bt("초대 취소", "Cancel invite")}</button></li>)}</ul>
       {detail.invites.length === 0 && <p data-testid="team-invites-empty" className="mt-4 text-sm text-fg-2">{bt("아직 대기 중인 초대가 없어요. 위에서 초대 링크를 만들면 여기에 표시돼요.", "No pending invites yet. Invites you create above will appear here.")}</p>}
       <p className="mt-4 border-t border-line pt-3 text-sm leading-6 text-fg-2">{bt("초대 링크를 열면 합류 시트로 이동해요. 링크를 받은 사람은 합류 시트에서 초대 코드를 확인하고 수락해요. 코드만 받은 사람은 같은 화면에서 직접 입력하면 돼요.", "Invite links open the join sheet, where recipients review the code and accept. Anyone with only a code can enter it on the same sheet.")} <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/team/people/join">{bt("합류 시트 열기", "Open the join sheet")}</Link></p></Card>}
     <Card title={bt("연결한 제작 프로젝트", "Linked projects")}><p className="mb-3 text-sm text-fg-2">{bt("팀을 연결해도 작품 열람 권한이 자동으로 생기지 않아요. 작품별 기존 구성원과 비공개 원고 권한은 그대로예요.", "Linking a team doesn't auto-grant project view permissions. Existing per-project members and private manuscript permissions are kept.")}</p>

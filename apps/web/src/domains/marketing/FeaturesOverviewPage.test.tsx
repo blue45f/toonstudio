@@ -127,14 +127,14 @@ describe("FeaturesOverviewPage", () => {
     expect(cta.getAttribute("href")).toBe("/sitemap");
   });
 
-  it("제작 7단계를 영역 지도와 같은 원본으로 보여 주고 각 단계 작업공간으로 이어진다", () => {
+  it("제작 5단계를 영역 지도와 같은 원본으로 보여 주고 각 단계 작업공간으로 이어진다", () => {
     const { container } = renderPage();
     expect(
-      screen.getByRole("heading", { name: "기획에서 연재 운영까지 일곱 단계" }),
+      screen.getByRole("heading", { name: "기획부터 출고·독자 발견까지 다섯 단계" }),
     ).toBeTruthy();
-    expect(WORKFLOW_STAGES).toHaveLength(7);
-    const toolbar = screen.getByRole("toolbar", { name: "기획에서 연재 운영까지 일곱 단계" });
-    expect(within(toolbar).getAllByRole("button")).toHaveLength(7);
+    expect(WORKFLOW_STAGES).toHaveLength(5);
+    const toolbar = screen.getByRole("toolbar", { name: "기획부터 출고·독자 발견까지 다섯 단계" });
+    expect(within(toolbar).getAllByRole("button")).toHaveLength(5);
     for (const stage of WORKFLOW_STAGES) {
       const tab = within(toolbar).getByRole("button", { name: stage.ko.tab });
       fireEvent.click(tab);
@@ -153,8 +153,8 @@ describe("FeaturesOverviewPage", () => {
         expect((card as HTMLElement).textContent).toContain(output);
       }
     }
-    const last = within(toolbar).getByRole("button", { name: "연재 관리" });
-    const first = within(toolbar).getByRole("button", { name: "기획" });
+    const last = within(toolbar).getByRole("button", { name: "출고·독자 발견" });
+    const first = within(toolbar).getByRole("button", { name: "기획·콘티" });
     fireEvent.keyDown(last, { key: "ArrowRight" });
     expect(document.activeElement).toBe(first);
     expect(first.getAttribute("aria-pressed")).toBe("true");

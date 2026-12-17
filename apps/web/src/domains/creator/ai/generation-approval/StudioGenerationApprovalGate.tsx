@@ -1,4 +1,5 @@
 import { Check, LoaderCircle, Play, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import {
   decideGenerationApproval,
@@ -14,6 +15,53 @@ import { cn } from "@/shared/lib/utils";
 
 function formatNumber(value: number): string {
   return value.toLocaleString("ko-KR");
+}
+
+/**
+ * 컷 내용 입력 — 입력 중에는 로컬 draft를 유지해 띄어쓰기와 전체 삭제가
+ * 가능하고, 확정(blur/Enter) 시점에만 trim된 값을 계획에 반영한다.
+ * 빈 값으로 확정하면 이전 값으로 되돌린다.
+ */
+function CutSummaryInput({
+  value,
+  label,
+  dimmed,
+  onCommit,
+}: {
+  readonly value: string;
+  readonly label: string;
+  readonly dimmed: boolean;
+  readonly onCommit: (summary: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (trimmed.length === 0) {
+      setDraft(value);
+      return;
+    }
+    if (trimmed !== value) onCommit(trimmed);
+    setDraft(trimmed);
+  };
+  return (
+    <input
+      type="text"
+      value={draft}
+      aria-label={label}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+      className={cn(
+        "min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-base sm:text-sm text-fg",
+        dimmed && "opacity-50 line-through",
+      )}
+    />
+  );
 }
 
 /**
@@ -173,24 +221,19 @@ export function StudioGenerationApprovalGate({
               {index + 1}컷
             </span>
             {editable ? (
-              <input
-                type="text"
+              <CutSummaryInput
                 value={item.summary}
-                aria-label={`${index + 1}컷 내용`}
-                onChange={(event) => {
-                  if (event.target.value.trim().length === 0) return;
+                label={`${index + 1}컷 내용`}
+                dimmed={!item.included}
+                onCommit={(summary) =>
                   onChange(
                     transitionGenerationCutPlan(plan, {
                       type: "edit-cut",
                       cutId: item.id,
-                      summary: event.target.value,
+                      summary,
                     }),
-                  );
-                }}
-                className={cn(
-                  "min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-3 text-sm text-fg",
-                  !item.included && "opacity-50 line-through",
-                )}
+                  )
+                }
               />
             ) : (
               <span

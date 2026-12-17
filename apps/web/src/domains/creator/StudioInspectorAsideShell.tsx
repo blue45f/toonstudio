@@ -695,14 +695,14 @@ export function StudioInspectorAsideShell({
                 }}
                 onKeyDown={onMinimapKeyDown}
                 style={{
-                  width: "120px",
-                  height: `${Math.round(120 * (canvasH / canvasW))}px`,
+                  width: `${Math.round(Math.min(120, 320 * (canvasW / Math.max(1, canvasH))))}px`,
+                  height: `${Math.round(Math.min(320, 120 * (canvasH / canvasW)))}px`,
                   background: bgGrad ? `linear-gradient(${bgGrad[0]}, ${bgGrad[1]})` : bg,
                   position: "relative",
                   cursor: "pointer",
                   overflow: "hidden",
                 }}
-                className="rounded border border-line shadow-inner"
+                className="touch-none rounded border border-line shadow-inner"
               >
                 {/* Render panels/frames — hidden 탭패널일 땐 요소별 박스 생성을 건너뛴다
                     (요소 수에 비례하는 커밋당 jsxDEV 비용이 미니맵을 안 보는 동안에도 나가던 것). */}

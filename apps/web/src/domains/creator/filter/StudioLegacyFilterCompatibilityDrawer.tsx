@@ -10,6 +10,7 @@
 import { ChevronDown } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
+import type { StudioLayerQuickActionContext } from "./StudioLayerQuickActionsSection";
 import type { El, ImageEl } from "../studio-element-model";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -227,11 +228,14 @@ export function StudioLegacyFilterCompatibilityDrawer({
   onPatch,
   titles,
   loadingLabel,
+  quickActionContext,
 }: {
   readonly selected: ImageEl;
-  readonly onPatch: (patch: Partial<El>) => void;
+  readonly onPatch: (patch: Partial<El>) => boolean | void;
   readonly titles: StudioLegacyFilterTitles;
   readonly loadingLabel: string;
+  /** 포토 필터 스위트의 레이어 퀵 액션이 쓸 읽기 주소·보호 이유·마스터 편집 여부. */
+  readonly quickActionContext?: StudioLayerQuickActionContext;
 }): React.ReactElement {
   const basicActive = hasBasicImageFilterFields(selected);
   const activeFlags = [
@@ -309,7 +313,7 @@ export function StudioLegacyFilterCompatibilityDrawer({
             <StudioDistortSection selected={selected} onPatch={onPatch} />
           </LegacySubsection>
           <LegacySubsection title={titles.photoFilter} loadingLabel={loadingLabel} forceOpen={hasLegacyValue(selected.photoFilter)}>
-            <StudioPhotoFilterSection selected={selected} onPatch={onPatch} />
+            <StudioPhotoFilterSection selected={selected} onPatch={onPatch} quickActionContext={quickActionContext} />
           </LegacySubsection>
           <LegacySubsection title={titles.colorBalance} loadingLabel={loadingLabel} forceOpen={hasLegacyValue(selected.colorBalance)}>
             <StudioColorBalanceSection selected={selected} onPatch={onPatch} />

@@ -91,6 +91,7 @@ export const AUTH_FORM_EN: Readonly<Record<string, string>> = {
     "Google sign-in isn't set up yet. Please sign in with email for now.",
   "네이버로 계속하기": "Continue with Naver",
   "GitHub로 계속하기": "Continue with GitHub",
+  "Apple로 계속하기": "Continue with Apple",
   "‘데모’ 표시는 실제 소셜 연동이 아직 설정되지 않아 체험용 계정으로 로그인된다는 뜻이에요.":
     "“Demo” means social sign-in isn't connected yet, so you'll be signed in to a trial account.",
   "회사 계정으로 로그인": "Sign in with a company account",

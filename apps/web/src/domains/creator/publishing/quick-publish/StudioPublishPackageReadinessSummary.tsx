@@ -27,7 +27,8 @@ export function StudioPublishPackageReadinessSummary({
       {" · "}{bt("사람이 직접 확인할 필수 항목", "Required creator confirmations")} {readiness.humanConfirmationErrors.length}</p>
     {hasRequiredChecks ? <div className="rounded-lg border border-warn/30 bg-warn/5 px-3 py-2">
       <details>
-        <summary className="min-h-9 cursor-pointer py-2 font-semibold text-fg">{bt("남은 필수 점검 보기", "View remaining required checks")}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center py-2 font-semibold text-fg">{bt("남은 필수 점검 보기", "View remaining required checks")}</summary>
+        <div className="max-h-[40dvh] overflow-y-auto overscroll-contain">
         {readiness.structuralErrors.length ? <div className="mt-1">
           <p className="font-semibold">{bt("원고에서 해결할 항목", "Manuscript items to resolve")}</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">{readiness.structuralErrors.map((issue, index) =>
@@ -38,6 +39,7 @@ export function StudioPublishPackageReadinessSummary({
           <ul className="mt-1 list-disc space-y-1 pl-4">{readiness.humanConfirmationErrors.map((issue, index) =>
             <li key={`${issue.code}:${issue.path ?? "root"}:${index}`}>{issue.message}</li>)}</ul>
         </div> : null}
+        </div>
       </details>
       <p className="mt-1 text-fg-3">{bt("등급, 표현, 권리, 정책 질문의 답은 자동으로 고르지 않아요. 자체 확인 완료는 플랫폼 승인을 뜻하지 않아요.", "Rating, content, rights and policy answers are not selected automatically. Completing the self-check does not mean platform approval.")}</p>
       {onReviewRequiredChecks ? <button type="button" onClick={onReviewRequiredChecks}

@@ -34,8 +34,17 @@ export function AvailabilityDots({
   if (!showAvailability) return null;
   const shown = availability.slice(0, max);
   const rest = availability.length - shown.length;
+  const label = [
+    restStatusText("rest.status.availability.platforms", "연재 플랫폼"),
+    shown.map((a) => `${PLATFORMS[a.platformId].name} · ${PRICING_FULL[a.pricing]}`).join(", "),
+    rest > 0
+      ? restStatusText("rest.status.availability.more", "외 {count}곳").replace("{count}", String(rest))
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" — ");
   return (
-    <span role="img" className={cx("inline-flex items-center gap-1.5", className)} aria-label="연재 플랫폼">
+    <span role="img" className={cx("inline-flex items-center gap-1.5", className)} aria-label={label}>
       {shown.map((a) => {
         const p = PLATFORMS[a.platformId];
         return (

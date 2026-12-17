@@ -10,6 +10,7 @@ import {
 } from "@toonstudio/contracts/creator-role";
 import { creatorFollows, creatorSeries, creatorWorks, db, users } from "../../platform/database";
 import { withDatabaseCapability } from "../../platform/http/service-availability";
+import { escapeLikePattern } from "../../modules/community/sql-like";
 
 import { validateFollowPair } from "./community-contract";
 import { requireCreatorCommunitySchema } from "../../modules/creator/community-schema";
@@ -168,7 +169,7 @@ export async function searchCreatorDirectory(
           sql<boolean>`(${visibility} -> 'visibility' ->> 'experienceLevel')::boolean = true`,
           sql<boolean>`(${visibility} -> 'visibility' ->> 'collaborationStatus')::boolean = true`,
         ),
-        q ? or(ilike(users.name, `%${q}%`), ilike(users.bio, `%${q}%`)) : undefined,
+        q ? or(ilike(users.name, `%${escapeLikePattern(q)}%`), ilike(users.bio, `%${escapeLikePattern(q)}%`)) : undefined,
         query.role ? and(
           sql<boolean>`(${visibility} -> 'visibility' ->> 'roles')::boolean = true`,
           sql<boolean>`(

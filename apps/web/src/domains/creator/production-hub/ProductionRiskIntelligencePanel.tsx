@@ -32,6 +32,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { ProductionRiskBriefPerspectivesCard } from "./ProductionRiskBriefPerspectivesCard";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface ProductionRiskIntelligencePanelProps {
   readonly intelligence: ProductionRiskIntelligence;
@@ -243,7 +245,7 @@ export function ProductionRiskIntelligencePanel({
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label="예측 위험 필터">
+        <div className="mt-3 flex flex-wrap gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("예측 위험 필터")}>
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -295,7 +297,7 @@ export function ProductionRiskIntelligencePanel({
                 </div>
               </header>
 
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-raised" aria-label={`${signal.title} 위험 점수 ${signal.score}점`}>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-raised" aria-label={formatI18nTemplate(hubText("{v0} 위험 점수 {v1}점"), { v0: signal.title, v1: signal.score })}>
                 <div className={cn("h-full rounded-full", scoreBarClass(signal.severity))} style={{ width: `${signal.score}%` }} />
               </div>
 
@@ -335,7 +337,7 @@ export function ProductionRiskIntelligencePanel({
                   <button
                     type="button"
                     className={buttonClass({ size: "sm" })}
-                    aria-label={`${signal.title} 예측 신호를 제작 위험으로 등록`}
+                    aria-label={formatI18nTemplate(hubText("{v0} 예측 신호를 제작 위험으로 등록"), { v0: signal.title })}
                     disabled={!canEdit || registeringId !== null || registered}
                     onClick={() => void registerRisk(signal)}
                   >

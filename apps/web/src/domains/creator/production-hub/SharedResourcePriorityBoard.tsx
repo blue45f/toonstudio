@@ -1,7 +1,7 @@
 import { ArrowRightLeft, Gauge, ListOrdered, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { PriorityLaneStripSvg, ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listProductionProjects } from "./production-dashboard-api";
 import { getProductionProject, type ProductionProjectRecord } from "./production-api";
 import {
@@ -125,15 +125,9 @@ export function SharedResourcePriorityBoard({
   return (
     <div className="space-y-3">
       <p className="text-sm leading-6 text-fg-2">
-        {bt(
-          `앞으로 14일 창 기준 · 열린 작업 ${board.queue.length}건 · 라이선스 차단 소재 ${board.blockedAssetCount}건 · 배분 제안 ${board.suggestions.length}건`,
-          `Next-14-days window · ${board.queue.length} open tasks · ${board.blockedAssetCount} license-blocked assets · ${board.suggestions.length} allocation suggestions`,
-        )}
+        {formatI18nTemplate(bt("앞으로 14일 창 기준 · 열린 작업 {v0}건 · 라이선스 차단 소재 {v1}건 · 배분 제안 {v2}건", "Next-14-days window · {v0} open tasks · {v1} license-blocked assets · {v2} allocation suggestions"), { v0: board.queue.length, v1: board.blockedAssetCount, v2: board.suggestions.length })}
         {board.unknownEstimateCount > 0 &&
-          bt(
-            ` · 견적이 없어 시간 합계에서 뺀 작업 ${board.unknownEstimateCount}건`,
-            ` · ${board.unknownEstimateCount} task(s) without estimates are left out of the hour totals`,
-          )}
+          formatI18nTemplate(bt(" · 견적이 없어 시간 합계에서 뺀 작업 {v0}건", " · {v0} task(s) without estimates are left out of the hour totals"), { v0: board.unknownEstimateCount })}
       </p>
       <PriorityLaneStripSvg
         lanes={[
@@ -162,13 +156,10 @@ export function SharedResourcePriorityBoard({
               <strong>{bt(label.ko, label.en)}</strong>
               <span className={`rounded-full border px-2 py-1 text-xs ${state.className}`}>{bt(state.ko, state.en)}</span>
               <span className="text-fg-2">
-                {bt(
-                  `구성원 ${pool.memberCount}명 · 열린 작업 ${pool.openTaskCount}건 · ${pool.loadHours}시간 / 창 용량 ${pool.capacityHours}시간`,
-                  `${pool.memberCount} members · ${pool.openTaskCount} open tasks · ${pool.loadHours}h of ${pool.capacityHours}h window capacity`,
-                )}
+                {formatI18nTemplate(bt("구성원 {v0}명 · 열린 작업 {v1}건 · {v2}시간 / 창 용량 {v3}시간", "{v0} member(s) · {v1} open tasks · {v2}h of {v3}h window capacity"), { v0: pool.memberCount, v1: pool.openTaskCount, v2: pool.loadHours, v3: pool.capacityHours })}
               </span>
               {pool.overdueCount > 0 && (
-                <span className="text-bad">{bt(`지연 ${pool.overdueCount}건`, `${pool.overdueCount} overdue`)}</span>
+                <span className="text-bad">{formatI18nTemplate(bt("지연 {v0}건", "{v0} overdue"), { v0: pool.overdueCount })}</span>
               )}
               {pool.capacitySource === "default" && (
                 <span className="text-xs text-fg-3">{bt("용량은 기본값(자원 달력 미등록)", "Capacity is the default (no resource calendars)")}</span>
@@ -189,13 +180,10 @@ export function SharedResourcePriorityBoard({
                 <strong>{person.displayName}</strong>
                 <span className={`rounded-full border px-2 py-1 text-xs ${state.className}`}>{bt(state.ko, state.en)}</span>
                 <span className="text-fg-2">
-                  {bt(
-                    `작품 ${person.projectIds.length}개 · 작업 ${person.openTaskCount}건 · ${person.loadHours}시간 / ${person.capacityHours}시간`,
-                    `${person.projectIds.length} projects · ${person.openTaskCount} tasks · ${person.loadHours}h of ${person.capacityHours}h`,
-                  )}
+                  {formatI18nTemplate(bt("작품 {v0}개 · 작업 {v1}건 · {v2}시간 / {v3}시간", "{v0} project(s) · {v1} task(s) · {v2}h of {v3}h"), { v0: person.projectIds.length, v1: person.openTaskCount, v2: person.loadHours, v3: person.capacityHours })}
                 </span>
                 {person.overdueCount > 0 && (
-                  <span className="text-bad">{bt(`지연 ${person.overdueCount}건`, `${person.overdueCount} overdue`)}</span>
+                  <span className="text-bad">{formatI18nTemplate(bt("지연 {v0}건", "{v0} overdue"), { v0: person.overdueCount })}</span>
                 )}
                 {person.capacitySource === "default" && (
                   <span className="text-xs text-fg-3">{bt("용량 기본값", "Default capacity")}</span>
@@ -220,13 +208,13 @@ export function SharedResourcePriorityBoard({
               <br />
               <span className="text-fg-2">
                 {entry.dueAt
-                  ? bt(`마감 ${new Date(entry.dueAt).toLocaleDateString("ko-KR")}`, `Due ${new Date(entry.dueAt).toLocaleDateString("en-US")}`)
+                  ? formatI18nTemplate(bt("마감 {v0}", "Due {v0}"), { v0: new Date(entry.dueAt).toLocaleDateString(getCurrentUiLocale()) })
                   : bt("마감 미정", "No due date")}
                 {entry.assigneeNames.length > 0
-                  ? bt(` · 담당 ${entry.assigneeNames.join(", ")}`, ` · ${entry.assigneeNames.join(", ")}`)
+                  ? formatI18nTemplate(bt(" · 담당 {v0}", " · {v0}"), { v0: entry.assigneeNames.join(", ") })
                   : bt(" · 미배정", " · Unassigned")}
                 {entry.remainingHours !== null
-                  ? bt(` · 남은 ${entry.remainingHours}시간`, ` · ${entry.remainingHours}h left`)
+                  ? formatI18nTemplate(bt(" · 남은 {v0}시간", " · {v0}h left"), { v0: entry.remainingHours })
                   : bt(" · 견적 없음", " · No estimate")}
               </span>
               {entry.score.reasons.length > 0 && (
@@ -270,10 +258,7 @@ export function SharedResourcePriorityBoard({
                 <span className="font-semibold">{suggestion.taskTitle}</span>
                 <span className="text-fg-2"> ({suggestion.projectTitle})</span>
                 <br />
-                {bt(
-                  `${suggestion.toName}(${SHARED_POOL_ROLE_LABELS[suggestion.roleType].ko})에게 배분 제안 · ${suggestion.reason === "unassigned" ? "미배정 해소" : "풀 과부하 분산"} · ${SHARED_PRIORITY_BAND_LABELS[suggestion.priorityBand].ko}${suggestion.hours !== null ? ` · ${suggestion.hours}시간` : ""}`,
-                  `Suggest ${suggestion.toName} (${SHARED_POOL_ROLE_LABELS[suggestion.roleType].en}) · ${suggestion.reason === "unassigned" ? "fills an unassigned task" : "spreads an overloaded pool"} · ${SHARED_PRIORITY_BAND_LABELS[suggestion.priorityBand].en}${suggestion.hours !== null ? ` · ${suggestion.hours}h` : ""}`,
-                )}
+                {formatI18nTemplate(bt("{v0}({v1})에게 배분 제안 · {v2} · {v3}{v4}", "Suggest {v0} ({v1}) · {v2} · {v3}{v4}"), { v0: String(suggestion.toName), v1: bt(SHARED_POOL_ROLE_LABELS[suggestion.roleType].ko, SHARED_POOL_ROLE_LABELS[suggestion.roleType].en), v2: String(suggestion.reason === "unassigned" ? bt("미배정 해소", "fills an unassigned task") : bt("풀 과부하 분산", "spreads an overloaded pool")), v3: bt(SHARED_PRIORITY_BAND_LABELS[suggestion.priorityBand].ko, SHARED_PRIORITY_BAND_LABELS[suggestion.priorityBand].en), v4: String(suggestion.hours !== null ? formatI18nTemplate(bt(" · {v0}시간", " · {v0}h"), { v0: String(suggestion.hours) }) : "") })}
               </li>
             ))}
           </ul>
@@ -289,10 +274,7 @@ export function SharedResourcePriorityBoard({
       <h3 className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold"><ShieldAlert className="size-4 text-warn" aria-hidden="true" />{bt("소재 라이선스 자동 검사", "Asset license checks")}</h3>
       {problemAssets.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-fg-2">
-          {bt(
-            `검사한 소재 ${board.assetChecks.length}건 모두 배분 가능해요.`,
-            `All ${board.assetChecks.length} checked assets are clear to allocate.`,
-          )}
+          {formatI18nTemplate(bt("검사한 소재 {v0}건 모두 배분 가능해요.", "All {v0} checked assets are clear to allocate."), { v0: board.assetChecks.length })}
         </p>
       ) : (
         <ul className="mt-2 space-y-2">
@@ -317,7 +299,7 @@ export function SharedResourcePriorityBoard({
       )}
       {clearAssetCount > 0 && problemAssets.length > 0 && (
         <p className="mt-2 text-xs leading-6 text-fg-3">
-          {bt(`문제없는 소재 ${clearAssetCount}건은 목록에서 접었어요.`, `${clearAssetCount} clear asset(s) are folded out of this list.`)}
+          {formatI18nTemplate(bt("문제없는 소재 {v0}건은 목록에서 접었어요.", "{v0} clear asset(s) are folded out of this list."), { v0: clearAssetCount })}
         </p>
       )}
       <p className="mt-2 text-xs leading-6 text-fg-3">

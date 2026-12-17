@@ -1,4 +1,5 @@
 import { formatProductionDday, productionDaysUntil } from "./production-format";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 import type { ProductionLocalize } from "./production-labels";
 import "./production-work-focus.css";
 
@@ -24,8 +25,6 @@ export function ProductionViewFilters<Key extends string>({
 }
 
 const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
-const koDate = new Intl.DateTimeFormat("ko-KR", options);
-const enDate = new Intl.DateTimeFormat("en-US", options);
 
 export function ProductionDueTime({
   value, now, bt,
@@ -41,7 +40,7 @@ export function ProductionDueTime({
   return (
     <time className="production-due" dateTime={value} data-overdue={overdue}>
       <strong>{overdue && days === 0 ? bt("기한 지남", "Overdue") : formatProductionDday(days, bt)}</strong>
-      <span>{bt(koDate.format(date), enDate.format(date))}</span>
+      <span>{new Intl.DateTimeFormat(getCurrentUiLocale(), options).format(date)}</span>
     </time>
   );
 }

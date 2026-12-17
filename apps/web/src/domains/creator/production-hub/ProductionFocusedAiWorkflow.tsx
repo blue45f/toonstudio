@@ -34,6 +34,7 @@ import {
   type ShadingLightDirection,
   type ShadingRegionCandidate,
 } from "./production-shading-assistant-model";
+import { hubText } from "./production-hub-text";
 
 const lightingLabels = {
   soft: "부드러운 확산광",
@@ -177,7 +178,7 @@ export function ProductionFocusedAiWorkflow({
         source: "review",
       });
       writeStudioAiProjectHandoff(window.sessionStorage, handoff);
-      setNotice("편집기에서 선택 영역과 실행 조건을 다시 확인해요. 아직 생성이나 과금은 시작되지 않았어요.");
+      setNotice(hubText("편집기에서 선택 영역과 실행 조건을 다시 확인해요. 아직 생성이나 과금은 시작되지 않았어요."));
       navigate(editorHref);
     } catch {
       setNotice(t("productionHub.status.aiAssistHandoffFailed", "AI 보조 요청을 안전하게 전달하지 못했어요. 편집기에서 AI 메뉴를 눌러 직접 시작해 주세요."));
@@ -197,7 +198,7 @@ export function ProductionFocusedAiWorkflow({
       </span>
     </div>
 
-    <div role="group" aria-label="AI 보조 계획 조건" className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div role="group" aria-label={hubText("AI 보조 계획 조건")} className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <label className="text-xs font-bold text-fg-2">처리 범위
         <select value={plan.scope} onChange={(event) => setPlan({ ...plan, scope: event.target.value as ProductionAiAssistPlan["scope"] })} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <option value="selection">선택 영역</option><option value="active-panel">현재 컷</option><option value="active-page">현재 페이지</option>
@@ -228,7 +229,7 @@ export function ProductionFocusedAiWorkflow({
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">편집기로 전달할 작업 지시</h3></div>
-        <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
+        <pre className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
       </article>
       <article className="rounded-2xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2"><ExternalLink className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">실행 전 공개 사항</h3></div>
@@ -252,7 +253,7 @@ export function ProductionFocusedAiWorkflow({
       {/* 11종 광원 위치 선택기 */}
       <div className="mt-3">
         <p className="text-xs font-bold text-fg-2">광원 방향 (8방위 + 정면 / 역광 / 최적 자동)</p>
-        <div role="group" aria-label="광원 방향" className="mt-1.5 flex flex-wrap gap-1.5">
+        <div role="group" aria-label={hubText("광원 방향")} className="mt-1.5 flex flex-wrap gap-1.5">
           {SHADING_LIGHT_DIRECTIONS.map((dir) => (
             <button
               key={dir.id}
@@ -272,11 +273,11 @@ export function ProductionFocusedAiWorkflow({
         </div>
       </div>
 
-      <div role="group" aria-label="음영 세부 파라미터" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div role="group" aria-label={hubText("음영 세부 파라미터")} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs font-bold text-fg-2">
           음영 엣지 스타일
           <select
-            aria-label="음영 엣지 스타일"
+            aria-label={hubText("음영 엣지 스타일")}
             data-testid="shading-edge-style-select"
             value={edgeStyle}
             onChange={(e) => setEdgeStyle(e.target.value as ShadingEdgeStyle)}
@@ -290,7 +291,7 @@ export function ProductionFocusedAiWorkflow({
         <label className="text-xs font-bold text-fg-2">
           음영 양 (Shadow Amount)
           <select
-            aria-label="음영 양"
+            aria-label={hubText("음영 양")}
             data-testid="shading-amount-select"
             value={shadowAmount}
             onChange={(e) => setShadowAmount(e.target.value as ShadingAmount)}
@@ -306,7 +307,7 @@ export function ProductionFocusedAiWorkflow({
           크롭 영역 가로(px)
           <input
             type="number"
-            aria-label="크롭 영역 가로 픽셀"
+            aria-label={hubText("크롭 영역 가로 픽셀")}
             data-testid="shading-crop-width-input"
             min={256}
             max={4096}
@@ -320,7 +321,7 @@ export function ProductionFocusedAiWorkflow({
           크롭 영역 세로(px)
           <input
             type="number"
-            aria-label="크롭 영역 세로 픽셀"
+            aria-label={hubText("크롭 영역 세로 픽셀")}
             data-testid="shading-crop-height-input"
             min={256}
             max={4096}
@@ -338,7 +339,7 @@ export function ProductionFocusedAiWorkflow({
             음영 색상(Hex):
             <input
               type="text"
-              aria-label="음영 Hex 색상"
+              aria-label={hubText("음영 Hex 색상")}
               data-testid="shading-hex-input"
               value={shadowHex}
               onChange={(e) => setShadowHex(e.target.value)}
@@ -349,7 +350,7 @@ export function ProductionFocusedAiWorkflow({
             불투명도({opacityPercent}%):
             <input
               type="range"
-              aria-label="음영 불투명도"
+              aria-label={hubText("음영 불투명도")}
               min={10}
               max={100}
               value={opacityPercent}
@@ -362,9 +363,9 @@ export function ProductionFocusedAiWorkflow({
           </span>
         </div>
 
-        <div role="group" aria-label="음영 다운로드 옵션" className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={hubText("음영 다운로드 옵션")} className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="음영 다운로드 범위"
+            aria-label={hubText("음영 다운로드 범위")}
             data-testid="shading-download-scope-select"
             value={downloadScope}
             onChange={(e) => setDownloadScope(e.target.value as ShadingDownloadScope)}
@@ -376,7 +377,7 @@ export function ProductionFocusedAiWorkflow({
           </select>
 
           <select
-            aria-label="음영 다운로드 패키징 방식"
+            aria-label={hubText("음영 다운로드 패키징 방식")}
             data-testid="shading-download-packaging-select"
             value={downloadPackaging}
             onChange={(e) => setDownloadPackaging(e.target.value as ShadingDownloadPackaging)}
@@ -392,7 +393,7 @@ export function ProductionFocusedAiWorkflow({
         </div>
       </div>
 
-      <div role="group" aria-label="음영 적용 영역 선택" className="mt-2.5 flex flex-wrap gap-2">
+      <div role="group" aria-label={hubText("음영 적용 영역 선택")} className="mt-2.5 flex flex-wrap gap-2">
         {regions.map((region) => (
           <label
             key={region.id}

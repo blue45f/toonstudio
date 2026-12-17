@@ -174,7 +174,7 @@ const QUALITY_GATES: ArchitectureGuideSection = {
       paths: [
         "scripts/secretlint-files.mjs",
         ".github/workflows/codeql.yml",
-        ".github/workflows/main-full-qa-fast-diagnostics.yml",
+        ".github/workflows/nightly-qa.yml",
         "pnpm-workspace.yaml",
       ],
     },
@@ -382,7 +382,7 @@ const AI_ASSISTED_DEV: ArchitectureGuideSection = {
         "코드를 찾아가는 연결 위키와 작성 절차 스킬을 두되, 사실 판정은 코드·테스트가 먼저입니다.",
         "A linked wiki and a writing-procedure skill help find code, while code and tests decide what is true.",
       ),
-      paths: ["openwiki/INSTRUCTIONS.md", ".agents/skills/openwiki/SKILL.md", ".github/workflows/openwiki-update.yml"],
+      paths: ["openwiki/INSTRUCTIONS.md", ".agents/skills/openwiki/SKILL.md", ".github/workflows/operations.yml"],
     },
   ],
   decisions: [

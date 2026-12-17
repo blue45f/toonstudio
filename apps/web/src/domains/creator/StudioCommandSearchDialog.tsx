@@ -542,7 +542,7 @@ export function StudioCommandSearchDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-start justify-center bg-canvas/60 px-4 pt-[12vh]"
+      className="fixed inset-0 z-[120] flex items-start justify-center bg-canvas/60 px-4 pt-[12dvh]"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -552,7 +552,7 @@ export function StudioCommandSearchDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl"
+        className="flex max-h-[70dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search

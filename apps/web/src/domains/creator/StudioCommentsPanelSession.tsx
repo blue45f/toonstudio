@@ -132,6 +132,7 @@ export function StudioCommentsPanelSession({
       syncing={studioTeamCommentsSyncing}
       onRefresh={studioTeamCommentsWorkId ? refreshStudioTeamComments : undefined}
       storageMode={workId ? "team" : "document"}
+      viewerLane={workId && studioTeamCommentCapabilities && studioTeamCommentCapabilities.internal !== true ? "guest" : "team"}
       unreadThreadIds={studioTeamUnreadCommentIdSet}
       readOnlyThreadIds={studioLegacyCommentThreadIdSet}
       pinsHidden={studioCommentPinsHidden}
@@ -143,6 +144,11 @@ export function StudioCommentsPanelSession({
         ? markAllStudioCommentThreadsRead
         : undefined}
       {...(sharedReply ? { sharedReply } : {})}
+      {...(activeCommentAnchor?.type === "frame"
+        ? { commentTarget: { cutId: activeCommentAnchor.frameId } }
+        : activeCommentAnchor?.type === "element" && activeCommentAnchor.frameId
+          ? { commentTarget: { cutId: activeCommentAnchor.frameId } }
+          : {})}
     />
   );
 }

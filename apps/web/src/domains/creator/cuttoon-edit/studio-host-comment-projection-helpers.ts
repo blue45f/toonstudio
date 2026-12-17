@@ -30,6 +30,7 @@ import {
   type StudioCommentThread,
   type StudioCommentsDocument,
 } from "../review/comments";
+import { setStudioCommentThreadVisibility } from "../review/comment-visibility";
 import type { El } from "../studio-element-model";
 import type { Tool } from "../workspace/editor-tool-model";
 import { elBounds } from "../workspace/element-geometry";
@@ -90,6 +91,8 @@ export function applyLocalStudioCommentMutationPlan(
         author: actor,
         body: plan.body,
         mentions: plan.mentions,
+        visibility: plan.visibility,
+        ...(plan.target ? { target: plan.target } : {}),
       },
       now,
     );
@@ -109,6 +112,9 @@ export function applyLocalStudioCommentMutationPlan(
   }
   if (plan.kind === "resolve") {
     return resolveStudioCommentThread(current, plan.threadId, actor, now);
+  }
+  if (plan.kind === "visibility") {
+    return setStudioCommentThreadVisibility(current, plan.threadId, plan.visibility, now);
   }
   return reopenStudioCommentThread(current, plan.threadId, now);
 }
@@ -624,7 +630,7 @@ export async function runStudioApplyCommentsPanelChange({
   studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, editorMountedRef,
   studioCommentViewDocumentRef, studioLegacyCommentThreadIdSet,
   setStudioComments, setStudioCommentSyncError, executeStudioTeamCommentMutationPlan,
-  unsupportedChangeMessage,
+  unsupportedChangeMessage, studioTeamCommentActivitySequence,
 }: {
   readonly value: StudioCommentsDocument;
   readonly studioTeamCommentsWorkId: string | null;
@@ -641,6 +647,7 @@ export async function runStudioApplyCommentsPanelChange({
     scope: { readonly workId: string; readonly generation: number },
   ) => Promise<boolean>;
   readonly unsupportedChangeMessage: string;
+  readonly studioTeamCommentActivitySequence?: ReadonlyMap<string, bigint>;
 }): Promise<boolean> {
   const nextDocument = normalizeStudioCommentsDocument(value);
   if (!studioTeamCommentsWorkId) {
@@ -653,7 +660,10 @@ export async function runStudioApplyCommentsPanelChange({
     workId: studioTeamCommentsWorkId,
     generation: studioTeamCommentsLoadGenerationRef.current,
   };
-  const { planStudioTeamCommentMutation } = await loadStudioTeamCommentMutationPlanner();
+  const {
+    planStudioTeamCommentMutation,
+    planStudioTeamCommentVisibilityMutation,
+  } = await loadStudioTeamCommentMutationPlanner();
   if (
     studioTeamCommentsScopeRef.current !== requestedScope.workId
     || studioTeamCommentsLoadGenerationRef.current !== requestedScope.generation
@@ -667,7 +677,29 @@ export async function runStudioApplyCommentsPanelChange({
     nextDocument,
     studioLegacyCommentThreadIdSet,
   ).mutableDocument;
-  const plan = planStudioTeamCommentMutation(previousMutableDocument, nextMutableDocument);
+  let plan = planStudioTeamCommentMutation(previousMutableDocument, nextMutableDocument);
+  if (!plan && studioTeamCommentActivitySequence) {
+    const changed = nextMutableDocument.threads.find((thread) => {
+      const previous = previousMutableDocument.threads.find(
+        (candidate) => candidate.id === thread.id
+      );
+      return previous
+        && (previous.visibility ?? "internal") !== (thread.visibility ?? "internal");
+    });
+    const sequence = changed
+      ? studioTeamCommentActivitySequence.get(changed.id)
+      : undefined;
+    if (changed && sequence !== undefined && sequence > BigInt(0)) {
+      plan = planStudioTeamCommentVisibilityMutation(
+        previousMutableDocument,
+        nextMutableDocument,
+        {
+          mutationId: createStudioCommentMessageId("comment"),
+          expectedActivitySequence: sequence.toString(),
+        }
+      );
+    }
+  }
   if (!plan) throw new Error(unsupportedChangeMessage);
   return executeStudioTeamCommentMutationPlan(plan, requestedScope);
 }

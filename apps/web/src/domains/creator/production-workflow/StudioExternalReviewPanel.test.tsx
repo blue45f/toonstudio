@@ -105,6 +105,23 @@ describe("StudioExternalReviewPanel", () => {
     expect(screen.queryByText("위치 50% · 50%")).toBeNull();
   });
 
+  it("shows an owner re-export instruction without enabling unseen pages", async () => {
+    const data = snapshot();
+    server.load.mockResolvedValueOnce({ ...data, work: { ...data.work, pages: [
+      ...data.work.pages,
+      { id: "legacy-page", index: 1, source: "", unavailable: "owner-reexport-required" },
+    ] } });
+    render(<StudioExternalReviewPanel token={TOKEN} />);
+    expect(await screen.findByText(/원고 소유자에게.*고정 검수 링크/u)).toBeTruthy();
+    expect(screen.getByRole("img", { name: "외부 검토 원고 1페이지" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "외부 검토 원고 2페이지" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "2페이지에서 검토 의견 위치 선택" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "2페이지" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "대상 페이지" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "의견 종류" }), { target: { value: "approve" } });
+    expect(screen.getByRole("button", { name: "의견 저장" }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("keeps viewer links strictly read-only", async () => {
     server.load.mockResolvedValueOnce(snapshot("viewer"));
     render(<StudioExternalReviewPanel token={TOKEN} />);

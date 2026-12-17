@@ -35,6 +35,8 @@ import {
   type NotionTimelineViewConfig,
   type PlatformSubmissionStatus,
 } from "./production-lorebook-content-calendar-model";
+import { formatI18nTemplate, getCurrentUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_CALENDAR_RECORDS: readonly NotionContentCalendarEpisodeRecord[] = [
   {
@@ -94,9 +96,8 @@ const INITIAL_CALENDAR_RECORDS: readonly NotionContentCalendarEpisodeRecord[] = 
   },
 ];
 
-const KRW_FORMATTER = new Intl.NumberFormat("ko-KR");
 function formatKrw(amount: number): string {
-  return `${KRW_FORMATTER.format(Math.round(amount))}원`;
+  return `${new Intl.NumberFormat(getCurrentUiLocale()).format(Math.round(amount))}${translateBilingualPair("ProductionLorebookContentCalendarSuite", "원", " KRW")}`;
 }
 
 const PROPERTY_LABELS: Readonly<Record<GalleryVisibleProperty, string>> = {
@@ -195,7 +196,7 @@ export function ProductionNotionContentCalendarSuite() {
 
   return (
     <section
-      aria-label="노션형 멀티뷰 콘텐츠 캘린더 및 어시스턴트 정산 데이터베이스"
+      aria-label={hubText("노션형 멀티뷰 콘텐츠 캘린더 및 어시스턴트 정산 데이터베이스")}
       className="rounded-3xl border border-line bg-card p-5 shadow-sm space-y-5"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
@@ -212,7 +213,7 @@ export function ProductionNotionContentCalendarSuite() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-panel p-1" role="group" aria-label="콘텐츠 캘린더 뷰 전환">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-panel p-1" role="group" aria-label={hubText("콘텐츠 캘린더 뷰 전환")}>
           <button
             type="button"
             aria-pressed={viewMode === "gallery"}
@@ -281,7 +282,7 @@ export function ProductionNotionContentCalendarSuite() {
         <label className="flex items-center gap-1.5 font-semibold text-fg-2">
           플랫폼 상태
           <select
-            aria-label="콘텐츠 캘린더 플랫폼 상태 필터"
+            aria-label={hubText("콘텐츠 캘린더 플랫폼 상태 필터")}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as PlatformSubmissionStatus | "all")}
             className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
@@ -296,7 +297,7 @@ export function ProductionNotionContentCalendarSuite() {
         <label className="flex items-center gap-1.5 font-semibold text-fg-2">
           어시스턴트 필터
           <select
-            aria-label="콘텐츠 캘린더 어시스턴트 필터"
+            aria-label={hubText("콘텐츠 캘린더 어시스턴트 필터")}
             value={assistantFilter}
             onChange={(e) => setAssistantFilter(e.target.value)}
             className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
@@ -310,7 +311,7 @@ export function ProductionNotionContentCalendarSuite() {
         <label className="flex items-center gap-1.5 font-semibold text-fg-2">
           정렬
           <select
-            aria-label="콘텐츠 캘린더 정렬 기준"
+            aria-label={hubText("콘텐츠 캘린더 정렬 기준")}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as "deadline-asc" | "episode-asc" | "settlement-desc")}
             className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
@@ -322,10 +323,10 @@ export function ProductionNotionContentCalendarSuite() {
         </label>
         <input
           type="search"
-          aria-label="콘텐츠 캘린더 검색"
+          aria-label={hubText("콘텐츠 캘린더 검색")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="회차 제목, 시놉시스, 어시스턴트 검색"
+          placeholder={hubText("회차 제목, 시놉시스, 어시스턴트 검색")}
           className="min-h-8 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
         />
       </div>
@@ -336,7 +337,7 @@ export function ProductionNotionContentCalendarSuite() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-fg">갤러리 카드 커버:</span>
               <select
-                aria-label="갤러리 커버 포맷"
+                aria-label={hubText("갤러리 커버 포맷")}
                 value={galleryConfig.coverFormat}
                 onChange={(e) => setGalleryConfig((prev) => ({ ...prev, coverFormat: e.target.value as GalleryCoverFormat }))}
                 className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
@@ -346,7 +347,7 @@ export function ProductionNotionContentCalendarSuite() {
                 <option value="none">커버 숨김</option>
               </select>
               <select
-                aria-label="갤러리 커버 비율"
+                aria-label={hubText("갤러리 커버 비율")}
                 value={galleryConfig.coverAspect}
                 onChange={(e) => setGalleryConfig((prev) => ({ ...prev, coverAspect: e.target.value as GalleryCoverAspect }))}
                 className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
@@ -379,7 +380,7 @@ export function ProductionNotionContentCalendarSuite() {
             {visibleRecords.map((record) => {
               const rollup = computeEpisodeSettlementRollup(record);
               return (
-                <article key={record.episodeId} aria-label={`${record.title} 갤러리 카드`} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xs">
+                <article key={record.episodeId} aria-label={formatI18nTemplate(hubText("{v0} 갤러리 카드"), { v0: record.title })} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-xs">
                   {galleryConfig.coverFormat !== "none" ? (
                     <div className={cn("flex flex-col justify-between border-b border-line p-3.5", record.coverThemeTone === "emerald" ? "bg-good/15" : record.coverThemeTone === "amber" ? "bg-warn/15" : "bg-accent-soft")}>
                       <div className="flex items-center justify-between gap-2">
@@ -406,7 +407,7 @@ export function ProductionNotionContentCalendarSuite() {
                           <dt className="text-fg-3">플랫폼 제출</dt>
                           <dd>
                             <select
-                              aria-label={`${record.title} 플랫폼 제출 상태`}
+                              aria-label={formatI18nTemplate(hubText("{v0} 플랫폼 제출 상태"), { v0: record.title })}
                               value={record.platformSubmissionStatus}
                               onChange={(e) => handleStatusChange(record.episodeId, e.target.value as PlatformSubmissionStatus)}
                               className="min-h-7 rounded-md border border-line bg-card px-2 text-xs font-bold text-fg"
@@ -449,15 +450,15 @@ export function ProductionNotionContentCalendarSuite() {
       {viewMode === "timeline" ? (
         <div className="space-y-3" data-testid="notion-timeline-view">
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-raised px-3.5 py-2 text-xs">
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.showTableAlongside} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, showTableAlongside: e.target.checked }))} />
               좌측 속성 표 함께 표시 (`timeline_toggle_show_table`)
             </label>
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.separateStartAndEndDates} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, separateStartAndEndDates: e.target.checked }))} />
               시작일·마감일 구간 분리 (`toggle_timeline_separate_dates`)
             </label>
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.avoidWeekendsOnShift} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, avoidWeekendsOnShift: e.target.checked }))} />
               의존 회차 일정 이동 시 주말 회피 (`avoid_weekends`)
             </label>
@@ -535,7 +536,7 @@ export function ProductionNotionContentCalendarSuite() {
                         <div key={line.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-card px-2 py-1">
                           <span>{line.assistantName} ({ASSISTANT_WORK_ROLE_LABELS[line.role]}) · {formatKrw(computeAssistantLineItemAmountKrw(line))}</span>
                           <select
-                            aria-label={`${line.assistantName} ${record.episodeId} 정산 상태`}
+                            aria-label={formatI18nTemplate(hubText("{v0} {v1} 정산 상태"), { v0: line.assistantName, v1: record.episodeId })}
                             value={line.paymentStatus}
                             onChange={(e) => handlePaymentStatusChange(record.episodeId, line.id, e.target.value as AssistantPaymentStatus)}
                             className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold"
@@ -590,17 +591,17 @@ export function ProductionNotionContentCalendarSuite() {
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs">
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               대상 회차
-              <select aria-label="정산 추가 대상 회차" value={targetEpisodeId} onChange={(e) => setTargetEpisodeId(e.target.value)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
+              <select aria-label={hubText("정산 추가 대상 회차")} value={targetEpisodeId} onChange={(e) => setTargetEpisodeId(e.target.value)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
                 {records.map((r) => <option key={r.episodeId} value={r.episodeId}>{r.title}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               어시스턴트 이름
-              <input aria-label="신규 정산 어시스턴트 이름" value={newAssistantName} onChange={(e) => setNewAssistantName(e.target.value)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
+              <input aria-label={hubText("신규 정산 어시스턴트 이름")} value={newAssistantName} onChange={(e) => setNewAssistantName(e.target.value)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
             </label>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               담당 공정
-              <select aria-label="신규 정산 담당 공정" value={newAssistantRole} onChange={(e) => setNewAssistantRole(e.target.value as AssistantWorkRole)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
+              <select aria-label={hubText("신규 정산 담당 공정")} value={newAssistantRole} onChange={(e) => setNewAssistantRole(e.target.value as AssistantWorkRole)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
                 {(Object.keys(ASSISTANT_WORK_ROLE_LABELS) as AssistantWorkRole[]).map((roleKey) => (
                   <option key={roleKey} value={roleKey}>{ASSISTANT_WORK_ROLE_LABELS[roleKey]}</option>
                 ))}
@@ -608,18 +609,18 @@ export function ProductionNotionContentCalendarSuite() {
             </label>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               정산 방식
-              <select aria-label="신규 정산 단가 방식" value={newPricingModel} onChange={(e) => setNewPricingModel(e.target.value as AssistantPricingModel)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
+              <select aria-label={hubText("신규 정산 단가 방식")} value={newPricingModel} onChange={(e) => setNewPricingModel(e.target.value as AssistantPricingModel)} className="min-h-9 rounded-lg border border-line bg-card px-2 text-fg">
                 <option value="per-cut">컷당 단가 × 작업 컷 수</option>
                 <option value="flat-episode">회차당 고정 정액</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               단가 (원)
-              <input type="number" aria-label="신규 정산 단가 금액" value={newUnitRateKrw} onChange={(e) => setNewUnitRateKrw(Number(e.target.value) || 0)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
+              <input type="number" aria-label={hubText("신규 정산 단가 금액")} value={newUnitRateKrw} onChange={(e) => setNewUnitRateKrw(Number(e.target.value) || 0)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
             </label>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
               작업 컷 수
-              <input type="number" aria-label="신규 정산 작업 컷 수" value={newCutCount} onChange={(e) => setNewCutCount(Number(e.target.value) || 0)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
+              <input type="number" aria-label={hubText("신규 정산 작업 컷 수")} value={newCutCount} onChange={(e) => setNewCutCount(Number(e.target.value) || 0)} className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-fg" />
             </label>
           </div>
           <div className="mt-3 flex items-center justify-between">

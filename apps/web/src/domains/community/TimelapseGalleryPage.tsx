@@ -254,21 +254,36 @@ export function TimelapseGalleryPage() {
             {b("클립을 불러오는 중이에요…", "Loading clips…")}
           </p>
         ) : shown.length === 0 ? (
-          <ActionableEmptyState
-            icon={Clapperboard}
-            title={
-              mineOnly
-                ? b("아직 내 클립이 없어요", "No clips of yours yet")
-                : b("아직 공유된 클립이 없어요", "No shared clips yet")
-            }
-            description={b(
-              "스튜디오에서 타임랩스를 녹화하고 한 번의 클릭으로 공유해보세요.",
-              "Record a timelapse in the studio and share it with a single click.",
-            )}
-            primary={{ href: "/studio", label: b("스튜디오로 가기", "Go to studio") }}
-            className="mt-6"
-            art="library"
-          />
+          query.trim() ? (
+            <ActionableEmptyState
+              icon={Clapperboard}
+              title={b("검색어와 일치하는 클립이 없어요", "No clips match your search")}
+              description={b("검색어를 지우면 전체 클립을 다시 볼 수 있어요.", "Clear the search to see all clips again.")}
+              primary={(
+                <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent" onClick={() => setQuery("")}>
+                  {b("검색어 지우기", "Clear search")}
+                </button>
+              )}
+              className="mt-6"
+              art="search"
+            />
+          ) : (
+            <ActionableEmptyState
+              icon={Clapperboard}
+              title={
+                mineOnly
+                  ? b("아직 내 클립이 없어요", "No clips of yours yet")
+                  : b("아직 공유된 클립이 없어요", "No shared clips yet")
+              }
+              description={b(
+                "스튜디오에서 타임랩스를 녹화하고 한 번의 클릭으로 공유해보세요.",
+                "Record a timelapse in the studio and share it with a single click.",
+              )}
+              primary={{ href: "/studio", label: b("스튜디오로 가기", "Go to studio") }}
+              className="mt-6"
+              art="library"
+            />
+          )
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" data-ink-stagger="panel">
             {shown.map((clip) => (

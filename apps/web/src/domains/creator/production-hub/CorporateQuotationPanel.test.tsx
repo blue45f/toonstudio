@@ -166,6 +166,36 @@ describe("CorporateQuotationPanel", () => {
     });
   });
 
+  it("안전 정수 범위를 넘는 단가는 견적서로 저장하지 않는다", async () => {
+    render(<CorporateQuotationPanel organizationId="org-1" myRole="owner" />);
+    await waitFor(() => {
+      expect(screen.getByText("TS-QUO-202612-abcdef01")).not.toBeNull();
+    });
+    const inputs = screen.getAllByRole("textbox");
+    fireEvent.change(inputs.find((input) => input.closest("label")?.textContent?.includes("상호"))!, {
+      target: { value: "테스트 스튜디오" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("123-45-67891"), {
+      target: { value: "123-45-67891" },
+    });
+    fireEvent.change(inputs.find((input) => input.closest("label")?.textContent?.includes("대표자명"))!, {
+      target: { value: "홍길동" },
+    });
+    fireEvent.change(inputs.find((input) => input.closest("label")?.textContent?.includes("주소"))!, {
+      target: { value: "서울특별시 테스트구 테스트로 1" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("팀 5석 12개월"), {
+      target: { value: "팀 5석 12개월" },
+    });
+    const numbers = screen.getAllByRole("spinbutton");
+    fireEvent.change(numbers.find((input) => input.closest("label")?.textContent?.includes("단가"))!, {
+      target: { value: "99999999999999999999" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "견적서 초안 만들기" }));
+    expect(await screen.findByRole("alert")).not.toBeNull();
+    expect(createCorporateQuotation).not.toHaveBeenCalled();
+  });
+
   it("일반 구성원에게는 초안 폼과 발행·수락 버튼을 보여주지 않는다", async () => {
     render(<CorporateQuotationPanel organizationId="org-1" myRole="member" />);
 

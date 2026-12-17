@@ -387,10 +387,10 @@ describe("CRECO competitive production workflows", () => {
     expect(screen.getByText("완료 기준본 · 읽기 우선")).toBeTruthy();
     expect(screen.getByText("PINNED story-a-review")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체 페이지 빠른 출력" }));
-    await waitFor(() => expect(f.collectPages).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/승인 FINAL CBZ로 저장했어요/u)).toBeTruthy();
+    expect(f.collectPages).toHaveBeenCalledTimes(1);
     expect(f.buildArchive).toHaveBeenCalledTimes(1);
     expect(f.downloadArchive).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/승인 FINAL CBZ로 저장했어요/u)).toBeTruthy();
 
     rerender(
       <MemoryRouter initialEntries={["/production/projects/p/manuscripts"]}>

@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { restStatusText } from "../../rest-status-i18n";
 import {
   ChevronDown,
@@ -257,7 +258,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
     const id = safeDecodeRouteText(window.location.hash.slice(1));
     if (!id.startsWith("comment-")) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(id)?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [comments.length]);
@@ -341,7 +342,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
 
   async function removeComment(commentId: string) {
     if ((disabled && !allowDeleteWhenDisabled)
-      || !window.confirm("이 댓글을 삭제할까요? 대댓글이 있으면 삭제 표시로 남아요.")) return;
+      || !window.confirm(restStatusText("rest.status.comments.deleteConfirm", "이 댓글을 삭제할까요? 대댓글이 있으면 삭제 표시로 남아요."))) return;
     const busyKey = `delete:${commentId}`;
     if (!startBusy(busyKey)) return;
     setError(null);
@@ -502,7 +503,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                       className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
                     >
                       <Pencil size={12} aria-hidden />
-                      수정
+                      {restStatusText("rest.status.comments.edit", "수정")}
                     </button>
                   ) : null}
                   {canDelete ? (
@@ -510,10 +511,10 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                       type="button"
                       onClick={() => void removeComment(comment.id)}
                       disabled={busyKeys.has(`delete:${comment.id}`)}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad disabled:opacity-50"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad disabled:opacity-50 pointer-coarse:min-h-11"
                     >
                       <Trash2 size={12} aria-hidden />
-                      삭제
+                      {restStatusText("rest.status.comments.delete", "삭제")}
                     </button>
                   ) : null}
                   <button

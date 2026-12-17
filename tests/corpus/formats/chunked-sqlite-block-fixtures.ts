@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * 합성 픽스처: `CSFCHUNK` 문서의 오프스크린 속성 BLOB와 외부 청크의 블록 레코드 열을 공개 명세(교차 확인 표는 설계 문서
  * `chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`)대로 만든다. 읽기 코드와 같은 이해에서 나온 인코더이므로 이것만으로는

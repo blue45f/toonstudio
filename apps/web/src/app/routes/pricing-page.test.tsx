@@ -82,11 +82,22 @@ describe("pricing page", () => {
     expect(region.getAttribute("tabindex")).toBe("0");
   });
 
-  it("접힌 묶음은 넷이고 이름표만 보인다", () => {
+  it("접힌 묶음은 다섯이고 이름표만 보인다", () => {
     renderPricing();
     const folds = [...document.querySelectorAll(".pricing-folds > details")];
-    expect(folds.map((fold) => fold.id)).toEqual(["compare", "plans", "credit-synergy-section", "faq"]);
+    expect(folds.map((fold) => fold.id)).toEqual(["compare", "plans", "credit-synergy-section", "trust", "faq"]);
     for (const fold of folds) expect((fold as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("신뢰·회차 비용 칸을 열면 회차 단가 구획과 컷 수 고르기가 보인다", () => {
+    renderPricing();
+    const fold = document.getElementById("trust") as HTMLDetailsElement;
+    const summary = fold.querySelector("summary") as HTMLElement;
+    expect(summary.textContent).toBe("신뢰·회차 비용");
+    fireEvent.click(summary);
+    expect(fold.open).toBe(true);
+    const cost = within(fold).getByRole("region", { name: "회차 단가 모델" });
+    expect(within(cost).getByRole("group", { name: "컷 수 고르기" })).toBeTruthy();
   });
 
   it("keeps the English page free of Korean", () => {

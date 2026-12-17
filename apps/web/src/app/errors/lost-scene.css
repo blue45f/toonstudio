@@ -8,14 +8,18 @@
   word-break: keep-all;
 }
 
+/* 폰에서는 세로 그림(4:5)으로 화면 절반 가까이를 그림이 맡고, 넓은 화면에서는 가로로 눕힌다. */
 .lost-scene__art {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
   border-radius: 1rem;
-  overflow: hidden;
+  object-fit: cover;
+  object-position: 50% 40%;
 }
 
-/* 폰에서는 세로 그림(4:5)으로 화면 절반 가까이를 그림이 맡고, 넓은 화면에서는 가로로 눕힌다. */
 @media (min-width: 48rem) {
-  .lost-scene__art.scene-panel[data-ratio="tall"] .scene-panel__frame {
+  .lost-scene__art {
     aspect-ratio: 16 / 9;
     max-block-size: calc(100dvh - 12rem);
   }

@@ -29,12 +29,12 @@ export const PRODUCT_TOUR_ADDITIONS: readonly ProductTourAddition[] = [
     imageHeight: 1080,
     visual: "concept",
     ko: {
-      title: "팀 제작 보드",
+      title: "연재 관리 보드",
       body: "이번 화 콘티를 누가 맡았는지, 채색은 언제까지 끝내야 하는지 확인하세요.",
       action: "예시 제작 보드 열기",
     },
     en: {
-      title: "Team production board",
+      title: "Team series board",
       body: "Find out who is on storyboards and when the color work is due.",
       action: "Open the sample board",
     },

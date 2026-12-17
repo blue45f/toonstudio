@@ -119,11 +119,11 @@ describe("long-form product tour contracts", () => {
   it("plays from the hero button and each chapter's 'watch this scene' link through the same user-gesture path", () => {
     const pageSource = readFileSync(PAGE_SOURCE, "utf8");
     // 2차 단순화: 히어로 포스터는 바로 아래 재생기의 포스터와 같은 그림이라 걷어 냈다. 재생 버튼은 히어로에 하나, 장면 링크는 챕터마다 하나.
-    expect(pageSource.match(/watchScene\(heroStart\)\(/gu)).toHaveLength(1);
+    expect(pageSource.match(/onClick=\{watchScene\(heroStart\)\}/gu)).toHaveLength(1);
     expect(pageSource).toContain("onClick={watchScene(chapter.start)}");
     expect(pageSource).not.toContain("product-tour__hero-visual");
     expect(pageSource).toContain("controller.playFrom(seconds, event)");
-    expect(pageSource).toContain('label: bi("재생", "Play")');
+    expect(pageSource).toContain('href="#product-tour-video"');
   });
 
   it("ends on the seminar flow: a single next button to start creating, with the technology journey folded away", () => {

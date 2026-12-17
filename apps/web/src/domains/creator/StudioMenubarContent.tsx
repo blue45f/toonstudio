@@ -52,8 +52,7 @@ import {
   type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement, type ReactNode,
-  type RefObject,
-  type SetStateAction,
+  type RefObject, type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
 import { STUDIO_CANVAS_WIDTH as CANVAS_W } from "./canvas/studio-canvas-constants";
@@ -92,6 +91,7 @@ import { StudioProjectCenterSearch, StudioProjectCenterSection } from "./project
 import { StudioProjectCenterSurface } from "./project/StudioProjectCenterSurface";
 import { StudioProjectReviewActions } from "./StudioProjectReviewActions";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
+import { preloadStudioHostPublishContinuityRuntime } from "./cuttoon-edit/studio-host-publish-continuity-runtime-loader";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
@@ -1829,7 +1829,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             </button>
           ) : null}
           <button
-            type="button"
+            type="button" onPointerEnter={preloadStudioHostPublishContinuityRuntime} onPointerDown={preloadStudioHostPublishContinuityRuntime} onFocus={preloadStudioHostPublishContinuityRuntime}
             onClick={() => setProductionInsightsOpen(true)}
             className={buttonClass({
               size: "sm",
@@ -1866,7 +1866,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             <ShieldCheck size={14} /> 게시 사전검사
           </button>
           <button
-            type="button"
+            type="button" onPointerEnter={preloadStudioHostPublishContinuityRuntime} onPointerDown={preloadStudioHostPublishContinuityRuntime} onFocus={preloadStudioHostPublishContinuityRuntime}
             onClick={() => setPublishPackageOpen(true)}
             className={buttonClass({
               size: "sm",

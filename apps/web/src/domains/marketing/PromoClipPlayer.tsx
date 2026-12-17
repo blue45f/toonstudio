@@ -181,10 +181,10 @@ function PromoClipPlayback({ src, title, width, height, poster }: PromoClipPlaye
       {showRecovery ? (
         <div className="promo-clip-player__recovery" role={failed ? "alert" : "status"}>
           <strong>{failed ? bt("영상을 재생하지 못했어요", "The video could not play") : bt("재생을 기다리고 있어요", "Waiting for playback")}</strong>
-          <p>{failed ? bt("다시 시도하거나 원본을 새 창에서 열어 주세요.", "Try again or open the original in a new tab.") : bt("연결이 느리면 시간이 더 걸릴 수 있어요. 다시 시도하거나 원본을 열 수 있어요.", "A slow connection may need more time. You can retry or open the original.")}</p>
+          <p>{failed ? bt("다시 시도하거나 원본을 새 창에서 열어 주세요.", "Try again or open the original in a new tab.") : bt("연결이 느리면 시간이 더 걸릴 수 있어요. 다시 시도하거나 원본을 새 탭에서 열 수 있어요.", "A slow connection may need more time. You can retry or open the original in a new tab.")}</p>
           <div className="promo-clip-player__actions">
             <button ref={retryRef} type="button" onClick={startPlayback} className="mk-button mk-button--primary"><RotateCcw size={16} aria-hidden="true" />{bt("다시 재생", "Retry playback")}</button>
-            <a href={src} target="_blank" rel="noopener noreferrer" className="mk-button"><ExternalLink size={16} aria-hidden="true" />{bt("원본 열기", "Open original")}</a>
+            <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`${title} · ${bt("원본 MP4 새 탭에서 열기", "Open original MP4 in a new tab")}`} className="mk-button"><ExternalLink size={16} aria-hidden="true" />{bt("원본 열기", "Open original")}</a>
           </div>
         </div>
       ) : null}

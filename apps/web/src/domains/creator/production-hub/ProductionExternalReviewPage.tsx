@@ -14,10 +14,11 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
+import { EvidenceImage } from "./ExternalReviewEvidenceImage";
 import {
   getProductionExternalReview,
   submitProductionExternalReview,
@@ -50,29 +51,21 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { cn } from "@/shared/lib/utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { useMetaRobots } from "@/shared/seo/use-document-title";
+import {
+  clampPinPercent,
+  parsePinCoordinateFromNote,
+  resolveExternalReviewKeyboardPinAction,
+} from "./production-external-review-pin";
 
 type T = ReturnType<typeof useT>;
 
 type Decision = "comment" | "approve" | "request-changes";
 
 const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
-const PIN_PREFIX_PATTERN = /^\[(?:pin|핀):\s*(\d{1,3})%,\s*(\d{1,3})%\]\s*/u;
-
-function parsePinCoordinateFromNote(note: string): { readonly xPercent: number; readonly yPercent: number; readonly cleanNote: string } | null {
-  const match = PIN_PREFIX_PATTERN.exec(note);
-  if (!match) return null;
-  const xPercent = Math.min(96, Math.max(4, Number(match[1])));
-  const yPercent = Math.min(96, Math.max(4, Number(match[2])));
-  return { xPercent, yPercent, cleanNote: note.slice(match[0].length) };
-}
-
-function clampPinPercent(raw: number): number {
-  return Number.isFinite(raw) ? Math.round(Math.min(96, Math.max(4, raw))) : 45;
-}
 
 function hasCurrentReviewAccess(view: ProductionExternalReviewView, projectId: string, reviewId: string): boolean {
   return view.projectId === projectId
@@ -135,27 +128,6 @@ function isWebUrl(value: string): boolean {
 
 function isImageUrl(value: string): boolean {
   return isWebUrl(value) && /\.(png|jpe?g|gif|webp|avif|svg)(\?[^#]*)?(#.*)?$/iu.test(value);
-}
-
-function EvidenceImage({ reference, index }: { reference: string; index: number }) {
-  const t = useT();
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <span className="grid aspect-video w-full place-items-center p-3 text-center text-xs leading-4 text-fg-3">
-        {t("extreview.evidence.failed", { n: index + 1 })}
-      </span>
-    );
-  }
-  return (
-    <img
-      src={reference}
-      alt={t("extreview.evidence.alt", { n: index + 1 })}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-video w-full object-cover transition-opacity group-hover:opacity-95"
-    />
-  );
 }
 
 function permissionSummary(t: T, permissions: readonly ("view" | "comment" | "approve" | "download")[]): string {
@@ -416,7 +388,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     const generation = readGeneration.current;
     const current = () => mounted.current && generation === readGeneration.current;
     const formattedNote = selectedPin
-      ? `[pin: ${selectedPin.xPercent}%, ${selectedPin.yPercent}%] ${note.trim()}`.trim()
+      ? `[pin: img${selectedPin.imageIndex + 1} ${selectedPin.xPercent}%, ${selectedPin.yPercent}%] ${note.trim()}`.trim()
       : note.trim();
     try {
       const result = await submitProductionExternalReview(projectId, reviewId, {
@@ -499,6 +471,30 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     const yPercent = rect.height > 0 ? clampPinPercent(((event.clientY - rect.top) / rect.height) * 100) : 38;
     setSelectedPin({ submissionId, imageIndex, xPercent, yPercent });
     setPinPlacementKey(null);
+  };
+
+  const movePinWithKeyboard = (
+    submissionId: string,
+    imageIndex: number,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    const action = resolveExternalReviewKeyboardPinAction(
+      submissionId,
+      imageIndex,
+      selectedPin,
+      event.key,
+      event.shiftKey,
+    );
+    if (!action) return;
+    event.preventDefault();
+    if (action.kind === "move") {
+      setSelectedPin(action.pin);
+    } else if (action.kind === "cancel") {
+      setPinPlacementKey(null);
+    } else {
+      setSelectedPin(action.pin);
+      setPinPlacementKey(null);
+    }
   };
 
   return (
@@ -628,11 +624,11 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                               <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
                             </a>
                             {placingHere ? (
-                              <button type="button" data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택`, `Place feedback pin on image ${imageIndex + 1}`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
+                              <button type="button" ref={(node) => node?.focus()} data-extreview-pin-surface={key} aria-label={formatI18nTemplate(bt("이미지 {v0} 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요", "Place feedback pin on image {v0}. Move with arrow keys, confirm with Enter"), { v0: String(imageIndex + 1) })} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} onKeyDown={(event) => movePinWithKeyboard(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
                             ) : null}
-                            {imageIndex === 0 ? parsedPins.map((pin) => (
+                            {parsedPins.filter((pin) => pin.imageIndex === imageIndex).map((pin) => (
                               <span key={pin.responseId} style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }} title={`${pin.author} · ${pin.xPercent}% ${pin.yPercent}%`} className="pointer-events-none absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-card bg-warn text-xs font-bold text-on-accent tabular-nums">{pin.number}</span>
-                            )) : null}
+                            ))}
                             {selectedPin?.submissionId === submission.id && selectedPin.imageIndex === imageIndex ? (
                               <span data-extreview-draft-pin-marker="true" style={{ left: `${selectedPin.xPercent}%`, top: `${selectedPin.yPercent}%` }} aria-hidden="true" className="pointer-events-none absolute z-20 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-dashed border-accent bg-accent text-xs font-bold text-on-accent">+</span>
                             ) : null}
@@ -640,7 +636,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                           {mayEditDraft ? (
                             <button type="button" aria-pressed={placingHere} onClick={() => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))} className={cn("flex min-h-11 items-center justify-center gap-1 border-t border-line px-2 text-xs font-semibold transition-colors [word-break:keep-all]", placingHere ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
                               <MapPin className="size-3.5" aria-hidden="true" />
-                              {placingHere ? bt("이미지 위를 눌러 좌표 선택", "Click image to set pin") : bt(`이미지 ${imageIndex + 1} 핀 찍기`, `Pin image ${imageIndex + 1}`)}
+                              {placingHere ? bt("이미지를 누르거나 방향키로 핀 이동", "Click image or use arrow keys") : formatI18nTemplate(bt("이미지 {v0} 핀 찍기", "Pin image {v0}"), { v0: String(imageIndex + 1) })}
                             </button>
                           ) : null}
                         </div>
@@ -736,9 +732,9 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             <label className="mt-4 block text-xs font-semibold text-fg-2">{t("extreview.form.name")}<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} autoComplete="name" /></label>
             {selectedPin ? (
               <div data-extreview-selected-pin="true" className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent tabular-nums">
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5" role="status" aria-live="polite">
                   <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                  {bt(`선택된 핀 좌표: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`, `Pinned: X ${selectedPin.xPercent}% · Y ${selectedPin.yPercent}%`)}
+                  {formatI18nTemplate(bt("이미지 {v0} 선택된 핀 좌표: X {v1}% · Y {v2}%", "Image {v0} pinned: X {v1}% · Y {v2}%"), { v0: String(selectedPin.imageIndex + 1), v1: selectedPin.xPercent, v2: selectedPin.yPercent })}
                 </span>
                 <button
                   type="button"

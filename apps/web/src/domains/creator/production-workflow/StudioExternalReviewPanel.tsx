@@ -51,7 +51,8 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     try {
       const snapshot = await loadStudioExternalReview(token, signal);
       setState({ kind: "ready", snapshot });
-      setPageId((current) => current || snapshot.work.pages[0]?.id || "");
+      setPageId((current) => snapshot.work.pages.some((page) => page.id === current && !page.unavailable)
+        ? current : snapshot.work.pages.find((page) => !page.unavailable)?.id ?? "");
     } catch (cause) {
       if (signal?.aborted) return;
       setState({
@@ -94,6 +95,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
 
   const submit = async () => {
     if (!token || state.kind !== "ready" || state.snapshot.link.role !== "commenter") return;
+    if (kind === "approve" && !pageId && state.snapshot.work.pages.some((page) => page.unavailable)) return;
     if (!reviewerName.trim() || (kind !== "approve" && !body.trim())) {
       setNotice(r3c04StatusText("studio.r3c04Status.production.externalReview.inputRequired", "검토자 이름과 댓글 또는 반려 사유를 입력해 주세요."));
       return;
@@ -153,6 +155,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
   }
   const { snapshot } = state;
   const commenter = snapshot.link.role === "commenter";
+  const wholeApprovalUnavailable = kind === "approve" && !pageId && snapshot.work.pages.some((page) => page.unavailable);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -181,7 +184,12 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
           <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.externalReview.emptyPages", "이 링크에 공개된 렌더 페이지가 없어요.")}</p>
         ) : (
           <div className="space-y-5">
-            {snapshot.work.pages.map((page, index) => (
+            {snapshot.work.pages.map((page, index) => page.unavailable ? (
+              <article key={page.id} className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-sm" role="status">
+                <p className="font-semibold">{index + 1}페이지의 보호 검수본을 확인할 수 없어요.</p>
+                <p className="mt-1 text-fg-2">원고 소유자에게 이 페이지를 다시 내보낸 새 고정 검수 링크를 요청해 주세요.</p>
+              </article>
+            ) : (
               <article key={page.id} id={`review-page-${page.id}`} className="scroll-mt-28">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
                   <span className="font-bold">{index + 1}페이지 · {page.id}</span>
@@ -317,7 +325,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                 >
                   <option value="">프로젝트 전체</option>
                   {snapshot.work.pages.map((page, index) => (
-                    <option key={page.id} value={page.id}>{index + 1}페이지</option>
+                    page.unavailable ? null : <option key={page.id} value={page.id}>{index + 1}페이지</option>
                   ))}
                 </select>
               </label>
@@ -345,11 +353,12 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                   placeholder={kind === "approve" ? "선택 사항" : "구체적인 수정 또는 검토 의견을 입력하세요."}
                 />
               </label>
+              {wholeApprovalUnavailable ? <p className="text-xs text-fg-2">보호 검수본을 받지 못한 페이지가 있어 원고 전체를 승인할 수 없어요.</p> : null}
               <button
                 type="button"
                 className={buttonClass({ size: "sm" })}
                 onClick={() => void submit()}
-                disabled={submitting}
+                disabled={submitting || wholeApprovalUnavailable}
               >
                 <Send className="size-4" aria-hidden="true" />
                 {submitting ? r3c04StatusText("studio.r3c04Status.production.externalReview.saving", "저장 중") : "의견 저장"}

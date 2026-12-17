@@ -35,6 +35,8 @@ import {
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage } from "@/platform/api";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const FIELD_CLASS =
   "min-h-10 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
@@ -209,7 +211,7 @@ export function ProductionIntegrationsPanel({
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-xs text-fg">{error}</p> : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="일정 · Google Calendar" icon={CalendarClock} description="모든 마감은 ICS로 즉시 내보내고, 선택적으로 사용자의 Google Calendar에 동기화해요.">
+        <Card title={hubText("일정 · Google Calendar")} icon={CalendarClock} description="모든 마감은 ICS로 즉시 내보내고, 선택적으로 사용자의 Google Calendar에 동기화해요.">
           <div className="flex flex-wrap gap-2">
             <a href={productionCalendarIcsUrl(aggregate.projectId)} className={buttonClass({ variant: "outline", size: "sm" })}>
               ICS 내려받기
@@ -221,7 +223,7 @@ export function ProductionIntegrationsPanel({
                   disabled={busy !== null}
                   onClick={() => run("calendar-sync", "Google Calendar에 일정을 동기화했어요.", async () => {
                     const result = await syncProductionGoogleCalendar(aggregate.projectId);
-                    setNotice(`${result.synced}개 일정을 Google Calendar에 동기화했어요.`);
+                    setNotice(formatI18nTemplate(hubText("{v0}개 일정을 Google Calendar에 동기화했어요."), { v0: String(result.synced) }));
                   })}
                   className={buttonClass({ size: "sm" })}
                 >
@@ -258,7 +260,7 @@ export function ProductionIntegrationsPanel({
               <div key={event.key} className="flex items-center gap-3 rounded-xl border border-line bg-panel p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-fg">{event.title}</p>
-                  <p className="mt-1 text-xs text-fg-3">{new Date(event.startsAt).toLocaleString("ko-KR")}</p>
+                  <p className="mt-1 text-xs text-fg-3">{new Date(event.startsAt).toLocaleString(getCurrentUiLocale())}</p>
                 </div>
                 <a href={event.googleCalendarUrl} target="_blank" rel="noreferrer" className={buttonClass({ variant: "quiet", size: "sm" })}>추가</a>
               </div>
@@ -266,7 +268,7 @@ export function ProductionIntegrationsPanel({
             {events.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyDeadlines", "등록할 마감 일정이 없어요.")}</p> : null}
           </div>
         </Card>
-        <Card title="이메일 초안" icon={Mail} description="메일을 자동 발송하지 않고, mailto 또는 사용자가 연결한 Gmail의 초안으로만 만들어요.">
+        <Card title={hubText("이메일 초안")} icon={Mail} description="메일을 자동 발송하지 않고, mailto 또는 사용자가 연결한 Gmail의 초안으로만 만들어요.">
           <label className="text-xs font-bold text-fg-2">
             받는 사람
             <input
@@ -311,7 +313,7 @@ export function ProductionIntegrationsPanel({
           </div>
         </Card>
 
-        <Card title="Google Drive 백업" icon={HardDrive} description="앱이 만든 파일만 볼 수 있는 drive.file 최소 권한으로 프로젝트 자료를 보관해요.">
+        <Card title={hubText("Google Drive 백업")} icon={HardDrive} description="앱이 만든 파일만 볼 수 있는 drive.file 최소 권한으로 프로젝트 자료를 보관해요.">
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
             <label className="text-xs font-bold text-fg-2">
               백업 종류
@@ -319,7 +321,7 @@ export function ProductionIntegrationsPanel({
                 value={driveArtifact}
                 onChange={(event) => setDriveArtifact(event.target.value as ProductionGoogleDriveArtifact)}
                 className={`${FIELD_CLASS} mt-1`}
-                aria-label="Google Drive 백업 종류"
+                aria-label={hubText("Google Drive 백업 종류")}
               >
                 {Object.entries(DRIVE_ARTIFACT_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -331,7 +333,7 @@ export function ProductionIntegrationsPanel({
               <input
                 value={driveFolderId}
                 onChange={(event) => setDriveFolderId(event.target.value)}
-                placeholder="비우면 내 드라이브 최상위"
+                placeholder={hubText("비우면 내 드라이브 최상위")}
                 className={`${FIELD_CLASS} mt-1`}
               />
             </label>
@@ -346,7 +348,7 @@ export function ProductionIntegrationsPanel({
                   ...(driveFolderId.trim() ? { folderId: driveFolderId.trim() } : {}),
                 });
                 setDriveFileLink(result.webViewLink);
-                setNotice(`${result.name} 파일을 ${result.created ? "생성" : "갱신"}했어요.`);
+                setNotice(formatI18nTemplate(hubText("{v0} 파일을 {v1}했어요."), { v0: result.name, v1: result.created ? "생성" : "갱신" }));
               })}
               className={buttonClass({ size: "sm" })}
             >
@@ -381,9 +383,9 @@ export function ProductionIntegrationsPanel({
           </p>
         </Card>
 
-        <Card title="알림" icon={Bell} description="브라우저 알림은 별도 유료 중계 없이 바로 동작하며, Discord·외부 웹훅 연동도 선택할 수 있어요.">
+        <Card title={hubText("알림")} icon={Bell} description="브라우저 알림은 별도 유료 중계 없이 바로 동작하며, Discord·외부 웹훅 연동도 선택할 수 있어요.">
           <details className="mb-3 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">알림 연동 방식 상세</summary>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">알림 연동 방식 상세</summary>
             <p className="mt-1 leading-relaxed">Web Push(VAPID) 표준과 Discord, ntfy, 서명 검증(HMAC) 웹훅을 지원해요.</p>
           </details>
           <div className="flex flex-wrap gap-2">
@@ -415,7 +417,7 @@ export function ProductionIntegrationsPanel({
               value={notificationChannel}
               onChange={(event) => setNotificationChannel(event.target.value as NotificationChannel)}
               className={FIELD_CLASS}
-              aria-label="알림 채널"
+              aria-label={hubText("알림 채널")}
             >
               {availableNotificationChannels.map((channel) => <option key={channel} value={channel}>{channel}</option>)}
             </select>
@@ -436,7 +438,7 @@ export function ProductionIntegrationsPanel({
             </button>
           </div>
         </Card>
-        <Card title="전자서명 · Documenso" icon={FileSignature} description="오픈소스 Documenso 인스턴스 또는 API를 사용해요. 연결되지 않은 경우 PDF를 내려받아 수동 서명하는 흐름을 유지해요.">
+        <Card title={hubText("전자서명 · Documenso")} icon={FileSignature} description="오픈소스 Documenso 인스턴스 또는 API를 사용해요. 연결되지 않은 경우 PDF를 내려받아 수동 서명하는 흐름을 유지해요.">
           <label className="block text-xs font-bold text-fg-2">
             계약 PDF
             <input
@@ -456,7 +458,7 @@ export function ProductionIntegrationsPanel({
               <input type="email" value={signerEmail} onChange={(event) => setSignerEmail(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
             </label>
           </div>
-          <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
+          <label className="min-h-11 mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
             <input type="checkbox" checked={distribute} onChange={(event) => setDistribute(event.target.checked)} />
             생성 직후 서명 요청 배포
           </label>
@@ -496,7 +498,7 @@ export function ProductionIntegrationsPanel({
           </div>
         </Card>
 
-        <Card title="출처 증명 · 세금계산서 준비" icon={ShieldCheck} description="작품 원본 기록, 기여 내역, 권리 정보를 한 번에 파일로 내보내요. 세금계산서 CSV는 발행 완료가 아니라 수동 신고·연동 준비 자료예요.">
+        <Card title={hubText("출처 증명 · 세금계산서 준비")} icon={ShieldCheck} description="작품 원본 기록, 기여 내역, 권리 정보를 한 번에 파일로 내보내요. 세금계산서 CSV는 발행 완료가 아니라 수동 신고·연동 준비 자료예요.">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -529,12 +531,12 @@ export function ProductionIntegrationsPanel({
             <li className="rounded-xl border border-line bg-panel px-3 py-2">• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않아요.</li>
           </ul>
           <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">증명 기술 방식 상세</summary>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">증명 기술 방식 상세</summary>
             <p className="mt-1 leading-relaxed">SHA-256 해시 기반 manifest 포맷으로 내보내며, 외부 신뢰 인증서가 붙은 공개 C2PA 서명과는 구분돼요.</p>
           </details>
         </Card>
 
-        <Card title="결제 검증 · Toss Payments" icon={CreditCard} description="기본은 테스트 키만 허용해요. 운영 실결제는 서버에서 별도 명시 승인한 경우에만 열려요.">
+        <Card title={hubText("결제 검증 · Toss Payments")} icon={CreditCard} description="기본은 테스트 키만 허용해요. 운영 실결제는 서버에서 별도 명시 승인한 경우에만 열려요.">
           {aggregate.invoices.length > 0 ? (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-fg-2">
@@ -550,7 +552,7 @@ export function ProductionIntegrationsPanel({
                   className={`${FIELD_CLASS} mt-1`}
                 >
                   {aggregate.invoices.map((invoice) => (
-                    <option key={invoice.id} value={invoice.id}>{invoice.id} · {invoice.amountMinor.toLocaleString("ko-KR")} {invoice.currency}</option>
+                    <option key={invoice.id} value={invoice.id}>{invoice.id} · {invoice.amountMinor.toLocaleString(getCurrentUiLocale())} {invoice.currency}</option>
                   ))}
                 </select>
               </label>
@@ -561,7 +563,7 @@ export function ProductionIntegrationsPanel({
               </div>
               <button
                 type="button"
-                disabled={!paymentKey.trim() || !orderId.trim() || Number(paymentAmount) <= 0 || !["test", "live-explicitly-enabled"].includes(capabilities?.payments.mode ?? "disabled") || busy !== null}
+                disabled={!paymentKey.trim() || !orderId.trim() || !Number.isSafeInteger(Number(paymentAmount)) || Number(paymentAmount) <= 0 || !["test", "live-explicitly-enabled"].includes(capabilities?.payments.mode ?? "disabled") || busy !== null}
                 onClick={() => run("toss", capabilities?.payments.mode === "test" ? "테스트 결제를 검증하고 지급 기록에 반영했어요." : "결제를 검증하고 지급 기록에 반영했어요.", async () => {
                   await confirmProductionTossPayment(aggregate.projectId, {
                     paymentKey: paymentKey.trim(),

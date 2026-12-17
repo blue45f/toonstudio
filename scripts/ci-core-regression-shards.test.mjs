@@ -697,13 +697,13 @@ test("가상 오피스 원본·런타임·기존 시트 검증 입력은 소유 
   const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const staticJob = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const expected = [
+    "/apps/web/public/assets/virtual-studio/office-cast-harbor/",
     "/apps/web/public/assets/virtual-studio/office-cast-v2/",
     "/apps/web/public/assets/virtual-studio/office-themes-v1/",
     "/apps/web/public/assets/virtual-studio/toon-office-v1/characters/",
-    "/apps/web/public/assets/virtual-studio/office-cast-harbor/",
   ];
   const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == 'studio-foundation' && '([^']+)' \|\| '' \}\}/gu)]
-    .map((match) => match[1]).filter((path) => /\/(?:office-cast-v2|office-themes-v1|toon-office-v1\/characters|office-cast-harbor)\/$/u.test(path));
+    .map((match) => match[1]).filter((path) => /\/(?:office-cast-v2|office-cast-harbor|office-themes-v1|toon-office-v1\/characters)\/$/u.test(path));
   assert.deepEqual(declarations.sort(), expected);
   for (const path of expected) {
     assert.equal(workflow.split(path).length - 1, 1, `${path}: 초기 조건 경로는 한 번만 선언해야 합니다.`);

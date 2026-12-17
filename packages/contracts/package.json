@@ -56,6 +56,11 @@
       "import": "./src/studio-creation-persistence.ts",
       "default": "./src/studio-creation-persistence.ts"
     },
+    "./studio-project-access": {
+      "types": "./src/studio-project-access.ts",
+      "import": "./src/studio-project-access.ts",
+      "default": "./src/studio-project-access.ts"
+    },
     "./admin-production-change": {
       "types": "./src/admin-production-change.ts",
       "import": "./src/admin-production-change.ts",
@@ -527,6 +532,11 @@
       "import": "./src/organization-sso.ts",
       "default": "./src/organization-sso.ts"
     },
+    "./public-https-url": {
+      "types": "./src/public-https-url.ts",
+      "import": "./src/public-https-url.ts",
+      "default": "./src/public-https-url.ts"
+    },
     "./production-stage-gate": {
       "types": "./src/production-stage-gate.ts",
       "import": "./src/production-stage-gate.ts",
@@ -556,6 +566,11 @@
       "types": "./src/studio-legacy-pigment-archive.ts",
       "import": "./src/studio-legacy-pigment-archive.ts",
       "default": "./src/studio-legacy-pigment-archive.ts"
+    },
+    "./studio-wet-paper-environment": {
+      "types": "./src/studio-wet-paper-environment.ts",
+      "import": "./src/studio-wet-paper-environment.ts",
+      "default": "./src/studio-wet-paper-environment.ts"
     },
     "./studio-linked-3d-correction": {
       "types": "./src/studio-linked-3d-correction.ts",

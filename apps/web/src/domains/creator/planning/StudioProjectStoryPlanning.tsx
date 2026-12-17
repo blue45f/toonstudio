@@ -70,12 +70,15 @@ const FACT_CONCORDANCE_UPDATED_EVENT = "toonstudio:fact-concordance-updated";
 const LazyWorldLoreSurface = lazy(() => import("./StudioWorldLoreSurface").then((m) => ({ default: m.StudioWorldLoreSurface })));
 const LazyEpisodeContinuitySurface = lazy(() => import("./StudioEpisodeContinuitySurface").then((m) => ({ default: m.StudioEpisodeContinuitySurface })));
 const LazyPlotlineTimeline = lazy(() => import("./StudioPlotlineTimeline").then((m) => ({ default: m.StudioPlotlineTimeline })));
+const LazyPlotlineMatrixPanel = lazy(() => import("./StudioPlotlineMatrixPanel").then((m) => ({ default: m.StudioPlotlineMatrixPanel })));
 const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => ({ default: m.StudioLoreTimeline })));
 const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
 const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })));
 const LazyFactConcordancePanel = lazy(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })));
 const LazyStoryStructureMap = lazy(() => import("./StudioStoryStructureMap").then((m) => ({ default: m.StudioStoryStructureMap })));
+const LazyStructureMapServerSync = lazy(() => import("./StudioStructureMapServerSync").then((m) => ({ default: m.StudioStructureMapServerSync })));
 const LazyPlanningDetailPanel = lazy(() => import("./StudioPlanningDetailPanel").then((m) => ({ default: m.StudioPlanningDetailPanel })));
+const LazyProjectMembersPanel = lazy(() => import("../project/StudioProjectMembersPanel").then((m) => ({ default: m.StudioProjectMembersPanel })));
 const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
 const LazyStudioStoryLivingSpecWorkbench = lazy(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })));
 
@@ -84,6 +87,8 @@ export interface StudioProjectStoryPlanningProps {
   readonly view: StudioProjectStoryPlanningView;
   readonly onViewChange?: (view: StudioProjectStoryPlanningView) => void;
   readonly currentUserId?: string;
+  /** 문서 이름공간 소유자. 공유 프로젝트를 열 때만 현재 사용자와 다르다. */
+  readonly projectOwnerId?: string;
 }
 
 function safeLoad<T>(reader: () => T): T | null {
@@ -233,7 +238,7 @@ function PlanningPacingOverview({ projectId, pickedEpisodeId }: { readonly proje
   );
 }
 
-export function StudioProjectStoryPlanning({ projectId, view, onViewChange, currentUserId }: StudioProjectStoryPlanningProps) {
+export function StudioProjectStoryPlanning({ projectId, view, onViewChange, currentUserId, projectOwnerId }: StudioProjectStoryPlanningProps) {
   const [activeView, setActiveView] = useState<StudioProjectStoryPlanningView>(() => normalizeStudioStoryPlanningView(view));
   const [pickedEpisodeId, setPickedEpisodeId] = useState<string | null>(null);
   const [timelineCards, setTimelineCards] = useState<readonly PlotlineCard[]>([]);
@@ -254,18 +259,27 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
   return (
     <div className="space-y-4" data-story-planning-root={activeView}>
       <StoryPlanningViewSwitcher activeView={activeView} onSelectView={selectView} />
+      {currentUserId && projectOwnerId && (activeView === "structure" || activeView === "planning-detail") ? (
+        <Suspense fallback={null}>
+          <LazyProjectMembersPanel ownerId={projectOwnerId} projectId={projectId} currentUserId={currentUserId} />
+        </Suspense>
+      ) : null}
       <PlanningPacingOverview projectId={projectId} pickedEpisodeId={pickedEpisodeId} />
       <div role="tabpanel" id={`story-planning-panel-${activeView}`} aria-labelledby={`story-planning-tab-${activeView}`} data-story-planning-panel={activeView}>
         {activeView === "episodes" ? (
           <EpisodeSynopsisSurface key={projectId} projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
         ) : activeView === "characters" ? (
-          <CharacterSheetSurface projectId={projectId} onOpenEpisode={openEpisodeInSynopsis} />
+          <CharacterSheetSurface projectId={projectId} ownerId={projectOwnerId} onOpenEpisode={openEpisodeInSynopsis} />
         ) : (
           <Suspense fallback={<PlanningBoardSkeleton />}>
             {activeView === "structure" ? (
-              <LazyStoryStructureMap key={projectId} storageKey={storyStructureMapStorageKey(projectId)} />
+              currentUserId && projectOwnerId ? (
+                <LazyStructureMapServerSync key={projectId} ownerId={projectOwnerId} projectId={projectId} />
+              ) : (
+                <LazyStoryStructureMap key={projectId} storageKey={storyStructureMapStorageKey(projectId)} />
+              )
             ) : activeView === "planning-detail" ? (
-              <LazyPlanningDetailPanel key={projectId} workId={projectId} />
+              <LazyPlanningDetailPanel key={projectId} workId={projectId} ownerId={projectOwnerId} />
             ) : activeView === "world" ? (
               <WorldLoreSurface projectId={projectId} />
             ) : activeView === "timeline" ? (
@@ -510,7 +524,7 @@ function EpisodeSynopsisSurface({
   );
 }
 
-function CharacterSheetSurface({ projectId, onOpenEpisode }: { readonly projectId: string; readonly onOpenEpisode: (episodeId: string) => void }) {
+function CharacterSheetSurface({ projectId, ownerId, onOpenEpisode }: { readonly projectId: string; readonly ownerId?: string; readonly onOpenEpisode: (episodeId: string) => void }) {
   const [source, setSource] = useProjectStorySource(projectId);
   const [planning] = useProjectPlanning(projectId);
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
@@ -527,6 +541,7 @@ function CharacterSheetSurface({ projectId, onOpenEpisode }: { readonly projectI
   return (
     <div>
       <StudioCharacterSheetPanel
+        ownerId={ownerId}
         bible={source.story.bible}
         narrative={source.story.narrative}
         onSaveProfile={(profile: StudioStoryCharacterProfile) => saveNarrative(upsertStoryCharacterProfile(source.story.narrative, profile))}
@@ -586,6 +601,7 @@ function TimelineSurface({
   return (
     <div className="space-y-6">
       <LazyPlotlineTimeline season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} locations={locations} onCardsChange={handleCardsChange} onSelectEpisode={onOpenEpisode} />
+      <LazyPlotlineMatrixPanel projectId={projectId} season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} onOpenEpisode={onOpenEpisode} />
       {lore ? (
         <div className="border-t border-line pt-5">
           <LazyLoreTimeline lore={lore} characters={characters} worldHref={studioProjectSectionHref(projectId, "story", "world")} />

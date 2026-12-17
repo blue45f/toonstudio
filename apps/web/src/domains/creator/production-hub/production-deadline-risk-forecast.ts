@@ -6,6 +6,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
 } from "@toonstudio/contracts/production";
+import { parseProductionTimeMs, roundProductionMetric } from "./production-model-primitives";
 
 /**
  * 마감 위험 예보 (REPORT T-1).
@@ -42,13 +43,6 @@ export const DEADLINE_RISK_BAND_LABELS: Readonly<Record<DeadlineRiskBand, string
   caution: "주의 구간",
   risk: "위험 구간",
   "insufficient-data": "근거 부족",
-};
-
-export const DEADLINE_RISK_BAND_LABELS_EN: Readonly<Record<DeadlineRiskBand, string>> = {
-  comfortable: "Comfortable range",
-  caution: "Caution range",
-  risk: "Risk range",
-  "insufficient-data": "Not enough data",
 };
 
 /** 모든 예보에 고정으로 붙는 고지. 확정 예측이 아니라는 점을 문구 자체로 못 박는다. */
@@ -110,17 +104,6 @@ export interface DeadlineRiskForecast {
   readonly note: string;
 }
 
-function round(value: number, digits = 1): number {
-  const multiplier = 10 ** digits;
-  return Math.round(value * multiplier) / multiplier;
-}
-
-function parseMs(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function episodeTasks(
   aggregate: ProductionProjectAggregate,
   episodeId: string,
@@ -156,8 +139,8 @@ function measurePastEpisodes(
   for (const task of aggregate.tasks) {
     if (task.scope.kind !== "episode" || task.scope.id === targetEpisodeId) continue;
     if (!MEASURED_TASK_STATUSES.has(task.status)) continue;
-    const startedMs = parseMs(task.startedAt);
-    const completedMs = parseMs(task.completedAt);
+    const startedMs = parseProductionTimeMs(task.startedAt);
+    const completedMs = parseProductionTimeMs(task.completedAt);
     const entry = byEpisode.get(task.scope.id) ?? {
       latestCompletedMs: Number.NEGATIVE_INFINITY,
       durationsByProcess: new Map<string, number[]>(),
@@ -207,7 +190,7 @@ function buildHistoryBasis(
       processKey,
       label: processLabel(aggregate, processKey),
       sampleCount: durations.length,
-      meanHours: round(durations.reduce((sum, value) => sum + value, 0) / durations.length),
+      meanHours: roundProductionMetric(durations.reduce((sum, value) => sum + value, 0) / durations.length),
     }))
     .sort((left, right) => right.meanHours - left.meanHours || left.processKey.localeCompare(right.processKey));
   return {
@@ -215,7 +198,7 @@ function buildHistoryBasis(
     sampleTaskCount,
     unmeasuredTaskCount,
     meanEpisodeTotalHours: perProcess.length > 0
-      ? round(perProcess.reduce((sum, entry) => sum + entry.meanHours, 0))
+      ? roundProductionMetric(perProcess.reduce((sum, entry) => sum + entry.meanHours, 0))
       : null,
     perProcess,
   };
@@ -230,7 +213,7 @@ function releaseAtFor(
   if (episode?.plannedReleaseAt) return episode.plannedReleaseAt;
   const publication = tasks
     .filter((task) => task.processKey === "publication" && task.status !== "cancelled")
-    .sort((left, right) => (parseMs(left.dueAt) ?? Number.MAX_SAFE_INTEGER) - (parseMs(right.dueAt) ?? Number.MAX_SAFE_INTEGER))[0];
+    .sort((left, right) => (parseProductionTimeMs(left.dueAt) ?? Number.MAX_SAFE_INTEGER) - (parseProductionTimeMs(right.dueAt) ?? Number.MAX_SAFE_INTEGER))[0];
   return publication?.dueAt ?? null;
 }
 
@@ -265,9 +248,9 @@ export function buildDeadlineRiskForecast(
     } else {
       projectedRemainingHours += remainingProductionTaskHours(task);
     }
-    const startedMs = parseMs(task.startedAt);
+    const startedMs = parseProductionTimeMs(task.startedAt);
     if (meanHours !== undefined && startedMs !== null && startedMs <= nowMs) {
-      const elapsedHours = round((nowMs - startedMs) / HOUR_MS);
+      const elapsedHours = roundProductionMetric((nowMs - startedMs) / HOUR_MS);
       if (elapsedHours >= meanHours) {
         overruns.push({
           taskId: task.id,
@@ -279,12 +262,12 @@ export function buildDeadlineRiskForecast(
       }
     }
   }
-  projectedRemainingHours = round(projectedRemainingHours);
-  const remainingHoursByPlan = round(
+  projectedRemainingHours = roundProductionMetric(projectedRemainingHours);
+  const remainingHoursByPlan = roundProductionMetric(
     remainingTasks.reduce((sum, task) => sum + remainingProductionTaskHours(task), 0),
   );
   const daysUntilRelease = releaseAt
-    ? Math.ceil(((parseMs(releaseAt) ?? nowMs) - nowMs) / DAY_MS)
+    ? Math.ceil(((parseProductionTimeMs(releaseAt) ?? nowMs) - nowMs) / DAY_MS)
     : null;
   const assigneeIds = new Set<string>();
   for (const task of remainingTasks) {
@@ -295,10 +278,10 @@ export function buildDeadlineRiskForecast(
     ? null
     : Math.max(0, daysUntilRelease) * 8 * assigneeCount;
   const loadRatio = availableHours !== null && availableHours > 0
-    ? round(projectedRemainingHours / availableHours, 2)
+    ? roundProductionMetric(projectedRemainingHours / availableHours, 2)
     : null;
   const overdueTaskCount = remainingTasks.filter((task) => {
-    const dueMs = parseMs(task.dueAt);
+    const dueMs = parseProductionTimeMs(task.dueAt);
     return dueMs !== null && dueMs < nowMs;
   }).length;
 

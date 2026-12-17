@@ -221,7 +221,7 @@ export function StudioMockupComposerDialog({
       ref={dialogRef}
       className="fixed inset-0 z-[110] flex items-center justify-center bg-canvas/75 p-4 [word-break:keep-all]"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-4 text-fg shadow-xl">
+      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-4 text-fg shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
           <div>
             <h2 className="text-base font-bold">{bi("원근 목업 합성기", "Perspective mockup")}</h2>
@@ -270,7 +270,7 @@ export function StudioMockupComposerDialog({
                       }`}
                     >
                       <span className="block">{bi(preset.labelKo, preset.labelEn)}</span>
-                      <span className="block text-[10px] opacity-80">{bi(preset.captionKo, preset.captionEn)}</span>
+                      <span className="block text-[11px] opacity-80">{bi(preset.captionKo, preset.captionEn)}</span>
                     </button>
                   );
                 })}

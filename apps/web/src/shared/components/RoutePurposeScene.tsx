@@ -13,7 +13,7 @@ import "./site-experience/site-art-ui.css";
 
 const ROUTE_STAGE_PILLS: Record<SiteRouteVisualKind, readonly [string, string, string]> = {
   workflow: ["nb-workflow-bridge", "STAGE 00 · 통합 창작 동선", "STAGE 00 · WORKFLOW COMPASS"],
-  discover: ["nb-discover-spotlight", "STAGE 01 · 작품 발견 허브", "STAGE 01 · DISCOVERY HUB"],
+  discover: ["nb-discover-spotlight", "STAGE 01 · 작품 발견", "STAGE 01 · DISCOVER"],
   create: ["nb-create-canvas", "STAGE 02 · 창작 캔버스", "STAGE 02 · CREATIVE CANVAS"],
   planning: ["nb-planning-storylab", "STAGE 02 · 스토리랩 & 기획", "STAGE 02 · STORY LAB"],
   spatial: ["nb-spatial-stage", "STAGE 02 · 3D 배경 & 포저", "STAGE 02 · 3D SPATIAL STAGE"],

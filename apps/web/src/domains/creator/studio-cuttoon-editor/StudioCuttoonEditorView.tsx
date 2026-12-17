@@ -198,8 +198,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     isMobile: Boolean(clarityMobileChrome),
     leftPanelOpen: Boolean(s.visibleLeftPanelOpen),
     rightPanelOpen: Boolean(s.visibleRightPanelOpen),
-    densityMode: s.uiDensityMode ?? "simple",
-    contextRowRequested: studioUiDensityAllows(s.uiDensityMode, "context-aux"),
+    densityMode: uiDensityMode ?? "simple",
+    contextRowRequested: uiDensityMode !== "focus",
   });
   const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
   const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);

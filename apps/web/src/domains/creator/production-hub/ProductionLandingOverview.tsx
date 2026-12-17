@@ -5,11 +5,12 @@ import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./pr
 import { formatProductionDay } from "./production-format";
 import { useNextProductionRelease } from "./use-next-production-release";
 import { productionSurfacePath } from "./production-project-surfaces";
-import { ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 import { reviewInboxItemHref } from "./review-request-model";
 import { needsSeriesAttention } from "./series-status";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface Copy {
   readonly ko: string;
@@ -42,7 +43,7 @@ export function ProductionLandingOverview({
   readonly inboxItems: readonly ProductionPersonalInboxItem[];
 }) {
   const bt = useBilingual("ProductionLandingOverview");
-  const locale = bt("ko-KR", "en-US");
+  const locale = getCurrentUiLocale();
   const activeEpisodes = sum(projects, (project) => project.activeEpisodeCount);
   const reviewWaiting = sum(projects, (project) => project.reviewTaskCount);
   const readyBuffer = sum(projects, (project) => project.readyBufferCount);
@@ -77,14 +78,14 @@ export function ProductionLandingOverview({
             {bt("진행 현황", "Progress")}
           </p>
           <p className="mt-2 text-sm font-semibold tabular-nums text-fg">
-            {bt(`작품 ${projects.length}개`, `${projects.length} projects`)}
+            {formatI18nTemplate(bt("작품 {v0}개", "{v0} project(s)"), { v0: projects.length })}
           </p>
           <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
-            {bt(`만드는 중 ${activeEpisodes}개`, `${activeEpisodes} in progress`)}
+            {formatI18nTemplate(bt("만드는 중 {v0}개", "{v0} in progress"), { v0: String(activeEpisodes) })}
             <span>, </span>
-            {bt(`검수 대기 ${reviewWaiting}건`, `${reviewWaiting} waiting review`)}
+            {formatI18nTemplate(bt("검수 대기 {v0}건", "{v0} waiting review"), { v0: String(reviewWaiting) })}
             <span>, </span>
-            {bt(`게시 준비 ${readyBuffer}회`, `${readyBuffer} ready to publish`)}
+            {formatI18nTemplate(bt("게시 준비 {v0}회", "{v0} ready to publish"), { v0: String(readyBuffer) })}
           </p>
           {nextRelease ? (
             <Link className="series-release" to={productionSurfacePath(nextRelease.project.projectId, "schedule")}>
@@ -151,11 +152,11 @@ export function ProductionLandingOverview({
           {blocked + overdue + critical > 0 ? (
             <>
               <p className="mt-2 text-sm font-semibold tabular-nums text-fg">
-                {bt(`막힌 작업 ${blocked}건 · 기한 초과 ${overdue}건`, `${blocked} blocked · ${overdue} overdue`)}
+                {formatI18nTemplate(bt("막힌 작업 {v0}건 · 기한 초과 {v1}건", "{v0} blocked · {v1} overdue"), { v0: blocked, v1: overdue })}
               </p>
               <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
-                {critical > 0 ? bt(`위험 신호 ${critical}건이 함께 있어요.`, `${critical} critical risks alongside.`) : bt("위험 신호는 없어요.", "No critical risks.")}
-                {worstBlocked ? bt(` 막힌 작업은 ${worstBlocked.title}에 가장 많아요.`, ` ${worstBlocked.title} has the most blocked tasks.`) : null}
+                {critical > 0 ? formatI18nTemplate(bt("위험 신호 {v0}건이 함께 있어요.", "{v0} critical risks alongside."), { v0: String(critical) }) : bt("위험 신호는 없어요.", "No critical risks.")}
+                {worstBlocked ? formatI18nTemplate(bt(" 막힌 작업은 {v0}에 가장 많아요.", " {v0} has the most blocked tasks."), { v0: worstBlocked.title }) : null}
               </p>
               {worstBlocked ? (
                 <Link
@@ -171,7 +172,7 @@ export function ProductionLandingOverview({
                   className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
                   to={productionSurfacePath(mostCritical.projectId, mostCritical.access?.manage ? "control" : "overview")}
                 >
-                  {bt(`${mostCritical.title} 위험 신호 보기`, `See risks for ${mostCritical.title}`)}
+                  {formatI18nTemplate(bt("{v0} 위험 신호 보기", "See risks for {v0}"), { v0: mostCritical.title })}
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               ) : null}
@@ -180,7 +181,7 @@ export function ProductionLandingOverview({
                   className="mr-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent hover:underline"
                   to={productionSurfacePath(mostOverdue.projectId, "production", "boardFocus=overdue")}
                 >
-                  {bt(`${mostOverdue.title} 기한 지난 작업 보기`, `See overdue tasks for ${mostOverdue.title}`)}
+                  {formatI18nTemplate(bt("{v0} 기한 지난 작업 보기", "See overdue tasks for {v0}"), { v0: mostOverdue.title })}
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               ) : null}
@@ -190,7 +191,7 @@ export function ProductionLandingOverview({
               className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline"
               to={productionSurfacePath(lowestScore.projectId, "overview")}
             >
-              {bt(`${lowestScore.title} 진행 점수 ${lowestScore.healthScore}점 · 일정 확인`, `Check ${lowestScore.title} · health score ${lowestScore.healthScore}`)}
+              {formatI18nTemplate(bt("{v0} 진행 점수 {v1}점 · 일정 확인", "Check {v0} · health score {v1}"), { v0: lowestScore.title, v1: lowestScore.healthScore })}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : (

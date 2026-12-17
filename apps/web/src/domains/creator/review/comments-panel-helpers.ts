@@ -5,9 +5,16 @@
  */
 
 import {
+  studioCommentActorsRepresentSamePerson,
+  studioCommentThreadAssignedToActor,
+  studioCommentThreadMentionsActor,
+} from "./comment-inbox-filter";
+import {
+  canonicalStudioCommentAnchorKey,
   studioCommentAnchorsEqual,
   type StudioCommentActor,
   type StudioCommentAnchor,
+  type StudioCommentThread,
 } from "./comments";
 import type { StudioReviewTaskPriority } from "./review-task-compiler";
 
@@ -93,4 +100,58 @@ export function getAnchorLabel(
 ): string {
   return options.find((option) => studioCommentAnchorsEqual(option.anchor, anchor))?.label
     ?? fallbackAnchorLabel(anchor);
+}
+
+export type CommentFilter = "current" | "all" | "mine" | "unread" | "assigned" | "mentioned" | "open" | "resolved" | "internal" | "external";
+export type CommentSort = "recent" | "oldest" | "location";
+
+
+export const COMMENT_FILTERS: readonly { value: CommentFilter; label: string }[] = [
+  { value: "current", label: "현재 위치" },
+  { value: "all", label: "전체" },
+  { value: "mine", label: "나와 관련" },
+  { value: "unread", label: "읽지 않음" },
+  { value: "assigned", label: "내 담당" },
+  { value: "mentioned", label: "나를 멘션" },
+  { value: "open", label: "열림" },
+  { value: "resolved", label: "해결됨" },
+  { value: "internal", label: "내부" },
+  { value: "external", label: "외부" },
+];
+
+export const COMMENT_SORTS: readonly { value: CommentSort; label: string }[] = [
+  { value: "recent", label: "최근 활동순" },
+  { value: "oldest", label: "오래된 활동순" },
+  { value: "location", label: "위치순" },
+];
+
+export function uniqueStudioCommentAnchorOptions(
+  options: readonly StudioCommentAnchorOption[]
+): StudioCommentAnchorOption[] {
+  const seenAnchorKeys = new Set<string>();
+  const uniqueOptions: StudioCommentAnchorOption[] = [];
+  for (const option of options) {
+    const anchorKey = canonicalStudioCommentAnchorKey(option.anchor);
+    if (seenAnchorKeys.has(anchorKey)) continue;
+    seenAnchorKeys.add(anchorKey);
+    uniqueOptions.push(option);
+  }
+  return uniqueOptions;
+}
+
+export function studioCommentThreadCurrentActorRelation(
+  thread: StudioCommentThread,
+  currentActor: StudioCommentActor
+): CurrentActorRelation {
+  if (studioCommentThreadMentionsActor(thread, currentActor)) return "mentioned";
+  if (studioCommentThreadAssignedToActor(thread, currentActor)) return "assigned";
+  if (studioCommentActorsRepresentSamePerson(thread.author, currentActor)) return "authored";
+  if (
+    thread.replies.some((reply) =>
+      studioCommentActorsRepresentSamePerson(reply.author, currentActor)
+    )
+  ) {
+    return "participated";
+  }
+  return null;
 }

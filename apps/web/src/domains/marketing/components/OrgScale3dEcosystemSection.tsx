@@ -152,13 +152,15 @@ function MultiToolPipelineSvg(props: {
 
   return (
     <>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+      <div tabIndex={0} role="region" aria-label={svgAria} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <svg
         data-testid="org-scale-pipeline-svg"
         viewBox="0 0 720 304"
         role="img"
         aria-label={svgAria}
         aria-describedby={`${uid}-pipeline-sr`}
-        className="mx-auto block h-auto w-full max-w-[48rem]"
+        className="mx-auto block h-auto w-full min-w-[45rem] max-w-[48rem]"
       >
         <title>{svgAria}</title>
         <desc>{note}</desc>
@@ -314,6 +316,7 @@ function MultiToolPipelineSvg(props: {
           );
         })}
       </svg>
+      </div>
 
       <ol id={`${uid}-pipeline-sr`} className="sr-only">
         {MULTI_TOOL_PIPELINE_STAGES.map((stage) => (
@@ -370,7 +373,7 @@ export function OrgScale3dEcosystemSection(
     >
       <header className="space-y-4">
         <div className="space-y-2">
-          <p className="ose-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-wide uppercase">
+          <p className="ose-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em]">
             <Workflow size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>

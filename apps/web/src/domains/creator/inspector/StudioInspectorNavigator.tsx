@@ -486,7 +486,7 @@ export function StudioInspectorNavigator({
           aria-label={copy("options")}
           data-testid="studio-inspector-panel-options"
           data-studio-inspector-panel-options-surface="popover"
-          className="absolute inset-x-1 top-[calc(100%+0.375rem)] z-50 max-h-[65vh] overflow-y-auto overscroll-contain rounded-lg border border-line bg-card p-2 shadow-[var(--elevation-2)]"
+          className="absolute inset-x-1 top-[calc(100%+0.375rem)] z-50 max-h-[65dvh] overflow-y-auto overscroll-contain rounded-lg border border-line bg-card p-2 shadow-[var(--elevation-2)]"
         >
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="min-w-0">

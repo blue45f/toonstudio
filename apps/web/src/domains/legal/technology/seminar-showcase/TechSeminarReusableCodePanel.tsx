@@ -62,7 +62,7 @@ function RecipeCard({
     <article
       id={`seminar-recipe-${recipe.id}`}
       data-seminar-recipe-card={recipe.id}
-      className="grid gap-5 rounded-[2rem] border border-line/80 bg-card/80 p-5 shadow-sm sm:p-7"
+      className="grid gap-5 rounded-4xl border border-line/80 bg-card/80 p-5 shadow-sm sm:p-7"
     >
       {/* 카드 머리말 */}
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line/70 pb-4">
@@ -339,7 +339,7 @@ export function TechSeminarReusableCodePanel({
       id="seminar-reusable-recipes"
       aria-labelledby="seminar-recipes-title"
       data-seminar-reusable-panel="true"
-      className="grid gap-5 rounded-[2rem] border border-line/80 bg-panel/65 p-5 shadow-sm sm:p-7"
+      className="grid gap-5 rounded-4xl border border-line/80 bg-panel/65 p-5 shadow-sm sm:p-7"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-2">

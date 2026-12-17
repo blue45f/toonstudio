@@ -1,3 +1,4 @@
+import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { defineAppRoutes } from "../app-route-definition";
 
 import {
@@ -56,7 +57,7 @@ export const legalRoutes = defineAppRoutes([
   { id: "legal-about-technology-benchmarks-ai-assist", path: "/about/technology/benchmarks/ai-assist", element: <BenchmarkAiAssistPage /> },
   { id: "legal-about-principles", path: "/about/principles", element: <ProductPrinciplesPage /> },
   { id: "legal-integrations-guide", path: "/integrations", element: <IntegrationsGuidePage /> },
-  { id: "legal-help", path: "/help", element: <HelpCenterPage /> },
+  { id: "legal-help", path: "/help", element: withPageBreadcrumb("/help", <HelpCenterPage />) },
   { id: "legal-status", path: "/status", element: <ServiceStatusPage /> },
   { id: "legal-accessibility", path: "/accessibility", element: <AccessibilityPage /> },
   { id: "legal-data-sources", path: "/about/data", element: <DataSourcesPage /> },

@@ -241,7 +241,10 @@ export function StudioPageOrganizerDialog({
     setBulkAction("delete");
     try {
       const approved = await confirmStudioDestructiveAction(
-        studioDeletePagesBulkRequest(canonicalSelectedIds.length),
+        studioDeletePagesBulkRequest(
+          canonicalSelectedIds.length,
+          canonicalSelectedIds.length >= pages.length ? 1 : undefined,
+        ),
       );
       if (!approved) return;
       stableHandlers.deletePagesBulk(canonicalSelectedIds);

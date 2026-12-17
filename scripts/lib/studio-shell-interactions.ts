@@ -155,12 +155,12 @@ export async function openStudioProjectToolsFromCompactMenu(page: Page, remainin
 export async function showStudioProjectWindowTools(page: Page): Promise<void> {
   const editor = await visibleStudioControl(page.locator('[data-studio-editor="true"]'), "Studio 편집기");
   if (await editor.getAttribute("data-studio-drawing-clarity") !== "true") return;
-  const panel = page.locator('[data-studio-drawing-project-tools="true"]').filter({ visible: true });
-  if (await panel.count() === 0) {
+  const rawPanel = page.locator('[data-studio-drawing-project-tools="true"]');
+  if (await rawPanel.filter({ visible: true }).count() === 0) {
     const openedFromMenu = await editor.getAttribute("data-studio-ui-density") === "simple" && await openStudioProjectToolsFromCompactMenu(page);
     if (!openedFromMenu) await runStudioClarityAction(page, "windows");
   }
-  await visibleStudioControl(panel, "프로젝트 도구 패널");
+  await visibleStudioControl(rawPanel, "프로젝트 도구 패널", 20_000);
 }
 
 export async function openStudioMainMenu(page: Page, groupId: string): Promise<Locator> {

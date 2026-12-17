@@ -1,6 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Grip, HelpCircle, Info, LayoutList, X } from "lucide-react";
-import { useState } from "react";
+import { HelpCircle, Info, LayoutList, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -33,27 +32,26 @@ const CREATION_TILES: readonly CreationTile[] = [
 ];
 
 /**
- * 레일 아래 '전체'. 만들기 지름길은 그림 칸으로, 모든 기능 목록·도움말·베타 안내는 한 줄씩 둔다.
+ * 레일 아래 '전체' 단추(WorkspaceAllEntry)가 여는 판. 만들기 지름길은 그림 칸으로, 모든 기능 목록·도움말·베타 안내는 한 줄씩 둔다.
  * 넓은 화면에서만 레일에 보인다(폰은 아래 탭의 '더보기'가 같은 일을 한다).
  */
-export function WorkspaceAllPanel({ current = false }: { readonly current?: boolean }) {
+export function WorkspaceAllPanel({ onClose: close, onReturnFocus }: {
+  readonly onClose: () => void;
+  readonly onReturnFocus: () => void;
+}) {
   const bt = useBilingual("WorkspaceAllPanel");
-  const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   // 지금 작품 맥락(?project=)은 3D 배경·캐릭터로 넘어갈 때도 그대로 따라간다.
   const context = workspaceNavigationContext(pathname, search);
-  const close = () => setOpen(false);
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <button type="button" className="workspace-support-link" data-workspace-all="true" aria-current={current ? "page" : undefined}>
-          <Grip size={17} strokeWidth={1.6} aria-hidden="true" />
-          <span>{bt("전체", "All")}</span>
-        </button>
-      </Dialog.Trigger>
+    <Dialog.Root open onOpenChange={(open) => { if (!open) close(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="workspace-all__scrim" />
-        <Dialog.Content className="workspace-all" aria-describedby={undefined}>
+        <Dialog.Content
+          className="workspace-all"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => { event.preventDefault(); onReturnFocus(); }}
+        >
           <div className="workspace-all__head">
             <Dialog.Title className="workspace-all__title">{bt("전체", "All")}</Dialog.Title>
             <Dialog.Close className="workspace-all__close" aria-label={bt("닫기", "Close")}>

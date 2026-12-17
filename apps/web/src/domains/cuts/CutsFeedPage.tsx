@@ -7,6 +7,7 @@
  * 조회수는 1.5초 이상 시청했을 때 한 번만 집계한다.
  */
 
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { BookOpen, ChevronDown, Clapperboard, Coins, Eye, Heart, Share2, Shuffle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -425,7 +426,7 @@ export function CutsFeedPage() {
       Math.max(0, currentIndex < 0 ? 0 : currentIndex + direction),
     );
     const element = itemRefs.current.get(visibleClips[nextIndex]?.id ?? "");
-    element?.scrollIntoView({ behavior: "smooth", block: "start" });
+    element?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
   }, [visibleClips, activeId]);
 
   const toggleMute = useCallback(() => setMuted((value) => !value), []);

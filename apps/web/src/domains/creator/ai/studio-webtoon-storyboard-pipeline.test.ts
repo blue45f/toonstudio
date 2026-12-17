@@ -169,7 +169,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     const firstCut = output.enrichedCuts[0]!;
     expect(firstCut.sketchAnalysis?.detectedPresetId).toBe("diagonal-action");
     expect(firstCut.cutWireframeDataUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
-    expect(firstCut.stylePreviewDataUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
+    // 키 없는 로컬 '화풍 미리보기' 그림 합성은 걷어 냈다(REA 12) — 결과는 와이어프레임 설계뿐이다.
+    expect("stylePreviewDataUrl" in firstCut).toBe(false);
     expect(firstCut.localizedDialogues.map((d) => d.locale)).toEqual(["ko", "en", "ja", "es"]);
     expect(firstCut.emotionBubble.recommendedBubbleShape).toBeTruthy();
 
@@ -220,10 +221,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     });
 
     expect(output.genvasCharacterPoseLock.posePreset.id).toBe("pose-lookback-closeup");
-    expect(output.genvasCharacterPoseLock.copyrightProvenanceBadge.status).toBe(
-      "verified-artist-opt-in",
-    );
-    expect(output.genvasCharacterPoseLock.copyrightProvenanceBadge.commercialUseCleared).toBe(true);
+    // ToonStudio는 원고 권리를 인증하지 않는다 — '클린 학습 인증' 배지를 걷어 냈다(REA 12).
+    expect("copyrightProvenanceBadge" in output.genvasCharacterPoseLock).toBe(false);
     expect(output.benchmarkMatrix).toEqual(WEBTOON_AI_SERVICE_BENCHMARK_MATRIX);
 
     const directPoseLock = buildGenvasCharacterPoseLock({
@@ -232,7 +231,7 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
       sampleCount: 12,
     });
     expect(directPoseLock.minimumFewShotTarget).toBe(10);
-    expect(directPoseLock.copyrightProvenanceBadge.status).toBe("verified-artist-opt-in");
+    expect("copyrightProvenanceBadge" in directPoseLock).toBe(false);
 
     const firstCutLayers = decomposeCutIntoProductionLayers(
       output.directingResult.cuts[0]!,

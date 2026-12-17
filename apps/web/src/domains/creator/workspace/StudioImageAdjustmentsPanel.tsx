@@ -53,7 +53,8 @@ interface StudioImageAdjustmentsPanelProps {
   destructiveEditDisabledReason?: string | null;
   filterClipboard: Partial<ImageFilterFields> | null;
   onSetFilterClipboard: (value: Partial<ImageFilterFields> | null) => void;
-  onPatch: (patch: Partial<El>) => void;
+  /** patchEl과 같은 계약(false = 거절). 레이어 퀵 액션은 이 반환값과 다시 그려진 selected로 반영을 확인한다. */
+  onPatch: (patch: Partial<El>) => boolean | void;
   /** 자동 명암 결과(레이어 두 장·바로 합성)를 커밋 한 번으로 넣는다. 없으면 자동 명암 섹션을 그리지 않는다. */
   onCommitShading?: (request: StudioShadingCommitRequest) => StudioShadingCommitOutcome;
   /** 자동 명암 "선화 참조" 후보를 고를 문서 레이어(REA 10회차). */
@@ -403,6 +404,11 @@ export function StudioImageAdjustmentsPanel({
         onPatch={onPatch}
         titles={sectionTitle}
         loadingLabel={sectionLoading}
+        quickActionContext={{
+          readableImageSrc,
+          protectedSourceReason: destructiveEditDisabledReason,
+          masterEditMode: shadingLayers?.masterEditMode,
+        }}
       />
     </>
   );

@@ -1115,7 +1115,7 @@ export function StudioLayerNavigator({
         onKeyDown={(event) => handleRenameKeyDown(event, focusKey)}
         onBlur={commitRename}
         className={cn(
-          "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-xs font-semibold text-fg",
+          "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-base font-semibold text-fg sm:text-xs",
           focusRing
         )}
         aria-label={target.kind === "item" ? "레이어 이름 편집" : "그룹 이름 편집"}
@@ -1291,7 +1291,7 @@ export function StudioLayerNavigator({
               aria-describedby={resultStatusId}
               placeholder="이름, 대사, 종류, 그룹 검색"
               className={cn(
-                "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-11 text-xs text-fg placeholder:text-fg-3",
+                "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-11 text-base text-fg placeholder:text-fg-3 sm:text-xs",
                 focusRing
               )}
             />
@@ -1411,7 +1411,7 @@ export function StudioLayerNavigator({
                   : <StudioLayerReorderIdleHint />}
             </p>
             <p data-studio-layer-keyboard-help="true">
-              Shift+↑↓로 범위 선택 · 이름을 입력해 레이어로 이동
+              Shift+↑↓ 범위 선택 · F2 이름 변경 · Shift+F10 메뉴 · 이름을 입력해 레이어로 이동
             </p>
           </div>
         </details>
@@ -1609,7 +1609,7 @@ export function StudioLayerNavigator({
                 : `${activeGroup?.name ?? "그룹"} 그룹 작업`
           }
           tabIndex={-1}
-          className="absolute inset-x-2 bottom-2 z-40 max-h-[min(28rem,68vh)] overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl"
+          className="absolute inset-x-2 bottom-2 z-40 max-h-[min(28rem,68dvh)] overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-2 border-b border-line pb-2">
             <div className="min-w-0">

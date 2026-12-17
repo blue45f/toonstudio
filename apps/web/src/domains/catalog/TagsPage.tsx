@@ -262,7 +262,7 @@ export function TagsPage() {
           <ErrorState title={catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했어요.")} message={error} onRetry={reload} />
         </div>
       ) : loading ? (
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={catalogStatusText("catalog.status.tags.loadingAria", "태그 목록 불러오는 중")}>
+        <div role="status" aria-busy="true" className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={catalogStatusText("catalog.status.tags.loadingAria", "태그 목록 불러오는 중")}>
           {Array.from({ length: 24 }).map((_, index) => (
             <span key={index} className="skeleton h-12 rounded-xl" />
           ))}
@@ -383,7 +383,7 @@ export function TagsPage() {
         </div>
       ) : null}
       <SiteDisclosure title={b("태그 탐색 안내", "Tag browsing guide")} className="mt-5">
-        <p className="mb-4 text-sm leading-relaxed text-fg-2">{b("작품의 분위기와 소재를 검색하고, 인기순 또는 이름순으로 좁혀 보세요. 검색·정렬 조건은 주소에 남아 다시 열거나 공유할 수 있으며 태그는 한 번에 120개씩 표시해요.", "Find themes and moods, then sort by popularity or name. Search and sort stay in the URL for sharing; 120 tags appear at a time.")}</p>
+        <p className="mb-4 text-sm leading-relaxed text-fg-2">{b("작품의 분위기와 소재를 검색하고, 인기순 또는 이름순으로 좁혀 보세요. 검색·정렬 조건은 주소에 남아 다시 열거나 공유할 수 있으며 태그는 처음 24개부터 더 보기로 이어서 표시해요.", "Find themes and moods, then sort by popularity or name. Search and sort stay in the URL for sharing; Tags start with 24 and load more on demand.")}</p>
         {sectionArtFailed ? (
           <div
             aria-hidden="true"

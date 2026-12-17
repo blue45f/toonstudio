@@ -26,8 +26,10 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { ProductionUnavailableFeatureSection } from "./ProductionUnavailableFeatureSection";
 import { useProductionUnavailableStudioMatches } from "./useProductionUnavailableStudioMatches";
+import { hubText } from "./production-hub-text";
 
 interface CommandItem {
   readonly id: string;
@@ -44,6 +46,9 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable
     || Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 }
+
+/** 한 번에 그리는 검색 결과 수. 회차가 수백 화여도 팔레트 DOM이 그만큼 늘지 않는다. */
+const MAX_RESULTS = 50;
 
 const SURFACE_ITEMS: readonly {
   readonly id: string;
@@ -72,6 +77,7 @@ export function ProductionCommandPalette({
 }) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const t = useT();
   const bi = useBilingualLocalizer("domains.creator.ProductionCommandPalette");
   const [open, setOpen] = useState(false);
@@ -107,13 +113,18 @@ export function ProductionCommandPalette({
       icon: FolderKanban,
       searchText: `${task.title} ${task.processKey} ${task.status} ${task.scope.id}`,
     }));
-    return [...surfaces, ...episodes, ...tasks];
+    // 소문자 변환은 항목을 만들 때 한 번만 한다. 입력할 때마다 전체 항목을
+    // 다시 변환하면 회차 수에 비례해 키 입력이 무거워진다.
+    return [...surfaces, ...episodes, ...tasks].map((item) => ({
+      ...item,
+      searchText: item.searchText.toLocaleLowerCase("ko-KR"),
+    }));
   }, [aggregate.episodes, aggregate.projectId, aggregate.tasks]);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ko-KR");
-    if (!normalized) return items;
-    return items.filter((item) => item.searchText.toLocaleLowerCase("ko-KR").includes(normalized));
+    if (!normalized) return items.slice(0, MAX_RESULTS);
+    return items.filter((item) => item.searchText.includes(normalized)).slice(0, MAX_RESULTS);
   }, [items, query]);
 
   useEffect(() => {
@@ -131,6 +142,10 @@ export function ProductionCommandPalette({
     globalThis.addEventListener("keydown", handler);
     return () => globalThis.removeEventListener("keydown", handler);
   }, [imeGuard]);
+
+  // Tab 가둠·배경 inert·닫을 때 열었던 버튼으로 포커스 복귀. Escape는 IME 가드와 함께
+  // 기존 핸들러가 맡으므로 onEscape는 넘기지 않는다.
+  useModalFocus(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -165,13 +180,14 @@ export function ProductionCommandPalette({
 
       {open ? (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center bg-canvas/75 px-3 pt-[10vh]"
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-canvas/75 px-3 pt-[10dvh]"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
           <section
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={bi("연재 관리 빠른 이동", "Series management shortcuts")}
@@ -208,12 +224,12 @@ export function ProductionCommandPalette({
                 aria-label={bi("연재 관리 메뉴, 회차, 작업 검색", "Search series tools, episodes and tasks")}
                 aria-controls="production-command-results"
                 aria-activedescendant={filtered[activeIndex] ? `production-command-${filtered[activeIndex].id}` : undefined}
-                placeholder="화면, 회차, 작업을 검색하세요"
+                placeholder={hubText("화면, 회차, 작업을 검색하세요")}
                 className="min-h-14 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
               />
               <button type="button" className="text-xs font-semibold text-fg-3 hover:text-fg" onClick={() => setOpen(false)}>ESC</button>
             </div>
-            <div id="production-command-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">
+            <div id="production-command-results" role="listbox" className="max-h-[60dvh] overflow-y-auto p-2">
               {filtered.map((item, index) => {
                 const Icon = item.icon;
                 const active = index === activeIndex;

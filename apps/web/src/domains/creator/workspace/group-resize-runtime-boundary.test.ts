@@ -48,10 +48,16 @@ const viewResizeHelpersSource = readFileSync(
   new URL("../cuttoon-edit/studio-host-view-and-resize-helpers.ts", import.meta.url),
   "utf8",
 );
-const browserVerifierSource = readFileSync(
-  new URL("../../../../../../scripts/verify-studio-groups.mts", import.meta.url),
-  "utf8",
-);
+// 28d4fb5fa7 split scripts/verify-studio-groups.mts: the live-transform reader moved verbatim into
+// the Konva module and the backing-pixel evidence into the single-draw transform audit. The entry
+// script still reaches both (entry -> desktop -> transform -> konva), which the test pins below.
+function readBrowserVerifier(file: string): string {
+  return readFileSync(new URL(`../../../../../../scripts/${file}`, import.meta.url), "utf8");
+}
+const browserVerifierEntrySource = readBrowserVerifier("verify-studio-groups.mts");
+const browserVerifierDesktopSource = readBrowserVerifier("verify-studio-groups-desktop.mts");
+const browserVerifierKonvaSource = readBrowserVerifier("verify-studio-groups-konva.mts");
+const browserVerifierTransformSource = readBrowserVerifier("verify-studio-groups-transform.mts");
 
 function functionBody(name: string): string {
   const start = pageSource.indexOf(`function ${name}`);
@@ -222,16 +228,30 @@ describe("Studio group uniform-resize runtime boundary", () => {
   });
 
   it("proves live ink on the browser-facing Konva backing canvas", () => {
-    const readerStart = browserVerifierSource.indexOf(
+    // The split modules must stay on the executed path of `pnpm verify:studio-groups`.
+    expectSourceToken(
+      browserVerifierEntrySource,
+      'from "./verify-studio-groups-desktop.mts"',
+      "browser verifier entry -> desktop audit",
+    );
+    expectSourceToken(
+      browserVerifierDesktopSource,
+      'from "./verify-studio-groups-transform.mts"',
+      "desktop audit -> single-draw transform audit",
+    );
+    expect(browserVerifierTransformSource).toMatch(
+      /import \{[^}]*\bwaitForSingleDrawLiveTransformState\b[^}]*\} from "\.\/verify-studio-groups-konva\.mts"/u,
+    );
+    const readerStart = browserVerifierKonvaSource.indexOf(
       "async function singleDrawLiveTransformState",
     );
-    const readerEnd = browserVerifierSource.indexOf(
+    const readerEnd = browserVerifierKonvaSource.indexOf(
       "async function waitForSingleDrawLiveTransformState",
       readerStart,
     );
     expect(readerStart).toBeGreaterThanOrEqual(0);
     expect(readerEnd).toBeGreaterThan(readerStart);
-    const executableReader = browserVerifierSource
+    const executableReader = browserVerifierKonvaSource
       .slice(readerStart, readerEnd)
       .replace(/\/\*[\s\S]*?\*\//gu, "")
       .replace(/\/\/.*$/gmu, "");
@@ -241,7 +261,7 @@ describe("Studio group uniform-resize runtime boundary", () => {
       "live-transform browser pixel receipt",
     );
     expectSourceToken(
-      browserVerifierSource,
+      browserVerifierTransformSource,
       "singleDrawLiveBackingPixelsObserved",
       "live-transform browser evidence",
     );

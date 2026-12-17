@@ -16,9 +16,12 @@ import type {
 } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { formatProductionDateTime } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 interface ProductionRiskResponseCardProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -35,17 +38,6 @@ const STATUS_LABELS: Readonly<Record<ProductionRiskResponseStatus, string>> = Ob
   completed: "완료",
   cancelled: "취소됨",
 });
-
-const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function formatDate(value: string | null): string {
-  if (!value) return "미정";
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_TIME.format(date) : "미정";
-}
 
 function ownerName(
   aggregate: ProductionProjectAggregate,
@@ -93,7 +85,7 @@ export function ProductionRiskResponseCard({
       }, `${response.title} 대응을 ${STATUS_LABELS[toStatus]} 상태로 변경했어요.`);
       if (toStatus === "proposed") setResultNote("");
     } catch (transitionError) {
-      setError(transitionError instanceof Error ? transitionError.message : t("productionHub.status.riskResponseTransitionFailed", "대응 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(transitionError, t("productionHub.status.riskResponseTransitionFailed", "대응 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }
@@ -106,7 +98,7 @@ export function ProductionRiskResponseCard({
         <div>
           <p className="text-xs font-bold text-fg">{response.title}</p>
           <p className="mt-1 text-xs text-fg-3">
-            {ownerName(aggregate, response)} · 기한 {formatDate(response.dueAt)}
+            {ownerName(aggregate, response)} · 기한 {formatProductionDateTime(response.dueAt, "미정")}
           </p>
         </div>
         <span className={cn(
@@ -136,7 +128,7 @@ export function ProductionRiskResponseCard({
             rows={2}
             disabled={!canEdit || busy}
             className="mt-1.5 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs leading-5 text-fg outline-none focus:border-accent disabled:opacity-65"
-            placeholder="완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수예요."
+            placeholder={hubText("완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수예요.")}
           />
         </label>
       ) : null}
@@ -175,7 +167,7 @@ export function ProductionRiskResponseCard({
         ) : null}
       </div>
       {response.completedAt ? (
-        <p className="mt-2 text-xs text-fg-3">완료 {formatDate(response.completedAt)}</p>
+        <p className="mt-2 text-xs text-fg-3">완료 {formatProductionDateTime(response.completedAt, "미정")}</p>
       ) : null}
     </article>
   );

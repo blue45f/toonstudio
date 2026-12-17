@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sceneMedia } from "@/shared/components/scene/scene-media";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { HomeSceneReelHero } from "./HomeSceneReelHero";
@@ -63,7 +64,7 @@ describe("홈 첫 컷", () => {
     mount();
     const images = cover()?.querySelectorAll("img") ?? [];
     expect(images).toHaveLength(1);
-    expect(images[0]?.getAttribute("src")).toContain("/brand/ink-tide/courier");
+    expect(images[0]?.getAttribute("src")).toBe(sceneMedia("courier").wide.src);
     expect(images[0]?.getAttribute("alt")).toBe("");
     expect(cover()?.querySelector("video")).toBeNull();
   });

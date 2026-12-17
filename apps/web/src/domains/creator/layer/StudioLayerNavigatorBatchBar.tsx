@@ -315,7 +315,7 @@ export function StudioLayerNavigatorBatchBar({
           disabled={mutationDisabled || batchSelectedIds.length < 2}
           onClick={() => onAction({ type: "merge-selected", ids: batchSelectedIds })}
           className={batchActionBtn}
-          aria-label="선택 레이어 병합"
+          aria-label={batchMergeFallbackNote ? `선택 레이어 ${batchSelectedIds.length}개 묶기 (병합 보류)` : `선택 레이어 ${batchSelectedIds.length}개 병합`}
           aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
           title={batchMergeFallbackNote ?? undefined}
         >
@@ -343,7 +343,7 @@ export function StudioLayerNavigatorBatchBar({
           disabled={mutationDisabled}
           onClick={() => onAction({ type: "flatten-visible" })}
           className={batchActionBtn}
-          aria-label="표시 레이어 병합"
+          aria-label={flattenVisibleFallbackNote ? "표시 레이어 묶기 (병합 보류)" : "표시 레이어 병합"}
           aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
           title={flattenVisibleFallbackNote ?? undefined}
         >

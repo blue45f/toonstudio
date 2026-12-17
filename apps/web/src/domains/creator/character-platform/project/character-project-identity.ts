@@ -20,8 +20,14 @@ export interface CharacterProjectIdentity {
   readonly documentId: string;
 }
 
+/** 대칭 펜선이 아직 놓이지 못했을 때 붙는 개정 접두사. 안쪽은 원본 획의 개정이라 같은 규칙으로 옮긴다. */
+const MIRROR_PENDING_REVISION_PREFIX = "mirror-pending:";
+
 function rebaseRevision(value: string, from: string, to: string): string {
   if (from === to) return value;
+  if (value.startsWith(MIRROR_PENDING_REVISION_PREFIX)) {
+    return `${MIRROR_PENDING_REVISION_PREFIX}${rebaseRevision(value.slice(MIRROR_PENDING_REVISION_PREFIX.length), from, to)}`;
+  }
   if (value.startsWith(`${from}:`)) return `${to}:${value.slice(from.length + 1)}`;
   const topology = `topology:${from}:`;
   return value.startsWith(topology) ? `topology:${to}:${value.slice(topology.length)}` : value;

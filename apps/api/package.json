@@ -24,6 +24,7 @@
     "@toonstudio/contracts": "workspace:*",
     "@toonstudio/studio-format-gateway": "workspace:*",
     "@toonstudio/studio-project-model": "workspace:*",
+    "canvaskit-wasm": "0.42.0",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "fast-xml-parser": "5.12.1",

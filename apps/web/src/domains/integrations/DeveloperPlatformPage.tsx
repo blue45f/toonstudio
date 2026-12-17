@@ -20,6 +20,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
+import { DeveloperAccessPlanSection } from "./DeveloperAccessPlanSection";
 import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
@@ -96,7 +97,8 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
             <Code2 size={14} aria-hidden />
           </figcaption>
           <div className="flex flex-1 flex-col justify-center p-5">
-            <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 text-xs leading-6 text-fg">
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+            <pre tabIndex={0} role="region" aria-label={ko ? "첫 요청 코드" : "First request code"} className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <code>GET /api/integrations/developer-manifest</code>
             </pre>
             <p className="mt-3 text-sm leading-6 text-fg-2">
@@ -501,7 +503,8 @@ export function DeveloperPlatformPage() {
                       </span>
                       <Code2 size={14} aria-hidden />
                     </figcaption>
-                    <pre className="overflow-x-auto p-4 text-xs leading-6 text-fg-2">
+                    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+                    <pre tabIndex={0} role="region" aria-label={ko ? "웹훅 계약 JSON" : "Webhook contract JSON"} className="overflow-x-auto p-4 text-xs leading-6 text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <code>{JSON.stringify(manifest.webhook, null, 2)}</code>
                     </pre>
                   </figure>
@@ -541,6 +544,7 @@ export function DeveloperPlatformPage() {
             </section>
           </>
         ) : null}
+        <DeveloperAccessPlanSection />
       </div>
     </IntegrationPage>
   );

@@ -30,6 +30,7 @@ import type {
 } from "@/shared/lib/types";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -57,10 +58,6 @@ import {
   CAFE_VISIBILITY_LABEL_KEYS,
 } from "./community-cafe-labels";
 import { WorkspaceCafeHubPanel } from "./WorkspaceCafeHubPanel";
-
-import { SceneHead } from "@/shared/components/scene/SceneHead";
-
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const COPY = {
   docTitle: defineBilingualText("cafesPage", "docTitle", "회원 카페 · 커뮤니티", "Member cafés · Community"),
@@ -187,12 +184,6 @@ function policySummary(t: (key: string) => string, cafe: CommunityCafe): string 
 }
 
 export function CafesPage() {
-  const bt = useBilingual("domains.community.CafesPage");
-  const openCreatePanel = () => {
-    const panel = document.getElementById("cafe-new");
-    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
-    panel?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
-  };
   useBilingualI18nRevision();
   const t = useT();
   const language = useI18n((state) => state.lang);
@@ -353,13 +344,36 @@ export function CafesPage() {
   return (
     <div lang={pageLang} className="cafe-directory">
       <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
-        <SceneHead scene="cafe" title={bt("카페", "Cafes")} titleId="cafes-title" className="mb-5"
-          corner={<SiteContextualSubNav />}
-          action={{ label: bt("만들기", "Create"), icon: Plus, onSelect: openCreatePanel }}
-          more={[
-            { label: copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyFilterLink() },
-            { label: t(COPY.linkUnified), icon: UsersRound, to: "/community" },
-          ]} moreLabel={bt("더보기", "More")} />
+        <SiteContextualSubNav pathnameOverride="/cafes" className="mb-5" />
+        <SitePageHeader
+          surface="plain"
+          className="mb-6 sm:mb-8"
+          icon={Coffee}
+          eyebrow={t(COPY.eyebrow)}
+          title={t(COPY.pageTitle)}
+          description={t(COPY.heroLede)}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="#cafe-new" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
+                <Plus size={15} aria-hidden="true" />
+                {t(COPY.newCafeTitle)}
+              </a>
+              <button
+                type="button"
+                data-testid="cafes-copy-filter-link"
+                onClick={() => void handleCopyFilterLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                <span>{copiedLink ? t(COPY.linkCopied) : t(COPY.copyLink)}</span>
+              </button>
+              <Link href="/community" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
+                <UsersRound size={15} aria-hidden="true" />
+                {t(COPY.linkUnified)}
+              </Link>
+            </div>
+          }
+        />
         {copyResult?.url === shareUrl && !copyResult.ok && (
           <label className="event-manual-copy">
             <span role="status">{t(COPY.copyFailure)}</span>
@@ -471,7 +485,7 @@ export function CafesPage() {
         </div>
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="order-2 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
+          <section className="order-1 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
             <h2 id="cafes-list-title" className="sr-only">{t(COPY.listTitle)}</h2>
 
             {loading ? (
@@ -550,8 +564,8 @@ export function CafesPage() {
             )}
           </section>
 
-          <aside className={cn("min-w-0 lg:order-2", hydrated && userId ? "order-1" : "order-3")}>
-            <div id="cafe-new" className="cafe-new-panel">
+          <aside className="order-2 min-w-0 lg:order-2">
+            <div id="cafe-new" tabIndex={-1} className="cafe-new-panel scroll-mt-8">
               <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>
               {!hydrated ? (

@@ -15,13 +15,13 @@ export interface MarketKindTile {
 }
 
 export const MARKET_KIND_TILES: readonly MarketKindTile[] = [
-  { id: "brush", scene: "brushes", ko: "브러시", en: "Brush", kind: "brush" },
-  { id: "background", scene: "vanish", ko: "배경", en: "Scene", kind: "asset", tag: "배경" },
-  { id: "figure", scene: "figure", ko: "인물", en: "Figure", kind: "3d-preset", tag: "포즈" },
+  { id: "brush", scene: "brush", ko: "브러시", en: "Brush", kind: "brush" },
+  { id: "background", scene: "harbor", ko: "배경", en: "Scene", kind: "asset", tag: "배경" },
+  { id: "figure", scene: "courier", ko: "인물", en: "Figure", kind: "3d-preset", tag: "포즈" },
   { id: "tone", scene: "tone", ko: "톤", en: "Tone", kind: "asset", tag: "톤" },
   { id: "balloon", scene: "balloon", ko: "말풍선", en: "Balloon", kind: "asset", tag: "말풍선" },
-  { id: "model", scene: "model", ko: "3D", en: "3D", kind: "3d-asset" },
-  { id: "props", scene: "store", ko: "소품", en: "Props", kind: "asset", tag: "소품" },
+  { id: "model", scene: "layer", ko: "3D", en: "3D", kind: "3d-asset" },
+  { id: "props", scene: "drawer", ko: "소품", en: "Props", kind: "asset", tag: "소품" },
 ];
 
 /** 홈에서 고른 이용 조건을 종류별 목록 주소에도 그대로 싣는다. */

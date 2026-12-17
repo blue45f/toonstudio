@@ -99,9 +99,9 @@ describe("route loading fallback", () => {
     expect(screen.queryByText("화면 요소를 준비하고 있어요.")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
     expect(screen.getByText("화면 요소를 준비하고 있어요.")).toBeTruthy();
-    expect(screen.queryByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeNull();
+    expect(screen.queryByText("연결이 느려 화면을 여는 데 시간이 걸리고 있어요.")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(2_500); });
-    expect(screen.getByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeTruthy();
+    expect(screen.getByText("연결이 느려 화면을 여는 데 시간이 걸리고 있어요.")).toBeTruthy();
   });
 
   it("오래 걸리면 길 잃음 장면 하나와 44px 홈 단추 하나만 보인다", async () => {

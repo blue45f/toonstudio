@@ -17,8 +17,8 @@ function formatHonestEstimateWon(won: number): string {
 // "플랫폼당 한 카드"(브랜드 도트+이름 한 줄 + 보기/소장 칩)로 재구성한다. sm+ 에선 표 레이아웃.
 export function PriceCompare({ availability }: { availability: Availability[] }) {
   // 가격 추정은 크롤 유통 데이터 기반이라 법적 리스크가 있어 관리자 킬스위치로 끌 수 있다.
-  const { showPricing } = useAppConfig();
-  if (!showPricing) return null;
+  const { showPricing, showAvailability } = useAppConfig();
+  if (!showPricing || !showAvailability) return null;
   if (!availability || availability.length < 1) return null;
   const rows = comparePlatformCosts(availability);
   const multi = rows.length > 1;

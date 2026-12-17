@@ -99,6 +99,8 @@ export function openStudioInspectorRouteSurface(input: {
   readonly setRightPanelOpen: (open: boolean) => void;
   readonly scheduleMobileSheet: (sheet: NonNullable<StudioMobileSheet>, beforeOpen: () => void) => void;
   readonly setSelectionReturnFocus: (value: boolean) => void;
+  /** false 면 간결한 셸의 패널을 자동으로 열거나 덮어쓰지 않는다(초기 도구 복원 등 사용자 요청이 아닌 호출). */
+  readonly revealCompactClarity?: boolean;
 }): void {
   const active = typeof document === "undefined" ? null : document.activeElement;
   const trigger = active instanceof HTMLElement ? active : null;
@@ -106,8 +108,9 @@ export function openStudioInspectorRouteSurface(input: {
   input.selectRoute(input.route);
   // 첫 입력 전 편집기가 스스로 연 요청: 경로만 골라 두고 패널·시트는 펴지 않는다.
   if (isUnpromptedBeforeFirstInput(trigger)) return;
-  const compactOpened = requestStudioInspectorPanelOpen(input.editor, trigger);
-  input.setRightPanelOpen(true);
+  const revealCompact = input.revealCompactClarity !== false;
+  const compactOpened = revealCompact && requestStudioInspectorPanelOpen(input.editor, trigger);
+  if (revealCompact || input.editor?.getAttribute("data-studio-drawing-clarity") !== "true") input.setRightPanelOpen(true);
   // 태블릿의 간결한 셸이 열렸으면 같은 속성 도구를 모바일 시트로 다시 열지 않는다.
   if (!compactOpened && input.mobileSheetTarget !== null) {
     input.scheduleMobileSheet(input.mobileSheetTarget, () => {

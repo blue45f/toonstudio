@@ -13,11 +13,12 @@ import {
   type MyReviewTriageStatusFilter,
 } from "./production-my-review-triage-model";
 import { ProductionMyReviewEnergyAndBriefCard } from "./ProductionMyReviewEnergyAndBriefCard";
-import { ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function statusTone(status: MyReviewTriageStatus): ProductionTone {
@@ -53,22 +54,25 @@ function dueBadgeLabel(dueDeltaHours: number | null, bt: (ko: string, en: string
     const overdueHours = Math.abs(dueDeltaHours);
     return {
       text: overdueHours >= 24
-        ? bt(`기한 지남 ${Math.ceil(overdueHours / 24)}일`, `${Math.ceil(overdueHours / 24)}d overdue`)
-        : bt(`기한 지남 ${overdueHours}시간`, `${overdueHours}h overdue`),
+        ? formatI18nTemplate(bt("기한 지남 {v0}일", "{v0}d overdue"), { v0: String(Math.ceil(overdueHours / 24)) })
+        : formatI18nTemplate(bt("기한 지남 {v0}시간", "{v0}h overdue"), { v0: overdueHours }),
       urgent: true,
     };
   }
   if (dueDeltaHours <= 24) {
     return {
-      text: bt(`마감 ${Math.max(1, dueDeltaHours)}시간 전`, `${Math.max(1, dueDeltaHours)}h left`),
+      text: formatI18nTemplate(bt("마감 {v0}시간 전", "{v0}h left"), { v0: String(Math.max(1, dueDeltaHours)) }),
       urgent: true,
     };
   }
   return {
-    text: bt(`D-${Math.ceil(dueDeltaHours / 24)}`, `D-${Math.ceil(dueDeltaHours / 24)}`),
+    text: formatI18nTemplate(bt("D-{v0}", "D-{v0}"), { v0: String(Math.ceil(dueDeltaHours / 24)) }),
     urgent: dueDeltaHours <= 72,
   };
 }
+
+/** 한 번에 그리는 검수 카드 수. 활동 피드와 같은 상한이다. */
+const PAGE_SIZE = 30;
 
 export interface ProductionMyReviewTriageSectionProps {
   readonly aggregates: readonly ProductionProjectAggregate[];
@@ -115,6 +119,15 @@ export function ProductionMyReviewTriageSection({
       }),
     [aggregates, bt, filters, now, roleLens, viewerAssignmentIds],
   );
+
+  // 큐는 전 프로젝트의 검수 컷을 모으므로 수백 장까지 늘어난다. 요약 카드는
+  // 전체를 쓰되 카드 목록만 상한까지 그리고, 필터가 바뀌면 처음으로 되돌린다.
+  const filterKey = `${filters.status}:${filters.assignee}`;
+  const [limitState, setLimitState] = useState<{ readonly filterKey: string; readonly limit: number }>(
+    { filterKey, limit: PAGE_SIZE },
+  );
+  const limit = limitState.filterKey === filterKey ? limitState.limit : PAGE_SIZE;
+  const shownItems = queue.filteredItems.slice(0, limit);
 
   const updateFilters = useCallback(
     (patch: Partial<{ readonly status: MyReviewTriageStatusFilter; readonly assignee: string }>) => {
@@ -243,7 +256,7 @@ export function ProductionMyReviewTriageSection({
             )}
           >
             <UserCheck className="size-3.5" aria-hidden="true" />
-            {bt(`내 담당만 (${queue.myCount})`, `Mine only (${queue.myCount})`)}
+            {formatI18nTemplate(bt("내 담당만 ({v0})", "Mine only ({v0})"), { v0: queue.myCount })}
           </button>
 
           <label className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2">
@@ -256,7 +269,7 @@ export function ProductionMyReviewTriageSection({
               className="min-h-11 min-w-28 max-w-52 bg-transparent font-bold text-fg outline-none"
             >
               <option value="all">{bt("전체 담당자", "All assignees")}</option>
-              <option value="me">{bt(`내 담당만 (${queue.myCount})`, `Assigned to me (${queue.myCount})`)}</option>
+              <option value="me">{formatI18nTemplate(bt("내 담당만 ({v0})", "Assigned to me ({v0})"), { v0: queue.myCount })}</option>
               {queue.assigneeOptions.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label} ({option.count})
@@ -277,7 +290,7 @@ export function ProductionMyReviewTriageSection({
 
       {queue.filteredItems.length > 0 ? (
         <ul className="mt-4 grid gap-2.5 lg:grid-cols-2" data-triage-list="true">
-          {queue.filteredItems.map((item) => {
+          {shownItems.map((item) => {
             const due = dueBadgeLabel(item.dueDeltaHours, bt);
             const targetHref = buildMyReviewTargetCutHref(item, filters);
             return (
@@ -324,10 +337,10 @@ export function ProductionMyReviewTriageSection({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
                     <span className="truncate font-medium text-fg-2">
-                      {bt(`담당: ${item.primaryAssigneeLabel}`, `Owner: ${item.primaryAssigneeLabel}`)}
+                      {formatI18nTemplate(bt("담당: {v0}", "Owner: {v0}"), { v0: item.primaryAssigneeLabel })}
                     </span>
                     <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                      {bt(`${item.cutId} 대상 컷 열기`, `Open ${item.cutId}`)}
+                      {formatI18nTemplate(bt("{v0} 대상 컷 열기", "Open {v0}"), { v0: item.cutId })}
                       <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                     </span>
                   </div>
@@ -336,13 +349,25 @@ export function ProductionMyReviewTriageSection({
             );
           })}
         </ul>
-      ) : (
+      ) : null}
+      {queue.filteredItems.length > shownItems.length ? (
+        <button
+          type="button"
+          onClick={() => setLimitState({ filterKey, limit: limit + PAGE_SIZE })}
+          className={buttonClass({ variant: "outline", className: "mt-3 min-h-11 w-full" })}
+        >
+          {formatI18nTemplate(bt("검수 항목 더 보기 ({v0}/{v1})", "Show more review items ({v0}/{v1})"), { v0: shownItems.length, v1: queue.filteredItems.length })}
+        </button>
+      ) : null}
+      {queue.filteredItems.length === 0 ? (
         <div
           data-triage-empty="true"
           className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-5 text-center text-xs text-fg-2"
         >
           <p className="font-semibold text-fg">
-            {bt("고른 상태와 담당자에 맞는 검수 항목이 없어요.", "No review items match the selected status and assignee filters.")}
+            {queue.countsByStatus.all === 0
+              ? bt("처리할 검수가 없어요. 새 검수 요청이 오면 여기에 모입니다.", "Nothing to review. New review requests will gather here.")
+              : bt("고른 상태와 담당자에 맞는 검수 항목이 없어요.", "No review items match the selected status and assignee filters.")}
           </p>
           {hasActiveFilter ? (
             <button
@@ -354,7 +379,7 @@ export function ProductionMyReviewTriageSection({
             </button>
           ) : null}
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

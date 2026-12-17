@@ -98,7 +98,7 @@ describe("StudioProductionBiblePanel", () => {
     expect(html).toContain('aria-label="설정집 종류 필터"');
     expect(html).toContain("끊긴 연결");
     expect(html).toContain("min-h-11");
-    expect(html).toContain("max-h-[45vh]");
+    expect(html).toContain("max-h-[45dvh]");
     expect(html).toContain("overflow-y-auto");
     expect(html).toContain("overscroll-contain");
     expect(html).toContain("JSON 복사");

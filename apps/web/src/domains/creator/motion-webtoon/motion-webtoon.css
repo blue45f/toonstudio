@@ -1395,6 +1395,18 @@
   font-size: 0.95rem;
 }
 
+/* 기기 안 전사(REA 15회차): 부모 .mw-transcribe와 같은 세로 간격 */
+.mw-transcribe-ondevice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* 본인 Groq 키 전사(REA 15회차): <details> 안에는 부모 flex gap이 닿지 않아, 요약 바로 다음 칸을 뺀 칸 사이에 같은 0.5rem 간격을 준다 */
+.mw-transcribe-groq > :not(summary) + * {
+  margin-top: 0.5rem;
+}
+
 /* 애니툰 원클릭 변환 위저드 */
 .mw-anime-toon-entry {
   margin: 0 auto 1rem;

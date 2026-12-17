@@ -73,8 +73,9 @@ export interface SupportChatTurn {
 
 export interface SupportChatCallerContext {
   readonly userId?: string;
-  readonly forwardedFor?: string;
-  readonly remoteAddress?: string;
+  // 컨트롤러가 신뢰 프록시 정책으로 확정한 클라이언트 IP만 받는다.
+  // 원본 X-Forwarded-For를 그대로 받으면 요청마다 값을 바꿔 게스트 한도를 우회할 수 있다.
+  readonly clientIp?: string;
 }
 
 export interface SupportChatStartResponse {
@@ -334,7 +335,7 @@ export class CustomerSupportChatService {
   private enforceRateLimit(caller?: SupportChatCallerContext): void {
     const now = this.clock();
     const userId = caller?.userId?.trim();
-    const guestRaw = caller?.forwardedFor?.split(",")[0]?.trim() || caller?.remoteAddress?.trim() || "guest-local";
+    const guestRaw = caller?.clientIp?.trim() || "guest-local";
     const key = userId ? `user:${userId}` : `guest:${guestRaw.slice(0, 64)}`;
     const limit = userId ? this.userMaxPerMinute : this.guestMaxPerMinute;
 
@@ -533,7 +534,7 @@ export class CustomerSupportChatService {
 
       const callerActor = caller?.userId?.trim()
         ? `user:${caller.userId.trim()}`
-        : `guest:${(caller?.forwardedFor?.split(",")[0]?.trim() || caller?.remoteAddress?.trim() || "local").slice(0, 64)}`;
+        : `guest:${(caller?.clientIp?.trim() || "local").slice(0, 64)}`;
       const claudeReply = await this.tryClaudeSupportReply({
         actorKey: callerActor,
         userPrompt,

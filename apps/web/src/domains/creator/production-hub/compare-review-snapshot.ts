@@ -22,6 +22,7 @@ import {
   type CompareSession,
 } from "./compare-review-model";
 import { MANUSCRIPT_PIN_URGENT_PREFIX } from "./manuscript-pin-feedback-model";
+import { isRecord } from "./production-model-primitives";
 
 // ── 스냅샷 형태 ─────────────────────────────────────────────────────────
 
@@ -65,10 +66,6 @@ export interface CompareReviewSnapshot {
 
 function clamp01(value: number): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isCompareImageAnchor(anchor: StudioCommentThread["anchor"]): anchor is {
@@ -466,8 +463,4 @@ export function addPinToCompareSnapshot(
 }
 
 /** 스냅샷 세션을 그대로 돌려준다(외부 화면 초기화용 별칭 — 의도를 코드에 남긴다). */
-export function snapshotToCompareSession(snapshot: CompareReviewSnapshot): CompareSession {
-  return snapshot.session;
-}
-
 export { serializeCompareSession };

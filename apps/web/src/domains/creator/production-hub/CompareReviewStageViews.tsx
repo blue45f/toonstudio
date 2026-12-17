@@ -21,6 +21,8 @@ import { processComparePlaceholderArt, processCompareSliderClip } from "./proces
 import { useCompareElementSize as useElementSize } from "./use-compare-element-size";
 import type { useCompareReviewViewport } from "./use-compare-review-viewport";
 import type { useProcessCompareSliderDrag } from "./use-process-compare-slider-drag";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const SOURCE_BADGE: Readonly<Record<ComparePoolItem["source"]["kind"], { readonly ko: string; readonly en: string }>> = {
   revision: { ko: "버전", en: "Version" },
@@ -38,6 +40,24 @@ export interface CompareDraftPin {
 
 type Bt = (ko: string, en: string) => string;
 
+/** 스테이지 좌표 입력. 마우스 클릭과 키보드 Enter(화면 가운데)가 같은 경로를 쓴다. */
+export interface CompareStagePointEvent {
+  readonly currentTarget: HTMLElement;
+  readonly clientX: number;
+  readonly clientY: number;
+  stopPropagation(): void;
+}
+
+function centerPointEvent(target: HTMLElement): CompareStagePointEvent {
+  const rect = target.getBoundingClientRect();
+  return {
+    currentTarget: target,
+    clientX: rect.left + rect.width / 2,
+    clientY: rect.top + rect.height / 2,
+    stopPropagation() {},
+  };
+}
+
 interface StageImageProps {
   readonly item: ComparePoolItem;
   readonly stageWidth: number;
@@ -49,7 +69,7 @@ interface StageImageProps {
   readonly draftPin: CompareDraftPin | null;
   readonly selectedPinId: string | null;
   readonly onPinSelect: (pinId: string | null) => void;
-  readonly onContentClick: (event: React.MouseEvent<HTMLElement>) => void;
+  readonly onContentClick: (event: CompareStagePointEvent) => void;
   /** 상대 이미지와의 차이 영역(이미지 콘텐츠 기준 %). 기준 이미지(A)에만 그린다. */
   readonly diffRegions?: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
 }
@@ -100,7 +120,7 @@ function StageImage({
           <button
             key={pin.id}
             type="button"
-            aria-label={`핀 ${pin.number}: ${pin.body}`}
+            aria-label={formatI18nTemplate(hubText("핀 {v0}: {v1}"), { v0: pin.number, v1: pin.body })}
             aria-pressed={selectedPinId === pin.id}
             onClick={(event) => { event.stopPropagation(); onPinSelect(selectedPinId === pin.id ? null : pin.id); }}
             className={cn(
@@ -137,7 +157,7 @@ export interface ComparePaneStageProps {
   readonly diffRegions?: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[];
   readonly panHandlers: ReturnType<ReturnType<typeof useCompareReviewViewport>["panHandlers"]> | null;
   readonly onWheelZoom: (factor: number, center: { x: number; y: number }) => void;
-  readonly onImageClick: (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: React.MouseEvent<HTMLElement>) => void;
+  readonly onImageClick: (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: CompareStagePointEvent) => void;
   readonly onFocusPane: () => void;
   readonly noteNaturalSize: (src: string, img: HTMLImageElement) => void;
   readonly naturalSizes: Readonly<Record<string, { w: number; h: number }>>;
@@ -175,7 +195,7 @@ export function ComparePaneStage({
   return (
     <section
       className="min-w-0 rounded-2xl border border-line bg-card"
-      aria-label={bt(`비교 페인 ${badge}`, `Compare pane ${badge}`)}
+      aria-label={formatI18nTemplate(bt("비교 페인 {v0}", "Compare pane {v0}"), { v0: String(badge) })}
       onPointerDown={onFocusPane}
       onFocus={onFocusPane}
     >
@@ -206,7 +226,7 @@ export function ComparePaneStage({
       <div
         ref={(el) => { attachSizeEl(el); registerStage(el); }}
         className={cn("crv-stage relative w-full overflow-hidden bg-canvas", interactive ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
-        style={{ height: "min(58vh, 540px)" }}
+        style={{ height: "min(58dvh, 540px)" }}
         onWheel={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
           if (rect.width <= 0 || rect.height <= 0) return;
@@ -217,6 +237,14 @@ export function ComparePaneStage({
         }}
         {...(panHandlers ?? {})}
         data-testid={`crv-stage-${badge}`}
+        role={interactive ? "application" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-label={interactive ? bt("비교 이미지. Enter를 누르면 화면 가운데에 핀을 꽂거나 색을 찍어요.", "Compare image. Press Enter to drop a pin or sample color at the center.") : undefined}
+        onKeyDown={(event) => {
+          if (!interactive || !item || event.key !== "Enter" || event.target !== event.currentTarget) return;
+          event.preventDefault();
+          onImageClick(item, imgElRef.current)(centerPointEvent(event.currentTarget));
+        }}
       >
         <div className="absolute inset-0" style={{ transform: comparePaneTransformCss(transform) }}>
           {item ? (
@@ -271,7 +299,7 @@ export interface LayeredCompareStageProps {
   readonly interactive: boolean;
   readonly panHandlers: ReturnType<ReturnType<typeof useCompareReviewViewport>["panHandlers"]> | null;
   readonly onWheelZoom: (factor: number, center: { x: number; y: number }) => void;
-  readonly onImageClick: (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: React.MouseEvent<HTMLElement>) => void;
+  readonly onImageClick: (item: ComparePoolItem, imgEl: HTMLImageElement | null) => (event: CompareStagePointEvent) => void;
   readonly noteNaturalSize: (src: string, img: HTMLImageElement) => void;
   readonly naturalSizes: Readonly<Record<string, { w: number; h: number }>>;
   readonly registerImg: (index: number, el: HTMLImageElement | null) => void;
@@ -308,7 +336,7 @@ export function LayeredCompareStage({
   const imgBElRef = useRef<HTMLImageElement | null>(null);
   const transformCss = comparePaneTransformCss(transform);
 
-  const activeItemAt = (event: React.MouseEvent<HTMLElement>): { item: ComparePoolItem; img: HTMLImageElement | null } | null => {
+  const activeItemAt = (event: CompareStagePointEvent): { item: ComparePoolItem; img: HTMLImageElement | null } | null => {
     if (mode === "slider") {
       const rect = event.currentTarget.getBoundingClientRect();
       const fraction = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
@@ -371,10 +399,19 @@ export function LayeredCompareStage({
 
   return (
     <div
-      role="presentation"
+      role={interactive ? "application" : "presentation"}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? bt("비교 이미지. Enter를 누르면 화면 가운데에 핀을 꽂거나 색을 찍어요.", "Compare image. Press Enter to drop a pin or sample color at the center.") : undefined}
+      onKeyDown={(event) => {
+        if (!interactive || event.key !== "Enter" || event.target !== event.currentTarget) return;
+        event.preventDefault();
+        const pointEvent = centerPointEvent(event.currentTarget);
+        const active = activeItemAt(pointEvent);
+        if (active) onImageClick(active.item, active.img)(pointEvent);
+      }}
       ref={(el) => { attachSizeEl(el); if (mode === "slider") slider.attachStage(el); }}
       className={cn("crv-stage relative w-full overflow-hidden rounded-2xl bg-canvas", interactive ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
-      style={{ height: "min(58vh, 540px)" }}
+      style={{ height: "min(58dvh, 540px)" }}
       data-testid={`crv-stage-${mode}`}
       onWheel={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();

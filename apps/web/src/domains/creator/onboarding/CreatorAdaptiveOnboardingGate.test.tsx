@@ -63,7 +63,7 @@ async function fillWorkspace() {
   // 목적과 작업 방식이 한 단계로 합쳐져 같은 화면에서 이어서 고른다.
   fireEvent.click(screen.getByRole("button", { name: /함께 작업해요/ }));
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
-  fireEvent.click(screen.getByRole("button", { name: /Production/ }));
+  fireEvent.click(screen.getByRole("button", { name: /제작 중심/ }));
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 }
 

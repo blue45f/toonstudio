@@ -65,6 +65,8 @@ export interface StudioStoryStructureMapProps {
   readonly onChange?: (next: StoryStructureMap) => void;
   /** 주면 이 기기(localStorage)에 저장하고 다음에 이어서 연다. */
   readonly storageKey?: string;
+  /** 검토·게스트 역할이면 편집을 막고 열람만 허용한다. */
+  readonly readOnly?: boolean;
   readonly initialTitle?: string;
 }
 
@@ -113,6 +115,7 @@ export function StudioStoryStructureMap({
   value,
   onChange,
   storageKey,
+  readOnly = false,
   initialTitle = "새 작품",
 }: StudioStoryStructureMapProps): React.ReactElement {
   const [internal, setInternal] = useState<StoryStructureMap>(() => {
@@ -149,6 +152,7 @@ export function StudioStoryStructureMap({
   const sceneCount = map.nodes.filter((node) => node.kind === "scene").length;
 
   const commit = (next: StoryStructureMap): void => {
+    if (readOnly) return;
     if (value === undefined) setInternal(next);
     if (storageKey) saveStoryStructureMap(storageKey, next);
     onChange?.(next);

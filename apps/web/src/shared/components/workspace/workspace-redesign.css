@@ -224,3 +224,11 @@
 .workspace-utilities>[data-auth-trigger]:hover{border-color:var(--color-line-strong);background:var(--color-raised)}
 :root[data-design-theme=contrast] .workspace-brand>.workspace-brand-mark,:root[data-design-theme=contrast] .workspace-nav a[aria-current=page],:root[data-design-theme=contrast] .workspace-utilities>[data-auth-trigger]{border-width:2px;box-shadow:none}
 @media(max-width:767px){.workspace-brand{padding-right:2px}.workspace-nav a[aria-current=page]{box-shadow:inset 0 2.5px 0 var(--ts-nav-tone,var(--ts-spectrum-creation,var(--color-accent)))}.workspace-nav :is(a,button):hover{transform:none}}
+
+/* 레일 아래 '전체' 단추가 옆 '설정' 링크와 같아 보이게 단추 기본 모양을 지운다. */
+.workspace-support-nav button.workspace-support-link {
+  inline-size: 100%;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}

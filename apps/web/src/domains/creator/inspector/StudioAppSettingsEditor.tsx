@@ -143,6 +143,8 @@ export function StudioAppSettingsPanel({
   useEffect(() => {
     if (!open || !recordingAction) return;
     const onKey = (e: KeyboardEvent) => {
+      // 한글 조합 중 자모가 단축키로 저장되지 않게 조합 입력을 무시한다.
+      if (e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "Escape") {
@@ -167,11 +169,17 @@ export function StudioAppSettingsPanel({
       else if (e.code === "Space" || e.key === " ") key = "Space";
       else if (e.code === "Tab") key = "Tab";
       else if (e.key === "?") key = "?";
-      else if (e.key.length === 1) key = e.key.toUpperCase();
+      else if (e.key.length === 1 && /^[ -~]$/.test(e.key)) key = e.key.toUpperCase();
+      else if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+      else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
       else if (e.key !== "Control" && e.key !== "Meta" && e.key !== "Shift" && e.key !== "Alt") {
         key = e.key;
       }
       if (!key) return;
+      // 브라우저 예약 키(Mod+W/T/N)와 단독 Tab은 실제로 쓸 수 없어 저장하지 않는다.
+      // 기록 상태는 유지되므로 다른 키를 누르거나 Esc로 취소할 수 있다.
+      const combo = [...parts, key].join("+");
+      if (combo === "Tab" || combo === "Mod+W" || combo === "Mod+T" || combo === "Mod+N") return;
       parts.push(key);
       onChange({
         ...settings,

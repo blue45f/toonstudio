@@ -1,4 +1,6 @@
+import { encodePng, Image } from "image-js";
 import { describe, expect, it, vi } from "vitest";
+import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-external-review-source-protection";
 import { validateStudioProductionReviewChanges } from "./studio-production-review-reference";
 
 import {
@@ -114,6 +116,30 @@ describe("external review page projection", () => {
       { id: "canonical-page", index: 2, source: "source-c" },
       { id: "page-4", index: 3, source: "source-d" },
     ]);
+  });
+
+  it("보호 링크에서는 원본 소스 대신 워터마크 파생본만 낸다", () => {
+    const data = new Uint8Array(32 * 32 * 4).fill(255);
+    const original = Buffer.from(
+      encodePng(new Image(32, 32, { data, colorModel: "RGBA" })),
+    );
+    const source = `data:image/png;base64,${original.toString("base64")}`;
+    const protectedSource = protectedExternalReviewSource(source);
+    expect(protectedSource.startsWith("data:image/png;base64,")).toBe(true);
+    expect(protectedSource).not.toBe(source);
+    // 파생본을 만들 수 없는 소스는 원본으로 폴백하지 않는다.
+    expect(protectedExternalReviewSource("https://cdn.example.test/page.png")).toBe("");
+    expect(protectedExternalReviewSource("data:image/webp;base64,AAAA")).toBe("");
+    expect(protectedExternalReviewSource("data:image/png;base64,not-a-png")).toBe("");
+    const pages = [{ id: "supported", source }, { id: "unsupported", source: "https://cdn.example.test/page.png" }];
+    expect(projectProtectedExternalReviewPage({ id: "kept", index: 0, source }))
+      .toEqual({ id: "kept", index: 0, source: protectedSource });
+    const unverified = projectProtectedExternalReviewPage({ id: "old", index: 1, source: "https://example.invalid/original" });
+    expect(unverified).toEqual({ id: "old", index: 1, source: "", unavailable: "owner-reexport-required" });
+    expect(JSON.stringify(unverified)).not.toContain("https://");
+    expect(() => assertProtectedReviewPages(pages, ["supported"])).not.toThrow();
+    expect(() => assertProtectedReviewPages(pages, [])).toThrow();
+    expect(() => assertProtectedReviewPages([], [])).toThrow();
   });
 
   it("hashes review capabilities without retaining their raw value", () => {

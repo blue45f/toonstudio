@@ -5,6 +5,7 @@ import {
   inspectStrictJpegDimensions,
   inspectStrictStaticWebpDimensions,
 } from "@toonstudio/contracts/strict-raster-image-inspector";
+import { inspectStudioPngStructure } from "@toonstudio/contracts/studio-png-structure";
 
 export const CREATOR_ASSET_MAX_ENCODED_BYTES = 2_250_000;
 export const CREATOR_ASSET_MAX_DIMENSION = 4096;
@@ -48,7 +49,7 @@ export interface CreatorAssetPreviewForResponse {
 }
 
 export const CREATOR_ASSET_FALLBACK_PREVIEW_DATA_URL =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3n0AAAAASUVORK5CYII=";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
 
 export interface InspectCreatorAssetDataUrlOptions {
   /** Allows the URI-encoded, re-editable VRM state carried after the preview PNG fragment. */
@@ -68,8 +69,15 @@ function readPngDimensions(bytes: Buffer): { width: number; height: number } | n
 }
 
 function dimensionsForMime(mimeType: CreatorAssetImageMime, bytes: Buffer) {
-  if (mimeType === "image/png") return readPngDimensions(bytes);
   try {
+    if (mimeType === "image/png") {
+      const dimensions = readPngDimensions(bytes);
+      if (!dimensions) return null;
+      // IHDR만으로는 절단·손상된 PNG를 걸러내지 못한다. JPEG·WebP와 마찬가지로
+      // 청크 경계·CRC·IDAT/IEND까지 구조 전체를 검사한 뒤에만 승인한다.
+      inspectStudioPngStructure(bytes, dimensions.width, dimensions.height);
+      return dimensions;
+    }
     if (mimeType === "image/jpeg") return inspectStrictJpegDimensions(bytes);
     return inspectStrictStaticWebpDimensions(bytes);
   } catch {

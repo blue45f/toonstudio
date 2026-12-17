@@ -442,7 +442,7 @@ export function RankingBoard({
             className={cn(
               "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors",
               risingOnly
-                ? "border-good/40 bg-[oklch(0.8_0.15_150/0.12)] text-good"
+                ? "border-good/40 bg-good/10 text-good"
                 : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
             )}
           >
@@ -526,8 +526,8 @@ export function RankingBoard({
           limit={RANK_ENTRY_STAGGER_CAP}
         >
           {/* 진입 스태거 — TitleCard API는 그대로 두고 StaggerReveal 래퍼에 지연만 입힌다(캡 밖은 즉시). */}
-          {windowedRanked.map((r) => (
-            <TitleCard key={r.title.id} title={r.title} rank={r.rank} />
+          {windowedRanked.map((r, index) => (
+            <TitleCard key={r.title.id} title={r.title} rank={r.rank} index={index} />
           ))}
         </StaggerReveal>
       ) : (
@@ -651,7 +651,7 @@ export function RankingBoard({
               <div
                 className={cn(
                   "inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-card/90 px-3 text-xs text-fg-3",
-                  state === "error" && "border-bad/40 bg-[oklch(0.66_0.2_25/0.12)] text-bad"
+                  state === "error" && "border-bad/40 bg-bad/10 text-bad"
                 )}
               >
                 {state === "error" ? (
@@ -665,15 +665,16 @@ export function RankingBoard({
                     : `스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`}
                 </span>
               </div>
-              <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm" aria-live="polite">
-                <span className="mr-1 text-fg">다음 갱신:</span>
-                <span className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
+              <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm">
+                <span className="sr-only">자동 갱신 예정</span>
+                <span aria-hidden="true" className="mr-1 text-fg">다음 갱신:</span>
+                <span aria-hidden="true" className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
                 {ranked.length > 0 ? (
-                  <>
-                    <span>·</span>
+                  <span aria-live="polite">
+                    <span aria-hidden="true">·</span>
                     <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>편
                     {clientFilterCount > 0 && <span className="ml-1 text-fg-3">/ {ranked.length}</span>}
-                  </>
+                  </span>
                 ) : null}
               </span>
             </div>

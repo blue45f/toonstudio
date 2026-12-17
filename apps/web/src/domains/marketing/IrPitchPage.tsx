@@ -256,8 +256,8 @@ export function IrPitchPage() {
           {[
             { ko: "아직 비어 있는 자리 — 브라우저 로컬 WebGPU·Wasm64(1 GiB 3D) + 전 공정 통합", en: "A position still open — browser-local WebGPU/Wasm64 (1 GiB 3D) + full workflow" },
             { ko: "WebGPU 7밴드 KM 분광 안료(₩0 자체 IP) · 클린룸 자체 제작 엔진 8종", en: "WebGPU 7-band KM spectral pigment (KRW 0 IP) · 8 cleanroom engines" },
-            { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed" },
-            { ko: "PostgreSQL 17 스키마 0133 · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 · cross-LLM deploy manifest · webtoon workflow built in" },
+            { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과 (2026-11-22 실측)", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed (measured 2026-11-22)" },
+            { ko: "PostgreSQL 17 스키마 0133 (2026-11-22 실측) · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 (measured 2026-11-22) · cross-LLM deploy manifest · webtoon workflow built in" },
           ].map((item) => (
             <li key={item.en} className="rounded-2xl border border-line/70 bg-card/65 p-6 font-display text-xl font-bold leading-snug text-fg">{bi(item.ko, item.en)}</li>
           ))}
@@ -273,7 +273,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-1.5 p-4">
                   <h3 className="font-display text-lg font-bold text-fg">{copy.title}</h3>
                   <p className="text-sm font-bold text-accent">{capability.stats.map((stat) => bi(stat.ko, stat.en)).join(" · ")}</p>
@@ -531,7 +531,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-2 p-5">
                   <h3 className="flex items-center gap-2 break-keep font-display text-lg font-bold text-fg">
                     <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />{copy.title}
@@ -656,7 +656,7 @@ export function IrPitchPage() {
             })}
           </ol>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
-            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 99만 원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
+            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 990,000원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
           </p>
           <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
             <span className="font-bold text-fg">{bi("장기 비전 — 웹툰 포털로 진화", "Long-term vision — evolving into a webtoon portal")}</span>

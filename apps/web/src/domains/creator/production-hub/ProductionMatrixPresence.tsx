@@ -17,7 +17,7 @@ import {
 } from "./presence-location-model";
 import { ProductionAvatar } from "./production-ui";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 회차 룸이 채널에 싣는 프레즌스 메시지 형태(ProductionEpisodeReviewRoom과 계약). */
 interface PagePresenceBroadcast {
@@ -99,10 +99,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
       <div className="flex min-w-0 items-center gap-2.5">
         <UsersRound className="size-4 shrink-0 text-accent" aria-hidden="true" />
         <p className="min-w-0 text-xs font-semibold leading-5 text-fg" role="status">
-          {bt(
-            `지금 ${summary.length}명이 페이지를 열고 있어요${editingCount ? ` · ${editingCount}명 편집 중` : ""}. 편집 중인 페이지는 회차 룸에서 잠금이 걸려요.`,
-            `${summary.length} ${summary.length === 1 ? "person has" : "people have"} a page open right now${editingCount ? ` · ${editingCount} editing` : ""}. Pages being edited are locked in the episode room.`,
-          )}
+          {formatI18nTemplate(bt("지금 {v0}명이 페이지를 열고 있어요{v1}. 편집 중인 페이지는 회차 룸에서 잠금이 걸려요.", "{v0} {v2} a page open right now{v1}. Pages being edited are locked in the episode room."), { v0: summary.length, v1: editingCount ? formatI18nTemplate(bt(" · {v0}명 편집 중", " · {v0} editing"), { v0: editingCount }) : "", v2: bt("", summary.length === 1 ? "person has" : "people have") })}
         </p>
       </div>
       <ul className="flex flex-wrap items-center gap-1.5" aria-label={bt("페이지를 열고 있는 사람", "People with a page open")}>
@@ -116,21 +113,15 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
             <li key={`${entry.pageId}::${entry.actorId}`}>
               <span
                 className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-card py-0.5 pl-0.5 pr-2 text-xs font-semibold text-fg-2"
-                title={bt(
-                  `${entry.displayName} · ${locationText} · ${editing ? "편집 중" : "보는 중"}`,
-                  `${entry.displayName} · ${locationText} · ${editing ? "editing" : "viewing"}`,
-                )}
+                title={formatI18nTemplate(bt("{v0} · {v1} · {v2}", "{v0} · {v1} · {v2}"), { v0: String(entry.displayName), v1: String(locationText), v2: String(editing ? bt("편집 중", "editing") : bt("보는 중", "viewing")) })}
               >
                 <ProductionAvatar name={entry.displayName} size="sm" />
                 <span className="max-w-28 truncate">{entry.displayName}</span>
                 {locationHref ? (
                   <Link
                     to={locationHref}
-                    className="inline-flex max-w-44 items-center gap-0.5 truncate text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label={bt(
-                      `${entry.displayName}님이 있는 ${locationText}로 이동`,
-                      `Go to ${locationText}, where ${entry.displayName} is`,
-                    )}
+                    className="inline-flex min-h-11 items-center inline-flex max-w-44 items-center gap-0.5 truncate text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+                    aria-label={formatI18nTemplate(bt("{v0}님이 있는 {v1}로 이동", "Go to {v1}, where {v0} is"), { v0: entry.displayName, v1: locationText })}
                   >
                     <MapPin className="size-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{locationText}</span>

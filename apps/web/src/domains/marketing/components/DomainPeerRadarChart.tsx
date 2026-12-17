@@ -184,13 +184,38 @@ export function DomainPeerRadarChart(props: DomainPeerRadarChartProps): ReactEle
         })}
       </div>
 
+      <div
+        role="group"
+        aria-label={locale === "en" ? "Highlight an axis" : "축 강조 선택"}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {axes.map((axis) => (
+          <button
+            key={`radar-axis-btn-${axis.id}`}
+            type="button"
+            data-testid={`${testIdPrefix}-radar-axis-btn-${axis.id}`}
+            aria-pressed={focusedAxisId === axis.id}
+            onClick={() => setFocusedAxisId((curr) => (curr === axis.id ? null : axis.id))}
+            onFocus={() => setFocusedAxisId(axis.id)}
+            className={cn(
+              "dpb-interactive min-h-11 rounded-xl px-3 py-1.5 text-xs font-bold",
+              focusedAxisId === axis.id ? "dpb-chip-active" : "dpb-chip",
+            )}
+          >
+            {pickDomainText(axis.shortLabel, locale)}
+          </button>
+        ))}
+      </div>
+
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+      <div tabIndex={0} role="region" aria-label={svgTitle} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <svg
         data-testid={`${testIdPrefix}-peer-radar-svg`}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={svgTitle}
         aria-describedby={`${uid}-radar-sr`}
-        className="mx-auto block h-auto w-full max-w-[34rem]"
+        className="mx-auto block h-auto w-full min-w-[35rem] max-w-[34rem]"
       >
         <title>{svgTitle}</title>
         <desc>{descText}</desc>
@@ -324,6 +349,7 @@ export function DomainPeerRadarChart(props: DomainPeerRadarChartProps): ReactEle
           );
         })}
       </svg>
+      </div>
 
       <div
         role="status"

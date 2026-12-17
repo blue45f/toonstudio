@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "활성 레거시 배경의 실측 원본 정보입니다. GPT25로 교체·검수 완료된 저해상도 20종과 동일 바이트 PNG 별칭은 2026-09-18 tracked 에셋 정리에서 제거했습니다. 추천은 시각 검수·픽셀 크기 기준이며 이용 권리의 승인을 의미하지 않습니다.",
+  "description": "활성 레거시 배경의 실측 원본 정보입니다. 아래 9종은 모두 권리 미검증(licenseStatus=unverified)이며, 검증이 끝나거나 권리 확인된 배경으로 교체하기 전에는 추천·상업 이용 가능으로 표시하지 않습니다. 원본 파일은 삭제하지 않고 기존 문서 해석용으로 유지합니다.",
   "assets": [
     {
       "id": "webtoon-cafe",
@@ -38,7 +38,13 @@
         "aiLabelInCatalog": false
       },
       "mediaType": "image/jpeg",
-      "legacySrc": "/assets/studio/backgrounds/webtoon_cafe.png"
+      "legacySrc": "/assets/studio/backgrounds/webtoon_cafe.png",
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-classroom",
@@ -75,7 +81,13 @@
         "aiLabelInCatalog": false
       },
       "mediaType": "image/jpeg",
-      "legacySrc": "/assets/studio/backgrounds/webtoon_classroom.png"
+      "legacySrc": "/assets/studio/backgrounds/webtoon_classroom.png",
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-corridor",
@@ -113,7 +125,13 @@
         "aiLabelInCatalog": false
       },
       "mediaType": "image/jpeg",
-      "legacySrc": "/assets/studio/backgrounds/webtoon_corridor.png"
+      "legacySrc": "/assets/studio/backgrounds/webtoon_corridor.png",
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-creator-room",
@@ -149,7 +167,13 @@
         "aiLabelInCatalog": true
       },
       "mediaType": "image/png",
-      "legacySrc": null
+      "legacySrc": null,
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-moonlit-forest",
@@ -184,7 +208,13 @@
         "aiLabelInCatalog": true
       },
       "mediaType": "image/png",
-      "legacySrc": null
+      "legacySrc": null,
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-neon-alley",
@@ -221,7 +251,13 @@
         "aiLabelInCatalog": true
       },
       "mediaType": "image/png",
-      "legacySrc": null
+      "legacySrc": null,
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-palace",
@@ -257,7 +293,13 @@
         "aiLabelInCatalog": false
       },
       "mediaType": "image/jpeg",
-      "legacySrc": "/assets/studio/backgrounds/webtoon_palace.png"
+      "legacySrc": "/assets/studio/backgrounds/webtoon_palace.png",
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-rooftop-sunset",
@@ -292,7 +334,13 @@
         "aiLabelInCatalog": true
       },
       "mediaType": "image/png",
-      "legacySrc": null
+      "legacySrc": null,
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     },
     {
       "id": "webtoon-street",
@@ -331,7 +379,13 @@
         "aiLabelInCatalog": false
       },
       "mediaType": "image/jpeg",
-      "legacySrc": "/assets/studio/backgrounds/webtoon_street.png"
+      "legacySrc": "/assets/studio/backgrounds/webtoon_street.png",
+      "rightsReview": {
+        "status": "unverified",
+        "action": "verify-or-replace",
+        "checkedOn": null,
+        "note": "권리 확인 전에는 추천에서 제외하고 화면에 권리 미확인으로 표시합니다."
+      }
     }
   ]
 }

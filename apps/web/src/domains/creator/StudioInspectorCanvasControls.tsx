@@ -12,7 +12,7 @@ import { BG_PRESETS, CANVAS_W, type BgPreset } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
 import { MAGIC_RESIZE_DEFAULT_STRATEGY, type MagicResizePreset, type MagicResizeStrategy } from "./workspace/magic-resize";
-import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
+import { STUDIO_GUTTER_SEMANTIC_PRESETS, STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./workspace/StudioPaperSurfacePicker";
@@ -156,6 +156,24 @@ export function StudioInspectorCanvasControls({
       : null;
   const guideAxisLabel = (type: StudioInspectorUserGuide["type"]) =>
     localizeText(t, type === "v" ? "세로" : "가로", `studio.canvas.guideType.${type === "v" ? "vertical" : "horizontal"}`);
+  const gutterPresetCopy = {
+    tight: {
+      label: localizeText(t, "촘촘하게", "studio.canvas.gutterPreset.tight"),
+      hint: localizeText(t, "빠른 액션·연속 동작", "studio.canvas.gutterPresetHint.tight"),
+    },
+    dialogue: {
+      label: localizeText(t, "대화 호흡", "studio.canvas.gutterPreset.dialogue"),
+      hint: localizeText(t, "일상 대화·설명", "studio.canvas.gutterPresetHint.dialogue"),
+    },
+    pause: {
+      label: localizeText(t, "한 박자 쉼", "studio.canvas.gutterPreset.pause"),
+      hint: localizeText(t, "감정 전환·여운", "studio.canvas.gutterPresetHint.pause"),
+    },
+    "scene-change": {
+      label: localizeText(t, "장면 전환", "studio.canvas.gutterPreset.scene-change"),
+      hint: localizeText(t, "시간·장소가 바뀔 때", "studio.canvas.gutterPresetHint.scene-change"),
+    },
+  } as const;
   const hasBackgroundGradient = backgroundGradient?.length === 2;
   const hasCustomBackground = hasBackgroundGradient || normalizeSurfaceColor(background) !== "#ffffff";
 
@@ -253,7 +271,7 @@ export function StudioInspectorCanvasControls({
                 onChange={(event) => requestStudioRectGridAxis(event.currentTarget.value as StudioRectGridAxis)}
                 disabled={controlsDisabled}
                 aria-label={localizeText(t, "격자 줄 방향", "studio.canvas.gridAxis")}
-                className="min-h-11 rounded border border-line bg-card px-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 rounded border border-line bg-card px-1 text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="both">{localizeText(t, "가로·세로", "studio.canvas.gridAxis.both")}</option>
                 <option value="horizontal">{localizeText(t, "가로줄만", "studio.canvas.gridAxis.horizontal")}</option>
@@ -431,6 +449,21 @@ export function StudioInspectorCanvasControls({
               <span className="w-5 text-right text-xs tabular-nums text-fg-3">{panelGutter}</span>
             </span>
           </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={localizeText(t, "컷 간격 의미 프리셋", "studio.canvas.panelGutterPresets")}>
+            {STUDIO_GUTTER_SEMANTIC_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={panelGutterDisabledReason !== null}
+                aria-pressed={panelGutter === preset.gutter}
+                title={gutterPresetCopy[preset.id].hint}
+                onClick={() => onPanelGutterChange(preset.gutter)}
+                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                {gutterPresetCopy[preset.id].label} {preset.gutter}
+              </button>
+            ))}
+          </div>
           {panelGutterDisabledReason && (
             <p
               id={panelGutterReasonId}

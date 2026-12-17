@@ -320,7 +320,7 @@ function FileReport({
           data-project-center-control="true"
           data-project-keep-open
           onClick={() => onOpenImporter(actionId)}
-          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-3 inline-flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Upload size={14} aria-hidden />
           {studioFileControlAction(actionId).label} 열기
@@ -519,7 +519,7 @@ export function StudioFileControlCenter(): ReactElement {
         <div className="flex items-center gap-2">
           <a
             href="/studio"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <FolderOpen size={13} aria-hidden /> 프로젝트 라이브러리
           </a>
@@ -529,7 +529,7 @@ export function StudioFileControlCenter(): ReactElement {
             data-project-keep-open
             onClick={() => void refreshHealth()}
             aria-label="파일 제어 센터 상태 새로고침"
-            className="grid size-9 place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="grid size-9 pointer-coarse:size-11 place-items-center rounded-lg border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <RefreshCcw size={14} aria-hidden />
           </button>
@@ -615,7 +615,7 @@ export function StudioFileControlCenter(): ReactElement {
               data-project-keep-open
               onClick={() => void requestPersistence()}
               disabled={storageBusy}
-              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-xs font-bold text-fg-2 hover:bg-card disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-3 inline-flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-xs font-bold text-fg-2 hover:bg-card disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {storageBusy
                 ? <Loader2 size={14} aria-hidden className="animate-spin" />
@@ -647,7 +647,7 @@ export function StudioFileControlCenter(): ReactElement {
             />
             <label
               htmlFor={inputId}
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+              className="inline-flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
             >
               <Upload size={14} aria-hidden /> 파일 선택 또는 놓기
             </label>
@@ -676,7 +676,7 @@ export function StudioFileControlCenter(): ReactElement {
               data-project-center-control="true"
               data-project-keep-open
               onClick={removeRecentFiles}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Trash2 size={12} aria-hidden /> 기록 지우기
             </button>

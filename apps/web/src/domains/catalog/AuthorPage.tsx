@@ -33,6 +33,7 @@ import {
 } from "@/shared/seo/use-document-title";
 import { useApiResource } from "@/platform/use-api-resource";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
+import { copyText } from "@/shared/lib/copy-text";
 
 const SharePageButton = lazy(async () => {
   const module = await import("@/shared/components/share-page-button");
@@ -166,12 +167,7 @@ export function AuthorPage() {
   const handleCopyAuthorViewLink = async () => {
     const qs = searchParams.toString();
     const fullUrl = `${window.location.origin}${sharePath}${qs ? `?${qs}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(fullUrl);
-    } catch {
-      // 클립보드 미지원 환경 무시
-    }
-    setCopiedLink(true);
+    setCopiedLink(await copyText(fullUrl));
   };
 
   const compareHref =
@@ -443,8 +439,8 @@ export function AuthorPage() {
             </div>
           ) : (
             <div className={AUTHOR_WORKS_GRID}>
-              {filteredWorks.map((title) => (
-                <TitleCard key={title.id} title={title} />
+              {filteredWorks.map((title, index) => (
+                <TitleCard key={title.id} title={title} index={index} />
               ))}
             </div>
           )}

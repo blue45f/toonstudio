@@ -9,6 +9,7 @@ import {
 } from "./production-deadline-risk-forecast";
 
 import { cn } from "@/shared/lib/utils";
+import { hubText } from "./production-hub-text";
 
 const BAND_STYLES: Readonly<Record<DeadlineRiskBand, string>> = {
   comfortable: "border-cool/35 bg-cool/10 text-cool",
@@ -37,7 +38,7 @@ export function ProductionDeadlineRiskForecast({
   const attention = forecast.band === "risk" || forecast.band === "caution";
   return (
     <section
-      aria-label="마감 위험 예보"
+      aria-label={hubText("마감 위험 예보")}
       className="rounded-xl border border-line bg-panel p-3"
       data-testid="deadline-risk-forecast"
     >

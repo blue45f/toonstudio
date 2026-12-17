@@ -562,12 +562,9 @@ export function StudioProjectLibraryManagementContent({
                 {bi("게시", "Publishing")}
               </Link>
               <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>
-                {bi("제작 관리", "Production management")}
+                {bi("연재 관리", "Manage series")}
               </Link>
             </nav>
-            <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>
-              {bi("연재 관리", "Manage series")}
-            </Link>
             <p className="mt-2 text-xs leading-5 text-fg-3">
               {bi("임시 자동저장, 정식 저장, 백업, 내보내기와 게시를 분리해 관리해요. 휴지통의 완전 삭제만 되돌릴 수 없어요.", "Temporary autosave, explicit save, backup, export and publishing are managed separately. Only permanent deletion from Trash cannot be undone.")}
             </p>

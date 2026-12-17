@@ -92,7 +92,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
       "Learned: tie workspace, members, standard processes, manuscripts, versions, feedback and delivery into one flow. Done differently: no UI, wording or brand is copied; the flow is solved with existing permission, version and review models.",
     ),
     overlap: t(
-      "제작 허브의 원고, 공정, 전달 화면과 고정 검토 패널.",
+      "연재 관리의 원고, 공정, 전달 화면과 고정 검토 패널.",
       "Production hub manuscript, process and delivery screens, and the pinned review panel.",
     ),
     evidence: [

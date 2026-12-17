@@ -54,8 +54,6 @@ export type ManuscriptPinInput = Omit<ManuscriptPin, "number">;
 /** 전체 / 미해결 / 필수 수정(긴급) / 해결됨 / 내 핀 / 내 담당 / 미읽음 */
 export type ManuscriptPinFilter = "all" | "open" | "urgent" | "resolved" | "mine" | "assigned" | "unread";
 
-export const MANUSCRIPT_PIN_FILTERS: readonly ManuscriptPinFilter[] = ["all", "open", "urgent", "resolved", "mine", "assigned", "unread"] as const;
-
 /** 좌표를 0..1 범위로 클램프 */
 export function clampPinCoordinate(value: number): number {
   if (!Number.isFinite(value)) return 0;

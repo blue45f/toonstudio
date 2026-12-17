@@ -32,6 +32,7 @@ import {
   studioCommentThreadMentionsActor,
   withDerivedStudioCommentMentions,
 } from "./review/comment-inbox-filter";
+import { StudioCommentMentionChips } from "./review/comments-panel-chips";
 import {
   addStudioCommentReply,
   addStudioCommentThread,
@@ -52,15 +53,26 @@ import {
   STUDIO_COMMENTS_MAX_TOTAL_MESSAGES,
   canonicalStudioCommentAnchorKey,
   studioCommentAnchorsEqual,
+  STUDIO_COMMENT_VISIBILITY_LABELS,
   type StudioCommentActor,
   type StudioCommentAnchor,
-  type StudioCommentThread,
+  type StudioCommentTarget,
+  type StudioCommentVisibility,
   type StudioCommentsDocument,
 } from "./review/comments";
 import { compileStudioReviewTask } from "./review/review-task-compiler";
+import {
+  setStudioCommentThreadVisibility,
+  studioCommentTargetLabel,
+  studioCommentThreadVisibility,
+  visibleStudioCommentThreads,
+  type CommentViewerLane,
+} from "./review/comment-visibility";
 import { frozenStatusText } from "./studio-library-export-status-i18n";
 import { resolveStudioCommentClusterErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 import {
+  COMMENT_FILTERS as FILTERS,
+  COMMENT_SORTS as SORTS,
   actorInitial,
   fallbackAnchorLabel,
   formatDate,
@@ -69,8 +81,11 @@ import {
   messageTargetsEqual,
   reviewTaskPriorityClass,
   studioCommentCurrentActorRelationLabel,
+  studioCommentThreadCurrentActorRelation,
+  uniqueStudioCommentAnchorOptions,
+  type CommentFilter,
   type CommentMessageTarget,
-  type CurrentActorRelation,
+  type CommentSort,
   type StudioCommentAnchorOption,
 } from "./review/comments-panel-helpers";
 
@@ -130,6 +145,10 @@ export interface StudioCommentsPanelProps {
   onFocusRequestHandled?: (requestId: number) => void;
   /** When present, reply draft and mutation ownership move to the shared parent session. */
   sharedReply?: StudioCommentsPanelSharedReplyController;
+  /** 게스트 레인이면 외부 댓글만 보여 준다. 기본값은 팀 레인이다. */
+  viewerLane?: CommentViewerLane;
+  /** 새 댓글에 고정할 대상 버전·회차·컷. */
+  commentTarget?: StudioCommentTarget;
 }
 
 export interface StudioCommentsPanelCapabilities {
@@ -140,27 +159,6 @@ export interface StudioCommentsPanelCapabilities {
   resolve: boolean;
   assign: boolean;
 }
-
-type CommentFilter = "current" | "all" | "mine" | "unread" | "assigned" | "mentioned" | "open" | "resolved";
-type CommentSort = "recent" | "oldest" | "location";
-
-
-const FILTERS: readonly { value: CommentFilter; label: string }[] = [
-  { value: "current", label: "현재 위치" },
-  { value: "all", label: "전체" },
-  { value: "mine", label: "나와 관련" },
-  { value: "unread", label: "읽지 않음" },
-  { value: "assigned", label: "내 담당" },
-  { value: "mentioned", label: "나를 멘션" },
-  { value: "open", label: "열림" },
-  { value: "resolved", label: "해결됨" },
-];
-
-const SORTS: readonly { value: CommentSort; label: string }[] = [
-  { value: "recent", label: "최근 활동순" },
-  { value: "oldest", label: "오래된 활동순" },
-  { value: "location", label: "위치순" },
-];
 
 const EMPTY_THREAD_IDS: ReadonlySet<string> = new Set<string>();
 const EMPTY_ANCHOR_OPTIONS: readonly StudioCommentAnchorOption[] = [];
@@ -180,60 +178,6 @@ const FIELD_CLASS =
 const QUIET_BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 pointer-coarse:min-h-11";
 
-
-function studioCommentThreadCurrentActorRelation(
-  thread: StudioCommentThread,
-  currentActor: StudioCommentActor
-): CurrentActorRelation {
-  if (studioCommentThreadMentionsActor(thread, currentActor)) return "mentioned";
-  if (studioCommentThreadAssignedToActor(thread, currentActor)) return "assigned";
-  if (studioCommentActorsRepresentSamePerson(thread.author, currentActor)) return "authored";
-  if (
-    thread.replies.some((reply) =>
-      studioCommentActorsRepresentSamePerson(reply.author, currentActor)
-    )
-  ) {
-    return "participated";
-  }
-  return null;
-}
-
-function StudioCommentMentionChips({
-  mentions,
-}: {
-  mentions: readonly StudioCommentActor[];
-}) {
-  if (mentions.length === 0) return null;
-  return (
-    <ul
-      aria-label={`멘션된 협업자 ${mentions.length.toLocaleString("ko-KR")}명`}
-      className="mt-2 flex flex-wrap items-center gap-1"
-    >
-      {mentions.map((mention, index) => (
-        <li
-          key={`${mention.id ?? mention.displayName}-${index}`}
-          className="inline-flex items-center rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-xs font-semibold text-cool"
-        >
-          @{mention.displayName}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function uniqueStudioCommentAnchorOptions(
-  options: readonly StudioCommentAnchorOption[]
-): StudioCommentAnchorOption[] {
-  const seenAnchorKeys = new Set<string>();
-  const uniqueOptions: StudioCommentAnchorOption[] = [];
-  for (const option of options) {
-    const anchorKey = canonicalStudioCommentAnchorKey(option.anchor);
-    if (seenAnchorKeys.has(anchorKey)) continue;
-    seenAnchorKeys.add(anchorKey);
-    uniqueOptions.push(option);
-  }
-  return uniqueOptions;
-}
 
 export function StudioCommentsPanel({
   open,
@@ -261,6 +205,8 @@ export function StudioCommentsPanel({
   focusRequest = null,
   onFocusRequestHandled,
   sharedReply,
+  viewerLane = "team",
+  commentTarget,
 }: StudioCommentsPanelProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -292,6 +238,8 @@ export function StudioCommentsPanel({
   const [composerAnchor, setComposerAnchor] = useState<StudioCommentAnchor | null>(null);
   const [composerAnchorLabelSnapshot, setComposerAnchorLabelSnapshot] = useState<string | null>(null);
   const [newComment, setNewComment] = useState("");
+  const [composerVisibility, setComposerVisibility] =
+    useState<StudioCommentVisibility>("internal");
   const [replyingThreadId, setReplyingThreadId] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState("");
   const [dismissedSharedReplyThreadId, setDismissedSharedReplyThreadId] = useState<string | null>(
@@ -506,8 +454,8 @@ export function StudioCommentsPanel({
   // 기존 메시지와 로컬 전용 문서가 있어, 표시 전용으로 본문의 @이름에서 멘션을 도출해
   // "나를 멘션" 필터·개수·칩이 실제로 동작하게 한다. 변경 경로는 아래 원본 document를 그대로 사용한다.
   const mentionCandidates = collectStudioCommentMentionCandidates(document, currentActor);
-  const displayThreads = document.threads.map((thread) =>
-    withDerivedStudioCommentMentions(thread, mentionCandidates)
+  const displayThreads = visibleStudioCommentThreads(document.threads, viewerLane).map(
+    (thread) => withDerivedStudioCommentMentions(thread, mentionCandidates)
   );
   const openCount = displayThreads.filter((thread) => !thread.resolved).length;
   const resolvedCount = displayThreads.length - openCount;
@@ -535,6 +483,12 @@ export function StudioCommentsPanel({
     mentioned: mentionedCount,
     open: openCount,
     resolved: resolvedCount,
+    internal: displayThreads.filter(
+      (thread) => studioCommentThreadVisibility(thread) === "internal"
+    ).length,
+    external: displayThreads.filter(
+      (thread) => studioCommentThreadVisibility(thread) === "external"
+    ).length,
   };
   const normalizedQuery = query.trim().normalize("NFKC").toLocaleLowerCase();
   const visibleThreads = displayThreads
@@ -556,6 +510,9 @@ export function StudioCommentsPanel({
       }
       if (filter === "open") return !thread.resolved;
       if (filter === "resolved") return thread.resolved;
+      if (filter === "internal" || filter === "external") {
+        return studioCommentThreadVisibility(thread) === filter;
+      }
       return true;
     })
     .filter((thread) => {
@@ -677,6 +634,8 @@ export function StudioCommentsPanel({
     const payloadSignature = JSON.stringify([
       canonicalStudioCommentAnchorKey(composerAnchor),
       newComment.trim(),
+      viewerLane === "guest" ? "external" : composerVisibility,
+      commentTarget ?? null,
     ]);
     const pendingComment = pendingNewCommentIdRef.current?.payloadSignature === payloadSignature
       ? pendingNewCommentIdRef.current
@@ -689,6 +648,8 @@ export function StudioCommentsPanel({
           anchor: composerAnchor,
           author: currentActor,
           body: newComment,
+          visibility: viewerLane === "guest" ? "external" : composerVisibility,
+          ...(commentTarget ? { target: commentTarget } : {}),
         }),
         readOnlyThreads
       ),
@@ -1135,6 +1096,21 @@ export function StudioCommentsPanel({
                     </select>
                   </div>
                 ) : null}
+              <label className="mt-2 block text-xs font-semibold text-fg-2">
+                공개 범위
+                <select
+                  aria-label="댓글 공개 범위"
+                  value={viewerLane === "guest" ? "external" : composerVisibility} disabled={viewerLane === "guest"}
+                  onChange={(event) =>
+                    setComposerVisibility(event.target.value as StudioCommentVisibility)
+                  }
+                  className={`${FIELD_CLASS} mt-1 min-h-11`}
+                >
+                  <option value="internal">내부 — 팀만 봐요</option>
+                  <option value="external">외부 — 게스트 검토자도 봐요</option>
+                </select>
+              </label>
+              {commentTarget ? <p className="mt-1 text-xs text-fg-3">대상 고정 · {studioCommentTargetLabel(commentTarget)}</p> : null}
               <label htmlFor={`${titleId}-body`} className="sr-only">댓글 내용</label>
               <textarea
                 ref={composerRef}
@@ -1352,7 +1328,7 @@ export function StudioCommentsPanel({
             </div>
             <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               <span className="mr-1 shrink-0 text-xs font-semibold text-fg-3">필터</span>
-              {FILTERS.filter((item) => storageMode === "team" || item.value !== "unread").map((item) => {
+              {FILTERS.filter((item) => (storageMode === "team" || item.value !== "unread") && (viewerLane !== "guest" || item.value !== "internal")).map((item) => {
                 const active = filter === item.value;
                 return (
                   <button
@@ -1515,6 +1491,14 @@ export function StudioCommentsPanel({
                                 : <CircleDot size={10} aria-hidden />}
                               {thread.resolved ? "해결됨" : "열림"}
                             </span>
+                            <span className="inline-flex items-center rounded-md border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
+                              {STUDIO_COMMENT_VISIBILITY_LABELS[studioCommentThreadVisibility(thread)]} 댓글
+                            </span>
+                            {studioCommentTargetLabel(thread.target) ? (
+                              <span className="inline-flex items-center rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2">
+                                {studioCommentTargetLabel(thread.target)}
+                              </span>
+                            ) : null}
                             {filter === "mine" && currentActorRelationLabel ? (
                               <span className="inline-flex items-center rounded-md border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                                 {currentActorRelationLabel}
@@ -1831,6 +1815,17 @@ export function StudioCommentsPanel({
                             : <CheckCircle2 size={13} aria-hidden />}
                           {thread.resolved ? "다시 열기" : "해결"}
                         </button> : null}
+                        {!isReadOnlyArchive && viewerLane === "team" && capabilities.resolve ? (
+                          <button type="button" disabled={saving} className={QUIET_BUTTON_CLASS}
+                            aria-label={`${thread.author.displayName}의 댓글을 ${studioCommentThreadVisibility(thread) === "internal" ? "외부" : "내부"} 댓글로 바꾸기`}
+                            onClick={() => void applyChange(
+                              () => setStudioCommentThreadVisibility(document, thread.id,
+                                studioCommentThreadVisibility(thread) === "internal" ? "external" : "internal"),
+                              "공개 범위를 바꾸지 못했어요."
+                            )}>
+                            {studioCommentThreadVisibility(thread) === "internal" ? "외부로 공개" : "내부로 전환"}
+                          </button>
+                        ) : null}
                       </div>
 
                       {taskExpanded ? (

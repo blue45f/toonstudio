@@ -3,6 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { createEmptyStudioCommentsDocument, type StudioCommentThread } from "../review/comments";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
+import type { StudioContinuityIssue } from "../project/continuity";
+import { validateStudioPublishCompliance } from "../publishing/publish-compliance";
+import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS } from "../publishing/release-package/settings";
+import { addStudioCharacter, createEmptyStudioCharacterBible } from "../studio-character-bible";
+import { type StudioPublishPreflightInput, validateStudioPublishPreflight } from "../studio-publish-preflight";
 import type { PixelSelection } from "../studio-selection-tools";
 import {
   applyStudioScenarioScenePatch,
@@ -46,6 +51,11 @@ import {
   deriveStudioProductionBibleAssetOptions,
   hasStudioFxPickerResults,
 } from "./studio-host-publish-continuity-helpers";
+import {
+  buildStudioPublishPackagePlan,
+  deriveStudioContinuityIssues,
+  deriveStudioProductionInsightsResult,
+} from "./studio-host-publish-continuity-runtime";
 import { runStudioVectorEraseToIntersectionAt } from "./studio-host-raster-edit-and-shape-helpers";
 import {
   computeStudioMinimapClickScrollTarget,
@@ -178,6 +188,91 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
     });
   });
 
+  // 세 창(연속성 점검·제작 인사이트·게시 패키지) 중 하나를 열 때만 불러오는 계산 모듈.
+  describe("publish & continuity runtime", () => {
+    it("lints continuity only while a continuity surface is active", () => {
+      const bible = addStudioCharacter(createEmptyStudioCharacterBible(), {
+        id: "char-mina",
+        name: "민아",
+        appearance: "검은 단발",
+        voice: "짧고 차분함",
+        goal: "사라진 친구 찾기",
+      });
+      const frame = makeFrame("f-1", {
+        storyBeat: { type: "setup", summary: "첫 장면", continuity: { characterNames: ["민아", "도윤"] } },
+      });
+      const scenes = deriveStudioContinuityScenes(true, [makePage({ elements: [frame] })]);
+
+      expect(deriveStudioContinuityIssues(false, bible.characters, scenes)).toEqual([]);
+      const issues = deriveStudioContinuityIssues(true, bible.characters, scenes);
+      expect(issues.map(({ code, sceneRefs }) => ({ code, sceneRefs }))).toEqual([
+        { code: "UNKNOWN_CHARACTER", sceneRefs: ["f-1"] },
+      ]);
+    });
+
+    it("plans the publish package only while its surface is open", () => {
+      const getCreditsText = vi.fn(() => "그림 민아");
+      const input = {
+        open: false,
+        pages: [makePage({ id: "page-1", canvasH: 1200 }), makePage({ id: "page-2", name: "2화", canvasH: 900 })],
+        canvasWidth: 800,
+        currentPageId: "page-1",
+        title: "시리즈",
+        episodeTitle: "첫 회차",
+        settings: DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
+        getCreditsText,
+      };
+
+      expect(buildStudioPublishPackagePlan(input)).toBeNull();
+      expect(getCreditsText).not.toHaveBeenCalled();
+
+      const plan = buildStudioPublishPackagePlan({ ...input, open: true });
+      expect(getCreditsText).toHaveBeenCalledTimes(1);
+      expect(plan?.manifest.publication).toMatchObject({ seriesTitle: "시리즈", episodeTitle: "첫 회차" });
+      expect(plan?.manifest.creditsIncluded).toBe(true);
+      expect(plan?.manifest.totals.thumbnailCount).toBe(1);
+      expect(plan?.manifest.totals.episodeImageCount).toBeGreaterThanOrEqual(input.pages.length);
+    });
+
+    it("merges continuity, preflight and compliance issues only while insights are open", () => {
+      const preflightInput: StudioPublishPreflightInput = {
+        title: "시리즈",
+        tags: [],
+        pages: [],
+        editorial: { openCommentThreads: 2 },
+      };
+      const buildPreflightInput = vi.fn(() => preflightInput);
+      const continuityIssues: StudioContinuityIssue[] = [
+        { severity: "error", code: "UNKNOWN_CHARACTER", message: "도윤", sceneRefs: ["f-1"] },
+      ];
+      const publishComplianceResult = validateStudioPublishCompliance(undefined, "generic");
+      const input = {
+        open: false,
+        pages: [makePage({ elements: [makeFrame("f-1"), makeBubble("b-1")] })],
+        publishProfile: "generic" as const,
+        continuityIssues,
+        publishComplianceResult,
+        commentThreads: [],
+        buildPreflightInput,
+      };
+
+      expect(deriveStudioProductionInsightsResult(input)).toBeNull();
+      expect(buildPreflightInput).not.toHaveBeenCalled();
+
+      const insights = deriveStudioProductionInsightsResult({ ...input, open: true });
+      expect(buildPreflightInput).toHaveBeenCalledTimes(1);
+      expect(insights?.frames.totalCount).toBe(1);
+      // 문서 댓글 경고는 댓글 스레드로 따로 세므로 사전검사 쪽 EDITORIAL_COMMENTS_OPEN 은 빠진다.
+      const preflightIssues = validateStudioPublishPreflight(preflightInput, "generic").issues;
+      expect(preflightIssues.map((issue) => issue.code)).toContain("EDITORIAL_COMMENTS_OPEN");
+      const countedPreflight = preflightIssues.filter((issue) => issue.code !== "EDITORIAL_COMMENTS_OPEN");
+      expect(insights?.issues.totalCount).toBe(
+        continuityIssues.length + countedPreflight.length + publishComplianceResult.issues.length,
+      );
+      expect(insights?.issues.bySeverity.error.totalCount).toBeGreaterThanOrEqual(1);
+    });
+  });
+
   describe("comment projection helpers", () => {
     it("applies local mutations, resolves anchors, bounds, and reanchorable pins", () => {
       const actor = { id: "user-1", displayName: "작가" };
@@ -190,6 +285,8 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
           anchor: { type: "point", pageId: "page-1", x: 0.25, y: 0.5 },
           body: "선 정리 필요",
           mentions: [],
+          visibility: "internal",
+          target: null,
         },
         actor,
         new Date("2026-11-22T00:00:00Z"),

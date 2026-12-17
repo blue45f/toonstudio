@@ -32,6 +32,8 @@ export interface StudioBlendIfPanelProps {
   readonly disabled?: boolean;
   readonly className?: string;
   readonly onChange: (next: StudioBlendIfConfig) => void;
+  /** 원고 레이어에 연결되지 않은 연습 화면에서는 적용 중으로 표시하지 않는다. */
+  readonly previewOnly?: boolean;
 }
 
 type HandleFieldKey = "bMin" | "bSoft" | "wSoft" | "wMax";
@@ -158,7 +160,7 @@ function BlendIfRangeSection({
             className="h-2 w-full rounded-full border border-line/70 [forced-color-adjust:none]"
             style={{ backgroundImage: "linear-gradient(90deg, #09090b 0%, #71717a 50%, #fafafa 100%)" }}
           />
-          <div className="flex items-center justify-between text-[10px] text-fg-3">
+          <div className="flex items-center justify-between text-[11px] text-fg-3">
             <span>0% (어두운 영역 투명)</span>
             <span>보이는 구간</span>
             <span>100% (밝은 영역 투명)</span>
@@ -208,6 +210,7 @@ export function StudioBlendIfPanel({
   disabled = false,
   className,
   onChange,
+  previewOnly = false,
 }: StudioBlendIfPanelProps): ReactElement {
   const activeChannel = config.activeChannel;
   const channelSpec = config.channels[activeChannel];
@@ -387,11 +390,13 @@ export function StudioBlendIfPanel({
 
       <div className="flex items-center justify-between gap-2">
         <p role="status" aria-live="polite" className="text-xs tabular-nums text-fg-2">
-          {!config.enabled
-            ? "비활성 상태 (원본 유지)"
-            : isIdentity
-              ? "현재 변경된 구간 없음"
-              : `${modifiedChannelCount}개 채널에 밝기 범위 숨기기 적용 중`}
+          {previewOnly
+            ? "연습용이에요. 원고 레이어에는 적용되지 않아요."
+            : !config.enabled
+              ? "비활성 상태 (원본 유지)"
+              : isIdentity
+                ? "현재 변경된 구간 없음"
+                : `${modifiedChannelCount}개 채널에 밝기 범위 숨기기 적용 중`}
         </p>
         <div className="flex items-center gap-1.5">
           <button

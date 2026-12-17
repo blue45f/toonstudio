@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { apiFetch } from "@/platform/api";
@@ -480,7 +481,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 1단계(캐릭터 없이 바로 보는 오늘의 운세) → 2단계(캐릭터 선택) 연결 —
   // 계속 버튼을 누르면 캐릭터 피커로 부드럽게 스크롤해 상세 운세 동선으로 이어진다.
   const scrollToCharacterPicker = () => {
-    document.getElementById("fortune-character-picker")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("fortune-character-picker")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
   };
 
   // 상태 초기화

@@ -208,7 +208,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   contextMenu: { visible: boolean; x: number; y: number; elId: string | null; };
   contextMenuBg3dEditSource: { readonly scene?: import("../bg3d/studio-bg3d-scene-document-types").StudioBg3dSceneDocument | undefined; readonly legacyDataUrl?: string | undefined; } | null;
   contextMenuEl: import("../studio-element-model").El | null;
-  continuityIssues: import("../project/continuity").StudioContinuityIssue[];
+  continuityIssues: import("../project/continuity").StudioContinuityIssue[] | null;
   continuityOpen: boolean;
   continuityScenes: { id: string; frameId: string; pageId: string; label: string; beat: { props?: Readonly<Record<string, string | null | undefined>> | undefined; location?: string | null | undefined; time?: string | null | undefined; characterNames?: readonly string[] | undefined; costumes?: Readonly<Record<string, string | null | undefined>> | undefined; transitionExplanations?: import("../project/continuity").StudioContinuityTransitionExplanations | undefined; sceneId: string; }; }[];
   correctStudioLayerLift: (stroke: import("../layer/studio-layer-lift-correction").StudioLayerLiftCorrectionStroke) => Promise<void>;
@@ -516,7 +516,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   pixelTool: import("../studio-selection-tools").SelectionToolKind | "wand" | "quick-select" | null;
   pixelToolArmed: boolean;
   pixelToolTargetAvailable: boolean;
-  pointCommentComposer: { anchor: { type: "point"; pageId: string; x: number; y: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null;
+  pointCommentComposer: { anchor: { type: "point"; pageId: string; x: number; y: number; } | { type: "region"; pageId: string; x: number; y: number; width: number; height: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null;
   polyLassoHover: import("../studio-selection-tools").SelPoint | null;
   polyLassoSession: import("../studio-selection-tools").PolyLassoSession | null;
   poserInitialDataUrl: string | undefined;
@@ -549,6 +549,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   publishCompliance: import("../publishing/publish-compliance").StudioPublishComplianceChecklist;
   publishComplianceResult: import("../publishing/publish-compliance").StudioPublishComplianceResult;
   publishContext: { series?: { id: string; title: string; nextEpisodeNo: number; } | null | undefined; challenge?: { id: string; title: string; theme?: string | undefined; startsAt?: string | null | undefined; endsAt?: string | null | undefined; } | null | undefined; };
+  publishContinuityRuntime: { readonly module: typeof import("../cuttoon-edit/studio-host-publish-continuity-runtime") | null; readonly failed: boolean; readonly retry: () => void; };
   publishPackageExportBusy: boolean;
   publishPackageExportProgress: { done: number; total: number; } | null;
   publishPackageExportStatus: { tone: "good" | "bad" | "info"; text: string; } | null;

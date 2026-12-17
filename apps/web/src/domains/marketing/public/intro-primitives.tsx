@@ -282,7 +282,7 @@ export function ServiceFlowNext({ current, title, className }: {
       aria-label={bi("처음 둘러보는 순서", "Suggested first visit")}
       data-service-flow={current}
       className={cx(
-        "grid gap-4 rounded-[1.75rem] border border-accent/30 bg-gradient-to-br from-accent-soft via-panel/80 to-panel p-4 shadow-sm sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6",
+        "grid gap-4 rounded-section border border-accent/30 bg-gradient-to-br from-accent-soft via-panel/80 to-panel p-4 shadow-sm sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-6",
         className,
       )}
     >

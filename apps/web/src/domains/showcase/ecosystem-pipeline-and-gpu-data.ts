@@ -1,5 +1,5 @@
 /**
- * 웹툰 1화 8단계 파이프라인 히트맵 & P2P 개인 GPU 3축 비교 정본 데이터.
+ * 웹툰 1화 8개 세부 공정 파이프라인 히트맵 & P2P 개인 GPU 3축 비교 정본 데이터.
  *
  * - 타사 도구 조합의 파일 왕복·단절 구간(handoff-gap)과 ToonStudio 단일 파이프라인을 정직하게 대조한다.
  * - 로컬 실행(현재 구현)과 WebRTC STUN + MLS/SFrame E2EE·월 기본 크레딧 안전핀(전환·확장 중/목표)을 분리한다.
@@ -60,7 +60,7 @@ export const PIPELINE_HEATMAP_ROWS: readonly PipelineMatrixRow[] = [
     label: bi("ToonStudio (단일 파이프라인)", "ToonStudio (Single Pipeline)"),
     isToonStudio: true,
     cells: {
-      plan: pc("current", "스토리바이블·대사 일괄·10단계 공정 내장", "Story bible, batch dialogue & 10-stage handoffs built in"),
+      plan: pc("current", "스토리바이블·대사 일괄·단계별 인수인계 내장", "Story bible, batch dialogue & stage-by-stage handoffs built in"),
       stage3d: pc("current", "OpenSKP·VRM 포즈·HLR 선화·광원 동기화", "OpenSKP, VRM poses, HLR lineart & light sync"),
       draw: pc("current", "KM7 7밴드 분광·502종 브러시(물리 수채 확장 중)", "KM7 7-band spectral & 502 brushes (fluid expanding)"),
       letter: pc("current", "세로 안전선·말풍선·다국어 번역 메모리", "Vertical safe guides, balloons & translation memory"),

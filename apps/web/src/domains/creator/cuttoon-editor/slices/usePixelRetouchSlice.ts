@@ -17,7 +17,7 @@ import {
   type SelPoint, type SelectionContentTransform, type SelectionFrame, applySelectionAdjustToCanvas,
   applySelectionContentTransformToCanvas, buildSelectionMaskPlan, extractSelectionToCanvas,
   isSelectionContentTransformNoop, isSelectionUsable, normalizedPointToCanvas, planSelectionAdjust,
-  rasterizeSelectionMask, selectionBoundsNorm, transformSelectionMarquee
+  rasterizeSelectionMask, selectionBoundsNorm, toggleSelectionInvert, transformSelectionMarquee
 } from "../../studio-selection-tools";
 import {
   applySelectionFrameScaleToCanvas, scaleSelectionAlongFrame
@@ -118,13 +118,14 @@ export function usePixelRetouchSlice({
   // 추출은 원본 자연 해상도에서 해 페더의 부분 알파를 그대로 보존하고, 새 레이어는 원본 요소의
   // 표시 좌표계(회전·반전 포함)로 환산해 "있던 자리"에 그대로 놓는다. cut 은 원본에서 같은
   // 영역을 지운 결과와 새 레이어를 한 번의 commit 으로 묶어 ⌘Z 한 번에 되돌아가게 한다.
-  async function extractPixelSelectionToLayer(mode: "copy" | "cut") {
+  // background-copy: 선택 밖(배경)만 복사해 배경 레이어로 만든다. 원본은 유지한다.
+  async function extractPixelSelectionToLayer(mode: "copy" | "cut" | "background-copy") {
     if (pixelBusy) return;
     if (selected?.type !== "image" || !pixelSel || !isSelectionUsable(pixelSel)) return;
     const target = selected;
     if (activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
-    const sel = pixelSel;
-    const bounds = selectionBoundsNorm(sel);
+    const sel = mode === "background-copy" ? toggleSelectionInvert(pixelSel) : pixelSel;
+    const bounds = mode === "background-copy" ? { x: 0, y: 0, w: 1, h: 1 } : selectionBoundsNorm(sel);
     if (!bounds) return;
     const mutationTicket = captureStudioMutationTicket();
     setPixelBusy(true);

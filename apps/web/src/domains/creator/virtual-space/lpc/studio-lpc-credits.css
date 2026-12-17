@@ -115,7 +115,7 @@
 .studio-lpc-credits__entries {
   display: grid;
   gap: 6px;
-  max-height: min(48vh, 380px);
+  max-height: min(48dvh, 380px);
   margin: 0;
   padding: 0 8px 8px;
   overflow: auto;

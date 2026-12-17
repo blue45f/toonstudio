@@ -25,8 +25,8 @@ export function MarketCompareEmptyState() {
           </h2>
           <p className="mt-1.5 max-w-md text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
-              `탐색 카드의 비교 버튼으로 최대 ${MARKET_COMPARE_MAX_ITEMS}개를 골라 라이선스와 호환 렌더러, 패키지 항목을 나란히 비교할 수 있어요.`,
-              `Use the compare button on browse cards to select up to ${MARKET_COMPARE_MAX_ITEMS} items and compare licenses, engines, and package entries side by side.`,
+              `소재 미리보기나 상세 화면에서 비교에 담으면 최대 ${MARKET_COMPARE_MAX_ITEMS}개까지 라이선스와 호환 렌더러, 패키지 항목을 나란히 비교할 수 있어요.`,
+              `Add assets to compare from the quick preview or detail page to compare up to ${MARKET_COMPARE_MAX_ITEMS} items — licenses, engines, and package entries side by side.`,
             )}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2.5">

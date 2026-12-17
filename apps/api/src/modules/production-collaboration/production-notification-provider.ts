@@ -76,6 +76,31 @@ async function sendDiscord(
   return { sent: 1, removedEndpointHashes: [], providerResponse: response ?? {} };
 }
 
+// fetch 헤더 값은 ByteString(코드 포인트 255 이하)만 허용해 한글 제목은 요청 전에 throw 한다.
+// ntfy 는 헤더의 RFC 2047 encoded-word 를 서버에서 디코딩하므로 비ASCII 제목만 B 인코딩한다.
+function ntfyTitleHeader(title: string): string {
+  if (/^[\x20-\x7e]*$/u.test(title)) return title;
+  const chunks: string[] = [];
+  let chunk = "";
+  let chunkBytes = 0;
+  for (const char of title) {
+    const bytes = Buffer.byteLength(char, "utf8");
+    // encoded-word 는 75자 이하여야 한다(RFC 2047). 접두·접미 12자를 빼면 base64 60자,
+    // 즉 원문 45바이트까지 한 단어에 담을 수 있고, 문자 경계에서만 나눠야 각 단어가 유효한 UTF-8 이다.
+    if (chunkBytes + bytes > 45) {
+      chunks.push(chunk);
+      chunk = "";
+      chunkBytes = 0;
+    }
+    chunk += char;
+    chunkBytes += bytes;
+  }
+  if (chunk) chunks.push(chunk);
+  return chunks
+    .map((part) => `=?UTF-8?B?${Buffer.from(part, "utf8").toString("base64")}?=`)
+    .join(" ");
+}
+
 async function sendNtfy(
   config: ProductionIntegrationConfig,
   notification: ProductionIntegrationNotification,
@@ -84,7 +109,7 @@ async function sendNtfy(
   const topic = config.notification.ntfyTopic;
   if (!baseUrl || !topic) throw new Error("ntfy_not_configured");
   const headers: Record<string, string> = {
-    Title: notification.title,
+    Title: ntfyTitleHeader(notification.title),
     Priority: "default",
     Tags: "art,calendar",
   };

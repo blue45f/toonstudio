@@ -25,7 +25,7 @@ export interface ManualArticle {
   readonly sections: readonly ManualSection[];
 }
 
-export const MANUAL_UPDATED = "2026-12-07";
+export const MANUAL_UPDATED = "2026-12-17";
 
 export interface ManualCategory {
   readonly id: string;
@@ -53,8 +53,8 @@ export const MANUAL_WORKSPACE_LABELS: Readonly<Record<string, { readonly ko: str
   "/studio/brushes": { ko: "브러시 작업 공간 열기", en: "Open the brush workspace" },
   "/studio/comic": { ko: "웹툰 구성 작업 공간 열기", en: "Open the webtoon layout workspace" },
   "/studio/character": { ko: "캐릭터 작업실 열기", en: "Open 3D Character Studio" },
-  "/studio/bg3d": { ko: "3D 배경 스튜디오 열기", en: "Open 3D Background Studio" },
-  "/studio/publish": { ko: "발행 준비 열기", en: "Open publishing" },
+  "/studio/bg3d": { ko: "3D 배경 열기", en: "Open 3D backgrounds" },
+  "/studio/publish": { ko: "검수·내보내기 열기", en: "Open review & export" },
   "/studio/ai-lab": { ko: "AI 크리에이티브 디렉터 열기", en: "Open the AI creative director" },
   "/studio/assets/audio": { ko: "OST 만들기 열기", en: "Open soundtrack maker" },
   "/studio/toolchain": { ko: "제작 툴체인 열기", en: "Open the production toolchain" },

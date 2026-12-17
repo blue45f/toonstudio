@@ -291,7 +291,7 @@ export function StudioEraserQuickPicker({
                 <span className="block text-[11px] font-bold leading-tight text-fg">
                   {bt(card.ko, card.en)}
                 </span>
-                <span className="block text-[10px] leading-tight text-fg-3">
+                <span className="block text-[11px] leading-tight text-fg-3">
                   {bt(card.hintKo, card.hintEn)}
                 </span>
               </button>
@@ -304,6 +304,7 @@ export function StudioEraserQuickPicker({
         <StudioEraserAdvancedSection
           advancedSettings={resolvedAdvanced}
           onAdvancedSettingsChange={handleAdvancedChange}
+          previewOnly={onAdvancedSettingsChange === undefined}
         />
       </Suspense>
     </div>

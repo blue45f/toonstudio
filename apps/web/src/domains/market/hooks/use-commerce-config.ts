@@ -32,26 +32,32 @@ export function refreshCommerceConfig(): Promise<CommerceConfigResponse> {
 
 export function useCommerceConfig() {
   const [config, setConfig] = useState<CommerceConfigResponse | null>(snapshot);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    listeners.add(setConfig);
+    const onValue = (value: CommerceConfigResponse) => {
+      setConfig(value);
+      setFailed(false);
+    };
+    listeners.add(onValue);
     if (!snapshot || Date.now() - lastLoadedAt > MAX_AGE_MS) {
-      void refreshCommerceConfig().catch(() => undefined);
+      void refreshCommerceConfig().catch(() => setFailed(true));
     }
     const onChanged = () => {
       lastLoadedAt = 0;
-      void refreshCommerceConfig().catch(() => undefined);
+      void refreshCommerceConfig().catch(() => setFailed(true));
     };
     window.addEventListener("toonspectrum:commerce-config-changed", onChanged);
     return () => {
-      listeners.delete(setConfig);
+      listeners.delete(onValue);
       window.removeEventListener("toonspectrum:commerce-config-changed", onChanged);
     };
   }, []);
 
   return {
     config,
-    loading: config === null,
+    loading: config === null && !failed,
+    failed: config === null && failed,
     isPaidMode: config?.operationMode === "paid",
   };
 }
