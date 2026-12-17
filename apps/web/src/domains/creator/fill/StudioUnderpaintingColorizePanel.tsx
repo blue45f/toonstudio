@@ -252,10 +252,14 @@ export function StudioUnderpaintingColorizePanel({
   };
 
   const handleCommitToCanvas = async () => {
+    if (!onCommit) {
+      setStatusMessage("캔버스 연결이 없어 원고에 넣을 수 없어요. PSD로 내보내거나 캔버스에서 다시 열어 주세요.");
+      return;
+    }
     try {
       buildUnderpaintingCanvasImageElements(runResult, { width: 1080, height: 1350 }, "preview-check");
-      await onCommit?.(runResult, currentJob);
-      const summary = `${runResult.layers.length}개 분리 레이어(선화 Multiply + 기본색 + 음영 + 하이라이트)를 캔버스에 반영했어요.`;
+      await onCommit(runResult, currentJob);
+      const summary = `${runResult.layers.length}개 분리 레이어(${runResult.layers.map((layer) => layer.label).join(" · ")})를 캔버스에 반영했어요.`;
       setStatusMessage(summary);
       onActivity?.(summary);
     } catch (error) {
@@ -289,7 +293,7 @@ export function StudioUnderpaintingColorizePanel({
         <div className="space-y-0.5">
           <h3 className="text-sm font-semibold">3층 분리 A~F 자동 밑색 · 명암</h3>
           <p className="text-xs text-fg-2">
-            선화(Multiply 잠금) 아래에 기본색 · 음영 · 하이라이트 레이어를 동시에 생성해 캔버스와 PSD로 바로 넘겨요.
+            선화(곱하기 합성·잠금) 아래에 기본색 · 음영 · 하이라이트 레이어를 동시에 생성해 캔버스와 PSD로 바로 넘겨요.
           </p>
         </div>
         <span className="rounded-md border border-line bg-panel px-2 py-1 text-[11px] font-medium text-fg-2 tabular-nums">
@@ -544,9 +548,13 @@ export function StudioUnderpaintingColorizePanel({
           type="button"
           data-testid="underpainting-commit-canvas-btn"
           onClick={() => void handleCommitToCanvas()}
-          className="min-h-11 flex-1 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-transform enabled:active:scale-[0.98]"
+          disabled={!onCommit}
+          title={!onCommit ? "캔버스 연결이 없어 원고에 넣을 수 없어요" : undefined}
+          className="min-h-11 flex-1 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-transform enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          밑칠 4층 레이어(선화·밑색·그림자·빛) 캔버스에 넣기
+          {onCommit
+            ? `밑칠 ${runResult.layers.length}개 레이어(${runResult.layers.map((layer) => layer.label).join("·")}) 캔버스에 넣기`
+            : "캔버스 연결 없음 · 원고에 넣을 수 없어요"}
         </button>
         <button
           type="button"
