@@ -277,9 +277,9 @@ describe("StudioAiSupportCenterChat UI · 멀티턴·빠른 칩·티켓 자동�
     fireEvent.click(screen.getByRole("button", { name: "3D 배경·캐릭터 합성" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: /3D 배경 작업실/ })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "3D 배경" })).toBeTruthy();
     });
-    expect(screen.getByRole("link", { name: /3D 배경 작업실/ }).getAttribute("href")).toBe("/studio/bg3d");
+    expect(screen.getByRole("link", { name: "3D 배경" }).getAttribute("href")).toBe("/studio/bg3d");
     expect(screen.getByRole("link", { name: /포즈 스튜디오 열기/ }).getAttribute("href")).toBe("/studio/poser");
   });
 

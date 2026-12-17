@@ -49,12 +49,13 @@ const settleQuickDraw = async () => {
 };
 
 describe("홈 첫 컷", () => {
-  it("장면 한 장 위에 제목 하나와 채운 단추 하나만 둔다", () => {
+  it("그리기를 유일한 채운 단추로 두고 팀 검수로도 이동할 수 있다", () => {
     mount();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 컷부터 연재까지.");
-    // 처음 온 사람에게 누르는 자리는 '그리기' 하나뿐이다(이어 하기 카드는 그린 기록이 있을 때만 나온다).
-    expect(cover()?.querySelectorAll("a, button")).toHaveLength(1);
+    // 첫 방문에는 두 진입점만 제공하고 그리기를 주 행동으로 유지한다.
+    expect(cover()?.querySelectorAll("a, button")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "팀 협업·승인 시작" }).getAttribute("href")).toBe("/production");
     expect(startLink().getAttribute("data-tone")).toBe("fill");
     expect(startLink().getAttribute("href")).toBe("/create");
     expect(cover()?.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
@@ -69,9 +70,10 @@ describe("홈 첫 컷", () => {
     expect(cover()?.querySelector("video")).toBeNull();
   });
 
-  it("설명 문단·머리말·재생 단추를 두지 않는다", () => {
+  it("베타와 결제 상태를 알리되 재생 단추나 도구막대를 두지 않는다", () => {
     mount();
-    expect(cover()?.querySelectorAll("p")).toHaveLength(0);
+    expect(cover()?.querySelectorAll("p")).toHaveLength(1);
+    expect(screen.getByText("베타 운영 중 · 지금은 결제 없음 · 1인 개발")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /재생/u })).toBeNull();
     expect(screen.queryByRole("toolbar")).toBeNull();
     expect(document.querySelector(".home-cover__narration")?.firstElementChild?.tagName).toBe("H1");

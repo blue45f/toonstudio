@@ -1423,10 +1423,10 @@ describe("StudioMobileEditingDock", () => {
     const toolbar = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
     within(toolbar).getByRole("button", { name: "속성" }).click();
     within(toolbar).getByRole("button", { name: "복제" }).click();
-    within(toolbar).getByRole("button", { name: "앞으로" }).click();
-    within(toolbar).getByRole("button", { name: "뒤로" }).click();
+    within(toolbar).getByRole("button", { name: "맨 앞으로" }).click();
+    within(toolbar).getByRole("button", { name: "맨 뒤로" }).click();
     within(toolbar).getByRole("button", { name: "삭제" }).click();
-    within(toolbar).getByRole("button", { name: "해제" }).click();
+    within(toolbar).getByRole("button", { name: "선택 해제" }).click();
 
     expect(stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "properties" }, "props");
     expect(setMobileSheet).toHaveBeenCalledWith("props");

@@ -355,10 +355,12 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: /^전체 복원$|^Restore all$/u }));
+    fireEvent.click(await screen.findByRole("button", { name: /^(?:휴지통 전체 2개 복원|Restore all 2 in Trash)$/u }));
     await waitFor(() => {
-      expect(readStudioProjectLibrary(window.localStorage).projects.every((project) => project.status === "active"))
-        .toBe(true);
+      const restored = readStudioProjectLibrary(window.localStorage).projects;
+      for (const id of ["series-alpha", "series-beta"]) {
+        expect(restored.find((project) => project.id === id)?.status).toBe("active");
+      }
     });
   });
 
