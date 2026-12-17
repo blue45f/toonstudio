@@ -8,7 +8,7 @@
 
 | 항목 | 수치 | 근거·비고 |
 | --- | --- | --- |
-| DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
+| DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측, 운영 DB 적용 여부는 별도 확인) |
 | 앱 | Web, Admin Web, API, Mobile, Desktop Sync, Brush Lab | `apps/` |
 | 공유 패키지 | `contracts`, `core`, `play-core`, `product-tour-film`, `studio-*` | `packages/` |
 | 교차 앱 소스 참조 | 0 (고정) | `validate-app-boundaries.mjs` ratchet |
@@ -41,7 +41,7 @@ ToonStudio는 **정식 오픈 전**이며 현재 형식과 구현 하나를 정�
 apps/
   web/                    사용자·창작자용 Vite/React 웹 애플리케이션
   admin-web/              독립 관리자 웹 애플리케이션
-  api/                    NestJS API 애플리케이션 (PostgreSQL 마이그레이션 0001~0164)
+  api/                    NestJS API 애플리케이션 (PostgreSQL 마이그레이션 원장 manifest 참조)
   mobile/                 Capacitor 기반 Android/iOS 래퍼
   desktop-sync/           로컬 폴더·클라우드 양방향 동기화 애플리케이션
   brush-lab/              브러시 엔진 실험 앱(독립 workspace, 배포 대상 아님)

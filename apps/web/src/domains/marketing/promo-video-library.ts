@@ -140,7 +140,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "tools",
     ko: {
       title: "도구 클립",
-      body: "도구마다 하나씩 만든 분위기 클립이에요. 기능 요약 페이지의 카테고리 밴드와 제작 과정 단계 패널, 제작 허브 히어로에 나뉘어 걸려 있어요.",
+      body: "도구마다 하나씩 만든 분위기 클립이에요. 기능 요약 페이지의 카테고리 밴드와 제작 과정 단계 패널, 연재 관리 히어로에 나뉘어 걸려 있어요.",
     },
     en: {
       title: "Tool clips",
@@ -686,7 +686,7 @@ const toolCopy = {
     en: { title: "Community", body: "Works being shared and reactions coming back." },
   },
   production: {
-    ko: { title: "제작 관리", body: "일정과 공정이 흐르는 제작 관리 보드의 분위기를 그린 클립이에요." },
+    ko: { title: "연재 관리", body: "일정과 공정이 흐르는 연재 관리 보드의 분위기를 그린 클립이에요." },
     en: { title: "Production", body: "A production board with schedules and stages in flow." },
   },
 } as const;
@@ -756,7 +756,7 @@ const toolVerticalItem = (clip: (typeof TOOL_CLIPS_VERTICAL)[number]): PromoVide
 const tools: readonly PromoVideoItem[] = [
   ...TOOL_SURFACE_CLIPS.map((clip) =>
     toolItem(clip.toolId, clip, {
-      ko: "제작 허브 랜딩 · 히어로 배경",
+      ko: "연재 관리 랜딩 · 히어로 배경",
       en: "Production hub landing · Hero backdrop",
     }),
   ),

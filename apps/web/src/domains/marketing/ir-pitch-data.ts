@@ -123,7 +123,7 @@ export const CAPABILITIES = [
       { ko: "원고에 연결", en: "Connect to your draft" },
       { ko: "소재별 이용 조건 확인", en: "Check each asset’s terms" },
     ],
-    ko: { title: "3D 배경·캐릭터 준비", body: "배경 구도를 맞추고 캐릭터를 배치하는 도구를 모았어요. 소재의 이용 조건과 각 도구의 준비 상태를 확인하고, 실험 기능은 운영 기능과 구분해 사용하세요.", cta: "3D 배경 스튜디오" },
+    ko: { title: "3D 배경·캐릭터 준비", body: "배경 구도를 맞추고 캐릭터를 배치하는 도구를 모았어요. 소재의 이용 조건과 각 도구의 준비 상태를 확인하고, 실험 기능은 운영 기능과 구분해 사용하세요.", cta: "3D 배경" },
     en: { title: "Prepare 3D settings and characters", body: "Find tools for composing a setting and placing characters. Check asset terms and tool readiness, and distinguish experimental tools from production features.", cta: "Open the 3D studio" },
   },
   {

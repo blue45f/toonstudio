@@ -264,7 +264,7 @@ export const SCENE_NODES_B: ReactNode[] = [
           <div className="price">월 29,000원부터<small>팀 5석 29,000원 · 팀 15석 79,000원 — 부가세 별도</small></div>
         </div>
         <div className="tier">
-          <div className="t-name">Asset Marketplace<small>창작 마켓</small></div>
+          <div className="t-name">Asset Marketplace<small>소재 마켓</small></div>
           <p>브러시·팔레트·템플릿·3D 에셋을 창작자끼리 나누고 거래하는 마켓이에요. 아직 연 게 아니라 향후 계획으로, 리소스마다 라이선스·출처·AI 사용 여부를 명시하는 구조로 준비하고 있습니다.</p>
           <div className="price">향후 계획</div>
         </div>

@@ -93,7 +93,7 @@ function BackgroundGallery({ bi }: { bi: Localize }) {
 
 function AssetGrid({ bi }: { bi: Localize }) {
   return (
-    <Workspace kind="assets" title={bi("소재 라이브러리", "Asset library")} href="/studio/assets" icon={Layers3} caption={bi("말풍선, 망점, 효과음 소재를 바로 꺼내 써요", "Drop balloons, screentones and SFX straight into a panel")} bi={bi}>
+    <Workspace kind="assets" title={bi("작품 재료", "Project assets")} href="/studio/assets" icon={Layers3} caption={bi("말풍선, 망점, 효과음 소재를 바로 꺼내 써요", "Drop balloons, screentones and SFX straight into a panel")} bi={bi}>
       <div className="rd-mini-meta"><strong>{bi("소재 보드", "Material board")}</strong><span>{bi("소재 예시", "Material examples")}</span></div>
       <div className="rd-mini-asset-grid" role="group" aria-label={bi("캐릭터, 말풍선, 효과 소재 예시", "Character, speech bubble and effect examples")}>
         <div className="rd-mini-asset-tile"><MiniArt name="materials" /></div>

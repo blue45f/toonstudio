@@ -395,7 +395,7 @@ export function InteractiveFiveStageTourPreview({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
-            {showcaseBi("5단계 웹툰 제작 공정 프리뷰", "5-Stage Creation Pipeline Walkthrough")}
+            {showcaseBi("기술 데모 다섯 가지 미리보기", "Five Technology Demos")}
           </p>
           <h3
             id={headingId}
@@ -416,7 +416,7 @@ export function InteractiveFiveStageTourPreview({
       {/* 5단계 탭 선택기 */}
       <div
         role="tablist"
-        aria-label={showcaseBi("5단계 창작 공정 선택", "Select creation stage")}
+        aria-label={showcaseBi("기술 데모 선택", "Select a technology demo")}
         className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
       >
         {FIVE_STAGE_TOUR_ITEMS.map((stage, index) => {

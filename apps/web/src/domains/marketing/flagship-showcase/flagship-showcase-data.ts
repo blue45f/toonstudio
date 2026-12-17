@@ -301,7 +301,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
       ko: "텍스트 레이어를 나눠 식자하고, C2PA 서명과 7대 플랫폼 규격 패키징을 처리해요.",
       en: "Pairs clean lettering layers with C2PA provenance and 7-platform export specs in one pass.",
     },
-    primaryCta: { ko: "연재·출고 센터 열기", en: "Open Export Center" },
+    primaryCta: { ko: "검수·내보내기 열기", en: "Open Review & Export" },
     primaryHref: "/studio/publish",
     features: [
       { label: { ko: "7대 플랫폼 규격 자동 슬라이스", en: "7-Platform Auto Slicer" }, detail: { ko: "해상도·용량·여백 규정 자동 검산", en: "Validates size, width & bleed specs" }, href: "/studio/publish" },

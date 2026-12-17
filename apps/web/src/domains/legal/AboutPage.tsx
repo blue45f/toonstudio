@@ -80,7 +80,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/atelier-editorial/about-manuscript-start.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
-    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
+    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["선택 가능한 브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
     en: { tab: "Drawing", title: "Drawing and panels", body: "Brushes, layers and corrections sit next to panels, balloons and lettering on one canvas.", points: ["226 brushes with layers, selection and adjustments", "Panels, balloons and lettering on the same screen", "Autosave and version history to roll back"], cta: "Open the canvas", secondaryCta: "Comic editor" },
   },
   {
