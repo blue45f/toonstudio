@@ -216,4 +216,25 @@ describe("ProductionIntegrationsPanel zero-cost integration UI", () => {
     expect(button.disabled).toBe(true);
     expect(screen.getByText("현재 모드: live-blocked")).toBeTruthy();
   });
+
+  it("소수·거대 금액으로는 테스트 결제 검증을 열지 않는다", async () => {
+    await renderReady({
+      payments: { tossConfigured: true, mode: "test" },
+    });
+    fireEvent.change(screen.getByLabelText("Toss paymentKey"), {
+      target: { value: "payment-key" },
+    });
+    fireEvent.change(screen.getByLabelText("Toss orderId"), {
+      target: { value: "order_123456" },
+    });
+    const button = screen.getByRole("button", { name: "테스트 결제 검증" }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText("Toss amount"), { target: { value: "1.5" } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Toss amount"), {
+      target: { value: "99999999999999999999" },
+    });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Toss amount"), { target: { value: "99000" } });
+    expect(button.disabled).toBe(false);
+  });
 });

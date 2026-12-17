@@ -151,6 +151,17 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
 
   function submitQuotation(event: FormEvent): void {
     event.preventDefault();
+    const invalidItem = items.some((item) => {
+      const quantity = Number(item.quantity);
+      const unitPrice = Number(item.unitPriceKrw);
+      return !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10_000
+        || !Number.isSafeInteger(unitPrice) || unitPrice < 1
+        || !Number.isSafeInteger(quantity * unitPrice);
+    });
+    if (invalidItem) {
+      setError(bt("수량은 1~10,000개, 단가는 1원 이상의 정수여야 해요.", "Quantity must be 1-10,000 and unit price a positive whole number of won."));
+      return;
+    }
     const input = {
       companyName: companyName.trim(),
       businessNumber: businessNumber.trim(),
