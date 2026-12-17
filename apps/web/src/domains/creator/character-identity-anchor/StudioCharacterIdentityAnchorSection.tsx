@@ -13,6 +13,7 @@ import { StudioProjectDocumentSyncBar } from "../project/StudioProjectDocumentSy
 import { useStudioProjectDocumentSync } from "../project/use-studio-project-document-sync";
 import type { StudioStoryCharacter } from "../planning/story-bible";
 import type { StudioStoryCharacterProfile } from "../planning/studio-character-profile";
+import { StudioCharacterConsistencyRateSection } from "./StudioCharacterConsistencyRateSection";
 import { StudioCharacterIdentityAnchorPanel } from "./StudioCharacterIdentityAnchorPanel";
 import { anchorFromStoryCharacter } from "./character-identity-anchor-bible";
 import type { CharacterIdentityAnchor } from "./character-identity-anchor";
@@ -69,6 +70,7 @@ export function StudioCharacterIdentityAnchorSection(
         <StudioProjectDocumentSyncBar kind="identity-anchor-bible" sync={sync} />
       ) : null}
       <StudioCharacterIdentityAnchorPanel key={anchor.characterId} anchor={anchor} />
+      <StudioCharacterConsistencyRateSection characterId={anchor.characterId} />
     </div>
   );
 }
