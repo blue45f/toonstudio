@@ -13,6 +13,10 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST_PATH = "config/studio-wasm-artifacts.json";
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 const RETRYABLE_DOWNLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE_TRANSPORT_CODES = new Set([
+  "EAI_AGAIN", "ECONNRESET", "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "UND_ERR_SOCKET",
+]);
 const MAX_DOWNLOAD_ATTEMPTS = 4;
 const RETRY_BASE_DELAY_MS = 400;
 const SHA256 = /^[a-f0-9]{64}$/u;
@@ -60,6 +64,14 @@ function failRetryableHttp(status, path) {
 }
 
 class WasmDownloadTimeoutError extends Error {}
+
+function isRetryableTransportError(error) {
+  if (!(error instanceof TypeError)) return false;
+  const cause = error.cause;
+  if (RETRYABLE_TRANSPORT_CODES.has(cause?.code)) return true;
+  return cause instanceof AggregateError && cause.errors.length > 0
+    && cause.errors.every((entry) => RETRYABLE_TRANSPORT_CODES.has(entry?.code));
+}
 
 function retryDelayMs(attempt, timeoutMs) {
   const cap = Math.max(1, Math.floor(timeoutMs / 4));
@@ -253,7 +265,8 @@ async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs) {
     try {
       return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs);
     } catch (error) {
-      const retryable = error instanceof WasmDownloadTimeoutError || Boolean(error?.retryableHttpStatus);
+      const retryable = error instanceof WasmDownloadTimeoutError || Boolean(error?.retryableHttpStatus)
+        || isRetryableTransportError(error);
       if (!retryable || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs(attempt, timeoutMs)));
     }
