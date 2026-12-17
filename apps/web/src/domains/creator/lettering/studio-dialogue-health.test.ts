@@ -45,6 +45,18 @@ describe("analyzeDialogueHealth", () => {
     expect(report.issues.filter((issue) => issue.kind === "low-contrast")).toHaveLength(1);
   });
 
+  it("페이지 예산 초과를 개별 지적보다 먼저 보여준다", () => {
+    const report = analyzeDialogueHealth(
+      [
+        { id: "a", pageId: "p1", pageIndex: 0, text: "가".repeat(60) },
+        { id: "b", pageId: "p1", pageIndex: 0, text: "" },
+      ],
+      { pageCharBudget: 50 },
+    );
+    expect(report.issues[0]?.kind).toBe("page-over-budget");
+    expect(report.issues.map((issue) => issue.kind)).toContain("empty");
+  });
+
   it("긴 대사 하나를 짚는다", () => {
     const report = analyzeDialogueHealth(
       [{ id: "a", pageId: "p1", pageIndex: 2, text: "가".repeat(181) }],
