@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Injectable } from "@nestjs/common";
 import { EventEmitter } from "node:events";
 
@@ -58,7 +60,7 @@ export class StudioEcosystemEventsService {
     payload: Readonly<Record<string, unknown>>,
   ): StudioEcosystemRealtimeEvent {
     const event: StudioEcosystemRealtimeEvent = {
-      id: `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `evt-${randomUUID()}`,
       type,
       payload,
       createdAt: new Date().toISOString(),

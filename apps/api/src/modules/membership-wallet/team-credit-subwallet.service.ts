@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 /**
  * team-credit-subwallet.service.ts — 팀 공용 크레딧 지갑의 외주 어시스턴트별 작업 한도 배정 및 원클릭 회수.
  *
@@ -178,7 +180,7 @@ export class TeamCreditSubwalletService {
 
     const all = await this.store.listAll();
     const record: TeamAssistantQuotaRecord = {
-      allocationId: `quota-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      allocationId: `quota-${randomUUID()}`,
       ownerUserId,
       workspaceId,
       assistantUserId,
