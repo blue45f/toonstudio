@@ -40,8 +40,11 @@ export class PinnedReviewShareService {
     await this.sources(actor, input.subject, 0);
     return this.repository.create(actor, workId, input);
   }
-  async image(access: PinnedShareAccess, ordinal: number, signal?: AbortSignal) {
+  async image(access: PinnedShareAccess, ordinal: number, signal?: AbortSignal,
+    intent: "view" | "download" = "view") {
     const original = await this.repository.image(access, ordinal);
+    // 다운로드 차단 링크는 보기용 바이트만 낸다. 다운로드 의도는 서버에서 거부한다.
+    if (intent === "download" && original.downloadBlocked) return failShare("forbidden");
     if (!this.storage) return failShare("unavailable");
     if ((await this.storage.verifyPrivatePurposeBuckets(undefined, ["derived"])).ready !== true) return failShare("unavailable");
     const signed = PrivateSignedReadUrlSchema.parse(await this.storage.createSignedReadUrl({ object: original.object, expiresInSeconds: 30 }));
@@ -67,6 +70,7 @@ export class PinnedReviewShareService {
     if (createHash("sha256").update(bytes).digest("hex") !== original.page.sha256) return failShare("unavailable");
     // No signed URL or bytes escape before a second current ACL/revoke/approval check.
     const current = await this.repository.image(access, ordinal);
+    if (intent === "download" && current.downloadBlocked) return failShare("forbidden");
     if (current.shareId !== original.shareId || canonicalJson(current.page) !== canonicalJson(original.page)
       || canonicalJson(current.object) !== canonicalJson(original.object) || current.expiresAt <= Date.now()) return failShare("unavailable");
     return { bytes, page: current.page };

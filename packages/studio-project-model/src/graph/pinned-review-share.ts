@@ -21,6 +21,9 @@ export const pinnedShareCreateSchema = z.object({ id: pinnedShareId, operationId
   purpose: z.enum(["external-review", "mentoring", "showcase"]), role: z.enum(["viewer", "commenter"]),
   pageOrdinals: z.array(ordinal).min(1).max(100).refine((values) => new Set(values).size === values.length, "Duplicate page identity"),
   expiresInHours: z.number().int().min(1).max(720), watermark: z.boolean(),
+  // 다운로드 차단 정책. 기존 스냅샷 해시를 깨지 않게 선택 필드로 두고,
+  // 없으면 허용으로 읽는다. 차단이면 서버가 다운로드 의도 요청을 거부한다.
+  downloadPolicy: z.enum(["blocked", "allowed"]).optional(),
   rightsStatement: z.string().trim().max(2000), publicationConsent: z.boolean(),
 }).strict().superRefine((input, ctx) => {
   if (input.purpose === "showcase" && (!input.publicationConsent || input.role !== "viewer" || !input.rightsStatement))
@@ -28,6 +31,12 @@ export const pinnedShareCreateSchema = z.object({ id: pinnedShareId, operationId
   if (input.purpose !== "showcase" && input.publicationConsent) ctx.addIssue({ code: "custom", message: "Private review is not public publication" });
 });
 export type PinnedShareCreate = z.infer<typeof pinnedShareCreateSchema>;
+export type PinnedShareDownloadPolicy = NonNullable<PinnedShareCreate["downloadPolicy"]>;
+export function pinnedShareDownloadBlocked(
+  input: Pick<PinnedShareCreate, "downloadPolicy">,
+): boolean {
+  return input.downloadPolicy === "blocked";
+}
 export const pinnedShareSnapshotSchema = z.object({ contract: z.literal("studio-pinned-review-share-v1"),
   input: pinnedShareCreateSchema, pages: z.array(pinnedSharePageSchema).min(1).max(100),
   createdBy: z.string().min(1).max(160), managerDigest: sha256, createdAt: timestamp, expiresAt: timestamp, approvalDigest: sha256.nullable(),
@@ -46,6 +55,7 @@ export const pinnedShareFeedbackSchema = pinnedShareFeedbackInputSchema.extend({
 /** No source work IDs, internal people, manuscript metadata, storage locators or tokens. */
 export const pinnedShareViewSchema = z.object({ id: pinnedShareId, title: z.string().max(160), instructions: z.string().max(2000),
   purpose: z.enum(["external-review", "mentoring", "showcase"]), role: z.enum(["viewer", "commenter"]), watermark: z.boolean(),
+  downloadPolicy: z.enum(["blocked", "allowed"]).default("allowed"),
   rightsStatement: z.string().max(2000), revisionFingerprint: sha256, expiresAt: timestamp, leaseExpiresAt: timestamp,
   pages: z.array(pinnedSharePageSchema).min(1).max(100), feedback: z.array(pinnedShareFeedbackSchema).max(100),
 }).strict();
