@@ -563,8 +563,8 @@ export function StudioExpandedToolUiStage({
       return renderModuleComponent<StudioAdjustmentLayerInspectorProps>(loadedModule, primaryExportName, {
         layers: workspace.adjustmentLayers.layers, selectedLayerId: workspace.adjustmentLayers.selectedLayerId,
         onSelectLayer: (selectedLayerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 선택했어요.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, selectedLayerId } })),
-        onAddLayer: (layer) => commitWorkspace("adjustment-layer-inspector", `${layer.name} 보정 레이어를 실스토어에 추가했어요.`, (prev) => ({ ...prev, adjustmentLayers: { layers: [...prev.adjustmentLayers.layers, layer], selectedLayerId: layer.id } }), { layerId: layer.id, kind: layer.adjustment }),
-        onUpdateLayer: (layerId, next) => commitWorkspace("adjustment-layer-inspector", `${next.name} 비파괴 보정 값을 저장했어요.`, (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.map((item) => (item.id === layerId ? next : item)) } }), { layerId }),
+        onAddLayer: (layer) => commitWorkspace("adjustment-layer-inspector", `${layer.name} 연습 보정 레이어를 추가했어요. 원고에는 적용되지 않아요.`, (prev) => ({ ...prev, adjustmentLayers: { layers: [...prev.adjustmentLayers.layers, layer], selectedLayerId: layer.id } }), { layerId: layer.id, kind: layer.adjustment }),
+        onUpdateLayer: (layerId, next) => commitWorkspace("adjustment-layer-inspector", `${next.name} 연습 보정 값을 바꿨어요. 원고에는 적용되지 않아요.`, (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.map((item) => (item.id === layerId ? next : item)) } }), { layerId }),
         onRemoveLayer: (layerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 제거했어요.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.filter((item) => item.id !== layerId) } })),
       });
     case "blend-if-panel":
