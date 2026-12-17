@@ -473,12 +473,27 @@ pub fn next_utc_midnight_ms(ms: u64) -> u64 {
     ((ms / DAY_MS) + 1) * DAY_MS
 }
 
-// Date.setUTCMonth(month + 1)처럼 1월 31일을 다음 달로 넘기면 3월까지 이월된다.
+// 다음 달 같은 날짜로 옮기되, 그 날짜가 없는 달(1월 31일 → 2월)은 말일로 맞춘다.
+// 현재 달 일수를 그대로 더하면 1월 31일이 3월 3일로 넘어가 2월 청구가 사라진다.
 pub(crate) fn next_month_ms(ms: u64) -> u64 {
-    let (year, month, _) = civil_from_days((ms / 86400000) as i64);
-    let days = days_from_civil(year + i64::from(month == 12), month % 12 + 1, 1)
-        - days_from_civil(year, month, 1);
-    ms + (days as u64) * 86400000
+    const DAY_MS: u64 = 86_400_000;
+    let (year, month, day) = civil_from_days((ms / DAY_MS) as i64);
+    let (next_year, next_month) = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    let (after_year, after_month) = if next_month == 12 {
+        (next_year + 1, 1)
+    } else {
+        (next_year, next_month + 1)
+    };
+    let days_in_next_month =
+        (days_from_civil(after_year, after_month, 1) - days_from_civil(next_year, next_month, 1))
+            as u32;
+    let clamped_day = day.min(days_in_next_month);
+    let next_days = days_from_civil(next_year, next_month, clamped_day);
+    (next_days as u64) * DAY_MS + (ms % DAY_MS)
 }
 pub fn next_utc_month_reset_iso(ms: u64) -> String {
     let days = (ms / 86_400_000) as i64;
@@ -612,5 +627,20 @@ mod tests {
         let ms = parse_iso8601_ms(ts).unwrap();
         assert_eq!(format_iso8601_utc(ms as u64), ts);
         assert!(parse_iso8601_ms("2026-12-15T17:27:04+09:00").is_some());
+    }
+
+    #[test]
+    fn next_month_clamps_month_end_instead_of_skipping_a_month() {
+        let cases = [
+            ("2026-01-31T09:00:00.000Z", "2026-02-28T09:00:00.000Z"),
+            ("2028-01-31T09:00:00.000Z", "2028-02-29T09:00:00.000Z"),
+            ("2026-03-31T09:00:00.000Z", "2026-04-30T09:00:00.000Z"),
+            ("2026-12-31T09:00:00.000Z", "2027-01-31T09:00:00.000Z"),
+            ("2026-01-15T09:00:00.000Z", "2026-02-15T09:00:00.000Z"),
+        ];
+        for (from, expected) in cases {
+            let ms = parse_iso8601_ms(from).unwrap() as u64;
+            assert_eq!(format_iso8601_utc(next_month_ms(ms)), expected, "{from}");
+        }
     }
 }
