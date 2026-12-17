@@ -11,11 +11,11 @@ import { ProductionNotificationPolicyEditor } from "./ProductionNotificationPoli
 import { ProductionAutomationExecutionControl } from "./ProductionAutomationExecutionControl";
 
 import { downloadBlob } from "../export/studio-export";
-
+import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { hostErrorText } from "../status-i18n/studio-host-reason-i18n";
+import { hostErrorText } from "../status-i18n/studio-host-reason-i18n"; import { productionErrorMessage } from "./production-error-message";
 
 type ControlView = "schedule" | "inbox" | "calendar" | "cuts" | "release" | "review" | "automation" | "analytics" | "views";
 type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
@@ -335,7 +335,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
     try {
       await operation();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("productionHub.status.taskCompleteFailed", "작업을 완료하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(cause, t("productionHub.status.taskCompleteFailed", "작업을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusyKey(null);
     }
@@ -1155,7 +1155,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               <div className="mt-4 rounded-xl border border-good/35 bg-good/10 p-3">
                 <p className="text-xs font-semibold text-fg">이번 한 번만 표시되는 링크</p>
                 <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-xs text-fg-2">{generatedReviewLink}</p>
-                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void globalThis.navigator?.clipboard?.writeText(generatedReviewLink)}><Copy className="size-3.5" aria-hidden="true" />복사</button>
+                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void copyText(generatedReviewLink).then((ok) => { if (ok) { setError(null); setNotice("검수 링크를 복사했어요. 원문 토큰은 다시 표시되지 않으니 지금 전달해 주세요."); } else setError("링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요. 다시 표시되지 않는 링크예요."); })}><Copy className="size-3.5" aria-hidden="true" />복사</button>
               </div>
             ) : null}
           </Section>
@@ -1190,7 +1190,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />규칙 저장</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
             </Section>
-            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 명시적으로 저장해요. 실제 예약 발송은 별도예요.">
+            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 프로젝트에 명시적으로 저장해요. 실제 예약 발송은 별도이고, 이 기기에만 저장되는 품질 도구 알림 설정과는 서로 반영되지 않아요.">
               <ProductionNotificationPolicyEditor aggregate={aggregate} assignmentId={selectedAssignmentId} canManage={canManage} disabled={busyKey !== null} execute={execute} />
             </Section>
           </div>

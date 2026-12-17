@@ -1,6 +1,8 @@
 # 무료 DB 연합 데이터 플레인 운영 기준
 
-상태: **runtime cutover 완료 — Core API는 Supabase production authority를 사용 중; 기존 Neon 원본의 실제 데이터 backfill은 Neon quota로 source read가 막혀 검증·완료되지 않음**
+상태: **역사 자료 — 2026-09-26 무료 DB 연합 후보 계획 기록. 2026-10-23 이후 Core API 원장은 onpod `toonstudio-db`이며 현행은 [인프라 지도](infrastructure-map.md)를 따른다.**
+
+(당시 상태 원문: runtime cutover 완료 — Core API는 Supabase production authority를 사용 중; 기존 Neon 원본의 실제 데이터 backfill은 Neon quota로 source read가 막혀 검증·완료되지 않음)
 
 ## 2026-09-26 방향 재검토
 

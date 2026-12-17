@@ -189,7 +189,7 @@ const CHAPTERS = [
     feature: { href: "/learn", ko: "배우기", en: "Learn" },
     related: [
       { href: "/studio/assets", ko: "작품 재료", en: "Project assets" },
-      { href: "/studio/assets/audio", ko: "오디오 소재", en: "Audio materials" },
+      { href: "/studio/assets/audio", ko: "오디오 소재", en: "Audio assets" },
     ],
   },
   {

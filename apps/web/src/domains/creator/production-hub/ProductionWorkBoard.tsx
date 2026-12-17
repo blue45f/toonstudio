@@ -55,7 +55,7 @@ import {
   readProductionBoardGroup,
   readProductionBoardLayout,
   type ProductionBoardColumn,
-} from "./production-workboard-model";
+} from "./production-workboard-model"; import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
@@ -498,7 +498,7 @@ function ProductionWorkBoardForProject({
       actions.show({ tone: "success", message });
       return true;
     } catch (cause) {
-      setDialogError(cause instanceof Error ? cause.message : bt("변경을 저장하지 못했어요.", "Couldn't save the change."));
+      setDialogError(productionErrorMessage(cause, bt("변경을 저장하지 못했어요.", "Couldn't save the change.")));
       return false;
     } finally {
       saving.current = false;

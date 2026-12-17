@@ -1,6 +1,6 @@
 ---
 name: market-update-brief
-description: 그림 도구의 최근 공개 업데이트(Clip Studio Paint, Krita, ibisPaint, Photoshop, Procreate)를 공식 노트만으로 대조하고 /compare/studio 의 업데이트 브리프를 고친다. 바이너리 역공학이나 유료 기능 복제 요청에는 쓰지 않는다.
+description: 그림 도구의 최근 공개 업데이트(Clip Studio Paint, Krita, ibisPaint, Photoshop, Procreate)를 공식 노트만으로 대조하고 /compare/studio 의 업데이트 브리프를 고친다. 네이티브 바이너리 분석은 rea-ghidra-analysis 스킬을 쓴다.
 ---
 
 # 공개 업데이트 브리프
@@ -15,8 +15,7 @@ ToonStudio가 최근 그림 도구 업데이트를 어떻게 보는지 정본은
 - 최근 경쟁 제품 업데이트, Clip Studio Paint, Krita, ibisPaint, Photoshop, Procreate 공개 노트를 대조할 때
 - 그 노트에서 설계 제안을 뽑아 내부 비교 화면에 올릴 때
 
-공개 노트 대조에 REA MCP나 바이너리 역공학을 쓰지 않는다. 네이티브 바이너리 분석은
-`rea-ghidra-analysis` 스킬이고, Hopper는 금지다.
+네이티브 바이너리 분석은 `rea-ghidra-analysis` 스킬을 쓴다. 분석 엔진은 Ghidra이고, Hopper는 금지다.
 
 ## 고치는 순서
 

@@ -289,6 +289,7 @@ BEGIN
     'creator_work_review_feedback',
     'studio_pinned_review_share',
     'studio_pinned_review_feedback',
+    'studio_pinned_review_decision',
     'studio_review_delivery',
     'studio_review_delivery_event',
     'studio_review_voice_note'
@@ -322,6 +323,7 @@ REVOKE ALL ON TABLE
   public.creator_work_review_feedback,
   public.studio_pinned_review_share,
   public.studio_pinned_review_feedback,
+  public.studio_pinned_review_decision,
   public.studio_review_delivery,
   public.studio_review_delivery_event,
   public.studio_review_voice_note
@@ -334,6 +336,7 @@ REVOKE ALL ON TABLE
   public.creator_work_review_feedback,
   public.studio_pinned_review_share,
   public.studio_pinned_review_feedback,
+  public.studio_pinned_review_decision,
   public.studio_review_delivery,
   public.studio_review_delivery_event,
   public.studio_review_voice_note
@@ -347,6 +350,7 @@ GRANT SELECT, INSERT
     public.creator_work_review_feedback,
     public.studio_pinned_review_share,
     public.studio_pinned_review_feedback,
+    public.studio_pinned_review_decision,
     public.studio_review_delivery,
     public.studio_review_delivery_event,
     public.studio_review_voice_note
@@ -410,6 +414,7 @@ export function buildStudioProductionRuntimeAclViolationSql(
         ),
         ('studio_pinned_review_share'::text, ARRAY['revokedAt']::text[]),
         ('studio_pinned_review_feedback'::text, ARRAY[]::text[]),
+        ('studio_pinned_review_decision'::text, ARRAY[]::text[]),
         ('studio_review_delivery'::text, ARRAY['state','version','archiveSha256','archiveByteLength','updatedAt','issuedAt','deliveredAt','acceptedAt','cancelledAt']::text[]),
         ('studio_review_delivery_event'::text, ARRAY[]::text[]),
         ('studio_review_voice_note'::text, ARRAY['deletedAt','deleteOperationId']::text[])

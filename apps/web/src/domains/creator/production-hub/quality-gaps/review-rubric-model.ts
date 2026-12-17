@@ -69,7 +69,9 @@ export type RubricIssueCode =
 export interface RubricIssue {
   readonly code: RubricIssueCode;
   readonly criterionId?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 function isFiniteNumber(value: number): boolean {
@@ -83,6 +85,7 @@ export function validateReviewRubric(rubric: ReviewRubric): readonly RubricIssue
     issues.push({
       code: "empty-criteria",
       detail: { ko: "루브릭 항목이 하나도 없어요.", en: "The rubric has no criteria." },
+      detailValues: {},
     });
   }
   if (!isFiniteNumber(rubric.passThresholdRatio) || rubric.passThresholdRatio <= 0 || rubric.passThresholdRatio > 1) {
@@ -92,6 +95,7 @@ export function validateReviewRubric(rubric: ReviewRubric): readonly RubricIssue
         ko: "전체 통과 비율은 0보다 크고 1 이하여야 해요.",
         en: "The pass threshold ratio must be greater than 0 and at most 1.",
       },
+      detailValues: {},
     });
   }
   const seen = new Set<string>();
@@ -100,13 +104,15 @@ export function validateReviewRubric(rubric: ReviewRubric): readonly RubricIssue
     if (!criterion.id.trim()) {
       issues.push({
         code: "empty-criterion-id",
-        detail: { ko: `id가 비어 있는 항목이 있어요: ${name}`, en: `A criterion has an empty id: ${name}` },
+        detail: { ko: "id가 비어 있는 항목이 있어요: {name}", en: "A criterion has an empty id: {name}" },
+        detailValues: { name },
       });
     } else if (seen.has(criterion.id)) {
       issues.push({
         code: "duplicate-criterion-id",
         criterionId: criterion.id,
-        detail: { ko: `항목 id가 겹쳐요: ${criterion.id}`, en: `Duplicate criterion id: ${criterion.id}` },
+        detail: { ko: "항목 id가 겹쳐요: {criterionId}", en: "Duplicate criterion id: {criterionId}" },
+        detailValues: { criterionId: criterion.id },
       });
     }
     seen.add(criterion.id);
@@ -114,14 +120,16 @@ export function validateReviewRubric(rubric: ReviewRubric): readonly RubricIssue
       issues.push({
         code: "non-positive-weight",
         criterionId: criterion.id,
-        detail: { ko: `가중치는 0보다 커야 해요: ${name}`, en: `Weight must be greater than 0: ${name}` },
+        detail: { ko: "가중치는 0보다 커야 해요: {name}", en: "Weight must be greater than 0: {name}" },
+        detailValues: { name },
       });
     }
     if (!isFiniteNumber(criterion.maxScore) || criterion.maxScore <= 0) {
       issues.push({
         code: "non-positive-max-score",
         criterionId: criterion.id,
-        detail: { ko: `만점은 0보다 커야 해요: ${name}`, en: `Max score must be greater than 0: ${name}` },
+        detail: { ko: "만점은 0보다 커야 해요: {name}", en: "Max score must be greater than 0: {name}" },
+        detailValues: { name },
       });
     } else if (
       criterion.minPassScore !== undefined &&
@@ -131,9 +139,10 @@ export function validateReviewRubric(rubric: ReviewRubric): readonly RubricIssue
         code: "min-pass-out-of-range",
         criterionId: criterion.id,
         detail: {
-          ko: `항목 최소 점수가 0~만점 범위를 벗어났어요: ${name}`,
-          en: `Minimum pass score is outside 0..max score: ${name}`,
+          ko: "항목 최소 점수가 0~만점 범위를 벗어났어요: {name}",
+          en: "Minimum pass score is outside 0..max score: {name}",
         },
+        detailValues: { name },
       });
     }
   }
@@ -268,7 +277,10 @@ export function evaluateReviewRubric(rubric: ReviewRubric, input: ReviewRubricIn
       criterionId: criterion.id,
       label: criterion.label,
       required: criterion.required ?? true,
-      normalizedWeight: totalWeight > 0 && isFiniteNumber(criterion.weight) ? criterion.weight / totalWeight : 0,
+      normalizedWeight:
+        totalWeight > 0 && isFiniteNumber(criterion.weight) && criterion.weight > 0
+          ? criterion.weight / totalWeight
+          : 0,
       maxScore: criterion.maxScore,
       minPassScore,
       selfChecked: selfCheck ? selfCheck.checked : null,

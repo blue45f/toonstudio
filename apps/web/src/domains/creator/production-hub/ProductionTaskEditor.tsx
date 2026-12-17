@@ -30,6 +30,7 @@ import {
   productionTaskEpisodeId,
 } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -165,7 +166,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
       saved = true;
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : bt("작업을 저장하지 못했어요. 작성한 내용은 유지돼요.", "Could not save the task. Your edits are preserved."),
+        productionErrorMessage(cause, bt("작업을 저장하지 못했어요. 작성한 내용은 유지돼요.", "Could not save the task. Your edits are preserved.")),
       );
     } finally {
       saving.current = false;

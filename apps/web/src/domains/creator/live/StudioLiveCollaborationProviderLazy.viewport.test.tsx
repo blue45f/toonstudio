@@ -15,6 +15,7 @@ import { defaultStudioAppSettings } from "../studio-app-settings";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
+import * as huddleEvents from "./huddle/studio-p2p-huddle-events";
 
 import type { StudioZoomGestureStep } from "../canvas/studio-zoom-gesture-engine";
 import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollaborationProvider";
@@ -89,6 +90,7 @@ function createFixture() {
     "../team-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
     "./studio-live-collaboration-context": { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext },
     "./studio-live-sync-safety": { projectStudioLiveSyncSnapshot },
+    "./huddle/studio-p2p-huddle-events": huddleEvents,
   };
   const exports: Record<string, unknown> = {};
   new Function("exports", "require", "React", transpile(lazySource))(exports, (name: string) => {

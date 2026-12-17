@@ -367,6 +367,20 @@ describe("Production 고급 협업 도메인 모델 및 UI 스위트 검증", ()
     expect(csv).toContain('"v2, 업데이트"');
     expect(csv).toContain("홍길동 (탈퇴)");
 
+    // 수식 시작 셀(=, @)은 스프레드시트에서 실행되지 않게 작은따옴표로 막는다.
+    const formulaCsv = exportMonitoringRowsToCsv(
+      [{
+        id: "m2", tab: "activity", occurredAt: "2026-10-26", episode: "=1+1",
+        process: "선화", actor: "@SUM(A1:A9)", isDepartedMember: false,
+        summary: "+cmd", status: "-2+3", workHours: null, contributionPercent: null,
+      }],
+      ["episode", "actor", "summary", "status"],
+    );
+    expect(formulaCsv).toContain("'=1+1");
+    expect(formulaCsv).toContain("'@SUM(A1:A9)");
+    expect(formulaCsv).toContain("'+cmd");
+    expect(formulaCsv).toContain("'-2+3");
+
     expect(validateThumbnailSpecDimensions(120, 400).valid).toBe(false);
     expect(validateThumbnailSpecDimensions(720, 960).valid).toBe(true);
 

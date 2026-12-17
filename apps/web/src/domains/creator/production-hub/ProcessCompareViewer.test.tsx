@@ -207,6 +207,15 @@ describe("ProcessCompareViewer", () => {
     expect(handle.getAttribute("data-dragging")).toBe("false");
   });
 
+  it("이미지가 아닌 파일만 넣으면 조용히 무시하지 않고 알린다", () => {
+    renderViewer();
+    const input = screen.getByLabelText("외부 이미지 파일 추가");
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "note.txt", { type: "text/plain" })] },
+    });
+    expect(screen.getByRole("alert").textContent).toContain("일부 파일을 넣지 못했어요");
+  });
+
   it("깜빡임 모드에서 수동 전환 버튼이 있다", () => {
     renderViewer();
     fireEvent.click(screen.getByRole("button", { name: "깜빡임 비교" }));

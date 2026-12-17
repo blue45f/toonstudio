@@ -4,17 +4,19 @@
  * 다국어 번역 길이 예산(StudioDialogueLengthBudgetSection),
  * 캐릭터 말투 지문 점검(StudioDialogueVoiceSection)을 접이식으로 여는 런처 바.
  */
-import { AudioLines, BookOpenText, Globe, ScanText } from "lucide-react";
+import { AudioLines, BookOpenText, Gauge, Globe, ScanText } from "lucide-react";
 import { useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
 import type { StudioStoryBible } from "../planning/story-bible";
 import { StudioDialogueBubbleFitSection } from "./StudioDialogueBubbleFitSection";
+import { StudioDialogueHealthSection } from "./StudioDialogueHealthSection";
 import { StudioDialogueLengthBudgetSection } from "./StudioDialogueLengthBudgetSection";
 import { StudioDialogueVoiceSection } from "./StudioDialogueVoiceSection";
 import { StudioStoryEditorSurface } from "./StudioStoryEditorSurface";
 import { collectDialogueItems, type DialoguePageLike } from "./studio-dialogue-batch";
 import { previewDialogueBubbleFit } from "./studio-dialogue-bubble-fit";
+import { analyzeDialogueHealth } from "./studio-dialogue-health";
 import { previewDialogueLengthBudget } from "./studio-dialogue-length-budget";
 import {
   applyStoryEditorDrafts,
@@ -58,6 +60,7 @@ export function StudioStoryEditorLauncherBar({
   const [bubbleFitOpen, setBubbleFitOpen] = useState(false);
   const [lengthBudgetOpen, setLengthBudgetOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
 
   const fitResult = useMemo(
     () => (bubbleFitOpen ? previewDialogueBubbleFit(pages) : null),
@@ -70,6 +73,10 @@ export function StudioStoryEditorLauncherBar({
   const voiceItems = useMemo(
     () => (voiceOpen ? collectDialogueItems(pages) : []),
     [voiceOpen, pages],
+  );
+  const healthReport = useMemo(
+    () => (healthOpen ? analyzeDialogueHealth(collectDialogueItems(pages)) : null),
+    [healthOpen, pages],
   );
   const voiceCharacters = useMemo(
     () =>
@@ -166,6 +173,33 @@ export function StudioStoryEditorLauncherBar({
           <div className="mt-2 rounded-xl border border-line bg-canvas p-2">
             <StudioDialogueLengthBudgetSection
               result={budgetResult}
+              onSelectElement={onSelectElement}
+            />
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="dialogue-health-disclosure"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setHealthOpen(true);
+        }}
+      >
+        <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span className="inline-flex items-center gap-1.5">
+            <Gauge size={14} className="text-fg-3" aria-hidden />
+            <span>페이지 대사량 예산 · 보이지 않는 문자 점검</span>
+          </span>
+          {healthReport ? (
+            <span className="tabular-nums text-xs text-fg-3">
+              점검 {healthReport.issues.length}건
+            </span>
+          ) : null}
+        </summary>
+        {healthReport ? (
+          <div className="mt-2 rounded-xl border border-line bg-canvas p-2">
+            <StudioDialogueHealthSection
+              report={healthReport}
               onSelectElement={onSelectElement}
             />
           </div>

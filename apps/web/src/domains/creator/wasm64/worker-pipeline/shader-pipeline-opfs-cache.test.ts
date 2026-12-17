@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -62,7 +63,8 @@ describe("shader-pipeline-opfs-cache", () => {
 
   it("stores and verifies shader recipes in OPFS primary store and purges tampered payloads", async () => {
     const fakeOpfs = createFakeOpfs();
-    const cache = new ShaderPipelineOpfsCache({ opfsRoot: fakeOpfs.root, idb: null });
+    const fakeIdb = createFakeIdb();
+    const cache = new ShaderPipelineOpfsCache({ opfsRoot: fakeOpfs.root, idb: fakeIdb.adapter });
     const saved = await cache.saveRecipe({
       key: "dirty-composite-wgsl",
       kind: "wgsl",
@@ -71,6 +73,7 @@ describe("shader-pipeline-opfs-cache", () => {
       adapterKey: "webgpu",
     });
     expect(saved.schemaTag).toBe(SHADER_RECIPE_SCHEMA_TAG);
+    expect(fakeIdb.map.size).toBe(0);
     clearShaderRecipeMemoryFallbackForTests();
 
     const loaded = await cache.loadRecipe("dirty-composite-wgsl");
@@ -84,20 +87,47 @@ describe("shader-pipeline-opfs-cache", () => {
     expect(fakeOpfs.files.has(storedKey)).toBe(false);
   });
 
+  const glslRecipe = {
+    key: "glsl-tile",
+    kind: "glsl",
+    source: "void main() {}",
+    entryPoint: "main",
+    adapterKey: "webgl2",
+  } as const;
+
+  it.each([
+    { reason: "tampered source", patch: { source: "void main() { discard; }" } },
+    { reason: "schema mismatch", patch: { schemaTag: SHADER_RECIPE_SCHEMA_TAG - 1 } },
+    { reason: "key mismatch", patch: { key: "other" } },
+    { reason: "read error", patch: null },
+  ])("purges only the requested IndexedDB recipe on $reason", async ({ patch }) => {
+    const { adapter, map } = createFakeIdb();
+    const cache = new ShaderPipelineOpfsCache({ opfsRoot: null, idb: adapter });
+    const saved = await cache.saveRecipe(glslRecipe);
+    const other = await cache.saveRecipe({ ...glslRecipe, key: "other" });
+    clearShaderRecipeMemoryFallbackForTests();
+
+    if (patch) map.set(saved.key, { ...saved, ...patch });
+    else vi.spyOn(adapter, "get").mockRejectedValueOnce(new Error("IndexedDB read failed"));
+
+    expect(await cache.loadRecipe(saved.key)).toBeNull();
+    expect(map.has(saved.key)).toBe(false);
+    expect(await cache.loadRecipe(other.key)).toEqual(other);
+  });
+
   it("falls back to IndexedDB tier when OPFS is absent and caches compiled pipelines per GPUDevice WeakMap", async () => {
     const fakeIdb = createFakeIdb();
     const cache = new ShaderPipelineOpfsCache({ opfsRoot: null, idb: fakeIdb.adapter });
-    await cache.saveRecipe({
-      key: "glsl-tile",
-      kind: "glsl",
-      source: "void main() {}",
-      entryPoint: "main",
-      adapterKey: "webgl2",
-    });
+    await cache.saveRecipe(glslRecipe);
     clearShaderRecipeMemoryFallbackForTests();
 
-    const hit = await cache.loadRecipe("glsl-tile");
-    expect(hit?.kind).toBe("glsl");
+    const hit = await cache.loadRecipe(glslRecipe.key);
+    expect(hit).toStrictEqual({
+      ...glslRecipe,
+      schemaTag: SHADER_RECIPE_SCHEMA_TAG,
+      sha256Hex: createHash("sha256").update("glsl:main:webgl2:void main() {}").digest("hex"),
+      createdAtMs: expect.any(Number),
+    });
 
     const gpuDev = { id: "dev-a" };
     const pipelineToken = { compiled: true };

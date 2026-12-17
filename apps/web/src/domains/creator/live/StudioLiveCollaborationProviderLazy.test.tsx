@@ -18,6 +18,8 @@ import {
   type StudioLiveRecoveryState,
 } from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
+import { STUDIO_LIVE_ACTIVATE_EVENT } from "./use-studio-live-transport-auth";
+import * as huddleEvents from "./huddle/studio-p2p-huddle-events";
 import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollaborationProvider";
 
 type Props = StudioLiveCollaborationProviderProps;
@@ -53,10 +55,20 @@ function compileLazyProvider() {
     "../team-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
     "./studio-live-collaboration-context": { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext },
     "./studio-live-sync-safety": { projectStudioLiveSyncSnapshot },
+    "./huddle/studio-p2p-huddle-events": huddleEvents,
   });
   const Provider = exports.StudioLiveCollaborationProviderLazy;
   if (!isProvider(Provider)) throw new Error("실제 지연 공급자 export가 없습니다.");
   return { Provider, resolve, reject, loader };
+}
+
+function ownerProbe(Inner: React.ComponentType<Props>) {
+  let owner: string | undefined;
+  function Runtime(props: Props) {
+    owner = React.useContext(huddleEvents.StudioP2pHuddleOwnerContext);
+    return <Inner {...props} />;
+  }
+  return { Runtime, owner: () => owner };
 }
 
 function actualProviderEffects() {
@@ -422,5 +434,153 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
       window.sessionStorage.removeItem("toonspectrum:studio-live-owner-room:v1");
       window.history.replaceState({}, "", "/");
     }
+  });
+
+  it("단독 소유자 즉석 방은 첫 render에 본체를 싣지 않고, 1.5초 뒤 편집기 전송 관문과 같은 신호로 배경에서 연다", () => {
+    const soloInstantId = "work-instant-solo-background-1234";
+    window.sessionStorage.setItem("toonspectrum:studio-live-owner-room:v1", soloInstantId);
+    window.history.replaceState({}, "", `/studio?room=${soloInstantId}`);
+    const heard = vi.fn();
+    window.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+    vi.useFakeTimers();
+    try {
+      const soloProps: Omit<Props, "children"> = {
+        ...baseProps(),
+        workId: soloInstantId,
+        outboxScope: null,
+        serverRequired: true,
+      };
+      const leaving = compileLazyProvider();
+      render(<leaving.Provider {...soloProps}><div /></leaving.Provider>).unmount();
+      const f = compileLazyProvider();
+      render(<f.Provider {...soloProps}><div /></f.Provider>);
+
+      act(() => { vi.advanceTimersByTime(1_499); });
+      expect(f.loader).not.toHaveBeenCalled();
+      expect(heard).not.toHaveBeenCalled();
+
+      act(() => { vi.advanceTimersByTime(1); });
+      // 먼저 떠난 원고의 타이머는 지워져 신호가 한 번만 나간다.
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(f.loader).toHaveBeenCalledTimes(1);
+      expect(leaving.loader).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      window.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+      window.sessionStorage.removeItem("toonspectrum:studio-live-owner-room:v1");
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("단독 소유자 즉석 방에서 허들 열기로 본체가 먼저 깨어나도 1.5초 배경 신호는 그대로 보내 편집기 전송 관문을 연다", () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const heard = vi.fn();
+    window.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+    vi.useFakeTimers();
+    try {
+      const f = compileLazyProvider();
+      render(<f.Provider {...baseProps()} workId="work-instant-huddle-first-1" outboxScope={null}><div /></f.Provider>);
+      act(() => { vi.advanceTimersByTime(500); });
+      act(() => {
+        window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+      });
+      // 허들 열기는 본체만 깨우고, 편집기 전송 관문이 듣는 신호는 아직 나가지 않았다.
+      expect(f.loader).toHaveBeenCalledTimes(1);
+      expect(heard).not.toHaveBeenCalled();
+
+      act(() => { vi.advanceTimersByTime(1_000); });
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(f.loader).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      window.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
+      huddleEvents.clearPendingStudioP2pHuddleOpen();
+    }
+  });
+
+  it("work-instant-* 에서 huddle open 이벤트가 오면 런타임을 깨우고 검증된 요청을 대기열에 보관한다", async () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const f = compileLazyProvider(), r = runtimeFixture();
+    render(<f.Provider {...baseProps()} workId="work-instant-open-1" outboxScope={null}><div /></f.Provider>);
+    expect(f.loader).not.toHaveBeenCalled();
+    // 검증을 통과하지 못한 요청은 무시한다.
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { conversationId: "c1" } }));
+    });
+    expect(f.loader).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+    });
+    expect(f.loader).toHaveBeenCalledTimes(1);
+    const probe = ownerProbe(r.Runtime);
+    await act(async () => { f.resolve({ default: probe.Runtime }); });
+    expect(r.control.mounts).toBe(1);
+    // 주인이 없는 소비자(inline 런처 등)는 이 공급자의 요청을 가져가지 못한다.
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen()).toBeNull();
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen(probe.owner())).toMatchObject({ source: "toolbar" });
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen(probe.owner())).toBeNull();
+  });
+
+  it("활성화 뒤 런처가 마운트되기 전에 온 open 이벤트도 대기열에 보관하고, 마운트 후에는 런처에 맡긴다", async () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const f = compileLazyProvider(), r = runtimeFixture();
+    render(<f.Provider {...baseProps()} workId="work-instant-open-3" outboxScope={null}><div /></f.Provider>);
+    const fire = (source: string) => act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source } }));
+    });
+    fire("toolbar");
+    fire("virtual-space");
+    const probe = ownerProbe(r.Runtime);
+    await act(async () => { f.resolve({ default: probe.Runtime }); });
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen(probe.owner())).toMatchObject({ source: "virtual-space" });
+    const release = huddleEvents.registerStudioP2pHuddleLauncherMount(probe.owner());
+    fire("toolbar");
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen(probe.owner())).toBeNull();
+    release();
+  });
+
+  it("런타임이 준비되기 전 공급자를 unmount하면 대기 요청을 폐기해 다른 런처가 소비하지 못한다", async () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const f = compileLazyProvider(), r = runtimeFixture();
+    const view = render(<f.Provider {...baseProps()} workId="work-instant-open-4" outboxScope={null}><div /></f.Provider>);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+    });
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(true);
+    view.unmount();
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(false);
+    // 늦게 해결되는 모듈은 이미 정리된 요청을 되살리지 않는다.
+    await act(async () => { f.resolve({ default: r.Runtime }); });
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(false);
+  });
+
+  it("같은 workId에서 세션(참여자)이 교체되면 이전 세션의 대기 open 요청을 새 세션이 소비하지 못한다", async () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const f = compileLazyProvider(), r = runtimeFixture();
+    const props = { ...baseProps(), workId: "work-session-swap" };
+    const view = render(<f.Provider {...props}><div /></f.Provider>);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+    });
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(true);
+    view.rerender(<f.Provider {...props} outboxScope="session-b" participant={{ displayName: "다른 작업자", role: "editor" }}><div /></f.Provider>);
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(false);
+    const probe = ownerProbe(r.Runtime);
+    await act(async () => { f.resolve({ default: probe.Runtime }); });
+    expect(huddleEvents.consumePendingStudioP2pHuddleOpen(probe.owner())).toBeNull();
+  });
+
+  it("런처 마운트 전 close 이벤트는 대기 중인 open 요청을 비운다", () => {
+    huddleEvents.clearPendingStudioP2pHuddleOpen();
+    const f = compileLazyProvider();
+    render(<f.Provider {...baseProps()} workId="work-instant-open-2" outboxScope={null}><div /></f.Provider>);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
+    });
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(true);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_CLOSE_EVENT, { detail: {} }));
+    });
+    expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(false);
   });
 });

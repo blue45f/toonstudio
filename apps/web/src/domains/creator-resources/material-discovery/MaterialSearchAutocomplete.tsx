@@ -40,7 +40,7 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
 
   const flatOptions: string[] = [
     ...(!value.trim() ? [] : suggestions.map((s) => s.value)),
-    ...(!value.trim() ? [...TRENDING_MATERIAL_KEYWORDS.slice(0, 6)] : []),
+    ...(!value.trim() ? TRENDING_MATERIAL_KEYWORDS.slice(0, 6) : []),
     ...recent.filter((term) => !value.trim() || term.toLowerCase().includes(value.trim().toLowerCase())),
   ].filter((term, index, all) => all.indexOf(term) === index).slice(0, 10);
 

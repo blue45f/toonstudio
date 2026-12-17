@@ -3,7 +3,7 @@
  * 설명, 종이 기울기·건조 구역. 물감 질감 슬라이더 여섯 개는 `studio-wet-mix-texture-i18n` 에 있다.
  *
  * 패널 청크가 평가될 때 ko/en 을 동기 등록한다. 화면은 `t(key, 한국어 폴백)` 으로 부르므로 키가 등록되기 전이나 누락돼도 한국어
- * 문구가 보인다. `{name}`·`{summary}`·`{label}` 은 패널이 값을 채우는 자리다(도구 이름·요약은 `studio-retouch-help` 에서 온다).
+ * 문구가 보인다. `{name}`·`{summary}`·`{label}` 은 패널이 값을 채우는 자리다(도구 이름·요약은 `workspace/retouch-help` 에서 온다).
  * 두 로케일의 키 목록과 자리 표시는 시험이 고정한다.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";

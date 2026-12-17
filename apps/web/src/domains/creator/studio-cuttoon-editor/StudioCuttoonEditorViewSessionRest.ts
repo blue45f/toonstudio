@@ -251,7 +251,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setPixelForceCircle: (value: import("react").SetStateAction<boolean>) => void;
   setPixelMagneticLasso: (value: import("react").SetStateAction<boolean>) => void;
   setPixelTool: (value: import("react").SetStateAction<import("../studio-selection-tools").SelectionToolKind | "wand" | "quick-select" | null>) => void;
-  setPointCommentComposer: (value: import("react").SetStateAction<{ anchor: { type: "point"; pageId: string; x: number; y: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null>) => void;
+  setPointCommentComposer: (value: import("react").SetStateAction<{ anchor: { type: "point"; pageId: string; x: number; y: number; } | { type: "region"; pageId: string; x: number; y: number; width: number; height: number; }; commentId: string; screenPoint: { x: number; y: number; }; } | null>) => void;
   setPoserInitialDataUrl: (value: import("react").SetStateAction<string | undefined>) => void;
   setPoserInitialElementId: (value: import("react").SetStateAction<string | undefined>) => void;
   setCharacterShaperOpen: (value: boolean | ((current: boolean) => boolean)) => void;

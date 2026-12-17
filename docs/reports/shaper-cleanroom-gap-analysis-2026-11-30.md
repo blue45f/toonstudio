@@ -409,6 +409,7 @@
     - 시간은 소프트웨어 WebGL 에서 쟀다. 실제 GPU 에서는 확인하지 않았다.
 - G07 1단계: 2026-12-03. 소유자가 고른 클린룸 재작성 가운데 설계 1~3(격리 · 시험 전용 모듈 삭제 · 문구)만 했다. 살아 있는 바이너리 유래
   모듈은 금지 목록으로만 다루고 코드는 고치거나 다시 세우지 않았다(설계 4는 그 코드를 보지 않은 사람이 한다).
+  - (2026-12-17 갱신) 아래 격리 래칫은 소유자 결정으로 파일과 검사 단계를 모두 지웠다. 이하는 당시 기록이다.
   - 격리 래칫 `scripts/check-derived-code-isolation.mjs`. 금지 목록과 규칙은 `scripts/lib/derived-code-isolation-policy.mjs`, 기준선은
     `config/derived-code-isolation-ratchet.json` 이다. `pnpm run validate:architecture` 의 마지막 단계라 pre-push(`scripts/verify-pre-push.sh`)와
     CI 회귀 샤드에서 돈다.

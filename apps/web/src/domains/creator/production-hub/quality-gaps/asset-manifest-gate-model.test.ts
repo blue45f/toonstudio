@@ -33,6 +33,23 @@ describe("evaluateAssetManifestGate 통과·차단", () => {
     expect(result.issues.map((issue) => issue.code)).toContain("empty-manifest");
   });
 
+  it("빈 id·경로 항목은 차단하고 빈 값끼리 중복으로 세지 않는다", () => {
+    const result = evaluateAssetManifestGate([
+      entry({ id: "", path: "a.png" }),
+      entry({ id: "b", path: "  " }),
+      entry({ id: " ", path: "" }),
+    ]);
+    expect(result.verdict).toBe("block");
+    expect(result.canProceed).toBe(false);
+    expect(result.issues.filter((issue) => issue.code === "missing-id")).toHaveLength(2);
+    expect(result.issues.filter((issue) => issue.code === "missing-path")).toHaveLength(2);
+    expect(result.issues.find((issue) => issue.code === "missing-path")?.assetId).toBe("b");
+    expect(result.duplicateIds).toEqual([]);
+    expect(result.duplicatePaths).toEqual([]);
+    expect(result.issues.map((issue) => issue.code)).not.toContain("duplicate-id");
+    expect(result.issues.map((issue) => issue.code)).not.toContain("duplicate-path");
+  });
+
   it("해시·크기가 없으면 차단되고, 정책으로 요구를 끌 수 있다", () => {
     const incomplete: AssetManifestEntry = {
       id: "a",
@@ -121,6 +138,9 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
     expect(
       result.issues.filter((issue) => issue.code === "missing-asset"),
     ).toHaveLength(2);
+    const missing = result.issues.find((issue) => issue.code === "missing-asset");
+    expect(missing?.detail.ko).toContain("{assetId}");
+    expect(missing?.detailValues).toEqual({ assetId: "b" });
   });
 
   it("기대 목록을 주지 않으면 누락을 판정하지 않는다", () => {
@@ -142,6 +162,7 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
     expect(codes).toContain("duplicate-path");
     const hashIssue = result.issues.find((issue) => issue.code === "duplicate-hash");
     expect(hashIssue?.severity).toBe("warn");
+    expect(hashIssue?.detailValues).toEqual({ hash: "same" });
   });
 
   it("자산별 문제만 골라 볼 수 있다", () => {
@@ -153,5 +174,13 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
       "rights-unverified",
     ]);
     expect(assetGateIssuesFor(result, "b")).toHaveLength(0);
+  });
+});
+
+describe("asset-manifest-gate-model 공백뿐인 재료", () => {
+  it("공백뿐인 해시·형식은 없는 재료로 판정한다", () => {
+    const result = evaluateAssetManifestGate([entry({ id: "a", hash: "  ", format: " ." })]);
+    expect(result.issues.map((issue) => issue.code)).toEqual(["missing-hash", "missing-format"]);
+    expect(result.verdict).toBe("block");
   });
 });

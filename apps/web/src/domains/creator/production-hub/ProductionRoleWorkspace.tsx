@@ -42,7 +42,7 @@ import {
 
 import type { ProductionClientCommand } from "./production-api";
 import { ProductionRoleTaskInspector } from "./ProductionRoleTaskInspector";
-import { buildProductionRoleDispatch } from "./production-role-dispatch";
+import { buildProductionRoleDispatch } from "./production-role-dispatch"; import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -700,7 +700,7 @@ export function ProductionRoleWorkspace({
         expectedTasks: currentPlan.map(({ task }) => task),
       }, bt(`${currentPlan.length}개 미배정 작업을 역할·업무량에 맞게 배치했어요.`, `Assigned ${currentPlan.length} tasks by role and workload.`));
     } catch (cause) {
-      setAssignmentError(cause instanceof Error ? cause.message : bt("담당 배정을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save assignments. Try again."));
+      setAssignmentError(productionErrorMessage(cause, bt("담당 배정을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save assignments. Try again.")));
     } finally { assigning.current = false; setAssignmentBusy(false); }
   };
 

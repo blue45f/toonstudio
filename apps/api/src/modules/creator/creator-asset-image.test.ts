@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CREATOR_ASSET_FALLBACK_PREVIEW_DATA_URL,
   CREATOR_ASSET_PREVIEW_MAX_BYTES,
   assertCreatorAssetPersistedIntegrity,
   inspectCreatorAssetDataUrl,
@@ -9,7 +10,10 @@ import {
 } from "./creator-asset-image";
 
 const PNG_1X1 =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3n0AAAAASUVORK5CYII=";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
+// 구조·CRC가 유효한 321x1 PNG (미리보기 320px 상한 검증용)
+const PNG_321X1 =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUEAAAABCAYAAABAIRzpAAAAFklEQVR4nGNgYGD4P4pH8SgexSMVAwDRJD/PvsaeSQAAAABJRU5ErkJggg==";
 
 function mismatchedExtendedWebpDataUrl(): string {
   const vp8x = Buffer.alloc(18);
@@ -54,6 +58,27 @@ describe("creator asset image inspection", () => {
     expect(() => inspectCreatorAssetDataUrl(PNG_1X1.replace("image/png", "image/webp"), 1, 1)).toThrow(
       "일치하지 않거나"
     );
+  });
+
+  it("IHDR만 있거나 절단·손상된 PNG를 원본·preview 모두 거부한다", () => {
+    const valid = Buffer.from(PNG_1X1.split(",")[1]!, "base64");
+    const corruptIdat = Buffer.from(valid);
+    corruptIdat[41] = corruptIdat[41]! ^ 0xff; // IDAT 데이터 변조 → CRC 불일치
+    const variants: Record<string, Buffer> = {
+      headerOnly: valid.subarray(0, 33), // 서명 + IHDR 청크뿐
+      truncatedIdat: valid.subarray(0, 48), // IDAT 도중 절단
+      missingIend: valid.subarray(0, valid.length - 12),
+      corruptIdat,
+      trailingBytes: Buffer.concat([valid, Buffer.from([0])]),
+    };
+    for (const [name, bytes] of Object.entries(variants)) {
+      const dataUrl = `data:image/png;base64,${bytes.toString("base64")}`;
+      expect(() => inspectCreatorAssetDataUrl(dataUrl, 1, 1), name).toThrow("헤더가 손상");
+      expect(() => inspectCreatorAssetPreviewDataUrl(dataUrl, 1, 1), name).toThrow("헤더가 손상");
+    }
+    // 폴백 미리보기 자체도 같은 엄격 검사를 통과하는 유효한 PNG여야 한다.
+    expect(inspectCreatorAssetPreviewDataUrl(CREATOR_ASSET_FALLBACK_PREVIEW_DATA_URL, 1, 1))
+      .toMatchObject({ mimeType: "image/png", width: 1, height: 1 });
   });
 
   it("허용하지 않은 SVG와 손상된 base64를 거부한다", () => {
@@ -123,10 +148,7 @@ describe("creator asset image inspection", () => {
       .toBeLessThan(CREATOR_ASSET_PREVIEW_MAX_BYTES);
     expect(() => inspectCreatorAssetPreviewDataUrl(PNG_1X1, 2, 1)).toThrow("실제 크기");
 
-    const oversizedHeader = Buffer.from(PNG_1X1.split(",")[1]!, "base64");
-    oversizedHeader.writeUInt32BE(321, 16);
-    const oversized = `data:image/png;base64,${oversizedHeader.toString("base64")}`;
-    expect(() => inspectCreatorAssetPreviewDataUrl(oversized, 321, 1)).toThrow("320px");
+    expect(() => inspectCreatorAssetPreviewDataUrl(PNG_321X1, 321, 1)).toThrow("320px");
   });
 
   it("VP8X canvas와 실제 WebP payload 크기가 다른 원본·preview를 모두 거부한다", () => {

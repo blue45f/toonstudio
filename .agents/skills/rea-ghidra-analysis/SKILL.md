@@ -12,7 +12,6 @@ description: REA(reverse-engineer-anything) MCP로 네이티브 바이너리나 
 
 - `provider_id: "hopper"`, `--provider hopper`, `--install-hopper`
 - Hopper 설치를 제안하는 setup 단계의 승인
-- 공개 릴리스 노트 대조를 이유로 한 경쟁 제품 바이너리 수집
 
 공개 업데이트는 `.agents/skills/market-update-brief/SKILL.md` 와
 `/compare/studio#market-update-brief` 에서 본다.

@@ -24,7 +24,7 @@ import {
   type PaidOperationsSettingStore,
 } from "./paid-operations-gate";
 import { paidOperationsSettingStore } from "./paid-operations-setting";
-import { requireUserId } from "./membership-wallet.service";
+import { requireUserId } from "./membership-wallet-service-helpers";
 
 @Injectable()
 export class PaidOperationsAdminService {

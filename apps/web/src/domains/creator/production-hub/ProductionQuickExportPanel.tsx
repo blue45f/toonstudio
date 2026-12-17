@@ -17,6 +17,7 @@ import {
   downloadProductionPageManifestArchive,
   type ProductionPageManifestTranslate,
 } from "./production-page-manifest-archive";
+import { productionErrorMessage } from "./production-error-message";
 
 export function ProductionQuickExportPanel({
   projectId,
@@ -60,7 +61,7 @@ export function ProductionQuickExportPanel({
       downloadProductionPageManifestArchive(result);
       setNotice(`${pages.length}페이지를 검증해 ${approvedForFinal ? "승인 FINAL" : "검수용"} CBZ로 저장했어요.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : i18nT("productionHub.status.quickExportFailed", "빠른 출력 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, i18nT("productionHub.status.quickExportFailed", "빠른 출력 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }

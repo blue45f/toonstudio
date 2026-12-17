@@ -131,18 +131,6 @@
       "pinReason": "pre-commit·pre-push 다중 AI 네이밍 위생 게이트 단일 기준선"
     },
     {
-      "path": "config/derived-code-isolation-ratchet.json",
-      "group": "ratchets",
-      "purpose": "바이너리 유래 코드 격리 래칫 기준선(금지 export 가져오기·바이너리 토큰·분석 표기·상표 문구, G07)",
-      "consumers": [
-        "scripts/check-derived-code-isolation.mjs",
-        "scripts/check-derived-code-isolation.test.mjs",
-        "scripts/validate-architecture.mjs"
-      ],
-      "pathPinned": true,
-      "pinReason": "validate:architecture 격리 래칫 단일 기준선(Git 이력 대비 증가 거부)"
-    },
-    {
       "path": "config/dynamic-import-ratchet.json",
       "group": "ratchets",
       "purpose": "동적 import 일관성 · lazyRetry 전환 · 정적+동적 분할 회귀 차단 기준선",

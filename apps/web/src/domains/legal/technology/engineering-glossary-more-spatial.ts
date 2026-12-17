@@ -36,8 +36,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like narrowing down a library by floor, then shelf, then slot instead of checking every book.",
     ),
     inToonstudio: t(
-      "three-mesh-bvh 0.9.13 위에 예산이 있는 공급자 모듈(studio-three-mesh-bvh-provider.ts: 삼각형 2,000,000·깊이 48·동시 작업 4 등)을 만들어 두었지만, 앱 코드에서 이 모듈을 부르는 곳은 테스트 밖에서 찾지 못했습니다(구현됨·미연결). 다만 불리언 연산 라이브러리 three-bvh-csg가 three-mesh-bvh를 안에서 쓰므로 패키지는 CSG Worker에 들어 있습니다. LT 변환의 1차 경로는 BVH가 아니라 이미지 기반 Sobel이며, BVH는 향후 숨은선 제거 가속 후보로만 기록돼 있습니다.",
-      "A budgeted provider module (studio-three-mesh-bvh-provider.ts: 2,000,000 triangles, depth 48, 4 concurrent operations and so on) exists on top of three-mesh-bvh 0.9.13, but no caller outside tests was found (implemented, not wired). The package itself does ship in the CSG Worker, because the boolean library three-bvh-csg uses it internally. LT conversion's primary path is image-based Sobel, not BVH; BVH is only noted as a future hidden-line speed-up.",
+      "three-mesh-bvh 0.9.13 위에 예산이 있는 공급자 모듈(studio-three-mesh-bvh-provider.ts: 삼각형 2,000,000·깊이 48·동시 작업 4 등)을 만들어 두었고, 캐릭터 작업대의 3D 펜 선이 대칭 그리기와 지우개 판정에서 이 모듈의 지연 런타임을 불러 씁니다(character-surface-ink-bvh.ts). 불리언 연산 라이브러리 three-bvh-csg도 three-mesh-bvh를 안에서 쓰므로 패키지는 CSG Worker에도 들어 있습니다. LT 변환의 1차 경로는 BVH가 아니라 이미지 기반 Sobel이며, BVH는 향후 숨은선 제거 가속 후보로만 기록돼 있습니다.",
+      "A budgeted provider module (studio-three-mesh-bvh-provider.ts: 2,000,000 triangles, depth 48, 4 concurrent operations and so on) exists on top of three-mesh-bvh 0.9.13, and the character workbench's 3D pen lines load its lazy runtime for symmetric drawing and eraser hit tests (character-surface-ink-bvh.ts). The package also ships in the CSG Worker, because the boolean library three-bvh-csg uses it internally. LT conversion's primary path is image-based Sobel, not BVH; BVH is only noted as a future hidden-line speed-up.",
     ),
     chapters: ["web-3d-engine", "web-3d-dcc-pipeline"],
     atlasIds: ["implemented-not-wired-modules"],

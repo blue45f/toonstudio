@@ -46,6 +46,40 @@ describe("comment-triage-model 생성·트리아지", () => {
     expect(created.resolution).toBeUndefined();
     expect(created.verification).toBeUndefined();
     expect(isCommentBlocking(created)).toBe(true);
+    expect(created.title).toBeUndefined();
+  });
+
+  it("제목을 등록하고 상태 전이를 거쳐도 그대로 둔다", () => {
+    const created = createCommentTriageItem({
+      id: "c1",
+      title: "  말풍선 위치 확인  ",
+      authorId: "reviewer-1",
+      severity: "blocker",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    });
+    expect(created.title).toBe("말풍선 위치 확인");
+
+    const accepted = mustOk(
+      triageComment(created, "accepted", { actorId: "creator", at: "t1" }),
+    );
+    const resolved = mustOk(
+      markCommentResolved(accepted, { actorId: "creator", at: "t2" }),
+    );
+    const verified = mustOk(
+      verifyCommentResolution(resolved, { actorId: "reviewer-1", at: "t3" }),
+    );
+    expect(accepted.title).toBe("말풍선 위치 확인");
+    expect(resolved.title).toBe("말풍선 위치 확인");
+    expect(verified.title).toBe("말풍선 위치 확인");
+
+    const blank = createCommentTriageItem({
+      id: "c2",
+      title: "   ",
+      authorId: "reviewer-1",
+      severity: "suggestion",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    });
+    expect(blank.title).toBeUndefined();
   });
 
   it("수락이 아닌 상태로 옮기면 해결 표시가 지워지고, 같은 상태 전이는 오류다", () => {
@@ -214,5 +248,29 @@ describe("comment-triage-model 정렬·집계", () => {
     expect(summary.total).toBe(0);
     expect(summary.openCount).toBe(0);
     expect(summary.bySeverity.blocker).toBe(0);
+  });
+});
+
+describe("comment-triage-model 오류 전이와 정렬 동점", () => {
+  it("이미 검증된 댓글은 다시 검증할 수 없고, 표시 없는 댓글은 되돌릴 수 없다", () => {
+    const verified = item({
+      id: "c1",
+      status: "accepted",
+      resolution: { resolvedBy: "creator", resolvedAt: "t1" },
+      verification: { verifiedBy: "reviewer", verifiedAt: "t2" },
+    });
+    expect(verifyCommentResolution(verified, { actorId: "other", at: "t3" })).toMatchObject({
+      ok: false,
+      code: "already-verified",
+    });
+    expect(rejectCommentVerification(item({ id: "c2" }))).toMatchObject({
+      ok: false,
+      code: "not-resolved",
+    });
+  });
+
+  it("심각도·상태·작성 시각이 같으면 id 순으로 정렬해 순서가 흔들리지 않는다", () => {
+    const sorted = sortCommentTriageItems([item({ id: "c-b" }), item({ id: "c-a" })]);
+    expect(sorted.map((entry) => entry.id)).toEqual(["c-a", "c-b"]);
   });
 });

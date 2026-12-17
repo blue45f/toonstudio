@@ -43,12 +43,13 @@ const smallButtonClass =
 
 interface LoadedSketch {
   readonly name: string;
-  readonly objectUrl: string;
   readonly grid: SketchGrayGrid;
-  readonly image: HTMLImageElement;
+  readonly previewCanvas: HTMLCanvasElement;
   /** 같은 파일을 다시 확정해도 카드·노드가 겹치지 않게 하는 접두사. */
   readonly idPrefix: string;
 }
+
+const PREVIEW_MAX_SIDE = 1600;
 
 function fileIdPrefix(file: File): string {
   const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-");
@@ -58,20 +59,43 @@ function fileIdPrefix(file: File): string {
 async function loadSketch(file: File): Promise<LoadedSketch> {
   const objectUrl = URL.createObjectURL(file);
   const image = new Image();
-  image.src = objectUrl;
-  await image.decode();
+  try {
+    image.src = objectUrl;
+    await image.decode();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+  const naturalWidth = Math.max(1, image.naturalWidth);
+  const naturalHeight = Math.max(1, image.naturalHeight);
+  const previewScale = Math.min(
+    1,
+    PREVIEW_MAX_SIDE / Math.max(naturalWidth, naturalHeight),
+  );
+  const previewCanvas = document.createElement("canvas");
+  previewCanvas.width = Math.max(1, Math.round(naturalWidth * previewScale));
+  previewCanvas.height = Math.max(1, Math.round(naturalHeight * previewScale));
+  const previewContext = previewCanvas.getContext("2d");
+  if (!previewContext) throw new Error("canvas-unavailable");
+  previewContext.drawImage(
+    image,
+    0,
+    0,
+    previewCanvas.width,
+    previewCanvas.height,
+  );
+
   const scale = Math.min(
     1,
-    ANALYSIS_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight, 1),
+    ANALYSIS_MAX_SIDE / Math.max(naturalWidth, naturalHeight),
   );
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const width = Math.max(1, Math.round(naturalWidth * scale));
+  const height = Math.max(1, Math.round(naturalHeight * scale));
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("canvas-unavailable");
-  context.drawImage(image, 0, 0, width, height);
+  context.drawImage(previewCanvas, 0, 0, width, height);
   const pixels = context.getImageData(0, 0, width, height).data;
   const data = new Uint8ClampedArray(width * height);
   for (let index = 0; index < width * height; index += 1) {
@@ -86,9 +110,8 @@ async function loadSketch(file: File): Promise<LoadedSketch> {
   }
   return {
     name: file.name,
-    objectUrl,
     grid: { width, height, data },
-    image,
+    previewCanvas,
     idPrefix: fileIdPrefix(file),
   };
 }
@@ -99,8 +122,8 @@ function cutThumbnail(
   cut: SketchCutCandidate,
 ): string | null {
   try {
-    const sourceWidth = sketch.image.naturalWidth;
-    const sourceHeight = sketch.image.naturalHeight;
+    const sourceWidth = sketch.previewCanvas.width;
+    const sourceHeight = sketch.previewCanvas.height;
     const sx = Math.round(cut.rect.x * sourceWidth);
     const sy = Math.round(cut.rect.y * sourceHeight);
     const sw = Math.max(1, Math.round(cut.rect.width * sourceWidth));
@@ -111,7 +134,17 @@ function cutThumbnail(
     canvas.height = Math.max(1, Math.round(sh * scale));
     const context = canvas.getContext("2d");
     if (!context) return null;
-    context.drawImage(sketch.image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    context.drawImage(
+      sketch.previewCanvas,
+      sx,
+      sy,
+      sw,
+      sh,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
     return canvas.toDataURL("image/jpeg", 0.82);
   } catch {
     return null;
@@ -128,11 +161,17 @@ export function StudioSketchStoryboardPanel(
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    return () => {
-      if (sketch) URL.revokeObjectURL(sketch.objectUrl);
-    };
+    const target = previewCanvasRef.current;
+    if (!sketch || !target) return;
+    target.width = sketch.previewCanvas.width;
+    target.height = sketch.previewCanvas.height;
+    const context = target.getContext("2d");
+    if (!context) return;
+    context.clearRect(0, 0, target.width, target.height);
+    context.drawImage(sketch.previewCanvas, 0, 0);
   }, [sketch]);
 
   const runDetect = (loaded: LoadedSketch, nextSensitivity: number) => {
@@ -150,7 +189,7 @@ export function StudioSketchStoryboardPanel(
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
       setStatus("이미지 파일만 올릴 수 있어요.");
       return;
     }
@@ -256,10 +295,13 @@ export function StudioSketchStoryboardPanel(
       {sketch ? (
         <div className="grid gap-3 md:grid-cols-2">
           <div className="relative overflow-hidden rounded-lg border border-line bg-panel">
-            <img
-              src={sketch.objectUrl}
-              alt={`${sketch.name} 손그림 콘티`}
-              className="block w-full"
+            <canvas
+              ref={previewCanvasRef}
+              width={sketch.previewCanvas.width}
+              height={sketch.previewCanvas.height}
+              role="img"
+              aria-label={`${sketch.name} 손그림 콘티`}
+              className="block h-auto w-full"
             />
             {cuts.map((cut) => (
               <button

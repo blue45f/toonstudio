@@ -1,5 +1,4 @@
 import {
-  Search,
   SlidersHorizontal,
   X,
   LayoutGrid,
@@ -28,6 +27,7 @@ import {
 } from "./search-explorer-constants";
 import { SearchFacetPanel } from "./search-explorer-facets";
 import { installSearchFilterFocusTrap } from "./search-filter-focus-trap";
+import { SearchExplorerQueryField } from "./search-explorer-query-field";
 import { SearchResultSummary } from "./search-result-summary";
 // search.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./search-i18n";
@@ -115,7 +115,6 @@ export function SearchExplorer({
   ]);
   const { q, setQ, debouncedQ, canCommitQuery } = useSearchQueryDraft(parsed.query);
   const [showFilters, setShowFilters] = useState(false);
-  const queryInputRef = useRef<HTMLInputElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterSheetRef = useRef<HTMLElement>(null);
   const filterPortalRef = useRef<HTMLDivElement>(null);
@@ -483,55 +482,13 @@ export function SearchExplorer({
     />
   );
 
-  const queryField = <div data-search-query-field="">
-          <label htmlFor="search-explorer-query" className="sr-only">
-            {t("search.explorer.search.label")}
-          </label>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2 transition-colors focus-within:border-accent/50 focus-within:bg-panel/90">
-            <Search size={18} className="text-fg-3" />
-            <input
-              ref={queryInputRef}
-              id="search-explorer-query"
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && q && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  setQ("");
-                }
-              }}
-              type="search"
-              value={q}
-              onChange={(event) => {
-                setQ(event.target.value);
-                if (event.target.value && sort === "popular") {
-                  setSort("relevance");
-                }
-              }}
-              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
-              placeholder={t("search.explorer.search.placeholder")}
-            />
-            {q && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQ("");
-                  queryInputRef.current?.focus({ preventScroll: true });
-                }}
-                className="grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg"
-                aria-label={t("search.explorer.search.clear")}
-              >
-                <X size={16} />
-              </button>
-            )}
-            <button
-              type="button"
-              className={buttonClass({ size: "icon", variant: "quiet" })} style={{ minInlineSize: "2.75rem" }}
-              onClick={() => setRetryKey((value) => value + 1)}
-              aria-label={t("search.explorer.search.reload")}
-            >
-              <Search size={14} />
-            </button>
-          </div>
-  </div>;
+  const queryField = <SearchExplorerQueryField query={q} onQueryChange={setQ}
+    onInputChange={(value) => {
+      setQ(value);
+      if (value && sort === "popular") setSort("relevance");
+    }}
+    onReload={() => setRetryKey((value) => value + 1)}
+  />;
   return (
     <section className="grid gap-6 lg:grid-cols-[16rem_1fr]">
       {fullWidthQuery && queryField}

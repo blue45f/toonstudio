@@ -81,7 +81,12 @@ try {
     assert.ok(sceneCounts.recommendedRomance >= 1, "expected at least one recommended romance scene");
     await expectSceneCount(page, sceneCounts.recommendedRomance);
     const opener = page.getByRole("button", { name: `${rooftop.title} 확대 미리보기`, exact: true });
-    await expect(page.getByRole("button", { name: `${rooftop.title} 삽입`, exact: true })).toBeEnabled();
+    const insert = page.getByRole("button", { name: `${rooftop.title} 삽입`, exact: true });
+    // The rights-unverified rooftop stays searchable, but must not be recommended.
+    await expect(insert).toHaveCount(0);
+    await page.getByLabel("소재 구분", { exact: true }).selectOption("all");
+    await page.getByLabel("배경 이름·장소·분위기 검색", { exact: true }).fill(rooftop.title);
+    await expect(insert).toBeEnabled();
     await page.screenshot({ path: path.join(evidence, `${viewport.name}-library.png`), fullPage: true });
     await opener.click();
     const dialog = page.getByRole("dialog", { name: rooftop.title, exact: true });

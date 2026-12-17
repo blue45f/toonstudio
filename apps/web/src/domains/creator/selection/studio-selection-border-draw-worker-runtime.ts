@@ -1,9 +1,11 @@
-/** Worker 안에서 선택을 여백 포함 굳은 마스크로 래스터화하고 테두리 덮임 정도를 계산한다. */
+/** Worker 안에서 선택을 굳은 마스크로 래스터화하고 테두리(여백 포함) 또는 안쪽 플래시 덮임 정도를 계산한다. */
 import { computeStudioSelectionBorderCoverage, planStudioSelectionBorderDrawMask } from "./studio-selection-border-draw";
 import {
   assertStudioSelectionBorderDrawWorkerRequest,
-  type StudioSelectionBorderDrawWorkerRequest,
+  isStudioSelectionInnerFlashWorkerRequest,
+  type StudioSelectionDrawWorkerRequest,
 } from "./studio-selection-border-draw-worker-protocol";
+import { computeStudioSelectionInnerFlashCoverage, planStudioSelectionInnerFlashMask } from "./studio-selection-inner-flash";
 
 import { paintSelectionMaskSteps, type SelectionMaskPlan } from "../studio-selection-tools";
 
@@ -30,10 +32,14 @@ function readPaddedMaskAlpha(plan: SelectionMaskPlan): Uint8ClampedArray {
 }
 
 export function executeStudioSelectionBorderDrawRequest(
-  request: StudioSelectionBorderDrawWorkerRequest,
+  request: StudioSelectionDrawWorkerRequest,
   readMask: (plan: SelectionMaskPlan) => Uint8ClampedArray = readPaddedMaskAlpha,
 ): Uint8ClampedArray {
   assertStudioSelectionBorderDrawWorkerRequest(request);
+  if (isStudioSelectionInnerFlashWorkerRequest(request)) {
+    const flashPlan = planStudioSelectionInnerFlashMask(request.selection, request, request);
+    return flashPlan ? computeStudioSelectionInnerFlashCoverage(readMask(flashPlan), request) : new Uint8ClampedArray(request.width * request.height);
+  }
   const plan = planStudioSelectionBorderDrawMask(request.selection, request, request);
   if (!plan) return new Uint8ClampedArray(request.width * request.height);
   return computeStudioSelectionBorderCoverage(readMask(plan), request);

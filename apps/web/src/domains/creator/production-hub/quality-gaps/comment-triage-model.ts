@@ -62,6 +62,8 @@ export interface CommentVerification {
 
 export interface CommentTriageItem {
   readonly id: string;
+  /** 목록에서 댓글을 구분하는 제목. 옛 저장 데이터에는 없을 수 있다. */
+  readonly title?: string;
   /** 댓글이 달린 컷. 컷 밖 댓글(회차 전체 등)이면 undefined. */
   readonly cutId?: string;
   readonly authorId: string;
@@ -76,6 +78,7 @@ export interface CommentTriageItem {
 
 export interface CreateCommentTriageItemInput {
   readonly id: string;
+  readonly title?: string;
   readonly cutId?: string;
   readonly authorId: string;
   readonly severity: CommentSeverity;
@@ -84,8 +87,10 @@ export interface CreateCommentTriageItemInput {
 
 /** 새 댓글은 미분류·미해결로 시작한다. 심각도는 호출자가 정한 값만 받는다. */
 export function createCommentTriageItem(input: CreateCommentTriageItemInput): CommentTriageItem {
+  const title = input.title?.trim();
   return {
     id: input.id,
+    ...(title ? { title } : {}),
     ...(input.cutId !== undefined ? { cutId: input.cutId } : {}),
     authorId: input.authorId,
     severity: input.severity,
@@ -136,6 +141,7 @@ export function triageComment(
     ok: true,
     item: {
       id: item.id,
+      ...(item.title !== undefined ? { title: item.title } : {}),
       ...(item.cutId !== undefined ? { cutId: item.cutId } : {}),
       authorId: item.authorId,
       severity: item.severity,
@@ -221,7 +227,8 @@ export function verifyCommentResolution(
 
 /**
  * 검증을 되돌린다(검증자가 "아직 안 고쳐졌다"고 판단한 경우). 해결 표시와 검증을
- * 함께 지워 수락 상태의 열린 댓글로 돌아간다.
+ * 함께 지우고 트리아지 상태는 그대로 둔다(정상 흐름에서는 수락 상태의 열린
+ * 댓글이 된다).
  */
 export function rejectCommentVerification(item: CommentTriageItem): CommentTriageResult {
   if (!item.resolution && !item.verification) {
@@ -269,16 +276,23 @@ const STATUS_ORDER: Readonly<Record<CommentTriageStatus, number>> = {
 export function sortCommentTriageItems(
   items: readonly CommentTriageItem[],
 ): readonly CommentTriageItem[] {
-  return [...items].sort((a, b) => {
-    const bySeverity = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
-    if (bySeverity !== 0) return bySeverity;
-    const byStatus = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
-    if (byStatus !== 0) return byStatus;
-    const byClosed = Number(isCommentClosed(a)) - Number(isCommentClosed(b));
-    if (byClosed !== 0) return byClosed;
-    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
+  // 심각도·상태·닫힘 순위를 항목마다 한 번씩 하나의 숫자로 접어 둔다.
+  // 비교할 때마다 세 순위를 다시 조회하면 댓글이 많을 때 그 비용이 쌓인다.
+  // 자리 배치는 심각도(0~2) > 상태(0~3) > 닫힘(0~1) 순서를 그대로 지킨다.
+  return items
+    .map((item) => ({
+      item,
+      rank:
+        SEVERITY_ORDER[item.severity] * 8 +
+        STATUS_ORDER[item.status] * 2 +
+        (isCommentClosed(item) ? 1 : 0),
+    }))
+    .sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (a.item.createdAt !== b.item.createdAt) return a.item.createdAt < b.item.createdAt ? -1 : 1;
+      return a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0;
+    })
+    .map((entry) => entry.item);
 }
 
 export interface CommentTriageSummary {

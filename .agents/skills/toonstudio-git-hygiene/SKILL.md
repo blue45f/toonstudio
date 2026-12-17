@@ -34,7 +34,7 @@ pnpm harness:check
 ## 2. 한글 Conventional Commits 규약 (`commitlint.config.cjs`)
 
 - **형식**: `<type>(<scope>): <한글 요약>` (헤더 전체 **100자 이하**, 본문/푸터 줄 길이 100자 권장)
-- **허용 `type` 12종**: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`
+- **허용 `type` 11종**: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`
 - **언어 규칙**:
   - `subject`는 자연스러운 한글로 작성한다(`subject-korean` 훅 강제; `revert` 및 `automation`/`deps`/`generated`/`openwiki`/`release` 스코프만 예외).
   - `type`/`scope`, 코드 식별자, 파일명, API, 명령어, 오류 원문, 외부 표준 용어는 영문 원문을 유지한다.
@@ -50,7 +50,7 @@ ToonStudio는 레거시 부채가 늘어나지 않고 줄어들기만 하도록 
 
 ### ① 기능 중심 네이밍 위생 래칫 (`scripts/check-naming-hygiene.mjs`)
 - 기준선: `config/naming-hygiene-ratchet.json`
-- 차단 대상: 신규 파일·폴더·식별자·브러시 표시 이름의 작업 이력(`waveN`, `trackN`, `phaseN`, `sprintN`, `nextgen`, `YYYYMMDD`), 버전 표기(`v2~v9`·브러시 `V1~V9`), 경쟁사 상표명.
+- 차단 대상: 신규 파일·폴더·식별자·브러시 표시 이름의 작업 이력(`waveN`, `trackN`, `phaseN`, `sprintN`, `nextgen`, `YYYYMMDD`), 버전 표기(`v2~v9`, 새 경로는 `v0`·`v1`·`v10` 이상도 포함, 브러시 표시 이름 `V1~V9`), 경쟁사 상표명.
 - 대신 역할·동작·질감이 드러나는 기능 중심 이름을 쓴다(예: `tile-streaming-budget.ts`, `거친 4B 연필`).
 ```sh
 node scripts/check-naming-hygiene.mjs --staged   # pre-commit 자동 실행

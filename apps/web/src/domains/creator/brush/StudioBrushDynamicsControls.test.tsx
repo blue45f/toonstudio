@@ -413,6 +413,121 @@ describe("종이 결 무늬의 질감 진하기와 질감 섹션", () => {
     expect(grainNow()).toMatchObject({ amount: 0.3, scale: 5, texture: { depth: 0.5, soft: true } });
   });
 
+  it("요약 칩은 슬라이더와 같은 진하기로 켜짐을 정한다: amount 가 0 이어도 섹션 깊이가 있으면 켜짐이다", () => {
+    const chip = () => {
+      const summary = screen.getByText("종이 결 무늬").closest("summary");
+      if (!summary) throw new Error("요약 줄을 찾지 못했습니다.");
+      return within(summary);
+    };
+    // 예전 화면에서 amount 만 0 으로 내린 저장본: 발자국 경로는 섹션을 그대로 그리고 슬라이더도 50% 다.
+    const { onSettingsChange } = setup({ amount: 0, texture: { mode: "multiply", depth: 0.5, soft: true } });
+    expect(strengthSlider().value).toBe("0.5");
+    expect(chip().getByText("50%")).toBeTruthy();
+    expect(screen.getAllByText("50%")).toHaveLength(2);
+    expect(screen.queryByText("꺼짐")).toBeNull();
+    expect(onSettingsChange).not.toHaveBeenCalled();
+    cleanup();
+
+    // amount 만 남고 깊이가 0 인 저장본: 슬라이더가 0% 이고 그림에도 질감이 없으니 꺼짐이다.
+    setup({ amount: 0.4, texture: { mode: "subtract", depth: 0 } });
+    expect(chip().getByText("꺼짐")).toBeTruthy();
+    cleanup();
+
+    // 높이 계열의 깊이 0 은 질감이 없는 것이 아니라 색이 묻지 않는 것이라 꺼짐 대신 0% 를 보인다.
+    setup({ amount: 0.4, texture: { mode: "height", depth: 0 } });
+    expect(chip().getByText("0%")).toBeTruthy();
+    expect(screen.queryByText("꺼짐")).toBeNull();
+  });
+
+  it("종이 질감 브러시는 amount 가 0 이면 섹션 깊이가 남아 있어도 꺼짐·진하기 0 으로 보이고, 진하기가 아닌 조절로 켜지지 않는다", () => {
+    const chip = () => {
+      const summary = screen.getByText("종이 결 무늬").closest("summary");
+      if (!summary) throw new Error("요약 줄을 찾지 못했습니다.");
+      return within(summary);
+    };
+    // 화면에 있는 첫 번째 종이 질감의 소스를 얻는다.
+    const picked = setup({});
+    fireEvent.click(firstPaper());
+    const source = picked.grainNow().source;
+    if (!source) throw new Error("종이 질감 소스를 얻지 못했습니다.");
+    cleanup();
+
+    // 예전 화면에서 종이 질감을 고르고 부드러운 질감을 켠 뒤 amount 만 0 으로 내린 저장본: 렌더러는 그레인을 쓰지 않는다.
+    const { onSettingsChange, grainNow } = setup({ amount: 0, source, texture: { mode: "multiply", depth: 0.6, soft: true } });
+    expect(chip().getByText("꺼짐")).toBeTruthy();
+    expect(strengthSlider().value).toBe("0");
+    expect(strengthSlider().min).toBe("0");
+    expect(screen.queryByText("60%")).toBeNull();
+    expect(onSettingsChange).not.toHaveBeenCalled();
+
+    // 질감 뒤집기를 켜도 섹션에 숨어 있던 깊이로 켜지지 않는다.
+    fireEvent.click(screen.getByLabelText(TEXTURE["studio.brushGrainTexture.invert"]));
+    expect(grainNow()).toMatchObject({ amount: 0, texture: { mode: "multiply", depth: 0, soft: true, invert: true } });
+    expect(chip().getByText("꺼짐")).toBeTruthy();
+
+    // 진하기를 올리면 그 진하기로 켠다.
+    fireEvent.change(strengthSlider(), { target: { value: "0.3" } });
+    expect(grainNow()).toMatchObject({ amount: 0.3, texture: { mode: "multiply", depth: 0.3, soft: true, invert: true } });
+    expect(chip().getByText("30%")).toBeTruthy();
+  });
+
+  it("꺼진 종이 질감 브러시는 높이 계열 섹션이어도 체크박스로 켜지지 않고, 절차적 노이즈로 바꿔도 꺼진 채로 옮겨 간다", () => {
+    const chip = () => {
+      const summary = screen.getByText("종이 결 무늬").closest("summary");
+      if (!summary) throw new Error("요약 줄을 찾지 못했습니다.");
+      return within(summary);
+    };
+    const proceduralNoise = () => within(screen.getByRole("radiogroup", { name: "그레인 소스" })).getAllByRole("radio")[0];
+    const picked = setup({});
+    fireEvent.click(firstPaper());
+    const source = picked.grainNow().source;
+    if (!source) throw new Error("종이 질감 소스를 얻지 못했습니다.");
+    cleanup();
+
+    // 예전 화면에서 높이 레시피를 고른 뒤 amount 만 0 으로 내린 저장본: 어느 체크박스도 숨어 있던 깊이로 켜지 않는다.
+    const boxes = [
+      TEXTURE["studio.brushGrainTexture.invert"],
+      TEXTURE["studio.brushGrainTexture.soft"],
+      TEXTURE["studio.brushGrainTexture.invertForEraser"],
+    ];
+    for (const texture of [{ mode: "height", depth: 0.06 }, { mode: "linear-height", depth: 0.4 }] as const) {
+      for (const box of boxes) {
+        const { grainNow } = setup({ amount: 0, source, texture });
+        expect(chip().getByText("꺼짐")).toBeTruthy();
+        fireEvent.click(screen.getByLabelText(box));
+        expect(grainNow()).toMatchObject({ amount: 0, texture: { mode: texture.mode, depth: 0 } });
+        expect(chip().getByText("꺼짐")).toBeTruthy();
+        expect(strengthSlider().value).toBe("0");
+        cleanup();
+      }
+    }
+
+    // 절차적 노이즈로 바꿔도 꺼진 채다. 남길 수 있는 섹션은 깊이 0 으로 남는다.
+    const softPaper = setup({ amount: 0, source, texture: { mode: "multiply", depth: 0.5, soft: true } });
+    fireEvent.click(proceduralNoise());
+    expect(softPaper.grainNow()).toMatchObject({ amount: 0, texture: { mode: "multiply", depth: 0, soft: true } });
+    expect(softPaper.grainNow()).not.toHaveProperty("source");
+    expect(chip().getByText("꺼짐")).toBeTruthy();
+    expect(strengthSlider().value).toBe("0");
+    cleanup();
+
+    // 부드럽지 않은 높이 계열은 절차적 노이즈에서 깊이 0 이면 빈 획이라 섹션을 지운다.
+    const heightPaper = setup({ amount: 0, source, texture: { mode: "height", depth: 0.06 } });
+    fireEvent.click(proceduralNoise());
+    expect(heightPaper.grainNow()).toMatchObject({ amount: 0 });
+    expect(heightPaper.grainNow()).not.toHaveProperty("source");
+    expect(heightPaper.grainNow()).not.toHaveProperty("texture");
+    expect(chip().getByText("꺼짐")).toBeTruthy();
+    cleanup();
+
+    // 켜진 종이 질감 브러시는 진하기와 섹션을 그대로 둔 채 소스만 바뀐다.
+    const livePaper = setup({ amount: 0.4, source, texture: { mode: "height", depth: 0.4 } });
+    fireEvent.click(proceduralNoise());
+    expect(livePaper.grainNow()).toMatchObject({ amount: 0.4, texture: { mode: "height", depth: 0.4 } });
+    expect(livePaper.grainNow()).not.toHaveProperty("source");
+    expect(chip().getByText("40%")).toBeTruthy();
+  });
+
   it("질감 섹션 조절은 그레인 움직임 바로 뒤에 정해진 순서로 놓인다", () => {
     setup({});
     const grid = strengthSlider().closest("label")?.parentElement;

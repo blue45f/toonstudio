@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { httpStatus } from "@/platform/api";
 
 import {
+  clearStudioProjectGraphCache,
   readStudioProjectGraphCache,
   writeStudioProjectGraphCache,
 } from "./studio-project-graph-cache";
@@ -75,13 +76,15 @@ export function useStudioProjectGraph(
     const cached = readStudioProjectGraphCache({
       storage: storage(),
       alias: normalized,
-      allowExpired: true,
     });
     if (cached) {
       setProject(cached.record);
       setCachedAt(cached.cachedAt);
       setStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "cached");
     } else {
+      // 만료·부재 시 이전 표시를 남기지 않는다.
+      setProject(null);
+      setCachedAt(null);
       setStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "loading");
     }
     setError(null);
@@ -98,11 +101,24 @@ export function useStudioProjectGraph(
       setError(null);
     } catch (nextError) {
       if (generation.current !== currentGeneration) return;
-      const missing = httpStatus(nextError) === 404;
-      if (missing && !cached) {
+      const statusCode = httpStatus(nextError);
+      if (statusCode === 401 || statusCode === 403 || statusCode === 404) {
+        // 인증·권한 회수나 프로젝트 부재가 확인되면 캐시 스냅샷을 지우고
+        // 화면에서도 내린다. 일시적 오류(5xx·네트워크)는 만료 전 캐시를 유지한다.
+        clearStudioProjectGraphCache({
+          storage: storage(),
+          projectId: cached?.record.id ?? normalized,
+          workId: cached?.record.workId,
+        });
         setProject(null);
-        setStatus("local-only");
-        setError(null);
+        setCachedAt(null);
+        if (statusCode === 404) {
+          setStatus("local-only");
+          setError(null);
+        } else {
+          setStatus("error");
+          setError(readableError(locale));
+        }
         return;
       }
       setStatus(cached ? "cached" : "error");

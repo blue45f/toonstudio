@@ -7,6 +7,7 @@ import { PRIVATE_OBJECT_STORAGE_PORT, type PrivateObjectStoragePort } from "../.
 import { PrivateSignedReadUrlSchema } from "../../../platform/adapters/private-object-storage/private-object-storage.contract";
 import { PinnedReviewShareRepository } from "./pinned-share.repository";
 import { failShare, PinnedShareError } from "./pinned-share-storage";
+import { burnPinnedShareWatermark } from "./pinned-share-watermark";
 
 export const PINNED_SHARE_FETCH = Symbol("PINNED_SHARE_FETCH");
 @Injectable()
@@ -73,6 +74,18 @@ export class PinnedReviewShareService {
     if (intent === "download" && current.downloadBlocked) return failShare("forbidden");
     if (current.shareId !== original.shareId || canonicalJson(current.page) !== canonicalJson(original.page)
       || canonicalJson(current.object) !== canonicalJson(original.object) || current.expiresAt <= Date.now()) return failShare("unavailable");
+    if (current.watermark || current.downloadBlocked) {
+      // 워터마크·다운로드 차단 링크는 원본 바이트를 내지 않고 파생본만 낸다.
+      try {
+        const derivative = burnPinnedShareWatermark({
+          bytes, mediaType: current.page.mediaType,
+          width: current.page.width, height: current.page.height,
+        });
+        return { bytes: derivative, page: { ...current.page, mediaType: "image/png" as const } };
+      } catch {
+        return failShare("unavailable");
+      }
+    }
     return { bytes, page: current.page };
   }
 }

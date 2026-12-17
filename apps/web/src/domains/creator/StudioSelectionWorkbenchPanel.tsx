@@ -1,5 +1,6 @@
 import { EXACT_SELECTION_MAX_AXIS, EXACT_SELECTION_MAX_PIXELS } from "./selection/studio-selection-exact-mask";
 import { StudioSelectionBorderDrawControls } from "./selection/StudioSelectionBorderDrawControls";
+import { StudioSelectionInnerFlashControls } from "./selection/StudioSelectionInnerFlashControls";
 import {
   FolderOpen,
   Layers,
@@ -89,12 +90,12 @@ export interface StudioSelectionWorkbenchPanelProps {
     selection: PixelSelection | null,
     intent: StudioSelectionWorkbenchCommitIntent,
   ) => void;
-  /** 있으면 테두리 상자에서 같은 위치·두께로 선택 테두리를 그린다(drawColor 와 함께). */
+  /** 있으면 테두리 상자에서 선택 테두리를, 안쪽 플래시 상자에서 선택 안쪽 플래시를 현재 색으로 그린다(drawColor 와 함께). */
   readonly onDrawBorder?: StudioSelectionBorderDrawHandler;
   readonly drawColor?: string;
 }
 
-type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "smooth" | null;
+type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "inner-flash" | "smooth" | null;
 
 function browserStorage(explicit: StudioSelectionStorage | null | undefined): StudioSelectionStorage | null {
   if (explicit !== undefined) return explicit;
@@ -534,6 +535,18 @@ export function StudioSelectionWorkbenchPanel({
           />
         ) : null}
       </div>
+
+      {onDrawBorder && drawColor ? (
+        <StudioSelectionInnerFlashControls
+          selection={selection}
+          imageSource={imageSource}
+          color={drawColor}
+          disabled={busy || sourceJob !== null || !selectionReady || !imageSource}
+          onDraw={onDrawBorder}
+          onRunningChange={(running) => setSourceJob(running ? "inner-flash" : null)}
+          onStatus={setStatus}
+        />
+      ) : null}
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">

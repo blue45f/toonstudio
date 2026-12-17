@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { costumeRegionKey } from "../contracts/character-document/character-garment-look";
 
+import { isStudioAuthoredAttachment, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
 import {
   classifyMeshName,
   resolveCostumeMaterialBaseHex,
@@ -73,6 +74,10 @@ export function collectStudioVrmCostumeMeshes(vrm: VRM): StudioVrmCostumeMeshEnt
   vrm.scene.traverse((obj) => {
     if (!(obj as THREE.Mesh).isMesh) return;
     const mesh = obj as THREE.Mesh;
+    // 원본 의상 목록에는 아바타 자신의 메시만 넣는다. 본에 붙인 소품·옷장 의상(`prop:`·`wardrobe:` 아래)과
+    // 스튜디오가 덧씌운 외곽선 셸(이름 없는 장면 소품 그룹 아래의 `<소품 ID>:outline` 포함)은 원본 의상이 아니므로
+    // 목록·색 바꾸기·자동 숨김에서 뺀다.
+    if (isStudioAuthoredAttachment(mesh) || mesh.userData[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] === true) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const matNames = materials.map((m) => (m as THREE.Material | undefined)?.name)
       .filter(Boolean) as string[];

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-12-13",
-  "purpose": "Official-source registry for ongoing ToonStudio Studio independent design comparison using public release notes and official documentation only, in accordance with docs/engineering/independent-development.md. Proprietary source code, private assets, model weights, trademark materials, and UI resources are never copied or reused; ToonStudio features are independently specified and verified against creator needs and synthetic test cases, while any explicitly permitted open-source dependency is pinned with its real source, immutable version, SHA-256, and required notices.",
+  "purpose": "Official-source registry for ongoing ToonStudio Studio design comparison using public release notes and official documentation.",
   "priorities": {
     "P0": "Audit every release and convert material gaps into implementation-ready issues.",
     "P1": "Audit quarterly or when a major release lands.",
