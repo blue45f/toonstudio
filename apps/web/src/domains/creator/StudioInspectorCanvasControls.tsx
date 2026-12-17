@@ -12,7 +12,7 @@ import { BG_PRESETS, CANVAS_W, type BgPreset } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
 import { MAGIC_RESIZE_DEFAULT_STRATEGY, type MagicResizePreset, type MagicResizeStrategy } from "./workspace/magic-resize";
-import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
+import { STUDIO_GUTTER_SEMANTIC_PRESETS, STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./workspace/StudioPaperSurfacePicker";
@@ -431,6 +431,21 @@ export function StudioInspectorCanvasControls({
               <span className="w-5 text-right text-xs tabular-nums text-fg-3">{panelGutter}</span>
             </span>
           </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={localizeText(t, "컷 간격 의미 프리셋", "studio.canvas.panelGutterPresets")}>
+            {STUDIO_GUTTER_SEMANTIC_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={panelGutterDisabledReason !== null}
+                aria-pressed={panelGutter === preset.gutter}
+                title={preset.hintKo}
+                onClick={() => onPanelGutterChange(preset.gutter)}
+                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                {preset.labelKo} {preset.gutter}
+              </button>
+            ))}
+          </div>
           {panelGutterDisabledReason && (
             <p
               id={panelGutterReasonId}
