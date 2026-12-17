@@ -11,7 +11,8 @@
  * 새로고침해도 다시 켤 때 같은 구간을 쓴다. 가져오기 확인에는 버려지는
  * 댓글·해결·검증 표시 수와 기본값으로 되돌리는 설정 블록을 함께 보여
  * 주고, 내보낸 파일이 가져오기 한도인 2MB를 넘으면 다시 가져올 수
- * 없다고 경고한다.
+ * 없다고 경고한다. 내보내기가 시작되면 그 사실을 안내하고, 조용한 시간
+ * 시작·종료가 같다는 오류는 두 시간 입력의 설명으로 연결한다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -65,6 +66,8 @@ type PendingAction =
 interface Notice {
   readonly kind: "success" | "error";
   readonly text: string;
+  /** 조용한 시간 입력 오류면 입력칸 설명으로 연결한다. */
+  readonly fieldError?: boolean;
 }
 
 function parseTimeInputValue(value: string): number | null {
@@ -179,7 +182,13 @@ export function QualityToolsSettings({
               "The exported file is over 2MB, so it cannot be imported back. Trim the comments and export again.",
             ),
           }
-        : null,
+        : {
+            kind: "success",
+            text: bt(
+              "상태 파일을 내려받기 시작했어요.",
+              "Started downloading the state file.",
+            ),
+          },
     );
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -308,6 +317,7 @@ export function QualityToolsSettings({
     if (next.startMinuteOfDay === next.endMinuteOfDay) {
       setNotice({
         kind: "error",
+        fieldError: true,
         text: bt(
           "시작과 종료가 같으면 조용한 시간이 적용되지 않아요. 다른 시간을 골라 주세요.",
           "Quiet hours do not apply when start and end are the same. Pick a different time.",
@@ -381,6 +391,8 @@ export function QualityToolsSettings({
             id="quality-quiet-hours-start"
             type="time"
             className={TIME_INPUT_CLASS}
+            aria-invalid={notice?.fieldError ? true : undefined}
+            aria-describedby={notice?.fieldError ? "quality-tools-notice" : undefined}
             value={formatMinuteOfDay(shownQuietHours.startMinuteOfDay)}
             onChange={(event) => changeQuietHours("startMinuteOfDay", event.target.value)}
           />
@@ -396,6 +408,8 @@ export function QualityToolsSettings({
             id="quality-quiet-hours-end"
             type="time"
             className={TIME_INPUT_CLASS}
+            aria-invalid={notice?.fieldError ? true : undefined}
+            aria-describedby={notice?.fieldError ? "quality-tools-notice" : undefined}
             value={formatMinuteOfDay(shownQuietHours.endMinuteOfDay)}
             onChange={(event) => changeQuietHours("endMinuteOfDay", event.target.value)}
           />
@@ -551,6 +565,7 @@ export function QualityToolsSettings({
       ) : null}
       {notice ? (
         <p
+          id="quality-tools-notice"
           role={notice.kind === "success" ? "status" : "alert"}
           className="mt-2 text-xs text-fg-2 [word-break:keep-all]"
         >

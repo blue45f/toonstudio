@@ -52,7 +52,7 @@ function button(name: RegExp): HTMLButtonElement {
 }
 
 function registerComment(title: string) {
-  fireEvent.change(screen.getByRole("textbox", { name: /제목/ }), { target: { value: title } });
+  fireEvent.change(screen.getByLabelText("제목 (선택)"), { target: { value: title } });
   fireEvent.click(button(/댓글 등록/));
 }
 
@@ -118,12 +118,12 @@ describe("CommentTriageWorkspace", () => {
     // 다른 역할(검수자)로 바꾸면 이유가 사라지고 검증이 열린다.
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
     expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(false);
-    expect(screen.queryByText(/같은 역할로는 검증할 수 없어요/)).toBeNull();
+    expect(screen.queryByText(/역할로 해결 표시했어요\. 같은 역할로는 검증할 수 없어요/)).toBeNull();
 
     // 해결한 역할로 되돌리면 다시 막힌다.
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "creator" } });
     expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(true);
-    expect(screen.getByText(/같은 역할로는 검증할 수 없어요/)).toBeTruthy();
+    expect(screen.getByText(/역할로 해결 표시했어요\. 같은 역할로는 검증할 수 없어요/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
     fireEvent.click(button(/"말풍선 위치" 댓글 검증$/));
@@ -337,7 +337,7 @@ describe("CommentTriageWorkspace", () => {
     const { rerender } = render(<Harness externalReplacementSignal={0} />);
     registerComment("말풍선 위치");
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
-    const titleInput = screen.getByLabelText(/제목/) as HTMLInputElement;
+    const titleInput = screen.getByLabelText("제목 (선택)") as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: "입력 중인 제목" } });
 
     fireEvent.click(button(/"말풍선 위치" 댓글 삭제$/));
@@ -360,6 +360,23 @@ describe("CommentTriageWorkspace", () => {
     expect(screen.queryByRole("button", { name: /삭제 확인/ })).toBeNull();
     expect(titleInput.value).toBe("입력 중인 제목");
     expect(document.activeElement).toBe(titleInput);
+  });
+});
+
+describe("CommentTriageWorkspace 제목 입력 Enter", () => {
+  it("Enter로 등록하고 한글 조합 중 Enter로는 등록하지 않는다", () => {
+    render(<Harness />);
+    const titleInput = screen.getByLabelText("제목 (선택)") as HTMLInputElement;
+
+    fireEvent.change(titleInput, { target: { value: "조합 중인 제목" } });
+    fireEvent.keyDown(titleInput, { key: "Enter", isComposing: true });
+    expect(screen.queryByText("조합 중인 제목")).toBeNull();
+    expect(titleInput.value).toBe("조합 중인 제목");
+
+    fireEvent.keyDown(titleInput, { key: "Enter" });
+    expect(screen.getByText("조합 중인 제목")).toBeTruthy();
+    expect(titleInput.value).toBe("");
+    expect(screen.getByRole("status").textContent).toContain("댓글을 등록했어요.");
   });
 });
 

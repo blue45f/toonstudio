@@ -7,7 +7,8 @@
  * 검증 역할을 보여 주고, 해결한 역할과 같은 역할로는 검증을 막아 이유를 적는다.
  * 다른 탭 교체·충돌 신호가 오면 삭제 확인만 닫고 입력·역할은 그대로 둔다.
  * 제목 입력마다 행 전체가 다시 그려지지 않게 행을 memo로 분리하고, 행 콜백은
- * 최신 상태를 ref로 읽어 참조를 고정한다.
+ * 최신 상태를 ref로 읽어 참조를 고정한다. 제목 입력에서 Enter를 눌러도
+ * 등록되며, 한글 조합 중 Enter는 글자 확정이라 등록하지 않는다.
  */
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -706,6 +707,12 @@ export function CommentTriageWorkspace({
             value={title}
             placeholder={bt("예: 말풍선 위치", "e.g. Balloon position")}
             onChange={(event) => setTitle(event.target.value)}
+            onKeyDown={(event) => {
+              // 한글 조합 중 Enter는 글자 확정이라 등록하지 않는다.
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              addComment();
+            }}
           />
         </label>
         <button

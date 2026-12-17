@@ -14,7 +14,9 @@
  * 변경을 덮지 않고 충돌만 알린다. 교체와 충돌 모두 확인 무효화 신호를
  * 올려, 다른 탭 값을 보지 못한 채 열어 둔 삭제·가져오기·초기화 확인을
  * 닫는다. 댓글 작업 공간은 다시 마운트하지 않아 입력·역할이 남는다.
- * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다.
+ * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다. 같은 설정으로 가는
+ * 이동 링크는 도구마다 이름이 다르고, 앵커 대상은 이름 있는 그룹이라 포커스가
+ * 옮겨간 뒤 어디인지 읽힌다.
  *
  * 현재 ToonStudio는 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이다.
  */
@@ -74,8 +76,8 @@ const QUALITY_TOOLS: readonly QualityTool[] = [
   { id: "dialogue-suggestion", titleKo: "대사·지문 제안 모드", titleEn: "Dialogue suggestions", ...PREPARING_STATUS, detailKo: "화면이 연결되면 원문을 보존한 채 제안 채택·거절·부분 채택 이력을 남길 예정이에요.", detailEn: "Once connected, suggestions will keep the original text and a decision history." },
   { id: "asset-manifest-gate", titleKo: "자산 매니페스트 검증 게이트", titleEn: "Asset manifest gate", ...PREPARING_STATUS, detailKo: "화면이 연결되면 해시·크기·형식·권리 상태를 검사하고 권리 미검증 자산은 정책대로 막을 예정이에요.", detailEn: "Once connected, it will check hash, size, format and rights status before shipping." },
   { id: "work-style-sheet", titleKo: "스타일 시트·용어집·말투 카드", titleEn: "Style sheet and glossary", ...PREPARING_STATUS, detailKo: "화면이 연결되면 표준 표기와 금지 표기, 캐릭터 말투, 작품 메타데이터 단일 원본을 관리할 예정이에요.", detailEn: "Once connected, it will manage standard terms, voice cards and one metadata source." },
-  { id: "soft-lock-presence", titleKo: "소프트 락과 프레즌스", titleEn: "Soft lock and presence", statusKo: "설정만 저장돼요 · 실제 표시 연결 예정", statusEn: "Settings are saved only · display not connected yet", detailKo: "기본은 꺼져 있어요. 아래 설정에서 켜고 끌 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 편집 중 표시와 충돌 경고는 아직 화면에 나오지 않아요.", detailEn: "Off by default. The toggles below only save the setting on this device; editing presence and conflict warnings do not appear yet.", anchorId: "quality-tools-settings", anchorLabelKo: "설정으로 이동", anchorLabelEn: "Go to settings" },
-  { id: "notification-policy", titleKo: "알림 등급과 조용한 시간", titleEn: "Notification policy", statusKo: "설정만 저장돼요 · 실제 발송 연결 예정", statusEn: "Settings are saved only · delivery not connected yet", detailKo: "아래 설정에서 조용한 시간대를 정할 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 알림 발송에는 아직 쓰이지 않아요.", detailEn: "You can set quiet hours below, but for now the setting is only saved on this device. It does not affect notification delivery yet.", anchorId: "quality-tools-settings", anchorLabelKo: "설정으로 이동", anchorLabelEn: "Go to settings" },
+  { id: "soft-lock-presence", titleKo: "소프트 락과 프레즌스", titleEn: "Soft lock and presence", statusKo: "설정만 저장돼요 · 실제 표시 연결 예정", statusEn: "Settings are saved only · display not connected yet", detailKo: "기본은 꺼져 있어요. 아래 설정에서 켜고 끌 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 편집 중 표시와 충돌 경고는 아직 화면에 나오지 않아요.", detailEn: "Off by default. The toggles below only save the setting on this device; editing presence and conflict warnings do not appear yet.", anchorId: "quality-tools-settings", anchorLabelKo: "소프트 락 설정으로 이동", anchorLabelEn: "Go to soft lock settings" },
+  { id: "notification-policy", titleKo: "알림 등급과 조용한 시간", titleEn: "Notification policy", statusKo: "설정만 저장돼요 · 실제 발송 연결 예정", statusEn: "Settings are saved only · delivery not connected yet", detailKo: "아래 설정에서 조용한 시간대를 정할 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 알림 발송에는 아직 쓰이지 않아요.", detailEn: "You can set quiet hours below, but for now the setting is only saved on this device. It does not affect notification delivery yet.", anchorId: "quality-tools-settings", anchorLabelKo: "알림 설정으로 이동", anchorLabelEn: "Go to notification settings" },
   { id: "cut-alt-text", titleKo: "컷 대체텍스트와 대사 스크립트", titleEn: "Alt text and dialogue script", statusKo: "지금 쓸 수 있어요 · 아래 컷 대체텍스트", statusEn: "Available now · cut alt text below", detailKo: "아래에서 컷별 대체텍스트 완성도와 누락 컷을 확인하고, 대사 스크립트를 텍스트 파일로 내려받을 수 있어요.", detailEn: "Below, you can check alt-text coverage and missing cuts, and download the dialogue script as a text file.", anchorId: "quality-cut-alt-text", anchorLabelKo: "컷 대체텍스트로 이동", anchorLabelEn: "Go to cut alt text" },
   { id: "review-rubric", titleKo: "검수 루브릭과 자기 점검", titleEn: "Review rubric", ...PREPARING_STATUS, detailKo: "화면이 연결되면 작가 자기 점검과 검수자 평가를 분리해 통과를 판정할 예정이에요.", detailEn: "Once connected, self-checks will stay separate from reviewer scores." },
   { id: "export-manifest", titleKo: "내보내기 매니페스트와 복원 드라이런", titleEn: "Export manifest and restore dry run", ...PREPARING_STATUS, detailKo: "화면이 연결되면 체크섬으로 파일 무결성을 확인하고 복원 계획을 먼저 세울 예정이에요.", detailEn: "Once connected, it will verify checksums and plan a restore before restoring." },
@@ -294,7 +296,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         </summary>
         <ul className="grid gap-2 px-2 pb-2 sm:grid-cols-2">{preparingTools.map(renderTool)}</ul>
       </details>
-      <div id="quality-comment-triage" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-comment-triage" role="group" aria-label={bt("댓글 트리아지", "Comment triage")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {/* 신호로 삭제 확인만 닫는다. 다시 마운트하지 않아 입력·역할이 남는다. */}
         <CommentTriageWorkspace
           state={state}
@@ -302,10 +304,10 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           externalReplacementSignal={confirmationInvalidationCount}
         />
       </div>
-      <div id="quality-cut-alt-text" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-cut-alt-text" role="group" aria-label={bt("컷 대체텍스트와 대사 스크립트", "Alt text and dialogue script")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <CutAltTextWorkspace />
       </div>
-      <div id="quality-tools-settings" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-tools-settings" role="group" aria-label={bt("알림과 편집 표시 설정", "Notification and presence settings")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <QualityToolsSettings
           state={state}
           onStateChange={handleStateChange}

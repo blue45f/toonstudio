@@ -106,7 +106,7 @@ describe("ProductionQualityGapsPanel", () => {
 
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(regionId ?? "")?.hidden).toBe(false);
-    expect(screen.getByText(/같은 역할로는 검증할 수 없어요/)).toBeTruthy();
+    expect(screen.getByText(/해결 표시와 검증을 분리해요\. 같은 역할로는 검증할 수 없어요/)).toBeTruthy();
     expect(screen.getByText(/역할은 직접 고르는 값이에요/)).toBeTruthy();
   });
 
@@ -196,7 +196,7 @@ describe("ProductionQualityGapsPanel", () => {
     expect(document.getElementById("quality-cut-alt-text")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /소프트 락과 프레즌스/ }));
-    expect(screen.getByRole("link", { name: "설정으로 이동" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "소프트 락 설정으로 이동" }).getAttribute("href")).toBe(
       "#quality-tools-settings",
     );
     expect(document.getElementById("quality-tools-settings")).toBeTruthy();
