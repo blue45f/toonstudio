@@ -37,9 +37,17 @@ function policyFor(method: string, rawPathname: string): { group: string; limit:
     // 깨진 인코딩은 원문 소문자로 분류한다.
   }
   const segments = pathname.split("/").filter(Boolean);
-  const healthIndex = segments.indexOf("health");
+  // 상태 확인은 정확한 경로만 제외한다. health가 마지막 조각이라는 이유만으로
+  // 제외하면 /api/health/live·ready가 일반 읽기 한도에 걸리고, 반대로
+  // /community/posts/health 같은 일반 경로가 제외될 수 있다.
+  const joined = segments.join("/");
   if (
-    (healthIndex >= 0 && healthIndex === segments.length - 1)
+    joined === "api/health"
+    || joined === "api/health/live"
+    || joined === "api/health/ready"
+    || joined === "health"
+    || joined === "health/live"
+    || joined === "health/ready"
     || pathname.endsWith("/events/stream")
   ) {
     return null;
