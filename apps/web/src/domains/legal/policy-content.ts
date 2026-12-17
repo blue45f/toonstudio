@@ -60,8 +60,8 @@ export type PolicyBlock =
   | { kind: "paragraph"; text: string }
   | { kind: "list"; ordered: boolean; items: string[] };
 
-// "제1조 (목적)" / "부칙"처럼 조항 번호(+선택적 괄호 제목)만 있는 줄을 헤딩으로 본다.
-const ARTICLE_HEADING = /^(제\d+조|부칙)(\s*\([^)]*\))?$/;
+// "제1조 (목적)" / "제2조의2 (…)" / "부칙"처럼 조항 번호(+선택적 괄호 제목)만 있는 줄을 헤딩으로 본다.
+const ARTICLE_HEADING = /^(제\d+조(?:의\d+)?|부칙)(\s*\([^)]*\))?$/;
 const MD_HEADING = /^#{1,6}\s+(.*)$/;
 const UL_ITEM = /^[-*]\s+(.*)$/;
 const OL_ITEM = /^\d+[.)]\s+(.*)$/;
