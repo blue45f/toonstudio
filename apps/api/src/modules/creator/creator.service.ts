@@ -15,10 +15,6 @@ import {
 import {
   CREATOR_ASSET_LEGACY_FULL_MAX_PAGE_SIZE,
 } from "@toonstudio/contracts/creator-asset-contract";
-import {
-  parseCreatorCommunityContentGroup,
-  parseCreatorCommunityProvenance,
-} from "@toonstudio/contracts/creator-community-publication-contract";
 import { rateLimit } from "@toonstudio/contracts/rate-limit";
 import { StudioLinked3dPassAssetFenceError } from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { StudioRealtimeRevocationService } from "../../platform/adapters/studio-realtime-revocation/studio-realtime-revocation.client";
@@ -58,7 +54,6 @@ import {
   listSharedAssetCatalog,
   listWorkRevisions,
   listWorks,
-  parseCreatorSort,
   parseSeriesSort,
   moderateSharedAsset,
   publishAsset,
@@ -137,6 +132,7 @@ import {
   UpdateCreatorSharedDocumentSchema,
 } from "./creator.dto";
 import { StudioWorkAssetService } from "./studio-work-asset.service";
+import { buildCreatorWorkListOptions } from "./works-list-query";
 
 import type { CreatorCollaborationRole } from "./creator-collaboration.policy";
 import type {
@@ -340,20 +336,7 @@ export class CreatorService {
 
   async listWorks(q: CreatorWorkListQueryDto, viewerId?: string) {
     if (q.bookmarked && !viewerId) throw new ForbiddenException("북마크 목록은 로그인 후 볼 수 있어요.");
-    const works = await listWorks({
-      titleId: q.titleId ?? undefined,
-      userId: q.userId ?? undefined,
-      sort: parseCreatorSort(q.sort),
-      tag: q.tag ?? undefined,
-      seriesId: q.seriesId ?? undefined,
-      challengeId: q.challengeId ?? undefined,
-      contentType: parseCreatorCommunityContentGroup(q.contentType),
-      portfolio: Boolean(q.portfolio),
-      provenance: parseCreatorCommunityProvenance(q.provenance) ?? undefined,
-      bookmarkedBy: q.bookmarked ? viewerId : undefined,
-      limit: q.limit ?? undefined,
-      viewerId: viewerId ?? undefined,
-    });
+    const works = await listWorks(buildCreatorWorkListOptions(q, viewerId));
     const ownerWorkspace = Boolean(q.userId && viewerId && q.userId === viewerId);
     return ownerWorkspace ? works : works.map(projectCreatorWorkSummaryMedia);
   }

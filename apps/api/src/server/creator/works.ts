@@ -18,8 +18,6 @@ import {
 } from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import {
   readCreatorCommunityMetadata,
-  type CreatorCommunityContentGroup,
-  type CreatorCommunityProvenance,
 } from "@toonstudio/contracts/creator-community-publication-contract";
 import {
   capabilityUnavailableException,
@@ -85,9 +83,9 @@ import {
   type CreatorWorkDetail,
   type CreatorWorkInput,
   type CreatorWorkMutationResult,
-  type CreatorWorkSort,
   type CreatorWorkSummary,
 } from "../../modules/creator/works-contract";
+import { resolveCreatorWorkListLimit, type CreatorWorkListOptions } from "../../modules/creator/works-list-query";
 import type { SQL } from "drizzle-orm";
 
 export { creatorWorkSnapshotSelection } from "../../modules/creator/creator-work-snapshot-selection";
@@ -103,24 +101,7 @@ export async function assertCreatorWorkLinked3dPassAssetsInTransaction(
   assertStudioLinked3dPassAssetRows({ workId, requirements, rows });
 }
 // ── 목록 ─────────────────────────────────────────────────────────────
-export async function listWorks(opts: {
-  titleId?: string;
-  userId?: string;
-  sort?: CreatorWorkSort;
-  tag?: string;
-  viewerId?: string;
-  includeHidden?: boolean;
-  // 커뮤니티 확장 필터 — 시리즈 회차 / 챌린지 참여작 / 팔로잉 피드(팔로우한 창작자의 작품)
-  seriesId?: string;
-  challengeId?: string;
-  followedBy?: string;
-  contentType?: CreatorCommunityContentGroup;
-  portfolio?: boolean;
-  provenance?: CreatorCommunityProvenance;
-  bookmarkedBy?: string;
-  /** 목록 상한. 없으면 기본 상한을 적용해 전체 작품을 한 번에 싣지 않는다. */
-  limit?: number;
-} = {}): Promise<CreatorWorkSummary[]> {
+export async function listWorks(opts: CreatorWorkListOptions = {}): Promise<CreatorWorkSummary[]> {
   return withDatabaseCapability("creator.works.read", async () => {
     const ready = await ensureCreatorCommunitySchemaForCapability("creator.works.read");
     if (!ready && (opts.seriesId || opts.challengeId || opts.followedBy)) {
@@ -284,11 +265,7 @@ export async function listWorks(opts: {
           : sort === "views"
             ? [desc(creatorWorks.views), desc(creatorWorks.createdAt), desc(creatorWorks.id)]
             : [desc(creatorWorks.createdAt), desc(creatorWorks.id)];
-    // 시리즈 회차 목록은 회차가 잘리면 안 되므로 발견 목록보다 넉넉히 잡는다.
-    const limit = Number.isFinite(opts.limit)
-      ? Math.max(1, Math.min(1000, Math.floor(opts.limit as number)))
-      : opts.seriesId ? 1000 : 200;
-    const rows = await q.orderBy(...orderBy).limit(limit);
+    const rows = await q.orderBy(...orderBy).limit(resolveCreatorWorkListLimit(opts));
 
     // 뷰어가 좋아요한 작품 집합
     const ids = rows.map((r) => r.id);
