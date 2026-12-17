@@ -63,8 +63,8 @@ const COPY = {
   sub: defineBilingualText(
     "StudioVectorLinePanel",
     "sub",
-    "구간을 고르고 굵게, 가늘게, 테이퍼, 곡선 집기, 교차점 정리를 눌러 보세요. 모든 편집은 되돌릴 수 있어요.",
-    "Pick a range, then widen, narrow, taper, pinch, or trim overhangs. Every edit is undoable.",
+    "연습용 데모 선이에요. 원고 선에는 적용되지 않아요. 구간을 고르고 굵게, 가늘게, 테이퍼, 곡선 집기, 교차점 정리를 눌러 보세요.",
+    "This is a practice demo line; it does not change your manuscript. Pick a range, then widen, narrow, taper, pinch, or trim overhangs.",
   ),
   demoAria: defineBilingualText(
     "StudioVectorLinePanel",
@@ -260,6 +260,7 @@ export function StudioVectorLinePanel(): ReactElement {
   const [rangePreset, setRangePreset] = useState<RangePresetId>("middle");
   const [lastCommand, setLastCommand] = useState<string | null>(null);
   const rangeRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const panelRef = useRef<HTMLElement | null>(null);
 
   const range = useMemo(
     () => presetRange(line.points.length, rangePreset),
@@ -335,6 +336,8 @@ export function StudioVectorLinePanel(): ReactElement {
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent): void => {
       if (!(event.metaKey || event.ctrlKey)) return;
+      // 데모 패널 안에 포커스가 있을 때만 가로챈다. 원고 되돌리기를 빼앗지 않는다.
+      if (!panelRef.current?.contains(document.activeElement)) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) {
         event.preventDefault();
@@ -358,6 +361,7 @@ export function StudioVectorLinePanel(): ReactElement {
 
   return (
     <section
+      ref={panelRef}
       aria-label={t(COPY.panelLabel)}
       className="w-full max-w-[420px] rounded-3xl border p-5 sm:p-6"
       style={{
@@ -462,7 +466,7 @@ export function StudioVectorLinePanel(): ReactElement {
               onClick={() => setRangePreset(option.id)}
               onKeyDown={(e) => handleRangeKeyDown(index, e)}
               aria-pressed={active}
-              className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
               style={
                 active
                   ? {
@@ -609,7 +613,7 @@ export function StudioVectorLinePanel(): ReactElement {
             type="button"
             onClick={handleUndo}
             disabled={history.past.length === 0}
-            className="rounded-xl px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-h-11 rounded-xl px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               background: "var(--color-raised)",
               color: "var(--color-fg-2)",
@@ -622,7 +626,7 @@ export function StudioVectorLinePanel(): ReactElement {
             type="button"
             onClick={handleRedo}
             disabled={history.future.length === 0}
-            className="rounded-xl px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-h-11 rounded-xl px-3 py-1.5 text-xs font-semibold transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               background: "var(--color-raised)",
               color: "var(--color-fg-2)",

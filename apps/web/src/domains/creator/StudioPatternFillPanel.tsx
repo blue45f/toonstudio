@@ -185,7 +185,7 @@ function SeamlessTileSection({
   return (
     <div className="space-y-2 border-t border-line/40 pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">심리스 타일</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">심리스 타일 (미리보기)</p>
         <button
           type="button"
           aria-pressed={seamlessOn}
@@ -239,7 +239,7 @@ function SeamlessTileSection({
             : r3c07StatusText("studio.panelStatus.r3c07.patternFill.seamUnavailable", "이음새 점수를 계산할 수 없어요.")
           : analysis.after == null
             ? `이음새 점수 ${formatSeamScore(analysis.before)} — 변환하면 반복 경계가 부드러워져요.`
-            : `이음새 점수 ${formatSeamScore(analysis.before)} → ${formatSeamScore(analysis.after)}`}
+            : `이음새 점수 ${formatSeamScore(analysis.before)} → ${formatSeamScore(analysis.after)} · 미리보기 전용이라 원고 패턴에는 적용되지 않아요.`}
       </p>
     </div>
   );
