@@ -338,23 +338,15 @@ export class StudioVirtualSpaceBookingService {
       throw new ConflictException("이미 처리된 예약이에요.");
     }
 
-    const bookings = await this.repository.listBookings(scope.storageKey);
-    const conflict = bookings.some(
-      (booking) =>
-        booking.status === "confirmed" &&
-        booking.spaceId === input.spaceId &&
-        overlaps(booking, input),
-    );
-    if (conflict) {
-      throw new ConflictException("선택한 시간대에 이미 예약이 있어요.");
-    }
-
-    await this.repository.insertBooking({
+    const inserted = await this.repository.insertBookingIfNoConflict({
       ...input,
       scopeKey: scope.storageKey,
       status: "confirmed",
       createdByUserId: authorId,
     });
+    if (!inserted) {
+      throw new ConflictException("선택한 시간대에 이미 예약이 있어요.");
+    }
     return this.snapshot(scope);
   }
 
@@ -396,7 +388,7 @@ export class StudioVirtualSpaceBookingService {
       .filter((entry) => entry.spaceId === spaceId)
       .find((entry) => !confirmed.some((booking) => overlaps(booking, entry)));
     if (!candidate) return;
-    await this.repository.insertBooking({
+    const promoted = await this.repository.insertBookingIfNoConflict({
       id: candidate.id,
       scopeKey,
       spaceId: candidate.spaceId,
@@ -410,7 +402,7 @@ export class StudioVirtualSpaceBookingService {
       status: "confirmed",
       createdByUserId: candidate.createdByUserId,
     });
-    await this.repository.deleteWaitlistEntry(candidate.id);
+    if (promoted) await this.repository.deleteWaitlistEntry(candidate.id);
   }
 
   async joinWaitlist(
