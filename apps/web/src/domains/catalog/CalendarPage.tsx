@@ -613,6 +613,8 @@ export function CalendarPage() {
                     role="tab"
                     id={`${dayTabsId}-tab-${index}`}
                     aria-selected={on}
+                    aria-current={isToday ? "date" : undefined}
+                    aria-label={isToday ? bt(`오늘 ${day}요일`, `Today, ${day}`) : undefined}
                     aria-controls={`${dayTabsId}-panel`}
                     tabIndex={on ? 0 : -1}
                     onKeyDown={(event) => onDayKey(event, index)}
