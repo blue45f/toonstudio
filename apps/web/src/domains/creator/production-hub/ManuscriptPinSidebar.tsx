@@ -5,6 +5,8 @@
  * CSS는 manuscript-pin-feedback.css를 공유한다.
  */
 
+import { useState } from "react";
+
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   hasManuscriptPinDrawing,
@@ -17,6 +19,9 @@ import {
   formatManuscriptPinTime,
   manuscriptPinStatusLabel,
 } from "./manuscript-pin-feedback-text";
+
+/** 한 번에 그리는 핀 수. 검수가 길어지면 핀이 수백 개까지 쌓인다. */
+const PAGE_SIZE = 50;
 
 /** 빈 목록 일러스트 — 기존 AI 생성 에셋(`/images/empty-*.webp`) 재활용. 장식용. */
 const PIN_EMPTY_LIST_ART_SRC = "/images/empty-generic.webp";
@@ -64,6 +69,14 @@ export function ManuscriptPinSidebar({
   copiedSummary = false,
 }: ManuscriptPinSidebarProps) {
   const bt = useBilingual("ManuscriptPinFeedback");
+  // 필터가 바뀌면 상한을 처음으로 되돌린다. 선택된 핀은 상한 밖이어도
+  // 보이도록 그 위치까지 자동으로 넓힌다(캔버스·단축키 순회로 선택될 수 있다).
+  const [limitState, setLimitState] = useState<{ readonly filter: ManuscriptPinFilter; readonly limit: number }>(
+    { filter, limit: PAGE_SIZE },
+  );
+  const limit = limitState.filter === filter ? limitState.limit : PAGE_SIZE;
+  const selectedIndex = selectedId ? pins.findIndex((pin) => pin.id === selectedId) : -1;
+  const shown = pins.slice(0, Math.max(limit, selectedIndex + 1));
   return (
     <aside className="manuscript-pin-sidebar" aria-label={bt("핀 목록", "Pin list")}>
       <div className="manuscript-pin-sidebar-head">
@@ -137,7 +150,7 @@ export function ManuscriptPinSidebar({
       </div>
       {pins.length > 0 ? (
         <ul className="manuscript-pin-list">
-          {pins.map((pin) => (
+          {shown.map((pin) => (
             <li key={pin.id}>
               <button
                 type="button"
@@ -179,6 +192,17 @@ export function ManuscriptPinSidebar({
               </button>
             </li>
           ))}
+          {pins.length > shown.length ? (
+            <li>
+              <button
+                type="button"
+                className="manuscript-pin-filter w-full"
+                onClick={() => setLimitState({ filter, limit: shown.length + PAGE_SIZE })}
+              >
+                {bt(`핀 더 보기 (${shown.length}/${pins.length})`, `Show more pins (${shown.length}/${pins.length})`)}
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : (
         <div className="manuscript-pin-empty-list">

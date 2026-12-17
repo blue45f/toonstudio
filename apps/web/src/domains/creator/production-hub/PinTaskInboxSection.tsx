@@ -12,6 +12,8 @@
  * - 핀 할 일이 없으면 섹션 자체를 그리지 않는다(빈 껍데기 금지).
  *   로딩·에러는 호스트가 명시적으로 요청했을 때만 그린다.
  */
+import { useMemo, useState } from "react";
+
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -22,13 +24,16 @@ import {
   summarizePinTasks,
 } from "./pin-task-sync-model";
 
+// 항목마다 만들면 생성 비용이 그대로 렌더 비용이 된다(800개 실측 약 310ms).
+const DUE_FORMAT = new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric" });
+
+/** 한 번에 그리는 미해결 핀 수. 인계 분류 목록과 같은 20개 단위로 늘린다. */
+const PAGE_SIZE = 20;
+
 function formatDue(due: string): string | null {
   const timestamp = Date.parse(due);
   if (!Number.isFinite(timestamp)) return null;
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-  }).format(new Date(timestamp));
+  return DUE_FORMAT.format(new Date(timestamp));
 }
 
 export interface PinTaskInboxSectionProps {
@@ -49,8 +54,14 @@ export function PinTaskInboxSection({
   onOpenTask,
 }: PinTaskInboxSectionProps) {
   const bt = useBilingual("PinTaskInboxSection");
-  const summary = summarizePinTasks(tasks);
-  const open = collectOpenPinTasks(tasks);
+  // 요약·목록 모두 정렬(localeCompare 포함)을 거친다. 작업 2,000개에서 정렬 한 번이
+  // 약 8ms라, 부모가 다시 그릴 때마다 반복하지 않도록 tasks 기준으로 묶어 둔다.
+  const { summary, open } = useMemo(
+    () => ({ summary: summarizePinTasks(tasks), open: collectOpenPinTasks(tasks) }),
+    [tasks],
+  );
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const shown = open.slice(0, visibleCount);
 
   if (loading) {
     return (
@@ -107,7 +118,7 @@ export function PinTaskInboxSection({
 
       {open.length > 0 ? (
         <ul className="mt-3 space-y-2">
-          {open.map((task) => {
+          {shown.map((task) => {
             const dueLabel = formatDue(task.due);
             const urgent = task.priority === "urgent";
             const body = (
@@ -154,6 +165,16 @@ export function PinTaskInboxSection({
             );
           })}
         </ul>
+      ) : null}
+
+      {open.length > shown.length ? (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+          className={buttonClass({ variant: "outline", className: "mt-3 min-h-11 w-full" })}
+        >
+          {bt(`핀 더 보기 (${shown.length}/${open.length})`, `Show more pins (${shown.length}/${open.length})`)}
+        </button>
       ) : null}
 
       {summary.groups.length > 1 ? (
