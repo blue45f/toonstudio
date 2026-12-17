@@ -3,7 +3,7 @@
   "tipping.button.totalReceived": "{amount} tipped so far",
   "tipping.dialog.amountLabel": "Tip amount",
   "tipping.dialog.anonymous": "Anonymous tipper",
-  "tipping.dialog.checkoutDisabled": "Tipping is currently unavailable.",
+  "tipping.dialog.checkoutDisabled": "Tipping isn't open yet. No payment is taken during the beta, and we'll announce when tipping opens.",
   "tipping.dialog.close": "Close",
   "tipping.dialog.customAmountLabel": "Custom amount ({min}–{max})",
   "tipping.dialog.customAmountPlaceholder": "Enter amount in KRW",

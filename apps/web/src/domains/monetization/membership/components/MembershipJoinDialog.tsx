@@ -123,7 +123,7 @@ export function MembershipJoinDialog({
             <div className="mt-6 flex flex-col items-center gap-3 py-4 text-center">
               <CheckCircle2 className="h-12 w-12 text-good" aria-hidden />
               <p className="text-base font-semibold text-fg">{t("membership.join.successTitle")}</p>
-              <p className="text-sm text-fg-3">{t("membership.join.successBody", { name: tier.name })}</p>
+              <p className="text-sm text-fg-3">{t("membership.join.successBody", { name: creatorName })}</p>
               <button
                 type="button"
                 onClick={onClose}
