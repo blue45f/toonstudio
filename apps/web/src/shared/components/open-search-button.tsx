@@ -11,7 +11,7 @@ export function OpenSearchButton({
 }) {
   const openCommandPalette = useUi((s) => s.openCommandPalette);
   return (
-    <button type="button" className={className} aria-label={accessibleLabel} onClick={openCommandPalette}>
+    <button type="button" className={className} aria-label={accessibleLabel} aria-keyshortcuts="Control+K Meta+K" onClick={openCommandPalette}>
       {children}
     </button>
   );

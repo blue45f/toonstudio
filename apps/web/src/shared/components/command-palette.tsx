@@ -368,7 +368,7 @@ export function CommandPalette({
     const entries: PaletteShortcutEntry[] = [
       ...PALETTE_COMMANDS.filter((cmd) => Boolean(cmd.shortcut?.length)).map((cmd): PaletteShortcutEntry => ({
         kind: "command",
-        kindLabel: "명령",
+        kindLabel: bi("명령", "Command"),
         id: cmd.id,
         title: cmd.title,
         subtitle: cmd.subtitle,
@@ -379,7 +379,7 @@ export function CommandPalette({
       })),
       ...PALETTE_STUDIO_TOOLS.filter((tool) => tool.shortcutKey.trim().length > 0).map((tool): PaletteShortcutEntry => ({
         kind: "studio-tool",
-        kindLabel: "스튜디오",
+        kindLabel: bi("스튜디오", "Studio"),
         id: tool.id,
         title: tool.name,
         subtitle: tool.tip,
@@ -390,7 +390,7 @@ export function CommandPalette({
       })),
       ...pages.filter((page) => Boolean(page.shortcut?.length)).map((page): PaletteShortcutEntry => ({
         kind: "page",
-        kindLabel: "페이지",
+        kindLabel: bi("페이지", "Page"),
         id: page.id,
         title: page.title,
         subtitle: page.subtitle,
