@@ -115,11 +115,11 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
   },
   {
     name: "@huggingface/transformers",
-    version: "4.3.0",
+    version: "4.3.2",
     license: "Apache-2.0",
     url: "https://github.com/huggingface/transformers.js#readme",
     surface: "web",
-    role: { ko: "리서치 데스크 한글 질의의 기기 안 번역(Transformers.js)", en: "On-device translation of the research desk's Korean queries (Transformers.js)" },
+    role: { ko: "리서치 데스크 한글 질의 번역과 모션 웹툰 오디오 자막 전사(Whisper base)의 기기 안 실행(Transformers.js)", en: "On-device Korean query translation for the research desk and motion-webtoon audio caption transcription with Whisper base (Transformers.js)" },
   },
   {
     name: "@mediapipe/tasks-vision",

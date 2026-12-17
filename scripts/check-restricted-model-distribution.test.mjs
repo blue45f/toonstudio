@@ -78,3 +78,18 @@ test("기본 저장소 스캔은 비상업 차단 모델 0건으로 종료 코�
   const code = await main([]);
   assert.equal(code, 0);
 });
+
+test("Whisper base q8 인코더·병합 디코더는 학습 출처 검토 항목이라 보고만 하고 배포를 막지 않는다", () => {
+  const whisper = REVIEWED_MODEL_FINDINGS.filter((finding) => finding.model.startsWith("Whisper base q8 "));
+  assert.deepEqual(
+    whisper.map((finding) => [finding.byteLength, finding.disposition, finding.status]),
+    [
+      [23_201_314, "review", "apache-model-card-training-provenance-review"],
+      [53_693_315, "review", "apache-model-card-training-provenance-review"],
+    ],
+  );
+  for (const finding of whisper) {
+    assert.match(finding.sha256, /^[0-9a-f]{64}$/u);
+    assert.equal(finding.source, "https://huggingface.co/onnx-community/whisper-base/tree/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c");
+  }
+});

@@ -163,6 +163,8 @@ export function StudioAiToolPopoverBody({
   } = toolBelt.stableHandlers;
 
   const assistToolAnchorRef = useRef<HTMLDivElement>(null);
+  // LoRA 패널의 키 없는 안내가 캐릭터 일관성으로 보낼 때 키보드 포커스를 옮길 그 패널의 제목.
+  const characterHeadingRef = useRef<HTMLHeadingElement>(null);
   const openGenerated3dImporter = useCallback(() => {
     setBg3dOpen(true);
   }, [setBg3dOpen]);
@@ -569,12 +571,20 @@ export function StudioAiToolPopoverBody({
                         onGenerateAiCharacter();
                       }}
                       onCancel={onCancelAiCharacter}
+                      headingRef={characterHeadingRef}
                     />
                     <StudioAiLoraTrainingPanel
                       selectedImageSrc={selected?.type === "image" ? selected.src : null}
                       onInsertImage={(dataUrl, width, height) => {
                         addRenderedImage(dataUrl, width, height);
                       }}
+                      // fal 키가 없을 때의 안내: 바로 위 캐릭터 일관성 자리로 스크롤하고 포커스도 그 제목으로 옮기거나
+                      // (LoRA 패널에 남지 않게), 시나리오 AI 코믹 디렉터('화풍' 참조)를 연다. 마스터 편집 중에는 시나리오 단추를 숨긴다.
+                      onShowCharacterConsistency={() => {
+                        assistToolAnchorRef.current?.scrollIntoView({ block: "nearest" });
+                        characterHeadingRef.current?.focus({ preventScroll: true });
+                      }}
+                      onOpenScenario={masterEditMode ? undefined : () => { setScenarioOpen(true); setMenu(null); }}
                     />
                     </>
                   ) : null}

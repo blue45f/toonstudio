@@ -5,6 +5,7 @@ import { EMPTY_AI_CONFIGURATION, EMPTY_AI_CONNECTION } from "@/shared/ai/user-ai
 
 import {
   appendStageDirectionToCut,
+  ASSIST_PRODUCTION_TEMPLATE_MODEL,
   buildDeterministicActingSfxReport,
   buildDeterministicColorScriptReport,
   buildDeterministicContinuityForeshadowReport,
@@ -17,6 +18,8 @@ import {
   runAssistMultiCharacterWardrobeUniformDirector,
   runAssistScrollEyePathDoctor,
   runAssistWeatherTimeProgressionContinuityDirector,
+  WARDROBE_TEMPLATE_SUMMARY_COPY,
+  WEATHER_TEMPLATE_SUMMARY_COPY,
 } from "./ai-webtoon-production-assist";
 
 const { assistParseMock } = vi.hoisted(() => ({
@@ -374,5 +377,42 @@ describe("ai-webtoon-production-assist (신규 4대 웹툰 AI 보조 엔진 검�
     const fallback = buildDeterministicWeatherTimeProgressionReport({ genre: "액션스릴러" });
     expect(fallback.source).toBe("deterministic-fallback");
     expect(fallback.cutWeatherLocks.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("기본 템플릿 폴백은 모델 이름을 내세우지 않고, 연속성 점수를 지어내지 않으며 요약을 확인할 거리로 쓴다", () => {
+    const input = { genre: "미스터리", protagonistName: "서진", partnerName: "하윤" };
+    const fallbacks = [
+      buildDeterministicScrollEyePathReport(input),
+      buildDeterministicColorScriptReport(input),
+      buildDeterministicContinuityForeshadowReport(input),
+      buildDeterministicActingSfxReport(input),
+      buildDeterministicMultiCharacterWardrobeReport(input),
+      buildDeterministicWeatherTimeProgressionReport(input),
+    ];
+    for (const view of fallbacks) {
+      expect(view.source).toBe("deterministic-fallback");
+      expect(view.model).toBe(ASSIST_PRODUCTION_TEMPLATE_MODEL);
+    }
+
+    const continuity = buildDeterministicContinuityForeshadowReport(input);
+    expect(continuity.continuityHealthScore).toBeNull();
+    expect(continuity.executiveSummaryKo).toMatch(/^서진와\(과\) 하윤의 캐릭터 토큰\(.+\)이 전 컷 프롬프트에 들어가는지, .+확인해 보세요\.$/u);
+    expect(continuity.executiveSummaryKo).not.toMatch(/일관되게 유지돼요/u);
+
+    const acting = buildDeterministicActingSfxReport(input);
+    expect(acting.genvasConsistencySummaryKo).toMatch(/컷마다 확인해 보세요\.$/u);
+    expect(acting.genvasConsistencySummaryKo).not.toMatch(/완료/u);
+
+    // 제복/문장·날씨 템플릿도 고정 점수(97·96)를 지어내지 않고, 요약은 보장 대신 확인할 거리(사전 키 표의 ko 문구)다.
+    const wardrobe = buildDeterministicMultiCharacterWardrobeReport(input);
+    expect(wardrobe.wardrobeComplianceScore).toBeNull();
+    expect(wardrobe.factionUniformSummaryKo).toBe(WARDROBE_TEMPLATE_SUMMARY_COPY[1]);
+    const weather = buildDeterministicWeatherTimeProgressionReport(input);
+    expect(weather.weatherContinuityScore).toBeNull();
+    expect(weather.atmosphericArcSummaryKo).toBe(WEATHER_TEMPLATE_SUMMARY_COPY[1]);
+    for (const summary of [wardrobe.factionUniformSummaryKo, weather.atmosphericArcSummaryKo]) {
+      expect(summary).toMatch(/^아래 .+ 예시 템플릿이에요\. .+확인해 보세요\.$/u);
+      expect(summary).not.toMatch(/원천 차단|고정해요|락\]/u);
+    }
   });
 });

@@ -142,6 +142,36 @@ describe("초보자 1초 장르 스타터 · 모바일 안전영역 시뮬레이
     expect(createdDoc?.height).toBe(8000);
   });
 
+  it("빠른 채우기로 넘기면 사용자가 적은 한 줄이 제목이 되고, 프리셋 카드를 누르면 예시 제목을 쓴다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/new"]}>
+        <StudioProjectCreatePage />
+      </MemoryRouter>,
+    );
+
+    // 빠른 채우기는 <details>가 아니라 aria-expanded 단추로 펼친다.
+    fireEvent.click(screen.getByTestId("studio-smart-autofill-summary"));
+    await screen.findByTestId("smart-form-autofill-card");
+    fireEvent.change(screen.getByTestId("smart-form-required-input-workPrompt"), {
+      target: { value: "  일상   고양이 4컷툰 인스타그램  " },
+    });
+    fireEvent.click(screen.getByTestId("smart-form-autofill-btn"));
+    fireEvent.click(screen.getByTestId("smart-form-apply-host-btn"));
+
+    expect(screen.getByTestId("studio-quick-preset-daily-cuttoon").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-smart-autofill-applied").textContent).toContain("2단계 프로젝트 이름 칸");
+    goCreateStep(2);
+    const titleInput = screen.getByRole("textbox", { name: /프로젝트 이름|Project name/u }) as HTMLInputElement;
+    expect(titleInput.value).toBe("일상 고양이 4컷툰 인스타그램");
+
+    goCreateStep(1);
+    fireEvent.click(screen.getByTestId("studio-quick-preset-romance-scroll"));
+    goCreateStep(2);
+    expect(
+      (screen.getByRole("textbox", { name: /프로젝트 이름|Project name/u }) as HTMLInputElement).value,
+    ).toBe("설레는 첫 만남 1화");
+  });
+
   it("프로젝트 생성 화면(/studio/new)에서 모바일 안전영역 시뮬레이터와 1초 프리셋을 함께 검증한다", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio/new"]}>

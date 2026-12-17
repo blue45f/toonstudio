@@ -38,8 +38,8 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
         `25 MiB per file (a code constant). Everything else, such as requests and bandwidth: ${NO_RECORD_EN}.`,
       ),
       "on-exceed": t(
-        "25 MiB를 넘는 파일은 배포 전 검사가 막고, 검토된 대형 자산 6개만 압축 사본→R2 순으로 내려줍니다. 둘 다 안 되고 별도 원본도 없으면 Core API를 깨우지 않고 503으로 답합니다.",
-        "Files over 25 MiB are stopped by a pre-deploy check; only six reviewed large assets are served, from a compressed copy first and then R2. If both fail and no separate origin is set, it answers 503 without waking the Core API.",
+        "25 MiB를 넘는 파일은 배포 전 검사가 막고, 검토된 대형 자산 7개만 압축 사본→R2 순으로 내려줍니다. 둘 다 안 되고 별도 원본도 없으면 Core API를 깨우지 않고 503으로 답합니다.",
+        "Files over 25 MiB are stopped by a pre-deploy check; only seven reviewed large assets are served, from a compressed copy first and then R2. If both fail and no separate origin is set, it answers 503 without waking the Core API.",
       ),
       kind: INFRA,
     },
@@ -654,12 +654,12 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     name: "ONNX Runtime Web",
     cells: {
       use: t(
-        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)·클릭 물체 선택·말풍선 글자 읽기·자동 명암 AI 입체(깊이 추정)를 사용자 컴퓨터에서 돌립니다. 이미지를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다(말풍선 글자 번역만 읽은 글자를 서버 무료 텍스트 AI로 보냅니다).",
-        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos, background removal for general subjects, click-to-select objects, balloon text reading and AI depth for auto shading (depth estimation). Images are not sent to a server and no AI tokens are used (only balloon text translation sends the recognized text to the free server text AI).",
+        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)·클릭 물체 선택·말풍선 글자 읽기·자동 명암 AI 입체(깊이 추정)와 모션 웹툰 오디오 자막 전사(Whisper base)를 사용자 컴퓨터에서 돌립니다. 이미지·오디오를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다(말풍선 글자 번역만 읽은 글자를 서버 무료 텍스트 AI로 보냅니다).",
+        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos, background removal for general subjects, click-to-select objects, balloon text reading and AI depth for auto shading (depth estimation), plus motion webtoon audio caption transcription (Whisper base). Images and audio are not sent to a server and no AI tokens are used (only balloon text translation sends the recognized text to the free server text AI).",
       ),
       limit: t(
-        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 11개 합계 176,890,703 B(채색 79,269,994 B 포함, 코드 기록)와 말풍선 글자 인식 사전 71,345 B, 런타임 WASM 29,520,971 B(onnxruntime-web 1.31.1 설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
-        "No server AI cost (the device computes). On first use it downloads eleven model files totalling 176,890,703 B (79,269,994 B for colorizing, recorded in code), the 71,345 B balloon text recognizer dictionary and 29,520,971 B of runtime WASM (onnxruntime-web 1.31.1, measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
+        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 11개 합계 165,812,665 B(Whisper 디코더 53,693,315 B 포함)와 말풍선 글자 인식 사전 71,345 B, 런타임 WASM 29,520,971 B(onnxruntime-web 1.31.1 설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
+        "No server AI cost (the device computes). On first use it downloads eleven model files totalling 165,812,665 B (including the 53,693,315 B Whisper decoder), the 71,345 B balloon text recognizer dictionary and 29,520,971 B of runtime WASM (onnxruntime-web 1.31.1, measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
       ),
       "on-exceed": t(
         "WebGPU를 못 쓰면 느린 WASM 경로로 넘어가고(실패한 경로는 다시 쓰지 않음), 모델 해시가 등록값과 다르면 거부합니다. 추론이 끝났을 때 문서가 바뀌었으면 결과를 버립니다.",

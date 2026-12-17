@@ -1,9 +1,9 @@
 /**
  * StudioWebtoonMasterPipelineCard.tsx
  *
- * 웹툰 작가 그림체 학습 데이터셋/모델(Artist Style DNA) 진단 + 캐릭터 말투 아키타입 기반
- * 티키타카 대사·효과음(SFX) 교차 추천 + 4막 스토리라인 클리프행어·스크롤 유지율 진단 +
- * 컷별 구도 와이어프레임 프리뷰 및 글로벌 K-콘텐츠 연재 지표를 통합 제공하는 UI 카드 컴포넌트.
+ * 학습 데이터셋 점검 예시(고른 샷 구성으로 만든 예시 점수·캡션) + 캐릭터 말투 아키타입 기반 티키타카 대사·효과음(SFX)
+ * 교차 추천 + 4막 스토리라인 클리프행어·스크롤 유지율 진단 + 컷별 구도 와이어프레임 프리뷰·글로벌 K-콘텐츠 연재 지표를
+ * 묶는 UI 카드. 권리 인증 배지는 두지 않고, 원고 권리는 작가가 직접 확인한다는 안내만 보인다(REA 12).
  */
 import {
   Award,
@@ -13,7 +13,6 @@ import {
   Globe,
   Layers,
   MessageSquareQuote,
-  ShieldCheck,
   Compass,
   Wand2,
 } from "lucide-react";
@@ -56,11 +55,14 @@ import type { StoryboardArtistStyleBinding } from "./studio-ai-storyboard-direct
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
 import {
   analyzeArtistDatasetSamples,
+  ARTIST_DATASET_COACHING_TIP_COPY,
+  artistStyleLabelCopy,
   type ArtistTrainingSampleShotType,
 } from "./studio-artist-style-dna";
 import {
   buildGlobalKWebtoonExportBundle,
   GENVAS_POSE_PRESETS,
+  PRO_PRODUCTION_GUIDE_COPY,
   runWebtoonStoryboardMasterPipeline,
   type CharacterRelationshipDynamicId,
   type GenvasPosePresetId,
@@ -69,11 +71,15 @@ import { StudioAiWebtoonEcosystemWorkbenchPanel } from "./StudioAiWebtoonEcosyst
 import { StudioAiWebtoonPlatformSuitePanel } from "./StudioAiWebtoonPlatformSuitePanel";
 import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
 import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
+import { StudioStoryboardBorderGripStrip } from "./StudioStoryboardBorderGripStrip";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-lora-style-i18n";
 
 const VOICE_ARCHETYPE_OPTIONS: readonly {
   readonly id: CharacterVoiceArchetype;
@@ -126,6 +132,7 @@ export function StudioWebtoonMasterPipelineCard({
   activeArtistStyle,
   onApplyScript, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioWebtoonMasterPipelineCardProps): ReactElement {
+  const t = useT();
   const [voiceArchetype, setVoiceArchetype] = useState<CharacterVoiceArchetype>("cold-strategist");
   const [relationshipDynamic, setRelationshipDynamic] =
     useState<CharacterRelationshipDynamicId>("fated-rivals");
@@ -169,7 +176,7 @@ export function StudioWebtoonMasterPipelineCard({
   const datasetReport = useMemo(
     () =>
       analyzeArtistDatasetSamples(datasetSamples, {
-        artistLabel: activeArtistStyle?.artistLabel ?? "작가 커스텀 화풍 모델",
+        artistLabel: activeArtistStyle?.artistLabel ?? "작가 커스텀 화풍",
         triggerWord: activeArtistStyle?.triggerWord ?? "custom_artist_style",
       }),
     [datasetSamples, activeArtistStyle],
@@ -281,6 +288,8 @@ export function StudioWebtoonMasterPipelineCard({
     enrichedCuts,
     creatorEcosystemReport,
   } = masterOutput;
+  const guideLabelCopy = artistStyleLabelCopy(masterOutput.resolvedArtistStyle);
+  const coachingTipCopy = ARTIST_DATASET_COACHING_TIP_COPY[datasetReport.coachingTipIds[0] ?? "checklistDone"];
 
   return (
     <section
@@ -382,7 +391,7 @@ export function StudioWebtoonMasterPipelineCard({
           </span>
         </summary>
         <div className="mt-2 flex flex-col gap-1.5 text-xs text-fg-2">
-          <p className="font-semibold text-fg">{creatorEcosystemReport.proProductionGuide}</p>
+          <p className="font-semibold text-fg">{t(PRO_PRODUCTION_GUIDE_COPY[0], { ...creatorEcosystemReport.proProductionGuideValues, label: guideLabelCopy ? t(...guideLabelCopy) : creatorEcosystemReport.proProductionGuideValues.label }, PRO_PRODUCTION_GUIDE_COPY[1])}</p>
           <ul className="flex list-disc flex-col gap-0.5 pl-4 text-fg-3">
             {cliffhangerDiagnostic.plotDoctorNotes.map((note, idx) => (
               <li key={idx}>{note}</li>
@@ -496,7 +505,7 @@ export function StudioWebtoonMasterPipelineCard({
         </div>
       </details>
 
-      {/* 라이언로켓 젠버스(Genvas) 포즈·캐릭터 고정 & 리얼드로우(RealDraw) 4레이어 PD 분해 */}
+      {/* 라이언로켓 젠버스(Genvas) 포즈 프리셋·캐릭터 토큰 & 리얼드로우(RealDraw) 4레이어 PD 분해 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
         className="rounded-lg border border-line bg-card p-2 text-xs"
@@ -504,17 +513,16 @@ export function StudioWebtoonMasterPipelineCard({
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
             <Camera size={12} className="text-accent" aria-hidden="true" />
-            젠버스 포즈·캐릭터 고정 ({genvasCharacterPoseLock.posePreset.label}) & 리얼드로우 4레이어 PD 분해
+            {t("studio.loraStyle.master.poseSummary", { pose: genvasCharacterPoseLock.posePreset.label }, "젠버스 포즈·캐릭터 토큰 ({pose}) & 리얼드로우 4레이어 PD 분해")}
           </span>
         </summary>
         <div className="mt-2 flex flex-col gap-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-1 rounded bg-raised px-2 py-1">
-            <span className="inline-flex items-center gap-1 font-bold text-good">
-              <ShieldCheck size={12} aria-hidden="true" />
-              {genvasCharacterPoseLock.copyrightProvenanceBadge.labelKo}
+            <span className="text-fg-2 [word-break:keep-all]">
+              {t("studio.loraStyle.master.rightsNote", "학습·참조에 쓰는 원고의 권리는 작가가 직접 확인해 주세요. ToonStudio가 권리를 인증하지는 않아요.")}
             </span>
             <span className="font-mono text-xs text-fg-3">
-              고정 시드: {genvasCharacterPoseLock.characterIdentityToken}
+              {t("studio.loraStyle.master.characterToken", { token: genvasCharacterPoseLock.characterIdentityToken }, "캐릭터 토큰: {token}")}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="젠버스 웹툰 포즈 프리셋 선택">
@@ -553,7 +561,7 @@ export function StudioWebtoonMasterPipelineCard({
         </div>
       </details>
 
-      {/* 작가 학습 데이터셋 큐레이션 & 화풍 DNA 자동 추론 시뮬레이터 + 글로벌 K-웹툰 플랫폼 규격 */}
+      {/* 학습 데이터셋 점검 예시(고른 샷 구성으로 만든 예시 점수·캡션) + 글로벌 K-웹툰 플랫폼 규격 */}
       <details
         name={`${storyGenre}-master-pipeline-disclosure`}
         className="rounded-lg border border-line bg-card p-2 text-xs"
@@ -561,8 +569,7 @@ export function StudioWebtoonMasterPipelineCard({
         <summary className="cursor-pointer font-bold text-fg-2">
           <span className="inline-flex items-center gap-1">
             <Database size={12} className="text-accent" aria-hidden="true" />
-            작가 학습 데이터셋 준비도 ({datasetReport.readinessScore}점 · 샷 다양성{" "}
-            {Math.round(datasetReport.shotCoverage.diversityRatio * 100)}%) & 글로벌 플랫폼 규격
+            {t("studio.loraStyle.master.datasetSummary", { score: datasetReport.readinessScore, diversity: Math.round(datasetReport.shotCoverage.diversityRatio * 100) }, "학습 데이터셋 점검 예시 ({score}점 · 샷 다양성 {diversity}%) & 글로벌 플랫폼 규격")}
           </span>
         </summary>
         <div className="mt-2 flex flex-col gap-1.5 text-xs">
@@ -597,10 +604,13 @@ export function StudioWebtoonMasterPipelineCard({
               );
             })}
           </div>
+          <p className="text-fg-3">
+            {t("studio.loraStyle.master.datasetExample", "이 점검의 점수와 캡션은 고른 샷 구성으로 만든 예시예요. 실제 원고를 분석한 결과가 아니며, 실제 학습은 fal.ai 키를 등록한 뒤 LoRA 학습 패널에서 내 원고로 해요.")}
+          </p>
           <p data-testid="dataset-dna-auto-caption" className="font-mono text-xs text-fg-2">
             자동 학습 캡션 예시: {datasetReport.autoCaptions[0]?.caption}
           </p>
-          <p className="text-fg-3">{datasetReport.coachingTips[0]}</p>
+          <p className="text-fg-3" data-testid="dataset-coaching-tip">{t(coachingTipCopy[0], { count: datasetReport.sampleCount }, coachingTipCopy[1])}</p>
           <div className="border-t border-line pt-1.5">
             <span className="inline-flex items-center gap-1 font-bold text-fg-2">
               <Globe size={11} className="text-accent" aria-hidden="true" /> 글로벌 연재 플랫폼 출고 규격:
@@ -680,21 +690,7 @@ export function StudioWebtoonMasterPipelineCard({
           카메라: {activeAiAssist.cutDirectingNotes[0]?.poseAndCameraNote ?? "50mm 표준 렌즈"} · 현지화:{" "}
           {activeAiAssist.globalLocalizationNotes[0] ?? "번역 팽창률 여유 확보"}
         </p>
-        <div
-          data-testid="storyboard-border-grip-consistency-strip"
-          className="grid grid-cols-1 gap-1 border-t border-line pt-1.5 text-xs sm:grid-cols-2"
-        >
-          <div className="rounded bg-raised px-2 py-1 text-fg-2">
-            <strong className="text-accent">컷 테두리·여백(Gutter) 연속성 ({borderGutterLock.overallTensionCurveScore}점):</strong>{" "}
-            컷#2 {borderGutterLock.panelBorderSpecs[1]?.frameStyle} ({borderGutterLock.panelBorderSpecs[1]?.diagonalTiltDeg}°) · 여백{" "}
-            {borderGutterLock.panelBorderSpecs[1]?.gutterHeightPx}px ({borderGutterLock.panelBorderSpecs[1]?.gutterGradientFromHex}→
-            {borderGutterLock.panelBorderSpecs[1]?.gutterGradientToHex})
-          </div>
-          <div className="rounded bg-raised px-2 py-1 text-fg-2">
-            <strong className="text-accent">손가락 관절·파지법 고정 ({handPropGripLock.anatomyConsistencyScore}점):</strong>{" "}
-            {handPropGripLock.characterName} ({handPropGripLock.dominantHand}) · {handPropGripLock.propNameKo} ({handPropGripLock.cutGripDirectives[0]?.gripArchetype})
-          </div>
-        </div>
+        <StudioStoryboardBorderGripStrip borderGutterLock={borderGutterLock} handPropGripLock={handPropGripLock} />
         <div
           data-testid="wave57-59-domain-consistency-bar"
           className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs"

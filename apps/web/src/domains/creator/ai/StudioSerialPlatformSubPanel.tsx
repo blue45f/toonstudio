@@ -3,8 +3,11 @@
  *
  * https://www.ggumtoon.com/ 의 작가·작품 등록, 연재 방식(자유 40% / 정기 60% / 주2회 80%),
  * 3:1 배너 크롭, 이중 지갑(꿈·크레딧), 10일 출석체크, 기다리면 무료, 카카오 바이럴 공유(최대 15꿈),
- * 웹소설/웹툰 뷰어(3종 테마·3단계 폰트·실시간 한→영 번역·교차 배너), 수익 정산(3.3% 원천징수·14개 은행) 및
+ * 웹소설/웹툰 뷰어(3종 테마·3단계 폰트·영문 칸·교차 배너), 수익 정산(3.3% 원천징수·14개 은행) 및
  * 16대 어드민 모듈을 시뮬레이션·검증하는 서브 패널.
+ *
+ * 모든 값은 로컬 예시 계산이다. 결제·정산·번역 서버를 부르지 않는다. 뷰어의 영문 칸은 작가가 적은 `text_en`만
+ * 보여 주고 번역하지 않는다(REA 17회차에 `[EN] 원문` 가짜 번역과 `/api/translate-episode` 표기를 걷어냈다).
  */
 import {
   Award,
@@ -36,7 +39,7 @@ import {
   SERIAL_STUDIO_WEB_COIN_PLANS,
   resolveSerialStudioEpisodeAccess,
   shouldTriggerSerialStudioAutoLike,
-  translateSerialStudioEpisodeTextBoxes,
+  normalizeSerialStudioEpisodeEnglishText,
   validateSerialStudioSettlementRegistration,
   type SerialStudioNovelFontSizeKey,
   type SerialStudioNovelViewerThemeId,
@@ -55,12 +58,16 @@ import {
   type SerialStudioWeekday,
 } from "./serial-studio-suite";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-serial-suite-i18n";
 
 const SIMULATED_BASE_MS = 1_793_000_000_000;
 const SIMULATED_NEXT_FREE_ISO = new Date(SIMULATED_BASE_MS + 125 * 60_000).toISOString();
 
 export function StudioSerialPlatformSubPanel(): ReactElement {
+  const t = useT();
   // 1. 작가 핸들 & 작품 등록 상태
   const [authorName, setAuthorName] = useState("연재작가01");
   const [workTitle, setWorkTitle] = useState("레벨업 연애");
@@ -82,11 +89,11 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
   ]);
   const [waitFreeClaimable, setWaitFreeClaimable] = useState<boolean>(false);
 
-  // 3. 뷰어 테마 · 폰트 크기 · 실시간 한→영 번역
+  // 3. 뷰어 테마 · 폰트 크기 · 영문 칸(번역하지 않음)
   const [viewerTheme, setViewerTheme] = useState<SerialStudioNovelViewerThemeId>("dark");
   const [viewerFontSizeKey, setViewerFontSizeKey] =
     useState<SerialStudioNovelFontSizeKey>("md");
-  const [isTranslatedEn, setIsTranslatedEn] = useState<boolean>(false);
+  const [showEnglish, setShowEnglish] = useState<boolean>(false);
 
   // 4. 정산 계산기 상태
   const [paidCoinsRead, setPaidCoinsRead] = useState<number>(1500);
@@ -219,9 +226,9 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
     [paidCoinsRead, freeCoinsRead],
   );
 
-  const translatedBoxes = useMemo(
+  const viewerBoxes = useMemo(
     () =>
-      translateSerialStudioEpisodeTextBoxes([
+      normalizeSerialStudioEpisodeEnglishText([
         {
           id: "tb-1",
           y: 25,
@@ -555,21 +562,24 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
           </div>
         </div>
 
-        {/* 4. 웹소설/웹툰 뷰어 (다크·라이트·세피아, 14/17/20px, 한→영 번역, 원작 교차 배너) */}
+        {/* 4. 웹소설/웹툰 뷰어 (다크·라이트·세피아, 14/17/20px, 영문 칸, 원작 교차 배너) */}
         <div className="space-y-2 rounded-lg border border-line bg-card p-2.5">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 font-bold text-fg">
               <BookOpen size={12} className="text-accent" aria-hidden="true" />
-              뷰어 (다크, 라이트, 세피아 · 14/17/20px · 실시간 번역)
+              뷰어 (다크, 라이트, 세피아 · 14/17/20px · 영문 칸)
             </span>
             <button
               type="button"
               data-testid="ggumtoon-viewer-translate-btn"
-              onClick={() => setIsTranslatedEn((v) => !v)}
+              aria-pressed={showEnglish}
+              onClick={() => setShowEnglish((v) => !v)}
               className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
             >
               <Globe size={10} aria-hidden="true" />
-              {isTranslatedEn ? "원문(KO) 보기" : "AI 영문 번역 (/api/translate-episode)"}
+              {showEnglish
+                ? t("studio.serialSuite.viewer.originalToggle", "원문 보기")
+                : t("studio.serialSuite.viewer.englishToggle", "영문 칸 보기 (번역하지 않아요)")}
             </button>
           </div>
 
@@ -621,9 +631,9 @@ export function StudioSerialPlatformSubPanel(): ReactElement {
             }}
             className="rounded-lg border border-line p-2.5 leading-relaxed"
           >
-            {isTranslatedEn
-              ? translatedBoxes[0]?.text_en
-              : translatedBoxes[0]?.text}
+            {showEnglish
+              ? viewerBoxes[0]?.text_en || t("studio.serialSuite.viewer.englishEmpty", "영문 원고가 아직 없어요.")
+              : viewerBoxes[0]?.text}
           </div>
 
           <div className="flex items-center justify-between rounded bg-raised px-2 py-1 text-xs">

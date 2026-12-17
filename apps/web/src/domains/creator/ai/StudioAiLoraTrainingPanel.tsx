@@ -10,13 +10,13 @@
  * 3. 학습이 끝나면 산출 LoRA 파일이 그 캐릭터에 연결된 것으로 기록되고,
  *    아래 생성 섹션에서 그 모델로 이미지를 만들어 캔버스에 넣을 수 있다.
  *
- * 키가 없으면 전체가 비활성으로 표시되고, 완료된 학습 모델이 없으면 위쪽의
- * 기존 참조 이미지 방식(캐릭터 일관성 패널)으로 안내한다 — 폴백은 기존 흐름이
- * 그대로 담당한다.
+ * 학습·생성은 fal 키가 있을 때만 한다. 키가 없으면 학습을 흉내 내지 않고
+ * StudioAiLoraKeylessRoutes가 키 등록 링크와 학습 없이 실제로 동작하는 무료 도구
+ * (바로 위 캐릭터 일관성, 시나리오 AI 코믹 디렉터의 '화풍' 참조)를 안내한다.
+ * 완료된 학습 모델이 없으면 생성 섹션도 캐릭터 일관성(참조 이미지 방식)으로 안내한다.
  */
 
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { ImagePlus, Layers, Loader2, Play, Compass, TriangleAlert, X } from "lucide-react";
 
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -26,6 +26,7 @@ import { STUDIO_LORA_TRAINING_COPY } from "./studio-lora-training-i18n";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { saveAcceptedIllustrationGeneration } from "../illustration/illustration-fal-receipts";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import { StudioAiLoraKeylessRoutes } from "./StudioAiLoraKeylessRoutes";
 import { StudioLoraJobList } from "./StudioLoraJobList";
 import { useStudioLoraJobs } from "./use-studio-lora-jobs";
 import { currentStudioLoraAccountScope } from "./studio-lora-job-scope";
@@ -63,6 +64,10 @@ interface StudioAiLoraTrainingPanelBaseProps {
   readonly selectedImageSrc: string | null;
   /** 테스트에서 목 fetch 등을 주입할 때만 쓴다. */
   readonly clientDeps?: StudioLoraClientDeps;
+  /** 키가 없을 때 바로 위 캐릭터 일관성 도구로 보낸다. 없으면 그 단추를 숨긴다. */
+  readonly onShowCharacterConsistency?: () => void;
+  /** 키가 없을 때 시나리오 AI 코믹 디렉터를 연다('화풍' 참조로 내 그림체 컷). 없으면 그 단추를 숨긴다. */
+  readonly onOpenScenario?: () => void;
 }
 
 export type StudioAiLoraTrainingPanelProps = StudioAiLoraTrainingPanelBaseProps & (
@@ -75,6 +80,8 @@ export function StudioAiLoraTrainingPanel({
   onInsertImage,
   clientDeps,
   trainingOnly = false,
+  onShowCharacterConsistency,
+  onOpenScenario,
 }: StudioAiLoraTrainingPanelProps) {
   const deps = useMemo<StudioLoraClientDeps>(() => clientDeps ?? {}, [clientDeps]);
   const bt = useBilingual("StudioAiLoraTrainingPanel");
@@ -256,24 +263,11 @@ export function StudioAiLoraTrainingPanel({
       </div>
 
       {!configured ? (
-        <div className="mt-3 rounded-xl border border-dashed border-line bg-panel px-3 py-3">
-          <p className="flex items-start gap-1.5 text-xs leading-5 text-fg-2" role="status">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
-            {text(
-              "fal.ai 키가 없어 학습 기능이 꺼져 있어요. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작해요.",
-            )}
-          </p>
-          <p className="mt-2 text-xs leading-5 text-fg-2">{copy.presets}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Link
-              to="/settings/api-keys"
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-accent transition hover:bg-accent-2"
-            >
-              {text("통합 API 키 설정에서 fal.ai 키 등록하기")}
-            </Link>
-
-          </div>
-        </div>
+        <StudioAiLoraKeylessRoutes
+          presetsNote={copy.presets}
+          onShowCharacterConsistency={onShowCharacterConsistency}
+          onOpenScenario={onOpenScenario}
+        />
       ) : (
         <>
           <fieldset disabled={busy !== null} className="mt-3 grid min-w-0 gap-2">

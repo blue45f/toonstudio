@@ -304,13 +304,15 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
     });
     expect(localBorder.panelBorderSpecs).toHaveLength(3);
     expect(localBorder.panelBorderSpecs[1]?.frameStyle).toBe("diagonal-slash-cut");
+    // 기본 템플릿은 장면을 분석하지 않으므로 점수를 지어내지 않는다(예전 고정 95점).
+    expect(localBorder.overallTensionCurveScore).toBeNull();
 
     assistParseMock.mockResolvedValueOnce({
       message: {
         model: "claude-haiku-4-5-20251001",
         usage: { input_tokens: 180, output_tokens: 290 },
       },
-      parsed: localBorder,
+      parsed: { ...localBorder, overallTensionCurveScore: 91 },
     });
 
     const liveBorder = await runAssistPanelBorderGutterTensionDirector({
@@ -319,6 +321,7 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
     });
     expect(liveBorder.source).toBe("claude-live");
     expect(liveBorder.taskId).toBe("production:panel-border-gutter-tension-lock");
+    expect(liveBorder.overallTensionCurveScore).toBe(91);
 
     const localGrip = buildDeterministicHandPropGripLock({
       characterName: "카시안",
@@ -327,13 +330,15 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
     });
     expect(localGrip.cutGripDirectives.length).toBeGreaterThanOrEqual(2);
     expect(localGrip.cutGripDirectives[0]?.negativeAnatomyGuardPrompt).toContain("polydactyly");
+    // 기본 템플릿은 컷을 분석하지 않으므로 점수를 지어내지 않는다(예전 고정 97점).
+    expect(localGrip.anatomyConsistencyScore).toBeNull();
 
     assistParseMock.mockResolvedValueOnce({
       message: {
         model: "claude-sonnet-4-6",
         usage: { input_tokens: 210, output_tokens: 340 },
       },
-      parsed: localGrip,
+      parsed: { ...localGrip, anatomyConsistencyScore: 93 },
     });
 
     const liveGrip = await runAssistHandPropGripAnatomyDirector({
@@ -343,6 +348,6 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
     });
     expect(liveGrip.source).toBe("claude-live");
     expect(liveGrip.taskId).toBe("production:hand-prop-grip-anatomy-continuity-lock");
-    expect(liveGrip.anatomyConsistencyScore).toBeGreaterThanOrEqual(90);
+    expect(liveGrip.anatomyConsistencyScore).toBe(93);
   });
 });

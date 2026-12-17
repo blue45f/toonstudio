@@ -145,4 +145,18 @@ describe("Studio workspace recommendation model", () => {
       for (const capability of match.keyCapabilities) expect(capability, match.id).not.toMatch(eighteenLanguageOcr);
     }
   });
+
+  it("캐릭터 LoRA 포즈 잠금을 내세우지 않고, 본인 fal.ai 키로만 도는 실제 LoRA 범위와 한계를 적는다(REA 12)", () => {
+    const loraPoseLock = /LoRA 포즈 잠금|LoRA pose lock/iu;
+    const subs = STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS.flatMap((benchmark) => benchmark.subEnhancements);
+    for (const sub of subs) {
+      for (const text of [sub.titleKo, sub.titleEn, sub.reaMechanismKo, sub.reaMechanismEn]) expect(text, sub.id).not.toMatch(loraPoseLock);
+    }
+    const pixai = subs.find((sub) => sub.id === "studio-pixai-graphite-18lang-simulrelease");
+    expect(pixai?.scoreOutOf100).toBe(85);
+    expect(pixai?.reaMechanismKo).toContain("본인 fal.ai 키로 학습·생성할 때만");
+    expect(pixai?.reaMechanismKo).toContain("포즈를 고정해 생성하는 기능은 없고");
+    expect(pixai?.reaMechanismEn).toContain("own fal.ai key");
+    expect(pixai?.reaMechanismEn).toContain("no PixAI/SeaArt-style pose-fixed generation");
+  });
 });

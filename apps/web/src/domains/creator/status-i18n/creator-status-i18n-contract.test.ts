@@ -78,6 +78,21 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * (studio-expanded-tool-sample-i18n 계약과 짝).
  * 18차 등록 (연속 렌즈·정확한 출력 크기, 2026-12-03): character-platform/sculpt-workspace/CharacterCameraLensControl·
  * CharacterOutputSizeControls·use-character-output-size-issue 3파일. 표시 정본은 useBilingual 쌍이다.
+ * 19차 등록 (REA 12 화풍 학습 정직화, 2026-12-03): ai/StudioAiLoraKeylessRoutes 1파일.
+ * 표시 정본은 studio.loraStyle.* (ai/studio-lora-style-i18n 등록) 키(studio-lora-style-i18n 계약과 짝).
+ * 20차 등록 (REA 12 후속 제작 보조 템플릿 정직화, 2026-12-03): ai/StudioProductionAssistWardrobeWeatherTabs·
+ * StudioStoryboardBorderGripStrip·StudioWebtoonProductionAssistPanel(실시간 감수 실패 알림) 3파일.
+ * 표시 정본은 studio.productionAssist.* (ai/studio-production-assist-i18n 등록) 키(studio-production-assist-i18n 계약과 짝).
+ * 21차 등록 (REA 15 모션 웹툰 키 없는 오디오 전사, 2026-12-03): motion-webtoon/MotionWebtoonTranscriptionSection·
+ * MotionWebtoonGroqTranscriptionBlock·on-device-asr/MotionWebtoonOnDeviceTranscription·
+ * on-device-asr/useMotionWebtoonOnDeviceTranscription 4파일.
+ * 표시 정본은 studio.motionWebtoonAsr.* (motion-webtoon/on-device-asr/motion-webtoon-asr-i18n 등록) 키
+ * (motion-webtoon-asr-i18n 계약과 짝). 섹션·Groq 블록은 motion-webtoon-labels(useBilingual) 라벨만 쓴다.
+ * 22차 등록 (REA 16 포토 필터 퀵 액션을 실제 레이어 편집으로, 2026-12-03): filter/StudioLayerQuickActionsSection 1파일.
+ * 표시 정본은 studio.photoFilterActions.* (filter/studio-photo-filter-actions-i18n 등록) 키
+ * (studio-photo-filter-actions-i18n 계약과 짝).
+ * 23차 등록 (REA 17 연재 스위트 대본 초안 AI, 2026-12-03): ai/StudioSerialScriptDraftSection 1파일.
+ * 표시 정본은 studio.serialSuite.* (ai/studio-serial-suite-i18n 등록) 키(studio-serial-suite-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -161,6 +176,10 @@ const GUARDED_FILES = [
   "ai/StudioAiQueueMovedSkillsNotice.tsx",
   "ai/StudioAiGenerationQueuePanel.tsx",
   "ai/StudioAiGenerationQueueGateway.tsx",
+  "ai/StudioAiLoraKeylessRoutes.tsx",
+  "ai/StudioProductionAssistWardrobeWeatherTabs.tsx",
+  "ai/StudioStoryboardBorderGripStrip.tsx",
+  "ai/StudioWebtoonProductionAssistPanel.tsx",
   "StudioFileControlCenter.tsx",
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",
@@ -298,6 +317,7 @@ const GUARDED_FILES = [
   "ai/StudioAiAssistHub.tsx",
   "ai/StudioAiLoraTrainingPanel.tsx",
   "ai/StudioAiSuperSuiteControls.tsx",
+  "ai/StudioSerialScriptDraftSection.tsx",
   "ai/canon/StudioCharacterCanonEditor.tsx",
   "animatic/StudioAnimaticKeyframeLane.tsx",
   "animatic/StudioAnimaticWorkspaceControls.tsx",
@@ -389,6 +409,7 @@ const GUARDED_FILES = [
   "export/StudioPsdSourceDownloads.tsx",
   "export/StudioReaderTrustSealPreviewCard.tsx",
   "filter/StudioFinishingEffectsPanel.tsx",
+  "filter/StudioLayerQuickActionsSection.tsx",
   "hybrid-dcc/StudioHybridDccMeshSelectionTools.tsx",
   "hybrid-dcc/StudioHybridDccPrecisionTools.tsx",
   "hybrid-dcc/StudioHybridDccTransformGizmo.tsx",
@@ -415,6 +436,10 @@ const GUARDED_FILES = [
   "live/StudioLiveQuickCollaborationControls.tsx",
   "live/huddle/StudioP2pHuddleLauncher.tsx",
   "lt-convert/StudioPhotoLtBackgroundPanel.tsx",
+  "motion-webtoon/MotionWebtoonGroqTranscriptionBlock.tsx",
+  "motion-webtoon/MotionWebtoonTranscriptionSection.tsx",
+  "motion-webtoon/on-device-asr/MotionWebtoonOnDeviceTranscription.tsx",
+  "motion-webtoon/on-device-asr/useMotionWebtoonOnDeviceTranscription.ts",
   "music/MusicExternalImportPanel.tsx",
   "music/MusicProviderToolkit.tsx",
   "music/MusicTrackCard.tsx",

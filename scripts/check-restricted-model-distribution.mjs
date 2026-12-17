@@ -45,6 +45,24 @@ export const REVIEWED_MODEL_FINDINGS = Object.freeze([
     disposition: "review",
     source: "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/tree/16e8a622f91fabc6b5b65c96d32d1183f8843546",
   },
+  // 모션 웹툰 오디오 자막의 Whisper base q8은 카드가 apache-2.0이지만 학습 오디오 목록이 공개되지 않아
+  // 학습 출처를 추가 검토한다. 변환본과 바이트까지 같은 인코더·병합 디코더 두 파일이다.
+  {
+    model: "Whisper base q8 encoder (onnx-community)",
+    sha256: "5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46",
+    byteLength: 23_201_314,
+    status: "apache-model-card-training-provenance-review",
+    disposition: "review",
+    source: "https://huggingface.co/onnx-community/whisper-base/tree/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+  },
+  {
+    model: "Whisper base q8 merged decoder (onnx-community)",
+    sha256: "fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b",
+    byteLength: 53_693_315,
+    status: "apache-model-card-training-provenance-review",
+    disposition: "review",
+    source: "https://huggingface.co/onnx-community/whisper-base/tree/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
+  },
   // 자동 명암 AI 입체는 Apache-2.0인 Depth Anything V2 Small만 쓴다. 같은 계열의 Base·Large는 CC-BY-NC-4.0이라
   // 파일 이름만 바꿔 넣는 사고를 막는다(onnx-community 변환본 onnx/ 아래 서로 다른 14개 전부, 2026-12-01 LFS SHA-256 확인).
   // model_uint8은 model_quantized와 바이트가 같아 한 줄로 막힌다.

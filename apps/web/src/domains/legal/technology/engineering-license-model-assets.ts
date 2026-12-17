@@ -88,4 +88,20 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     role: { ko: "그림의 앞뒤·둥근 정도를 읽는 기기 안 깊이 추정(자동 명암 AI 입체)", en: "On-device depth estimation for the form of a drawing (auto shading, AI depth)" },
     note: { ko: "2026-12-01 확인: Depth Anything V2는 Small만 Apache-2.0이고 Base·Large·Giant는 CC-BY-NC-4.0(비상업)이라 쓰지 않습니다. 배포 검사가 Base·Large 변환본의 해시를 막습니다. 모델 파일은 onnx-community 변환본과 바이트까지 같습니다.", en: "Reviewed 2026-12-01: only the Small Depth Anything V2 model is Apache-2.0; Base, Large and Giant are CC-BY-NC-4.0 (non-commercial) and are not used, and the distribution check blocks the hashes of the Base and Large conversions. The model file is byte-identical to the onnx-community conversion." },
   },
+  {
+    file: "whisper-base-encoder-q8.onnx",
+    license: "Apache-2.0",
+    rightsStatus: "declared-permissive",
+    bytes: 23201314,
+    role: { ko: "모션 웹툰 오디오 자막의 기기 안 음성 인식(Whisper base 인코더, 8비트)", en: "On-device speech recognition for motion webtoon audio captions (Whisper base encoder, 8-bit)" },
+    note: { ko: "2026-12-03 확인: onnx-community/whisper-base 변환본(리비전 27a07b4b)과 바이트까지 같습니다. 변환본 카드와 원 모델 카드(openai/whisper-base)가 apache-2.0이고 두 저장소에 LICENSE·NOTICE 파일은 없습니다. 토크나이저·설정 JSON 5개(2,769,562 B)를 함께 배포합니다. 학습 출처는 논문에 규모(68만 시간, 한국어 7,993시간)만 공개돼 추가 검토 대상으로 둡니다.", en: "Reviewed 2026-12-03: byte-identical to the onnx-community/whisper-base conversion (revision 27a07b4b). Both the conversion card and the original model card (openai/whisper-base) declare apache-2.0, and neither repository has a LICENSE or NOTICE file. Five tokenizer and config JSON files (2,769,562 B) ship with it. The training sources are disclosed only by scale in the paper (680,000 hours, 7,993 hours of Korean), so they remain under additional review." },
+  },
+  {
+    file: "whisper-base-decoder-merged-q8.onnx",
+    license: "Apache-2.0",
+    rightsStatus: "declared-permissive",
+    bytes: 53693315,
+    role: { ko: "모션 웹툰 오디오 자막의 기기 안 음성 인식(Whisper base 병합 디코더, 8비트)", en: "On-device speech recognition for motion webtoon audio captions (Whisper base merged decoder, 8-bit)" },
+    note: { ko: "인코더와 같은 원본·라이선스입니다(바이트까지 같음). 25 MiB를 넘어 Cloudflare R2에서 같은 경로로 서빙합니다. 학습 출처는 인코더와 같이 추가 검토 대상입니다.", en: "Same source and license as the encoder (byte-identical). It exceeds 25 MiB, so Cloudflare R2 serves it at the same path. Its training sources are under additional review, as for the encoder." },
+  },
 ];

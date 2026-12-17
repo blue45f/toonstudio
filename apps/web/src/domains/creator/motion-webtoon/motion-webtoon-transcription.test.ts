@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -13,7 +15,9 @@ import { buildCaptionTrack } from "./motion-webtoon-captions";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import {
   applyTranscriptionSegments,
+  GROQ_TRANSCRIPTION_UI_ALLOWED,
   GroqTranscriptionError,
+  MOTION_WEBTOON_TRANSCRIPTION_AUDIO_EXTENSIONS,
   normalizeTranscriptionSegments,
   parseGroqTranscriptionPayload,
   resolveGroqTranscriptionRoute,
@@ -336,5 +340,26 @@ describe("applyTranscriptionSegments", () => {
     const error = new GroqTranscriptionError("network", "x");
     expect(error).toBeInstanceOf(Error);
     expect(error.code).toBe("network");
+  });
+});
+
+describe("Groq 전사 화면 노출과 운영 CSP", () => {
+  it("GROQ_TRANSCRIPTION_UI_ALLOWED는 운영 CSP connect-src가 Groq 전사 주소를 그대로 허용할 때만 true다", () => {
+    const headers = readFileSync(
+      new URL("../../../../../../config/http-response-headers.json", import.meta.url),
+      "utf8",
+    );
+    const connect = /connect-src[^;"]*/u.exec(headers)?.[0] ?? "";
+    expect(connect).toContain("'self'");
+    // CSP 출처는 경로까지 맞아야 허용한다. 표준 Groq 연결 주소에 전사 경로를 붙인 주소가 토큰으로 있어야 한다
+    // (위 "본인 Groq 키로 전사 엔드포인트를 호출하고 구간을 돌려준다" 시험이 클라이언트가 이 주소를 부르는지 확인한다).
+    const endpoint = "https://api.groq.com/openai/v1/audio/transcriptions";
+    expect(GROQ_TRANSCRIPTION_UI_ALLOWED).toBe(connect.split(/\s+/u).includes(endpoint));
+  });
+
+  it("전사 오디오 확장자는 Groq·기기 안 전사가 함께 쓰는 9개다", () => {
+    expect([...MOTION_WEBTOON_TRANSCRIPTION_AUDIO_EXTENSIONS]).toEqual([
+      "flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "wav", "webm",
+    ]);
   });
 });

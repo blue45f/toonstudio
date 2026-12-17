@@ -877,8 +877,13 @@
      - **참조 서비스**: Plask AI, Sora (OpenAI Video), Luma Dream Machine, CapCut Web, Onoma AI Insertoon
   1. **OpusClip·Submagic 하이라이트 키네틱 자막 & Resemble AI·Murf·Mubert 감정 더빙/BGM** (`cuts-opusclip-resemble-dubbing`): **92 / 100**
      - **REA 역공학 메커니즘**: OpusClip 클라이맥스 텐션 훅 감지와 Submagic 단어 단위 키네틱 자막, Resemble AI·Altered 다역 감정 변조 더빙을 결합
-     - **내재화 모듈**: `apps/web/src/domains/cuts/CutsPage.tsx`
-     - **참조 서비스**: OpusClip, Submagic Captions, Murf AI, Resemble AI, Altered Studio, Mubert AI Music, Runway Gen-3 Alpha
+     - **REA 역공학 메커니즘(2026-12-03 REA 15회차)**: 모션 웹툰 자막 패널의 '오디오에서 자막 만들기'가 API 키 없이 이 브라우저의 전용 워커에서 Whisper base(q8, Apache-2.0, 모델 파일 7개 79,664,191 B, 바이트 길이·SHA-256 확인)를 돌린다. 녹음 오디오를 16 kHz 모노로 바꿔 30초 창·5초 겹침으로 전사하고, 구간 시작 시각으로 컷 대사(`startOffsetSeconds`)에 더한다(기존 대사 유지, 글자 없는·되풀이된 구간 제외). 오디오는 서버로 가지 않는다. 언어는 자동 감지하지 않아 사용자가 고른다.
+     - **한계(2026-12-03)**: 원본 모델의 FLEURS 한국어 WER 27.8%(8비트 값 미측정), 단어 단위가 아닌 구간(문장) 단위 자막, 첫 사용 때 모델 약 79.7MB와 엔진 약 29.5MB 다운로드, 한 번에 10분(메모리 적은 기기 5분), 무음·음악 구간 환각 가능.
+     - **내재화 모듈**: `apps/web/src/domains/cuts/CutsPage.tsx`, `apps/web/src/domains/creator/motion-webtoon/on-device-asr/`
+     - **참조 서비스**: OpusClip, Submagic Captions, Murf AI, Resemble AI, Altered Studio, Mubert AI Music, Runway Gen-3 Alpha, Vrew(자동 자막), CapCut(자동 캡션), OpenAI Whisper
+     - **정정(2026-12-03, REA 15회차)**: 예전 전사 버튼은 개인 Groq 키로 api.groq.com을 브라우저에서 직접 불렀지만 운영 CSP connect-src에 그 주소가 없어 운영에서는 연결되지 않았을 가능성이 높다(브라우저 실측 전). 이제 Groq 전사 화면은 CSP가 허용할 때까지 숨기고(`GROQ_TRANSCRIPTION_UI_ALLOWED`를 CSP 계약 시험이 묶음), 오디오 언어를 화면 언어 대신 사용자가 고른다. 현재 상태: 구간 단위 기기 안 전사. 목표: 단어 단위 타임스탬프(키네틱 자막·립싱크)와 선택형 small 모델(소유자 결정 대기).
+     - **갱신(2026-12-17)**: 2026-12-10 main이 커뮤니티 자막 초안을 위해 운영 CSP connect-src에 Groq 전사 주소 하나(`https://api.groq.com/openai/v1/audio/transcriptions`)를 허용했다. 그래서 `GROQ_TRANSCRIPTION_UI_ALLOWED`를 true로 바꿔, 본인 Groq 키가 있으면 기기 안 전사 아래 접힌 선택 블록으로 다시 보인다. 기본 경로는 그대로 키 없는 기기 안 전사다.
+     - **후속 후보(2026-12-03, 기록만, 코드 변경 없음)**: ① 리서치 데스크 검색어 번역(`apps/web/src/domains/creator-resources/research-query-mt.ts`)은 transformers.js의 `wasmPaths`를 고정하지 않아 jsDelivr의 `.mjs`나 blob: URL을 불러오는데, 운영 `script-src`에 둘 다 없어 운영에서는 실패하고 사전·원문 폴백으로 끝날 가능성이 높다(브라우저 실측 전). 이번 전사 워커처럼 같은 출처 ONNX Runtime을 주입해 고치는 별도 과제로 둔다. ② 단어 단위 타임스탬프로 키네틱 자막·립싱크를 만드는 일은 다음 회차 후보로 둔다.
   1. **Rask AI·Papercup·HeyGen·Captions.ai·Klap 130개국어 감정 보이스클로닝 더빙 & 립싱크** (`cuts-rask-papercup-heygen-130lang-dub`): **92 / 100**
      - **REA 역공학 메커니즘**: Rask AI·Papercup·HeyGen 다국어 화자 음색 보존 더빙 및 Klap.app·Captions.ai 9:16 자동 시선 교정·바이럴 쇼츠 하이라이트 추출을 내재화
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
@@ -1277,6 +1282,7 @@
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
      - **참조 서비스**: LlamaGen.AI, Tooning Plus, Mangaplay Studio, LionRocket GenToon, Onoma AI TooToon, Dashtoon Studio
      - **정정(2026-12-01)**: 워크벤치 컷 카드의 인페인팅 버튼은 픽셀을 고치지 않고 강조만 바꾸는데도 "Komiko 부분 인페인팅 완료"로 표시했다. 이름을 "수정할 컷으로 표시"로 바꿨고, 실제 그림 수정은 그림 레이어의 'AI로 지우기·채우기·넓히기'(아래 `studio-layer-free-generative-fill-expand`)로 한다.
+     - **정정(2026-12-03, REA 17회차)**: 웹툰 마스터 파이프라인 카드 안 연재 스튜디오 스위트(꿈툰 참조, `apps/web/src/domains/creator/ai/StudioSerialStudioSuitePanel.tsx`)는 그림체·캐릭터 시트·장면·부분 수정 칸에서 크레딧을 깎고 `cdn.toonstudio.local` 가짜 주소와 `/api/studio/...` 표기를 보이며 '생성 완료'라고 했고, 'AI 웹소설 본문 생성'은 템플릿 문장을 대본에 바로 덮어 붙였고, 뷰어 '영문 번역'은 원문 앞에 `[EN]`만 붙였다. 이제 그림·인물 인식·지갑·정산 칸은 '예시 계획'으로 표시하고 후보 자리 이름만 돌려주며(크레딧·+50 충전 버튼·가짜 주소 삭제), 3번 탭의 대본 초안은 실제 무료 우선 서버 텍스트 AI(개인 키 → 프리미엄 → 무료 순, 장면 코덱 프롬프트·개인정보 가림)로 만든 줄을 미리보기로만 보여 주고 사용자가 [대본 끝에 붙이기]를 눌렀을 때만 덧붙이며 [붙인 초안 빼기]로 되돌린다(`ai/StudioSerialScriptDraftSection.tsx`, `ai/serial-script-draft.ts`). 뷰어 영문 칸은 번역하지 않고 작가가 적은 영문만 보인다. 같은 회차에 새 작품 화면의 스마트 자동 채우기(`smart-form-autofill/`)도 키워드 규칙 결과를 '규칙 추천'으로, 실제 무료 클라우드 AI가 답한 칸만 '무료 AI 제안'으로 표시하고(고정 신뢰도 % 삭제), 새 작품 화면에는 '작품 생성' 흐름만 보이며, 제출하면 예시 제목 대신 사용자가 적은 한 줄을 제목으로 쓰고 저장되지 않는 칸을 안내한다. 이 항목의 점수 재평가는 별도 과제로 남긴다.
   1. **기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·무료 텍스트 AI 번역·원문 지우기·식자 (Mantra·Ichigo·Mokuro·cotrans·letr.ai·투닝 AI Losy 참조)** (`studio-letr-losy-multilingual-lettering`): **85 / 100**
      - **정정(2026-11-29)**: 이전 기재(18개국어 OCR/식자 내재화, 92 / 100, 내재화 모듈 `StudioStoryToWebtoonStartupWorkbench.tsx`)는 과대 기재였다. 그 워크벤치의 OCR 식자 모드는 화면뿐이라 그림 픽셀에서 글자를 읽지 않고, 부분 인페인팅 버튼도 표시 상태만 바꾼다. 18개국어 OCR은 근거가 없다.
      - **REA 역공학 메커니즘(2026-11-29 REA 7회차)**: 평탄화된 웹툰 그림에서 말풍선·글자 검출기(ONNX int8, comic-translate 기본 검출기와 같은 원본의 파생본)가 말풍선과 글자 상자를 찾고, 한국어 PP-OCRv5 인식기(ONNX)가 가로 글줄을 읽는다. 두 모델은 브라우저 WASM에서 돌고 그림은 서버로 보내지 않는다. 읽은 글자만 ToonStudio 서버 무료 텍스트 AI(로그인 필요, 개인 키 불필요)로 번역하고, 사람이 검수한 초안만 원문을 지운 뒤(말풍선 안은 단색 채우기, 밖은 내용 인식 채우기) 투명 상자 말풍선으로 다시 식자한다. 지우기·식자·숨김 원본 백업·로케일 전환은 Undo 한 번으로 되돌릴 수 있는 문서 커밋 하나로 반영한다.
@@ -1308,6 +1314,7 @@
      - **REA 역공학 메커니즘**: Graphite.rs 비파괴 절차적 벡터 노드와 PixAI·SeaArt 캐릭터 LoRA 포즈 잠금, Phaser(1.2MB) 타입 전용 임포트 코드 스플리팅을 결합
      - **내재화 모듈**: `apps/web/src/domains/creator/virtual-space/studio-virtual-space-sprite-crossfade-runtime.ts`
      - **참조 서비스**: PixAI.Art, Mage.space, SeaArt AI, Tensor.Art, Graphite.rs, TLDraw Make Real, Spline AI 3D, Krita Tutorials
+     - **정정(2026-12-03, REA 12회차)**: 이 항목의 '캐릭터 LoRA 포즈 잠금'은 내재화 모듈(가상 공간 스프라이트 전환)에 구현이 없다. 실제 LoRA 학습·생성은 캐릭터 AI 도구의 '캐릭터·화풍 학습 (LoRA)' 패널(`apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.tsx`)뿐이고, 본인 fal.ai 키가 있을 때만 돈다. 키가 없을 때 로컬 SVG 미리보기를 학습 모델처럼 보이던 '기본 화풍 엔진'은 없앴다. 저장돼 있던 그 기록은 고쳐 쓰지 않고 이전 로컬 프리셋으로 분류해 학습 모델로 쓰지 않으며, fal 키가 있을 때 현재 계정 기록에 든 것만 읽기 전용 '이전 프리셋 기록' 카드로 보인다(계정 구분 이전의 전역 기록은 보이지 않고, 세거나 지우는 화면은 없다). 이제 키가 없으면 학습 없이 참조 이미지를 쓰는 무료 도구(캐릭터 일관성, 시나리오 AI 코믹 디렉터의 '화풍' 참조)로 잇는다. 콘티 디렉터의 화풍은 프롬프트 프리셋·트리거 워드이고, 젠버스 포즈 잠금은 캐릭터 토큰과 포즈 프리셋 프롬프트를 만들 뿐 그림을 고정하지 않는다(마스터 카드의 '클린 학습 인증' 표시는 근거가 없어 뺐다). 점수 재평가는 별도 과제로 남긴다(REA 8회차 결정과 같다).
   1. **Mental Canvas·Feather 3D 공간 스케치 & Topaz·Upscayl·Real-ESRGAN·waifu2x 선화 무손실 초해상화** (`studio-fresco-mentalcanvas-feather3d-upscayl`): **93 / 100**
      - **REA 역공학 메커니즘**: Mental Canvas·Feather 3D 공간 캔버스 투시 드로잉과 waifu2x·Real-ESRGAN Anime 망점/선화 무손실 4x 초해상화 및 Vellum/Atticus 단행본 조판을 결합
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx`

@@ -15,7 +15,11 @@ export const SMART_FORM_WORKFLOW_IDS = [
 export type SmartFormWorkflowId = (typeof SMART_FORM_WORKFLOW_IDS)[number];
 export type SmartFormFieldKind = "text" | "textarea" | "select" | "tags";
 export type SmartFormFieldOrigin = "empty" | "ai-suggested" | "user-edited";
-export type SmartFormRecommendationSource = "ai-local" | "ai-zero-bill-cascade";
+/**
+ * 추천값의 출처. `ai-local`은 이름과 달리 기기 안 키워드 규칙이다(예전 이름을 유지한다). 실제 무료 클라우드 AI가
+ * 답한 칸만 `ai-zero-bill-cascade`이고, 무료 AI가 답하지 못해 규칙 코치가 대신 더한 칸은 `rule-coach`다(REA 17회차).
+ */
+export type SmartFormRecommendationSource = "ai-local" | "ai-zero-bill-cascade" | "rule-coach";
 
 export interface SmartFormFieldDefinition {
   readonly id: string;
@@ -32,8 +36,11 @@ export interface SmartFormWorkflowSchema {
   readonly tabLabelKo: string;
   readonly tabLabelEn: string;
   readonly headlineKo: string;
+  readonly headlineEn: string;
   readonly summaryKo: string;
+  readonly summaryEn: string;
   readonly submitLabelKo: string;
+  readonly submitLabelEn: string;
   readonly sampleInputsKo: readonly string[];
   readonly cascadeMode: FreeAiZeroBillModeId;
   readonly requiredFields: readonly SmartFormFieldDefinition[];
@@ -89,8 +96,11 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
     tabLabelKo: "작품 생성",
     tabLabelEn: "Create Work",
     headlineKo: "작품 제목이나 한 줄 아이디어만 적으세요",
-    summaryKo: "장르·플랫폼 규격·태그·시놉시스·권리 BOM·배색까지 AI가 바로 권장값으로 채워드려요.",
-    submitLabelKo: "이 구성으로 작품 만들기",
+    headlineEn: "Write just a title or a one-line idea",
+    summaryKo: "장르·플랫폼 규격·태그·시놉시스·권리 BOM·배색을 키워드 규칙으로 먼저 채워요. 무료 AI 보강은 로그인하면 한 줄 더해요.",
+    summaryEn: "Genre, platform format, tags, synopsis, rights BOM, and palette are pre-filled from keyword rules. Signing in lets free AI add one more line.",
+    submitLabelKo: "제목·장르·규격을 새 작품에 넣기",
+    submitLabelEn: "Use title, genre, and format for the new work",
     sampleInputsKo: [
       "서울 야경 로판 학원물 1화",
       "사이버펑크 액션 보스전 12화 카카오페이지",
@@ -105,7 +115,7 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
         "Title or one-line idea",
         "text",
         "예: 서울 야경 로판 학원물 1화",
-        "필수 항목은 이 한 칸뿐이에요. 키워드 몇 개만 적어도 나머지 9개 항목을 AI가 채워요.",
+        "필수 항목은 이 한 칸뿐이에요. 키워드 몇 개만 적어도 나머지 9개 항목을 키워드 규칙으로 채워요.",
       ),
     ],
     optionalFields: [
@@ -125,8 +135,11 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
     tabLabelKo: "회차 발행",
     tabLabelEn: "Publish Episode",
     headlineKo: "이번 회차 제목이나 핵심 장면만 한 줄로 적으세요",
-    summaryKo: "회차 소개글·작가의 말·연령 등급·공개 시간·썸네일 구도·해시태그를 AI가 채워드려요.",
+    headlineEn: "Write the episode title or key scene in one line",
+    summaryKo: "회차 소개글·작가의 말·연령 등급·공개 시간·썸네일 구도·해시태그를 키워드 규칙으로 먼저 채워요.",
+    summaryEn: "Episode summary, author note, age rating, publish slot, thumbnail framing, and hashtags are pre-filled from keyword rules.",
     submitLabelKo: "회차 발행 준비 완료",
+    submitLabelEn: "Episode ready to publish",
     sampleInputsKo: [
       "비 오는 옥상에서 첫 고백 7화",
       "던전 최종 보스 각성 24화",
@@ -159,8 +172,11 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
     tabLabelKo: "원고 내보내기",
     tabLabelEn: "Export Release",
     headlineKo: "어디에 올릴 원고인지 한 줄만 적어 주세요",
-    summaryKo: "플랫폼 해상도·분할 높이·색 공간·파일명 규칙·권리 BOM 검수까지 한 번에 맞춰요.",
+    headlineEn: "Write in one line where the pages will be uploaded",
+    summaryKo: "플랫폼 해상도·분할 높이·색 공간·파일명 규칙·권리 BOM 점검 항목을 키워드 규칙으로 먼저 채워요.",
+    summaryEn: "Platform resolution, slice height, color space, file naming, and rights BOM checks are pre-filled from keyword rules.",
     submitLabelKo: "이 규격으로 내보내기",
+    submitLabelEn: "Export with this format",
     sampleInputsKo: [
       "네이버 웹툰 1화 마감 원고 출고",
       "카카오페이지 12화 고화질 분할 내보내기",
@@ -192,8 +208,11 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
     tabLabelKo: "분업 팀 초대",
     tabLabelEn: "Team Invite",
     headlineKo: "초대할 분과 맡길 작업 두 칸만 적으세요",
-    summaryKo: "역할·권한·인수인계 규칙·마감 주기·크레딧 표기·초대 메시지를 AI가 대신 작성해요.",
+    headlineEn: "Fill in just two fields: who to invite and the task",
+    summaryKo: "역할·권한·인수인계 규칙·마감 주기·기여 표기·초대 메시지 초안을 키워드 규칙으로 먼저 채워요.",
+    summaryEn: "Role, permissions, handoff rule, deadline cadence, contributor note, and an invite message draft are pre-filled from keyword rules.",
     submitLabelKo: "초대장 보내기",
+    submitLabelEn: "Send invite",
     sampleInputsKo: [
       "3화 배경 채색과 야간 조명 보정",
       "1화 3D 배경 배치 및 선화 정리",
@@ -233,8 +252,11 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
     tabLabelKo: "문의 접수",
     tabLabelEn: "Support Inquiry",
     headlineKo: "불편하거나 궁금한 점 한 줄만 적어 주세요",
-    summaryKo: "문의 분류·우선순위·관련 화면·환경 정보·재현 절차·1분 자가 점검 팁을 자동으로 채워드려요.",
+    headlineEn: "Write what is wrong or what you want to ask in one line",
+    summaryKo: "문의 분류·우선순위·관련 화면·환경 정보·재현 절차·1분 자가 점검 팁을 키워드 규칙으로 먼저 채워요.",
+    summaryEn: "Category, priority, affected screen, environment, repro steps, and a one-minute self-check tip are pre-filled from keyword rules.",
     submitLabelKo: "문의 접수하기",
+    submitLabelEn: "Submit inquiry",
     sampleInputsKo: [
       "태블릿 브러시 필압이 갑자기 지연되고 저장이 느려요",
       "네이버 웹툰 규격 내보내기에서 무료 폰트가 누락돼요",
@@ -248,7 +270,7 @@ export const SMART_FORM_WORKFLOW_SCHEMAS: Readonly<
         "One-line inquiry or issue",
         "text",
         "예: 태블릿 브러시 필압이 갑자기 지연되고 저장이 느려요",
-        "필수 1칸만 적으시면 분류와 기술 정보는 AI가 자동으로 정리해 드려요.",
+        "필수 1칸만 적으면 분류와 기술 정보는 키워드 규칙으로 정리해요.",
       ),
     ],
     optionalFields: [

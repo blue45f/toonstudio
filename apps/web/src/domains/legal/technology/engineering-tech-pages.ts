@@ -114,7 +114,7 @@ export const ENGINEERING_PAGES = [
     art: "create",
     question: t("무엇으로 만들었고, 왜 그것을 골랐습니까?", "What is it built with, and why did we choose it?"),
     audience: t("기술 선택의 이유가 궁금한 개발자와 스터디 참가자", "Developers and study groups curious about the reasons behind each choice"),
-    readingMinutes: 49,
+    readingMinutes: 50,
   },
   {
     id: "story",

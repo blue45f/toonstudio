@@ -62,6 +62,30 @@ export interface SmartFormContextSignals {
   readonly matchedKeywords: readonly string[];
 }
 
+/**
+ * 무료 AI 보강 한 번의 실제 결과. `cloud-free`만 실제 무료 클라우드 AI가 답한 경우이고, `rule-coach`는 무료 AI가
+ * 답하지 못해 규칙 코치 제안을 더한 경우, `unchanged`는 더할 제안이 없던 경우, `unavailable`은 보강 요청 자체가
+ * 실패해 키워드 규칙 추천만 남은 경우다. 바뀐 칸은 많아야 하나다(REA 17회차: 문구는 화면이 이 값으로 만든다).
+ */
+export interface SmartFormEnhancementOutcome {
+  readonly kind: "cloud-free" | "rule-coach" | "unchanged" | "unavailable";
+  readonly fieldId: string | null;
+  readonly changedCount: 0 | 1;
+}
+
+/** 마지막 동작의 결과. 화면은 이 구조로 ko/en 문구를 만든다(`lastNoticeKo`는 한국어 문구로 함께 남긴다). */
+export type SmartFormNotice =
+  | {
+      readonly kind: "applied";
+      readonly appliedCount: number;
+      readonly preservedCount: number;
+      readonly enhancement: SmartFormEnhancementOutcome | null;
+    }
+  | { readonly kind: "not-enough" }
+  | { readonly kind: "undone" }
+  | { readonly kind: "nothing-to-undo" }
+  | { readonly kind: "restored" };
+
 export interface SmartFormAutofillResult {
   readonly workflowId: SmartFormWorkflowId;
   readonly hasEnoughContext: boolean;
@@ -76,6 +100,8 @@ export interface SmartFormAutofillResult {
   readonly noticeKo: string | null;
   readonly signals: SmartFormContextSignals;
   readonly recommendations: Readonly<Record<string, SmartFieldRecommendation>>;
+  /** 무료 AI 보강을 거친 결과에만 있다. */
+  readonly enhancement?: SmartFormEnhancementOutcome;
 }
 
 export interface SmartFormUndoSnapshot {
@@ -94,6 +120,7 @@ export interface SmartFormState {
   readonly recommendations: Readonly<Record<string, SmartFieldRecommendation>>;
   readonly undoStack: readonly SmartFormUndoSnapshot[];
   readonly lastNoticeKo: string | null;
+  readonly lastNotice: SmartFormNotice | null;
   readonly lastEngineMode: "local-deterministic" | "zero-bill-cascade" | null;
   readonly lastCostKrw: 0;
 }
@@ -450,14 +477,14 @@ export function generateSmartFormRecommendations(params: {
       workflowId: params.workflowId,
       hasEnoughContext: false,
       engineMode: "local-deterministic",
-      providerLabelKo: "로컬 즉시 추론 (₩0)",
+      providerLabelKo: "키워드 규칙 추천 (₩0)",
       costKrw: 0,
       costUsdGuaranteed: "$0.00",
       paidBillingBlocked: true,
       piiRedactedCount: masked.redactedCount,
       filledCount: 0,
-      summaryKo: "필수 칸에 두 글자 이상 입력하시면 AI가 나머지 선택 항목을 한 번에 채워드려요.",
-      noticeKo: "필수 입력값이 비어 있어 아직 권장값을 생성하지 않았어요.",
+      summaryKo: "필수 칸에 두 글자 이상 적으면 키워드 규칙으로 나머지 선택 항목을 채워요.",
+      noticeKo: "필수 입력값이 비어 있어 아직 추천값을 채우지 않았어요. 필수 칸에 두 글자 이상 적어 주세요.",
       signals,
       recommendations: {},
     };
@@ -474,13 +501,13 @@ export function generateSmartFormRecommendations(params: {
     workflowId: params.workflowId,
     hasEnoughContext: true,
     engineMode: "local-deterministic",
-    providerLabelKo: "로컬 즉시 추론 (₩0)",
+    providerLabelKo: "키워드 규칙 추천 (₩0)",
     costKrw: 0,
     costUsdGuaranteed: "$0.00",
     paidBillingBlocked: true,
     piiRedactedCount: masked.redactedCount,
     filledCount,
-    summaryKo: `입력한 핵심 내용으로 선택 항목 ${filledCount}개를 즉시 추천 채움했어요. 항목마다 바로 수정하거나 되돌릴 수 있어요.`,
+    summaryKo: `입력한 한 줄의 키워드 규칙으로 선택 항목 ${filledCount}개를 채웠어요. 항목마다 고치거나 되돌릴 수 있어요.`,
     noticeKo:
       masked.redactedCount > 0
         ? `민감 정보 ${masked.redactedCount}건은 분석 전 안전하게 가림 처리했어요.`
@@ -529,43 +556,55 @@ export async function enhanceRecommendationsWithZeroBillAi(params: {
 
     const targetFieldId = CASCADE_ENRICH_TARGET_FIELD[params.workflowId];
     const existingTarget = baseline.recommendations[targetFieldId];
-    const leadBullet = response.bulletsKo.find((line) => line.trim().length > 0);
+    const leadBullet = response.bulletsKo.find((line) => line.trim().length > 0)?.trim();
+    // 서버가 실제 무료 클라우드 AI로 답했을 때만 "무료 AI"다. 그 밖(게스트·한도·오류·로컬 코치)은 규칙 코치다.
+    const isCloudFree =
+      response.providerTier === "cloud-free" && response.providerId !== "local-zero-cost-fallback";
+
+    if (!existingTarget || !leadBullet) {
+      const enhancement: SmartFormEnhancementOutcome = { kind: "unchanged", fieldId: null, changedCount: 0 };
+      return { ...baseline, summaryKo: "더할 제안이 없어 그대로예요.", enhancement };
+    }
+
     const enrichedRecommendations: Record<string, SmartFieldRecommendation> = {
       ...baseline.recommendations,
-    };
-
-    if (existingTarget && leadBullet) {
-      enrichedRecommendations[targetFieldId] = {
+      [targetFieldId]: {
         ...existingTarget,
         value: `${existingTarget.value}\n· ${leadBullet}`,
-        confidence: Math.min(0.98, Number((existingTarget.confidence + 0.04).toFixed(2))),
-        reasonKo:
-          response.providerTier === "cloud-free"
-            ? "₩0 무료 AI 캐스케이드 심화 제안으로 문장을 보강했어요."
-            : "로컬 무과금 코치(₩0) 심화 제안을 안전하게 반영했어요.",
-        source: "ai-zero-bill-cascade",
-      };
-    }
+        reasonKo: isCloudFree
+          ? "키워드 규칙 추천에 무료 AI 제안 1줄을 더했어요."
+          : "무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.",
+        source: isCloudFree ? "ai-zero-bill-cascade" : "rule-coach",
+      },
+    };
+    const enhancement: SmartFormEnhancementOutcome = {
+      kind: isCloudFree ? "cloud-free" : "rule-coach",
+      fieldId: targetFieldId,
+      changedCount: 1,
+    };
+    const fieldLabel =
+      schema.optionalFields.find((field) => field.id === targetFieldId)?.labelKo ?? targetFieldId;
 
     return {
       ...baseline,
       engineMode: "zero-bill-cascade",
-      providerLabelKo:
-        response.providerTier === "cloud-free"
-          ? `₩0 무료 AI 캐스케이드 (${response.providerId})`
-          : "로컬 무과금 코치 폴백 (₩0)",
+      providerLabelKo: isCloudFree ? `무료 AI (${response.providerId})` : "규칙 코치 (₩0)",
       costKrw: 0,
       costUsdGuaranteed: "$0.00",
       paidBillingBlocked: true,
       piiRedactedCount: baseline.piiRedactedCount + response.piiRedactedCount,
-      summaryKo: `₩0 무료 AI 브리지로 선택 항목 ${Object.keys(enrichedRecommendations).length}개를 보강했어요.`,
-      noticeKo: response.fallbackNoticeKo ?? baseline.noticeKo,
+      summaryKo: isCloudFree
+        ? `무료 AI가 ‘${fieldLabel}’ 칸에 제안 1줄을 더했어요.`
+        : "무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요.",
       recommendations: enrichedRecommendations,
+      enhancement,
     };
   } catch {
+    const enhancement: SmartFormEnhancementOutcome = { kind: "unavailable", fieldId: null, changedCount: 0 };
     return {
       ...baseline,
-      noticeKo: "무료 클라우드 AI에 연결되지 않아 유료 전환 없이 로컬 추론(₩0) 결과를 유지했어요.",
+      noticeKo: "무료 AI 보강을 하지 못해 키워드 규칙 추천만 채웠어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+      enhancement,
     };
   }
 }
@@ -592,6 +631,7 @@ export function createInitialSmartFormState(
     recommendations: {},
     undoStack: [],
     lastNoticeKo: null,
+    lastNotice: null,
     lastEngineMode: null,
     lastCostKrw: 0,
   };
@@ -629,6 +669,7 @@ export function applySmartFormRecommendations(
     return {
       ...state,
       lastNoticeKo: result.noticeKo ?? result.summaryKo,
+      lastNotice: { kind: "not-enough" },
       lastEngineMode: result.engineMode,
     };
   }
@@ -668,7 +709,13 @@ export function applySmartFormRecommendations(
     fieldOrigins: nextOrigins,
     recommendations: { ...state.recommendations, ...result.recommendations },
     undoStack: [...state.undoStack.slice(-(MAX_UNDO_HISTORY - 1)), snapshot],
-    lastNoticeKo: `AI 권장값 ${appliedCount}개를 채웠어요.${noticeSuffix}`,
+    lastNoticeKo: `${result.enhancement ? `${result.summaryKo} ` : ""}추천값 ${appliedCount}개를 채웠어요.${noticeSuffix}`,
+    lastNotice: {
+      kind: "applied",
+      appliedCount,
+      preservedCount: preservedManualCount,
+      enhancement: result.enhancement ?? null,
+    },
     lastEngineMode: result.engineMode,
     lastCostKrw: 0,
   };
@@ -676,7 +723,7 @@ export function applySmartFormRecommendations(
 
 export function undoSmartFormAutofill(state: SmartFormState): SmartFormState {
   if (state.undoStack.length === 0) {
-    return { ...state, lastNoticeKo: "되돌릴 이전 자동 채우기 기록이 없어요." };
+    return { ...state, lastNoticeKo: "되돌릴 이전 자동 채우기 기록이 없어요.", lastNotice: { kind: "nothing-to-undo" } };
   }
   const previous = state.undoStack[state.undoStack.length - 1];
   return {
@@ -685,6 +732,7 @@ export function undoSmartFormAutofill(state: SmartFormState): SmartFormState {
     fieldOrigins: { ...previous.fieldOrigins },
     undoStack: state.undoStack.slice(0, -1),
     lastNoticeKo: "자동 채우기 이전 상태로 되돌렸어요.",
+    lastNotice: { kind: "undone" },
   };
 }
 
@@ -698,7 +746,8 @@ export function restoreSingleFieldAiSuggestion(
     ...state,
     optionalValues: { ...state.optionalValues, [fieldId]: recommendation.value },
     fieldOrigins: { ...state.fieldOrigins, [fieldId]: "ai-suggested" },
-    lastNoticeKo: "선택한 항목에 AI 권장 제안을 다시 적용했어요.",
+    lastNoticeKo: "선택한 항목에 추천값을 다시 넣었어요.",
+    lastNotice: { kind: "restored" },
   };
 }
 

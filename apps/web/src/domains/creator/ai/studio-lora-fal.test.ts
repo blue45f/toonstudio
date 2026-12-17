@@ -266,6 +266,19 @@ describe("학습 모델 생성(큐 폴링)", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("https가 아닌 모델 주소(예전 로컬 의사 주소·http)는 유료 제출 없이 막는다", async () => {
+    for (const loraFileUrl of ["lora://builtin-style/hero.safetensors", "http://cdn/lora.safetensors", "data:,x"]) {
+      const { fetchImpl, calls } = recordingFetch(() => jsonResponse(200, { request_id: "gen-x" }));
+      const result = await generateStudioLoraImage({ fetchImpl }, "fal-secret", { prompt: "hero", loraFileUrl });
+      expect(result.ok, loraFileUrl).toBe(false);
+      if (!result.ok) {
+        expect(result.code).toBe("invalid_input");
+        expect(result.error).toContain("https 주소가 아니라서");
+      }
+      expect(calls, loraFileUrl).toHaveLength(0);
+    }
+  });
+
   it("폴링 한도를 넘기면 실패로 단정하지 않고 처리 중일 수 있음을 알린다", async () => {
     const { fetchImpl } = recordingFetch((url) => {
       if (url.endsWith("/status")) return jsonResponse(200, { status: "IN_PROGRESS" });

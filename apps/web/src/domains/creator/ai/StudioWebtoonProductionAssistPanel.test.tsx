@@ -4,8 +4,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION, EMPTY_AI_CONNECTION } from "@/shared/ai/user-ai-types";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
+
+const previousLanguage = useI18n.getState().lang;
+
+/** 예전 기본 템플릿이 모델 호출 없이 내세우던 점수·보장 문구(제복/문장 준수도 97%·날씨 연속성 점수 96%·'원천 차단해요'). */
+const OLD_TEMPLATE_CLAIMS = /준수도|연속성 점수|원천 차단|고정해요/u;
+
+const PANEL_PROPS = {
+  scriptInput: '서진: "비가 그치기 전에 끝내자."',
+  storyGenre: "로맨스판타지",
+  coreConflict: "황실 기사단과 마탑의 대립",
+  relationshipDynamic: "fated-rivals",
+  posePresetId: "pose-dynamic-slash",
+  targetLocale: "ko",
+  artistLabel: "네오 잉크",
+  triggerWord: "neo_ink_style",
+} as const;
+
+function liveMessage(model: string) {
+  return {
+    model,
+    usage: { input_tokens: 300, output_tokens: 240, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+  };
+}
 
 const { assistParseMock } = vi.hoisted(() => ({
   assistParseMock: vi.fn(),
@@ -160,6 +184,36 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     });
   });
 
+  it("AI를 실행하기 전 기본 템플릿은 모델 이름 없이 밝히고, 연속성 점수·완료 표시 대신 확인할 거리를 보여 준다", () => {
+    render(
+      <StudioWebtoonProductionAssistPanel
+        scriptInput='서진: "문이 열려 있어."'
+        storyGenre="미스터리"
+        coreConflict="붉은 시계탑의 비밀"
+        relationshipDynamic="fated-rivals"
+        posePresetId="pose-dynamic-slash"
+        targetLocale="ko"
+        artistLabel="네오 잉크"
+        triggerWord="neo_ink_style"
+        onApplyScript={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("엔진 상태: 기본 템플릿 (AI 결과 아님)");
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-continuity-foreshadow"));
+    const continuity = screen.getByTestId("panel-continuity-foreshadow").textContent ?? "";
+    expect(continuity).toContain("설정 연속성 점검 목록 (기본 템플릿 · 점수 없음)");
+    expect(continuity).not.toContain("건강도");
+    expect(continuity).not.toContain("일관되게 유지돼요");
+    expect(continuity).toContain("컷마다 이어지는지 확인해 보세요.");
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-acting-sfx"));
+    const acting = screen.getByTestId("panel-acting-sfx").textContent ?? "";
+    expect(acting).not.toContain("동시 연출 완료");
+    expect(acting).toContain("SFX와 말풍선이 인물 표정을 가리지 않는지 컷마다 확인해 보세요.");
+  });
+
   it("스크롤 연출 지문은 분석한 대본의 그 컷 줄 끝에 붙고, 대본이 바뀌면 낡은 컷 번호로 다른 줄에 붙이지 않는다", async () => {
     connectAssist("claude-haiku-5-5");
     const onApplyScript = vi.fn();
@@ -232,5 +286,246 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 실시간");
     fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
     expect(onApplyScript.mock.lastCall?.[0]).not.toContain("바스트 샷 로우 앵글");
+  });
+});
+
+describe("StudioWebtoonProductionAssistPanel — 제복/문장·날씨 탭의 기본 템플릿과 AI 감수 결과", () => {
+  beforeEach(() => {
+    lockUserAi(false);
+    assistParseMock.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: previousLanguage });
+  });
+
+  it("기본 템플릿은 고정 점수·방패 확인 배지·'원천 차단' 없이 점검 목록과 확인할 거리를 보여 준다", () => {
+    useI18n.setState({ lang: "ko" });
+    render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-multi-character-wardrobe-lock"));
+    const wardrobe = screen.getByTestId("panel-multi-character-wardrobe-lock");
+    expect(screen.getByTestId("production-assist-wardrobe-heading").textContent).toBe(
+      "다중 인물·군중 제복/문장 점검 목록 (기본 템플릿 · 점수 없음)",
+    );
+    expect(wardrobe.textContent).toContain(
+      "아래 복식 규칙은 예시 템플릿이에요. 주연·조연·배경 엑스트라의 소속, 계급장(견장 줄 수), 가문 휘장 위치가 컷마다 섞이지 않는지 내 설정에 맞춰 확인해 보세요.",
+    );
+    expect(wardrobe.textContent).not.toMatch(OLD_TEMPLATE_CLAIMS);
+    expect(wardrobe.querySelector(".lucide-shield-check")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-weather-time-progression-lock"));
+    const weather = screen.getByTestId("panel-weather-time-progression-lock");
+    expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
+      "날씨·젖은 모발/의상·그림자 길이 점검 목록 (기본 템플릿 · 점수 없음)",
+    );
+    expect(weather.textContent).toContain(
+      "아래 컷별 수치는 예시 템플릿이에요. 비를 맞은 뒤 다음 컷에서 머리카락과 옷이 갑자기 마르지 않는지, 빗줄기 각도와 시간에 따른 그림자 길이가 거꾸로 가지 않는지 컷마다 확인해 보세요.",
+    );
+    expect(weather.textContent).not.toMatch(OLD_TEMPLATE_CLAIMS);
+  });
+
+  it("영어 화면에서는 점검 목록 제목과 템플릿 안내를 영어로 보여 준다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-multi-character-wardrobe-lock"));
+    expect(screen.getByTestId("production-assist-wardrobe-heading").textContent).toBe(
+      "Cast and crowd uniform and crest checklist (basic template · no score)",
+    );
+    expect(screen.getByText(/^The uniform rules below are a sample template\. /u)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-weather-time-progression-lock"));
+    expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
+      "Weather, wet hair and clothes, and shadow length checklist (basic template · no score)",
+    );
+    expect(screen.getByText(/^The per-cut values below are a sample template\. /u)).toBeTruthy();
+  });
+
+  it("점수는 AI 감수 결과일 때만 'AI 감수 결과'로 밝혀 보이고, 요약은 AI가 쓴 문장을 보인다", async () => {
+    useI18n.setState({ lang: "ko" });
+    connectAssist("claude-haiku-5-5");
+    render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-multi-character-wardrobe-lock"));
+    assistParseMock.mockResolvedValueOnce({
+      message: liveMessage("claude-haiku-5-5"),
+      parsed: {
+        wardrobeComplianceScore: 88,
+        factionUniformSummaryKo: "기사단 견장은 오른쪽 어깨에 두고, 마탑 로브에는 금속 견장을 섞지 마세요.",
+        castUniformSpecs: [
+          {
+            characterOrGroupRole: "서진",
+            factionAndRankKo: "황실 기사단장",
+            primaryFabricHex: "#18181b",
+            trimAndCrestHex: "#f59e0b",
+            insigniaPlacementRuleKo: "우측 어깨 3선 견장",
+            forbiddenMixupWarningKo: "은색 단선 견장과 섞지 않기",
+            readyWardrobeStageLine: "[복식: 서진] 흑색 제복 + 우측 3선 견장",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("production-assist-wardrobe-heading").textContent).toBe(
+        "AI 감수 결과 · 제복/문장 규율 준수도 88%",
+      );
+    });
+    expect(screen.getByTestId("panel-multi-character-wardrobe-lock").textContent).toContain(
+      "기사단 견장은 오른쪽 어깨에 두고, 마탑 로브에는 금속 견장을 섞지 마세요.",
+    );
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-weather-time-progression-lock"));
+    assistParseMock.mockResolvedValueOnce({
+      message: liveMessage("claude-haiku-5-5"),
+      parsed: {
+        weatherContinuityScore: 74,
+        atmosphericArcSummaryKo: "2컷부터 젖은 앞머리와 바닥 물웅덩이 반사를 이어 가세요.",
+        cutWeatherLocks: [
+          {
+            cutNumber: 1,
+            elapsedMinutesFromStart: 4,
+            weatherState: "steady-rain",
+            hairAndClothWetnessPct: 60,
+            sunOrMoonElevationDeg: 18,
+            groundShadowLengthRatio: 2.1,
+            particleWindAngleDeg: -20,
+            readyWeatherStageLine: "[날씨 #1] 비 · 젖음 60%",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
+        "AI 감수 결과 · 날씨·젖음·그림자 길이 연속성 74%",
+      );
+    });
+    expect(screen.getByTestId("panel-weather-time-progression-lock").textContent).toContain(
+      "2컷부터 젖은 앞머리와 바닥 물웅덩이 반사를 이어 가세요.",
+    );
+  });
+});
+
+describe("StudioWebtoonProductionAssistPanel — 실시간 감수 실패 알림", () => {
+  const FAILED_NOTICE_KO =
+    "AI 실시간 감수를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요.";
+
+  beforeEach(() => {
+    lockUserAi(false);
+    assistParseMock.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+    useI18n.setState({ lang: previousLanguage });
+  });
+
+  it("호출이 실패해 기본 템플릿이 돌아오면 늘 있는 상태 영역에 알림을 채우고, 탭마다 그 입력에서만 보이며 AI 결과를 받으면 거둔다", async () => {
+    useI18n.setState({ lang: "ko" });
+    connectAssist("claude-haiku-5-5");
+    const { rerender } = render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+    // 스크린 리더가 바뀐 내용을 읽도록 상태 영역은 실행 전부터 빈 채로 있다(알림을 띄울 때 새로 끼워 넣지 않는다).
+    const statusRegion = screen.getByTestId("production-assist-live-status");
+    expect(statusRegion.getAttribute("role")).toBe("status");
+    expect(statusRegion.textContent).toBe("");
+    expect(screen.queryByTestId("production-assist-live-failed-notice")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("production-assist-tab-weather-time-progression-lock"));
+    assistParseMock.mockRejectedValueOnce(new Error("upstream unavailable"));
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+
+    const notice = await screen.findByTestId("production-assist-live-failed-notice");
+    expect(notice.closest('[role="status"]')).toBe(statusRegion);
+    expect(statusRegion.textContent).toBe(FAILED_NOTICE_KO);
+    expect(screen.getAllByTestId("production-assist-live-failed-notice")).toHaveLength(1);
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("엔진 상태: 기본 템플릿 (AI 결과 아님)");
+    expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
+      "날씨·젖은 모발/의상·그림자 길이 점검 목록 (기본 템플릿 · 점수 없음)",
+    );
+
+    // 다른 탭에서는 보이지 않고, 그 탭의 실행이 성공해도 날씨 탭의 알림은 남는다.
+    fireEvent.click(screen.getByTestId("production-assist-tab-multi-character-wardrobe-lock"));
+    expect(statusRegion.textContent).toBe("");
+    assistParseMock.mockResolvedValueOnce({
+      message: liveMessage("claude-haiku-5-5"),
+      parsed: {
+        wardrobeComplianceScore: 90,
+        factionUniformSummaryKo: "기사단 견장은 오른쪽 어깨에 두세요.",
+        castUniformSpecs: [
+          {
+            characterOrGroupRole: "서진",
+            factionAndRankKo: "황실 기사단장",
+            primaryFabricHex: "#18181b",
+            trimAndCrestHex: "#f59e0b",
+            insigniaPlacementRuleKo: "우측 어깨 3선 견장",
+            forbiddenMixupWarningKo: "은색 단선 견장과 섞지 않기",
+            readyWardrobeStageLine: "[복식: 서진] 흑색 제복 + 우측 3선 견장",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("production-assist-wardrobe-heading").textContent).toBe(
+        "AI 감수 결과 · 제복/문장 규율 준수도 90%",
+      );
+    });
+    expect(statusRegion.textContent).toBe("");
+    fireEvent.click(screen.getByTestId("production-assist-tab-weather-time-progression-lock"));
+    expect(statusRegion.textContent).toBe(FAILED_NOTICE_KO);
+
+    // 입력이 바뀌면 그 실행의 결과가 아니므로 감추고, 같은 입력으로 돌아오면 다시 보인다.
+    rerender(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} scriptInput='서진: "다시 가자."' onApplyScript={vi.fn()} />);
+    expect(screen.queryByTestId("production-assist-live-failed-notice")).toBeNull();
+    expect(statusRegion.textContent).toBe("");
+    rerender(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+    expect(statusRegion.textContent).toBe(FAILED_NOTICE_KO);
+
+    // 다시 실행해 AI 결과를 받으면 알림을 거둔다.
+    assistParseMock.mockResolvedValueOnce({
+      message: liveMessage("claude-haiku-5-5"),
+      parsed: {
+        weatherContinuityScore: 81,
+        atmosphericArcSummaryKo: "비가 그친 뒤에도 바닥 물기를 남겨 두세요.",
+        cutWeatherLocks: [
+          {
+            cutNumber: 1,
+            elapsedMinutesFromStart: 0,
+            weatherState: "post-rain-wet-ground",
+            hairAndClothWetnessPct: 40,
+            sunOrMoonElevationDeg: 20,
+            groundShadowLengthRatio: 1.6,
+            particleWindAngleDeg: -10,
+            readyWeatherStageLine: "[날씨 #1] 비 갠 뒤 · 젖음 40%",
+          },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+    await waitFor(() => {
+      expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
+        "AI 감수 결과 · 날씨·젖음·그림자 길이 연속성 81%",
+      );
+    });
+    expect(screen.queryByTestId("production-assist-live-failed-notice")).toBeNull();
+    expect(statusRegion.textContent).toBe("");
+  });
+
+  it("영어 화면에서는 실패 알림을 영어로 보인다", async () => {
+    useI18n.setState({ lang: "en" });
+    connectAssist("claude-haiku-5-5");
+    render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+
+    assistParseMock.mockRejectedValueOnce(new Error("upstream unavailable"));
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+
+    const notice = await screen.findByTestId("production-assist-live-failed-notice");
+    expect(notice.closest('[role="status"]')).toBe(screen.getByTestId("production-assist-live-status"));
+    expect(notice.textContent).toBe(
+      "The live AI check could not be completed, so the basic template is shown instead. Check your AI connection and run the live check again.",
+    );
   });
 });
