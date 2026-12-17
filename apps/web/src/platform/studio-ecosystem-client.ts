@@ -387,7 +387,6 @@ export const studioEcosystemClient = {
   createGuestReviewLink(payload: {
     readonly workspaceId: string;
     readonly episodeCutLabel: string;
-    readonly createdByUserId: string;
     readonly ttlHours?: number;
   }) {
     return api.post<{
@@ -400,9 +399,9 @@ export const studioEcosystemClient = {
   },
 
   revokeGuestReviewLink(token: string) {
-    return api.post<{ token: string; status: "active" | "revoked" }>(
-      `/studio-ecosystem/handoff/guest-links/${encodeURIComponent(token)}/revoke`,
-      {},
+    return api.post<{ status: "active" | "revoked" }>(
+      "/studio-ecosystem/handoff/guest-links/revoke",
+      { token },
     );
   },
 

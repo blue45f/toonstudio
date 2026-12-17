@@ -27,31 +27,33 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
     const events = new StudioEcosystemEventsService();
     const service = new PlazaHandoffOpsService(events);
 
-    const seeded = service.listTrustBadges().items.find((x) => x.avatarId === "av-1");
-    expect(seeded?.badgeTier).toBe("studio-anchor");
-    expect(seeded?.onTimeDeliveryRatePct).toBeGreaterThanOrEqual(95);
+    expect(service.listTrustBadges().items).toEqual([]);
+    expect(() => service.recordVerifiedHandoff({
+      avatarId: "av-new", handoffReference: "self", deliveredOnTime: true, passedFirstLock: true,
+    }, "av-new")).toThrow(/자기 인계/);
 
     let latest = service.recordVerifiedHandoff({
       avatarId: "av-new",
       nickname: "신규선화_민서",
+      handoffReference: "handoff-1",
       deliveredOnTime: true,
       passedFirstLock: true,
       responseMinutes: 8,
-    });
+    }, "pd-1");
+    expect(() => service.recordVerifiedHandoff({
+      avatarId: "av-new", handoffReference: "handoff-1",
+      deliveredOnTime: true, passedFirstLock: true,
+    }, "pd-1")).toThrow(/이미 기록/);
     expect(latest.badgeTier).toBe("unverified");
 
     service.recordVerifiedHandoff({
-      avatarId: "av-new",
-      deliveredOnTime: true,
-      passedFirstLock: true,
-      responseMinutes: 7,
-    });
+      avatarId: "av-new", handoffReference: "handoff-2",
+      deliveredOnTime: true, passedFirstLock: true, responseMinutes: 7,
+    }, "pd-1");
     latest = service.recordVerifiedHandoff({
-      avatarId: "av-new",
-      deliveredOnTime: true,
-      passedFirstLock: true,
-      responseMinutes: 9,
-    });
+      avatarId: "av-new", handoffReference: "handoff-3",
+      deliveredOnTime: true, passedFirstLock: true, responseMinutes: 9,
+    }, "pd-2");
     expect(latest.verifiedHandoffCount).toBe(3);
     expect(latest.badgeTier).toBe("verified-handoff");
   });
@@ -67,7 +69,11 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       brushSpecKo: "주선 G펜 6px · 필압 40%",
       perspectiveGuideKo: "실내 1점 투시",
       colorChips: [{ roleKo: "여주 눈동자", hex: "#7c3aed" }],
-    });
+    }, "party-owner");
+    expect(() => service.saveStarterKit("party-rofan-01", {
+      workTitle: "탈취", canvasWidthPx: 1440, dpi: 300, colorProfile: "sRGB",
+      brushSpecKo: "x", perspectiveGuideKo: "y", colorChips: [],
+    }, "intruder")).toThrow(/권한/);
     expect(savedKit.colorChips[0]?.hex).toBe("#7C3AED");
 
     const okHeader = buildPsdHeaderBase64({
@@ -88,7 +94,7 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       reportedDpi: 300,
       changedLayerNames: ["선화_여주_수정"],
       unresolvedMandatoryPinCount: 0,
-    });
+    }, "party-owner");
     expect(passRes.passed).toBe(true);
     expect(passRes.parsedFromBinary).toBe(true);
     expect(passRes.issues).toHaveLength(0);
@@ -105,7 +111,7 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       reportedDpi: 72,
       changedLayerNames: [],
       unresolvedMandatoryPinCount: 2,
-    });
+    }, "party-owner");
     expect(blockRes.passed).toBe(false);
     expect(blockRes.issues.map((i) => i.code)).toEqual(
       expect.arrayContaining([
@@ -126,24 +132,30 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       courseTitle: "2학기 디지털 웹툰 제작실습",
       instructorName: "박지훈 교수",
       cohortSize: 32,
-    });
+    }, "instructor-1");
     expect(room.feeKrw).toBe(0);
     expect(room.inviteCode).toMatch(/^ACAD-/u);
 
     const lockedSub = service.submitClassroomCut(room.classroomId, {
       studentName: "학부생_김서윤",
       episodeCutLabel: "중간과제 1화 1~10컷",
+      inviteCode: room.inviteCode,
       unresolvedPinCount: 1,
       passedSpecPreflight: true,
-    });
+    }, "student-1");
     expect(lockedSub.approvalLocked).toBe(true);
 
     const unlockedSub = service.submitClassroomCut(room.classroomId, {
       studentName: "학부생_김서윤",
       episodeCutLabel: "중간과제 1화 재제출본",
+      inviteCode: room.inviteCode,
       unresolvedPinCount: 0,
       passedSpecPreflight: true,
-    });
+    }, "student-1");
+    expect(() => service.submitClassroomCut(room.classroomId, {
+      studentName: "외부인", episodeCutLabel: "침입", passedSpecPreflight: true,
+    }, "outsider")).toThrow(/초대 코드/);
+    expect(service.listAcademyClassrooms("outsider").items[0]?.inviteCode).toBeUndefined();
     expect(unlockedSub.approvalLocked).toBe(false);
   });
 });
