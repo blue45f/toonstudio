@@ -142,7 +142,7 @@ function EditorLoader({ id, userId }: { id?: string; userId: string }) {
   }, [id, refresh, bt]);
   if (notFound) return <NotFoundPage />;
   if (error) return <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3`} onClick={() => setRefresh((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>;
-  if (!initial) return <div role="status" aria-label={bt("공고 작성 폼을 불러오는 중", "Loading the post form")} className="space-y-5" aria-hidden="true"><div className="skeleton h-24 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /><div className="skeleton h-64 rounded-2xl" /></div>;
+  if (!initial) return <div role="status" aria-label={bt("공고 작성 폼을 불러오는 중", "Loading the post form")} className="space-y-5"><div className="skeleton h-24 rounded-2xl" /><div className="skeleton h-72 rounded-2xl" /><div className="skeleton h-64 rounded-2xl" /></div>;
   return <CollaborationEditorForm key={`${initial.version}:${refresh}`} id={id} userId={userId} initial={initial.input} version={initial.version} postStatus={initial.status} postHidden={initial.hidden} onReloadLatest={() => setRefresh((value) => value + 1)} />;
 }
 /**
