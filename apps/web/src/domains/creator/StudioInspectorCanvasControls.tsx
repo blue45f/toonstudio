@@ -438,11 +438,11 @@ export function StudioInspectorCanvasControls({
                 type="button"
                 disabled={panelGutterDisabledReason !== null}
                 aria-pressed={panelGutter === preset.gutter}
-                title={preset.hintKo}
+                title={localizeText(t, preset.hintKo, `studio.canvas.gutterPresetHint.${preset.id}`)}
                 onClick={() => onPanelGutterChange(preset.gutter)}
                 className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
-                {preset.labelKo} {preset.gutter}
+                {localizeText(t, preset.labelKo, `studio.canvas.gutterPreset.${preset.id}`)} {preset.gutter}
               </button>
             ))}
           </div>
