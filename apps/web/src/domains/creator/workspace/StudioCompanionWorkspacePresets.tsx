@@ -31,6 +31,7 @@ const PRESET_BRIDGE_CAPABILITIES: Readonly<Record<StudioCompanionWorkspacePreset
 
 export interface StudioCompanionWorkspacePresetsProps {
   disabled: boolean;
+  disabledReason?: string;
   activePreset: StudioCompanionWorkspacePresetId | null;
   onApplyPreset: (preset: StudioCompanionWorkspacePresetId) => void;
   companionBridgeSession?: CompanionBridgeSessionState | null;
@@ -59,9 +60,9 @@ const PRESETS: ReadonlyArray<{
   {
     id: "navigate",
     label: "전체 탐색",
-    description: "캔버스는 넓게 두고 전체 원고를 Navigator로 확인",
+    description: "캔버스는 넓게 두고 전체 원고 보기로 확인",
     primaryRole: "캔버스만",
-    secondaryRole: "Navigator",
+    secondaryRole: "전체 원고 보기",
     icon: Map,
   },
   {
@@ -74,16 +75,17 @@ const PRESETS: ReadonlyArray<{
   },
   {
     id: "reference",
-    label: "레퍼런스 집중",
+    label: "참고 자료 집중",
     description: "캔버스는 넓게 유지하고 참고 이미지와 색상 피커를 별도 창에 고정",
     primaryRole: "캔버스만",
-    secondaryRole: "레퍼런스",
+    secondaryRole: "참고 자료",
     icon: Images,
   },
 ];
 
 export function StudioCompanionWorkspacePresets({
   disabled,
+  disabledReason,
   activePreset,
   onApplyPreset,
   companionBridgeSession = null,
@@ -115,8 +117,11 @@ export function StudioCompanionWorkspacePresets({
           멀티 화면 빠른 배치
         </h2>
         <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-          작업 단계에 맞춰 기본 화면과 전용 창의 역할을 한 번에 고릅니다.
+          누르면 기본 화면과 보조 창의 역할이 바로 바뀌어요. 원고 내용은 바뀌지 않아요.
         </p>
+        {disabled && disabledReason ? (
+          <p role="status" className="mt-1 text-xs leading-relaxed text-warning">{disabledReason}</p>
+        ) : null}
       </div>
 
       <div

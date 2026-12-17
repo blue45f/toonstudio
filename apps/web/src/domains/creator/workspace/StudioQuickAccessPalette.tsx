@@ -152,6 +152,8 @@ export function StudioQuickAccessPalette({
   const [query, setQuery] = useState("");
   const [rovingCommandId, setRovingCommandId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [pendingRestoreDefaults, setPendingRestoreDefaults] = useState(false);
+  const [pendingRemoveCommandId, setPendingRemoveCommandId] = useState<string | null>(null);
   const optionsButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const commandListRef = useRef<HTMLUListElement>(null);
@@ -602,20 +604,30 @@ export function StudioQuickAccessPalette({
             </label>
             <button
               type="button"
-              aria-label={`${activeSet.name} 기본 명령 복원`}
-              title="현재 세트 기본 복원"
+              aria-label={pendingRestoreDefaults ? `${activeSet.name} 기본 명령 복원 확정, 직접 맞춘 구성이 사라져요` : `${activeSet.name} 기본 명령 복원`}
+              title={pendingRestoreDefaults ? "한 번 더 누르면 기본 명령으로 되돌려요" : "현재 세트 기본 복원"}
               className={cn(
-                "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
+                pendingRestoreDefaults
+                  ? "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-warning/60 bg-warning/10 px-2.5 text-xs font-semibold text-warning"
+                  : "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
-              onClick={() =>
+              onClick={() => {
+                if (!pendingRestoreDefaults) {
+                  setPendingRestoreDefaults(true);
+                  setAnnouncement("직접 맞춘 명령 구성이 기본값으로 바뀌어요. 확정하려면 한 번 더 눌러 주세요.");
+                  return;
+                }
+                setPendingRestoreDefaults(false);
                 commitState(
                   restoreActiveStudioQuickAccessSetDefaults(current),
                   `${activeSet.name} 세트를 기본 명령으로 되돌렸어요.`,
-                )}
+                );
+              }}
             >
               <RotateCcw size={15} aria-hidden />
+              <span>{pendingRestoreDefaults ? "복원 확정" : "기본값으로"}</span>
             </button>
           </div>
           <p className="mt-1.5 text-xs leading-4 text-fg-3">
@@ -744,16 +756,27 @@ export function StudioQuickAccessPalette({
                       </button>
                       <button
                         type="button"
-                        aria-label={`${command.label} 세트에서 제거`}
+                        aria-label={pendingRemoveCommandId === command.id ? `${command.label} 세트에서 제거 확정` : `${command.label} 세트에서 제거`}
+                        title={pendingRemoveCommandId === command.id ? "한 번 더 누르면 세트에서 빼요" : undefined}
                         className={cn(
-                          "inline-flex size-8 w-full items-center justify-center rounded-md text-fg-3 hover:bg-bad/10 hover:text-bad",
+                          pendingRemoveCommandId === command.id
+                            ? "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-bad/10 px-1 text-xs font-semibold text-bad"
+                            : "inline-flex size-8 w-full items-center justify-center rounded-md text-fg-3 hover:bg-bad/10 hover:text-bad",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                           "max-lg:min-h-11 pointer-coarse:min-h-11",
                         )}
-                        onClick={() => removeCommand(command.id, command.label)}
+                        onClick={() => {
+                          if (pendingRemoveCommandId !== command.id) {
+                            setPendingRemoveCommandId(command.id);
+                            setAnnouncement(`${command.label} 명령을 세트에서 뺄까요? 확정하려면 한 번 더 눌러 주세요.`);
+                            return;
+                          }
+                          setPendingRemoveCommandId(null);
+                          removeCommand(command.id, command.label);
+                        }}
                       >
-                        <X size={14} aria-hidden />
+                        {pendingRemoveCommandId === command.id ? "제거 확정" : <X size={14} aria-hidden />}
                       </button>
                     </div>
                   ) : null}
