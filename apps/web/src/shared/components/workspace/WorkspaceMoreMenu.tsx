@@ -45,7 +45,7 @@ function useAssetSearchShortcut(setOpen: (update: (open: boolean) => boolean) =>
  * 작업공간 머리의 ⋯. 예전 둘째 줄(작업실 바로가기·공간 지도·공개 화면·보기)과 레일의 베타 안내·도움말이 여기 모였다.
  * 폰에서는 검색도 여기서 연다.
  */
-export function WorkspaceMoreMenu({ withSearch }: { readonly withSearch: boolean }) {
+export function WorkspaceMoreMenu({ withSearch, defaultOpen }: { readonly withSearch: boolean; readonly defaultOpen?: boolean }) {
   const bt = useBilingual("WorkspaceMoreMenu");
   const campus = useCampus();
   const openSearch = useUi((state) => state.openCommandPalette);
@@ -88,7 +88,7 @@ export function WorkspaceMoreMenu({ withSearch }: { readonly withSearch: boolean
 
   return (
     <>
-      <MoreMenu label={bt("더보기", "More")} items={items} className="workspace-more-trigger" />
+      <MoreMenu label={bt("더보기", "More")} items={items} defaultOpen={defaultOpen} className="workspace-more-trigger" />
       {mapOpen ? (
         <Suspense fallback={null}>
           <WorkspaceSpaceMap open onClose={() => {
