@@ -121,11 +121,44 @@ function makeGuideItem(keycap: string, labelKo: string, labelEn: string): Viewpo
   return Object.freeze({ keycap, actionKo: labelKo, labelKo, labelEn });
 }
 
+/** 3D 펜선 그리기 중 도구. */
+export type CharacterInkShortcutTool = "pen" | "eraser";
+
+/**
+ * 3D 펜선 그리기 중 도구 단축키(B 펜 · E 지우개). 보조 키를 누르지 않았을 때만 고른다. 입력란 포커스 여부는 부르는
+ * 쪽이 먼저 걸러야 한다(글자 · 색 · 범위 입력 중에는 단축키를 쓰지 않는다).
+ */
+export function resolveCharacterInkToolShortcut(event: {
+  readonly key: string;
+  readonly metaKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly altKey?: boolean;
+}): CharacterInkShortcutTool | null {
+  if (event.metaKey || event.ctrlKey || event.altKey) return null;
+  const key = event.key.toLowerCase();
+  if (key === "b") return "pen";
+  if (key === "e") return "eraser";
+  return null;
+}
+
 export function resolveViewportKeycapStatusGuide(input: {
   readonly tab?: string;
   readonly drawingActive?: boolean;
   readonly cameraStyle?: CameraControlStyle;
+  /** 3D 펜선 그리기 중 고른 도구. 그리기 중일 때만 도구 단축키를 함께 안내한다. */
+  readonly inkTool?: CharacterInkShortcutTool;
 }): readonly ViewportKeycapGuideItem[] {
+  if (input.drawingActive && input.tab === "ink") {
+    return Object.freeze([
+      input.inkTool === "eraser"
+        ? makeGuideItem("LMB", "표면 펜선 지우기", "Erase surface strokes")
+        : makeGuideItem("LMB", "표면 펜선 그리기", "Draw surface stroke"),
+      makeGuideItem("B", "펜", "Pen"),
+      makeGuideItem("E", "지우개", "Eraser"),
+      makeGuideItem("Ctrl+Z", "획 실행 취소", "Undo stroke"),
+      makeGuideItem("Esc", "드로잉 종료", "Exit drawing"),
+    ]);
+  }
   if (input.drawingActive || input.tab === "draw" || input.tab === "ink") {
     return Object.freeze([
       makeGuideItem("LMB", "표면 펜선 그리기", "Draw surface stroke"),
