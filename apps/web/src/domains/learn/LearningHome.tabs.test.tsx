@@ -11,7 +11,8 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname}{location.search}</output>;
 }
 
-function renderHome(entry = "/learn") {
+// 탭 허브는 /learn 장면 첫 화면의 ⋯ → 학습 설정(/learn?view=today)으로 옮겨졌다.
+function renderHome(entry = "/learn?view=today") {
   return render(<MemoryRouter initialEntries={[entry]}><LearningHome /><LocationProbe /></MemoryRouter>);
 }
 

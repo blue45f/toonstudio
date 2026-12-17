@@ -1,6 +1,9 @@
+import type { SceneId } from "@/shared/components/scene/scene-media";
+
 /**
- * 홈 히어로 아래 네 밴드(시작 · 10초 체험 · 증거 · 마지막 한 번 더)의 문구와 그림.
- * 그림은 직접 그린 원고 카드(정적 SVG, scripts/generate-home-scene-stage.mjs가 만든다)를 쓴다.
+ * 공개 홈의 장면 순서와 이름표. 홈은 한 편의 짧은 웹툰이다:
+ * 첫 컷(courier) → 그리기 → 이야기 → 함께 → 직접 그려 보는 칸 → 노을(연재).
+ * 시작 카드 그림(HOME_START_PATHS·manuscriptCardArt)은 원고 카드 생성기와 시험이 함께 쓴다.
  */
 
 export interface HomeBandCopy {
@@ -58,81 +61,6 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
   },
 ];
 
-/**
- * 첫 화면 샘플 회차 체험 동선. 샘플 프로젝트(production-sample-journey의
- * PRODUCTION_SAMPLE_STEPS가 정본 여정)의 기존 화면으로만 잇는다. 라우터는 건드리지 않는다.
- * 샘플에서는 실제 초대·공유 링크를 발급하지 않으므로(ProductionTeamInviteAndGuideSection 가드)
- * 세 번째 단계는 링크가 놓이는 원고·버전 화면 확인까지로 적는다.
- */
-export interface HomeSampleReviewStep {
-  readonly id: "open" | "mark" | "share";
-  readonly href: string;
-  readonly title: HomeBandCopy;
-  readonly line: HomeBandCopy;
-}
-
-export const HOME_SAMPLE_REVIEW_STEPS: readonly HomeSampleReviewStep[] = [
-  {
-    id: "open",
-    href: "/production/projects/sample-project/overview",
-    title: { ko: "샘플 회차 열기", en: "Open the sample episode" },
-    line: { ko: "가입 없이 예시 팀의 12화 진행 상황을 그대로 열어 봐요.", en: "Open a sample team's episode 12 progress, no sign-up needed." },
-  },
-  {
-    id: "mark",
-    href: "/production/projects/sample-project/episodes/episode-12",
-    title: { ko: "컷에 수정 의견 남기기", en: "Mark a cut for revision" },
-    line: { ko: "검수 룸에서 고칠 컷을 골라 의견을 붙이고 승인 상태를 확인해요.", en: "In the review room, pick a cut, leave a note, and check its approval status." },
-  },
-  {
-    id: "share",
-    href: "/production/projects/sample-project/manuscripts",
-    title: { ko: "버전과 공유 링크 확인", en: "Check versions and share links" },
-    line: { ko: "원고·버전에서 최신본과 최종본을 구분해요. 실제 공유 링크 발급은 내 프로젝트에서 해요.", en: "Tell the latest draft from the final version. Real share links are issued from your own project." },
-  },
-];
-
-export type HomeProofId = "browser" | "local" | "psd";
-
-export interface HomeProofItem {
-  readonly id: HomeProofId;
-  readonly pigment: "draw" | "market" | "3d";
-  readonly chip: HomeBandCopy;
-  readonly title: HomeBandCopy;
-  readonly line: HomeBandCopy;
-}
-
-/**
- * 증거 밴드의 세 줄. 코드로 확인한 사실만 쓴다.
- * - browser: 설치 없이 웹 주소에서 편집기가 열린다.
- * - local: "바로 그리기"는 로그인 없이 이 브라우저 저장소에 새 원고를 만든다(studio-quick-start-launch).
- * - psd: PSD 레이어·마스크 가져오기(studio-psd-import, studio-interchange-capabilities의 psd import).
- *   원고를 PSD로 내보내는 길은 확인하지 못해 "가져오기"만 쓴다.
- */
-export const HOME_PROOFS: readonly HomeProofItem[] = [
-  {
-    id: "browser",
-    pigment: "draw",
-    chip: { ko: "WEB · 무설치", en: "WEB · Instant" },
-    title: { ko: "설치 없이 브라우저에서", en: "Nothing to install" },
-    line: { ko: "앱을 받지 않고 2D 작화부터 3D 배경, 팀 검수·승인까지 바로 열어요.", en: "Open 2D drawing, 3D backgrounds, and team review and approval right in your browser." },
-  },
-  {
-    id: "local",
-    pigment: "market",
-    chip: { ko: "LOCAL · 자동저장", en: "LOCAL · Auto-save" },
-    title: { ko: "이 브라우저에 먼저 저장", en: "Saved in this browser first" },
-    line: { ko: "로그인하지 않아도 작업한 원고와 소재 설정이 이 기기에 남아요.", en: "Even without an account, your pages and asset setup stay on this device." },
-  },
-  {
-    id: "psd",
-    pigment: "3d",
-    chip: { ko: "PSD · 레이어 유지", en: "PSD · Layers intact" },
-    title: { ko: "PSD 레이어째 불러오기", en: "Bring in PSD layers" },
-    line: { ko: "쓰던 PSD 파일을 레이어 단위로 가져와 바로 이어 그려요.", en: "Import your existing PSD files layer by layer and keep drawing." },
-  },
-];
-
 /** 폰(밴드가 한 줄 행으로 바뀌는 폭)에서는 세로 판(4:5), 그 밖에는 가로 판(16:10)을 쓴다. */
 export const MANUSCRIPT_CARD_TALL_QUERY = "(max-width: 767px)";
 
@@ -143,10 +71,59 @@ export function manuscriptCardArt(art: ManuscriptCardArt) {
   } as const;
 }
 
-/** 마무리 밴드 그림: 리마스터 2x WebP(가로 1600×900 · 모바일 세로 900×1200). */
-export const HOME_FINALE_ART = {
-  tall: "/brand/home/finale-tall.webp",
-  wide: "/brand/home/finale-wide.webp",
-  wideWidth: 1600,
-  wideHeight: 900,
-} as const;
+/** 직접 그려 보는 칸의 id. "그리기" 컷이 이 칸으로 내려간다. */
+export const HOME_TRY_ANCHOR = "home-try";
+
+/** rise: 오른쪽이 올라간 사선. fall: 오른쪽이 내려간 사선. 다음 컷의 윗변이 같은 기울기로 이어진다. */
+export type HomeCutEdge = "rise" | "fall";
+
+export interface HomeStoryCut {
+  readonly id: "draw" | "story" | "crew";
+  readonly scene: SceneId;
+  readonly href: string;
+  readonly edge: HomeCutEdge;
+  /** 그림 위 이름표(2~4자). */
+  readonly label: HomeBandCopy;
+  /** 화면 읽기에 들려줄 행선지. */
+  readonly name: HomeBandCopy;
+}
+
+export const HOME_STORY_CUTS: readonly HomeStoryCut[] = [
+  {
+    id: "draw",
+    scene: "draw",
+    href: `#${HOME_TRY_ANCHOR}`,
+    edge: "rise",
+    label: { ko: "그리기", en: "Draw" },
+    name: { ko: "그리기: 이 쪽에서 바로 그려 보기", en: "Draw: try it right on this page" },
+  },
+  {
+    id: "story",
+    scene: "story",
+    href: "/create?intent=my-story",
+    edge: "fall",
+    label: { ko: "이야기", en: "Story" },
+    name: { ko: "이야기: 콘티와 대사부터 만들기", en: "Story: start with a storyboard and dialogue" },
+  },
+  {
+    id: "crew",
+    scene: "chase",
+    href: "/production/projects/sample-project/overview",
+    edge: "rise",
+    label: { ko: "함께", en: "Team" },
+    name: { ko: "함께: 예시 팀의 검토·승인 열어 보기", en: "Team: open a sample team's review and approval" },
+  },
+];
+
+export interface HomeMoreLink {
+  readonly id: "tour" | "production" | "discover";
+  readonly href: string;
+  readonly label: HomeBandCopy;
+}
+
+/** 마지막 컷 ⋯ 안의 길. 예전 홈의 둘째 행동(팀 협업·소개·시연·독자 발견)이 여기로 왔다. */
+export const HOME_MORE_LINKS: readonly HomeMoreLink[] = [
+  { id: "tour", href: "/product-tour", label: { ko: "제품 투어", en: "Product tour" } },
+  { id: "production", href: "/production", label: { ko: "연재 관리", en: "Series" } },
+  { id: "discover", href: "/discover", label: { ko: "작품 찾기", en: "Discover" } },
+];

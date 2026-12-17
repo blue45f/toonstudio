@@ -21,6 +21,8 @@ import {
   type ProductionRiskIntelligence,
   type ProductionRiskSignal,
 } from "./production-risk-intelligence";
+import { roundProductionMetric } from "./production-model-primitives";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 const DAY_MS = 86_400_000;
 const PLANNING_WINDOW_DAYS = 14;
@@ -171,18 +173,8 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
-function round(value: number, digits = 1): number {
-  const multiplier = 10 ** digits;
-  return Math.round(value * multiplier) / multiplier;
-}
-
 function isClosed(task: ProductionTask): boolean {
   return CLOSED_STATUSES.has(task.status);
-}
-
-function taskEpisodeId(task: ProductionTask): string | null {
-  if (task.scope.kind === "episode") return task.scope.id;
-  return task.scope.ancestors.find((entry) => entry.kind === "episode")?.id ?? null;
 }
 
 function assignmentName(
@@ -242,7 +234,7 @@ export function deriveAssignmentWorkload(
     .filter((assignment) => assignment.status === "active")
     .map((assignment) => {
       const assignedTasks = tasks.filter((task) => task.assignmentIds.includes(assignment.id));
-      const remainingHours = round(assignedTasks.reduce((sum, task) => {
+      const remainingHours = roundProductionMetric(assignedTasks.reduce((sum, task) => {
         const owners = Math.max(1, task.assignmentIds.length);
         return sum + (task.estimateHours?.likely ?? 0) / owners;
       }, 0));
@@ -351,7 +343,7 @@ export function deriveAssignmentRecommendations(
         at: nowIso,
       });
       if (eligible.length === 0) return [];
-      const addedHours = round(task.estimateHours?.likely ?? task.estimateHours?.optimistic ?? 0);
+      const addedHours = roundProductionMetric(task.estimateHours?.likely ?? task.estimateHours?.optimistic ?? 0);
       const candidates = eligible.map((candidate) => {
         const current = workloadByAssignmentId.get(candidate.id);
         const capacityHours = current?.capacityHours ?? assignmentCapacityHours(
@@ -589,7 +581,7 @@ function buildActions(input: {
 
   for (const task of aggregate.tasks.filter((entry) => !isClosed(entry))) {
     const departmentKey = actionDepartment(aggregate, task);
-    const episodeId = taskEpisodeId(task);
+    const episodeId = productionScopeEpisodeId(task.scope);
     const dueAtMs = task.dueAt ? Date.parse(task.dueAt) : Number.NaN;
     const overdue = Number.isFinite(dueAtMs) && dueAtMs < nowMs;
     if (task.status === "blocked" || task.status === "needs-input") {

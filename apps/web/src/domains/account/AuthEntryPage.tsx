@@ -1,5 +1,4 @@
-import { ArrowRight, Check, CheckCircle2, Compass, FileSpreadsheet, Footprints, FolderOpen, LifeBuoy, Link2, Palette } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Compass, FileSpreadsheet, FolderOpen, LifeBuoy, Link2, Palette } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -10,7 +9,7 @@ import {
 } from "@/domains/creator/public/studio-quick-start";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { startGuestSession } from "@/domains/auth/public/session/guest-session";
-import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -18,6 +17,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
 import { AuthSplitLayout } from "./AuthSplitLayout";
+import "./auth-entry.css";
 import { type AuthEntryMode, type LocalStoredProjectSummary, buildGuestStorageAuditCsv, sanitizeAuthReturnPath } from "./auth-entry-audit";
 
 export const AUTH_RETURN_NEXT_STORAGE_KEY = "toonstudio:auth-return-next";
@@ -30,13 +30,6 @@ function writePendingAuthReturnPath(path: string | null): void {
   } catch {
     // 스토리지 접근이 막힌 환경에서도 로그인 흐름을 막지 않는다.
   }
-}
-
-interface EntryDestination {
-  readonly href: string;
-  readonly icon: LucideIcon;
-  readonly title: readonly [string, string];
-  readonly description: readonly [string, string];
 }
 
 /** 오픈 리다이렉트 방지를 위해 내부 단일 슬래시 경로만 허용하고 인증 루프 경로는 제외한다. */
@@ -56,45 +49,29 @@ function readLocalStoredProjects(): readonly LocalStoredProjectSummary[] {
 /** 새 탭·스크립트 실패 때 "바로 그리기"가 대신 가는 곳. 홈 히어로와 같이 시작 화면으로 보낸다. */
 const QUICK_DRAW_FALLBACK_HREF = "/create";
 
-const WITHOUT_SIGN_IN: readonly EntryDestination[] = [
-  {
-    href: "/discover",
-    icon: Compass,
-    title: ["작품 탐색", "Discover stories"],
-    description: ["요일 연재와 평점 높은 작품을 둘러봐요.", "Browse weekly serials and top-rated stories."],
-  },
-  {
-    href: "/help",
-    icon: LifeBuoy,
-    title: ["도움말", "Help center"],
-    description: ["계정과 저장, 복구 방법을 확인해요.", "Check how accounts, saving and recovery work."],
-  },
-];
-
-function QuickDrawCard() {
+/** "바로 그리기": 새 웹툰 원고를 한 번에 연다. 저장하지 못하면 이유와 대안을 바로 아래에 알린다. */
+function QuickDrawLink() {
   const bt = useBilingual("AuthEntryPage");
   const quickDraw = useStudioQuickStartLink("webtoon");
   const noticeId = useId();
   return (
-    <div>
-      <SiteLinkCard
+    <>
+      <Link
         href={QUICK_DRAW_FALLBACK_HREF}
         prefetch={false}
-        icon={Palette}
-        layout="compact"
-        title={bt("바로 그리기", "Start drawing")}
-        description={quickDraw.state === "starting"
-          ? bt("새 웹툰을 여는 중…", "Opening a new webtoon…")
-          : bt("새 웹툰 원고를 바로 열고 이 기기에 저장하며 그려요.", "Opens a new webtoon right away and saves on this device.")}
+        className="auth-entry__link"
         aria-busy={quickDraw.state === "starting" ? true : undefined}
         aria-describedby={quickDraw.state === "blocked" ? noticeId : undefined}
         onClick={quickDraw.onClick}
         onMouseEnter={quickDraw.warm}
         onFocus={quickDraw.warm}
         onTouchStart={quickDraw.warm}
-      />
+      >
+        <Palette size={16} aria-hidden="true" />
+        {quickDraw.state === "starting" ? bt("여는 중…", "Opening…") : bt("바로 그리기", "Start drawing")}
+      </Link>
       {quickDraw.state === "blocked" ? (
-        <p id={noticeId} role="alert" className="mt-2 rounded-xl border border-line bg-panel p-3 text-sm leading-6 text-fg break-keep">
+        <p id={noticeId} role="alert" className="auth-entry__alert">
           <span className="block">
             {bt(
               "이 브라우저에 새 작품을 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인한 뒤 다시 눌러 주세요.",
@@ -110,7 +87,7 @@ function QuickDrawCard() {
           </Link>
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -137,7 +114,6 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
   const safeNextPath = sanitizeAuthReturnPath(searchParams.get("next") ?? searchParams.get("returnTo"));
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<number | undefined>(undefined);
-  const previewTitleId = useId();
   const signup = mode === "signup";
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
@@ -186,6 +162,17 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  const guestMore: MoreItem[] = [
+    { label: bt("작품 탐색", "Discover stories"), icon: Compass, to: "/discover" },
+    { label: bt("도움말", "Help center"), icon: LifeBuoy, to: "/help" },
+    { label: bt("작업 목록 CSV", "Project list CSV"), icon: FileSpreadsheet, onSelect: handleExportLocalAuditCsv },
+    {
+      label: copiedLink ? bt("복사됨", "Copied") : bt("주소 복사", "Copy link"),
+      icon: copiedLink ? Check : Link2,
+      onSelect: () => { void handleCopyEntryLink(); },
+    },
+  ];
 
   return (
     <AuthSplitLayout>
@@ -244,57 +231,21 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
             </p>
           ) : null}
           <AuthForm variant="page" initialMode={mode} onSignedIn={handleSignedIn} />
-          <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
-            <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
-              {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
-            </h2>
-            <div className="mt-4 grid gap-2.5">
-              <SiteLinkCard
-                href="/home"
-                prefetch={false}
-                icon={Footprints}
-                layout="compact"
-                title={bt("게스트로 시작하기", "Continue as guest")}
-                description={bt("계정 없이 작업 홈에서 둘러봐요.", "Look around the work home without an account.")}
-                onClick={() => { startGuestSession(); }}
-              />
-              <QuickDrawCard />
-              {WITHOUT_SIGN_IN.map((destination) => (
-                <SiteLinkCard
-                  key={destination.href}
-                  href={destination.href}
-                  icon={destination.icon}
-                  layout="compact"
-                  title={bt(...destination.title)}
-                  description={bt(...destination.description)}
-                />
-              ))}
-            </div>
-            <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-              <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
-              {bt("로그인 전 작업은 이 브라우저에 저장돼요. 기기를 바꾸기 전에는 파일로 내보내 두세요.", "Work before signing in stays in this browser. Export it before switching devices.")}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="auth-export-local-audit-csv"
-                onClick={handleExportLocalAuditCsv}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-              >
-                <FileSpreadsheet size={14} aria-hidden="true" />
-                {bt("브라우저 작업 목록 CSV", "Export browser project list CSV")}
-              </button>
-              <button
-                type="button"
-                data-testid="auth-copy-entry-link"
-                onClick={handleCopyEntryLink}
-                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
-              >
-                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {copiedLink ? bt("주소 복사됨", "Link copied") : bt("진입 주소 복사", "Copy sign-in link")}
-              </button>
-            </div>
-          </section>
+          <div className="auth-entry__aside" role="group" aria-label={bt("로그인 없이", "Without signing in")}>
+            <Link href="/home" prefetch={false} className="auth-entry__link" onClick={() => { startGuestSession(); }}>
+              {bt("둘러보기", "Look around")}
+            </Link>
+            <QuickDrawLink />
+            <MoreMenu label={bt("더보기", "More")} items={guestMore} className="auth-entry__more" />
+          </div>
+          <p className="auth-entry__local">
+            <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
+            {bt("로그인 전 작업은 이 브라우저에만 저장돼요", "Work before signing in stays in this browser only")}
+          </p>
+          <nav className="auth-entry__legal" aria-label={bt("약관", "Policies")}>
+            <Link href="/terms" className="auth-entry__legal-link">{bt("이용약관", "Terms")}</Link>
+            <Link href="/privacy" className="auth-entry__legal-link">{bt("개인정보처리방침", "Privacy")}</Link>
+          </nav>
         </>
       )}
     </AuthSplitLayout>

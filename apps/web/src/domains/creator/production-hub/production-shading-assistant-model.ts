@@ -83,10 +83,6 @@ export function recommendShadingResolution(
   };
 }
 
-export function shadingTokenCost(resolution: ShadingResolutionTier): number {
-  return resolution === "4K" ? 55 : 40;
-}
-
 export function parseShadingHexColor(hex: string): { readonly r: number; readonly g: number; readonly b: number } {
   const cleaned = hex.trim().replace(/^#/u, "");
   if (/^[0-9a-fA-F]{6}$/u.test(cleaned)) {

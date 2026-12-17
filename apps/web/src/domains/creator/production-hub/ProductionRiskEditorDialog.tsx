@@ -21,6 +21,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 interface ProductionRiskEditorDialogProps {
   readonly open: boolean;
@@ -76,11 +77,6 @@ function splitValues(value: string): readonly string[] {
     .filter(Boolean))]);
 }
 
-function episodeIdFromScope(scope: ScopeRef): string | null {
-  if (scope.kind === "episode") return scope.id;
-  return scope.ancestors.find((entry) => entry.kind === "episode")?.id ?? null;
-}
-
 function initialDraft(
   risk: ProductionRisk | null,
   defaultOwnerAssignmentId: string | null,
@@ -92,7 +88,7 @@ function initialDraft(
     probability: risk?.probability ?? 3,
     impact: risk?.impact ?? 3,
     ownerAssignmentId: risk?.ownerAssignmentId ?? defaultOwnerAssignmentId ?? "",
-    episodeId: risk ? episodeIdFromScope(risk.scope) ?? "" : "",
+    episodeId: risk ? productionScopeEpisodeId(risk.scope) ?? "" : "",
     causeCodes: risk?.causeCodes.join(", ") ?? "manual",
     earlySignals: risk?.earlySignals.join("\n") ?? "",
     mitigation: risk?.mitigation ?? "담당자와 대응 방법을 확인해요.",
@@ -185,7 +181,7 @@ export function ProductionRiskEditorDialog({
     const selectedTasks = aggregate.tasks.filter((task) => draft.affectedTaskIds.includes(task.id));
     const affectedEpisodeIds = [...new Set([
       draft.episodeId || null,
-      ...selectedTasks.map((task) => episodeIdFromScope(task.scope)),
+      ...selectedTasks.map((task) => productionScopeEpisodeId(task.scope)),
     ].filter((value): value is string => Boolean(value)))];
     const manualScope: ScopeRef = draft.episodeId
       ? { kind: "episode", id: draft.episodeId, ancestors: [{ kind: "project", id: aggregate.projectId }] }

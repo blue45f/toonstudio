@@ -1,5 +1,5 @@
 import type {
-  OrgWorldview, OrgWorldviewChange, OrgWorldviewCommandInput, OrgWorldviewDetail,
+  OrgWorldview, OrgWorldviewCommandInput, OrgWorldviewDetail,
   OrgWorldviewMutationResult, WorldviewPermission,
 } from "@toonstudio/contracts/org-worldview";
 import type {
@@ -25,10 +25,6 @@ export function getOrgWorldview(organizationId: string, worldviewId: string): Pr
 }
 export function commandOrgWorldview(organizationId: string, worldviewId: string, expectedRevision: number, command: OrgWorldviewCommandInput): Promise<OrgWorldviewMutationResult> {
   return api.post(`${worldviewPath(organizationId, worldviewId)}/commands`, { ...command, expectedRevision, mutationId: crypto.randomUUID() });
-}
-export function listOrgWorldviewChanges(organizationId: string, worldviewId: string, since?: string): Promise<{ changes: readonly OrgWorldviewChange[] }> {
-  const query = since ? `?since=${encodeURIComponent(since)}` : "";
-  return api.get(`${worldviewPath(organizationId, worldviewId)}/changes${query}`);
 }
 export function listSharedLibrary(query: { workId?: string; workspaceId?: string }): Promise<{ items: readonly SharedLibraryItem[]; context: SharedLibraryViewerContext }> {
   const params = new URLSearchParams();

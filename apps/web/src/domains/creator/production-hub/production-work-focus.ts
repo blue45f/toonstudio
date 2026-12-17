@@ -4,7 +4,6 @@ import { productionSurfacePath } from "./production-project-surfaces";
 
 export const TASK_VIEWS = ["all", "assigned", "review", "overdue"] as const;
 export const EPISODE_VIEWS = ["active", "assigned", "attention", "all"] as const;
-export type TaskView = typeof TASK_VIEWS[number];
 export type EpisodeView = typeof EPISODE_VIEWS[number];
 
 export function taskViews(todos: readonly ProductionDashboardTodo[], requested: string | null) {

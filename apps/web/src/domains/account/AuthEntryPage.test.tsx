@@ -82,9 +82,18 @@ describe("AuthEntryPage", () => {
     // 자동 대화상자가 아니라 페이지 본문 폼(page 변형)으로 그린다.
     expect(form.getAttribute("data-variant")).toBe("page");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" })).toBeTruthy();
+    // 폼 아래에는 작은 길(둘러보기·바로 그리기·더보기)과 약관 두 줄만 남는다. 설명 문단은 없다.
+    const aside = screen.getByRole("group", { name: "로그인 없이" });
+    expect(within(aside).getByRole("link", { name: "둘러보기" }).getAttribute("href")).toBe("/home");
     // 마법사 주소가 아니라 홈과 같은 폴백(/create). 누르면 원탭으로 새 웹툰을 연다(아래 시험).
     expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/create");
+    expect(within(aside).getByRole("button", { name: "더보기" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    const legal = screen.getByRole("navigation", { name: "약관" });
+    expect(within(legal).getByRole("link", { name: "이용약관" }).getAttribute("href")).toBe("/terms");
+    expect(within(legal).getByRole("link", { name: "개인정보처리방침" }).getAttribute("href")).toBe("/privacy");
+    // 저장 위치(데이터를 잃을 수 있는 정보)는 한 줄로 남긴다.
+    expect(screen.getByText("로그인 전 작업은 이 브라우저에만 저장돼요")).toBeTruthy();
   });
 
   it("항구 원고 두 장은 입력 폼과 분리하고 그림을 못 받으면 선화로 바꾼다", () => {
@@ -111,14 +120,14 @@ describe("AuthEntryPage", () => {
     expect(container.querySelector(".auth-manuscript img")?.getAttribute("srcset")).toBeNull();
   });
 
-  it("게스트 시작은 '로그인 없이' 묶음의 첫 행 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {
+  it("게스트 시작은 '로그인 없이' 묶음의 첫 길 \"둘러보기\" 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {
     window.localStorage.clear();
     mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
     render(entry("login"));
-    const section = screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" }).closest("section") as HTMLElement;
-    const rows = within(section).getAllByRole("link");
-    expect(rows[0]?.textContent).toContain("게스트로 시작하기");
-    expect(screen.getAllByText("게스트로 시작하기")).toHaveLength(1);
+    const aside = screen.getByRole("group", { name: "로그인 없이" });
+    const rows = within(aside).getAllByRole("link");
+    expect(rows[0]?.textContent).toBe("둘러보기");
+    expect(screen.getAllByText("둘러보기")).toHaveLength(1);
     expect(getGuestIdentity()).toBeNull();
     fireEvent.click(rows[0] as HTMLElement);
     expect(getGuestIdentity()).not.toBeNull();

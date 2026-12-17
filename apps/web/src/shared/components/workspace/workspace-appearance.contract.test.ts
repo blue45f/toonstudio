@@ -37,7 +37,8 @@ describe("sitewide visual identity v3 contract", () => {
     // 행 레일 전환 지점은 BLUEPRINT §5.2 (4)·§5.3 L2에서 1280px로 표준화됐다 (구 1181px).
     expect(workspaceCss).toContain("@media (min-width:1280px)");
     expect(workspaceCss).not.toContain("1181px");
-    expect(workspaceCss).toContain(".workspace-nav-shortcuts");
+    // 제작 바로가기 목록은 레일에서 빠지고 '전체' 판의 그림 칸으로 옮겨 갔다.
+    expect(workspaceCss).not.toContain(".workspace-nav-shortcuts");
     expect(workspaceCss).toContain(".workspace-nav-row-icon");
     // 중간·좁은 화면의 타일 열과 하단 탭 바 규칙은 그대로 남는다.
     expect(workspaceCss).toContain(".workspace-nav-visual{width:34px;height:34px");

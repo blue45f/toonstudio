@@ -29,20 +29,6 @@ export type TextProcessBlockKind =
   | "divider"
   | "image";
 
-export const TEXT_PROCESS_BLOCK_KINDS: readonly TextProcessBlockKind[] = [
-  "text",
-  "h1",
-  "h2",
-  "h3",
-  "bullet",
-  "numbered",
-  "checkbox",
-  "quote",
-  "table",
-  "divider",
-  "image",
-];
-
 export interface SnapshotPageInspectorItem {
   readonly pageNumber: number;
   readonly fileName: string | null;
@@ -62,21 +48,6 @@ export interface SnapshotWorkerInput {
 
 export interface SnapshotWorkerAllocation extends SnapshotWorkerInput {
   readonly contributionPercent: number;
-}
-
-export interface SnapshotLifecycleEntry {
-  readonly snapshotId: string;
-  readonly versionName: string;
-  readonly uploadMode: SnapshotUploadMode;
-  readonly pdfAutoSplitUsed: boolean;
-  readonly visibility: SnapshotVisibilityScope;
-  readonly isArchived: boolean;
-  readonly completionStage: SnapshotCompletionStage;
-  readonly uploadedAtIso: string;
-  readonly workDurationHours: number;
-  readonly finalizedAtIso: string | null;
-  readonly openFeedbackAction: OpenFeedbackFinalizeAction | null;
-  readonly workerAllocations: readonly SnapshotWorkerAllocation[];
 }
 
 export interface TextProcessBlockItem {

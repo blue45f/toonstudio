@@ -1,0 +1,282 @@
+/* 오늘의 작품 — 표지가 화면을 채우고 옆으로 넘긴다. 크롬은 점 몇 개뿐이다. */
+.discover-reel {
+  --reel-height: max(24rem, calc(100svh - 16.5rem));
+  position: relative;
+  min-width: 0;
+}
+.discover-reel__track {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
+  scrollbar-width: none;
+  border-radius: 1.25rem;
+}
+.discover-reel__track::-webkit-scrollbar {
+  display: none;
+}
+.discover-reel__track:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.discover-reel__slide {
+  flex: 0 0 100%;
+  height: var(--reel-height);
+  scroll-snap-align: start;
+}
+.discover-reel__link {
+  display: block;
+  height: 100%;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  transition: transform 200ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.discover-reel__link:active {
+  transform: scale(0.985);
+}
+.discover-reel__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.discover-reel__poster,
+.discover-reel .discover-reel__poster > div {
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.discover-reel__nav {
+  position: absolute;
+  inset-inline: 0;
+  top: 0.875rem;
+  padding-inline: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.discover-reel__nav > * {
+  pointer-events: auto;
+}
+.discover-reel__dots {
+  display: inline-flex;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 999px;
+  background: oklch(0.16 0.02 70 / 0.55);
+}
+.discover-reel__dots > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: oklch(0.97 0.012 85 / 0.5);
+  transition: width 200ms var(--ease-out-expo, ease-out), background-color 200ms ease-out;
+}
+.discover-reel__dots > span[data-on="true"] {
+  width: 1.5rem;
+  background: var(--color-accent);
+}
+.discover-reel__step {
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-fg);
+}
+.discover-reel__step:disabled {
+  opacity: 0.35;
+}
+.discover-reel__step:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.discover-reel__ghost {
+  display: block;
+  height: var(--reel-height);
+  width: 100%;
+  border-radius: 1.25rem;
+}
+.discover-reel[data-state="empty"] .discover-reel__scene {
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+@media (min-width: 48rem) {
+  .discover-reel {
+    --reel-height: min(calc(100svh - 13.5rem), 46rem);
+  }
+  .discover-reel__slide,
+  .discover-reel__ghost {
+    flex: 0 0 auto;
+    width: auto;
+    aspect-ratio: 3 / 4;
+  }
+  .discover-reel__nav {
+    position: static;
+    margin-top: 0.75rem;
+    padding-inline: 0;
+    justify-content: flex-end;
+  }
+  .discover-reel__dots {
+    background: transparent;
+  }
+  .discover-reel__dots > span {
+    background: var(--color-line-strong);
+  }
+  .discover-reel__step {
+    display: inline-grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .discover-reel__link,
+  .discover-reel__dots > span {
+    transition: none;
+  }
+}
+
+/* 쪽 머리 — 이름 하나, 돋보기, 더보기. */
+.discover-hub-page .discover-hub-header.discover-hub-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: none;
+  margin: 0;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-search-field {
+  display: flex;
+  align-items: center;
+  width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  transition: width 220ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.discover-hub-page .discover-hub-bar .discover-hub-search-form:focus-within .discover-hub-search-field,
+.discover-hub-page .discover-hub-bar .discover-hub-search-form[data-open="true"] .discover-hub-search-field {
+  width: min(52vw, 18rem);
+  padding-inline: 0.875rem 0.25rem;
+  border-color: var(--color-line-strong);
+  background: var(--color-card);
+}
+.discover-hub-page .discover-hub-bar .discover-hub-search-input {
+  min-width: 0;
+  flex: 1;
+  min-height: 2.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  font-size: 16px;
+  outline: none;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-search-clear {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 999px;
+  color: var(--color-fg-3);
+}
+.discover-hub-page .discover-hub-bar .discover-hub-submit {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px !important;
+  background: var(--color-accent);
+  color: var(--color-on-accent, var(--color-canvas));
+  transition: transform 120ms ease-out;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-submit:active {
+  transform: scale(0.94);
+}
+.discover-hub-page .discover-hub-bar :is(.discover-hub-submit, .discover-hub-search-clear):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 장르 조각 — 색과 모양이 다르다. */
+.discover-hub-page .discover-hub-genre-row .discover-hub-quick-genres {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin: 4.5rem 0 0;
+  padding: 0 0 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem 1rem;
+  border: 1.5px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  white-space: nowrap;
+  word-break: keep-all;
+  transition: transform 160ms var(--ease-out-expo, ease-out);
+}
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre:active {
+  transform: translateY(1px) scale(0.97);
+}
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre[data-shape="tab"] { border-radius: 0.375rem 1.25rem 0.375rem 1.25rem; }
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre[data-shape="notch"] { border-radius: 1.25rem 0.25rem; }
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre[data-shape="square"] { border-radius: 0.5rem; }
+.discover-hub-page .discover-hub-genre-row .discover-hub-genre[data-shape="all"] { color: var(--color-accent); }
+.discover-hub-genre__mark {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  background: var(--genre-pigment, var(--color-accent));
+}
+[data-shape="pill"] > .discover-hub-genre__mark { border-radius: 999px; }
+[data-shape="tab"] > .discover-hub-genre__mark { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+[data-shape="notch"] > .discover-hub-genre__mark { transform: rotate(45deg) scale(0.85); }
+[data-shape="square"] > .discover-hub-genre__mark { border-radius: 0.125rem; }
+@media (prefers-reduced-motion: reduce) {
+  .discover-hub-page .discover-hub-bar .discover-hub-search-field,
+  .discover-hub-page .discover-hub-genre-row .discover-hub-genre { transition: none; }
+}
+@media (min-width: 48rem) {
+  .discover-hub-page .discover-hub-genre-row .discover-hub-quick-genres { margin-top: 1.5rem; }
+}

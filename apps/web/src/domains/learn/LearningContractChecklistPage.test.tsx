@@ -33,7 +33,7 @@ describe("웹툰 계약서 검토 체크리스트 학습 화면", () => {
   });
 
   it("학습 내비의 ‘계약서 검토’ 링크로 들어갈 수 있고 제작 프로젝트로 가는 안내가 있다", async () => {
-    render(<MemoryRouter initialEntries={["/learn"]}><LearnPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/learn?view=today"]}><LearnPage /></MemoryRouter>);
     const navigation = screen.getByRole("navigation", { name: "배우기 영역" });
     fireEvent.click(within(navigation).getByRole("link", { name: /계약서 검토/u }));
     expect(screen.getByRole("heading", { level: 1, name: "웹툰 계약서 검토 체크리스트" })).toBeTruthy();

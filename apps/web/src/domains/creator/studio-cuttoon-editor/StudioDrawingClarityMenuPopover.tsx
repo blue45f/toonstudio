@@ -1,6 +1,6 @@
-import { Menu } from "lucide-react";
+import { Ellipsis, Menu } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
@@ -13,6 +13,19 @@ import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
 const SUBMENU = '[data-studio-main-menu-panel="true"]';
 const TRIGGER = "[data-studio-main-menu-trigger]";
 
+/** `⋯` 서랍 맨 위 줄: 첫 화면에서 옮겨 온 단추. 누르면 서랍을 닫고 `⋯` 단추를 복귀 자리로 넘긴다. */
+export interface StudioDrawingMenuQuickAction {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly shortcut?: string;
+  readonly pressed?: boolean;
+  /** 읽기 이름이 보이는 이름과 다를 때(예: 동료 수). */
+  readonly ariaLabel?: string;
+  readonly dataAttributes?: Readonly<Record<`data-${string}`, string>>;
+  readonly run: (trigger: HTMLElement) => void;
+}
+
 /**
  * 간단히 화면 구성의 행1: 표준 7메뉴를 `메뉴` 단추 하나로 접는다.
  * 팝오버 안에는 같은 `StudioMainMenu`를 그대로 그리고(항목 id·하위 메뉴·키보드 계약 불변), 세로로만 눕힌다.
@@ -23,6 +36,7 @@ export function StudioDrawingClarityMenuPopover({
   ariaLabel,
   onFocusFileTrigger,
   narrowOnly = false,
+  quick,
 }: {
   readonly groups: readonly StudioMainMenuGroup[];
   readonly ariaLabel: string;
@@ -30,6 +44,8 @@ export function StudioDrawingClarityMenuPopover({
   readonly onFocusFileTrigger?: (trigger: HTMLElement) => void;
   /** 전체 화면 구성: 7메뉴가 펼쳐져 있어 넓은 폭에서는 숨기고, 펼친 메뉴가 숨는 좁은 폭에서만 보인다. */
   readonly narrowOnly?: boolean;
+  /** 간단히: 찾기·함께·전문 도구처럼 첫 화면에서 옮긴 단추. 있으면 단추가 `⋯` 그림이 된다. */
+  readonly quick?: readonly StudioDrawingMenuQuickAction[];
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const [anchor, setAnchor] = useState<StudioRowPopoverAnchor | null>(null);
@@ -77,6 +93,12 @@ export function StudioDrawingClarityMenuPopover({
   };
 
   const label = bt("메뉴", "Menu");
+  const drawer = Boolean(quick?.length);
+  const runQuick = (action: StudioDrawingMenuQuickAction) => {
+    setAnchor(null);
+    const trigger = triggerRef.current;
+    if (trigger) action.run(trigger);
+  };
   return (
     <>
       <button
@@ -88,15 +110,15 @@ export function StudioDrawingClarityMenuPopover({
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
+        data-studio-menu-drawer={drawer ? "true" : undefined}
         data-tooltip={label}
-        data-tooltip-description={bt("파일·편집·보기 같은 모든 메뉴를 열어요.", "Opens every menu: File, Edit, View and more.")}
         onClick={(event) => {
           const trigger = event.currentTarget;
           setAnchor((current) => (current ? null : studioRowPopoverAnchor(trigger)));
         }}
       >
-        <Menu size={20} strokeWidth={1.75} aria-hidden />
-        <span>{label}</span>
+        {drawer ? <Ellipsis size={20} strokeWidth={1.75} aria-hidden /> : <Menu size={20} strokeWidth={1.75} aria-hidden />}
+        <span className={drawer ? "sr-only" : undefined}>{label}</span>
       </button>
       {open ? (
         <StudioRowPopoverPortal panelRef={panelRef}>
@@ -113,6 +135,19 @@ export function StudioDrawingClarityMenuPopover({
               if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onFocusFileTrigger?.(event.target);
             }}
           >
+            {drawer ? (
+              <div role="group" aria-label={bt("자주 쓰는 작업", "Frequent actions")} className="studio-drawing-menu-quick-row" data-studio-menu-quick-row="true">
+                {quick?.map((action) => (
+                  <button key={action.id} type="button" className="studio-drawing-menu-quick" data-studio-menu-quick={action.id}
+                    aria-label={action.ariaLabel} aria-pressed={action.pressed}
+                    data-tooltip={action.label} data-tooltip-shortcut={action.shortcut}
+                    {...action.dataAttributes} onClick={() => runQuick(action)}>
+                    {action.icon}
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <StudioMainMenu groups={groups} presentation="quick" surface="action" ariaLabel={ariaLabel} />
           </div>
         </StudioRowPopoverPortal>

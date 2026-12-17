@@ -40,6 +40,7 @@ import {
   DEFAULT_SOFT_LOCK_PRESENCE_SETTINGS,
   type SoftLockPresenceSettings,
 } from "./soft-lock-presence-model";
+import { isRecord } from "../production-model-primitives";
 
 export interface QualityToolsState {
   readonly commentTriageItems: readonly CommentTriageItem[];
@@ -206,10 +207,6 @@ export function parseQualityToolsStateWithReport(
       ...(softLockPresenceSettings.defaulted ? (["softLockPresenceSettings"] as const) : []),
     ],
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** 앞뒤 공백을 걷어 낸 문자열. 공백뿐이면 값이 없는 것으로 본다. */

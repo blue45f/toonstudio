@@ -1,255 +1,172 @@
-/* 공개 홈(/) "10초 직접 해 보기" 컬러 잉크 스케치 패드.
- * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
+/* 공개 홈(/)의 바로 그려 보는 칸. 큰 종이 한 장과 그 아래 도구 한 줄.
+ * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지. 종이와 잉크는 테마와 무관한 원고 색이다.
  */
 
 .hip-pad-demo {
-  --hip-stage-on: var(--rd-on-art);
-  --hip-stage-bg: var(--rd-art-scrim);
   --hip-paper: oklch(0.985 0.006 86);
-  --hip-paper-border: color-mix(in oklch, var(--hip-stage-on) 28%, transparent);
+  --hip-paper-border: color-mix(in oklch, var(--hip-ink) 22%, transparent);
   --hip-ink: oklch(0.2 0.015 68);
   --hip-ink-soft: oklch(0.42 0.015 68);
-  --hip-pigment-vermilion: oklch(0.62 0.19 30);
-  --hip-pigment-cobalt: oklch(0.55 0.16 242);
+  --hip-pigment-vermilion: oklch(0.64 0.19 42);
+  --hip-pigment-cobalt: oklch(0.47 0.17 262);
   --hip-pigment-emerald: oklch(0.56 0.15 158);
-  --hip-active-ring: var(--hip-pigment-vermilion);
-  --hip-redline: var(--color-bad, var(--color-accent));
+  --hip-active-ring: var(--hip-ink);
   display: grid;
   gap: 0.75rem;
   min-inline-size: 0;
-  padding: clamp(0.875rem, 2vw, 1.25rem);
-  border-radius: 1.5rem;
-  border: 1px solid color-mix(in oklch, var(--hip-active-ring) 46%, var(--hip-paper-border));
-  background:
-    radial-gradient(95% 95% at 0% 0%, color-mix(in oklch, var(--hip-active-ring) 14%, transparent), transparent 62%),
-    color-mix(in oklch, var(--hip-stage-on) 5%, var(--hip-stage-bg));
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklch, var(--hip-stage-on) 12%, transparent),
-    0 18px 36px -22px color-mix(in oklch, var(--color-scrim) 36%, transparent);
 }
 
-:root[data-theme="light"] .hip-pad-demo {
-  --hip-stage-on: var(--color-fg);
-  --hip-stage-bg: var(--color-panel);
-  --hip-paper-border: var(--color-line-strong);
-}
-
-.hip-pad-demo[data-active-pigment="vermilion"] { --hip-active-ring: oklch(0.62 0.18 32); }
-.hip-pad-demo[data-active-pigment="cobalt"] { --hip-active-ring: oklch(0.58 0.15 242); }
-.hip-pad-demo[data-active-pigment="emerald"] { --hip-active-ring: oklch(0.56 0.15 158); }
-.hip-pad-demo[data-active-pigment="ink"] { --hip-active-ring: oklch(0.48 0.03 76); }
-
-.hip-swatches[hidden] { display: none; }
-.hip-palette { justify-self: start; max-inline-size: 100%; }
-.hip-palette__inks { display: flex; gap: 3px; margin-inline-end: 0.3rem; }
-.hip-palette__inks [data-selected="true"] { outline: 1.5px solid currentColor; outline-offset: 1px; }
-.hip-palette[aria-expanded="true"] svg { rotate: 180deg; }
-
-.hip-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.hip-swatch {
-  --swatch-color: var(--hip-pigment-vermilion);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-block-size: 44px;
-  padding-inline: 0.9rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--hip-stage-on) 22%, transparent);
-  background: color-mix(in oklch, var(--hip-stage-bg) 82%, transparent);
-  color: color-mix(in oklch, var(--hip-stage-on) 86%, transparent);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 650;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    scale var(--motion-press, 110ms) var(--ease-out-expo),
-    border-color var(--motion-fast, 140ms) ease,
-    background-color var(--motion-fast, 140ms) ease;
-}
-
-:is(.hip-swatch, .hip-swatch-dot)[data-pigment="vermilion"] { --swatch-color: oklch(0.62 0.185 32); }
-:is(.hip-swatch, .hip-swatch-dot)[data-pigment="cobalt"] { --swatch-color: oklch(0.58 0.15 242); }
-:is(.hip-swatch, .hip-swatch-dot)[data-pigment="emerald"] { --swatch-color: oklch(0.58 0.15 158); }
-:is(.hip-swatch, .hip-swatch-dot)[data-pigment="ink"] { --swatch-color: oklch(0.32 0.015 68); }
-
-.hip-swatch[aria-pressed="true"] {
-  border-color: var(--hip-active-ring);
-  background: color-mix(in oklch, var(--hip-active-ring) 18%, var(--hip-stage-bg));
-  color: var(--hip-stage-on);
-}
-
-.hip-swatch:active { scale: 0.96; }
-
-.hip-swatch-dot {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border-radius: 999px;
-  background: var(--swatch-color);
-  border: 1.5px solid color-mix(in oklch, var(--hip-stage-on) 42%, transparent);
-}
+.hip-pad-demo[data-active-pigment="vermilion"] { --hip-active-ring: var(--hip-pigment-vermilion); }
+.hip-pad-demo[data-active-pigment="cobalt"] { --hip-active-ring: var(--hip-pigment-cobalt); }
+.hip-pad-demo[data-active-pigment="emerald"] { --hip-active-ring: var(--hip-pigment-emerald); }
 
 .hip-pad-frame {
   position: relative;
   overflow: hidden;
-  border: 1.5px solid color-mix(in oklch, var(--hip-active-ring) 52%, var(--hip-paper-border));
-  border-radius: 1rem;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--color-scrim);
   background: var(--hip-paper);
+  box-shadow: 6px 6px 0 0 var(--hip-active-ring);
+  transition: box-shadow 180ms var(--ease-out-expo);
 }
 
 .hip-pad-canvas {
   display: block;
   inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 320 / 168;
+  block-size: 100%;
+  cursor: crosshair;
+  /* 닿는 순간 그린다. 스크롤은 종이 밖(도구 줄과 둘레)에서 한다. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  cursor: crosshair;
+  -webkit-touch-callout: none;
 }
 
-@media (pointer: coarse) {
-  .hip-pad-canvas:not([data-touch-draw="armed"]) { touch-action: pan-y; }
-}
+.hip-pad-demo[data-drawing="true"] .hip-pad-frame { box-shadow: 3px 3px 0 0 var(--hip-active-ring); }
 
-.hip-pad-hint {
+/* 유령 선: 첫 획을 한 번 그어 보이고 흐리게 남는다. 손을 대면 사라진다. */
+.hip-pad-ghost {
   position: absolute;
   inset: 0;
-  display: none;
-  place-items: center;
-  padding: 0.75rem;
-  color: var(--hip-ink-soft);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-align: center;
-  word-break: keep-all;
+  inline-size: 100%;
+  block-size: 100%;
   pointer-events: none;
 }
 
-.hip-pad-arm {
-  position: absolute;
-  inset-block-end: 0.75rem;
-  inset-inline-end: 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 44px;
-  padding-inline: 1rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: var(--hip-ink);
-  color: var(--hip-paper);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  white-space: nowrap;
-  touch-action: manipulation;
-  cursor: pointer;
-  transition: scale var(--motion-press, 120ms) var(--ease-out-expo);
+.hip-pad-ghost path {
+  fill: none;
+  stroke: var(--hip-ink-soft);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: 0.32;
 }
 
-.hip-pad-arm:active { scale: 0.97; }
-.hip-pad-arm__label { white-space: nowrap; }
+.hip-pad-ghost__nib { fill: var(--hip-active-ring); opacity: 0; }
 
-@media (hover: hover) and (pointer: fine) {
-  .hip-pad-arm,
-  .hip-pad-action--touch { display: none; }
-  .hip-pad-hint { display: grid; }
+.hip-pad-ghost[data-ghost="draw"] path { animation: hip-ghost-draw 1600ms var(--ease-out-expo) 400ms both; }
+.hip-pad-ghost[data-ghost="draw"] .hip-pad-ghost__nib { animation: hip-ghost-nib 2200ms ease 400ms both; }
+
+@keyframes hip-ghost-draw {
+  from { stroke-dashoffset: 1; opacity: 0.7; }
+  to { stroke-dashoffset: 0; opacity: 0.32; }
 }
 
-.hip-pad-meta {
-  margin: 0;
-  color: color-mix(in oklch, var(--hip-stage-on) 78%, transparent);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  word-break: keep-all;
+@keyframes hip-ghost-nib {
+  0%, 70% { opacity: 0.85; }
+  100% { opacity: 0; }
 }
 
-.hip-pad-error { color: var(--hip-redline); font-weight: 700; }
-
-.hip-pad-actions {
+.hip-pad-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  touch-action: pan-y;
 }
+
+.hip-swatches { display: flex; gap: 0.625rem; }
+
+.hip-swatch {
+  --swatch-color: var(--hip-ink);
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hip-swatch[data-pigment="vermilion"] { --swatch-color: var(--hip-pigment-vermilion); }
+.hip-swatch[data-pigment="cobalt"] { --swatch-color: var(--hip-pigment-cobalt); }
+
+.hip-swatch-dot {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 2px solid var(--color-on-scrim);
+  border-radius: 999px;
+  background: var(--swatch-color);
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+  transition: scale 160ms var(--ease-out-expo);
+}
+
+.hip-swatch[aria-checked="true"] .hip-swatch-dot { scale: 1.22; box-shadow: 0 0 0 2px var(--color-fg); }
+.hip-swatch:active .hip-swatch-dot { scale: 0.92; }
+.hip-swatch:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+
+.hip-pad-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .hip-pad-action {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-block-size: 44px;
-  padding-inline: 1rem;
-  border: 1px solid color-mix(in oklch, var(--hip-stage-on) 26%, transparent);
-  border-radius: 0.65rem;
-  background: color-mix(in oklch, var(--hip-stage-bg) 82%, transparent);
-  color: var(--hip-stage-on);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  touch-action: manipulation;
-  cursor: pointer;
-  transition: scale var(--motion-press, 120ms) var(--ease-out-expo), border-color var(--motion-fast, 140ms) ease;
-}
-
-.hip-pad-action--save {
   justify-content: center;
-  background: var(--folio-action);
-  color: var(--folio-on-action);
-  font-weight: 750;
+  gap: 0.4rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.875rem;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms var(--ease-out-expo), border-color 160ms ease;
 }
 
-@media (max-width: 38rem) {
-  .hip-pad-actions .hip-pad-action {
-    flex: 1 1 auto;
-    justify-content: center;
-    padding-inline: 0.75rem;
-  }
-  .hip-pad-actions .hip-pad-action--save { flex-basis: 100%; }
-}
+.hip-pad-action--icon { padding: 0; }
+.hip-pad-action:active:not([aria-disabled="true"]) { transform: translate(1px, 1px); }
+.hip-pad-action[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+.hip-pad-action:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 
-.hip-pad-action--sample {
-  border-color: color-mix(in oklch, var(--hip-active-ring) 62%, transparent);
-  background: color-mix(in oklch, var(--hip-active-ring) 16%, var(--hip-stage-bg));
-}
-
-.hip-pad-action:active { scale: 0.97; }
-.hip-pad-action[aria-disabled="true"] { opacity: 0.55; cursor: default; }
-
-.hip-swatch:focus-visible,
-.hip-pad-arm:focus-visible,
-.hip-pad-action:focus-visible {
-  outline: 2px solid var(--hip-stage-on);
-  outline-offset: 3px;
-}
+.hip-pad-meta { margin: 0; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.5; word-break: keep-all; }
+.hip-pad-error { color: var(--color-bad); font-weight: 700; }
 
 @media (hover: hover) and (pointer: fine) {
-  .hip-swatch:hover,
-  .hip-pad-action:hover { border-color: var(--hip-stage-on); }
+  .hip-pad-action:hover:not([aria-disabled="true"]) { border-color: var(--color-fg); }
+  .hip-swatch:hover .hip-swatch-dot { scale: 1.12; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hip-swatch,
-  .hip-pad-arm,
-  .hip-pad-action { transition: none; }
-  .hip-swatch:active,
-  .hip-pad-arm:active,
-  .hip-pad-action:active { scale: none; }
+  .hip-pad-frame,
+  .hip-pad-action,
+  .hip-swatch-dot { transition: none; }
+  .hip-swatch:active .hip-swatch-dot { scale: none; }
+  .hip-pad-ghost[data-ghost="draw"] path,
+  .hip-pad-ghost[data-ghost="draw"] .hip-pad-ghost__nib { animation: none; }
 }
 
 @media (forced-colors: active) {
-  .hip-pad-demo,
-  .hip-swatch,
-  .hip-pad-frame,
-  .hip-pad-action,
-  .hip-pad-arm { border: 1px solid CanvasText; box-shadow: none; }
-  .hip-palette__inks [data-selected="true"] { outline-color: Highlight; }
-  .hip-swatch:focus-visible,
-  .hip-pad-arm:focus-visible,
-  .hip-pad-action:focus-visible { outline: 2px solid Highlight; }
+  .hip-pad-frame { border-color: CanvasText; box-shadow: none; }
+  .hip-swatch[aria-checked="true"] { outline: 2px solid Highlight; }
+  .hip-pad-action { border-color: ButtonText; }
+  .hip-pad-ghost path { stroke: GrayText; }
 }

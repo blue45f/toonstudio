@@ -122,7 +122,12 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
       </MemoryRouter>,
     );
 
+    // 간단히: 찾기와 함께는 ⋯ 서랍 맨 위 줄로 옮겼다. 서랍은 body 포털이라 document에서 찾는다.
+    const menuTrigger = document.querySelector<HTMLButtonElement>('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]')!;
+    expect(menuTrigger).not.toBeNull();
+    fireEvent.click(menuTrigger);
     expect(document.querySelector('[data-studio-clarity-omnibox="true"]')).not.toBeNull();
+    fireEvent.click(menuTrigger);
     // 간단히: 수정이력은 제목 팝오버의 '저장 기록'으로 옮겼다. 공유는 보이는 글자 '함께'를 이름 앞에 둔다.
     const documentMenu = screen.getByRole("button", { name: "문서 메뉴: 12화 Grand Atelier 테스트 원고 아직 저장 전" });
     expect(documentMenu.getAttribute("aria-expanded")).toBe("false");
@@ -131,9 +136,13 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
     fireEvent.click(screen.getByRole("button", { name: "저장 기록" }));
     expect(session.setHistoryPanelOpen).toHaveBeenCalledWith(true);
 
-    const shareBtn = screen.getByRole("button", { name: "함께 · 공유·초대" });
-    shareBtn.focus();
-    fireEvent.click(shareBtn);
+    // 함께를 누르면 서랍이 닫히고 ⋯ 단추가 초점 복귀 자리가 된다.
+    const openShareFromDrawer = () => {
+      fireEvent.click(menuTrigger);
+      fireEvent.click(screen.getByRole("button", { name: "함께 · 공유·초대" }));
+    };
+    menuTrigger.focus();
+    openShareFromDrawer();
 
     const dialog = await screen.findByTestId("studio-share-invite-dialog");
     expect(dialog).toBeTruthy();
@@ -142,11 +151,11 @@ describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증
     expect(session.setTeamPanelOpen).toHaveBeenCalledExactlyOnceWith(true);
     expect(screen.queryByTestId("studio-share-invite-dialog")).toBeNull();
 
-    fireEvent.click(shareBtn);
-    const reopenedDialog = await screen.findByTestId("studio-share-invite-dialog");
+    openShareFromDrawer();
+    const reopenedDialog = await screen.findByTestId("studio-share-invite-dialog", undefined, { timeout: 3000 });
     fireEvent.keyDown(reopenedDialog, { key: "Escape" });
     expect(screen.queryByTestId("studio-share-invite-dialog")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(shareBtn));
+    await waitFor(() => expect(document.activeElement).toBe(menuTrigger));
     expect(session.setTeamPanelOpen).toHaveBeenCalledTimes(1);
   });
 

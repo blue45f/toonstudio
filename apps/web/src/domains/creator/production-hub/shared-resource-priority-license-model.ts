@@ -4,6 +4,7 @@ import type {
   ProductionRoleType,
   ProductionTask,
 } from "@toonstudio/contracts/production";
+import { parseProductionTimeMs } from "./production-model-primitives";
 
 /**
  * 공유 자원 우선순위 규칙과 라이선스 자동 검사.
@@ -140,12 +141,6 @@ function priorityBand(score: number): SharedPriorityBand {
 
 const HOUR_MS = 60 * 60 * 1000;
 
-function parseTime(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 /**
  * 작업 하나의 우선순위를 채점한다. downstreamWaitingCount는 이 작업을
  * dependencyTaskIds에 넣고 아직 닫히지 않은 작업 수(호출자가 집계해 넘긴다).
@@ -162,7 +157,7 @@ export function scoreSharedTaskPriority(input: {
   const reasons: SharedPriorityReasonCode[] = [];
   let score = 0;
 
-  const dueMs = parseTime(task.dueAt);
+  const dueMs = parseProductionTimeMs(task.dueAt);
   const nowMs = now.getTime();
   if (dueMs !== null) {
     if (dueMs < nowMs && !CLOSED_TASK_STATUSES.has(task.status)) {
@@ -353,7 +348,7 @@ export function checkAssetLicense(
     block("use-not-licensed", { usage: context.use });
   }
 
-  const expiresMs = parseTime(metadata.expiresAt);
+  const expiresMs = parseProductionTimeMs(metadata.expiresAt);
   if (expiresMs !== null) {
     const atMs = context.at.getTime();
     if (expiresMs <= atMs) {
@@ -692,7 +687,7 @@ export function buildSharedResourceBoard(
 
     for (const task of aggregate.tasks) {
       if (CLOSED_TASK_STATUSES.has(task.status)) continue;
-      const dueMs = parseTime(task.dueAt);
+      const dueMs = parseProductionTimeMs(task.dueAt);
       const overdue = dueMs !== null && dueMs < nowMs;
       const inHorizon = overdue || dueMs === null || dueMs <= horizonEndMs;
       const remaining = remainingHoursOf(task);
@@ -758,8 +753,8 @@ export function buildSharedResourceBoard(
 
   queue.sort((a, b) => {
     if (b.score.score !== a.score.score) return b.score.score - a.score.score;
-    const dueA = parseTime(a.dueAt);
-    const dueB = parseTime(b.dueAt);
+    const dueA = parseProductionTimeMs(a.dueAt);
+    const dueB = parseProductionTimeMs(b.dueAt);
     if (dueA !== dueB) {
       if (dueA === null) return 1;
       if (dueB === null) return -1;

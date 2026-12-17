@@ -1,9 +1,11 @@
-import { ChevronDown, Database, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Database, Info, RefreshCw, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
+
+import "./site-beta-strip.css";
 
 import {
   closeSiteBetaNotice,
@@ -17,6 +19,9 @@ const COPY = {
   ko: {
     title: "툰스튜디오는 현재 베타 테스트 중이에요",
     message: "베타예요. 저장한 작업이 지워질 수 있으니 중요한 원고는 파일로 내보내 두세요.",
+    strip: "베타 · 원고는 파일로도 저장",
+    stripRest: "저장한 작업이 지워질 수 있어요.",
+    confirm: "확인",
     intro: "저장 정책과 기능이 바뀔 수 있어요. 캔버스 작업은 계속할 수 있지만, 중요한 결과물은 따로 백업해 주세요.",
     dataTitle: "저장 데이터 초기화 가능",
     dataBody: "테스트나 장애 복구 중에 프로젝트, 설정 같은 데이터가 일부 또는 전부 초기화될 수 있어요.",
@@ -37,6 +42,9 @@ const COPY = {
   en: {
     title: "ToonStudio is currently in beta testing",
     message: "This is a beta. Saved work may be erased, so export important pages to a file.",
+    strip: "Beta · Save pages to a file too",
+    stripRest: "Saved work may be erased.",
+    confirm: "OK",
     intro: "Storage policies and features may change. You can keep working on the canvas, but keep a separate backup of important results.",
     dataTitle: "Stored data may be reset",
     dataBody: "Some or all project and settings data may be reset during testing or incident recovery.",
@@ -124,6 +132,64 @@ const sameFrame = (a: NoticeFrame | null, b: NoticeFrame) =>
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * 첫 방문 안내: 쪽 맨 위에 밀려 들어오는 한 줄(아이콘 + 짧은 말 + 확인). 내용을 가리지 않는다.
+ * 데이터 손실 경고라 확인하기 전에는 사라지지 않고, 확인하면 다시 나오지 않는다. 자세한 말은 머리의 BETA에서 본다.
+ * 자리가 없는 몰입 화면(에디터)에서만 머리 아래에 같은 한 줄로 뜬다.
+ */
+function SiteBetaNoticeStrip({ request, inline }: { readonly request: SiteBetaNoticeRequest; readonly inline: boolean }) {
+  const korean = useI18n((state) => state.lang.startsWith("ko"));
+  const copy = korean ? COPY.ko : COPY.en;
+  const titleId = useId();
+  const stripRef = useRef<HTMLElement>(null);
+  const [frame, setFrame] = useState<NoticeFrame | null>(null);
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || inline) return undefined;
+    const sync = () => {
+      const next = measureFrame(strip.getBoundingClientRect().width || 320);
+      setFrame((previous) => (sameFrame(previous, next) ? previous : next));
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, [inline]);
+
+  const acknowledge = () => {
+    const hadFocus = stripRef.current?.contains(document.activeElement) ?? false;
+    request.acknowledge?.();
+    closeSiteBetaNotice();
+    if (hadFocus) document.querySelector<HTMLElement>("[data-site-beta-trigger]")?.focus({ preventScroll: true });
+  };
+
+  return (
+    <aside
+      ref={stripRef}
+      role="region"
+      aria-labelledby={titleId}
+      data-site-beta-notice="true"
+      data-site-beta-notice-reason={request.reason}
+      data-placement={inline ? "strip" : "floating-strip"}
+      data-anchored={inline || frame?.anchored ? "true" : "false"}
+      data-motion={request.instant || prefersReducedMotion() ? "none" : "enter"}
+      style={inline ? undefined : { top: frame ? `${frame.top}px` : "calc(var(--site-header-height, 60px) + 8px)", left: frame ? `${frame.left}px` : "1rem" }}
+      className="site-beta-strip"
+    >
+      <h2 id={titleId} className="sr-only">{copy.title}</h2>
+      <Info size={18} strokeWidth={1.8} aria-hidden="true" className="site-beta-strip__icon" />
+      <p aria-live="polite" className="site-beta-strip__text">
+        {copy.strip}
+        <span className="sr-only"> {copy.stripRest}</span>
+      </p>
+      <button type="button" data-site-beta-notice-acknowledge="true" onClick={acknowledge} className="site-beta-strip__ok">
+        <Check size={16} strokeWidth={2} aria-hidden="true" />
+        <span>{copy.confirm}</span>
+      </button>
+    </aside>
+  );
 }
 
 function SiteBetaNoticeBubble({ request, inline }: { readonly request: SiteBetaNoticeRequest; readonly inline: boolean }) {
@@ -285,7 +351,10 @@ export function SiteBetaNoticeHost() {
   const owner = useSiteBetaNoticeHostClaim();
   const slot = useFirstVisitNoticeSlot();
   if (!owner || request === null || typeof document === "undefined") return null;
-  return createPortal(<SiteBetaNoticeBubble key={request.id} request={request} inline={slot !== null} />, slot ?? document.body);
+  const notice = request.reason === "first-visit"
+    ? <SiteBetaNoticeStrip key={request.id} request={request} inline={slot !== null} />
+    : <SiteBetaNoticeBubble key={request.id} request={request} inline={false} />;
+  return createPortal(notice, slot ?? document.body);
 }
 
 export default SiteBetaNoticeHost;

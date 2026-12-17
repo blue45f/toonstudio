@@ -51,8 +51,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("LibraryPage 공개 추천 리스트·감상 일기 건수 배지·서재 탭 주소 복사", () => {
-  it("44px(min-h-11) 빠른 동선 링크와 일기 개수 배지를 표시하고 현재 탭 주소를 복사한다", async () => {
+describe("LibraryPage 더보기 속 컬렉션·감상 일기 건수·서재 탭 주소 복사", () => {
+  it("더보기의 빠른 동선과 일기 개수를 표시하고 현재 탭 주소를 복사한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
@@ -62,26 +62,25 @@ describe("LibraryPage 공개 추천 리스트·감상 일기 건수 배지·서�
       </MemoryRouter>,
     );
 
-    const listsLink = screen.getByTestId("library-collections-link");
-    const diaryLink = screen.getByTestId("library-quick-diary-link");
-    const copyBtn = screen.getByTestId("library-copy-tab-link");
-
-    expect(listsLink.className).toContain("min-h-11");
+    // 빠른 동선은 더보기 한곳에 모였다. 일기 개수는 이름표 곁 숫자로 남는다.
+    expect(screen.queryByTestId("library-quick-actions")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const listsLink = screen.getByRole("menuitem", { name: /내 컬렉션/ });
+    const diaryLink = screen.getByRole("menuitem", { name: /감상 일기/ });
     expect(listsLink.getAttribute("href")).toBe("/library?tab=collections");
-    expect(diaryLink.className).toContain("min-h-11");
     expect(diaryLink.getAttribute("href")).toBe("/library?tab=diary");
     expect(diaryLink.textContent).toContain("2");
-    expect(copyBtn.className).toContain("min-h-11");
 
-    fireEvent.click(copyBtn);
+    fireEvent.click(screen.getByRole("menuitem", { name: "서재 주소 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/library?tab=collections");
-    expect(copyBtn.textContent).toContain("서재 주소 복사됨");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "서재 주소 복사됨" })).toBeTruthy();
   });
 
-  it("영어(en) 로케일에서 빠른 동선 바에 한글이 남지 않는다", () => {
+  it("영어(en) 로케일에서 더보기 동선에 한글이 남지 않는다", () => {
     mocks.locale = "en";
     render(
       <MemoryRouter initialEntries={["/library"]}>
@@ -89,6 +88,7 @@ describe("LibraryPage 공개 추천 리스트·감상 일기 건수 배지·서�
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("library-quick-actions").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

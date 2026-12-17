@@ -140,12 +140,6 @@ export function episodeQcBlockedForPreflight(
   return snapshot.blockedIds.map((id) => ({ id, label: EPISODE_QC_ITEM_LABELS_KO[id] }));
 }
 
-export function episodeQcPassedLabels(
-  snapshot: EpisodePublishQcSnapshot,
-): readonly { readonly id: EpisodeQcItemId; readonly label: string }[] {
-  return snapshot.passedIds.map((id) => ({ id, label: EPISODE_QC_ITEM_LABELS_KO[id] }));
-}
-
 /** 막힌 항목을 풀러 돌아갈 회차 룸(검수 표면) 경로. */
 export function episodePublishQcReviewHref(snapshot: EpisodePublishQcSnapshot): string {
   return productionEpisodeRoomPath(snapshot.projectId, snapshot.episodeId);

@@ -24,7 +24,7 @@ import type {
   Submission,
 } from "@toonstudio/contracts/production";
 
-import type { ProductionTone } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 import type { EpisodeDeadlineHealth } from "./production-episode-operations";
 import type { ProductionClientCommand } from "./production-api";
 import type { ProductionProjectAccess } from "./production-dashboard-api";

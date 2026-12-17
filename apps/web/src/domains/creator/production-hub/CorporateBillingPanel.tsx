@@ -19,6 +19,7 @@ import {
   type CorporateTaxInvoice,
   type CorporateTaxInvoiceSourceType,
 } from "@/platform/corporate-billing-client";
+import { formatProductionSeoulDate } from "./production-format";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
@@ -34,13 +35,6 @@ function shiftPeriod(period: string, delta: number): string {
   const month = Number(period.slice(5, 7));
   const shifted = new Date(Date.UTC(year, month - 1 + delta, 1));
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "-";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 }
 
 export function CorporateBillingPanel({ organizationId, myRole }: { organizationId: string; myRole: OrganizationRole }) {
@@ -217,7 +211,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
                 <li key={charge.orderId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
                   <span className="min-w-0 flex-1">{charge.orderName}</span>
                   <span className="font-bold">{formatCorporateBillingKrw(charge.amountKrw)}</span>
-                  <span className="text-xs text-fg-3">{formatDate(charge.approvedAt)}</span>
+                  <span className="text-xs text-fg-3">{formatProductionSeoulDate(charge.approvedAt)}</span>
                 </li>
               ))}
             </ul>
@@ -272,7 +266,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
                   <span className="min-w-0 flex-1">{invoice.companyName} · {invoice.businessNumberMasked}</span>
                   <span className="font-bold">{formatCorporateBillingKrw(invoice.totalAmountKrw)}</span>
                   <span className="text-xs text-fg-3">{bt("공급가액", "Supply")}: {formatCorporateBillingKrw(invoice.supplyAmountKrw)} · {bt("부가세", "VAT")}: {formatCorporateBillingKrw(invoice.vatAmountKrw)}</span>
-                  <span className="text-xs text-fg-3">{formatDate(invoice.issuedAt)}</span>
+                  <span className="text-xs text-fg-3">{formatProductionSeoulDate(invoice.issuedAt)}</span>
                   {invoice.status === "cancelled" && invoice.cancelReason && <span className="text-xs text-danger">{bt("취소 사유", "Cancel reason")}: {invoice.cancelReason}</span>}
                 </li>
               ))}
@@ -336,7 +330,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
                   <span className="min-w-0 flex-1">{payment.reference || payment.period}</span>
                   <span className="font-bold">{formatCorporateBillingKrw(payment.amountKrw)}</span>
                   {payment.method === "bank_transfer" && payment.accountLast4 && <span className="text-xs text-fg-3">{payment.bankName} ····{payment.accountLast4}</span>}
-                  {payment.dueAt && <span className="text-xs text-fg-3">{bt("납부기한", "Due")}: {formatDate(payment.dueAt)}</span>}
+                  {payment.dueAt && <span className="text-xs text-fg-3">{bt("납부기한", "Due")}: {formatProductionSeoulDate(payment.dueAt)}</span>}
                 </li>
               ))}
             </ul>

@@ -80,11 +80,11 @@ describe("studio-first visual redesign retains real actions", () => {
     fireEvent.click(toggle); expect(toggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(toggle); expect(toggle.getAttribute("aria-pressed")).toBe("true");
   });
-  it("작업 홈부터 전체 메뉴까지 여섯 곳을 구별하고 원고와 팀 일정을 섞지 않는다", () => {
+  it("작업 홈부터 전체 메뉴까지 여섯 곳을 구별하고 원고와 팀 일정을 섞지 않는다", async () => {
     render(<MemoryRouter initialEntries={["/team?project=exact"]}><WorkspaceBrand /><WorkspaceSidebar activeId="community" /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     expect(within(nav).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/home?project=exact", "/studio", "/production", "/discover", "/community", "/sitemap",
+      "/home?project=exact", "/studio", "/production", "/discover", "/community",
     ]);
     expect(within(nav).getByRole("link", { name: "연재 관리" }).getAttribute("href")).toBe("/production");
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
@@ -92,10 +92,12 @@ describe("studio-first visual redesign retains real actions", () => {
     expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("href")).toBe("/home?project=exact");
     expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
     expect(within(nav).getByRole("link", { name: "작품 찾기" }).getAttribute("href")).toBe("/discover");
-    expect(within(nav).getByRole("link", { name: "전체 메뉴" }).getAttribute("href")).toBe("/sitemap");
     const brand = screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === "ToonStudio홈" });
     expect(brand.hasAttribute("aria-label")).toBe(false);
     expect(brand.getAttribute("href")).toBe("/home");
+    // 여섯째 자리는 레일 아래 '전체' 단추다. 누르면 모든 기능(/sitemap)으로 닿는다.
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect((await screen.findByRole("link", { name: "모든 기능" }, { timeout: 10_000 })).getAttribute("href")).toBe("/sitemap");
   });
 });
 

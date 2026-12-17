@@ -175,8 +175,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = Object.freeze([
         id: "contrast",
         title: text("고대비 테마", "High-contrast theme"),
         body: text(
-          "설정의 ‘화면·음성’ 탭 → ‘디자인 테마’에서 ‘고대비’(명확한 경계와 또렷한 글자)를 고를 수 있어요. ‘시스템’ 테마를 고르면 운영체제의 고대비 설정을 먼저 따라가요. 사이트와 Studio의 테마는 따로 고를 수 있고, Studio는 기본으로 사이트 테마를 그대로 따라가요.",
-          "Under Settings → Display & voice → Design theme you can pick High contrast (distinct boundaries, clear text). The System theme follows your operating system's contrast setting first. The site and Studio themes can be chosen separately, and Studio inherits the site theme by default.",
+          "설정의 ‘화면’ 탭 → ‘테마 더보기’에서 ‘고대비’(명확한 경계와 또렷한 글자)를 고를 수 있어요. ‘시스템’ 테마를 고르면 운영체제의 고대비 설정을 먼저 따라가요. 사이트와 Studio의 테마는 따로 고를 수 있고, Studio는 기본으로 사이트 테마를 그대로 따라가요.",
+          "Under Settings → Display → More themes you can pick High contrast (distinct boundaries, clear text). The System theme follows your operating system's contrast setting first. The site and Studio themes can be chosen separately, and Studio inherits the site theme by default.",
         ),
       },
       {
@@ -205,7 +205,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = Object.freeze([
       },
     ],
     links: [
-      { href: "/settings", label: text("설정 열기 (화면·음성 탭)", "Open settings (Display & voice tab)") },
+      { href: "/settings", label: text("설정 열기 (화면 탭)", "Open settings (Display tab)") },
       { href: "/accessibility", label: text("접근성 안내", "Accessibility statement") },
     ],
   },

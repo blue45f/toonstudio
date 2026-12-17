@@ -12,6 +12,7 @@ import {
   ProductionProjectPage,
 } from "./ProductionHubPage";
 import { resetProductionDemoSession } from "./production-demo-adapter";
+import { episodeQuestionAnchor } from "./episode-cut-strip-model";
 import { useI18n } from "@/shared/lib/i18n";
 
 async function settleProductionSurfaces() {
@@ -33,113 +34,93 @@ afterEach(() => {
 });
 
 describe("webtoon production collaboration UI", () => {
-  it("leads first-time visitors into the sample flow without fake metrics", async () => {
+  it("첫 화면은 예시라고 적힌 한 주짜리 원고 벽과 단추 하나다", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("연재 관리");
-    const week = screen.getByRole("figure", { name: /연재 예시/u });
-    expect(week.textContent).toContain("밤의 우편배달부");
-    expect(week.textContent).not.toContain("갈매기가 훔친 원고");
-    expect(within(week).getByRole("button", { name: /12화/u }).getAttribute("aria-pressed")).toBe("true");
-    const cover = week.querySelector("img")?.getAttribute("src");
-    expect(cover).toBeTruthy();
-    for (const [number, title] of [[12, "돌아온 봉투"], [13, "보낸 적 없는 편지"], [11, "공개 전 점검"]] as const) {
-      fireEvent.click(within(week).getByRole("button", { name: new RegExp(`^${number}화`, "u") }));
-      expect(await within(week).findByText(title)).toBeTruthy();
-      expect(within(week).getByRole("status").textContent).toContain(title);
-      expect(week.querySelector("img")?.getAttribute("src")).toBe(number === 12 ? cover : `/brand/ink-tide/night-mail-${number}.jpg`);
-      const openEpisode = within(week).getByRole("link", { name: `${number}화 열기` });
-      expect(openEpisode.getAttribute("href")).toBe(`/production/projects/sample-project/episodes/episode-${number}`);
-    }
-    const thumbnail = week.querySelector("img");
-    if (!thumbnail) throw new Error("회차 목록에 미리보기 그림이 필요해요.");
-    fireEvent.error(thumbnail);
-    expect(week.querySelector("img")?.getAttribute("src")).toBe(cover);
-    expect(within(week).getByRole("link", { name: "11화 열기" })).toBeTruthy();
-    // 생성형 히어로 그림과 장식 머리표("ToonStudio / 웹툰 제작 관리") 없이 제목이 첫 글이다.
-    expect(document.querySelector('img[src*="workflow-20260928"]')).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).closest("header")?.textContent).not.toContain("ToonStudio");
-    expect(screen.getByRole("link", { name: /예시 작품 둘러보기/u }).getAttribute("href"))
-      .toBe("/production/projects/sample-project/overview");
-    const primary = screen.getByRole("link", { name: /예시 작품 둘러보기/u });
-    const hero = primary.closest("header");
-    expect(hero).not.toBeNull();
-    expect(within(hero as HTMLElement).getAllByRole("link")[0]).toBe(primary);
-    expect(within(hero as HTMLElement).queryByRole("link", { name: "사람·권한" })).toBeNull();
-    expect(screen.getByText(/연습한 내용은 새로고침하면 사라져요/u)).toBeTruthy();
-    // 샘플은 샘플이라고 표시하고, 근거 없는 숫자 대신 실제로 따라갈 흐름을 보여 준다.
-    expect(screen.getAllByText("예시 데이터").length).toBeGreaterThan(0);
+    const wall = screen.getByRole("region", { name: "이번 주 원고 벽" });
+    expect(within(wall).getAllByRole("listitem").filter((item) => item.hasAttribute("data-wall-day"))).toHaveLength(7);
+    expect(wall.textContent).toContain("예시");
+    // 데이터가 사라지는 일은 한 줄로 남긴다.
+    expect(wall.textContent).toContain("새로고침하면 초기화");
+    const pages = within(wall).getAllByRole("link");
+    expect(pages.map((page) => page.getAttribute("href"))).toEqual([
+      "/production/projects/sample-project/episodes/episode-11",
+      "/production/projects/sample-project/episodes/episode-12",
+      "/production/projects/sample-project/episodes/episode-13",
+    ]);
+    // 막힌 12화는 마감이 지나 칸 밖으로 삐져나와 있다. 11화는 도장이 찍혀 있다.
+    expect(pages[1]?.getAttribute("data-late")).toBe("true");
+    expect(pages[1]?.getAttribute("aria-label")).toContain("마감 지남");
+    expect(pages[0]?.getAttribute("data-stage")).toBe("stamp");
+    expect(pages[2]?.getAttribute("data-stage")).toBe("blank");
+    // 채운 단추는 하나, 설명문과 절차 목록은 첫 화면에 없다.
+    expect(document.querySelectorAll(".scene-action[data-tone='fill']")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "내 작품 연결" })).toBeTruthy();
+    expect(screen.queryByText(/회차마다 담당자와 마감을 정해요/u)).toBeNull();
+    expect(screen.queryByText("100%")).toBeNull();
+    // 설문은 쪽 안에 펼치지 않고 맨 아래 한 줄 링크로 간다. 쪽을 열 때 초점이 옮겨 가지 않는다.
+    expect(screen.queryByRole("heading", { name: "우리 팀의 협업 경험 알려주기" })).toBeNull();
+    expect(screen.getByRole("link", { name: "팀 설문" }).getAttribute("href")).toBe("/community/participate#community-team-pilot-demand");
+    expect(screen.getByRole("link", { name: "AI 비교" }).getAttribute("href")).toBe("/compare/studio#ai-collab-compare");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("예시 작품·새 작품·팀 프로젝트는 더보기에서 두 번 안에 닿는다", async () => {
+    await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "예시 작품" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
+    expect(screen.getByRole("menuitem", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
+    expect(screen.getByRole("menuitem", { name: "팀 프로젝트 찾기" }).getAttribute("href")).toBe("/production/projects");
+  });
+
+  it("맨 아래 한 줄에서 제작 흐름·검수·핀 검수 체험을 펼친다", async () => {
+    await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+    const extras = screen.getByRole("navigation", { name: "더 보기" });
+    const flowButton = within(extras).getByRole("button", { name: "제작 흐름" });
+    expect(flowButton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(flowButton);
+    expect(flowButton.getAttribute("aria-expanded")).toBe("true");
     const flow = screen.getByRole("heading", { name: "어떤 작업을 해 볼까요?" }).closest("section");
-    expect(flow).not.toBeNull();
-    const steps = within(flow as HTMLElement).getAllByRole("link");
-    expect(steps.map((link) => link.getAttribute("href"))).toEqual([
+    expect(within(flow as HTMLElement).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/production/projects/sample-project/production?boardLayout=process",
       "/production/projects/sample-project/episodes/episode-12",
       "/production/projects/sample-project/review",
     ]);
-    expect(screen.queryByText("100%")).toBeNull();
-  });
-
-  it("keeps management and version comparison cleanly collapsed on entry, expandable, and collapsible with Escape", async () => {
-    await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
     const tools = screen.getByRole("group", { name: "제작 도구 더 보기" }) as HTMLDetailsElement;
-    const summary = within(tools).getByText("제작 도구 더 보기");
-    expect(tools.open).toBe(false);
-    fireEvent.click(summary);
-    expect(tools.open).toBe(true);
+    fireEvent.click(within(tools).getByText("제작 도구 더 보기"));
     const people = within(tools).getByRole("link", { name: /사람·권한/u });
-    expect(people.closest("details")).toBe(tools);
     expect(people.getAttribute("href")).toBe("/team/people");
-    expect(within(tools).getByRole("link", { name: /버전 비교/u }).getAttribute("href"))
-      .toBe("/production/projects/sample-project/episodes/episode-12?roomView=compare");
-    expect(within(tools).getByRole("link", { name: /구인·의뢰/u }).getAttribute("href"))
-      .toBe("/collaborate");
-    expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
-
     people.focus();
     fireEvent.keyDown(people, { key: "Escape" });
     expect(tools.open).toBe(false);
-    expect(document.activeElement).toBe(summary);
-    fireEvent.click(summary);
-    expect(tools.open).toBe(true);
-    expect(within(tools).getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual(expect.arrayContaining([
-        "/production/projects/sample-project/overview",
-        "/production/projects/sample-project/production",
-        "/production/projects/sample-project/episodes/episode-12",
-        "/production/projects/sample-project/manuscripts",
-        "/production/projects/sample-project/episodes/episode-12?roomView=compare",
-        "/production/projects/sample-project/review",
-        "/team/people", "/collaborate", "/showcase/reviews",
-      ]));
+
+    // 무거운 핀 검수 체험은 펼칠 때만 그린다.
+    expect(screen.queryByTestId("grand-atelier-collab-hub")).toBeNull();
+    fireEvent.click(within(extras).getByRole("button", { name: "핀 검수" }));
+    await settleProductionSurfaces();
+    expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
+    expect(flowButton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(within(extras).getByRole("button", { name: "검수" }));
+    expect(screen.getAllByText("예시").length).toBeGreaterThan(1);
   });
 
-  it("shows sign-in and a sample without connecting a guest manuscript", async () => {
-    await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    const createBtn = screen.getByRole("button", { name: "내 작품 연결하기" });
-    expect(screen.queryByTestId("production-guest-create-notice")).toBeNull();
-    fireEvent.click(createBtn);
-    const notice = screen.getByTestId("production-guest-create-notice");
-    expect(notice.textContent).toContain("로그인이 필요해요");
-    expect(within(notice).getByRole("button", { name: "로그인하기" })).toBeTruthy();
-    expect(within(notice).getByRole("link", { name: "예시 작품 먼저 보기" }).getAttribute("href"))
-      .toBe("/production/projects/sample-project/overview");
+  it("핀 검수 주소로 들어오면 체험을 바로 펼친다", async () => {
+    await renderProduction(<MemoryRouter initialEntries={["/production?cut=cut-3"]}><ProductionLandingPage /></MemoryRouter>);
+    expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "핀 검수" }).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("provides the same three purposes and honest sample scope in English", async () => {
+  it("provides the same wall and links in English without Korean", async () => {
     const previousLanguage = useI18n.getState().lang;
     try {
       act(() => useI18n.setState({ lang: "en" }));
       await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-      expect(screen.getByRole("link", { name: "Explore the sample series" }).getAttribute("href"))
-        .toBe("/production/projects/sample-project/overview");
-      const flow = screen.getByRole("region", { name: "What would you like to try?" });
-      expect(within(flow).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-        "/production/projects/sample-project/production?boardLayout=process",
-        "/production/projects/sample-project/episodes/episode-12",
-        "/production/projects/sample-project/review",
-      ]);
-      expect(screen.getByText("Open the sample without signing in. Practice edits reset on reload.")).toBeTruthy();
-      expect((screen.getByRole("group", { name: "More production tools" }) as HTMLDetailsElement).open).toBe(false);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Series");
+      const wall = screen.getByRole("region", { name: "This week's manuscript wall" });
+      expect(wall.textContent).not.toMatch(/\p{Script=Hangul}/u);
+      expect(wall.textContent).toContain("Ep 12");
+      expect(screen.getByRole("button", { name: "Connect my work" })).toBeTruthy();
+      expect(screen.getByRole("navigation", { name: "More" }).textContent).not.toMatch(/\p{Script=Hangul}/u);
     } finally {
       act(() => useI18n.setState({ lang: previousLanguage }));
     }
@@ -266,7 +247,11 @@ describe("webtoon production collaboration UI", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "12화 · 돌아온 봉투" })).toBeTruthy();
-    expect(screen.getByText("마지막 컷 전에도 봉투 뒷면의 문양은 보여도 되나요?")).toBeTruthy();
+    // 같은 의견이 컷 줄 쪽지와 질문·결정 목록에 함께 보인다. 쪽지는 목록의 그 자리로 이어진다.
+    const question = document.getElementById(episodeQuestionAnchor("clarification-envelope-angle"));
+    if (!question) throw new Error("질문·결정 목록에 의견 자리가 없어요");
+    expect(within(question).getByText("마지막 컷 전에도 봉투 뒷면의 문양은 보여도 되나요?")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /진행 막힘.*봉투 뒷면/u }).getAttribute("href")).toBe(`#${question.id}`);
     const decision = screen.getByRole("button", { name: "결정 기록" });
     expect((decision as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByRole("combobox", { name: /내 역할/u }), { target: { value: "story" } });
