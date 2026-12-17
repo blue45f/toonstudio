@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Header, Headers, Inject, Optional, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Header, Headers, Inject, Optional, Param, Post, Query, Req } from "@nestjs/common";
 
+import { resolveRequestClientIp } from "../auth/auth-client-ip";
 import { CustomerSupportChatService } from "./customer-support-chat.service";
 import { CustomerSupportService } from "./customer-support.service";
 
@@ -18,20 +19,26 @@ export class CustomerSupportController {
   @Header("Cache-Control", "no-store, max-age=0")
   aiChat(
     @Headers("x-user-id") userId: string | undefined,
-    @Headers("x-forwarded-for") forwardedFor: string | undefined,
+    @Req() request: Parameters<typeof resolveRequestClientIp>[0],
     @Body() body: unknown,
   ) {
-    return this.chat.handleChatRequest(body, { userId, forwardedFor });
+    return this.chat.handleChatRequest(body, {
+      userId,
+      clientIp: resolveRequestClientIp(request),
+    });
   }
 
   @Post("customer-support/ai-chat/autofill-ticket")
   @Header("Cache-Control", "no-store, max-age=0")
   aiChatAutofillTicket(
     @Headers("x-user-id") userId: string | undefined,
-    @Headers("x-forwarded-for") forwardedFor: string | undefined,
+    @Req() request: Parameters<typeof resolveRequestClientIp>[0],
     @Body() body: unknown,
   ) {
-    return this.chat.suggestTicketAutofill(body, { userId, forwardedFor });
+    return this.chat.suggestTicketAutofill(body, {
+      userId,
+      clientIp: resolveRequestClientIp(request),
+    });
   }
 
   @Get("support/status")
