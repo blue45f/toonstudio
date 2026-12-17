@@ -102,6 +102,7 @@ export function PricingVisualHeroStage({ matchedPlanId }: PricingVisualHeroStage
             width={1600}
             height={900}
             decoding="async"
+            fetchPriority="high"
             className={cx("size-full object-cover", !reduceMotion && "atelier-depth-back")}
           />
           <span
@@ -109,7 +110,7 @@ export function PricingVisualHeroStage({ matchedPlanId }: PricingVisualHeroStage
             data-spectrum-domain={activeDomain}
             className={cx("atelier-emblem-stage absolute bottom-3 left-3 size-14 p-1.5 sm:size-18", !reduceMotion && "atelier-depth-front")}
           >
-            <img src="/assets/studio/vibrant-sprites/emblem-pricing.webp" alt="" width={256} height={256} decoding="async" className="size-full object-contain" />
+            <img src="/assets/studio/vibrant-sprites/emblem-pricing.webp" alt="" width={256} height={256} decoding="async" fetchPriority="low" loading="lazy" className="size-full object-contain" />
           </span>
           <span
             data-testid="pricing-hero-active-pill"

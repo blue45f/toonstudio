@@ -148,9 +148,10 @@ export function TitleDetailHero({
         {showBlurredBackdrop && backdropCoverSrc ? (
           <div aria-hidden="true" className="title-detail-stage-backdrop">
             <img
-              src={proxiedCoverSrc(backdropCoverSrc)}
+              src={proxiedCoverSrc(backdropCoverSrc, 160)}
               alt=""
               loading="eager"
+              fetchPriority="low"
               decoding="async"
               onError={() => setFailedBackdropSrc(backdropCoverSrc)}
               className="title-detail-stage-backdrop-img"
