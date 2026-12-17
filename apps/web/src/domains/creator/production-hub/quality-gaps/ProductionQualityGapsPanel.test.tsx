@@ -6,12 +6,14 @@ import { ProductionQualityGapsPanel } from "./ProductionQualityGapsPanel";
 import {
   QUALITY_TOOLS_STATE_STORAGE_KEY,
   createDefaultQualityToolsState,
+  qualityToolsStateBackupStorageKey,
   qualityToolsStateStorageKey,
   serializeQualityToolsState,
 } from "./quality-tools-state-model";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -31,7 +33,11 @@ describe("ProductionQualityGapsPanel", () => {
   it("품질 도구 열네 개와 베타 시범 서비스 안내를 보여 준다", () => {
     render(<ProductionQualityGapsPanel />);
 
-    expect(screen.getByRole("heading", { name: "제작 품질 도구" })).toBeTruthy();
+    const panelTitle = screen.getByRole("heading", { name: "제작 품질 도구" });
+    expect(panelTitle).toBeTruthy();
+    // 랜딩 앵커로 들어올 때 고정 헤더에 가리지 않게 여백을 둔다.
+    expect(panelTitle.id).toBe("production-quality-gaps-title");
+    expect(panelTitle.className).toContain("scroll-mt-24");
     expect(screen.getByText(/베타 시범 서비스/)).toBeTruthy();
     expect(
       screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-expanded")),
@@ -258,7 +264,8 @@ describe("ProductionQualityGapsPanel", () => {
     );
     fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
 
-    expect(await screen.findByText(/댓글 1개를 가져와요/)).toBeTruthy();
+    expect(await screen.findByText(/‘state\.json’ 파일의 상태로 바꿀까요/)).toBeTruthy();
+    expect(screen.getByText(/댓글 1개를 가져와요/)).toBeTruthy();
     expect(screen.getByText(/버려지는 항목은 2개예요/)).toBeTruthy();
     expect(screen.queryByText(/가져올 댓글이 없어요/)).toBeNull();
 
@@ -292,5 +299,93 @@ describe("ProductionQualityGapsPanel", () => {
 
     expect(screen.queryByText("초기화했어요.")).toBeNull();
     expect(screen.getByText(/초기화한 상태를 이 기기에 저장하지 못했어요/)).toBeTruthy();
+  });
+
+  it("저장값이 없으면 안내 없이, 읽을 수 없으면 안내와 함께 기본값으로 시작한다", () => {
+    const { rerender } = render(<ProductionQualityGapsPanel userId="user-a" />);
+    expect(screen.queryByText(/읽을 수 없어요/)).toBeNull();
+
+    const key = qualityToolsStateStorageKey("user-b");
+    localStorage.setItem(key, "{깨진 json");
+    rerender(<ProductionQualityGapsPanel userId="user-b" />);
+    expect(screen.getByText(/저장된 품질 도구 상태를 읽을 수 없어요/)).toBeTruthy();
+    expect(screen.getByText(/손상됐거나 버전이 달라 기본값으로 시작했어요/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
+      "false",
+    );
+
+    // 바꾸면 원본을 백업 키에 남기고 덮어쓰며, 안내는 사라진다.
+    fireEvent.click(screen.getByRole("switch", { name: /소프트 락/ }));
+    expect(localStorage.getItem(qualityToolsStateBackupStorageKey(key))).toBe("{깨진 json");
+    expect(localStorage.getItem(key)).toContain('"softLockEnabled":true');
+    expect(screen.queryByText(/읽을 수 없어요/)).toBeNull();
+  });
+
+  it("버전이 다른 저장값도 읽을 수 없음으로 안내한다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    localStorage.setItem(
+      key,
+      JSON.stringify({ version: 999, ...createDefaultQualityToolsState() }),
+    );
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+
+    expect(screen.getByText(/저장된 품질 도구 상태를 읽을 수 없어요/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
+      "false",
+    );
+  });
+
+  it("저장에 실패한 변경이 있으면 다른 탭 이벤트가 덮지 않고 충돌을 알린다", () => {
+    vi.stubGlobal("localStorage", undefined);
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const softLock = screen.getByRole("switch", { name: /소프트 락/ });
+
+    fireEvent.click(softLock);
+    expect(softLock.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/이 기기에 저장하지 못했어요/)).toBeTruthy();
+
+    fireEvent(
+      window,
+      new StorageEvent("storage", { key: qualityToolsStateStorageKey("user-a") }),
+    );
+    // 저장 안 된 로컬 변경이 그대로 남고 충돌 안내가 뜬다.
+    expect(softLock.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/다른 탭에서 품질 도구 상태가 바뀌었어요/)).toBeTruthy();
+    expect(screen.getByText(/덮어쓰지 않았어요/)).toBeTruthy();
+    expect(screen.getByText(/이 기기에 저장하지 못했어요/)).toBeTruthy();
+  });
+
+  it("상태 내보내기는 앵커를 붙여 누르고 잠시 뒤에 URL을 해제한다", () => {
+    vi.useFakeTimers();
+    try {
+      const createObjectURL = vi.fn(() => "blob:quality-tools-state");
+      const revokeObjectURL = vi.fn();
+      URL.createObjectURL = createObjectURL as typeof URL.createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL as typeof URL.revokeObjectURL;
+      const anchorClick = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => undefined);
+
+      render(<ProductionQualityGapsPanel userId="user-a" />);
+      fireEvent.click(screen.getByRole("button", { name: "상태 내보내기" }));
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(anchorClick).toHaveBeenCalledTimes(1);
+      const anchor = document.querySelector('a[download="toonstudio-quality-tools-state.json"]');
+      expect(anchor).toBeTruthy();
+      expect(anchor?.getAttribute("href")).toBe("blob:quality-tools-state");
+      // 바로 해제하지 않는다.
+      expect(revokeObjectURL).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1000);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:quality-tools-state");
+      expect(
+        document.querySelector('a[download="toonstudio-quality-tools-state.json"]'),
+      ).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
   });
 });

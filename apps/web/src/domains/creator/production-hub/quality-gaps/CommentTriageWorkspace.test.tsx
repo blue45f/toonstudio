@@ -61,8 +61,11 @@ describe("CommentTriageWorkspace", () => {
     expect(accepted.disabled).toBe(true);
     expect(button(/"말풍선 위치" 댓글 보류/).getAttribute("aria-pressed")).toBe("false");
     expect(button(/해결 표시/).disabled).toBe(false);
+    // 수락 버튼이 비활성화되므로 포커스는 다음 행동인 해결 표시로 옮겨간다.
+    expect(document.activeElement).toBe(button(/"말풍선 위치" 댓글 해결 표시/));
 
     fireEvent.click(button(/해결 표시/));
+    expect(document.activeElement).toBe(button(/"말풍선 위치" 댓글 검증$/));
     expect(screen.getByText(/검증 대기 1/)).toBeTruthy();
     expect(button(/해결 표시/).disabled).toBe(true);
     expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(false);
@@ -85,6 +88,8 @@ describe("CommentTriageWorkspace", () => {
       (screen.getByLabelText(/심각도 변경/) as HTMLSelectElement).disabled,
     ).toBe(true);
     expect(button(/검증 되돌리기/)).toBeTruthy();
+    // 검증 버튼이 비활성화되므로 포커스는 검증 되돌리기로 옮겨간다.
+    expect(document.activeElement).toBe(button(/검증 되돌리기/));
 
     // 삭제 확인이 열리면 확인 버튼으로 포커스가 가고, 취소하면 삭제 버튼으로 돌아온다.
     const deleteButton = button(/"말풍선 위치" 댓글 삭제$/);
@@ -118,6 +123,8 @@ describe("CommentTriageWorkspace", () => {
 
     fireEvent.click(button(/해결 표시/));
     fireEvent.click(button(/해결 되돌리기/));
+    // 되돌리기 버튼은 사라지므로 포커스는 다시 열린 해결 표시로 옮겨간다.
+    expect(document.activeElement).toBe(button(/"손 모양" 댓글 해결 표시/));
     expect(screen.getByText(/검증 대기 0/)).toBeTruthy();
     expect(button(/해결 표시/).disabled).toBe(false);
     expect(button(/"손 모양" 댓글 검증$/).disabled).toBe(true);
@@ -165,5 +172,27 @@ describe("CommentTriageWorkspace", () => {
     expect(screen.queryByRole("button", { name: /더보기/ })).toBeNull();
     // 더보기 버튼이 사라지므로 새로 펼친 첫 댓글로 포커스를 옮긴다.
     expect(document.activeElement).toBe(button(/"댓글 51" 댓글 삭제$/));
+  });
+});
+
+describe("CommentTriageWorkspace 해결 표시가 지워지는 전이", () => {
+  it("수락 후 보류하면 해결 표시가 지워졌다고 알리고 포커스를 수락으로 넘긴다", () => {
+    render(<Harness />);
+    registerComment("말풍선 겹침");
+    fireEvent.click(button(/"말풍선 겹침" 댓글 수락/));
+    fireEvent.click(button(/"말풍선 겹침" 댓글 해결 표시/));
+    expect(screen.getByText(/검증 대기 1/)).toBeTruthy();
+
+    fireEvent.click(button(/"말풍선 겹침" 댓글 보류/));
+    expect(screen.getByRole("status").textContent).toContain("보류 상태로 바꿨어요.");
+    expect(screen.getByRole("status").textContent).toContain("해결 표시가 지워졌어요.");
+    expect(screen.getByText(/검증 대기 0/)).toBeTruthy();
+    expect(button(/"말풍선 겹침" 댓글 해결 표시/).disabled).toBe(true);
+    expect(document.activeElement).toBe(button(/"말풍선 겹침" 댓글 수락/));
+
+    // 다시 수락하면 해결 표시부터 다시 할 수 있다.
+    fireEvent.click(button(/"말풍선 겹침" 댓글 수락/));
+    expect(button(/"말풍선 겹침" 댓글 해결 표시/).disabled).toBe(false);
+    expect(document.activeElement).toBe(button(/"말풍선 겹침" 댓글 해결 표시/));
   });
 });

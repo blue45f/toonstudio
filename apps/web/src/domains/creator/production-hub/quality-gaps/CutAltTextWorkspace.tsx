@@ -5,9 +5,14 @@
  * 보여 주고, 대사 목록을 적으면 대사 스크립트를 텍스트 파일로 내려받을
  * 수 있다. 입력은 이 화면에서만 검사하고 저장하지 않는다.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
+import {
+  formatI18nTemplate,
+  getCurrentUiLocale,
+  useBilingual,
+} from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   buildDialogueScript,
@@ -25,6 +30,11 @@ const STATUS_LABELS: Record<AltTextStatus, { ko: string; en: string }> = {
 };
 
 const DECORATIVE_TOKENS = new Set(["(장식)", "(decorative)"]);
+
+/** 한 번에 그리는 결과 수. 요약 개수는 전체로 계산하고 목록만 나눠 그린다. */
+const RESULT_PAGE_SIZE = 50;
+/** 누락·중복 이름 줄에 적는 이름 수. 나머지는 개수로만 알린다. */
+const LABEL_LIST_LIMIT = 20;
 
 /** 화자 종류 토큰. 한국어와 영어 별칭을 함께 받는다(영어는 대소문자 무관). */
 const SPEAKER_KIND_TOKENS: ReadonlyMap<string, Exclude<DialogueLine["kind"], "dialogue">> =
@@ -139,6 +149,9 @@ export function CutAltTextWorkspace() {
   const [cutText, setCutText] = useState("");
   const [dialogueText, setDialogueText] = useState("");
   const [includeAltText, setIncludeAltText] = useState(false);
+  const [visibleResultCount, setVisibleResultCount] = useState(RESULT_PAGE_SIZE);
+  const [pendingResultFocusId, setPendingResultFocusId] = useState<string | null>(null);
+  const resultItemRefs = useRef(new Map<string, HTMLLIElement>());
 
   const dialogue = useMemo(() => parseDialogueLines(dialogueText), [dialogueText]);
   const cuts = useMemo(
@@ -146,9 +159,10 @@ export function CutAltTextWorkspace() {
     [cutText, dialogue],
   );
   const summary = useMemo(() => summarizeAltTextCoverage(cuts), [cuts]);
+  const locale = getCurrentUiLocale();
   const script = useMemo(
-    () => buildDialogueScript(cuts, { includeAltText }),
-    [cuts, includeAltText],
+    () => buildDialogueScript(cuts, { includeAltText, locale }),
+    [cuts, includeAltText, locale],
   );
 
   const missingLabels = summary.results
@@ -156,17 +170,50 @@ export function CutAltTextWorkspace() {
     .map((result) => result.label);
   const coveragePercent =
     summary.coverageRatio === null ? null : Math.round(summary.coverageRatio * 100);
+  const visibleResults = summary.results.slice(0, visibleResultCount);
+  const remainingResultCount = summary.results.length - visibleResults.length;
+
+  // 같은 컷 이름이 겹치면 대사는 첫 번째 컷에만 붙으므로 그 사실을 알린다.
+  const duplicateLabels = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const cut of cuts) counts.set(cut.label, (counts.get(cut.label) ?? 0) + 1);
+    return [...counts.entries()].filter(([, count]) => count > 1).map(([label]) => label);
+  }, [cuts]);
+
+  // 더보기로 펼친 첫 결과로 포커스를 옮긴다(더보기 버튼이 사라질 수 있다).
+  useEffect(() => {
+    if (pendingResultFocusId === null) return;
+    const target = resultItemRefs.current.get(pendingResultFocusId);
+    if (!target) return;
+    target.focus();
+    setPendingResultFocusId(null);
+  }, [pendingResultFocusId, visibleResultCount]);
+
+  const showMoreResults = () => {
+    const firstNew = summary.results[visibleResultCount];
+    setVisibleResultCount((count) => count + RESULT_PAGE_SIZE);
+    if (firstNew) setPendingResultFocusId(firstNew.cutId);
+  };
+
+  /** 이름 목록 문구. 사용자 입력인 컷 이름은 자리표시로 채우고 길이를 제한한다. */
+  const labelListText = (labels: readonly string[]): string => {
+    const shown = labels.slice(0, LABEL_LIST_LIMIT).join(", ");
+    const hidden = labels.length - LABEL_LIST_LIMIT;
+    if (hidden <= 0) return shown;
+    return formatI18nTemplate(bt("{labels} 외 {count}컷", "{labels} and {count} more"), {
+      labels: shown,
+      count: hidden,
+    });
+  };
 
   const downloadScript = () => {
     if (script.trim().length === 0) return;
-    const url = URL.createObjectURL(
-      new Blob([script], { type: "text/plain;charset=utf-8" }),
+    // 공용 헬퍼가 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다.
+    downloadTextFile(
+      bt("대사-스크립트.txt", "dialogue-script.txt"),
+      script,
+      "text/plain;charset=utf-8",
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = bt("대사-스크립트.txt", "dialogue-script.txt");
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   const inputClassName =
@@ -182,12 +229,22 @@ export function CutAltTextWorkspace() {
         <span aria-live="polite" aria-atomic="true" className="text-xs text-fg-2">
           {summary.totalCuts > 0 ? (
             <>
-              {bt(
-                `전체 ${summary.totalCuts}컷 · 완료 ${summary.completeCount} · 누락 ${missingLabels.length} · 확인 필요 ${summary.needsReviewCount}`,
-                `${summary.totalCuts} cuts · ${summary.completeCount} complete · ${missingLabels.length} missing · ${summary.needsReviewCount} to review`,
+              {formatI18nTemplate(
+                bt(
+                  "전체 {total}컷 · 완료 {complete} · 누락 {missing} · 확인 필요 {review}",
+                  "{total} cuts · {complete} complete · {missing} missing · {review} to review",
+                ),
+                {
+                  total: summary.totalCuts,
+                  complete: summary.completeCount,
+                  missing: missingLabels.length,
+                  review: summary.needsReviewCount,
+                },
               )}
               {coveragePercent !== null
-                ? bt(` · 완성도 ${coveragePercent}%`, ` · coverage ${coveragePercent}%`)
+                ? formatI18nTemplate(bt(" · 완성도 {percent}%", " · coverage {percent}%"), {
+                    percent: coveragePercent,
+                  })
                 : null}
             </>
           ) : null}
@@ -224,7 +281,10 @@ export function CutAltTextWorkspace() {
               "Cut 1 | The hero running through a rainy alley\nCut 2 |",
             )}
             aria-describedby="cut-alt-text-format"
-            onChange={(event) => setCutText(event.target.value)}
+            onChange={(event) => {
+              setCutText(event.target.value);
+              setVisibleResultCount(RESULT_PAGE_SIZE);
+            }}
           />
         </div>
 
@@ -251,13 +311,19 @@ export function CutAltTextWorkspace() {
               "Cut 1 | Hero | I will be late!\nCut 1 | sound-effect | whoosh",
             )}
             aria-describedby="dialogue-script-format"
-            onChange={(event) => setDialogueText(event.target.value)}
+            onChange={(event) => {
+              setDialogueText(event.target.value);
+              setVisibleResultCount(RESULT_PAGE_SIZE);
+            }}
           />
           {dialogue.skippedCount > 0 ? (
             <p role="status" className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-              {bt(
-                `형식이 맞지 않아 건너뛴 대사 ${dialogue.skippedCount}줄이 있어요. “컷 이름 | 화자 | 대사”로 적어 주세요.`,
-                `${dialogue.skippedCount} dialogue line(s) were skipped for format. Use “cut name | speaker | line”.`,
+              {formatI18nTemplate(
+                bt(
+                  "형식이 맞지 않아 건너뛴 대사 {count}줄이 있어요. “컷 이름 | 화자 | 대사”로 적어 주세요.",
+                  "{count} dialogue line(s) were skipped for format. Use “cut name | speaker | line”.",
+                ),
+                { count: dialogue.skippedCount },
               )}
             </p>
           ) : null}
@@ -274,11 +340,22 @@ export function CutAltTextWorkspace() {
           </p>
         ) : (
           <>
+            {duplicateLabels.length > 0 ? (
+              <p role="status" className="text-xs leading-6 text-fg [word-break:keep-all]">
+                {formatI18nTemplate(
+                  bt(
+                    "같은 컷 이름이 겹쳐요: {labels}. 대사는 첫 번째 컷에만 붙어요. 이름을 다르게 적어 주세요.",
+                    "Duplicate cut names: {labels}. Dialogue attaches to the first cut only. Give each cut a different name.",
+                  ),
+                  { labels: labelListText(duplicateLabels) },
+                )}
+              </p>
+            ) : null}
             {missingLabels.length > 0 ? (
               <p className="text-xs leading-6 text-fg [word-break:keep-all]">
-                {bt(
-                  `대체텍스트 없는 컷: ${missingLabels.join(", ")}`,
-                  `Cuts without alt text: ${missingLabels.join(", ")}`,
+                {formatI18nTemplate(
+                  bt("대체텍스트 없는 컷: {labels}", "Cuts without alt text: {labels}"),
+                  { labels: labelListText(missingLabels) },
                 )}
               </p>
             ) : (
@@ -287,8 +364,16 @@ export function CutAltTextWorkspace() {
               </p>
             )}
             <ul className="mt-2 grid gap-2">
-              {summary.results.map((result) => (
-                <li key={result.cutId} className="rounded-lg border border-line bg-card p-3">
+              {visibleResults.map((result) => (
+                <li
+                  key={result.cutId}
+                  ref={(node) => {
+                    if (node) resultItemRefs.current.set(result.cutId, node);
+                    else resultItemRefs.current.delete(result.cutId);
+                  }}
+                  tabIndex={-1}
+                  className="rounded-lg border border-line bg-card p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
                   <div className="flex flex-wrap items-center gap-2 text-sm text-fg">
                     <span className="font-semibold [overflow-wrap:anywhere]">{result.label}</span>
                     <span className="text-xs text-fg-2">
@@ -302,7 +387,10 @@ export function CutAltTextWorkspace() {
                           key={finding.code}
                           className="text-xs leading-6 text-fg-2 [word-break:keep-all]"
                         >
-                          {bt(finding.detail.ko, finding.detail.en)}
+                          {formatI18nTemplate(
+                            bt(finding.detail.ko, finding.detail.en),
+                            finding.detailValues,
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -310,6 +398,25 @@ export function CutAltTextWorkspace() {
                 </li>
               ))}
             </ul>
+            {remainingResultCount > 0 ? (
+              <button
+                type="button"
+                className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-xs font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                onClick={showMoreResults}
+              >
+                {formatI18nTemplate(
+                  bt(
+                    "결과 더보기 ({shown}/{total}컷 표시 · {count}컷 남음)",
+                    "Show more results ({shown}/{total} shown · {count} left)",
+                  ),
+                  {
+                    shown: visibleResults.length,
+                    total: summary.results.length,
+                    count: remainingResultCount,
+                  },
+                )}
+              </button>
+            ) : null}
           </>
         )}
       </div>

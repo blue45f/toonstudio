@@ -62,7 +62,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
@@ -229,7 +229,7 @@ function PortfolioSection({
             onSelect={selectHealthFilter}
           />
           <p className="text-xs leading-5 text-fg-2" role="status" aria-atomic="true">
-            {bt(`선택한 작품 ${visibleProjects.length}개 · 미배정 작업 ${unassigned}건`, `${visibleProjects.length} series selected · ${unassigned} unassigned tasks`)}
+            {formatI18nTemplate(bt("선택한 작품 {v0}개 · 미배정 작업 {v1}건", "{v0} series selected · {v1} unassigned tasks"), { v0: visibleProjects.length, v1: unassigned })}
           </p>
           {visibleProjects.length > 0 ? (
             <ProductionLandingOverview projects={visibleProjects} inboxItems={selectedTasks} />
@@ -243,9 +243,9 @@ function PortfolioSection({
               </div>
               <span className="flex flex-wrap items-center gap-2">
                 {reviewTaskCount > 0 ? (
-                  <ProductionPill tone="warning" className="tabular-nums">{bt(`승인 요청 ${reviewTaskCount}건`, `${reviewTaskCount} approvals for me`)}</ProductionPill>
+                  <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("승인 요청 {v0}건", "{v0} approvals for me"), { v0: reviewTaskCount })}</ProductionPill>
                 ) : null}
-                <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
+                <ProductionPill tone="accent" className="tabular-nums">{formatI18nTemplate(bt("전체 {v0}건", "{v0} items"), { v0: selectedTasks.length })}</ProductionPill>
               </span>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
@@ -282,7 +282,7 @@ function PortfolioSection({
               <button type="button" aria-expanded={expandedTasks} onClick={() => setExpandedTasks((open) => !open)}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
                 {expandedTasks ? bt("할 일 접기", "Show fewer tasks")
-                  : bt(`할 일 ${selectedTasks.length - 8}건 더 보기`, `Show ${selectedTasks.length - 8} more tasks`)}
+                  : formatI18nTemplate(bt("할 일 {v0}건 더 보기", "Show {v0} more tasks"), { v0: selectedTasks.length - 8 })}
               </button>
             ) : null}
           </div>

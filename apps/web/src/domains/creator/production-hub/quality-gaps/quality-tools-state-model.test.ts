@@ -11,8 +11,10 @@ import {
   createDefaultQualityToolsState,
   createLocalStorageQualityToolsStorage,
   loadQualityToolsState,
+  loadQualityToolsStateResult,
   parseQualityToolsState,
   parseQualityToolsStateWithReport,
+  qualityToolsStateBackupStorageKey,
   qualityToolsStateStorageKey,
   removeCommentTriageItem,
   replaceCommentTriageItem,
@@ -495,6 +497,73 @@ describe("quality-tools-state-model 저장 어댑터", () => {
     expect(loadQualityToolsState(storage, key)).toBeNull();
   });
 
+  it("로드 결과는 없음·읽음·읽을 수 없음을 구분한다", () => {
+    const storage = createMemoryStorage();
+    const key = qualityToolsStateStorageKey("user-1");
+    expect(loadQualityToolsStateResult(storage, key)).toEqual({ kind: "empty" });
+
+    const state = fullState();
+    storage.setItem(key, serializeQualityToolsState(state));
+    expect(loadQualityToolsStateResult(storage, key)).toEqual({ kind: "loaded", state });
+
+    storage.setItem(key, "{깨진 json");
+    expect(loadQualityToolsStateResult(storage, key)).toEqual({ kind: "unreadable" });
+
+    storage.setItem(key, JSON.stringify({ version: QUALITY_TOOLS_STATE_VERSION + 1, ...state }));
+    expect(loadQualityToolsStateResult(storage, key)).toEqual({ kind: "unreadable" });
+
+    storage.setItem(key, "");
+    expect(loadQualityToolsStateResult(storage, key)).toEqual({ kind: "unreadable" });
+  });
+
+  it("읽을 수 없는 원본은 덮어쓰기 전에 백업 키에 남는다", () => {
+    const storage = createMemoryStorage();
+    const key = qualityToolsStateStorageKey("user-1");
+    const original = JSON.stringify({ version: QUALITY_TOOLS_STATE_VERSION + 1, memo: "원본" });
+    storage.setItem(key, original);
+
+    const next = createDefaultQualityToolsState();
+    expect(saveQualityToolsState(storage, next, key)).toBe(true);
+    expect(storage.entries.get(qualityToolsStateBackupStorageKey(key))).toBe(original);
+    expect(loadQualityToolsState(storage, key)).toEqual(next);
+    // 백업 키는 계정 키 뒤에 붙어 다른 계정과 섞이지 않는다.
+    expect(qualityToolsStateBackupStorageKey(key)).toBe(`${key}:unreadable-backup`);
+    expect(
+      storage.entries.has(
+        qualityToolsStateBackupStorageKey(qualityToolsStateStorageKey("user-2")),
+      ),
+    ).toBe(false);
+  });
+
+  it("기존 값이 없거나 읽을 수 있으면 백업을 만들지 않는다", () => {
+    const storage = createMemoryStorage();
+    const key = qualityToolsStateStorageKey("user-1");
+    expect(saveQualityToolsState(storage, createDefaultQualityToolsState(), key)).toBe(true);
+    expect(storage.entries.has(qualityToolsStateBackupStorageKey(key))).toBe(false);
+
+    expect(saveQualityToolsState(storage, fullState(), key)).toBe(true);
+    expect(storage.entries.has(qualityToolsStateBackupStorageKey(key))).toBe(false);
+  });
+
+  it("백업에 실패하면 원본을 덮지 않고 저장 실패를 돌려준다", () => {
+    const key = qualityToolsStateStorageKey("user-1");
+    const entries = new Map<string, string>([[key, "{깨진 json"]]);
+    const storage: QualityToolsStorage = {
+      getItem: (entryKey) => entries.get(entryKey) ?? null,
+      setItem: (entryKey, value) => {
+        if (entryKey === qualityToolsStateBackupStorageKey(key)) {
+          throw new Error("용량 초과");
+        }
+        entries.set(entryKey, value);
+      },
+      removeItem: (entryKey) => {
+        entries.delete(entryKey);
+      },
+    };
+    expect(saveQualityToolsState(storage, createDefaultQualityToolsState(), key)).toBe(false);
+    expect(entries.get(key)).toBe("{깨진 json");
+  });
+
   it("저장소 접근이 던져도 던지지 않고 실패를 돌려준다", () => {
     const throwing: QualityToolsStorage = {
       getItem: () => {
@@ -509,6 +578,7 @@ describe("quality-tools-state-model 저장 어댑터", () => {
     };
     const key = qualityToolsStateStorageKey("user-1");
     expect(loadQualityToolsState(throwing, key)).toBeNull();
+    expect(loadQualityToolsStateResult(throwing, key)).toEqual({ kind: "unreadable" });
     expect(saveQualityToolsState(throwing, createDefaultQualityToolsState(), key)).toBe(false);
     expect(clearQualityToolsState(throwing, key)).toBe(false);
   });

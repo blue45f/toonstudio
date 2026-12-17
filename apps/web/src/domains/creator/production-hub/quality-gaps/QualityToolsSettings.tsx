@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   createDefaultQualityToolsState,
@@ -112,7 +112,13 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
   }, [quietHours]);
 
   const shownQuietHours = quietHours ?? rememberedQuietHours ?? DEFAULT_QUIET_HOURS;
-  const quietHoursLabel = `${bt("조용한 시간", "Quiet hours")} ${formatMinuteOfDay(shownQuietHours.startMinuteOfDay)}–${formatMinuteOfDay(shownQuietHours.endMinuteOfDay)}`;
+  const quietHoursLabel = formatI18nTemplate(
+    bt("조용한 시간 {v0}–{v1}", "Quiet hours {v0}–{v1}"),
+    {
+      v0: formatMinuteOfDay(shownQuietHours.startMinuteOfDay),
+      v1: formatMinuteOfDay(shownQuietHours.endMinuteOfDay),
+    },
+  );
 
   const exportState = () => {
     const blob = new Blob([serializeQualityToolsState(state)], { type: "application/json" });
@@ -120,8 +126,14 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "toonstudio-quality-tools-state.json";
+    // 문서에 붙인 뒤 눌러야 내려받기가 시작되는 브라우저가 있고, URL을 바로
+    // 해제하면 내려받기가 끊길 수 있어 잠시 뒤에 앵커와 함께 정리한다.
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => {
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
 
   const readImportFile = async (file: File) => {
@@ -356,9 +368,12 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
             className="text-xs leading-6 text-fg [word-break:keep-all]"
           >
             {pending.kind === "import"
-              ? bt(
-                  `‘${pending.fileName}’ 파일의 상태로 바꿀까요? 지금 댓글 트리아지와 설정이 덮어써져요.`,
-                  `Replace the current state with ‘${pending.fileName}’? Your comment triage and settings will be overwritten.`,
+              ? formatI18nTemplate(
+                  bt(
+                    "‘{v0}’ 파일의 상태로 바꿀까요? 지금 댓글 트리아지와 설정이 덮어써져요.",
+                    "Replace the current state with ‘{v0}’? Your comment triage and settings will be overwritten.",
+                  ),
+                  { v0: pending.fileName },
                 )
               : bt(
                   "초기화할까요? 댓글 트리아지와 설정이 모두 기본값으로 돌아가요.",
@@ -368,9 +383,15 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
           {pending.kind === "import" ? (
             <>
               <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-                {bt(
-                  `댓글 ${pending.next.commentTriageItems.length}개를 가져와요. 읽지 못해 버려지는 항목은 ${pending.discardedCommentItemCount}개예요.`,
-                  `This imports ${pending.next.commentTriageItems.length} comments. ${pending.discardedCommentItemCount} items could not be read and will be discarded.`,
+                {formatI18nTemplate(
+                  bt(
+                    "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
+                    "This imports {v0} comments. {v1} items could not be read and will be discarded.",
+                  ),
+                  {
+                    v0: pending.next.commentTriageItems.length,
+                    v1: pending.discardedCommentItemCount,
+                  },
                 )}
               </p>
               {pending.next.commentTriageItems.length === 0 ? (

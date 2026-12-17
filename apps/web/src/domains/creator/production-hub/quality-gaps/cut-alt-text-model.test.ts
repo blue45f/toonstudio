@@ -138,4 +138,34 @@ describe("대사 스크립트 내보내기", () => {
     expect(summary.unknownSpeakerLineCount).toBe(1);
     expect(summary.script).toContain("[1컷]");
   });
+
+  it("finding 문구는 컷 이름을 자리표시로 분리한다", () => {
+    const missing = evaluateCutAltText(cut({ cutId: "c7", label: "비밀 컷 이름" }));
+    expect(missing.findings[0]?.detail.ko).toBe("{label}에 대체텍스트가 없어요.");
+    expect(missing.findings[0]?.detail.ko).not.toContain("비밀 컷 이름");
+    expect(missing.findings[0]?.detailValues).toEqual({ label: "비밀 컷 이름" });
+
+    const short = evaluateCutAltText(cut({ cutId: "c8", label: "8컷", altText: "짧음" }));
+    expect(short.findings[0]?.detail.ko).toContain("{length}자");
+    expect(short.findings[0]?.detailValues).toEqual({ label: "8컷", length: 2 });
+  });
+
+  it("locale이 영어면 스크립트 고정 문구를 영어로 낸다", () => {
+    const lines = buildDialogueScriptLines(cuts.slice(0, 2), {
+      locale: "en-US",
+      includeAltText: true,
+      includeEmptyCuts: true,
+    });
+    expect(lines).toContain("(Alt text) 달빛 아래 기사단이 성문 앞에 서 있다.");
+    expect(lines).toContain("(No alt text)");
+    expect(lines).toContain("Unknown speaker: 누구냐!");
+    expect(lines).toContain("Narration: 그날 밤, 맹세가 시작됐다.");
+    expect(lines).toContain("Sound effect: 끼이익");
+
+    expect(buildDialogueScriptLines(cuts, { locale: "en", includeEmptyCuts: true })).toContain(
+      "(No dialogue)",
+    );
+    // locale을 주지 않으면 기존 한국어 문구를 유지한다.
+    expect(buildDialogueScriptLines(cuts.slice(1, 2))).toContain("화자 미상: 누구냐!");
+  });
 });

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CutAltTextWorkspace } from "./CutAltTextWorkspace";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("CutAltTextWorkspace", () => {
@@ -138,5 +140,75 @@ describe("CutAltTextWorkspace", () => {
     expect(preview.textContent).toContain("(주인공이 돌아본다)");
     expect(preview.textContent).not.toContain("narration:");
     expect(preview.textContent).not.toContain("direction:");
+  });
+
+  it("같은 컷 이름이 겹치면 경고하고 대사는 첫 번째 컷에만 붙는다", () => {
+    render(<CutAltTextWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: {
+        value: ["1컷 | 비 오는 골목을 달리는 주인공", "1컷 | 우산을 펼치는 주인공"].join("\n"),
+      },
+    });
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: { value: "1컷 | 주인공 | 늦겠다!" },
+    });
+
+    expect(screen.getByText(/같은 컷 이름이 겹쳐요: 1컷/)).toBeTruthy();
+    expect(screen.getByText(/대사는 첫 번째 컷에만 붙어요/)).toBeTruthy();
+    const preview = screen.getByLabelText("대사 스크립트 미리보기");
+    expect(preview.textContent?.match(/주인공: 늦겠다!/g)).toHaveLength(1);
+  });
+
+  it("결과 목록은 50컷만 그리고 요약은 전체로 계산한다", () => {
+    const { container } = render(<CutAltTextWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: {
+        value: Array.from({ length: 60 }, (_, index) => `${index + 1}컷 |`).join("\n"),
+      },
+    });
+
+    expect(screen.getByText(/전체 60컷 · 완료 0 · 누락 60/)).toBeTruthy();
+    expect(container.querySelectorAll('li[tabindex="-1"]')).toHaveLength(50);
+    // 누락 이름 줄도 길이를 제한하고 나머지는 개수로 알린다.
+    expect(screen.getByText(/대체텍스트 없는 컷: .* 외 40컷/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /결과 더보기 \(50\/60컷 표시 · 10컷 남음\)/ }));
+    expect(container.querySelectorAll('li[tabindex="-1"]')).toHaveLength(60);
+    expect(screen.queryByRole("button", { name: /결과 더보기/ })).toBeNull();
+    // 더보기 버튼이 사라지므로 새로 펼친 첫 결과로 포커스를 옮긴다.
+    expect(document.activeElement?.textContent).toContain("51컷");
+  });
+
+  it("내려받기는 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다", () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => "blob:dialogue-script");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+    let anchorInDomAtClick = false;
+    let downloadName = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      anchorInDomAtClick = document.body.contains(this);
+      downloadName = this.download;
+    });
+
+    render(<CutAltTextWorkspace />);
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: { value: "1컷 | 주인공 | 늦겠다!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /대사 스크립트.*내려받기/ }));
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(anchorInDomAtClick).toBe(true);
+    expect(downloadName).toBe("대사-스크립트.txt");
+    expect(document.querySelector('a[download="대사-스크립트.txt"]')).toBeNull();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(30_000);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:dialogue-script");
   });
 });

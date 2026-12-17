@@ -41,7 +41,12 @@ export type AltTextStatus = "complete" | "missing" | "decorative" | "needs-revie
 export interface AltTextFinding {
   readonly code: "alt-missing" | "alt-too-short" | "alt-equals-label";
   readonly severity: "error" | "warn";
+  /**
+   * 표시 문구 템플릿. 컷 이름 같은 사용자 입력은 넣지 않고 `{label}`·`{length}`
+   * 자리표시로 두며, 실제 값은 detailValues로 따로 건넨다.
+   */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface CutAltTextResult {
@@ -86,9 +91,10 @@ export function evaluateCutAltText(
           code: "alt-missing",
           severity: "error",
           detail: {
-            ko: `${cut.label}에 대체텍스트가 없어요.`,
-            en: `${cut.label} has no alt text.`,
+            ko: "{label}에 대체텍스트가 없어요.",
+            en: "{label} has no alt text.",
           },
+          detailValues: { label: cut.label },
         },
       ],
     };
@@ -100,9 +106,10 @@ export function evaluateCutAltText(
       code: "alt-too-short",
       severity: "warn",
       detail: {
-        ko: `${cut.label}의 대체텍스트가 ${altText.length}자로 짧아요. 장면을 조금 더 설명해요.`,
-        en: `${cut.label}'s alt text is only ${altText.length} characters. Describe the scene a bit more.`,
+        ko: "{label}의 대체텍스트가 {length}자로 짧아요. 장면을 조금 더 설명해요.",
+        en: "{label}'s alt text is only {length} characters. Describe the scene a bit more.",
       },
+      detailValues: { label: cut.label, length: altText.length },
     });
   }
   if (altText === cut.label.trim()) {
@@ -110,9 +117,10 @@ export function evaluateCutAltText(
       code: "alt-equals-label",
       severity: "warn",
       detail: {
-        ko: `${cut.label}의 대체텍스트가 컷 이름과 똑같아요. 장면 설명으로 바꿔요.`,
-        en: `${cut.label}'s alt text just repeats the cut label. Replace it with a scene description.`,
+        ko: "{label}의 대체텍스트가 컷 이름과 똑같아요. 장면 설명으로 바꿔요.",
+        en: "{label}'s alt text just repeats the cut label. Replace it with a scene description.",
       },
+      detailValues: { label: cut.label },
     });
   }
 
@@ -165,6 +173,11 @@ export function summarizeAltTextCoverage(
 // ---------------------------------------------------------------------------
 
 export interface DialogueScriptOptions {
+  /**
+   * 스크립트 고정 문구(화자 미상·내레이션·효과음 등)의 언어.
+   * "ko"로 시작하면 한국어, 그 외에는 영어다. 기본은 한국어(기존 동작).
+   */
+  readonly locale?: string;
   /** 스크립트 맨 위에 붙일 제목(회차 이름 등). 없으면 붙이지 않는다. */
   readonly title?: string;
   /** 컷 이름 머리글을 붙일지. 기본 true. */
@@ -175,17 +188,47 @@ export interface DialogueScriptOptions {
   readonly includeAltText?: boolean;
 }
 
-function formatDialogueLine(line: DialogueLine): string {
+interface DialogueScriptLabels {
+  readonly unknownSpeaker: string;
+  readonly narration: string;
+  readonly soundEffect: string;
+  readonly altText: string;
+  readonly noAltText: string;
+  readonly noDialogue: string;
+}
+
+function dialogueScriptLabels(locale: string | undefined): DialogueScriptLabels {
+  if (locale === undefined || locale.toLowerCase().startsWith("ko")) {
+    return {
+      unknownSpeaker: "화자 미상",
+      narration: "내레이션",
+      soundEffect: "효과음",
+      altText: "(대체텍스트)",
+      noAltText: "(대체텍스트 없음)",
+      noDialogue: "(대사 없음)",
+    };
+  }
+  return {
+    unknownSpeaker: "Unknown speaker",
+    narration: "Narration",
+    soundEffect: "Sound effect",
+    altText: "(Alt text)",
+    noAltText: "(No alt text)",
+    noDialogue: "(No dialogue)",
+  };
+}
+
+function formatDialogueLine(line: DialogueLine, labels: DialogueScriptLabels): string {
   const text = line.text.trim();
   switch (line.kind) {
     case "dialogue": {
       const speaker = line.speaker?.trim();
-      return `${speaker !== undefined && speaker.length > 0 ? speaker : "화자 미상"}: ${text}`;
+      return `${speaker !== undefined && speaker.length > 0 ? speaker : labels.unknownSpeaker}: ${text}`;
     }
     case "narration":
-      return `내레이션: ${text}`;
+      return `${labels.narration}: ${text}`;
     case "sound-effect":
-      return `효과음: ${text}`;
+      return `${labels.soundEffect}: ${text}`;
     case "stage-direction":
       return `(${text})`;
   }
@@ -202,6 +245,7 @@ export function buildDialogueScriptLines(
   const includeCutLabels = options.includeCutLabels ?? true;
   const includeEmptyCuts = options.includeEmptyCuts ?? false;
   const includeAltText = options.includeAltText ?? false;
+  const labels = dialogueScriptLabels(options.locale);
 
   const blocks: string[][] = [];
   if (options.title !== undefined && options.title.trim().length > 0) {
@@ -213,13 +257,13 @@ export function buildDialogueScriptLines(
     if (includeCutLabels) lines.push(`[${cut.label}]`);
     if (includeAltText) {
       const altText = cut.altText?.trim() ?? "";
-      lines.push(altText.length > 0 ? `(대체텍스트) ${altText}` : "(대체텍스트 없음)");
+      lines.push(altText.length > 0 ? `${labels.altText} ${altText}` : labels.noAltText);
     }
     const spoken = cut.dialogueLines.filter((line) => line.text.trim().length > 0);
-    for (const line of spoken) lines.push(formatDialogueLine(line));
+    for (const line of spoken) lines.push(formatDialogueLine(line, labels));
     if (spoken.length === 0 && !includeAltText) {
       if (!includeEmptyCuts) continue;
-      lines.push("(대사 없음)");
+      lines.push(labels.noDialogue);
     }
     blocks.push(lines);
   }

@@ -418,30 +418,69 @@ export interface QualityToolsStorage {
 }
 
 /**
- * 저장소에서 상태를 읽는다. key는 qualityToolsStateStorageKey로 만든
- * 계정별 키를 넘긴다. 저장된 값이 없거나 깨졌거나 접근 자체가
- * 실패하면(사생활 모드 등) null이다. 호출자는 null이면 기본값으로 시작한다.
+ * 저장값 로드 결과. "없음"(아직 저장한 적 없음)과 "읽을 수 없음"(손상됐거나
+ * 버전이 달라 해석할 수 없음)을 구분해, 호출자가 후자일 때만 사용자에게
+ * 알릴 수 있게 한다. 접근 자체가 실패한 경우(사생활 모드 등)도 읽을 수
+ * 없음으로 본다. 원본 문자열은 결과에 담지 않는다. 백업은 저장 시점에
+ * saveQualityToolsState가 백업 키로 남긴다.
+ */
+export type QualityToolsStateLoadResult =
+  | { readonly kind: "empty" }
+  | { readonly kind: "loaded"; readonly state: QualityToolsState }
+  | { readonly kind: "unreadable" };
+
+/** 읽을 수 없는 원본을 덮어쓰기 전에 남기는 백업 키. 계정별 키 뒤에 붙는다. */
+export function qualityToolsStateBackupStorageKey(key: string): string {
+  return `${key}:unreadable-backup`;
+}
+
+/**
+ * 저장소에서 상태를 읽어 없음·읽음·읽을 수 없음을 구분해 돌려준다.
+ * key는 qualityToolsStateStorageKey로 만든 계정별 키를 넘긴다.
+ */
+export function loadQualityToolsStateResult(
+  storage: QualityToolsStorage,
+  key: string,
+): QualityToolsStateLoadResult {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(key);
+  } catch {
+    return { kind: "unreadable" };
+  }
+  if (raw === null) return { kind: "empty" };
+  const state = parseQualityToolsState(raw);
+  return state === null ? { kind: "unreadable" } : { kind: "loaded", state };
+}
+
+/**
+ * 저장소에서 상태를 읽는다. 저장된 값이 없거나 읽을 수 없으면 null이다.
+ * 둘을 구분해야 하면 loadQualityToolsStateResult를 쓴다.
  */
 export function loadQualityToolsState(
   storage: QualityToolsStorage,
   key: string,
 ): QualityToolsState | null {
-  let raw: string | null;
-  try {
-    raw = storage.getItem(key);
-  } catch {
-    return null;
-  }
-  return parseQualityToolsState(raw);
+  const result = loadQualityToolsStateResult(storage, key);
+  return result.kind === "loaded" ? result.state : null;
 }
 
-/** 상태를 저장한다. 용량 초과 등으로 실패하면 false를 돌려주고 던지지 않는다. */
+/**
+ * 상태를 저장한다. 용량 초과 등으로 실패하면 false를 돌려주고 던지지 않는다.
+ * 기존 값이 읽을 수 없는 원본(손상·버전 불일치)이면 덮어쓰기 전에 백업
+ * 키에 그대로 남긴다. 백업에 실패하면 원본을 지키려고 저장 자체를 하지
+ * 않고 false를 돌려준다. 기존 값을 확인할 수 없어도 마찬가지다.
+ */
 export function saveQualityToolsState(
   storage: QualityToolsStorage,
   state: QualityToolsState,
   key: string,
 ): boolean {
   try {
+    const existing = storage.getItem(key);
+    if (existing !== null && parseQualityToolsState(existing) === null) {
+      storage.setItem(qualityToolsStateBackupStorageKey(key), existing);
+    }
     storage.setItem(key, serializeQualityToolsState(state));
     return true;
   } catch {

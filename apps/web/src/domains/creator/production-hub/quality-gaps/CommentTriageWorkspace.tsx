@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   COMMENT_SEVERITIES,
@@ -77,10 +77,11 @@ function formatCreatedAt(value: string, locale: string): string {
   }).format(date);
 }
 
-/** 렌더 뒤에 옮길 포커스. 삭제·더보기로 지금 포커스한 요소가 사라질 때 쓴다. */
+/** 렌더 뒤에 옮길 포커스. 삭제·더보기·상태 전이로 지금 포커스한 요소가 사라지거나 비활성화될 때 쓴다. */
 type PendingFocus =
   | { readonly kind: "item-delete"; readonly itemId: string }
-  | { readonly kind: "after-delete"; readonly deletedId: string; readonly targetId: string | null };
+  | { readonly kind: "after-delete"; readonly deletedId: string; readonly targetId: string | null }
+  | { readonly kind: "control"; readonly itemId: string; readonly control: string };
 
 export interface CommentTriageWorkspaceProps {
   readonly state: QualityToolsState;
@@ -101,6 +102,13 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmDeleteRef = useRef<HTMLButtonElement | null>(null);
   const deleteButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const actionButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  const actionRef = (itemId: string, control: string) => (node: HTMLButtonElement | null) => {
+    const key = `${itemId}:${control}`;
+    if (node) actionButtonRefs.current.set(key, node);
+    else actionButtonRefs.current.delete(key);
+  };
 
   const items = useMemo(
     () => sortCommentTriageItems(state.commentTriageItems),
@@ -118,13 +126,31 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
     if (confirmDeleteId !== null) confirmDeleteRef.current?.focus();
   }, [confirmDeleteId]);
 
-  // 삭제·더보기 뒤 포커스 복귀. 삭제는 목록에서 실제로 빠진 뒤에 옮긴다.
+  // 삭제·더보기·전이 뒤 포커스 복귀. 삭제는 목록에서 실제로 빠진 뒤에 옮긴다.
   useEffect(() => {
     if (!pendingFocus) return;
     if (
       pendingFocus.kind === "after-delete" &&
       items.some((item) => item.id === pendingFocus.deletedId)
     ) {
+      return;
+    }
+    if (pendingFocus.kind === "control") {
+      // 전이 뒤 다음 행동 버튼으로 옮긴다. 정렬로 화면 밖으로 밀렸거나
+      // 대상이 비활성이면 같은 댓글의 삭제 버튼, 그것도 없으면 등록 버튼으로 간다.
+      const visible = visibleItems.some((item) => item.id === pendingFocus.itemId);
+      const control = visible
+        ? actionButtonRefs.current.get(`${pendingFocus.itemId}:${pendingFocus.control}`)
+        : undefined;
+      const target =
+        control && !control.disabled
+          ? control
+          : visible
+            ? deleteButtonRefs.current.get(pendingFocus.itemId)
+            : addButtonRef.current;
+      if (!target) return;
+      target.focus();
+      setPendingFocus(null);
       return;
     }
     const targetId =
@@ -134,16 +160,31 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
     if (!target) return;
     target.focus();
     setPendingFocus(null);
-  }, [pendingFocus, items, visibleCount]);
+  }, [pendingFocus, items, visibleCount, visibleItems]);
 
-  const apply = (result: CommentTriageResult, successKo: string, successEn: string) => {
+  /**
+   * 전이 결과를 반영한다. 성공 문구는 자리표시 템플릿으로 받아 값과 분리하고,
+   * 클릭한 버튼이 비활성화·제거되는 전이는 다음 행동 버튼으로 포커스를 넘긴다.
+   */
+  const apply = (
+    result: CommentTriageResult,
+    successKo: string,
+    successEn: string,
+    options?: {
+      readonly values?: Readonly<Record<string, string | number>>;
+      readonly focusControl?: string;
+    },
+  ) => {
     if (!result.ok) {
       setSuccess(null);
       setNotice(bt(result.message.ko, result.message.en));
       return;
     }
     setNotice(null);
-    setSuccess(bt(successKo, successEn));
+    setSuccess(formatI18nTemplate(bt(successKo, successEn), options?.values ?? {}));
+    if (options?.focusControl) {
+      setPendingFocus({ kind: "control", itemId: result.item.id, control: options.focusControl });
+    }
     onStateChange(replaceCommentTriageItem(state, result.item));
   };
 
@@ -189,31 +230,59 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
   /** 버튼 이름표에 쓸 댓글 식별 문구. 제목이 없으면 순번과 심각도로 구분한다. */
   const itemIdentity = (item: CommentTriageItem, index: number): string => {
     const itemTitle = item.title?.trim();
-    if (itemTitle) return bt(`"${itemTitle}" 댓글`, `comment "${itemTitle}"`);
-    return bt(
-      `${index + 1}번째 ${COMMENT_SEVERITY_LABELS[item.severity].ko} 댓글`,
-      `comment ${index + 1} (${COMMENT_SEVERITY_LABELS[item.severity].en})`,
+    // 제목은 사용자 입력이라 번역 문구에 섞지 않고 자리표시로 채운다.
+    if (itemTitle) {
+      return formatI18nTemplate(bt('"{title}" 댓글', 'comment "{title}"'), { title: itemTitle });
+    }
+    return formatI18nTemplate(
+      bt("{index}번째 {severity} 댓글", "comment {index} ({severity})"),
+      {
+        index: index + 1,
+        severity: bt(
+          COMMENT_SEVERITY_LABELS[item.severity].ko,
+          COMMENT_SEVERITY_LABELS[item.severity].en,
+        ),
+      },
     );
   };
 
   const statusButton = (item: CommentTriageItem, index: number, status: CommentTriageStatus) => {
     const isCurrent = item.status === status;
+    const clearsResolution = status !== "accepted" && item.resolution !== undefined;
     return (
       <button
         key={status}
+        ref={actionRef(item.id, `status-${status}`)}
         type="button"
-        aria-label={bt(
-          `${itemIdentity(item, index)} ${COMMENT_TRIAGE_STATUS_LABELS[status].ko}`,
-          `${COMMENT_TRIAGE_STATUS_LABELS[status].en} ${itemIdentity(item, index)}`,
-        )}
+        aria-label={formatI18nTemplate(bt("{identity} {status}", "{status} {identity}"), {
+          identity: itemIdentity(item, index),
+          status: bt(
+            COMMENT_TRIAGE_STATUS_LABELS[status].ko,
+            COMMENT_TRIAGE_STATUS_LABELS[status].en,
+          ),
+        })}
         aria-pressed={isCurrent}
         disabled={isCurrent || item.verification !== undefined}
         className={`${buttonClass}${isCurrent ? " border-accent bg-raised font-semibold" : ""}`}
         onClick={() =>
           apply(
             triageComment(item, status, { actorId, at: nowIso() }),
-            `${COMMENT_TRIAGE_STATUS_LABELS[status].ko} 상태로 바꿨어요.`,
-            `Moved to ${COMMENT_TRIAGE_STATUS_LABELS[status].en}.`,
+            clearsResolution
+              ? "{status} 상태로 바꿨어요. 해결 표시가 지워졌어요. 다시 수락하면 해결 표시부터 다시 해 주세요."
+              : "{status} 상태로 바꿨어요.",
+            clearsResolution
+              ? "Moved to {status}. The resolution mark was cleared. Accept again and mark it resolved from the start."
+              : "Moved to {status}.",
+            {
+              values: {
+                status: bt(
+                  COMMENT_TRIAGE_STATUS_LABELS[status].ko,
+                  COMMENT_TRIAGE_STATUS_LABELS[status].en,
+                ),
+              },
+              // 지금 버튼은 현재 상태가 되어 비활성화되므로 다음 행동으로 넘긴다.
+              focusControl: status === "accepted" ? "resolve" : "status-accepted",
+            },
           )
         }
       >
@@ -227,9 +296,17 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-fg">{bt("댓글 트리아지", "Comment triage")}</h3>
         <span className="text-xs text-fg-2">
-          {bt(
-            `전체 ${summary.total} · 차단 중 ${summary.blockingCount} · 검증 대기 ${summary.awaitingVerificationCount} · 검증 완료 ${summary.verifiedCount}`,
-            `${summary.total} total · ${summary.blockingCount} blocking · ${summary.awaitingVerificationCount} awaiting verification · ${summary.verifiedCount} verified`,
+          {formatI18nTemplate(
+            bt(
+              "전체 {total} · 차단 중 {blocking} · 검증 대기 {awaiting} · 검증 완료 {verified}",
+              "{total} total · {blocking} blocking · {awaiting} awaiting verification · {verified} verified",
+            ),
+            {
+              total: summary.total,
+              blocking: summary.blockingCount,
+              awaiting: summary.awaitingVerificationCount,
+              verified: summary.verifiedCount,
+            },
           )}
         </span>
       </div>
@@ -325,10 +402,13 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                   <p className="text-sm font-semibold text-fg [overflow-wrap:anywhere] [word-break:keep-all]">
                     {itemTitle
                       ? itemTitle
-                      : bt(
-                          `${COMMENT_SEVERITY_LABELS[item.severity].ko} · ${createdAt}`,
-                          `${COMMENT_SEVERITY_LABELS[item.severity].en} · ${createdAt}`,
-                        )}
+                      : formatI18nTemplate(bt("{severity} · {date}", "{severity} · {date}"), {
+                          severity: bt(
+                            COMMENT_SEVERITY_LABELS[item.severity].ko,
+                            COMMENT_SEVERITY_LABELS[item.severity].en,
+                          ),
+                          date: createdAt,
+                        })}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-2">
                     {itemTitle ? (
@@ -361,7 +441,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                     <label className="flex items-center gap-2 text-xs text-fg-2">
                       {bt("심각도 변경", "Change severity")}
                       <select
-                        aria-label={bt(`${identity} 심각도 변경`, `Change severity of ${identity}`)}
+                        aria-label={formatI18nTemplate(bt("{identity} 심각도 변경", "Change severity of {identity}"), { identity })}
                         className={selectClass}
                         value={item.severity}
                         disabled={verified}
@@ -383,8 +463,12 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
+                      ref={actionRef(item.id, "resolve")}
                       type="button"
-                      aria-label={bt(`${identity} 해결 표시`, `Mark ${identity} resolved`)}
+                      aria-label={formatI18nTemplate(
+                        bt("{identity} 해결 표시", "Mark {identity} resolved"),
+                        { identity },
+                      )}
                       disabled={item.status !== "accepted" || item.resolution !== undefined}
                       className={buttonClass}
                       onClick={() =>
@@ -392,14 +476,18 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                           markCommentResolved(item, { actorId, at: nowIso() }),
                           "해결 표시했어요. 다른 역할의 검증을 기다려요.",
                           "Marked resolved. Waiting for verification from another role.",
+                          { focusControl: "verify" },
                         )
                       }
                     >
                       {bt("해결 표시", "Mark resolved")}
                     </button>
                     <button
+                      ref={actionRef(item.id, "verify")}
                       type="button"
-                      aria-label={bt(`${identity} 검증`, `Verify ${identity}`)}
+                      aria-label={formatI18nTemplate(bt("{identity} 검증", "Verify {identity}"), {
+                        identity,
+                      })}
                       disabled={!awaitingVerification}
                       className={buttonClass}
                       onClick={() =>
@@ -407,6 +495,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                           verifyCommentResolution(item, { actorId, at: nowIso() }),
                           "검증을 마쳤어요.",
                           "Verification complete.",
+                          { focusControl: "send-back" },
                         )
                       }
                     >
@@ -414,8 +503,12 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                     </button>
                     {item.resolution !== undefined ? (
                       <button
+                        ref={actionRef(item.id, "send-back")}
                         type="button"
-                        aria-label={bt(`${identity} ${sendBackLabel}`, `${sendBackLabel} for ${identity}`)}
+                        aria-label={formatI18nTemplate(
+                          bt("{identity} {action}", "{action} for {identity}"),
+                          { identity, action: sendBackLabel },
+                        )}
                         className={buttonClass}
                         onClick={() =>
                           apply(
@@ -426,6 +519,8 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                             verified
                               ? "Verification sent back. Mark it resolved again to restart."
                               : "Resolution sent back.",
+                            // 이 버튼은 사라지므로 다시 열린 해결 표시로 넘긴다.
+                            { focusControl: "resolve" },
                           )
                         }
                       >
@@ -438,7 +533,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                         else deleteButtonRefs.current.delete(item.id);
                       }}
                       type="button"
-                      aria-label={bt(`${identity} 삭제`, `Delete ${identity}`)}
+                      aria-label={formatI18nTemplate(bt("{identity} 삭제", "Delete {identity}"), { identity })}
                       aria-expanded={confirmDeleteId === item.id}
                       className={buttonClass}
                       onClick={() => setConfirmDeleteId(item.id)}
@@ -457,7 +552,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                       <button
                         ref={confirmDeleteRef}
                         type="button"
-                        aria-label={bt(`${identity} 삭제 확인`, `Confirm deleting ${identity}`)}
+                        aria-label={formatI18nTemplate(bt("{identity} 삭제 확인", "Confirm deleting {identity}"), { identity })}
                         className={`${buttonClass} font-semibold`}
                         onClick={() => deleteComment(item, index)}
                       >
@@ -465,7 +560,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                       </button>
                       <button
                         type="button"
-                        aria-label={bt(`${identity} 삭제 취소`, `Cancel deleting ${identity}`)}
+                        aria-label={formatI18nTemplate(bt("{identity} 삭제 취소", "Cancel deleting {identity}"), { identity })}
                         className={buttonClass}
                         onClick={() => cancelDelete(item)}
                       >
@@ -483,7 +578,7 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
               className={`${buttonClass} mt-2 w-full`}
               onClick={showMore}
             >
-              {bt(`더보기 (${remainingCount}건 남음)`, `Show more (${remainingCount} left)`)}
+              {formatI18nTemplate(bt("더보기 ({count}건 남음)", "Show more ({count} left)"), { count: remainingCount })}
             </button>
           ) : null}
         </>

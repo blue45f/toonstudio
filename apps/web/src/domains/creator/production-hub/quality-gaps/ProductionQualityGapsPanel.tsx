@@ -7,15 +7,18 @@
  * 설정은 이 기기에 저장만 되고 실제 발송·표시에는 아직 쓰이지 않는다.
  * 재료가 없으면 통과로 치지 않는 원칙을 도구 설명에도 그대로 적는다.
  * 저장 상태는 계정별 키로 나눠 보관한다. 예전 고정 키 데이터는 공유 기기
- * 누출을 막으려고 이관하지 않는다(quality-tools-state-model 참고). 다른
- * 탭에서 같은 계정 키가 바뀌면 storage 이벤트로 상태를 다시 읽는다.
+ * 누출을 막으려고 이관하지 않는다(quality-tools-state-model 참고). 저장값이
+ * 손상됐거나 버전이 다르면 기본값으로 시작하되 그 사실을 알리고, 덮어쓸 때
+ * 원본을 백업 키에 남긴다. 다른 탭에서 같은 계정 키가 바뀌면 storage
+ * 이벤트로 상태를 다시 읽지만, 이 탭에 저장하지 못한 변경이 있으면 그
+ * 변경을 덮지 않고 충돌만 알린다.
  *
  * 현재 ToonStudio는 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이다.
  */
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CommentTriageWorkspace } from "./CommentTriageWorkspace";
 import { CutAltTextWorkspace } from "./CutAltTextWorkspace";
@@ -23,7 +26,7 @@ import { QualityToolsSettings } from "./QualityToolsSettings";
 import {
   createDefaultQualityToolsState,
   createLocalStorageQualityToolsStorage,
-  loadQualityToolsState,
+  loadQualityToolsStateResult,
   qualityToolsStateStorageKey,
   saveQualityToolsState,
   type QualityToolsState,
@@ -93,34 +96,51 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const storageKey = qualityToolsStateStorageKey(userId);
   // 저장값을 첫 렌더에서 동기적으로 읽어 기본값이 잠깐 보였다 바뀌는 깜빡임을 없앤다.
-  const [state, setState] = useState<QualityToolsState>(() => {
+  // 없음과 읽을 수 없음을 구분해, 후자일 때만 안내를 띄운다.
+  const [initialLoad] = useState(() => {
     const storage = createLocalStorageQualityToolsStorage();
-    const loaded = storage ? loadQualityToolsState(storage, storageKey) : null;
-    return loaded ?? createDefaultQualityToolsState();
+    return storage ? loadQualityToolsStateResult(storage, storageKey) : null;
   });
+  const [state, setState] = useState<QualityToolsState>(() =>
+    initialLoad?.kind === "loaded" ? initialLoad.state : createDefaultQualityToolsState(),
+  );
+  const [loadUnreadable, setLoadUnreadable] = useState(initialLoad?.kind === "unreadable");
   const [saveFailed, setSaveFailed] = useState(false);
+  const [tabConflict, setTabConflict] = useState(false);
 
   // 다른 탭에서 같은 계정 상태가 바뀌면 다시 읽어 두 탭이 어긋나지 않게 한다.
   // key가 null인 이벤트는 저장소 전체 비우기라 이 계정 키도 지워진 것이다.
+  // 다만 이 탭에 저장하지 못한 변경이 있으면 그 변경을 덮지 않고 충돌만 알린다.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== storageKey) return;
+      if (saveFailed) {
+        setTabConflict(true);
+        return;
+      }
       const storage = createLocalStorageQualityToolsStorage();
-      const loaded = storage ? loadQualityToolsState(storage, storageKey) : null;
-      setState(loaded ?? createDefaultQualityToolsState());
+      const loaded = storage ? loadQualityToolsStateResult(storage, storageKey) : null;
+      setState(loaded?.kind === "loaded" ? loaded.state : createDefaultQualityToolsState());
+      setLoadUnreadable(loaded?.kind === "unreadable");
       setSaveFailed(false);
+      setTabConflict(false);
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
-  }, [storageKey]);
+  }, [saveFailed, storageKey]);
 
   // 저장 성공 여부를 돌려준다. 반환값을 안 쓰는 작업 공간은 그대로 무시한다.
   const handleStateChange = (next: QualityToolsState): boolean => {
     setState(next);
     const storage = createLocalStorageQualityToolsStorage();
     // 저장소 자체가 없는 환경에서도 변경이 저장되지 않았음을 알린다.
+    // 읽을 수 없는 원본이 있으면 saveQualityToolsState가 백업 키에 남기고 덮는다.
     const saved = storage !== null && saveQualityToolsState(storage, next, storageKey);
     setSaveFailed(!saved);
+    if (saved) {
+      setLoadUnreadable(false);
+      setTabConflict(false);
+    }
     return saved;
   };
 
@@ -173,7 +193,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
       className="mt-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
       aria-labelledby="production-quality-gaps-title"
     >
-      <h2 id="production-quality-gaps-title" className="px-1 text-sm font-semibold text-fg [word-break:keep-all]">
+      <h2 id="production-quality-gaps-title" className="scroll-mt-24 px-1 text-sm font-semibold text-fg [word-break:keep-all]">
         {bt("제작 품질 도구", "Production quality tools")}
       </h2>
       <p className="mt-1 px-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
@@ -196,6 +216,14 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           </a>
         ))}
       </nav>
+      {loadUnreadable ? (
+        <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          {bt(
+            "이 기기에 저장된 품질 도구 상태를 읽을 수 없어요. 손상됐거나 버전이 달라 기본값으로 시작했어요. 여기서 바꾸면 원래 저장값은 백업으로 남겨 두고 덮어써요.",
+            "The quality tool state saved on this device could not be read. It is damaged or from a different version, so this starts from the defaults. If you change anything here, the original saved value is kept as a backup before it is overwritten.",
+          )}
+        </p>
+      ) : null}
       {saveFailed ? (
         <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
           {bt(
@@ -204,13 +232,21 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           )}
         </p>
       ) : null}
+      {tabConflict ? (
+        <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          {bt(
+            "다른 탭에서 품질 도구 상태가 바뀌었어요. 이 탭에 아직 저장되지 않은 변경이 있어 덮어쓰지 않았어요. 이 탭에서 다시 바꾸면 저장에 성공할 때 다른 탭의 값을 덮어요.",
+            "The quality tool state changed in another tab. This tab has changes that are not saved yet, so they were not overwritten. Changing something here again will overwrite the other tab's value once saving succeeds.",
+          )}
+        </p>
+      ) : null}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">{readyTools.map(renderTool)}</ul>
       <details className="group/preparing-tools mt-2 rounded-xl border border-line bg-card">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span>
-            {bt(
-              `준비 중 도구 ${preparingTools.length}개`,
-              `In preparation · ${preparingTools.length} tools`,
+            {formatI18nTemplate(
+              bt("준비 중 도구 {v0}개", "In preparation · {v0} tools"),
+              { v0: preparingTools.length },
             )}
           </span>
           <ChevronDown
