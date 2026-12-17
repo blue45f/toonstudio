@@ -320,7 +320,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Instead of dedicated hardware ray-tracing rigs, browser GPU compute shaders and Hi-Z visibility maps shade soft shadows and bounce light only where the camera looks.",
     ),
     inToonstudio: t(
-      "이 브랜치의 Rust 32B 12-버킷 SAH BVH(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 커널·4단계 LOD 인스턴싱·무저장소 절차적 BG3D 기반 위에, 병렬 차세대 3D 트랙의 WebGPU Compute GI, PCSS, FFT 오디오 반응형 셰이더를 단계 통합합니다.",
+      "이 브랜치의 Rust 32B 12-버킷 SAH BVH(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 커널·4단계 LOD 인스턴싱·무저장소 절차적 BG3D 기반 위에, 병렬 3D 트랙의 WebGPU Compute GI, PCSS, FFT 오디오 반응형 셰이더를 단계 통합합니다.",
       "Builds on this branch's verified Rust 32B SAH BVH, Frustum+Hi-Z culling, 4-tier LOD instancing and procedural BG3D starter pack, staging parallel WebGPU Compute GI, PCSS and FFT audio-reactive 3D shaders.",
     ),
     chapters: ["web-3d-engine", "nextgen-web-experiments"],
