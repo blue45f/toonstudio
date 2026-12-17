@@ -15,7 +15,7 @@
   "settings.language.title": "Language",
   "settings.language.desc": "UI language for menus and labels. (Work content remains in Korean original order.)",
   "settings.filters.remember": "Remember filters",
-  "settings.filters.remember.desc": "Keep ranking, recommendations, and calendar filters across visits.",
+  "settings.filters.remember.desc": "Keep ranking, recommendations, and calendar filters across visits. Turning this off deletes saved filters.",
   "settings.filters.clear": "Clear saved filters",
   "settings.filters.clear.desc": "Remove saved filters from all pages.",
   "settings.filters.saved": "Saved",
@@ -49,7 +49,7 @@
   "settings.data.confirmDelete": "Reset all",
   "settings.data.statsDesc": "Visit statistics.",
   "settings.account.title": "Account management · leave service",
-  "settings.account.desc": "Profile edits and account deletion are available on your profile page. Deletion logs you out immediately.",
+  "settings.account.desc": "Edit your profile on your profile page; delete your account below. Deletion logs you out immediately.",
   "settings.account.manage": "Account management",
   "settings.account.toProfile": "Go to profile"
 }

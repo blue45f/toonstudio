@@ -15,7 +15,7 @@
   "settings.language.title": "언어",
   "settings.language.desc": "메뉴와 버튼에 쓰는 언어예요. 작품 정보는 한국어 원문을 먼저 보여 줘요.",
   "settings.filters.remember": "필터 기억",
-  "settings.filters.remember.desc": "랭킹, 추천, 캘린더에서 설정한 필터를 다음에 와도 그대로 유지해요.",
+  "settings.filters.remember.desc": "랭킹, 추천, 캘린더에서 설정한 필터를 다음에 와도 그대로 유지해요. 끄면 저장된 필터가 모두 지워져요.",
   "settings.filters.clear": "저장된 필터 초기화",
   "settings.filters.clear.desc": "모든 페이지에 저장된 필터 값을 지워요.",
   "settings.filters.saved": "저장됨",
@@ -49,7 +49,7 @@
   "settings.data.confirmDelete": "초기화",
   "settings.data.statsDesc": "방문 통계예요.",
   "settings.account.title": "계정 관리 · 회원 탈퇴",
-  "settings.account.desc": "프로필 수정과 회원 탈퇴는 내 정보 페이지에서 할 수 있어요. 탈퇴하면 로그인 정보가 삭제되고 세션이 만료돼요.",
+  "settings.account.desc": "프로필 수정은 내 정보 페이지에서, 회원 탈퇴는 아래에서 할 수 있어요. 탈퇴하면 로그인 정보가 삭제되고 세션이 만료돼요.",
   "settings.account.manage": "내 정보",
   "settings.account.toProfile": "내 정보"
 }
