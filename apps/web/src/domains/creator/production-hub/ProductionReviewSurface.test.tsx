@@ -105,3 +105,30 @@ describe("회차 검수와 인계의 다음 행동", () => {
     expect(reviewCard().queryByText(/인계 완료/u)).toBeNull();
   });
 });
+
+describe("검수 기준이 없는 빈 상태와 품질 도구 연결", () => {
+  it("관리자에게는 검수 기준 편집 자리로, 비관리자에게는 팀 설정으로 가는 경로를 준다", () => {
+    const { aggregate } = productionSubmissionReviewFixture();
+    const empty = { ...aggregate, reviewPolicies: [] };
+    const execute = vi.fn(async () => undefined);
+    const { rerender } = render(<MemoryRouter><ProductionReviewSurface aggregate={empty} canEdit canManage roleLens="art" execute={execute} /></MemoryRouter>);
+    expect(screen.getByText("검수 기준이 있는 회차가 없어요")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "검수 기준 정하러 가기" }).getAttribute("href"))
+      .toBe("#production-review-policy");
+    expect(document.getElementById("production-review-policy")).toBeTruthy();
+    rerender(<MemoryRouter><ProductionReviewSurface aggregate={empty} canEdit roleLens="art" execute={execute} /></MemoryRouter>);
+    expect(screen.getByText(/검수 기준은 프로젝트 관리자가 정해요/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "팀 설정에서 참여자 확인" }).getAttribute("href"))
+      .toBe(`/production/projects/${aggregate.projectId}/settings`);
+    expect(screen.queryByRole("link", { name: "검수 기준 정하러 가기" })).toBeNull();
+  });
+
+  it("검수 화면에서 댓글 트리아지와 컷 대체텍스트로 갈 수 있다", () => {
+    const { aggregate } = productionSubmissionReviewFixture();
+    render(<MemoryRouter><ProductionReviewSurface aggregate={aggregate} canEdit roleLens="art" execute={vi.fn(async () => undefined)} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /댓글 트리아지/u }).getAttribute("href"))
+      .toBe("/production#quality-comment-triage");
+    expect(screen.getByRole("link", { name: /컷 대체텍스트/u }).getAttribute("href"))
+      .toBe("/production#quality-cut-alt-text");
+  });
+});

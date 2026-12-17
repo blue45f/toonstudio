@@ -1190,7 +1190,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />규칙 저장</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
             </Section>
-            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 명시적으로 저장해요. 실제 예약 발송은 별도예요.">
+            <Section title="알림·에스컬레이션 정책" description="담당자의 묶음 주기와 시간대를 프로젝트에 명시적으로 저장해요. 실제 예약 발송은 별도이고, 이 기기에만 저장되는 품질 도구 알림 설정과는 서로 반영되지 않아요.">
               <ProductionNotificationPolicyEditor aggregate={aggregate} assignmentId={selectedAssignmentId} canManage={canManage} disabled={busyKey !== null} execute={execute} />
             </Section>
           </div>
