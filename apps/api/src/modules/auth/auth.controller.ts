@@ -47,6 +47,7 @@ import {
   type UpstashCoordinationPort,
 } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
 import { authResponseUser } from "./auth-response-user";
+import { confirmAuthEmailPassword } from "./auth-email-verification";
 import {
   AuthEmailConfigurationError,
   AuthEmailDeliveryError,
@@ -924,24 +925,7 @@ export class AuthController {
     const policyError = passwordPolicyError(password);
     if (policyError) throw new BadRequestException({ error: policyError });
     const passwordHash = await hashPassword(password);
-    const verifiedUserId = await consumeAuthOneTimeToken(
-      "verify-email",
-      rawToken,
-      async (transaction, userId) => {
-        const [updated] = await transaction
-          .update(users)
-          .set({
-            emailVerified: new Date(),
-            passwordHash,
-            sessionVersion: sql<number>`${users.sessionVersion} + 1`,
-          })
-          .where(and(eq(users.id, userId), eq(users.status, "active")))
-          .returning({ id: users.id });
-        if (!updated) return null;
-        await transaction.delete(sessions).where(eq(sessions.userId, userId));
-        return updated.id;
-      },
-    );
+    const verifiedUserId = await confirmAuthEmailPassword(rawToken, passwordHash);
     if (!verifiedUserId) {
       throw new BadRequestException({
         error: "만료되었거나 이미 사용된 인증 링크예요.",
