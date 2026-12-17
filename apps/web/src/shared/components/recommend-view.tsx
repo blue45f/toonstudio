@@ -445,6 +445,7 @@ export function RecommendView({
               <button
                 key={g}
                 type="button"
+                aria-pressed={on}
                 onClick={() =>
                   setPicked((p) =>
                     p.includes(g) ? p.filter((x) => x !== g) : [...p, g],
