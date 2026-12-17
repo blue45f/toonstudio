@@ -29,6 +29,7 @@ export interface DialogueHealthIssue {
   readonly itemId: string | null;
   readonly pageIndex: number;
   readonly messageKo: string;
+  readonly messageEn: string;
 }
 
 export interface DialoguePageBudget {
@@ -132,6 +133,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지에 빈 대사가 있어요.`,
+        messageEn: `Page ${item.pageIndex + 1} has an empty line.`,
       });
     }
     if (charCount > itemCharBudget) {
@@ -140,6 +142,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 대사 하나가 ${charCount}자로 길어요. 나누는 편이 읽기 쉬워요.`,
+        messageEn: `A line on page ${item.pageIndex + 1} is ${charCount} characters long. Splitting it reads easier.`,
       });
     }
     if (hasUnwantedCharacter(text)) {
@@ -148,6 +151,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 대사에 보이지 않는 문자가 섞여 있어요.`,
+        messageEn: `A line on page ${item.pageIndex + 1} contains invisible characters.`,
       });
     }
     if (/ {2,}/u.test(text)) {
@@ -156,6 +160,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 대사에 띄어쓰기가 겹친 곳이 있어요.`,
+        messageEn: `A line on page ${item.pageIndex + 1} has doubled spaces.`,
       });
     }
     const contrast = dialogueContrastRatio(item.textColor, item.backgroundColor);
@@ -165,6 +170,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 말풍선 글자 대비가 ${contrast.toFixed(1)}:1로 낮아요. 4.5:1 이상이면 읽기 편해요.`,
+        messageEn: `Balloon text contrast on page ${item.pageIndex + 1} is low at ${contrast.toFixed(1)}:1. Aim for at least 4.5:1.`,
       });
     }
     if (/[ \t]+\n|\n[ \t]+|[ \t]+$/mu.test(text)) {
@@ -173,6 +179,7 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 대사 줄 끝에 공백이 남아 있어요.`,
+        messageEn: `A line on page ${item.pageIndex + 1} has trailing spaces.`,
       });
     }
   }
@@ -190,6 +197,7 @@ export function analyzeDialogueHealth(
         itemId: null,
         pageIndex: page.pageIndex,
         messageKo: `${page.pageIndex + 1}페이지 대사량이 예산의 ${Math.round(page.budgetRatio * 100)}%예요.`,
+        messageEn: `Page ${page.pageIndex + 1} dialogue is at ${Math.round(page.budgetRatio * 100)}% of budget.`,
       });
     }
   }
