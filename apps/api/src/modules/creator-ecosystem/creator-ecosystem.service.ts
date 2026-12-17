@@ -48,6 +48,29 @@ function safeString(value: unknown, maximum: number): string {
     : "";
 }
 
+// 선언된 Content-Length만 믿으면 실제 본문이 상한을 넘어도 전부 메모리에
+// 읽은 뒤에야 파서가 거절한다. 스트림을 읽으면서 바이트 상한에서 끊는다.
+export async function readBoundedResponseText(
+  response: Response,
+  byteLimit: number,
+): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > byteLimit) {
+      await reader.cancel().catch(() => undefined);
+      throw new RangeError("response body exceeds the byte limit");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 function publicProposal(row: typeof creatorIpProposals.$inferSelect) {
   return {
     ...row,
@@ -467,6 +490,8 @@ export class CreatorEcosystemService {
     try {
       response = await fetch(url, {
         headers: { Accept: "application/xml,text/xml" },
+        // 인증키가 쿼리에 있으므로 리다이렉트로 다른 호스트에 새지 않게 한다.
+        redirect: "error",
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
@@ -497,7 +522,9 @@ export class CreatorEcosystemService {
     }
     let items: ReturnType<typeof parseLibraryHoldingsXml>;
     try {
-      items = parseLibraryHoldingsXml(await response.text());
+      items = parseLibraryHoldingsXml(
+        await readBoundedResponseText(response, LIBRARY_HOLDINGS_XML_BYTE_LIMIT),
+      );
     } catch {
       return {
         status: "unavailable",

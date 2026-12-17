@@ -392,6 +392,33 @@ describe("AGS", () => {
     });
   });
 
+  it("내부 주소 lineitem은 토큰을 붙여 호출하지 않는다", async () => {
+    let called = false;
+    const fetchImpl = (async () => {
+      called = true;
+      return new Response(JSON.stringify({ scoreMaximum: 100 }), { status: 200 });
+    }) as typeof fetch;
+    await expect(
+      getAgsLineitemScoreMaximum({
+        lineitemUrl: "https://169.254.169.254/latest/meta-data/",
+        accessToken: "ags-token",
+        fetchImpl,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      postAgsScore({
+        lineitemUrl: "https://localhost:8443/line_items/9",
+        accessToken: "ags-token",
+        userId: "lms-user-42",
+        scoreGiven: 80,
+        scoreMaximum: 100,
+        fetchImpl,
+        now: NOW,
+      }),
+    ).rejects.toMatchObject({ code: "ags_post_failed" });
+    expect(called).toBe(false);
+  });
+
   it("LMS가 거절하면 오류를 낸다", async () => {
     const fetchImpl = (async () => new Response("forbidden", { status: 403 })) as typeof fetch;
     await expect(
