@@ -3,6 +3,10 @@ import { AlertCircle, AlertTriangle, Monitor, RefreshCw, X } from "lucide-react"
 import React, { useEffect, useRef, useState } from "react";
 
 import { copyText } from "../../../shared/lib/copy-text";
+import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("browser-compat", ko, en);
 import { allowStudioProgrammaticReload } from "../../../shared/lib/programmatic-reload";
 import {
   checkBrowserCompatibility,
@@ -84,7 +88,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
       <div
         role={isBlocking ? "presentation" : "button"}
         tabIndex={isBlocking ? undefined : 0}
-        aria-label={isBlocking ? undefined : "모달 닫기"}
+        aria-label={isBlocking ? undefined : bi("모달 닫기", "Close dialog")}
         className="fixed inset-0 bg-canvas/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] transition-opacity motion-reduce:transition-none"
         onClick={isBlocking ? undefined : onClose}
         onKeyDown={(e) => {
@@ -101,7 +105,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={bi("닫기", "Close")}
             className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg transition-colors"
           >
             <X size={18} />
@@ -115,7 +119,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
           </div>
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning border border-warning/50">
-              <AlertCircle size={12} /> 브라우저 호환성 안내
+              <AlertCircle size={12} /> {bi("브라우저 호환성 안내", "Browser compatibility")}
             </span>
             <h3 id="browser-compat-title" className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
               {restStatusText("rest.status.browserCompat.title", "최신 브라우저 업데이트가 필요해요")}
@@ -126,13 +130,15 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
         {/* 내용 가이드 */}
         <div id="browser-compat-description" className="space-y-4 text-sm text-fg-2 leading-relaxed">
           <p>
-            지금 쓰는 브라우저(<strong className="text-fg font-semibold">{browser.name} {browser.version}</strong>)는
-            툰스튜디오의 3D 스튜디오와 최신 웹 표준 기능을 제대로 지원하지 못할 수 있어요.
+{bi(
+              `지금 쓰는 브라우저(${browser.name} ${browser.version})는 툰스튜디오의 3D 스튜디오와 최신 웹 표준 기능을 제대로 지원하지 못할 수 있어요.`,
+              `Your current browser (${browser.name} ${browser.version}) may not fully support ToonStudio's 3D studio and newer web features.`,
+            )}
           </p>
 
           {reason && (
             <details className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-xs text-bad">
-              <summary className="cursor-pointer font-semibold select-none">기술 세부 정보</summary>
+              <summary className="cursor-pointer font-semibold select-none">{bi("기술 세부 정보", "Technical details")}</summary>
               <div className="mt-2 flex items-start gap-2 font-mono break-all">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5 text-bad" />
                 <span>{reason}</span>
@@ -142,7 +148,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
 
           {actualMissing.length > 0 && (
             <div className="rounded-xl border border-line bg-card p-3.5 text-xs">
-              <span className="font-semibold text-fg block mb-1.5">지원하지 않는 기능:</span>
+              <span className="font-semibold text-fg block mb-1.5">{bi("지원하지 않는 기능:", "Unsupported features:")}</span>
               <ul className="list-disc list-inside space-y-1 text-fg-3">
                 {actualMissing.map((feat, idx) => (
                   <li key={idx}>
@@ -156,7 +162,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
           )}
 
           <p className="text-xs text-fg-3">
-            더 빠르고 안전하게 쓰려면 아래 추천 브라우저를 최신 버전으로 업데이트한 뒤 다시 접속해 주세요.
+            {bi("더 빠르고 안전하게 쓰려면 아래 추천 브라우저를 최신 버전으로 업데이트한 뒤 다시 접속해 주세요.", "For a faster, safer experience, update to the latest version of a recommended browser below and reconnect.")}
           </p>
         </div>
 
@@ -174,7 +180,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               <path d="M12 8.5h8.2M8.9 13.7 4.8 6.6M15.1 13.7 11 20.8" strokeLinecap="round" />
             </svg>
             <span className="text-xs font-semibold text-fg">Chrome</span>
-            <span className="text-xs text-fg-3">권장</span>
+            <span className="text-xs text-fg-3">{bi("권장", "Recommended")}</span>
           </a>
 
           <a
@@ -188,7 +194,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               <path d="M5 13c1.8-4.2 6.8-5.2 10.5-3.2 2.1 1.2 2.8 3.6 1 5.2-2.2 1.9-5.8 1.4-7.2-.8" strokeLinecap="round" />
             </svg>
             <span className="text-xs font-semibold text-fg">Edge</span>
-            <span className="text-xs text-fg-3">최신</span>
+            <span className="text-xs text-fg-3">{bi("최신", "Latest")}</span>
           </a>
 
           <a
@@ -216,7 +222,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               <circle cx="12" cy="13" r="3" fill="currentColor" fillOpacity="0.16" />
             </svg>
             <span className="text-xs font-semibold text-fg">Firefox</span>
-            <span className="text-xs text-fg-3">최신</span>
+            <span className="text-xs text-fg-3">{bi("최신", "Latest")}</span>
           </a>
         </div>
 
@@ -228,10 +234,10 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             className="inline-flex min-h-11 max-w-full items-center justify-center rounded-xl border border-line-strong bg-card px-4 py-2.5 text-center text-xs font-medium leading-tight text-fg hover:bg-raised transition-colors"
           >
             {copyState === "copied"
-              ? "주소를 복사했어요"
+              ? bi("주소를 복사했어요", "Address copied")
               : copyState === "failed"
                 ? restStatusText("rest.status.browserCompat.copyFailed", "복사할 수 없어요. 주소창에서 직접 복사해 주세요")
-                : "접속 주소 복사"}
+                : bi("접속 주소 복사", "Copy address")}
           </button>
 
           <button
@@ -240,7 +246,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent-2 transition-colors"
           >
             <RefreshCw size={14} />
-            새로고침
+            {bi("새로고침", "Refresh")}
           </button>
 
           {!isBlocking && (
@@ -249,7 +255,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               onClick={onClose}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent-2 transition-colors shadow-lg"
             >
-              호환 모드로 계속하기
+              {bi("호환 모드로 계속하기", "Continue in compatibility mode")}
             </button>
           )}
         </div>
