@@ -40,7 +40,7 @@ const C = {
   prepTask: rf("preparingTaskState", "이 작업에 필요한 상태를 준비하고 있어요.", "Preparing the state required for this task."),
   s0: rf("stageLoading", "화면 불러오는 중이에요.", "Loading the page."),
   s1: rf("stagePreparing", "화면 요소를 준비하고 있어요.", "Preparing the page elements."),
-  s2: rf("stageWaiting", "조금만 더 기다려 주세요 — 화면이 곧 열려요.", "Almost there — the page is about to open."),
+  s2: rf("stageWaiting", "연결이 느려 화면을 여는 데 시간이 걸리고 있어요.", "The connection is slow, so this page is taking a while to open."),
   keep: rf("keepOpen", "이 화면을 닫지 마세요. 연결이 돌아오면 저장과 복구 상태를 다시 확인해요.", "Keep this page open. Save and recovery state will be checked after reconnection."),
   cont: rf("continueWhenOnline", "연결이 돌아오면 화면을 다시 불러와요.", "Loading can continue when the connection returns."),
   browse: rf("browseMeanwhile", "기다리는 동안 다른 경로를 둘러보세요.", "Browse other pages while you wait."),
