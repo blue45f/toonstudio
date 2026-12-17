@@ -231,8 +231,17 @@ export function HomeSceneReelHero() {
           </p>
           <div className="home-reel__actions">
             <HomeNowCard />
+            <Link className="home-reel__start min-h-11" href="/production">
+              <span className="home-reel__start-label">
+                {bi("팀 협업·승인 시작", "Start team review")}
+                <svg className="home-reel__start-ink" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <path d="M2 5.2C26 3.4 58 3 86 3.8C98 4.2 109 4.9 118 5.6" pathLength="1" />
+                </svg>
+              </span>
+              <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
+            </Link>
             <Link
-              className="home-reel__start min-h-11"
+              className="home-reel__browse min-h-11"
               href={START_FALLBACK_HREF}
               prefetch={false}
               aria-busy={quickDraw.state === "starting" ? true : undefined}
@@ -242,20 +251,12 @@ export function HomeSceneReelHero() {
               onFocus={quickDraw.warm}
               onTouchStart={quickDraw.warm}
             >
-              <span className="home-reel__start-label">
-                {bi("바로 그리기", "Start drawing")}
-                {/* 잉크 밑줄 장식. */}
-                <svg className="home-reel__start-ink" viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <path d="M2 5.2C26 3.4 58 3 86 3.8C98 4.2 109 4.9 118 5.6" pathLength="1" />
-                </svg>
-              </span>
-              <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
-            </Link>
-            {/* 독자 탐색은 출고 후 발견 보조로 내리고(결정 1-A), 첫 화면 보조 행동은 팀 협업·승인으로 잇는다. */}
-            <Link className="home-reel__browse min-h-11" href="/production">
-              {bi("팀 협업·승인 보기", "Team review & approval")}
+              {bi("바로 그리기", "Start drawing")}
             </Link>
           </div>
+          <p className="home-reel__notice">
+            {bi("베타 운영 중 · 지금은 결제 없음 · 1인 개발", "In beta · no payment yet · built by one person")}
+          </p>
           {quickDraw.state === "blocked" && (
             <HomeQuickDrawBlockedNotice id={quickDrawNoticeId} className="home-reel__notice" />
           )}

@@ -519,7 +519,7 @@ export function StudioExportMenuPanel({
     setPackageStatus({
       tone: issueTone(packagePreflight.issues),
       text: [
-        frozenStatusText("studio.frozenStatus.export.dialogueTxtSaved", { count: file.cueCount, range: exportRangeLabel }, "대사 TXT {count}개를 저장했어요. ({range})"),
+        frozenStatusText("studio.frozenStatus.export.dialogueTxtSaved", { count: file.cueCount, range: exportRangeLabel }, "대사 TXT {count}개 다운로드를 시작했어요. ({range})"),
         ...packagePreflight.warnings.map((issue) => issue.message),
       ].join(" "),
     });
@@ -542,7 +542,7 @@ export function StudioExportMenuPanel({
       downloadBlob(new Blob([owned.buffer], { type: result.mimeType }), `${safeTitle}${result.extension}`);
       setOpenRasterStatus({
         tone: result.lossy || result.warnings.length > 0 ? "warn" : "good",
-        text: [frozenStatusText("studio.frozenStatus.export.rasterSaved", { format: openRasterFormat.toUpperCase() }, "{format} 파일을 저장했어요."), ...result.warnings].join(" "),
+        text: [frozenStatusText("studio.frozenStatus.export.rasterSaved", { format: openRasterFormat.toUpperCase() }, "{format} 파일 다운로드를 시작했어요."), ...result.warnings].join(" "),
       });
     } catch (error) {
       if (!mountedRef.current) return;
@@ -604,7 +604,7 @@ export function StudioExportMenuPanel({
         downloadBlob(result.blob, `${safeTitle}.cbz`);
         setArchiveStatus({
           tone: result.warnings.length > 0 ? "warn" : "good",
-          text: [frozenStatusText("studio.frozenStatus.export.cbzSaved", { count: pngPages.length, range: rangeLabel }, "CBZ {count}페이지와 ComicInfo.xml을 저장했어요. ({range})"), ...result.warnings.map((item) => resolveStudioCbzWarning(item))].join(" "),
+          text: [frozenStatusText("studio.frozenStatus.export.cbzSaved", { count: pngPages.length, range: rangeLabel }, "CBZ {count}페이지와 ComicInfo.xml 다운로드를 시작했어요. ({range})"), ...result.warnings.map((item) => resolveStudioCbzWarning(item))].join(" "),
         });
       } else {
         const { buildStudioOpenRasterBlob } = await import("../studio-openraster-interchange");
@@ -617,7 +617,7 @@ export function StudioExportMenuPanel({
         downloadBlob(result.blob, `${safeTitle}.ora`);
         setArchiveStatus({
           tone: "warn",
-          text: [frozenStatusText("studio.frozenStatus.export.oraSaved", "OpenRaster를 저장했어요. 현재 메뉴 경로는 화면과 같은 합성 1레이어이며, 요소별 레이어 교환은 PSD를 사용하세요."), ...result.warnings.map((item) => resolveStudioOpenRasterWarning(item))].join(" "),
+          text: [frozenStatusText("studio.frozenStatus.export.oraSaved", "OpenRaster 다운로드를 시작했어요. 현재 메뉴 경로는 화면과 같은 합성 1레이어이며, 요소별 레이어 교환은 PSD를 사용하세요."), ...result.warnings.map((item) => resolveStudioOpenRasterWarning(item))].join(" "),
         });
       }
     } catch (error) {
@@ -654,7 +654,7 @@ export function StudioExportMenuPanel({
       setArchiveStatus({
         tone: result.skipped.length > 0 ? "warn" : "good",
         text: [
-          frozenStatusText("studio.frozenStatus.export.inkmlSaved", { count: result.exportedStrokeIds.length }, "InkML {count}개 획을 검증해 저장했어요."),
+          frozenStatusText("studio.frozenStatus.export.inkmlSaved", { count: result.exportedStrokeIds.length }, "InkML {count}개 획을 검증해 다운로드를 시작했어요."),
           result.skipped.length > 0
             ? frozenStatusText("studio.frozenStatus.export.inkmlSkipped", { count: result.skipped.length }, "숨김·지우개·도형 {count}개는 의미 손실을 막기 위해 제외했어요.")
             : "",
@@ -695,7 +695,7 @@ export function StudioExportMenuPanel({
       setArchiveStatus({
         tone: result.skipped.length > 0 || result.adaptations.length > 0 || quantized > 0 ? "warn" : "good",
         text: [
-          frozenStatusText("studio.frozenStatus.export.willSaved", { count: result.exportedStrokeIds.length }, "WILL v1 {count}개 획을 저장했어요."),
+          frozenStatusText("studio.frozenStatus.export.willSaved", { count: result.exportedStrokeIds.length }, "WILL v1 {count}개 획 다운로드를 시작했어요."),
           result.skipped.length > 0
             ? frozenStatusText("studio.frozenStatus.export.willSkipped", { count: result.skipped.length }, "표현할 수 없는 {count}개 요소는 제외했어요.")
             : "",
@@ -842,7 +842,7 @@ export function StudioExportMenuPanel({
       downloadBlob(new Blob([owned.buffer], { type: "application/pdf" }), `${safeExportBaseName(exportTitle)}.vector.pdf`);
       setVectorPdfStatus({
         tone: result.skippedStrokeCount > 0 || result.warnings.length > 1 ? "warn" : "good",
-        text: [frozenStatusText("studio.frozenStatus.export.vectorSaved", { count: result.vectorStrokeCount }, "벡터 선화 {count}개를 포함한 PDF를 저장했어요."), ...result.warnings].join(" "),
+        text: [frozenStatusText("studio.frozenStatus.export.vectorSaved", { count: result.vectorStrokeCount }, "벡터 선화 {count}개를 포함한 PDF 다운로드를 시작했어요."), ...result.warnings].join(" "),
       });
     } catch (error) {
       if (!mountedRef.current) return;
@@ -904,7 +904,7 @@ export function StudioExportMenuPanel({
       downloadBlob(await blobWithProvenance(new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }), "svg"), `${safeExportBaseName(exportTitle)}.appearance.svg`);
       setSvgStatus({
         tone: "good",
-        text: frozenStatusText("studio.frozenStatus.export.appearanceSaved", { width: result.pixelWidth, height: result.pixelHeight }, "외관 보존 SVG를 저장했어요({width}×{height}px, 무손실 PNG 포함). 획과 글자는 벡터로 편집할 수 없어요."),
+        text: frozenStatusText("studio.frozenStatus.export.appearanceSaved", { width: result.pixelWidth, height: result.pixelHeight }, "외관 보존 SVG 다운로드를 시작했어요({width}×{height}px, 무손실 PNG 포함). 획과 글자는 벡터로 편집할 수 없어요."),
       });
     } catch (error) {
       if (!mountedRef.current) return;
@@ -1182,7 +1182,7 @@ export function StudioExportMenuPanel({
               aria-label={bi("내보내기 페이지 직접 지정", "Custom pages to export")}
               aria-describedby="studio-export-page-selection-help"
               aria-invalid={packagePreflight.errors.some((issue) => issue.code.startsWith("PAGE_"))}
-              className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             />
             <span id="studio-export-page-selection-help" className="mt-1 block leading-snug">
               {bi("쉼표로 페이지를 고르고, 3–5처럼 범위를 함께 입력하세요. 중복을 빼고 원고 순서로 저장해요.", "Separate pages with commas and use ranges like 3–5. Duplicates are removed and pages keep manuscript order.")}
@@ -1201,7 +1201,7 @@ export function StudioExportMenuPanel({
                   const next = Number(event.target.value) || 1;
                   setRangeFromPage(Math.min(Math.max(1, next), Math.max(1, pageCount)));
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label={bi("내보내기 시작 페이지", "First page to export")}
               />
             </label>
@@ -1216,7 +1216,7 @@ export function StudioExportMenuPanel({
                   const next = Number(event.target.value) || 1;
                   setRangeToPage(Math.min(Math.max(1, next), Math.max(1, pageCount)));
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label={bi("내보내기 끝 페이지", "Last page to export")}
               />
             </label>
@@ -1293,7 +1293,7 @@ export function StudioExportMenuPanel({
                     clampGeometryNumber(Number(event.target.value), STUDIO_EXPORT_DPI_RANGE)
                   );
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label="내보내기 해상도 DPI"
               />
             </label>
@@ -1318,7 +1318,7 @@ export function StudioExportMenuPanel({
                     clampGeometryNumber(Number(raw), STUDIO_EXPORT_BLEED_MM_RANGE)
                   );
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label="도련 블리드 밀리미터"
               />
             </label>
@@ -1343,7 +1343,7 @@ export function StudioExportMenuPanel({
                     clampGeometryNumber(Number(raw), STUDIO_EXPORT_TRIM_MM_RANGE)
                   );
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label="재단 트림 폭 밀리미터"
               />
             </label>
@@ -1368,7 +1368,7 @@ export function StudioExportMenuPanel({
                     clampGeometryNumber(Number(raw), STUDIO_EXPORT_TRIM_MM_RANGE)
                   );
                 }}
-                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label="재단 트림 높이 밀리미터"
               />
             </label>

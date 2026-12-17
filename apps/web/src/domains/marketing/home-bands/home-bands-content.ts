@@ -34,7 +34,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     destination: { ko: "검토·승인 인박스", en: "Review inbox" },
     badge: { ko: "회차 협업", en: "Team flow" },
     title: { ko: "팀 협업·승인", en: "Team review & approval" },
-    line: { ko: "팀 마감과 수정 요청을 챙기고 완성작을 독자 발견으로 이어 줘요.", en: "Track deadlines and team notes, then connect finished episodes to reader discovery." },
+    line: { ko: "팀 마감과 수정 요청을 챙겨요. 완성작은 출고 후 독자 발견에서 소개돼요.", en: "Track deadlines and team notes. Finished episodes are featured in reader discovery after release." },
   },
   {
     id: "draw",
@@ -122,12 +122,12 @@ export const HOME_PROOFS: readonly HomeProofItem[] = [
     pigment: "market",
     chip: { ko: "LOCAL · 자동저장", en: "LOCAL · Auto-save" },
     title: { ko: "이 브라우저에 먼저 저장", en: "Saved in this browser first" },
-    line: { ko: "로그인하지 않아도 작업한 원고와 소재 설정이 이 기기에 남아요.", en: "Even without an account, your pages and asset setup stay on this device." },
+    line: { ko: "로그인하지 않아도 이 브라우저에 저장돼요. 브라우저 저장 공간을 지우면 사라질 수 있어요.", en: "Saved in this browser even without an account. Clearing browser storage can remove it." },
   },
   {
     id: "psd",
     pigment: "3d",
-    chip: { ko: "PSD · 레이어 유지", en: "PSD · Layers intact" },
+    chip: { ko: "PSD · 레이어 가져오기", en: "PSD · Layer import" },
     title: { ko: "PSD 레이어째 불러오기", en: "Bring in PSD layers" },
     line: { ko: "쓰던 PSD 파일을 레이어 단위로 가져와 바로 이어 그려요.", en: "Import your existing PSD files layer by layer and keep drawing." },
   },
