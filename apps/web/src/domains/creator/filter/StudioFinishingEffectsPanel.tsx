@@ -30,6 +30,8 @@ export interface StudioFinishingEffectsPanelProps {
   readonly onCommit?: (nextGraph: StudioAdjustmentEffectGraph) => void;
   /** 호스트 렌더러가 있으면 전/후 미리보기 이미지 URL을 제공한다. */
   readonly renderPreviewUrl?: (graph: StudioAdjustmentEffectGraph) => string | null;
+  /** 원고에 반영하지 않고 패널 안에서만 선택을 보관하는 미리보기인지 여부. */
+  readonly previewOnly?: boolean;
   readonly className?: string;
 }
 
@@ -44,6 +46,7 @@ export function StudioFinishingEffectsPanel({
   graph,
   onCommit,
   renderPreviewUrl,
+  previewOnly = false,
   className,
 }: StudioFinishingEffectsPanelProps) {
   // 패널을 연 시점의 그래프를 전(before) 기준으로 고정한다.
@@ -140,7 +143,7 @@ export function StudioFinishingEffectsPanel({
       <div className="flex items-center justify-between border-b border-line/60 pb-2">
         <div className="flex items-center gap-1.5 font-semibold text-fg-2">
           <Compass size={15} className="text-accent" aria-hidden />
-          <span>원터치 마감 효과</span>
+          <span>{previewOnly ? "마감 효과 미리보기" : "원터치 마감 효과"}</span>
         </div>
         <button
           type="button"
@@ -149,7 +152,7 @@ export function StudioFinishingEffectsPanel({
             size: "sm",
             variant: showCompare ? "solid" : "ghost",
             className: cn(
-              "h-6 px-2 text-xs gap-1",
+              "min-h-11 px-2.5 text-xs gap-1",
               showCompare
                 ? "border-accent/45 bg-accent-soft text-fg"
                 : "text-fg-3 hover:bg-raised hover:text-fg",
@@ -278,8 +281,15 @@ export function StudioFinishingEffectsPanel({
         </p>
       )}
       {committed && (
-        <p className="text-xs text-fg-2">마감 효과를 적용했어요.</p>
+        <p role="status" className="text-xs text-fg-2">
+          {previewOnly
+            ? "선택을 이 패널에 저장했어요. 원고에는 아직 적용되지 않아요."
+            : "마감 효과를 적용했어요."}
+        </p>
       )}
+      {previewOnly && !committed ? (
+        <p className="text-xs text-fg-3">미리보기예요. 여기서 고른 효과는 원고에 적용되지 않아요.</p>
+      ) : null}
 
       <div className="flex items-center justify-end gap-2 border-t border-line/60 pt-2">
         <button
@@ -288,7 +298,7 @@ export function StudioFinishingEffectsPanel({
           className={buttonClass({
             size: "sm",
             variant: "ghost",
-            className: "h-7 gap-1 px-2 text-xs text-fg-3 hover:bg-raised hover:text-fg",
+            className: "min-h-11 gap-1 px-2.5 text-xs text-fg-3 hover:bg-raised hover:text-fg",
           })}
         >
           <RotateCcw size={11} />
@@ -302,7 +312,7 @@ export function StudioFinishingEffectsPanel({
             size: "sm",
             variant: "solid",
             className: cn(
-              "h-7 px-3 text-xs font-medium gap-1.5",
+              "min-h-11 px-3 text-xs font-medium gap-1.5",
               hasChanges && !candidate.error
                 ? "bg-accent text-on-accent hover:bg-accent-2"
                 : "cursor-not-allowed bg-raised text-fg-3",
@@ -310,7 +320,7 @@ export function StudioFinishingEffectsPanel({
           })}
         >
           <Check size={13} />
-          <span>효과 적용</span>
+          <span>{previewOnly ? "선택 저장" : "효과 적용"}</span>
         </button>
       </div>
     </div>

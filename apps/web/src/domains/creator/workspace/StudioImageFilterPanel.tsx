@@ -427,13 +427,14 @@ export function StudioImageFilterPanel({
         className="rounded-xl border border-line bg-card/80"
       >
         <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
-          원터치 마감 효과 · 전/후 비교
+          마감 효과 미리보기 · 전/후 비교
         </summary>
         {finishingOpen ? (
           <div className="border-t border-line p-2.5">
             <Suspense fallback={<p className="text-xs text-fg-3">마감 효과 패널을 준비하고 있어요.</p>}>
               <LazyStudioFinishingEffectsPanel
                 graph={finishingGraph}
+                previewOnly
                 onCommit={(nextGraph) => setFinishingGraph(nextGraph)}
               />
             </Suspense>
