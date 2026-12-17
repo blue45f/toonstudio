@@ -366,8 +366,6 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     }
     if (!qualityToolsOpen || !qualityToolsMounted) return;
     if (scrolledQualityAnchorRef.current === hash) return;
-    let observer: MutationObserver | null = null;
-    let timeout: number | undefined;
     const scrollToAnchor = (): boolean => {
       const target = document.getElementById(qualityToolAnchorId);
       if (!target) return false;
@@ -379,16 +377,16 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       return true;
     };
     if (scrollToAnchor()) return;
-    observer = new MutationObserver(() => {
+    const observer = new MutationObserver(() => {
       if (scrollToAnchor()) {
-        observer?.disconnect();
+        observer.disconnect();
         window.clearTimeout(timeout);
       }
     });
+    const timeout = window.setTimeout(() => observer.disconnect(), 5000);
     observer.observe(document.body, { childList: true, subtree: true });
-    timeout = window.setTimeout(() => observer?.disconnect(), 5000);
     return () => {
-      observer?.disconnect();
+      observer.disconnect();
       window.clearTimeout(timeout);
     };
   }, [hash, qualityToolAnchorId, qualityToolsMounted, qualityToolsOpen]);

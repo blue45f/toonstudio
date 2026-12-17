@@ -28,6 +28,7 @@ import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-
 
 function PlanTableBlock({ table }: { table: PlanTable }) {
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
     <div tabIndex={0} role="region" aria-label="사업계획서 표" className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm text-fg">
         <caption className="border-b border-line bg-panel px-4 py-3 text-left font-bold text-fg">

@@ -78,7 +78,8 @@ export function MembershipPlanTable({ plans, formatter }: {
         ))}
       </div>
 
-      <div tabIndex={0} className="hidden overflow-x-auto rounded-2xl sm:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data-responsive-table-wrap="true">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 요금 비교표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+      <div tabIndex={0} role="region" aria-label={t(TAB_COPY.tableCaption)} className="hidden overflow-x-auto rounded-2xl sm:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data-responsive-table-wrap="true">
         <table className="w-full min-w-[34rem] border-separate border-spacing-0 overflow-hidden rounded-2xl border border-line bg-panel text-sm">
           <caption className="sr-only">{t(TAB_COPY.tableCaption)}</caption>
           <thead>

@@ -43,7 +43,7 @@ function button(name: RegExp): HTMLButtonElement {
 }
 
 function registerComment(title: string) {
-  fireEvent.change(screen.getByLabelText(/제목/), { target: { value: title } });
+  fireEvent.change(screen.getByRole("textbox", { name: /제목/ }), { target: { value: title } });
   fireEvent.click(button(/댓글 등록/));
 }
 
