@@ -442,7 +442,7 @@ export function StudioInspectorFocusSpeedFrameControls({
                 }
                 className={cn(buttonClass({ size: "sm", variant: "quiet" }), "w-full justify-center text-xs")}
               >
-                이 컷에 이야기 메타 추가
+                이 컷에 이야기 메모 추가
               </button>
             )}
           </div>
@@ -471,12 +471,12 @@ export function StudioInspectorFocusSpeedFrameControls({
           />
           <label className="block">
             <span className="flex items-center justify-between text-xs text-fg-2 mb-1">
-              <span>컷 여백 (Gutter)</span>
+              <span>컷 간격</span>
               <span className="numeral text-fg-3">{panelGutter}px</span>
             </span>
             <input
               type="range"
-              aria-label="컷 여백"
+              aria-label="컷 간격"
               min={0}
               max={120}
               step={2}
@@ -485,7 +485,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               onChange={(e) => onPanelGutterChange(Number(e.target.value))}
             />
           </label>
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="컷 여백 빠른 프리셋">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="컷 간격 빠른 프리셋">
             {STUDIO_CUT_GUTTER_PRESETS_PX.map((px) => (
               <button
                 key={px}
@@ -610,11 +610,11 @@ export function StudioInspectorFocusSpeedFrameControls({
             </label>
 
             <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-              테두리 커스텀
+              테두리 직접 설정
               <input
                 type="checkbox"
                 checked={!!selected.stroke}
-                aria-label="패널 테두리 커스텀"
+                aria-label="패널 테두리 직접 설정"
                 onChange={(e) => {
                   const hasStroke = e.target.checked;
                   onPatch({

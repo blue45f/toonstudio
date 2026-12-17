@@ -265,7 +265,7 @@ describe("StudioInspectorFocusSpeedFrameControls", () => {
     fireEvent.change(screen.getByLabelText("배경색"), { target: { value: "#ffeecc" } });
     expect(props.onPatch).toHaveBeenLastCalledWith({ bgColor: "#ffeecc" });
 
-    fireEvent.click(screen.getByLabelText("패널 테두리 커스텀"));
+    fireEvent.click(screen.getByLabelText("패널 테두리 직접 설정"));
     expect(props.onPatch).toHaveBeenLastCalledWith({
       stroke: undefined,
       strokeWidth: undefined,
