@@ -211,7 +211,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
 
   it("Tripo Studio H3.1/P2.0 (브라우저 CDP 제어 · 무료 체험 전량 소진) + tripo3d MCP (Blender 5.2) + glbforge MCP로 생성·최적화·검증된 실물 3D GLB 에셋 8종이 디스크에 존재하고 glTF 2.0 헤더·SHA256·watertight 예산을 만족한다", () => {
     expect(STUDIO_GEN3D_GENERATED_GLB_CATALOG).toHaveLength(8);
-    const repoRoot = resolve(__dirname, "../../../../../..");
+    const repoRoot = resolve(__dirname, "../../../../../../..");
     for (const asset of STUDIO_GEN3D_GENERATED_GLB_CATALOG) {
       const fullPath = resolve(repoRoot, asset.relativeDiskPath);
       const buf = readFileSync(fullPath);
