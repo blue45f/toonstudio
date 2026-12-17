@@ -466,22 +466,22 @@ export function ReferenceAssetsPage() {
       ) : null}
 
       {!loading && view.mode === "saved" && savedItems.length === 0 ? (
-        <EmptyState title={resourceStatusText("resources.status.referenceAssets.savedEmpty", "아직 저장한 레퍼런스가 없어요")} description="검색 결과에서 북마크 버튼을 누르면 공개 이용 정보와 출처를 함께 이 브라우저의 연구 보드에 보관해요." />
+        <EmptyState title={resourceStatusText("resources.status.referenceAssets.savedEmpty", "아직 저장한 레퍼런스가 없어요")} description={resourceStatusText("resources.status.referenceAssets.savedEmptyDescription", "검색 결과에서 북마크 버튼을 누르면 공개 이용 정보와 출처를 함께 이 브라우저의 연구 보드에 보관해요.")} />
       ) : null}
 
       {!loading && sourceItems.length > 0 && visibleItems.length === 0 ? (
         <EmptyState
           title={resourceStatusText("resources.status.referenceAssets.filteredEmpty", "현재 결과 필터와 일치하는 자료가 없어요")}
-          description="결과 내 검색어나 문화권·분류 필터를 줄이면 다시 표시돼요."
-          action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => updateView({ within: "", department: "", culture: "", classification: "" })}><RotateCcw size={15} aria-hidden="true" /> 결과 필터 초기화</button>}
+          description={resourceStatusText("resources.status.referenceAssets.filteredEmptyDescription", "결과 내 검색어나 문화권·분류 필터를 줄이면 다시 표시돼요.")}
+          action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => updateView({ within: "", department: "", culture: "", classification: "" })}><RotateCcw size={15} aria-hidden="true" /> {resourceStatusText("resources.status.referenceAssets.clearResultFilters", "결과 필터 초기화")}</button>}
         />
       ) : null}
 
       {!loading && !requestError && view.mode === "results" && search.query && result && result.items.length === 0 ? (
         <EmptyState
           title={resourceStatusText("resources.status.referenceAssets.verifiedEmpty", "검증해 표시할 자료를 찾지 못했어요")}
-          description="검색 후보가 있어도 공개 도메인 표시나 안전한 이미지가 확인되지 않으면 제외돼요. 더 넓은 키워드나 다른 부서로 다시 검색해 보세요."
-          action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => setAdvancedOpen(true)}><SlidersHorizontal size={15} aria-hidden="true" /> 검색 조건 조정</button>}
+          description={resourceStatusText("resources.status.referenceAssets.verifiedEmptyDescription", "검색 후보가 있어도 공개 도메인 표시나 안전한 이미지가 확인되지 않으면 제외돼요. 더 넓은 키워드나 다른 부서로 다시 검색해 보세요.")}
+          action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => setAdvancedOpen(true)}><SlidersHorizontal size={15} aria-hidden="true" /> {resourceStatusText("resources.status.referenceAssets.adjustSearch", "검색 조건 조정")}</button>}
         />
       ) : null}
 

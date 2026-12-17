@@ -267,12 +267,26 @@ export function EventsHubPage() {
                   {visibleEvents.map((event) => <EventCard key={event.id} event={event} />)}
                 </div>
               ) : (
-                <ActionableEmptyState
-                  icon={CalendarDays}
-                  title={text(OFFICIAL_EMPTY.title)}
-                  description={text(OFFICIAL_EMPTY.description)}
-                  primary={{ href: "/community/events", label: text(OFFICIAL_EMPTY.primary) }}
-                />
+                statusFilter !== "all" || searchQuery ? (
+                  <ActionableEmptyState
+                    icon={CalendarDays}
+                    art="search"
+                    title={text({ ko: "조건에 맞는 이벤트가 없어요", en: "No events match these conditions" })}
+                    description={text({ ko: "상태 필터나 검색어를 지우면 전체 이벤트를 다시 볼 수 있어요.", en: "Clear the status filter or search to see all events again." })}
+                    primary={(
+                      <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent" onClick={() => { updateStatusFilter("all"); updateSearchQuery(""); }}>
+                        {text({ ko: "필터·검색어 초기화", en: "Clear filter and search" })}
+                      </button>
+                    )}
+                  />
+                ) : (
+                  <ActionableEmptyState
+                    icon={CalendarDays}
+                    title={text(OFFICIAL_EMPTY.title)}
+                    description={text(OFFICIAL_EMPTY.description)}
+                    primary={{ href: "/community/events", label: text(OFFICIAL_EMPTY.primary) }}
+                  />
+                )
               )}
             </>
           ) : id === "guide" ? (
