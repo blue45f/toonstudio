@@ -273,6 +273,7 @@ export function StudioLayerNavigator({
   const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(null);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
+  const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
   const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [readOnlyCollapsed, setReadOnlyCollapsed] = useState<Record<string, boolean>>({});
   const [draggingLabel, setDraggingLabel] = useState<string | null>(null);
@@ -613,17 +614,22 @@ export function StudioLayerNavigator({
     });
   }
 
-  function commitRename() {
-    if (!renameTarget) return;
+  function commitRename(fromBlur = false): boolean {
+    if (!renameTarget) return true;
     const value = renameTarget.value.trim();
-    if (value) {
-      onAction(
-        renameTarget.kind === "item"
-          ? { type: "rename-item", id: renameTarget.id, name: value }
-          : { type: "rename-group", groupId: renameTarget.id, name: value }
-      );
+    if (!value) {
+      setDragAnnouncement("이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      if (!fromBlur) return false;
+      setRenameTarget(null);
+      return true;
     }
+    onAction(
+      renameTarget.kind === "item"
+        ? { type: "rename-item", id: renameTarget.id, name: value }
+        : { type: "rename-group", groupId: renameTarget.id, name: value }
+    );
     setRenameTarget(null);
+    return true;
   }
 
   function cancelRename(focusKey?: string) {
@@ -633,10 +639,10 @@ export function StudioLayerNavigator({
 
   function handleRenameKeyDown(event: ReactKeyboardEvent<HTMLInputElement>, focusKey: string) {
     event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.key === "Process") return;
     if (event.key === "Enter") {
       event.preventDefault();
-      commitRename();
-      globalThis.requestAnimationFrame?.(() => focusRow(focusKey));
+      if (commitRename()) globalThis.requestAnimationFrame?.(() => focusRow(focusKey));
     } else if (event.key === "Escape") {
       event.preventDefault();
       cancelRename(focusKey);
@@ -1113,12 +1119,12 @@ export function StudioLayerNavigator({
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => setRenameTarget({ ...target, value: event.target.value })}
         onKeyDown={(event) => handleRenameKeyDown(event, focusKey)}
-        onBlur={commitRename}
+        onBlur={() => commitRename(true)}
         className={cn(
           "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-base font-semibold text-fg sm:text-xs",
           focusRing
         )}
-        aria-label={target.kind === "item" ? "레이어 이름 편집" : "그룹 이름 편집"}
+        aria-label={target.kind === "item" ? "레이어 이름 편집, 최대 160자" : "그룹 이름 편집, 최대 160자"}
         data-studio-escape-scope="true"
       />
     );
@@ -1418,7 +1424,7 @@ export function StudioLayerNavigator({
         <details data-testid="layer-navigator-maintenance-details" className="mt-1.5 rounded-lg border border-line/60 bg-card/60">
           <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg-2 select-none hover:bg-raised [word-break:keep-all]", focusRing)}>
             <span>빠른 정리 · 휴지통 ({emptyLayerIds.length}/{effectiveTrashEntries.length})</span>
-            {effectiveSoloLayerId ? <span className="rounded bg-accent-soft/50 px-1.5 py-0.5 text-xs text-accent">솔로 중</span> : null}
+            {effectiveSoloLayerId ? <span className="rounded bg-accent-soft/50 px-1.5 py-0.5 text-xs text-accent">이 레이어만 보기 중</span> : null}
           </summary>
           <div className="space-y-1.5 border-t border-line/50 p-2 text-xs">
             <div className="flex flex-wrap gap-1.5">
@@ -1427,7 +1433,7 @@ export function StudioLayerNavigator({
               </button>
               {effectiveSoloLayerId ? (
                 <button type="button" onClick={() => handleToggleSolo(effectiveSoloLayerId)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft/40 px-2.5 font-semibold text-accent [word-break:keep-all]">
-                  <Crosshair size={13} /> 솔로 해제
+                  <Crosshair size={13} /> 전체 레이어 보기
                 </button>
               ) : null}
             </div>
@@ -1435,8 +1441,12 @@ export function StudioLayerNavigator({
               <ul className="space-y-1">{effectiveTrashEntries.map((entry) => (
                 <li key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/70 bg-card px-2 py-1">
                   <span className="truncate font-medium text-fg">{entry.kind === "manuscript" ? "원고" : "레이어"} · {entry.label}</span>
-                  <button type="button" disabled={mutationDisabled} onClick={() => handleRestoreTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-line px-2 font-semibold text-fg hover:bg-raised"><RotateCcw size={12} /> 복구</button>
-                  <button type="button" onClick={() => handlePurgeTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center rounded border border-line px-2 text-fg-3 hover:text-bad" aria-label={`${entry.label} 영구 삭제`}><X size={12} /></button>
+                  <button type="button" disabled={mutationDisabled} onClick={() => { setPurgeConfirmId(null); handleRestoreTrash(entry.entryId); }} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-line px-2 font-semibold text-fg hover:bg-raised"><RotateCcw size={12} /> 복구</button>
+                  <button type="button" onClick={() => {
+                    if (purgeConfirmId !== entry.entryId) { setPurgeConfirmId(entry.entryId); return; }
+                    setPurgeConfirmId(null);
+                    handlePurgeTrash(entry.entryId);
+                  }} className={purgeConfirmId === entry.entryId ? "inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-bad/50 bg-bad/10 px-2 font-semibold text-bad" : "inline-flex min-h-11 shrink-0 items-center rounded border border-line px-2 text-fg-3 hover:text-bad"} aria-label={purgeConfirmId === entry.entryId ? `${entry.label} 영구 삭제 확정, 복구할 수 없어요` : `${entry.label} 영구 삭제`} title={purgeConfirmId === entry.entryId ? "한 번 더 누르면 복구할 수 없이 삭제해요" : "영구 삭제"}>{purgeConfirmId === entry.entryId ? "삭제 확정" : <X size={12} />}</button>
                 </li>
               ))}</ul>
             ) : <p className="text-fg-3">최근 삭제한 레이어·원고 항목이 없어요.</p>}

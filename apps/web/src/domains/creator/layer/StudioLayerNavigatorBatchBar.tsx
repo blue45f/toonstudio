@@ -24,7 +24,7 @@ import {
   studioLayerBlendModeLabel,
   type RecentlyDeletedTrashEntry,
 } from "./studio-layer-quick-maintenance";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import { useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
@@ -101,6 +101,7 @@ export function StudioLayerNavigatorBatchBar({
   onRestoreDeletedEntry,
   onPurgeDeletedEntry,
 }: StudioLayerNavigatorBatchBarProps) {
+  const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
   if (selectedIds.length === 0) return null;
   const primaryId = batchSelectedIds[0] ?? selectedIds[0] ?? null;
   const isSoloActive = primaryId !== null && soloLayerId === primaryId;
@@ -377,7 +378,7 @@ export function StudioLayerNavigatorBatchBar({
         className="mt-1 w-full rounded-lg border border-line/70 bg-card/70 px-2 py-1 text-xs [word-break:keep-all]"
       >
         <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded px-1 font-semibold text-fg-2 hover:text-fg", focusRing)}>
-          <span>빠른 정리 · 솔로 · 블렌드 · 휴지통</span>
+          <span>빠른 정리 · 한 레이어만 보기 · 합성 방식 · 휴지통</span>
           <span className="tabular-nums text-fg-3">
             빈 {emptyLayerCount} · 휴지통 {recentlyDeletedEntries.length}
           </span>
@@ -406,13 +407,13 @@ export function StudioLayerNavigatorBatchBar({
                 isSoloActive && "border-accent bg-accent-soft text-accent",
               )}
             >
-              {isSoloActive ? "선택 레이어 단독 보기 해제" : "선택 레이어 단독 보기"}
+              {isSoloActive ? "전체 레이어 보기" : "선택 레이어만 보기"}
             </button>
           ) : null}
           {(onPreviewBlendMode || onCommitBlendMode) ? (
             <details className="w-full rounded border border-line/60 bg-panel/60 p-1.5">
               <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between px-1.5 text-xs font-semibold text-fg-2", focusRing)}>
-                <span>블렌드 모드 호버 미리보기</span>
+                <span>합성 방식 미리보기</span>
                 <span className="text-fg-3">{studioLayerBlendModeLabel(activeBlendMode)}</span>
               </summary>
               <div
@@ -454,7 +455,7 @@ export function StudioLayerNavigatorBatchBar({
                   <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
-                      onClick={() => onRestoreDeletedEntry(entry.entryId)}
+                      onClick={() => { setPurgeConfirmId(null); onRestoreDeletedEntry(entry.entryId); }}
                       className="min-h-11 rounded border border-accent/45 bg-accent-soft px-2.5 text-xs font-semibold text-accent"
                     >
                       복구
@@ -462,10 +463,16 @@ export function StudioLayerNavigatorBatchBar({
                     {onPurgeDeletedEntry ? (
                       <button
                         type="button"
-                        onClick={() => onPurgeDeletedEntry(entry.entryId)}
-                        className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg-3 hover:text-bad"
+                        onClick={() => {
+                          if (purgeConfirmId !== entry.entryId) { setPurgeConfirmId(entry.entryId); return; }
+                          setPurgeConfirmId(null);
+                          onPurgeDeletedEntry(entry.entryId);
+                        }}
+                        className={purgeConfirmId === entry.entryId ? "min-h-11 rounded border border-bad/50 bg-bad/10 px-2 text-xs font-semibold text-bad" : "min-h-11 rounded border border-line bg-card px-2 text-xs text-fg-3 hover:text-bad"}
+                        aria-label={purgeConfirmId === entry.entryId ? `${entry.label} 영구 삭제 확정, 복구할 수 없어요` : `${entry.label} 영구 삭제`}
+                        title={purgeConfirmId === entry.entryId ? "한 번 더 누르면 복구할 수 없이 삭제해요" : "영구 삭제"}
                       >
-                        영구삭제
+                        {purgeConfirmId === entry.entryId ? "삭제 확정" : "영구삭제"}
                       </button>
                     ) : null}
                   </div>

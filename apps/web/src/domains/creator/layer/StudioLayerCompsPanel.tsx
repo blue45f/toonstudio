@@ -169,12 +169,16 @@ export function StudioLayerCompsPanel<T extends StudioLayerLikeItem = StudioLaye
   const handleSaveRename = () => {
     if (!editingCompId) return;
     const trimmed = editNameText.trim();
+    if (!trimmed) {
+      setActionError("보기 이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      return;
+    }
     runAction(
-      () => trimmed ? updateComps(
+      () => updateComps(
         effectiveComps.map((c) =>
           c.id === editingCompId ? { ...c, name: trimmed } : c,
         ),
-      ) : true,
+      ),
       subStatusText("studio.subStatus.comps.renameFailed", "보기 이름을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
       () => setEditingCompId(null),
     );
@@ -221,7 +225,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "min-h-11 gap-1 px-2.5 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),
@@ -257,6 +261,7 @@ return (
             value={newCompName}
             onChange={(e) => setNewCompName(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.key === "Process") return;
               if (disabled || operationRef.current) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -271,7 +276,7 @@ return (
             }}
             placeholder="이름 (예: 대사 없는 클린본)"
             className={cn(
-              "min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg placeholder:text-fg-3",
+              "min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-base text-fg placeholder:text-fg-3 sm:text-xs",
               STUDIO_FOCUS_RING,
             )}
           />
@@ -281,7 +286,7 @@ return (
             className={buttonClass({
               size: "sm",
               variant: "solid",
-              className: cn("h-7 px-2.5 text-xs", STUDIO_FOCUS_RING),
+              className: cn("min-h-11 px-2.5 text-xs", STUDIO_FOCUS_RING),
             })}
           >
             보기 저장
@@ -327,6 +332,7 @@ return (
                       value={editNameText}
                       onChange={(e) => setEditNameText(e.target.value)}
                       onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.key === "Process") return;
                         if (disabled || operationRef.current) {
                           e.preventDefault();
                           e.stopPropagation();
@@ -340,7 +346,7 @@ return (
                         }
                       }}
                       className={cn(
-                        "w-full rounded-lg border border-accent/50 bg-card px-2 py-1 text-xs text-fg",
+                        "min-h-11 w-full rounded-lg border border-accent/50 bg-card px-2 py-1 text-base text-fg sm:text-xs",
                         STUDIO_FOCUS_RING,
                       )}
                     />
@@ -350,7 +356,7 @@ return (
                       aria-label="보기 이름 저장"
                       title="보기 이름 저장"
                       className={cn(
-                        "rounded-md p-1.5 text-accent hover:bg-accent-soft",
+                        "grid min-h-11 min-w-11 place-items-center rounded-md text-accent hover:bg-accent-soft",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                       )}
@@ -362,7 +368,7 @@ return (
                   <button
                     type="button"
                     className={cn(
-                      "flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-transparent p-1 text-left text-inherit",
+                      "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-transparent p-1 text-left text-inherit",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -384,14 +390,14 @@ return (
                   </button>
                 )}
 
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => handleUpdateComp(comp.id)}
                     aria-label="현재 레이어 상태로 덮어쓰기"
                     title="현재 레이어 상태로 덮어쓰기"
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-raised hover:text-fg",
+                      "grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -409,7 +415,7 @@ return (
                     aria-label="보기 이름 바꾸기"
                     title="보기 이름 바꾸기"
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-raised hover:text-fg",
+                      "grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -423,7 +429,7 @@ return (
                     aria-label="저장한 보기 삭제"
                     title="저장한 보기 삭제"
                     className={cn(
-                      "rounded-md p-1.5 text-fg-3 hover:bg-danger/10 hover:text-danger",
+                      "ml-1 grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 hover:bg-danger/10 hover:text-danger",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                     )}
@@ -447,7 +453,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1.5 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "min-h-11 gap-1.5 px-2.5 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),

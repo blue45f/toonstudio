@@ -1,6 +1,6 @@
 import {
   Check, CircleDot, CornerDownRight, Droplets, Eye, EyeOff,
-  GripVertical, HelpCircle, Lock, LockOpen, MoreHorizontal,
+  GripVertical, HelpCircle, Lock, LockOpen, MoreHorizontal, Users,
 } from "lucide-react";
 import { memo, useRef, useState } from "react";
 
@@ -241,7 +241,7 @@ export const StudioLayerNavigatorItemRow = memo(
     const statuses = buildStudioLayerPaletteStatuses({
       effectivelyHidden,
       locallyHidden,
-      effectivelyLocked: effectivelyLocked || peerBlocked,
+      effectivelyLocked,
       fillReference: item.fillReference,
       masked: item.masked,
       maskEnabled: item.maskEnabled,
@@ -484,7 +484,7 @@ export const StudioLayerNavigatorItemRow = memo(
                     className={cn(
                       "block truncate text-xs font-semibold",
                       selected ? "text-fg" : "text-fg-2",
-                      item.hidden && "line-through decoration-fg-3/80"
+                      visuallyHidden && "text-fg-3 line-through decoration-fg-3/80"
                     )}
                   >
                     {item.label}
@@ -600,6 +600,7 @@ export const StudioLayerNavigatorItemRow = memo(
                   stableHandlers.onToggleItemHidden(item.id, !item.hidden);
                 }}
                 disabled={readOnly || hiddenByGroup}
+                aria-pressed={!effectivelyHidden}
                 className={cn(
                   "grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
@@ -625,10 +626,10 @@ export const StudioLayerNavigatorItemRow = memo(
                   stableHandlers.onToggleItemLocked(item.id, !item.locked);
                 }}
                 disabled={readOnly || lockedByGroup || peerBlocked}
-                aria-pressed={effectivelyLocked || peerBlocked}
+                aria-pressed={effectivelyLocked}
                 className={cn(
                   "grid size-7 shrink-0 place-items-center rounded transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
-                  effectivelyLocked || peerBlocked ? "text-accent" : "text-fg-3",
+                  peerBlocked ? "text-bad" : effectivelyLocked ? "text-accent" : "text-fg-3",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
@@ -642,7 +643,7 @@ export const StudioLayerNavigatorItemRow = memo(
                         : `${item.label} 잠금`
                 }
               >
-                {effectivelyLocked || peerBlocked ? <Lock size={13} /> : <LockOpen size={13} />}
+                {peerBlocked ? <Users size={13} /> : effectivelyLocked ? <Lock size={13} /> : <LockOpen size={13} />}
               </button>
               <StudioInlineScrubber
                 surface="layer-opacity"
