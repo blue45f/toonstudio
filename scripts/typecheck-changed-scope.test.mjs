@@ -81,6 +81,24 @@ test("package.json의 dependencies/exports/type 변경 또는 git show 실패는
   assert.equal(errorResult.mode, "fallback-full");
 });
 
+test("buildScopedTsconfig는 node 타입이 설치돼 있으면 넣고, 원본이 types를 정했으면 그대로 둔다", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "typecheck-scope-node-types-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(root, { recursive: true, force: true }));
+  const build = (name, compilerOptions, withNodeTypes) => {
+    const projectDir = join(root, name);
+    const scratchDir = join(root, `${name}-scratch`);
+    mkdirSync(join(projectDir, "node_modules/@types", withNodeTypes ? "node" : "estree"), { recursive: true });
+    mkdirSync(scratchDir, { recursive: true });
+    const project = join(projectDir, "tsconfig.json");
+    writeFileSync(project, JSON.stringify({ compilerOptions, include: ["src/**/*.ts"] }));
+    const scoped = buildScopedTsconfig({ project, files: [join(projectDir, "src/a.ts")], scratchDir });
+    return JSON.parse(readFileSync(scoped, "utf8")).compilerOptions?.types;
+  };
+  assert.deepEqual(build("installed", {}, true), ["node"]);
+  assert.equal(build("missing", {}, false), undefined);
+  assert.equal(build("explicit", { types: ["vite/client"] }, true), undefined);
+});
+
 test("buildScopedTsconfig는 임시 디렉터리에서 실행해도 원본 프로젝트의 node_modules/@types를 typeRoots로 보존한다", (t) => {
   const projectDir = mkdtempSync(join(tmpdir(), "toonstudio-typecheck-proj-"));
   const scratchDir = mkdtempSync(join(tmpdir(), "toonstudio-typecheck-scratch-"));
