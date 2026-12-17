@@ -14,6 +14,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { PrintBleedTrimSafeAreaSvg } from "../components/StudioWorkflowVisualDiagrams";
+import { StudioPrintEpubSpecSection } from "./StudioPrintEpubSpecSection";
 
 export interface StudioExportPrintSpecSectionProps {
   /** 현재 인쇄 스펙 — 꺼져 있으면 세부 조절과 한계 안내를 숨긴다. */
@@ -213,6 +214,7 @@ export function StudioExportPrintSpecSection({
           </details>
         </div>
       ) : null}
+      <StudioPrintEpubSpecSection />
     </div>
   );
 }
