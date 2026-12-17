@@ -48,7 +48,6 @@ export function PricingPlanCapacityBar({
     <div data-testid={`pricing-plan-capacity-bar-${planId}`} data-spectrum-domain={PLAN_SPECTRUM_DOMAIN[planId]} className="mt-3 space-y-1.5 border-t border-line/60 pt-3">
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] font-semibold text-fg-3">
         <span className="[word-break:keep-all]">{t(COPY.capacityRatio)}</span>
-        <span className="font-display tabular-nums text-fg-2">{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
         <div className="h-full rounded-full bg-[var(--spectrum-domain-pigment,var(--color-accent))] transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${pct}%` }} />

@@ -46,7 +46,7 @@ const PAGE_COPY = {
     eyebrow: "기능",
     title: "툰스튜디오로 할 수 있는 일",
     description:
-      "그리는 순서대로 살펴보거나, 지금 필요한 도구를 찾아보세요.",
+      "기획부터 팀 검수·승인, 출고까지 — 그리는 순서대로 살펴보거나 지금 필요한 도구를 찾아보세요.",
     start: "새 작품 시작하기",
     pageTitle: "전체 기능 지도 · 웹툰 제작과 연재 관리",
     metaDescription:
@@ -73,7 +73,7 @@ const PAGE_COPY = {
     eyebrow: "Features",
     title: "What you can do in ToonStudio",
     description:
-      "Follow an episode from idea to release or find the tool you need.",
+      "From planning through team review and approval to shipping — follow the making order or find the tool you need.",
     start: "Start a new work",
     pageTitle: "Feature map · Create webtoons and manage your series",
     metaDescription:
