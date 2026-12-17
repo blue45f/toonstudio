@@ -16,14 +16,33 @@ import {
 import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
+  type StudioBrushTextureCombineModeV1,
 } from "./studio-brush-texture-combine";
 import { StudioBrushGrainTextureSection } from "./StudioBrushGrainTextureSection";
 
 import type { NormalizedStudioBrushGrainSettings, StudioBrushGrainSettings } from "./studio-brush-material-dynamics";
+import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
 
 afterEach(cleanup);
 
 type SettingsListener = (next: NormalizedStudioBrushDynamicsSettings) => void;
+type GrainTextureKey = keyof typeof KO;
+
+/** 계약을 통과하는 종이 질감(R8) 소스. 정규화는 계약 모양만 보므로 레지스트리에 올리지 않아도 그레인 소스가 된다. */
+const PAPER_SOURCE: StudioBrushR8TextureGrainSource = {
+  kind: "r8-texture-v1",
+  asset: {
+    assetId: "grain-texture-section-paper",
+    encodedSha256: `sha256:${"e".repeat(64)}`,
+    decodedSha256: `sha256:${"d".repeat(64)}`,
+    byteLength: 64,
+    mediaType: "image/png",
+    width: 16,
+    height: 16,
+    channel: "luminance",
+    encoding: "r8-unorm",
+  },
+};
 
 function brush(grain: StudioBrushGrainSettings = {}): NormalizedStudioBrushDynamicsSettings {
   return updateStudioBrushDynamicsGrain(studioBrushDynamicsPresetSettings("ink-particle"), {
@@ -75,6 +94,9 @@ describe("StudioBrushGrainTextureSection", () => {
       // amount 와 깊이가 어긋난 예전 저장본도 보는 것만으로는 맞추지 않는다.
       { amount: 0.3, texture: { mode: "multiply", depth: 0.5, soft: true, invertForEraser: true } },
       { texture: { mode: "multiply", depth: 0.6, brightness: 0.2, depthControl: { source: "pressure" } } },
+      // 편집하면 고쳐질 저장본(1% 밑의 높이 계열, 하한 밑의 최소 깊이)도 보는 것만으로는 고치지 않는다.
+      { amount: 0.005, texture: { mode: "height", depth: 0.005 } },
+      { amount: 0.02, texture: { mode: "linear-height", depth: 0.02, depthJitter: 1 } },
     ];
     for (const grain of grains) {
       const onSettingsChange = vi.fn<SettingsListener>();
@@ -152,6 +174,84 @@ describe("StudioBrushGrainTextureSection", () => {
     }
   });
 
+  it("절차적 노이즈에서 곱하기와 같거나 질감이 보이지 않거나 아주 좁게 남는 방식은 그 사실을 방식 고르기의 접근성 설명으로 알린다", () => {
+    // 절차적 노이즈는 커버리지 1 에 질감을 섞어 이 다섯 방식이 다른 그림과 같아지고, 하드 믹스는 가장 어두운 점에만
+    // 질감을 남긴다(렌더러 근거는 편집 규칙 시험). 여기 브러시의 그레인 대비는 프리셋 값 35% 다.
+    const expected: Readonly<Record<StudioBrushTextureCombineModeV1, GrainTextureKey | null>> = {
+      multiply: null,
+      subtract: null,
+      darken: "studio.brushGrainTexture.proceduralSameAsMultiply",
+      overlay: "studio.brushGrainTexture.proceduralNoTexture",
+      "color-dodge": "studio.brushGrainTexture.proceduralNoTexture",
+      "color-burn": "studio.brushGrainTexture.proceduralNoTexture",
+      "linear-burn": "studio.brushGrainTexture.proceduralSameAsMultiply",
+      "hard-mix": "studio.brushGrainTexture.proceduralDarkestSpecks",
+      height: "studio.brushGrainTexture.heightHint",
+      "linear-height": "studio.brushGrainTexture.heightHint",
+    };
+    const proceduralKeys = [
+      "studio.brushGrainTexture.proceduralSameAsMultiply",
+      "studio.brushGrainTexture.proceduralNoTexture",
+      "studio.brushGrainTexture.proceduralSoftNoTexture",
+      "studio.brushGrainTexture.proceduralDarkestSpecks",
+    ] as const;
+    const described = () => document.getElementById(modeSelect().getAttribute("aria-describedby") ?? "")?.textContent;
+    expect(brush({ source: PAPER_SOURCE }).grain.source).toBeDefined();
+    for (const source of [null, PAPER_SOURCE]) {
+      for (const mode of STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1) {
+        const view = render(
+          <StudioBrushGrainTextureSection settings={brush({ source, texture: { mode, depth: 0.6 } })} onSettingsChange={vi.fn<SettingsListener>()} />,
+        );
+        // 종이 질감(R8)은 팁 알파를 커버리지로 섞어 방식마다 그림이 달라, 높이 계열 안내만 남는다.
+        const key = source === null || expected[mode] === "studio.brushGrainTexture.heightHint" ? expected[mode] : null;
+        if (key === null) {
+          expect(modeSelect().hasAttribute("aria-describedby")).toBe(false);
+        } else {
+          expect(described()).toBe(KO[key]);
+        }
+        for (const procedural of proceduralKeys) expect(screen.queryAllByText(KO[procedural])).toHaveLength(key === procedural ? 1 : 0);
+        view.unmount();
+      }
+      // 부드러운 높이 계열은 절차적 노이즈에서 질감이 아예 없어 높이 안내 대신 그 사실을 알린다. 종이 질감에서는 높이 안내다.
+      for (const mode of ["height", "linear-height"] as const) {
+        const view = render(
+          <StudioBrushGrainTextureSection settings={brush({ source, texture: { mode, depth: 0.6, soft: true } })} onSettingsChange={vi.fn<SettingsListener>()} />,
+        );
+        expect(described()).toBe(KO[source === null ? "studio.brushGrainTexture.proceduralSoftNoTexture" : "studio.brushGrainTexture.heightHint"]);
+        view.unmount();
+      }
+    }
+    // 하드 믹스는 그레인 대비(질감 선명도)가 0 이면 절차적 노이즈에서 질감이 아예 보이지 않는다. 종이 질감에서는 알릴 것이 없다.
+    for (const source of [null, PAPER_SOURCE]) {
+      const view = render(
+        <StudioBrushGrainTextureSection settings={brush({ source, contrast: 0, texture: { mode: "hard-mix", depth: 0.6 } })} onSettingsChange={vi.fn<SettingsListener>()} />,
+      );
+      if (source === null) {
+        expect(described()).toBe(KO["studio.brushGrainTexture.proceduralNoTexture"]);
+      } else {
+        expect(modeSelect().hasAttribute("aria-describedby")).toBe(false);
+      }
+      view.unmount();
+    }
+
+    // 고르는 대로 안내가 바뀐다.
+    setup();
+    fireEvent.change(modeSelect(), { target: { value: "overlay" } });
+    expect(described()).toBe(KO["studio.brushGrainTexture.proceduralNoTexture"]);
+    fireEvent.change(modeSelect(), { target: { value: "linear-burn" } });
+    expect(described()).toBe(KO["studio.brushGrainTexture.proceduralSameAsMultiply"]);
+    fireEvent.change(modeSelect(), { target: { value: "hard-mix" } });
+    expect(described()).toBe(KO["studio.brushGrainTexture.proceduralDarkestSpecks"]);
+    fireEvent.change(modeSelect(), { target: { value: "height" } });
+    expect(described()).toBe(KO["studio.brushGrainTexture.heightHint"]);
+    fireEvent.click(checkbox(KO["studio.brushGrainTexture.soft"]));
+    expect(described()).toBe(KO["studio.brushGrainTexture.proceduralSoftNoTexture"]);
+    fireEvent.click(checkbox(KO["studio.brushGrainTexture.soft"]));
+    fireEvent.change(modeSelect(), { target: { value: "subtract" } });
+    expect(modeSelect().hasAttribute("aria-describedby")).toBe(false);
+    for (const procedural of proceduralKeys) expect(screen.queryByText(KO[procedural])).toBeNull();
+  });
+
   it("깊이 흔들림은 엔진 범위 0~100% 로 값을 쓰고 안내를 보인다", () => {
     const { grainNow } = setup();
     const slider = jitterSlider();
@@ -223,6 +323,99 @@ describe("StudioBrushGrainTextureSection", () => {
       minimumDepth: 0.3,
       depthControl: { source: "pressure", strength: 0.8, curve: 1, invert: false },
     });
+  });
+
+  it("높이 계열에서 흔들림이 획을 비울 수 있으면 최소 깊이의 하한을 올리고, 그 이유와 한계를 접근성 설명으로 알린다", () => {
+    const note = KO["studio.brushGrainTexture.minimumDepthHeightFloor"];
+    const { grainNow } = setup({ amount: 0.02, texture: { mode: "height", depth: 0.02 } });
+    expect(minimumDepthSlider().disabled).toBe(true);
+    expect(screen.queryByText(note)).toBeNull();
+
+    // 흔들림 100% 면 획 깊이가 0 까지 뽑힐 수 있어, 깊이 2% × 최소 깊이 50% = 1% 를 지키도록 올린다.
+    fireEvent.change(jitterSlider(), { target: { value: "1" } });
+    expect(grainNow()).toMatchObject({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1, minimumDepth: 0.5 } });
+    const raised = minimumDepthSlider();
+    expect(raised.disabled).toBe(false);
+    expect([raised.min, raised.max, raised.value]).toEqual(["0.5", String(STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth.max), "0.5"]);
+    expect(screen.getByText("50%")).toBeTruthy();
+    expect(document.getElementById(raised.getAttribute("aria-describedby") ?? "")?.textContent).toBe(note);
+
+    // 하한 위로는 그대로 쓴다.
+    fireEvent.change(raised, { target: { value: "0.8" } });
+    expect(grainNow().texture).toMatchObject({ depth: 0.02, depthJitter: 1, minimumDepth: 0.8 });
+
+    // 설명은 하한이 막지 못하는 경우를 숨기지 않는다: 높이 방식은 매끄러운 질감에서 흔들림이 크면 빈 획이 생길 수 있다.
+    expect(note).toContain("높이 방식은 질감이 매끄러우면 깊이 흔들림이 클 때 색이 묻지 않는 획이 생길 수 있어요");
+    expect(STUDIO_BRUSH_GRAIN_TEXTURE_I18N_EN["studio.brushGrainTexture.minimumDepthHeightFloor"])
+      .toContain("In Height, smooth textures can still leave some strokes empty");
+
+    // 선형 높이도 하한이 올라가면 같은 설명으로 그 이유를 알린다.
+    cleanup();
+    const linear = setup({ amount: 0.02, texture: { mode: "linear-height", depth: 0.02 } });
+    fireEvent.change(jitterSlider(), { target: { value: "1" } });
+    expect(linear.grainNow().texture).toMatchObject({ mode: "linear-height", depth: 0.02, depthJitter: 1, minimumDepth: 0.5 });
+    expect(minimumDepthSlider().min).toBe("0.5");
+    expect(document.getElementById(minimumDepthSlider().getAttribute("aria-describedby") ?? "")?.textContent).toBe(note);
+
+    // 하한이 엔진 하한 그대로여도, 흔들림이 높이 방식 획의 깊이를 1/12 밑(여기서는 10% × 15% = 1.5%)으로 내릴 수
+    // 있으면 같은 설명을 붙인다.
+    const unraised: readonly StudioBrushGrainSettings[] = [
+      { amount: 0.1, texture: { mode: "height", depth: 0.1, depthJitter: 0.85 } },
+      { amount: 0.1, source: PAPER_SOURCE, texture: { mode: "height", depth: 0.1, depthJitter: 0.85 } },
+    ];
+    for (const grain of unraised) {
+      cleanup();
+      setup(grain);
+      const slider = minimumDepthSlider();
+      expect(slider.disabled).toBe(false);
+      expect(slider.min).toBe(String(STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth.min));
+      expect(document.getElementById(slider.getAttribute("aria-describedby") ?? "")?.textContent).toBe(note);
+    }
+
+    // 진하기가 충분하면(가장 얕은 획도 1/12 이상이면) 하한도 설명도 없다. 높이 계열이 아닌 방식과 부드러운 높이 계열,
+    // 하한이 그대로인 선형 높이도 마찬가지다.
+    const unfloored: readonly StudioBrushGrainSettings[] = [
+      { texture: { mode: "height", depth: 0.6, depthJitter: 0.5 } },
+      { amount: 0.02, texture: { mode: "subtract", depth: 0.02, depthJitter: 1 } },
+      // 부드러운 질감은 깊이가 얕을수록 질감 없이 칠해 획이 비지 않는다.
+      { amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1, soft: true } },
+      // 선형 높이는 닿는 높이가 낮아도 패턴만큼 옅게 칠할 뿐 비지 않는다.
+      { amount: 0.1, texture: { mode: "linear-height", depth: 0.1, depthJitter: 0.85 } },
+    ];
+    for (const grain of unfloored) {
+      cleanup();
+      setup(grain);
+      const slider = minimumDepthSlider();
+      expect(slider.disabled).toBe(false);
+      expect(slider.min).toBe(String(STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth.min));
+      expect(slider.hasAttribute("aria-describedby")).toBe(false);
+      expect(screen.queryByText(note)).toBeNull();
+    }
+  });
+
+  it("가져온 브러시처럼 최소 깊이가 하한 밑에 저장돼 있으면 손잡이·접근성 값이 저장된 값을 보이고, 그 값을 고치면 하한으로 올린다", () => {
+    // ABR 가져오기는 높이 방식과 깊이 흔들림·최소 깊이를 그대로 옮긴다: 깊이 5%·흔들림 100% 의 하한은 20% 다.
+    const { onSettingsChange, grainNow } = setup({
+      amount: 0.05,
+      texture: { mode: "height", depth: 0.05, depthJitter: 1, minimumDepth: 0 },
+    });
+    expect(onSettingsChange).not.toHaveBeenCalled();
+    // 트랙이 저장된 값까지 열려 손잡이·접근성 값·읽기값이 모두 엔진이 쓰는 0 이다(예전에는 하한 20% 로 잘려 보였다).
+    expect([minimumDepthSlider().min, minimumDepthSlider().value]).toEqual(["0", "0"]);
+    expect(screen.getByText("0%")).toBeTruthy();
+
+    // 하한 밑으로 고치면 하한으로 올리고, 그 뒤로는 트랙이 하한에서 시작한다.
+    fireEvent.change(minimumDepthSlider(), { target: { value: "0.1" } });
+    expect(grainNow().texture).toMatchObject({ mode: "height", depth: 0.05, depthJitter: 1, minimumDepth: 0.2 });
+    expect([minimumDepthSlider().min, minimumDepthSlider().value]).toEqual(["0.2", "0.2"]);
+    expect(screen.getByText("20%")).toBeTruthy();
+    cleanup();
+
+    // 선형 높이도 같다: 깊이 2%·흔들림 100% 의 하한 50% 밑에 저장된 30% 를 그대로 보인다.
+    const linear = setup({ amount: 0.02, texture: { mode: "linear-height", depth: 0.02, depthJitter: 1, minimumDepth: 0.3 } });
+    expect(linear.onSettingsChange).not.toHaveBeenCalled();
+    expect([minimumDepthSlider().min, minimumDepthSlider().value]).toEqual(["0.3", "0.3"]);
+    expect(screen.getByText("30%")).toBeTruthy();
   });
 
   it("체크박스 셋은 각자 값만 켜고, 끄면 섹션이 사라진다", () => {
