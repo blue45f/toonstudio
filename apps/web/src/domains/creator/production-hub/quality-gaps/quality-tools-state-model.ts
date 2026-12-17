@@ -43,6 +43,12 @@ export interface QualityToolsState {
   readonly commentTriageItems: readonly CommentTriageItem[];
   readonly notificationPolicy: NotificationPolicy;
   readonly softLockPresenceSettings: SoftLockPresenceSettings;
+  /**
+   * 마지막으로 고른 조용한 시간 구간. 조용한 시간을 꺼도 남겨 두어 새로고침
+   * 뒤 다시 켤 때 같은 구간을 쓴다. 이 필드가 없던 기존 v1 파일도 그대로
+   * 읽히며, 그때는 기억 구간이 없는 것으로 본다.
+   */
+  readonly rememberedQuietHours?: QuietHours;
 }
 
 /** 저장 봉투의 형식 버전. 필드 의미가 바뀌면 올리고, 옛 버전은 읽지 않는다. */
@@ -98,11 +104,14 @@ function copyNotificationPolicy(policy: NotificationPolicy): NotificationPolicy 
 
 /** 상태를 버전 봉투 JSON 문자열로 만든다. 모르는 필드는 저장하지 않는다. */
 export function serializeQualityToolsState(state: QualityToolsState): string {
+  // 기억 구간은 유효할 때만 선택 필드로 남긴다. 없으면 기존 v1 파일과 같은 모양이다.
+  const rememberedQuietHours = parseQuietHours(state.rememberedQuietHours);
   return JSON.stringify({
     version: QUALITY_TOOLS_STATE_VERSION,
     commentTriageItems: state.commentTriageItems,
     notificationPolicy: state.notificationPolicy,
     softLockPresenceSettings: state.softLockPresenceSettings,
+    ...(rememberedQuietHours === null ? {} : { rememberedQuietHours }),
   });
 }
 
@@ -144,11 +153,15 @@ export function parseQualityToolsStateWithReport(
   if (!isRecord(parsed)) return null;
   if (parsed.version !== QUALITY_TOOLS_STATE_VERSION) return null;
   const comments = parseCommentTriageItems(parsed.commentTriageItems);
+  // 기억 구간이 없거나 깨졌으면 그 필드만 버린다. 기존 v1 파일은 이 필드가
+  // 없어도 나머지 상태가 그대로 살아난다.
+  const rememberedQuietHours = parseQuietHours(parsed.rememberedQuietHours);
   return {
     state: {
       commentTriageItems: comments.items,
       notificationPolicy: parseNotificationPolicy(parsed.notificationPolicy),
       softLockPresenceSettings: parseSoftLockPresenceSettings(parsed.softLockPresenceSettings),
+      ...(rememberedQuietHours === null ? {} : { rememberedQuietHours }),
     },
     discardedCommentItemCount: comments.discardedCount,
   };
@@ -393,6 +406,25 @@ export function setNotificationPolicy(
   notificationPolicy: NotificationPolicy,
 ): QualityToolsState {
   return { ...state, notificationPolicy };
+}
+
+/**
+ * 기억해 둔 조용한 시간 구간을 바꾼다. null이거나 유효하지 않은 구간이면
+ * 필드를 지워 기억이 없는 상태로 되돌린다. 실제 조용한 시간 켜짐 여부는
+ * notificationPolicy.quietHours가 정하므로 이 전이는 정책을 건드리지 않는다.
+ */
+export function setRememberedQuietHours(
+  state: QualityToolsState,
+  rememberedQuietHours: QuietHours | null,
+): QualityToolsState {
+  const next = parseQuietHours(rememberedQuietHours);
+  if (next === null) {
+    if (state.rememberedQuietHours === undefined) return state;
+    const nextState = { ...state };
+    delete nextState.rememberedQuietHours;
+    return nextState;
+  }
+  return { ...state, rememberedQuietHours: next };
 }
 
 /** 소프트 락 설정을 통째로 바꾼다. 켜고 끄는 결정은 호출자(작가)가 한다. */
