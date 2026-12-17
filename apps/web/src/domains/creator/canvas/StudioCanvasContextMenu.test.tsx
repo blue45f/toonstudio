@@ -202,8 +202,8 @@ describe("StudioCanvasContextMenu", () => {
     expect(screen.getByTestId("canvas-context-quick-strip")).toBeTruthy();
     fireEvent.click(screen.getByRole("menuitem", { name: "실행 취소 (⌘Z)" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "다시 실행 (⇧⌘Z)" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "좌우 반전 데생 점검" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "화면 맞춤 (100%)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "캔버스 좌우 반전(보기만 바뀜)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "보기 배율 초기화" }));
 
     expect(onUndo).toHaveBeenCalledOnce();
     expect(onRedo).toHaveBeenCalledOnce();
