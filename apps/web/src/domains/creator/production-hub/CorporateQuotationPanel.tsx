@@ -19,17 +19,11 @@ import {
   type CorporateQuotationEffectiveStatus,
   type CorporateQuotationItemKind,
 } from "@/platform/corporate-quotation-client";
+import { formatProductionSeoulDate } from "./production-format";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "-";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-}
 
 function defaultValidUntil(): string {
   const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
@@ -307,7 +301,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                   <span className="min-w-0 flex-1">{quotation.companyName} · {quotation.businessNumberMasked}</span>
                   <span className="font-bold">{formatCorporateQuotationKrw(quotation.totalAmountKrw)}</span>
                   <span className="text-xs text-fg-3">{bt("공급가액", "Supply")}: {formatCorporateQuotationKrw(quotation.supplyAmountKrw)} · {bt("부가세", "VAT")}: {formatCorporateQuotationKrw(quotation.vatAmountKrw)}</span>
-                  <span className="text-xs text-fg-3">{bt("유효기간", "Valid until")}: {formatDate(quotation.validUntil)}</span>
+                  <span className="text-xs text-fg-3">{bt("유효기간", "Valid until")}: {formatProductionSeoulDate(quotation.validUntil)}</span>
                 </div>
                 <ul className="mt-3 space-y-1 text-sm">
                   {quotation.items.map((item) => (
@@ -320,7 +314,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                   ))}
                 </ul>
                 {quotation.convertedToId && (
-                  <p className="mt-2 text-xs text-fg-3">{bt("전환됨", "Converted to")}: {quotation.convertedToTypeLabel} · {quotation.convertedToId}{quotation.convertedAt ? ` · ${formatDate(quotation.convertedAt)}` : ""}</p>
+                  <p className="mt-2 text-xs text-fg-3">{bt("전환됨", "Converted to")}: {quotation.convertedToTypeLabel} · {quotation.convertedToId}{quotation.convertedAt ? ` · ${formatProductionSeoulDate(quotation.convertedAt)}` : ""}</p>
                 )}
                 {quotation.status === "cancelled" && quotation.cancelReason && (
                   <p className="mt-2 text-xs text-danger">{bt("취소 사유", "Cancel reason")}: {quotation.cancelReason}</p>

@@ -336,7 +336,7 @@ export function AuthForm({
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
       <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
         <div className={cn(
-          "flex items-center gap-3",
+          "flex items-center gap-3", variant === "page" && "mb-6",
           variant === "dialog" && "-mx-5 border-b border-line bg-panel px-5 py-3 sm:-mx-7 sm:px-7 [@media(min-height:24rem)]:sticky [@media(min-height:24rem)]:top-0 [@media(min-height:24rem)]:z-20"
         )}>
           {variant === "dialog" ? <ToonStudioMark className="size-11 shrink-0 rounded-xl" /> : null}
@@ -364,7 +364,7 @@ export function AuthForm({
         </div>
         <p
           id={descriptionId}
-          className={cn("mt-3 text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "mb-7" : "mb-5")}
+          className={cn("text-sm leading-relaxed text-fg-3 [word-break:keep-all]", variant === "page" ? "sr-only" : "mt-3 mb-5")}
         >
           {mode === "login"
             ? authFormCopy("domains.auth.components.auth.modal", "ko", "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요.")

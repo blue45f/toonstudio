@@ -50,6 +50,8 @@ import { ProductionRiskIntelligencePanel } from "./ProductionRiskIntelligencePan
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { productionToneClass, type ProductionTone } from "./production-tone";
+import { formatProductionDateTime } from "./production-format";
 
 interface ProductionManagementWorkspaceProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -62,17 +64,11 @@ interface ProductionManagementWorkspaceProps {
 }
 
 type ActionFilter = "all" | "critical" | "review" | "capacity";
-type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 
 const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", {
   month: "short",
   day: "numeric",
 });
-const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 const ACTION_FILTERS: readonly {
   readonly id: ActionFilter;
   readonly label: string;
@@ -116,11 +112,6 @@ function formatDate(value: string | null): string {
   return Number.isFinite(date.getTime()) ? DATE_ONLY.format(date) : "미정";
 }
 
-function formatDateTime(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_TIME.format(date) : value;
-}
-
 function relativeDeadline(days: number | null): string {
   if (days === null) return "마감 미정";
   if (days < 0) return `D+${Math.abs(days)}`;
@@ -128,30 +119,20 @@ function relativeDeadline(days: number | null): string {
   return `D-${days}`;
 }
 
-function toneClass(tone: Tone): string {
-  return {
-    neutral: "border-line bg-raised text-fg-2",
-    accent: "border-accent/35 bg-accent-soft text-accent",
-    success: "border-good/35 bg-good/10 text-good",
-    warning: "border-warn/35 bg-warn/10 text-warn",
-    danger: "border-bad/35 bg-bad/10 text-bad",
-  }[tone];
-}
-
-function healthTone(health: ManagementHealth): Tone {
+function healthTone(health: ManagementHealth): ProductionTone {
   if (health === "stable") return "success";
   if (health === "attention") return "warning";
   if (health === "risk" || health === "critical") return "danger";
   return "neutral";
 }
 
-function severityTone(severity: ManagementSeverity): Tone {
+function severityTone(severity: ManagementSeverity): ProductionTone {
   if (severity === "critical") return "danger";
   if (severity === "warning") return "warning";
   return "accent";
 }
 
-function phaseTone(status: ManagementPhaseStatus): Tone {
+function phaseTone(status: ManagementPhaseStatus): ProductionTone {
   if (status === "complete") return "success";
   if (status === "working" || status === "review") return "accent";
   if (status === "blocked") return "danger";
@@ -164,12 +145,12 @@ function Pill({
   tone = "neutral",
 }: {
   readonly children: ReactNode;
-  readonly tone?: Tone;
+  readonly tone?: ProductionTone;
 }) {
   return (
     <span className={cn(
       "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-bold",
-      toneClass(tone),
+      productionToneClass(tone),
     )}>
       {children}
     </span>
@@ -187,10 +168,10 @@ function MetricCard({
   readonly value: string;
   readonly detail: string;
   readonly icon: LucideIcon;
-  readonly tone?: Tone;
+  readonly tone?: ProductionTone;
 }) {
   return (
-    <div className={cn("rounded-2xl border p-4", toneClass(tone))}>
+    <div className={cn("rounded-2xl border p-4", productionToneClass(tone))}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
         <Icon className="size-4" aria-hidden="true" />
@@ -255,7 +236,7 @@ function ActionRow({ action }: { readonly action: ManagementAction }) {
     >
       <span className={cn(
         "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border",
-        toneClass(severityTone(action.severity)),
+        productionToneClass(severityTone(action.severity)),
       )}>
         <ActionKindIcon action={action} />
       </span>
@@ -366,7 +347,7 @@ export function ProductionManagementWorkspace({
             </div>
           </div>
 
-          <div className={cn("rounded-2xl border p-4", toneClass(healthTone(overview.health)))}>
+          <div className={cn("rounded-2xl border p-4", productionToneClass(healthTone(overview.health)))}>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.12em]">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 근거")}</p>
@@ -491,7 +472,7 @@ export function ProductionManagementWorkspace({
                 detail: "선행 입력 또는 결정이 필요한 업무",
                 href: `${projectBase}/production`,
                 icon: Workflow,
-                tone: overview.blockedTaskCount > 0 ? "danger" : "success" as Tone,
+                tone: overview.blockedTaskCount > 0 ? "danger" : "success" as ProductionTone,
               },
               {
                 label: "기한 초과",
@@ -499,7 +480,7 @@ export function ProductionManagementWorkspace({
                 detail: "계획일을 넘긴 미완료 업무",
                 href: `${projectBase}/schedule`,
                 icon: Clock3,
-                tone: overview.overdueTaskCount > 0 ? "danger" : "success" as Tone,
+                tone: overview.overdueTaskCount > 0 ? "danger" : "success" as ProductionTone,
               },
               {
                 label: "열린 제작 위험",
@@ -507,7 +488,7 @@ export function ProductionManagementWorkspace({
                 detail: "대응 중이거나 아직 닫히지 않은 위험",
                 href: `${projectBase}/risks`,
                 icon: ShieldAlert,
-                tone: overview.activeRiskCount > 0 ? "warning" : "success" as Tone,
+                tone: overview.activeRiskCount > 0 ? "warning" : "success" as ProductionTone,
               },
               {
                 label: "변경 영향 분석",
@@ -515,13 +496,13 @@ export function ProductionManagementWorkspace({
                 detail: "승인본, 일정, 계약에 영향을 줄 수 있는 변경",
                 href: `${projectBase}/review`,
                 icon: GitBranch,
-                tone: overview.activeChangeRequestCount > 0 ? "warning" : "success" as Tone,
+                tone: overview.activeChangeRequestCount > 0 ? "warning" : "success" as ProductionTone,
               },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <Link key={item.label} to={item.href} className="group flex items-center gap-3 rounded-xl border border-line bg-panel p-3 hover:border-accent/40 hover:bg-raised">
-                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl border", toneClass(item.tone))}>
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl border", productionToneClass(item.tone))}>
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -567,7 +548,7 @@ export function ProductionManagementWorkspace({
         {overview.assignmentRecommendations.length > 0 ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {overview.assignmentRecommendations.slice(0, 6).map((recommendation) => {
-              const projectedTone: Tone = recommendation.projectedLoadPercent > 100
+              const projectedTone: ProductionTone = recommendation.projectedLoadPercent > 100
                 ? "danger"
                 : recommendation.projectedLoadPercent >= 80 ? "warning" : "success";
               const assigning = assigningTaskId === recommendation.task.id;
@@ -721,7 +702,7 @@ export function ProductionManagementWorkspace({
         >
           <div className="grid gap-3 md:grid-cols-2">
             {overview.workload.slice(0, 8).map((entry) => {
-              const tone: Tone = entry.health === "overloaded" ? "danger" : entry.health === "busy" ? "warning" : "success";
+              const tone: ProductionTone = entry.health === "overloaded" ? "danger" : entry.health === "busy" ? "warning" : "success";
               return (
                 <article key={entry.assignment.id} className="rounded-xl border border-line bg-panel p-3">
                   <header className="flex items-start justify-between gap-3">
@@ -759,7 +740,7 @@ export function ProductionManagementWorkspace({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p>
                   <p className="mt-1 truncate text-xs text-fg-3">{event.targetType} · {event.targetId}</p>
-                  <p className="mt-1 text-xs text-fg-3">{bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)} · {formatDateTime(event.occurredAt)}</p>
+                  <p className="mt-1 text-xs text-fg-3">{bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)} · {formatProductionDateTime(event.occurredAt, event.occurredAt)}</p>
                 </div>
               </div>
             ))}

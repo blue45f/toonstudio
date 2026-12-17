@@ -46,7 +46,7 @@ import type { PageState } from "../../project/page-state";
 import type { PendingStudioWillV1Import } from "../../workspace/will-v1-import-bridge";
 import type { PublishContext } from "../../publishing/StudioPublishContextBanner";
 import {
-  buildStudioPublishPackagePlan, collectStudioPublishPackageCreditsText, deriveStudioProductionInsightsResult
+  collectStudioPublishPackageCreditsText
 } from "../../cuttoon-edit/studio-host-publish-continuity-helpers";
 import {
   bindStudioScrollViewportCommitRefs
@@ -131,7 +131,7 @@ export function useQuickStartViewportSlice({
     restoreDrawMode
   } = filterBrushStateSlice;
   const { setDrawingAssistPreview, sceneTemplatePacks, sfxPacks } = brushMenuAndSceneAdmissionSlice;
-  const { continuityIssues } = sceneRecoveryTimelineSlice;
+  const { continuityIssues, publishContinuityRuntime } = sceneRecoveryTimelineSlice;
   function invalidatePendingRetainedRedo(...args: Parameters<EditorForwardSlots["invalidatePendingRetainedRedo"]>): ReturnType<EditorForwardSlots["invalidatePendingRetainedRedo"]> {
     return forwardSlots.invalidatePendingRetainedRedo(...args);
   }
@@ -300,7 +300,10 @@ export function useQuickStartViewportSlice({
     (): string => collectStudioPublishPackageCreditsText(publishPackageCredits, pages),
     [publishPackageCredits, pages]
   );
-  const publishPackagePlan: StudioPublishPackagePlan | null = buildStudioPublishPackagePlan({
+  // 게시 패키지·제작 인사이트 계산은 창을 열 때 불러오는 모듈이 맡는다. 불러오기 전에는 null 이라
+  // 패널 스택이 창을 띄우지 않고 불러오는 중 상태만 보인다.
+  const publishContinuityModule = publishContinuityRuntime.module;
+  const publishPackagePlan: StudioPublishPackagePlan | null = publishContinuityModule?.buildStudioPublishPackagePlan({
     open: publishPackageOpen,
     pages,
     canvasWidth: canvasW,
@@ -309,16 +312,19 @@ export function useQuickStartViewportSlice({
     episodeTitle: writerRoom.stages["episode-outline"].title || title,
     settings: effectivePublishPackageSettings,
     getCreditsText: currentPublishPackageCreditsText,
-  });
-  const productionInsightsResult = deriveStudioProductionInsightsResult({
-    open: productionInsightsOpen,
-    pages,
-    publishProfile,
-    continuityIssues,
-    publishComplianceResult,
-    commentThreads: studioCommentViewDocument.threads,
-    buildPreflightInput: () => buildPublishPreflightInput(collectPublishPreflightProvenance()),
-  });
+  }) ?? null;
+  // 인사이트는 연속성 결과가 준비된 같은 렌더에서만 계산해 연속성 없이 한 번 그려지는 일을 막는다.
+  const productionInsightsResult = publishContinuityModule && continuityIssues
+    ? publishContinuityModule.deriveStudioProductionInsightsResult({
+      open: productionInsightsOpen,
+      pages,
+      publishProfile,
+      continuityIssues,
+      publishComplianceResult,
+      commentThreads: studioCommentViewDocument.threads,
+      buildPreflightInput: () => buildPublishPreflightInput(collectPublishPreflightProvenance()),
+    })
+    : null;
   // PSD 레이어 가져오기 — studio-psd-import.ts 통합 상태(tri-tone 배너, StudioExportMenuPanel의
   // psdStatus/svgStatus/pdfStatus와 동일한 { tone, text } 관례).
   const [psdImportBusy, setPsdImportBusy] = useState(false);

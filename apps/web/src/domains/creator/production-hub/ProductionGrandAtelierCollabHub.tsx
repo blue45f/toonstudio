@@ -7,6 +7,7 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { productionErrorMessage } from "./production-error-message";
+import { handleTabListKeyDown } from "./production-roving-selection";
 
 import {
   archiveStudioReviewSession,
@@ -613,6 +614,8 @@ export function ProductionGrandAtelierCollabHub() {
                 type="button"
                 role="tab"
                 aria-selected={selectedCutId === cut.cutId}
+                tabIndex={selectedCutId === cut.cutId ? 0 : -1}
+                onKeyDown={handleTabListKeyDown}
                 onClick={() => handleSelectHubCut(cut.cutId)}
                 className={cn(
                   "min-h-11 rounded-lg border px-3 text-xs font-semibold tabular-nums",

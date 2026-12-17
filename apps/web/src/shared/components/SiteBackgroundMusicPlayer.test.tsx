@@ -137,10 +137,16 @@ async function catalogueReady(gestureListeners?: () => number) {
   if (gestureListeners) await waitFor(() => expect(gestureListeners()).toBeGreaterThan(0), SLOW_MACHINE);
 }
 
+/**
+ * 떠 있는 음악 알약은 스스로 뜨지 않는다. 더보기·전체 메뉴의 '배경 음악'(명시적 열기)으로 패널을 연다.
+ * 이미 열려 있으면 그대로 둔다.
+ */
 async function expandPlayer() {
-  const button = await screen.findByRole("button", { name: /오리지널 애니·웹툰 OST/u });
-  fireEvent.click(button);
+  act(() => requestSiteOstPanelOpen());
+  await screen.findByRole("button", { name: "OST 플레이어 접기" }, SLOW_MACHINE);
 }
+
+const catalogueLoaded = () => waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
 
 describe("SiteBackgroundMusicPlayer", () => {
   beforeEach(() => {
@@ -198,24 +204,28 @@ describe("SiteBackgroundMusicPlayer", () => {
     expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
   });
 
-  it("헤더가 없는 보호 화면(404)에서는 재생 중이 아닐 때 떠 있는 알약을 그리지 않고, 재생 중이면 그린다", async () => {
-    const idle = renderAt("/zz-not-here");
-    await waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
+  it.each(["/zz-not-here", "/ranking", "/"])("%s에서 재생 중이 아니면 떠 있는 알약을 스스로 그리지 않고, '배경 음악'으로 열면 그린다", async (pathname) => {
+    renderAt(pathname);
+    await catalogueLoaded();
     await act(async () => {});
     expect(screen.queryByTestId("site-background-music-player")).toBeNull();
-    idle.unmount();
-    // 헤더가 있는 공개 화면에서는 그대로 보인다.
-    const publicPage = renderAt("/ranking");
-    await catalogueReady();
+    await expandPlayer();
     expect(screen.getByTestId("site-background-music-player")).toBeTruthy();
-    publicPage.unmount();
+    // 접으면 다시 사라진다(재생 중이 아니므로).
+    fireEvent.click(screen.getByRole("button", { name: "OST 플레이어 접기" }));
+    await waitFor(() => expect(screen.queryByTestId("site-background-music-player")).toBeNull());
+  });
+
+  it("재생 중이면 헤더가 없는 보호 화면(404)에서도 알약을 그려 멈출 수 있게 한다", async () => {
     mocks.enabled = true;
     renderAt("/zz-not-here");
     await waitFor(() => expect(screen.getByTestId("site-background-music-player")).toBeTruthy(), SLOW_MACHINE);
+    expect(screen.getByRole("button", { name: "OST 일시정지" })).toBeTruthy();
   });
 
   it("게시된 음악이 켜지고 음소거되지 않았을 때만 공통 메뉴에 설정 켜짐을 알린다", async () => {
     const view = renderAt("/ranking");
+    await expandPlayer();
     await catalogueReady();
     const player = screen.getByTestId("site-background-music-player");
     expect(player.hasAttribute("data-site-ost-enabled")).toBe(false);
@@ -234,8 +244,8 @@ describe("SiteBackgroundMusicPlayer", () => {
   it("알려진 재생 오류가 남아 있으면 설정 값이 켜져도 헤더에 켜짐 힌트를 표시하지 않는다", async () => {
     mocks.resumeAudio.mockRejectedValueOnce(new Error("local playback unavailable"));
     const view = renderAt("/ranking");
-    await catalogueReady();
     await expandPlayer();
+    await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "음악 재생" }));
     await screen.findByText("음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요.");
     // opt-in 복원과 오류 상태가 함께 남아도 성공/재생으로 해석하지 않는다.
@@ -248,10 +258,11 @@ describe("SiteBackgroundMusicPlayer", () => {
 
   it("selects the route theme and starts only after an explicit play gesture", async () => {
     renderAt("/ranking");
-    expect(screen.getByTestId("site-background-music-player")).toBeTruthy();
+    expect(screen.queryByTestId("site-background-music-player")).toBeNull();
     expect(mocks.resumeAudio).not.toHaveBeenCalled();
 
-    expect(await screen.findByText("네온 스크롤")).toBeTruthy();
+    await expandPlayer();
+    expect((await screen.findAllByText("네온 스크롤")).length).toBeGreaterThan(0);
     await waitFor(() => expect(mocks.setMood).toHaveBeenCalledWith("playlist:0"));
 
     const play = screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement;
@@ -265,14 +276,16 @@ describe("SiteBackgroundMusicPlayer", () => {
 
   it("keeps both compact controls at the 44px touch-target minimum", async () => {
     renderAt("/");
-    expect(await screen.findByText("툰스튜디오 오프닝")).toBeTruthy();
+    await expandPlayer();
+    expect((await screen.findAllByText("툰스튜디오 오프닝")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "OST 재생" }).className).toContain("size-11");
     expect(screen.getByRole("button", { name: /오리지널 애니·웹툰 OST/u }).className).toContain("min-h-11");
   });
 
   it("멈춤 상태의 알약은 아이콘 크기로 접혀 본문을 덜 가리고, 곡 정보는 화면 읽기 전용으로 남는다", async () => {
     renderAt("/");
-    expect(await screen.findByText("툰스튜디오 오프닝")).toBeTruthy();
+    await expandPlayer();
+    expect((await screen.findAllByText("툰스튜디오 오프닝")).length).toBeGreaterThan(0);
     const pill = document.querySelector("[data-site-ost-pill]");
     expect(pill?.getAttribute("data-site-ost-pill-compact")).toBe("true");
     // 접근 가능한 이름은 유지되어 펼치기 버튼을 그대로 찾을 수 있다.
@@ -288,8 +301,8 @@ describe("SiteBackgroundMusicPlayer", () => {
 
   it("lets the listener override page following, style and dedicated BGM volume", async () => {
     renderAt("/ranking");
-    await screen.findByText("네온 스크롤");
     await expandPlayer();
+    expect((await screen.findAllByText("네온 스크롤")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("checkbox", { name: /페이지 역할에 맞춰/u }));
     expect(localStorage.getItem("ts_site_bgm_follow_route")).toBe("0");
@@ -323,8 +336,9 @@ describe("SiteBackgroundMusicPlayer", () => {
   it("keeps playback unavailable when the reviewed release catalogue is empty", async () => {
     mockManifest([]);
     renderAt("/");
+    await expandPlayer();
 
-    expect(await screen.findByText("오리지널 OST 준비 중")).toBeTruthy();
+    expect((await screen.findAllByText("오리지널 OST 준비 중")).length).toBeGreaterThan(0);
     const play = screen.getByRole("button", { name: "OST 재생" }) as HTMLButtonElement;
     expect(play.disabled).toBe(true);
     fireEvent.click(play);
@@ -376,6 +390,7 @@ describe("SiteBackgroundMusicPlayer", () => {
   it("handles audio unlock rejection without claiming playback started", async () => {
     mocks.resumeAudio.mockRejectedValue(new Error("Blocked audio context"));
     renderAt("/");
+    await expandPlayer();
     await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
     await expandPlayer();
@@ -404,6 +419,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     let finish!: () => void;
     mocks.resumeAudio.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
     const view = renderAt("/");
+    await expandPlayer();
     await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
     expect(mocks.resumeAudio).toHaveBeenCalledTimes(1);
@@ -431,6 +447,7 @@ describe("SiteBackgroundMusicPlayer", () => {
     let fail!: (error: Error) => void;
     mocks.resumeAudio.mockImplementationOnce(() => new Promise<void>((_, reject) => { fail = reject; }));
     renderAt("/");
+    await expandPlayer();
     await catalogueReady();
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
     fireEvent.click(screen.getByRole("button", { name: "OST 재생" }));
@@ -507,7 +524,8 @@ describe("mobile settings cluster entry point", () => {
           <SiteBackgroundMusicPlayer />
         </MemoryRouter>,
       );
-      await screen.findByText("네온 스크롤");
+      await catalogueLoaded();
+      expect(screen.queryByTestId("site-background-music-player")).toBeNull();
 
       act(() => requestSiteOstPanelToggle());
 
@@ -518,6 +536,7 @@ describe("mobile settings cluster entry point", () => {
       fireEvent.keyDown(collapse, { key: "Escape" });
 
       await waitFor(() => expect(screen.queryByRole("button", { name: "OST 플레이어 접기" })).toBeNull());
+      expect(screen.queryByTestId("site-background-music-player")).toBeNull();
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "설정" }));
       expect(localStorage.getItem("ts_site_bgm_expanded")).toBe("0");
     } finally {
@@ -531,7 +550,7 @@ describe("mobile settings cluster entry point", () => {
       <button type="button" data-site-mobile-menu-trigger="true">전체 메뉴</button>
       <SiteBackgroundMusicPlayer />
     </MemoryRouter>);
-    await screen.findByText("네온 스크롤");
+    await catalogueLoaded();
     act(() => requestSiteOstPanelOpen());
     const close = await screen.findByRole("button", { name: "OST 플레이어 접기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
@@ -560,10 +579,12 @@ describe("mobile settings cluster entry point", () => {
     });
     try {
       renderAt("/ranking");
-      await screen.findByText("네온 스크롤");
+      await catalogueLoaded();
+      await act(async () => {});
 
       expect(screen.queryByRole("button", { name: "OST 플레이어 접기" })).toBeNull();
-      expect(screen.getByTestId("site-background-music-player").hasAttribute("data-site-ost-expanded")).toBe(false);
+      // 펼침을 되살리지 않으므로, 재생 중이 아닌 알약도 스스로 뜨지 않는다.
+      expect(screen.queryByTestId("site-background-music-player")).toBeNull();
     } finally {
       Reflect.deleteProperty(window, "matchMedia");
     }

@@ -24,6 +24,7 @@ import { StudioInspectorSelectionSection } from "./StudioInspectorSelectionSecti
 import { StudioInspectorUnselectedImageTools } from "./StudioInspectorUnselectedImageTools";
 import { StudioSelectionMatchingPanel } from "./selection/StudioSelectionMatchingPanel";
 import { useStudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+import { preloadStudioPageVectorOps } from "./vector/studio-page-vector-ops-loader";
 
 import type { StudioInspectorAsideProps } from "./StudioInspectorAsideTypes";
 
@@ -174,6 +175,9 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
             <div
               aria-label="도형 결합"
               className="rounded-xl border border-line bg-panel/40 p-3"
+              onPointerEnter={preloadStudioPageVectorOps}
+              onPointerDown={preloadStudioPageVectorOps}
+              onFocus={preloadStudioPageVectorOps}
             >
               <Suspense fallback={null}>
                 <StudioPathBooleanPanel

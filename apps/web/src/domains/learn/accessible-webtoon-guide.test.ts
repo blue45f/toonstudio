@@ -219,9 +219,13 @@ describe("사실 근거 대조", () => {
     expect(settingsKo).toContain('"studio.settings.tabs.other": "기타"');
     const themes = read("apps/web/src/shared/lib/theme-presets.ts");
     expect(themes).toContain('id: "contrast", ko: "고대비"');
+    // 안내 글의 길(‘화면’ 탭 → ‘테마 더보기’)과 움직임 고르기(‘차분하게’)가 실제 설정 화면에 있다.
     const settingsPage = read("apps/web/src/domains/account/SettingsPage.tsx");
-    expect(settingsPage).toContain("디자인 테마");
-    expect(settingsPage).toContain('"차분하게"');
+    expect(settingsPage).toContain('bi("화면", "Display")');
+    expect(settingsPage).toContain('bi("테마 더보기", "More themes")');
+    expect(settingsPage).toContain("<AppearanceSettings />");
+    const lookPanel = read("apps/web/src/domains/account/SettingsLookPanel.tsx");
+    expect(lookPanel).toContain('"차분하게"');
   });
 
   it("작품 대체 텍스트 칸과 독자 화면 규칙, 내보내기 사전 점검 규칙은 구현과 같다", () => {

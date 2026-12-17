@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceMenuNavigation } from "./WorkspaceMenuNavigation";
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
+import { WorkspaceSidebar } from "./WorkspaceChrome";
 
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
 import { useI18n } from "@/shared/lib/i18n";
@@ -48,12 +49,14 @@ const menuTrigger = () => screen.findByRole("button", { name: "더보기" }, { t
 const linkTargets = (nav: HTMLElement) => within(nav).getAllByRole("link").map((link) => `${link.textContent?.trim()}→${link.getAttribute("href")}`);
 
 describe("Workspace의 공통 전체 메뉴", () => {
-  it("넓은 화면의 기본 내비 소비자는 여섯 링크와 원래 전체 기능 목적지를 유지한다", () => {
+  it("넓은 화면 레일은 다섯 칸이고, 전체 기능은 레일 아래 '전체'에서 모든 기능(/sitemap)으로 닿는다", async () => {
     widen();
-    render(<MemoryRouter><WorkspaceNavigation /></MemoryRouter>);
+    render(<MemoryRouter><WorkspaceSidebar /></MemoryRouter>);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(6);
-    expect(within(nav).getByRole("link", { name: "전체 메뉴" }).getAttribute("href")).toBe("/sitemap");
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).queryByRole("link", { name: "전체 메뉴" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect((await screen.findByRole("link", { name: "모든 기능" })).getAttribute("href")).toBe("/sitemap");
     expect(nav.hasAttribute("data-site-mobile-utilities")).toBe(false);
     expect(nav.hasAttribute("data-workspace-mobile-tabs")).toBe(false);
   });
@@ -166,18 +169,18 @@ describe("Workspace의 공통 전체 메뉴", () => {
     } finally { window.removeEventListener(SITE_OST_PANEL_OPEN_EVENT, open); }
   });
 
-  it("데스크톱으로 넓어지면 drawer를 닫고 원래 전체 메뉴 링크로 돌아온다", async () => {
-    view(); fireEvent.click(await menuTrigger());
+  it("데스크톱으로 넓어지면 drawer를 닫고 레일 아래 '전체' 단추로 초점이 돌아온다", async () => {
+    render(<MemoryRouter initialEntries={["/studio"]}><WorkspaceSidebar /></MemoryRouter>);
+    fireEvent.click(await menuTrigger());
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     act(() => { widen(); media.dispatchEvent(new Event("change")); });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    const link = within(nav).getByRole("link", { name: "전체 메뉴" });
-    expect(within(nav).getAllByRole("link")).toHaveLength(6);
-    expect(link.getAttribute("href")).toBe("/sitemap");
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
     expect(nav.hasAttribute("data-site-mobile-utilities")).toBe(false);
-    await waitFor(() => expect(document.activeElement).toBe(link));
+    const all = await screen.findByRole("button", { name: "전체" });
+    await waitFor(() => expect(document.activeElement).toBe(all));
   });
 
   it("메뉴 청크가 준비되지 못해도 더보기 링크(사이트맵)와 음악 진입을 잃지 않는다", async () => {

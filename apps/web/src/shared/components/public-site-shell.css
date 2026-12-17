@@ -281,18 +281,11 @@
   box-shadow: none;
 }
 .site-header__notifications { display: contents; }
-.site-header__search-label,
-.site-header__search-shortcut { display: none; }
+/* 검색은 넓은 화면에서도 아이콘 하나(⌘K는 이름 풍선에만). */
 .site-header__search { width: 44px; padding-inline: 0; }
 :root .site-header[data-site-chrome][data-site-product] .site-header__utilities > .site-header__search {
   border-inline-start-color: var(--folio-rule);
   color: var(--folio-muted);
-}
-.site-header .site-header__search-shortcut {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font-family: var(--folio-mono);
 }
 :root .site-header[data-site-chrome][data-site-product] .site-header__utilities > .site-header__create {
   border-color: var(--folio-ink);
@@ -344,8 +337,6 @@
   .site-header__inner { gap: clamp(12px, 2vw, 32px); }
   .site-header__primary { gap: 2px; }
   .site-header__primary-link { padding: 8px 9px; }
-  .site-header__search { width: clamp(6rem, 8vw, 9rem); padding-inline: 11px; }
-  .site-header__search-label { display: inline; }
 }
 
 @media (768px <= width < 1180px) {
@@ -354,8 +345,6 @@
 }
 
 @media (width >= 1360px) {
-  .site-header__search { width: clamp(8rem, 9.5vw, 11rem); }
-  .site-header__search-shortcut { display: inline-flex; }
 }
 
 @media (width < 768px) {

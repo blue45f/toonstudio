@@ -22,22 +22,6 @@ export type DialogueSuggestionStatus =
   | "rejected"
   | "partially-accepted";
 
-export const DIALOGUE_SUGGESTION_KIND_LABELS: Readonly<
-  Record<DialogueSuggestionKind, BilingualLabel>
-> = Object.freeze({
-  dialogue: { ko: "대사", en: "Dialogue" },
-  narration: { ko: "지문", en: "Narration" },
-});
-
-export const DIALOGUE_SUGGESTION_STATUS_LABELS: Readonly<
-  Record<DialogueSuggestionStatus, BilingualLabel>
-> = Object.freeze({
-  pending: { ko: "결정 대기", en: "Pending" },
-  accepted: { ko: "채택", en: "Accepted" },
-  rejected: { ko: "거절", en: "Rejected" },
-  "partially-accepted": { ko: "부분 채택", en: "Partially accepted" },
-});
-
 /**
  * 말투 카드 참조. 카드 본문은 카드 저장소가 소유하고, 여기서는 어떤 카드를
  * 보고 만든 제안인지만 남긴다. label·version은 표시용 스냅샷이며 없어도 된다.

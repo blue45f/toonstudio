@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type ComponentProps, type PointerEvent as R
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
+import { StudioDrawingRailPanelTools } from "./StudioDrawingRailPanelTools";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
@@ -32,30 +33,27 @@ export interface StudioDrawingClarityV4RailActions {
 }
 
 /**
- * 툴팁 속성: 이름(`data-tooltip`) + 키캡 1개(`data-tooltip-shortcut`) + 한 줄 설명(`data-tooltip-description`).
- * `title`은 쓰지 않는다(브라우저 기본 풍선과 겹치고 낭독이 두 번 된다). 쓸 수 없을 때는 설명 대신
- * 이유(`data-studio-disabled-reason`)가 툴팁 설명이 된다.
+ * 이름 풍선: 이름(`data-tooltip`)과 키캡 1개(`data-tooltip-shortcut`)만. 긴 설명은 더보기 서랍의 그림이 맡는다.
+ * `title`은 쓰지 않는다(브라우저 기본 풍선과 겹치고 낭독이 두 번 된다). 쓸 수 없을 때만
+ * 이유(`data-studio-disabled-reason`)가 한 줄 붙는다.
  */
-function railTooltip(label: string, description: string, disabled: boolean | undefined, disabledReason: string | undefined, shortcut?: string) {
+function railTooltip(label: string, disabled: boolean | undefined, disabledReason: string | undefined, shortcut?: string) {
   const showReason = Boolean(disabled && disabledReason);
   return {
     "data-tooltip": label,
     "data-tooltip-shortcut": shortcut,
-    "data-tooltip-description": showReason ? undefined : description,
     "data-studio-disabled-reason": showReason ? disabledReason : undefined,
   } as const;
 }
 
 function RailCommand({
   shortcut,
-  description,
   disabledReason,
   disabledReasonId,
   children,
   ...button
 }: ComponentProps<"button"> & {
   readonly shortcut: ReturnType<typeof drawingCommandShortcut>;
-  readonly description: string;
   readonly disabledReason?: string;
   readonly disabledReasonId?: string;
 }) {
@@ -63,7 +61,7 @@ function RailCommand({
   return (
     <button
       {...button}
-      {...railTooltip(label, description, button.disabled, disabledReason, display)}
+      {...railTooltip(label, button.disabled, disabledReason, display)}
       aria-keyshortcuts={keys}
       aria-describedby={button.disabled && disabledReasonId ? disabledReasonId : button["aria-describedby"]}
     >
@@ -113,8 +111,8 @@ function useOptimisticHeldTool(hostTool: RailHeldTool | null) {
 
 /**
  * 9개 핵심 도구 그룹(선택·펜·지우개·색상·레이어·채우기·컷 분할·말풍선·3D 배경)과 검수·모든 도구 하단 레일을 연결한다.
- * `compact`(간단히·집중)는 7칸: 선택·펜·지우개·채우기·컷 분할·말풍선·모든 도구. 색은 옵션 줄, 레이어는 행1,
- * 3D 배경·핀 댓글은 메뉴와 검색에서 같은 명령으로 닿는다.
+ * `compact`(간단히·집중)는 6칸: 선택·펜·지우개·채우기·컷·말풍선(한 칸에서 펴짐)·색. 레이어는 행1,
+ * 모든 도구는 `메뉴` 서랍 맨 위 줄, 3D 배경·핀 댓글은 메뉴와 검색에서 같은 명령으로 닿는다.
  */
 export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Actions, pinnedHostRef, compact = false }: {
   readonly session: StudioDrawingClarityCoreSession;
@@ -144,8 +142,8 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
   const colorTitle = bt("색상 선택", "Color picker");
   const cutTitle = bt("컷 분할", "Cuts");
   const bubbleTitle = bt("말풍선·대사", "Speech bubble");
-  const tip = (label: string, description: string, disabled?: boolean) =>
-    railTooltip(label, description, disabled, blocked ? blockedReason : undefined);
+  const tip = (label: string, disabled?: boolean) =>
+    railTooltip(label, disabled, blocked ? blockedReason : undefined);
 
   return (
     <div
@@ -153,7 +151,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
       role="toolbar"
       aria-orientation="vertical"
       aria-label={bt("그리기 도구", "Drawing tools")}
-      data-studio-rail-group-count={compact ? "7" : "9"}
+      data-studio-rail-group-count={compact ? "6" : "9"}
       onPointerDown={(event) => { markPressed(event); heldTool.press(event); }}
       onPointerUp={(event) => { clearPressed(event); heldTool.settle(); }}
       onPointerCancel={(event) => { clearPressed(event); heldTool.settle(); }}
@@ -174,7 +172,6 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           aria-pressed={heldTool.held === "select"}
           onClick={v4Actions.onSelectTool}
           shortcut={drawingCommandShortcut(s.appSettings, "tool-select", bt("선택", "Select"))}
-          description={bt("그린 것을 골라 옮기거나 크기를 바꿔요.", "Pick what you drew to move or resize it.")}
         >
           <StudioToolArtwork tool="select" />
           <span className="studio-drawing-rail-label">{bt("선택", "Select")}</span>
@@ -191,7 +188,6 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
         aria-pressed={heldTool.held === "pen"}
         onClick={() => s.activatePrimaryCanvasTool("draw", "pen")}
         shortcut={drawingCommandShortcut(s.appSettings, "tool-pen", bt("펜", "Pen"))}
-        description={bt("선을 그려요. 누르는 힘에 따라 굵기가 바뀌어요.", "Draws lines. Pressing harder makes them thicker.")}
       >
         <StudioToolArtwork tool="pen" />
         <span className="studio-drawing-rail-label">{bt("펜", "Pen")}</span>
@@ -207,12 +203,11 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
         aria-pressed={heldTool.held === "eraser"}
         onClick={() => s.activatePrimaryCanvasTool("draw", "eraser")}
         shortcut={drawingCommandShortcut(s.appSettings, "tool-eraser", bt("지우개", "Eraser"))}
-        description={bt("지금 레이어의 선과 색을 지워요.", "Erases lines and color on the current layer.")}
       >
         <StudioToolArtwork tool="eraser" />
         <span className="studio-drawing-rail-label">{bt("지우개", "Eraser")}</span>
       </RailCommand>
-      {compact ? null : <button
+      {<button
         type="button"
         data-studio-rail-tool-id="color"
         data-studio-rail-core-group="true"
@@ -220,7 +215,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
         disabled={blocked}
         aria-expanded={s.colorWheelOpen}
         aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
-        {...tip(colorTitle, bt("색상환과 팔레트를 열어 그릴 색을 골라요.", "Opens the color wheel and swatches."), blocked)}
+        {...tip(colorTitle, blocked)}
         onClick={() => s.setColorWheelOpen((value) => !value)}
       >
         <span className="studio-drawing-color-tool">
@@ -236,7 +231,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           data-studio-rail-core-group="true"
           className="studio-drawing-clarity-button"
           aria-expanded={s.clarityPanel === "layers"}
-          {...tip(bt("레이어", "Layers"), bt("레이어 목록과 속성을 열어요.", "Opens the layer list and properties."))}
+          {...tip(bt("레이어", "Layers"))}
           onClick={(event) => onOpenLayers(event.currentTarget)}
         >
           <StudioToolArtwork tool="layers" />
@@ -255,13 +250,21 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           aria-pressed={filling}
           onClick={(event) => v4Actions.onOpenFill(event.currentTarget)}
           shortcut={drawingCommandShortcut(s.appSettings, "tool-fill", bt("채우기·틈 닫기", "Fill"))}
-          description={bt("닫힌 곳을 한 번에 칠해요. 작은 틈은 닫고 칠해요.", "Fills a closed area at once, closing small gaps.")}
         >
           <StudioToolArtwork tool="fill" />
           <span className="studio-drawing-rail-label">{bt("채우기", "Fill")}</span>
         </RailCommand>
       ) : null}
-      {v4Actions ? (
+      {v4Actions && compact ? (
+        <StudioDrawingRailPanelTools
+          disabled={blocked}
+          disabledReasonId={blocked && blockedReason ? blockedReasonId : undefined}
+          cutsOpen={s.clarityPanel === "pages"}
+          onOpenCutSplit={v4Actions.onOpenCutSplit}
+          onOpenBubble={v4Actions.onOpenBubble}
+        />
+      ) : null}
+      {v4Actions && !compact ? (
         <>
           <button
             type="button"
@@ -272,7 +275,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
             aria-expanded={s.clarityPanel === "pages"}
             aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
             onClick={(event) => v4Actions.onOpenCutSplit(event.currentTarget)}
-            {...tip(cutTitle, bt("페이지를 칸으로 나누고 칸 틀을 고쳐요.", "Splits the page into panels and edits panel frames."), blocked)}
+            {...tip(cutTitle, blocked)}
           >
             <StudioToolArtwork tool="frame" />
             <span className="studio-drawing-rail-label">{bt("컷 분할", "Cuts")}</span>
@@ -286,12 +289,11 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
             aria-haspopup="dialog"
             aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
             onClick={(event) => v4Actions.onOpenBubble(event.currentTarget)}
-            {...tip(bubbleTitle, bt("말풍선을 넣고 대사를 써요.", "Adds a speech bubble for dialogue."), blocked)}
+            {...tip(bubbleTitle, blocked)}
           >
             <StudioToolArtwork tool="bubble" />
             <span className="studio-drawing-rail-label">{bt("말풍선", "Bubble")}</span>
           </button>
-          {compact ? null : <>
           <button
             type="button"
             data-studio-rail-tool-id="bg3d"
@@ -299,7 +301,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
             className="studio-drawing-clarity-button"
             aria-expanded={Boolean(s.bg3dOpen)}
             onClick={v4Actions.onToggleBg3d}
-            {...tip(bt("3D 배경·캐릭터 배치", "3D stage"), bt("3D 배경을 열어 구도를 잡아요.", "Opens the 3D stage to frame a background."))}
+            {...tip(bt("3D 배경·캐릭터 배치", "3D stage"))}
           >
             <StudioToolArtwork tool="bg3d" />
             <span className="studio-drawing-rail-label">{bt("3D 배경", "3D")}</span>
@@ -312,23 +314,21 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
             aria-pressed={placingPin}
             onClick={v4Actions.onPlacePinComment}
             shortcut={drawingCommandShortcut(s.appSettings, "tool-comment", bt("좌표 핀 댓글", "Pin comment"))}
-            description={bt("캔버스의 한 곳을 찍어 댓글을 남겨요.", "Pins a comment to one spot on the canvas.")}
           >
             <StudioToolArtwork tool="pin" />
             <span className="studio-drawing-rail-label">{bt("핀 댓글", "Pin")}</span>
           </RailCommand>
-          </>}
         </>
       ) : null}
       {pinnedHostRef ? <div ref={pinnedHostRef} role="group" className="studio-drawing-pinned-tools" aria-label={bt("고정한 도구", "Pinned tools")} /> : null}
-      {v4Actions ? (
+      {v4Actions && !compact ? (
         <button
           type="button"
           data-studio-rail-all-tools="true"
           className="studio-drawing-clarity-button studio-drawing-clarity-all-tools-btn"
           aria-haspopup="dialog"
           onClick={(event) => v4Actions.onOpenAllTools(event.currentTarget)}
-          {...tip(bt("모든 도구", "All tools"), bt("도구 전체 목록을 열어요.", "Opens the full list of tools."))}
+          {...tip(bt("모든 도구", "All tools"))}
         >
           <StudioToolArtwork tool="tools" />
           <span className="studio-drawing-rail-label">{bt("모든 도구", "All tools")}</span>
@@ -366,7 +366,7 @@ export function StudioDrawingClarityHistory({ session: s }: { readonly session: 
         onClick={s.studioMenubarContentHandlers.undo}
         aria-label={undoCaption === undoPurpose ? undoCaption : `${undoCaption} · ${undoPurpose}`}
         aria-describedby={undoDisabledReason ? undoReasonId : undefined}
-        {...railTooltip(undoCaption, bt("방금 한 작업을 한 단계 되돌려요.", "Steps back the last edit."), s.menuEditUndoDisabled, undoDisabledReason, undoShortcut.display)}
+        {...railTooltip(undoCaption, s.menuEditUndoDisabled, undoDisabledReason, undoShortcut.display)}
         aria-keyshortcuts={undoKeys}
       >
         <Undo2 size={18} aria-hidden />
@@ -379,7 +379,7 @@ export function StudioDrawingClarityHistory({ session: s }: { readonly session: 
         onClick={s.studioMenubarContentHandlers.redo}
         aria-label={redoCaption === redoPurpose ? redoCaption : `${redoCaption} · ${redoPurpose}`}
         aria-describedby={redoDisabledReason ? redoReasonId : undefined}
-        {...railTooltip(redoCaption, bt("되돌린 작업을 다시 해요.", "Reapplies the edit you undid."), s.menuEditRedoDisabled, redoDisabledReason, redoShortcut.display)}
+        {...railTooltip(redoCaption, s.menuEditRedoDisabled, redoDisabledReason, redoShortcut.display)}
         aria-keyshortcuts={redoKeys}
       >
         <Redo2 size={18} aria-hidden />

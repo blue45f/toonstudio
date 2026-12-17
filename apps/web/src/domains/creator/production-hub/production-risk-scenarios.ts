@@ -18,6 +18,7 @@ import {
   type ProductionRiskIntelligenceTranslate,
   type ProductionRiskSignal,
 } from "./production-risk-intelligence";
+import { roundProductionMetric } from "./production-model-primitives";
 
 const CLOSED_STATUSES = new Set<ProductionTaskStatus>([
   "approved",
@@ -74,11 +75,6 @@ interface DeriveScenarioInput {
   readonly translate?: ProductionRiskIntelligenceTranslate;
 }
 
-function round(value: number, digits = 1): number {
-  const multiplier = 10 ** digits;
-  return Math.round(value * multiplier) / multiplier;
-}
-
 function addDays(timestamp: string, days: number): string {
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return timestamp;
@@ -105,7 +101,7 @@ function remainingTaskHours(task: ProductionTask): number {
     cancelled: 0,
     "out-of-scope": 0,
   };
-  return round(likely * ratio[task.status]);
+  return roundProductionMetric(likely * ratio[task.status]);
 }
 
 function taskById(
@@ -405,15 +401,15 @@ export function deriveProductionRecoveryScenarios(
       description: "반복 컷·보조 작업 등 전체 공수의 20%를 별도 작업으로 분리하거나 이관한 경우를 계산해요.",
       rationale: [
         `기준 공수 ${task.estimateHours?.likely ?? 0}h`,
-        `분리 후 주 작업 공수 ${round((task.estimateHours?.likely ?? 0) * factor)}h`,
+        `분리 후 주 작업 공수 ${roundProductionMetric((task.estimateHours?.likely ?? 0) * factor)}h`,
       ],
       updates: [{
         taskId: task.id,
         patch: {
           estimateHours: task.estimateHours ? {
-            optimistic: round(task.estimateHours.optimistic * factor),
-            likely: round(task.estimateHours.likely * factor),
-            pessimistic: round(task.estimateHours.pessimistic * factor),
+            optimistic: roundProductionMetric(task.estimateHours.optimistic * factor),
+            likely: roundProductionMetric(task.estimateHours.likely * factor),
+            pessimistic: roundProductionMetric(task.estimateHours.pessimistic * factor),
           } : null,
         },
       }],

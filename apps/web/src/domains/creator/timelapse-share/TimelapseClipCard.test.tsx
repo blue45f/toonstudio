@@ -81,12 +81,12 @@ describe("TimelapseClipCard", () => {
     expect(screen.getByRole("button", { name: "좋아요" })).toBeTruthy();
   });
 
-  it("게스트가 좋아요를 누르면 로그인 nudge가 뜨고 카운트는 그대로다", () => {
+  it("게스트가 좋아요를 누르면 로그인 nudge가 뜨고 카운트는 그대로다", async () => {
     const clip = seedClip();
     useTimelapseShareStore.setState({ clips: [clip] });
     renderCard(clip);
     fireEvent.click(screen.getByRole("button", { name: "좋아요" }));
-    expect(screen.getByRole("dialog").textContent).toContain(
+    expect((await screen.findByRole("dialog")).textContent).toContain(
       "좋아요를 누르려면 로그인이 필요해요",
     );
     // 게스트 좋아요는 집계되지 않는다

@@ -14,8 +14,6 @@ export type ProcessCompareKind = "image" | "text" | "media" | "package";
  */
 export type CompareSourceKind = "revision" | "external" | "page" | "reference";
 
-export const COMPARE_SOURCE_KINDS: readonly CompareSourceKind[] = ["revision", "external", "page", "reference"] as const;
-
 /** 비교 소스 참조 유니온. 풀 항목의 정체성은 이 참조의 키(compareSourceKey)로 정한다. */
 export type CompareSourceRef =
   | { readonly kind: "revision"; readonly processId: string; readonly revisionId: string }
@@ -75,8 +73,6 @@ export interface ProcessComparePaneSource {
   readonly processId: string;
   readonly revisionId: string;
 }
-
-export const PROCESS_COMPARE_LAYOUTS: readonly ProcessCompareLayout[] = [2, 3, 4] as const;
 
 export const PROCESS_COMPARE_MODES: readonly ProcessCompareMode[] = ["panes", "slider", "blink", "overlay"] as const;
 

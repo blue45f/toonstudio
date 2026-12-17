@@ -24,9 +24,10 @@ import {
   productionSurfacePath,
   type ProductionSurfaceTarget,
 } from "./production-project-surfaces";
-import { productionTaskEpisodeId, productionTaskIsOverdue } from "./production-workboard-model";
+import { productionTaskIsOverdue } from "./production-workboard-model";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 const COMPLETE = new Set<ProductionTask["status"]>(["approved", "done"]);
 const ARCHIVED = new Set<ProductionTask["status"]>(["cancelled", "out-of-scope"]);
@@ -228,7 +229,7 @@ export function deriveDashboardTodoQueue(
       relation: assignee ? "assignee" : "reviewer",
       reviewRequested: reviewer,
       overdue: productionTaskIsOverdue(task, nowMs),
-      episodeId: productionTaskEpisodeId(task),
+      episodeId: productionScopeEpisodeId(task.scope),
     }];
   });
   todos.sort((left, right) =>

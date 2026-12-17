@@ -1,5 +1,6 @@
 import type { TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
 import type { OrganizationKind, OrganizationRole } from "@toonstudio/contracts/production-organization";
+import { isRecord } from "./production-model-primitives";
 
 export type { OrganizationAction, OrganizationKind, OrganizationRole } from "@toonstudio/contracts/production-organization";
 export { ORGANIZATION_ROLE_MATRIX, organizationRoleCan } from "@toonstudio/contracts/production-organization";
@@ -64,10 +65,6 @@ const STORAGE_PREFIX = "toonstudio.organization.v1:";
 
 export function organizationStorageKey(ownerUserId: string): string {
   return `${STORAGE_PREFIX}${ownerUserId}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function readString(value: unknown): string {

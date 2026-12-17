@@ -12,7 +12,6 @@ import {
   resolveCampusLocation,
 } from "./spatial-campus/campus-route-adapter";
 
-import { ErrorBoundary } from "@/app/errors/error-boundary";
 import { AccountNudgeHost } from "@/domains/auth/components/account-required-nudge";
 import { AuthMenuShell, AuthModalRequestHost } from "@/domains/auth/components/auth-menu-shell";
 import { GuestMigrationBridge } from "@/domains/auth/components/guest-migration-bridge";
@@ -26,8 +25,8 @@ import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
 import { isStudioWorkspaceRoutePathname } from "@/domains/creator/project/workspace-route";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
-import { PwaInstallNudgeHost as PwaInstallNudge } from "@/shared/components/pwa-install-nudge-host";
-import { isPublicCreativeRoute, supportsPublicSiteOnwardJourney, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
+import { isPublicCreativeRoute, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
+import { setTopNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
 import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExperienceFrame";
 import { supportsSiteExperience } from "@/shared/components/site-experience/site-experience-policy";
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
@@ -43,8 +42,6 @@ import Link from "@/shared/navigation/router-link";
 import "@/shared/fx/fx.css";
 
 const AccessibleTooltipLayer = lazy(() => import("@/shared/components/AccessibleTooltipLayer").then((m) => ({ default: m.AccessibleTooltipLayer })));
-const SiteNextSteps = lazy(() => import("@/shared/components/site-experience/SiteNextSteps").then((m) => ({ default: m.SiteNextSteps })));
-const PublicSiteNextSteps = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/public-site-next-steps").then((m) => ({ default: m.PublicSiteAtelierJourney }))));
 const AgeGateHost = lazy(() => import("@/shared/components/age-gate-host").then((m) => ({ default: m.AgeGateHost })));
 const StoreSync = lazy(() => import("@/domains/auth/components/store-sync").then((m) => ({ default: m.StoreSync })));
 const CreatorAdaptiveOnboardingGate = lazy(() => import("@/domains/creator/onboarding/CreatorAdaptiveOnboardingGate").then((m) => ({ default: m.CreatorAdaptiveOnboardingGate })));
@@ -57,6 +54,9 @@ const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(() => import("@/
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
 const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
 const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
+
+/** 공개 셸 본문 맨 위의 알림 한 줄 자리(첫 방문 베타 안내). 작업공간은 자기 본문 칸에 따로 둔다. */
+const registerShellNoticeSlot = (element: HTMLDivElement | null) => setTopNoticeSlot("shell", element);
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
@@ -248,7 +248,7 @@ export function AppShell({
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>
       ) : null}
       <RouteScrollRestoration />
-      <RouteEnterMotion enabled={taskRoute === null && !immersiveVirtualExperience && !immersiveReader} />
+      <RouteEnterMotion enabled={!immersiveVirtualExperience && !immersiveReader} />
       <CreatorContinuityTracker />
       <SiteExperienceFrame enabled={enhancedSite}>
         {/* main의 형제로 두어 콘텐츠 뒤(음수 z-index) 배경에만 그린다. */}
@@ -282,7 +282,6 @@ export function AppShell({
           </Suspense>
         )}
         <Suspense fallback={null}>{enhancedSite ? <SiteConnectionNotice /> : null}</Suspense>
-        {immersiveVirtualExperience || !pwaInstallPromptAllowed ? null : <PwaInstallNudge />}
         <main
           id="main-content"
           tabIndex={-1}
@@ -292,6 +291,7 @@ export function AppShell({
           }
           data-spectrum-domain={studioEditor || protectedCampus ? undefined : shellDomain(normalizedPath)}
         >
+          <div ref={registerShellNoticeSlot} className="site-notice-slot" />
           {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
@@ -300,19 +300,7 @@ export function AppShell({
               <AppRouter />
             </SpatialCampusFrame>
           </WorkspaceAccountContext.Provider>
-          {publicCreativeRoute && !immersiveVirtualExperience && supportsPublicSiteOnwardJourney(pathname) ? (
-            <ErrorBoundary resetKey={pathname}>
-              <Suspense fallback={null}>
-                <PublicSiteNextSteps pathname={pathname} />
-              </Suspense>
-            </ErrorBoundary>
-          ) : null}
         </main>
-        {enhancedSite && !publicCreativeRoute ? (
-          <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={null}><SiteNextSteps /></Suspense>
-          </ErrorBoundary>
-        ) : null}
         {immersiveVirtualExperience ? null : footer}
         {showCommandPalette && !protectedCampus ? <CommandPaletteHost /> : null}
         {showGlobalOverlays && !protectedCampus ? <DeferredGlobalOverlays /> : null}

@@ -25,7 +25,7 @@ function openLearningMenu() {
 
 describe("공통 학습 탐색", () => {
   it("명시적으로 연 학습 메뉴 안의 공용 SectionNav 하나가 모든 목적지를 보존한다", () => {
-    render(<MemoryRouter initialEntries={["/learn"]}><LearnPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/learn?view=today"]}><LearnPage /></MemoryRouter>);
     openLearningMenu();
     const navigation = screen.getAllByRole("navigation", { name: "배우기 영역" });
     expect(navigation).toHaveLength(1);
@@ -62,7 +62,7 @@ describe("공통 학습 탐색", () => {
   });
 
   it("내비로 다른 학습 화면에 이동하면 선택 상태가 따라간다", async () => {
-    render(<MemoryRouter initialEntries={["/learn"]}><LearnPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/learn?view=today"]}><LearnPage /></MemoryRouter>);
     openLearningMenu();
     const navigation = screen.getByRole("navigation", { name: "배우기 영역" });
     fireEvent.click(within(navigation).getByRole("link", { name: /따라 그리기/u }));

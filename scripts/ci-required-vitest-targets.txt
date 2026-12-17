@@ -689,6 +689,7 @@ apps/web/src/domains/creator/character-platform/surface-ink
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/use-character-authoring-inputs.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.i18n.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.menu.test.tsx

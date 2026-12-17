@@ -65,6 +65,8 @@ describe("호스트 인스펙터 경로와 실제 작업면 소유자", () => {
   it("일반 데스크톱과 휴대전화에서는 기존 호스트와 시트 경로로 넘긴다", () => {
     const owner = editor(), panel = clarity();
     renderHook(() => useStudioCompactInspectorOpen(owner.ref, false, panel));
+    // 사용자가 한 번 누른 뒤의 요청(첫 입력 전 요청은 아래 '처음 열 때'에서 다룬다).
+    window.dispatchEvent(new Event("pointerdown"));
     expect(requestStudioInspectorPanelOpen(owner.root, owner.trigger)).toBe(false);
     const desktop = input(owner.root, null);
     openStudioInspectorRouteSurface(desktop);
@@ -102,12 +104,18 @@ describe("호스트 인스펙터 경로와 실제 작업면 소유자", () => {
     expect(handlers.setRightPanelOpen).not.toHaveBeenCalled();
   });
 
-  it("revealCompactClarity=false 여도 일반 데스크톱 편집기는 오른쪽 인스펙터를 연다", () => {
+  it("revealCompactClarity=false 여도 사람이 한 번 입력한 뒤의 일반 데스크톱 편집기는 오른쪽 인스펙터를 연다", () => {
     const owner = editor(), panel = clarity();
     renderHook(() => useStudioCompactInspectorOpen(owner.ref, false, panel));
     const handlers = { ...input(owner.root, null), revealCompactClarity: false };
+    // 첫 입력 전(편집기가 스스로 보낸 요청)에는 경로만 고르고 판을 펴지 않는다.
     openStudioInspectorRouteSurface(handlers);
     expect(handlers.selectRoute).toHaveBeenCalledWith(handlers.route);
+    expect(handlers.setRightPanelOpen).not.toHaveBeenCalled();
+    // 키 입력 한 번 뒤에는 연다.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "v" }));
+    openStudioInspectorRouteSurface(handlers);
+    expect(handlers.selectRoute).toHaveBeenCalledTimes(2);
     expect(handlers.setRightPanelOpen).toHaveBeenCalledWith(true);
     expect(panel.reveal).not.toHaveBeenCalled();
   });
@@ -128,5 +136,45 @@ describe("호스트 인스펙터 경로와 실제 작업면 소유자", () => {
     unmount();
     expect(requestStudioInspectorPanelOpen(owner.root, owner.trigger)).toBe(false);
     expect(requestStudioInspectorPanelOpen(null, owner.trigger)).toBe(false);
+  });
+});
+
+describe("편집기를 처음 열 때", () => {
+  it("사용자가 누르기 전 편집기가 스스로 보낸 열기 요청은 패널을 펴지 않고, 누른 뒤에는 연다", () => {
+    const owner = editor(), panel = clarity();
+    renderHook(() => useStudioCompactInspectorOpen(owner.ref, true, panel));
+    // 첫 도구 고르기: 초점이 문서 몸통이나 작업 영역(main)에 있을 때 온 요청
+    const main = document.createElement("main");
+    main.tabIndex = -1;
+    document.body.append(main);
+    expect(requestStudioInspectorPanelOpen(owner.root, document.body)).toBe(true);
+    expect(requestStudioInspectorPanelOpen(owner.root, main)).toBe(true);
+    expect(requestStudioInspectorPanelOpen(owner.root, null)).toBe(true);
+    expect(panel.reveal).not.toHaveBeenCalled();
+    // 단추에서 온 요청은 첫 누름 전이라도 연다(화면 읽기 프로그램의 click 등).
+    expect(requestStudioInspectorPanelOpen(owner.root, owner.trigger)).toBe(true);
+    expect(panel.reveal).toHaveBeenCalledWith("layers", owner.trigger);
+    vi.mocked(panel.reveal).mockClear();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(requestStudioInspectorPanelOpen(owner.root, document.body)).toBe(true);
+    expect(panel.reveal).toHaveBeenCalledWith("layers", document.body);
+  });
+});
+
+describe("편집기를 처음 열 때 — 일반 데스크톱", () => {
+  it("첫 입력 전 작업 영역에서 온 요청은 경로만 고르고 오른쪽 패널을 펴지 않는다", () => {
+    const owner = editor(), panel = clarity();
+    renderHook(() => useStudioCompactInspectorOpen(owner.ref, false, panel));
+    const main = document.createElement("main");
+    main.tabIndex = -1;
+    document.body.append(main);
+    main.focus();
+    const desktop = input(owner.root, null);
+    openStudioInspectorRouteSurface(desktop);
+    expect(desktop.selectRoute).toHaveBeenCalledWith(desktop.route);
+    expect(desktop.setRightPanelOpen).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("pointerdown"));
+    openStudioInspectorRouteSurface(desktop);
+    expect(desktop.setRightPanelOpen).toHaveBeenCalledWith(true);
   });
 });

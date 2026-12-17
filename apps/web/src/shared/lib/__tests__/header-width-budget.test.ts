@@ -49,19 +49,21 @@ describe("header width budget", () => {
     expect(primaryNavigation).not.toContain('data-navigation-entry="technology"');
   });
 
-  it("keeps the search trigger compact and expands it from sm widths", () => {
+  it("keeps the search trigger a 44px icon at every width (⌘K only in the tooltip)", () => {
     const header = read("apps/web/src/shared/components/site-header.tsx");
     const css = read("apps/web/src/shared/components/public-site-shell.css");
 
     expect(header).toContain("site-header__search");
-    expect(header).toContain("sm:justify-between sm:px-3");
+    expect(header).not.toContain("sm:justify-between sm:px-3");
     const searchRule = css.match(/\.site-header__search\s*\{([^}]*)\}/u)?.[1] ?? "";
     expect(searchRule).toContain("width: 44px");
     expect(searchRule).toContain("padding-inline: 0");
     expect(css).toMatch(/@media\s*\(width < 640px\)\s*\{[^}]*\.site-header__notifications[^}]*\}[\s\S]*?min-width: 48px; min-height: 48px/u);
-    expect(header).toContain("site-header__search-label truncate text-sm");
-    // ⌘K 배지는 기본 숨김 상태를 유지하고 sm 이상에서 버튼 확장과 함께 노출된다.
-    expect(header).toContain("site-header__search-shortcut");
+    expect(header).not.toContain("site-header__search-label");
+    // ⌘K 배지는 화면에 그리지 않고 이름 풍선(data-tooltip)과 화면 읽기 이름에만 둔다.
+    expect(header).not.toContain("site-header__search-shortcut");
+    expect(header).toMatch(/data-tooltip=\{`\$\{bi\("검색", t\("nav\.search"\)\)\} · ⌘K`\}/u);
+    expect(css).not.toMatch(/\.site-header__search\s*\{[^}]*clamp\(/u);
   });
 
   it("keeps EN nav labels within the measured width budget", () => {

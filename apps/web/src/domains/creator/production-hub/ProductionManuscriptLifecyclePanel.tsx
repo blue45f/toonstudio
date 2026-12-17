@@ -20,6 +20,7 @@ import {
   type ProductionManuscriptProcess,
 } from "./production-manuscript-model";
 import { listProductionManuscriptSnapshots } from "./production-manuscript-snapshots";
+import { formatProductionShortDateTime } from "./production-format";
 
 type Destination = "versions" | "feedback" | "delivery";
 
@@ -54,17 +55,6 @@ function phaseTone(phase: ProductionManuscriptLifecyclePhase): string {
   return "border-line bg-raised text-fg-2";
 }
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
 function RevisionIdentity({
   label,
   revision,
@@ -88,7 +78,7 @@ function RevisionIdentity({
         {productionManuscriptRevisionLabel(revision.kind)}
       </p>
       <p className="mt-1 truncate font-mono text-xs text-fg-3">{revision.id}</p>
-      <p className="mt-1 text-xs text-fg-2">{formatDate(revision.createdAt)}</p>
+      <p className="mt-1 text-xs text-fg-2">{formatProductionShortDateTime(revision.createdAt)}</p>
     </> : <p className="mt-2 text-sm font-bold text-fg-3">{fallback}</p>}
   </div>;
 }

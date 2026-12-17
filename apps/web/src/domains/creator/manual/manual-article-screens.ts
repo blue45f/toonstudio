@@ -29,8 +29,8 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
     focus: ["topbar", "pages", "tools", "panel", "canvas"],
     steps: {
       "plan-storyboard": ["topbar", null, "pages", "pages"],
-      "draw-color": ["tools", "panel", "canvas"],
-      "finish-publish": ["panel", "tools", null, "topbar"],
+      "draw-color": ["panel", "tools", "panel", "canvas"],
+      "finish-publish": ["panel", "topbar", null],
     },
   },
   "getting-started": {

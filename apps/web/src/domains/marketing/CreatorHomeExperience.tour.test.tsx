@@ -52,10 +52,16 @@ describe("/about/studio 소개 서사", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 컷부터 연재까지.");
     // 탭으로 나누지 않고 한 번에 읽히는 서사다.
     expect(screen.queryByRole("tablist")).toBeNull();
-    const hero = document.querySelector(".cf-hero");
-    expect(hrefs(hero ?? document)).toEqual(["/create", "/studio"]);
-    // 히어로는 평평한 면 하나다. 생성형 배경 그림·캡션·영상이 없다.
-    expect(hero?.querySelectorAll("img, video, figcaption")).toHaveLength(0);
+    // 첫 화면은 한 컷이 일곱 단계로 완성되는 그림 하나와 채운 단추 하나(지금 단계의 도구), ⋯ 하나다.
+    const hero = document.querySelector("[data-stage-cut]");
+    if (!hero) throw new Error("단계 그림이 필요합니다.");
+    expect(hero.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
+    expect(hrefs(hero)).toHaveLength(1);
+    expect(hero.querySelectorAll("video, figcaption, p")).toHaveLength(0);
+    // 나머지 서사는 접힌 '연습·도움' 안에 순서대로 있다.
+    const more = document.querySelector("details.stage-cut-more");
+    expect(more?.querySelector("summary")?.textContent).toBe("연습·도움");
+    expect(more?.querySelector("#creator-start")).not.toBeNull();
   });
 
   it("서사 섹션이 순서대로 모두 있다: 시작 → 흐름 → 브리지 → 둘러보기 → 지원 → 마감", async () => {
@@ -183,7 +189,7 @@ describe("/about/studio 소개 서사", () => {
 });
 
 describe("/ 공개 홈", () => {
-  it("히어로 아래 네 밴드를 보여 주고 마지막 밴드에서 서비스 소개로 이어진다", async () => {
+  it("첫 컷 아래로 장면 컷·해보기·노을이 이어지고 노을의 ⋯에서 서비스 소개로 이어진다", async () => {
     await renderAt("/");
     const root = document.querySelector('[data-home-view="dashboard"]');
     expect(root?.classList.contains("creator-experience")).toBe(true);
@@ -191,9 +197,14 @@ describe("/ 공개 홈", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(root?.querySelectorAll("details")).toHaveLength(0);
     expect([...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band")))
-      .toEqual(["hero", "start", "try", "proof", "finale"]);
-    const next = document.querySelector('[data-home-band="finale"] a[data-service-flow-next="home"]');
-    expect(next?.getAttribute("href")).toBe("/about");
+      .toEqual(["hero", "start", "try", "finale"]);
+    const more = document.querySelector<HTMLButtonElement>('[data-home-band="finale"] .more-menu__trigger');
+    if (!more) throw new Error("노을 컷의 ⋯ 단추가 필요합니다.");
+    // 넓은 화면은 목록(포인터 누름), 폰은 시트(클릭)로 열린다. 어느 쪽이든 서비스 소개가 첫 줄이다.
+    fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(more);
+    const next = await screen.findByRole("menuitem", { name: "서비스 소개" }).catch(() => screen.getByRole("link", { name: "서비스 소개" }));
+    expect((next.closest("a") ?? next).getAttribute("href")).toBe("/about");
     // 홈 체험 접기·광장 스포트라이트는 더 이상 홈에 붙지 않는다.
     expect(document.querySelector(".home-playground")).toBeNull();
     for (const sectionId of ["creator-flow", "creator-principles", "creator-support", "creator-bridge"]) {

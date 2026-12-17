@@ -1,8 +1,7 @@
-import { Settings, Star, Sliders, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, Languages, MonitorSmartphone, Database, LayoutGrid, Link2, FileSpreadsheet } from "lucide-react";
+import { Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 
@@ -11,9 +10,13 @@ import "./account-i18n";
 import "./settings-workspace.css";
 import { AccountMergeSettings } from "./AccountMergeSettings";
 import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
-import { SettingsOverview } from "./SettingsOverview";
 import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
-import { Choice, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedToast, SettingsSearchAndRelatedPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
+import { Choice, RELATED_SETTINGS, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedStatus, SettingsSearchPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
+import type { SettingsTab } from "./SettingsPageSubSections";
+import { SettingsLookPanel } from "./SettingsLookPanel";
+import { SettingsTileTabs } from "./SettingsTileTabs";
+import type { SettingsTileTab } from "./SettingsTileTabs";
+import "./account-scene.css";
 import { initialSettingsAdvancedOpen, saveSettingsAdvancedOpen, settingsAdvancedGroup, settingsDeepLinkGroup, toggleSettingsAdvancedGroup } from "./settings-surface-tiers";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 import { ExperimentalFeatureSettingsSection } from "./ExperimentalFeatureSettingsSection";
@@ -25,11 +28,11 @@ import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
-import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
 import { Container } from "@/shared/components/section";
-import { SectionNav, type SectionNavItem } from "@/shared/components/section-nav";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Switch } from "@/shared/components/ui/switch";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { VoiceGuideSettingsSection } from "@/shared/voice";
@@ -46,7 +49,6 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 export function SettingsPage() {
   const location = useLocation();
-  const overview = new URLSearchParams(location.search).get("view") === "overview" && !location.hash;
   const hydrated = useHydrated();
   const experience = useSiteExperienceMode();
   const lang = useI18n((s) => s.lang);
@@ -74,6 +76,7 @@ export function SettingsPage() {
   const t = useT();
   const { regionPreferences, regionStatus, regionMessage, retryRegionSync, changeRegionPreference } = useRegionSettingsSync({ lang, setLang, userId });
   const [saveNotice, setSaveNotice] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
   const saveNoticeTimer = useRef<number | undefined>(undefined);
   const scaleOptions: { id: RatingScale; label: string }[] = [
     { id: "star", label: t("settings.rating.star") },
@@ -81,7 +84,7 @@ export function SettingsPage() {
     { id: "hundred", label: t("settings.rating.hundred") },
   ];
 
-  // 로컬 설정 저장 피드백 — 토스트로 "저장됨"을 알린다.
+  // 로컬 설정 저장 피드백 — 바뀐 그림이 곧 확인이고, 스크린리더에만 "저장됨"을 알린다.
   const flashSaved = useCallback(() => {
     setSaveNotice(true);
     window.clearTimeout(saveNoticeTimer.current);
@@ -98,14 +101,13 @@ export function SettingsPage() {
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true });
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
   const [showAll, setShowAll] = useState(false);
-  const [audioOpen, setAudioOpen] = useState(() => location.hash === "#settings-voice" || location.hash === "#settings-sound");
   const [engineOpen, setEngineOpen] = useState(() => location.hash === "#settings-wasm64");
+  const [themesOpen, setThemesOpen] = useState(false);
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
 
   const prepareAnchor = useCallback((anchor: string) => {
     if (!SETTINGS_HASH_TABS[anchor]) return;
     setShowAll(false);
-    if (anchor === "#settings-voice" || anchor === "#settings-sound") setAudioOpen(true);
     if (anchor === "#settings-wasm64") setEngineOpen(true);
     setFocusAnchor(anchor);
   }, []);
@@ -129,16 +131,6 @@ export function SettingsPage() {
     linkCopiedTimer.current = window.setTimeout(() => setCopyState("idle"), 3000);
   }, [location.hash, location.pathname, location.search]);
 
-  const previousOverview = useRef(overview);
-  useEffect(() => {
-    if (previousOverview.current === overview) return;
-    previousOverview.current = overview;
-    if (location.hash) return;
-    const heading = document.getElementById("settings-page-title");
-    heading?.setAttribute("tabindex", "-1");
-    heading?.focus({ preventScroll: true });
-  }, [overview, location.hash]);
-
   // 고급 설정 펼침 상태 — 일상 설정만 기본 노출하고, 펼침 선택은 이 기기에 기억한다.
   // 고급 섹션 앵커로 직접 들어온 경우(딥링크)에는 해당 그룹이 열린 채로 시작한다.
   const [advancedOpen, setAdvancedOpen] = useState<readonly string[]>(() => {
@@ -158,14 +150,14 @@ export function SettingsPage() {
   }, [location.hash, prepareAnchor]);
 
   useEffect(() => {
-    if (!focusAnchor || overview || SETTINGS_HASH_TABS[focusAnchor] !== activeTab) return;
+    if (!focusAnchor || SETTINGS_HASH_TABS[focusAnchor] !== activeTab) return;
     const target = document.getElementById(focusAnchor.slice(1));
     if (!target || target.closest("[hidden]")) return;
     // 대상 영역만 선택한다. 초기화·탈퇴·계정 연결 등 내부 동작은 사용자가 직접 시작해야 한다.
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     setFocusAnchor(null);
-  }, [activeTab, advancedOpen, audioOpen, engineOpen, focusAnchor, overview]);
+  }, [activeTab, advancedOpen, engineOpen, focusAnchor]);
 
   const displayAdvancedMeta = settingsAdvancedGroup("display-advanced");
   const dataAdvancedMeta = settingsAdvancedGroup("data-advanced");
@@ -187,23 +179,19 @@ export function SettingsPage() {
     },
     [],
   );
-  const tabs = useMemo<readonly SectionNavItem[]>(
+  const tabs = useMemo<readonly SettingsTileTab<SettingsTab>[]>(
     () => [
-      { id: "display", icon: MonitorSmartphone, label: bi("화면·음성", "Display & voice") },
-      { id: "region", icon: Languages, label: bi("지역·필터", "Region & filters") },
-      { id: "age", icon: ShieldCheck, label: t("settings.section.age") },
-      { id: "data", icon: Database, label: t("settings.section.data") },
-      { id: "account", icon: UserCog, label: t("settings.section.account") },
+      { id: "display", scene: "tone", label: bi("화면", "Display") },
+      { id: "sound", scene: "speed", label: bi("소리", "Sound") },
+      { id: "region", scene: "map", label: bi("언어", "Language") },
+      { id: "data", scene: "drawer", label: bi("데이터", "Data") },
+      { id: "account", scene: "crew", label: bi("계정", "Account") },
     ],
-    [t],
+    [],
   );
-  // 공용 SectionNav(표준 S-2)는 문자열 id로 알려 주므로 알려진 탭 id만 상태로 되돌린다.
-  const selectNavTab = useCallback((id: string) => {
-    const next = SETTINGS_TABS.find((tab) => tab === id);
-    if (next) {
-      setShowAll(false);
-      selectTab(next);
-    }
+  const selectNavTab = useCallback((id: SettingsTab) => {
+    setShowAll(false);
+    selectTab(id);
   }, [selectTab]);
 
   // 내 서재(별점·읽음·구독·컬렉션)는 이 브라우저에만 저장되므로 JSON 백업으로 내보내기/가져오기 지원.
@@ -280,84 +268,41 @@ export function SettingsPage() {
     flashSaved();
   };
 
+  const more: MoreItem[] = [
+    { label: bi("설정 찾기", "Find a setting"), icon: Search, onSelect: () => setFinderOpen(true) },
+    { label: showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all"), icon: LayoutGrid, active: showAll, onSelect: () => setShowAll((prev) => !prev) },
+    { label: linkCopied ? bi("복사됨", "Copied") : bi("주소 복사", "Copy link"), icon: linkCopied ? Check : Link2, onSelect: () => { void copyCurrentSectionLink(); } },
+    { label: bi("프로필", "Profile"), to: "/me?tab=profile" },
+    ...RELATED_SETTINGS.map((item) => ({ label: bi(...item.label), icon: item.icon, to: item.href })),
+  ];
+
   return (
-    <Container size="default" className="settings-workspace py-5 sm:py-8">
-      <div className="settings-workspace-heading">
-      <SitePageHeader
-        surface="plain"
-        className="settings-title"
-        icon={Settings}
+    <Container size="default" className="settings-workspace py-3 sm:py-6">
+      <SceneHead
+        scene="adjust"
+        size="strip"
         title={t("settings.title")}
         titleId="settings-page-title"
-        description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
+        more={more}
+        moreLabel={bi("더보기", "More")}
+        className="settings-scene"
       />
-
-      <SettingsSearchAndRelatedPanel
-        advancedOpen={advancedOpen}
-        toggleAdvancedGroup={toggleAdvancedGroup}
-        openAnchor={handleOpenAnchor}
-      />
-      </div>
-      {overview ? <SettingsOverview items={tabs} /> : null}
-      <div hidden={overview}>
-      <div className="settings-page-actions mb-4 flex flex-wrap items-center gap-2">
-        <Link
-          to={`${location.pathname}?${(() => { const next = new URLSearchParams(location.search); next.set("view", "overview"); return next.toString(); })()}`}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
-        >
-          {bi("설정 목록으로", "All settings")}
-        </Link>
-        <button
-          type="button"
-          data-testid="settings-view-all-toggle"
-          aria-pressed={showAll}
-          onClick={() => setShowAll((prev) => !prev)}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 text-sm font-semibold transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none ${
-            showAll
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card/70 text-fg-2 hover:border-line-strong hover:text-fg"
-          }`}
-        >
-          <LayoutGrid size={15} strokeWidth={1.6} aria-hidden="true" />
-          {showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all")}
-        </button>
-        <button
-          type="button"
-          data-testid="settings-copy-section-link"
-          onClick={copyCurrentSectionLink}
-          aria-live="polite"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/70 px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
-        >
-          {linkCopied ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-          {linkCopied ? bi("탭 주소 복사됨", "Tab link copied") : bi("현재 탭 주소 복사", "Copy tab link")}
-        </button>
-        {copyState === "failed" && (
-          <p role="status" className="settings-copy-error">
-            {bi("주소를 복사할 수 없어요. 브라우저 주소창에서 복사해 주세요.", "Copy failed. Copy the link from your address bar.")}
-          </p>
-        )}
-      </div>
-      {/* 직접 주소·검색·앵커가 선택한 설정 영역만 연다. 전체 보기를 켜면 다섯 영역을 한 화면에 모아 본다. */}
-      <div className="settings-page-body md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6"
-        onKeyDownCapture={(event) => {
-          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-            !["ArrowDown", "ArrowUp"].includes(event.key) || !(event.target instanceof HTMLButtonElement)) return;
-          const buttonId = event.target.id;
-          const index = SETTINGS_TABS.findIndex((id) => `settings-tab-${id}` === buttonId);
-          if (index < 0) return;
-          event.preventDefault();
-          event.stopPropagation();
-          const offset = event.key === "ArrowDown" ? 1 : -1;
-          const next = SETTINGS_TABS[(index + offset + SETTINGS_TABS.length) % SETTINGS_TABS.length];
-          if (!next) return;
-          selectNavTab(next);
-          document.getElementById(`settings-tab-${next}`)?.focus();
-        }}
-      >
-      <SectionNav
-        mode="tabs"
-        className="mb-6 md:sticky md:top-[5.5rem] md:mb-0 md:flex md:flex-col md:gap-1 md:overflow-visible md:rounded-xl md:border md:border-line md:bg-panel md:p-2.5 lg:mb-0 [&_button]:md:min-h-11 [&_button]:md:w-full [&_button]:md:flex-row [&_button]:md:justify-start [&_button]:md:rounded-lg [&_button]:md:px-2.5 [&_button]:md:py-1.5 [&_button]:md:text-left"
-        items={tabs}
+      {copyState === "failed" ? (
+        <p role="status" className="settings-copy-error">
+          {bi("복사하지 못했어요. 주소창에서 복사해 주세요.", "Copy failed. Copy it from the address bar.")}
+        </p>
+      ) : null}
+      {finderOpen ? (
+        <SettingsSearchPanel
+          focusOnOpen
+          advancedOpen={advancedOpen}
+          toggleAdvancedGroup={toggleAdvancedGroup}
+          openAnchor={handleOpenAnchor}
+        />
+      ) : null}
+      <div className="settings-page-body">
+      <SettingsTileTabs
+        tabs={tabs}
         value={activeTab}
         onChange={selectNavTab}
         label={bi("설정 영역", "Settings areas")}
@@ -366,58 +311,34 @@ export function SettingsPage() {
       <div className="settings-panels min-w-0">
 
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
-      <RevealOnScroll variant="fade">
       <div id="settings-display" className="scroll-mt-28">
-        <section className="relative mb-5 overflow-hidden rounded-2xl bg-raised/55 p-5" aria-labelledby="appearance-heading">
-          <h2 id="appearance-heading" className="mb-4 text-base font-semibold [word-break:keep-all]">
-            {lang.startsWith("ko") ? "디자인 테마" : "Design themes"}
-          </h2>
-          <AppearanceSettings />
-        </section>
-
-        {/* 표시 설정 */}
-        <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.display")}>
-          <div id="settings-effects" className="scroll-mt-28 border-b border-line/60">
-            <Row icon={Sliders}
-              title={lang.startsWith("ko") ? "화면 효과" : "Appearance"}
-              desc={lang.startsWith("ko") ? "화려한 색채와 차분한 화면 중에서 고르세요. 스튜디오 화면은 바뀌지 않아요." : "Choose a vivid or calm appearance. Studio remains unchanged."}>
-              <Choice options={[
-                { id: "vivid", label: lang.startsWith("ko") ? "화려하게" : "Vivid" },
-                { id: "calm", label: lang.startsWith("ko") ? "차분하게" : "Calm" },
-              ]} value={experience.mode} label={lang.startsWith("ko") ? "화면 효과" : "Appearance"} onChange={(next) => { experience.setMode(next); flashSaved(); }} />
-            </Row>
-          </div>
+        {showAll ? <h2 className="settings-panel-title">{bi("화면", "Display")}</h2> : null}
+        <div id="settings-effects" className="scroll-mt-28">
+          <SettingsLookPanel onSaved={flashSaved} />
+        </div>
+        <section className="mt-4 rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.display")}>
           <div id="settings-scale" className="scroll-mt-28">
-            <Row icon={Star} title={t("settings.rating.title")} desc={t("settings.rating.desc")}>
+            <Row icon={Star} title={t("settings.rating.title")}>
               <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
             </Row>
           </div>
         </section>
       </div>
-      </RevealOnScroll>
 
-      {/* 효과음·읽어주기와 메모리64 성능 진단은 필요할 때만 펼쳐 첫 화면 스크롤을 줄인다. */}
       <SettingsAdvancedGroup
-        id="display-audio"
-        title={bi("소리 · 읽어주기 설정", "Sound effects & narration")}
-        description={bi("클릭·드로잉 효과음 볼륨과 화면 읽어주기 나레이션을 조절해요.", "Adjust interaction sound effects and narration.")}
-        open={audioOpen}
-        onToggle={() => setAudioOpen((prev) => !prev)}
+        id="display-themes"
+        title={bi("테마 더보기", "More themes")}
+        open={themesOpen}
+        onToggle={() => setThemesOpen((prev) => !prev)}
       >
-        <div className="space-y-4 py-3">
-          <div id="settings-sound" className="scroll-mt-28">
-            <StudioInteractionSfxSettingsSection />
-          </div>
-          <div id="settings-voice" className="scroll-mt-28">
-            <VoiceGuideSettingsSection />
-          </div>
+        <div className="py-3">
+          <AppearanceSettings />
         </div>
       </SettingsAdvancedGroup>
 
       <SettingsAdvancedGroup
         id="display-engine"
         title={bi("성능 · 고속 캔버스 가속", "Performance & Canvas Acceleration")}
-        description={bi("브라우저 그래픽 가속과 대용량 작업 성능을 확인해요.", "Inspect browser graphics acceleration and large-canvas diagnostics.")}
         open={engineOpen}
         onToggle={() => setEngineOpen((prev) => !prev)}
       >
@@ -442,7 +363,6 @@ export function SettingsPage() {
         <SettingsAdvancedGroup
           id={displayAdvancedMeta.id}
           title={bi(...displayAdvancedMeta.title)}
-          description={bi(...displayAdvancedMeta.description)}
           open={advancedOpen.includes(displayAdvancedMeta.id)}
           onToggle={() => toggleAdvancedGroup(displayAdvancedMeta.id)}
         >
@@ -458,9 +378,21 @@ export function SettingsPage() {
 
       </SiteTabPanel>
 
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="sound" active={showAll || activeTab === "sound"} mounted={showAll || isMounted("sound")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
+        {showAll ? <h2 className="settings-panel-title">{bi("소리", "Sound")}</h2> : null}
+        <div className="space-y-4">
+          <div id="settings-sound" className="scroll-mt-28">
+            <StudioInteractionSfxSettingsSection />
+          </div>
+          <div id="settings-voice" className="scroll-mt-28">
+            <VoiceGuideSettingsSection />
+          </div>
+        </div>
+      </SiteTabPanel>
+
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="region" active={showAll || activeTab === "region"} mounted={showAll || isMounted("region")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
-      <RevealOnScroll variant="fade">
       <div id="settings-region" className="scroll-mt-28">
+        {showAll ? <h2 className="settings-panel-title">{bi("언어", "Language")}</h2> : null}
         {regionStatus === "loading" ? (
           <div className="rounded-2xl border border-line bg-panel/40 p-5" role="status">
             <span className="skeleton block h-5 w-36 rounded" aria-hidden />
@@ -495,17 +427,13 @@ export function SettingsPage() {
           </div>
         )}
       </div>
-      </RevealOnScroll>
 
-      {/* 필터 */}
-      <RevealOnScroll variant="fade">
-      <div id="settings-filters" className="mt-8 scroll-mt-28">
+      <div id="settings-filters" className="mt-6 scroll-mt-28">
         <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.filters")}</h2>
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.filters")}>
           <Row
             icon={SlidersHorizontal}
             title={t("settings.filters.remember")}
-            desc={t("settings.filters.remember.desc")}
           >
             <Switch
               checked={hydrated && remember}
@@ -517,7 +445,6 @@ export function SettingsPage() {
           <Row
             icon={Trash2}
             title={t("settings.filters.clear")}
-            desc={t("settings.filters.clear.desc")}
           >
             <button
               type="button"
@@ -530,45 +457,14 @@ export function SettingsPage() {
           </Row>
         </section>
       </div>
-      </RevealOnScroll>
-
-      </SiteTabPanel>
-
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="age" active={showAll || activeTab === "age"} mounted={showAll || isMounted("age")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
-      {/* 연령 확인 */}
-      <RevealOnScroll variant="fade">
-      <div id="settings-age" className="scroll-mt-28">
-        <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.age")}</h2>
-        <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.age")}>
-          <Row
-            icon={ShieldCheck}
-            title={t("settings.age.title")}
-            desc={bi(
-              "청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다.",
-              "Under Article 16 of the Youth Protection Act, covers and details of 19+ titles remain hidden until verified identity authentication is linked.",
-            )}
-          >
-            <button
-              type="button"
-              onClick={openAgeGate}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
-            >
-              {bi("19세 이상 차단 안내", "19+ restriction guide")}
-            </button>
-          </Row>
-        </section>
-      </div>
-      </RevealOnScroll>
 
       </SiteTabPanel>
 
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="data" active={showAll || activeTab === "data"} mounted={showAll || isMounted("data")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
-      {/* 내 데이터 */}
-      <RevealOnScroll variant="fade">
       <div id="settings-data" className="scroll-mt-28">
-        <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.data")}</h2>
+        {showAll ? <h2 className="settings-panel-title">{bi("데이터", "Data")}</h2> : null}
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.data")}>
-          <Row icon={Download} title={t("settings.data.export")} desc={t("settings.data.exportDesc")}>
+          <Row icon={Download} title={t("settings.data.export")}>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -592,7 +488,7 @@ export function SettingsPage() {
             userId={typeof userId === "string" && userId ? userId : null}
             locale={lang.toLowerCase().startsWith("ko") ? "ko" : "en"}
           />
-          <Row icon={Upload} title={t("settings.data.import")} desc={t("settings.data.importDesc")}>
+          <Row icon={Upload} title={t("settings.data.import")}>
             <LibraryBackupImport onRestore={hydrateFromServer} locale={lang.toLowerCase().startsWith("ko") ? "ko" : "en"} ownerId={userId} />
           </Row>
           </section>
@@ -600,7 +496,6 @@ export function SettingsPage() {
             <SettingsAdvancedGroup
               id={dataAdvancedMeta.id}
               title={bi(...dataAdvancedMeta.title)}
-              description={bi(...dataAdvancedMeta.description)}
               open={advancedOpen.includes(dataAdvancedMeta.id)}
               onToggle={() => toggleAdvancedGroup(dataAdvancedMeta.id)}
             >
@@ -608,9 +503,7 @@ export function SettingsPage() {
           <Row
             icon={Clock}
             title={t("settings.data.recent")}
-            desc={`${t("settings.data.recentDesc")}${
-              recentCount > 0 ? ` (${t("settings.data.now")} ${formatCount(recentCount, lang)})` : ""
-            }`}
+            desc={recentCount > 0 ? `${t("settings.data.now")} ${formatCount(recentCount, lang)}` : undefined}
           >
             {recentCleared ? (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good">
@@ -634,9 +527,7 @@ export function SettingsPage() {
           <Row
             icon={SearchX}
             title={t("settings.data.search")}
-            desc={`${t("settings.data.searchDesc")}${
-              recentSearchCount > 0 ? ` (${t("settings.data.now")} ${formatCount(recentSearchCount, lang)})` : ""
-            }`}
+            desc={recentSearchCount > 0 ? `${t("settings.data.now")} ${formatCount(recentSearchCount, lang)}` : undefined}
           >
             {searchesCleared ? (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good">
@@ -700,15 +591,12 @@ export function SettingsPage() {
             </SettingsAdvancedGroup>
           ) : null}
       </div>
-      </RevealOnScroll>
 
       </SiteTabPanel>
 
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="account" active={showAll || activeTab === "account"} mounted={showAll || isMounted("account")}>
-      {/* 계정 */}
-      <RevealOnScroll variant="fade">
       <div id="account-security" className="scroll-mt-28">
-        <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.account")}</h2>
+        {showAll ? <h2 className="settings-panel-title">{bi("계정", "Account")}</h2> : null}
         <section
           aria-label={t("settings.section.account")}
           className="rounded-2xl border border-line bg-panel/40 px-5"
@@ -716,7 +604,6 @@ export function SettingsPage() {
           <Row
             icon={UserCog}
             title={t("settings.account.title")}
-            desc={t("settings.account.desc")}
           >
             <Link
               to="/me"
@@ -725,12 +612,29 @@ export function SettingsPage() {
               {t("settings.account.toProfile")} <ChevronRight size={14} />
             </Link>
           </Row>
+          <div id="settings-age" className="scroll-mt-28">
+            <Row
+              icon={ShieldCheck}
+              title={t("settings.age.title")}
+              desc={bi(
+                "청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다.",
+                "Under Article 16 of the Youth Protection Act, covers and details of 19+ titles remain hidden until verified identity authentication is linked.",
+              )}
+            >
+              <button
+                type="button"
+                onClick={openAgeGate}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
+              >
+                {bi("19세 이상 차단 안내", "19+ restriction guide")}
+              </button>
+            </Row>
+          </div>
         </section>
         {accountAdvancedMeta ? (
           <SettingsAdvancedGroup
             id={accountAdvancedMeta.id}
             title={bi(...accountAdvancedMeta.title)}
-            description={bi(...accountAdvancedMeta.description)}
             open={advancedOpen.includes(accountAdvancedMeta.id)}
             onToggle={() => toggleAdvancedGroup(accountAdvancedMeta.id)}
           >
@@ -749,12 +653,10 @@ export function SettingsPage() {
           />
         </div>
       </div>
-      </RevealOnScroll>
       </SiteTabPanel>
       </div>
       </div>
-      </div>
-      <SavedToast visible={saveNotice} message={t("settings.filters.saved")} />
+      <SavedStatus visible={saveNotice} message={t("settings.filters.saved")} />
     </Container>
   );
 }

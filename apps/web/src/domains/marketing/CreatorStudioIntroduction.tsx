@@ -1,5 +1,6 @@
-import { FolderKanban } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Clapperboard, FolderKanban, Plus } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { ProductIntentStart } from "@/domains/creator-resources/public/product-intent-start";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
@@ -7,9 +8,10 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
 
-import { AboutJourneyPager, IntroPrimaryLink, IntroSecondaryLink } from "./public/intro-primitives";
+import { AboutJourneyPager } from "./public/intro-primitives";
+import { StageCutBuilder } from "./public/stage-cut-builder";
 import { StudioAnnotatedTour } from "./StudioAnnotatedTour";
-import { StudioIntroBridge, StudioIntroClosing, StudioIntroFlow, StudioIntroHeroStage } from "./StudioIntroNarrative";
+import { StudioIntroBridge, StudioIntroClosing, StudioIntroFlow } from "./StudioIntroNarrative";
 import { StudioSupportLinks } from "./StudioSupportLinks";
 
 import "./intent-start.css";
@@ -27,63 +29,71 @@ const StudioTourDownload = lazy(() =>
 );
 
 const SCOPE = "domains.marketing.CreatorHomeExperience";
+/** 이 주소로 들어오면 접힌 연습·도움을 펼친 채로 연다. */
+const MORE_ANCHORS = new Set(["#creator-start", "#creator-flow", "#creator-bridge", "#creator-tour", "#creator-support", "#creator-closing"]);
 
 export function CreatorStudioIntroduction() {
   const language = useI18n((state) => state.lang);
   const bi = useBilingualLocalizer(SCOPE);
   const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
+  const { hash } = useLocation();
+  const [openMore] = useState(() => MORE_ANCHORS.has(hash));
+
   return (
     <PageEntrance variant="rise"><>
-      <div className="cf-hero cf-shell">
-        <StudioIntroHeroStage
+      <div className="cf-shell stage-cut-shell">
+        <StageCutBuilder
           titleId="creator-hero-title"
           title={bi(PRODUCT_IDENTITY.ko.headline.join(" "), PRODUCT_IDENTITY.en.headline.join(" "))}
-          lede={bi(PRODUCT_IDENTITY.ko.description, PRODUCT_IDENTITY.en.description)}
-          actions={(
-            <>
-              <IntroPrimaryLink href="/create">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
-              <IntroSecondaryLink href="/studio" icon={FolderKanban}>{bi("내 작업 열기", "Open my work")}</IntroSecondaryLink>
-            </>
-          )}
+          more={[
+            { label: bi("새 작품", "New work"), to: "/create", icon: Plus },
+            { label: bi("내 작업", "My work"), to: "/studio", icon: FolderKanban },
+            { label: bi("제품 투어", "Product tour"), to: "/product-tour", icon: Clapperboard },
+          ]}
         />
       </div>
 
-      <div id="creator-start" className="cf-shell cf-home-wayfinding">
-        <ProductIntentStart headingId="creator-toolkit-title" />
-      </div>
+      {/* 시작 방법·제작 흐름·연습·도움·문서는 한 번 눌러 펼친다. 순서와 주소(#creator-*)는 그대로다. */}
+      <details className="stage-cut-more" open={openMore || undefined}>
+        <summary className="cf-shell stage-cut-more__summary">{bi("연습·도움", "Practice & help")}</summary>
 
-      <StudioIntroFlow />
-      <StudioIntroBridge />
+        <div id="creator-start" className="cf-shell cf-home-wayfinding">
+          <ProductIntentStart headingId="creator-toolkit-title" />
+        </div>
 
-      <section id="creator-tour" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-tour-title">
-        <h2 id="creator-tour-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
-          {bi("펜부터 내보내기까지, 하나씩 연습해요", "Practice with the editor, from pen to export")}
-        </h2>
-        <StudioAnnotatedTour />
-      </section>
+        <StudioIntroFlow />
+        <StudioIntroBridge />
 
-      <section id="creator-support" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-support-title">
-        <h2 id="creator-support-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
-          {bi("그리다 막힐 때", "When you need a hand")}
-        </h2>
-        <StudioSupportLinks />
-      </section>
+        <section id="creator-tour" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-tour-title">
+          <h2 id="creator-tour-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
+            {bi("펜부터 내보내기까지, 하나씩 연습해요", "Practice with the editor, from pen to export")}
+          </h2>
+          <StudioAnnotatedTour />
+        </section>
 
-      <div className="cf-shell">
-        <Suspense fallback={null}>
-          <StudioTourDownload
-            locale={docLocale}
-            heading={bi("작업실 둘러보기를 문서로 내려받기", "Download the studio tour")}
-            description={bi(
-              "다섯 가지 연습과 소재 마켓, 협업, 도움말 링크를 PDF·DOCX·Markdown으로 받아 보세요.",
-              "Save five exercises and links to assets, collaborators and help as PDF, DOCX or Markdown.",
-            )}
-          />
-        </Suspense>
-      </div>
+        <section id="creator-support" className="cf-shell mt-14 sm:mt-20" aria-labelledby="creator-support-title">
+          <h2 id="creator-support-title" tabIndex={-1} className="mb-3 text-base font-bold text-fg">
+            {bi("그리다 막힐 때", "When you need a hand")}
+          </h2>
+          <StudioSupportLinks />
+        </section>
 
-      <StudioIntroClosing />
+        <div className="cf-shell">
+          <Suspense fallback={null}>
+            <StudioTourDownload
+              locale={docLocale}
+              heading={bi("작업실 둘러보기를 문서로 내려받기", "Download the studio tour")}
+              description={bi(
+                "다섯 가지 연습과 소재 마켓, 협업, 도움말 링크를 PDF·DOCX·Markdown으로 받아 보세요.",
+                "Save five exercises and links to assets, collaborators and help as PDF, DOCX or Markdown.",
+              )}
+            />
+          </Suspense>
+        </div>
+
+        <StudioIntroClosing />
+      </details>
 
       <div className="cf-shell cf-tour-end">
         <AboutJourneyPager current="/about/studio" />

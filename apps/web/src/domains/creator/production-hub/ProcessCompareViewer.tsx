@@ -421,7 +421,7 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
               type="file"
               accept="image/*"
               multiple
-              hidden
+              className="sr-only"
               aria-label={bt("외부 이미지 파일 추가", "Add external image files")}
               onChange={(event) => {
                 addFiles([...(event.target.files ?? [])]);

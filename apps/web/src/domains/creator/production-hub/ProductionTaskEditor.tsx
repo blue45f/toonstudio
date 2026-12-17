@@ -27,13 +27,13 @@ import {
   BOARD_STATUS_LABELS,
   boardPriorityLabel,
   boardStatusLabel,
-  productionTaskEpisodeId,
 } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -131,7 +131,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
   ].filter(Boolean);
   const dueBadge = boardDueBadge(snapshot, now);
   const checklist = boardChecklistProgress(draft);
-  const episodeId = productionTaskEpisodeId(draft);
+  const episodeId = productionScopeEpisodeId(draft.scope);
   const manuscriptsPath = productionSurfacePath(aggregate.projectId, "manuscripts", episodeId ? `episode=${encodeURIComponent(episodeId)}` : undefined);
   const patch = (changes: Partial<ProductionTask>) => {
     setDraft((current) => ({ ...current, ...changes }));
@@ -329,7 +329,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
               {productionText("회차")}
               <select
                 className={FIELD}
-                value={productionTaskEpisodeId(draft) ?? ""}
+                value={productionScopeEpisodeId(draft.scope) ?? ""}
                 onChange={(event) =>
                   patch({
                     scope: event.target.value
@@ -471,8 +471,8 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                     .filter(
                       (entry) =>
                         entry.id !== draft.id &&
-                        (!productionTaskEpisodeId(draft) ||
-                          productionTaskEpisodeId(entry) === productionTaskEpisodeId(draft)),
+                        (!productionScopeEpisodeId(draft.scope) ||
+                          productionScopeEpisodeId(entry.scope) === productionScopeEpisodeId(draft.scope)),
                     )
                     .map((entry) => (
                       <label

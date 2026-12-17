@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,6 +58,9 @@ const collabRecord = {
   },
 };
 
+/** 협업 알림은 작품 목록을 받은 뒤 프로젝트 기록을 한 번 더 읽고 나서 모인다. 두 번의 왕복을 기다린다. */
+const COLLAB_WAIT_MS = 8000;
+
 function resetUser(userId: string | null) {
   useApp.setState({ userId, sessionToken: userId ? "session-token" : null });
 }
@@ -112,33 +115,54 @@ describe("ProductionLandingPage portfolio", () => {
     vi.clearAllMocks();
   });
 
-  it("첫 연재에서 빈 목록 도구 없이 저장 작품 연결과 새 작품 시작을 구별한다", async () => {
+  it("첫 연재에서는 예시 벽과 저장 작품 연결 단추 하나를 보이고 목록 도구는 숨긴다", async () => {
     api.listProductionProjects.mockResolvedValueOnce({ projects: [] });
     api.getProductionPersonalInbox.mockResolvedValueOnce({ items: [], counts: {} });
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
 
-    const first = await screen.findByRole("heading", { name: "어떤 작품의 연재를 준비할까요?" });
-    const card = first.closest<HTMLElement>("[data-actionable-empty-state]");
-    if (!card) throw new Error("첫 연재 안내가 없습니다.");
-    const action = screen.getByRole("button", { name: "내 작품 연결하기" });
-    expect(card.contains(action)).toBe(true);
+    const action = await screen.findByRole("button", { name: "내 작품 연결하기" });
     expect(action.getAttribute("aria-haspopup")).toBe("dialog");
-    expect(within(card).getByRole("link", { name: "새 작품 시작하기" }).getAttribute("href")).toBe("/create");
-    expect(within(card).getByRole("link", { name: "예시로 먼저 보기" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
-    expect(screen.queryByRole("button", { name: /목록과 할 일 받기|목록 주소 복사/u })).toBeNull();
+    const wall = screen.getByRole("region", { name: "이번 주 원고 벽" });
+    await waitFor(() => expect(wall.textContent).toContain("예시"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "새 작품 시작" }).getAttribute("href")).toBe("/create");
+    expect(screen.getByRole("menuitem", { name: "예시 작품" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
+    expect(screen.queryByRole("menuitem", { name: /목록과 할 일 받기|목록 주소 복사/u })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("맡은 일의 회차가 마감일 칸에 걸리고, 지난 마감은 삐져나오며, 공개일에는 깃발이 꽂힌다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-18T10:00:00+09:00"));
+    try {
+      render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+      const page = await screen.findByRole("link", { name: /위험한 연재작 18화, 선, 마감 지남/u });
+      expect(page.getAttribute("href")).toBe("/production/projects/project-risk/episodes/episode-18");
+      expect(page.getAttribute("data-late")).toBe("true");
+      expect(page.closest("[data-wall-day]")?.getAttribute("data-wall-day")).toBe("2026-09-17");
+      const flag = screen.getByRole("link", { name: "위험한 연재작 공개일" });
+      expect(flag.closest("[data-wall-day]")?.getAttribute("data-wall-day")).toBe("2026-09-19");
+      expect(screen.getByRole("region", { name: "이번 주 원고 벽" }).textContent).not.toContain("예시");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows risk-sorted project cards and a cross-project personal inbox", async () => {
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", { name: "내 작품과 일정" })).toBeTruthy();
+    // 현황은 맨 아래 한 줄의 "현황"을 펼치면 보인다.
     // The heading belongs to the loading shell; both API results settle before cards appear.
     expect(await screen.findByText("위험한 연재작")).toBeTruthy();
     expect(screen.getByText("내가 맡은 일")).toBeTruthy();
     // 개요의 "다음 행동"이 작업함 첫 항목을 한 번 더 승격해 보여 주므로 두 곳에 나타난다.
-    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(2);
+    // 현황은 펼치기 전에는 그리지 않는다.
+    expect(screen.queryByText("오늘의 제작 현황")).toBeNull();
+    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "현황" }));
     expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
+    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(2);
     const row = within(screen.getByRole("article", { name: "위험한 연재작" }));
     expect(row.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/production/projects/project-risk/overview", "/production/projects/project-risk/episodes",
@@ -153,7 +177,7 @@ describe("ProductionLandingPage portfolio", () => {
 
   it("계정을 바꾸면 이전 작품과 알림을 비우고 목록 확인 중에는 예시 검수 요청을 섞지 않는다", async () => {
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
-    expect(await screen.findByText("18화 12컷에서 나를 언급했어요")).toBeTruthy();
+    expect(await screen.findByText("18화 12컷에서 나를 언급했어요", undefined, { timeout: COLLAB_WAIT_MS })).toBeTruthy();
     api.listProductionProjects.mockImplementationOnce(() => new Promise(() => undefined));
     act(() => resetUser("different-member"));
     expect(screen.queryByText("위험한 연재작")).toBeNull();
@@ -164,7 +188,7 @@ describe("ProductionLandingPage portfolio", () => {
   it("협업 알림은 전체 제작 API 대신 얇은 대시보드 클라이언트로 프로젝트 기록을 읽어 인박스에 모은다", async () => {
     render(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
 
-    expect(await screen.findByText("18화 12컷에서 나를 언급했어요")).toBeTruthy();
+    expect(await screen.findByText("18화 12컷에서 나를 언급했어요", undefined, { timeout: COLLAB_WAIT_MS })).toBeTruthy();
     expect(api.getProductionProjectCollabRecord).toHaveBeenCalledWith("project-risk");
     expect(api.listStudioTeamComments).toHaveBeenCalledWith("work-risk", expect.objectContaining({ status: "all" }));
   });

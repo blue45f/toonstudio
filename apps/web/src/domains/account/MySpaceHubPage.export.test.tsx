@@ -21,6 +21,7 @@ const fixtures = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+  useBilingual: () => (ko: string) => ko,
   translateBilingualValueForActiveLocale: (_scope: string, ko: unknown) => ko,
   translateCurrentStaticSourceText: (_scope: string, _locale: string, value: string) => value,
   useBilingualI18nRevision: () => undefined,
@@ -35,7 +36,6 @@ vi.mock("@/shared/lib/creator-continuity", () => ({
   getCreatorContinuitySnapshot: () => fixtures.continuity,
   getCreatorContinuityServerSnapshot: () => fixtures.continuity,
   creatorDestinationLabel: () => "창작 스튜디오",
-  creatorRecentDestinationDescription: () => "최근 작업 이어가기",
 }));
 
 vi.mock("@/shared/lib/store", () => ({
@@ -51,10 +51,6 @@ vi.mock("@/shared/components/section", () => ({
   Container: ({ children }: PropsWithChildren) => <div>{children}</div>,
 }));
 
-vi.mock("@/shared/components/purpose-experience-stage", () => ({
-  FriendlyQuickGuide: ({ title }: { title: string }) => <div>{title}</div>,
-}));
-
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
 }));
@@ -66,11 +62,19 @@ function LocationProbe() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // 폰 폭: 더보기가 아래 시트로 열린다.
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width: 47.99rem"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () => {
@@ -91,7 +95,7 @@ describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () 
     expect(csv).toContain("destination,'@위험제목,/studio,creator | 설명");
   });
 
-  it("현재 필터 주소를 변조 없이 복사하고 활동·목록 CSV를 내려받는다", async () => {
+  it("더보기에서 현재 주소를 변조 없이 복사하고 기록 CSV를 내려받는다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -108,20 +112,21 @@ describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () 
       </MemoryRouter>,
     );
 
-    const copyBtn = screen.getByTestId("my-space-copy-view-link");
-    const csvBtn = screen.getByTestId("my-space-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(csvBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
     expect(screen.getByTestId("my-space-loc").textContent).toBe("/my-space?role=creator&q=%EC%86%8C%EC%9E%AC");
-    expect(writeText).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(copyBtn.textContent).toContain("복사됨"));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/my-space?role=creator&q=%EC%86%8C%EC%9E%AC`);
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "복사됨" })).toBeTruthy());
 
-    fireEvent.click(csvBtn);
+    fireEvent.click(screen.getByRole("button", { name: "기록 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
+    const csv = await blobArg.text();
+    expect(csv).toContain("filter,role,creator,소재");
+    expect(csv).toContain("activity,readsCount,1,");
+    expect(csv).toContain("destination,내 소재,/market/library,creator | 설치 보관 관심 소재");
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -136,9 +141,11 @@ describe("MySpaceHubPage 활동·목록 CSV 내보내기 및 주소 복사", () 
         <MySpaceHubPage />
       </MemoryRouter>,
     );
-    const copyBtn = screen.getByTestId("my-space-copy-view-link");
-    fireEvent.click(copyBtn);
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    expect(copyBtn.textContent).not.toContain("복사됨");
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.queryByRole("button", { name: "복사됨" })).toBeNull();
+    expect(screen.getByRole("button", { name: "주소 복사" })).toBeTruthy();
   });
 });

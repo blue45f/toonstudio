@@ -144,3 +144,21 @@
   .learn-stepped-lesson [hidden] { display: block !important; }
   .learn-step-navigation, .learn-step-actions, .learn-reference-trigger { display: none; }
 }
+
+/* 수업 머리 한 줄: 뒤로(숫자)·제목·⋯ */
+.learn-lesson-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.learn-lesson-bar .learn-focus-heading { flex: 1 1 12rem; min-inline-size: 0; margin: 0; word-break: keep-all; }
+.learn-lesson-bar .learn-back { display: inline-flex; align-items: center; gap: .375rem; min-block-size: 2.75rem; min-inline-size: 2.75rem; font-variant-numeric: tabular-nums; }
+.learn-lesson-bar__count { font-weight: 700; }
+.learn-lesson-bar__more { margin-inline-start: auto; }
+
+/* 목표 단계: 그림이 먼저(넓은 화면 왼쪽·폰 위), 글은 과제 한 줄 */
+.learn-goal-layout[data-hands-on="true"] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+.learn-goal-layout[data-hands-on="true"] .learn-goal-line { display: grid; gap: 1rem; }
+.learn-goal-layout[data-hands-on="true"] .learn-step-outcome { display: flex; flex-direction: column; gap: 1rem; border: 0; padding: 0; }
+.learn-goal-layout[data-hands-on="true"] .learn-step-outcome .learn-step-actions { margin: 0; }
+.learn-goal-layout[data-hands-on="true"] .learn-step-task { font-size: 1.125rem; line-height: 1.55; font-weight: 700; word-break: keep-all; }
+.learn-goal-layout[data-hands-on="true"] .learn-goal-diagram figcaption { color: var(--learn-fg); font-weight: 650; }
+@media (max-width: 47.99rem) {
+  .learn-goal-layout[data-hands-on="true"] { grid-template-columns: minmax(0, 1fr); }
+}

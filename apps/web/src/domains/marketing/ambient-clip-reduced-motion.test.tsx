@@ -46,30 +46,27 @@ describe("장식 배경 클립과 움직임 최소화", () => {
     expect(container.textContent).not.toContain("생성형 AI 배경 영상");
   });
 
-  it.each([false, true])("홈 시작 밴드: 움직임 최소화 %s에서도 정적 그림과 세 갈래 진입을 유지한다", (reduce) => {
+  it.each([false, true])("홈 장면 컷: 움직임 최소화 %s에서도 원화 장면과 세 갈래 진입을 유지한다", (reduce) => {
     stubMotionPreference(reduce);
     const { container } = render(<MemoryRouter><HomeStartBand motionAllowed={!reduce} /></MemoryRouter>);
-    const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
-    const cards = within(band.querySelector(".hb-start-grid") as HTMLElement).getAllByRole("listitem");
-    expect(cards).toHaveLength(3);
-    // 시작 카드는 정적 원고 그림만 쓴다. 영상 요소는 어떤 조건에서도 없다.
-    expect(container.querySelectorAll("video")).toHaveLength(0);
-    for (const card of cards) {
-      const images = card.querySelectorAll("img");
+    const band = screen.getByRole("region", { name: "장면" });
+    expect(band.getAttribute("data-home-motion")).toBe(reduce ? "off" : "on");
+    const cuts = within(band).getAllByRole("listitem");
+    expect(cuts).toHaveLength(3);
+    // 움직임을 줄이면 영상 요소를 만들지 않는다. 장면은 원화 한 장으로 선다.
+    if (reduce) expect(container.querySelectorAll("video")).toHaveLength(0);
+    for (const cut of cuts) {
+      const images = cut.querySelectorAll("img");
       expect(images).toHaveLength(1);
-      expect(images[0]?.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
+      expect(images[0]?.getAttribute("src")).toMatch(/^\/brand\//u);
       expect(images[0]?.getAttribute("alt")).toBe("");
       expect(images[0]?.getAttribute("loading")).toBe("lazy");
     }
     const links = within(band).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/production",
-      "/create",
+      "#home-try",
       "/create?intent=my-story",
-      // 시작 카드 아래 고정되는 샘플 회차 3단계 체험 동선.
       "/production/projects/sample-project/overview",
-      "/production/projects/sample-project/episodes/episode-12",
-      "/production/projects/sample-project/manuscripts",
     ]);
     for (const link of links) {
       expect(link.tabIndex).toBe(0);

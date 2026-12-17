@@ -26,7 +26,9 @@ describe("public shell integration", () => {
   });
 
   it("does not make footer links wait for a user scroll", () => {
-    const footer = app.split("function DeferredFooter(")[1].split("function DeferredBackToTop")[0];
+    const footer = app.split("function DeferredFooter(")[1].split("\nfunction ")[0];
+    // 떠 있는 '맨 위로' 단추는 없다: 아래 탭을 다시 누르면 맨 위로 올라간다.
+    expect(app).not.toContain("BackToTop");
     expect(footer).toContain("<SiteFooter />");
     expect(footer).toContain("if (!ready && !immediate) return null;");
     expect(app).toContain("<DeferredFooter immediate={publicExperience} />");
@@ -74,31 +76,31 @@ describe("public shell integration", () => {
     expect(shell).toContain("<Suspense fallback={null}><AccessibleTooltipLayer /></Suspense>");
   });
 
-  it("keeps the alternate onward chapter out of the initial application bundle", () => {
-    expect(shell).toContain("const SiteNextSteps = lazy(");
+  it("본문 끝에 '다음으로' 목록을 쌓지 않는다: 다른 길은 머리·레일·아래 탭이 맡는다", () => {
+    expect(shell).not.toContain("SiteNextSteps");
     expect(shell).not.toContain('from "@/shared/components/site-experience/site-experience-model"');
-    expect(shell).not.toContain('import { SiteNextSteps }');
-    expect(shell).toContain("enhancedSite && !publicCreativeRoute");
-    expect(shell).toMatch(/<ErrorBoundary resetKey=\{pathname\}>\s*<Suspense fallback=\{null\}><SiteNextSteps \/><\/Suspense>/u);
+    // 첫 방문 안내 띠는 본문 맨 위 자리(한 곳)로 밀려 들어온다.
+    expect(shell.match(/ref=\{registerShellNoticeSlot\}/gu)).toHaveLength(1);
   });
 
-  it("PWA 설치 안내는 셸과 호스트 이중 게이트로 발표·영상 화면에서 제외한다", () => {
+  it("PWA 설치 안내는 스스로 뜨지 않고 '앱 설치'로만 열며, 셸과 호스트 이중 게이트로 발표·영상 화면에서 제외한다", () => {
     expect(shell).toContain("const pwaInstallPromptAllowed = supportsPwaInstallPrompts(pathname);");
     expect(shell).toContain("pwaInstallPromptAllowed ? (");
-    expect(shell).toContain("immersiveVirtualExperience || !pwaInstallPromptAllowed ? null : <PwaInstallNudge />");
-    const nudgeHost = readFileSync(new URL("../shared/components/pwa-install-nudge-host.tsx", import.meta.url), "utf8");
+    // 떠 있는 설치 알약(자동)은 셸에 두지 않는다.
+    expect(shell).not.toContain("<PwaInstallNudge");
     const showcaseHost = readFileSync(new URL("../shared/pwa/PwaInstallShowcaseHost.tsx", import.meta.url), "utf8");
-    expect(nudgeHost).toContain("supportsPwaInstallPrompts(pathname)");
     expect(showcaseHost).toContain("supportsPwaInstallPrompts(pathname)");
+    expect(showcaseHost).toContain("window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen)");
+    expect(showcaseHost).not.toMatch(/setTimeout\([^)]*setOpen\(true\)/u);
+    const menuUtilities = readFileSync(new URL("../shared/components/SiteMenuUtilities.tsx", import.meta.url), "utf8");
+    expect(menuUtilities).toContain("openPwaInstallShowcase");
   });
 
-  it("loads onward artwork UI only on eligible public pages, behind its own failure boundary", () => {
-    expect(shell).toContain("const PublicSiteNextSteps = lazy(");
-    expect(shell).not.toContain('import { PublicSiteNextSteps }');
+  it("공개 쪽 끝에 그림 목록(다음으로)을 붙이지 않고, 몰입 화면은 머리·바닥·덮개를 정책 한곳에서 뺀다", () => {
+    expect(shell).not.toContain("PublicSiteNextSteps");
+    expect(shell).not.toContain("supportsPublicSiteOnwardJourney");
     expect(shell).not.toContain('public-site-wayfinder');
     expect(shell).not.toContain('<PublicSiteWayfinder');
-    expect(shell).toContain('publicCreativeRoute && !immersiveVirtualExperience');
-    expect(shell).toContain('publicCreativeRoute && !immersiveVirtualExperience && supportsPublicSiteOnwardJourney(pathname)');
     expect(shell).toContain('{immersiveVirtualExperience ? null : header}');
     expect(shell).toContain('{immersiveVirtualExperience ? null : footer}');
     expect(shell.match(/<SpatialCampusFrame binding=/gu)).toHaveLength(1);
@@ -117,7 +119,8 @@ describe("public shell integration", () => {
       .toEqual(["/home", "/hub", "/studio", "/studio/space", "/onboarding/character"]);
     expect(normalizedPolicy).toContain('normalizedPath === "/team" || normalizedPath.startsWith("/team/")');
     expect(normalizedPolicy).toContain('const immersiveVirtualExperience = immersiveVirtualHome || immersiveVirtualProject || immersiveReader || immersiveWatch || input.hasTaskRoute || input.protectedCampus;');
-    expect(shell).toMatch(/<ErrorBoundary resetKey=\{pathname\}>\s*<Suspense fallback=\{null\}>\s*<PublicSiteNextSteps pathname=\{pathname\}\s*\/>/u);
+    // 본문 화면은 셸의 라우터 한곳에서만 그린다(덧붙는 꼬리 목록 없음).
+    expect(shell.match(/<AppRouter \/>/gu)).toHaveLength(1);
   });
 });
 

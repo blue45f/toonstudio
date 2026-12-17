@@ -1,4 +1,5 @@
 import "./studio-division.css";
+import { handleTabListKeyDown } from "../production-roving-selection";
 
 import { Building2, ClipboardCheck, Inbox, ShieldAlert, Wallet } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
@@ -557,7 +558,11 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
                 key={tab.id}
                 type="button"
                 role="tab"
+                id={`divos-tab-${tab.id}`}
                 aria-selected={selected}
+                aria-controls="divos-tabpanel"
+                tabIndex={selected ? 0 : -1}
+                onKeyDown={handleTabListKeyDown}
                 className="divos-tab-btn"
                 onClick={() => setActiveTab(tab.id)}
               >
@@ -575,7 +580,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
         ) : null}
       </header>
 
-      <div role="tabpanel">
+      <div role="tabpanel" id="divos-tabpanel" aria-labelledby={`divos-tab-${activeTab}`}>
         {activeTab === "pd" ? (
           <PdControlTowerView
             partitionStrategy={partitionStrategy}

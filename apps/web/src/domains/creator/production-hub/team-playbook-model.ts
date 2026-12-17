@@ -32,6 +32,7 @@ import type {
   PinPatternCategoryId,
   PinPatternPlaybookCard,
 } from "./pin-pattern-report-model";
+import { isRecord } from "./production-model-primitives";
 
 export const PLAYBOOK_CARD_SOURCES = ["manual", "pin-pattern"] as const;
 
@@ -318,10 +319,6 @@ export interface StudioPlaybookEventTarget {
 
 function storageKey(projectId: string): string {
   return `toonstudio:playbook:v1:${encodeURIComponent(projectId)}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function plainClone<T>(value: T): T {

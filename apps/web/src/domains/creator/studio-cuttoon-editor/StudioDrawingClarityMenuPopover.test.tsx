@@ -153,20 +153,26 @@ describe("간단히 행1 — 메뉴·찾기·캔버스만 보기", () => {
     expect(within(full).getByRole("button", { name: "메뉴" }).getAttribute("data-studio-menu-narrow-only")).toBe("true");
   });
 
-  it.each([["MacIntel", "⌘K"], ["Win32", "Ctrl+K"]])("찾기 단추는 %s 단축키를 표시하고 대기 검색 호스트를 연다", (platform, shortcut) => {
+  it.each([["MacIntel", "⌘K"], ["Win32", "Ctrl+K"]])("간단히의 찾기는 ⋯ 서랍 맨 위 줄에서 %s 단축키를 보이고 대기 검색 호스트를 연다", (platform, shortcut) => {
     vi.spyOn(window.navigator, "platform", "get").mockReturnValue(platform);
     const requests: unknown[] = [];
     const stop = subscribeStudioCommandSearchRequests((request) => { requests.push(request); });
     try {
       const session = claritySession();
       renderBar(session);
+      const header = document.querySelector<HTMLElement>('[data-studio-drawing-clarity-header="true"]')!;
+      // 첫 화면에는 찾기 칸이 없다. ⋯ 단추가 서랍을 연다.
+      expect(header.querySelector("[data-studio-clarity-omnibox]")).toBeNull();
+      const menu = within(header).getByRole("button", { name: "메뉴" });
+      expect(menu.getAttribute("data-studio-menu-drawer")).toBe("true");
+      fireEvent.click(menu);
       const find = screen.getByRole("button", { name: `도구나 기능 찾기 ${shortcut}` });
-      expect(find.textContent).toContain("도구나 기능 찾기");
-      expect(find.querySelector("kbd")?.textContent).toBe(shortcut);
+      expect(find.textContent).toContain("찾기");
       expect(find.hasAttribute("title")).toBe(false);
       expect(find.getAttribute("data-tooltip-shortcut")).toBe(`${shortcut} · F1`);
       fireEvent.click(find);
       expect(requests).toEqual([{ scope: "all" }]);
+      expect(menu.getAttribute("aria-expanded")).toBe("false");
       expect(session.studioMobileEditingDockHandlers.openInspectorRoute).not.toHaveBeenCalled();
       expect(screen.queryByText("검색을 여는 중")).toBeNull();
     } finally {
@@ -174,15 +180,23 @@ describe("간단히 행1 — 메뉴·찾기·캔버스만 보기", () => {
     }
   });
 
-  it("행1 단추는 title 대신 툴팁 이름·설명을 쓰고, 동료가 없으면 `함께`에 숫자를 붙이지 않는다", () => {
+  it("첫 화면 단추는 title 없이 이름과 단축키만 풍선에 쓰고, `함께`는 ⋯ 서랍에서 숫자 없이 연다", () => {
     renderBar(claritySession());
-    for (const name of [/^레이어$/, /^함께 · 공유·초대$/, /^내보내기$/]) {
-      const button = screen.getByRole("button", { name });
+    const header = document.querySelector<HTMLElement>('[data-studio-drawing-clarity-header="true"]')!;
+    for (const name of [/^레이어$/, /^내보내기$/, /^메뉴$/]) {
+      const button = within(header).getByRole("button", { name });
       expect(button.hasAttribute("title"), String(name)).toBe(false);
       expect(button.getAttribute("data-tooltip"), String(name)).toBeTruthy();
-      expect(button.getAttribute("data-tooltip-description"), String(name)).toBeTruthy();
+      expect(button.hasAttribute("data-tooltip-description"), String(name)).toBe(false);
     }
-    expect(screen.getByRole("button", { name: /^함께/ }).getAttribute("data-studio-peer-count")).toBe("0");
+    // 찾기·함께·전문 도구 단추는 첫 화면에 없다.
+    expect(within(header).queryByRole("button", { name: /^함께/ })).toBeNull();
+    expect(header.querySelector("[data-studio-pro-disclosure-toggle]")).toBeNull();
+    fireEvent.click(within(header).getByRole("button", { name: "메뉴" }));
+    const row = screen.getByRole("group", { name: "자주 쓰는 작업" });
+    expect(within(row).getAllByRole("button").map((button) => button.getAttribute("data-studio-menu-quick"))).toEqual(["search", "share", "all-tools", "pro"]);
+    const share = within(row).getByRole("button", { name: "함께 · 공유·초대" });
+    expect(share.getAttribute("data-studio-peer-count")).toBe("0");
   });
 
   it("` 키는 글자 칸 밖 어디서든 `캔버스만 보기`를 켜고, 입력 중에는 글자로 남긴다", async () => {

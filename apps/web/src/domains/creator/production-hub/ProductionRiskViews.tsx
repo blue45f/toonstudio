@@ -9,6 +9,7 @@ import type {
 import { cn } from "@/shared/lib/utils";
 
 import type { ProductionRiskMatrixCell, ProductionRiskViewMode } from "./production-risk-url-state";
+import { handleTabListKeyDown } from "./production-roving-selection";
 
 export type { ProductionRiskViewMode } from "./production-risk-url-state";
 
@@ -64,6 +65,8 @@ export function ProductionRiskViewSwitcher({
           type="button"
           role="tab"
           aria-selected={value === mode}
+          tabIndex={value === mode ? 0 : -1}
+          onKeyDown={handleTabListKeyDown}
           onClick={() => onChange(mode)}
           className={cn(
             "min-h-9 shrink-0 rounded-lg px-3 text-xs font-bold transition-colors",

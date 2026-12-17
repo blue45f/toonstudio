@@ -1,0 +1,153 @@
+/* 홈 첫 컷: 화면을 꽉 채운 장면, 그 위에 걸친 내레이션 칸, 채운 단추 하나. */
+.home-cover {
+  --home-cover-header: var(--site-header-height, 60px);
+  --home-cover-tabbar: calc(4rem + env(safe-area-inset-bottom, 0px));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: calc(100svh - var(--home-cover-header) - var(--home-cover-tabbar));
+  min-block-size: 30rem;
+  background: var(--color-scrim);
+}
+
+.home-cover .home-cover__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* 만화의 내레이션 칸. 종이와 먹은 테마와 무관하게 원고 색을 쓴다. */
+.home-cover__narration {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  max-inline-size: calc(100% - 2rem);
+  padding: 0.5rem 0.875rem 0.625rem;
+  border: 2px solid var(--color-scrim);
+  background: var(--color-on-scrim);
+  box-shadow: 5px 5px 0 0 var(--color-scrim);
+  transform: rotate(-1.2deg);
+  transform-origin: 0 0;
+}
+
+.home-cover__title {
+  margin: 0;
+  color: var(--color-scrim);
+  font-size: clamp(1.625rem, 8vw, 2.375rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.home-cover__title[data-script="latin"] {
+  font-size: clamp(1.5rem, 7vw, 2.25rem);
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.home-cover__dock {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
+  display: grid;
+  gap: 0.625rem;
+}
+
+.home-cover__start { inline-size: 100%; min-block-size: 3.5rem; font-size: 1.125rem; }
+
+.home-cover__notice {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 1rem;
+  inset-block-end: 5.5rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border: 2px solid var(--color-bad);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.home-cover__notice a { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--color-accent); font-weight: 700; }
+
+/* 로그인한 사람의 이어서 작업 카드(HomeNowCard). */
+.home-reel__resume { min-inline-size: 0; }
+
+.home-reel__resume-link,
+.home-reel__release {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid var(--color-scrim);
+  border-radius: 0.375rem;
+  background: var(--color-on-scrim);
+  color: var(--color-scrim);
+  text-decoration: none;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.home-reel__release { margin-block-start: 0.375rem; min-block-size: 2.75rem; font-size: 0.875rem; }
+.home-reel__release > strong { max-inline-size: 8em; text-decoration: underline; text-underline-offset: 0.25em; }
+
+.home-reel__resume-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.25rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.home-reel__resume-copy { display: grid; gap: 0.125rem; min-inline-size: 0; }
+.home-reel__resume-copy > strong { font-size: 1rem; }
+.home-reel__resume-copy > span { overflow: hidden; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.home-reel__resume-link:focus-visible,
+.home-reel__release:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+
+@media (min-width: 48rem) {
+  .home-cover {
+    --home-cover-tabbar: 0px;
+    min-block-size: 34rem;
+  }
+
+  .home-cover__narration {
+    inset-block-start: auto;
+    inset-block-end: calc(9.5rem + 4svh);
+    inset-inline-start: clamp(1.5rem, 6vw, 6rem);
+    padding: 0.75rem 1.25rem 0.875rem;
+    box-shadow: 8px 8px 0 0 var(--color-scrim);
+  }
+
+  .home-cover__title { font-size: clamp(2.5rem, 4.6vw, 4.25rem); }
+  .home-cover__title[data-script="latin"] { max-inline-size: 12em; font-size: clamp(2.25rem, 4vw, 3.75rem); }
+
+  .home-cover__dock {
+    inset-inline: clamp(1.5rem, 6vw, 6rem) auto;
+    inset-block-end: calc(3rem + 4svh);
+    inline-size: min(24rem, 40vw);
+  }
+
+  .home-cover__notice { inset-inline: clamp(1.5rem, 6vw, 6rem) auto; inset-block-end: 1.25rem; max-inline-size: 30rem; }
+}
+
+@media (forced-colors: active) {
+  .home-cover__narration { border-color: CanvasText; background: Canvas; }
+  .home-cover__title { color: CanvasText; }
+}

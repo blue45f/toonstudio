@@ -209,18 +209,6 @@ export const PRODUCTION_CORE_SURFACES = PRODUCTION_SURFACES.filter((surface) => 
 export const PRODUCTION_MORE_SURFACES = PRODUCTION_SURFACES.filter((surface) => !surface.core);
 
 /** 더보기 화면을 작업 단계 그룹 순서로 묶은 목록. 그룹 안 순서는 표면 순서를 따른다. */
-export const PRODUCTION_MORE_GROUPS: readonly {
-  readonly group: ProductionMoreGroup;
-  readonly label: BilingualLabel;
-  readonly surfaces: readonly ProductionSurfaceDefinition[];
-}[] = Object.freeze(
-  PRODUCTION_MORE_GROUP_ORDER.map((group) => ({
-    group,
-    label: PRODUCTION_MORE_GROUP_LABELS[group],
-    surfaces: PRODUCTION_MORE_SURFACES.filter((surface) => surface.moreGroup === group),
-  })).filter((entry) => entry.surfaces.length > 0),
-);
-
 export function productionSurfaceDefinition(id: ProductionProjectSurface): ProductionSurfaceDefinition {
   return { id, ...SURFACE_CONTENT[id], moreGroup: MORE_GROUP_BY_SURFACE[id] ?? null };
 }
