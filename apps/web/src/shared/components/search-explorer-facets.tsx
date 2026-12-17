@@ -237,7 +237,7 @@ export function SearchFacetPanel({
             className={cn(
               "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors max-lg:min-h-11 pointer-coarse:min-h-11",
               freeOnly
-                ? "border-good/45 bg-[oklch(0.8_0.15_150/0.14)] text-good border border-good/35"
+                ? "border-good/45 bg-good/10 text-good border border-good/35"
                 : "border-line bg-card text-fg-2 hover:text-fg"
             )}
             aria-pressed={freeOnly}

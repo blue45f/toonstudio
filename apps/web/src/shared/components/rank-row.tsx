@@ -196,7 +196,7 @@ export const RankRow = memo(function RankRow({
             </span>
             <PlatformTags availability={title.availability} max={2} />
             {live && (
-              <span className="rounded-md border border-good/30 bg-[oklch(0.8_0.15_150/0.1)] px-1.5 py-0.5 text-xs font-medium text-good">
+              <span className="rounded-md border border-good/30 bg-good/10 px-1.5 py-0.5 text-xs font-medium text-good">
                 LIVE #{live.liveRank} · {live.livePlatform}
               </span>
             )}
