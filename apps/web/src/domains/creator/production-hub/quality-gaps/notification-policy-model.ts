@@ -350,11 +350,11 @@ export function summarizeDigest(pending: readonly NotificationEventInput[]): Dig
       : urgentCount > 0
         ? {
             ko: "새 알림 {totalCount}개, 그중 급한 알림 {urgentCount}개예요.",
-            en: "{totalCount} new notifications, {urgentCount} of them urgent.",
+            en: "{totalCount} new notification(s), {urgentCount} of them urgent.",
           }
         : {
             ko: "새 알림 {totalCount}개예요.",
-            en: "{totalCount} new notifications.",
+            en: "{totalCount} new notification(s).",
           };
   const headlineValues: Readonly<Record<string, string | number>> =
     pending.length === 0

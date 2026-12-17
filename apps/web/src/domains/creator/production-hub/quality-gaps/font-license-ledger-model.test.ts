@@ -75,6 +75,9 @@ describe("폰트 라이선스 원장 판정", () => {
     });
     expect(result.results[1].status).toBe("needs-confirmation");
     expect(result.results[1].unknownUses).toEqual(["commercial"]);
+    // 영어 값도 원시 id가 아니라 라벨 표기를 쓴다.
+    expect(result.results[1].detailValues.usesEn).toBe("commercial use");
+    expect(result.results[1].detailValues.usesKo).toBe("상업 사용");
     expect(result.canShip).toBe(false);
 
     // 알 수 없는 값도 허용으로 치지 않는다.

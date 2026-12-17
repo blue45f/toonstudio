@@ -16,7 +16,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  formatI18nTemplate,
+  getCurrentUiLocale,
+  useBilingual,
+} from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   parseQualityToolsStateWithReport,
@@ -79,10 +83,25 @@ function parseTimeInputValue(value: string): number | null {
   return hour * 60 + minute;
 }
 
+/** time 입력값용 HH:MM. 입력칸 표시는 브라우저가 로케일대로 바꾼다. */
 function formatMinuteOfDay(minuteOfDay: number): string {
   const hour = Math.floor(minuteOfDay / 60) % 24;
   const minute = minuteOfDay % 60;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** 로케일별 시각 포맷터. 렌더마다 새로 만들지 않게 한 번만 만들어 재사용한다. */
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** 토글 이름표용 시각. 화면 언어의 12/24시간 표기를 따른다. */
+function formatMinuteOfDayLabel(minuteOfDay: number, locale: string): string {
+  let formatter = timeFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+    timeFormatters.set(locale, formatter);
+  }
+  const hour = Math.floor(minuteOfDay / 60) % 24;
+  return formatter.format(new Date(2026, 0, 1, hour, minuteOfDay % 60));
 }
 
 function ToggleRow({
@@ -161,11 +180,12 @@ export function QualityToolsSettings({
   }, [externalReplacementSignal]);
 
   const shownQuietHours = quietHours ?? rememberedQuietHours ?? DEFAULT_QUIET_HOURS;
+  const locale = getCurrentUiLocale();
   const quietHoursLabel = formatI18nTemplate(
     bt("조용한 시간 {v0}–{v1}", "Quiet hours {v0}–{v1}"),
     {
-      v0: formatMinuteOfDay(shownQuietHours.startMinuteOfDay),
-      v1: formatMinuteOfDay(shownQuietHours.endMinuteOfDay),
+      v0: formatMinuteOfDayLabel(shownQuietHours.startMinuteOfDay, locale),
+      v1: formatMinuteOfDayLabel(shownQuietHours.endMinuteOfDay, locale),
     },
   );
 
@@ -491,7 +511,7 @@ export function QualityToolsSettings({
                   {formatI18nTemplate(
                     bt(
                       "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
-                      "This imports {v0} comments. {v1} items could not be read and will be discarded.",
+                      "This imports {v0} comment(s). {v1} item(s) could not be read and will be discarded.",
                     ),
                     {
                       v0: pending.next.commentTriageItems.length,
