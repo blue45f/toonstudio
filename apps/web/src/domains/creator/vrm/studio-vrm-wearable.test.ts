@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +28,10 @@ interface WearableAsset {
   sha256: string;
 }
 const root = join(process.cwd(), "apps/web/public/assets/3d");
+// The shipped GLBs were authored before the repository renamed the generator.
+// Keep their recorded path; a future regeneration must record its actual path.
+const originalGenerator = "scripts/generate-studio-wearable-v5.mts";
+const currentGenerator = "scripts/generate-studio-wearable.mts";
 const manifest = JSON.parse(readFileSync(join(root, "wearable-v5-manifest.json"), "utf8")) as {
   version: number;
   assets: WearableAsset[];
@@ -50,7 +56,13 @@ describe("original wearable pack v5", () => {
     expect(BLENDER_PROP_GLTF_URLS.blender_modern_smartphone).toBe(BLENDER_PROP_GLTF_URLS.smartphone);
   });
 
-  it.each(manifest.assets)("$id has reproducible provenance and a bounded, self-contained binary", (asset) => {
+  it("keeps the renamed source available for future regeneration", () => {
+    expect(readFileSync(join(process.cwd(), currentGenerator), "utf8")).toContain(
+      `pnpm exec tsx ${currentGenerator}`,
+    );
+  });
+
+  it.each(manifest.assets)("$id records its generator and has a bounded, self-contained binary", (asset) => {
     const bytes = bytesFor(asset);
     expect(bytes.subarray(0, 4).toString("ascii")).toBe("glTF");
     expect(bytes.length).toBe(asset.bytes);
@@ -58,7 +70,7 @@ describe("original wearable pack v5", () => {
     expect(bytes.length).toBeLessThan(2 * 1024 * 1024);
     expect(asset.license).toBe("CC0-1.0");
     expect(asset.source).toBe("original-parametric-authoring");
-    expect(asset.generator).toBe("scripts/generate-studio-wearable.mts");
+    expect([originalGenerator, currentGenerator]).toContain(asset.generator);
     expect(asset.units).toBe("metres");
     expect(asset.triangles).toBeGreaterThan(0);
     expect(asset.triangles).toBeLessThan(60_000);
@@ -67,8 +79,16 @@ describe("original wearable pack v5", () => {
     const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8")) as {
       buffers: { uri?: string }[];
       images?: { uri?: string }[];
+      nodes: { name?: string; extras?: { generator?: string; license?: string; units?: string } }[];
       materials: { name: string; pbrMetallicRoughness?: unknown }[];
     };
+    const authoredRoots = json.nodes.filter((node) => node.name === `atelier:${asset.id}:v5`);
+    expect(authoredRoots).toHaveLength(1);
+    expect(authoredRoots[0]?.extras).toMatchObject({
+      generator: asset.generator,
+      license: asset.license,
+      units: asset.units,
+    });
     expect([...json.buffers, ...(json.images ?? [])].every((resource) => resource.uri === undefined)).toBe(true);
     expect(json.materials.every((material) => material.pbrMetallicRoughness !== undefined)).toBe(true);
     expect(new Set(json.materials.map((material) => material.name)).size).toBe(json.materials.length);
