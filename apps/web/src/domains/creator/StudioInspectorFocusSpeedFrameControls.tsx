@@ -228,7 +228,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             </span>
           </label>
 
-          <Suspense fallback={null}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
             <StudioComicEffectV2Drawer
               selected={selected}
               panelGutter={panelGutter}
@@ -338,7 +338,7 @@ export function StudioInspectorFocusSpeedFrameControls({
             </span>
           </label>
 
-          <Suspense fallback={null}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
             <StudioComicEffectV2Drawer
               selected={selected}
               panelGutter={panelGutter}
@@ -680,7 +680,7 @@ export function StudioInspectorFocusSpeedFrameControls({
               </>
             )}
 
-            <Suspense fallback={null}>
+            <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">고급 효과 설정을 불러오는 중이에요.</p>}>
               <StudioComicEffectV2Drawer
                 selected={selected}
                 panelGutter={panelGutter}
