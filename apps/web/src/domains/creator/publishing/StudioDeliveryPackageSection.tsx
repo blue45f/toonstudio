@@ -4,6 +4,7 @@ import {
   DELIVERY_PRESETS,
   type DeliveryPresetId,
 } from "./platform-delivery-package";
+import { StudioSerialReleaseSection } from "./StudioSerialReleaseSection";
 
 /** 플랫폼별 출고 패키지 준비 상태. 미확인 규격은 확인 필요로 적는다. */
 export function StudioDeliveryPackageSection({
@@ -52,6 +53,7 @@ export function StudioDeliveryPackageSection({
           <li key={item.id}>{item.done ? "✓" : "○"} {item.labelKo}</li>
         ))}
       </ul>
+      <StudioSerialReleaseSection aiRecordAttached={plan.aiRecordAttached} />
     </section>
   );
 }
