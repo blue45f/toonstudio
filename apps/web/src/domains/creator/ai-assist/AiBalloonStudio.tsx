@@ -168,6 +168,22 @@ export function AiBalloonStudio() {
     [text, speaker, kind],
   );
 
+  const handleCanvasKeyDown = (e: React.KeyboardEvent<SVGSVGElement>): void => {
+    const step = e.shiftKey ? 24 : 8;
+    const delta = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    setSpeaker((current) => ({
+      x: Math.min(VIEW_W, Math.max(0, current.x + delta[0])),
+      y: Math.min(VIEW_H, Math.max(0, current.y + delta[1])),
+    }));
+  };
+
   const handleCanvasClick = (e: React.MouseEvent<SVGSVGElement>): void => {
     const rect = e.currentTarget.getBoundingClientRect();
     setSpeaker({
@@ -187,7 +203,10 @@ export function AiBalloonStudio() {
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             className="ai-studio__canvas ai-studio__balloon-canvas"
             onClick={handleCanvasClick}
-            aria-label={t("말풍선 미리보기: 클릭해서 화자 위치 지정", "Balloon preview — click to set speaker position")}
+            onKeyDown={handleCanvasKeyDown}
+            tabIndex={0}
+            role="img"
+            aria-label={t("말풍선 미리보기: 클릭하거나 방향키로 화자 위치 지정", "Balloon preview — click or use arrow keys to set speaker position")}
           >
             <rect x="0" y="0" width={VIEW_W} height={VIEW_H} fill="var(--color-panel)" />
             {/* 배경 캐릭터 실루엣 (화자 표시) */}
