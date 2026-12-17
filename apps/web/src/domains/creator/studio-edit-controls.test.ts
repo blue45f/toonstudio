@@ -30,7 +30,7 @@ describe("studio edit menu catalog", () => {
       { id: "select-all", label: "모두 선택", shortcut: "⌘A" },
       { id: "deselect", label: "선택 해제" },
       { id: "invert-selection", label: "선택 반전", shortcut: "⌘⇧I" },
-      { id: "clear-selection", label: "선택 제거", shortcut: "Delete" },
+      { id: "clear-selection", label: "선택 영역 내용 삭제", shortcut: "Delete" },
       { id: "duplicate", label: "복제", shortcut: "⌘D" },
       { id: "bring-front", label: "레이어 · 맨 위로", shortcut: "⌘⇧]" },
       { id: "bring-forward", label: "레이어 · 위로", shortcut: "⌘]" },

@@ -753,7 +753,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "edit.clear-selection",
-      labels: [ko("선택 제거", "선택 영역 안의 내용을 지워요."), en("Clear selection")],
+      labels: [ko("선택 영역 내용 삭제", "선택 영역 안의 내용을 지워요."), en("Delete selection contents")],
       aliases: [ps("Clear"), krita("Clear"), csp("삭제")],
       shortcut: "Delete",
       origins: [
@@ -2560,7 +2560,7 @@ export const COMMAND_CONFLICTS: readonly StudioCommandConflict[] = Object.freeze
     key: "Delete",
     commandIds: ["edit.clear-selection", "edit.delete-selection"],
     detail:
-      "`Delete` 키 경로만 말풍선 포인트 / 픽셀 영역 / 엘리먼트 3분기를 갖는다. 메뉴의 `선택 제거`(내용 지우기)와 팔레트·라디얼의 `선택 삭제`(요소 삭제)가 다른 결과를 낸다.",
+      "`Delete` 키 경로만 말풍선 포인트 / 픽셀 영역 / 엘리먼트 3분기를 갖는다. 메뉴의 `선택 영역 내용 삭제`(내용 지우기)와 팔레트·라디얼의 `선택 삭제`(요소 삭제)가 다른 결과를 낸다.",
     evidence: [
       "StudioPage.tsx:24030-24058 (키보드 3분기)",
       "studio-edit-controls.ts:64 (clear-selection, Delete)",

@@ -130,9 +130,9 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="선택 도구 일괄 편집">
       <button type="button" className={action} onClick={() => setSelected(draft.visibleIds.filter(matches))}>고정 목록 선택</button>
       <button type="button" className={action} onClick={() => setSelected(available.filter(matches))}>추가 목록 선택</button>
-      <button type="button" className={action} disabled={!selected.length} onClick={() => { change(pinStudioToolbarTools(draft, selected)); setSelected([]); }}>선택 추가</button>
+      <button type="button" className={action} disabled={!selected.length} onClick={() => { change(pinStudioToolbarTools(draft, selected)); setSelected([]); }}>선택한 도구 고정</button>
       <button type="button" className={action} disabled={!selected.some((tool) => draft.visibleIds.includes(tool)) || draft.visibleIds.every((tool) => selected.includes(tool))}
-        onClick={() => { change(unpinStudioToolbarTools(draft, selected)); setSelected([]); }}>선택 제거</button>
+        onClick={() => { change(unpinStudioToolbarTools(draft, selected)); setSelected([]); }}>선택한 도구 고정 해제</button>
       <button type="button" className={action} onClick={() => setSelected([])}>선택 해제</button>
     </div>
         </div>

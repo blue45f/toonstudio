@@ -93,7 +93,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     extras: [
       ours("edit/paste-file", "이미지 파일 붙여넣기…"),
       ours("edit/duplicate", "복제."),
-      ours("edit/clear-selection", "선택 제거 — 선택 영역이 아니라 그 내용을 지운다."),
+      ours("edit/clear-selection", "선택 영역 내용 삭제 — 선택 영역이 아니라 그 내용을 지운다."),
     ],
   },
   {
