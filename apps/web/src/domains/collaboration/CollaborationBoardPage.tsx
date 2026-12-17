@@ -286,7 +286,7 @@ export function CollaborationBoardPage() {
         <Link href="/team/recruiting" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
         {isPlazaView ? <Link href="/studio" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
         <Link href="/collaborate/gallery" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
-        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("창작 갤러리", "Creator gallery")}<ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("창작 쇼케이스", "Creator showcase")}<ArrowRight size={16} aria-hidden="true" /></Link>
       </nav>
       <p className="gig-privacy"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
     </header>

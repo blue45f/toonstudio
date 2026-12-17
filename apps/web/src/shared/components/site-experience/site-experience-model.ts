@@ -9,7 +9,7 @@ export const EXPERIENCE_DESTINATIONS = {
   research: { href: "/research", icon: "research", ko: ["자료 찾기", "출처가 있는 참고 자료를 찾아요."], en: ["Find references", "Find sourced reference material."] },
   learn: { href: "/learn", icon: "learn", ko: ["배우기", "도구와 그리는 방법을 익혀요."], en: ["Learn", "Learn the tools and techniques."] },
   market: { href: "/market", icon: "market", ko: ["소재 고르기", "소재와 사용 조건을 확인해요."], en: ["Browse materials", "Check assets and their usage terms."] },
-  showcase: { href: "/showcase", icon: "showcase", ko: ["창작 갤러리", "다른 창작자의 작품을 봐요."], en: ["Creator gallery", "See other creators' work."] },
+  showcase: { href: "/showcase", icon: "showcase", ko: ["창작 쇼케이스", "다른 창작자의 작품을 봐요."], en: ["Creator showcase", "See other creators' work."] },
   community: { href: "/community", icon: "community", ko: ["커뮤니티", "질문과 작업 이야기를 나눠요."], en: ["Community", "Ask questions and talk about your work."] },
   calendar: { href: "/calendar", icon: "calendar", ko: ["연재 캘린더", "요일별 연재 작품을 봐요."], en: ["Release calendar", "See series by weekday."] },
   library: { href: "/library", icon: "library", ko: ["내 서재", "저장한 작품을 이어 봐요."], en: ["My library", "Continue your saved stories."] },
