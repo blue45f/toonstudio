@@ -9,8 +9,14 @@ import { useStudioBg3dSixPassDocumentCapability } from "./runtime/bg3d-six-pass/
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { StudioLazyPanelStack } from "../StudioLazyPanelStack";
+import { StudioOnDemandModuleStatus } from "../StudioOnDemandModuleStatus";
+import type { StudioContinuityIssue } from "../project/continuity";
 import { createStudioCutBackplateStagePort, StudioCutBackplateStageContext } from "./studio-cut-backplate-stage-port";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+
+// 연속성 계산 모듈을 불러오기 전에는 창을 열지 않으므로 이 빈 목록이 패널에 닿지 않는다.
+// 패널 스택 prop 이 렌더마다 새 배열로 바뀌지 않도록 모듈 상수로 둔다.
+const NO_CONTINUITY_ISSUES: StudioContinuityIssue[] = [];
 
 export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
   const {
@@ -87,6 +93,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     publishAiUsage,
     publishCompliance,
     publishComplianceResult,
+    publishContinuityRuntime,
     publishPackageExportBusy,
     publishPackageExportProgress,
     publishPackageExportStatus,
@@ -277,8 +284,8 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
           studioTeamCommentsWorkId={studioTeamCommentsWorkId}
           studioTeamUnreadCommentIdSet={studioTeamUnreadCommentIdSet}
           composeWorkAssetPreviewPage={composeWorkAssetPreviewPage}
-          continuityIssues={continuityIssues}
-          continuityOpen={continuityOpen}
+          continuityIssues={continuityIssues ?? NO_CONTINUITY_ISSUES}
+          continuityOpen={continuityOpen && continuityIssues !== null}
           continuityScenes={continuityScenes}
           currentPageId={currentPageId}
           currentPublishPackageCreditsText={currentPublishPackageCreditsText}
@@ -419,6 +426,18 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
           writerRoomOpen={writerRoomOpen}
           stableHandlers={studioLazyPanelStackHandlers}
         />
+        {/* 연속성 점검·제작 인사이트·게시 패키지 계산 모듈을 처음 불러오는 동안 진행·실패·다시 시도를 보인다. */}
+        {(continuityOpen || productionInsightsOpen || publishPackageOpen) && !publishContinuityRuntime.module ? (
+          <StudioOnDemandModuleStatus
+            failed={publishContinuityRuntime.failed}
+            onRetry={publishContinuityRuntime.retry}
+            onCancel={() => {
+              setContinuityOpen(false);
+              setProductionInsightsOpen(false);
+              setPublishPackageOpen(false);
+            }}
+          />
+        ) : null}
         </StudioCutBackplateStageContext.Provider>
         </StudioLocalToolImportAuthorityContext.Provider>
   );

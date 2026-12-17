@@ -242,7 +242,8 @@ export function useEditorSurfaceRenderSlice({
     bg3dBatchRecoveryScope, validateRecoveryAccess, fxPanelOpen, setFxPanelOpen, fxPanelLoading,
     referencePanelOpen, setReferencePanelOpen, setTimelapseOpen, timelapseOpen, scrollPreviewOpen,
     setScrollPreviewOpen, scrollPreviewDocumentEpoch, readerPreviewOpen, setReaderPreviewOpen, continuityOpen,
-    setContinuityOpen, continuityScenes, continuityIssues, timelapseCapturing, frameAnimOpen, setFrameAnimOpen,
+    setContinuityOpen, continuityScenes, continuityIssues, publishContinuityRuntime, timelapseCapturing,
+    frameAnimOpen, setFrameAnimOpen,
     frameAnimTargetId, setFrameAnimTargetId, onionSkin, setOnionSkin, frameAnimEl, pageSequenceOpen,
     setPageSequenceOpen, setTimelinePlayhead, timelinePlayhead, setTimelineFocusedTrackId,
     timelineFocusedTrackId, timelinePreviewFrame
@@ -520,7 +521,7 @@ export function useEditorSurfaceRenderSlice({
       pressureCurve, pressureMinSize, productBrushRepository, productionBibleAssetOptions, productionBibleOpen, productionInsightsOpen,
       productionInsightsResult, projectActionsOpen, projectArchiveBusy, projectArchiveImportInputRef, projectArchiveStatus, projectImportInputRef,
       psdImportBusy, psdImportInputRef, psdImportStatus, publicationAnalytics, publicationOperationsOpen, publishAiDisclosure, publishAiUsage,
-      publishCompliance, publishComplianceResult, publishContext, publishPackageExportBusy, publishPackageExportProgress, publishPackageExportStatus,
+      publishCompliance, publishComplianceResult, publishContext, publishContinuityRuntime, publishPackageExportBusy, publishPackageExportProgress, publishPackageExportStatus,
       publishPackageOpen, publishPackagePlan, publishPreflightOpen, publishPreflightResult, publishProfile, publishingId, puppetWarpActive,
       puppetWarpArmed, puppetWarpBusy, puppetWarpPins, quickAccessCatalog, quickAccessIntegration, quickAccessLaunchPoint, quickAccessPaletteOpen,
       quickAccessState, quickActionsAnchor, quickActionsDisabledActions, quickActionsOpen, quickActionsPreferences, quickComicOpen, quickMaskActive,

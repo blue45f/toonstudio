@@ -22,9 +22,11 @@ import type { Studio2dWorkspaceSurface } from "../../project/workspace-route";
 import { type StudioWorkspaceId, studioWorkspaceLaunchSurface } from "../../studio-workspaces";
 import type { StudioBg3dShotBatchRecoveryScope } from "../../bg3d/studio-bg3d-shot-batch-plan";
 import type { ImageEl } from "../../studio-element-model";
+import { deriveStudioContinuityScenes } from "../../cuttoon-edit/studio-host-publish-continuity-helpers";
 import {
-  deriveStudioContinuityIssues, deriveStudioContinuityScenes
-} from "../../cuttoon-edit/studio-host-publish-continuity-helpers";
+  loadStudioHostPublishContinuityRuntime
+} from "../../cuttoon-edit/studio-host-publish-continuity-runtime-loader";
+import { useStudioOnDemandModule } from "../../workspace/useStudioOnDemandModule";
 import { hasStudioBg3dCurrentTarget } from "../../cuttoon-edit/studio-host-draw-options-helpers";
 import {
   runRemoveStudioAssetFavorite, runToggleStudioAssetFavorite
@@ -73,7 +75,7 @@ export function useSceneRecoveryTimelineSlice({
     bg3dOpen, setBg3dOpen, storyboardGridOpen, setTimelineOpen, timelineOpen, setTimelinePlaying,
     timelinePlaying
   } = artboardMacroSlice;
-  const { workspaceState, openInspectorRoute } = workspacePanelsSlice;
+  const { workspaceState, openInspectorRoute, publishPackageOpen } = workspacePanelsSlice;
   const { hasAutosave, autosaveChecked, setSelectedId } = workspacePersistenceSlice;
   const {
     bg3dHistoryScope, bg3dHistoryTarget, navigateStudio2dSurface, setAssetFavoriteWorkspace,
@@ -300,9 +302,18 @@ export function useSceneRecoveryTimelineSlice({
     () => deriveStudioContinuityScenes(continuityOpen || productionInsightsOpen, pages),
     [continuityOpen, productionInsightsOpen, pages]
   );
-  const continuityIssues: StudioContinuityIssue[] = useMemo(
-    () => deriveStudioContinuityIssues(continuityOpen || productionInsightsOpen, characterBible.characters, continuityScenes),
-    [continuityOpen, productionInsightsOpen, characterBible.characters, continuityScenes]
+  // 연속성 점검·제작 인사이트·게시 패키지 계산 모듈은 세 창 중 하나를 처음 열 때 불러오고 이후 유지한다.
+  // 인사이트와 패키지도 이 한 인스턴스를 읽어 연속성 결과와 같은 렌더에서 함께 준비된다.
+  const publishContinuityRuntime = useStudioOnDemandModule(
+    loadStudioHostPublishContinuityRuntime,
+    continuityOpen || productionInsightsOpen || publishPackageOpen,
+  );
+  // null 은 아직 계산 모듈을 불러오지 못했다는 뜻이다. 빈 배열('문제 없음')과 구분해 창을 열지 않는다.
+  const continuityIssues: StudioContinuityIssue[] | null = useMemo(
+    () => publishContinuityRuntime.module?.deriveStudioContinuityIssues(
+      continuityOpen || productionInsightsOpen, characterBible.characters, continuityScenes,
+    ) ?? null,
+    [publishContinuityRuntime.module, continuityOpen, productionInsightsOpen, characterBible.characters, continuityScenes]
   );
   const [timelapseCapturing, setTimelapseCapturing] = useState(false);
   const timelapseOriginalHiRef = useRef(0);
@@ -494,7 +505,8 @@ export function useSceneRecoveryTimelineSlice({
     referencePanelOpen, setTimelapseOpen, timelapseOpen, scrollPreviewOpen, setScrollPreviewOpen,
     scrollPreviewDocumentEpoch, setScrollPreviewDocumentEpoch, setReaderPreviewOpen, readerPreviewOpen,
     setContinuityOpen, continuityOpen, setWebtoonAssistantOpen, webtoonAssistantOpen, setAiSuperSuiteOpen,
-    aiSuperSuiteOpen, continuityScenes, continuityIssues, timelapseCapturing, setTimelapseCapturing,
+    aiSuperSuiteOpen, continuityScenes, publishContinuityRuntime, continuityIssues, timelapseCapturing,
+    setTimelapseCapturing,
     timelapseOriginalHiRef, timelapseOriginalPageIdRef, timelapseOriginalMasterEditModeRef, frameAnimOpen,
     setFrameAnimOpen, frameAnimTargetId, setFrameAnimTargetId, setOnionSkin, onionSkin, capturedElementIdsRef,
     openFrameAnimationForSelected, frameAnimEl, pageSequenceOpen, setPageSequenceOpen, setTimelinePlayhead,
