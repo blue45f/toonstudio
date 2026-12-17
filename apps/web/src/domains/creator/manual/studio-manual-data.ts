@@ -25,7 +25,7 @@ export interface ManualArticle {
   readonly sections: readonly ManualSection[];
 }
 
-export const MANUAL_UPDATED = "2026-12-07";
+export const MANUAL_UPDATED = "2026-12-17";
 
 export interface ManualCategory {
   readonly id: string;

@@ -18,7 +18,7 @@ import {
   preserveManualReturnQuery,
   resolveManualIncomingReturnContext,
 } from "./manual-workbench-model";
-import { MANUAL_CATEGORIES, MANUAL_UPDATED } from "./studio-manual-data";
+import { MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED } from "./studio-manual-data";
 import {
   findManualArticle,
   findManualCategory,
@@ -289,7 +289,7 @@ export function StudioManualPage() {
                       {bt("5단계 공정 체크", "5-stage checks")}
                     </a>
                     <Link to={preserveManualReturnQuery("/studio/manual/shortcuts#shortcut-table", location.search)} onClick={navigateDocument} className="manual-jump-pill">
-                      {bt("단축키 표 (14종)", "Shortcuts (14)")}
+                      {bt(`단축키 표 (${MANUAL_SHORTCUTS.length}종)`, `Shortcuts (${MANUAL_SHORTCUTS.length})`)}
                     </Link>
                     <Link to={preserveManualReturnQuery("/studio/manual/ai-director#zero-billing-credits", location.search)} onClick={navigateDocument} className="manual-jump-pill">
                       {bt("₩0 무료 크레딧 활용", "₩0 free credits")}
