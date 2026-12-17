@@ -188,9 +188,14 @@ export function TitleDetailHero({
         <div className="title-detail-hero-content">
           <div className="title-detail-identity [overflow-wrap:anywhere]">
             <div className="title-detail-badges">
-              <span>{TYPE_LABEL[title.type]}</span>
-              <span>{STATUS_LABEL[title.status]}</span>
-              <span>{AGE_LABEL[title.ageRating]}</span>
+              <span>{bi(TYPE_LABEL[title.type], title.type === "webtoon" ? "Webtoon" : "Web novel")}</span>
+              <span>
+                {bi(
+                  STATUS_LABEL[title.status],
+                  title.status === "ongoing" ? "Ongoing" : title.status === "completed" ? "Completed" : "On hiatus",
+                )}
+              </span>
+              <span>{bi(AGE_LABEL[title.ageRating], title.ageRating === "all" ? "All ages" : `${title.ageRating}+`)}</span>
               {trustSeal ? (
                 <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
               ) : null}
