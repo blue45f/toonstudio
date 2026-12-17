@@ -122,7 +122,7 @@ const FULL_TOUR_KEY = defineBilingualText(
   "brandFilmPage",
   "fullProductTour",
   "9분 18초 전체 제품 투어",
-  "9-minute full product tour",
+  "9-minute 18-second full product tour",
 );
 const PRODUCTION_ICONS = [Clapperboard, Ratio, Subtitles] as const;
 const BRAND_FILM_POSTER = `${SITE_URL}/brand/toonstudio-film-poster.jpg`;

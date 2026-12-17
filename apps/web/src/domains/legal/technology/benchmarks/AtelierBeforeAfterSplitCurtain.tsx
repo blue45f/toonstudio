@@ -141,7 +141,7 @@ const SUBWAY_STATIONS: readonly SubwayStation[] = [
     outputKo: "수밀 3D 구도 · 5패스 선화/명암 패스",
     outputEn: "Watertight 3D staging & 5-pass NPR layers",
     toolHref: "/studio/bg3d",
-    toolLabelKo: "3D 배경 스튜디오 열기",
+    toolLabelKo: "3D 배경 열기",
     toolLabelEn: "Open 3D Studio",
     previewSrc: BEFORE_IMG,
     previewAltKo: "서울 골목 자판기 수밀 3D 히어로 모델",

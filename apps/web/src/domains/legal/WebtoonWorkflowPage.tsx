@@ -258,7 +258,7 @@ export function WebtoonWorkflowPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
               >
                 <Download size={14} aria-hidden="true" />
-                {bi("제작 단계 표 받기 (CSV)", "Export 7-stage CSV")}
+                {bi("제작 단계 표 받기 (CSV)", "Export 5-stage CSV")}
               </button>
             </div>
           </div>

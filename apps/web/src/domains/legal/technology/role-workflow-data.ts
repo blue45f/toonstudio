@@ -102,7 +102,7 @@ export const PRODUCTION_WORKFLOW_STAGES: readonly ProductionStageSpec[] = [
     handoffInput: t("확정 콘티 · 3D 컷 구도 메모", "Locked storyboard & 3D shot notes"),
     handoffOutput: t("선화 · 5패스 3D 배경 · 채색 통합 레이어", "Lineart, 5-pass 3D sets & colored layers"),
     recommendedTools: [
-      { label: t("3D 배경 스튜디오", "3D Background Studio"), href: "/studio/bg3d" },
+      { label: t("3D 배경", "3D backgrounds"), href: "/studio/bg3d" },
       { label: t("3D 포즈 도구", "3D Poser"), href: "/studio/poser" },
     ],
     bottleneckHint: t(
