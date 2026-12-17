@@ -1,13 +1,13 @@
 /**
  * 프로그램 → 스텝 상수(베이크당 한 번 계산). 내부 스케일 상수의 근거는 같은 디렉터리의
  * `studio-wet-paper-solver.test.ts` 보정 기록(가장자리 짙어짐·백런·질량 보존 게이트)이다.
+ * 종이 기울기·건조는 획에 기록된 젖은 종이 환경에서만 읽는다. 패널 저장소는 읽지 않으므로 같은 획은
+ * 언제 어디서 구워도 같은 커널을 얻는다.
  */
 
-import {
-  getStudioRebelleEnvironment,
-  resolveWetPaperGravityAcceleration,
-} from "../studio-rebelle-physics-store";
-import { clamp01, clampNumber } from "./studio-wet-paper-math";
+import { normalizeStudioWetPaperEnvironment, type StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
+
+import { clamp01, clampNumber, detSin } from "./studio-wet-paper-math";
 
 import type { StudioWetPaperBakeProgram, StudioWetPaperPigmentProgram } from "./studio-wet-paper-programs";
 
@@ -87,25 +87,25 @@ function pigmentKernel(pigment: StudioWetPaperPigmentProgram): WetPaperPigmentKe
   });
 }
 
+/**
+ * 프로그램과 획의 젖은 종이 환경으로 커널을 만든다. 환경이 없거나 중립이면 기울기 가속도는 +0, 증발 배율은 1,
+ * 다시 적심은 프로그램 값 그대로라 환경 키가 생기기 전의 모든 획과 같은 바이트를 낸다. 일부 키만 있는 값도
+ * 공유 규칙으로 정규화하고, 사인은 결정적 근사(`detSin`)로만 구한다.
+ */
 export function createWetPaperKernel(
   program: StudioWetPaperBakeProgram,
-  envOverride?: {
-    readonly tiltXDeg?: number;
-    readonly tiltYDeg?: number;
-    readonly gravityStrength?: number;
-    readonly dryingMode?: "auto" | "dry" | "rewet";
-  },
+  environment?: Partial<StudioWetPaperEnvironment>,
 ): WetPaperKernel {
   const edge = clampNumber(program.edgeDarkening, 0, 2);
   const evaporation = clampNumber(program.evaporation, 0, 0.05);
   const k0 = clampNumber(program.sheet.fiberBlocking, 0, 0.9);
-  const rebelleEnv = getStudioRebelleEnvironment();
-  const gravity = resolveWetPaperGravityAcceleration({
-    tiltXDeg: envOverride?.tiltXDeg ?? rebelleEnv.tiltXDeg,
-    tiltYDeg: envOverride?.tiltYDeg ?? rebelleEnv.tiltYDeg,
-    gravityStrength: envOverride?.gravityStrength ?? rebelleEnv.gravityStrength,
-  });
-  const dryingMode = envOverride?.dryingMode ?? rebelleEnv.dryingMode;
+  const env = normalizeStudioWetPaperEnvironment(environment);
+  const tiltXDeg = env?.tiltXDeg ?? 0;
+  const tiltYDeg = env?.tiltYDeg ?? 0;
+  const gravityScale = tiltXDeg === 0 && tiltYDeg === 0 ? 0 : 0.024 * (env?.gravityStrength ?? 0.5);
+  const gravityAx = tiltXDeg === 0 ? 0 : gravityScale * detSin((tiltXDeg * Math.PI) / 180);
+  const gravityAy = tiltYDeg === 0 ? 0 : gravityScale * detSin((tiltYDeg * Math.PI) / 180);
+  const dryingMode = env?.dryingMode ?? "auto";
   const evapModeScale = dryingMode === "dry" ? 2.4 : dryingMode === "rewet" ? 0.25 : 1;
   const rewetBoost = dryingMode === "rewet" ? Math.max(clamp01(program.rewet), 0.72) : clamp01(program.rewet);
   return Object.freeze({
@@ -145,8 +145,8 @@ export function createWetPaperKernel(
     captureSpeedRef: 0.05,
     rewet: rewetBoost,
     cureSteps: Math.max(1, Math.round(clampNumber(program.cureSteps, 1, 64))),
-    gravityAx: gravity.gravityAx,
-    gravityAy: gravity.gravityAy,
+    gravityAx,
+    gravityAy,
     evapModeScale,
     species: Object.freeze([
       pigmentKernel(program.pigments[0]),

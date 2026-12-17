@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { studioRetouchToolHelp } from "../workspace/retouch-help";
 import { StudioWetMixPanel, type StudioWetMixPanelProps } from "../workspace/StudioWetMixPanel";
 
-import { resetStudioRebelleEnvironmentForTests as resetPaperEnvironment } from "./studio-rebelle-physics-store";
+import { getStudioRebelleEnvironment, resetStudioRebelleEnvironmentForTests as resetPaperEnvironment } from "./studio-rebelle-physics-store";
 import { getStudioWetMixModelPreference, resetStudioWetMixModelPreference } from "./studio-wet-mix-model";
 import { STUDIO_WET_MIX_PANEL_I18N_KO } from "./studio-wet-mix-panel-i18n";
 import { STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY } from "./studio-wet-mix-preference-storage";
@@ -383,6 +383,77 @@ describe("StudioWetMixPanel · 번역 키로 읽는 문구", () => {
 
     rerender(<StudioWetMixPanel {...baseProps({ active: true })} />);
     expect(screen.getByRole("button", { name: `Turn off ${help.actionName}` }).textContent).toBe("Stop mix painting");
+  });
+
+  it("펼친 종이 기울기·건조 구역만 다음 획부터 적용된다고 알려 주고, 키가 없으면 한국어 문구로 보인다", () => {
+    const hint = (): string | null | undefined => screen.queryByTestId("wet-mix-paper-environment-hint")?.textContent;
+    const korean = "다음에 그리는 획부터 적용돼요. 이미 그린 획은 바뀌지 않아요.";
+
+    render(<StudioWetMixPanel {...baseProps()} />);
+    expect(hint()).toBeUndefined();
+    openPaperSection();
+    expect(hint()).toBe(korean);
+    cleanup();
+
+    useI18n.setState({ lang: "en" });
+    render(<StudioWetMixPanel {...baseProps()} />);
+    openPaperSection();
+    expect(hint()).toBe("Applies to the strokes you draw next. Strokes you already drew stay the same.");
+    cleanup();
+
+    const restorePanelKeys = removePanelKeys();
+    try {
+      for (const lang of ["ko", "en"]) {
+        useI18n.setState({ lang });
+        render(<StudioWetMixPanel {...baseProps()} />);
+        openPaperSection();
+        expect(hint()).toBe(korean);
+        cleanup();
+      }
+    } finally {
+      cleanup();
+      restorePanelKeys();
+    }
+  });
+});
+
+describe("StudioWetMixPanel · 말리기·다시 적시기 칩", () => {
+  it.each([
+    ["종이 말리기", "dry", "건조"],
+    ["종이 다시 적시기", "rewet", "재적심"],
+  ] as const)("켜진 '%s' 칩을 다시 누르면 기울기는 그대로 두고 자동 건조로 돌아간다", (chipName, mode, status) => {
+    render(<StudioWetMixPanel {...baseProps()} />);
+    openPaperSection();
+    const chip = (): HTMLElement => screen.getByRole("button", { name: chipName });
+
+    fireEvent.click(chip());
+    expect(getStudioRebelleEnvironment().dryingMode).toBe(mode);
+    expect(paperSummary()[1]).toBe(status);
+    expect(chip().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chip());
+    expect(getStudioRebelleEnvironment().dryingMode).toBe("auto");
+    expect(paperSummary()[1]).toBe("수평");
+    expect(chip().getAttribute("aria-pressed")).toBe("false");
+
+    // 수평 복원과 달리 기울기를 지우지 않는다.
+    fireEvent.change(screen.getAllByRole("slider")[11]!, { target: { value: "12" } });
+    fireEvent.click(chip());
+    fireEvent.click(chip());
+    expect(getStudioRebelleEnvironment()).toMatchObject({ tiltXDeg: 12, tiltYDeg: 0, dryingMode: "auto" });
+    expect(paperSummary()[1]).toBe("12°/0°");
+  });
+
+  it("꺼진 칩을 누르면 지금처럼 물 펄스를 한 번 보내고, 끌 때는 보내지 않는다", () => {
+    render(<StudioWetMixPanel {...baseProps()} />);
+    openPaperSection();
+    const before = getStudioRebelleEnvironment().wetPulseCount;
+
+    fireEvent.click(screen.getByRole("button", { name: "종이 말리기" }));
+    expect(getStudioRebelleEnvironment()).toMatchObject({ dryingMode: "dry", wetPulseCount: before + 1 });
+    fireEvent.click(screen.getByRole("button", { name: "종이 다시 적시기" }));
+    expect(getStudioRebelleEnvironment()).toMatchObject({ dryingMode: "rewet", wetPulseCount: before + 2 });
+    fireEvent.click(screen.getByRole("button", { name: "종이 다시 적시기" }));
+    expect(getStudioRebelleEnvironment()).toMatchObject({ dryingMode: "auto", wetPulseCount: before + 2 });
   });
 });
 
