@@ -17,6 +17,14 @@ export function buildCreatorRevenueCsv(params: {
     ? ["구분", "항목", "금액(KRW)", "건수·비중"]
     : ["Section", "Item", "Amount(KRW)", "Count / Share"];
   const rows: string[][] = [
+    [
+      isKo ? "고지" : "Notice",
+      isKo
+        ? "기기 기록 기준 참고 수치예요. 정산이 연결되지 않아 실제 입금·지급과 무관해요."
+        : "Reference figures from device records. Settlement is not connected; no actual payment.",
+      "",
+      "",
+    ],
     [isKo ? "기간 합계" : "Period Gross", periodKey, String(totalAmount), "100%"],
     [isKo ? "정산 예상액" : "Estimated Net", periodKey, String(netKrw), ""],
     ...sources.map((bucket) => [
