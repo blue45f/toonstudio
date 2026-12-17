@@ -5,7 +5,6 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -105,11 +104,9 @@ function shortCacheName(name: string): string {
 export function PwaOfflinePage() {
   useBilingualI18nRevision();
   useDocumentTitle(bi("오프라인 안내 · ToonStudio", "Offline guide · ToonStudio"));
-  const { readiness, cachedResources, prepare } = usePwaOfflineReadiness();
+  const { readiness, cachedResources } = usePwaOfflineReadiness();
   const [cachesInfo, setCachesInfo] = useState<Array<{ name: string; entries: number }>>([]);
   const [cachesChecked, setCachesChecked] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-  const [prepareFailed, setPrepareFailed] = useState(false);
   const [online, setOnline] = useState(
     () => typeof navigator !== "undefined" ? navigator.onLine : true,
   );
@@ -141,25 +138,10 @@ export function PwaOfflinePage() {
     window.location.reload();
   }, []);
 
-  const handlePrepare = useCallback(async () => {
-    setPreparing(true);
-    setPrepareFailed(false);
-    try {
-      // prepare()는 스튜디오 경로에서만 동작한다 — 이 페이지에서는 false가 돌아오므로
-      // 성공한 것처럼 끝내지 않고 준비할 수 없음을 명시한다.
-      const ok = await prepare();
-      if (!ok) setPrepareFailed(true);
-    } finally {
-      setPreparing(false);
-      setCachesInfo(await listOwnedCaches());
-      setCachesChecked(true);
-    }
-  }, [prepare]);
-
   const readinessLabel =
     readiness === "ready"
       ? bi("오프라인 준비 완료", "Ready for offline")
-      : readiness === "preparing" || preparing
+      : readiness === "preparing"
         ? bi("오프라인 팩 준비 중…", "Preparing offline pack…")
         : readiness === "partial"
           ? bi("일부 콘텐츠 오프라인 가능", "Some content available offline")
@@ -177,16 +159,21 @@ export function PwaOfflinePage() {
         <OfflineHeroArt />
         <p className="pwa-offline__eyebrow">
           <WifiOff size={14} aria-hidden="true" />
-          {bi("연결 없음", "No connection")}
+          {online ? bi("연결됨", "Connected") : bi("연결 없음", "No connection")}
         </p>
         <h1 id="pwa-offline-title" className="pwa-offline__title">
-          {bi("오프라인이에요", "You're offline")}
+          {online ? bi("연결이 돌아왔어요", "You're back online") : bi("오프라인이에요", "You're offline")}
         </h1>
         <p className="pwa-offline__description">
-          {bi(
-            "인터넷 연결이 끊겼어요. 하지만 창작은 멈추지 않습니다 — 기기에 저장된 작업은 그대로 이어갈 수 있어요.",
-            "Your internet connection dropped. But creation doesn't stop — pick up right where you left off with what's saved on this device.",
-          )}
+          {online
+            ? bi(
+              "지금은 인터넷에 연결돼 있어요. 오프라인 준비 상태는 아래에서 확인할 수 있어요.",
+              "You're connected right now. Check your offline readiness below.",
+            )
+            : bi(
+              "인터넷 연결이 끊겼어요. 하지만 창작은 멈추지 않습니다 — 기기에 저장된 작업은 그대로 이어갈 수 있어요.",
+              "Your internet connection dropped. But creation doesn't stop — pick up right where you left off with what's saved on this device.",
+            )}
         </p>
 
         <div className="pwa-offline__actions">
@@ -200,15 +187,17 @@ export function PwaOfflinePage() {
             <PenLine size={18} aria-hidden="true" />
             {bi("긴급 드로잉 보드 열기", "Open emergency drawing board")}
           </a>
-          <button
-            type="button"
-            className="pwa-offline__secondary"
-            onClick={handlePrepare}
-            disabled={preparing || readiness === "preparing"}
-          >
-            <Download size={18} aria-hidden="true" />
-            {bi("오프라인 팩 준비", "Prepare offline pack")}
-          </button>
+          {online ? (
+            <a href="/studio" className="pwa-offline__secondary">
+              <Download size={18} aria-hidden="true" />
+              {bi("스튜디오에서 오프라인 팩 준비", "Prepare the offline pack in the studio")}
+            </a>
+          ) : (
+            <button type="button" className="pwa-offline__secondary" disabled>
+              <Download size={18} aria-hidden="true" />
+              {bi("오프라인 팩 준비는 연결 후 스튜디오에서", "Prepare the offline pack in the studio once connected")}
+            </button>
+          )}
         </div>
 
         <section className="pwa-offline__music" aria-labelledby="pwa-offline-music-title">
@@ -224,7 +213,7 @@ export function PwaOfflinePage() {
         >
           <CloudOff size={16} aria-hidden="true" />
           <span>{readinessLabel}</span>
-          {readiness === "unknown" || readiness === "checking" || preparing ? (
+          {readiness === "unknown" || readiness === "checking" ? (
             <LoadingState
               variant="pulse"
               label={bi("오프라인 팩 상태 확인 중", "Checking offline pack status")}
@@ -236,19 +225,6 @@ export function PwaOfflinePage() {
             </strong>
           )}
         </div>
-
-        {prepareFailed ? (
-          <ErrorState
-            title={bi(
-              "지금 이 화면에서는 오프라인 팩을 준비할 수 없어요",
-              "The offline pack can't be prepared from this screen",
-            )}
-            message={bi(
-              "연결이 돌아오면 스튜디오에서 준비해 주세요.",
-              "Once you're back online, prepare it from the studio.",
-            )}
-          />
-        ) : null}
 
         {cachesChecked && cachesInfo.length === 0 ? (
           <section className="pwa-offline__caches" aria-label={bi("오프라인 저장소", "Offline storage")}>

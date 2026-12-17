@@ -162,7 +162,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       confidence: 0.9,
       instantChecklistKo: [
         "구인 광장 공고의 만화인 헬프데스크 6대 안전 점검 항목을 먼저 확인하세요.",
-        "정산·계약 분쟁은 증빙 스크린샷을 첨부해 1:1 운영자에게 접수할 수 있어요.",
+        "정산·계약 분쟁은 관련 화면 경로와 발생 시각을 적어 1:1 운영자에게 접수할 수 있어요.",
       ],
       suggestHumanEscalation: true,
       estimatedQueueMinutes: 4,
@@ -186,7 +186,7 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
     category: "general",
     confidence: 0.65,
     instantChecklistKo: [
-      "증상이 생긴 화면 경로와 스크린샷을 함께 남겨 주시면 더 빠르게 도와드릴 수 있어요.",
+      "증상이 생긴 화면 경로와 재현 순서를 함께 남겨 주시면 더 빠르게 도와드릴 수 있어요.",
     ],
     suggestHumanEscalation: false,
     estimatedQueueMinutes: 5,
