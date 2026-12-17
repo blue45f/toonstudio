@@ -74,7 +74,7 @@ const COPY = {
     downloadTitle: "비교표를 문서로 내려받기",
     downloadBody:
       "8종 프로필 표와 5개 축 실측 대조, 상황별 선택 가이드, Current/Target 경계를 PDF·DOCX·Markdown 정리본으로 저장해요.",
-    profilesEyebrow: "8종 제작 도구 지형도",
+    profilesEyebrow: "8-tool landscape",
     profilesTitle: "비교 대상 8종의 역할, 과금 구조, 호환성",
     profilesSubtitle:
       "경쟁 도구를 전면 대체하기보다, 각 도구의 강점을 인정하고 PSD·GLB·VRM·SKP 파일 왕복으로 연결하는 구성을 전제로 정리했어요.",
@@ -82,13 +82,13 @@ const COPY = {
     platformLabel: "실행 환경",
     strengthLabel: "핵심 강점",
     interopLabel: "ToonStudio 연동",
-    guideEyebrow: "상황별 선택 가이드",
+    guideEyebrow: "Choosing by situation",
     guideTitle: "언제 어떤 도구를 쓰면 좋을까요?",
     guideSubtitle:
       "작업 환경과 연재 단계에 따라 가장 합리적인 조합은 달라요. ToonStudio가 최선이 아닌 경우도 솔직하게 적었어요.",
     recommendedLabel: "권장 조합",
     coexistenceLabel: "함께 쓰는 방법",
-    boundaryEyebrow: "현재 구현 vs 향후 목표",
+    boundaryEyebrow: "Current vs. target",
     boundaryTitle: "현재 구현(Current)과 향후 목표(Target)의 경계",
     boundarySubtitle:
       "아직 진행 중이거나 베타 실증이 필요한 영역을 완성된 성과처럼 포장하지 않아요.",

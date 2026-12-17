@@ -120,7 +120,7 @@ const ABOUT_CORE_FEATURES = [
 /** 툰스튜디오를 이루는 5대 기둥과 5대 도메인 안료. */
 const ABOUT_PILLARS = [
   { href: "/studio", domain: "draw" as const, ko: { title: "창작·작화", body: "브러시·컷·말풍선으로 바로 그려요." }, en: { title: "Create & Draw", body: "Draw panels, ink and balloons directly." } },
-  { href: "/studio/bg3d", domain: "3d" as const, ko: { title: "3D 무대·캐릭터", body: "배경 구도와 캐릭터 포즈를 컷에 얹어요." }, en: { title: "3D Stage & Cast", body: "Frame 3D rooms and character poses." } },
+  { href: "/studio/bg3d", domain: "3d" as const, ko: { title: "3D 배경·캐릭터", body: "배경 구도와 캐릭터 포즈를 컷에 얹어요." }, en: { title: "3D Backgrounds & Cast", body: "Frame 3D rooms and character poses." } },
   { href: "/market", domain: "market" as const, ko: { title: "소재 마켓", body: "상업 검증 브러시·배경과 리서치를 붙여요." }, en: { title: "Asset Market", body: "Attach verified brushes, 3D sets and references." } },
   { href: "/production", domain: "collab" as const, ko: { title: "연재 협업", body: "팀 마감·핀 검수와 커뮤니티를 연결해요." }, en: { title: "Series & Team", body: "Run schedules, pin reviews and community." } },
   { href: "/discover", domain: "character" as const, ko: { title: "독자 발견", body: "작품 탐색·랭킹·서재로 이야기를 잇고 나눠요." }, en: { title: "Reader Discovery", body: "Discover stories through charts, genres and shelves." } },
@@ -251,7 +251,7 @@ export function AboutPage() {
       <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
         <HeroBlock
           title={bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}
-          lede={bi("한 컷의 영감부터 3D 무대·소재 마켓·원고 작화·팀 검수·독자 발견까지 하나의 작업실에서 이어 가요.", "Connect every step from a single spark and 3D stage to assets, drawing, team review, and reader discovery in one studio.")}
+          lede={bi("기획·콘티부터 3D 배경·소재, 작화·채색·식자, 팀 검수·승인과 출고까지 하나의 작업실에서 이어 가요.", "From planning and storyboards through 3D backgrounds and materials, drawing, colour and lettering, to team review, approval and delivery — in one studio.")}
           actions={(
             <IntroActions
               primary={{ href: "/create", label: bi("새 작품 시작하기", "Start a new work") }}

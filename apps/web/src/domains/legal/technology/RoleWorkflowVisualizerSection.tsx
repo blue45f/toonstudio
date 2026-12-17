@@ -158,13 +158,18 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
             className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
           >
             {ko
-              ? "직군별 8단계 웹툰 제작 워크플로우 & 마일스톤 시뮬레이터"
-              : "Role-Based 8-Stage Webtoon Workflow & Milestone Simulator"}
+              ? "직군별 8개 세부 공정 웹툰 제작 워크플로우 & 마일스톤 시뮬레이터"
+              : "Role-Based 8-Step Webtoon Workflow & Milestone Simulator"}
           </h2>
           <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">
             {ko
-              ? "담당 직군을 고르면 내 담당 공정과 인수인계 입출력이 그래프에 강조됩니다. 아래 8단계 노드를 눌러 대기·진행 중·검수 통과를 전환하며 회차 준비율과 다음 병목을 바로 확인해 보세요."
+              ? "담당 직군을 고르면 내 담당 공정과 인수인계 입출력이 그래프에 강조됩니다. 아래 8개 세부 공정 노드를 눌러 대기·진행 중·검수 통과를 전환하며 회차 준비율과 다음 병목을 바로 확인해 보세요."
               : "Choose your production role to highlight owned stages and handoffs. Click any of the 8 stage nodes to cycle Pending, In Progress, and Approved and see live episode readiness and the next bottleneck."}
+          </p>
+          <p className="max-w-3xl break-keep text-xs leading-5 text-fg-3">
+            {ko
+              ? "정본 5단계(기획·콘티 → 3D·소재·리서치 → 작화·채색·식자 → 검수·연재 협업 → 출고·독자 발견) 안의 세부 공정입니다."
+              : "These are sub-steps inside the five production stages: planning & storyboards → 3D, materials & research → art, colour & lettering → review & collaboration → delivery & discovery."}
           </p>
         </div>
 
@@ -175,8 +180,8 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
           </span>
           <p className="break-keep text-xs leading-5 text-fg-2">
             {ko
-              ? "전체 기술 아키텍처와 8단계 제작 파이프라인을 10장 슬라이드로 바로 발표할 수 있습니다."
-              : "Present the full architecture and 8-stage workflow in a 10-slide Calm Atelier deck."}
+              ? "전체 기술 아키텍처와 8개 세부 공정 제작 파이프라인을 10장 슬라이드로 바로 발표할 수 있습니다."
+              : "Present the full architecture and 8-step workflow in a 10-slide Calm Atelier deck."}
           </p>
           <Link
             href="/about/technology/deck/ppt"
@@ -220,7 +225,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
         })}
       </div>
 
-      {/* 인터랙티브 SVG 8단계 제작 플로우 노드 그래프 */}
+      {/* 인터랙티브 SVG 8개 세부 공정 제작 플로우 노드 그래프 */}
       <div className="rounded-2xl border border-line bg-card/85 p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
           <p className="break-keep text-xs font-bold text-fg-2">
@@ -246,12 +251,12 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
 
         <svg
           role="group"
-          aria-label={ko ? "직군별 8단계 웹툰 제작 흐름 그래프" : "8-stage role-based webtoon production flow graph"}
+          aria-label={ko ? "직군별 8개 세부 공정 웹툰 제작 흐름 그래프" : "8-step role-based webtoon production flow graph"}
           data-testid="role-workflow-svg-graph"
           viewBox="0 0 920 264"
           className="block h-auto w-full"
         >
-          <title>{ko ? "8단계 웹툰 제작 파이프라인 노드 그래프" : "8-Stage Webtoon Production Node Graph"}</title>
+          <title>{ko ? "8개 세부 공정 웹툰 제작 파이프라인 노드 그래프" : "8-Step Webtoon Production Node Graph"}</title>
           <defs>
             <marker id={arrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
               <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--color-accent)" />
@@ -342,7 +347,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
           })}
         </svg>
 
-        {/* 키보드·터치 접근성 8단계 상태 토글 버튼 그리드 */}
+        {/* 키보드·터치 접근성 8개 세부 공정 상태 토글 버튼 그리드 */}
         <div
           role="group"
           aria-label={ko ? "에피소드 마일스톤 단계 상태 조작" : "Episode milestone stage controls"}
@@ -417,7 +422,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg-2 tabular-nums">
               <span>
                 {ko
-                  ? `검수 통과 ${readiness.approvedCount} / 8단계 · 진행 중 ${readiness.inProgressCount}단계`
+                  ? `검수 통과 ${readiness.approvedCount} / 8개 세부 공정 · 진행 중 ${readiness.inProgressCount}단계`
                   : `${readiness.approvedCount} / 8 approved · ${readiness.inProgressCount} in progress`}
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -473,7 +478,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
               <div className="grid gap-1.5">
                 <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-good">
                   <CheckCircle2 size={15} aria-hidden="true" />
-                  {ko ? "8단계 모두 검수 통과 · SHA-256 납품 준비 완료" : "All 8 stages approved · Ready for SHA-256 delivery"}
+                  {ko ? "8개 세부 공정 모두 검수 통과 · SHA-256 납품 준비 완료" : "All 8 stages approved · Ready for SHA-256 delivery"}
                 </p>
                 <p className="break-keep text-xs leading-6 text-fg-2">
                   {ko

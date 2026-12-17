@@ -82,7 +82,7 @@ function BackgroundGallery({ bi }: { bi: Localize }) {
   ];
   const selected = scenes.find((item) => item.id === scene) ?? scenes[0];
   return (
-    <Workspace kind="background" title={bi("배경 스튜디오", "Background studio")} href="/studio/bg3d" icon={Boxes} caption={bi("3D 공간으로 구도와 원근을 먼저 잡아요", "Frame camera angles and perspective in 3D")} bi={bi}>
+    <Workspace kind="background" title={bi("3D 배경", "3D backgrounds")} href="/studio/bg3d" icon={Boxes} caption={bi("3D 공간으로 구도와 원근을 먼저 잡아요", "Frame camera angles and perspective in 3D")} bi={bi}>
       <figure className="rd-mini-background-main"><img src={selected.src} alt={bi(`${selected.ko} 배경 예시`, `${selected.en} background example`)} width={480} height={360} loading="lazy" decoding="async" /><figcaption>{bi("배경 예시", "Scene example")} · {bi(selected.ko, selected.en)}</figcaption></figure>
       <div className="rd-mini-background-picker" role="group" aria-label={bi("배경 예시 선택", "Choose an example background")}>
         {scenes.map((item) => <button type="button" key={item.id} aria-pressed={scene === item.id} aria-label={bi(`${item.ko} 배경 보기`, `View ${item.en.toLowerCase()} background`)} onClick={() => setScene(item.id)}><img src={item.src} alt="" width={96} height={64} loading="lazy" decoding="async" /><span>{bi(item.ko, item.en)}</span></button>)}

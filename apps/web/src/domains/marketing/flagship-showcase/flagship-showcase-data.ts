@@ -207,12 +207,12 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
   {
     id: "byot-c2pa-export",
     number: "05",
-    title: { ko: "개방형 BYOT(CSP/PSD/Jira/Slack) & C2PA · 7대 플랫폼 출고", en: "Open BYOT (CSP/PSD/Jira/Slack) & C2PA · 7-Platform Export" },
+    title: { ko: "개방형 BYOT(CSP/PSD/Jira/Slack) & C2PA · 4대 플랫폼 출고", en: "Open BYOT (CSP/PSD/Jira/Slack) & C2PA · 4-Platform Export" },
     summary: {
-      ko: "기존 도구와 파일·일정을 주고받고, C2PA 서명과 7대 플랫폼 규격 슬라이스를 처리해요.",
+      ko: "기존 도구와 파일·일정을 주고받고, C2PA 서명과 4대 플랫폼 규격 슬라이스를 처리해요.",
       en: "Round-trip existing tools and schedules, sign works with C2PA provenance, and slice for 7 major platforms.",
     },
-    specTag: { ko: "BYOT 개방 연동 · C2PA · 7대 출고", en: "Open BYOT · C2PA · 7 Platforms" },
+    specTag: { ko: "BYOT 개방 연동 · C2PA · 4대 출고", en: "Open BYOT · C2PA · 4 Platforms" },
     cta: { ko: "도구 비교·호환 보기", en: "Compare & Check BYOT" },
     href: "/compare/studio",
   },
@@ -259,7 +259,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
       { label: { ko: "6B·G펜·수채 물리 캔버스", en: "6B · G-Pen · Watercolor Canvas" }, detail: { ko: "종이결 필기감과 광학 혼색", en: "Paper tooth & optical pigment" }, href: "/studio/canvas" },
       { label: { ko: "노블코믹스 각본→콘티", en: "Script to Storyboard" }, detail: { ko: "대본 컷 분할과 말풍선 초안", en: "Beat-to-panel layout draft" }, href: "/story-lab" },
       { label: { ko: "15관절 3D 손 · 빠른 포즈", en: "15-Joint Hand & Pose" }, detail: { ko: "어려운 구도의 기준선 잡기", en: "Instant gesture reference" }, href: "/studio/poser" },
-      { label: { ko: "7대 플랫폼 규격 원클릭 출고", en: "7-Platform Export Pack" }, detail: { ko: "세로 슬라이스·여백 자동 검증", en: "Auto slice & margin checks" }, href: "/studio/publish" },
+      { label: { ko: "4대 플랫폼 규격 원클릭 출고", en: "4-Platform Export Pack" }, detail: { ko: "세로 슬라이스·여백 자동 검증", en: "Auto slice & margin checks" }, href: "/studio/publish" },
     ],
   },
   {
@@ -298,13 +298,13 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "global-export",
     title: { ko: "글로벌 번역·출고", en: "Global Localization & Export" },
     summary: {
-      ko: "텍스트 레이어를 나눠 식자하고, C2PA 서명과 7대 플랫폼 규격 패키징을 처리해요.",
-      en: "Pairs clean lettering layers with C2PA provenance and 7-platform export specs in one pass.",
+      ko: "텍스트 레이어를 나눠 식자하고, C2PA 서명과 4대 플랫폼 규격 패키징을 처리해요.",
+      en: "Pairs clean lettering layers with C2PA provenance and 4-platform export specs in one pass.",
     },
     primaryCta: { ko: "검수·내보내기 열기", en: "Open Review & Export" },
     primaryHref: "/studio/publish",
     features: [
-      { label: { ko: "7대 플랫폼 규격 자동 슬라이스", en: "7-Platform Auto Slicer" }, detail: { ko: "해상도·용량·여백 규정 자동 검산", en: "Validates size, width & bleed specs" }, href: "/studio/publish" },
+      { label: { ko: "4대 플랫폼 규격 자동 슬라이스", en: "4-Platform Auto Slicer" }, detail: { ko: "해상도·용량·여백 규정 자동 검산", en: "Validates size, width & bleed specs" }, href: "/studio/publish" },
       { label: { ko: "C2PA 창작 진위 · 권리 BOM", en: "C2PA & Rights BOM" }, detail: { ko: "폰트·소재 라이선스와 원본 증명", en: "Audit fonts, assets & provenance" }, href: "/compare/studio" },
       { label: { ko: "PDF 원고 합치기·분할", en: "PDF Manuscript Workbench" }, detail: { ko: "단행본·제안서 PDF 로컬 편집", en: "Local PDF merge, reorder & split" }, href: "/studio/pdf-workbench" },
       { label: { ko: "무빙툰 OTIO 예고편 출력", en: "Motion OTIO Trailer Export" }, detail: { ko: "글로벌 홍보용 컷 모션 영상화", en: "Turn panels into localized trailers" }, href: "/studio/motion-webtoon" },
@@ -337,7 +337,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "02",
     title: { ko: "선화", en: "Line Art" },
     engine: { ko: "G펜 · 6B 연필 물리 엔진", en: "G-Pen & 6B Physics Engine" },
-    summary: { ko: "120Hz 펜 입력과 탄성 G펜·종이결 흑연으로 주선을 그어요.", en: "Inks crisp outlines with low-latency input, elastic G-Pen, and 6B tooth." },
+    summary: { ko: "저지연 펜 입력과 탄성 G펜·종이결 흑연으로 주선을 그어요.", en: "Inks crisp outlines with low-latency input, elastic G-Pen, and 6B tooth." },
     outputArtifact: { ko: "벡터·래스터 정밀 선화 레이어", en: "Clean Vector/Raster Line Layer" },
     href: "/studio/canvas",
   },
@@ -380,9 +380,9 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
   {
     step: 7,
     code: "07",
-    title: { ko: "7대 플랫폼 출고", en: "7-Platform Export" },
+    title: { ko: "4대 플랫폼 출고", en: "4-Platform Export" },
     engine: { ko: "C2PA 서명 · 규격 자동 슬라이서", en: "C2PA Signer & Multi-Platform Slicer" },
-    summary: { ko: "C2PA 서명과 권리 BOM을 묶어 7대 연재 플랫폼 규격으로 출력해요.", en: "Attaches C2PA provenance and Rights BOM, slicing bundles for 7 platforms at once." },
+    summary: { ko: "C2PA 서명과 권리 BOM을 묶어 4대 연재 플랫폼 규격으로 출력해요.", en: "Attaches C2PA provenance and Rights BOM, slicing bundles for 4 platforms at once." },
     outputArtifact: { ko: "플랫폼별 ZIP · C2PA 매니페스트", en: "Platform Bundles & C2PA Manifest" },
     href: "/studio/publish",
   },
@@ -417,8 +417,8 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
 
   if (has("csp") || has("photoshop")) {
     bridges.push({
-      ko: "PSD·CLIP 레이어 구조 왕복 불러오기 → ToonStudio 자동 QA·플랫팅·7대 플랫폼 슬라이스 연결",
-      en: "Round-trip PSD/CLIP layer stacks into ToonStudio Auto-QA, flatting, and 7-platform slicing",
+      ko: "PSD·CLIP 레이어 구조 왕복 불러오기 → ToonStudio 자동 QA·플랫팅·4대 플랫폼 슬라이스 연결",
+      en: "Round-trip PSD/CLIP layer stacks into ToonStudio Auto-QA, flatting, and 4-platform slicing",
     });
   }
   if (has("blender")) {
@@ -449,7 +449,7 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
       },
       bridges: [
         { ko: "OPFS + SQLite WASM 로컬 자동 저장 · 오프라인 복구", en: "OPFS + SQLite WASM local durability with offline instant recovery" },
-        { ko: "C2PA 창작 진위 서명 · 7대 플랫폼 원클릭 패키지 출고", en: "Built-in C2PA provenance signing and 7-platform export packaging" },
+        { ko: "C2PA 창작 진위 서명 · 4대 플랫폼 원클릭 패키지 출고", en: "Built-in C2PA provenance signing and 4-platform export packaging" },
       ],
       ctaLabel: { ko: "빈 캔버스 바로 열기", en: "Open Canvas Now" },
       ctaHref: "/studio/canvas",
@@ -514,7 +514,7 @@ export const FEATURE_ATLAS_DOMAINS: readonly AtlasDomainGroup[] = [
       { id: "atlas-rust-wasm64", domainId: "rust-webgpu", title: { ko: "Rust + Wasm64 메모리 코어", en: "Rust + Wasm64 Memory Core" }, summary: { ko: "긴 세로 원고도 64비트 메모리 공간에서 처리", en: "64-bit native-speed Rust raster engine inside the browser" }, keywords: ["Rust", "Wasm64", "메모리", "코어", "engine", "wasm"], href: "/tech" },
       { id: "atlas-webgpu-zerocopy", domainId: "rust-webgpu", title: { ko: "WebGPU 제로카피 파이프라인", en: "WebGPU Zero-Copy Pipeline" }, summary: { ko: "CPU↔GPU 복사 병목 없이 실시간 붓터치와 필터 합성", en: "Direct GPU buffer composition without copy stalls" }, keywords: ["WebGPU", "제로카피", "GPU", "렌더", "zero-copy", "shader"], href: "/tech" },
       { id: "atlas-opfs-sqlite", domainId: "rust-webgpu", title: { ko: "OPFS + SQLite WASM 로컬 저장", en: "OPFS + SQLite WASM Local Save" }, summary: { ko: "네트워크가 끊겨도 기기 안에 남는 원고 DB", en: "Offline-safe local storage authority in OPFS SQLite" }, keywords: ["OPFS", "SQLite", "오프라인", "저장", "offline", "local"], href: "/tech" },
-      { id: "atlas-instant-canvas", domainId: "rust-webgpu", title: { ko: "무설치 120Hz 저지연 캔버스", en: "Zero-Install 120Hz Canvas" }, summary: { ko: "설치 없이 브라우저에서 여는 작업대", en: "Instant browser workspace tuned for 120Hz stylus input" }, keywords: ["120Hz", "저지연", "무설치", "캔버스", "latency", "canvas"], href: "/studio/canvas" },
+      { id: "atlas-instant-canvas", domainId: "rust-webgpu", title: { ko: "무설치 저지연 캔버스", en: "Zero-Install Canvas" }, summary: { ko: "설치 없이 브라우저에서 여는 작업대", en: "Instant browser workspace" }, keywords: [ "저지연", "무설치", "캔버스", "latency", "canvas"], href: "/studio/canvas" },
     ],
   },
   {
@@ -537,7 +537,7 @@ export const FEATURE_ATLAS_DOMAINS: readonly AtlasDomainGroup[] = [
     items: [
       { id: "atlas-auto-qa", domainId: "qa-collab", title: { ko: "핀홀 · 번짐 자동 QA 클린업", en: "Pinhole & Bleed Auto QA" }, summary: { ko: "채색 빈 구멍과 컷 바깥 잉크 번짐을 출고 전 자동 보정", en: "Detects and closes micro-pinholes and stray gutter bleeds" }, keywords: ["자동 QA", "핀홀", "번짐", "클린업", "qa", "pinhole", "cleanup"], href: "/studio/canvas" },
       { id: "atlas-redline", domainId: "qa-collab", title: { ko: "비출력 레드라인 첨삭 레이어", en: "Non-Printing Redline Layer" }, summary: { ko: "수정 지시만 겹쳐 보고 최종 내보내기에서는 자동 제외", en: "Review notes stay visible to the team and excluded on export" }, keywords: ["레드라인", "비출력", "첨삭", "redline", "review", "feedback"], href: "/studio/canvas" },
-      { id: "atlas-7stage", domainId: "qa-collab", title: { ko: "7단계 회차 제작 결재 보드", en: "7-Stage Episode Approval Board" }, summary: { ko: "콘티→선화→플랫팅→채색→3D→QA→출고 단계별 승인", en: "Track and sign off all 7 webtoon production stages" }, keywords: ["7단계", "결재", "제작", "보드", "production", "approval"], href: "/production" },
+      { id: "atlas-7stage", domainId: "qa-collab", title: { ko: "7단계 회차 제작 결재 보드", en: "7-Stage Episode Approval Board" }, summary: { ko: "기획·콘티부터 출고·독자 발견까지 5단계 안의 세부 공정별 담당·승인 상태", en: "Owners and sign-offs for each sub-step inside the five production stages" }, keywords: ["7단계", "결재", "제작", "보드", "production", "approval"], href: "/production" },
       { id: "atlas-team-roles", domainId: "qa-collab", title: { ko: "팀 권한 · 스튜디오 협업 공간", en: "Team Permissions & Collab" }, summary: { ko: "작가·어시스턴트·PD 역할별 권한", en: "Role-scoped collaboration for artists, assistants, and PDs" }, keywords: ["팀", "협업", "권한", "team", "roles", "collab"], href: "/team/people" },
     ],
   },

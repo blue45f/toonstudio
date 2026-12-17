@@ -102,23 +102,23 @@ export function BusinessPlanPage() {
 
   async function handleDownload(kind: "pdf" | "docx"): Promise<void> {
     setDownloading(kind);
-    setDownloadStatus(kind === "pdf" ? "PDF를 만들고 있습니다…" : "DOCX를 만들고 있습니다…");
+    setDownloadStatus(kind === "pdf" ? bi("PDF를 만들고 있습니다…", "Building the PDF…") : bi("DOCX를 만들고 있습니다…", "Building the DOCX…"));
     try {
       const downloads = await import("./business-plan-download");
       const filename =
         kind === "pdf"
           ? await downloads.downloadBusinessPlanPdf()
           : await downloads.downloadBusinessPlanDocx();
-      setDownloadStatus(`${filename} 내려받기를 시작했습니다.`);
+      setDownloadStatus(bi(`${filename} 내려받기를 시작했습니다.`, `Started downloading ${filename}.`));
     } catch {
-      setDownloadStatus("파일을 만들지 못했습니다. 다시 시도해 주세요.");
+      setDownloadStatus(bi("파일을 만들지 못했습니다. 다시 시도해 주세요.", "Could not build the file. Please try again."));
     } finally {
       setDownloading(null);
     }
   }
 
   const filterChips: readonly { id: BusinessPlanSectionFilter; label: string }[] = [
-    { id: "all", label: "전체 문항" },
+    { id: "all", label: bi("전체 문항", "All sections") },
     ...BUSINESS_PLAN_SECTIONS.map((s) => ({
       id: s.id as BusinessPlanSectionFilter,
       label: s.eyebrow,
@@ -144,7 +144,7 @@ export function BusinessPlanPage() {
               </>,
             )
           }
-          lede={bi("기획·콘티·작화·배경·채색·검수·연재를 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터.", "The submitted business plan (Korean original) for connecting planning, storyboards, art, backgrounds, colour, review and serialisation in one file and screen. Author: Heejun Kim, solo pre-founder with no team. The plan body below is the Korean submission text.")}
+          lede={bi("기획·콘티부터 검수·연재 협업, 출고까지 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터.", "The submitted business plan (Korean original) for connecting planning, storyboards, art, backgrounds, colour, review and serialisation in one file and screen. Author: Heejun Kim, solo pre-founder with no team. The plan body below is the Korean submission text.")}
         />
 
         <p className="mt-3 text-sm text-fg-2">
@@ -185,7 +185,7 @@ export function BusinessPlanPage() {
           className="ir-print-hide mt-6 rounded-2xl border border-line bg-card p-5 sm:p-6"
         >
           <h2 id="business-plan-download-title" className="text-base font-bold text-fg">
-            사업계획서 내려받기 · A4 출력
+            {bi("사업계획서 내려받기 · A4 출력", "Download the plan · A4 print")}
           </h2>
           <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">
             이 페이지의 PSST 본문과 같은 내용으로 PDF·DOCX 파일을 내려받는다. 파일은 누를 때
@@ -199,7 +199,7 @@ export function BusinessPlanPage() {
               disabled={downloading !== null}
               className="inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-4 py-2 text-sm font-bold text-accent transition-colors hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
-              PDF로 내려받기
+              {bi("PDF로 내려받기", "Download PDF")}
             </button>
             <button
               type="button"
@@ -207,7 +207,7 @@ export function BusinessPlanPage() {
               disabled={downloading !== null}
               className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
             >
-              DOCX로 내려받기
+              {bi("DOCX로 내려받기", "Download DOCX")}
             </button>
             <button
               type="button"
@@ -216,7 +216,7 @@ export function BusinessPlanPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Download className="size-4" aria-hidden="true" />
-              PSST 표 CSV 저장
+              {bi("PSST 표 CSV 저장", "Save PSST tables as CSV")}
             </button>
             <button
               type="button"
@@ -232,7 +232,7 @@ export function BusinessPlanPage() {
               onClick={() => window.print()}
               className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              고대비 인쇄 (A4)
+              {bi("고대비 인쇄 (A4)", "High-contrast print (A4)")}
             </button>
           </div>
           {downloadStatus !== null && (

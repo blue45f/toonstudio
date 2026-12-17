@@ -94,7 +94,7 @@ const PAGE_COPY = {
     ctaSupport: "Contact support",
     downloadTitle: "Download the feature map",
     downloadBody:
-      "Save this page's features by area, the seven production stages and the business-plan basis (pricing, product scale, validation goals) as a PDF, DOCX or Markdown summary.",
+      "Save this page's features by area, the five production stages and the business-plan basis (pricing, product scale, validation goals) as a PDF, DOCX or Markdown summary.",
   },
 } as const;
 

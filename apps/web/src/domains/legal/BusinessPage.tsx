@@ -49,8 +49,8 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 const TYPE_DETAILS: Record<BusinessInquiryType, { icon: typeof Handshake; ko: string; en: string }> = {
   investment: {
     icon: Building2,
-    ko: "서비스와 팀을 두고 투자·IR 대화를 비공개로 시작합니다.",
-    en: "Start a private investment and IR conversation about the service and the team.",
+    ko: "서비스와 1인 창업자 체제를 두고 투자·IR 대화를 비공개로 시작합니다.",
+    en: "Start a private investment and IR conversation about the service and its solo founder.",
   },
   partnership: {
     icon: Handshake,
