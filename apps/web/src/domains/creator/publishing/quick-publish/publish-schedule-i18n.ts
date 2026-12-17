@@ -54,6 +54,8 @@ registerI18nLocaleEntries("ko", {
   "studio.publish.schedule.errorInvalidTimezone": "타임존을 확인해 주세요.",
   "studio.publish.schedule.errorInvalidDatetime":
     "날짜·시각 형식을 확인해 주세요. (YYYY-MM-DD HH:mm)",
+  "studio.publish.schedule.errorNonexistentLocalTime":
+    "그날은 서머타임 전환으로 없는 시각이에요. 다른 시각을 골라 주세요.",
   "studio.publish.schedule.errorPastTime": "이미 지난 시각에는 예약할 수 없어요.",
   "studio.publish.schedule.errorTooSoon":
     "발행 {minutes}분 전까지만 예약할 수 있어요.",
@@ -121,6 +123,8 @@ registerI18nLocaleEntries("en", {
   "studio.publish.schedule.errorInvalidTimezone": "Check the time zone.",
   "studio.publish.schedule.errorInvalidDatetime":
     "Check the date/time format. (YYYY-MM-DD HH:mm)",
+  "studio.publish.schedule.errorNonexistentLocalTime":
+    "That time does not exist on that day due to the daylight-saving change. Pick another time.",
   "studio.publish.schedule.errorPastTime": "Cannot schedule in the past.",
   "studio.publish.schedule.errorTooSoon":
     "Reservations close {minutes} minutes before publish time.",

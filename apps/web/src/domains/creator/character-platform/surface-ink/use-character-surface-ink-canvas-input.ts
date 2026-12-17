@@ -1,0 +1,293 @@
+/**
+ * 3D 펜선 뷰포트 포인터 입력(G03). 그리기 모드가 켜져 있는 동안 캔버스에 캡처 단계 포인터 처리기를 달고, 고른 도구로
+ * 펜 한 획 또는 지우개 한 번을 처리한다. 어느 쪽이든 떼는 순간 문서 커밋은 한 번이다(되돌리기 한 단계).
+ */
+import { useEffect, useRef } from "react";
+
+import { characterSurfaceInkBvhLoader } from "./character-surface-ink-bvh";
+import { beginCharacterSurfaceInkErase } from "./character-surface-ink-erase-gesture";
+import { createCharacterSurfaceInkEraseCache } from "./character-surface-ink-erase-hit";
+import { createCharacterSurfaceInkId } from "./character-surface-ink-ids";
+import {
+  addCharacterSurfaceInkStrokesToLayer,
+  characterSurfaceInkLayerEditBlock,
+  characterSurfaceInkStrokeAddBlock,
+} from "./character-surface-ink-layers";
+import { characterSurfaceInkNotices as notices } from "./character-surface-ink-notices";
+import {
+  beginCharacterSurfaceInkPen,
+  completeCharacterSurfaceInkPen,
+  extendCharacterSurfaceInkPen,
+} from "./character-surface-ink-pen-gesture";
+
+import type { CharacterSurfaceInkBvhRuntime } from "./character-surface-ink-bvh";
+import type { CharacterSurfaceInkEraseMode } from "./character-surface-ink-erase";
+import type { CharacterSurfaceInkEraseGesture } from "./character-surface-ink-erase-gesture";
+import type { CharacterSurfaceInkEraseCache } from "./character-surface-ink-erase-hit";
+import type { CharacterSurfaceInkPenGesture, CharacterSurfaceInkPenOutcome, CharacterSurfaceInkPenSurface } from "./character-surface-ink-pen-gesture";
+import type { CharacterInkPressureMode } from "./character-surface-ink-pressure";
+import type {
+  CharacterSurfaceInkDocument,
+  CharacterSurfaceInkStyle,
+} from "../../contracts/character-document/character-surface-ink-schema";
+import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { RefObject } from "react";
+import type { Object3D } from "three";
+
+export type CharacterSurfaceInkTool = "pen" | "eraser";
+
+/** 누르는 순간 읽는 도구 설정. */
+export interface CharacterSurfaceInkCanvasTools {
+  readonly tool: CharacterSurfaceInkTool;
+  readonly eraseMode: CharacterSurfaceInkEraseMode;
+  readonly eraseRadiusPx: number;
+  readonly symmetry: boolean;
+  readonly pressureMode: CharacterInkPressureMode;
+  /** 활성 레이어. */
+  readonly layerId: string;
+}
+
+export interface CharacterSurfaceInkCanvasInputOptions {
+  readonly active: boolean;
+  readonly editable: boolean;
+  readonly h: StudioVrmPoserHost;
+  readonly modelKey: string;
+  readonly documentRef: RefObject<CharacterSurfaceInkDocument>;
+  readonly styleRef: RefObject<CharacterSurfaceInkStyle>;
+  readonly toolsRef: RefObject<CharacterSurfaceInkCanvasTools>;
+  /** 지금 그려진 펜선 그룹(지우개 미리보기가 리본을 숨긴다). */
+  readonly inkGroupRef: RefObject<Object3D | null>;
+  readonly commitDocument: (next: CharacterSurfaceInkDocument) => boolean;
+  readonly notify: (notice: string | null) => void;
+  readonly deactivate: () => void;
+}
+
+type CanvasGesture =
+  | { readonly kind: "pen"; readonly gesture: CharacterSurfaceInkPenGesture }
+  | { readonly kind: "erase"; readonly gesture: CharacterSurfaceInkEraseGesture; readonly mode: CharacterSurfaceInkEraseMode };
+
+function consume(event: PointerEvent): void {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+function penSavedNotice(outcome: Extract<CharacterSurfaceInkPenOutcome, { kind: "ready" }>): string {
+  if (outcome.mirror === "mirrored") return notices.mirrored(outcome.anchorCount);
+  if (outcome.mirror === "none") return notices.saved(outcome.anchorCount);
+  return notices.mirror(outcome.mirror);
+}
+
+export function useCharacterSurfaceInkCanvasInput({
+  active,
+  editable,
+  h,
+  modelKey,
+  documentRef,
+  styleRef,
+  toolsRef,
+  inkGroupRef,
+  commitDocument,
+  notify,
+  deactivate,
+}: CharacterSurfaceInkCanvasInputOptions): void {
+  const eraseCacheRef = useRef<CharacterSurfaceInkEraseCache | null>(null);
+
+  // 지우개 판정 사본은 모델마다 따로다. 모델이 바뀌거나 화면을 떠나면 버린다.
+  useEffect(() => () => {
+    eraseCacheRef.current?.dispose();
+    eraseCacheRef.current = null;
+  }, [modelKey]);
+
+  useEffect(() => {
+    if (!active || !editable) return;
+    const capture = h.captureRef?.current;
+    const canvas = capture?.gl?.domElement;
+    const scene = capture?.scene;
+    const camera = capture?.camera;
+    if (!canvas || !scene || !camera) {
+      notify(notices.sceneMissing());
+      deactivate();
+      return;
+    }
+    const modelRoot = h.vrm?.scene ?? null;
+    const surface: CharacterSurfaceInkPenSurface = { canvas, scene, camera, modelRoot, modelKey };
+    const invalidate = () => h.texturePaintInvalidateRef?.current?.();
+    let current: CanvasGesture | null = null;
+    let disposed = false;
+
+    const release = (pointerId: number) => {
+      try { canvas.releasePointerCapture?.(pointerId); } catch { /* 이미 풀린 캡처 */ }
+    };
+
+    const commitPen = (outcome: CharacterSurfaceInkPenOutcome, layerId: string) => {
+      if (outcome.kind === "too-short") { notify(notices.tooShort()); return; }
+      if (outcome.kind === "no-id") { notify(notices.idUnavailable()); return; }
+      const document = documentRef.current;
+      const block = characterSurfaceInkStrokeAddBlock(document, layerId, outcome.strokes);
+      if (block) { notify(notices.strokeBlocked(block)); return; }
+      try {
+        if (commitDocument(addCharacterSurfaceInkStrokesToLayer(document, layerId, outcome.strokes))) notify(penSavedNotice(outcome));
+      } catch (error) {
+        notify(error instanceof Error ? error.message : notices.saveFailed());
+      }
+    };
+
+    const completePen = (gesture: CharacterSurfaceInkPenGesture, runtime: CharacterSurfaceInkBvhRuntime | null) => {
+      commitPen(completeCharacterSurfaceInkPen(gesture, {
+        scene,
+        modelRoot,
+        modelKey,
+        vrm: h.vrm,
+        style: styleRef.current,
+        runtime,
+        nextId: () => createCharacterSurfaceInkId("ink"),
+      }), gesture.layerId);
+    };
+
+    const finishPen = (gesture: CharacterSurfaceInkPenGesture) => {
+      if (gesture.anchors.length < 2) { notify(notices.tooShort()); return; }
+      if (!gesture.symmetry) { completePen(gesture, null); return; }
+      const runtime = characterSurfaceInkBvhLoader.peek();
+      if (runtime) { completePen(gesture, runtime); return; }
+      // 대칭을 켤 때 런타임을 미리 불러 두므로 여기까지 오는 일은 드물다. 불러오는 동안 장면이 바뀌면 획을 버린다.
+      notify(notices.mirrorLoading());
+      void characterSurfaceInkBvhLoader.load().then(
+        (loaded) => { if (!disposed) completePen(gesture, loaded); },
+        () => { if (!disposed) completePen(gesture, null); },
+      );
+    };
+
+    const finishErase = (gesture: CharacterSurfaceInkEraseGesture, mode: CharacterSurfaceInkEraseMode) => {
+      const result = gesture.finish(documentRef.current, mode, () => createCharacterSurfaceInkId("ink"));
+      invalidate();
+      if (result.aborted) { notify(notices.eraseAborted(result.aborted)); return; }
+      if (result.document === documentRef.current) { notify(notices.eraseNothing()); return; }
+      try {
+        if (commitDocument(result.document)) notify(notices.erased(result));
+      } catch (error) {
+        notify(error instanceof Error ? error.message : notices.saveFailed());
+      }
+    };
+
+    const eraseCache = (runtime: CharacterSurfaceInkBvhRuntime): CharacterSurfaceInkEraseCache => {
+      const cached = eraseCacheRef.current;
+      if (cached && cached.runtime === runtime) return cached;
+      cached?.dispose();
+      const created = createCharacterSurfaceInkEraseCache(runtime);
+      eraseCacheRef.current = created;
+      return created;
+    };
+
+    const beginErase = (event: PointerEvent, tools: CharacterSurfaceInkCanvasTools): CanvasGesture | null => {
+      const runtime = characterSurfaceInkBvhLoader.peek();
+      if (!runtime) {
+        notify(notices.eraserLoading());
+        void characterSurfaceInkBvhLoader.load().catch(() => { if (!disposed) notify(notices.eraserUnavailable()); });
+        return null;
+      }
+      const gesture = beginCharacterSurfaceInkErase(event.pointerId, {
+        cache: eraseCache(runtime),
+        scene,
+        camera,
+        modelRoot,
+        modelKey,
+        generation: h.captureSceneGeneration,
+        document: documentRef.current,
+        layerId: tools.layerId,
+        radiusPx: tools.eraseRadiusPx,
+        mirrorPairs: tools.symmetry,
+        group: () => inkGroupRef.current,
+      });
+      const first = gesture?.sample(event, canvas.getBoundingClientRect());
+      if (!gesture || !first?.touched) {
+        // 캐릭터 밖에서 누른 것은 카메라 조작에 넘긴다(펜과 같은 규칙).
+        gesture?.cancel();
+        notify(notices.eraseNoSurface());
+        return null;
+      }
+      if (first.previewChanged) invalidate();
+      notify(tools.eraseMode === "partial" ? notices.erasingPartial() : notices.erasing());
+      return { kind: "erase", gesture, mode: tools.eraseMode };
+    };
+
+    const beginPen = (event: PointerEvent, tools: CharacterSurfaceInkCanvasTools): CanvasGesture | null => {
+      const gesture = beginCharacterSurfaceInkPen(event, surface, tools);
+      notify(gesture ? notices.drawing() : notices.noSurface());
+      return gesture ? { kind: "pen", gesture } : null;
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || current) return;
+      const tools = toolsRef.current;
+      const block = characterSurfaceInkLayerEditBlock(documentRef.current, tools.layerId);
+      if (block) {
+        notify(notices.blocked(block, tools.tool === "eraser" ? "erase" : "draw"));
+        return;
+      }
+      const next = tools.tool === "eraser" ? beginErase(event, tools) : beginPen(event, tools);
+      if (!next) return;
+      consume(event);
+      canvas.setPointerCapture?.(event.pointerId);
+      current = next;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      const gesture = current;
+      if (!gesture || gesture.gesture.pointerId !== event.pointerId) return;
+      consume(event);
+      if (gesture.kind === "erase") {
+        if (gesture.gesture.sample(event, canvas.getBoundingClientRect()).previewChanged) invalidate();
+        return;
+      }
+      if (extendCharacterSurfaceInkPen(gesture.gesture, event, surface) === "topology-changed") {
+        current = null;
+        release(event.pointerId);
+        notify(notices.topologyChanged());
+      }
+    };
+
+    const end = (event: PointerEvent, cancelled: boolean) => {
+      const gesture = current;
+      if (!gesture || gesture.gesture.pointerId !== event.pointerId) return;
+      consume(event);
+      current = null;
+      release(event.pointerId);
+      if (gesture.kind === "erase") {
+        if (cancelled) {
+          gesture.gesture.cancel();
+          invalidate();
+          notify(notices.eraseCancelled());
+        } else {
+          finishErase(gesture.gesture, gesture.mode);
+        }
+        return;
+      }
+      if (cancelled) notify(notices.cancelled());
+      else finishPen(gesture.gesture);
+    };
+
+    const onPointerUp = (event: PointerEvent) => end(event, false);
+    const onPointerCancel = (event: PointerEvent) => end(event, true);
+    canvas.addEventListener("pointerdown", onPointerDown, true);
+    canvas.addEventListener("pointermove", onPointerMove, true);
+    canvas.addEventListener("pointerup", onPointerUp, true);
+    canvas.addEventListener("pointercancel", onPointerCancel, true);
+    return () => {
+      disposed = true;
+      const gesture = current;
+      current = null;
+      if (gesture) {
+        const pointerId = gesture.gesture.pointerId;
+        if (canvas.hasPointerCapture?.(pointerId)) canvas.releasePointerCapture(pointerId);
+        if (gesture.kind === "erase") {
+          gesture.gesture.cancel();
+          invalidate();
+        }
+      }
+      canvas.removeEventListener("pointerdown", onPointerDown, true);
+      canvas.removeEventListener("pointermove", onPointerMove, true);
+      canvas.removeEventListener("pointerup", onPointerUp, true);
+      canvas.removeEventListener("pointercancel", onPointerCancel, true);
+    };
+  }, [active, commitDocument, deactivate, documentRef, editable, h.captureRef, h.captureSceneGeneration, h.texturePaintInvalidateRef, h.vrm, inkGroupRef, modelKey, notify, styleRef, toolsRef]);
+}

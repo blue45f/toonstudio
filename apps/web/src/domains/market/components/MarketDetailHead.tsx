@@ -61,7 +61,7 @@ export function MarketDetailHead({
       active: focusTab === option.id,
       onSelect: () => onFocus(option.id),
     })),
-    { label: t("Studio 소재 허브", "Studio asset hub"), icon: Wrench, to: "/studio/assets" },
+    { label: t("작품 재료", "Project materials"), icon: Wrench, to: "/studio/assets" },
     { label: t("같은 종류", "Same kind"), icon: Boxes, to: `/market/browse?kind=${encodeURIComponent(record.kind)}` },
     { label: t("비교함", "Compare"), icon: GitCompare, to: "/market/compare" },
     { label: t("찜한 소재", "Wishlist"), icon: Heart, to: "/market/wishlist" },

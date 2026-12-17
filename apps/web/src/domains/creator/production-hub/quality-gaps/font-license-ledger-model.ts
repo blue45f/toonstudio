@@ -35,7 +35,11 @@ export const FONT_USE_LABELS: Readonly<Record<FontUseKind, BilingualLabel>> = Ob
 export interface FontLicenseRecord {
   readonly fontId: string;
   readonly familyName: string;
-  readonly rights: Readonly<Record<FontUseKind, FontRightState>>;
+  /**
+   * 용도별 허용 여부. 키가 빠져 있으면 확인하지 않은 것으로 보아 unknown으로
+   * 판정한다 — allowed로 기록된 용도만 허용이다.
+   */
+  readonly rights: Partial<Readonly<Record<FontUseKind, FontRightState>>>;
   /** 확인 근거 메모(예: 라이선스 문서 위치). 모델이 내용을 검증하지는 않는다. */
   readonly evidenceNote?: string;
   /** 확인한 날짜(YYYY-MM-DD). 호출자가 제공한다. */
@@ -51,7 +55,9 @@ export type FontLedgerIssueCode = "duplicate-font-id" | "empty-font-id" | "empty
 export interface FontLedgerIssue {
   readonly code: FontLedgerIssueCode;
   readonly fontId?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export function validateFontLicenseLedger(ledger: FontLicenseLedger): readonly FontLedgerIssue[] {
@@ -62,6 +68,7 @@ export function validateFontLicenseLedger(ledger: FontLicenseLedger): readonly F
       issues.push({
         code: "empty-font-id",
         detail: { ko: "fontId가 비어 있는 기록이 있어요.", en: "A record has an empty fontId." },
+        detailValues: {},
       });
       continue;
     }
@@ -69,7 +76,8 @@ export function validateFontLicenseLedger(ledger: FontLicenseLedger): readonly F
       issues.push({
         code: "duplicate-font-id",
         fontId: record.fontId,
-        detail: { ko: `폰트 기록이 겹쳐요: ${record.fontId}`, en: `Duplicate font record: ${record.fontId}` },
+        detail: { ko: "폰트 기록이 겹쳐요: {fontId}", en: "Duplicate font record: {fontId}" },
+        detailValues: { fontId: record.fontId },
       });
     }
     seen.add(record.fontId);
@@ -77,7 +85,8 @@ export function validateFontLicenseLedger(ledger: FontLicenseLedger): readonly F
       issues.push({
         code: "empty-family-name",
         fontId: record.fontId,
-        detail: { ko: `폰트 이름이 비어 있어요: ${record.fontId}`, en: `Font family name is empty: ${record.fontId}` },
+        detail: { ko: "폰트 이름이 비어 있어요: {fontId}", en: "Font family name is empty: {fontId}" },
+        detailValues: { fontId: record.fontId },
       });
     }
   }
@@ -113,20 +122,33 @@ export interface FontUsageResult {
   readonly deniedUses: readonly FontUseKind[];
   /** unknown이라 확인이 필요한 사용 종류. */
   readonly unknownUses: readonly FontUseKind[];
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface FontUsageEvaluation {
   readonly results: readonly FontUsageResult[];
   readonly ledgerIssues: readonly FontLedgerIssue[];
-  /** 전부 allowed일 때만 true. 확인 필요·기록 없음은 통과가 아니다. */
+  /**
+   * 요청이 있고 원장 오류가 없으며 전부 allowed일 때만 true.
+   * 확인 필요·기록 없음·빈 요청은 통과가 아니다.
+   */
   readonly canShip: boolean;
   readonly blockedFontIds: readonly string[];
   readonly needsConfirmationFontIds: readonly string[];
 }
 
-function useNames(uses: readonly FontUseKind[]): string {
-  return uses.map((use) => FONT_USE_LABELS[use].ko).join("·");
+function useNames(uses: readonly FontUseKind[], language: "ko" | "en"): string {
+  if (language === "ko") return uses.map((use) => FONT_USE_LABELS[use].ko).join("·");
+  // 영어 문장 중간에 들어가므로 라벨 첫 글자만 소문자로 낮춘다.
+  // 원시 id(commercial 등)를 그대로 적으면 한국어 쪽 라벨 표기와 어긋난다.
+  return uses
+    .map((use) => {
+      const label = FONT_USE_LABELS[use].en;
+      return label.charAt(0).toLowerCase() + label.slice(1);
+    })
+    .join(", ");
 }
 
 /**
@@ -145,9 +167,15 @@ export function evaluateFontUsages(
     usesByFont.set(request.fontId, uses);
   }
 
+  // 폰트마다 원장을 find로 훑으면 폰트 수 × 원장 크기가 된다. 먼저
+  // 색인하되, 중복 id는 find와 마찬가지로 첫 기록을 쓴다.
+  const recordByFontId = new Map<string, FontLicenseRecord>();
+  for (const record of ledger.records) {
+    if (!recordByFontId.has(record.fontId)) recordByFontId.set(record.fontId, record);
+  }
   const results: FontUsageResult[] = [...usesByFont.entries()].map(([fontId, useSet]) => {
     const intendedUses = FONT_USE_KINDS.filter((use) => useSet.has(use));
-    const record = fontLicenseRecord(ledger, fontId);
+    const record = recordByFontId.get(fontId) ?? null;
     if (intendedUses.length === 0) {
       return {
         fontId,
@@ -156,6 +184,7 @@ export function evaluateFontUsages(
         deniedUses: [],
         unknownUses: [],
         detail: { ko: "쓰려는 용도가 지정되지 않았어요.", en: "No intended use was specified." },
+        detailValues: {},
       };
     }
     if (!record) {
@@ -166,13 +195,18 @@ export function evaluateFontUsages(
         deniedUses: [],
         unknownUses: intendedUses,
         detail: {
-          ko: `라이선스 기록이 없어요: ${fontId}`,
-          en: `No license record for font: ${fontId}`,
+          ko: "라이선스 기록이 없어요: {fontId}",
+          en: "No license record for font: {fontId}",
         },
+        detailValues: { fontId },
       };
     }
-    const deniedUses = intendedUses.filter((use) => record.rights[use] === "denied");
-    const unknownUses = intendedUses.filter((use) => record.rights[use] === "unknown");
+    const deniedUses = intendedUses.filter((use) => record.rights?.[use] === "denied");
+    // allowed로 기록된 용도만 허용이다. 키 누락·unknown·알 수 없는 값은 확인 필요로 남긴다.
+    const unknownUses = intendedUses.filter((use) => {
+      const state = record.rights?.[use];
+      return state !== "allowed" && state !== "denied";
+    });
     if (deniedUses.length > 0) {
       return {
         fontId,
@@ -181,8 +215,13 @@ export function evaluateFontUsages(
         deniedUses,
         unknownUses,
         detail: {
-          ko: `${record.familyName}: ${useNames(deniedUses)}이(가) 허용되지 않는다고 기록돼 있어요.`,
-          en: `${record.familyName}: recorded as not allowed for ${deniedUses.join(", ")}.`,
+          ko: "{familyName}: {usesKo}이(가) 허용되지 않는다고 기록돼 있어요.",
+          en: "{familyName}: not allowed for {usesEn}.",
+        },
+        detailValues: {
+          familyName: record.familyName,
+          usesKo: useNames(deniedUses, "ko"),
+          usesEn: useNames(deniedUses, "en"),
         },
       };
     }
@@ -194,8 +233,13 @@ export function evaluateFontUsages(
         deniedUses,
         unknownUses,
         detail: {
-          ko: `${record.familyName}: ${useNames(unknownUses)} 허용 여부를 아직 확인하지 않았어요.`,
-          en: `${record.familyName}: ${unknownUses.join(", ")} permission is not confirmed yet.`,
+          ko: "{familyName}: {usesKo} 허용 여부를 아직 확인하지 않았어요.",
+          en: "{familyName}: permission not confirmed yet for {usesEn}.",
+        },
+        detailValues: {
+          familyName: record.familyName,
+          usesKo: useNames(unknownUses, "ko"),
+          usesEn: useNames(unknownUses, "en"),
         },
       };
     }
@@ -206,9 +250,10 @@ export function evaluateFontUsages(
       deniedUses,
       unknownUses,
       detail: {
-        ko: `${record.familyName}: 쓰려는 용도가 모두 허용으로 기록돼 있어요.`,
-        en: `${record.familyName}: all intended uses are recorded as allowed.`,
+        ko: "{familyName}: 쓰려는 용도가 모두 허용으로 기록돼 있어요.",
+        en: "{familyName}: all intended uses are recorded as allowed.",
       },
+      detailValues: { familyName: record.familyName },
     };
   });
 
@@ -255,7 +300,9 @@ export type ReadabilityIssueCode = "font-too-small" | "line-height-too-tight" | 
 
 export interface ReadabilityIssue {
   readonly code: ReadabilityIssueCode;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface LetteringReadabilityResult {
@@ -294,9 +341,10 @@ export function checkLetteringReadability(
       issues.push({
         code: "font-too-small",
         detail: {
-          ko: `글자 크기가 기준보다 작아요: ${sample.fontSizePx}px (기준 ${thresholds.minFontSizePx}px)`,
-          en: `Font size is below the threshold: ${sample.fontSizePx}px (min ${thresholds.minFontSizePx}px)`,
+          ko: "글자 크기가 기준보다 작아요: {fontSizePx}px (기준 {minFontSizePx}px)",
+          en: "Font size is below the threshold: {fontSizePx}px (min {minFontSizePx}px)",
         },
+        detailValues: { fontSizePx: sample.fontSizePx, minFontSizePx: thresholds.minFontSizePx },
       });
     }
   }
@@ -308,9 +356,10 @@ export function checkLetteringReadability(
       issues.push({
         code: "line-height-too-tight",
         detail: {
-          ko: `행간이 기준보다 좁아요: 비율 ${ratio.toFixed(2)} (기준 ${thresholds.minLineHeightRatio})`,
-          en: `Line height is tighter than the threshold: ratio ${ratio.toFixed(2)} (min ${thresholds.minLineHeightRatio})`,
+          ko: "행간이 기준보다 좁아요: 비율 {ratio} (기준 {minLineHeightRatio})",
+          en: "Line height is tighter than the threshold: ratio {ratio} (min {minLineHeightRatio})",
         },
+        detailValues: { ratio: ratio.toFixed(2), minLineHeightRatio: thresholds.minLineHeightRatio },
       });
     }
   }
@@ -325,8 +374,12 @@ export function checkLetteringReadability(
       issues.push({
         code: "line-too-long",
         detail: {
-          ko: `한 줄이 기준보다 길어요: ${sample.charactersPerLine}자 (기준 ${thresholds.maxCharactersPerLine}자)`,
-          en: `Line is longer than the threshold: ${sample.charactersPerLine} chars (max ${thresholds.maxCharactersPerLine})`,
+          ko: "한 줄이 기준보다 길어요: {charactersPerLine}자 (기준 {maxCharactersPerLine}자)",
+          en: "Line is longer than the threshold: {charactersPerLine} chars (max {maxCharactersPerLine})",
+        },
+        detailValues: {
+          charactersPerLine: sample.charactersPerLine,
+          maxCharactersPerLine: thresholds.maxCharactersPerLine,
         },
       });
     }
@@ -363,7 +416,9 @@ export type SpeakerPresetIssueCode =
 export interface SpeakerPresetIssue {
   readonly code: SpeakerPresetIssueCode;
   readonly speakerId?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
@@ -382,6 +437,7 @@ export function validateSpeakerLetteringPresets(
       issues.push({
         code: "empty-speaker-id",
         detail: { ko: "speakerId가 비어 있는 프리셋이 있어요.", en: "A preset has an empty speakerId." },
+        detailValues: {},
       });
       continue;
     }
@@ -389,7 +445,8 @@ export function validateSpeakerLetteringPresets(
       issues.push({
         code: "duplicate-speaker-id",
         speakerId: preset.speakerId,
-        detail: { ko: `화자 프리셋이 겹쳐요: ${preset.speakerId}`, en: `Duplicate speaker preset: ${preset.speakerId}` },
+        detail: { ko: "화자 프리셋이 겹쳐요: {speakerId}", en: "Duplicate speaker preset: {speakerId}" },
+        detailValues: { speakerId: preset.speakerId },
       });
     }
     seen.add(preset.speakerId);
@@ -397,21 +454,24 @@ export function validateSpeakerLetteringPresets(
       issues.push({
         code: "empty-font-id",
         speakerId: preset.speakerId,
-        detail: { ko: `폰트가 지정되지 않았어요: ${preset.speakerId}`, en: `No font specified for speaker: ${preset.speakerId}` },
+        detail: { ko: "폰트가 지정되지 않았어요: {speakerId}", en: "No font specified for speaker: {speakerId}" },
+        detailValues: { speakerId: preset.speakerId },
       });
     }
     if (!Number.isFinite(preset.fontSizePx) || preset.fontSizePx <= 0) {
       issues.push({
         code: "invalid-font-size",
         speakerId: preset.speakerId,
-        detail: { ko: `글자 크기는 0보다 커야 해요: ${preset.speakerId}`, en: `Font size must be greater than 0: ${preset.speakerId}` },
+        detail: { ko: "글자 크기는 0보다 커야 해요: {speakerId}", en: "Font size must be greater than 0: {speakerId}" },
+        detailValues: { speakerId: preset.speakerId },
       });
     }
     if (!isValidHexColor(preset.colorHex)) {
       issues.push({
         code: "invalid-color",
         speakerId: preset.speakerId,
-        detail: { ko: `색은 #RRGGBB 형식이어야 해요: ${preset.speakerId}`, en: `Color must be #RRGGBB: ${preset.speakerId}` },
+        detail: { ko: "색은 #RRGGBB 형식이어야 해요: {speakerId}", en: "Color must be #RRGGBB: {speakerId}" },
+        detailValues: { speakerId: preset.speakerId },
       });
     }
   }
@@ -461,7 +521,7 @@ export interface SpeakerPresetAudit {
   readonly readability: readonly LetteringReadabilityResult[];
   /** 프리셋 폰트들의 원장 판정(상업 사용 기준은 호출자가 intendedUses로 정한다). */
   readonly fontUsage: FontUsageEvaluation;
-  /** 프리셋 오류 없음 + 가독성 문제 없음 + 폰트 판정 통과일 때만 true. */
+  /** 프리셋이 있고 오류 없음 + 가독성 문제 없음 + 폰트 판정 통과일 때만 true. */
   readonly ready: boolean;
 }
 

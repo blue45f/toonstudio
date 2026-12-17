@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Inject, Param, Post } from "@nestjs/common";
 
 import {
   PlazaHandoffOpsService,
@@ -20,25 +20,31 @@ export class PlazaHandoffOpsController {
 
   @Post("plaza/trust-badges/record")
   recordVerifiedHandoff(
+    @Headers("x-user-id") userId: string | undefined,
     @Body()
     body: {
       avatarId: string;
       nickname?: string;
+      handoffReference: string;
       deliveredOnTime: boolean;
       passedFirstLock: boolean;
       responseMinutes?: number;
     },
   ) {
-    return this.ops.recordVerifiedHandoff(body);
+    return this.ops.recordVerifiedHandoff(body, userId);
   }
 
   @Get("plaza/parties/:partyId/starter-kit")
-  getStarterKit(@Param("partyId") partyId: string) {
-    return this.ops.getStarterKit(partyId);
+  getStarterKit(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("partyId") partyId: string,
+  ) {
+    return this.ops.getStarterKit(partyId, userId);
   }
 
   @Post("plaza/parties/:partyId/starter-kit")
   saveStarterKit(
+    @Headers("x-user-id") userId: string | undefined,
     @Param("partyId") partyId: string,
     @Body()
     body: {
@@ -51,11 +57,12 @@ export class PlazaHandoffOpsController {
       colorChips: StarterKitColorChip[];
     },
   ) {
-    return this.ops.saveStarterKit(partyId, body);
+    return this.ops.saveStarterKit(partyId, body, userId);
   }
 
   @Post("plaza/preflight-check")
   inspectManuscriptPreflight(
+    @Headers("x-user-id") userId: string | undefined,
     @Body()
     body: {
       partyId?: string;
@@ -69,16 +76,17 @@ export class PlazaHandoffOpsController {
       unresolvedMandatoryPinCount?: number;
     },
   ) {
-    return this.ops.inspectManuscriptPreflight(body);
+    return this.ops.inspectManuscriptPreflight(body, userId);
   }
 
   @Get("academy/classrooms")
-  listAcademyClassrooms() {
-    return this.ops.listAcademyClassrooms();
+  listAcademyClassrooms(@Headers("x-user-id") userId: string | undefined) {
+    return this.ops.listAcademyClassrooms(userId);
   }
 
   @Post("academy/classrooms")
   createAcademyClassroom(
+    @Headers("x-user-id") userId: string | undefined,
     @Body()
     body: {
       institutionName: string;
@@ -89,20 +97,22 @@ export class PlazaHandoffOpsController {
       targetDpi?: number;
     },
   ) {
-    return this.ops.createAcademyClassroom(body);
+    return this.ops.createAcademyClassroom(body, userId);
   }
 
   @Post("academy/classrooms/:classroomId/submissions")
   submitClassroomCut(
+    @Headers("x-user-id") userId: string | undefined,
     @Param("classroomId") classroomId: string,
     @Body()
     body: {
       studentName: string;
       episodeCutLabel: string;
+      inviteCode?: string;
       unresolvedPinCount?: number;
       passedSpecPreflight?: boolean;
     },
   ) {
-    return this.ops.submitClassroomCut(classroomId, body);
+    return this.ops.submitClassroomCut(classroomId, body, userId);
   }
 }

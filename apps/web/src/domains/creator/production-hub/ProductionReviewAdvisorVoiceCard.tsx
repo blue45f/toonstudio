@@ -76,7 +76,8 @@ export function ProductionReviewAdvisorVoiceCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(
     () =>
@@ -128,11 +129,7 @@ export function ProductionReviewAdvisorVoiceCard(
   const handleCopyPolishedMemo = (): void => {
     void copyText(report.calibratedMemoText)
       .then((ok) => {
-        if (ok) {
-          setFeedback(
-            bt("보이스 카드 윤문 전달 메모를 복사했어요.", "Copied voice-calibrated review memo."),
-          );
-        }
+        showFeedback(ok ? bt("보이스 카드 윤문 전달 메모를 복사했어요.", "Copied voice-calibrated review memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
@@ -295,7 +292,7 @@ export function ProductionReviewAdvisorVoiceCard(
                   disabled={disabled}
                   onClick={() => {
                     onApplyMemo(report.calibratedMemoText);
-                    setFeedback(
+                    showFeedback(
                       bt("윤문된 전달 메모를 요청란에 반영했어요.", "Applied calibrated memo to note field."),
                     );
                   }}
@@ -318,9 +315,9 @@ export function ProductionReviewAdvisorVoiceCard(
             </div>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                <span>{feedback}</span>
+                <span>{feedback.message}</span>
               </p>
             ) : null}
           </div>

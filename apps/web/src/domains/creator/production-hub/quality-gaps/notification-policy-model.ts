@@ -83,7 +83,9 @@ export function isInQuietHours(minuteOfDay: number, quietHours: QuietHours | nul
 
 export interface NotificationPolicyIssue {
   readonly code: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** 정책 값 자체가 말이 되는지 검사한다. 잘못된 값은 판정에서 조용히 무시되지 않도록 여기서 드러낸다. */
@@ -96,6 +98,7 @@ export function validateNotificationPolicy(
       issues.push({
         code: "quiet-hours-invalid-minute",
         detail: { ko: "조용한 시간대의 시각이 올바르지 않아요.", en: "Quiet hours contain an invalid time." },
+        detailValues: {},
       });
     } else if (policy.quietHours.startMinuteOfDay === policy.quietHours.endMinuteOfDay) {
       issues.push({
@@ -104,19 +107,22 @@ export function validateNotificationPolicy(
           ko: "조용한 시간대의 시작과 끝이 같아 아무 시간도 조용해지지 않아요.",
           en: "Quiet hours start and end at the same time, so nothing is quiet.",
         },
+        detailValues: {},
       });
     }
   }
-  if (!(policy.digestIntervalMs > 0)) {
+  if (!Number.isFinite(policy.digestIntervalMs) || policy.digestIntervalMs <= 0) {
     issues.push({
       code: "digest-interval-invalid",
       detail: { ko: "묶음 발송 간격은 0보다 커야 해요.", en: "Digest interval must be greater than zero." },
+      detailValues: {},
     });
   }
   if (!Number.isInteger(policy.digestMaxBatch) || policy.digestMaxBatch < 1) {
     issues.push({
       code: "digest-max-batch-invalid",
       detail: { ko: "묶음 최대 개수는 1 이상이어야 해요.", en: "Digest max batch must be at least 1." },
+      detailValues: {},
     });
   }
   return issues;
@@ -144,7 +150,9 @@ export interface NotificationDecision {
   readonly tier: NotificationTier;
   /** 조용한 시간대였지만 심각도 예외로 즉시 발송한 경우 true. */
   readonly bypassedQuietHours: boolean;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /**
@@ -166,6 +174,7 @@ export function decideNotificationDelivery(
       tier,
       bypassedQuietHours: false,
       detail: { ko: "조용히 등급이라 알림함에만 쌓아요.", en: "Quiet tier: stored in the inbox only." },
+      detailValues: {},
     };
   }
   if (tier === "digest") {
@@ -174,6 +183,7 @@ export function decideNotificationDelivery(
       tier,
       bypassedQuietHours: false,
       detail: { ko: "묶음 등급이라 다음 묶음 발송에 함께 보내요.", en: "Digest tier: sent with the next digest." },
+      detailValues: {},
     };
   }
   if (isInQuietHours(nowMinuteOfDay, policy.quietHours)) {
@@ -186,6 +196,7 @@ export function decideNotificationDelivery(
           ko: "조용한 시간대지만 심각도 예외라 지금 보내요.",
           en: "Quiet hours, but this severity bypasses them, so it sends now.",
         },
+        detailValues: {},
       };
     }
     return {
@@ -196,6 +207,7 @@ export function decideNotificationDelivery(
         ko: "조용한 시간대라 끝난 뒤에 보내요.",
         en: "Held until quiet hours end.",
       },
+      detailValues: {},
     };
   }
   return {
@@ -203,6 +215,7 @@ export function decideNotificationDelivery(
     tier,
     bypassedQuietHours: false,
     detail: { ko: "즉시 등급이라 지금 보내요.", en: "Immediate tier: sends now." },
+    detailValues: {},
   };
 }
 
@@ -228,7 +241,9 @@ export type DigestFlushReason =
 export interface DigestFlushDecision {
   readonly flush: boolean;
   readonly reason: DigestFlushReason;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /**
@@ -246,7 +261,12 @@ export function shouldFlushDigest(
   policy: NotificationPolicy = DEFAULT_NOTIFICATION_POLICY,
 ): DigestFlushDecision {
   if (input.pending.length === 0) {
-    return { flush: false, reason: "empty", detail: { ko: "묶을 알림이 없어요.", en: "No notifications to digest." } };
+    return {
+      flush: false,
+      reason: "empty",
+      detail: { ko: "묶을 알림이 없어요.", en: "No notifications to digest." },
+      detailValues: {},
+    };
   }
   if (isInQuietHours(input.nowMinuteOfDay, policy.quietHours)) {
     const hasBypass = input.pending.some((event) =>
@@ -260,12 +280,14 @@ export function shouldFlushDigest(
           ko: "조용한 시간대지만 심각도 예외 알림이 섞여 있어 묶음을 지금 보내요.",
           en: "Quiet hours, but a bypass-severity notification is pending, so the digest sends now.",
         },
+        detailValues: {},
       };
     }
     return {
       flush: false,
       reason: "quiet-hours",
       detail: { ko: "조용한 시간대라 묶음 발송을 미뤄요.", en: "Digest held during quiet hours." },
+      detailValues: {},
     };
   }
   if (input.pending.length >= policy.digestMaxBatch) {
@@ -273,20 +295,26 @@ export function shouldFlushDigest(
       flush: true,
       reason: "batch-full",
       detail: { ko: "묶음 최대 개수에 닿아 지금 보내요.", en: "Digest batch is full, so it sends now." },
+      detailValues: {},
     };
   }
-  const oldestCreatedAtMs = Math.min(...input.pending.map((event) => event.createdAtMs));
+  let oldestCreatedAtMs = Number.POSITIVE_INFINITY;
+  for (const event of input.pending) {
+    if (event.createdAtMs < oldestCreatedAtMs) oldestCreatedAtMs = event.createdAtMs;
+  }
   if (input.nowMs - oldestCreatedAtMs >= policy.digestIntervalMs) {
     return {
       flush: true,
       reason: "interval-elapsed",
       detail: { ko: "묶음 발송 간격이 지나 지금 보내요.", en: "Digest interval elapsed, so it sends now." },
+      detailValues: {},
     };
   }
   return {
     flush: false,
     reason: "waiting",
     detail: { ko: "아직 묶음 발송 시점이 아니에요.", en: "Not time to send the digest yet." },
+    detailValues: {},
   };
 }
 
@@ -295,7 +323,9 @@ export interface DigestSummary {
   readonly countBySeverity: Readonly<Record<NotificationSeverity, number>>;
   /** 종류별 개수. 등장 순서를 유지한다. */
   readonly countByKind: readonly { readonly kind: string; readonly count: number }[];
+  /** 제목 문구 템플릿. 개수는 headlineValues로 따로 건넨다. */
   readonly headline: BilingualLabel;
+  readonly headlineValues: Readonly<Record<string, string | number>>;
 }
 
 /** 묶음 알림의 요약(개수·심각도·종류별 분포와 제목 한 줄)을 만든다. */
@@ -319,17 +349,24 @@ export function summarizeDigest(pending: readonly NotificationEventInput[]): Dig
       ? { ko: "새 알림이 없어요.", en: "No new notifications." }
       : urgentCount > 0
         ? {
-            ko: `새 알림 ${pending.length}개, 그중 급한 알림 ${urgentCount}개예요.`,
-            en: `${pending.length} new notifications, ${urgentCount} of them urgent.`,
+            ko: "새 알림 {totalCount}개, 그중 급한 알림 {urgentCount}개예요.",
+            en: "{totalCount} new notification(s), {urgentCount} of them urgent.",
           }
         : {
-            ko: `새 알림 ${pending.length}개예요.`,
-            en: `${pending.length} new notifications.`,
+            ko: "새 알림 {totalCount}개예요.",
+            en: "{totalCount} new notification(s).",
           };
+  const headlineValues: Readonly<Record<string, string | number>> =
+    pending.length === 0
+      ? {}
+      : urgentCount > 0
+        ? { totalCount: pending.length, urgentCount }
+        : { totalCount: pending.length };
   return {
     totalCount: pending.length,
     countBySeverity,
     countByKind: kindOrder.map((kind) => ({ kind, count: kindCounts.get(kind) ?? 0 })),
     headline,
+    headlineValues,
   };
 }

@@ -164,6 +164,21 @@ describe("OneClickVersionShare", () => {
     expect(window.navigator.clipboard.writeText).toHaveBeenCalled();
   });
 
+  it("링크 복사에 실패하면 성공 토스트 대신 직접 복사 안내를 보여준다", async () => {
+    Object.defineProperty(window.navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+      configurable: true,
+    });
+    render(<OneClickVersionShare process={makeProcess(headRevision)} canEdit onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /새 버전 만들고 공유하기/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /링크 복사/ })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /링크 복사/ }));
+    expect(await screen.findByText(/링크를 복사하지 못했어요/)).toBeTruthy();
+    expect(screen.queryByText(/복사됨! 링크를 전달해 보세요/)).toBeNull();
+  });
+
   it("두 번째 원클릭으로 v2가 만들어진다", async () => {
     render(<OneClickVersionShare process={makeProcess(headRevision)} canEdit onChanged={() => {}} />);
 

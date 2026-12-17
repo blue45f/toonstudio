@@ -47,7 +47,7 @@ const DESTINATIONS: readonly DiscoveryDestination[] = [
 ] as const;
 
 const QUICK_SURFACES = [
-  { href: "/discover", ko: "발견 허브", en: "Discover Hub" },
+  { href: "/discover", ko: "작품 발견", en: "Discover" },
   { href: "/cuts", ko: "컷 쇼츠", en: "Cuts Shorts" },
   { href: "/character-chat", ko: "캐릭터 대화", en: "Character Chat" },
   { href: "/studio", ko: "웹툰 만들기", en: "Create in Studio" },

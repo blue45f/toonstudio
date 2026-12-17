@@ -3,9 +3,11 @@
  *
  * 컷 목록을 한 줄에 하나씩 적으면 대체텍스트 완성도와 누락 컷을 바로
  * 보여 주고, 대사 목록을 적으면 대사 스크립트를 텍스트 파일로 내려받을
- * 수 있다. 입력은 이 화면에서만 검사하고 저장하지 않는다.
+ * 수 있다. 입력은 이 화면에서만 검사하고 계정·게스트 기록으로 저장하지
+ * 않는다. 파생 계산(파싱·완성도·스크립트)은 useDeferredValue로 늦춰
+ * 입력이 먼저 반영되게 하고, 빈 컷 이름의 기본 라벨은 화면 언어를 따른다.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { downloadTextFile } from "@/shared/components/contract-review/contract-review-export";
 import {
@@ -35,6 +37,12 @@ const DECORATIVE_TOKENS = new Set(["(장식)", "(decorative)"]);
 const RESULT_PAGE_SIZE = 50;
 /** 누락·중복 이름 줄에 적는 이름 수. 나머지는 개수로만 알린다. */
 const LABEL_LIST_LIMIT = 20;
+/**
+ * 붙여넣기 입력 상한(칸마다). 상한이 없으면 수 MB 붙여넣기가 전량 파싱과
+ * 스크립트 미리보기 렌더로 이어져 화면이 멈춘다. 50만 자면 회차 수십 개
+ * 분량이라 실제 대사 목록은 닿지 않고, 닿으면 잘렸음을 화면에 알린다.
+ */
+const INPUT_CHAR_LIMIT = 500_000;
 
 /** 화자 종류 토큰. 한국어와 영어 별칭을 함께 받는다(영어는 대소문자 무관). */
 const SPEAKER_KIND_TOKENS: ReadonlyMap<string, Exclude<DialogueLine["kind"], "dialogue">> =
@@ -50,8 +58,8 @@ const SPEAKER_KIND_TOKENS: ReadonlyMap<string, Exclude<DialogueLine["kind"], "di
     ["stage direction", "stage-direction"],
   ]);
 
-/** "컷 이름 | 대체텍스트" 한 줄씩. 대체텍스트가 비면 누락으로 검사한다. */
-function parseCutLines(text: string): CutAltTextInput[] {
+/** "컷 이름 | 대체텍스트" 한 줄씩. 대체텍스트가 비면 누락으로 검사한다. 이름이 비면 기본 라벨을 붙인다. */
+function parseCutLines(text: string, defaultLabel: (index: number) => string): CutAltTextInput[] {
   const cuts: CutAltTextInput[] = [];
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trim();
@@ -62,7 +70,7 @@ function parseCutLines(text: string): CutAltTextInput[] {
     const decorative = DECORATIVE_TOKENS.has(altText.toLowerCase());
     cuts.push({
       cutId: `cut-${cuts.length + 1}`,
-      label: label.length > 0 ? label : `${cuts.length + 1}컷`,
+      label: label.length > 0 ? label : defaultLabel(cuts.length + 1),
       altText: decorative || altText.length === 0 ? undefined : altText,
       decorative,
       dialogueLines: [],
@@ -151,12 +159,21 @@ export function CutAltTextWorkspace() {
   const [includeAltText, setIncludeAltText] = useState(false);
   const [visibleResultCount, setVisibleResultCount] = useState(RESULT_PAGE_SIZE);
   const [pendingResultFocusId, setPendingResultFocusId] = useState<string | null>(null);
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const resultItemRefs = useRef(new Map<string, HTMLLIElement>());
 
-  const dialogue = useMemo(() => parseDialogueLines(dialogueText), [dialogueText]);
+  // 입력칸은 즉시 반영하고, 파싱·완성도·스크립트 같은 파생 계산은 한 박자 늦춘다.
+  const deferredCutText = useDeferredValue(cutText);
+  const deferredDialogueText = useDeferredValue(dialogueText);
+  // 빈 컷 이름의 기본 라벨(예: 1컷 / Cut 1)은 화면 언어를 따른다.
+  const defaultCutLabel = useCallback(
+    (index: number) => formatI18nTemplate(bt("{index}컷", "Cut {index}"), { index }),
+    [bt],
+  );
+  const dialogue = useMemo(() => parseDialogueLines(deferredDialogueText), [deferredDialogueText]);
   const cuts = useMemo(
-    () => mergeDialogue(parseCutLines(cutText), dialogue),
-    [cutText, dialogue],
+    () => mergeDialogue(parseCutLines(deferredCutText, defaultCutLabel), dialogue),
+    [deferredCutText, defaultCutLabel, dialogue],
   );
   const summary = useMemo(() => summarizeAltTextCoverage(cuts), [cuts]);
   const locale = getCurrentUiLocale();
@@ -211,13 +228,20 @@ export function CutAltTextWorkspace() {
   };
 
   const downloadScript = () => {
-    if (script.trim().length === 0) return;
-    // 공용 헬퍼가 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다.
-    downloadTextFile(
-      bt("대사-스크립트.txt", "dialogue-script.txt"),
-      script,
-      "text/plain;charset=utf-8",
+    // 미리보기는 deferred 계산이라 입력보다 늦을 수 있어, 내려받을 때는 지금 입력으로 다시 만든다.
+    const currentCuts = mergeDialogue(
+      parseCutLines(cutText, defaultCutLabel),
+      parseDialogueLines(dialogueText),
     );
+    const currentScript = buildDialogueScript(currentCuts, { includeAltText, locale });
+    if (currentScript.trim().length === 0) return;
+    // 공용 헬퍼가 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다. 시작 여부를
+    // boolean으로 돌려주므로, 실패를 조용히 넘기지 않고 바로 알린다.
+    setDownloadFailed(!downloadTextFile(
+      bt("대사-스크립트.txt", "dialogue-script.txt"),
+      currentScript,
+      "text/plain;charset=utf-8",
+    ));
   };
 
   const inputClassName =
@@ -256,8 +280,8 @@ export function CutAltTextWorkspace() {
       </div>
       <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
         {bt(
-          "입력은 이 화면에서만 검사하고 저장하지 않아요.",
-          "Input is checked on this screen only and is not saved.",
+          "입력은 이 화면에서만 검사하고 저장하지 않아요. 계정이나 게스트 기록으로 남지 않아요.",
+          "Input is checked on this screen only and is not saved. It is not kept as an account or guest record.",
         )}
       </p>
 
@@ -279,6 +303,7 @@ export function CutAltTextWorkspace() {
             id="cut-alt-text-input"
             className={inputClassName}
             rows={5}
+            maxLength={INPUT_CHAR_LIMIT}
             value={cutText}
             placeholder={bt(
               "1컷 | 비 오는 골목을 달리는 주인공\n2컷 |",
@@ -309,6 +334,7 @@ export function CutAltTextWorkspace() {
             id="dialogue-script-input"
             className={inputClassName}
             rows={5}
+            maxLength={INPUT_CHAR_LIMIT}
             value={dialogueText}
             placeholder={bt(
               "1컷 | 주인공 | 늦겠다!\n1컷 | 효과음 | 쏴아",
@@ -333,6 +359,15 @@ export function CutAltTextWorkspace() {
           ) : null}
         </div>
       </div>
+
+      {cutText.length >= INPUT_CHAR_LIMIT || dialogueText.length >= INPUT_CHAR_LIMIT ? (
+        <p role="status" className="mt-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          {bt(
+            "입력이 500,000자 상한에 닿았어요. 그보다 긴 내용은 잘려서 검사·내려받기에 들어가지 않으니 나눠서 넣어 주세요.",
+            "Input reached the 500,000-character limit. Anything longer is cut off and excluded from checks and downloads, so paste it in parts.",
+          )}
+        </p>
+      ) : null}
 
       <div className="mt-3">
         {summary.totalCuts === 0 ? (
@@ -439,17 +474,19 @@ export function CutAltTextWorkspace() {
             </label>
             <button
               type="button"
-              aria-label={bt("대사 스크립트 텍스트 파일 내려받기", "Download the dialogue script as a text file")}
+              aria-label={bt("대사 스크립트 내려받기 (텍스트 파일)", "Download dialogue script as a text file")}
               disabled={!hasScript}
               className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               onClick={downloadScript}
             >
               {bt("대사 스크립트 내려받기", "Download dialogue script")}
             </button>
+            {downloadFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("파일을 내려받지 못했어요. 아래 미리보기를 직접 선택해 복사해 주세요.", "The file could not be downloaded. Select the preview below and copy it manually.")}</span> : null}
           </div>
-          <pre
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 가능한 대사 스크립트 미리보기 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+          <pre tabIndex={0} role="region"
             aria-label={bt("대사 스크립트 미리보기", "Dialogue script preview")}
-            className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-3 text-xs leading-6 text-fg [overflow-wrap:anywhere]"
+            className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-3 text-xs leading-6 text-fg [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {hasScript
               ? script

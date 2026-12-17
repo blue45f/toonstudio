@@ -8,6 +8,7 @@ import type { CharacterSemanticPsdResult, CharacterSemanticSkip } from "./charac
 import type { CharacterPsdWorkerRequest } from "./character-sculpt-psd-worker-protocol";
 import type { CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
 import type { CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
+import type { CharacterPsdInkLayer } from "./character-psd-ink-layers";
 
 interface Message { readonly data: unknown }
 interface Failure { preventDefault?(): void }
@@ -28,10 +29,12 @@ export interface CharacterPsdWorkerOptions {
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
   /** G10 눈 하이라이트(잘린 레이어). */
   readonly eyeHighlight?: CharacterPsdCroppedLayer;
+  /** G03 펜선 레이어마다 잘린 레이어 하나(위가 먼저). 비어 있으면 보내지 않는다. */
+  readonly inkLayers?: readonly CharacterPsdInkLayer[];
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly startupTimeoutMs?: number;
-  /** Default copies caller storage. Transfer consumes every exact, unaliased pass buffer at postMessage. */
+  /** Default copies caller storage. Transfer consumes every exact, unaliased pass, eye and ink-layer buffer at postMessage. */
   readonly ownership?: "copy" | "transfer";
   readonly workerFactory?: () => CharacterPsdWorkerLike | null;
 }
@@ -60,22 +63,22 @@ export function assembleCharacterPsdInWorker(
   if (options.signal?.aborted) return Promise.reject(new CharacterPsdWorkerError("aborted"));
   let request: CharacterPsdWorkerRequest;
   try {
-    validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight);
+    validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers);
     if (options.ownership !== undefined && options.ownership !== "copy" && options.ownership !== "transfer") throw new TypeError("ownership");
     const requestId = nextId;
     nextId = nextId === Number.MAX_SAFE_INTEGER ? 1 : nextId + 1;
+    const own = (rgba: Uint8ClampedArray): Uint8ClampedArray<ArrayBuffer> =>
+      options.ownership === "transfer" ? rgba as Uint8ClampedArray<ArrayBuffer> : new Uint8ClampedArray(rgba);
     request = {
       version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId, title: options.title,
       ...(options.createHairLayer !== undefined ? { createHairLayer: options.createHairLayer } : {}),
       ...(options.extractedLines !== undefined ? { extractedLines: options.extractedLines } : {}),
       ...(options.garmentRegions && options.garmentRegions.length > 0 ? { garmentRegions: options.garmentRegions.map((entry) => ({ ...entry })) } : {}),
-      ...(options.eyeHighlight ? { eyeHighlight: { ...options.eyeHighlight,
-        rgba: options.ownership === "transfer" ? options.eyeHighlight.rgba as Uint8ClampedArray<ArrayBuffer> : new Uint8ClampedArray(options.eyeHighlight.rgba) } } : {}),
+      ...(options.eyeHighlight ? { eyeHighlight: { ...options.eyeHighlight, rgba: own(options.eyeHighlight.rgba) } } : {}),
+      ...(options.inkLayers && options.inkLayers.length > 0 ? { inkLayers: options.inkLayers.map(({ left, top, width, height, rgba, name, opacity, hidden }) => ({
+        left, top, width, height, rgba: own(rgba), name, opacity, hidden })) } : {}),
       skipped: skipped.map(({ pass, reason }) => ({ pass, reason })),
-      passes: passes.map(({ id, width, height, rgba }) => ({
-        id, width, height,
-        rgba: options.ownership === "transfer" ? rgba as Uint8ClampedArray<ArrayBuffer> : new Uint8ClampedArray(rgba),
-      })),
+      passes: passes.map(({ id, width, height, rgba }) => ({ id, width, height, rgba: own(rgba) })),
     };
     if (!isCharacterPsdWorkerRequest(request)) throw new TypeError("storage");
   } catch { return Promise.reject(new CharacterPsdWorkerError("invalid-request")); }
@@ -118,8 +121,10 @@ export function assembleCharacterPsdInWorker(
         ready = true;
         clearTimeout(timer);
         timer = setTimeout(() => fail("timeout"), boundedTimeout(options.timeoutMs, 60_000, 120_000));
-        try { worker.postMessage(request, [...request.passes.map((pass) => pass.rgba.buffer), ...(request.eyeHighlight ? [request.eyeHighlight.rgba.buffer] : [])]); }
-        catch { fail("worker-failed"); }
+        try {
+          worker.postMessage(request, [...request.passes.map((pass) => pass.rgba.buffer),
+            ...(request.eyeHighlight ? [request.eyeHighlight.rgba.buffer] : []), ...(request.inkLayers ?? []).map((layer) => layer.rgba.buffer)]);
+        } catch { fail("worker-failed"); }
         return;
       }
       if (!ready || verifying || response.requestId !== request.requestId) { fail("protocol"); return; }

@@ -73,15 +73,14 @@ async function accessShare(client: PoolClient, raw: PinnedShareAccess, write = f
   const capture = await pinnedShareCapture(client, snapshot.input.subject);
   if (snapshot.input.purpose === "showcase" && (!capture.approvalDigest || capture.approvalDigest !== snapshot.approvalDigest)) return failShare("revoked");
   if (pinnedShareLatestOnly(snapshot.input)) {
-    // 최신 버전만 노출하는 링크는 같은 검토의 새 버전 공유가 생기면 닫힌다.
+    // 최신 버전만 노출하는 링크는 같은 검토의 새 공유가 생기면 영구히 닫힌다.
+    // 새 공유가 회수·만료돼도 옛 링크가 되살아나지 않는다.
     // 이전 버전이 게스트 화면에 남지 않게 서버에서 거절한다.
     const newer = (await client.query<{ id: string }>(
       `SELECT id FROM studio_pinned_review_share
        WHERE "workId"=$1 AND "reviewId"=$2 AND id<>$3 AND "createdAt">$4
-         AND "revokedAt" IS NULL AND "expiresAt">now()
-         AND snapshot->'input'->'subject'->>'rootGraphHash'<>$5
        LIMIT 1`,
-      [row.workId, row.reviewId, row.id, row.createdAt, snapshot.input.subject.rootGraphHash])).rows[0];
+      [row.workId, row.reviewId, row.id, row.createdAt])).rows[0];
     if (newer) return failShare("superseded");
   }
   return { row, snapshot, capture };
@@ -165,8 +164,8 @@ export class PinnedReviewShareRepository {
         rightsStatement: snapshot.input.rightsStatement,
         revisionFingerprint: snapshot.input.subject.rootGraphHash, expiresAt: snapshot.expiresAt,
         leaseExpiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 15_000)).toISOString(),
-        pages: snapshot.pages, feedback: snapshot.input.purpose === "showcase" ? [] : await feedback(client, row.id),
-        decisions: snapshot.input.purpose === "showcase" ? [] : await decisions(client, row.id) });
+        pages: snapshot.pages, feedback: [], // 게스트에게는 다른 검수자의 의견을 노출하지 않는다. 소유자 화면에서만 본다.
+        decisions: snapshot.input.purpose === "showcase" ? [] : (await decisions(client, row.id)).map((d) => ({ ...d, reviewerName: "외부 검수자" })) });
     });
   }
   image(access: PinnedShareAccess, ordinal: number) {
@@ -177,7 +176,7 @@ export class PinnedReviewShareRepository {
       const { pages, objects } = await pinnedShareImages(client, snapshot.input.subject, capture, [ordinal]);
       if (canonicalJson(pages[0]) !== canonicalJson(expected)) return failShare("unavailable");
       return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime(),
-        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input) };
+        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input), watermark: snapshot.input.watermark };
     });
   }
   comment(access: PinnedShareAccess, raw: PinnedShareFeedbackInput) {

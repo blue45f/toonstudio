@@ -58,6 +58,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   const groupId = useId();
+  const reduceMotion = useReducedMotion();
   return (
     <div
       data-slot="tabs-list"
@@ -90,14 +91,21 @@ export function Segmented<T extends string>({
               active ? "text-on-accent" : "text-fg-2 hover:text-fg"
             )}
           >
-            {active && (
-              <motion.span
-                data-slot="tabs-indicator"
-                layoutId={`seg-${groupId}`}
-                className="absolute inset-0 -z-10 rounded-full bg-accent"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              />
-            )}
+            {active &&
+              (reduceMotion ? (
+                <span
+                  aria-hidden="true"
+                  data-slot="tabs-indicator"
+                  className="absolute inset-0 -z-10 rounded-full bg-accent"
+                />
+              ) : (
+                <motion.span
+                  data-slot="tabs-indicator"
+                  layoutId={`seg-${groupId}`}
+                  className="absolute inset-0 -z-10 rounded-full bg-accent"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                />
+              ))}
             {it.label}
           </button>
         );

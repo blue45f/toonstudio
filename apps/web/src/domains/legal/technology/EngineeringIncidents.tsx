@@ -40,7 +40,7 @@ export function EngineeringIncidentCard({ incident, index }: { readonly incident
           <Bug size={18} aria-hidden="true" />
         </span>
         <span className="min-w-0">
-          <span className="block font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">
+          <span className="block font-display text-xs font-bold tracking-[0.025em] text-fg-3">
             {String(index + 1).padStart(2, "0")}{incident.area ? ` · ${bi(incident.area.ko, incident.area.en)}` : ""}
           </span>
           <span className="mt-1 block text-base font-bold leading-6 text-fg sm:text-lg">{bi(incident.title.ko, incident.title.en)}</span>
@@ -54,7 +54,7 @@ export function EngineeringIncidentCard({ incident, index }: { readonly incident
         <dl className="grid gap-3 lg:grid-cols-2">
           {incident.rows.map((row) => (
             <div key={row.key} className={cx("rounded-2xl border p-4", TONE_STYLES[row.tone])}>
-              <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em]">
+              <dt className="flex items-center gap-2 text-xs font-bold tracking-[0.025em]">
                 {row.key === "symptom" ? <AlertTriangle size={13} aria-hidden="true" /> : null}
                 {bi(row.label.ko, row.label.en)}
               </dt>

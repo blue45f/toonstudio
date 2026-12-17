@@ -78,7 +78,9 @@ export interface AssetGateIssue {
   readonly severity: AssetGateIssueSeverity;
   /** 문제가 붙은 자산 id. 매니페스트 전체 문제면 undefined. */
   readonly assetId?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** pass=통과 · warn=경고 있음(진행 가능) · block=차단(진행 불가) */
@@ -153,6 +155,7 @@ export function evaluateAssetManifestGate(
         ko: "매니페스트에 자산이 하나도 없어요.",
         en: "The manifest contains no assets.",
       },
+      detailValues: {},
     });
   }
 
@@ -166,9 +169,10 @@ export function evaluateAssetManifestGate(
       severity: "block",
       assetId,
       detail: {
-        ko: `기대 자산이 매니페스트에 없어요: ${assetId}`,
-        en: `Expected asset is missing from the manifest: ${assetId}`,
+        ko: "기대 자산이 매니페스트에 없어요: {assetId}",
+        en: "Expected asset is missing from the manifest: {assetId}",
       },
+      detailValues: { assetId },
     });
   }
 
@@ -182,9 +186,10 @@ export function evaluateAssetManifestGate(
       severity: "block",
       assetId,
       detail: {
-        ko: `자산 id가 중복됐어요: ${assetId}`,
-        en: `Duplicate asset id: ${assetId}`,
+        ko: "자산 id가 중복됐어요: {assetId}",
+        en: "Duplicate asset id: {assetId}",
       },
+      detailValues: { assetId },
     });
   }
 
@@ -196,9 +201,10 @@ export function evaluateAssetManifestGate(
       code: "duplicate-path",
       severity: "block",
       detail: {
-        ko: `자산 경로가 중복됐어요: ${path}`,
-        en: `Duplicate asset path: ${path}`,
+        ko: "자산 경로가 중복됐어요: {path}",
+        en: "Duplicate asset path: {path}",
       },
+      detailValues: { path },
     });
   }
 
@@ -210,9 +216,10 @@ export function evaluateAssetManifestGate(
       code: "duplicate-hash",
       severity: "warn",
       detail: {
-        ko: `같은 내용 해시의 자산이 여럿이에요: ${hash}`,
-        en: `Multiple assets share the same content hash: ${hash}`,
+        ko: "같은 내용 해시의 자산이 여럿이에요: {hash}",
+        en: "Multiple assets share the same content hash: {hash}",
       },
+      detailValues: { hash },
     });
   }
 
@@ -226,6 +233,7 @@ export function evaluateAssetManifestGate(
           ko: "자산 id가 비어 있는 항목이 있어요.",
           en: "An entry has an empty asset id.",
         },
+        detailValues: {},
       });
     }
     if (entry.path.trim().length === 0) {
@@ -237,6 +245,7 @@ export function evaluateAssetManifestGate(
           ko: "자산 경로가 비어 있는 항목이 있어요.",
           en: "An entry has an empty asset path.",
         },
+        detailValues: {},
       });
     }
 
@@ -246,9 +255,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `해시가 없어요: ${entry.path}`,
-          en: `Missing hash: ${entry.path}`,
+          ko: "해시가 없어요: {path}",
+          en: "Missing hash: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
 
@@ -259,9 +269,10 @@ export function evaluateAssetManifestGate(
           severity: "block",
           assetId: entry.id,
           detail: {
-            ko: `크기를 알 수 없어요: ${entry.path}`,
-            en: `Missing size: ${entry.path}`,
+            ko: "크기를 알 수 없어요: {path}",
+            en: "Missing size: {path}",
           },
+          detailValues: { path: entry.path },
         });
       }
     } else if (!Number.isInteger(entry.sizeBytes) || entry.sizeBytes <= 0) {
@@ -270,9 +281,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `크기가 올바르지 않아요: ${entry.path}`,
-          en: `Invalid size: ${entry.path}`,
+          ko: "크기가 올바르지 않아요: {path}",
+          en: "Invalid size: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (policy.maxSizeBytes !== undefined && entry.sizeBytes > policy.maxSizeBytes) {
       issues.push({
@@ -280,9 +292,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `크기 상한을 넘었어요: ${entry.path}`,
-          en: `Size exceeds the limit: ${entry.path}`,
+          ko: "크기 상한을 넘었어요: {path}",
+          en: "Size exceeds the limit: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
 
@@ -293,9 +306,10 @@ export function evaluateAssetManifestGate(
         severity: "warn",
         assetId: entry.id,
         detail: {
-          ko: `형식 표기가 없어요: ${entry.path}`,
-          en: `Missing format: ${entry.path}`,
+          ko: "형식 표기가 없어요: {path}",
+          en: "Missing format: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (allowedFormats.length > 0 && !allowedFormats.includes(format)) {
       issues.push({
@@ -303,9 +317,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `허용되지 않은 형식이에요: ${entry.path} (${format})`,
-          en: `Unsupported format: ${entry.path} (${format})`,
+          ko: "허용되지 않은 형식이에요: {path} ({format})",
+          en: "Unsupported format: {path} ({format})",
         },
+        detailValues: { path: entry.path, format },
       });
     }
 
@@ -315,9 +330,10 @@ export function evaluateAssetManifestGate(
         severity: "block",
         assetId: entry.id,
         detail: {
-          ko: `사용이 제한된 자산이에요: ${entry.path}`,
-          en: `Use of this asset is restricted: ${entry.path}`,
+          ko: "사용이 제한된 자산이에요: {path}",
+          en: "Use of this asset is restricted: {path}",
         },
+        detailValues: { path: entry.path },
       });
     } else if (entry.rightsStatus === "unverified") {
       issues.push({
@@ -325,9 +341,10 @@ export function evaluateAssetManifestGate(
         severity: policy.unverifiedRights,
         assetId: entry.id,
         detail: {
-          ko: `권리가 검증되지 않은 자산이에요: ${entry.path}`,
-          en: `Rights are unverified for this asset: ${entry.path}`,
+          ko: "권리가 검증되지 않은 자산이에요: {path}",
+          en: "Rights are unverified for this asset: {path}",
         },
+        detailValues: { path: entry.path },
       });
     }
   }

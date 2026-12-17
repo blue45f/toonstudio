@@ -24,6 +24,28 @@ export function awsEncode(value: string): string {
   );
 }
 
+/**
+ * SigV4 canonical 정렬은 로케일과 무관해야 한다. `localeCompare`는 실행 환경의
+ * 로케일·ICU 데이터에 따라 순서가 달라져 서명이 어긋날 수 있으므로 코드포인트
+ * 순서로만 비교한다.
+ */
+function compareCodePoints(left: string, right: string): number {
+  const leftIterator = left[Symbol.iterator]();
+  const rightIterator = right[Symbol.iterator]();
+  for (;;) {
+    const leftNext = leftIterator.next();
+    const rightNext = rightIterator.next();
+    if (leftNext.done || rightNext.done) {
+      if (leftNext.done === rightNext.done) return 0;
+      return leftNext.done ? -1 : 1;
+    }
+    const difference =
+      (leftNext.value.codePointAt(0) ?? 0) -
+      (rightNext.value.codePointAt(0) ?? 0);
+    if (difference !== 0) return difference;
+  }
+}
+
 function canonicalUri(pathname: string): string {
   return pathname
     .split("/")
@@ -34,10 +56,10 @@ function canonicalUri(pathname: string): string {
 function canonicalQuery(parameters: URLSearchParams): string {
   return [...parameters.entries()]
     .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
-    .sort(([leftKey, leftValue], [rightKey, rightValue]) =>
-      leftKey === rightKey
-        ? leftValue.localeCompare(rightValue)
-        : leftKey.localeCompare(rightKey),
+    .sort(
+      ([leftKey, leftValue], [rightKey, rightValue]) =>
+        compareCodePoints(leftKey, rightKey) ||
+        compareCodePoints(leftValue, rightValue),
     )
     .map(([key, value]) => `${key}=${value}`)
     .join("&");
@@ -58,7 +80,7 @@ function signedHeaderMaterial(
       name.toLowerCase(),
       canonicalHeaderValue(value),
     ] as const)
-    .sort(([left], [right]) => left.localeCompare(right));
+    .sort(([left], [right]) => compareCodePoints(left, right));
   return {
     canonicalHeaders: entries
       .map(([name, value]) => `${name}:${value}\n`)

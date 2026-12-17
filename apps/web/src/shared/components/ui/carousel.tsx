@@ -100,15 +100,13 @@ export function Carousel({
           </button>
 
           {/* 닷 인디케이터 — 스냅(페이지)당 한 점. aria-current 로 현재 페이지 표시. */}
-          <div className="mt-2 flex items-center justify-center" role="tablist" aria-label="페이지">
+          <div className="mt-2 flex items-center justify-center" role="group" aria-label="페이지">
             {Array.from({ length: snapCount }).map((_, i) => (
               <button
                 key={i}
                 type="button"
-                role="tab"
                 aria-label={`${i + 1}페이지로 이동`}
-                aria-current={i === selectedIndex}
-                aria-selected={i === selectedIndex}
+                aria-current={i === selectedIndex ? "true" : undefined}
                 onClick={() => scrollTo(i)}
                 // 탭 영역은 44px 이상(터치 타겟), 보이는 점은 내부 span 으로 작게 유지.
                 className="group/dot grid min-h-11 min-w-11 place-items-center"

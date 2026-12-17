@@ -95,6 +95,18 @@ export const defaultTeamSubwalletStore: TeamSubwalletStore = {
 @Injectable()
 export class TeamCreditSubwalletService {
   private readonly store: TeamSubwalletStore;
+  /**
+   * 전체 목록을 읽어 고쳐 쓰는 저장 방식이라, 같은 프로세스 안의
+   * 배정·차감·회수는 한 줄로 세워 서로의 변경을 덮지 않게 한다.
+   * 다중 인스턴스 경합은 저장소 분리(행 단위 저장)가 필요해 별도 과제다.
+   */
+  private mutationQueue: Promise<unknown> = Promise.resolve();
+
+  private runExclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const run = this.mutationQueue.then(operation, operation);
+    this.mutationQueue = run.catch(() => undefined);
+    return run;
+  }
 
   constructor(
     @Optional()
@@ -113,7 +125,20 @@ export class TeamCreditSubwalletService {
     return { items };
   }
 
-  async allocateQuota(
+  allocateQuota(
+    ownerUserIdValue: string | undefined,
+    body: {
+      workspaceId?: unknown;
+      assistantUserId?: unknown;
+      assistantNickname?: unknown;
+      roleKo?: unknown;
+      limitCredits?: unknown;
+    },
+  ): Promise<TeamAssistantQuotaRecord> {
+    return this.runExclusive(() => this.allocateQuotaLocked(ownerUserIdValue, body));
+  }
+
+  private async allocateQuotaLocked(
     ownerUserIdValue: string | undefined,
     body: {
       workspaceId?: unknown;
@@ -177,7 +202,17 @@ export class TeamCreditSubwalletService {
     return record;
   }
 
-  async spendWithinQuota(
+  spendWithinQuota(
+    assistantUserIdValue: string | undefined,
+    allocationId: string,
+    body: { amountCredits?: unknown; featureLabel?: unknown },
+  ): Promise<TeamAssistantQuotaRecord> {
+    return this.runExclusive(() =>
+      this.spendWithinQuotaLocked(assistantUserIdValue, allocationId, body),
+    );
+  }
+
+  private async spendWithinQuotaLocked(
     assistantUserIdValue: string | undefined,
     allocationId: string,
     body: { amountCredits?: unknown; featureLabel?: unknown },
@@ -213,7 +248,14 @@ export class TeamCreditSubwalletService {
     return updated;
   }
 
-  async revokeQuota(
+  revokeQuota(
+    ownerUserIdValue: string | undefined,
+    allocationId: string,
+  ): Promise<TeamAssistantQuotaRecord & { readonly releasedCredits: number }> {
+    return this.runExclusive(() => this.revokeQuotaLocked(ownerUserIdValue, allocationId));
+  }
+
+  private async revokeQuotaLocked(
     ownerUserIdValue: string | undefined,
     allocationId: string,
   ): Promise<TeamAssistantQuotaRecord & { readonly releasedCredits: number }> {

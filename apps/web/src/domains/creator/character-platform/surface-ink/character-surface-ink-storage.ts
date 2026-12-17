@@ -1,13 +1,15 @@
-import { createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
-
-import type { CharacterSurfaceInkDocument } from "./character-surface-ink";
+import {
+  CHARACTER_SURFACE_INK_MAX_ANCHORS,
+  CHARACTER_SURFACE_INK_MAX_LAYERS,
+  CHARACTER_SURFACE_INK_MAX_STROKES,
+  createEmptyCharacterSurfaceInkDocument,
+  validateCharacterSurfaceInkDocument,
+  type CharacterSurfaceInkDocument,
+} from "../../contracts/character-document/character-surface-ink-schema";
 
 export const CHARACTER_SURFACE_INK_SQLITE_NAMESPACE = "studio-character-surface-ink-v12";
 const pending = new Map<string, Promise<unknown>>();
 const MAX_STORED_BYTES = 4 * 1024 * 1024;
-const MAX_LAYERS = 32;
-const MAX_STROKES = 2_000;
-const MAX_ANCHORS = 100_000;
 
 function enqueue<T>(modelKey: string, operation: () => Promise<T>): Promise<T> {
   const result = (pending.get(modelKey) ?? Promise.resolve()).then(operation, operation);
@@ -61,15 +63,25 @@ function isStyle(value: unknown): boolean {
     && typeof value.frontFacesOnly === "boolean";
 }
 
+/**
+ * 저장소에서 읽은 JSON 이 문서 모양인지 먼저 확인한다(빠진 필드를 구체적인 문구로 알린다). 통과한 값은 문서 검증
+ * 함수가 한 번 더 정리해(색 출처·대칭 짝 정리, 식별자 중복 거절) 저장소 읽기와 문서 검증 결과가 같아진다.
+ */
 export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterSurfaceInkDocument {
   if (!raw) return createEmptyCharacterSurfaceInkDocument();
   if (new TextEncoder().encode(raw).byteLength > MAX_STORED_BYTES) {
     throw new Error("저장된 3D 펜선 데이터가 허용 크기를 넘었어요.");
   }
   const value: unknown = JSON.parse(raw);
+  assertStoredCharacterSurfaceInkDocument(value);
+  return validateCharacterSurfaceInkDocument(value);
+}
+
+function assertStoredCharacterSurfaceInkDocument(value: unknown): asserts value is CharacterSurfaceInkDocument {
   if (!isRecord(value)) throw new Error("3D 펜선 문서가 올바르지 않아요.");
   const document = value;
-  if (document.version !== 1 || !Array.isArray(document.layers) || document.layers.length > MAX_LAYERS) {
+  if (document.version !== 1 || !Array.isArray(document.layers)
+    || document.layers.length > CHARACTER_SURFACE_INK_MAX_LAYERS) {
     throw new Error("3D 펜선 문서 버전을 읽을 수 없어요.");
   }
   let strokes = 0;
@@ -80,14 +92,14 @@ export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterS
       || !isUnit(layer.opacity) || (layer.blendMode !== "normal" && layer.blendMode !== "multiply")
       || !Array.isArray(layer.strokes)) throw new Error("3D 펜선 레이어가 올바르지 않아요.");
     strokes += layer.strokes.length;
-    if (strokes > MAX_STROKES) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
+    if (strokes > CHARACTER_SURFACE_INK_MAX_STROKES) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
     for (const stroke of layer.strokes) {
       if (!isRecord(stroke) || !isText(stroke.strokeId) || !isText(stroke.meshAssetId)
         || !isText(stroke.topologyRevision) || !isStyle(stroke.style)
         || !["valid", "needs-reprojection", "orphaned"].includes(String(stroke.status))
         || !Array.isArray(stroke.anchors) || stroke.anchors.length < 2) throw new Error("3D 펜선 획이 올바르지 않아요.");
       anchors += stroke.anchors.length;
-      if (anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
+      if (anchors > CHARACTER_SURFACE_INK_MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
       for (const anchor of stroke.anchors) {
         if (!isRecord(anchor) || anchor.meshAssetId !== stroke.meshAssetId
           || anchor.topologyRevision !== stroke.topologyRevision
@@ -107,8 +119,9 @@ export function parseCharacterSurfaceInkDocument(raw: string | null): CharacterS
       }
     }
   }
-  if (strokes > MAX_STROKES || anchors > MAX_ANCHORS) throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
-  return document as unknown as CharacterSurfaceInkDocument;
+  if (strokes > CHARACTER_SURFACE_INK_MAX_STROKES || anchors > CHARACTER_SURFACE_INK_MAX_ANCHORS) {
+    throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
+  }
 }
 
 export function loadCharacterSurfaceInkDocument(modelKey: string): Promise<CharacterSurfaceInkDocument> {

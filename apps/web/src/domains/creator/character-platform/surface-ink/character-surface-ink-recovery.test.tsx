@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
 import { CHARACTER_SURFACE_INK_SQLITE_NAMESPACE } from "./character-surface-ink-storage";
+import { clearCharacterSurfaceInkLayer } from "./character-surface-ink-layers";
 import { CHARACTER_SURFACE_INK_GROUP_NAME, characterSurfaceObjectPath, characterSurfaceTopologyRevision } from "./character-surface-ink-three-mesh";
 import { useCharacterSurfaceInkRuntime } from "./use-character-surface-ink-runtime";
 
@@ -23,6 +24,14 @@ beforeEach(() => { db.rows.clear(); db.writes.length = 0; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const read = () => JSON.parse(db.rows.get(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:model-a`)!) as CharacterSurfaceInkDocument;
 const status = (document: CharacterSurfaceInkDocument) => document.layers[0]?.strokes[0]?.status;
+/** 펜선 그룹 아래 리본 메시 수(레이어 그룹은 세지 않는다). */
+function ribbons(scene: Scene): number {
+  let count = 0;
+  scene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)?.traverse((object) => {
+    if (object instanceof Mesh && object.userData.toonstudioSurfaceInk === true) count += 1;
+  });
+  return count;
+}
 
 function fixture(modelKey = "model-a") {
   const scene = new Scene();
@@ -39,7 +48,7 @@ function fixture(modelKey = "model-a") {
   db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:${modelKey}`, JSON.stringify(document));
   const h = { status: "ready", activeModelId: modelKey, vrm: { scene: root }, captureSceneGeneration: 1, captureRef: { current: { scene, camera: new PerspectiveCamera(), gl: { domElement: window.document.createElement("canvas") } } } } as unknown as StudioVrmPoserHost;
   const start = () => renderHook(({ revisionKey }) => useCharacterSurfaceInkRuntime({ h, modelKey, revisionKey }), { initialProps: { revisionKey: "r1" } });
-  return { h, scene, root, mesh, document, start, modelKey, rendered: () => scene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)?.children.length ?? 0 };
+  return { h, scene, root, mesh, document, start, modelKey, rendered: () => ribbons(scene) };
 }
 
 describe("surface ink topology on real mesh recovery", () => {
@@ -218,7 +227,7 @@ describe("surface ink topology on real mesh recovery", () => {
     hook.rerender({ revisionKey: "r2" });
     expect(f.rendered()).toBe(0);
     act(() => { nextScene.add(f.root); });
-    expect(nextScene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)?.children).toHaveLength(1);
+    expect(ribbons(nextScene)).toBe(1);
     hook.unmount();
     expect(nextScene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)).toBeUndefined();
     act(() => { f.scene.add(f.root); });
@@ -270,14 +279,16 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
   });
 
   it("편집과 undo/redo를 V3 callback으로 보내고 독립 history나 저장을 만들지 않는다", () => {
-    const f = fixture("controlled-model"); const onDocumentChange = vi.fn(() => true);
+    const f = fixture("controlled-model"); const onDocumentChange = vi.fn((_document: CharacterSurfaceInkDocument) => true);
     const authoringUndo = vi.fn(); const authoringRedo = vi.fn();
     const hook = renderHook(() => useCharacterSurfaceInkRuntime({
       h: f.h, modelKey: f.modelKey, revisionKey: "v3", authoringDocument: f.document,
       onDocumentChange, authoringUndo, authoringRedo, authoringCanUndo: true, authoringCanRedo: true,
     }));
     act(() => hook.result.current.clear());
-    expect(onDocumentChange).toHaveBeenCalledWith(createEmptyCharacterSurfaceInkDocument());
+    // 비우기는 활성 레이어의 획만 지운다(레이어는 남는다).
+    expect(onDocumentChange).toHaveBeenCalledWith(clearCharacterSurfaceInkLayer(f.document, "default"));
+    expect(onDocumentChange.mock.calls[0]?.[0]?.layers.map((layer) => layer.strokes.length)).toEqual([0]);
     act(() => { hook.result.current.undo(); hook.result.current.redo(); });
     expect(authoringUndo).toHaveBeenCalledOnce(); expect(authoringRedo).toHaveBeenCalledOnce();
     expect(hook.result.current.canUndo).toBe(true); expect(hook.result.current.canRedo).toBe(true);

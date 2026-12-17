@@ -60,6 +60,7 @@ describe("알림 등급별 발송 판정", () => {
     expect(decideNotificationDelivery(event({ severity: "high" }), 12 * 60).action).toBe("send-now");
     expect(decideNotificationDelivery(event({ severity: "normal" }), 12 * 60).action).toBe("queue-digest");
     expect(decideNotificationDelivery(event({ severity: "low" }), 12 * 60).action).toBe("inbox-only");
+    expect(decideNotificationDelivery(event({ severity: "high" }), 12 * 60).detailValues).toEqual({});
   });
 
   it("조용한 시간대에는 즉시 등급을 보류하되 critical 예외는 보낸다", () => {
@@ -191,7 +192,38 @@ describe("묶음 발송 판정과 요약", () => {
       { kind: "review-request", count: 2 },
       { kind: "comment", count: 1 },
     ]);
-    expect(summary.headline.ko).toContain("급한 알림 1개");
+    expect(summary.headline.ko).toContain("{urgentCount}");
+    expect(summary.headlineValues).toEqual({ totalCount: 3, urgentCount: 1 });
     expect(summarizeDigest([]).headline.ko).toContain("없어요");
+    expect(summarizeDigest([]).headlineValues).toEqual({});
+    expect(summarizeDigest([event()]).headlineValues).toEqual({ totalCount: 1 });
+  });
+});
+
+describe("notification-policy-model 잘못된 시각·정책 값", () => {
+  it("정수가 아닌 시·분은 분으로 바꾸지 않는다", () => {
+    expect(minuteOfDayFromClock(22.5, 0)).toBeNull();
+    expect(minuteOfDayFromClock(22, 30.5)).toBeNull();
+    expect(minuteOfDayFromClock(Number.NaN, 0)).toBeNull();
+  });
+
+  it("조용한 시간 경계값 자체가 잘못되면 구간 안으로 판정하지 않는다", () => {
+    expect(isInQuietHours(60, { startMinuteOfDay: -1, endMinuteOfDay: 120 })).toBe(false);
+    expect(isInQuietHours(60, { startMinuteOfDay: 0, endMinuteOfDay: 1440 })).toBe(false);
+    expect(
+      validateNotificationPolicy({
+        ...DEFAULT_NOTIFICATION_POLICY,
+        quietHours: { startMinuteOfDay: 0, endMinuteOfDay: 1440 },
+      }).map((issue) => issue.code),
+    ).toContain("quiet-hours-invalid-minute");
+  });
+
+  it("무한한 묶음 간격은 정책 오류로 드러낸다", () => {
+    expect(
+      validateNotificationPolicy({
+        ...DEFAULT_NOTIFICATION_POLICY,
+        digestIntervalMs: Number.POSITIVE_INFINITY,
+      }).map((issue) => issue.code),
+    ).toContain("digest-interval-invalid");
   });
 });

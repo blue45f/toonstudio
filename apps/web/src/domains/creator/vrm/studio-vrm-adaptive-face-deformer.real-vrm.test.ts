@@ -12,11 +12,17 @@
  */
 import { readFileSync } from "node:fs";
 
-import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
+import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import {
+  applyStudioVrmAdaptiveFaceMorphs,
+  inspectStudioVrmAdaptiveFaceLandmarks,
+  inspectStudioVrmAdaptiveFaceProfile,
+} from "./studio-vrm-adaptive-face-deformer";
+import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
 import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
 
 import type { AvatarForgeSemanticFaceMorphState } from "./studio-vrm-avatar-forge";
@@ -145,6 +151,103 @@ function eyeWhiteCenter(samples: readonly MeshSample[], pattern: RegExp): THREE.
   return box.getCenter(new THREE.Vector3());
 }
 
+type BoneProp = Readonly<{ root: THREE.Group; meshes: readonly THREE.Mesh[]; release: () => void }>;
+
+/**
+ * 화면과 같은 소품 그래프(`prop:<ID>` 루트 · 이름 없는 본체 · MToon 통합의 `<ID>:outline`)를 정규화 본에 붙인다.
+ * 스마트 리그가 없는 예전(V1) 소품이 쓰는 경로다(정규화 본으로 createPortal). 팩 GLB 는 본체 이름이 지워진다.
+ * `modelCenter` 를 주면 소품 중심을 그 모델 좌표에 둔다.
+ */
+function mountBoneProp(
+  vrm: VRM,
+  bone: VRMHumanBoneName,
+  propId: string,
+  geometry: THREE.BufferGeometry,
+  place: Readonly<{ local?: THREE.Vector3; modelCenter?: THREE.Vector3 }>,
+): BoneProp {
+  const node = vrm.humanoid.getNormalizedBoneNode(bone);
+  if (!node) throw new Error(`정규화 본 ${bone} 이 없다`);
+  vrm.scene.updateMatrixWorld(true);
+  const root = new THREE.Group();
+  root.name = `prop:${propId}`;
+  if (place.modelCenter) {
+    root.position.copy(node.worldToLocal(place.modelCenter.clone().applyMatrix4(vrm.scene.matrixWorld)));
+  } else if (place.local) {
+    root.position.copy(place.local);
+  }
+  root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: "#9a6b47" })));
+  node.add(root);
+  const restore = harmonizeStudioVrmPropObject(root, null, { propId });
+  vrm.scene.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) meshes.push(child);
+  });
+  return {
+    root,
+    meshes,
+    release: () => {
+      restore();
+      root.removeFromParent();
+      vrm.scene.updateMatrixWorld(true);
+    },
+  };
+}
+
+/** 소품 경계 상자(모델 좌표). */
+function modelBox(vrm: VRM, object: THREE.Object3D): THREE.Box3 {
+  vrm.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object);
+  return box.applyMatrix4(new THREE.Matrix4().copy(vrm.scene.matrixWorld).invert());
+}
+
+type FaceSnapshot = Readonly<{
+  landmarks: ReturnType<typeof inspectStudioVrmAdaptiveFaceLandmarks>;
+  profile: ReturnType<typeof inspectStudioVrmAdaptiveFaceProfile>;
+  /** 적응형 귀 크기 1 을 건 동안 아바타 메시마다의 정점 이동량(모델 좌표, m). */
+  earSize: readonly Float32Array[];
+  /** 귀 크기 조형이 지오메트리를 바꿔 끼운 소품 메시. */
+  touchedProps: readonly string[];
+}>;
+
+function snapshotFace(vrm: VRM, samples: readonly MeshSample[], props: readonly THREE.Mesh[] = []): FaceSnapshot {
+  const landmarks = inspectStudioVrmAdaptiveFaceLandmarks(vrm);
+  const profile = inspectStudioVrmAdaptiveFaceProfile(vrm);
+  const geometries = props.map((mesh) => mesh.geometry);
+  const release = applyStudioVrmAdaptiveFaceMorphs(vrm, { earSize: 1 });
+  try {
+    return {
+      landmarks,
+      profile,
+      earSize: samples.map((sample) => displacements(sample)),
+      touchedProps: props
+        .filter((mesh, index) => mesh.geometry !== geometries[index])
+        .map((mesh) => mesh.name || "(이름 없는 본체)"),
+    };
+  } finally {
+    release();
+  }
+}
+
+/** 움직인 정점 수를 얼굴 정중선 양쪽으로 나눠 센다. */
+function movedSides(
+  samples: readonly MeshSample[],
+  moved: readonly Float32Array[],
+  midX: number,
+): Readonly<{ below: number; above: number }> {
+  let below = 0;
+  let above = 0;
+  samples.forEach((sample, index) => {
+    const delta = moved[index];
+    for (let item = 0; item < delta.length; item += 3) {
+      if (delta[item] === 0 && delta[item + 1] === 0 && delta[item + 2] === 0) continue;
+      if (sample.model[item] < midX) below += 1;
+      else above += 1;
+    }
+  });
+  return { below, above };
+}
+
 type ModelCase = Readonly<{
   label: string;
   file: string;
@@ -263,6 +366,64 @@ describe("적응형 얼굴 조형 — 번들 VRM 실측", () => {
       expect(shared).toBeGreaterThan(0);
       expect(worst).toBeLessThanOrEqual(1e-6);
     });
+  });
+
+  it("정규화 본에 붙인 소품(왼손 곰 인형·머리 토끼 귀 머리띠)은 루미의 귀 기준점·귀 크기 조형을 바꾸지 않는다", async () => {
+    const vrm = await loadVrm("sample.vrm");
+    // 소품을 붙이기 전에 아바타 메시만 표본으로 잡는다.
+    const samples = sampleMeshes(vrm);
+    const bare = snapshotFace(vrm, samples);
+    const landmarks = bare.landmarks;
+    if (!landmarks || landmarks.ears.length !== 2) throw new Error("루미의 두 귀를 잡지 못했다");
+    const bareSides = movedSides(samples, bare.earSize, landmarks.midX);
+    // 전제: 소품이 없을 때 귀 크기는 양쪽 귀를 움직인다.
+    expect(bareSides.below).toBeGreaterThan(0);
+    expect(bareSides.above).toBeGreaterThan(0);
+
+    const eyeY = (landmarks.eyes[0].center.y + landmarks.eyes[1].center.y) / 2;
+    const earReach = Math.max(...landmarks.ears.map((ear) => Math.abs(ear.center.x - landmarks.midX)));
+    const props: BoneProp[] = [];
+    try {
+      // 곰 인형(높이 26cm)을 T 포즈 왼손 위에 앉힌다. 손이 어깨 높이라 인형이 눈높이를 지난다.
+      // 실제 인형 메시처럼 옆면에도 정점이 촘촘해야 귀 기준점 띠(눈높이 근처의 좁은 높이·깊이 범위)에 걸린다.
+      const teddy = mountBoneProp(
+        vrm,
+        "leftHand",
+        "teddyBear",
+        new THREE.BoxGeometry(0.22, 0.26, 0.18, 4, 8, 4),
+        { local: new THREE.Vector3(0, 0.13, 0.02) },
+      );
+      props.push(teddy);
+      // 토끼 귀 머리띠: 머리 위를 넘어 두 귀 바로 바깥까지 내려오는 띠.
+      const earCenter = landmarks.ears
+        .reduce((sum, ear) => sum.add(ear.center), new THREE.Vector3())
+        .multiplyScalar(1 / landmarks.ears.length);
+      props.push(mountBoneProp(
+        vrm,
+        "head",
+        "bunnyEars",
+        new THREE.TorusGeometry(earReach + 0.012, 0.006, 6, 32, Math.PI),
+        { modelCenter: new THREE.Vector3(landmarks.midX, earCenter.y, earCenter.z) },
+      ));
+      const teddyBox = modelBox(vrm, teddy.root);
+      // 전제: 인형은 머리 옆 바깥에서 눈높이를 지난다(얼굴 스캔이 소품을 볼 수 있는 자리).
+      expect(teddyBox.min.y).toBeLessThan(eyeY);
+      expect(teddyBox.max.y).toBeGreaterThan(eyeY);
+      expect(Math.min(Math.abs(teddyBox.min.x - landmarks.midX), Math.abs(teddyBox.max.x - landmarks.midX)))
+        .toBeGreaterThan(earReach);
+
+      const propMeshes = props.flatMap((prop) => prop.meshes);
+      expect(propMeshes.map((mesh) => mesh.name)).toEqual(["", "teddyBear:outline", "", "bunnyEars:outline"]);
+      const propped = snapshotFace(vrm, samples, propMeshes);
+      expect(propped.landmarks).toEqual(bare.landmarks);
+      expect(propped.profile).toEqual(bare.profile);
+      expect(movedSides(samples, propped.earSize, landmarks.midX)).toEqual(bareSides);
+      expect(propped.earSize).toEqual(bare.earSize);
+      expect(propped.touchedProps).toEqual([]);
+    } finally {
+      // 로드한 VRM 은 파일 안 다른 테스트와 공유한다. 붙인 소품은 반드시 뗀다.
+      for (const prop of props) prop.release();
+    }
   });
 
   it("고유 semantic shape key 가 있는 시드상은 조형 후에도 범위 안에 머물고 원래대로 돌아간다", async () => {

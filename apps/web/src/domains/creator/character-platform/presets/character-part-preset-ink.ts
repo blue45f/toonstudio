@@ -11,7 +11,8 @@
  *  - `replace` 「프리셋 펜선 사용(기존 교체)」: 프리셋이 담은 파츠 위의 내 펜선을 지우고 프리셋 펜선을 넣는다.
  *  - `keep` 「내 펜선 유지」: 펜선은 그대로 두고 파츠만 바꾼다.
  *  - `both` 「둘 다」: 내 펜선을 두고 프리셋 펜선을 더한다.
- * 범위가 없는 예전 획과 잠긴 레이어의 획은 교체로 지우지 않는다.
+ * 범위가 없는 예전 획과 잠기거나 숨긴 레이어의 획은 교체로 지우지 않는다. 프리셋 펜선을 더할 레이어가 잠겼거나
+ * 숨겨졌으면 아무것도 바꾸지 않고 그 까닭을 돌려준다(그리기 · 지우개와 같은 레이어 규칙).
  *
  * 순수 모듈이다(three 없음). 장면에서 담고 다시 놓는 일은 `surface-ink/character-surface-ink-transfer.ts` 가 한다.
  */
@@ -21,11 +22,19 @@ import {
   type CharacterSurfaceInkPartScope,
 } from "../../contracts/character-document/character-surface-ink-part-scope";
 import {
-  addCharacterSurfaceInkStroke,
+  isCharacterSurfaceInkPairId,
+  sanitizeCharacterSurfaceInkStyle,
   type CharacterSurfaceInkDocument,
   type CharacterSurfaceInkStroke,
   type CharacterSurfaceInkStyle,
-} from "../../contracts/character-document/character-surface-ink";
+} from "../../contracts/character-document/character-surface-ink-schema";
+import {
+  CHARACTER_SURFACE_INK_DEFAULT_LAYER_ID,
+  addCharacterSurfaceInkStrokesToLayer,
+  characterSurfaceInkStrokeAddBlock,
+  resolveCharacterSurfaceInkActiveLayer,
+  type CharacterSurfaceInkStrokeAddBlock,
+} from "../surface-ink/character-surface-ink-layers";
 
 export type CharacterPresetInkChoice = "replace" | "keep" | "both";
 export const CHARACTER_PRESET_INK_CHOICES: readonly CharacterPresetInkChoice[] = Object.freeze(["replace", "keep", "both"]);
@@ -41,6 +50,8 @@ export interface CharacterPresetInkStroke {
   readonly anchors: readonly CharacterPresetInkAnchor[];
   /** 얼굴 영역 획만: 표면점마다 영역 표준 좌표 [u, v]. 얼굴 기준점을 못 잡은 모델에서 담으면 없다. */
   readonly canonical?: readonly (readonly [number, number])[];
+  /** 블록 안에서만 쓰는 대칭 짝 식별자. 짝의 두 획을 함께 담았을 때만 있다. 적용할 때 새 식별자로 바꾼다. */
+  readonly pairId?: string;
 }
 
 export interface CharacterPartPresetInk {
@@ -124,16 +135,31 @@ export function parseCharacterPartPresetInk(value: unknown): CharacterPartPreset
         || !raw.canonical.every((point) => Array.isArray(point) && point.length === 2 && point.every(finite))) throw invalid();
       canonical = Object.freeze(raw.canonical.map((point) => Object.freeze([point[0], point[1]] as const)));
     }
+    // 색 출처·대칭 짝은 보조 정보라 형식이 틀려도 블록을 거부하지 않고 그 값만 버린다(문서 검증과 같은 규칙).
     return Object.freeze({
       partScope,
-      style: Object.freeze({ ...raw.style }),
+      style: sanitizeCharacterSurfaceInkStyle(raw.style),
       mesh: Object.freeze({ path: raw.mesh.path, topology: raw.mesh.topology }),
       anchors: Object.freeze(strokeAnchors),
       ...(canonical ? { canonical } : {}),
+      ...(isCharacterSurfaceInkPairId(raw.pairId) ? { pairId: raw.pairId } : {}),
     });
   });
   const parts = value.parts.filter((part): part is string => text(part, 200));
-  return Object.freeze({ parts: Object.freeze([...new Set(parts)]), strokes: Object.freeze(strokes) });
+  return Object.freeze({ parts: Object.freeze([...new Set(parts)]), strokes: Object.freeze(withoutOverusedPresetInkPairs(strokes)) });
+}
+
+/** 짝 하나에 획이 셋 이상이면 어느 둘이 짝인지 알 수 없으니 그 짝을 모두 버린다. */
+function withoutOverusedPresetInkPairs(strokes: readonly CharacterPresetInkStroke[]): readonly CharacterPresetInkStroke[] {
+  const counts = new Map<string, number>();
+  for (const stroke of strokes) {
+    if (stroke.pairId !== undefined) counts.set(stroke.pairId, (counts.get(stroke.pairId) ?? 0) + 1);
+  }
+  return strokes.map((stroke) => {
+    if (stroke.pairId === undefined || (counts.get(stroke.pairId) ?? 0) <= 2) return stroke;
+    const { pairId: _overused, ...unpaired } = stroke;
+    return Object.freeze(unpaired);
+  });
 }
 
 /** 이 블록이 담은 파츠에 속한 범위인지. 액세서리는 인스턴스와 상관없이 「액세서리」 파츠로 본다. */
@@ -147,19 +173,27 @@ interface CharacterPresetInkMergeResult {
   readonly document: CharacterSurfaceInkDocument;
   readonly removed: number;
   readonly added: number;
+  /**
+   * 프리셋 펜선을 더할 레이어가 잠겼거나 숨겨졌거나, 안전 한도 · 겹친 식별자 때문에 더할 수 없어 아무것도 바꾸지
+   * 않았을 때 그 까닭(이때 교체도 하지 않는다). 호출하는 쪽은 이 값으로 안내하고 적용을 멈춘다.
+   */
+  readonly blocked: CharacterSurfaceInkStrokeAddBlock | null;
 }
 
 /**
- * 지금 펜선 문서와 다시 놓은 프리셋 펜선을 선택지대로 합친다. 새 획은 그리기와 같은 기본 레이어에 더한다.
- * `keep` 은 문서를 그대로 돌려준다.
+ * 지금 펜선 문서와 다시 놓은 프리셋 펜선을 선택지대로 합친다. 새 획은 `options.layerId`(그리기의 활성 레이어)에,
+ * 없으면 그리기와 같은 기본 레이어에 더한다. 그 레이어가 문서에 없으면 맨 위 레이어에 더한다(레이어를 새로 만들지
+ * 않는다). `keep` 은 문서를 그대로 돌려준다. 교체는 잠기거나 숨긴 레이어의 획을 지우지 않는다. 더할 레이어에
+ * 넣을 수 없으면 교체도 하지 않고 받은 문서와 `blocked` 를 돌려준다(반쯤 바뀐 문서를 만들지 않는다).
  */
 export function mergeCharacterPresetInk(
   current: CharacterSurfaceInkDocument,
   incoming: readonly CharacterSurfaceInkStroke[],
   parts: readonly string[],
   choice: CharacterPresetInkChoice,
+  options: { readonly layerId?: string } = {},
 ): CharacterPresetInkMergeResult {
-  if (choice === "keep") return Object.freeze({ document: current, removed: 0, added: 0 });
+  if (choice === "keep") return Object.freeze({ document: current, removed: 0, added: 0, blocked: null });
   const covered = new Set(parts);
   let removed = 0;
   let document: CharacterSurfaceInkDocument = current;
@@ -167,13 +201,16 @@ export function mergeCharacterPresetInk(
     document = Object.freeze({
       version: 1,
       layers: Object.freeze(current.layers.map((layer) => {
-        if (layer.locked) return layer;
+        if (layer.locked || !layer.visible) return layer;
         const strokes = layer.strokes.filter((stroke) => !characterPresetInkCovers(covered, stroke.partScope));
         removed += layer.strokes.length - strokes.length;
         return strokes.length === layer.strokes.length ? layer : Object.freeze({ ...layer, strokes: Object.freeze(strokes) });
       })),
     });
   }
-  for (const stroke of incoming) document = addCharacterSurfaceInkStroke(document, "default", stroke);
-  return Object.freeze({ document, removed, added: incoming.length });
+  if (incoming.length === 0) return Object.freeze({ document, removed, added: 0, blocked: null });
+  const layerId = resolveCharacterSurfaceInkActiveLayer(document, options.layerId ?? CHARACTER_SURFACE_INK_DEFAULT_LAYER_ID);
+  const blocked = characterSurfaceInkStrokeAddBlock(document, layerId, incoming);
+  if (blocked !== null) return Object.freeze({ document: current, removed: 0, added: 0, blocked });
+  return Object.freeze({ document: addCharacterSurfaceInkStrokesToLayer(document, layerId, incoming), removed, added: incoming.length, blocked: null });
 }

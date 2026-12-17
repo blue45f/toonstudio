@@ -561,7 +561,7 @@ export function ProductionIntegrationsPanel({
               </div>
               <button
                 type="button"
-                disabled={!paymentKey.trim() || !orderId.trim() || Number(paymentAmount) <= 0 || !["test", "live-explicitly-enabled"].includes(capabilities?.payments.mode ?? "disabled") || busy !== null}
+                disabled={!paymentKey.trim() || !orderId.trim() || !Number.isSafeInteger(Number(paymentAmount)) || Number(paymentAmount) <= 0 || !["test", "live-explicitly-enabled"].includes(capabilities?.payments.mode ?? "disabled") || busy !== null}
                 onClick={() => run("toss", capabilities?.payments.mode === "test" ? "테스트 결제를 검증하고 지급 기록에 반영했어요." : "결제를 검증하고 지급 기록에 반영했어요.", async () => {
                   await confirmProductionTossPayment(aggregate.projectId, {
                     paymentKey: paymentKey.trim(),

@@ -431,7 +431,7 @@ export const PLUGIN_FORMAT_SPECS: readonly IntegrationFormatSpec[] = [
     format: { ko: "SKP (SketchUp)", en: "SKP (SketchUp)" },
     direction: { ko: "가져오기 (로컬 변환)", en: "Import (local conversion)" },
     fidelity: {
-      ko: "openskp 기반 컴포넌트 계층·카메라 시점 변환 후 3D 배경 스튜디오로 반입",
+      ko: "openskp 기반 컴포넌트 계층·카메라 시점 변환 후 3D 배경으로 반입",
       en: "Converts component hierarchy and camera views into /studio/bg3d via openskp",
     },
     rightsGate: { ko: "배경 에셋 구매 영수증·라이선스 범위 점검", en: "Checks background asset license scope before export" },

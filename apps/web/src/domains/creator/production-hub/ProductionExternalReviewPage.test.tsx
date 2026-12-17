@@ -371,7 +371,7 @@ describe("ProductionExternalReviewPage", () => {
     expect(screen.getByText(/팀 유료 좌석 0석 차감/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "이미지 1 핀 찍기" }));
-    const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택" });
+    const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요" });
     vi.spyOn(pinSurface, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
@@ -384,7 +384,7 @@ describe("ProductionExternalReviewPage", () => {
       toJSON: () => ({}),
     });
     fireEvent.click(pinSurface, { clientX: 140, clientY: 40 });
-    expect(screen.getByText("선택된 핀 좌표: X 70% · Y 40%")).toBeTruthy();
+    expect(screen.getByText("이미지 1 선택된 핀 좌표: X 70% · Y 40%")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "게스트 편집자" } });
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "말풍선 간격을 넓혀 주세요" } });
@@ -396,7 +396,7 @@ describe("ProductionExternalReviewPage", () => {
       expect.objectContaining({
         reviewerName: "게스트 편집자",
         decision: "comment",
-        note: "[pin: 70%, 40%] 말풍선 간격을 넓혀 주세요",
+        note: "[pin: img1 70%, 40%] 말풍선 간격을 넓혀 주세요",
       }),
     ));
     expect(await screen.findByText("X 70% · Y 40%")).toBeTruthy();

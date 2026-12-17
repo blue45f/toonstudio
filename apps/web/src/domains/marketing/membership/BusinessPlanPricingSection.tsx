@@ -30,8 +30,8 @@ const COPY = {
   note: defineBilingualText(
     "pricingPage",
     "businessPlanNote",
-    "모든 요금은 부가세 별도예요. 제작사 요금제는 저장공간과 좌석을 별도로 협의해요.",
-    "All prices exclude VAT. Studio storage and seats are agreed separately.",
+    "모든 요금은 부가세 별도예요. 제작사 요금제는 2년차에 열고, 저장공간과 좌석은 별도로 협의해요.",
+    "All prices exclude VAT. The studio plan opens in year 2; its storage and seats are agreed separately.",
   ),
 } as const;
 

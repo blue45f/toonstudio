@@ -477,7 +477,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
         href: "/collaborate",
       },
       {
-        name: { ko: "소재 허브", en: "Asset Hub" },
+        name: { ko: "작품 재료", en: "Project Assets" },
         role: {
           ko: "작품의 브러시·캐릭터·3D 소재를 모아 둔 라이브러리",
           en: "Library hub for the title's brushes, characters, and 3D assets",

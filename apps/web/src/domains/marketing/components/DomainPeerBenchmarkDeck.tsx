@@ -176,7 +176,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
 
       <header className="dpb-shell rounded-2xl p-5 sm:p-7 space-y-5">
         <div className="space-y-2.5">
-          <p className="dpb-eyebrow text-xs font-bold uppercase flex items-center gap-1.5">
+          <p className="dpb-eyebrow text-xs font-bold flex items-center gap-1.5">
             <Scale size={14} aria-hidden="true" />
             <span>{pickDomainText(dataset.eyebrow, locale)}</span>
           </p>
@@ -261,7 +261,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
         className="dpb-shell rounded-2xl p-5 sm:p-7 space-y-5"
       >
         <div className="space-y-1.5">
-          <p className="dpb-eyebrow text-xs font-bold uppercase">CURRENT VS TARGET BOUNDARY</p>
+          <p className="dpb-eyebrow text-xs font-bold">CURRENT VS TARGET BOUNDARY</p>
           <h2 id={selfHeadingId} className="dpb-ink text-xl sm:text-2xl font-bold tracking-tight">
             {pickDomainText(dataset.selfPositionHeading, locale)}
           </h2>
@@ -297,7 +297,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
         className="space-y-4"
       >
         <div className="space-y-1.5">
-          <p className="dpb-eyebrow text-xs font-bold uppercase">{copy.insightsEyebrow}</p>
+          <p className="dpb-eyebrow text-xs font-bold">{copy.insightsEyebrow}</p>
           <h2 id={insightsHeadingId} className="dpb-ink text-xl sm:text-2xl font-bold tracking-tight">
             {pickDomainText(dataset.insightsHeading, locale)}
           </h2>

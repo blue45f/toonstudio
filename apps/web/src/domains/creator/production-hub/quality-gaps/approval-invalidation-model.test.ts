@@ -140,6 +140,7 @@ describe("evaluateApprovalInvalidation 집계", () => {
     expect(summary.reapprovalRequiredCutIds).toEqual(["changed"]);
     expect(summary.verificationNeededCutIds).toEqual(["no-material", "gone"]);
     expect(summary.duplicateApprovalCutIds).toEqual(["changed"]);
+    expect(summary.duplicateCurrentCutIds).toEqual([]);
     expect(summary.evaluations.map((entry) => entry.cutId)).toEqual([
       "keep",
       "changed",
@@ -147,6 +148,34 @@ describe("evaluateApprovalInvalidation 집계", () => {
       "no-material",
       "gone",
     ]);
+  });
+
+  it("현재 컷이 중복되면 명시하고 해당 승인을 unknown으로 판정한다", () => {
+    const approvals = [
+      approval({ cutId: "dup", approvedHash: "h1" }),
+      approval({ cutId: "keep", approvedHash: "h2" }),
+    ];
+    const currents = [
+      current({ cutId: "dup", currentHash: "h1" }),
+      current({ cutId: "dup", currentHash: "h1-changed" }),
+      current({ cutId: "keep", currentHash: "h2" }),
+    ];
+    const summary = evaluateApprovalInvalidation(approvals, currents);
+    expect(summary.duplicateCurrentCutIds).toEqual(["dup"]);
+    // 한쪽 기록이 승인 해시와 같아도 어느 상태가 정본인지 몰라 unknown이다.
+    expect(summary.evaluations[0]?.validity).toBe("unknown");
+    expect(summary.evaluations[0]?.badge).toBe("needs-check");
+    expect(summary.evaluations[0]?.detail.ko).toContain("{cutId}");
+    expect(summary.evaluations[0]?.detailValues).toEqual({ cutId: "dup" });
+    expect(summary.evaluations[1]?.validity).toBe("valid");
+    expect(summary.unknownCount).toBe(1);
+    expect(summary.verificationNeededCutIds).toEqual(["dup"]);
+    expect(summary.reapprovalRequiredCutIds).toEqual([]);
+
+    const partition = partitionApprovalsByValidity(approvals, currents);
+    expect(partition.kept.map((entry) => entry.cutId)).toEqual(["keep"]);
+    expect(partition.invalidated).toEqual([]);
+    expect(partition.heldForCheck.map((entry) => entry.cutId)).toEqual(["dup"]);
   });
 
   it("빈 입력은 전부 0이다", () => {

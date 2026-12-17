@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_RENDER_FAILURE_EVENT } from "@/shared/lib/render-failure-event";
+import { QualityToolsPanelErrorBoundary } from "../ProductionLandingPage";
 import { ProductionQualityGapsPanel } from "./ProductionQualityGapsPanel";
 import {
   QUALITY_TOOLS_STATE_STORAGE_KEY,
@@ -104,7 +106,7 @@ describe("ProductionQualityGapsPanel", () => {
 
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(regionId ?? "")?.hidden).toBe(false);
-    expect(screen.getByText(/같은 역할로는 검증할 수 없어요/)).toBeTruthy();
+    expect(screen.getByText(/해결 표시와 검증을 분리해요\. 같은 역할로는 검증할 수 없어요/)).toBeTruthy();
     expect(screen.getByText(/역할은 직접 고르는 값이에요/)).toBeTruthy();
   });
 
@@ -112,7 +114,7 @@ describe("ProductionQualityGapsPanel", () => {
     render(<ProductionQualityGapsPanel />);
 
     const softLock = screen.getByRole("switch", { name: /소프트 락/ });
-    const quietHours = screen.getByRole("switch", { name: /조용한 시간 22:00–08:00/ });
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 오후 10:00–오전 8:00/ });
     expect(softLock.getAttribute("aria-checked")).toBe("false");
     expect(quietHours.getAttribute("aria-checked")).toBe("false");
 
@@ -128,7 +130,7 @@ describe("ProductionQualityGapsPanel", () => {
     expect(softLock.getAttribute("aria-checked")).toBe("false");
     expect(quietHours.getAttribute("aria-checked")).toBe("false");
     // 다시 켜도 쓰던 구간이 라벨에 그대로 남는다.
-    expect(screen.getByRole("switch", { name: /조용한 시간 22:00–08:00/ })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /조용한 시간 오후 10:00–오전 8:00/ })).toBeTruthy();
   });
 
   it("초기화는 인라인 확인을 거쳐야 적용되고 취소하면 그대로 둔다", () => {
@@ -194,7 +196,7 @@ describe("ProductionQualityGapsPanel", () => {
     expect(document.getElementById("quality-cut-alt-text")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /소프트 락과 프레즌스/ }));
-    expect(screen.getByRole("link", { name: "설정으로 이동" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "소프트 락 설정으로 이동" }).getAttribute("href")).toBe(
       "#quality-tools-settings",
     );
     expect(document.getElementById("quality-tools-settings")).toBeTruthy();
@@ -248,7 +250,7 @@ describe("ProductionQualityGapsPanel", () => {
 
     // 꺼져 있을 때 바꾼 구간은 켤 때 그대로 쓰인다.
     fireEvent.change(start, { target: { value: "23:30" } });
-    const quietHours = screen.getByRole("switch", { name: /조용한 시간 23:30–08:00/ });
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 8:00/ });
     expect(quietHours.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(quietHours);
     expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).toContain(
@@ -259,7 +261,7 @@ describe("ProductionQualityGapsPanel", () => {
     expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).toContain(
       '"endMinuteOfDay":435',
     );
-    expect(screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 7:15/ })).toBeTruthy();
 
     // 시작과 종료가 같아지면 적용하지 않고 알린다.
     fireEvent.change(end, { target: { value: "23:30" } });
@@ -278,14 +280,14 @@ describe("ProductionQualityGapsPanel", () => {
       '"rememberedQuietHours":{"startMinuteOfDay":1410,"endMinuteOfDay":480}',
     );
     expect(
-      screen.getByRole("switch", { name: /조용한 시간 23:30–08:00/ }).getAttribute("aria-checked"),
+      screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 8:00/ }).getAttribute("aria-checked"),
     ).toBe("false");
 
     // 새로고침(다시 마운트)해도 꺼진 상태와 구간이 유지된다.
     cleanup();
     render(<ProductionQualityGapsPanel userId="user-a" />);
     expect((screen.getByLabelText("조용한 시간 시작") as HTMLInputElement).value).toBe("23:30");
-    const quietHours = screen.getByRole("switch", { name: /조용한 시간 23:30–08:00/ });
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 8:00/ });
     expect(quietHours.getAttribute("aria-checked")).toBe("false");
 
     // 켜서 종료를 바꾸고 다시 꺼도 마지막 구간이 남는다.
@@ -293,18 +295,18 @@ describe("ProductionQualityGapsPanel", () => {
     fireEvent.change(screen.getByLabelText("조용한 시간 종료"), {
       target: { value: "07:15" },
     });
-    fireEvent.click(screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 7:15/ }));
     cleanup();
     render(<ProductionQualityGapsPanel userId="user-a" />);
     expect(
-      screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }).getAttribute("aria-checked"),
+      screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 7:15/ }).getAttribute("aria-checked"),
     ).toBe("false");
     expect((screen.getByLabelText("조용한 시간 종료") as HTMLInputElement).value).toBe("07:15");
 
     // 초기화하면 기억 구간도 사라져 기본 구간으로 돌아간다.
     fireEvent.click(screen.getByRole("button", { name: "초기화" }));
     fireEvent.click(screen.getByRole("button", { name: "초기화하기" }));
-    expect(screen.getByRole("switch", { name: /조용한 시간 22:00–08:00/ })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /조용한 시간 오후 10:00–오전 8:00/ })).toBeTruthy();
     expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).not.toContain(
       "rememberedQuietHours",
     );
@@ -324,14 +326,14 @@ describe("ProductionQualityGapsPanel", () => {
     );
     render(<ProductionQualityGapsPanel userId="user-a" />);
 
-    const quietHours = screen.getByRole("switch", { name: /조용한 시간 21:00–06:00/ });
+    const quietHours = screen.getByRole("switch", { name: /조용한 시간 오후 9:00–오전 6:00/ });
     expect(quietHours.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(quietHours);
 
     cleanup();
     render(<ProductionQualityGapsPanel userId="user-a" />);
     expect(
-      screen.getByRole("switch", { name: /조용한 시간 21:00–06:00/ }).getAttribute("aria-checked"),
+      screen.getByRole("switch", { name: /조용한 시간 오후 9:00–오전 6:00/ }).getAttribute("aria-checked"),
     ).toBe("false");
   });
 
@@ -389,7 +391,7 @@ describe("ProductionQualityGapsPanel", () => {
     expect(screen.getByText(/가져온 댓글/)).toBeTruthy();
     // 파일에 있던 기억 구간이 꺼진 조용한 시간 라벨에 그대로 보인다.
     expect(
-      screen.getByRole("switch", { name: /조용한 시간 23:30–07:15/ }).getAttribute("aria-checked"),
+      screen.getByRole("switch", { name: /조용한 시간 오후 11:30–오전 7:15/ }).getAttribute("aria-checked"),
     ).toBe("false");
   });
 
@@ -407,6 +409,44 @@ describe("ProductionQualityGapsPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(screen.queryByText(/가져올 댓글이 없어요/)).toBeNull();
+  });
+
+  it("가져오기 확인에 버려진 표시 수와 기본값 설정 블록을 보여 주고 개수를 설명으로 연결한다", async () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const base = {
+      authorId: "reviewer-1",
+      severity: "blocker",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    };
+    const file = new File(
+      [
+        JSON.stringify({
+          version: 1,
+          commentTriageItems: [
+            { ...base, id: "held", status: "on-hold", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } },
+            { ...base, id: "broken-resolution", status: "accepted", resolution: { resolvedBy: "", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } },
+            { ...base, id: "self-verified", status: "accepted", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "creator", verifiedAt: "t3" } },
+          ],
+          notificationPolicy: "깨짐",
+        }),
+      ],
+      "state.json",
+      { type: "application/json" },
+    );
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
+
+    expect(await screen.findByText(/댓글 3개를 가져와요/)).toBeTruthy();
+    expect(screen.getByText(/버려지는 해결 표시는 2개, 검증 표시는 3개예요/)).toBeTruthy();
+    expect(screen.getByText(/기본값으로 되돌려요: 알림 정책, 소프트 락·프레즌스/)).toBeTruthy();
+    // 확인 버튼의 설명에 개수 문단이 연결돼 스크린 리더가 함께 읽는다.
+    const confirmButton = screen.getByRole("button", { name: "덮어쓰고 가져오기" });
+    expect(confirmButton.getAttribute("aria-describedby")).toBe(
+      "quality-tools-pending-description quality-tools-pending-counts",
+    );
+    expect(document.getElementById("quality-tools-pending-counts")?.textContent).toContain("댓글 3개");
+
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByText(/버려지는 해결 표시/)).toBeNull();
   });
 
   it("저장에 실패하면 설정 성공 안내를 띄우지 않는다", () => {
@@ -678,5 +718,82 @@ describe("ProductionQualityGapsPanel", () => {
       Reflect.deleteProperty(URL, "createObjectURL");
       Reflect.deleteProperty(URL, "revokeObjectURL");
     }
+  });
+
+  it("내보낸 파일이 2MB를 넘으면 다시 가져올 수 없다고 경고한다", () => {
+    const createObjectURL = vi.fn(() => "blob:quality-tools-state");
+    const revokeObjectURL = vi.fn();
+    URL.createObjectURL = createObjectURL as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL as typeof URL.revokeObjectURL;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    try {
+      const state = createDefaultQualityToolsState();
+      localStorage.setItem(
+        qualityToolsStateStorageKey("user-a"),
+        serializeQualityToolsState({
+          ...state,
+          // 화면에 나오지 않는 필드로 파일 크기만 한도 위로 만든다.
+          commentTriageItems: [{ id: "huge", authorId: "a".repeat(2 * 1024 * 1024 + 1), severity: "blocker", status: "untriaged", createdAt: "2026-12-17T10:00:00+09:00" }],
+        }),
+      );
+      render(<ProductionQualityGapsPanel userId="user-a" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "상태 내보내기" }));
+
+      // 내려받기는 하되, 가져오기 한도를 넘어 다시 가져올 수 없다고 알린다.
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("alert").textContent).toContain("내보낸 파일이 2MB를 넘어요");
+      expect(screen.getByRole("alert").textContent).toContain("다시 가져올 수 없어요");
+    } finally {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
+  });
+
+  it("패널 로드 실패는 패널 안에만 안내하고 다시 시도로 복구한다", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let shouldThrow = true;
+    const onRetry = vi.fn(() => {
+      shouldThrow = false;
+    });
+    function FlakyPanel() {
+      if (shouldThrow) throw new Error("청크 로드 실패");
+      return <p>품질 도구 패널</p>;
+    }
+    render(
+      <div>
+        <p>랜딩의 다른 화면</p>
+        <QualityToolsPanelErrorBoundary onRetry={onRetry}>
+          <FlakyPanel />
+        </QualityToolsPanelErrorBoundary>
+      </div>,
+    );
+
+    // 실패 안내만 패널 자리에 뜨고 바깥 화면은 그대로 남는다.
+    expect(screen.getByText("랜딩의 다른 화면")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("제작 품질 도구를 열지 못했어요");
+    const retryButton = screen.getByRole("button", { name: /다시 시도/ });
+    expect(retryButton.className).toContain("min-h-11");
+
+    fireEvent.click(retryButton);
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("품질 도구 패널")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("패널 렌더 오류를 렌더 실패 이벤트로 알린다", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = new Error("패널 렌더 실패");
+    const received = vi.fn();
+    window.addEventListener(STUDIO_RENDER_FAILURE_EVENT, received);
+    function BrokenPanel(): never { throw failure; }
+    render(<QualityToolsPanelErrorBoundary onRetry={() => undefined}><BrokenPanel /></QualityToolsPanelErrorBoundary>);
+    window.removeEventListener(STUDIO_RENDER_FAILURE_EVENT, received);
+    const detail = (received.mock.calls[0]?.[0] as CustomEvent | undefined)?.detail;
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(detail?.surface).toBe("production-quality-tools");
+    expect(detail?.error).toBe(failure);
+    expect(detail?.componentStack).toEqual(expect.any(String));
   });
 });

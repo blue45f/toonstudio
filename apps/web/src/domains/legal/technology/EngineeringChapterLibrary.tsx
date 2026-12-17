@@ -87,13 +87,13 @@ function ChapterCard({
       >
         <span aria-hidden="true" className="relative hidden h-24 shrink-0 border-b border-line/60 bg-panel sm:block" style={BLUEPRINT_GRID_STYLE}>
           <span className="absolute bottom-1.5 left-4 font-display text-4xl font-bold tracking-tight text-accent/40">{marker}</span>
-          <span className="absolute bottom-3 right-4 max-w-[55%] text-right font-display text-xs font-bold uppercase leading-4 tracking-[0.16em] text-accent-2">
+          <span className="absolute bottom-3 right-4 max-w-[55%] text-right font-display text-xs font-bold leading-4 tracking-[0.025em] text-accent-2">
             {stripOrder(chapter.eyebrow)}
           </span>
         </span>
         <span className="flex flex-1 flex-col p-5">
           {/* 좁은 화면에서는 40개 카드가 길게 이어지므로 표지 대신 번호와 분야를 한 줄로 줄여 보여준다. */}
-          <span aria-hidden="true" className="mb-2.5 block font-display text-xs font-bold uppercase leading-4 tracking-[0.16em] text-accent-2 sm:hidden">
+          <span aria-hidden="true" className="mb-2.5 block font-display text-xs font-bold leading-4 tracking-[0.025em] text-accent-2 sm:hidden">
             {marker} · {stripOrder(chapter.eyebrow)}
           </span>
           <span className="flex flex-wrap items-center justify-between gap-2">

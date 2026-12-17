@@ -5,6 +5,7 @@ import {
   BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, MapPin, Workflow, Columns2, Download, Link2, LogIn, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -31,6 +32,7 @@ import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSecti
 import { ProductionModuleVisualGrid, ProductionVisualFlowBoard } from "./ProductionVisualFlowBoard";
 import { ProductionManuscriptWall } from "./ProductionManuscriptWall";
 import { ProductionLandingExtras, type ExtraPanel, type ExtraPanelId } from "./ProductionLandingExtras";
+import { LandingLazySectionErrorBoundary } from "./ProductionLandingLazySection";
 import { exampleWall, wallFromTasks, wallReleases } from "./manuscript-wall-model";
 import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
@@ -69,10 +71,24 @@ import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import "./manuscript-wall.css";
 
-const LazyProductionQualityGapsPanel = lazyRetry(
-  () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
-  "ProductionQualityGapsPanel",
-);
+function createLazyProductionQualityGapsPanel() {
+  return lazyRetry(
+    () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
+    "ProductionQualityGapsPanel",
+  );
+}
+
+export function QualityToolsPanelErrorBoundary({ children, onRetry }: { readonly children: ReactNode; readonly onRetry: () => void }) {
+  return (
+    <LandingLazySectionErrorBoundary
+      surface="production-quality-tools"
+      message={{ ko: "제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", en: "Production quality tools could not be opened. The rest of this page still works. Try again." }}
+      onRetry={onRetry}
+    >
+      {children}
+    </LandingLazySectionErrorBoundary>
+  );
+}
 
 /** 품질 도구 안의 자리. 이 해시로 들어오면 품질 도구를 열고 그 자리로 간다. */
 const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
@@ -112,6 +128,7 @@ function PortfolioSection({
   onRetry,
   collabItems,
   collabLoading,
+  collabError,
   onOpenCollabItem,
   onMarkAllCollabRead,
 }: {
@@ -123,6 +140,7 @@ function PortfolioSection({
   readonly onRetry: () => void;
   readonly collabItems: readonly CollabInboxItem[];
   readonly collabLoading: boolean;
+  readonly collabError: string | null;
   readonly onOpenCollabItem: (item: CollabInboxItem) => void;
   readonly onMarkAllCollabRead: (visible: readonly CollabInboxItem[]) => void;
 }) {
@@ -241,6 +259,7 @@ function PortfolioSection({
                 <CollabNotificationInbox
                   items={selectedNotices}
                   loading={collabLoading}
+                  error={collabError}
                   onOpenItem={onOpenCollabItem}
                   onMarkAllRead={() => onMarkAllCollabRead(selectedNotices)}
                 />
@@ -282,6 +301,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [collabItems, setCollabItems] = useState<readonly CollabInboxItem[]>([]);
   const [collabLoading, setCollabLoading] = useState(false);
+  const [collabError, setCollabError] = useState<string | null>(null);
   const [loadedAggregates, setLoadedAggregates] = useState<readonly ProductionProjectAggregate[]>([]);
   const [demoAggregate] = useState(() => openProductionDemoSession());
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
@@ -290,6 +310,13 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   // 품질 도구는 처음 열 때 그리고, 닫았다 열어도 쓰던 값이 남게 둔다.
   const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
   const scrolledQualityAnchorRef = useRef<string | null>(null);
+  // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를 캐시해 청크를 다시 받지 않는다.
+  const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
+  const [qualityToolsLoadAttempt, setQualityToolsLoadAttempt] = useState(0);
+  const retryQualityToolsLoad = () => {
+    setLazyProductionQualityGapsPanel(createLazyProductionQualityGapsPanel());
+    setQualityToolsLoadAttempt((attempt) => attempt + 1);
+  };
   const openExtra = (id: ExtraPanelId | null) => {
     setOpenPanel(id);
     if (id === "quality") setQualityToolsMounted(true);
@@ -347,7 +374,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       observer.disconnect();
       window.clearTimeout(timeout);
     };
-  }, [hash, openPanel, qualityToolAnchorId, qualityToolsMounted]);
+  }, [hash, openPanel, qualityToolAnchorId, qualityToolsLoadAttempt, qualityToolsMounted]);
 
   useEffect(() => {
     if (!userId) {
@@ -382,6 +409,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       setCollabItems([]);
       setLoadedAggregates([]);
       setCollabLoading(false);
+      setCollabError(null);
       return;
     }
     if (projectsLoading) {
@@ -421,11 +449,15 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           );
         }),
       ]),
-    ).then(() => {
+    ).then((results) => {
       if (!active) return;
       setLoadedAggregates(fetchedAggregates);
       setCollabItems(projectCollabInbox(events, readIds));
       setCollabLoading(false);
+      // 일부 작품만 실패해도 목록은 보여 주되, 완전한 목록으로 오인하지 않게 알린다.
+      setCollabError(results.some((result) => result.status === "rejected")
+        ? bt("일부 작품의 협업 알림을 불러오지 못했어요. 아래 목록이 완전하지 않을 수 있어요. 페이지를 새로고침해 다시 확인해 주세요.", "Some series' collaboration notices could not be loaded, so the list below may be incomplete. Refresh the page to check again.")
+        : null);
     });
     return () => {
       active = false;
@@ -513,9 +545,11 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     {
       id: "quality", icon: SlidersHorizontal, label: bt("품질 도구", "Quality tools"),
       content: qualityToolsMounted ? (
-        <Suspense fallback={<p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">{bt("불러오는 중", "Loading")}</p>}>
-          <LazyProductionQualityGapsPanel userId={userId} />
-        </Suspense>
+        <QualityToolsPanelErrorBoundary onRetry={retryQualityToolsLoad}>
+          <Suspense fallback={<p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">{bt("불러오는 중", "Loading")}</p>}>
+            <LazyProductionQualityGapsPanel userId={userId} />
+          </Suspense>
+        </QualityToolsPanelErrorBoundary>
       ) : null,
     },
   ];
@@ -569,6 +603,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             onRetry={() => setProjectsReloadToken((token) => token + 1)}
             collabItems={collabItems}
             collabLoading={collabLoading}
+            collabError={collabError}
             onOpenCollabItem={handleOpenCollabItem}
             onMarkAllCollabRead={handleMarkAllCollabRead}
           /></div>

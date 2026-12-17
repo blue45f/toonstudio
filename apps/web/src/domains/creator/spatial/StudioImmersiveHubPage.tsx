@@ -394,7 +394,7 @@ export function StudioImmersiveHubPage() {
               </h2>
             </div>
             <Link href="/studio/assets" className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2 self-start sm:self-auto" })}>
-              {bt("전체 소재 허브", "All assets")}<ArrowRight size={15} aria-hidden />
+              {bt("전체 작품 재료", "All project assets")}<ArrowRight size={15} aria-hidden />
             </Link>
           </div>
           <div role="group" aria-label={bt("스타터 단계 필터", "Starter stage filter")} className="mt-4 flex flex-wrap gap-2">

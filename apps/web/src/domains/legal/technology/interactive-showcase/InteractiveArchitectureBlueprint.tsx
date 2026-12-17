@@ -113,7 +113,7 @@ export function InteractiveArchitectureBlueprint({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
             {showcaseBi("5계층 시스템 아키텍처 청사진", "5-Layer System Architecture Blueprint")}
           </p>
           <h3
@@ -177,7 +177,7 @@ export function InteractiveArchitectureBlueprint({
                       <Icon size={16} aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-xs font-extrabold uppercase tracking-[0.12em] text-fg-3">
+                      <span className="block font-display text-xs font-extrabold tracking-[0.025em] text-fg-3">
                         {pickShowcaseText(layer.shortBadge)}
                       </span>
                       <span className="mt-0.5 block text-sm font-bold break-keep text-fg">
@@ -222,7 +222,7 @@ export function InteractiveArchitectureBlueprint({
             <div>
               <span
                 className={cx(
-                  "inline-flex items-center rounded-full border px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-[0.12em]",
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 font-display text-xs font-bold tracking-[0.025em]",
                   toneBadgeClasses(activeLayer.tone),
                 )}
               >

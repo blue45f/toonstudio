@@ -48,7 +48,8 @@ export function ProductionMyReviewEnergyAndBriefCard(
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
   const [draftCommitment, setDraftCommitment] = useState("");
   const [appliedCommitment, setAppliedCommitment] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(
     () =>
@@ -87,16 +88,14 @@ export function ProductionMyReviewEnergyAndBriefCard(
   const handleCopyBrief = (): void => {
     void copyText(report.clipboardText)
       .then((ok) => {
-        if (ok) {
-          setFeedback(bt("30초 내 검수 브리프를 복사했어요.", "Copied 30s review triage brief."));
-        }
+        showFeedback(ok ? bt("30초 내 검수 브리프를 복사했어요.", "Copied 30s review triage brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
 
   const handleSendToFreshIdeas = (): void => {
     publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-    setFeedback(
+    showFeedback(
       bt(
         "내 검수 큐 요약을 Fresh Ideas 시드함으로 전송했어요.",
         "Sent review triage brief to Fresh Ideas seed inbox.",
@@ -313,9 +312,9 @@ export function ProductionMyReviewEnergyAndBriefCard(
               </button>
             </div>
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                <span>{feedback}</span>
+                <span>{feedback.message}</span>
               </p>
             ) : null}
           </div>
