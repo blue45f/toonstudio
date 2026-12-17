@@ -417,4 +417,8 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/easy-comic/easy-comic-project-storage.ts", "indexeddb-write", "put", 4,
     "휴대용 작품의 이미지 추가 한 곳, 인계 그림과 패킷 추가 두 곳, 전송 확인 한 곳이다. SQLite 작품 보관함과 별도로 작품을 쓰지 않는다.",
     "easy-comic-project-storage.test.ts의 인계·재열기·중복 거절과 저장소 경계 검사의 다른 소유자·키·호출 횟수 변경 거절로 범위를 고정한다."),
+  allow("apps/web/src/domains/creator/production-hub/manuscript-wall-model.ts", "local-storage-write", '`${PLACEMENT_KEY}:${owner}`', 1, UI_ONLY,
+    "manuscript-wall-model.ts stores only owner-scoped YYYY-MM-DD wall placement UI preferences validated on read; corrupt or blocked storage falls back safely without writing manuscript authority."),
+  allow("apps/web/src/domains/creator/project-graph/studio-project-graph-cache.ts", "local-storage-cleanup", "key", 1, CLEANUP_ONLY,
+    "removeUnattributedGraphMetadata deletes only legacy unattributed toonstudio:project-graph-cache:v1:* keys from localStorage while keeping current-session metadata strictly in memory."),
 ]);
