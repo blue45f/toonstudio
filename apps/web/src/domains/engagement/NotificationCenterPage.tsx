@@ -355,7 +355,7 @@ export function NotificationCenterPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={markAllNotificationsRead}
+            onClick={() => markAllNotificationsRead(enabledActive.filter((item) => !item.readAt).map((item) => item.id))}
             disabled={unreadCount === 0}
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
