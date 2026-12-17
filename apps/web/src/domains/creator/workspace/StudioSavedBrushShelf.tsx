@@ -291,7 +291,7 @@ export function StudioSavedBrushShelf({
                 dismissFailureAndRestoreFocus(failureState.brush.id);
               }}
               onClick={() => handleApplyBrush(failureState.brush, true)}
-              className="flex min-h-8 items-center gap-1 rounded-lg border border-line-strong bg-card px-2.5 py-1 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-11 items-center gap-1 rounded-lg border border-line-strong bg-card px-3 py-1 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <RotateCcw size={11} aria-hidden /> <span>{retryLabel}</span>
             </button>
@@ -305,7 +305,7 @@ export function StudioSavedBrushShelf({
                 dismissFailureAndRestoreFocus(failureState.brush.id);
               }}
               onClick={() => dismissFailureAndRestoreFocus(failureState.brush.id)}
-              className="flex min-h-8 items-center rounded-lg px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-11 items-center rounded-lg px-3 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <span>{dismissLabel}</span>
             </button>

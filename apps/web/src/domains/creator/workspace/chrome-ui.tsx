@@ -723,7 +723,7 @@ export function StudioContextActionButton({
     <button
       type={type}
       className={cn(
-        "flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-semibold",
+        "flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-semibold disabled:opacity-40",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         active && "bg-accent text-on-accent",
