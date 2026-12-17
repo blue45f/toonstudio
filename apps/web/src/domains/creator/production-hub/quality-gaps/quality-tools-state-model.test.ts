@@ -12,6 +12,7 @@ import {
   createLocalStorageQualityToolsStorage,
   loadQualityToolsState,
   parseQualityToolsState,
+  parseQualityToolsStateWithReport,
   qualityToolsStateStorageKey,
   removeCommentTriageItem,
   replaceCommentTriageItem,
@@ -270,6 +271,47 @@ describe("quality-tools-state-model 댓글 항목 방어적 파싱", () => {
     expect(byId.get("self-verified")?.resolution).toBeDefined();
     expect(byId.get("self-verified")?.verification).toBeUndefined();
     expect(byId.get("proper")?.verification?.verifiedBy).toBe("reviewer-1");
+  });
+});
+
+describe("quality-tools-state-model 파싱 보고", () => {
+  it("살린 상태와 버려진 댓글 항목 수를 함께 돌려준다", () => {
+    const raw = envelope({
+      commentTriageItems: [
+        item({ id: "ok-1" }),
+        { id: "bad", authorId: "a", severity: "urgent", status: "untriaged", createdAt: "t" },
+        item({ id: "ok-1", severity: "blocker" }),
+        "항목이 아님",
+        item({ id: "ok-2" }),
+      ],
+    });
+    const report = parseQualityToolsStateWithReport(raw);
+    expect(report?.state.commentTriageItems.map((entry) => entry.id)).toEqual(["ok-1", "ok-2"]);
+    expect(report?.discardedCommentItemCount).toBe(3);
+    // 기존 API는 같은 상태를 그대로 돌려준다.
+    expect(parseQualityToolsState(raw)).toEqual(report?.state);
+  });
+
+  it("버린 항목이 없으면 0이고, 목록이 깨졌으면 하나로 센다", () => {
+    expect(
+      parseQualityToolsStateWithReport(serializeQualityToolsState(fullState()))
+        ?.discardedCommentItemCount,
+    ).toBe(0);
+    expect(parseQualityToolsStateWithReport(envelope({}))?.discardedCommentItemCount).toBe(0);
+    expect(
+      parseQualityToolsStateWithReport(envelope({ commentTriageItems: "깨짐" }))
+        ?.discardedCommentItemCount,
+    ).toBe(1);
+  });
+
+  it("봉투가 깨지면 보고도 전체 null이다", () => {
+    expect(parseQualityToolsStateWithReport(null)).toBeNull();
+    expect(parseQualityToolsStateWithReport("{깨진 json")).toBeNull();
+    expect(
+      parseQualityToolsStateWithReport(
+        JSON.stringify({ version: QUALITY_TOOLS_STATE_VERSION + 1 }),
+      ),
+    ).toBeNull();
   });
 });
 

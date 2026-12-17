@@ -3,7 +3,8 @@
  *
  * 기본값은 모두 꺼짐이다. 켜는 것은 작가의 명시적 선택이며, 설정은 이 기기에
  * 저장된다(베타 시범 서비스). 지금은 저장만 되고 실제 알림 발송이나 편집 중
- * 표시에는 쓰이지 않으므로, 그 사실을 화면 문구에 그대로 적는다.
+ * 표시에는 쓰이지 않으므로, 그 사실을 화면 문구에 그대로 적는다. 상태
+ * 내보내기·가져오기·초기화는 댓글 트리아지도 함께 다룬다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -11,7 +12,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   createDefaultQualityToolsState,
-  parseQualityToolsState,
+  parseQualityToolsStateWithReport,
   serializeQualityToolsState,
   setNotificationPolicy,
   setSoftLockPresenceSettings,
@@ -20,23 +21,40 @@ import {
 
 export interface QualityToolsSettingsProps {
   readonly state: QualityToolsState;
-  readonly onStateChange: (next: QualityToolsState) => void;
+  /** 저장까지 성공했는지 돌려준다. 성공 안내를 띄울지 정할 때 쓴다. */
+  readonly onStateChange: (next: QualityToolsState) => boolean;
 }
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const DEFAULT_QUIET_HOURS = { startMinuteOfDay: 22 * 60, endMinuteOfDay: 8 * 60 } as const;
 const BUTTON_CLASS =
   "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const TIME_INPUT_CLASS =
+  "min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 type QuietHours = NonNullable<QualityToolsState["notificationPolicy"]["quietHours"]>;
 
 type PendingAction =
-  | { readonly kind: "import"; readonly fileName: string; readonly next: QualityToolsState }
+  | {
+      readonly kind: "import";
+      readonly fileName: string;
+      readonly next: QualityToolsState;
+      readonly discardedCommentItemCount: number;
+    }
   | { readonly kind: "reset" };
 
 interface Notice {
   readonly kind: "success" | "error";
   readonly text: string;
+}
+
+function parseTimeInputValue(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
 }
 
 function formatMinuteOfDay(minuteOfDay: number): string {
@@ -112,19 +130,24 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
       setNotice({ kind: "error", text: bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported.") });
       return;
     }
-    let parsed: QualityToolsState | null;
+    let report: ReturnType<typeof parseQualityToolsStateWithReport>;
     try {
-      parsed = parseQualityToolsState(await file.text());
+      report = parseQualityToolsStateWithReport(await file.text());
     } catch {
-      parsed = null;
+      report = null;
     }
-    if (!parsed) {
+    if (!report) {
       setPending(null);
       setNotice({ kind: "error", text: bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file.") });
       return;
     }
     setNotice(null);
-    setPending({ kind: "import", fileName: file.name, next: parsed });
+    setPending({
+      kind: "import",
+      fileName: file.name,
+      next: report.state,
+      discardedCommentItemCount: report.discardedCommentItemCount,
+    });
   };
 
   const returnFocusToTrigger = (kind: PendingAction["kind"]) => {
@@ -137,11 +160,31 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
     // 가져온 상태에 구간이 있으면 위 effect가 그 구간을 다시 기억한다.
     setRememberedQuietHours(null);
     if (pending.kind === "import") {
-      onStateChange(pending.next);
-      setNotice({ kind: "success", text: bt("상태를 가져왔어요.", "State imported.") });
+      const saved = onStateChange(pending.next);
+      setNotice(
+        saved
+          ? { kind: "success", text: bt("상태를 가져왔어요.", "State imported.") }
+          : {
+              kind: "error",
+              text: bt(
+                "가져온 상태를 이 기기에 저장하지 못했어요. 새로고침하면 사라질 수 있어요.",
+                "The imported state could not be saved on this device. It may be lost on refresh.",
+              ),
+            },
+      );
     } else {
-      onStateChange(createDefaultQualityToolsState());
-      setNotice({ kind: "success", text: bt("초기화했어요.", "Reset done.") });
+      const saved = onStateChange(createDefaultQualityToolsState());
+      setNotice(
+        saved
+          ? { kind: "success", text: bt("초기화했어요.", "Reset done.") }
+          : {
+              kind: "error",
+              text: bt(
+                "초기화한 상태를 이 기기에 저장하지 못했어요. 새로고침하면 이전 상태로 돌아갈 수 있어요.",
+                "The reset state could not be saved on this device. A refresh may bring the old state back.",
+              ),
+            },
+      );
     }
     returnFocusToTrigger(pending.kind);
     setPending(null);
@@ -160,6 +203,31 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
         quietHours: quietHours ? null : { ...(rememberedQuietHours ?? DEFAULT_QUIET_HOURS) },
       }),
     );
+  };
+
+  const changeQuietHours = (field: "startMinuteOfDay" | "endMinuteOfDay", value: string) => {
+    const minuteOfDay = parseTimeInputValue(value);
+    if (minuteOfDay === null) return;
+    const next = { ...shownQuietHours, [field]: minuteOfDay };
+    if (next.startMinuteOfDay === next.endMinuteOfDay) {
+      setNotice({
+        kind: "error",
+        text: bt(
+          "시작과 종료가 같으면 조용한 시간이 적용되지 않아요. 다른 시간을 골라 주세요.",
+          "Quiet hours do not apply when start and end are the same. Pick a different time.",
+        ),
+      });
+      return;
+    }
+    setNotice(null);
+    if (quietHours) {
+      onStateChange(
+        setNotificationPolicy(state, { ...state.notificationPolicy, quietHours: next }),
+      );
+    } else {
+      // 꺼져 있을 때는 켤 때 쓸 구간만 바꿔 둔다. 켜는 결정은 토글 몫이다.
+      setRememberedQuietHours(next);
+    }
   };
 
   return (
@@ -202,7 +270,50 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
           }
         />
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="quality-quiet-hours-start"
+            className="mb-1 block text-xs font-medium text-fg [word-break:keep-all]"
+          >
+            {bt("조용한 시간 시작", "Quiet hours start")}
+          </label>
+          <input
+            id="quality-quiet-hours-start"
+            type="time"
+            className={TIME_INPUT_CLASS}
+            value={formatMinuteOfDay(shownQuietHours.startMinuteOfDay)}
+            onChange={(event) => changeQuietHours("startMinuteOfDay", event.target.value)}
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="quality-quiet-hours-end"
+            className="mb-1 block text-xs font-medium text-fg [word-break:keep-all]"
+          >
+            {bt("조용한 시간 종료", "Quiet hours end")}
+          </label>
+          <input
+            id="quality-quiet-hours-end"
+            type="time"
+            className={TIME_INPUT_CLASS}
+            value={formatMinuteOfDay(shownQuietHours.endMinuteOfDay)}
+            onChange={(event) => changeQuietHours("endMinuteOfDay", event.target.value)}
+          />
+        </div>
+      </div>
+      {quietHours ? null : (
+        <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+          {bt(
+            "조용한 시간이 꺼져 있어요. 지금 바꾼 시간은 켤 때 그대로 쓰여요.",
+            "Quiet hours are off. Times you change now will be used when you turn them on.",
+          )}
+        </p>
+      )}
+      <p className="mt-4 text-xs font-semibold text-fg [word-break:keep-all]">
+        {bt("상태 관리 · 댓글 트리아지 포함", "State · includes comment triage")}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={BUTTON_CLASS} onClick={exportState}>
           {bt("상태 내보내기", "Export state")}
         </button>
@@ -254,6 +365,24 @@ export function QualityToolsSettings({ state, onStateChange }: QualityToolsSetti
                   "Reset everything? Comment triage and settings will return to their defaults.",
                 )}
           </p>
+          {pending.kind === "import" ? (
+            <>
+              <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+                {bt(
+                  `댓글 ${pending.next.commentTriageItems.length}개를 가져와요. 읽지 못해 버려지는 항목은 ${pending.discardedCommentItemCount}개예요.`,
+                  `This imports ${pending.next.commentTriageItems.length} comments. ${pending.discardedCommentItemCount} items could not be read and will be discarded.`,
+                )}
+              </p>
+              {pending.next.commentTriageItems.length === 0 ? (
+                <p className="mt-1 text-xs font-semibold leading-6 text-fg [word-break:keep-all]">
+                  {bt(
+                    "주의: 가져올 댓글이 없어요. 가져오면 지금 댓글 트리아지가 비워져요.",
+                    "Careful: there are no comments to import. Importing will empty your current comment triage.",
+                  )}
+                </p>
+              ) : null}
+            </>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               ref={confirmButtonRef}

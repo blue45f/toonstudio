@@ -89,4 +89,54 @@ describe("CutAltTextWorkspace", () => {
       "화자 미상: 누구세요?",
     );
   });
+
+  it("영어 별칭 (decorative)를 장식 컷으로 받고 베타 표기는 반복하지 않는다", () => {
+    render(<CutAltTextWorkspace />);
+
+    expect(screen.getByText(/저장하지 않아요/)).toBeTruthy();
+    expect(screen.queryByText(/베타/)).toBeNull();
+    expect(document.getElementById("cut-alt-text-format")?.textContent).toContain(
+      "(decorative)",
+    );
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: {
+        value: ["1컷 | 비 오는 골목을 달리는 주인공", "2컷 | (Decorative)"].join("\n"),
+      },
+    });
+
+    expect(screen.getByText("장식 컷")).toBeTruthy();
+    expect(screen.getByText("대체텍스트가 없는 컷은 없어요.")).toBeTruthy();
+    expect(screen.getByText(/전체 2컷 · 완료 1 · 누락 0/)).toBeTruthy();
+  });
+
+  it("영어 화자 종류 토큰을 한국어 토큰과 같은 종류로 나눈다", () => {
+    render(<CutAltTextWorkspace />);
+
+    expect(document.getElementById("dialogue-script-format")?.textContent).toContain(
+      "narration·sound-effect·direction",
+    );
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: { value: "1컷 | 비 오는 골목을 달리는 주인공" },
+    });
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: {
+        value: [
+          "1컷 | narration | 그날 비가 왔다",
+          "1컷 | Sound Effect | 쏴아",
+          "1컷 | direction | 문이 열린다",
+          "1컷 | stage-direction | 주인공이 돌아본다",
+        ].join("\n"),
+      },
+    });
+
+    const preview = screen.getByLabelText("대사 스크립트 미리보기");
+    expect(preview.textContent).toContain("내레이션: 그날 비가 왔다");
+    expect(preview.textContent).toContain("효과음: 쏴아");
+    expect(preview.textContent).toContain("(문이 열린다)");
+    expect(preview.textContent).toContain("(주인공이 돌아본다)");
+    expect(preview.textContent).not.toContain("narration:");
+    expect(preview.textContent).not.toContain("direction:");
+  });
 });

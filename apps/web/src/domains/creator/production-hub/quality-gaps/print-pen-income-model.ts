@@ -433,7 +433,16 @@ function parseDateParts(date: string): { year: number; month: number; day: numbe
 }
 
 function entryNet(entry: IncomeEntry): number | null {
-  if (entry.feeAmount === undefined || entry.taxAmount === undefined) return null;
+  // 수수료·세금이 없거나 NaN·무한대면 실수령을 모르는 건으로 둔다.
+  // 그대로 빼면 NaN이 실수령 합계에 섞여 전체가 NaN이 된다.
+  if (
+    entry.feeAmount === undefined ||
+    entry.taxAmount === undefined ||
+    !Number.isFinite(entry.feeAmount) ||
+    !Number.isFinite(entry.taxAmount)
+  ) {
+    return null;
+  }
   return entry.grossAmount - entry.feeAmount - entry.taxAmount;
 }
 

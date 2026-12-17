@@ -368,6 +368,12 @@ export function planRestoreDryRun(
   const steps: RestorePlanStep[] = [];
   const blockers: BilingualLabel[] = [];
   for (const issue of verification.manifestIssues) blockers.push(issue.detail);
+  if (manifest.entries.length === 0) {
+    blockers.push({
+      ko: "복원할 파일이 없어요. 매니페스트가 비어 있어요.",
+      en: "Nothing to restore: the manifest is empty.",
+    });
+  }
 
   for (const file of verification.files) {
     if (file.status === "extra") continue; // 여분 파일은 복원 대상이 아니다.
@@ -458,7 +464,11 @@ export function planRestoreDryRun(
     blockedCount,
     plannedBytes,
     fitsAvailableBytes,
-    canProceed: blockedCount === 0 && verification.manifestIssues.length === 0 && fitsAvailableBytes === true,
+    canProceed:
+      manifest.entries.length > 0 &&
+      blockedCount === 0 &&
+      verification.manifestIssues.length === 0 &&
+      fitsAvailableBytes === true,
     blockers,
   };
 }

@@ -113,6 +113,27 @@ export function serializeQualityToolsState(state: QualityToolsState): string {
  * 되돌리며, 모르는 추가 필드는 무시한다.
  */
 export function parseQualityToolsState(raw: string | null): QualityToolsState | null {
+  return parseQualityToolsStateWithReport(raw)?.state ?? null;
+}
+
+/** 파싱 결과와 함께, 버려진 댓글 항목 수를 알려 주는 확장 결과. */
+export interface QualityToolsStateParseReport {
+  readonly state: QualityToolsState;
+  /**
+   * 깨졌거나 id가 겹쳐 버린 댓글 항목 수. 댓글 목록 자체가 배열이 아니면
+   * 목록 하나로 세고, 목록이 아예 없으면 버린 것으로 세지 않는다.
+   * 항목 안에서 해결·검증 표시만 버린 경우는 항목이 살아 있어 세지 않는다.
+   */
+  readonly discardedCommentItemCount: number;
+}
+
+/**
+ * parseQualityToolsState와 같은 규칙으로 읽되, 가져오기 확인처럼 버려진
+ * 항목 수를 사용자에게 보여 줘야 할 때 쓰는 확장 API다.
+ */
+export function parseQualityToolsStateWithReport(
+  raw: string | null,
+): QualityToolsStateParseReport | null {
   if (raw === null || raw.trim() === "") return null;
   let parsed: unknown;
   try {
@@ -122,10 +143,14 @@ export function parseQualityToolsState(raw: string | null): QualityToolsState | 
   }
   if (!isRecord(parsed)) return null;
   if (parsed.version !== QUALITY_TOOLS_STATE_VERSION) return null;
+  const comments = parseCommentTriageItems(parsed.commentTriageItems);
   return {
-    commentTriageItems: parseCommentTriageItems(parsed.commentTriageItems),
-    notificationPolicy: parseNotificationPolicy(parsed.notificationPolicy),
-    softLockPresenceSettings: parseSoftLockPresenceSettings(parsed.softLockPresenceSettings),
+    state: {
+      commentTriageItems: comments.items,
+      notificationPolicy: parseNotificationPolicy(parsed.notificationPolicy),
+      softLockPresenceSettings: parseSoftLockPresenceSettings(parsed.softLockPresenceSettings),
+    },
+    discardedCommentItemCount: comments.discardedCount,
   };
 }
 
@@ -143,19 +168,28 @@ function isPositiveFiniteNumber(value: unknown): value is number {
 
 // --- 댓글 트리아지 항목 -----------------------------------------------------
 
-function parseCommentTriageItems(value: unknown): readonly CommentTriageItem[] {
-  if (!Array.isArray(value)) return [];
+function parseCommentTriageItems(value: unknown): {
+  readonly items: readonly CommentTriageItem[];
+  readonly discardedCount: number;
+} {
+  if (!Array.isArray(value)) {
+    return { items: [], discardedCount: value === undefined ? 0 : 1 };
+  }
   const items: CommentTriageItem[] = [];
   const seenIds = new Set<string>();
+  let discardedCount = 0;
   for (const entry of value) {
     const item = parseCommentTriageItem(entry);
     // id가 겹치면 먼저 온 항목만 살린다. 전이 함수가 id 하나로 항목을
     // 특정하므로 중복 id는 상태의 불변 조건을 깬다.
-    if (item === null || seenIds.has(item.id)) continue;
+    if (item === null || seenIds.has(item.id)) {
+      discardedCount += 1;
+      continue;
+    }
     seenIds.add(item.id);
     items.push(item);
   }
-  return items;
+  return { items, discardedCount };
 }
 
 function parseCommentTriageItem(value: unknown): CommentTriageItem | null {

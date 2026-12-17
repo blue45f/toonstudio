@@ -3,7 +3,7 @@
  *
  * 컷 목록을 한 줄에 하나씩 적으면 대체텍스트 완성도와 누락 컷을 바로
  * 보여 주고, 대사 목록을 적으면 대사 스크립트를 텍스트 파일로 내려받을
- * 수 있다. 입력은 이 화면에서만 검사하고 저장하지 않는다(베타 시범 서비스).
+ * 수 있다. 입력은 이 화면에서만 검사하고 저장하지 않는다.
  */
 import { useMemo, useState } from "react";
 
@@ -24,6 +24,22 @@ const STATUS_LABELS: Record<AltTextStatus, { ko: string; en: string }> = {
   "needs-review": { ko: "확인 필요", en: "Needs review" },
 };
 
+const DECORATIVE_TOKENS = new Set(["(장식)", "(decorative)"]);
+
+/** 화자 종류 토큰. 한국어와 영어 별칭을 함께 받는다(영어는 대소문자 무관). */
+const SPEAKER_KIND_TOKENS: ReadonlyMap<string, Exclude<DialogueLine["kind"], "dialogue">> =
+  new Map([
+    ["내레이션", "narration"],
+    ["narration", "narration"],
+    ["효과음", "sound-effect"],
+    ["sound-effect", "sound-effect"],
+    ["sound effect", "sound-effect"],
+    ["지문", "stage-direction"],
+    ["direction", "stage-direction"],
+    ["stage-direction", "stage-direction"],
+    ["stage direction", "stage-direction"],
+  ]);
+
 /** "컷 이름 | 대체텍스트" 한 줄씩. 대체텍스트가 비면 누락으로 검사한다. */
 function parseCutLines(text: string): CutAltTextInput[] {
   const cuts: CutAltTextInput[] = [];
@@ -33,7 +49,7 @@ function parseCutLines(text: string): CutAltTextInput[] {
     const separator = line.indexOf("|");
     const label = (separator >= 0 ? line.slice(0, separator) : line).trim();
     const altText = separator >= 0 ? line.slice(separator + 1).trim() : "";
-    const decorative = altText === "(장식)";
+    const decorative = DECORATIVE_TOKENS.has(altText.toLowerCase());
     cuts.push({
       cutId: `cut-${cuts.length + 1}`,
       label: label.length > 0 ? label : `${cuts.length + 1}컷`,
@@ -51,7 +67,7 @@ interface ParsedDialogue {
   readonly skippedCount: number;
 }
 
-/** "컷 이름 | 화자 | 대사" 한 줄씩. 화자가 내레이션·효과음·지문이면 그 종류로 나눈다. */
+/** "컷 이름 | 화자 | 대사" 한 줄씩. 화자가 종류 토큰(내레이션·narration 등)이면 그 종류로 나눈다. */
 function parseDialogueLines(text: string): ParsedDialogue {
   const byLabel = new Map<string, DialogueLine[]>();
   const labelOrder: string[] = [];
@@ -75,13 +91,10 @@ function parseDialogueLines(text: string): ParsedDialogue {
       continue;
     }
 
+    const speakerKind = SPEAKER_KIND_TOKENS.get(speaker.toLowerCase());
     let dialogueLine: DialogueLine;
-    if (speaker === "내레이션") {
-      dialogueLine = { kind: "narration", text: spoken };
-    } else if (speaker === "효과음") {
-      dialogueLine = { kind: "sound-effect", text: spoken };
-    } else if (speaker === "지문") {
-      dialogueLine = { kind: "stage-direction", text: spoken };
+    if (speakerKind) {
+      dialogueLine = { kind: speakerKind, text: spoken };
     } else {
       dialogueLine = {
         kind: "dialogue",
@@ -182,8 +195,8 @@ export function CutAltTextWorkspace() {
       </div>
       <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
         {bt(
-          "입력은 이 화면에서만 검사하고 저장하지 않아요. 베타 시범 서비스 중이에요.",
-          "Input is checked on this screen only and is not saved. This is a beta pilot.",
+          "입력은 이 화면에서만 검사하고 저장하지 않아요.",
+          "Input is checked on this screen only and is not saved.",
         )}
       </p>
 
@@ -197,8 +210,8 @@ export function CutAltTextWorkspace() {
             className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]"
           >
             {bt(
-              "형식은 “컷 이름 | 대체텍스트”예요. 대체텍스트를 비우면 누락으로 검사하고, 장식 컷은 대체텍스트 자리에 (장식)이라고 적어요.",
-              "Use “cut name | alt text”. Leave the alt text empty to flag it as missing, or write (장식) for a decorative cut.",
+              "형식은 “컷 이름 | 대체텍스트”예요. 대체텍스트를 비우면 누락으로 검사하고, 장식 컷은 대체텍스트 자리에 (장식)이나 (decorative)라고 적어요.",
+              "Use “cut name | alt text”. Leave the alt text empty to flag it as missing, or write (decorative) or (장식) for a decorative cut.",
             )}
           </p>
           <textarea
@@ -224,8 +237,8 @@ export function CutAltTextWorkspace() {
             className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]"
           >
             {bt(
-              "형식은 “컷 이름 | 화자 | 대사”예요. 화자를 비우면 화자 미상으로 나가고, 화자 자리에 내레이션·효과음·지문을 적으면 그 종류로 나눠요. 대사만 있는 컷도 위 목록에 더해져요.",
-              "Use “cut name | speaker | line”. An empty speaker exports as unknown, and 내레이션·효과음·지문 mark narration, sound effects and stage directions. Cuts that only have dialogue join the list above.",
+              "형식은 “컷 이름 | 화자 | 대사”예요. 화자를 비우면 화자 미상으로 나가고, 화자 자리에 내레이션·효과음·지문이나 narration·sound-effect·direction을 적으면 그 종류로 나눠요. 대사만 있는 컷도 위 목록에 더해져요.",
+              "Use “cut name | speaker | line”. An empty speaker exports as unknown, and narration·sound-effect·direction (or 내레이션·효과음·지문) mark the line kind. Cuts that only have dialogue join the list above.",
             )}
           </p>
           <textarea
@@ -235,7 +248,7 @@ export function CutAltTextWorkspace() {
             value={dialogueText}
             placeholder={bt(
               "1컷 | 주인공 | 늦겠다!\n1컷 | 효과음 | 쏴아",
-              "Cut 1 | Hero | I will be late!\nCut 1 | 효과음 | whoosh",
+              "Cut 1 | Hero | I will be late!\nCut 1 | sound-effect | whoosh",
             )}
             aria-describedby="dialogue-script-format"
             onChange={(event) => setDialogueText(event.target.value)}

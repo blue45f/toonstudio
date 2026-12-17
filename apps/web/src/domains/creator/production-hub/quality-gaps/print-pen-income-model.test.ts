@@ -195,6 +195,27 @@ describe("수입 달력·실수령 역산", () => {
     expect(calendar.days.find((day) => day.date === "2026-03-01")?.knownNetTotal).toBeNull();
   });
 
+  it("수수료·세금이 NaN·무한대면 실수령을 모르는 건으로 두고 합계를 오염시키지 않는다", () => {
+    const calendar = buildIncomeCalendar(
+      [
+        { entryId: "ok", date: "2026-03-02", grossAmount: 100_000, feeAmount: 10_000, taxAmount: 3_000 },
+        { entryId: "nan-fee", date: "2026-03-02", grossAmount: 50_000, feeAmount: Number.NaN, taxAmount: 1_000 },
+        { entryId: "inf-tax", date: "2026-03-03", grossAmount: 20_000, feeAmount: 2_000, taxAmount: Number.POSITIVE_INFINITY },
+        { entryId: "neg-inf-fee", date: "2026-03-03", grossAmount: 10_000, feeAmount: Number.NEGATIVE_INFINITY, taxAmount: 0 },
+      ],
+      "2026-03",
+    );
+    const march2 = calendar.days.find((day) => day.date === "2026-03-02");
+    expect(march2?.grossTotal).toBe(150_000);
+    expect(march2?.knownNetTotal).toBe(87_000);
+    expect(march2?.incompleteCount).toBe(1);
+    const march3 = calendar.days.find((day) => day.date === "2026-03-03");
+    expect(march3?.knownNetTotal).toBeNull();
+    expect(march3?.incompleteCount).toBe(2);
+    expect(calendar.monthKnownNetTotal).toBe(87_000);
+    expect(calendar.incompleteCount).toBe(3);
+  });
+
   it("윤년 2월은 29일까지 만든다", () => {
     expect(buildIncomeCalendar([], "2028-02").days).toHaveLength(29);
     expect(buildIncomeCalendar([], "2026-02").days).toHaveLength(28);
@@ -258,5 +279,17 @@ describe("수입 달력·실수령 역산", () => {
     expect(() => requiredGrossForNet({ targetNetAmount: 100, feeRate: -0.1, taxRate: 0 })).toThrow(
       RangeError,
     );
+    expect(() =>
+      calculateNetIncome({ grossAmount: 100, feeRate: Number.NaN, taxRate: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateNetIncome({ grossAmount: 100, feeRate: 0, taxRate: Number.POSITIVE_INFINITY }),
+    ).toThrow(RangeError);
+    expect(() =>
+      requiredGrossForNet({ targetNetAmount: 100, feeRate: Number.POSITIVE_INFINITY, taxRate: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      requiredGrossForNet({ targetNetAmount: 100, feeRate: 0, taxRate: Number.NaN }),
+    ).toThrow(RangeError);
   });
 });

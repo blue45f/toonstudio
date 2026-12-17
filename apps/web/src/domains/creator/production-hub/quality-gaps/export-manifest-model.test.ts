@@ -138,6 +138,24 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(plan.blockers).toEqual([]);
   });
 
+  it("빈 매니페스트는 공간이 충분해도 진행할 수 없다", () => {
+    const empty = buildExportManifest("export-empty", []).manifest;
+    const plan = planRestoreDryRun(empty, [], { availableBytes: 1000 });
+    expect(plan.executed).toBe(false);
+    expect(plan.canProceed).toBe(false);
+    expect(plan.restoreCount).toBe(0);
+    expect(plan.blockedCount).toBe(0);
+    expect(plan.plannedBytes).toBe(0);
+    expect(plan.blockers.map((blocker) => blocker.ko).join(" ")).toContain("비어 있어요");
+
+    // 여분 파일만 있어도 복원할 것이 없으므로 마찬가지다.
+    const extraOnly = planRestoreDryRun(empty, [{ path: "memo.txt", sizeBytes: 3 }], {
+      availableBytes: 1000,
+    });
+    expect(extraOnly.canProceed).toBe(false);
+    expect(extraOnly.steps).toEqual([]);
+  });
+
   it("누락·불일치 파일은 막힌 단계로 남고 진행할 수 없다", () => {
     const plan = planRestoreDryRun(manifest, [
       { path: "manuscript.json", sizeBytes: 100, checksum: { algorithm: "sha-256", value: "aaa" } },

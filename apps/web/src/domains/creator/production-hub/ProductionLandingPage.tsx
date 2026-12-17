@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -80,6 +80,14 @@ const LazyProductionQualityGapsPanel = lazyRetry(
   () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
   "ProductionQualityGapsPanel",
 );
+
+/** 품질 도구 패널 안 앵커. 이 해시로 들어오면 접힌 패널을 열고 그 자리로 이동한다. */
+const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
+  "production-quality-gaps-title",
+  "quality-comment-triage",
+  "quality-cut-alt-text",
+  "quality-tools-settings",
+]);
 
 const LazyTeamPilotDemandSection = lazyRetry(
   () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })),
@@ -313,6 +321,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
+  const qualityToolAnchorId =
+    hash.startsWith("#") && QUALITY_TOOL_ANCHOR_IDS.has(hash.slice(1)) ? hash.slice(1) : null;
   const bt = useBilingual("ProductionLandingPage");
   const [projects, setProjects] = useState<readonly ProductionProjectSummary[]>([]);
   const [inboxItems, setInboxItems] = useState<readonly ProductionPersonalInboxItem[]>([]);
@@ -326,7 +336,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
   const [collabDemoOpen, setCollabDemoOpen] = useState(hasCollabDeepLink);
   // 품질 도구는 처음 열 때만 마운트하고, 닫았다 열어도 입력이 남게 유지한다.
-  const [qualityToolsMounted, setQualityToolsMounted] = useState(false);
+  // 품질 도구 앵커 해시로 들어오면 처음부터 열고 마운트한다.
+  const [qualityToolsOpen, setQualityToolsOpen] = useState(qualityToolAnchorId !== null);
+  const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
+  const scrolledQualityAnchorRef = useRef<string | null>(null);
   const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
   const reviewProjects = projectsLoading || projectsError || collabLoading ? []
     : loadedAggregates.filter((aggregate) => selection.projectIds.has(aggregate.projectId));
@@ -334,6 +347,48 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   useEffect(() => {
     if (hasCollabDeepLink) setCollabDemoOpen(true);
   }, [hasCollabDeepLink]);
+
+  // 해시가 품질 도구 앵커로 바뀌면 접힌 패널을 연다. 사용자가 직접 닫은
+  // 뒤에는 해시가 그대로라 다시 열리지 않는다.
+  useEffect(() => {
+    if (qualityToolAnchorId !== null) {
+      setQualityToolsOpen(true);
+      setQualityToolsMounted(true);
+    }
+  }, [hash, qualityToolAnchorId]);
+
+  // 지연 로드되는 패널이 마운트된 뒤 앵커 자리로 스크롤한다. 같은 해시로는
+  // 한 번만 이동해, 패널을 닫았다 다시 열 때 화면이 튀지 않게 한다.
+  useEffect(() => {
+    if (qualityToolAnchorId === null) {
+      scrolledQualityAnchorRef.current = null;
+      return;
+    }
+    if (!qualityToolsOpen || !qualityToolsMounted) return;
+    if (scrolledQualityAnchorRef.current === hash) return;
+    let observer: MutationObserver | null = null;
+    let timeout: number | undefined;
+    const scrollToAnchor = (): boolean => {
+      const target = document.getElementById(qualityToolAnchorId);
+      if (!target) return false;
+      scrolledQualityAnchorRef.current = hash;
+      target.scrollIntoView({ block: "start" });
+      return true;
+    };
+    if (scrollToAnchor()) return;
+    observer = new MutationObserver(() => {
+      if (scrollToAnchor()) {
+        observer?.disconnect();
+        window.clearTimeout(timeout);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    timeout = window.setTimeout(() => observer?.disconnect(), 5000);
+    return () => {
+      observer?.disconnect();
+      window.clearTimeout(timeout);
+    };
+  }, [hash, qualityToolAnchorId, qualityToolsMounted, qualityToolsOpen]);
 
   useEffect(() => {
     if (!userId) {
@@ -674,8 +729,10 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           />
         </Suspense>
         <details
+          open={qualityToolsOpen}
           onToggle={(event) => {
             if (event.target === event.currentTarget) {
+              setQualityToolsOpen(event.currentTarget.open);
               if (event.currentTarget.open) setQualityToolsMounted(true);
             }
           }}
