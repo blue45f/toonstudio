@@ -10,6 +10,7 @@ import {
 import {
   ACCOUNT_BULK_EXPORT_MARKER_KEY,
   parseAccountProjectInventory,
+  parseBulkExportMarker,
   planBulkProjectExport,
   serializeBulkExportMarker,
   summarizeBulkExportOutcomes,
@@ -126,13 +127,21 @@ export async function downloadAllStudioProjects(input: {
   });
 
   const summary = summarizeBulkExportOutcomes(outcomes, plan.items.length);
+  // 실패한 것만 다시 받는 재시도에서는 이전 실행의 성공 표식을 합집합으로
+  // 이어받는다. 이번 실행에서 실패한 작품은 표식에서 뺀다.
+  const previousMarker = parseBulkExportMarker(storage.getItem(ACCOUNT_BULK_EXPORT_MARKER_KEY));
+  const failedIds = new Set(outcomes.filter((outcome) => !outcome.ok).map((outcome) => outcome.projectId));
+  const successIds = [
+    ...new Set([
+      ...(previousMarker?.successIds ?? []).filter((id) => !failedIds.has(id)),
+      ...outcomes.filter((outcome) => outcome.ok).map((outcome) => outcome.projectId),
+    ]),
+  ];
   const marker: AccountBulkExportMarker = Object.freeze({
     exportedAt: input.now ?? new Date().toISOString(),
-    successCount: summary.succeeded,
+    successCount: successIds.length,
     failureCount: summary.failed,
-    successIds: Object.freeze(
-      outcomes.filter((outcome) => outcome.ok).map((outcome) => outcome.projectId),
-    ),
+    successIds: Object.freeze(successIds),
   });
   try {
     storage.setItem(ACCOUNT_BULK_EXPORT_MARKER_KEY, serializeBulkExportMarker(marker));
