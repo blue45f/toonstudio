@@ -56,6 +56,24 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
     }, "pd-2");
     expect(latest.verifiedHandoffCount).toBe(3);
     expect(latest.badgeTier).toBe("verified-handoff");
+    expect(latest.distinctReporterCount).toBe(2);
+    expect(latest.basis).toBe("reporter-declared");
+
+    // 한 기록자가 혼자 쌓은 기록만으로는 배지가 오르지 않는다.
+    const solo = new PlazaHandoffOpsService();
+    let soloLatest = solo.recordVerifiedHandoff({
+      avatarId: "av-solo", handoffReference: "s-1",
+      deliveredOnTime: true, passedFirstLock: true,
+    }, "only-reporter");
+    for (const ref of ["s-2", "s-3", "s-4"]) {
+      soloLatest = solo.recordVerifiedHandoff({
+        avatarId: "av-solo", handoffReference: ref,
+        deliveredOnTime: true, passedFirstLock: true,
+      }, "only-reporter");
+    }
+    expect(soloLatest.verifiedHandoffCount).toBe(4);
+    expect(soloLatest.distinctReporterCount).toBe(1);
+    expect(soloLatest.badgeTier).toBe("unverified");
   });
 
   it("파티별 스타일시트·컬러칩·브러시 인계 팩을 저장하고 PSD(8BPS) 바이너리 헤더 및 필수 핀 잠금을 대조한다", () => {

@@ -38,6 +38,10 @@ export interface ObjectiveTrustBadgeRecord {
   readonly medianResponseMinutes: number;
   readonly badgeTier: ObjectiveTrustBadgeTier;
   readonly badgeLabelKo: string;
+  /** 기록을 남긴 서로 다른 기록자 수. 한 사람이 부풀린 기록과 구분한다. */
+  readonly distinctReporterCount: number;
+  /** 서버가 인계 실물을 검증한 것이 아니라 기록자 신고를 모은 값이다. */
+  readonly basis: "reporter-declared";
   readonly updatedAt: string;
 }
 
@@ -117,23 +121,27 @@ export function computeObjectiveBadgeTier(input: {
   readonly verifiedHandoffCount: number;
   readonly onTimeDeliveryRatePct: number;
   readonly cleanPassRatePct: number;
+  readonly distinctReporterCount?: number;
 }): { readonly tier: ObjectiveTrustBadgeTier; readonly labelKo: string } {
+  const reporters = input.distinctReporterCount ?? input.verifiedHandoffCount;
   if (
-    input.verifiedHandoffCount >= 25
+    reporters >= 5
+    && input.verifiedHandoffCount >= 25
     && input.onTimeDeliveryRatePct >= 95
     && input.cleanPassRatePct >= 85
   ) {
     return { tier: "studio-anchor", labelKo: "안정 마감 마스터" };
   }
   if (
-    input.verifiedHandoffCount >= 10
+    reporters >= 3
+    && input.verifiedHandoffCount >= 10
     && input.onTimeDeliveryRatePct >= 90
     && input.cleanPassRatePct >= 80
   ) {
     return { tier: "clean-finisher", labelKo: "1회 승인 우수" };
   }
-  if (input.verifiedHandoffCount >= 3) {
-    return { tier: "verified-handoff", labelKo: "검증 인계 완료" };
+  if (reporters >= 2 && input.verifiedHandoffCount >= 3) {
+    return { tier: "verified-handoff", labelKo: "인계 기록 확인" };
   }
   return { tier: "unverified", labelKo: "신규 참여" };
 }
@@ -181,11 +189,14 @@ export class PlazaHandoffOpsService {
     onTimeHandoffCount: number;
     firstLockPassCount: number;
     responseSamples: number[];
+    reporters: Set<string>;
     updatedAt: string;
   }>();
 
   /** 같은 인계를 여러 번 적어 배지를 부풀리지 못하게 기록자+인계 참조를 한 번만 받는다. */
   private readonly recordedHandoffs = new Set<string>();
+  /** 기록자 한 명이 같은 상대에게 남길 수 있는 기록 수 상한. */
+  private readonly handoffCountByPair = new Map<string, number>();
   private readonly starterKitOwners = new Map<string, string>();
   private readonly classroomOwners = new Map<string, string>();
 
@@ -204,6 +215,7 @@ export class PlazaHandoffOpsService {
     onTimeHandoffCount: number;
     firstLockPassCount: number;
     responseSamples: number[];
+    reporters?: ReadonlySet<string>;
     updatedAt: string;
   }): ObjectiveTrustBadgeRecord {
     const total = Math.max(1, raw.verifiedHandoffCount);
@@ -216,10 +228,12 @@ export class PlazaHandoffOpsService {
     const sorted = [...raw.responseSamples].sort((a, b) => a - b);
     const medianResponseMinutes =
       sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)]! : 15;
+    const distinctReporterCount = raw.reporters?.size ?? 0;
     const badge = computeObjectiveBadgeTier({
       verifiedHandoffCount: raw.verifiedHandoffCount,
       onTimeDeliveryRatePct,
       cleanPassRatePct,
+      distinctReporterCount,
     });
     return {
       avatarId: raw.avatarId,
@@ -232,6 +246,8 @@ export class PlazaHandoffOpsService {
       medianResponseMinutes,
       badgeTier: badge.tier,
       badgeLabelKo: badge.labelKo,
+      distinctReporterCount,
+      basis: "reporter-declared",
       updatedAt: raw.updatedAt,
     };
   }
@@ -263,6 +279,10 @@ export class PlazaHandoffOpsService {
     if (this.recordedHandoffs.has(dedupeKey)) {
       throw new ConflictException("이미 기록한 인계예요.");
     }
+    const pairKey = `${actor}\u0000${avatarId}`;
+    if ((this.handoffCountByPair.get(pairKey) ?? 0) >= 10) {
+      throw new ConflictException("같은 상대에게는 인계 기록을 열 번까지만 남길 수 있어요.");
+    }
     if (typeof input?.deliveredOnTime !== "boolean" || typeof input?.passedFirstLock !== "boolean") {
       throw new BadRequestException("인계 결과를 확인해 주세요.");
     }
@@ -280,6 +300,7 @@ export class PlazaHandoffOpsService {
       onTimeHandoffCount: 0,
       firstLockPassCount: 0,
       responseSamples: [],
+      reporters: new Set<string>(),
       updatedAt: new Date().toISOString(),
     };
     const updated = {
@@ -289,9 +310,11 @@ export class PlazaHandoffOpsService {
       onTimeHandoffCount: prev.onTimeHandoffCount + (input.deliveredOnTime ? 1 : 0),
       firstLockPassCount: prev.firstLockPassCount + (input.passedFirstLock ? 1 : 0),
       responseSamples: [...prev.responseSamples.slice(-19), responseMinutes],
+      reporters: new Set([...prev.reporters, actor]),
       updatedAt: new Date().toISOString(),
     };
     this.recordedHandoffs.add(dedupeKey);
+    this.handoffCountByPair.set(pairKey, (this.handoffCountByPair.get(pairKey) ?? 0) + 1);
     this.trustMap.set(avatarId, updated);
     const badgeRecord = this.toBadgeRecord(updated);
     this.events?.emit("plaza.trust_updated", {
