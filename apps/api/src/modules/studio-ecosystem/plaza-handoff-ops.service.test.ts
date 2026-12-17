@@ -130,6 +130,16 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
       changedLayerNames: [],
       unresolvedMandatoryPinCount: 2,
     }, "party-owner");
+    // 빈 입력은 통과가 아니라 확인 불가로 막힌다.
+    const emptyRes = service.inspectManuscriptPreflight({
+      partyId: "party-rofan-01",
+      fileName: "empty.psd",
+    }, "party-owner");
+    expect(emptyRes.passed).toBe(false);
+    expect(emptyRes.issues.map((i) => i.code)).toEqual(
+      expect.arrayContaining(["missing_width", "missing_dpi", "missing_color_profile"]),
+    );
+
     expect(blockRes.passed).toBe(false);
     expect(blockRes.issues.map((i) => i.code)).toEqual(
       expect.arrayContaining([

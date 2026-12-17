@@ -66,6 +66,9 @@ export interface PartyStarterKitPack {
 
 export interface PlazaPreflightIssue {
   readonly code:
+    | "missing_width"
+    | "missing_dpi"
+    | "missing_color_profile"
     | "width_mismatch"
     | "dpi_mismatch"
     | "color_profile_mismatch"
@@ -457,6 +460,28 @@ export class PlazaHandoffOpsService {
       : boundedInteger(input.unresolvedMandatoryPinCount, "미해결 필수 핀 수", 0, 100_000);
 
     const issues: PlazaPreflightIssue[] = [];
+    // 확인할 값이 없으면 통과가 아니라 확인 불가로 막는다.
+    if (detectedWidthPx === null) {
+      issues.push({
+        code: "missing_width",
+        severity: "blocker",
+        messageKo: "가로 폭을 확인할 수 없어요. 파일 헤더나 가로 폭을 함께 보내 주세요.",
+      });
+    }
+    if (detectedDpi === null) {
+      issues.push({
+        code: "missing_dpi",
+        severity: "blocker",
+        messageKo: "해상도(DPI)를 확인할 수 없어요.",
+      });
+    }
+    if (detectedColorProfile === null) {
+      issues.push({
+        code: "missing_color_profile",
+        severity: "blocker",
+        messageKo: "컬러 프로필을 확인할 수 없어요.",
+      });
+    }
     if (detectedWidthPx !== null && detectedWidthPx !== kit.canvasWidthPx) {
       issues.push({
         code: "width_mismatch",
