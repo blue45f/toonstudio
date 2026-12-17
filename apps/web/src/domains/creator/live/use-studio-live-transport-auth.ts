@@ -26,6 +26,24 @@ export function requestStudioLiveTransportAuthRecovery(): void {
   }
 }
 
+/** 단독 소유자 즉석 방의 실시간 협업을 여는 신호다. 지연 협업 공급자(StudioLiveCollaborationProviderLazy)도 같은 이름을 듣는다. */
+export const STUDIO_LIVE_ACTIVATE_EVENT = "toonstudio:studio-live-activate";
+
+/**
+ * 첫 화면 경로에서 미뤄 둔 편집기 전송 인증을 활성화 신호가 오면 연다. 이미 협업 경로가 열린 탭은
+ * 신호를 기다리지 않고, 한 번 열린 뒤에는 이 편집기가 마운트된 동안 다시 닫지 않는다.
+ */
+export function useStudioLiveTransportActivation(alreadyActive: boolean): boolean {
+  const [activated, setActivated] = useState(false);
+  useEffect(() => {
+    if (alreadyActive || activated || typeof globalThis.addEventListener !== "function") return;
+    const activate = () => setActivated(true);
+    globalThis.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, activate);
+    return () => globalThis.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, activate);
+  }, [activated, alreadyActive]);
+  return alreadyActive || activated;
+}
+
 type StudioServerLiveTransportFactoryBuilder = typeof createStudioServerLiveTransportFactory;
 
 let localTransportBuilderRequest: Promise<StudioServerLiveTransportFactoryBuilder> | null = null;
