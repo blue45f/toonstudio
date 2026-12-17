@@ -136,7 +136,7 @@ export const SCENE_NODES_A: ReactNode[] = [
     <div className="scene-inner top" key="s04">
       <p className="kicker rv">Pipeline</p>
       <h2 className="headline rv">그래서, <em>흐름부터</em> 붙였습니다</h2>
-      <p className="lede rv">일곱 단계를 눌러보세요. 앞 단계에서 만든 게 다음 단계 입력으로 그대로 넘어가니까, 파일을 들고 옮길 일이 없어요. 연재가 시작된 뒤의 운영까지 같은 흐름 안에 있습니다.</p>
+      <p className="lede rv">다섯 단계를 눌러보세요. 앞 단계에서 만든 게 다음 단계 입력으로 그대로 넘어가니까, 파일을 들고 옮길 일이 없어요. 연재가 시작된 뒤의 운영까지 같은 흐름 안에 있습니다.</p>
       <PipelineWidget />
       <p className="ops-title rv">연재 운영을 받쳐 주는 지원 기능</p>
       <div className="ops-grid rv">
@@ -170,7 +170,7 @@ export const SCENE_NODES_A: ReactNode[] = [
         </div>
         <div className="stat">
           <div className="num">3D</div>
-          <div className="label">3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개</div>
+          <div className="label">배치 가능한 3D 배경 소재 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개</div>
           <div className="desc">배경 씬에 소재를 놓고 구도와 원근을 조절해요. 소재마다 이용 조건을 확인합니다.</div>
         </div>
         <div className="stat">
@@ -184,7 +184,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <div className="desc">선화·채색에 맞는 브러시를 고르고 작업해요. 실험 기능과 기본 작화 도구는 구분합니다.</div>
         </div>
       </div>
-      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개 · 배치 가능 3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개 · 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개, {BG3D_ASSET_INVENTORY.measuredDate})입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
+      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개 · 배치 가능 배치 가능한 3D 배경 소재 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개 · 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개, {BG3D_ASSET_INVENTORY.measuredDate})입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
     </div>
   ),
   /* 06 역할별 UX */
