@@ -210,8 +210,9 @@ export function deriveEpisodeQcChecklist(
         : gate.approved
           ? { ko: "공개에 필요한 승인을 모두 받았어요.", en: "All required reviews are approved." }
           : {
-              ko: `필수 승인 ${gate.blockingLaneCount}건이 남았어요.`,
-              en: `${gate.blockingLaneCount} required reviews pending.`,
+              ko: "필수 승인 {v0}건이 남았어요.",
+              en: "{v0} required reviews pending.",
+              values: { v0: gate.blockingLaneCount },
             },
       target: gate.policyId === null || gate.approved ? null : { kind: "surface", surface: "review" },
     },
@@ -267,13 +268,15 @@ export function deriveEpisodeQcChecklist(
             }
           : extras.dialogueSpellcheck.errorCount > 0
             ? {
-                ko: `맞춤법·띄어쓰기 오류 의심 ${extras.dialogueSpellcheck.errorCount}건이 있어요.`,
-                en: `${extras.dialogueSpellcheck.errorCount} likely spelling/spacing error(s) found.`,
+                ko: "맞춤법·띄어쓰기 오류 의심 {v0}건이 있어요.",
+                en: "{v0} likely spelling/spacing error(s) found.",
+                values: { v0: extras.dialogueSpellcheck.errorCount },
               }
             : extras.dialogueSpellcheck.warningCount > 0
               ? {
-                  ko: `오류 의심은 없어요. 확인하면 좋은 지적 ${extras.dialogueSpellcheck.warningCount}건이 있어요.`,
-                  en: `No likely errors. ${extras.dialogueSpellcheck.warningCount} suggestion(s) worth a look.`,
+                  ko: "오류 의심은 없어요. 확인하면 좋은 지적 {v0}건이 있어요.",
+                  en: "No likely errors. {v0} suggestion(s) worth a look.",
+                  values: { v0: extras.dialogueSpellcheck.warningCount },
                 }
               : {
                   ko: "대사 검사에서 오류 의심이 없어요.",
@@ -312,8 +315,9 @@ export function deriveEpisodeQcChecklist(
       detail: episode.openBlockerCount === 0
         ? { ko: "작업을 멈추게 하는 질문이 없어요.", en: "No blocking questions are waiting." }
         : {
-            ko: `작업을 이어가려면 질문 ${episode.openBlockerCount}건에 답해야 해요.`,
-            en: `${episode.openBlockerCount} blocking question(s) are waiting for an answer.`,
+            ko: "작업을 이어가려면 질문 {v0}건에 답해야 해요.",
+            en: "{v0} blocking question(s) are waiting for an answer.",
+            values: { v0: episode.openBlockerCount },
           },
       target: episode.openBlockerCount === 0 ? null : { kind: "episode-room" },
     },

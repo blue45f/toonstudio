@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
+import { hubLabelText } from "./production-hub-text";
 import { reviewLaneLabel, taskStatusLabel } from "./production-labels";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
@@ -177,7 +178,7 @@ export function ProductionReviewRequestForm({
                 <option value="">{bt("검수할 회차 선택", "Select an episode to review")}</option>
                 {episodes.map((episode) => (
                   <option key={episode.episodeId} value={episode.episodeId}>
-                    {bt(episode.label.ko, episode.label.en)}
+                    {hubLabelText(bt, episode.label)}
                   </option>
                 ))}
               </select>

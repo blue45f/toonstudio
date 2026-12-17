@@ -1,4 +1,5 @@
 import "./studio-division.css";
+import { hubLabelText } from "../production-hub-text";
 import { handleTabListKeyDown } from "../production-roving-selection";
 
 import { Building2, ClipboardCheck, Inbox, ShieldAlert, Wallet } from "lucide-react";
@@ -294,7 +295,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       stitchedAtIso: FIXED_SIM_NOW_ISO,
     });
     setStitchResult(result);
-    setStatusMessage(bt(result.summaryKo, result.summaryEn));
+    setStatusMessage(hubLabelText(bt, result.summary));
   };
 
   const handleRunStitch = () => {
@@ -305,7 +306,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       stitchedAtIso: FIXED_SIM_NOW_ISO,
     });
     setStitchResult(result);
-    setStatusMessage(bt(result.summaryKo, result.summaryEn));
+    setStatusMessage(hubLabelText(bt, result.summary));
   };
 
   const handleApplyReassignment = (recommendation: ReassignmentRecommendation) => {
@@ -380,7 +381,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
           nowIso: FIXED_SIM_NOW_ISO,
           ttlMinutes: 120,
         });
-        feedback = bt(leased.reasonKo, leased.reasonEn);
+        feedback = hubLabelText(bt, leased.reason);
         return leased.slice;
       }),
     );
@@ -408,7 +409,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       ttlMinutes: 180,
     });
     setBinaryRegistry(res.registry);
-    setStatusMessage(bt(res.reasonKo, res.reasonEn));
+    setStatusMessage(hubLabelText(bt, res.reason));
   };
 
   const handleReleaseBinary = (assetPath: string) => {
@@ -420,7 +421,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       nowIso: FIXED_SIM_NOW_ISO,
     });
     setBinaryRegistry(res.registry);
-    setStatusMessage(bt(res.reasonKo, res.reasonEn));
+    setStatusMessage(hubLabelText(bt, res.reason));
   };
 
   const handleForceReclaimBinary = (assetPath: string) => {
@@ -432,7 +433,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
       nowIso: FIXED_SIM_NOW_ISO,
     });
     setBinaryRegistry(res.registry);
-    setStatusMessage(bt(res.reasonKo, res.reasonEn));
+    setStatusMessage(hubLabelText(bt, res.reason));
   };
 
   const handleAccrueG3Cuts = () => {
@@ -478,7 +479,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
     if (embedded.watermarkedRgba) {
       const extracted = extractForensicLsbWatermark(embedded.watermarkedRgba);
       setWatermarkExtract(extracted);
-      setStatusMessage(bt(extracted.reasonKo, extracted.reasonEn));
+      setStatusMessage(hubLabelText(bt, extracted.reason));
     }
   };
 
@@ -655,7 +656,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
             exportedFormat={exportedFormat}
             exportedPayload={exportedPayload}
             scopedLink={scopedLink}
-            scopedLinkStatusText={bt(scopedLinkCheck.reasonKo, scopedLinkCheck.reasonEn)}
+            scopedLinkStatusText={hubLabelText(bt, scopedLinkCheck.reason)}
             watermarkEmbed={watermarkEmbed}
             watermarkExtract={watermarkExtract}
             onChangeSettlementMode={setSettlementMode}

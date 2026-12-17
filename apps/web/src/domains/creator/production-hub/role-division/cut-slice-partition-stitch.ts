@@ -2,6 +2,7 @@
  * 1화 70~100컷 Cut-Slice 분할 · Lease 발급 · 앞뒤 1컷 읽기 전용 컨텍스트 · 무손실 마스터 자동 합본 엔진 (T-001).
  */
 
+import type { BilingualLabel } from "../production-labels";
 import type { DivisionRoleId, LayerFolderId } from "./layer-authority-rbac";
 
 export type CutSliceStatus = "unassigned" | "leased" | "submitted" | "retake" | "approved";
@@ -74,8 +75,7 @@ export interface IssueCutSliceLeaseInput {
 export interface IssueCutSliceLeaseResult {
   readonly ok: boolean;
   readonly slice: CutSlicePacket;
-  readonly reasonKo: string;
-  readonly reasonEn: string;
+  readonly reason: BilingualLabel;
 }
 
 export interface CutSliceTransitionInput {
@@ -105,8 +105,7 @@ export interface MasterEpisodeStitchResult {
   readonly missingCutIndices: readonly number[];
   readonly outOfRangeCutIndices: readonly number[];
   readonly unapprovedSliceIds: readonly string[];
-  readonly summaryKo: string;
-  readonly summaryEn: string;
+  readonly summary: BilingualLabel;
 }
 
 function fnv1aHex(value: string): string {
@@ -263,8 +262,11 @@ export function issueCutSliceLease(
     return {
       ok: false,
       slice,
-      reasonKo: `${slice.label}은(는) ${slice.lease.holderName}님이 ${slice.lease.expiresAtIso}까지 점유 중이에요.`,
-      reasonEn: `${slice.label} is currently leased by ${slice.lease.holderName} until ${slice.lease.expiresAtIso}.`,
+      reason: {
+        ko: "{v0}은(는) {v1}님이 {v2}까지 점유 중이에요.",
+        en: "{v0} is currently leased by {v1} until {v2}.",
+        values: { v0: slice.label, v1: slice.lease.holderName, v2: slice.lease.expiresAtIso },
+      },
     };
   }
 
@@ -289,8 +291,11 @@ export function issueCutSliceLease(
   return {
     ok: true,
     slice: nextSlice,
-    reasonKo: `${input.holderName}님에게 ${slice.label} 작업 Lease(${ttlMinutes}분)를 발급했어요.`,
-    reasonEn: `Issued ${ttlMinutes}m work lease on ${slice.label} to ${input.holderName}.`,
+    reason: {
+      ko: "{v0}님에게 {v1} 작업 Lease({v2}분)를 발급했어요.",
+      en: "Issued {v2}m work lease on {v1} to {v0}.",
+      values: { v0: input.holderName, v1: slice.label, v2: ttlMinutes },
+    },
   };
 }
 
@@ -390,8 +395,15 @@ export function autoStitchEpisodeSlices(input: {
       missingCutIndices,
       outOfRangeCutIndices,
       unapprovedSliceIds,
-      summaryKo: `합본 차단: 미승인 ${unapprovedSliceIds.length}건 · 충돌 ${duplicateCutIndices.length}건 · 누락 ${missingCutIndices.length}건`,
-      summaryEn: `Stitch blocked: ${unapprovedSliceIds.length} unapproved, ${duplicateCutIndices.length} collisions, ${missingCutIndices.length} gaps.`,
+      summary: {
+        ko: "합본 차단: 미승인 {v0}건 · 충돌 {v1}건 · 누락 {v2}건",
+        en: "Stitch blocked: {v0} unapproved, {v1} collisions, {v2} gaps.",
+        values: {
+          v0: unapprovedSliceIds.length,
+          v1: duplicateCutIndices.length,
+          v2: missingCutIndices.length,
+        },
+      },
     };
   }
 
@@ -421,7 +433,14 @@ export function autoStitchEpisodeSlices(input: {
     missingCutIndices: [],
     outOfRangeCutIndices: [],
     unapprovedSliceIds: [],
-    summaryKo: `무손실 마스터 합본 완료: ${orderedCuts.length}컷 (${slices.length}개 슬라이스 · 충돌 0 · 누락 0 · 높이 ${totalHeightPx.toLocaleString("ko-KR")}px)`,
-    summaryEn: `Lossless master stitch complete: ${orderedCuts.length} cuts (${slices.length} slices · 0 collisions · 0 gaps · ${totalHeightPx.toLocaleString("en-US")}px).`,
+    summary: {
+      ko: "무손실 마스터 합본 완료: {v0}컷 ({v1}개 슬라이스 · 충돌 0 · 누락 0 · 높이 {v2}px)",
+      en: "Lossless master stitch complete: {v0} cuts ({v1} slices · 0 collisions · 0 gaps · {v2}px).",
+      values: {
+        v0: orderedCuts.length,
+        v1: slices.length,
+        v2: totalHeightPx.toLocaleString("ko-KR"),
+      },
+    },
   };
 }

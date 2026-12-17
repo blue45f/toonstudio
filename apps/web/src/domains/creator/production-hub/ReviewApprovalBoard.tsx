@@ -10,6 +10,8 @@ import {
   type ReviewStagesEvaluation,
 } from "./review-approval-surface-model";
 
+import { hubLabelText } from "./production-hub-text";
+
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -272,7 +274,7 @@ export function ReviewApprovalBoard({
                 {bt(decision.label.ko, decision.label.en)}
               </span>
               <span className="tabular-nums">
-                {bt(decision.versionLabel.ko, decision.versionLabel.en)}
+                {hubLabelText(bt, decision.versionLabel)}
                 {decision.isCurrent ? "" : bt(" · 구버전", " · older version")}
               </span>
               <time dateTime={decision.createdAt} className="tabular-nums text-fg-3">

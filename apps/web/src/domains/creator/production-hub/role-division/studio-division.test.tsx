@@ -105,6 +105,11 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
       ttlMinutes: 60,
     });
     expect(leased.ok).toBe(true);
+    expect(leased.reason).toEqual({
+      ko: "{v0}님에게 {v1} 작업 Lease({v2}분)를 발급했어요.",
+      en: "Issued {v2}m work lease on {v1} to {v0}.",
+      values: { v0: "박서윤", v1: slices[0].label, v2: 60 },
+    });
     const conflict = issueCutSliceLease(leased.slice, {
       holderId: "artist-b",
       holderName: "최도현",
@@ -131,6 +136,11 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
     });
     expect(unapprovedStitch.ok).toBe(false);
     expect(unapprovedStitch.unapprovedSliceIds).toHaveLength(4);
+    expect(unapprovedStitch.summary).toEqual({
+      ko: "합본 차단: 미승인 {v0}건 · 충돌 {v1}건 · 누락 {v2}건",
+      en: "Stitch blocked: {v0} unapproved, {v1} collisions, {v2} gaps.",
+      values: { v0: 4, v1: 0, v2: 0 },
+    });
 
     // 전 슬라이스 승인 시 무손실(충돌 0, 누락 0) 합본
     const approved = slices.map((slice) =>
@@ -388,6 +398,11 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
       nowIso: BASE_ISO,
     });
     expect(reclaimed.ok).toBe(true);
+    expect(reclaimed.reason).toEqual({
+      ko: "{v0} 잠금을 강제 회수하고 감사 로그에 기록했어요.",
+      en: "Force-reclaimed {v0} and recorded audit entry.",
+      values: { v0: "ep12/10_BG_3D/haewon.vrm" },
+    });
     expect(reclaimed.registry.locks["ep12/10_BG_3D/haewon.vrm"]).toBeUndefined();
 
     // 본인 해제 & 만료 정리 검증

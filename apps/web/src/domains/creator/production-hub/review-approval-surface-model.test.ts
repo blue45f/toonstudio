@@ -164,7 +164,10 @@ describe("결정 기록 표시 모델", () => {
       },
     ]);
     expect(records.map((record) => record.id)).toEqual(["d2", "d1"]);
-    expect(records[0]).toMatchObject({ isCurrent: true, versionLabel: { ko: "3차", en: "Rev. 3" } });
+    expect(records[0]).toMatchObject({
+      isCurrent: true,
+      versionLabel: { ko: "{v0}차", en: "Rev. {v0}", values: { v0: 3 } },
+    });
     expect(records[0]!.label.ko).toBe("수정 요청");
     expect(records[1]).toMatchObject({ isCurrent: false });
   });
