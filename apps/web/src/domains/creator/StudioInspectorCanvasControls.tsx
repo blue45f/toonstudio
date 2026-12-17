@@ -156,6 +156,24 @@ export function StudioInspectorCanvasControls({
       : null;
   const guideAxisLabel = (type: StudioInspectorUserGuide["type"]) =>
     localizeText(t, type === "v" ? "세로" : "가로", `studio.canvas.guideType.${type === "v" ? "vertical" : "horizontal"}`);
+  const gutterPresetCopy = {
+    tight: {
+      label: localizeText(t, "촘촘하게", "studio.canvas.gutterPreset.tight"),
+      hint: localizeText(t, "빠른 액션·연속 동작", "studio.canvas.gutterPresetHint.tight"),
+    },
+    dialogue: {
+      label: localizeText(t, "대화 호흡", "studio.canvas.gutterPreset.dialogue"),
+      hint: localizeText(t, "일상 대화·설명", "studio.canvas.gutterPresetHint.dialogue"),
+    },
+    pause: {
+      label: localizeText(t, "한 박자 쉼", "studio.canvas.gutterPreset.pause"),
+      hint: localizeText(t, "감정 전환·여운", "studio.canvas.gutterPresetHint.pause"),
+    },
+    "scene-change": {
+      label: localizeText(t, "장면 전환", "studio.canvas.gutterPreset.scene-change"),
+      hint: localizeText(t, "시간·장소가 바뀔 때", "studio.canvas.gutterPresetHint.scene-change"),
+    },
+  } as const;
   const hasBackgroundGradient = backgroundGradient?.length === 2;
   const hasCustomBackground = hasBackgroundGradient || normalizeSurfaceColor(background) !== "#ffffff";
 
@@ -438,11 +456,11 @@ export function StudioInspectorCanvasControls({
                 type="button"
                 disabled={panelGutterDisabledReason !== null}
                 aria-pressed={panelGutter === preset.gutter}
-                title={localizeText(t, preset.hintKo, `studio.canvas.gutterPresetHint.${preset.id}`)}
+                title={gutterPresetCopy[preset.id].hint}
                 onClick={() => onPanelGutterChange(preset.gutter)}
                 className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
-                {localizeText(t, preset.labelKo, `studio.canvas.gutterPreset.${preset.id}`)} {preset.gutter}
+                {gutterPresetCopy[preset.id].label} {preset.gutter}
               </button>
             ))}
           </div>
