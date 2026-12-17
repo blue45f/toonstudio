@@ -539,22 +539,22 @@ export function UserProfilePage() {
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="text-xs text-fg-2">{t("userProfile.stat.totalReviews")}</dt>
-                <dd className="numeral tnum text-2xl text-fg">{total.toLocaleString("ko-KR")}</dd>
+                <dd className="numeral tnum text-2xl text-fg">{total.toLocaleString(document.documentElement.lang || undefined)}</dd>
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="text-xs text-fg-2">{t("userProfile.stat.avgRating")}</dt>
                 <dd className="flex items-center gap-2">
                   <Stars value={avg} size="sm" />
-                  <span className="numeral tnum text-2xl text-fg">{avg.toFixed(2)}</span>
+                  <span className="numeral tnum text-2xl text-fg">{avg > 0 ? avg.toFixed(1) : "—"}</span>
                 </dd>
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="text-xs text-fg-2">{t("userProfile.stat.works")}</dt>
-                <dd className="numeral tnum text-2xl text-fg">{(profile?.works ?? 0).toLocaleString("ko-KR")}</dd>
+                <dd className="numeral tnum text-2xl text-fg">{(profile?.works ?? 0).toLocaleString(document.documentElement.lang || undefined)}</dd>
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="text-xs text-fg-2">{t("userProfile.stat.series")}</dt>
-                <dd className="numeral tnum text-2xl text-fg">{(profile?.series ?? 0).toLocaleString("ko-KR")}</dd>
+                <dd className="numeral tnum text-2xl text-fg">{(profile?.series ?? 0).toLocaleString(document.documentElement.lang || undefined)}</dd>
               </div>
             </dl>
           </section>

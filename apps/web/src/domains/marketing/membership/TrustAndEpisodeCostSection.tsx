@@ -47,8 +47,8 @@ export function TrustAndEpisodeCostSection(): ReactElement {
             </li>
             <li className="[word-break:keep-all]">
               {bt(
-                `생성 단계는 무료 크레딧 월 ${FREE_ENTRY_DISPLAY.monthlyIncludedCredits.toLocaleString("ko-KR")}C, 하루 ${FREE_ENTRY_DISPLAY.dailyCreditLimit.toLocaleString("ko-KR")}C 한도 안에서 써요.`,
-                `Generation uses free credits up to ${FREE_ENTRY_DISPLAY.monthlyIncludedCredits.toLocaleString("en-US")}C a month and ${FREE_ENTRY_DISPLAY.dailyCreditLimit.toLocaleString("en-US")}C a day.`,
+                `생성 단계는 무료 크레딧 월 ${FREE_ENTRY_DISPLAY.monthlyIncludedCredits.toLocaleString("ko-KR")} 크레딧, 하루 ${FREE_ENTRY_DISPLAY.dailyCreditLimit.toLocaleString("ko-KR")} 크레딧 한도 안에서 써요.`,
+                `Generation uses free credits up to ${FREE_ENTRY_DISPLAY.monthlyIncludedCredits.toLocaleString("en-US")} credits a month and ${FREE_ENTRY_DISPLAY.dailyCreditLimit.toLocaleString("en-US")} credits a day.`,
               )}
             </li>
             <li className="[word-break:keep-all]">
@@ -102,13 +102,13 @@ export function TrustAndEpisodeCostSection(): ReactElement {
             <div className="rounded-xl bg-card px-2 py-3">
               <dt className="text-xs font-semibold text-fg-3">{bt("컷당", "Per cut")}</dt>
               <dd className="mt-1 text-lg font-bold tabular-nums text-fg">
-                {estimate.creditsPerCut.toLocaleString("ko-KR")}C
+                {estimate.creditsPerCut.toLocaleString("ko-KR")} {bt("크레딧", "credits")}
               </dd>
             </div>
             <div className="rounded-xl bg-card px-2 py-3">
               <dt className="text-xs font-semibold text-fg-3">{bt("회차당", "Per episode")}</dt>
               <dd className="mt-1 text-lg font-bold tabular-nums text-fg">
-                {estimate.episodeCredits.toLocaleString("ko-KR")}C
+                {estimate.episodeCredits.toLocaleString("ko-KR")} {bt("크레딧", "credits")}
               </dd>
             </div>
             <div className="rounded-xl bg-card px-2 py-3">
@@ -120,8 +120,8 @@ export function TrustAndEpisodeCostSection(): ReactElement {
           </dl>
           <p className="mt-3 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {bt(
-              `콘티 ${estimate.storyboardCredits}C + 컷당 이미지 생성 기준값으로 계산했어요. 실제 정산 표본이 쌓이면 실측 중앙값으로 바꿔 공개해요.`,
-              `Calculated from storyboard ${estimate.storyboardCredits}C plus the per-cut image generation base. Once real settlement samples accumulate, this switches to measured medians.`,
+              `콘티 ${estimate.storyboardCredits} 크레딧 + 컷당 이미지 생성 기준값으로 계산했어요. 실제 정산 표본이 쌓이면 실측 중앙값으로 바꿔 공개해요.`,
+              `Calculated from storyboard ${estimate.storyboardCredits} credits plus the per-cut image generation base. Once real settlement samples accumulate, this switches to measured medians.`,
             )}
           </p>
         </section>
