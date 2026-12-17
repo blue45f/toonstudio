@@ -1,5 +1,6 @@
 import { getAuthSession, listeners } from "@/domains/auth/public/session/auth-session-state";
 import type { TaskOutputSaveExpectation } from "./production-task-output-save-confirmation";
+import { isRecord } from "./production-model-primitives";
 
 /**
  * 서버 ACK 전의 작업·검수·참여 역할 명령을 같은 탭의 새로고침 복구용으로 보관한다.
@@ -21,9 +22,6 @@ export interface PendingProductionCommand {
   readonly confirmedRevision: number | null;
   readonly queuedAt: number;
   readonly taskOutputSaveExpectation?: TaskOutputSaveExpectation | null;
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 function secretFree(value: unknown): boolean {
   if (typeof value === "string") return !SECRET_TEXT.test(value);

@@ -12,6 +12,7 @@ import { productionAssignmentName, roleTypeLabel, type ProductionLocalize } from
 import { buildProductionReviewDeepLinkSearch } from "./production-review-deep-link-model";
 import { decisionsForProductionSubmission, policyForProductionSubmission } from "./production-review-submission";
 import { deriveSubmissionResubmissionSummary } from "./production-submission-resubmit-model";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export type MyReviewTriageStatus = "changes-requested" | "resubmitted" | "awaiting-approval";
 export type MyReviewTriageStatusFilter = "all" | MyReviewTriageStatus;
@@ -114,11 +115,6 @@ export function buildMyReviewTargetCutHref(
   const query = search.toString();
   const base = `/production/projects/${encodeURIComponent(item.projectId)}/review`;
   return query ? `${base}?${query}` : base;
-}
-
-function resolveEpisodeIdForScope(scope: ScopeRef): string | null {
-  if (scope.kind === "episode") return scope.id;
-  return scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id ?? null;
 }
 
 function pickCutForScopes(cuts: readonly CutPlan[], scopes: readonly ScopeRef[], preferDialogue = false): CutPlan | null {
@@ -236,7 +232,7 @@ function extractAggregateTriageItems(
     const episodeDeliverables = aggregate.deliverables.filter(
       (deliverable) =>
         deliverable.projectId === aggregate.projectId
-        && resolveEpisodeIdForScope(deliverable.scope) === episode.episodeId,
+        && productionScopeEpisodeId(deliverable.scope) === episode.episodeId,
     );
     const deliverableById = new Map(episodeDeliverables.map((entry) => [entry.id, entry]));
 

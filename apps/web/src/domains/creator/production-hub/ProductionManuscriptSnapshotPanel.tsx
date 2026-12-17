@@ -53,6 +53,7 @@ import {
   type ProductionManuscriptProcess,
 } from "./production-manuscript-model";
 import { useT } from "@/shared/lib/i18n";
+import { formatProductionShortDateTime } from "./production-format";
 
 type CompareMode = "side-by-side" | "overlay";
 
@@ -73,17 +74,6 @@ const KIND_TONES: Record<ProductionManuscriptSnapshot["revisionKind"], string> =
   approved: "border-good/35 bg-good/10 text-good",
   release: "border-good/35 bg-good/10 text-good",
 };
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function shortHash(value: string): string {
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
@@ -144,7 +134,7 @@ function SnapshotDetailCard({
   const rows: ReadonlyArray<readonly [string, string]> = [
     ["버전", snapshot.name],
     ["메모", snapshot.memo || "메모 없음"],
-    ["생성일시", formatDate(snapshot.createdAt)],
+    ["생성일시", formatProductionShortDateTime(snapshot.createdAt)],
     ["원본 종류", productionManuscriptRevisionLabel(snapshot.revisionKind)],
     ["원본 메시지", snapshot.revisionMessage || "—"],
     ["Revision ID", snapshot.revisionId],
@@ -496,7 +486,7 @@ export function ProductionManuscriptSnapshotPanel({
           </div>
           <SnapshotMemoField snapshot={snapshot} onCommit={commitMemo} />
           <p className="mt-2 truncate font-mono text-xs text-fg-3">
-            {formatDate(snapshot.createdAt)} · {snapshot.revisionId}
+            {formatProductionShortDateTime(snapshot.createdAt)} · {snapshot.revisionId}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -537,7 +527,7 @@ export function ProductionManuscriptSnapshotPanel({
         <p className="mt-2 text-sm leading-6 text-fg-2">
           <span className="font-semibold text-fg">{restoreTarget.name}</span>
           {restoreTarget.memo ? <span> · {restoreTarget.memo}</span> : null}
-          <span> ({formatDate(restoreTarget.createdAt)}) 시점의 원고를 현재 작업본으로 복원해요.</span>
+          <span> ({formatProductionShortDateTime(restoreTarget.createdAt)}) 시점의 원고를 현재 작업본으로 복원해요.</span>
         </p>
         <p className="mt-2 text-sm leading-6 text-fg-2">
           복원은 기존 이력을 덮어쓰지 않고 새 체크포인트를 만들어요. 현재 작업 내용은 그대로 보존돼요.

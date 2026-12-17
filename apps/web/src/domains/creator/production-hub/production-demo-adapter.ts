@@ -32,6 +32,7 @@ import type { ProductionClientCommand } from "./production-api";
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";
 import { decisionsForProductionSubmission, plainSubmissionApproval, policyForProductionSubmission } from "./production-review-submission";
 import { registerI18nEnglishSourceEntries, registerI18nLocaleEntries } from "@/shared/lib/i18n";
+import { isRecord } from "./production-model-primitives";
 
 const TASK_OUTPUT_SERVER_KEY = "productionHub.demo.taskOutputRequiresServer";
 const TASK_OUTPUT_SERVER_KO = "작업물 제출에는 서버의 저장 원고 검증이 필요해요. 실제 프로젝트에서 제출해 주세요.";
@@ -363,10 +364,6 @@ function shiftTimestamps(value: unknown, offsetMs: number): unknown {
     );
   }
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function reissueScopePackage(scopePackage: ScopePackage): ScopePackage {

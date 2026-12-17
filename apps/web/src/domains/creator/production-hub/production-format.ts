@@ -80,6 +80,36 @@ export function formatProductionDday(days: number | null, localize: (ko: string,
   return localize(`${overdueDays}일 지남`, `${overdueDays}d overdue`);
 }
 
+const SHORT_DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const MEDIUM_DATE_TIME = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+
+/** 원고 기록 시각을 "12월 17일 오후 04:30"처럼 짧게. 읽을 수 없으면 —. */
+export function formatProductionShortDateTime(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return SHORT_DATE_TIME.format(date);
+}
+
+/** 날짜와 시각을 함께. 값이 없거나 읽을 수 없으면 대체 문구를 쓴다. */
+export function formatProductionDateTime(value: string | null, fallback: string): string {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? MEDIUM_DATE_TIME.format(date) : fallback;
+}
+
+/** 서울 달력일만. 값이 없으면 -, 읽을 수 없으면 원문을 그대로 보여 준다. */
+export function formatProductionSeoulDate(value: string | null): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("ko-KR", { timeZone: KST });
+}
+
 /** 최근 기록 시각을 "3시간 전"처럼 짧게. 미래 시각이나 잘못된 값은 날짜로 보여 준다. */
 export function formatProductionRelative(value: string, now: number, localize: (ko: string, en: string) => string): string {
   const time = Date.parse(value);

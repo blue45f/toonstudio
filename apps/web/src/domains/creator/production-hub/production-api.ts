@@ -32,9 +32,7 @@ import type {
   ProductionRiskResponse,
   ProductionRiskResponseStatus,
   ProductionRiskSignal,
-  ProductionRiskAssessment,
   ProductionRiskStatus,
-  ProductionTaskForecast,
   ProjectBrief,
   ProductionTask,
   ReviewDecision,
@@ -268,27 +266,6 @@ export interface ProductionRiskListResponse {
   }[];
   readonly nextCursor: string | null;
   readonly evaluatedAt: string;
-}
-
-export function getProductionRisks(
-  projectId: string,
-  params?: Record<string, string | number | undefined>,
-): Promise<ProductionRiskListResponse> {
-  return api.get(`/production/projects/${encodeURIComponent(projectId)}/risks`, { params });
-}
-
-export function getProductionRisk(
-  projectId: string,
-  riskId: string,
-): Promise<{
-  readonly risk: ProductionRisk;
-  readonly signal: ProductionRiskSignal | null;
-  readonly responses: readonly ProductionRiskResponse[];
-  readonly assessment: ProductionRiskAssessment | null;
-  readonly taskForecasts: readonly ProductionTaskForecast[];
-  readonly evaluatedAt: string;
-}> {
-  return api.get(`/production/projects/${encodeURIComponent(projectId)}/risks/${encodeURIComponent(riskId)}`);
 }
 
 export function createProductionProject(input: {
