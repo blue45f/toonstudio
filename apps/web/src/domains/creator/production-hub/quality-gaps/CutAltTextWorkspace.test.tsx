@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { CutAltTextWorkspace } from "./CutAltTextWorkspace";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("CutAltTextWorkspace", () => {
+  it("컷을 입력하면 완성도와 누락 목록을 보여 준다", () => {
+    render(<CutAltTextWorkspace />);
+
+    expect(screen.getByText(/컷을 적으면 완성도와 누락 목록/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /대사 스크립트.*내려받기/ })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: {
+        value: [
+          "1컷 | 비 오는 골목을 달리는 주인공",
+          "2컷 |",
+          "3컷 | 짧음",
+          "4컷 | (장식)",
+        ].join("\n"),
+      },
+    });
+
+    // 장식 컷을 뺀 3컷 중 2컷에 대체텍스트가 있어 완성도는 67%다.
+    expect(screen.getByText(/전체 4컷 · 완료 1 · 누락 1 · 확인 필요 1 · 완성도 67%/)).toBeTruthy();
+    expect(screen.getByText("대체텍스트 없는 컷: 2컷")).toBeTruthy();
+    expect(screen.getByText(/2컷에 대체텍스트가 없어요/)).toBeTruthy();
+    expect(screen.getByText(/3컷의 대체텍스트가 2자로 짧아요/)).toBeTruthy();
+    expect(screen.getByText("장식 컷")).toBeTruthy();
+  });
+
+  it("대사를 입력하면 스크립트 미리보기와 내려받기 버튼이 나온다", () => {
+    render(<CutAltTextWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: { value: "1컷 | 비 오는 골목을 달리는 주인공" },
+    });
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: {
+        value: ["1컷 | 주인공 | 늦겠다!", "1컷 | 효과음 | 쏴아", "형식 없는 줄"].join("\n"),
+      },
+    });
+
+    expect(screen.getByRole("button", { name: /대사 스크립트.*내려받기/ })).toBeTruthy();
+    const preview = screen.getByLabelText("대사 스크립트 미리보기");
+    expect(preview.textContent).toContain("[1컷]");
+    expect(preview.textContent).toContain("주인공: 늦겠다!");
+    expect(preview.textContent).toContain("효과음: 쏴아");
+    expect(screen.getByText(/건너뛴 대사 1줄/)).toBeTruthy();
+  });
+
+  it("대사만 있는 컷도 누락 검사에 들어간다", () => {
+    render(<CutAltTextWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: { value: "5컷 |  | 누구세요?" },
+    });
+
+    expect(screen.getByText("대체텍스트 없는 컷: 5컷")).toBeTruthy();
+    expect(screen.getByLabelText("대사 스크립트 미리보기").textContent).toContain(
+      "화자 미상: 누구세요?",
+    );
+  });
+});

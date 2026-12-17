@@ -19,15 +19,16 @@ describe("ProductionQualityGapsPanel", () => {
       screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-expanded")),
     ).toHaveLength(14);
     expect(screen.getByRole("heading", { name: "댓글 트리아지" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "컷 대체텍스트와 대사 스크립트" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: /소프트 락/ })).toBeTruthy();
   });
 
   it("연결 안 된 도구는 판정 모델 준비됨으로, 설정 도구는 저장만 된다고 표기한다", () => {
     render(<ProductionQualityGapsPanel />);
 
-    expect(screen.getAllByText(/판정 모델 준비됨 · 화면 연결 예정/)).toHaveLength(11);
+    expect(screen.getAllByText(/판정 모델 준비됨 · 화면 연결 예정/)).toHaveLength(10);
     expect(screen.getAllByText(/설정만 저장돼요/)).toHaveLength(2);
-    expect(screen.getByText(/지금 쓸 수 있어요/)).toBeTruthy();
+    expect(screen.getAllByText(/지금 쓸 수 있어요/)).toHaveLength(2);
   });
 
   it("도구를 누르면 설명이 펼쳐지고 aria-controls가 영역을 가리킨다", () => {

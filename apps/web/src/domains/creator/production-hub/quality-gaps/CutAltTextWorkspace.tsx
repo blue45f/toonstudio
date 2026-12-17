@@ -1,0 +1,325 @@
+/**
+ * 컷 대체텍스트 작업 공간 — 품질 도구 패널 안에서 실제로 쓰는 검사 흐름.
+ *
+ * 컷 목록을 한 줄에 하나씩 적으면 대체텍스트 완성도와 누락 컷을 바로
+ * 보여 주고, 대사 목록을 적으면 대사 스크립트를 텍스트 파일로 내려받을
+ * 수 있다. 입력은 이 화면에서만 검사하고 저장하지 않는다(베타 시범 서비스).
+ */
+import { useMemo, useState } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import {
+  buildDialogueScript,
+  summarizeAltTextCoverage,
+  type AltTextStatus,
+  type CutAltTextInput,
+  type DialogueLine,
+} from "./cut-alt-text-model";
+
+const STATUS_LABELS: Record<AltTextStatus, { ko: string; en: string }> = {
+  complete: { ko: "완료", en: "Complete" },
+  missing: { ko: "누락", en: "Missing" },
+  decorative: { ko: "장식 컷", en: "Decorative" },
+  "needs-review": { ko: "확인 필요", en: "Needs review" },
+};
+
+/** "컷 이름 | 대체텍스트" 한 줄씩. 대체텍스트가 비면 누락으로 검사한다. */
+function parseCutLines(text: string): CutAltTextInput[] {
+  const cuts: CutAltTextInput[] = [];
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0) continue;
+    const separator = line.indexOf("|");
+    const label = (separator >= 0 ? line.slice(0, separator) : line).trim();
+    const altText = separator >= 0 ? line.slice(separator + 1).trim() : "";
+    const decorative = altText === "(장식)";
+    cuts.push({
+      cutId: `cut-${cuts.length + 1}`,
+      label: label.length > 0 ? label : `${cuts.length + 1}컷`,
+      altText: decorative || altText.length === 0 ? undefined : altText,
+      decorative,
+      dialogueLines: [],
+    });
+  }
+  return cuts;
+}
+
+interface ParsedDialogue {
+  readonly byLabel: ReadonlyMap<string, DialogueLine[]>;
+  readonly labelOrder: readonly string[];
+  readonly skippedCount: number;
+}
+
+/** "컷 이름 | 화자 | 대사" 한 줄씩. 화자가 내레이션·효과음·지문이면 그 종류로 나눈다. */
+function parseDialogueLines(text: string): ParsedDialogue {
+  const byLabel = new Map<string, DialogueLine[]>();
+  const labelOrder: string[] = [];
+  let skippedCount = 0;
+
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0) continue;
+    const first = line.indexOf("|");
+    if (first < 0) {
+      skippedCount += 1;
+      continue;
+    }
+    const label = line.slice(0, first).trim();
+    const rest = line.slice(first + 1);
+    const second = rest.indexOf("|");
+    const speaker = second >= 0 ? rest.slice(0, second).trim() : "";
+    const spoken = (second >= 0 ? rest.slice(second + 1) : rest).trim();
+    if (label.length === 0 || spoken.length === 0) {
+      skippedCount += 1;
+      continue;
+    }
+
+    let dialogueLine: DialogueLine;
+    if (speaker === "내레이션") {
+      dialogueLine = { kind: "narration", text: spoken };
+    } else if (speaker === "효과음") {
+      dialogueLine = { kind: "sound-effect", text: spoken };
+    } else if (speaker === "지문") {
+      dialogueLine = { kind: "stage-direction", text: spoken };
+    } else {
+      dialogueLine = {
+        kind: "dialogue",
+        speaker: speaker.length > 0 ? speaker : undefined,
+        text: spoken,
+      };
+    }
+
+    const existing = byLabel.get(label);
+    if (existing) {
+      existing.push(dialogueLine);
+    } else {
+      byLabel.set(label, [dialogueLine]);
+      labelOrder.push(label);
+    }
+  }
+  return { byLabel, labelOrder, skippedCount };
+}
+
+/** 컷 목록에 대사를 붙인다. 대사만 있는 컷은 목록 뒤에 더해 누락 검사에도 넣는다. */
+function mergeDialogue(cuts: CutAltTextInput[], dialogue: ParsedDialogue): CutAltTextInput[] {
+  const attached = new Set<string>();
+  const merged = cuts.map((cut) => {
+    const lines = dialogue.byLabel.get(cut.label);
+    if (!lines || attached.has(cut.label)) return cut;
+    attached.add(cut.label);
+    return { ...cut, dialogueLines: lines };
+  });
+  for (const label of dialogue.labelOrder) {
+    if (attached.has(label)) continue;
+    merged.push({
+      cutId: `cut-${merged.length + 1}`,
+      label,
+      dialogueLines: dialogue.byLabel.get(label) ?? [],
+    });
+  }
+  return merged;
+}
+
+export function CutAltTextWorkspace() {
+  const bt = useBilingual("CutAltTextWorkspace");
+  const [cutText, setCutText] = useState("");
+  const [dialogueText, setDialogueText] = useState("");
+  const [includeAltText, setIncludeAltText] = useState(false);
+
+  const dialogue = useMemo(() => parseDialogueLines(dialogueText), [dialogueText]);
+  const cuts = useMemo(
+    () => mergeDialogue(parseCutLines(cutText), dialogue),
+    [cutText, dialogue],
+  );
+  const summary = useMemo(() => summarizeAltTextCoverage(cuts), [cuts]);
+  const script = useMemo(
+    () => buildDialogueScript(cuts, { includeAltText }),
+    [cuts, includeAltText],
+  );
+
+  const missingLabels = summary.results
+    .filter((result) => result.status === "missing")
+    .map((result) => result.label);
+  const coveragePercent =
+    summary.coverageRatio === null ? null : Math.round(summary.coverageRatio * 100);
+
+  const downloadScript = () => {
+    if (script.trim().length === 0) return;
+    const url = URL.createObjectURL(
+      new Blob([script], { type: "text/plain;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = bt("대사-스크립트.txt", "dialogue-script.txt");
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const inputClassName =
+    "mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm leading-6 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-panel p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
+          {bt("컷 대체텍스트와 대사 스크립트", "Alt text and dialogue script")}
+        </h3>
+        {summary.totalCuts > 0 ? (
+          <span className="text-xs text-fg-2">
+            {bt(
+              `전체 ${summary.totalCuts}컷 · 완료 ${summary.completeCount} · 누락 ${missingLabels.length} · 확인 필요 ${summary.needsReviewCount}`,
+              `${summary.totalCuts} cuts · ${summary.completeCount} complete · ${missingLabels.length} missing · ${summary.needsReviewCount} to review`,
+            )}
+            {coveragePercent !== null
+              ? bt(` · 완성도 ${coveragePercent}%`, ` · coverage ${coveragePercent}%`)
+              : null}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+        {bt(
+          "입력은 이 화면에서만 검사하고 저장하지 않아요. 베타 시범 서비스 중이에요.",
+          "Input is checked on this screen only and is not saved. This is a beta pilot.",
+        )}
+      </p>
+
+      <div className="mt-3 grid gap-3">
+        <div>
+          <label htmlFor="cut-alt-text-input" className="text-xs font-medium text-fg">
+            {bt("컷 목록 (한 줄에 하나)", "Cut list (one per line)")}
+          </label>
+          <p className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+            {bt(
+              "형식은 “컷 이름 | 대체텍스트”예요. 대체텍스트를 비우면 누락으로 검사하고, 장식 컷은 대체텍스트 자리에 (장식)이라고 적어요.",
+              "Use “cut name | alt text”. Leave the alt text empty to flag it as missing, or write (장식) for a decorative cut.",
+            )}
+          </p>
+          <textarea
+            id="cut-alt-text-input"
+            className={inputClassName}
+            rows={5}
+            value={cutText}
+            placeholder={bt(
+              "1컷 | 비 오는 골목을 달리는 주인공\n2컷 |",
+              "Cut 1 | The hero running through a rainy alley\nCut 2 |",
+            )}
+            aria-describedby="cut-alt-text-result"
+            onChange={(event) => setCutText(event.target.value)}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dialogue-script-input" className="text-xs font-medium text-fg">
+            {bt("대사 목록 (한 줄에 하나)", "Dialogue list (one per line)")}
+          </label>
+          <p className="mt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+            {bt(
+              "형식은 “컷 이름 | 화자 | 대사”예요. 화자를 비우면 화자 미상으로 나가고, 화자 자리에 내레이션·효과음·지문을 적으면 그 종류로 나눠요. 대사만 있는 컷도 위 목록에 더해져요.",
+              "Use “cut name | speaker | line”. An empty speaker exports as unknown, and 내레이션·효과음·지문 mark narration, sound effects and stage directions. Cuts that only have dialogue join the list above.",
+            )}
+          </p>
+          <textarea
+            id="dialogue-script-input"
+            className={inputClassName}
+            rows={5}
+            value={dialogueText}
+            placeholder={bt(
+              "1컷 | 주인공 | 늦겠다!\n1컷 | 효과음 | 쏴아",
+              "Cut 1 | Hero | I will be late!\nCut 1 | 효과음 | whoosh",
+            )}
+            onChange={(event) => setDialogueText(event.target.value)}
+          />
+          {dialogue.skippedCount > 0 ? (
+            <p role="alert" className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
+              {bt(
+                `형식이 맞지 않아 건너뛴 대사 ${dialogue.skippedCount}줄이 있어요. “컷 이름 | 화자 | 대사”로 적어 주세요.`,
+                `${dialogue.skippedCount} dialogue line(s) were skipped for format. Use “cut name | speaker | line”.`,
+              )}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div id="cut-alt-text-result" aria-live="polite" className="mt-3">
+        {summary.totalCuts === 0 ? (
+          <p className="text-xs leading-6 text-fg-2 [word-break:keep-all]">
+            {bt(
+              "컷을 적으면 완성도와 누락 목록이 여기 나와요.",
+              "Add cuts and the coverage and missing list appear here.",
+            )}
+          </p>
+        ) : (
+          <>
+            {missingLabels.length > 0 ? (
+              <p className="text-xs leading-6 text-fg [word-break:keep-all]">
+                {bt(
+                  `대체텍스트 없는 컷: ${missingLabels.join(", ")}`,
+                  `Cuts without alt text: ${missingLabels.join(", ")}`,
+                )}
+              </p>
+            ) : (
+              <p className="text-xs leading-6 text-fg [word-break:keep-all]">
+                {bt("대체텍스트가 없는 컷은 없어요.", "No cut is missing alt text.")}
+              </p>
+            )}
+            <ul className="mt-2 grid gap-2">
+              {summary.results.map((result) => (
+                <li key={result.cutId} className="rounded-lg border border-line bg-card p-3">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-fg">
+                    <span className="font-semibold [overflow-wrap:anywhere]">{result.label}</span>
+                    <span className="text-xs text-fg-2">
+                      {bt(STATUS_LABELS[result.status].ko, STATUS_LABELS[result.status].en)}
+                    </span>
+                  </div>
+                  {result.findings.length > 0 ? (
+                    <ul className="mt-1 grid gap-0.5">
+                      {result.findings.map((finding) => (
+                        <li
+                          key={finding.code}
+                          className="text-xs leading-6 text-fg-2 [word-break:keep-all]"
+                        >
+                          {bt(finding.detail.ko, finding.detail.en)}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {script.trim().length > 0 ? (
+        <div className="mt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2 text-xs text-fg">
+              <input
+                type="checkbox"
+                className="h-5 w-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                checked={includeAltText}
+                onChange={(event) => setIncludeAltText(event.target.checked)}
+              />
+              {bt("스크립트에 대체텍스트도 넣기", "Include alt text in the script")}
+            </label>
+            <button
+              type="button"
+              aria-label={bt("대사 스크립트 텍스트 파일 내려받기", "Download the dialogue script as a text file")}
+              className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              onClick={downloadScript}
+            >
+              {bt("대사 스크립트 내려받기", "Download dialogue script")}
+            </button>
+          </div>
+          <pre
+            aria-label={bt("대사 스크립트 미리보기", "Dialogue script preview")}
+            className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-3 text-xs leading-6 text-fg [overflow-wrap:anywhere]"
+          >
+            {script}
+          </pre>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 /**
  * 제작 품질 도구 패널 — 검수·승인·내보내기 빈틈을 메우는 모델 묶음의 진입점.
  *
- * 지금 화면에서 실제로 조작할 수 있는 것은 댓글 트리아지와 설정뿐이다.
+ * 지금 화면에서 실제로 조작할 수 있는 것은 댓글 트리아지, 컷 대체텍스트와 설정이다.
  * 나머지 도구는 순수 판정 모델(quality-gaps/*-model.ts)만 준비됐고 화면
  * 연결은 예정이라, 항목마다 그 상태를 그대로 표기한다. 알림·소프트 락
  * 설정은 이 기기에 저장만 되고 실제 발송·표시에는 아직 쓰이지 않는다.
@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CommentTriageWorkspace } from "./CommentTriageWorkspace";
+import { CutAltTextWorkspace } from "./CutAltTextWorkspace";
 import { QualityToolsSettings } from "./QualityToolsSettings";
 import {
   createDefaultQualityToolsState,
@@ -46,7 +47,7 @@ const QUALITY_TOOLS: readonly QualityTool[] = [
   { id: "work-style-sheet", titleKo: "스타일 시트·용어집·말투 카드", titleEn: "Style sheet and glossary", ...MODEL_ONLY_STATUS, detailKo: "화면이 연결되면 표준 표기와 금지 표기, 캐릭터 말투, 작품 메타데이터 단일 원본을 관리할 예정이에요.", detailEn: "Once connected, it will manage standard terms, voice cards and one metadata source." },
   { id: "soft-lock-presence", titleKo: "소프트 락과 프레즌스", titleEn: "Soft lock and presence", statusKo: "설정만 저장돼요 · 실제 표시 연결 예정", statusEn: "Settings are saved only · display not connected yet", detailKo: "기본은 꺼져 있어요. 아래 설정에서 켜고 끌 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 편집 중 표시와 충돌 경고는 아직 화면에 나오지 않아요.", detailEn: "Off by default. The toggles below only save the setting on this device; editing presence and conflict warnings do not appear yet." },
   { id: "notification-policy", titleKo: "알림 등급과 조용한 시간", titleEn: "Notification policy", statusKo: "설정만 저장돼요 · 실제 발송 연결 예정", statusEn: "Settings are saved only · delivery not connected yet", detailKo: "아래 설정에서 조용한 시간대를 정할 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 알림 발송에는 아직 쓰이지 않아요.", detailEn: "You can set quiet hours below, but for now the setting is only saved on this device. It does not affect notification delivery yet." },
-  { id: "cut-alt-text", titleKo: "컷 대체텍스트와 대사 스크립트", titleEn: "Alt text and dialogue script", ...MODEL_ONLY_STATUS, detailKo: "화면이 연결되면 컷별 대체텍스트 완성도를 검사하고 대사 스크립트를 내보낼 예정이에요.", detailEn: "Once connected, it will check alt-text coverage and export the dialogue script." },
+  { id: "cut-alt-text", titleKo: "컷 대체텍스트와 대사 스크립트", titleEn: "Alt text and dialogue script", statusKo: "지금 쓸 수 있어요 · 아래 컷 대체텍스트", statusEn: "Available now · cut alt text below", detailKo: "아래에서 컷별 대체텍스트 완성도와 누락 컷을 확인하고, 대사 스크립트를 텍스트 파일로 내려받을 수 있어요.", detailEn: "Below, you can check alt-text coverage and missing cuts, and download the dialogue script as a text file." },
   { id: "review-rubric", titleKo: "검수 루브릭과 자기 점검", titleEn: "Review rubric", ...MODEL_ONLY_STATUS, detailKo: "화면이 연결되면 작가 자기 점검과 검수자 평가를 분리해 통과를 판정할 예정이에요.", detailEn: "Once connected, self-checks will stay separate from reviewer scores." },
   { id: "export-manifest", titleKo: "내보내기 매니페스트와 복원 드라이런", titleEn: "Export manifest and restore dry run", ...MODEL_ONLY_STATUS, detailKo: "화면이 연결되면 체크섬으로 파일 무결성을 확인하고 복원 계획을 먼저 세울 예정이에요.", detailEn: "Once connected, it will verify checksums and plan a restore before restoring." },
   { id: "font-license-ledger", titleKo: "폰트 라이선스 원장과 식자 프리셋", titleEn: "Font license ledger", ...MODEL_ONLY_STATUS, detailKo: "화면이 연결되면 사용 범위를 기록하고 모바일 가독성과 화자별 식자 프리셋을 검사할 예정이에요.", detailEn: "Once connected, it will record license scope and check readability and speaker presets." },
@@ -84,8 +85,8 @@ export function ProductionQualityGapsPanel() {
       </h2>
       <p className="mt-1 px-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
         {bt(
-          "검수·승인·내보내기 단계의 빈틈을 메우는 도구예요. 지금 조작할 수 있는 건 아래 댓글 트리아지와 설정뿐이고, 나머지 도구는 판정 모델만 준비됐어요. 재료가 없으면 통과로 치지 않아요. 지금은 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이에요.",
-          "Tools for review, approval and export gaps. Only the comment triage and settings below work today; the other tools have judgment models ready but no screen yet. Missing material never counts as a pass. This is a beta pilot, before the official commercial launch.",
+          "검수·승인·내보내기 단계의 빈틈을 메우는 도구예요. 지금 조작할 수 있는 건 아래 댓글 트리아지, 컷 대체텍스트와 설정이고, 나머지 도구는 판정 모델만 준비됐어요. 재료가 없으면 통과로 치지 않아요. 지금은 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이에요.",
+          "Tools for review, approval and export gaps. The comment triage, cut alt text and settings below work today; the other tools have judgment models ready but no screen yet. Missing material never counts as a pass. This is a beta pilot, before the official commercial launch.",
         )}
       </p>
       {saveFailed ? (
@@ -129,6 +130,7 @@ export function ProductionQualityGapsPanel() {
         })}
       </ul>
       <CommentTriageWorkspace state={state} onStateChange={handleStateChange} />
+      <CutAltTextWorkspace />
       <QualityToolsSettings state={state} onStateChange={handleStateChange} />
     </section>
   );
