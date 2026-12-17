@@ -19,7 +19,7 @@ test("저장소 하네스 필수 파일과 연결이 완전하다", () => {
   assert.deepEqual(inspectHarness(ROOT), []);
 });
 
-test("루트 AGENTS.md는 REA 역공학 기본 엔진으로 Ghidra 강제 정책을 명시한다", () => {
+test("루트 AGENTS.md는 권한이 있는 REA 작업의 기본 도구로 Ghidra를 안내한다", () => {
   const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
   assert.match(agents, /provider_id:\s*"ghidra"/u);
   assert.match(agents, /REA_ANALYSIS_PROVIDER=ghidra/u);
