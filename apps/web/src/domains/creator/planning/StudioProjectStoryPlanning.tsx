@@ -70,6 +70,7 @@ const FACT_CONCORDANCE_UPDATED_EVENT = "toonstudio:fact-concordance-updated";
 const LazyWorldLoreSurface = lazy(() => import("./StudioWorldLoreSurface").then((m) => ({ default: m.StudioWorldLoreSurface })));
 const LazyEpisodeContinuitySurface = lazy(() => import("./StudioEpisodeContinuitySurface").then((m) => ({ default: m.StudioEpisodeContinuitySurface })));
 const LazyPlotlineTimeline = lazy(() => import("./StudioPlotlineTimeline").then((m) => ({ default: m.StudioPlotlineTimeline })));
+const LazyPlotlineMatrixPanel = lazy(() => import("./StudioPlotlineMatrixPanel").then((m) => ({ default: m.StudioPlotlineMatrixPanel })));
 const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => ({ default: m.StudioLoreTimeline })));
 const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
 const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })));
@@ -600,6 +601,7 @@ function TimelineSurface({
   return (
     <div className="space-y-6">
       <LazyPlotlineTimeline season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} locations={locations} onCardsChange={handleCardsChange} onSelectEpisode={onOpenEpisode} />
+      <LazyPlotlineMatrixPanel projectId={projectId} season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} onOpenEpisode={onOpenEpisode} />
       {lore ? (
         <div className="border-t border-line pt-5">
           <LazyLoreTimeline lore={lore} characters={characters} worldHref={studioProjectSectionHref(projectId, "story", "world")} />
