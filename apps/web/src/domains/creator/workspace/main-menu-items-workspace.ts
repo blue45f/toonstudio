@@ -56,8 +56,8 @@ export function buildStudioWindowMenuItems({
       id: "density-simple",
       commandId: "window.density-simple",
       legacyPath: "view/density-simple",
-      label: "간단히 레이아웃",
-      labelEn: "Simple layout",
+      label: "표준 작업",
+      labelEn: "Standard workspace",
       icon: LayoutTemplate,
       onSelect: () => {
         editor.setStudioUiDensity("simple");
@@ -67,7 +67,8 @@ export function buildStudioWindowMenuItems({
       id: "density-focus",
       commandId: "window.density-focus",
       legacyPath: "view/density-focus",
-      label: "슈퍼심플 레이아웃",
+      label: "집중 작업",
+      labelEn: "Focus workspace",
       icon: Minimize2,
       onSelect: () => {
         editor.setStudioUiDensity("focus");
@@ -78,12 +79,13 @@ export function buildStudioWindowMenuItems({
       id: "density-full",
       commandId: "window.density-full",
       legacyPath: "view/density-full",
-      label: "전체 레이아웃",
+      label: "전체 기능",
+      labelEn: "All features",
       icon: LayoutGrid,
       separatorAfter: true,
       onSelect: () => {
         editor.setStudioUiDensity("full");
-        // 슈퍼심플이 접은 패널까지 되돌려야 "전체"다. 밀도만 복원하면 접힌 상태에서 이
+        // 집중 작업이 접은 패널까지 되돌려야 "전체"다. 밀도만 복원하면 접힌 상태에서 이
         // 항목은 아무 가시 변화가 없고, 사용자는 되돌아갈 길이 없다고 느낀다(실측: 접힌
         // 상태에서 클릭 2연타에도 bodyLen 314 그대로).
         ui.expandSidePanels();
