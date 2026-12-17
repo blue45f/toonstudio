@@ -553,7 +553,7 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     const commands = readdirSync(".opencode/command").filter((name) => name.startsWith("loop") && name.endsWith(".md"));
     expect(commands).toHaveLength(Number(factOf(slide, 2, "loop 명령")));
     expect(read("opencode.json")).toContain("@bybrawe/opencode-loop");
-    const wiki = read(".github/workflows/openwiki-update.yml");
+    const wiki = read(".github/workflows/operations.yml");
     expect(wiki).toMatch(/cron: "[^"]+"/u);
     expect(wiki).toContain("never auto-merges");
     expect(slide.points.map((point) => point.ko).join("\n")).toMatch(/주 1회 PR\(자동 병합 없음\)/u);
@@ -605,12 +605,12 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(nextgen).toContain("27종");
     expect(nextgen).toContain("3개");
 
-    // 아키텍처: Worker 가 먼저 받는 경로 56개(3D 엔진 무대 제거 cfb9c3fa 로 27개가 됐고, R2 미디어 이관으로 28개, Studio WASM R2 CAS 로 1개가 늘었다), 오픈소스 117개. 고쳐 쓴 의존성(pnpm 패치·포크)은 개수를 슬라이드에 쓰지 않는다.
+    // 아키텍처: Worker 가 먼저 받는 경로 59개(3D 엔진 무대 제거 cfb9c3fa 로 27개가 됐고, R2 미디어 이관으로 28개, Studio WASM R2 CAS 로 1개, 검색 범위 색인·Turborepo 캐시 경로로 3개가 늘었다), 오픈소스 117개. 고쳐 쓴 의존성(pnpm 패치·포크)은 개수를 슬라이드에 쓰지 않는다.
     const staticConfig = read("deploy/cloudflare-static/wrangler.jsonc");
     const workerFirst = /"run_worker_first":\s*\[([^\]]*)\]/u.exec(staticConfig)?.[1] ?? "";
-    expect(workerFirst.match(/"[^"]+"/gu)).toHaveLength(56);
-    expect(slideOf("talk-architecture").notes.ko).toContain("56개");
-    expect(slideOf("talk-architecture").notes.en).toContain("56 worker-first");
+    expect(workerFirst.match(/"[^"]+"/gu)).toHaveLength(59);
+    expect(slideOf("talk-architecture").notes.ko).toContain("59개");
+    expect(slideOf("talk-architecture").notes.en).toContain("59 worker-first");
     const openSource = findEngineeringMap("open-source");
     expect(openSource?.intro.ko).toContain("117개");
     expect(openSource?.intro.ko).toContain("2026-10-07");

@@ -126,7 +126,7 @@ export function resolveTsgoRuntimeBudget({
   if (isCi && totalBytes <= 18 * GIB) {
     // GOMEMLIMIT is a soft target. Leave headroom for live data and the runner, even with inherited Go settings.
     const usableMb = Math.min(totalMb, availableMb ?? totalMb);
-    const limitMb = Math.max(1, Math.min(3072, Math.floor(usableMb * 0.45)));
+    const limitMb = Math.max(512, Math.min(3072, Math.floor(usableMb * 0.45)));
     return {
       gomemlimit: `${limitMb}MiB`, gogc: "50", gomaxprocs: "2",
       checkers: 1, singleThreaded: true, availableMb, totalMb,

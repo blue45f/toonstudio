@@ -639,7 +639,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
       const pkg = JSON.parse(readText("package.json")) as { readonly packageManager: string; readonly engines: { readonly node: string } };
       expect(pkg.packageManager).toBe("pnpm@11.4.0");
       expect(pkg.engines.node).toBe(">=24.16.0");
-      expect(readText(".github", "workflows", "admin-hardening-regression.yml")).toContain("pnpm install --frozen-lockfile");
+      expect(readText(".github", "workflows", "learning-quality.yml")).toContain("pnpm install --frozen-lockfile");
       expect(readText("apps", "web", "src", "shared", "lib", "strict-raster-image-inspector.ts")).toContain("@toonstudio/contracts");
       expect(readText("apps", "api", "src", "modules", "catalog", "catalog.controller.ts")).toContain("@toonstudio/contracts");
       // 프런트 buildId: 내용 해시(SHA-256)의 앞 12자. 번들과 API 헬스 응답에는 커밋 SHA 가 없다(도감 카드가 코드 기준으로 확인).

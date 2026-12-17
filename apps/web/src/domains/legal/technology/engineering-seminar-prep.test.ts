@@ -280,7 +280,7 @@ const PREP_FACTS: readonly PrepFact[] = [
       const pkg = JSON.parse(readText("package.json")) as { readonly packageManager: string; readonly engines: { readonly node: string } };
       expect(pkg.packageManager).toMatch(/^pnpm@11\./u);
       expect(pkg.engines.node).toBe(">=24.16.0");
-      expect(readText(".github", "workflows", "admin-hardening-regression.yml")).toContain("pnpm install --frozen-lockfile");
+      expect(readText(".github", "workflows", "learning-quality.yml")).toContain("pnpm install --frozen-lockfile");
       expect(readText("apps", "web", "src", "shared", "lib", "strict-raster-image-inspector.ts")).toContain("@toonstudio/contracts");
       expect(readText("apps", "api", "src", "modules", "catalog", "catalog.controller.ts")).toContain("@toonstudio/contracts");
       const protocol = readText("apps", "api", "src", "modules", "creator", "studio-live.protocol.ts");

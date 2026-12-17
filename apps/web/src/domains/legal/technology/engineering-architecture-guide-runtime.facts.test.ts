@@ -26,21 +26,21 @@ function section(id: string) {
 }
 
 describe("화면을 여는 순간 (request-journey)", () => {
-  it("Worker 가 먼저 받는 경로 패턴은 56개이고 API 4·대형 파일 8·R2 미디어 28·미리보기 16 으로 나뉜다", () => {
+  it("Worker 가 먼저 받는 경로 패턴은 59개이고 API 4·대형 파일 11·R2 미디어 28·미리보기 16 으로 나뉜다", () => {
     const wrangler = read("deploy/cloudflare-static/wrangler.jsonc");
     const block = /"run_worker_first":\s*\[([\s\S]*?)\]/u.exec(wrangler)?.[1] ?? "";
     const patterns = (block.match(/"[^"]+"/gu) ?? []).map((item) => item.slice(1, -1));
-    expect(patterns).toHaveLength(56);
+    expect(patterns).toHaveLength(59);
     const api = patterns.filter((pattern) => pattern.startsWith("/api") || pattern.startsWith("/socket.io"));
     // R2 미디어는 "<경로 접두>*.<확장자>" 모양이다(large-static-assets.ts 의 CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS).
     const media = patterns.filter((pattern) => /^\/(?:assets\/(?:studio\/cc0-20260906|virtual-studio|3d)|vrm)\/\*\.[a-z0-9]+$/u.test(pattern));
     const large = patterns.filter((pattern) =>
-      (pattern.startsWith("/assets/") || pattern.startsWith("/brand/")) && !media.includes(pattern));
+      (pattern.startsWith("/assets/") || pattern.startsWith("/brand/") || pattern.startsWith("/v8/artifacts")) && !media.includes(pattern));
     expect(api).toHaveLength(4);
-    expect(large).toHaveLength(8);
+    expect(large).toHaveLength(11);
     expect(media).toHaveLength(28);
     expect(patterns.length - api.length - large.length - media.length).toBe(16);
-    expect(section("request-journey").facts?.find((fact) => fact.value === "56")?.source).toBe("deploy/cloudflare-static/wrangler.jsonc");
+    expect(section("request-journey").facts?.find((fact) => fact.value === "59")?.source).toBe("deploy/cloudflare-static/wrangler.jsonc");
   });
 
   it("동적 요청 갈래는 7개이고 정적 파일 한도는 25 MiB 이다", () => {

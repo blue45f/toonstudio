@@ -62,6 +62,19 @@ describe("Adaptive Chrome Layout & Canvas Area Budget (UX-02)", () => {
       expect(budget.canvasAreaRatio, `mobile ${width}x${height}`).toBeGreaterThanOrEqual(0.88);
       expect(budget.meetsBudget, `mobile ${width}x${height}`).toBe(true);
     }
+
+    const simpleDesktop = resolveStudioChromeBudget({
+      viewportWidth: 1440,
+      viewportHeight: 900,
+      isMobile: false,
+      leftPanelOpen: false,
+      rightPanelOpen: true,
+      densityMode: "simple",
+      contextRowRequested: true,
+    });
+    expect(simpleDesktop.inspectorMode).toBe("drawer");
+    expect(simpleDesktop.compactContextRow).toBe(false);
+    expect(simpleDesktop.canvasAreaRatio).toBeGreaterThanOrEqual(0.82);
   });
 
   it("defers layout transitions while an active stroke is in progress and flushes afterStroke", () => {

@@ -238,14 +238,13 @@ test("모바일 키보드의 짧은 녹음 최종 데이터를 보존하고 읽�
   const stop = panel.getByRole("button", { name: /녹화 종료/u });
   await expect(stop).toBeVisible();
   await expect(stop).toBeEnabled();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-      ),
-  );
+  // 화면 주사율과 무관하게 오디오를 확보하되 첫 500ms 청크 전에 녹음을 끝낸다.
+  await page.evaluate(async () => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 180) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+  });
   await stop.focus(); await stop.press("Enter");
   const receipt = await readReceipt(page);
   expect(receipt.track.durationMs).toBeGreaterThan(0);

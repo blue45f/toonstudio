@@ -158,7 +158,7 @@ const MONOREPO_LAYOUT: ArchitectureGuideSection = {
       paths: [
         "scripts/validate-app-boundaries.mjs",
         "config/architecture-boundary-ratchet.json",
-        ".github/workflows/architecture-boundaries.yml",
+        ".github/workflows/studio-collaboration-sync.yml",
         "eslint.config.mjs",
       ],
     },
