@@ -206,7 +206,7 @@ export const SCENE_NODES_B: ReactNode[] = [
         </article>
         <article className="tech-card rv">
           <div className="t-label">Schema · Cross-LLM Ops</div>
-          <h3>PostgreSQL 17(0133) · 크로스-LLM 배포 매니페스트</h3>
+          <h3>PostgreSQL 17(0133, 2026-11-22 실측) · 크로스-LLM 배포 매니페스트</h3>
           <p>저장소 마이그레이션 원장 <b>0001~0133</b>(운영 DB 113/113 체크섬 일치 · 20건 승인 대기)과 <b>DEPLOY_MANIFEST.json</b> 단일 규약으로 모델·도구가 바뀌어도 배포 안정성을 지킵니다.</p>
           <div className="chips"><span className="chip">PG 17 · 0133</span><span className="chip">Cloudflare · onpod ₩0</span><span className="chip">DEPLOY_MANIFEST</span></div>
         </article>
@@ -259,8 +259,8 @@ export const SCENE_NODES_B: ReactNode[] = [
           <div className="price">월 9,900원<small>20GB · 부가세 별도 · 2027년 6월 과금 시작</small></div>
         </div>
         <div className="tier">
-          <div className="t-name">Team · Education<small>스튜디오 · 학원 · 학교</small></div>
-          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 조직용 플랜과 교육기관용 플랜이에요. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다.</p>
+          <div className="t-name">Team<small>제작팀</small></div>
+          <p>역할 기반 권한, 검수·승인 흐름, 팀 자산 관리를 묶은 제작팀용 플랜이에요. 교육기관 도입은 확대 단계에서 검토합니다. 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다.</p>
           <div className="price">월 29,000원부터<small>팀 5석 29,000원 · 팀 15석 79,000원 — 부가세 별도</small></div>
         </div>
         <div className="tier">
@@ -346,7 +346,7 @@ export const SCENE_NODES_B: ReactNode[] = [
           <h3>지금 필요한 도움 — Ask</h3>
           <ul className="ask-list">
             <li><span className="n">1</span><div><b>초기 창작자 코호트 연결</b><span>무료 베타 30명 검증에 함께할 웹툰 창작자·스튜디오와의 연결</span></div></li>
-            <li><span className="n">2</span><div><b>BM 검증 자문</b><span>개인 구독 9,900원·팀 5석 29,000원·팀 15석 79,000원 요금제와 Team·Education 도입 방식에 대한 검증 피드백</span></div></li>
+            <li><span className="n">2</span><div><b>BM 검증 자문</b><span>개인 구독 9,900원·팀 5석 29,000원·팀 15석 79,000원 요금제와 팀 도입 방식에 대한 검증 피드백</span></div></li>
             <li><span className="n">3</span><div><b>콘텐츠 산업 네트워크</b><span>플랫폼·CP·교육기관 등 웹툰 산업 현장과의 접점</span></div></li>
             <li><span className="n">4</span><div><b>후속 투자 자문</b><span>검증 결과 이후의 투자 유치 전략과 준비에 대한 조언</span></div></li>
           </ul>

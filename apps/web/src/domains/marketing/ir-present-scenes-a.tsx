@@ -24,7 +24,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <div className="hero-meta rv">
             <span><b>WebGPU 7밴드 KM 분광</b> 자체 클린룸 8종 엔진</span>
             <span><b>Wasm64 1 GiB 로컬 3D</b> 서버 GPU 비용 ₩0</span>
-            <span><b>베타 인프라 ₩0</b> 라이선스 감사 590 통과 · 0133 스키마</span>
+            <span><b>베타 인프라 ₩0</b> 라이선스 감사 590 통과 · 0133 스키마 (2026-11-22 실측)</span>
           </div>
         </div>
         <div className="hero-art rv" aria-hidden="true">
