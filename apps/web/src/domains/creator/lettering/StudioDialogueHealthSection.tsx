@@ -50,7 +50,7 @@ export function StudioDialogueHealthSection({
       </ul>
       {report.issues.length === 0 ? (
         <p className="px-1 text-xs leading-6 text-fg-3">
-          보이지 않는 문자나 겹친 띄어쓰기는 찾지 못했어요.
+          대사량·길이·보이지 않는 문자·띄어쓰기·대비 점검에서 문제를 찾지 못했어요.
         </p>
       ) : (
         <ul className="space-y-1" aria-label="대사 점검 결과">
@@ -74,6 +74,11 @@ export function StudioDialogueHealthSection({
               )}
             </li>
           ))}
+          {report.issues.length > 30 ? (
+            <li className="px-2 py-1.5 text-xs leading-5 text-fg-3">
+              외 {report.issues.length - 30}건이 더 있어요. 위 항목부터 고치면 목록이 줄어요.
+            </li>
+          ) : null}
         </ul>
       )}
     </div>
