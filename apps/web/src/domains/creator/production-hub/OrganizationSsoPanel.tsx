@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { SsoAuthFlowDiagram } from "./ProductionVisualCharts";
 import { canManageOrganizationSso, type OrganizationSsoProviderSummary } from "@toonstudio/contracts/organization-sso";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   createSsoProvider, deleteSsoProvider, getSamlServiceProviderMetadata, getSsoProvider, listSsoProviders,
   parseSamlIdpMetadata, revokeSsoMember, updateSsoProvider,
@@ -231,7 +231,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <span>{provider.issuerHost}</span>
               {!provider.enabled && <span> · {bt("꺼짐", "Off")}</span>}
               {provider.requireSso && <span> · {bt("회사 계정 필수", "SSO required")}</span>}
-              <span className="block text-xs text-fg-3">{provider.allowedDomains.join(", ")} · {bt(`연결된 구성원 ${provider.linkedMemberCount}명`, `${provider.linkedMemberCount} linked members`)}</span>
+              <span className="block text-xs text-fg-3">{provider.allowedDomains.join(", ")} · {formatI18nTemplate(bt("연결된 구성원 {v0}명", "{v0} linked members"), { v0: provider.linkedMemberCount })}</span>
             </button>
           </li>
         ))}

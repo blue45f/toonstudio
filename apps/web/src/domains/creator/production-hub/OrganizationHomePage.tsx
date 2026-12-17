@@ -18,7 +18,7 @@ import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
@@ -440,7 +440,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {!detail && organizations.length === 0 && legacy?.profile && (
               <Card hidden={activeScreen !== "settings"} title={bt("이 기기의 조직 가져오기", "Import the organization on this device")}>
-                <p className="text-sm leading-6 text-fg-2">{bt(`"${legacy.profile.name}" 조직이 이 기기에만 저장돼 있어요. 서버로 가져오면 구성원을 초대하고 여러 기기에서 함께 쓸 수 있어요.`, `An organization "${legacy.profile.name}" is stored only on this device. Import it to the server to unlock member invites and cross-device sync.`)}</p>
+                <p className="text-sm leading-6 text-fg-2">{formatI18nTemplate(bt("\"{v0}\" 조직이 이 기기에만 저장돼 있어요. 서버로 가져오면 구성원을 초대하고 여러 기기에서 함께 쓸 수 있어요.", "An organization \"{v0}\" is stored only on this device. Import it to the server to unlock member invites and cross-device sync."), { v0: legacy.profile.name })}</p>
                 <button type="button" disabled={busy} className={`${buttonClass({ className: "min-h-11" })} mt-4`} onClick={() => void importLegacy()}>{bt("서버로 가져오기", "Import to server")}</button>
               </Card>
             )}
@@ -470,7 +470,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   <div className="min-w-0 rounded-lg border border-line bg-panel p-3"><dt className="flex flex-wrap items-center gap-1.5 text-sm text-fg-2"><MailOpen className="size-4 text-accent" aria-hidden="true" />{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{rollup.pendingInvites}</dd></div>
                 </dl>
                 <p className="mt-3 text-xs leading-6 text-fg-3">{bt("숫자는 연결한 팀들이 서버에 보고한 값을 더한 거예요. 구성원 수는 팀별로 더해서, 같은 사람이 여러 팀에 있으면 중복으로 세어져요.", "Figures are sums of the counters your linked teams report to the server. Member counts are per-team sums, so a person in several teams is counted more than once.")}</p>
-                {rollup.missingCount > 0 && <p className="mt-2 text-sm text-warn">{bt(`연결한 팀 중 ${rollup.missingCount}개는 지금 팀 목록에 없어서 합계에서 뺐어요. 나갔거나 삭제된 팀일 수 있어요.`, `${rollup.missingCount} linked team(s) aren't in your current team list and were left out of the totals. They may be teams you left or that were deleted.`)}</p>}
+                {rollup.missingCount > 0 && <p className="mt-2 text-sm text-warn">{formatI18nTemplate(bt("연결한 팀 중 {v0}개는 지금 팀 목록에 없어서 합계에서 뺐어요. 나갔거나 삭제된 팀일 수 있어요.", "{v0} linked team(s) aren't in your current team list and were left out of the totals. They may be teams you left or that were deleted."), { v0: rollup.missingCount })}</p>}
               </Card>
             )}
 
@@ -498,7 +498,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                     return (
                       <li key={workspace.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                         <strong className="mr-auto">{workspace.name}</strong>
-                        <span className="text-sm text-fg-2">{bt(WORKSPACE_ROLE_LABELS[workspace.role].ko, WORKSPACE_ROLE_LABELS[workspace.role].en)} · {bt(`작품 ${workspace.projectCount}개 · 구성원 ${workspace.memberCount}명`, `${workspace.projectCount} projects · ${workspace.memberCount} members`)}</span>
+                        <span className="text-sm text-fg-2">{bt(WORKSPACE_ROLE_LABELS[workspace.role].ko, WORKSPACE_ROLE_LABELS[workspace.role].en)} · {formatI18nTemplate(bt("작품 {v0}개 · 구성원 {v1}명", "{v0} project(s) · {v1} member(s)"), { v0: workspace.projectCount, v1: workspace.memberCount })}</span>
                         <Link className="inline-flex min-h-11 items-center px-2 underline" to={`/team/people/${workspace.id}`}>{bt("팀 열기", "Open team")}</Link>
                         <button
                           type="button"
@@ -649,7 +649,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                         {detail.invites.map((invite) => (
                           <li key={invite.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
                             <span className="mr-auto">{invite.email} · {bt(ORGANIZATION_ROLE_LABELS[invite.role].ko, ORGANIZATION_ROLE_LABELS[invite.role].en)}</span>
-                            <span className="text-fg-3">{new Date(invite.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"))} {bt("만료", "expires")}</span>
+                            <span className="text-fg-3">{new Date(invite.expiresAt).toLocaleDateString(getCurrentUiLocale())} {bt("만료", "expires")}</span>
                             <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                               () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "revoke-invite", invitationId: invite.id }),
                               bt("초대를 취소했어요.", "Invite revoked."),
@@ -672,7 +672,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               {preview && (
                 <div className="mt-4 rounded-lg border border-line p-3 text-sm leading-6">
                   <p><strong>{preview.organizationName}</strong> · {bt(ORGANIZATION_KIND_LABELS[preview.kind].ko, ORGANIZATION_KIND_LABELS[preview.kind].en)}</p>
-                  <p className="text-fg-2">{bt(`부여 역할: ${ORGANIZATION_ROLE_LABELS[preview.role].ko} · 초대한 사람: ${preview.inviterName} · 만료: ${new Date(preview.expiresAt).toLocaleDateString(bt("ko-KR", "en-US"))}`, `Role: ${ORGANIZATION_ROLE_LABELS[preview.role].en} · Invited by: ${preview.inviterName} · Expires: ${new Date(preview.expiresAt).toLocaleDateString("en-US")}`)}</p>
+                  <p className="text-fg-2">{formatI18nTemplate(bt("부여 역할: {v0} · 초대한 사람: {v1} · 만료: {v2}", "Role: {v0} · Invited by: {v1} · Expires: {v2}"), { v0: bt(ORGANIZATION_ROLE_LABELS[preview.role].ko, ORGANIZATION_ROLE_LABELS[preview.role].en), v1: preview.inviterName, v2: new Date(preview.expiresAt).toLocaleDateString(getCurrentUiLocale()) })}</p>
                   {preview.alreadyMember
                     ? <p className="mt-2 text-fg-2">{bt("이미 이 조직의 구성원이에요.", "You are already a member of this organization.")}</p>
                     : <button type="button" disabled={busy} className={`${buttonClass({ className: "min-h-11" })} mt-2`} onClick={() => void submitAccept()}>{bt("초대 수락하고 합류", "Accept and join")}</button>}
@@ -710,7 +710,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   : <ul className="mt-4 space-y-2">{detail.notices.map((item) => (
                     <li key={item.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-line p-3">
                       <p className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-6">{item.body}</p>
-                      <span className="text-xs text-fg-3">{item.authorName} · {new Date(item.createdAt).toLocaleDateString(bt("ko-KR", "en-US"))}</span>
+                      <span className="text-xs text-fg-3">{item.authorName} · {new Date(item.createdAt).toLocaleDateString(getCurrentUiLocale())}</span>
                       {canNotice && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
                         () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "delete-notice", noticeId: item.id }),
                         bt("공지를 삭제했어요.", "Notice deleted."),

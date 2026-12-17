@@ -23,6 +23,7 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import type { ProductionPersonalInboxItem } from "./production-dashboard-api";
 import { REVIEW_LANE_LABELS, type BilingualLabel, type ProductionLocalize } from "./production-labels";
 import { productionEpisodeRoomPath } from "./production-project-surfaces";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 검수자가 반드시 확인할 체크포인트. 작업의 completionCriteria로 그대로 남는다. */
 export type ReviewRequestCheckpointId =
@@ -220,7 +221,7 @@ export function buildReviewRequestPlan(
     dueAt: new Date(`${draft.dueDate}T23:59:00`).toISOString(),
     completionCriteria: [...new Set([...task.completionCriteria, ...draft.checkpointIds.map((id) => reviewRequestCheckpointLabel(id, input.localize))])],
     briefBlocks: [...(task.briefBlocks ?? []).filter((entry) => entry.id !== `${input.id}-note`), { id: `${input.id}-note`, kind: "paragraph",
-      text: input.localize(`검수 요청 · ${laneLabel}${note ? ` · ${note}` : ""}`, `Review request · ${laneLabel}${note ? ` · ${note}` : ""}`) }],
+      text: formatI18nTemplate(input.localize("검수 요청 · {v0}{v1}", "Review request · {v0}{v1}"), { v0: laneLabel, v1: note ? ` · ${note}` : "" }) }],
   };
   const candidate = { ...aggregate, tasks: aggregate.tasks.map((entry) => entry.id === task.id ? prepared : entry) };
   const preview = task.status === "in-progress" ? previewProductionBoardMove(candidate, [task.id], "internal-review", input.at) : null;

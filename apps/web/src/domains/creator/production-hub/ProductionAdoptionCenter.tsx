@@ -22,6 +22,7 @@ import { cn } from "@/shared/lib/utils";
 import { handleTabListKeyDown } from "./production-roving-selection";
 import type { ProductionReviewCandidate } from "./production-manuscript-competitive-model";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
+import { hubText } from "./production-hub-text";
 
 const LazyStudioAcademyAndRoleCraftHub = lazyRetry(
   () =>
@@ -105,7 +106,7 @@ export function ProductionAdoptionCenter({
         <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold", isDemo ? "border-warn/35 bg-warn/10 text-warn" : "border-good/35 bg-good/10 text-good")}>{isDemo ? "데모 프로젝트 · 변경 저장 안 됨" : "실제 프로젝트 문맥"}</span>
       </div>
 
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="시작 역할">
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label={hubText("시작 역할")}>
         {(Object.keys(ROLE_COPY) as JourneyRole[]).map((id) => <button key={id} type="button" role="tab" aria-selected={role === id} tabIndex={role === id ? 0 : -1} onKeyDown={handleTabListKeyDown} onClick={() => { setRole(id); setChecked(new Set()); }} className={cn("min-h-11 shrink-0 rounded-xl border px-4 text-xs font-bold", role === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>{ROLE_COPY[id].label}</button>)}
       </div>
       <p className="mt-2 text-sm text-fg-2">{ROLE_COPY[role].description}</p>

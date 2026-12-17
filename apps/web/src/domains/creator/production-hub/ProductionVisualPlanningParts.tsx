@@ -8,6 +8,8 @@ import type { CutPlan } from "@toonstudio/contracts/production";
 import { EDITABLE_CLASS } from "./production-visual-planning-model";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export function MiniPill({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return (
@@ -111,7 +113,7 @@ export function CutArtwork({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={`${cut.cutId} 선택`}
+      aria-label={formatI18nTemplate(hubText("{v0} 선택"), { v0: cut.cutId })}
       onClick={onSelect}
       className={cn(
         "group relative w-full overflow-hidden rounded-xl border text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent",

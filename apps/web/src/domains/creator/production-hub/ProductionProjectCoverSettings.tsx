@@ -11,7 +11,7 @@ import {
 import { ProductionSectionCard } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function isCoverImageUrl(value: string): boolean {
   return value.length <= PRODUCTION_PROJECT_COVER_MAX_DATA_URL_CHARS
@@ -161,10 +161,7 @@ export function ProductionProjectCoverSettings({
         )}
         <div className="min-w-0 flex-1 space-y-2">
           {prepared ? (
-            <p className="text-xs text-fg-2" role="status">{bt(
-              `${prepared.name} · ${prepared.width}×${prepared.height}px 미리보기예요. 표지 저장을 눌러 적용하세요.`,
-              `${prepared.name} · ${prepared.width}×${prepared.height}px preview. Select Save cover to apply it.`,
-            )}</p>
+            <p className="text-xs text-fg-2" role="status">{formatI18nTemplate(bt("{v0} · {v1}×{v2}px 미리보기예요. 표지 저장을 눌러 적용하세요.", "{v0} · {v1}×{v2}px preview. Select Save cover to apply it."), { v0: prepared.name, v1: prepared.width, v2: String(prepared.height) })}</p>
           ) : current ? (
             <p className="truncate text-xs text-fg-3">{current.startsWith("data:image/") ? bt("저장된 표지 이미지", "Saved cover image") : current}</p>
           ) : (

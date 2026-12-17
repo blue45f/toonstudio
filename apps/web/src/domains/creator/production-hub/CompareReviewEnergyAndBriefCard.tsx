@@ -1,7 +1,7 @@
 import { BatteryCharging, ChevronDown, ChevronUp, ClipboardCheck, Copy, Send } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { copyText } from "@/shared/lib/copy-text";
 
@@ -147,14 +147,8 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
             }`}
           >
             {report.approvalLocked
-              ? bt(
-                  `승인 잠금 · 긴급 ${report.urgentOpenCount}건 / 열림 ${report.openPinCount}건`,
-                  `Gate Locked · Urgent ${report.urgentOpenCount} / Open ${report.openPinCount}`,
-                )
-              : bt(
-                  `열림 ${report.openPinCount}건 · 해결 ${report.resolvedPinCount}건`,
-                  `Open ${report.openPinCount} · Resolved ${report.resolvedPinCount}`,
-                )}
+              ? formatI18nTemplate(bt("승인 잠금 · 긴급 {v0}건 / 열림 {v1}건", "Gate Locked · Urgent {v0} / Open {v1}"), { v0: report.urgentOpenCount, v1: report.openPinCount })
+              : formatI18nTemplate(bt("열림 {v0}건 · 해결 {v1}건", "Open {v0} · Resolved {v1}"), { v0: report.openPinCount, v1: report.resolvedPinCount })}
           </span>
         </div>
         <button

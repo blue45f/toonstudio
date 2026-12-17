@@ -21,6 +21,8 @@ import { processComparePlaceholderArt, processCompareSliderClip } from "./proces
 import { useCompareElementSize as useElementSize } from "./use-compare-element-size";
 import type { useCompareReviewViewport } from "./use-compare-review-viewport";
 import type { useProcessCompareSliderDrag } from "./use-process-compare-slider-drag";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const SOURCE_BADGE: Readonly<Record<ComparePoolItem["source"]["kind"], { readonly ko: string; readonly en: string }>> = {
   revision: { ko: "버전", en: "Version" },
@@ -118,7 +120,7 @@ function StageImage({
           <button
             key={pin.id}
             type="button"
-            aria-label={`핀 ${pin.number}: ${pin.body}`}
+            aria-label={formatI18nTemplate(hubText("핀 {v0}: {v1}"), { v0: pin.number, v1: pin.body })}
             aria-pressed={selectedPinId === pin.id}
             onClick={(event) => { event.stopPropagation(); onPinSelect(selectedPinId === pin.id ? null : pin.id); }}
             className={cn(
@@ -193,7 +195,7 @@ export function ComparePaneStage({
   return (
     <section
       className="min-w-0 rounded-2xl border border-line bg-card"
-      aria-label={bt(`비교 페인 ${badge}`, `Compare pane ${badge}`)}
+      aria-label={formatI18nTemplate(bt("비교 페인 {v0}", "Compare pane {v0}"), { v0: String(badge) })}
       onPointerDown={onFocusPane}
       onFocus={onFocusPane}
     >

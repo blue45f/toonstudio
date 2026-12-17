@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   evaluatePinFeedbackPacket,
   type PinFeedbackEvaluation,
@@ -267,7 +267,7 @@ export function ManuscriptPinFeedback({
       setReplyBody("");
       flyToPin(next);
       setLiveStatus(
-        bt(`핀 ${next.number}번으로 이동했어요.`, `Moved to pin #${next.number}.`),
+        formatI18nTemplate(bt("핀 {v0}번으로 이동했어요.", "Moved to pin #{v0}."), { v0: next.number }),
       );
     },
     [sidebarPins, selectedId, flyToPin, bt],
@@ -535,10 +535,7 @@ export function ManuscriptPinFeedback({
                   data-status={pin.status}
                   data-selected={pin.id === selectedId || undefined}
                   style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
-                  aria-label={bt(
-                    `핀 ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                    `Pin ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                  )}
+                  aria-label={formatI18nTemplate(bt("핀 {v0}, {v1}, {v2}", "Pin {v0}, {v1}, {v2}"), { v0: pin.number, v1: String(manuscriptPinStatusLabel(bt, pin.status)), v2: pin.authorName })}
                   onClick={(event) => {
                     event.stopPropagation();
                     setSelectedId(pin.id);

@@ -2,6 +2,8 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useRef } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export interface ProductionRiskFilterOption {
   readonly value: string;
@@ -44,7 +46,7 @@ export function ProductionRiskMultiFilter({
         detailsRef.current.querySelector("summary")?.focus();
       }}
     >
-      <summary aria-label={`${label} 필터`} className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-bold text-fg outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 [&::-webkit-details-marker]:hidden">
+      <summary aria-label={formatI18nTemplate(hubText("{v0} 필터"), { v0: label })} className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-bold text-fg outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 truncate">
           {label}
           <span className="ml-1 font-medium text-fg-3">
@@ -65,7 +67,7 @@ export function ProductionRiskMultiFilter({
             <X className="size-3" aria-hidden="true" /> 전체 해제
           </button>
         </div>
-        <div className="space-y-1" role="group" aria-label={`${label} 다중 선택`}>
+        <div className="space-y-1" role="group" aria-label={formatI18nTemplate(hubText("{v0} 다중 선택"), { v0: label })}>
           {options.map((option) => {
             const checked = selectedValues.has(option.value);
             return (

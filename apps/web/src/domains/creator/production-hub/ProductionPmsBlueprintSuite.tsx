@@ -14,6 +14,7 @@ import {
   type StatusAutomationRule,
   type WebtoonAssistantRole,
 } from "./production-pms-blueprint-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_ASSISTANT_TASKS: readonly AssistantCutTaskItem[] = [
   {
@@ -234,7 +235,7 @@ export function ProductionPmsBlueprintSuite() {
 
   return (
     <section
-      aria-label="웹툰 스튜디오 다중 어시스턴트 블루프린트 및 제작 관리(PMS) 통합 스위트"
+      aria-label={hubText("웹툰 스튜디오 다중 어시스턴트 블루프린트 및 제작 관리(PMS) 통합 스위트")}
       data-testid="production-pms-blueprint-suite"
       className="mt-4 space-y-4 rounded-2xl border border-line bg-card p-4 shadow-sm"
     >
@@ -288,7 +289,7 @@ export function ProductionPmsBlueprintSuite() {
           </div>
           <div className="flex flex-wrap gap-2">
             <select
-              aria-label="인계 공정 역할 선택"
+              aria-label={hubText("인계 공정 역할 선택")}
               data-testid="handover-role-select"
               value={handoverRole}
               onChange={(e) => {
@@ -305,7 +306,7 @@ export function ProductionPmsBlueprintSuite() {
               ))}
             </select>
             <input
-              aria-label="인계 파일명 입력"
+              aria-label={hubText("인계 파일명 입력")}
               data-testid="handover-filename-input"
               value={handoverFileName}
               onChange={(e) => setHandoverFileName(e.target.value)}
@@ -373,7 +374,7 @@ export function ProductionPmsBlueprintSuite() {
               <span>연재 마감:</span>
               <input
                 type="date"
-                aria-label="연재 마감일 입력"
+                aria-label={hubText("연재 마감일 입력")}
                 data-testid="reverse-release-date-input"
                 value={releaseDateIso}
                 onChange={(e) => setReleaseDateIso(e.target.value)}
@@ -384,7 +385,7 @@ export function ProductionPmsBlueprintSuite() {
               <span>회차 컷수:</span>
               <input
                 type="number"
-                aria-label="회차 컷수 입력"
+                aria-label={hubText("회차 컷수 입력")}
                 data-testid="reverse-cut-count-input"
                 min={10}
                 max={150}
@@ -445,7 +446,7 @@ export function ProductionPmsBlueprintSuite() {
               <span>현재 세이브(화):</span>
               <input
                 type="number"
-                aria-label="현재 세이브 원고 수"
+                aria-label={hubText("현재 세이브 원고 수")}
                 data-testid="buffer-initial-input"
                 min={0}
                 max={20}
@@ -459,7 +460,7 @@ export function ProductionPmsBlueprintSuite() {
               <input
                 type="number"
                 step="0.1"
-                aria-label="주간 팀 완성량"
+                aria-label={hubText("주간 팀 완성량")}
                 data-testid="buffer-capacity-input"
                 value={weeklyCapacityEpisodes}
                 onChange={(e) => setWeeklyCapacityEpisodes(Number(e.target.value) || 0.5)}

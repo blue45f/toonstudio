@@ -19,7 +19,7 @@ import {
 } from "./team-vote-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface TeamVotePanelProps {
@@ -162,7 +162,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
               </span>
             </div>
             <p className="mt-1 text-xs text-fg-3">
-              {bt(`참여 ${tally.totalVoters}명`, `${tally.totalVoters} voters`)}
+              {formatI18nTemplate(bt("참여 {v0}명", "{v0} voter(s)"), { v0: String(tally.totalVoters) })}
               {myBallot ? bt(" · 내 표 반영됨", " · your vote counted") : ""}
             </p>
             <ul className="mt-2 space-y-2">
@@ -184,7 +184,7 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className="text-xs text-fg-3">
-                          {bt(`${entry.count}표 · ${Math.round(entry.ratio * 100)}%`, `${entry.count} votes · ${Math.round(entry.ratio * 100)}%`)}
+                          {formatI18nTemplate(bt("{v0}표 · {v1}%", "{v0} vote(s) · {v1}%"), { v0: entry.count, v1: String(Math.round(entry.ratio * 100)) })}
                         </span>
                         <button
                           type="button"
@@ -214,9 +214,9 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
               <p className="mt-2 flex items-start gap-1.5 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2" role="status">
                 <BarChart3 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
                 {record.decided
-                  ? bt(`결정 기록: "${record.leaderLabels[0]}" — ${tally.totalVoters}명 참여`, `Decision record: "${record.leaderLabels[0]}" — ${tally.totalVoters} voters`)
+                  ? formatI18nTemplate(bt("결정 기록: \"{v0}\" — {v1}명 참여", "Decision record: \"{v0}\" — {v1} voter(s)"), { v0: String(record.leaderLabels[0]), v1: String(tally.totalVoters) })
                   : record.isTie
-                    ? bt(`결정 기록: 동률(${record.leaderLabels.join(", ")}): 결정 보류`, `Decision record: tie (${record.leaderLabels.join(", ")}) — undecided`)
+                    ? formatI18nTemplate(bt("결정 기록: 동률({v0}): 결정 보류", "Decision record: tie ({v0}) — undecided"), { v0: record.leaderLabels.join(", ") })
                     : bt("결정 기록: 표가 없어 결정 없음", "Decision record: no ballots, no decision")}
               </p>
             ) : canEdit ? (

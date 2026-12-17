@@ -23,6 +23,7 @@ import {
   SHOTGRID_STEP_LABELS,
   type ShotGridPipelineStep,
 } from "./production-shotgrid-version-lineage-model";
+import { hubText } from "./production-hub-text";
 
 const CARD_STYLE = {
   background: "#ffffff",
@@ -171,7 +172,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
 
   return (
     <section
-      aria-label="Jira & Confluence 웹툰 일감 티켓 발행, 자율 가져가기, PD 자동 검수 알림 및 설정집 연동"
+      aria-label={hubText("Jira & Confluence 웹툰 일감 티켓 발행, 자율 가져가기, PD 자동 검수 알림 및 설정집 연동")}
       data-testid="jira-confluence-workflow-suite"
       style={{ border: "1px solid #cbd5e1", borderRadius: 14, padding: "1rem", background: "#f8fafc", display: "grid", gap: "1rem" }}
     >
@@ -227,15 +228,15 @@ export function ProductionJiraConfluenceWorkflowSuite() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.55rem", alignItems: "end" }}>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             작품명
-            <input type="text" aria-label="티켓 발행 작품명" value={workTitleInput} onChange={(e) => setWorkTitleInput(e.target.value)} style={INPUT_STYLE} />
+            <input type="text" aria-label={hubText("티켓 발행 작품명")} value={workTitleInput} onChange={(e) => setWorkTitleInput(e.target.value)} style={INPUT_STYLE} />
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             회차 번호 (화)
-            <input type="number" aria-label="티켓 발행 회차 번호" value={episodeInput} onChange={(e) => setEpisodeInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
+            <input type="number" aria-label={hubText("티켓 발행 회차 번호")} value={episodeInput} onChange={(e) => setEpisodeInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             요청 공정
-            <select aria-label="티켓 발행 공정 선택" value={stepInput} onChange={(e) => setStepInput(e.target.value as ShotGridPipelineStep)} style={INPUT_STYLE}>
+            <select aria-label={hubText("티켓 발행 공정 선택")} value={stepInput} onChange={(e) => setStepInput(e.target.value as ShotGridPipelineStep)} style={INPUT_STYLE}>
               {(Object.keys(SHOTGRID_STEP_LABELS) as ShotGridPipelineStep[]).map((step) => (
                 <option key={step} value={step}>{SHOTGRID_STEP_LABELS[step]}</option>
               ))}
@@ -244,13 +245,13 @@ export function ProductionJiraConfluenceWorkflowSuite() {
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             컷 구간 (시작~종료)
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.3rem" }}>
-              <input type="number" aria-label="티켓 시작 컷" value={cutStartInput} onChange={(e) => setCutStartInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
-              <input type="number" aria-label="티켓 종료 컷" value={cutEndInput} onChange={(e) => setCutEndInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
+              <input type="number" aria-label={hubText("티켓 시작 컷")} value={cutStartInput} onChange={(e) => setCutStartInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
+              <input type="number" aria-label={hubText("티켓 종료 컷")} value={cutEndInput} onChange={(e) => setCutEndInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
             </div>
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             우선순위
-            <select aria-label="티켓 우선순위 선택" value={priorityInput} onChange={(e) => setPriorityInput(e.target.value as WebtoonTicketPriority)} style={INPUT_STYLE}>
+            <select aria-label={hubText("티켓 우선순위 선택")} value={priorityInput} onChange={(e) => setPriorityInput(e.target.value as WebtoonTicketPriority)} style={INPUT_STYLE}>
               {(Object.keys(WEBTOON_TICKET_PRIORITY_LABELS) as WebtoonTicketPriority[]).map((prio) => (
                 <option key={prio} value={prio}>{WEBTOON_TICKET_PRIORITY_LABELS[prio]}</option>
               ))}
@@ -277,7 +278,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               작업자 프로필
               <input
                 type="text"
-                aria-label="현재 작업자 이름"
+                aria-label={hubText("현재 작업자 이름")}
                 value={activeWorkerName}
                 onChange={(e) => setActiveWorkerName(e.target.value)}
                 style={{ ...INPUT_STYLE, minHeight: 44, marginLeft: 6, width: 145 }}
@@ -287,14 +288,14 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               제출 버전 코드
               <input
                 type="text"
-                aria-label="제출할 ShotGrid 버전 코드"
+                aria-label={hubText("제출할 ShotGrid 버전 코드")}
                 value={versionInput}
                 onChange={(e) => setVersionInput(e.target.value)}
                 style={{ ...INPUT_STYLE, minHeight: 44, marginLeft: 6, width: 72 }}
               />
             </label>
             <select
-              aria-label="티켓 상태 JQL 필터"
+              aria-label={hubText("티켓 상태 JQL 필터")}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as WebtoonTicketStatus | "ALL")}
               className="min-h-11 text-base lg:text-xs" style={{ ...INPUT_STYLE, minHeight: 44 }}
@@ -310,8 +311,8 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             </label>
             <input
               type="search"
-              aria-label="JQL 키워드 검색"
-              placeholder="티켓 키, 제목, 담당자 검색"
+              aria-label={hubText("JQL 키워드 검색")}
+              placeholder={hubText("티켓 키, 제목, 담당자 검색")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="min-h-11 text-base lg:text-xs" style={{ ...INPUT_STYLE, minHeight: 44 }}

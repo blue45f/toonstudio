@@ -13,6 +13,7 @@ import {
   type NotionDatabaseViewMode,
   type NotionLoreRecord,
 } from "./production-lorebook-knowledge-calendar-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_LORE_RECORDS: readonly NotionLoreRecord[] = [
   {
@@ -165,7 +166,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
 
   return (
     <section
-      aria-label="연재 일정표 및 관계형 작품 설정집 보관함"
+      aria-label={hubText("연재 일정표 및 관계형 작품 설정집 보관함")}
       data-testid="notion-knowledge-calendar-suite"
       className="rounded-2xl border border-line bg-card p-5 shadow-xs space-y-5"
     >
@@ -360,7 +361,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
               작품 설정집 보관함 · 회차 연결 및 등장 횟수 자동 집계
             </h4>
             <select
-              aria-label="설정집 카테고리 필터"
+              aria-label={hubText("설정집 카테고리 필터")}
               data-testid="notion-lore-category-filter"
               value={selectedLoreCategory}
               onChange={(e) => setSelectedLoreCategory(e.target.value as LoreCategoryKind | "all")}
@@ -378,7 +379,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
             <label className="flex items-center gap-1 text-fg-2">
               <span>연결 대상 회차:</span>
               <select
-                aria-label="연결 대상 회차 선택"
+                aria-label={hubText("연결 대상 회차 선택")}
                 data-testid="notion-active-episode-relation-select"
                 value={activeCalendarIdForRelation}
                 onChange={(e) => setActiveCalendarIdForRelation(e.target.value)}
@@ -393,7 +394,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
             </label>
 
             <select
-              aria-label="설정집 표준 템플릿 종류"
+              aria-label={hubText("설정집 표준 템플릿 종류")}
               data-testid="notion-template-kind-select"
               value={templateKind}
               onChange={(e) => setTemplateKind(e.target.value as LoreCategoryKind)}

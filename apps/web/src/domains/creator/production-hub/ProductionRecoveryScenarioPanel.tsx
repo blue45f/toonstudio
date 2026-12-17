@@ -38,6 +38,7 @@ import { r44CreatorHubStatusText } from "../r44-cat1-hub-status-i18n";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { hubText } from "./production-hub-text";
 
 interface AppliedRecoveryScenario {
   readonly scenarioId: string;
@@ -298,7 +299,7 @@ export function ProductionRecoveryScenarioPanel({
           <button
             type="button"
             className={buttonClass({ variant: "outline", size: "sm" })}
-            aria-label={`${lastApplied.title} 복구 계획 되돌리기`}
+            aria-label={formatI18nTemplate(hubText("{v0} 복구 계획 되돌리기"), { v0: lastApplied.title })}
             disabled={!canEdit || undoConflictTaskIds.length > 0 || applyingScenarioId !== null || undoing}
             onClick={() => void undoLastScenario()}
           >

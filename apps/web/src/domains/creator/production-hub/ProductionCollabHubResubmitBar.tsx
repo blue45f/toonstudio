@@ -17,7 +17,7 @@ import { Link } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -228,23 +228,11 @@ export function ProductionCollabHubStageAndResubmitBar({
   const handleCopyHubBrief = async () => {
     if (!meta) return;
     const lines = [
-      bt(
-        `## ${viewedSession.versionId} 재제출 브리핑 (이전 ${meta.previousVersionId} 대체)`,
-        `## ${viewedSession.versionId} Resubmission Brief (Supersedes ${meta.previousVersionId})`,
-      ),
-      meta.note ? bt(`- 수정 요약: ${meta.note}`, `- Revision note: ${meta.note}`) : null,
-      bt(
-        `- 변경된 컷 (${meta.changedCutIds.length}): ${meta.changedCutIds.join(", ")}`,
-        `- Changed cuts (${meta.changedCutIds.length}): ${meta.changedCutIds.join(", ")}`,
-      ),
-      bt(
-        `- 요청 현황: 해결 ${resolvedThreads.length}건 · 미해결 ${openThreads.length}건`,
-        `- Threads: ${resolvedThreads.length} resolved · ${openThreads.length} open`,
-      ),
-      bt(
-        `- 승인 현황: ${currentApprovedCount}/${requiredCount} (이전 승인 ${meta.previousApprovedReviewerIds.length}건 미승계)`,
-        `- Approvals: ${currentApprovedCount}/${requiredCount} (${meta.previousApprovedReviewerIds.length} prior approval(s) reset)`,
-      ),
+      formatI18nTemplate(bt("## {v0} 재제출 브리핑 (이전 {v1} 대체)", "## {v0} Resubmission Brief (Supersedes {v1})"), { v0: viewedSession.versionId, v1: meta.previousVersionId }),
+      meta.note ? formatI18nTemplate(bt("- 수정 요약: {v0}", "- Revision note: {v0}"), { v0: String(meta.note) }) : null,
+      formatI18nTemplate(bt("- 변경된 컷 ({v0}): {v1}", "- Changed cuts ({v0}): {v1}"), { v0: meta.changedCutIds.length, v1: meta.changedCutIds.join(", ") }),
+      formatI18nTemplate(bt("- 요청 현황: 해결 {v0}건 · 미해결 {v1}건", "- Threads: {v0} resolved · {v1} open"), { v0: resolvedThreads.length, v1: openThreads.length }),
+      formatI18nTemplate(bt("- 승인 현황: {v0}/{v1} (이전 승인 {v2}건 미승계)", "- Approvals: {v0}/{v1} ({v2} prior approval(s) reset)"), { v0: currentApprovedCount, v1: requiredCount, v2: meta.previousApprovedReviewerIds.length }),
     ].filter((line): line is string => Boolean(line));
     const ok = await copyText(lines.join("\n"));
     setBriefCopied(ok);
@@ -280,7 +268,7 @@ export function ProductionCollabHubStageAndResubmitBar({
             data-testid="collab-hub-approval-tally"
             className="rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-2"
           >
-            {bt(`현재 리비전 승인 ${currentApprovedCount}/${requiredCount}`, `Current rev approvals ${currentApprovedCount}/${requiredCount}`)}
+            {formatI18nTemplate(bt("현재 리비전 승인 {v0}/{v1}", "Current rev approvals {v0}/{v1}"), { v0: currentApprovedCount, v1: requiredCount })}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -311,10 +299,7 @@ export function ProductionCollabHubStageAndResubmitBar({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/45 bg-warning-soft/20 px-3 py-2 text-xs text-fg"
         >
           <span className="font-bold text-warning">
-            {bt(
-              `다른 참여자가 더 최신 리비전(${concurrentNewerVersionId})을 제출했어요. 현재 열람본(${viewedSession.versionId})은 구버전이므로 최신 상태를 덮지 않아요.`,
-              `Another collaborator submitted a newer revision (${concurrentNewerVersionId}). Current view (${viewedSession.versionId}) is older and will not overwrite the latest state.`,
-            )}
+            {formatI18nTemplate(bt("다른 참여자가 더 최신 리비전({v0})을 제출했어요. 현재 열람본({v1})은 구버전이므로 최신 상태를 덮지 않아요.", "Another collaborator submitted a newer revision ({v0}). Current view ({v1}) is older and will not overwrite the latest state."), { v0: concurrentNewerVersionId, v1: viewedSession.versionId })}
           </span>
           {onSwitchToConcurrentLatest ? (
             <button
@@ -323,7 +308,7 @@ export function ProductionCollabHubStageAndResubmitBar({
               onClick={onSwitchToConcurrentLatest}
               className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-xs" })}
             >
-              {bt(`최신본(${concurrentNewerVersionId}) 열기`, `Open latest (${concurrentNewerVersionId})`)}
+              {formatI18nTemplate(bt("최신본({v0}) 열기", "Open latest ({v0})"), { v0: concurrentNewerVersionId })}
             </button>
           ) : null}
         </div>
@@ -339,20 +324,11 @@ export function ProductionCollabHubStageAndResubmitBar({
             <p className="flex items-center gap-1.5 font-bold text-warning">
               <ShieldAlert size={14} aria-hidden="true" />
               {staleMutationNotice.actionKind === "approved"
-                ? bt(
-                    `구버전(${staleMutationNotice.staleVersionId}) 승인 기록됨 · 최신본(${staleMutationNotice.latestVersionId}) 승인으로 반영되지 않음`,
-                    `Recorded as older revision (${staleMutationNotice.staleVersionId}) approval · NOT counted on latest (${staleMutationNotice.latestVersionId})`,
-                  )
-                : bt(
-                    `구버전(${staleMutationNotice.staleVersionId}) 응답 감지 · 최신본(${staleMutationNotice.latestVersionId}) 상태를 덮지 않고 보호함`,
-                    `Late response on older revision (${staleMutationNotice.staleVersionId}) · latest (${staleMutationNotice.latestVersionId}) state preserved`,
-                  )}
+                ? formatI18nTemplate(bt("구버전({v0}) 승인 기록됨 · 최신본({v1}) 승인으로 반영되지 않음", "Recorded as older revision ({v0}) approval · NOT counted on latest ({v1})"), { v0: staleMutationNotice.staleVersionId, v1: staleMutationNotice.latestVersionId })
+                : formatI18nTemplate(bt("구버전({v0}) 응답 감지 · 최신본({v1}) 상태를 덮지 않고 보호함", "Late response on older revision ({v0}) · latest ({v1}) state preserved"), { v0: staleMutationNotice.staleVersionId, v1: staleMutationNotice.latestVersionId })}
             </p>
             <p className="text-xs leading-5 text-fg-2">
-              {bt(
-                `뒤늦게 도착한 ${staleMutationNotice.staleVersionId} 변경은 이전 리비전 보관 이력에만 남겼으며, 현재 최신본(${staleMutationNotice.latestVersionId})의 검수 상태와 승인 집계(${currentApprovedCount}/${requiredCount})는 덮어쓰지 않았어요.`,
-                `The late update for ${staleMutationNotice.staleVersionId} stayed on the archived revision only; latest (${staleMutationNotice.latestVersionId}) status and approvals (${currentApprovedCount}/${requiredCount}) were preserved.`,
-              )}
+              {formatI18nTemplate(bt("뒤늦게 도착한 {v0} 변경은 이전 리비전 보관 이력에만 남겼으며, 현재 최신본({v1})의 검수 상태와 승인 집계({v2}/{v3})는 덮어쓰지 않았어요.", "The late update for {v0} stayed on the archived revision only; latest ({v1}) status and approvals ({v2}/{v3}) were preserved."), { v0: staleMutationNotice.staleVersionId, v1: staleMutationNotice.latestVersionId, v2: currentApprovedCount, v3: requiredCount })}
             </p>
           </div>
           {onDismissStaleNotice ? (
@@ -378,10 +354,7 @@ export function ProductionCollabHubStageAndResubmitBar({
               {bt("수정 요청 반영 후 새 리비전 재제출", "Resubmit new revision after changes")}
             </strong>
             <span className="text-xs font-semibold text-fg-2">
-              {bt(
-                `해결 ${resolvedThreads.length + validResolveThreadIds.length}건 · 미해결 ${Math.max(0, openThreads.length - validResolveThreadIds.length)}건`,
-                `${resolvedThreads.length + validResolveThreadIds.length} resolved · ${Math.max(0, openThreads.length - validResolveThreadIds.length)} open`,
-              )}
+              {formatI18nTemplate(bt("해결 {v0}건 · 미해결 {v1}건", "{v0} resolved · {v1} open"), { v0: resolvedThreads.length + validResolveThreadIds.length, v1: String(Math.max(0, openThreads.length - validResolveThreadIds.length)) })}
             </span>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -513,10 +486,7 @@ export function ProductionCollabHubStageAndResubmitBar({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="flex items-center gap-1.5 font-bold text-fg">
               <FileDiff size={14} className="text-accent" aria-hidden="true" />
-              {bt(
-                `${viewedSession.versionId} 재제출 브리핑 (이전 ${meta.previousVersionId} 대체)`,
-                `${viewedSession.versionId} resubmission brief (from ${meta.previousVersionId})`,
-              )}
+              {formatI18nTemplate(bt("{v0} 재제출 브리핑 (이전 {v1} 대체)", "{v0} resubmission brief (from {v1})"), { v0: viewedSession.versionId, v1: meta.previousVersionId })}
             </strong>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -535,14 +505,8 @@ export function ProductionCollabHubStageAndResubmitBar({
               >
                 <ShieldAlert size={12} aria-hidden="true" />
                 {meta.previousApprovedReviewerIds.length > 0
-                  ? bt(
-                      `이전 승인 ${meta.previousApprovedReviewerIds.length}건 미승계 (현재 승인 ${currentApprovedCount}/${requiredCount})`,
-                      `${meta.previousApprovedReviewerIds.length} prior approval(s) reset (${currentApprovedCount}/${requiredCount})`,
-                    )
-                  : bt(
-                      `기존 승인 없음 · 새 리비전 승인 ${currentApprovedCount}/${requiredCount}`,
-                      `Fresh revision approvals ${currentApprovedCount}/${requiredCount}`,
-                    )}
+                  ? formatI18nTemplate(bt("이전 승인 {v0}건 미승계 (현재 승인 {v1}/{v2})", "{v0} prior approval(s) reset ({v1}/{v2})"), { v0: meta.previousApprovedReviewerIds.length, v1: currentApprovedCount, v2: requiredCount })
+                  : formatI18nTemplate(bt("기존 승인 없음 · 새 리비전 승인 {v0}/{v1}", "Fresh revision approvals {v0}/{v1}"), { v0: currentApprovedCount, v1: requiredCount })}
               </span>
             </div>
           </div>
@@ -572,19 +536,16 @@ export function ProductionCollabHubStageAndResubmitBar({
 
             <div className="rounded-lg border border-line bg-panel p-2">
               <p className="text-xs font-bold text-fg">
-                {bt(
-                  `해결 ${resolvedThreads.length}건 · 미해결 ${openThreads.length}건`,
-                  `${resolvedThreads.length} resolved · ${openThreads.length} open`,
-                )}
+                {formatI18nTemplate(bt("해결 {v0}건 · 미해결 {v1}건", "{v0} resolved · {v1} open"), { v0: resolvedThreads.length, v1: openThreads.length })}
               </p>
               <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
                 <span className="inline-flex items-center gap-1 text-success">
                   <CheckCircle2 size={12} aria-hidden="true" />
-                  {bt(`해결됨 ${resolvedThreads.length}`, `Resolved ${resolvedThreads.length}`)}
+                  {formatI18nTemplate(bt("해결됨 {v0}", "Resolved {v0}"), { v0: resolvedThreads.length })}
                 </span>
                 <span className="inline-flex items-center gap-1 text-warning">
                   <AlertCircle size={12} aria-hidden="true" />
-                  {bt(`미해결 ${openThreads.length}`, `Open ${openThreads.length}`)}
+                  {formatI18nTemplate(bt("미해결 {v0}", "Open {v0}"), { v0: openThreads.length })}
                 </span>
               </div>
             </div>

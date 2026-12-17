@@ -7,6 +7,7 @@ import {
   type ProcessComparePaneSource,
 } from "./process-compare-model";
 import type { useProcessCompareViewport } from "./use-process-compare-viewport";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface ProcessComparePaneProps {
   readonly item: ProcessCompareItem | null;
@@ -38,7 +39,7 @@ export function ProcessComparePane({
   const imageSrc = item?.imageUrl ?? (item ? processComparePlaceholderArt(item.kind, item.processLabel, artSeed) : null);
 
   return (
-    <section className="pcv-pane" aria-label={bt(`비교 페인 ${badge}`, `Compare pane ${badge}`)}>
+    <section className="pcv-pane" aria-label={formatI18nTemplate(bt("비교 페인 {v0}", "Compare pane {v0}"), { v0: String(badge) })}>
       <div className="pcv-pane-head">
         <span className="pcv-pane-badge" aria-hidden="true">{badge}</span>
         <select

@@ -20,6 +20,7 @@ import {
   type CorporateQuotationItemKind,
 } from "@/platform/corporate-quotation-client";
 import { formatProductionSeoulDate } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
@@ -265,7 +266,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                     </select>
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("품목 설명", "Description")}
-                    <input className={inputClass} value={item.description} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} placeholder="팀 5석 12개월" required />
+                    <input className={inputClass} value={item.description} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} placeholder={hubText("팀 5석 12개월")} required />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("수량", "Quantity")}
                     <input type="number" min={1} max={10000} className={inputClass} value={item.quantity} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, quantity: event.target.value } : row))} required />

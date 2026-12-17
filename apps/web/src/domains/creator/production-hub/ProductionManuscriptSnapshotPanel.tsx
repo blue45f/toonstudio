@@ -54,6 +54,8 @@ import {
 } from "./production-manuscript-model";
 import { useT } from "@/shared/lib/i18n";
 import { formatProductionShortDateTime } from "./production-format";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 type CompareMode = "side-by-side" | "overlay";
 
@@ -114,7 +116,7 @@ function SnapshotMemoField({
       onKeyDown={(event) => {
         if (event.key === "Enter") (event.target as HTMLInputElement).blur();
       }}
-      placeholder="메모를 입력하세요 (예: 콘티 수정 전)"
+      placeholder={hubText("메모를 입력하세요 (예: 콘티 수정 전)")}
       className="min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
     />
   </label>;
@@ -231,7 +233,7 @@ export function ProductionManuscriptSnapshotPanel({
     }
     setMemoDraft("");
     setError(null);
-    setNotice(`${created.name} 스냅샷을 저장했어요. 메모는 목록에서 언제든 수정할 수 있어요.`);
+    setNotice(formatI18nTemplate(hubText("{v0} 스냅샷을 저장했어요. 메모는 목록에서 언제든 수정할 수 있어요."), { v0: created.name }));
     refresh();
     requestSync();
   }, [artifactId, memoDraft, process.headRevision, refresh, requestSync, t]);
@@ -307,7 +309,7 @@ export function ProductionManuscriptSnapshotPanel({
       );
       setRestoreTarget(null);
       setCompareIds([]);
-      setNotice("새 복원 체크포인트를 만들었어요. 과거와 현재 버전은 모두 보존돼요.");
+      setNotice(hubText("새 복원 체크포인트를 만들었어요. 과거와 현재 버전은 모두 보존돼요."));
       refresh();
       onChanged();
     } catch (cause) {
@@ -344,7 +346,7 @@ export function ProductionManuscriptSnapshotPanel({
             value={memoDraft}
             maxLength={200}
             onChange={(event) => setMemoDraft(event.target.value)}
-            placeholder="메모 (선택, 예: 콘티 수정 전)"
+            placeholder={hubText("메모 (선택, 예: 콘티 수정 전)")}
             className="min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
           />
         </label>
@@ -369,7 +371,7 @@ export function ProductionManuscriptSnapshotPanel({
           버전 비교 · {comparable.left.name} ↔ {comparable.right.name}
         </h3>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="비교 표시 방식">
+          <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("비교 표시 방식")}>
             <button
               type="button"
               aria-pressed={activeCompareMode === "side-by-side"}
@@ -414,7 +416,7 @@ export function ProductionManuscriptSnapshotPanel({
             value={opacity}
             onChange={(event) => setOpacity(Number(event.target.value))}
             className="mt-2 block min-h-11 w-full accent-accent"
-            aria-label={`위 버전 ${comparable.right.name} 불투명도`}
+            aria-label={formatI18nTemplate(hubText("위 버전 {v0} 불투명도"), { v0: comparable.right.name })}
           />
         </label>
         <div className="grid overflow-hidden rounded-2xl border border-line">
@@ -438,7 +440,7 @@ export function ProductionManuscriptSnapshotPanel({
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only compare scroll regions require keyboard focus.
           tabIndex={0}
           role="region"
-          aria-label={`${caption} 버전 정보`}
+          aria-label={formatI18nTemplate(hubText("{v0} 버전 정보"), { v0: String(caption) })}
           onScroll={handlePaneScroll(side)}
           className="max-h-96 min-w-0 overflow-auto overscroll-contain rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
@@ -460,7 +462,7 @@ export function ProductionManuscriptSnapshotPanel({
       스냅샷부터 목록에서 정리되니, 오래 보관할 스냅샷은 메모를 남겨 구분해 주세요.
     </p> : null}
 
-    {snapshots.length > 0 ? <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list" aria-label="버전 스냅샷 목록">
+    {snapshots.length > 0 ? <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list" aria-label={hubText("버전 스냅샷 목록")}>
       {snapshots.map((snapshot) => {
         const inCompare = compareIds.includes(snapshot.id);
         const head = isHeadSnapshot(snapshot);
@@ -468,7 +470,7 @@ export function ProductionManuscriptSnapshotPanel({
         return <article
           key={snapshot.id}
           role="listitem"
-          aria-label={`${snapshot.name} 스냅샷`}
+          aria-label={formatI18nTemplate(hubText("{v0} 스냅샷"), { v0: snapshot.name })}
           className={cn(
             "flex min-w-0 flex-col rounded-2xl border p-3",
             head ? "border-accent/45 bg-accent-soft/20" : "border-line bg-panel",

@@ -21,7 +21,7 @@ import {
 } from "./production-workboard-model";
 import { ProductionAvatar } from "./production-ui";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -257,7 +257,7 @@ export function ProductionBoardFilters({
                   type="button"
                   key={person.id}
                   aria-pressed={active}
-                  aria-label={bt(`${person.name} 카드만 보기 (${person.count}장)`, `Only ${person.name}'s cards (${person.count})`)}
+                  aria-label={formatI18nTemplate(bt("{v0} 카드만 보기 ({v1}장)", "Only {v0}'s cards ({v1})"), { v0: person.name, v1: person.count })}
                   title={`${person.name} · ${person.count}`}
                   onClick={() => onFilter("boardAssignment", active ? "" : person.id)}
                   className={cn(
@@ -283,7 +283,7 @@ export function ProductionBoardFilters({
           {productionText("필터 초기화")}
         </button>
         <span aria-live="polite" className="ml-auto shrink-0 whitespace-nowrap pl-2 text-xs tabular-nums text-fg-3">
-          {filtered ? bt(`${shown}/${total}장 표시`, `${shown} of ${total} shown`) : bt(`카드 ${total}장`, `${total} cards`)}
+          {filtered ? formatI18nTemplate(bt("{v0}/{v1}장 표시", "{v0} of {v1} shown"), { v0: shown, v1: total }) : formatI18nTemplate(bt("카드 {v0}장", "{v0} card(s)"), { v0: total })}
         </span>
       </div>
       {roleDefaultActive ? (

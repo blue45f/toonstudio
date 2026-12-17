@@ -1,3 +1,4 @@
+import { hubText } from "./production-hub-text";
 /**
  * 공정 비교 모드의 빈 상태용 SVG 일러스트.
  * 텍스트 설명 대신 "보는 재미"를 주는 도식. 전부 장식용(aria-hidden)으로 쓴다.
@@ -10,7 +11,7 @@ export function ProcessCompareNoDataArt() {
       className="pcv-empty-art"
       viewBox="0 0 220 150"
       role="img"
-      aria-label="비교 일러스트"
+      aria-label={hubText("비교 일러스트")}
       aria-hidden="true"
     >
       <defs>
@@ -54,7 +55,7 @@ export function ProcessComparePaneEmptyArt() {
       className="pcv-empty-art pcv-empty-art-sm"
       viewBox="0 0 160 120"
       role="img"
-      aria-label="빈 페인 일러스트"
+      aria-label={hubText("빈 페인 일러스트")}
       aria-hidden="true"
     >
       <rect

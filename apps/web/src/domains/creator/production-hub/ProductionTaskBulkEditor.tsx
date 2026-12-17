@@ -20,6 +20,7 @@ import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -85,7 +86,7 @@ export function ProductionTaskBulkEditor({
     );
   };
   const dueLabel = (due: string | null) =>
-    due ? new Date(due).toLocaleString("ko-KR") : productionText("기한 미정");
+    due ? new Date(due).toLocaleString(getCurrentUiLocale()) : productionText("기한 미정");
   const submit = async () => {
     if (
       saving.current ||

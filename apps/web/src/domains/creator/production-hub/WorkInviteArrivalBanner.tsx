@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   getStudioTeamInvitations,
@@ -17,14 +17,12 @@ type ArrivalState =
   | { readonly kind: "ready"; readonly invitations: readonly StudioTeamInvitationSummary[] }
   | { readonly kind: "error"; readonly message: string };
 
-const INVITED_DATE_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-});
+const INVITED_DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
 
 function formatInvitedAt(value: string): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "";
-  return INVITED_DATE_FORMATTER.format(date);
+  return new Intl.DateTimeFormat(getCurrentUiLocale(), INVITED_DATE_OPTIONS).format(date);
 }
 
 /**
@@ -143,10 +141,7 @@ export function WorkInviteArrivalBanner({
           <li key={item.workId}>
             <Link
               to={item.acceptHref}
-              aria-label={bt(
-                `${item.workTitle} 초대 확인·수락하러 가기`,
-                `Review and accept the invitation to ${item.workTitle}`,
-              )}
+              aria-label={formatI18nTemplate(bt("{v0} 초대 확인·수락하러 가기", "Review and accept the invitation to {v0}"), { v0: item.workTitle })}
               className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 hover:bg-raised"
             >
               <span className="min-w-0">
@@ -159,10 +154,7 @@ export function WorkInviteArrivalBanner({
                   </span>
                 </span>
                 <span className="mt-0.5 block text-sm leading-6 text-fg-2">
-                  {bt(
-                    `${item.ownerName} 님이 초대했어요`,
-                    `Invited by ${item.ownerName}`,
-                  )}
+                  {formatI18nTemplate(bt("{v0} 님이 초대했어요", "Invited by {v0}"), { v0: item.ownerName })}
                   {formatInvitedAt(item.invitedAt)
                     ? ` · ${formatInvitedAt(item.invitedAt)}`
                     : ""}

@@ -1,3 +1,4 @@
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 /**
  * 제작 관리 화면의 날짜·이름 표시 규칙(React 비의존).
  */
@@ -19,9 +20,17 @@ export function productionInitials(name: string): string {
 const KST = "Asia/Seoul";
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
-const DATE_ONLY = new Intl.DateTimeFormat("ko-KR", { timeZone: KST, month: "short", day: "numeric" });
-const DATE_ONLY_EN = new Intl.DateTimeFormat("en-US", { timeZone: KST, month: "short", day: "numeric" });
-const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: KST, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** 로케일별 포매터 캐시. 표시 언어는 현재 UI 로케일을 따르고 달력일은 서울 기준을 유지한다. */
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+function dateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(options);
+  let formatter = FORMATTERS.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    FORMATTERS.set(key, formatter);
+  }
+  return formatter;
+}
 
 function productionInstant(value: string): number {
   const date = value.trim();
@@ -36,15 +45,16 @@ function productionInstant(value: string): number {
 }
 
 /** 날짜만 짧게. 값이 없거나 잘못되면 대체 문구를 쓴다. */
-export function formatProductionDay(value: string | null | undefined, fallback: string, locale = "ko-KR"): string {
+export function formatProductionDay(value: string | null | undefined, fallback: string, locale = getCurrentUiLocale()): string {
   if (!value) return fallback;
   const time = productionInstant(value);
-  const formatter = locale.startsWith("ko") ? DATE_ONLY : DATE_ONLY_EN;
-  return Number.isFinite(time) ? formatter.format(time) : fallback;
+  return Number.isFinite(time)
+    ? dateFormatter(locale, { timeZone: KST, month: "short", day: "numeric" }).format(time)
+    : fallback;
 }
 
 /** 날짜만 정한 회차에는 임의의 공개 시간을 붙이지 않는다. */
-export function productionReleaseSlot(value: string | null | undefined, locale = "ko-KR") {
+export function productionReleaseSlot(value: string | null | undefined, locale = getCurrentUiLocale()) {
   if (!value) return null;
   const date = value.trim();
   const time = productionInstant(date);
@@ -55,7 +65,7 @@ export function productionReleaseSlot(value: string | null | undefined, locale =
     through: dayOnly ? time + DAY_MS - 1 : time,
     iso: dayOnly ? date : new Date(time).toISOString(),
     day: formatProductionDay(date, "", locale),
-    clock: dayOnly ? null : CLOCK.format(time),
+    clock: dayOnly ? null : dateFormatter(locale, { timeZone: KST, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(time),
   };
 }
 
@@ -77,29 +87,30 @@ export function formatProductionDday(days: number | null, localize: (ko: string,
   if (days === 0) return localize("오늘", "Today");
   if (days > 0) return `D-${days}`;
   const overdueDays = Math.abs(days);
-  return localize(`${overdueDays}일 지남`, `${overdueDays}d overdue`);
+  return formatI18nTemplate(localize("{v0}일 지남", "{v0}d overdue"), { v0: overdueDays });
 }
 
-const SHORT_DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
+const SHORT_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-});
-const MEDIUM_DATE_TIME = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+};
 
 /** 원고 기록 시각을 "12월 17일 오후 04:30"처럼 짧게. 읽을 수 없으면 —. */
 export function formatProductionShortDateTime(value: string): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";
-  return SHORT_DATE_TIME.format(date);
+  return dateFormatter(getCurrentUiLocale(), SHORT_DATE_TIME_OPTIONS).format(date);
 }
 
 /** 날짜와 시각을 함께. 값이 없거나 읽을 수 없으면 대체 문구를 쓴다. */
 export function formatProductionDateTime(value: string | null, fallback: string): string {
   if (!value) return fallback;
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? MEDIUM_DATE_TIME.format(date) : fallback;
+  return Number.isFinite(date.getTime())
+    ? dateFormatter(getCurrentUiLocale(), { dateStyle: "medium", timeStyle: "short" }).format(date)
+    : fallback;
 }
 
 /** 서울 달력일만. 값이 없으면 -, 읽을 수 없으면 원문을 그대로 보여 준다. */
@@ -107,7 +118,7 @@ export function formatProductionSeoulDate(value: string | null): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("ko-KR", { timeZone: KST });
+  return date.toLocaleDateString(getCurrentUiLocale(), { timeZone: KST });
 }
 
 /** 최근 기록 시각을 "3시간 전"처럼 짧게. 미래 시각이나 잘못된 값은 날짜로 보여 준다. */
@@ -117,10 +128,10 @@ export function formatProductionRelative(value: string, now: number, localize: (
   const minutes = Math.floor((now - time) / 60_000);
   if (minutes < 0) return formatProductionDay(value, value);
   if (minutes < 1) return localize("방금", "Just now");
-  if (minutes < 60) return localize(`${minutes}분 전`, `${minutes} min ago`);
+  if (minutes < 60) return formatI18nTemplate(localize("{v0}분 전", "{v0} min ago"), { v0: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return localize(`${hours}시간 전`, `${hours}h ago`);
+  if (hours < 24) return formatI18nTemplate(localize("{v0}시간 전", "{v0}h ago"), { v0: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return localize(`${days}일 전`, `${days}d ago`);
+  if (days < 7) return formatI18nTemplate(localize("{v0}일 전", "{v0}d ago"), { v0: days });
   return formatProductionDay(value, value);
 }

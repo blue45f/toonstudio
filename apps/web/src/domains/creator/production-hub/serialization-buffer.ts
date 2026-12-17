@@ -14,6 +14,7 @@
  *   일정이 부족하면 호출자가 정한 fallback(기본 주 1회 7일)을 쓴다.
  */
 import type { EpisodeCollaboration, EpisodeReleasePlan } from "@toonstudio/contracts/production";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export type EpisodeBufferState =
   | "published"
@@ -229,30 +230,18 @@ export function serializationBufferWarning(
 ): { readonly tone: "danger" | "warning"; readonly title: string; readonly reason: string } | null {
   if (digest.level === "safe") return null;
   const unknownNote = digest.unknownEpisodeCount > 0
-    ? localize(
-        ` 판정할 수 없는 회차 ${digest.unknownEpisodeCount}개는 버퍼에서 뺐어요.`,
-        ` ${digest.unknownEpisodeCount} episode(s) that could not be assessed were left out of the buffer.`,
-      )
+    ? formatI18nTemplate(localize(" 판정할 수 없는 회차 {v0}개는 버퍼에서 뺐어요.", " {v0} episode(s) that could not be assessed were left out of the buffer."), { v0: digest.unknownEpisodeCount })
     : "";
   if (digest.level === "empty") {
     return {
       tone: "danger",
       title: localize("연재 버퍼가 비었어요", "Your serialization buffer is empty"),
-      reason: localize(
-        `완성된 회차가 없어 다음 게시를 버틸 재고가 없어요.${unknownNote}`,
-        `No finished episodes are left to cover the next release.${unknownNote}`,
-      ),
+      reason: formatI18nTemplate(localize("완성된 회차가 없어 다음 게시를 버틸 재고가 없어요.{v0}", "No finished episodes are left to cover the next release.{v0}"), { v0: String(unknownNote) }),
     };
   }
   return {
     tone: "warning",
-    title: localize(
-      `연재 버퍼가 ${digest.bufferedReleases}회분뿐이에요`,
-      `Only ${digest.bufferedReleases} release(s) left in your buffer`,
-    ),
-    reason: localize(
-      `안전선 아래예요. 지금 속도면 ${digest.projectedEmptyDate ?? "-"}쯤 재고가 소진돼요.${unknownNote}`,
-      `Below your safety line. At the current pace the buffer runs out around ${digest.projectedEmptyDate ?? "-"}.${unknownNote}`,
-    ),
+    title: formatI18nTemplate(localize("연재 버퍼가 {v0}회분뿐이에요", "Only {v0} release(s) left in your buffer"), { v0: String(digest.bufferedReleases) }),
+    reason: formatI18nTemplate(localize("안전선 아래예요. 지금 속도면 {v0}쯤 재고가 소진돼요.{v1}", "Below your safety line. At the current pace the buffer runs out around {v0}.{v1}"), { v0: digest.projectedEmptyDate ?? "-", v1: String(unknownNote) }),
   };
 }

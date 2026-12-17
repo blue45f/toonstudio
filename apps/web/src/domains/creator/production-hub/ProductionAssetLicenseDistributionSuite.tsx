@@ -16,6 +16,8 @@ import {
   WEBTOON_SPECIALIZATION_PARTS,
   type WebtoonSpecializationCode,
 } from "@/domains/collaboration/public/webtoon-assistant-outsourcing";
+import { hubText } from "./production-hub-text";
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_STUDIO_ASSETS: readonly StudioLicensedAssetItem[] = [
   {
@@ -163,7 +165,7 @@ export function ProductionAssetLicenseDistributionSuite() {
       purchasePriceKrw: current.purchasePriceKrw + upgradeEval.estimatedUpgradeDiffKrw,
     }));
     setLastBatchMessage(
-      `[${selectedAsset.titleKo}] ${spec.labelKo}으로 업그레이드 완료 (추가 차액 ${upgradeEval.estimatedUpgradeDiffKrw.toLocaleString("ko-KR")}원 반영)`,
+      formatI18nTemplate(hubText("[{v0}] {v1}으로 업그레이드 완료 (추가 차액 {v2}원 반영)"), { v0: selectedAsset.titleKo, v1: spec.labelKo, v2: upgradeEval.estimatedUpgradeDiffKrw.toLocaleString(getCurrentUiLocale()) }),
     );
   };
 
@@ -185,10 +187,10 @@ export function ProductionAssetLicenseDistributionSuite() {
 
     setAssets(result.updatedAssets);
     if (result.rejectedAssets.length > 0) {
-      setLastBatchMessage(`배치 배포 차단 (${result.endpointPattern}): ${result.rejectedAssets[0]?.reasonKo}`);
+      setLastBatchMessage(formatI18nTemplate(hubText("배치 배포 차단 ({v0}): {v1}"), { v0: result.endpointPattern, v1: String(result.rejectedAssets[0]?.reasonKo ?? "") }));
     } else {
       setLastBatchMessage(
-        `배치 배포 성공 (${result.endpointPattern}): '${assigneePenName}'님에게 [${selectedAsset.titleKo}] ${deliveryMode === "raw-editable-seat" ? "원본 편집 시트" : "2D 추출 원고 전달 권한(시트 미소모)"} 배정 완료`,
+        formatI18nTemplate(hubText("배치 배포 성공 ({v0}): '{v1}'님에게 [{v2}] {v3} 배정 완료"), { v0: result.endpointPattern, v1: assigneePenName, v2: selectedAsset.titleKo, v3: hubText(deliveryMode === "raw-editable-seat" ? "원본 편집 시트" : "2D 추출 원고 전달 권한(시트 미소모)") }),
       );
     }
   };
@@ -197,7 +199,7 @@ export function ProductionAssetLicenseDistributionSuite() {
     const result = revokeExpiredAssistantAssetSeats(assets, "2026-10-26");
     setAssets(result.updatedAssets);
     setLastBatchMessage(
-      `계약 종료일(2026-10-26 이전) 경과 외주 어시스턴트 시트 ${result.revokedCount}건을 일괄 회수했어요.`,
+      formatI18nTemplate(hubText("계약 종료일(2026-10-26 이전) 경과 외주 어시스턴트 시트 {v0}건을 일괄 회수했어요."), { v0: result.revokedCount }),
     );
   };
 
@@ -216,7 +218,7 @@ export function ProductionAssetLicenseDistributionSuite() {
 
   return (
     <section
-      aria-label="스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 및 어시스턴트 시트 배포 관리"
+      aria-label={hubText("스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 및 어시스턴트 시트 배포 관리")}
       data-testid="production-asset-license-distribution-suite"
       style={{
         display: "grid",
@@ -269,7 +271,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: 600 }}>
             관리 대상 스튜디오 소재:
             <select
-              aria-label="관리 대상 스튜디오 소재 선택"
+              aria-label={hubText("관리 대상 스튜디오 소재 선택")}
               data-testid="studio-asset-select"
               value={selectedAsset.assetId}
               onChange={(e) => setSelectedAssetId(e.target.value)}
@@ -311,7 +313,7 @@ export function ProductionAssetLicenseDistributionSuite() {
             창작자명(필명/스튜디오):
             <input
               type="text"
-              aria-label="소재 등록 창작자명"
+              aria-label={hubText("소재 등록 창작자명")}
               data-testid="asset-attribution-creator-input"
               value={selectedAsset.attribution.creatorPenName}
               onChange={(e) =>
@@ -330,7 +332,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               <input
                 type="text"
                 required
-                aria-label="소재 등록 창작물명"
+                aria-label={hubText("소재 등록 창작물명")}
                 aria-invalid={workTitleInvalidAfterBlur ? "true" : undefined}
                 aria-errormessage="asset-work-title-error"
                 data-testid="asset-attribution-work-title-input"
@@ -408,7 +410,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           <span data-testid="license-upgrade-eval-message">{upgradeEval.reasonKo}</span>
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
             <select
-              aria-label="업그레이드 목표 공동 사용권 등급"
+              aria-label={hubText("업그레이드 목표 공동 사용권 등급")}
               data-testid="target-upgrade-tier-select"
               value={targetUpgradeTier}
               onChange={(e) => setTargetUpgradeTier(e.target.value as AconUsageScopeTier)}
@@ -457,7 +459,7 @@ export function ProductionAssetLicenseDistributionSuite() {
             배정 인원 필명:
             <input
               type="text"
-              aria-label="시트 배정 어시스턴트 필명"
+              aria-label={hubText("시트 배정 어시스턴트 필명")}
               data-testid="batch-assignee-pen-name-input"
               value={assigneePenName}
               onChange={(e) => setAssigneePenName(e.target.value)}
@@ -468,7 +470,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
             담당 파트:
             <select
-              aria-label="시트 배정 담당 파트"
+              aria-label={hubText("시트 배정 담당 파트")}
               value={assigneePartCode}
               onChange={(e) => setAssigneePartCode(e.target.value as WebtoonSpecializationCode)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
@@ -484,7 +486,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
             전달 방식:
             <select
-              aria-label="소재 전달 및 시트 소모 방식"
+              aria-label={hubText("소재 전달 및 시트 소모 방식")}
               data-testid="batch-delivery-mode-select"
               value={deliveryMode}
               onChange={(e) => setDeliveryMode(e.target.value as AssetDeliveryMode)}
@@ -499,7 +501,7 @@ export function ProductionAssetLicenseDistributionSuite() {
             외주 계약 종료일:
             <input
               type="text"
-              aria-label="어시스턴트 외주 계약 종료일"
+              aria-label={hubText("어시스턴트 외주 계약 종료일")}
               value={contractEndDateIso}
               onChange={(e) => setContractEndDateIso(e.target.value)}
               className="min-h-11 text-base lg:text-xs" style={{ width: "6.5rem", padding: "0.18rem 0.35rem" }}

@@ -2,7 +2,7 @@ import { latestProductionCuts, type ClarificationThread, type CutPlan, type Prod
 import { StickyNote } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { episodeQuestionAnchor, isOpenBlocking, placeEpisodeNotes } from "./episode-cut-strip-model";
 import "./episode-cut-strip.css";
@@ -38,7 +38,7 @@ function NoteChip({ thread, compact }: { readonly thread: ClarificationThread; r
   return (
     <a href={`#${episodeQuestionAnchor(thread.id)}`} className="cut-strip__note" data-blocking={blocking || undefined}
       data-compact={compact || undefined} title={thread.question}
-      aria-label={bt(`의견${blocking ? "(진행 막힘)" : ""}: ${thread.question}`, `Note${blocking ? " (blocking)" : ""}: ${thread.question}`)}
+      aria-label={formatI18nTemplate(bt("의견{v0}: {v1}", "Note{v0}: {v1}"), { v0: String(blocking ? bt("(진행 막힘)", " (blocking)") : ""), v1: String(thread.question) })}
       onClick={(event) => jumpTo(event, thread.id)}>
       <StickyNote size={14} aria-hidden="true" />
       {compact ? null : <span aria-hidden="true">{thread.question}</span>}
@@ -67,7 +67,7 @@ export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: Episod
   const placed = placeEpisodeNotes(cuts, clarifications);
   const fixCount = placed.cuts.filter((entry) => entry.needsFix).length;
   return (
-    <section className="cut-strip" aria-label={bt(`컷 ${cuts.length}개`, `${cuts.length} cuts`)}>
+    <section className="cut-strip" aria-label={formatI18nTemplate(bt("컷 {v0}개", "{v0} cut(s)"), { v0: cuts.length })}>
       <ol className="cut-strip__row">
         {placed.cuts.map(({ cut, notes, needsFix }) => (
           <li key={cut.cutId} className="cut-strip__cut" data-fix={needsFix || undefined}>
@@ -80,7 +80,7 @@ export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: Episod
             ) : null}
             <span className="cut-strip__label">
               <span aria-hidden="true">{cut.order}</span>
-              <span className="sr-only">{bt(`${cut.order}컷 ${cut.framing}${needsFix ? ", 고칠 컷" : ""}`, `Cut ${cut.order} ${cut.framing}${needsFix ? ", needs a fix" : ""}`)}</span>
+              <span className="sr-only">{formatI18nTemplate(bt("{v0}컷 {v1}{v2}", "Cut {v0} {v1}{v2}"), { v0: String(cut.order), v1: String(cut.framing), v2: String(needsFix ? bt(", 고칠 컷", ", needs a fix") : "") })}</span>
             </span>
           </li>
         ))}
@@ -90,7 +90,7 @@ export function EpisodeCutStrip({ aggregate, episodeId, clarifications }: Episod
           {placed.loose.map((thread) => <NoteChip key={thread.id} thread={thread} />)}
         </div>
       ) : null}
-      {fixCount > 0 ? <p className="sr-only">{bt(`고칠 컷 ${fixCount}개`, `${fixCount} cuts need a fix`)}</p> : null}
+      {fixCount > 0 ? <p className="sr-only">{formatI18nTemplate(bt("고칠 컷 {v0}개", "Cuts needing a fix: {v0}"), { v0: fixCount })}</p> : null}
     </section>
   );
 }

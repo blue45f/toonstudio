@@ -11,7 +11,8 @@ import {
   type CollabNotificationCategory,
 } from "./collab-notification-model";
 import { handleTabListKeyDown } from "./production-roving-selection";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export interface CollabNotificationInboxProps {
   readonly items: readonly CollabInboxItem[];
@@ -110,7 +111,7 @@ export function CollabNotificationInbox({
   }
 
   return (
-    <section aria-label="통합 협업 알림" className="flex min-h-0 flex-col">
+    <section aria-label={hubText("통합 협업 알림")} className="flex min-h-0 flex-col">
       {error ? (
         <p role="alert" className="mb-3 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-xs leading-relaxed text-bad">
           {error}
@@ -142,7 +143,7 @@ export function CollabNotificationInbox({
         ) : null}
       </div>
 
-      <div role="tablist" aria-label="협업 알림 분류" className="mt-3 flex gap-1 overflow-x-auto pb-0.5">
+      <div role="tablist" aria-label={hubText("협업 알림 분류")} className="mt-3 flex gap-1 overflow-x-auto pb-0.5">
         {TABS.map(({ id, label }) => {
           const count =
             id === "all"
@@ -233,7 +234,7 @@ export function CollabNotificationInbox({
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
             className="mt-2 min-h-11 w-full rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            {bt(`알림 더 보기 (${shown.length}/${visible.length})`, `Show more notifications (${shown.length}/${visible.length})`)}
+            {formatI18nTemplate(bt("알림 더 보기 ({v0}/{v1})", "Show more notifications ({v0}/{v1})"), { v0: shown.length, v1: visible.length })}
           </button>
         ) : null}
         </>

@@ -3,7 +3,7 @@ import { sameProductionRevision, type ProductionProjectAggregate, type Submissio
 import type { ApprovedCutChange } from "@toonstudio/studio-project-model";
 import type { PinnedSubmissionPreview, PinnedSubmissionVisualSource, SubmissionVisualReviewData } from "./production-submission-visual-review";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { matchReviewSourcePage, reviewOverlayAllowed } from "../virtual-space/studio-review-comparison-model";
 import { productionErrorMessage } from "./production-error-message";
@@ -249,7 +249,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
         </label>
         {!showChanges ? <label className="text-xs font-semibold">{bt("이미지 순번", "Image position")}
           <select className="ml-2 min-h-11 rounded-lg border border-line bg-card px-2" value={selectedOrdinal ?? ""} onChange={(event) => { setSelectedChange(null); setOrdinal(Number(event.target.value)); }}>
-            {selectedChange && selectedOrdinal === null ? <option value="" disabled>{bt(`삭제된 페이지 · 기준본 #${(selectedChange.beforeIndex ?? 0) + 1}`, `Removed page · baseline #${(selectedChange.beforeIndex ?? 0) + 1}`)}</option> : null}
+            {selectedChange && selectedOrdinal === null ? <option value="" disabled>{formatI18nTemplate(bt("삭제된 페이지 · 기준본 #{v0}", "Removed page · baseline #{v0}"), { v0: String((selectedChange.beforeIndex ?? 0) + 1) })}</option> : null}
             {ordinals.map((value, index) => <option key={value} value={value}>{index + 1} / {ordinals.length} · #{value + 1}</option>)}
           </select>
         </label> : null}
@@ -261,7 +261,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
         {state.complete && state.data.submission.reviewHref ? <a className={buttonClass({ variant: "outline", className: "min-h-11" })} href={state.data.submission.reviewHref}>{["open", "changes-requested"].includes(state.data.submission.review.status)
           ? bt("이 고정본에 핀 의견 남기기", "Leave pinned feedback on this version") : bt("이 고정본의 핀 의견 확인", "View pinned feedback on this version")}</a> : null}
       </div>
-      {!state.complete ? <p role="status" className="text-sm">{bt(`확인된 원고 ${state.pages.length}장을 표시하고 있어요. 나머지 원고를 확인 중이에요.`, `Showing ${state.pages.length} verified manuscript images while checking the remaining pages.`)}</p> : null}
+      {!state.complete ? <p role="status" className="text-sm">{formatI18nTemplate(bt("확인된 원고 {v0}장을 표시하고 있어요. 나머지 원고를 확인 중이에요.", "Showing {v0} verified manuscript images while checking the remaining pages."), { v0: state.pages.length })}</p> : null}
       {!state.data.baselines.length ? <p className="text-xs text-fg-2">{bt("비교 가능한 이전 제출본·고정 입력본의 이미지 검수가 없어요.", "No image review is available for a previous submission or pinned input.")}</p> : null}
       {autoRefreshCount > 0 ? <p role="status" className="text-xs">{bt("같은 고정 원고의 이미지 주소를 갱신하는 중…", "Refreshing image URLs for the same pinned manuscript…")}</p> : null}
       {currentBaselineState?.kind === "loading" ? <p role="status" className="text-xs">{bt("고정 기준본 이미지 불러오는 중…", "Loading the pinned baseline…")}</p> : null}

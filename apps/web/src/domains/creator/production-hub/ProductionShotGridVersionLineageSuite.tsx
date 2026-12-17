@@ -15,6 +15,7 @@ import {
   type ShotGridStatusCode,
   type ShotGridVersionRecord,
 } from "./production-shotgrid-version-lineage-model";
+import { hubText } from "./production-hub-text";
 
 const COMPARE_MODE_LABELS: Readonly<Record<ShotGridReviewCompareMode, string>> = {
   "side-by-side": "나란히 대조 (Side-by-Side)",
@@ -136,7 +137,7 @@ export function ProductionShotGridVersionLineageSuite() {
 
   return (
     <section
-      aria-label="ShotGrid 원고 버전 히스토리 및 수정 전·후 정밀 추적"
+      aria-label={hubText("ShotGrid 원고 버전 히스토리 및 수정 전·후 정밀 추적")}
       data-testid="shotgrid-version-lineage-suite"
       style={{ border: "1px solid #cbd5e1", borderRadius: 14, padding: "1rem", background: "#f8fafc", display: "grid", gap: "1rem" }}
     >
@@ -157,7 +158,7 @@ export function ProductionShotGridVersionLineageSuite() {
           <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
             공정 필터
             <select
-              aria-label="ShotGrid 공정 필터"
+              aria-label={hubText("ShotGrid 공정 필터")}
               value={stepFilter}
               onChange={(event) => setStepFilter(event.target.value as ShotGridPipelineStep | "all")}
               style={{ ...INPUT_STYLE, marginLeft: 6 }}
@@ -172,8 +173,8 @@ export function ProductionShotGridVersionLineageSuite() {
             컷 번호
             <input
               type="number"
-              aria-label="ShotGrid 컷 번호 필터"
-              placeholder="예: 14"
+              aria-label={hubText("ShotGrid 컷 번호 필터")}
+              placeholder={hubText("예: 14")}
               value={cutFilterInput}
               onChange={(event) => setCutFilterInput(event.target.value)}
               style={{ ...INPUT_STYLE, marginLeft: 6, width: 82 }}
@@ -183,8 +184,8 @@ export function ProductionShotGridVersionLineageSuite() {
             검색
             <input
               type="search"
-              aria-label="ShotGrid 버전 히스토리 검색"
-              placeholder="버전, 작가, 수정 내역 검색"
+              aria-label={hubText("ShotGrid 버전 히스토리 검색")}
+              placeholder={hubText("버전, 작가, 수정 내역 검색")}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               style={{ ...INPUT_STYLE, marginLeft: 6 }}
@@ -207,7 +208,7 @@ export function ProductionShotGridVersionLineageSuite() {
         <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
           수정 전 원고 (Before Version)
           <select
-            aria-label="수정 전 버전 선택"
+            aria-label={hubText("수정 전 버전 선택")}
             data-testid="shotgrid-before-select"
             value={beforeVersionId}
             onChange={(event) => setBeforeVersionId(event.target.value)}
@@ -222,7 +223,7 @@ export function ProductionShotGridVersionLineageSuite() {
         <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
           수정 후 원고 (After Version)
           <select
-            aria-label="수정 후 버전 선택"
+            aria-label={hubText("수정 후 버전 선택")}
             data-testid="shotgrid-after-select"
             value={afterVersionId}
             onChange={(event) => setAfterVersionId(event.target.value)}
@@ -237,7 +238,7 @@ export function ProductionShotGridVersionLineageSuite() {
         <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
           Screening Room 비교 렌즈
           <select
-            aria-label="Screening Room 비교 렌즈"
+            aria-label={hubText("Screening Room 비교 렌즈")}
             data-testid="shotgrid-compare-mode-select"
             value={compareMode}
             onChange={(event) => setCompareMode(event.target.value as ShotGridReviewCompareMode)}
@@ -253,7 +254,7 @@ export function ProductionShotGridVersionLineageSuite() {
           와이프 / 어니언 스킨 비율 ({blendPercent}%)
           <input
             type="range"
-            aria-label="와이프 및 어니언 스킨 비율"
+            aria-label={hubText("와이프 및 어니언 스킨 비율")}
             min={0}
             max={100}
             value={blendPercent}
@@ -359,26 +360,26 @@ export function ProductionShotGridVersionLineageSuite() {
             <div style={{ display: "grid", gridTemplateColumns: "90px 1fr", gap: "0.45rem" }}>
               <input
                 type="number"
-                aria-label="수정 컷 번호 입력"
+                aria-label={hubText("수정 컷 번호 입력")}
                 value={newCutNumber}
                 onChange={(event) => setNewCutNumber(Number(event.target.value) || 1)}
                 style={INPUT_STYLE}
               />
               <input
                 type="text"
-                aria-label="수정 전 상태 요약"
+                aria-label={hubText("수정 전 상태 요약")}
                 value={newBeforeNote}
                 onChange={(event) => setNewBeforeNote(event.target.value)}
-                placeholder="수정 전 요약"
+                placeholder={hubText("수정 전 요약")}
                 style={INPUT_STYLE}
               />
             </div>
             <input
               type="text"
-              aria-label="수정 후 반영 내역 요약"
+              aria-label={hubText("수정 후 반영 내역 요약")}
               value={newAfterNote}
               onChange={(event) => setNewAfterNote(event.target.value)}
-              placeholder="수정 후 반영 내역 요약"
+              placeholder={hubText("수정 후 반영 내역 요약")}
               style={INPUT_STYLE}
             />
             <button
@@ -396,7 +397,7 @@ export function ProductionShotGridVersionLineageSuite() {
               PublishedFile 원본 소재(.clip/.psd/.skp) 업스트림·다운스트림 의존성 추적
             </h4>
             <select
-              aria-label="PublishedFile 기준 원본 파일 선택"
+              aria-label={hubText("PublishedFile 기준 원본 파일 선택")}
               value={selectedPublishedFileId}
               onChange={(event) => setSelectedPublishedFileId(event.target.value)}
               style={INPUT_STYLE}

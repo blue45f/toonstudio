@@ -24,7 +24,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export function ProductionSubmissionResubmitComposer({
@@ -121,10 +121,7 @@ export function ProductionSubmissionResubmitComposer({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-bold text-fg">
           <RefreshCcw className="size-4 text-accent" aria-hidden="true" />
-          {bt(
-            `${submission.revisionRef.revision}차 수정 요청 반영 → ${nextRevNumber}차 새 제출본 재제출`,
-            `Address rev. ${submission.revisionRef.revision} changes → resubmit rev. ${nextRevNumber}`,
-          )}
+          {formatI18nTemplate(bt("{v0}차 수정 요청 반영 → {v1}차 새 제출본 재제출", "Address rev. {v0} changes → resubmit rev. {v1}"), { v0: submission.revisionRef.revision, v1: nextRevNumber })}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           {unresolvedBlockingCount > 0 ? (
@@ -132,10 +129,7 @@ export function ProductionSubmissionResubmitComposer({
               data-testid="resubmit-unresolved-blocker-warning"
               className="rounded-full border border-bad/45 bg-bad/15 px-2.5 py-0.5 text-xs font-bold text-bad"
             >
-              {bt(
-                `필수 차단 질문 미해결 ${unresolvedBlockingCount}건`,
-                `${unresolvedBlockingCount} blocking question(s) open`,
-              )}
+              {formatI18nTemplate(bt("필수 차단 질문 미해결 {v0}건", "{v0} blocking question(s) open"), { v0: unresolvedBlockingCount })}
             </span>
           ) : null}
           <span className="rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-xs font-bold text-warn">
@@ -149,10 +143,7 @@ export function ProductionSubmissionResubmitComposer({
           <strong className="text-fg">
             {bt("기존 승인 승계 안 함:", "Prior approvals not carried over:")}
           </strong>{" "}
-          {bt(
-            `이전 ${submission.revisionRef.revision}차에서 기록된 승인(${priorApprovalSummary.join(", ")})은 ${submission.revisionRef.revision}차 보관 이력으로만 남고, ${nextRevNumber}차 승인으로 표시되지 않아요.`,
-            `Approvals recorded on rev. ${submission.revisionRef.revision} (${priorApprovalSummary.join(", ")}) stay archived on rev. ${submission.revisionRef.revision} and never count as rev. ${nextRevNumber} approvals.`,
-          )}
+          {formatI18nTemplate(bt("이전 {v0}차에서 기록된 승인({v1})은 {v0}차 보관 이력으로만 남고, {v2}차 승인으로 표시되지 않아요.", "Approvals recorded on rev. {v0} ({v1}) stay archived on rev. {v0} and never count as rev. {v2} approvals."), { v0: submission.revisionRef.revision, v1: priorApprovalSummary.join(", "), v2: nextRevNumber })}
         </p>
       ) : null}
 
@@ -309,7 +300,7 @@ export function ProductionSubmissionResubmitComposer({
           className={buttonClass({ size: "sm", className: "min-h-10 shrink-0 gap-1.5 text-xs" })}
         >
           <RefreshCcw className="size-3.5" aria-hidden="true" />
-          {bt(`${nextRevNumber}차 수정본 재제출`, `Resubmit rev. ${nextRevNumber}`)}
+          {formatI18nTemplate(bt("{v0}차 수정본 재제출", "Resubmit rev. {v0}"), { v0: nextRevNumber })}
         </button>
       </div>
 
@@ -360,10 +351,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-bold text-fg">
           <FileDiff className="size-4 text-accent" aria-hidden="true" />
-          {bt(
-            `${submission.revisionRef.revision}차 재제출 검수 브리핑 (이전 ${summary.previousRevisionNumber ?? submission.revisionRef.revision - 1}차 대체)`,
-            `Rev. ${submission.revisionRef.revision} resubmission brief (supersedes rev. ${summary.previousRevisionNumber ?? submission.revisionRef.revision - 1})`,
-          )}
+          {formatI18nTemplate(bt("{v0}차 재제출 검수 브리핑 (이전 {v1}차 대체)", "Rev. {v0} resubmission brief (supersedes rev. {v1})"), { v0: submission.revisionRef.revision, v1: String(summary.previousRevisionNumber) ?? submission.revisionRef.revision - 1 })}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -382,10 +370,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
           >
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             {summary.priorApprovedReviewers.length > 0
-              ? bt(
-                  `이전 ${summary.previousRevisionNumber}차 승인 ${summary.priorApprovedReviewers.length}건 미승계 · 새 리비전 별도 승인 필수`,
-                  `${summary.priorApprovedReviewers.length} prior rev. ${summary.previousRevisionNumber} approval(s) not carried over`,
-                )
+              ? formatI18nTemplate(bt("이전 {v0}차 승인 {v1}건 미승계 · 새 리비전 별도 승인 필수", "{v1} prior rev. {v0} approval(s) not carried over"), { v0: String(summary.previousRevisionNumber), v1: summary.priorApprovedReviewers.length })
               : bt("이전 리비전 승인 없음 · 새 리비전 검수 진행 중", "Fresh revision approval required")}
           </span>
         </div>
@@ -399,10 +384,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
 
       {summary.priorApprovedReviewers.length > 0 ? (
         <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-5 text-fg">
-          {bt(
-            `주의: ${summary.priorApprovedReviewers.map((r) => `${r.displayName}(${reviewLaneLabel(r.lane, bt)})`).join(", ")}의 승인은 이전 ${summary.previousRevisionNumber}차 기록이며, 현재 ${submission.revisionRef.revision}차 제출본 승인으로 표시되지 않아요.`,
-            `Note: Approvals from ${summary.priorApprovedReviewers.map((r) => `${r.displayName} (${reviewLaneLabel(r.lane, bt)})`).join(", ")} belong to rev. ${summary.previousRevisionNumber} and are not counted as rev. ${submission.revisionRef.revision} approvals.`,
-          )}
+          {formatI18nTemplate(bt("주의: {v0}의 승인은 이전 {v1}차 기록이며, 현재 {v2}차 제출본 승인으로 표시되지 않아요.", "Note: Approvals from {v0} belong to rev. {v1} and are not counted as rev. {v2} approvals."), { v0: summary.priorApprovedReviewers.map((r) => formatI18nTemplate(bt("{v0}({v1})", "{v0} ({v1})"), { v0: r.displayName, v1: reviewLaneLabel(r.lane, bt) })).join(", "), v1: String(summary.previousRevisionNumber), v2: submission.revisionRef.revision })}
         </p>
       ) : null}
 
@@ -410,10 +392,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
         {/* 1. 변경된 컷 vs 변경 없는 컷 */}
         <div className="rounded-xl border border-line bg-panel p-2.5" data-resubmit-changed-cuts={summary.changedCutIds.join(",")}>
           <p className="font-bold text-fg">
-            {bt(
-              `변경된 컷 (${summary.changedCutIds.length}개) · 유지 (${summary.unchangedCutIds.length}개)`,
-              `Changed cuts (${summary.changedCutIds.length}) · Unchanged (${summary.unchangedCutIds.length})`,
-            )}
+            {formatI18nTemplate(bt("변경된 컷 ({v0}개) · 유지 ({v1}개)", "Changed cuts ({v0}) · Unchanged ({v1})"), { v0: summary.changedCutIds.length, v1: summary.unchangedCutIds.length })}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {summary.changedCutIds.map((cutId) => (
@@ -446,10 +425,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
           data-resubmit-open-count={summary.openRequests.length}
         >
           <p className="font-bold text-fg">
-            {bt(
-              `요청 처리 구분: 해결 ${summary.resolvedRequests.length}건 · 미해결 ${summary.openRequests.length}건`,
-              `Requests: ${summary.resolvedRequests.length} resolved · ${summary.openRequests.length} open`,
-            )}
+            {formatI18nTemplate(bt("요청 처리 구분: 해결 {v0}건 · 미해결 {v1}건", "Requests: {v0} resolved · {v1} open"), { v0: summary.resolvedRequests.length, v1: summary.openRequests.length })}
           </p>
           <ul className="mt-1.5 space-y-1 text-xs">
             {summary.resolvedRequests.slice(0, 3).map((req) => (
@@ -478,10 +454,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
         >
           <p className="flex items-center gap-1 font-bold text-fg">
             <UserCheck className="size-3.5 text-accent" aria-hidden="true" />
-            {bt(
-              `다음 검수 담당자 (${pendingNextReviewers.length}명 대기)`,
-              `Next reviewers (${pendingNextReviewers.length} awaiting)`,
-            )}
+            {formatI18nTemplate(bt("다음 검수 담당자 ({v0}명 대기)", "Next reviewers ({v0} awaiting)"), { v0: pendingNextReviewers.length })}
           </p>
           <ul className="mt-1.5 space-y-1 text-xs">
             {pendingNextReviewers.map((reviewer) => (

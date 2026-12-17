@@ -4,7 +4,7 @@ import type { PageEditLock } from "./page-edit-lock-model";
 import { ProductionAvatar, ProductionPill } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface ProductionPagePresenceProps {
@@ -37,7 +37,7 @@ export function ProductionPagePresence({
   const statusText = selfIsHolder
     ? bt("내가 이 페이지를 편집 중이에요. 다른 사람은 보는 것만 할 수 있어요.", "You are editing this page. Everyone else can only view it.")
     : holder
-      ? bt(`${holder.displayName}님이 이 페이지를 편집 중이에요. 충돌을 막기 위해 지금은 보는 것만 할 수 있어요.`, `${holder.displayName} is editing this page. To prevent conflicts, you can only view it for now.`)
+      ? formatI18nTemplate(bt("{v0}님이 이 페이지를 편집 중이에요. 충돌을 막기 위해 지금은 보는 것만 할 수 있어요.", "{v0} is editing this page. To prevent conflicts, you can only view it for now."), { v0: holder.displayName })
       : bt("지금은 아무도 이 페이지를 편집하지 않아요.", "Nobody is editing this page right now.");
 
   return (
@@ -71,8 +71,8 @@ export function ProductionPagePresence({
                     isHolder ? "border-warn/40 bg-card text-fg" : "border-line bg-card text-fg-2",
                   )}
                   title={isHolder
-                    ? bt(`${entry.displayName} · 편집 중`, `${entry.displayName} · editing`)
-                    : bt(`${entry.displayName} · 보는 중`, `${entry.displayName} · viewing`)}
+                    ? formatI18nTemplate(bt("{v0} · 편집 중", "{v0} · editing"), { v0: entry.displayName })
+                    : formatI18nTemplate(bt("{v0} · 보는 중", "{v0} · viewing"), { v0: entry.displayName })}
                 >
                   <ProductionAvatar name={entry.displayName} size="sm" />
                   <span className="max-w-28 truncate">

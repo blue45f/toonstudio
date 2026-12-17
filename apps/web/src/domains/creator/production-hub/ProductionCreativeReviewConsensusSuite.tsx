@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Eye, Layers, MapPin, ShieldCheck, Compass } from "lucide-react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 import { handleTabListKeyDown } from "./production-roving-selection";
@@ -67,16 +67,10 @@ export function ProductionCreativeReviewConsensusSuite() {
       action={(
         <div className="flex flex-wrap items-center gap-1.5">
           <ProductionPill tone={summary.quorumReached ? "success" : "warning"}>
-            {bt(
-              `반출 준비도 ${summary.publishReadinessScore}%`,
-              `Release Readiness ${summary.publishReadinessScore}%`,
-            )}
+            {formatI18nTemplate(bt("반출 준비도 {v0}%", "Release Readiness {v0}%"), { v0: summary.publishReadinessScore })}
           </ProductionPill>
           <ProductionPill tone={summary.unresolvedMustFixPins === 0 ? "success" : "danger"}>
-            {bt(
-              `필수 수정 핀 ${summary.unresolvedMustFixPins}건`,
-              `${summary.unresolvedMustFixPins} Must-Fix Pin(s)`,
-            )}
+            {formatI18nTemplate(bt("필수 수정 핀 {v0}건", "{v0} Must-Fix Pin(s)"), { v0: summary.unresolvedMustFixPins })}
           </ProductionPill>
         </div>
       )}
@@ -94,10 +88,7 @@ export function ProductionCreativeReviewConsensusSuite() {
               {bt(summary.statusBannerKo, summary.statusBannerEn)}
             </p>
             <p className="mt-0.5 text-xs text-fg-3">
-              {bt(
-                `현재 기준 버전: ${activeVersionMeta.labelKo} · 평균 색차(ΔE): ${activeVersionMeta.avgDeltaEColorShift} · C2PA 보안 워터마크 검증됨`,
-                `Active stack: ${activeVersionMeta.labelEn} · Avg Delta-E: ${activeVersionMeta.avgDeltaEColorShift} · C2PA watermark verified`,
-              )}
+              {formatI18nTemplate(bt("현재 기준 버전: {v0} · 평균 색차(ΔE): {v1} · C2PA 보안 워터마크 검증됨", "Active stack: {v0} · Avg Delta-E: {v1} · C2PA watermark verified"), { v0: bt(activeVersionMeta.labelKo, activeVersionMeta.labelEn), v1: String(activeVersionMeta.avgDeltaEColorShift) })}
             </p>
           </div>
         </div>
@@ -162,7 +153,7 @@ export function ProductionCreativeReviewConsensusSuite() {
                 {bt(ver.authorRoleKo, ver.authorRoleEn)} · {ver.uploadedAt}
               </p>
               <p className="mt-1 text-xs font-semibold text-fg-2">
-                {bt(`변경 ${ver.changedCutsCount}컷 · 색차 ΔE ${ver.avgDeltaEColorShift}`, `${ver.changedCutsCount} cuts changed · Delta-E ${ver.avgDeltaEColorShift}`)}
+                {formatI18nTemplate(bt("변경 {v0}컷 · 색차 ΔE {v1}", "Cuts changed: {v0} · Delta-E {v1}"), { v0: ver.changedCutsCount, v1: String(ver.avgDeltaEColorShift) })}
               </p>
             </button>
           );
@@ -179,7 +170,7 @@ export function ProductionCreativeReviewConsensusSuite() {
                 {bt("컷 좌표 드로오버 어노테이션 핀 (Draw-Over Pins)", "Cut-Coordinate Draw-Over Annotation Pins")}
               </p>
             </div>
-            <ProductionPill tone="neutral">{bt(`총 ${pins.length}개 핀`, `${pins.length} Pins`)}</ProductionPill>
+            <ProductionPill tone="neutral">{formatI18nTemplate(bt("총 {v0}개 핀", "{v0} Pin(s)"), { v0: pins.length })}</ProductionPill>
           </div>
 
           <div className="mt-2.5 space-y-2">

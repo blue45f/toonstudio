@@ -5,7 +5,7 @@ import { STUDIO_ROLE_PIPELINE_STAGES, STUDIO_ROLE_PIPELINE_ROLES, STUDIO_ROLE_PI
   type StudioRolePipelineGroupId } from "@toonstudio/contracts/studio-role-pipeline";
 import type { StudioScopedWritePolicy, StudioScopedWriteManagementCommand } from "@toonstudio/contracts/studio-scoped-write";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { roleTypeLabel, taskStatusLabel } from "./production-labels";
 
 type Command = StudioScopedWriteManagementCommand["command"];
@@ -56,7 +56,7 @@ export function ProductionRolePipelinePanel({ policy, aggregate, disabled, onCom
     <p className="text-sm text-fg-2">{bt("아래에서 연결한 실제 원고만 보호해요. 켜면 전체 편집자도 현재 직군 배정 없이 수정할 수 없으며, 인계·승인된 범위는 새 제작 작업으로 재개해야 해요. 개인 작업 모드와 분업 계획은 권한을 부여하지 않아요.", "Only explicitly mapped manuscripts are protected. Full editors also need a current role assignment; handed-off or approved scopes require new production tasks. Personal modes and planning previews never grant access.")}</p>
     {pipeline?.enabled ? <div className="space-y-2 rounded-lg border border-line p-2 text-sm">
       <p>{bt("현재 실제 공정", "Current actual stage")}: {stageLabel(pipeline.activeStageId)}</p>
-      <p>{pipeline.approvedAt ? bt("최종 승인 잠금: 재작업으로만 재개", "Final approval lock — restart through rework") : bt(`인계 완료 ${pipeline.frozenStageIds.length}단계`, `${pipeline.frozenStageIds.length} stages handed off`)}</p>
+      <p>{pipeline.approvedAt ? bt("최종 승인 잠금: 재작업으로만 재개", "Final approval lock — restart through rework") : formatI18nTemplate(bt("인계 완료 {v0}단계", "{v0} stage(s) handed off"), { v0: pipeline.frozenStageIds.length })}</p>
       <button type="button" className={buttonClass({ size: "sm" })} disabled={disabled || !canHandoff || Boolean(pipeline.approvedAt)}
         onClick={() => onCommand({ type: "handoff-role-pipeline", expectedProjectRevision: aggregate.revision })}>{bt("승인된 제출을 확인하고 실제 다음 공정으로 인계", "Verify approved submission and hand off to the next stage")}</button>
       {policy.canManage ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={disabled || reworkRequired}

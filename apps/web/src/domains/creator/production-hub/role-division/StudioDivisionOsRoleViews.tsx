@@ -31,7 +31,7 @@ import {
   type ReassignmentRecommendation,
 } from "./multi-episode-pipeline-scheduler";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function severityTone(severity: QaSeverity): "good" | "warn" | "bad" {
   if (severity === "pass") return "good";
@@ -97,10 +97,7 @@ export function PdControlTowerView({
               {bt("1화 Cut-Slice 분할 · 무손실 자동 합본", "Episode Cut-Slice Partition & Lossless Stitch")}
             </h3>
             <p className="text-xs text-fg-2 [word-break:keep-all]">
-              {bt(
-                `총 ${totalEpisodeCuts}컷 · 슬라이스 ${slices.length}개 (승인 ${approvedCount}/${slices.length})`,
-                `${totalEpisodeCuts} cuts · ${slices.length} slices (${approvedCount}/${slices.length} approved)`,
-              )}
+              {formatI18nTemplate(bt("총 {v0}컷 · 슬라이스 {v1}개 (승인 {v2}/{v1})", "{v0} cut(s) · {v1} slice(s) ({v2}/{v1} approved)"), { v0: String(totalEpisodeCuts), v1: slices.length, v2: approvedCount })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -152,10 +149,7 @@ export function PdControlTowerView({
                 </span>
               </div>
               <p className="divos-num mt-1 text-xs text-fg-2">
-                {bt(
-                  `씬 ${slice.sceneIds.join(", ")} · ${slice.cuts.length}컷 · Rev.${slice.revision}`,
-                  `Scenes ${slice.sceneIds.join(", ")} · ${slice.cuts.length} cuts · Rev.${slice.revision}`,
-                )}
+                {formatI18nTemplate(bt("씬 {v0} · {v1}컷 · Rev.{v2}", "Scenes {v0} · {v1} cut(s) · Rev.{v2}"), { v0: slice.sceneIds.join(", "), v1: slice.cuts.length, v2: slice.revision })}
               </p>
               <p className="mt-1 text-xs text-fg-3">
                 {bt("컨텍스트:", "Context:")}{" "}
@@ -287,7 +281,7 @@ export function PdControlTowerView({
               {matrix.episodes.map((episode) => (
                 <tr key={episode.episodeId}>
                   <th scope="row" className="divos-num whitespace-nowrap font-bold text-fg">
-                    {bt(`${episode.episodeNumber}화`, `Ep.${episode.episodeNumber}`)}
+                    {formatI18nTemplate(bt("{v0}화", "Ep.{v0}"), { v0: episode.episodeNumber })}
                   </th>
                   {episode.cells.map((cell) => {
                     const isRippled = impactedKeys.has(`${cell.episodeId}::${cell.stageId}`);
@@ -380,10 +374,7 @@ export function AdQaRoomView({
               {bt("AD 5종 자동 레귤레이션 검수", "AD 5-Point Automated Regulation QA")}
             </h3>
             <p className="divos-num text-xs text-fg-2">
-              {bt(
-                `통과 ${qaReport.passCount} · 경고 ${qaReport.warnCount} · 차단 ${qaReport.failCount}`,
-                `Pass ${qaReport.passCount} · Warn ${qaReport.warnCount} · Fail ${qaReport.failCount}`,
-              )}
+              {formatI18nTemplate(bt("통과 {v0} · 경고 {v1} · 차단 {v2}", "Pass {v0} · Warn {v1} · Fail {v2}"), { v0: qaReport.passCount, v1: qaReport.warnCount, v2: qaReport.failCount })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -437,7 +428,7 @@ export function AdQaRoomView({
                 aria-hidden="true"
               />
               <span className="text-fg-2 [word-break:keep-all]">
-                {bt(`${chip.characterNameKo} · ${chip.partLabelKo}`, `${chip.characterNameEn} · ${chip.partLabelEn}`)}
+                {formatI18nTemplate(bt("{v0} · {v1}", "{v0} · {v1}"), { v0: bt(chip.characterNameKo, chip.characterNameEn), v1: bt(chip.partLabelKo, chip.partLabelEn) })}
               </span>
             </div>
           ))}
@@ -449,13 +440,10 @@ export function AdQaRoomView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
-              {bt(`비동기 레드라인 · 음성 핀 · v1↔v2 비교 (Cut #${reviewSession.activeCutIndex})`, `Async Redline · Voice Pins · v1↔v2 Compare (Cut #${reviewSession.activeCutIndex})`)}
+              {formatI18nTemplate(bt("비동기 레드라인 · 음성 핀 · v1↔v2 비교 (Cut #{v0})", "Async Redline · Voice Pins · v1↔v2 Compare (Cut #{v0})"), { v0: reviewSession.activeCutIndex })}
             </h3>
             <p className="divos-num text-xs text-fg-2">
-              {bt(
-                `스트로크 ${reviewSession.strokes.length}개 · 미해결 블로커 핀 ${approvalGate.openBlockerPins}개`,
-                `${reviewSession.strokes.length} strokes · ${approvalGate.openBlockerPins} open blocker pins`,
-              )}
+              {formatI18nTemplate(bt("스트로크 {v0}개 · 미해결 블로커 핀 {v1}개", "{v0} stroke(s) · {v1} open blocker pins"), { v0: reviewSession.strokes.length, v1: approvalGate.openBlockerPins })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -556,10 +544,7 @@ export function AdQaRoomView({
             {approvalGate.allowed ? bt("AD 최종 승인 가능", "READY FOR AD APPROVAL") : bt("승인 보류", "APPROVAL LOCKED")}
           </span>
           <span className="divos-num text-fg-2">
-            {bt(
-              `QA 차단 ${approvalGate.qaFailCount}건 · 미해결 블로커 핀 ${approvalGate.openBlockerPins}건`,
-              `${approvalGate.qaFailCount} QA fail(s) · ${approvalGate.openBlockerPins} open blocker pin(s)`,
-            )}
+            {formatI18nTemplate(bt("QA 차단 {v0}건 · 미해결 블로커 핀 {v1}건", "{v0} QA fail(s) · {v1} open blocker pin(s)"), { v0: approvalGate.qaFailCount, v1: approvalGate.openBlockerPins })}
           </span>
         </div>
       </section>

@@ -18,6 +18,8 @@ import {
   type ProductionPageManifestTranslate,
 } from "./production-page-manifest-archive";
 import { productionErrorMessage } from "./production-error-message";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export function ProductionQuickExportPanel({
   projectId,
@@ -59,7 +61,7 @@ export function ProductionQuickExportPanel({
         onProgress: ({ completedFiles, totalFiles }) => setProgress(Math.round((completedFiles / Math.max(1, totalFiles)) * 100)),
       });
       downloadProductionPageManifestArchive(result);
-      setNotice(`${pages.length}페이지를 검증해 ${approvedForFinal ? "승인 FINAL" : "검수용"} CBZ로 저장했어요.`);
+      setNotice(formatI18nTemplate(hubText("{v0}페이지를 검증해 {v1} CBZ로 저장했어요."), { v0: pages.length, v1: approvedForFinal ? "승인 FINAL" : "검수용" }));
     } catch (error) {
       setNotice(productionErrorMessage(error, i18nT("productionHub.status.quickExportFailed", "빠른 출력 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {

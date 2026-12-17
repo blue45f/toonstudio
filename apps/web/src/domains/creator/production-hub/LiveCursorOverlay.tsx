@@ -7,7 +7,7 @@ import {
 } from "./live-view-sync-model";
 import type { FollowState } from "./observe-follow-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface LiveCursorOverlayProps {
@@ -94,7 +94,7 @@ export function LiveCursorOverlay({
                     role="status"
                   >
                     <EyeOff className="size-3" aria-hidden="true" />
-                    {bt(`${view.displayName}님이 따라오기를 차단했어요`, `${view.displayName} blocked following`)}
+                    {formatI18nTemplate(bt("{v0}님이 따라오기를 차단했어요", "{v0} blocked following"), { v0: view.displayName })}
                   </span>
                   <button
                     type="button"
@@ -116,7 +116,7 @@ export function LiveCursorOverlay({
                     title={bt("내가 직접 움직여서 잠시 멈췄어요. 누르면 다시 따라가요.", "Paused because you scrolled yourself. Tap to follow again.")}
                   >
                     <Play className="size-3" aria-hidden="true" />
-                    {bt(`${view.displayName}님 화면 일시정지: 다시 따라가기`, `Paused — follow ${view.displayName} again`)}
+                    {formatI18nTemplate(bt("{v0}님 화면 일시정지: 다시 따라가기", "Paused — follow {v0} again"), { v0: view.displayName })}
                   </button>
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function LiveCursorOverlay({
                   title={bt("따라가기 그만두기. 직접 스크롤하면 일시정지돼요.", "Stop following. Scrolling yourself pauses it.")}
                 >
                   <Pause className="size-3" aria-hidden="true" />
-                  {bt(`${view.displayName}님 화면 따라가는 중: 눌러서 해제`, `Following ${view.displayName} — tap to stop`)}
+                  {formatI18nTemplate(bt("{v0}님 화면 따라가는 중: 눌러서 해제", "Following {v0} — tap to stop"), { v0: view.displayName })}
                 </button>
               );
             }
@@ -157,11 +157,11 @@ export function LiveCursorOverlay({
                   allowed ? "border-line bg-card/90 text-fg hover:bg-raised" : "cursor-not-allowed border-line bg-card/60 text-fg-3",
                 )}
                 title={allowed
-                  ? bt(`${view.displayName}님이 보는 화면 그대로 따라가기`, `Follow exactly what ${view.displayName} sees`)
+                  ? formatI18nTemplate(bt("{v0}님이 보는 화면 그대로 따라가기", "Follow exactly what {v0} sees"), { v0: view.displayName })
                   : bt("지금은 따라갈 수 없어요 (세션 밖이거나 집중 중이거나 차단됨)", "Can't follow right now (outside the session, focusing, or blocked)")}
               >
                 <span className="size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                {bt(`${view.displayName}님 화면 따라가기`, `Follow ${view.displayName}`)}
+                {formatI18nTemplate(bt("{v0}님 화면 따라가기", "Follow {v0}"), { v0: view.displayName })}
               </button>
             );
           })

@@ -14,6 +14,7 @@ import {
 } from "./production-manuscript-competitive-model";
 import { useT } from "@/shared/lib/i18n";
 import { handleTabListKeyDown } from "./production-roving-selection";
+import { hubText } from "./production-hub-text";
 
 // 층 B(작품 권한) 이름으로 표기한다 — 프리셋이 고르는 것은 직군이 아니라 권한이다 (R-6).
 const WORKSPACE_ROLE_LABELS: Record<ProductionRolePreset["workspaceRole"], string> = {
@@ -58,7 +59,7 @@ export function ProductionRolePresetPanel({ canManage }: { readonly canManage: b
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setNotice("권한 미리보기를 복사했어요.");
+      setNotice(hubText("권한 미리보기를 복사했어요."));
     } catch {
       setNotice(t("productionHub.rolePreset.copyNotAllowed", "복사 권한이 없어요. 내용을 직접 확인해 주세요."));
     }
@@ -70,7 +71,7 @@ export function ProductionRolePresetPanel({ canManage }: { readonly canManage: b
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void copy()} className={buttonClass({ variant: "outline", size: "sm" })}><ClipboardCopy className="size-4" aria-hidden="true" /> 미리보기 복사</button><Link to={`/team/people?rolePreset=${encodeURIComponent(selected.id)}`} className={buttonClass({ size: "sm" })}><UserCog className="size-4" aria-hidden="true" /> 팀 초대에서 사용</Link></div>
     </div>
 
-    <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="초대 프리셋">
+    <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label={hubText("초대 프리셋")}>
       {PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" role="tab" aria-selected={selected.id === preset.id} tabIndex={selected.id === preset.id ? 0 : -1} onKeyDown={handleTabListKeyDown} onClick={() => select(preset.id)} className={cn("min-h-11 shrink-0 rounded-xl border px-3 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selected.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2")}>{preset.label}</button>)}
     </div>
 

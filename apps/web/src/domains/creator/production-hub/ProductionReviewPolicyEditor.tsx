@@ -3,7 +3,7 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { eligibleProductionReviewAssignments, REVIEW_LANES, type ProductionProjectAggregate, type ReviewPolicy, type ReviewPolicyLane } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, roleTypeLabel } from "./production-labels";
@@ -85,7 +85,7 @@ function PolicyForm({ aggregate, canManage, execute, refresh, original, actorId,
         <fieldset><legend className="text-sm font-semibold">{bt("검수 항목", "Review lanes")}</legend><div className="mt-2 flex flex-wrap gap-3">{REVIEW_LANES.map((lane) => <label key={lane} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.lanes.some((entry) => entry.lane === lane)} onChange={(event) => patch({ lanes: event.target.checked ? [...draft.lanes, { lane, eligibleAssignmentIds: [], requiredAssignmentIds: [], vetoAssignmentIds: [], quorum: 1, blocksPublication: true }] : draft.lanes.filter((entry) => entry.lane !== lane) })} />{reviewLaneLabel(lane, bt)}</label>)}</div></fieldset>
         {draft.lanes.map((lane) => <fieldset key={lane.lane} className="space-y-3 rounded-xl border border-line p-3"><legend className="px-1 font-semibold">{reviewLaneLabel(lane.lane, bt)}</legend>
           <label className="block text-sm">{bt("필요 승인 수", "Required approvals")}<input className={FIELD} type="number" min={1} required value={lane.quorum} onChange={(event) => updateLane({ ...lane, quorum: Number(event.target.value) })} /></label>
-          <p className="text-xs text-fg-2">{scope ? bt(`선택한 유효 ${draft.quorumBasis === "accounts" ? "계정" : "역할"} ${productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)}개`, `${productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)} eligible ${draft.quorumBasis === "accounts" ? "accounts" : "assignments"} selected`) : ""}</p>
+          <p className="text-xs text-fg-2">{scope ? formatI18nTemplate(bt("선택한 유효 {v0} {v1}개", "{v1} eligible {v0} selected"), { v0: String(draft.quorumBasis === "accounts" ? bt("계정", "accounts") : bt("역할", "assignments")), v1: String(productionReviewPolicyVoterCount(aggregate, scope, lane.eligibleAssignmentIds, draft.quorumBasis, at)) }) : ""}</p>
           <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={lane.blocksPublication} onChange={(event) => updateLane({ ...lane, blocksPublication: event.target.checked })} />{bt("공개 전 필수 항목", "Required before publication")}</label>
           {!eligible.length ? <p className="text-sm text-fg-2">{bt("이 범위를 포함하는 활성·계정 연결 역할이 없어요. 회차 범위로 좁히거나 팀 배정을 먼저 설정하세요.", "No active linked assignment covers this scope. Choose a narrower episode scope or configure team assignments first.")}</p> : null}
           {eligible.map((assignment) => { const chosen = lane.eligibleAssignmentIds.includes(assignment.id), name = aggregate.parties.find((party) => party.id === assignment.partyId)?.publicDisplayName ?? assignment.id;

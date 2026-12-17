@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronUp, ClipboardCheck, Copy, Scale, Send } from
 import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type {
@@ -143,10 +143,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
               )}
             </p>
             <p className="text-[0.6875rem] text-fg-3">
-              {bt(
-                `오너 규칙 ${summary.mergeableRuleCount}/${summary.totalRules} 충족 · 미충족 ${summary.blockedRuleCount}건`,
-                `${summary.mergeableRuleCount}/${summary.totalRules} owner rules ready · ${summary.blockedRuleCount} blocked`,
-              )}
+              {formatI18nTemplate(bt("오너 규칙 {v0}/{v1} 충족 · 미충족 {v2}건", "{v0}/{v1} owner rules ready · {v2} blocked"), { v0: summary.mergeableRuleCount, v1: String(summary.totalRules), v2: summary.blockedRuleCount })}
             </p>
           </div>
         </div>
@@ -273,7 +270,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
               <div>
                 <p className="font-bold text-fg">
                   {report.doNowAction
-                    ? bt(`DO NOW · ${report.doNowAction.stageLabel}`, `DO NOW · ${report.doNowAction.stageLabel}`)
+                    ? formatI18nTemplate(bt("DO NOW · {v0}", "DO NOW · {v0}"), { v0: report.doNowAction.stageLabel })
                     : bt("DO NOW · 전 레이어 병합 준비 완료", "DO NOW · All Layer Gates Ready")}
                 </p>
                 <p className="mt-0.5 text-fg-2">
@@ -287,10 +284,7 @@ export function ProductionLayerMergeBriefPerspectivesCard(
                   onClick={() => {
                     onApproveBlockedRule(report.doNowAction!.ruleId);
                     showFeedback(
-                      bt(
-                        `${report.doNowAction!.stageLabel} 차단 조건을 해제했어요.`,
-                        `Cleared blocked gate for ${report.doNowAction!.stageLabel}.`,
-                      ),
+                      formatI18nTemplate(bt("{v0} 차단 조건을 해제했어요.", "Cleared blocked gate for {v0}."), { v0: String(report.doNowAction!.stageLabel) }),
                     );
                   }}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast transition-colors hover:opacity-95"

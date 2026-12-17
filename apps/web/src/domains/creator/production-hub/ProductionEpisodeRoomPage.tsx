@@ -85,7 +85,7 @@ import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { ProductionProjectSignIn } from "./ProductionProjectSignIn";
@@ -289,8 +289,8 @@ export function ProductionEpisodeRoomPage() {
   const sampleLesson = sampleLessonForEpisode(project.isDemo, aggregate.projectId, episode.episodeId);
   const episodeNumber = /^episode-([1-9]\d{0,4})$/u.exec(episode.episodeId)?.[1];
   const episodeTitle = plan
-    ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`)
-    : episodeNumber ? bt(`${episodeNumber}화`, `Ep. ${episodeNumber}`) : episode.episodeId;
+    ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title })
+    : episodeNumber ? formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: episodeNumber }) : episode.episodeId;
   const handoff = aggregate.handoffs.find((entry) => entry.episodeId === episode.episodeId && !["superseded", "cancelled"].includes(entry.status));
   const clarifications = handoff ? aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id) : [];
   const readiness = handoff ? evaluateHandoffReadiness({ package: handoff, clarifications }) : null;
@@ -403,7 +403,7 @@ export function ProductionEpisodeRoomPage() {
               <ProductionPill tone={episodeStateTone(episode.state)}>{episodeStateLabel(episode.state, bt)}</ProductionPill>
               {readiness ? (
                 <ProductionPill tone={readiness.ready ? "success" : "danger"}>
-                  {bt(`인계 준비도 ${readiness.score}`, `Handoff readiness ${readiness.score}`)}
+                  {formatI18nTemplate(bt("인계 준비도 {v0}", "Handoff readiness {v0}"), { v0: readiness.score })}
                 </ProductionPill>
               ) : null}
               <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to={productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episode.episodeId)}`)}>
@@ -508,8 +508,8 @@ export function ProductionEpisodeRoomPage() {
                           isDemo={project.isDemo}
                           execute={project.execute}
                           lockedHint={project.isDemo
-                            ? bt(`${owner}님(답변 담당)만 기록할 수 있어요. 위 "내 역할"을 스토리 작가로 바꿔 보세요.`, `Only ${owner} (answer owner) can record it. Switch "My role" above to Story writer.`)
-                            : bt(`${owner}님(답변 담당)만 기록할 수 있어요.`, `Only ${owner} (answer owner) can record it.`)}
+                            ? formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요. 위 \"내 역할\"을 스토리 작가로 바꿔 보세요.", "Only {v0} (answer owner) can record it. Switch \"My role\" above to Story writer."), { v0: owner })
+                            : formatI18nTemplate(bt("{v0}님(답변 담당)만 기록할 수 있어요.", "Only {v0} (answer owner) can record it."), { v0: owner })}
                         />
                       ) : null}
                       {project.access.edit ? (
@@ -540,7 +540,7 @@ export function ProductionEpisodeRoomPage() {
 
           <ProductionSectionCard
             title={bt("스토리 의도", "Story intent")}
-            description={plan ? bt(`회차 기획 ${plan.revision}번째 버전 기준`, `From episode plan version ${plan.revision}`) : bt("회차 기획이 아직 없어요", "No episode plan yet")}
+            description={plan ? formatI18nTemplate(bt("회차 기획 {v0}번째 버전 기준", "From episode plan version {v0}"), { v0: plan.revision }) : bt("회차 기획이 아직 없어요", "No episode plan yet")}
           >
             {plan ? (
               <div className="space-y-2">

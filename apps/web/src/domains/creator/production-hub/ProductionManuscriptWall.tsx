@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import { Link } from "react-router-dom";
 
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManuscriptPageArt } from "./ManuscriptPageArt";
 import {
@@ -77,7 +77,7 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
     setPlacement(next);
     if (owner) savePlacement(owner, next);
     setSettled(page.id);
-    setSaid(bt(`${page.label}, ${weekdayName(day)}요일로 옮겼어요`, `Moved ${page.label} to ${weekdayName(day)}`));
+    setSaid(formatI18nTemplate(bt("{v0}, {v1}요일로 옮겼어요", "Moved {v0} to {v1}"), { v0: page.label, v1: String(weekdayName(day)) }));
   };
 
   const undo = () => {
@@ -105,13 +105,13 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
             return (
               <li key={day} data-wall-day={day} data-today={isToday ? "true" : undefined}
                 data-over={drag?.over === day ? "true" : undefined} className="manuscript-wall__day">
-                <span className="manuscript-wall__date" aria-label={bt(`${WEEKDAYS.ko[index]}요일 ${Number(day.slice(8))}일${isToday ? " 오늘" : ""}`, `${WEEKDAYS.en[index]} ${Number(day.slice(8))}${isToday ? " today" : ""}`)}>
+                <span className="manuscript-wall__date" aria-label={formatI18nTemplate(bt("{v0}요일 {v1}일{v2}", "{v0} {v1}{v2}"), { v0: bt(WEEKDAYS.ko[index], WEEKDAYS.en[index]), v1: String(Number(day.slice(8))), v2: String(isToday ? bt(" 오늘", " today") : "") })}>
                   <span aria-hidden="true">{WEEKDAYS[locale][index]}</span>
                   <b aria-hidden="true">{Number(day.slice(8))}</b>
                 </span>
                 {flags.map((release) => (
                   <Link key={release.id} to={release.href} className="manuscript-wall__flag"
-                    aria-label={bt(`${release.projectTitle} 공개일`, `${release.projectTitle} release`)} title={release.projectTitle}>
+                    aria-label={formatI18nTemplate(bt("{v0} 공개일", "{v0} release"), { v0: release.projectTitle })} title={release.projectTitle}>
                     <Flag size={16} aria-hidden="true" />
                   </Link>
                 ))}
@@ -212,10 +212,7 @@ function WallPageCard({ page, late, drag, settled, stageName, onDrag, onDrop, on
     onStep(event.key === "ArrowLeft" ? -1 : 1);
   };
 
-  const name = bt(
-    `${page.projectTitle} ${page.label}, ${stageName}${late ? ", 마감 지남" : ""}. Alt+화살표로 날짜 옮기기`,
-    `${page.projectTitle} ${page.label}, ${stageName}${late ? ", overdue" : ""}. Alt+Arrow to move the day`,
-  );
+  const name = formatI18nTemplate(bt("{v0} {v1}, {v2}{v3}. Alt+화살표로 날짜 옮기기", "{v0} {v1}, {v2}{v3}. Alt+Arrow to move the day"), { v0: String(page.projectTitle), v1: String(page.label), v2: String(stageName), v3: String(late ? bt(", 마감 지남", ", overdue") : "") });
   return (
     <Link to={page.href} className="wall-page" data-stage={page.stage} data-late={late || undefined}
       data-lifted={drag ? "true" : undefined} data-settled={settled || undefined} aria-label={name} title={page.projectTitle}

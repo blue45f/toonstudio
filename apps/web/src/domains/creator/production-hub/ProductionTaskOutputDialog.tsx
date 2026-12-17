@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { PRODUCTION_STUDIO_DOCUMENT_ROLES, productionTaskAcceptsOutput, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { buildTaskOutputCommand, emptyTaskOutputDraft, taskOutputActorAssignments, taskOutputDocumentRoleLabel, type TaskOutputFormDraft } from "./production-task-output-model";
 import { loadTaskOutputCaptureChoices, loadTaskOutputCapturePages, refreshTaskOutputCapturePage, type TaskOutputCaptureChoice, type TaskOutputCapturePages } from "./production-task-output-source";
@@ -71,10 +71,10 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
     {checking ? <p role="status" className="text-sm text-fg-2">{bt("모든 페이지의 고정 원본과 좌표를 확인하고 있어요.", "Checking every page against the pinned source.")}</p> : null}
     {showPreview && checked && inputPage ? <>
       <label className="block text-sm">{bt("입력 원고 미리 볼 페이지", "Input manuscript page to preview")}<select className={FIELD} value={inputPage.ordinal} onChange={(event) => setPreviewOrdinal(Number(event.target.value))}>
-        {checked.pages.map((page) => <option key={page.pageId} value={page.ordinal}>{bt(`${page.ordinal + 1}페이지`, `Page ${page.ordinal + 1}`)}</option>)}
+        {checked.pages.map((page) => <option key={page.pageId} value={page.ordinal}>{formatI18nTemplate(bt("{v0}페이지", "Page {v0}"), { v0: String(page.ordinal + 1) })}</option>)}
       </select></label>
       <img className="mx-auto block h-auto w-full max-w-md rounded-lg border border-line" src={inputPage.url}
-        alt={bt(`최초 입력 원고 ${inputPage.ordinal + 1}페이지`, `Initial input manuscript page ${inputPage.ordinal + 1}`)} loading="lazy" decoding="async"
+        alt={formatI18nTemplate(bt("최초 입력 원고 {v0}페이지", "Initial input manuscript page {v0}"), { v0: String(inputPage.ordinal + 1) })} loading="lazy" decoding="async"
         onError={() => setPageError(bt("입력 이미지가 만료되었거나 불러오지 못했어요. 저장 원고를 다시 확인하세요.", "The input image expired or could not load. Refresh the saved manuscript."))} />
     </> : null}
     <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => { onVerified(null); select(""); retry((value) => value + 1); }}>{bt("저장 원고 다시 확인", "Refresh saved manuscripts")}</button>
@@ -127,14 +127,14 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
         <option value="frames">{bt("프레임을 직접 선택", "Select frames")}</option>
       </select>
     </label>
-    {source ? <p className="text-xs text-fg-2">{bt(`고정 페이지 ${source.pages.length}개 · 저장 버전 ${source.sourceServerRevision}`, `${source.pages.length} pinned pages · saved revision ${source.sourceServerRevision}`)}</p> : null}
+    {source ? <p className="text-xs text-fg-2">{formatI18nTemplate(bt("고정 페이지 {v0}개 · 저장 버전 {v1}", "{v0} pinned pages · saved revision {v1}"), { v0: source.pages.length, v1: source.sourceServerRevision })}</p> : null}
     {draft.selectionMode === "document" ? <p className="text-sm text-fg-2">{bt("문서 안의 모든 페이지를 이 작업의 제출 범위로 명시해요.", "All document pages will be explicitly bound to this task output.")}</p> : null}
     {source && page ? <>
       <label className="block text-sm">{bt("미리 볼 원고 페이지", "Manuscript page to preview")}<select className={FIELD} value={page.ordinal} onChange={(event) => { generation.current += 1; controller.current?.abort(); controller.current = null; setRenewing(false); setFailed(false); setOrdinal(Number(event.target.value)); }}>
-        {source.pages.map((item) => <option key={item.pageId} value={item.ordinal}>{bt(`${item.ordinal + 1}페이지`, `Page ${item.ordinal + 1}`)}</option>)}
+        {source.pages.map((item) => <option key={item.pageId} value={item.ordinal}>{formatI18nTemplate(bt("{v0}페이지", "Page {v0}"), { v0: String(item.ordinal + 1) })}</option>)}
       </select></label>
       <div className="relative mx-auto max-w-md overflow-hidden rounded-lg border border-line bg-canvas">
-        {!failed ? <img key={page.url} src={page.url} alt={bt(`제출 원고 ${page.ordinal + 1}페이지`, `Output manuscript page ${page.ordinal + 1}`)} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setFailed(true)} /> : <p role="status" className="p-4 text-sm text-fg-2">{bt("이미지 주소가 만료되었거나 불러오지 못했어요. 현재 페이지를 다시 확인하세요.", "The image expired or could not load. Refresh this page.")}</p>}
+        {!failed ? <img key={page.url} src={page.url} alt={formatI18nTemplate(bt("제출 원고 {v0}페이지", "Output manuscript page {v0}"), { v0: String(page.ordinal + 1) })} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setFailed(true)} /> : <p role="status" className="p-4 text-sm text-fg-2">{bt("이미지 주소가 만료되었거나 불러오지 못했어요. 현재 페이지를 다시 확인하세요.", "The image expired or could not load. Refresh this page.")}</p>}
         {!failed && draft.selectionMode === "frames" ? <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-accent" viewBox={`0 0 ${page.mapping.page.width} ${page.mapping.page.height}`} preserveAspectRatio="none">
           {page.mapping.page.frames.map((frame, index) => { const chosen = draft.frameIds.includes(JSON.stringify([page.pageId, frame.id])); return <g key={frame.id}>
             {frame.polygon ? <polygon points={frame.polygon.map((point) => `${point.x},${point.y}`).join(" ")} fill="currentColor" fillOpacity={chosen ? 0.2 : 0} stroke="currentColor" strokeWidth={3} vectorEffect="non-scaling-stroke" />
@@ -144,13 +144,13 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
         </svg> : null}
       </div>
       <button type="button" disabled={renewing} className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => { void renewImage(); }}>{renewing ? bt("페이지 접근 확인 중", "Checking page access") : bt("현재 페이지 이미지 다시 확인", "Refresh this page image")}</button>
-      {draft.selectionMode === "frames" ? <fieldset><legend className="text-sm font-semibold">{bt(`${page.ordinal + 1}페이지의 프레임 선택`, `Select frames on page ${page.ordinal + 1}`)}</legend>
-        <div className="flex flex-wrap gap-2 py-2">{page.frameIds.map((id, index) => { const key = JSON.stringify([page.pageId, id]), checked = draft.frameIds.includes(key); return <button key={key} type="button" aria-pressed={checked} className={buttonClass({ variant: checked ? "solid" : "outline", className: "min-h-11" })} onClick={() => toggle("frameIds", key, !checked)}>{bt(`프레임 ${index + 1}`, `Frame ${index + 1}`)}</button>; })}</div>
+      {draft.selectionMode === "frames" ? <fieldset><legend className="text-sm font-semibold">{formatI18nTemplate(bt("{v0}페이지의 프레임 선택", "Select frames on page {v0}"), { v0: String(page.ordinal + 1) })}</legend>
+        <div className="flex flex-wrap gap-2 py-2">{page.frameIds.map((id, index) => { const key = JSON.stringify([page.pageId, id]), checked = draft.frameIds.includes(key); return <button key={key} type="button" aria-pressed={checked} className={buttonClass({ variant: checked ? "solid" : "outline", className: "min-h-11" })} onClick={() => toggle("frameIds", key, !checked)}>{formatI18nTemplate(bt("프레임 {v0}", "Frame {v0}"), { v0: String(index + 1) })}</button>; })}</div>
         {!page.frameIds.length ? <p className="text-sm text-fg-2">{bt("이 페이지에는 선택 가능한 저장 프레임이 없어요.", "No saved frames are available on this page.")}</p> : null}
       </fieldset> : null}
     </> : null}
     {draft.selectionMode === "pages" ? <div className="max-h-64 overflow-y-auto rounded-lg bg-panel p-2">
-      {source?.pages.map((item) => <label key={item.pageId} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.pageIds.includes(item.pageId)} onChange={(event) => toggle("pageIds", item.pageId, event.target.checked)} />{bt(`${item.ordinal + 1}페이지를 제출에 포함`, `Include page ${item.ordinal + 1}`)}</label>)}
+      {source?.pages.map((item) => <label key={item.pageId} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.pageIds.includes(item.pageId)} onChange={(event) => toggle("pageIds", item.pageId, event.target.checked)} />{formatI18nTemplate(bt("{v0}페이지를 제출에 포함", "Include page {v0}"), { v0: String(item.ordinal + 1) })}</label>)}
     </div> : null}
   </fieldset>;
 }

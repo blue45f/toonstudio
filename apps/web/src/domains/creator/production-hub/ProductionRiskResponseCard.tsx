@@ -21,6 +21,7 @@ import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { formatProductionDateTime } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 interface ProductionRiskResponseCardProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -127,7 +128,7 @@ export function ProductionRiskResponseCard({
             rows={2}
             disabled={!canEdit || busy}
             className="mt-1.5 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs leading-5 text-fg outline-none focus:border-accent disabled:opacity-65"
-            placeholder="완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수예요."
+            placeholder={hubText("완료 효과나 취소 사유를 기록하세요. 완료·취소 처리에는 기록이 필수예요.")}
           />
         </label>
       ) : null}

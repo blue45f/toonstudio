@@ -15,6 +15,7 @@ import {
   type SpecialEpisodePlacement,
   type TimelineSlotQuickAddKind,
 } from "./production-batch-schedule-model";
+import { hubText } from "./production-hub-text";
 
 const INITIAL_MANAGED_EPISODES: readonly ManagedEpisodeEntry[] = [
   {
@@ -247,7 +248,7 @@ export function ProductionBatchScheduleSuite() {
 
   return (
     <section
-      aria-label="에피소드 복수 생성, 특별편, 회차 당기기 삭제, 데드라인 일괄 관리"
+      aria-label={hubText("에피소드 복수 생성, 특별편, 회차 당기기 삭제, 데드라인 일괄 관리")}
       data-testid="production-batch-schedule-suite"
       className="grid gap-3 rounded-xl border border-line bg-card p-4 text-fg"
     >
@@ -278,7 +279,7 @@ export function ProductionBatchScheduleSuite() {
         <div className="flex flex-wrap items-center gap-2">
           <strong className="text-xs font-semibold">단일 추가:</strong>
           <select
-            aria-label="단일 에피소드 유형"
+            aria-label={hubText("단일 에피소드 유형")}
             data-testid="single-episode-kind-select"
             value={singleKind}
             onChange={(e) => setSingleKind(e.target.value as EpisodeCreationKind)}
@@ -290,25 +291,25 @@ export function ProductionBatchScheduleSuite() {
 
           <input
             type="text"
-            aria-label="신규 회차 제목"
+            aria-label={hubText("신규 회차 제목")}
             value={singleTitle}
             onChange={(e) => setSingleTitle(e.target.value)}
-            placeholder="회차 제목"
+            placeholder={hubText("회차 제목")}
             className="min-h-11 w-40 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
           <input
             type="text"
-            aria-label="신규 회차 트리트먼트"
+            aria-label={hubText("신규 회차 트리트먼트")}
             value={singleTreatment}
             onChange={(e) => setSingleTreatment(e.target.value)}
-            placeholder="트리트먼트(시놉시스)"
+            placeholder={hubText("트리트먼트(시놉시스)")}
             className="min-h-11 w-56 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
 
           {singleKind === "special" && (
             <>
               <select
-                aria-label="특별 회차 기준 에피소드"
+                aria-label={hubText("특별 회차 기준 에피소드")}
                 value={specialRefEpisodeId}
                 onChange={(e) => setSpecialRefEpisodeId(e.target.value)}
                 className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
@@ -320,7 +321,7 @@ export function ProductionBatchScheduleSuite() {
                 ))}
               </select>
               <select
-                aria-label="특별 회차 배치 위치"
+                aria-label={hubText("특별 회차 배치 위치")}
                 value={specialPlacement}
                 onChange={(e) => setSpecialPlacement(e.target.value as SpecialEpisodePlacement)}
                 className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
@@ -348,7 +349,7 @@ export function ProductionBatchScheduleSuite() {
             시작 화:
             <input
               type="number"
-              aria-label="복수 추가 시작 번호"
+              aria-label={hubText("복수 추가 시작 번호")}
               min={1}
               value={batchStartNum}
               onChange={(e) => setBatchStartNum(Number(e.target.value) || 1)}
@@ -359,7 +360,7 @@ export function ProductionBatchScheduleSuite() {
             종료 화:
             <input
               type="number"
-              aria-label="복수 추가 종료 번호"
+              aria-label={hubText("복수 추가 종료 번호")}
               min={1}
               value={batchEndNum}
               onChange={(e) => setBatchEndNum(Number(e.target.value) || 1)}
@@ -390,11 +391,11 @@ export function ProductionBatchScheduleSuite() {
               트리트먼트·제목 검색:
               <input
                 type="search"
-                aria-label="트리트먼트 검색"
+                aria-label={hubText("트리트먼트 검색")}
                 data-testid="treatment-search-input"
                 value={treatmentQuery}
                 onChange={(e) => setTreatmentQuery(e.target.value)}
-                placeholder="시놉시스 키워드 검색 (예: 봉인석, 추격전)"
+                placeholder={hubText("시놉시스 키워드 검색 (예: 봉인석, 추격전)")}
                 className="min-h-11 w-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
               />
             </label>
@@ -465,7 +466,7 @@ export function ProductionBatchScheduleSuite() {
           <div className="flex flex-wrap items-center gap-2">
             <strong className="text-xs font-semibold">데드라인 목록 ({deadlines.length}건)</strong>
             <select
-              aria-label="데드라인 이동 시 연쇄 반영 모드"
+              aria-label={hubText("데드라인 이동 시 연쇄 반영 모드")}
               data-testid="deadline-cascade-mode-select"
               value={cascadeMode}
               onChange={(e) => setCascadeMode(e.target.value as DeadlineShiftCascadeMode)}

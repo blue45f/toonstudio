@@ -6,7 +6,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   EPISODE_FLOW_STAGE_ZERO,
@@ -58,19 +58,16 @@ export function PreSerializationBufferPanel({
           {bt(EPISODE_FLOW_STAGE_ZERO.label.ko, EPISODE_FLOW_STAGE_ZERO.label.en)}
         </span>
         <strong className="text-sm font-bold text-fg">
-          {bt(
-            `준비 회차 ${digest.preparedCount}/${digest.targetPreparedCount}회`,
-            `Prepared: ${digest.preparedCount}/${digest.targetPreparedCount}`,
-          )}
+          {formatI18nTemplate(bt("준비 회차 {v0}/{v1}회", "Prepared: {v0}/{v1}"), { v0: digest.preparedCount, v1: digest.targetPreparedCount })}
         </strong>
         {digest.phase === "stage-0" && digest.daysUntilLaunch !== null ? (
           <span className="text-sm text-fg-2">
-            {bt(`연재 시작까지 ${digest.daysUntilLaunch}일`, `${digest.daysUntilLaunch} day(s) to launch`)}
+            {formatI18nTemplate(bt("연재 시작까지 {v0}일", "{v0} day(s) to launch"), { v0: digest.daysUntilLaunch })}
           </span>
         ) : null}
         {view.viewer === "ops" ? (
           <span className="text-xs font-semibold text-fg-3">
-            {bt(`위험 등급: ${view.riskLevel}`, `Risk: ${view.riskLevel}`)}
+            {formatI18nTemplate(bt("위험 등급: {v0}", "Risk: {v0}"), { v0: String(view.riskLevel) })}
           </span>
         ) : null}
       </div>
@@ -100,7 +97,7 @@ export function PreSerializationBufferPanel({
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-xs font-semibold text-fg-3">{bt("버퍼 잔량", "Buffer left")}</dt>
-            <dd className="font-bold text-fg">{bt(`${view.preparedCount}회 · 약 ${view.bufferedDays}일`, `${view.preparedCount} ep. · ~${view.bufferedDays}d`)}</dd>
+            <dd className="font-bold text-fg">{formatI18nTemplate(bt("{v0}회 · 약 {v1}일", "{v0} ep. · ~{v1}d"), { v0: view.preparedCount, v1: view.bufferedDays })}</dd>
           </div>
           <div>
             <dt className="text-xs font-semibold text-fg-3">{bt("소진율 (순소진/주)", "Burn rate (net/week)")}</dt>
@@ -123,8 +120,8 @@ export function PreSerializationBufferPanel({
           {view.nextAction === "ready-to-launch"
             ? bt("비축 목표를 채웠어요. 연재를 시작할 준비가 됐어요.", "Stockpile target reached — ready to launch.")
             : view.nextAction === "prepare-next-episode"
-              ? bt(`다음 회차 1개만 더 완성하면 목표까지 ${Math.max(0, view.shortfall - 1)}회가 남아요.`, `Finish one more episode and ${Math.max(0, view.shortfall - 1)} will remain to the target.`)
-              : bt(`준비 회차가 ${view.preparedCount}회 있어요. 한 회차씩 이어서 쌓아 두세요.`, `${view.preparedCount} prepared episode(s) in reserve. Keep adding one at a time.`)}
+              ? formatI18nTemplate(bt("다음 회차 1개만 더 완성하면 목표까지 {v0}회가 남아요.", "Finish one more episode and {v0} will remain to the target."), { v0: String(Math.max(0, view.shortfall - 1)) })
+              : formatI18nTemplate(bt("준비 회차가 {v0}회 있어요. 한 회차씩 이어서 쌓아 두세요.", "{v0} prepared episode(s) in reserve. Keep adding one at a time."), { v0: view.preparedCount })}
         </p>
       )}
 

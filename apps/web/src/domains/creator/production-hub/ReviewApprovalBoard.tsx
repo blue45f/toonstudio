@@ -10,7 +10,7 @@ import {
   type ReviewStagesEvaluation,
 } from "./review-approval-surface-model";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface ReviewApprovalCut {
@@ -107,10 +107,7 @@ export function ReviewApprovalBoard({
         </ul>
         {commentSummary.total > 0 ? (
           <p className="text-xs font-bold text-fg-2">
-            {bt(
-              `댓글 ${commentSummary.open}개 열림 · ${commentSummary.resolved}개 해결`,
-              `${commentSummary.open} comments open · ${commentSummary.resolved} resolved`,
-            )}
+            {formatI18nTemplate(bt("댓글 {v0}개 열림 · {v1}개 해결", "{v0} comment(s) open · {v1} resolved"), { v0: commentSummary.open, v1: String(commentSummary.resolved) })}
           </p>
         ) : null}
       </div>
@@ -168,7 +165,7 @@ export function ReviewApprovalBoard({
           })}
           {hiddenCutCount > 0 ? (
             <li className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-fg-3">
-              {bt(`+${hiddenCutCount}컷`, `+${hiddenCutCount} more`)}
+              {formatI18nTemplate(bt("+{v0}컷", "+{v0} more"), { v0: hiddenCutCount })}
             </li>
           ) : null}
         </ul>

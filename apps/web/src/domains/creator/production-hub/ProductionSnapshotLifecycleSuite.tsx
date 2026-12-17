@@ -17,6 +17,8 @@ import {
   type TextProcessBlockItem,
   type WorkerContributionSplitMode,
 } from "./production-snapshot-lifecycle-model";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const DIFF_BADGE_LABELS: Readonly<Record<SnapshotPageDiffBadge, { readonly label: string; readonly bg: string; readonly color: string }>> = {
   new: { label: "신규 등록", bg: "#dcfce7", color: "#166534" },
@@ -182,7 +184,7 @@ export function ProductionSnapshotLifecycleSuite() {
 
   return (
     <section
-      aria-label="버전 라이프사이클, 페이지 5종 배지 인스펙터, 2단계 마감, 텍스트 블록 Diff"
+      aria-label={hubText("버전 라이프사이클, 페이지 5종 배지 인스펙터, 2단계 마감, 텍스트 블록 Diff")}
       data-testid="production-snapshot-lifecycle-suite"
       style={{
         display: "grid",
@@ -359,7 +361,7 @@ export function ProductionSnapshotLifecycleSuite() {
             소요 작업 시간(h):
             <input
               type="number"
-              aria-label="소요 작업 시간"
+              aria-label={hubText("소요 작업 시간")}
               min={1}
               max={240}
               value={workDurationHours}
@@ -390,7 +392,7 @@ export function ProductionSnapshotLifecycleSuite() {
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             마감 시 미해결 공개 피드백:
             <select
-              aria-label="마감 시 미해결 공개 피드백 처리"
+              aria-label={hubText("마감 시 미해결 공개 피드백 처리")}
               value={openFeedbackAction}
               onChange={(e) => setOpenFeedbackAction(e.target.value as OpenFeedbackFinalizeAction)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
@@ -403,7 +405,7 @@ export function ProductionSnapshotLifecycleSuite() {
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             기여도 배분 방식:
             <select
-              aria-label="작업자 기여도 배분 방식"
+              aria-label={hubText("작업자 기여도 배분 방식")}
               data-testid="worker-contribution-split-select"
               value={splitMode}
               onChange={(e) => setSplitMode(e.target.value as WorkerContributionSplitMode)}
@@ -462,8 +464,8 @@ export function ProductionSnapshotLifecycleSuite() {
               총 컷 수 직접 지정:
               <input
                 type="number"
-                aria-label="총 컷 수 수동 오버라이드"
-                placeholder="자동 합산"
+                aria-label={hubText("총 컷 수 수동 오버라이드")}
+                placeholder={hubText("자동 합산")}
                 value={manualTotalCuts}
                 onChange={(e) => setManualTotalCuts(e.target.value)}
                 className="min-h-11 text-base lg:text-xs" style={{ width: "4.5rem", padding: "0.15rem 0.3rem" }}
@@ -516,7 +518,7 @@ export function ProductionSnapshotLifecycleSuite() {
                   컷 수:
                   <input
                     type="number"
-                    aria-label={`${page.pageNumber}페이지 컷 수`}
+                    aria-label={formatI18nTemplate(hubText("{v0}페이지 컷 수"), { v0: page.pageNumber })}
                     min={0}
                     max={100}
                     value={page.cutCount}

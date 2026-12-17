@@ -31,7 +31,7 @@ import {
 import type { ProductionClientCommand } from "./production-api";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { productionScopeEpisodeId } from "./production-scope-episode";
 
@@ -113,13 +113,13 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
     const sourceTask = aggregate.tasks.find((entry) => entry.id === evidence?.taskId && entry.projectId === aggregate.projectId);
     const deliverable = aggregate.deliverables.find((entry) => entry.id === submission.deliverableId && entry.projectId === aggregate.projectId);
     const name = sourceTask?.title.trim() || deliverable?.type.trim() || bt("제출 원고", "Submitted manuscript");
-    if (!evidence) return `${name} · ${bt(`원고 v${ref.revision}`, `Manuscript v${ref.revision}`)} · ${submission.submittedAt}`;
+    if (!evidence) return `${name} · ${formatI18nTemplate(bt("원고 v{v0}", "Manuscript v{v0}"), { v0: ref.revision })} · ${submission.submittedAt}`;
     const pages = evidence.pages.slice(0, 4).map((page) => page.ordinal + 1).join(", ") + (evidence.pages.length > 4 ? "…" : "");
     const selection = evidence.selectionMode === "document" ? bt("전체 문서", "Whole document")
       : evidence.selectionMode === "frames"
-        ? bt(`${pages}페이지 · 선택 ${evidence.pages.reduce((count, page) => count + page.frameIds.length, 0)}컷`, `Pages ${pages} · ${evidence.pages.reduce((count, page) => count + page.frameIds.length, 0)} selected frames`)
-        : bt(`${pages}페이지`, `Pages ${pages}`);
-    return `${name} · ${bt(`원고 v${ref.revision}`, `Manuscript v${ref.revision}`)} · ${selection}`;
+        ? formatI18nTemplate(bt("{v0}페이지 · 선택 {v1}컷", "Pages {v0} · {v1} selected frames"), { v0: String(pages), v1: String(evidence.pages.reduce((count, page) => count + page.frameIds.length, 0)) })
+        : formatI18nTemplate(bt("{v0}페이지", "Pages {v0}"), { v0: String(pages) });
+    return `${name} · ${formatI18nTemplate(bt("원고 v{v0}", "Manuscript v{v0}"), { v0: ref.revision })} · ${selection}`;
   };
   const criteria = draft.completionCriteria.map((value) => value.trim()).filter(Boolean);
   const issues = [
@@ -216,7 +216,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                 {dueBadge ? (
                   <ProductionPill tone={dueBadge.tone} className="gap-1">
                     <CalendarClock size={12} aria-hidden="true" />
-                    {bt(dueBadge.label.ko, dueBadge.label.en)}
+                    {dueBadge.label}
                   </ProductionPill>
                 ) : null}
               </>
@@ -392,7 +392,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">{productionText("작업 설명 · 시각적 블록 편집")}</h3>
               {checklist ? (
-                <span className="inline-flex items-center gap-2 text-xs text-fg-2" role="img" aria-label={bt(`체크리스트 ${checklist.done}/${checklist.total} 완료`, `Checklist ${checklist.done} of ${checklist.total} done`)}>
+                <span className="inline-flex items-center gap-2 text-xs text-fg-2" role="img" aria-label={formatI18nTemplate(bt("체크리스트 {v0}/{v1} 완료", "Checklist {v0} of {v1} done"), { v0: checklist.done, v1: checklist.total })}>
                   <ListChecks size={14} aria-hidden="true" />
                   <span className="tabular-nums" aria-hidden="true">{checklist.done}/{checklist.total}</span>
                   <span aria-hidden="true" className="h-1.5 w-20 overflow-hidden rounded-full bg-raised">
@@ -508,7 +508,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
           <h3 className="mb-2 text-sm font-semibold">{bt("연결된 원고·대화", "Linked pages & discussion")}</h3>
           <p className="mb-2 text-xs leading-5 text-fg-3">
             {draft.inputRevisionRefs.length > 0
-              ? bt(`고정한 입력 원고 ${draft.inputRevisionRefs.length}개: ${draft.inputRevisionRefs.slice(0, 3).map((ref) => `v${ref.revision}`).join(", ")}${draft.inputRevisionRefs.length > 3 ? "…" : ""}`, `${draft.inputRevisionRefs.length} pinned input version(s): ${draft.inputRevisionRefs.slice(0, 3).map((ref) => `v${ref.revision}`).join(", ")}${draft.inputRevisionRefs.length > 3 ? "…" : ""}`)
+              ? formatI18nTemplate(bt("고정한 입력 원고 {v0}개: {v1}{v2}", "{v0} pinned input version(s): {v1}{v2}"), { v0: draft.inputRevisionRefs.length, v1: draft.inputRevisionRefs.slice(0, 3).map((ref) => `v${ref.revision}`).join(", "), v2: draft.inputRevisionRefs.length > 3 ? "…" : "" })
               : bt("아직 고정한 입력 원고가 없어요. 아래 '고정 입력과 선행 작업'에서 고르세요.", "No pinned input yet. Choose one under Pinned inputs & prerequisites.")}
           </p>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">

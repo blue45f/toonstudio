@@ -8,7 +8,7 @@ import type { ProductionBoardColumn } from "../production-workboard-model";
 import type { ProductionBoardLane } from "./board-swimlanes";
 import { BoardColumn, type BoardColumnDrop } from "./BoardColumn";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const COLLAPSED_WIDTH_REM = 6.5;
@@ -99,7 +99,7 @@ export function BoardColumns({
               <button
                 type="button"
                 aria-expanded={!collapsed}
-                aria-label={collapsed ? bt(`${title} 열 펼치기`, `Expand ${title}`) : bt(`${title} 열 접기`, `Collapse ${title}`)}
+                aria-label={collapsed ? formatI18nTemplate(bt("{v0} 열 펼치기", "Expand {v0}"), { v0: title }) : formatI18nTemplate(bt("{v0} 열 접기", "Collapse {v0}"), { v0: title })}
                 disabled={dragging}
                 onClick={() => onToggleColumn(column.id)}
                 className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
@@ -114,7 +114,7 @@ export function BoardColumns({
         const collapsed = collapsedLanes.includes(lane.id) && !dragging;
         const title = bt(lane.title.ko, lane.title.en);
         return (
-          <section key={lane.id} aria-label={bt(`${title} 줄`, `${title} lane`)} className="rounded-2xl border border-line bg-card/60 p-2">
+          <section key={lane.id} aria-label={formatI18nTemplate(bt("{v0} 줄", "{v0} lane"), { v0: title })} className="rounded-2xl border border-line bg-card/60 p-2">
             <button
               type="button"
               aria-expanded={!collapsed}

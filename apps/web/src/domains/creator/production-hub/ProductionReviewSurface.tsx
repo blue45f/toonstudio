@@ -29,7 +29,7 @@ import { formatProductionRelative } from "./production-format";
 import { ProductionAvatar, ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { ReviewApprovalBoard, type ReviewApprovalCut } from "./ReviewApprovalBoard";
@@ -207,7 +207,7 @@ export function ProductionReviewSurface({
                   ? { href: roomHref, label: changeRequested ? bt("수정 요청 확인", "View requested changes") : bt("회차 검수 현황 보기", "View episode review status"), Icon: ArrowRight }
                   : { href: comparisonHref, label: bt("비교 검수 열기", "Open comparison review"), Icon: Columns2 };
               const episodeHeading = plan
-                ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`)
+                ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title })
                 : episode.episodeId;
               return (
                 <li key={episode.episodeId}>
@@ -221,11 +221,11 @@ export function ProductionReviewSurface({
                             : bt("필수 승인 대기", "Required approvals pending")}
                       </ProductionPill>
                     </div>
-                    <p className="mt-2 text-xs text-fg-2">{bt(`검수 항목 ${approvedCount}/${gate.lanes.length} 승인`, `${approvedCount}/${gate.lanes.length} review lanes approved`)}</p>
+                    <p className="mt-2 text-xs text-fg-2">{formatI18nTemplate(bt("검수 항목 {v0}/{v1} 승인", "{v0}/{v1} review lane(s) approved"), { v0: approvedCount, v1: gate.lanes.length })}</p>
                     <div className="mt-3">
                       <ReviewApprovalBoard
                         cuts={episodeReviewCuts(aggregate, episode.episodeId, gate, (order) =>
-                          bt(`${order}컷`, `Cut ${order}`),
+                          formatI18nTemplate(bt("{v0}컷", "Cut {v0}"), { v0: order }),
                         )}
                         stages={evaluateReviewStages(
                           "parallel",
@@ -243,7 +243,7 @@ export function ProductionReviewSurface({
                     <p className="my-3 flex items-center gap-1 text-xs text-fg-2">
                       <MessageSquareMore className="size-3.5 shrink-0" aria-hidden="true" />
                       {openQuestions === null ? bt("현재 인계 패키지 확인 안 됨", "Current handoff package not confirmed")
-                        : openQuestions ? bt(`현재 인계에 답변할 질문 ${openQuestions}개`, `${openQuestions} open questions on the current handoff`)
+                        : openQuestions ? formatI18nTemplate(bt("현재 인계에 답변할 질문 {v0}개", "{v0} open questions on the current handoff"), { v0: String(openQuestions) })
                           : bt("현재 인계에 열린 질문 없음", "No open questions on the current handoff")}
                     </p>
                     <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs">
@@ -304,7 +304,7 @@ export function ProductionReviewSurface({
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span>{bt("오늘의 검수 플레이리스트 · 순서대로 일괄 판정", "Today's review playlist · Sequential triage")}</span>
-          <span className="font-mono text-xs tabular-nums text-fg-3">{bt(`${queue.length}개 회차`, `${queue.length} episodes`)}</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">{formatI18nTemplate(bt("{v0}개 회차", "{v0} episode(s)"), { v0: queue.length })}</span>
         </summary>
         {playlistOpen ? (
           <div className="mt-4 border-t border-line pt-4">
@@ -334,7 +334,7 @@ export function ProductionReviewSurface({
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span>{bt("외부 검수 링크 만들기 (3단계 마법사)", "Create external review link (3-step wizard)")}</span>
-          <span className="font-mono text-xs tabular-nums text-fg-3">{bt(`제출본 ${aggregate.submissions.length}건`, `${aggregate.submissions.length} submissions`)}</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">{formatI18nTemplate(bt("제출본 {v0}건", "{v0} submission(s)"), { v0: aggregate.submissions.length })}</span>
         </summary>
         {externalWizardOpen ? (
           <div className="mt-4 border-t border-line pt-4">
@@ -373,20 +373,17 @@ export function ProductionReviewSurface({
                       <ProductionPill tone={revCtx.isSuperseded ? "neutral" : reviewDecisionTone(decision.value)}>
                         {revCtx.isSuperseded
                           ? decision.value === "approve"
-                            ? bt(`${reviewLaneLabel(decision.lane, bt)} · 구버전(${revCtx.revisionNumber ?? "이전"}차) 승인`, `${reviewLaneLabel(decision.lane, bt)} · Older rev. ${revCtx.revisionNumber ?? "prev"} approval`)
-                            : bt(`${reviewLaneLabel(decision.lane, bt)} · 구버전(${revCtx.revisionNumber ?? "이전"}차) ${reviewDecisionLabel(decision.value, bt)}`, `${reviewLaneLabel(decision.lane, bt)} · Older rev. ${revCtx.revisionNumber ?? "prev"} ${reviewDecisionLabel(decision.value, bt)}`)
+                            ? formatI18nTemplate(bt("{v0} · 구버전({v1}차) 승인", "{v0} · Older rev. {v1} approval"), { v0: String(reviewLaneLabel(decision.lane, bt)), v1: String((revCtx.revisionNumber ?? bt("이전", "prev"))) })
+                            : formatI18nTemplate(bt("{v0} · 구버전({v1}차) {v2}", "{v0} · Older rev. {v1} {v2}"), { v0: String(reviewLaneLabel(decision.lane, bt)), v1: String((revCtx.revisionNumber ?? bt("이전", "prev"))), v2: String(reviewDecisionLabel(decision.value, bt)) })
                           : `${reviewLaneLabel(decision.lane, bt)} · ${reviewDecisionLabel(decision.value, bt)}`}
                       </ProductionPill>
                       {revCtx.isSuperseded ? (
                         <ProductionPill tone="warning">
-                          {bt(
-                            `최신 ${revCtx.currentRevisionNumber ? `${revCtx.currentRevisionNumber}차 ` : ""}승인 아님`,
-                            `Not latest${revCtx.currentRevisionNumber ? ` rev. ${revCtx.currentRevisionNumber}` : ""} approval`,
-                          )}
+                          {formatI18nTemplate(bt("최신 {v0}승인 아님", "Not latest{v0} approval"), { v0: String(revCtx.currentRevisionNumber ? formatI18nTemplate(bt("{v0}차 ", " rev. {v0}"), { v0: String(revCtx.currentRevisionNumber) }) : "") })}
                         </ProductionPill>
                       ) : revCtx.revisionNumber != null ? (
                         <ProductionPill tone="neutral">
-                          {bt(`현재 ${revCtx.revisionNumber}차`, `Current rev. ${revCtx.revisionNumber}`)}
+                          {formatI18nTemplate(bt("현재 {v0}차", "Current rev. {v0}"), { v0: revCtx.revisionNumber })}
                         </ProductionPill>
                       ) : null}
                       <span className="text-fg-3">{formatProductionRelative(decision.createdAt, now, bt)}</span>

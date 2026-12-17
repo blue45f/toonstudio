@@ -48,6 +48,8 @@ import {
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { getCurrentUiLocale, formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 type PlanningView = "board" | "scroll" | "outline";
 
@@ -345,7 +347,7 @@ export function ProductionVisualPlanningWorkspace({
           {selectedEpisode ? `${selectedEpisode.episodeNumber}화 · ${selectedEpisode.title}` : "회차를 선택하세요"}
         </h2>
       </div>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label="기획 보기 방식">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("기획 보기 방식")}>
         {VIEW_OPTIONS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -379,13 +381,13 @@ export function ProductionVisualPlanningWorkspace({
           : "2xl:grid-cols-[minmax(0,1fr)_19rem]",
       )}>
         {showEpisodeRail ? (
-          <aside className="border-b border-line bg-panel/70 p-3 xl:border-b-0 xl:border-r" aria-label="회차 관리자">
+          <aside className="border-b border-line bg-panel/70 p-3 xl:border-b-0 xl:border-r" aria-label={hubText("회차 관리자")}>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <input
                 type="search"
-                aria-label="회차 검색"
-                placeholder="회차 검색"
+                aria-label={hubText("회차 검색")}
+                placeholder={hubText("회차 검색")}
                 value={episodeQuery}
                 onChange={(event) => setEpisodeQuery(event.target.value)}
                 className="min-h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none focus:border-accent/50"
@@ -459,7 +461,7 @@ export function ProductionVisualPlanningWorkspace({
                   <div className="flex flex-wrap gap-2">
                     <MiniPill className={statusTone(selectedEpisode.status)}>{STATUS_LABELS[selectedEpisode.status]} · {selectedEpisode.revision}차</MiniPill>
                     <MiniPill>{selectedEpisode.targetCutCount}컷 목표</MiniPill>
-                    <MiniPill>{selectedEpisode.targetScrollHeightPx.toLocaleString("ko-KR")}px</MiniPill>
+                    <MiniPill>{selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px</MiniPill>
                   </div>
                 </div>
                 <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
@@ -484,7 +486,7 @@ export function ProductionVisualPlanningWorkspace({
               <div className={cn("p-3 sm:p-4", compact ? "min-h-[28rem]" : "min-h-[34rem]")}>
                 {view === "board" ? (
                   episodeScenes.length > 0 ? (
-                    <div className="flex items-start gap-3 overflow-x-auto pb-3" aria-label="장면과 컷 보드">
+                    <div className="flex items-start gap-3 overflow-x-auto pb-3" aria-label={hubText("장면과 컷 보드")}>
                       {episodeScenes.map((scene) => {
                         const sceneCuts = episodeCuts.filter((cut) => cut.sceneId === scene.sceneId);
                         const active = scene.sceneId === selectedSceneId;
@@ -563,13 +565,13 @@ export function ProductionVisualPlanningWorkspace({
 
                 {view === "scroll" ? (
                   episodeCuts.length > 0 ? (
-                    <div className="mx-auto max-w-md rounded-[2rem] border border-line bg-card p-3 shadow-lg" aria-label="세로 스크롤 독자 미리보기">
+                    <div className="mx-auto max-w-md rounded-[2rem] border border-line bg-card p-3 shadow-lg" aria-label={hubText("세로 스크롤 독자 미리보기")}>
                       <div className="mb-3 flex items-center justify-between rounded-xl bg-raised px-3 py-2 text-xs text-fg-2">
-                        <span>모바일 독자뷰</span><span>{episodeCuts.length} 설계 컷 · {selectedEpisode.targetScrollHeightPx.toLocaleString("ko-KR")}px 목표</span>
+                        <span>모바일 독자뷰</span><span>{episodeCuts.length} 설계 컷 · {selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px 목표</span>
                       </div>
                       <div className="space-y-5 bg-canvas p-2">
                         {episodeScenes.map((scene) => (
-                          <section key={scene.sceneId} aria-label={`장면 ${scene.order}`}>
+                          <section key={scene.sceneId} aria-label={formatI18nTemplate(hubText("장면 {v0}"), { v0: scene.order })}>
                             <div className="mb-2 flex items-center gap-2 text-xs font-bold text-fg-3"><ScanLine className="size-3.5" aria-hidden="true" />Scene {scene.order} · {scene.emotionalBeat}</div>
                             <div className="space-y-3">
                               {episodeCuts.filter((cut) => cut.sceneId === scene.sceneId).map((cut) => (
@@ -588,7 +590,7 @@ export function ProductionVisualPlanningWorkspace({
 
                 {view === "outline" ? (
                   episodeScenes.length > 0 ? (
-                    <div className="space-y-3" aria-label="회차 구조 아웃라인">
+                    <div className="space-y-3" aria-label={hubText("회차 구조 아웃라인")}>
                       {episodeScenes.map((scene) => {
                         const sceneCuts = episodeCuts.filter((cut) => cut.sceneId === scene.sceneId);
                         return (
@@ -636,7 +638,7 @@ export function ProductionVisualPlanningWorkspace({
           )}
         </div>
 
-        <aside className="bg-panel/70 p-3 sm:p-4" aria-label="선택 항목 인스펙터">
+        <aside className="bg-panel/70 p-3 sm:p-4" aria-label={hubText("선택 항목 인스펙터")}>
           {selectedCut ? (
             <div className="space-y-4">
               <div>
@@ -646,11 +648,11 @@ export function ProductionVisualPlanningWorkspace({
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-fg">컷 인스펙터</h3>
-                  <div className="flex items-center gap-1" role="group" aria-label="컷 순서 이동">
+                  <div className="flex items-center gap-1" role="group" aria-label={hubText("컷 순서 이동")}>
                     <button
                       type="button"
                       className={buttonClass({ variant: "quiet", size: "icon" })}
-                      aria-label="이전 컷으로 이동"
+                      aria-label={hubText("이전 컷으로 이동")}
                       disabled={!canEdit || selectedCutIndex <= 0}
                       onClick={() => void moveCut(-1)}
                     ><ChevronLeft className="size-4" aria-hidden="true" /></button>
@@ -658,7 +660,7 @@ export function ProductionVisualPlanningWorkspace({
                     <button
                       type="button"
                       className={buttonClass({ variant: "quiet", size: "icon" })}
-                      aria-label="다음 컷으로 이동"
+                      aria-label={hubText("다음 컷으로 이동")}
                       disabled={!canEdit || selectedCutIndex < 0 || selectedCutIndex >= selectedSceneCuts.length - 1}
                       onClick={() => void moveCut(1)}
                     ><ChevronRight className="size-4" aria-hidden="true" /></button>
@@ -691,7 +693,7 @@ export function ProductionVisualPlanningWorkspace({
                       type="number"
                       min="0"
                       step="0.25"
-                      aria-label="컷 예상 공수"
+                      aria-label={hubText("컷 예상 공수")}
                       key={`${selectedCut.id}:${selectedCut.revision}:estimate`}
                       defaultValue={selectedCut.estimatedHours}
                       disabled={!canEdit}
@@ -706,7 +708,7 @@ export function ProductionVisualPlanningWorkspace({
                   </label>
                   <label className="text-xs font-bold text-fg-3">복잡도
                     <select
-                      aria-label="컷 복잡도"
+                      aria-label={hubText("컷 복잡도")}
                       value={selectedCut.complexity}
                       disabled={!canEdit}
                       className={cn(EDITABLE_CLASS, "mt-1 min-h-9 text-xs")}
@@ -722,10 +724,10 @@ export function ProductionVisualPlanningWorkspace({
                 <div className="rounded-2xl border border-line bg-card p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2"><FilePenLine className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">장면 맥락</h4></div>
-                    <div className="flex items-center gap-1" role="group" aria-label="장면 순서 이동">
-                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label="이전 장면으로 이동" disabled={!canEdit || selectedSceneIndex <= 0} onClick={() => void moveScene(-1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
+                    <div className="flex items-center gap-1" role="group" aria-label={hubText("장면 순서 이동")}>
+                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("이전 장면으로 이동")} disabled={!canEdit || selectedSceneIndex <= 0} onClick={() => void moveScene(-1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
                       <span className="min-w-10 text-center text-xs text-fg-3">{selectedSceneIndex + 1}/{episodeScenes.length}</span>
-                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label="다음 장면으로 이동" disabled={!canEdit || selectedSceneIndex < 0 || selectedSceneIndex >= episodeScenes.length - 1} onClick={() => void moveScene(1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
+                      <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("다음 장면으로 이동")} disabled={!canEdit || selectedSceneIndex < 0 || selectedSceneIndex >= episodeScenes.length - 1} onClick={() => void moveScene(1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
                     </div>
                   </div>
                   <div className="mt-3 block text-xs font-bold text-fg-3"><p>장면 목적</p>

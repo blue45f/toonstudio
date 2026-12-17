@@ -29,6 +29,7 @@ import { cn } from "@/shared/lib/utils";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { ProductionUnavailableFeatureSection } from "./ProductionUnavailableFeatureSection";
 import { useProductionUnavailableStudioMatches } from "./useProductionUnavailableStudioMatches";
+import { hubText } from "./production-hub-text";
 
 interface CommandItem {
   readonly id: string;
@@ -223,7 +224,7 @@ export function ProductionCommandPalette({
                 aria-label={bi("연재 관리 메뉴, 회차, 작업 검색", "Search series tools, episodes and tasks")}
                 aria-controls="production-command-results"
                 aria-activedescendant={filtered[activeIndex] ? `production-command-${filtered[activeIndex].id}` : undefined}
-                placeholder="화면, 회차, 작업을 검색하세요"
+                placeholder={hubText("화면, 회차, 작업을 검색하세요")}
                 className="min-h-14 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
               />
               <button type="button" className="text-xs font-semibold text-fg-3 hover:text-fg" onClick={() => setOpen(false)}>ESC</button>

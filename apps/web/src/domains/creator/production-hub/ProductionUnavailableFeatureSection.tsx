@@ -3,6 +3,7 @@ import { ArrowRight, Brush } from "lucide-react";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import type { ProductionUnavailableMatch } from "./useProductionUnavailableStudioMatches";
+import { hubText } from "./production-hub-text";
 
 export function ProductionUnavailableFeatureSection({
   matches,
@@ -28,7 +29,7 @@ export function ProductionUnavailableFeatureSection({
   return (
     <div
       role="region"
-      aria-label="현 문서에서 바로 사용할 수 없는 원고 기능 안내"
+      aria-label={hubText("현 문서에서 바로 사용할 수 없는 원고 기능 안내")}
       data-unavailable-in-document="true"
       className="mx-2 mb-2 rounded-xl border border-accent/30 bg-accent-soft/35 p-3 text-left text-xs"
     >

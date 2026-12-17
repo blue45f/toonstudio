@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getApiErrorMessage } from "@/platform/api";
 import {
   assignTeamSubscriptionTier,
@@ -25,7 +25,7 @@ const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold t
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function formatKrw(amount: number): string {
-  return `${amount.toLocaleString("ko-KR")}원`;
+  return `${amount.toLocaleString(getCurrentUiLocale())}${translateBilingualPair("TeamSubscriptionPanel", "원", " KRW")}`;
 }
 
 function formatLimit(value: number | null, unit: string): string {
@@ -181,7 +181,7 @@ export function TeamSubscriptionPanel({ organizationId, myRole }: { organization
             <div className="rounded-xl border border-line bg-raised p-4">
               <dt className="text-sm text-fg-2">{bt("좌석", "Seats")}</dt>
               <dd className="mt-1 text-lg font-bold">
-                {status.seatCount === null ? "-" : bt(`구독 ${status.seatCount}개`, `${status.seatCount} subscribed`)}
+                {status.seatCount === null ? "-" : formatI18nTemplate(bt("구독 {v0}개", "{v0} subscribed"), { v0: status.seatCount })}
                 {status.seatCap === null ? "" : ` / ${bt("상한", "cap")} ${status.seatCap}${bt("개", "")}`}
               </dd>
             </div>

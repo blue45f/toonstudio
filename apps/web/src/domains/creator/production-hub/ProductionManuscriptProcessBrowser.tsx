@@ -37,6 +37,8 @@ import {
 } from "./production-manuscript-ux";
 import { useT } from "@/shared/lib/i18n";
 import { formatProductionShortDateTime } from "./production-format";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly processes: readonly ProductionManuscriptProcess[];
@@ -201,7 +203,7 @@ function ProcessCard({  process,
         <p className="text-xs text-fg-3">필수 수정</p>
       </div>
     </div>
-    <div className="mt-3 grid grid-cols-3 gap-2" aria-label={`${process.artifact.title} 버전 기준`}>
+    <div className="mt-3 grid grid-cols-3 gap-2" aria-label={formatI18nTemplate(hubText("{v0} 버전 기준"), { v0: process.artifact.title })}>
       {(["head", "final", "release"] as const).map((kind) => {
         const value = revisionSummary(process, kind);
         return <div key={kind} className={cn(
@@ -257,7 +259,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
   return <div
     className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-line [contain:inline-size]"
     role="region"
-    aria-label="공정 한눈 보기 표"
+    aria-label={hubText("공정 한눈 보기 표")}
   >
     <table className="w-full min-w-[76rem] border-collapse text-left text-xs">
       <caption className="sr-only">
@@ -430,7 +432,7 @@ export function ProductionManuscriptProcessBrowser({
             spellCheck={false}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="원고명, 공정, 회차 검색  /"
+            placeholder={hubText("원고명, 공정, 회차 검색  /")}
             className="min-h-11 w-full rounded-xl border border-line bg-card pl-10 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent focus:ring-2 focus:ring-accent/20"
           />
         </label>
@@ -448,13 +450,13 @@ export function ProductionManuscriptProcessBrowser({
               <option value="process">공정순</option>
             </select>
           </label>
-          <div className="inline-flex rounded-xl border border-line bg-card p-1" role="group" aria-label="원고 표시 방식">
+          <div className="inline-flex rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("원고 표시 방식")}>
             <button
               type="button"
               data-manuscript-touch-target=""
               aria-pressed={layout === "cards"}
-              aria-label="카드 보기"
-              title="카드 보기"
+              aria-label={hubText("카드 보기")}
+              title={hubText("카드 보기")}
               onClick={() => onLayoutChange("cards")}
               className={cn(
                 "flex min-h-11 min-w-11 items-center justify-center rounded-lg",
@@ -467,8 +469,8 @@ export function ProductionManuscriptProcessBrowser({
               type="button"
               data-manuscript-touch-target=""
               aria-pressed={layout === "matrix"}
-              aria-label="한눈 보기"
-              title="한눈 보기 (G)"
+              aria-label={hubText("한눈 보기")}
+              title={hubText("한눈 보기 (G)")}
               onClick={() => onLayoutChange("matrix")}
               className={cn(
                 "flex min-h-11 min-w-11 items-center justify-center rounded-lg",
@@ -480,7 +482,7 @@ export function ProductionManuscriptProcessBrowser({
           </div>
         </div>
       </div>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="원고 상태 필터">
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={hubText("원고 상태 필터")}>
         {filters.map((item) => <FilterChip
           key={item.id}
           active={filter === item.id}

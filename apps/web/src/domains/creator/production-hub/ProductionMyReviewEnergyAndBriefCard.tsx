@@ -3,7 +3,7 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import type { EnergyBandwidthState } from "../editorial-remix/advisory/advisory-voice-chain";
@@ -123,14 +123,8 @@ export function ProductionMyReviewEnergyAndBriefCard(
             }`}
           >
             {report.overdueCount > 0
-              ? bt(
-                  `기한지남 ${report.overdueCount}건 · 활성 ${report.totalFilteredCount}건`,
-                  `Overdue ${report.overdueCount} · Active ${report.totalFilteredCount}`,
-                )
-              : bt(
-                  `활성 ${report.totalFilteredCount}건 · 24h 임박 ${report.urgent24hCount}건`,
-                  `Active ${report.totalFilteredCount} · <24h ${report.urgent24hCount}`,
-                )}
+              ? formatI18nTemplate(bt("기한지남 {v0}건 · 활성 {v1}건", "Overdue {v0} · Active {v1}"), { v0: report.overdueCount, v1: report.totalFilteredCount })
+              : formatI18nTemplate(bt("활성 {v0}건 · 24h 임박 {v1}건", "Active {v0} · <24h {v1}"), { v0: report.totalFilteredCount, v1: report.urgent24hCount })}
           </span>
         </div>
         <button

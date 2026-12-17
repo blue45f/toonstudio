@@ -18,7 +18,7 @@ import {
 } from "./cut-signal-lights";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const LIGHT_DOT_CLASS: Readonly<Record<CutSignalLight, string>> = Object.freeze({
@@ -129,16 +129,16 @@ export function CutSignalLightsPanel({
       action={(
         <span className="flex flex-wrap items-center gap-1.5">
           {summary.redCount > 0 ? (
-            <ProductionPill tone="danger">{bt(`빨간불 ${summary.redCount}컷`, `${summary.redCount} red`)}</ProductionPill>
+            <ProductionPill tone="danger">{formatI18nTemplate(bt("빨간불 {v0}컷", "{v0} red"), { v0: summary.redCount })}</ProductionPill>
           ) : null}
           {summary.yellowCount > 0 ? (
-            <ProductionPill tone="warning">{bt(`노란불 ${summary.yellowCount}컷`, `${summary.yellowCount} yellow`)}</ProductionPill>
+            <ProductionPill tone="warning">{formatI18nTemplate(bt("노란불 {v0}컷", "{v0} yellow"), { v0: summary.yellowCount })}</ProductionPill>
           ) : null}
           <ProductionPill tone={summary.redCount + summary.yellowCount > 0 ? "neutral" : "success"}>
-            {bt(`신호 없음 ${summary.greenCount}컷`, `${summary.greenCount} clear`)}
+            {formatI18nTemplate(bt("신호 없음 {v0}컷", "{v0} clear"), { v0: summary.greenCount })}
           </ProductionPill>
           {summary.unevaluatedCount > 0 ? (
-            <ProductionPill>{bt(`판정 재료 없음 ${summary.unevaluatedCount}컷`, `${summary.unevaluatedCount} unknown`)}</ProductionPill>
+            <ProductionPill>{formatI18nTemplate(bt("판정 재료 없음 {v0}컷", "{v0} unknown"), { v0: summary.unevaluatedCount })}</ProductionPill>
           ) : null}
         </span>
       )}
@@ -176,7 +176,7 @@ export function CutSignalLightsPanel({
                   <span className="block text-xs font-semibold leading-5 text-fg">
                     {bt(rule.label.ko, rule.label.en)}
                     {enabled && count > 0 ? (
-                      <span className="ml-1.5 font-normal text-fg-3">{bt(`${count}컷`, `${count} cuts`)}</span>
+                      <span className="ml-1.5 font-normal text-fg-3">{formatI18nTemplate(bt("{v0}컷", "{v0} cut(s)"), { v0: count })}</span>
                     ) : null}
                   </span>
                   <span className="block text-xs leading-4 text-fg-3">{bt(rule.description.ko, rule.description.en)}</span>
