@@ -95,8 +95,11 @@ export function StudioCropPanel({
           {/* 사용법 힌트 */}
           <p className="text-xs leading-relaxed text-fg-3" role="status">
             모서리나 변의 핸들을 드래그해 남길 영역을 조절하고, 안쪽을 끌면 영역이 움직여요. 적용하면
-            원본 해상도 그대로 잘리고, ⌘Z로 되돌릴 수 있어요.
+            원본 해상도 그대로 잘리고, ⌘Z로 되돌릴 수 있어요. 레이어 마스크가 있으면 적용할 때 함께 지워져요.
           </p>
+          {!canApply && !busy ? (
+            <p className="text-xs leading-relaxed text-fg-3">아직 자를 영역이 없어요. 핸들을 끌어 남길 영역을 줄여 주세요.</p>
+          ) : null}
 
           {/* 실행 — 적용(파괴적)·초기화·취소 */}
           <div className="flex items-center gap-1.5 border-t border-line/40 pt-2">
