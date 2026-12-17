@@ -97,7 +97,7 @@ export function ExploreActiveFilters({ filters, finder, onChange, onRemoveFinder
       {canReset && (
         <button type="button" className="explore-room-reset min-h-12"
           onClick={() => { onEmpty(); onChange(EMPTY_TITLE_FILTERS); }}>
-          {t("상세 필터 초기화", "Clear detail filters")}
+          {t("필터 전체 초기화", "Clear all filters")}
         </button>
       )}
     </div>
