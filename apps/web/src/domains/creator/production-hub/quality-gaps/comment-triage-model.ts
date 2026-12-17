@@ -62,6 +62,8 @@ export interface CommentVerification {
 
 export interface CommentTriageItem {
   readonly id: string;
+  /** 목록에서 댓글을 구분하는 제목. 옛 저장 데이터에는 없을 수 있다. */
+  readonly title?: string;
   /** 댓글이 달린 컷. 컷 밖 댓글(회차 전체 등)이면 undefined. */
   readonly cutId?: string;
   readonly authorId: string;
@@ -76,6 +78,7 @@ export interface CommentTriageItem {
 
 export interface CreateCommentTriageItemInput {
   readonly id: string;
+  readonly title?: string;
   readonly cutId?: string;
   readonly authorId: string;
   readonly severity: CommentSeverity;
@@ -84,8 +87,10 @@ export interface CreateCommentTriageItemInput {
 
 /** 새 댓글은 미분류·미해결로 시작한다. 심각도는 호출자가 정한 값만 받는다. */
 export function createCommentTriageItem(input: CreateCommentTriageItemInput): CommentTriageItem {
+  const title = input.title?.trim();
   return {
     id: input.id,
+    ...(title ? { title } : {}),
     ...(input.cutId !== undefined ? { cutId: input.cutId } : {}),
     authorId: input.authorId,
     severity: input.severity,
@@ -136,6 +141,7 @@ export function triageComment(
     ok: true,
     item: {
       id: item.id,
+      ...(item.title !== undefined ? { title: item.title } : {}),
       ...(item.cutId !== undefined ? { cutId: item.cutId } : {}),
       authorId: item.authorId,
       severity: item.severity,

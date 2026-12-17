@@ -60,7 +60,10 @@ export interface LocalizationCell {
   readonly state: LocalizationCellState;
   /** 기록이 있는 공정만 담는다. 없는 공정은 키 자체가 없다(unknown). */
   readonly stages: Partial<Readonly<Record<LocalizationStageId, LocalizationStageStatus>>>;
-  /** 아직 끝나지 않은 첫 공정. 전부 끝났거나 기록이 없으면 null. */
+  /**
+   * 다음에 확인할 첫 공정. 기록이 없는 공정도 후보에 넣고,
+   * 전부 done이거나 칸 자체가 없으면 null이다.
+   */
   readonly nextStage: LocalizationStageId | null;
 }
 
@@ -182,11 +185,9 @@ export function buildLocalizationBoard(
           nextStage: null,
         };
       }
+      // 미기록 공정을 건너뛰면 뒤 공정만 다음으로 보여 빈 기록이 숨는다.
       const nextStage =
-        LOCALIZATION_STAGES.find((stage) => {
-          const status = input.stages[stage];
-          return status !== undefined && status !== "done";
-        }) ?? null;
+        LOCALIZATION_STAGES.find((stage) => input.stages[stage] !== "done") ?? null;
       return {
         episodeId: episode.episodeId,
         languageCode: language.languageCode,
@@ -250,7 +251,7 @@ export type BubbleFitRisk = "unknown" | "fits" | "tight" | "overflow";
 export interface BubbleFitInput {
   readonly lineId: string;
   readonly sourceText: string;
-  /** 번역문이 아직 없으면 undefined — 팽창률과 위험을 판정하지 않는다. */
+  /** 번역문이 없거나 비어 있으면 팽창률과 위험을 판정하지 않는다. */
   readonly translatedText?: string;
   /** 말풍선이 수용할 수 있는 글자 수(같은 세기 기준). 모르면 undefined. */
   readonly capacityUnits?: number;
@@ -292,8 +293,13 @@ export function assessBubbleFit(input: BubbleFitInput, options: BubbleFitOptions
   const tightFillRatio = resolveTightFillRatio(options);
   const countOptions = { excludeWhitespace: input.excludeWhitespace ?? false };
   const sourceUnits = countTextUnits(input.sourceText, countOptions);
+  // 빈 번역문을 길이 0으로 재면 "잘 들어감"으로 잘못 판정한다.
+  const translatedText =
+    input.translatedText !== undefined && input.translatedText.trim().length > 0
+      ? input.translatedText
+      : undefined;
   const translatedUnits =
-    input.translatedText === undefined ? null : countTextUnits(input.translatedText, countOptions);
+    translatedText === undefined ? null : countTextUnits(translatedText, countOptions);
   const expansionRatio =
     translatedUnits === null || sourceUnits === 0 ? null : translatedUnits / sourceUnits;
   const capacity =

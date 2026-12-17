@@ -119,6 +119,25 @@ describe("verifyExportManifest 대조 검증", () => {
     expect(result.unverifiablePaths).toEqual(["a.png"]);
   });
 
+  it("실제 파일 경로가 중복되면 첫 파일이 맞아도 문제로 본다", () => {
+    const result = verifyExportManifest(manifest, [
+      ...actualOk,
+      {
+        path: "./pages\\001.png",
+        sizeBytes: 150,
+        checksum: { algorithm: "sha-256", value: "ccc" },
+      },
+      { path: "memo.txt", sizeBytes: 3 },
+      { path: "memo.txt", sizeBytes: 3 },
+    ]);
+    expect(result.intact).toBe(false);
+    expect(result.duplicatePaths).toEqual(["pages/001.png", "memo.txt"]);
+    expect(result.okCount).toBe(2);
+    expect(result.extraPaths).toEqual(["memo.txt"]);
+    expect(result.files.find((file) => file.path === "pages/001.png")?.status).toBe("duplicate");
+    expect(result.files.find((file) => file.path === "memo.txt")?.status).toBe("duplicate");
+  });
+
   it("빈 매니페스트는 intact로 치지 않는다", () => {
     const empty = buildExportManifest("export-3", []).manifest;
     expect(verifyExportManifest(empty, []).intact).toBe(false);
@@ -138,6 +157,24 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(plan.blockers).toEqual([]);
   });
 
+  it("빈 매니페스트는 공간이 충분해도 진행할 수 없다", () => {
+    const empty = buildExportManifest("export-empty", []).manifest;
+    const plan = planRestoreDryRun(empty, [], { availableBytes: 1000 });
+    expect(plan.executed).toBe(false);
+    expect(plan.canProceed).toBe(false);
+    expect(plan.restoreCount).toBe(0);
+    expect(plan.blockedCount).toBe(0);
+    expect(plan.plannedBytes).toBe(0);
+    expect(plan.blockers.map((blocker) => blocker.ko).join(" ")).toContain("비어 있어요");
+
+    // 여분 파일만 있어도 복원할 것이 없으므로 마찬가지다.
+    const extraOnly = planRestoreDryRun(empty, [{ path: "memo.txt", sizeBytes: 3 }], {
+      availableBytes: 1000,
+    });
+    expect(extraOnly.canProceed).toBe(false);
+    expect(extraOnly.steps).toEqual([]);
+  });
+
   it("누락·불일치 파일은 막힌 단계로 남고 진행할 수 없다", () => {
     const plan = planRestoreDryRun(manifest, [
       { path: "manuscript.json", sizeBytes: 100, checksum: { algorithm: "sha-256", value: "aaa" } },
@@ -149,6 +186,39 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(plan.steps.filter((step) => step.action === "blocked").map((step) => step.path))
       .toEqual(["pages/001.png", "pages/002.png"]);
     expect(plan.blockers.length).toBeGreaterThan(0);
+  });
+
+  it("실제 파일 경로가 중복되면 복원 계획을 진행할 수 없다", () => {
+    const duplicated = planRestoreDryRun(
+      manifest,
+      [
+        ...actualOk,
+        {
+          path: "manuscript.json",
+          sizeBytes: 100,
+          checksum: { algorithm: "sha-256", value: "aaa" },
+        },
+      ],
+      { availableBytes: 1000 },
+    );
+    expect(duplicated.canProceed).toBe(false);
+    expect(duplicated.steps.find((step) => step.path === "manuscript.json")?.action).toBe(
+      "blocked",
+    );
+    expect(duplicated.blockers.map((blocker) => blocker.ko).join(" ")).toContain(
+      "같은 경로의 실제 파일이 여럿",
+    );
+
+    // 매니페스트 밖 경로의 중복도 어느 파일인지 정할 수 없어 막는다.
+    const duplicatedExtra = planRestoreDryRun(
+      manifest,
+      [...actualOk, { path: "memo.txt", sizeBytes: 3 }, { path: "memo.txt", sizeBytes: 3 }],
+      { availableBytes: 1000 },
+    );
+    expect(duplicatedExtra.canProceed).toBe(false);
+    expect(duplicatedExtra.restoreCount).toBe(3);
+    expect(duplicatedExtra.blockedCount).toBe(0);
+    expect(duplicatedExtra.blockers.map((blocker) => blocker.ko).join(" ")).toContain("memo.txt");
   });
 
   it("여유 공간을 모르면 용량 미확인으로 막고, 모자라면 그 사유가 남는다", () => {

@@ -33,6 +33,23 @@ describe("evaluateAssetManifestGate 통과·차단", () => {
     expect(result.issues.map((issue) => issue.code)).toContain("empty-manifest");
   });
 
+  it("빈 id·경로 항목은 차단하고 빈 값끼리 중복으로 세지 않는다", () => {
+    const result = evaluateAssetManifestGate([
+      entry({ id: "", path: "a.png" }),
+      entry({ id: "b", path: "  " }),
+      entry({ id: " ", path: "" }),
+    ]);
+    expect(result.verdict).toBe("block");
+    expect(result.canProceed).toBe(false);
+    expect(result.issues.filter((issue) => issue.code === "missing-id")).toHaveLength(2);
+    expect(result.issues.filter((issue) => issue.code === "missing-path")).toHaveLength(2);
+    expect(result.issues.find((issue) => issue.code === "missing-path")?.assetId).toBe("b");
+    expect(result.duplicateIds).toEqual([]);
+    expect(result.duplicatePaths).toEqual([]);
+    expect(result.issues.map((issue) => issue.code)).not.toContain("duplicate-id");
+    expect(result.issues.map((issue) => issue.code)).not.toContain("duplicate-path");
+  });
+
   it("해시·크기가 없으면 차단되고, 정책으로 요구를 끌 수 있다", () => {
     const incomplete: AssetManifestEntry = {
       id: "a",

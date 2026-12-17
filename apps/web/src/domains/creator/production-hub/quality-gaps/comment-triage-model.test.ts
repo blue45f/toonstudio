@@ -46,6 +46,40 @@ describe("comment-triage-model 생성·트리아지", () => {
     expect(created.resolution).toBeUndefined();
     expect(created.verification).toBeUndefined();
     expect(isCommentBlocking(created)).toBe(true);
+    expect(created.title).toBeUndefined();
+  });
+
+  it("제목을 등록하고 상태 전이를 거쳐도 그대로 둔다", () => {
+    const created = createCommentTriageItem({
+      id: "c1",
+      title: "  말풍선 위치 확인  ",
+      authorId: "reviewer-1",
+      severity: "blocker",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    });
+    expect(created.title).toBe("말풍선 위치 확인");
+
+    const accepted = mustOk(
+      triageComment(created, "accepted", { actorId: "creator", at: "t1" }),
+    );
+    const resolved = mustOk(
+      markCommentResolved(accepted, { actorId: "creator", at: "t2" }),
+    );
+    const verified = mustOk(
+      verifyCommentResolution(resolved, { actorId: "reviewer-1", at: "t3" }),
+    );
+    expect(accepted.title).toBe("말풍선 위치 확인");
+    expect(resolved.title).toBe("말풍선 위치 확인");
+    expect(verified.title).toBe("말풍선 위치 확인");
+
+    const blank = createCommentTriageItem({
+      id: "c2",
+      title: "   ",
+      authorId: "reviewer-1",
+      severity: "suggestion",
+      createdAt: "2026-12-17T10:00:00+09:00",
+    });
+    expect(blank.title).toBeUndefined();
   });
 
   it("수락이 아닌 상태로 옮기면 해결 표시가 지워지고, 같은 상태 전이는 오류다", () => {

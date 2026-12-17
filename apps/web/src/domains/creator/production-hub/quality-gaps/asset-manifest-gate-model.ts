@@ -56,6 +56,8 @@ export const DEFAULT_ASSET_GATE_POLICY: AssetGatePolicy = Object.freeze({
 
 export type AssetGateIssueCode =
   | "empty-manifest"
+  | "missing-id"
+  | "missing-path"
   | "missing-asset"
   | "duplicate-id"
   | "duplicate-path"
@@ -128,7 +130,7 @@ function duplicatedValues(values: readonly string[]): readonly string[] {
  * 매니페스트를 검증한다.
  * - expectedAssetIds를 주면 누락 자산을 차단 문제로 올린다. 주지 않으면 누락은
  *   판정하지 않는다(기대 목록을 지어내지 않는다).
- * - id·경로 중복은 차단, 같은 해시(같은 내용 재사용 가능)는 경고다.
+ * - 빈 id·경로와 id·경로 중복은 차단, 같은 해시(같은 내용 재사용 가능)는 경고다.
  * - 빈 매니페스트는 통과가 아니라 차단이다(검증할 자산이 없는 출고는 막는다).
  */
 export function evaluateAssetManifestGate(
@@ -170,7 +172,10 @@ export function evaluateAssetManifestGate(
     });
   }
 
-  const duplicateIds = duplicatedValues(entries.map((entry) => entry.id));
+  // 빈 값끼리의 겹침은 중복이 아니라 아래 missing-id/missing-path로만 알린다.
+  const duplicateIds = duplicatedValues(
+    entries.map((entry) => entry.id).filter((id) => id.trim().length > 0),
+  );
   for (const assetId of duplicateIds) {
     issues.push({
       code: "duplicate-id",
@@ -183,7 +188,9 @@ export function evaluateAssetManifestGate(
     });
   }
 
-  const duplicatePaths = duplicatedValues(entries.map((entry) => entry.path.trim()));
+  const duplicatePaths = duplicatedValues(
+    entries.map((entry) => entry.path.trim()).filter((path) => path.length > 0),
+  );
   for (const path of duplicatePaths) {
     issues.push({
       code: "duplicate-path",
@@ -210,6 +217,29 @@ export function evaluateAssetManifestGate(
   }
 
   for (const entry of entries) {
+    const assetId = entry.id.trim().length > 0 ? entry.id : undefined;
+    if (assetId === undefined) {
+      issues.push({
+        code: "missing-id",
+        severity: "block",
+        detail: {
+          ko: "자산 id가 비어 있는 항목이 있어요.",
+          en: "An entry has an empty asset id.",
+        },
+      });
+    }
+    if (entry.path.trim().length === 0) {
+      issues.push({
+        code: "missing-path",
+        severity: "block",
+        ...(assetId !== undefined ? { assetId } : {}),
+        detail: {
+          ko: "자산 경로가 비어 있는 항목이 있어요.",
+          en: "An entry has an empty asset path.",
+        },
+      });
+    }
+
     if (requireHash && normalizeHash(entry.hash) === undefined) {
       issues.push({
         code: "missing-hash",
