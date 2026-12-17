@@ -214,7 +214,7 @@ export function StudioLayerMaskPanel({
               onClick={onDeleteMask}
               disabled={busy}
               aria-describedby={statusId}
-              title="마스크를 삭제해요(원본 이미지는 영향 없음)."
+              title="마스크 데이터를 삭제해요. 원본 이미지는 그대로예요(⌘Z로 복구 가능)."
               className={cn(PANEL_CHIP_CLASS, "ml-auto flex items-center gap-1 text-fg-3 hover:text-fg")}
             >
               <Trash2 className="size-3" aria-hidden />
