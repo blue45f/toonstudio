@@ -86,7 +86,7 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
                 {restStatusText("rest.status.errors.retryOrHome", "다시 시도하거나 홈으로 이동해 주세요.")}
               </p>
             ) : null}
-            {studio ? <p className="mt-3 border-l-2 border-line-strong pl-3 text-sm leading-6 text-fg-2 [word-break:keep-all]">{network || chunk
+            {studio ? <p className="mt-3 border-l-2 border-line-strong pl-3 text-sm leading-6 text-fg-2 [word-break:keep-all]">{network || chunk || compatibility
               ? bt("새로고침 전에 저장하지 않은 변경 사항이 있는지 확인해 주세요. 저장된 원고는 내 작업에서 다시 열 수 있어요.", "Check for unsaved changes before refreshing. Saved manuscripts can be reopened from My work.")
               : bt("저장된 원고는 내 작업에서 다시 확인할 수 있어요.", "You can find saved manuscripts in My work.")}</p> : null}
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -94,7 +94,7 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
                 {bt("브라우저 업데이트 안내 보기", "Browser update guide")}
               </button> : null}
               <button type="button" onClick={onRetry} className={`${ACTION_CLASS} ${compatibility ? "border border-line-strong bg-panel text-fg hover:bg-raised" : "bg-accent text-on-accent hover:bg-accent-2"}`}>
-                {network ? bt("연결 재시도", "Retry connection") : chunk || compatibility ? bt("새로고침", "Refresh") : restStatusText("rest.status.common.retry", "다시 시도")}
+                {network ? bt("새로고침해 다시 연결", "Refresh to reconnect") : chunk || compatibility ? bt("새로고침", "Refresh") : restStatusText("rest.status.common.retry", "다시 시도")}
               </button>
               <a href={studio ? "/studio" : "/"} className={`${ACTION_CLASS} border border-line bg-panel text-fg hover:bg-raised`}>
                 {studio ? bt("내 작업으로", "My work") : bt("홈으로", "Home")}
