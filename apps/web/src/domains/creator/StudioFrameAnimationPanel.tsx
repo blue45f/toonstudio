@@ -598,13 +598,13 @@ export function StudioFrameAnimationPanel({
                     preferredSide="left"
                     hint={{
                       id: "frame-onion-opacity",
-                      title: "어니언스킨 투명도",
+                      title: "어니언스킨 잔상 진하기",
                       description: "앞뒤 그림이 현재 프레임을 가리지 않게 겹침 강도를 조절해요.",
                       preview: "onion-skin",
                     }}
                   >
                     <StudioSliderRow
-                      label="투명도"
+                      label="잔상 진하기"
                       min={0.1}
                       max={0.8}
                       step={0.05}
