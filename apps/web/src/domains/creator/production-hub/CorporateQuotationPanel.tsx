@@ -134,7 +134,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
     setBusinessType(quotation.businessType);
     setBusinessCategory(quotation.businessCategory);
     setMemo(quotation.memo);
-    setValidUntil(quotation.validUntil.slice(0, 10));
+    setValidUntil(productionSeoulDateIso(Date.parse(quotation.validUntil)));
     setItems(quotation.items.map((item) => ({
       kind: item.kind,
       description: item.description,
