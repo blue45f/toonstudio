@@ -47,9 +47,18 @@ test("editor pages survive an OPFS handoff and hydrate the publish command cente
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await page.goto("/studio", {
-    waitUntil: "domcontentloaded",
-  });
+  // The fixture creates the same canvas handoff record as the editor without booting the full editor UI.
+  // Keep the seed document on the publisher origin so it exercises the real shared OPFS repository.
+  const seedPath = "/__e2e/publish-handoff-seed";
+  await page.route(`**${seedPath}`, (route) => route.fulfill({
+    contentType: "text/html; charset=utf-8",
+    headers: {
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+    },
+    body: "<!doctype html><title>Publish handoff fixture</title>",
+  }), { times: 1 });
+  await page.goto(seedPath);
 
   const seeded = await page.evaluate(async () => {
     const handoff = await import(
@@ -99,16 +108,17 @@ test("editor pages survive an OPFS handoff and hydrate the publish command cente
     await expect(page.getByLabel("제목 *")).toHaveValue(
       "브라우저 게시 인계 검증",
     );
-    await expect(page.getByText("표지.webp", { exact: true })).toBeVisible();
-    await expect(page.getByText("엔딩.webp", { exact: true })).toBeVisible();
-    await expect(page.locator('button[aria-label$="이미지 삭제"]')).toHaveCount(2);
+    const imageList = page.getByRole("list", { name: "원고 이미지 목록" });
+    await expect(imageList.getByText("표지.webp", { exact: true })).toBeVisible();
+    await expect(imageList.getByText("엔딩.webp", { exact: true })).toBeVisible();
+    await expect(imageList.getByRole("button", { name: /이미지 삭제$/u })).toHaveCount(2);
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(loadedBanner).toBeVisible();
     await expect(page.getByLabel("제목 *")).toHaveValue(
       "브라우저 게시 인계 검증",
     );
-    await expect(page.locator('button[aria-label$="이미지 삭제"]')).toHaveCount(2);
+    await expect(imageList.getByRole("button", { name: /이미지 삭제$/u })).toHaveCount(2);
   } finally {
     await page.evaluate(async (handoffId) => {
       const handoff = await import(
