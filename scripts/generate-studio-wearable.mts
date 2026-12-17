@@ -390,7 +390,7 @@ if (output === resolve("apps/web/public/assets/3d")) {
   const revisions = Object.fromEntries(manifest.map((asset) => [`/assets/3d/${asset.file}`, asset.sha256]));
   await writeFile(
     resolve("apps/web/src/domains/creator/vrm/studio-vrm-prop-asset-revisions.ts"),
-    "/** Generated from wearable-v5-manifest.json; regenerate with generate-studio-wearable-v5.mts. */\n"
+    "/** Generated from wearable-v5-manifest.json; regenerate with generate-studio-wearable.mts. */\n"
       + `export const STUDIO_VRM_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze(${JSON.stringify(revisions, null, 2)});\n`,
   );
 }
