@@ -778,7 +778,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   label="채우기"
                   active={advancedFillActive}
                   title={advancedFillUnsupportedReason
-                    ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 래스터를 찾거나 조건을 확인하세요.`
+                    ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.`
                     : "고급 채우기"}
                   onClick={toggleAdvancedFill}
                 />
@@ -787,8 +787,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <StudioContextActionButton icon={Copy} label="복제" onClick={duplicateSelected} />
             {selected && marqueeIds.length === 0 ? (
               <>
-                <StudioContextActionButton icon={ArrowUpToLine} label="앞으로" onClick={() => reorder("front")} />
-                <StudioContextActionButton icon={ArrowDownToLine} label="뒤로" onClick={() => reorder("back")} />
+                <StudioContextActionButton icon={ArrowUpToLine} label="맨 앞으로" onClick={() => reorder("front")} />
+                <StudioContextActionButton icon={ArrowDownToLine} label="맨 뒤로" onClick={() => reorder("back")} />
               </>
             ) : null}
             {/* 잠금은 상단 레인에만 있던 명령이라 모바일에서 사라지면 안 된다. 그룹 상속 잠금과
@@ -803,10 +803,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 : "선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요."}
               onClick={toggleSelectionLock}
             />
-            <StudioContextActionButton icon={Trash2} label="삭제" danger onClick={removeSelected} />
+            <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? `${marqueeIds.length}개 삭제` : "삭제"} danger onClick={removeSelected} />
             <StudioContextActionButton
               icon={X}
-              label="해제"
+              label="선택 해제"
               onClick={() => {
                 setSelectedId(null);
                 setMarqueeIds([]);
@@ -1604,7 +1604,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 hintShortcut="G"
                 active={advancedFillActive}
                 title={advancedFillUnsupportedReason
-                  ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 래스터를 찾거나 조건을 확인하세요.`
+                  ? `${advancedFillUnsupportedReason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.`
                   : "채우기 (G)"}
                 onClick={() => {
                   setWorkspaceDockExpanded(false);

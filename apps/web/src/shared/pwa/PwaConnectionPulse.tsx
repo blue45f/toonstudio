@@ -153,6 +153,7 @@ export function PwaConnectionPulse() {
     clearToastTimer();
     if (state.kind !== "synced-toast") return;
     if (unresolvedConflicts > 0 || conflictOpen) return;
+    if (state.report.failed > 0 || state.report.remaining > 0) return;
     toastTimer.current = window.setTimeout(() => {
       setState({ kind: "online-hidden" });
       toastTimer.current = undefined;
@@ -202,6 +203,7 @@ export function PwaConnectionPulse() {
 
   const { report } = state;
   const hasConflicts = report.conflicted > 0 || unresolvedConflicts > 0 || conflictOpen;
+  const hasFailures = report.failed > 0 || report.remaining > 0;
   const displayConflictCount = Math.max(report.conflicted, unresolvedConflicts);
   return (
     <>
@@ -213,8 +215,22 @@ export function PwaConnectionPulse() {
                 `연결됐어요 · ${report.synced}건 동기화, ${displayConflictCount}건 확인 필요`,
                 `Back online · ${report.synced} synced, ${displayConflictCount} need review`,
               )
-            : bi(`연결됐어요 · ${report.synced}건 동기화됨`, `Back online · ${report.synced} synced`)}
+            : hasFailures
+              ? bi(
+                  `연결됐어요 · ${report.synced}건 동기화, ${report.failed + report.remaining}건 남았어요`,
+                  `Back online · ${report.synced} synced, ${report.failed + report.remaining} left`,
+                )
+              : bi(`연결됐어요 · ${report.synced}건 동기화됨`, `Back online · ${report.synced} synced`)}
         </span>
+        {hasFailures && !hasConflicts && (
+          <button
+            type="button"
+            className="pwa-pulse__conflict-button"
+            onClick={() => void runSync()}
+          >
+            {bi("다시 시도", "Retry")}
+          </button>
+        )}
         {hasConflicts && (
           <button
             type="button"

@@ -24,6 +24,7 @@ import {
   PAGE_REVIEW_ASSIGNEE_MAX_LENGTH,
   PAGE_REVIEW_NOTE_MAX_LENGTH,
   PAGE_REVIEW_STATUS_LABELS,
+  PAGE_REVIEW_STATUS_TONES,
   PAGE_REVIEW_STATUSES,
   type PageReviewBulkOperation,
   type PageReviewBulkPatchPlanItem,
@@ -261,6 +262,8 @@ export function StudioPageReviewPanel({
   if (!open || typeof document === "undefined") return null;
 
   const approvedCount = reviewRows.filter(({ review }) => review.status === "approved").length;
+  const changesRequestedCount = reviewRows.filter(({ review }) => review.status === "changes-requested").length;
+  const needsReviewCount = reviewRows.filter(({ review }) => review.status === "needs-review").length;
   const lockedCount = reviewRows.filter(({ review }) => review.locked).length;
   const visibleSelectedCount = visiblePageIds.filter((pageId) => selectedPageIds.has(pageId)).length;
   const hiddenSelectedCount = selectedPageIds.size - visibleSelectedCount;
@@ -311,10 +314,16 @@ export function StudioPageReviewPanel({
   const statusSummary = (
     <div
       className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3"
-      aria-label={`승인 ${approvedCount}/${pages.length}, 편집 제한 ${lockedCount}`}
+      aria-label={`승인 ${approvedCount}/${pages.length}, 수정 요청 ${changesRequestedCount}, 검토 요청 ${needsReviewCount}, 편집 제한 ${lockedCount}`}
     >
       <span className="rounded-full border border-line bg-card px-2 py-1">
         승인 {approvedCount}/{pages.length}
+      </span>
+      <span className="rounded-full border border-bad/40 bg-bad/10 px-2 py-1 text-bad">
+        수정 요청 {changesRequestedCount}
+      </span>
+      <span className="rounded-full border border-line bg-card px-2 py-1">
+        검토 요청 {needsReviewCount}
       </span>
       <span className="rounded-full border border-line bg-card px-2 py-1">
         편집 제한 {lockedCount}
@@ -348,7 +357,7 @@ export function StudioPageReviewPanel({
             value={statusFilter}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
               setStatusFilter(event.target.value as "all" | PageReviewStatus)}
-            className="w-full rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg outline-none focus:border-accent"
+            className="w-full rounded-lg border border-line bg-card px-2.5 min-h-11 py-2 text-xs text-fg outline-none focus:border-accent"
           >
             <option value="all">모든 검토 상태</option>
             {PAGE_REVIEW_STATUSES.map((status) => (
@@ -392,6 +401,11 @@ export function StudioPageReviewPanel({
         className="grid gap-2 rounded-lg border border-line/80 bg-card/45 p-2.5 disabled:opacity-55 lg:grid-cols-[minmax(12rem,0.85fr)_minmax(15rem,1fr)_auto]"
       >
         <legend className="px-1 text-xs font-bold text-fg-3">선택 페이지 일괄 편집</legend>
+        {selectedPageIds.size === 0 ? (
+          <p role="status" className="text-xs text-fg-3 lg:col-span-3">페이지를 먼저 선택하면 상태·담당·편집 제한을 한 번에 바꿀 수 있어요.</p>
+        ) : bulkStatus === "approved" ? (
+          <p role="status" className="text-xs text-fg-3 lg:col-span-3">승인으로 적용하면 선택한 {selectedPageIds.size}개 페이지의 편집 제한도 함께 켜져요.</p>
+        ) : null}
         <div className="flex min-w-0 gap-1.5">
           <label className="min-w-0 flex-1">
             <span className="sr-only">일괄 검토 상태</span>
@@ -399,7 +413,7 @@ export function StudioPageReviewPanel({
               value={bulkStatus}
               onChange={(event: ChangeEvent<HTMLSelectElement>) =>
                 setBulkStatus(event.target.value as PageReviewStatus)}
-              className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none focus:border-accent"
+              className="w-full rounded-lg border border-line bg-panel px-2.5 min-h-11 py-2 text-xs text-fg outline-none focus:border-accent"
             >
               {PAGE_REVIEW_STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -415,7 +429,7 @@ export function StudioPageReviewPanel({
                 { type: "status", status: bulkStatus },
                 `검토 상태 ‘${PAGE_REVIEW_STATUS_LABELS[bulkStatus]}’`,
               )}
-            className="shrink-0 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-accent/15"
+            className="shrink-0 rounded-lg border border-accent/40 bg-accent-soft px-3 min-h-11 py-2 text-xs font-bold text-accent hover:bg-accent/15"
           >
             상태 적용
           </button>
@@ -429,8 +443,8 @@ export function StudioPageReviewPanel({
               maxLength={PAGE_REVIEW_ASSIGNEE_MAX_LENGTH}
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
                 setBulkAssignee(event.target.value)}
-              placeholder="담당 / 확인자"
-              className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+              placeholder="담당자 이름"
+              className="w-full rounded-lg border border-line bg-panel px-2.5 min-h-11 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
             />
           </label>
           <button
@@ -441,14 +455,14 @@ export function StudioPageReviewPanel({
                 { type: "assignee", assignee: bulkAssignee },
                 `담당자 ‘${bulkAssignee.trim()}’`,
               )}
-            className="shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
+            className="shrink-0 rounded-lg border border-line bg-panel px-3 min-h-11 py-2 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45"
           >
             담당 적용
           </button>
           <button
             type="button"
             onClick={() => applyBulkOperation({ type: "assignee", assignee: "" }, "담당자 해제")}
-            className="shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
+            className="shrink-0 rounded-lg border border-line bg-panel px-3 min-h-11 py-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
           >
             해제
           </button>
@@ -458,14 +472,14 @@ export function StudioPageReviewPanel({
           <button
             type="button"
             onClick={() => applyBulkOperation({ type: "lock", locked: true }, "편집 제한")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-warning/35 bg-warning-soft/20 px-3 py-2 text-xs font-bold text-warning hover:bg-warning-soft/35"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-warning/35 bg-warning-soft/20 px-3 min-h-11 py-2 text-xs font-bold text-warning hover:bg-warning-soft/35"
           >
             <Lock size={12} aria-hidden /> 편집 제한
           </button>
           <button
             type="button"
             onClick={() => applyBulkOperation({ type: "lock", locked: false }, "편집 제한 해제")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 min-h-11 py-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
           >
             <LockOpen size={12} aria-hidden /> 제한 해제
           </button>
@@ -486,7 +500,7 @@ export function StudioPageReviewPanel({
 
   const reviewList: ReactNode = (
     <>
-      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft/20 px-3 py-2 text-xs leading-relaxed text-warning">
+      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft/20 px-3 min-h-11 py-2 text-xs leading-relaxed text-warning">
         검토 중 편집 제한은 이 문서를 실수로 고치지 않게 막는 작업 상태예요.
         서버 접근 권한이나, 다른 팀원이 잡고 있는 요소의 실시간 편집 제어와는 따로 적용돼요.
         일괄 변경도 기존 문서 히스토리와 저장 경로를 그대로 써요.
@@ -509,7 +523,7 @@ export function StudioPageReviewPanel({
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-panel hover:bg-raised">
+                  <label className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-panel hover:bg-raised pointer-coarse:size-11">
                     <span className="sr-only">{page.label} 일괄 편집 선택</span>
                     <input
                       type="checkbox"
@@ -531,17 +545,16 @@ export function StudioPageReviewPanel({
                       </span>
                     ) : null}
                   </button>
-                  {review.status === "approved" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-semibold text-good">
-                      <CheckCircle2 size={11} aria-hidden /> 승인
-                    </span>
-                  ) : null}
+                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold ${PAGE_REVIEW_STATUS_TONES[review.status]}`}>
+                    {review.status === "approved" ? <CheckCircle2 size={11} aria-hidden /> : null}
+                    {PAGE_REVIEW_STATUS_LABELS[review.status]}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onPatchReview(page.id, { locked: !review.locked })}
                     disabled={batchBusy}
                     aria-pressed={review.locked}
-                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold pointer-coarse:min-h-11 ${
                       review.locked
                         ? "border-warning/40 bg-warning-soft/20 text-warning"
                         : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg"
@@ -567,7 +580,7 @@ export function StudioPageReviewPanel({
                           status: event.target.value as PageReviewStatus,
                           ...(event.target.value === "approved" ? { locked: true } : {}),
                         })}
-                      className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none focus:border-accent"
+                      className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 min-h-11 py-2 text-xs text-fg outline-none focus:border-accent"
                     >
                       {PAGE_REVIEW_STATUSES.map((status) => (
                         <option key={status} value={status}>
@@ -575,9 +588,12 @@ export function StudioPageReviewPanel({
                         </option>
                       ))}
                     </select>
+                    {review.status === "approved" ? (
+                      <span className="mt-1 block font-normal text-fg-3">승인하면 편집 제한이 함께 켜져요. 풀려면 위 제한 버튼을 눌러 주세요.</span>
+                    ) : null}
                   </label>
                   <label className="text-xs font-semibold text-fg-3">
-                    담당 / 확인자
+                    담당자
                     <input
                       value={review.assignee ?? ""}
                       disabled={batchBusy}
@@ -585,7 +601,7 @@ export function StudioPageReviewPanel({
                       onChange={(event: ChangeEvent<HTMLInputElement>) =>
                         onPatchReview(page.id, { assignee: event.target.value })}
                       placeholder="예: 콘티 편집자"
-                      className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+                      className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 min-h-11 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
                     />
                   </label>
                 </div>
@@ -599,7 +615,7 @@ export function StudioPageReviewPanel({
                       onPatchReview(page.id, { note: event.target.value })}
                     rows={2}
                     placeholder="수정 요청이나 승인 근거를 남겨요."
-                    className="mt-1 w-full resize-y rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+                    className="mt-1 w-full resize-y rounded-lg border border-line bg-panel px-2.5 min-h-11 py-2 text-xs leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent"
                   />
                 </label>
               </li>
@@ -616,7 +632,7 @@ export function StudioPageReviewPanel({
               setQuery("");
               setStatusFilter("all");
             }}
-            className="mt-3 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+            className="mt-3 rounded-lg border border-line bg-panel px-3 min-h-11 py-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
           >
             필터 초기화
           </button>

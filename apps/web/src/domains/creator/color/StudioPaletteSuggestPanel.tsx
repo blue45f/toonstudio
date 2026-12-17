@@ -147,6 +147,12 @@ export function StudioPaletteSuggestPanel({
         </button>
       </div>
 
+      {!moodText.trim() ? (
+        <p role="status" className="text-xs text-fg-3">분위기를 입력하면 팔레트를 추천받을 수 있어요.</p>
+      ) : !configured ? (
+        <p role="status" className="text-xs text-fg-3">로그인하거나 무료 AI 경로를 연결하면 추천을 실행할 수 있어요. 기본 배색은 바로 쓸 수 있어요.</p>
+      ) : null}
+
       <div ref={feedbackRef}>
         {error ? (
           <AiRecoveryNotice

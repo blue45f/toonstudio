@@ -119,7 +119,7 @@ describe("StudioExportMenuPanel commercial chrome", () => {
     renderExpandedExportPanel(<StudioExportMenuPanel {...baseProps} pageCount={1} pageLabels={["1"]}
       capturePagesForPreset={capture} exportCurrentPageToSvg={vector} />);
     fireEvent.click(screen.getByRole("button", { name: "SVG (외관 보존, 현재 페이지)" }));
-    expect(await screen.findByText(/외관 보존 SVG를 저장했어요/)).toBeTruthy();
+    expect(await screen.findByText(/외관 보존 SVG 다운로드를 시작했어요/)).toBeTruthy();
     expect(capture).toHaveBeenCalledExactlyOnceWith("current");
     expect(vector).not.toHaveBeenCalled();
     expect(download).toHaveBeenCalledOnce();

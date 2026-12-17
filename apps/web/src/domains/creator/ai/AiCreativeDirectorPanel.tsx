@@ -86,6 +86,7 @@ const SUGGESTION_ICONS: Readonly<Record<AiDirectorIcon, LucideIcon>> = {
 
 interface DirectorAnswer {
   readonly suggestionId: AiDirectorSuggestionId;
+  readonly requestIdea: string;
   readonly content: string;
   readonly provider: StudioServerAiProvider;
   readonly model: string;
@@ -201,21 +202,21 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
     }
   };
 
-  const handleHandoffStoryLab = (content: string) => {
+  const handleHandoffStoryLab = (content: string, ideaOverride?: string) => {
     setHandoffError("");
     const href = handoffDirectorDraftToStoryLab({
-      idea: trimmedIdea,
+      idea: ideaOverride ?? trimmedIdea,
       answerContent: content,
       language,
     });
     navigate(href);
   };
 
-  const handleHandoffContiStudio = (content: string) => {
+  const handleHandoffContiStudio = (content: string, ideaOverride?: string) => {
     setHandoffError("");
     try {
       const href = handoffDirectorDraftToContiStudio({
-        idea: trimmedIdea,
+        idea: ideaOverride ?? trimmedIdea,
         answerContent: content,
         language,
       });
@@ -229,10 +230,15 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
     }
   };
 
-  const submit = async (event?: FormEvent) => {
+  const submit = async (
+    event?: FormEvent,
+    override?: { readonly suggestionId: AiDirectorSuggestionId; readonly idea: string },
+  ) => {
     event?.preventDefault();
     if (busy || !availability.canSubmit) return;
-    const request = buildAiDirectorRequest(selected.id, idea, language);
+    const suggestionId = override?.suggestionId ?? selected.id;
+    const requestIdea = override?.idea ?? idea;
+    const request = buildAiDirectorRequest(suggestionId, requestIdea, language);
     if (!request) {
       setError(bt("요청할 내용을 먼저 적어 주세요. ‘예시 넣기’로 시작할 수도 있어요.", "Write your request first, or start with “Use example”."));
       inputRef.current?.focus();
@@ -242,13 +248,13 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
     const createdAt = new Date().toISOString();
     let runningJob = createStudioAiJob({
       id: jobId,
-      skill: SUGGESTION_SKILLS[selected.id],
+      skill: SUGGESTION_SKILLS[suggestionId],
       providerId: availability.state === "personal" ? "personal-key" : "toonstudio-ai",
       privacy: "cloud-provider",
       cost: "free",
       estimatedCredits: 0,
       request: {
-        prompt: idea.trim(),
+        prompt: requestIdea.trim(),
         inputSnapshotId: `director-input-${jobId}`,
         references: [],
       },
@@ -318,7 +324,8 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       );
       jobDrafts.current.set(jobId, result.data.content);
       setAnswer({
-        suggestionId: selected.id,
+        suggestionId,
+        requestIdea: requestIdea.trim(),
         content: result.data.content,
         provider: result.data.provider,
         model: result.data.model,
@@ -545,6 +552,14 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             </div>
           </form>
 
+          {availability.canSubmit ? (
+            <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">
+              {availability.state === "personal"
+                ? bt("등록한 내 키로 요청해요. 제공처 요금이 내 계정에 적용될 수 있어요.", "This uses your registered key. Provider charges may apply to your account.")
+                : bt("베타 기간에는 청구되지 않아요. 실제 사용 크레딧은 완료 후 아래 정산에 표시돼요.", "No charge during the beta. Actual credits used appear in the settlement below after completion.")}
+            </p>
+          ) : null}
+
           {!availability.canSubmit && availability.state !== "checking" ? (
             <DirectorUnavailableNotice
               state={availability.state}
@@ -601,6 +616,11 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   <p className="mt-1 text-xs text-fg-3">
                     {studioServerAiProviderLabel(answer.provider)} · {answer.model} · {bt("검토용 초안이에요. 작품에 자동으로 반영되지 않아요.", "A draft for review. Nothing is applied to your work automatically.")}
                   </p>
+                  {answer.suggestionId !== selected.id || answer.requestIdea !== trimmedIdea ? (
+                    <p role="status" className="mt-2 inline-flex rounded-full border border-warning/50 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                      {bt("입력이 바뀌어 이전 요청 결과예요. 넘기기는 원래 요청 기준으로 보내요.", "Your input changed, so this is a previous result. Handoff uses the original request.")}
+                    </p>
+                  ) : null}
                 </div>
               </header>
               <DirectorAnswerBody content={answer.content} />
@@ -620,12 +640,12 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised/75 px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
                 >
                   <RotateCcw size={14} aria-hidden="true" />
-                  {bt("다시 요청", "Ask again")}
+                  {bt("현재 입력으로 다시 요청", "Ask again with current input")}
                 </button>
                 <button
                   type="button"
                   data-testid="luna-handoff-storylab-btn"
-                  onClick={() => handleHandoffStoryLab(answer.content)}
+                  onClick={() => handleHandoffStoryLab(answer.content, answer.requestIdea)}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-panel px-3 text-xs font-bold text-fg hover:bg-raised"
                 >
                   <FileText size={14} aria-hidden="true" />
@@ -634,7 +654,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 <button
                   type="button"
                   data-testid="luna-handoff-conti-studio-btn"
-                  onClick={() => handleHandoffContiStudio(answer.content)}
+                  onClick={() => handleHandoffContiStudio(answer.content, answer.requestIdea)}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:opacity-90"
                 >
                   <Clapperboard size={14} aria-hidden="true" />
@@ -690,8 +710,15 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 );
               }}
               onApply={(jobId, mode) => void applyJobCopy(jobId, mode)}
-              onRetry={() => {
-                void submit();
+              onRetry={(jobId) => {
+                const job = jobs.find((entry) => entry.id === jobId);
+                if (!job) return;
+                const suggestionId = (Object.entries(SUGGESTION_SKILLS).find(
+                  ([, skill]) => skill === job.skill,
+                )?.[0] ?? selected.id) as AiDirectorSuggestionId;
+                setSelectedId(suggestionId);
+                setIdea(job.request.prompt);
+                void submit(undefined, { suggestionId, idea: job.request.prompt });
               }}
               onCancel={(jobId) => {
                 if (busy) cancel();

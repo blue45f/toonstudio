@@ -174,7 +174,7 @@ describe("StudioInspectorFocusSpeedFrameControls", () => {
     };
     render(<StudioInspectorFocusSpeedFrameControls {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "이 컷에 이야기 메타 추가" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 컷에 이야기 메모 추가" }));
     expect(props.onPatch).toHaveBeenLastCalledWith({
       storyBeat: { type: "transition", summary: "" },
     });
@@ -195,7 +195,7 @@ describe("StudioInspectorFocusSpeedFrameControls", () => {
       target: { value: "32" },
     });
     expect(props.onPanelGutterChange).toHaveBeenCalledWith(32);
-    expect(screen.getByRole("status").textContent).toBe("프레임 안에서 선을 끝내 주세요.");
+    expect(screen.getByText("프레임 안에서 선을 끝내 주세요.").getAttribute("role")).toBe("status");
   });
 
   it("프레임 story metadata·AI provenance·연속성 편집과 제거를 보존한다", () => {
@@ -265,7 +265,7 @@ describe("StudioInspectorFocusSpeedFrameControls", () => {
     fireEvent.change(screen.getByLabelText("배경색"), { target: { value: "#ffeecc" } });
     expect(props.onPatch).toHaveBeenLastCalledWith({ bgColor: "#ffeecc" });
 
-    fireEvent.click(screen.getByLabelText("패널 테두리 커스텀"));
+    fireEvent.click(screen.getByLabelText("패널 테두리 직접 설정"));
     expect(props.onPatch).toHaveBeenLastCalledWith({
       stroke: undefined,
       strokeWidth: undefined,

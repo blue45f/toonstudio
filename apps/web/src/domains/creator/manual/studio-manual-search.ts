@@ -93,8 +93,33 @@ const MANUAL_TOKEN_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   물리브러시: ["12대 물리 브러시", "kubelka-munk", "임파스토"],
 };
 
+/** 문제형 문장("내보내기가 안 돼요")에서도 기능 낱말만 남긴다. 도움말 검색과 같은 규칙. */
+const MANUAL_STOPWORDS = new Set([
+  "안", "못", "왜", "좀", "어떻게", "어디", "방법", "돼요", "되요", "돼", "되", "안돼요", "안되요",
+  "해요", "했어요", "싶어요", "보여요", "안보여요", "없어요", "있어요", "나요", "나와요", "문제", "오류", "에러",
+  "the", "is", "are", "how", "why", "what", "where", "can", "not", "doesn't", "won't", "isn't",
+  "work", "working", "failed", "fail", "problem", "issue", "error", "help", "please",
+]);
+const MANUAL_PARTICLES = [
+  "에서는", "에서", "으로는", "으로", "에게", "까지", "부터", "처럼", "이랑", "하고",
+  "이", "가", "은", "는", "을", "를", "에", "로", "도", "만", "의", "와", "과", "랑",
+] as const;
+
 function manualSearchTokens(query: string): readonly string[] {
-  return normalizeManualSearch(query.slice(0, MANUAL_QUERY_LIMIT)).split(" ").filter(Boolean);
+  const tokens: string[] = [];
+  for (const raw of normalizeManualSearch(query.slice(0, MANUAL_QUERY_LIMIT)).split(/[\s,.;:!?·/|()[\]{}"'“”‘’~…]+/u)) {
+    if (!raw || MANUAL_STOPWORDS.has(raw)) continue;
+    let token = raw;
+    for (const particle of MANUAL_PARTICLES) {
+      if (token.endsWith(particle) && token.length - particle.length >= 2) {
+        token = token.slice(0, -particle.length);
+        break;
+      }
+    }
+    if (token.length < 2 || MANUAL_STOPWORDS.has(token) || tokens.includes(token)) continue;
+    tokens.push(token);
+  }
+  return tokens;
 }
 
 function matchesSearchToken(text: string, token: string): boolean {
@@ -126,13 +151,14 @@ function scoreSearchToken(
 export function searchManual(query: string, category = "all"): readonly ManualArticle[] {
   const tokens = manualSearchTokens(query);
   return SEARCH_INDEX
-    .filter(({ article, text }) => (category === "all" || article.category === category)
-      && tokens.every((token) => matchesSearchToken(text, token)))
+    .filter(({ article }) => category === "all" || article.category === category)
     .map((entry) => ({
       article: entry.article,
+      matched: tokens.filter((token) => matchesSearchToken(entry.text, token)).length,
       score: tokens.reduce((sum, token) => sum + scoreSearchToken(entry, token), 0),
     }))
-    .sort((left, right) => right.score - left.score)
+    .filter(({ matched }) => tokens.length === 0 || matched > 0)
+    .sort((left, right) => right.matched - left.matched || right.score - left.score)
     .map(({ article }) => article);
 }
 

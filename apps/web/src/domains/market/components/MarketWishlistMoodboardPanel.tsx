@@ -238,7 +238,7 @@ export function MarketWishlistMoodboardPanel({
             aria-pressed={activeCollectionId === null}
             onClick={() => onSelectCollection(null)}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
+              "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
               activeCollectionId === null
                 ? "border-accent bg-accent text-on-accent"
                 : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -259,7 +259,7 @@ export function MarketWishlistMoodboardPanel({
                 aria-pressed={selected}
                 onClick={() => onSelectCollection(collection.id)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
+                  "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
                   selected
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -281,7 +281,7 @@ export function MarketWishlistMoodboardPanel({
           className={buttonClass({
             variant: "outline",
             size: "sm",
-            className: "min-h-9 gap-1.5",
+            className: "min-h-9 pointer-coarse:min-h-11 gap-1.5",
           })}
         >
           <FolderPlus className="size-3.5 text-accent" aria-hidden="true" />
@@ -309,7 +309,7 @@ export function MarketWishlistMoodboardPanel({
             required
             aria-label={t("새 무드보드 이름", "New moodboard name")}
             placeholder={t("예: 신작 로판 1화 황궁 연회장", "e.g. Ep.1 Palace Ballroom")}
-            className="h-9 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+            className="h-9 pointer-coarse:h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
           />
           <input
             type="text"
@@ -318,19 +318,19 @@ export function MarketWishlistMoodboardPanel({
             maxLength={140}
             aria-label={t("무드보드 메모", "Moodboard note")}
             placeholder={t("연출 톤·시간대·담당 어시스턴트 메모 (선택)", "Scene mood, lighting, or assistant note (optional)")}
-            className="h-9 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+            className="h-9 pointer-coarse:h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
           />
           <div className="flex items-center gap-1.5">
             <button
               type="submit"
-              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-9" })}
+              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-9 pointer-coarse:min-h-11" })}
             >
               {t("생성", "Create")}
             </button>
             <button
               type="button"
               onClick={() => setCreating(false)}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9" })}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 pointer-coarse:min-h-11" })}
             >
               {t("취소", "Cancel")}
             </button>
@@ -356,7 +356,7 @@ export function MarketWishlistMoodboardPanel({
                 onChange={(event) => setEditName(event.target.value)}
                 maxLength={48}
                 aria-label={t("무드보드 이름 수정", "Edit moodboard name")}
-                className="h-8 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                className="h-8 pointer-coarse:h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
               />
               <input
                 type="text"
@@ -364,11 +364,11 @@ export function MarketWishlistMoodboardPanel({
                 onChange={(event) => setEditDesc(event.target.value)}
                 maxLength={140}
                 aria-label={t("무드보드 설명 수정", "Edit moodboard description")}
-                className="h-8 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                className="h-8 pointer-coarse:h-11 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
               />
               <button
                 type="submit"
-                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-8" })}
+                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-8 pointer-coarse:min-h-11" })}
               >
                 {t("저장", "Save")}
               </button>
@@ -391,7 +391,7 @@ export function MarketWishlistMoodboardPanel({
                   setEditName(activeCollection.name);
                   setEditDesc(activeCollection.description);
                 }}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:text-fg"
+                className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 hover:text-fg"
               >
                 <Pencil className="size-3" aria-hidden="true" />
                 {t("이름 수정", "Rename")}
@@ -400,7 +400,7 @@ export function MarketWishlistMoodboardPanel({
             <button
               type="button"
               onClick={() => onDeleteCollection(activeCollection.id)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-bad/30 bg-bad/10 px-2 text-xs font-medium text-bad hover:bg-bad/20"
+              className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded-lg border border-bad/30 bg-bad/10 px-2 text-xs font-medium text-bad hover:bg-bad/20"
             >
               <Trash2 className="size-3" aria-hidden="true" />
               {t("컬렉션 삭제", "Delete")}
@@ -485,7 +485,7 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "min-h-8 gap-1 text-xs",
+                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
                 })}
               >
                 {copiedAction === "credits" ? (
@@ -504,7 +504,7 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "min-h-8 gap-1 text-xs",
+                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
                 })}
               >
                 {copiedAction === "markdown" ? (
@@ -523,7 +523,7 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "solid",
                   size: "sm",
-                  className: "min-h-8 gap-1 text-xs",
+                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
                 })}
               >
                 <GitCompareArrows className="size-3.5" aria-hidden="true" />

@@ -185,9 +185,9 @@ export function StudioCanvasContextMenu({
               title="실행 취소 (⌘Z)"
               aria-label="실행 취소 (⌘Z)"
               onClick={() => runAndClose(onUndo, onClose)}
-              className="flex min-h-9 flex-1 items-center justify-center rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Undo2 size={14} aria-hidden />
+              <Undo2 size={14} aria-hidden />취소
             </button>
           ) : null}
           {onRedo ? (
@@ -196,31 +196,31 @@ export function StudioCanvasContextMenu({
               title="다시 실행 (⇧⌘Z)"
               aria-label="다시 실행 (⇧⌘Z)"
               onClick={() => runAndClose(onRedo, onClose)}
-              className="flex min-h-9 flex-1 items-center justify-center rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Redo2 size={14} aria-hidden />
+              <Redo2 size={14} aria-hidden />다시
             </button>
           ) : null}
           {onFlipHorizontal ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="좌우 반전 데생 점검"
-              aria-label="좌우 반전 데생 점검"
+              title="캔버스 좌우 반전(보기만 바뀜)"
+              aria-label="캔버스 좌우 반전(보기만 바뀜)"
               onClick={() => runAndClose(onFlipHorizontal, onClose)}
-              className="flex min-h-9 flex-1 items-center justify-center rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <FlipHorizontal2 size={14} aria-hidden />
+              <FlipHorizontal2 size={14} aria-hidden />반전
             </button>
           ) : null}
           {onZoomReset ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="화면 맞춤 (100%)"
-              aria-label="화면 맞춤 (100%)"
+              title="보기 배율 초기화"
+              aria-label="보기 배율 초기화"
               onClick={() => runAndClose(onZoomReset, onClose)}
-              className="flex min-h-9 flex-1 items-center justify-center rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <Maximize2 size={14} aria-hidden />
+              <Maximize2 size={14} aria-hidden />배율
             </button>
           ) : null}
         </div>
@@ -287,7 +287,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            이메레스로 저장
+            내 틀 보관함에 저장(이메레스)
           </button>
           <div className="my-1 h-px bg-line" />
           <button

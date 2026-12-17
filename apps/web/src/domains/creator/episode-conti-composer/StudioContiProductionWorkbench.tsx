@@ -530,10 +530,11 @@ export function StudioKaistoryProductionWorkbench({
             )}
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            {bt(
-              "conti(콘티 저작) → design(편집·변환) → editor(렌더·그래픽노블·TTS 내보내기) → story(독자 배포·학습카드 동기화) 전 과정을 한 화면에서 실행해요.",
-              "Run the complete conti → design → editor → story pipeline in one workspace.",
-            )}
+            {bt("콘티 저작부터 편집·변환, 렌더·음성 내보내기, 독자 배포·학습카드 동기화까지의 흐름을 한 화면에서 살펴봐요.",
+              "Explore the flow from storyboard authoring through editing, rendering, audio export, and reader distribution in one workspace.")}
+          </p>
+          <p className="mt-2 inline-block rounded-full border border-warning/40 bg-warning-soft/20 px-2.5 py-1 text-xs font-semibold text-warning">
+            {bt("샘플 미리보기예요. 입력한 내용은 저장되지 않아요.", "Sample preview. Your input is not saved.")}
           </p>
         </div>
 

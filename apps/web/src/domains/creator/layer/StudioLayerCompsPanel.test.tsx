@@ -16,6 +16,14 @@ describe("StudioLayerCompsPanel", () => {
     { id: "layer-colors", visible: true, opacity: 0.9 },
     { id: "layer-text", visible: false, opacity: 1 },
   ];
+  const confirmUpdateComp = () => {
+    fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
+    fireEvent.click(screen.getByTitle("덮어쓰기 확정"));
+  };
+  const confirmDeleteComp = () => {
+    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    fireEvent.click(screen.getByTitle("삭제 확정"));
+  };
 
   it("renders empty state when no comps exist", () => {
     render(
@@ -115,7 +123,7 @@ describe("StudioLayerCompsPanel", () => {
       groups={[{ id: "folder", hidden: false }]} comps={[saved]}
       onApplyComp={vi.fn()} onCompsChange={onCompsChange} />);
     expect(screen.getByText("보이는 레이어 0 / 1개")).toBeDefined();
-    fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
+    confirmUpdateComp();
     const updated = onCompsChange.mock.calls[1][0][0];
     expect(updated.layerStates.ink.blendMode).toBe("source-over");
     expect(updated.groupStates.folder.visible).toBe(true);
@@ -240,7 +248,7 @@ describe("StudioLayerCompsPanel", () => {
     onCaptureComp.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "보기 저장" }));
     expect(screen.queryByRole("textbox", { name: "저장할 보기 이름" })).toBeNull();
-    fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
+    confirmUpdateComp();
     expect(onCaptureComp).toHaveBeenLastCalledWith("기존", "existing");
     expect(onCompsChange).not.toHaveBeenCalled();
   });
@@ -269,7 +277,7 @@ describe("StudioLayerCompsPanel", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("키보드로 저장한 이름")).toBeTruthy();
-    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    confirmDeleteComp();
     expect(screen.queryByText("키보드로 저장한 이름")).toBeNull();
     expect(screen.getByText("저장한 레이어 보기가 없어요")).toBeTruthy();
   });
@@ -282,12 +290,12 @@ describe("StudioLayerCompsPanel", () => {
       onApplyComp={onApplyComp} onCompsChange={onCompsChange} />);
     fireEvent.click(screen.getByTitle("보기 이름 바꾸기"));
     fireEvent.change(screen.getByRole("textbox", { name: "기존 보기 이름 바꾸기" }), { target: { value: "삭제 보류 중인 초안" } });
-    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    confirmDeleteComp();
     expect(onCompsChange).toHaveBeenCalledExactlyOnceWith([], [comp]);
     expect((screen.getByRole("textbox", { name: "기존 보기 이름 바꾸기" }) as HTMLInputElement).value).toBe("삭제 보류 중인 초안");
     expect(screen.queryByText("저장한 레이어 보기가 없어요")).toBeNull();
     onCompsChange.mockReturnValue(true);
-    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    confirmDeleteComp();
     expect(onCompsChange).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("textbox")).toBeNull();
     view.rerender(<StudioLayerCompsPanel layers={sampleLayers} comps={[]}
@@ -392,13 +400,13 @@ describe("StudioLayerCompsPanel", () => {
     fireEvent.click(screen.getByTitle("보기 이름 바꾸기"));
     const input = screen.getByRole("textbox", { name: "기존 보기 이름 바꾸기" }) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "삭제하지 못한 초안" } });
-    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    confirmDeleteComp();
     expect(onCompsChange).toHaveBeenCalledWith([], [comp]);
     expect(input.value).toBe("삭제하지 못한 초안");
     await act(async () => { reject(new Error("lease denied")); });
     expect(input.value).toBe("삭제하지 못한 초안");
     expect(screen.getByRole("alert").textContent).toBe("저장한 보기를 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-    fireEvent.click(screen.getByTitle("저장한 보기 삭제"));
+    confirmDeleteComp();
     await waitFor(() => { expect(screen.queryByRole("textbox")).toBeNull(); });
   });
 
@@ -412,7 +420,7 @@ describe("StudioLayerCompsPanel", () => {
     render(<StudioLayerCompsPanel layers={sampleLayers} comps={[comp]}
       onApplyComp={onApplyComp} onCaptureComp={onCaptureComp} />);
     const panel = screen.getByRole("group", { name: "레이어 보기" }) as HTMLFieldSetElement;
-    fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
+    confirmUpdateComp();
     fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
     fireEvent.click(screen.getByTitle("이 보기 불러오기"));
     expect(onCaptureComp).toHaveBeenCalledExactlyOnceWith("기존", "existing");
@@ -421,7 +429,7 @@ describe("StudioLayerCompsPanel", () => {
     await act(async () => { reject(new Error("lease failed")); });
     expect(panel.disabled).toBe(false);
     expect(screen.getByRole("alert").textContent).toBe("저장한 보기를 현재 상태로 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-    fireEvent.click(screen.getByTitle("현재 레이어 상태로 덮어쓰기"));
+    confirmUpdateComp();
     await waitFor(() => { expect(panel.disabled).toBe(false); });
     expect(onCaptureComp).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();

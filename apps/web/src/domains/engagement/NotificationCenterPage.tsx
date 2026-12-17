@@ -199,6 +199,7 @@ function NotificationCard({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <Link
               href={notification.href}
+              aria-label={t(`${display.title} 열기`, `Open ${display.title}`)}
               onClick={() => {
                 if (!read) onToggleRead();
               }}
@@ -336,6 +337,7 @@ export function NotificationCenterPage() {
     { value: "production", label: "제작" },
     { value: "market", label: "마켓" },
     { value: "community", label: "커뮤니티" },
+    { value: "system", label: "서비스" },
     { value: "archived", label: `보관 ${archivedCount}` },
   ];
 
@@ -550,7 +552,7 @@ export function NotificationCenterPage() {
           <ActionableEmptyState
             className="mt-8"
             icon={BellRing}
-            title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
+            title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : filter === "unread" ? "안 읽은 알림이 없어요" : filter !== "all" ? "이 종류의 알림이 없어요" : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
             description={filter === "archived"
               ? "알림을 보관하면 나중에 다시 확인할 수 있어요. 보관하지 않은 알림은 전체 탭에 남아요."
               : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인해요."}

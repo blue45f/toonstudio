@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, RotateCcw, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
@@ -66,6 +66,7 @@ import {
   type LayerNavigatorRowHandlers,
 } from "./StudioLayerNavigatorItemRow";
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
+import { StudioLayerMaintenancePanel } from "./StudioLayerTrashList";
 import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
@@ -273,6 +274,7 @@ export function StudioLayerNavigator({
   const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(null);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
+  const [pendingMergeKey, setPendingMergeKey] = useState<string | null>(null);
   const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [readOnlyCollapsed, setReadOnlyCollapsed] = useState<Record<string, boolean>>({});
   const [draggingLabel, setDraggingLabel] = useState<string | null>(null);
@@ -360,6 +362,16 @@ export function StudioLayerNavigator({
   const handleCommitBlend = (mode: string) => { setPreviewedBlendMode(null); if (!onCommitBlendMode && batchSelectedIds.length > 0) setLocalBlendById((prev) => ({ ...prev, ...Object.fromEntries(batchSelectedIds.map((id) => [id, mode])) })); onCommitBlendMode?.(batchSelectedIds, mode); };
   const handleRestoreTrash = (entryId: string) => { const entry = effectiveTrashEntries.find((item) => item.entryId === entryId); if (!entry) return; if (!recentlyDeletedEntries) setTrashLedger((prev) => restoreRecentlyDeletedEntry(prev, entryId).nextLedger); if (onRestoreDeletedEntry) { onRestoreDeletedEntry(entry); return; } onAction({ type: "create-group", seedIds: [], name: entry.label, activateForDrawing: true }); };
   const handlePurgeTrash = (entryId: string) => { if (!recentlyDeletedEntries) setTrashLedger((prev) => purgeRecentlyDeletedEntry(prev, entryId)); onPurgeDeletedEntry?.(entryId); };
+  const requestMerge = (key: string, action: StudioLayerNavigatorAction, fallbackNote: string | null) => {
+    if (!fallbackNote && pendingMergeKey !== key) {
+      setPendingMergeKey(key);
+      setDragAnnouncement("병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.");
+      return;
+    }
+    setPendingMergeKey(null);
+    onAction(action);
+    setActionTarget(null);
+  };
 
   const focusTargets: FocusTarget[] = [];
   for (const node of renderedNodes) {
@@ -613,17 +625,22 @@ export function StudioLayerNavigator({
     });
   }
 
-  function commitRename() {
-    if (!renameTarget) return;
+  function commitRename(fromBlur = false): boolean {
+    if (!renameTarget) return true;
     const value = renameTarget.value.trim();
-    if (value) {
-      onAction(
-        renameTarget.kind === "item"
-          ? { type: "rename-item", id: renameTarget.id, name: value }
-          : { type: "rename-group", groupId: renameTarget.id, name: value }
-      );
+    if (!value) {
+      setDragAnnouncement("이름을 입력해 주세요. 비워 두면 원래 이름을 유지해요.");
+      if (!fromBlur) return false;
+      setRenameTarget(null);
+      return true;
     }
+    onAction(
+      renameTarget.kind === "item"
+        ? { type: "rename-item", id: renameTarget.id, name: value }
+        : { type: "rename-group", groupId: renameTarget.id, name: value }
+    );
     setRenameTarget(null);
+    return true;
   }
 
   function cancelRename(focusKey?: string) {
@@ -633,10 +650,10 @@ export function StudioLayerNavigator({
 
   function handleRenameKeyDown(event: ReactKeyboardEvent<HTMLInputElement>, focusKey: string) {
     event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.key === "Process") return;
     if (event.key === "Enter") {
       event.preventDefault();
-      commitRename();
-      globalThis.requestAnimationFrame?.(() => focusRow(focusKey));
+      if (commitRename()) globalThis.requestAnimationFrame?.(() => focusRow(focusKey));
     } else if (event.key === "Escape") {
       event.preventDefault();
       cancelRename(focusKey);
@@ -1113,12 +1130,12 @@ export function StudioLayerNavigator({
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => setRenameTarget({ ...target, value: event.target.value })}
         onKeyDown={(event) => handleRenameKeyDown(event, focusKey)}
-        onBlur={commitRename}
+        onBlur={() => commitRename(true)}
         className={cn(
           "min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-card px-2.5 text-base font-semibold text-fg sm:text-xs",
           focusRing
         )}
-        aria-label={target.kind === "item" ? "레이어 이름 편집" : "그룹 이름 편집"}
+        aria-label={target.kind === "item" ? "레이어 이름 편집, 최대 160자" : "그룹 이름 편집, 최대 160자"}
         data-studio-escape-scope="true"
       />
     );
@@ -1415,33 +1432,7 @@ export function StudioLayerNavigator({
             </p>
           </div>
         </details>
-        <details data-testid="layer-navigator-maintenance-details" className="mt-1.5 rounded-lg border border-line/60 bg-card/60">
-          <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg-2 select-none hover:bg-raised [word-break:keep-all]", focusRing)}>
-            <span>빠른 정리 · 휴지통 ({emptyLayerIds.length}/{effectiveTrashEntries.length})</span>
-            {effectiveSoloLayerId ? <span className="rounded bg-accent-soft/50 px-1.5 py-0.5 text-xs text-accent">솔로 중</span> : null}
-          </summary>
-          <div className="space-y-1.5 border-t border-line/50 p-2 text-xs">
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" disabled={mutationDisabled || emptyLayerIds.length === 0} onClick={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-card px-2.5 font-semibold text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all]">
-                <Trash2 size={13} /> 빈 레이어 일괄 삭제 ({emptyLayerIds.length})
-              </button>
-              {effectiveSoloLayerId ? (
-                <button type="button" onClick={() => handleToggleSolo(effectiveSoloLayerId)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent-soft/40 px-2.5 font-semibold text-accent [word-break:keep-all]">
-                  <Crosshair size={13} /> 솔로 해제
-                </button>
-              ) : null}
-            </div>
-            {effectiveTrashEntries.length > 0 ? (
-              <ul className="space-y-1">{effectiveTrashEntries.map((entry) => (
-                <li key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/70 bg-card px-2 py-1">
-                  <span className="truncate font-medium text-fg">{entry.kind === "manuscript" ? "원고" : "레이어"} · {entry.label}</span>
-                  <button type="button" disabled={mutationDisabled} onClick={() => handleRestoreTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-line px-2 font-semibold text-fg hover:bg-raised"><RotateCcw size={12} /> 복구</button>
-                  <button type="button" onClick={() => handlePurgeTrash(entry.entryId)} className="inline-flex min-h-11 shrink-0 items-center rounded border border-line px-2 text-fg-3 hover:text-bad" aria-label={`${entry.label} 영구 삭제`}><X size={12} /></button>
-                </li>
-              ))}</ul>
-            ) : <p className="text-fg-3">최근 삭제한 레이어·원고 항목이 없어요.</p>}
-          </div>
-        </details>
+        <StudioLayerMaintenancePanel entries={effectiveTrashEntries} mutationDisabled={mutationDisabled} onRestore={handleRestoreTrash} onPurge={handlePurgeTrash} emptyCount={emptyLayerIds.length} soloActive={Boolean(effectiveSoloLayerId)} onCleanup={() => handleDeleteWithTrash(emptyLayerIds, `빈 레이어 ${emptyLayerIds.length}개`)} onExitSolo={() => { if (effectiveSoloLayerId) handleToggleSolo(effectiveSoloLayerId); }} />
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {dragAnnouncement}
         </p>
@@ -1716,34 +1707,32 @@ export function StudioLayerNavigator({
               <button
                 type="button"
                 disabled={mutationDisabled || batchSelectedIds.length < 2}
-                onClick={() => {
-                  onAction({ type: "merge-selected", ids: batchSelectedIds });
-                  setActionTarget(null);
-                }}
-                className={compactControl}
-                title={batchMergeFallbackNote ?? "선택한 레이어를 한 장으로 구워요"}
-                aria-label={batchMergeFallbackNote ? "선택 묶기, 병합 보류" : "선택 레이어 병합"}
+                onClick={() => requestMerge(`selected:${batchSelectedIds.join(",")}`, { type: "merge-selected", ids: batchSelectedIds }, batchMergeFallbackNote)}
+                className={pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
+                title={batchMergeFallbackNote ?? "선택한 레이어를 한 장으로 합쳐요. 원본은 따로 편집할 수 없어요."}
+                aria-label={batchMergeFallbackNote ? "선택 묶기, 병합 보류" : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? `선택 레이어 ${batchSelectedIds.length}개 병합 확정` : `선택 레이어 ${batchSelectedIds.length}개 병합`}
                 aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
               >
-                <Layers3 size={13} /> {batchMergeFallbackNote ? "선택 묶기" : "선택 병합"}
+                <Layers3 size={13} /> {batchMergeFallbackNote ? "선택 묶기" : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? "병합 확정" : "선택 병합"}
               </button>
               <button
                 type="button"
-                disabled={mutationDisabled}
-                onClick={() => {
-                  onAction({ type: "flatten-visible" });
-                  setActionTarget(null);
-                }}
-                className={compactControl}
+                disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
+                onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
+                className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
                 title={flattenVisibleFallbackNote ?? "표시 중인 레이어를 한 장으로 구워요"}
-                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : "표시 레이어 병합"}
+                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : pendingMergeKey === "flatten-visible" ? `표시 레이어 ${effectivelyVisibleItems.length}개 병합 확정` : effectivelyVisibleItems.length < 2 ? "표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요" : `표시 레이어 ${effectivelyVisibleItems.length}개 병합`}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
               >
-                <Grid2X2 size={13} /> {flattenVisibleFallbackNote ? "표시 묶기" : "표시 병합"}
+                <Grid2X2 size={13} /> {flattenVisibleFallbackNote ? "표시 묶기" : pendingMergeKey === "flatten-visible" ? "병합 확정" : "표시 병합"}
               </button>
               {batchMergeFallbackNote || flattenVisibleFallbackNote ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   {batchMergeFallbackNote ?? flattenVisibleFallbackNote}
+                </p>
+              ) : pendingMergeKey ? (
+                <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
+                  병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.
                 </p>
               ) : null}
               <button
@@ -1908,43 +1897,41 @@ export function StudioLayerNavigator({
               </label>
               <button
                 type="button"
-                disabled={mutationDisabled}
-                onClick={() => {
-                  onAction({ type: "merge-down", id: activeItem.id });
-                  setActionTarget(null);
-                }}
-                className={compactControl}
+                disabled={mutationDisabled || displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1}
+                onClick={() => requestMerge(`merge-down:${activeItem.id}`, { type: "merge-down", id: activeItem.id }, activeItemMergeDownFallbackNote)}
+                className={pendingMergeKey === `merge-down:${activeItem.id}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
                 title={
                   activeItemMergeDownFallbackNote
                     ?? "아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)"
                 }
-                aria-label={activeItemMergeDownFallbackNote ? "아래와 묶기, 병합 보류" : "아래로 병합"}
+                aria-label={activeItemMergeDownFallbackNote ? "아래와 묶기, 병합 보류" : pendingMergeKey === `merge-down:${activeItem.id}` ? "아래 레이어와 병합 확정" : displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1 ? "아래로 병합, 맨 아래 레이어라 합칠 아래 레이어가 없어요" : "아래로 병합"}
                 aria-describedby={activeItemMergeDownFallbackNote ? mergeDownFallbackNoteId : undefined}
               >
                 <Layers3 size={13} />
-                {activeItemMergeDownFallbackNote ? "아래와 묶기" : "아래로 병합"}
+                {activeItemMergeDownFallbackNote ? "아래와 묶기" : pendingMergeKey === `merge-down:${activeItem.id}` ? "병합 확정" : "아래로 병합"}
               </button>
               <button
                 type="button"
-                disabled={mutationDisabled}
-                onClick={() => {
-                  onAction({ type: "flatten-visible" });
-                  setActionTarget(null);
-                }}
-                className={compactControl}
+                disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
+                onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
+                className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
                 title={
                   flattenVisibleFallbackNote
                     ?? "표시 중인 레이어를 한 장으로 구워요"
                 }
-                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : "표시 레이어 병합"}
+                aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : pendingMergeKey === "flatten-visible" ? `표시 레이어 ${effectivelyVisibleItems.length}개 병합 확정` : effectivelyVisibleItems.length < 2 ? "표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요" : `표시 레이어 ${effectivelyVisibleItems.length}개 병합`}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
               >
                 <Grid2X2 size={13} />
-                {flattenVisibleFallbackNote ? "표시 묶기" : "표시 병합"}
+                {flattenVisibleFallbackNote ? "표시 묶기" : pendingMergeKey === "flatten-visible" ? "병합 확정" : "표시 병합"}
               </button>
               {activeItemMergeDownFallbackNote || flattenVisibleFallbackNote ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   {activeItemMergeDownFallbackNote ?? flattenVisibleFallbackNote}
+                </p>
+              ) : pendingMergeKey ? (
+                <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
+                  병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.
                 </p>
               ) : null}
               <button

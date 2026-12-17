@@ -140,7 +140,7 @@ export function StudioEpubAndPrintAdvancedSection({
                 "w-full border-accent/60 bg-accent-soft text-fg hover:border-accent",
               )}
             >
-              {bt(`EPUB 3.0 전자책 패키지 생성 (${pageCount}쪽)`, `Build EPUB 3.0 package (${pageCount} pages)`)}
+              {bt(`EPUB 3.0 전자책 패키지 생성 (전체 ${pageCount}쪽)`, `Build EPUB 3.0 package (all ${pageCount} pages)`)}
             </button>
           ) : null}
         </div>

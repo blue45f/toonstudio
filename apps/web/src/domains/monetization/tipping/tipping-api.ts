@@ -14,6 +14,7 @@ export interface TipOrderRequest {
   readonly amountKrw: number;
   readonly message: string | null;
   readonly requestId: string;
+  readonly acceptedTerms: boolean;
 }
 
 export interface TipOrder {
@@ -42,7 +43,7 @@ export function createTipOrder(input: TipOrderRequest): Promise<TipOrder> {
     amountKrw: input.amountKrw,
     message: input.message,
     requestId: input.requestId,
-    acceptedTerms: true,
+    acceptedTerms: input.acceptedTerms,
   });
 }
 

@@ -31,7 +31,8 @@ function calendarPresetForFilters(filters: TitleFilterState): CalendarBmFilterId
   }
   if (!pricing.length && status.length === 1) {
     if (status[0] === "completed" && !yearRange) return "completed";
-    if (status[0] === "ongoing" && yearRange?.[0] === 2025 && yearRange[1] === 2026) return "new";
+    const currentYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()));
+    if (status[0] === "ongoing" && yearRange?.[0] === currentYear - 1 && yearRange[1] === currentYear) return "new";
   }
   return null;
 }
@@ -47,7 +48,10 @@ export function CalendarFilters({ filters, onChange, onPreset, platforms, savedC
     "wait-free": ["기다리면 무료", "Wait-free"],
     free: ["무료 공개", "Free to read"],
     // 기존 프리셋의 실제 연도 범위를 표시한다. 월 단위 신작이라고 오해시키지 않는다.
-    new: ["2025·2026 신작", "New releases in 2025–2026"],
+    new: [
+      `${Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date())) - 1}·${Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()))} 신작`,
+      `New releases in ${Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date())) - 1}–${Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()))}`,
+    ],
     completed: ["완결 정주행", "Completed series"],
   };
   const presetButton = (id: CalendarBmFilterId) => (

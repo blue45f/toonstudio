@@ -404,7 +404,7 @@ export function CreatorMarketplaceCloudLibraryAction({
             ref={retryButtonRef}
             type="button"
             onClick={refresh}
-            className="ml-1 inline-flex min-h-8 items-center gap-1 rounded px-1.5 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
+            className="ml-1 inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded px-1.5 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             다시 확인

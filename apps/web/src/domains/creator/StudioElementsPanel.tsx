@@ -289,7 +289,7 @@ export function StudioElementsPanel({
           <p className="text-xs leading-snug text-fg-3">
             {surface === "object3d"
               ? "기본 입체, 소품, 씬 템플릿을 찾아 BG3D나 VRM 도구로 바로 열어요."
-              : "고급 도형, 컷 패널, 효과음, 효과선, 배경 패턴을 찾아 바로 배치해요."}
+              : "도형·컷 패널·효과음·효과선·배경 패턴을 찾아 이미지로 배치해요. 배치한 뒤 선을 따로 편집할 수는 없어요."}
           </p>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { STUDIO_INSPECTOR_ASIDE_SURFACE_FILES } from "../workspace/read-studio-i
 const inspectorSources = [
   ...STUDIO_INSPECTOR_ASIDE_SURFACE_FILES.map((file) => ({
     file,
-    source: readFileSync(new URL(`./${file}`, import.meta.url), "utf8"),
+    source: readFileSync(new URL(`../${file}`, import.meta.url), "utf8"),
   })),
   {
     file: "StudioInspectorFocusSpeedFrameControls.tsx",
@@ -89,11 +89,11 @@ describe("Studio inspector accessibility boundary", () => {
     expect(lazyColorPopoverSource).toContain("label={label}");
     expect(colorTriggerSource).toContain("aria-label={label}");
     expect(inspectorSource).toContain('aria-label="말풍선 배경 투명"');
-    expect(inspectorSource).toContain('aria-label="말풍선 테두리 커스텀"');
+    expect(inspectorSource).toContain('aria-label="말풍선 테두리 직접 설정"');
     expect(inspectorSource).toContain('aria-label="말풍선 그림자 사용"');
     expect(inspectorSource).toContain('aria-label="글자 외곽선 사용"');
     expect(inspectorSource).toContain('aria-label="글자 그림자 사용"');
-    expect(inspectorSource).toContain('aria-label="패널 테두리 커스텀"');
+    expect(inspectorSource).toContain('aria-label="패널 테두리 직접 설정"');
   });
 
   it("exposes exclusive text alignment and text fill choices as pressed-state buttons", () => {

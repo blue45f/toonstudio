@@ -42,7 +42,8 @@ describe("StudioGenerationApprovalGate", () => {
     expect(estimate.dataset.decision).toBe("needs-approval");
     expect(estimate.textContent).toContain("24");
     expect(estimate.textContent).toContain("크레딧 예상");
-    expect(estimate.textContent).toContain("약 240원 (예정 단가 10원/C)");
+    expect(estimate.textContent).toContain("예정 단가 환산 약 240원 (10원/C)");
+    expect(estimate.textContent).toContain("베타 기간에는 청구되지 않아요.");
     expect(estimate.textContent).toContain("자동으로 돌아와요");
     expect(screen.getByRole("button", { name: /24크레딧 견적 승인/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /바로 생성/ })).toBeNull();

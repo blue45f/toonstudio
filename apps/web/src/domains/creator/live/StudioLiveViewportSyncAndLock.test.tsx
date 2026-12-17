@@ -210,7 +210,7 @@ describe("StudioLiveViewportSync and StudioLiveLayerLockStrip", () => {
   it("claims/releases layer lock and triggers attention ping from StudioLiveLayerLockStrip", async () => {
     const room = createMockRoom();
     const selfLock: StudioLiveLock = {
-      resource: "layer:el-bg",
+      resource: "layer:page-1:el-bg",
       claimId: "claim-1",
       owner: room.participant,
       leaseUntil: Date.now() + 15_000,
@@ -223,7 +223,7 @@ describe("StudioLiveViewportSync and StudioLiveLayerLockStrip", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /레이어 잠금/u }));
     });
-    expect(room.claimLockAsync).toHaveBeenCalledWith("layer:el-bg");
+    expect(room.claimLockAsync).toHaveBeenCalledWith("layer:page-1:el-bg");
 
     rerender(
       <StudioLiveLayerLockStrip
@@ -236,7 +236,7 @@ describe("StudioLiveViewportSync and StudioLiveLayerLockStrip", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /레이어 잠금 중/u }));
     });
-    expect(room.releaseLockAsync).toHaveBeenCalledWith("layer:el-bg");
+    expect(room.releaseLockAsync).toHaveBeenCalledWith("layer:page-1:el-bg");
 
     fireEvent.click(screen.getByRole("button", { name: /주목 핑/u }));
     expect(room.requestAttention).toHaveBeenCalledTimes(1);

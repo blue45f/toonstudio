@@ -95,7 +95,7 @@ export function PrivacyPolicyLayout({ doc, outline, summaries, children }: Priva
             </nav>
           </aside>
 
-          <article id="privacy-policy-document" className="privacy-policy__document" aria-labelledby="privacy-policy-title" tabIndex={-1}>
+          <article lang="ko" id="privacy-policy-document" className="privacy-policy__document" aria-labelledby="privacy-policy-title" tabIndex={-1}>
             {children}
           </article>
 

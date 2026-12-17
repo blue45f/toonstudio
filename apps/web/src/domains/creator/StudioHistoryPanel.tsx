@@ -71,8 +71,11 @@ export function StudioHistoryPanel({
 }: StudioHistoryPanelProps) {
   // 표시 목록: 라벨 타임라인(오래된→최신) → 표시 상한 창 → 최신이 위로 오게 뒤집기.
   const [replayOpen, setReplayOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const timeline = buildHistoryTimeline(history);
-  const { visible, hiddenCount } = sliceHistoryForDisplay(timeline);
+  const sliced = sliceHistoryForDisplay(timeline);
+  const visible = showAll ? timeline : sliced.visible;
+  const hiddenCount = showAll ? 0 : sliced.hiddenCount;
   const newestFirst = [...visible].reverse();
 
   // Esc 로 닫기 — 입력 필드 안의 Esc 는 각 필드의 몫이므로 제외(대사 패널과 동일 규약).
@@ -138,7 +141,7 @@ export function StudioHistoryPanel({
             onClick={() => setReplayOpen((open) => !open)}
             aria-pressed={replayOpen}
             className={cx(
-              "inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              "inline-flex min-h-11 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               replayOpen
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line text-fg-2 hover:bg-raised hover:text-fg",
@@ -151,7 +154,7 @@ export function StudioHistoryPanel({
             type="button"
             onClick={onClose}
             aria-label="작업 내역 닫기"
-            className="grid size-6 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="grid size-11 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <X size={13} />
           </button>
@@ -160,7 +163,7 @@ export function StudioHistoryPanel({
 
       {currentIndex < history.length - 1 ? (
         <p role="status" className="border-b border-line/60 bg-accent-soft/40 px-3 py-1.5 text-xs leading-snug text-fg-2">
-          지금은 과거 시점이에요. 여기서 편집을 시작하면 이후 {history.length - 1 - currentIndex}단계는 사라져요. 남기려면 먼저 최신 단계로 돌아가 체크포인트를 만들어 주세요.
+          지금은 과거 시점이에요. 여기서 편집을 시작하면 이후 {history.length - 1 - currentIndex}단계는 사라져요. 남기려면 먼저 최신 단계로 돌아가 저장 기록을 만들어 주세요.
         </p>
       ) : null}
 
@@ -190,7 +193,7 @@ export function StudioHistoryPanel({
                 aria-current={isCurrent ? "step" : undefined}
                 title={isCurrent ? "현재 시점" : "이 시점으로 이동"}
                 className={cx(
-                  "flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   isCurrent
                     ? "border-accent/70 bg-accent-soft/40 font-semibold text-fg"
                     : isRedoSide
@@ -219,11 +222,11 @@ export function StudioHistoryPanel({
                     brushSourceAvailability && !brushSourceAvailability[entry.index]
                       ? r3c07StatusText("studio.panelStatus.r3c07.historyPanel.noSameLayer", "이 시점엔 같은 레이어가 없어 지정할 수 없어요.")
                       : brushSourceIndex === entry.index
-                        ? "히스토리 브러시 소스로 지정됨"
-                        : "이 시점을 히스토리 브러시 소스로 지정"
+                        ? "이전 시점 붓의 기준으로 지정됨"
+                        : "이 시점을 이전 시점 붓의 기준으로 지정"
                   }
                   className={cx(
-                    "grid size-6 shrink-0 place-items-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "grid size-11 shrink-0 place-items-center rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     brushSourceIndex === entry.index
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line text-fg-3 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-3"
@@ -236,15 +239,21 @@ export function StudioHistoryPanel({
           );
         })}
         {hiddenCount > 0 && (
-          <li className="px-2 py-1 text-xs leading-snug text-fg-3">
-            이전 단계 {hiddenCount}개는 표시 생략 — 더 되돌리려면 목록 맨 아래로 이동한 뒤 ⌘Z 를 이어서 누르세요.
+          <li>
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
+            >
+              이전 단계 {hiddenCount}개 더 보기
+            </button>
           </li>
         )}
       </ol>
 
       <p className="border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-3">
         항목을 누르면 그 시점으로 즉시 이동해요 · ⌘Z 실행취소 · ⇧⌘Z 다시실행
-        {onDesignateBrushSource && " · 붓 아이콘으로 히스토리 브러시 소스 지정"}
+        {onDesignateBrushSource && " · 붓 아이콘으로 이전 시점 붓 기준 지정"}
       </p>
     </section>
   );

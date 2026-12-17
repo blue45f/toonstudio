@@ -64,7 +64,7 @@ export const STUDIO_EDIT_MENU_COMMANDS = {
   },
   "clear-selection": {
     id: "clear-selection",
-    label: "선택 제거",
+    label: "선택 영역 내용 삭제",
     labelKey: "studio.mainMenu.edit.command.clear-selection",
     shortcut: "Delete",
   },

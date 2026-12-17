@@ -109,7 +109,7 @@ function BrushTraySelectionAlert({
   const blockedSummary = issue.blockedNodeIds.join(", ");
   const message =
     issue.kind === "provider-unavailable"
-      ? `${issue.item.name} — ${t("무폴백·권리 게이트에서 제공되지 않는 재료 엔진이어서 현재 브러시를 그대로 유지해요", "Unavailable under the no-fallback license/provider gate; keeping the current brush")}${blockedSummary ? ` (${blockedSummary})` : ""}.`
+      ? `${issue.item.name} — ${t("지금은 사용할 수 없는 브러시라 현재 브러시를 그대로 유지해요", "This brush is not available right now; keeping the current brush")}${blockedSummary ? ` (${blockedSummary})` : ""}.`
       : `${issue.item.name} — ${t("캔버스 전환에 실패해 현재 브러시를 그대로 유지해요", "Canvas switch failed; keeping the current brush")}${issue.detail ? ` (${issue.detail})` : ""}.`;
   const retryLabel = t("다시 시도", "Retry");
   const dismissLabel = t("닫기", "Dismiss");
@@ -139,7 +139,7 @@ function BrushTraySelectionAlert({
           }}
           onClick={onRetry}
           className={cn(
-            "flex min-h-7 items-center gap-1 rounded-lg border border-line-strong bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
+            "flex min-h-11 items-center gap-1 rounded-lg border border-line-strong bg-card px-3 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -157,7 +157,7 @@ function BrushTraySelectionAlert({
           }}
           onClick={onDismiss}
           className={cn(
-            "flex min-h-7 items-center rounded-lg px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
+            "flex min-h-11 items-center rounded-lg px-3 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
             STUDIO_FOCUS_RING,
           )}
         >

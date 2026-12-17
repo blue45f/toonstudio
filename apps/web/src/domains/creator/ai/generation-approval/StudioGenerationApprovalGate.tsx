@@ -110,7 +110,10 @@ export function StudioGenerationEstimateSummary({
             : ""}
         </span>
         <span aria-hidden="true">·</span>
-        <span>약 {formatNumber(estimate.totalKrw)}원 (예정 단가 10원/C)</span>
+        <span>예정 단가 환산 약 {formatNumber(estimate.totalKrw)}원 (10원/C)</span>
+      </p>
+      <p className="mt-1 text-xs font-semibold text-accent [word-break:keep-all]">
+        베타 기간에는 청구되지 않아요. 크레딧은 예상 사용량이에요.
       </p>
       <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">
         {estimate.refundNoticeKo}

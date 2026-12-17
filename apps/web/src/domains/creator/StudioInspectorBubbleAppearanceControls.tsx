@@ -209,11 +209,11 @@ export function StudioInspectorBubbleAppearanceControls({
         </p>
 
         <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
-          테두리 커스텀
+          테두리 직접 설정
           <input
             type="checkbox"
             checked={Boolean(selected.stroke)}
-            aria-label="말풍선 테두리 커스텀"
+            aria-label="말풍선 테두리 직접 설정"
             onChange={(event) => {
               const enabled = event.currentTarget.checked;
               if (!enabled && selected.stroke) {

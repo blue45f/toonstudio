@@ -19,6 +19,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
+import { copyText } from "@/shared/lib/copy-text";
 import { Container } from "@/shared/components/container";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -117,9 +118,9 @@ export function BetaOpenEventPage() {
 
   async function handleCopyCampaignLink() {
     try {
-      await navigator.clipboard?.writeText(
+      if (!(await copyText(
         `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
+      ))) throw new Error("copy failed");
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1800);
     } catch {

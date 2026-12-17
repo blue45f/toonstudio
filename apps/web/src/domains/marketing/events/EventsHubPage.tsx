@@ -15,6 +15,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { copyText } from "@/shared/lib/copy-text";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -126,9 +127,9 @@ export function EventsHubPage() {
 
   async function handleCopyEventsLink() {
     try {
-      await navigator.clipboard?.writeText(
+      if (!(await copyText(
         `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
+      ))) throw new Error("copy failed");
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1800);
     } catch {

@@ -95,7 +95,7 @@ describe("StudioExportMenuPanel WILL v1 public-spec profile", () => {
       assurance: STUDIO_WILL_V1_OPC_ASSURANCE,
     });
 
-    expect(await screen.findByText(/WILL v1 2개 획을 저장했어요/u)).toBeTruthy();
+    expect(await screen.findByText(/WILL v1 2개 획 다운로드를 시작했어요/u)).toBeTruthy();
     expect(URL.createObjectURL).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "application/vnd.toonstudio.will-v1-bounded+zip",

@@ -79,12 +79,12 @@ export function CommunityFanPulseStrip() {
   const liveStatus = (() => {
     if (!liveEvent) return "";
     if (liveEvent.kind === "note") {
-      return t("한 줄 응원 스티커를 남겼어요", "Posted your one-line cheer sticker");
+      return t("한 줄 응원을 이 브라우저에 기록했어요", "Saved your one-line cheer in this browser");
     }
     const opt = FAN_PULSE_OPTIONS.find((item) => item.id === liveEvent.moodId);
     if (!opt) return "";
     return liveEvent.added
-      ? t(`"${opt.labelKo}" 응원을 보냈어요`, `Sent "${opt.labelEn}" cheer`)
+      ? t(`"${opt.labelKo}" 응원을 이 브라우저에 기록했어요`, `Saved "${opt.labelEn}" cheer in this browser`)
       : t(`"${opt.labelKo}" 응원을 취소했어요`, `Removed "${opt.labelEn}" cheer`);
   })();
 

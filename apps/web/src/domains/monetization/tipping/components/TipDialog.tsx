@@ -12,6 +12,7 @@ import { useId, useMemo, useState } from "react";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -56,6 +57,7 @@ export function TipDialog({
   onClose,
 }: TipDialogProps) {
   const t = useT();
+  const bt = useBilingual("TipDialog");
   const { data: session, ready, status } = useSession();
   const amountInputId = useId();
   const messageInputId = useId();
@@ -65,6 +67,7 @@ export function TipDialog({
   const [message, setMessage] = useState("");
   const [phase, setPhase] = useState<DialogPhase>("select");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const amountKrw = useMemo(() => {
     if (customAmount.trim().length > 0) {
@@ -83,7 +86,7 @@ export function TipDialog({
   };
 
   const handleSubmit = async () => {
-    if (!amountValid || phase === "processing") return;
+    if (!amountValid || phase === "processing" || !acceptedTerms) return;
     if (!authenticated) {
       // 게스트-퍼스트: 결제 시점에 로그인을 유도한다.
       requestAuthModalOpen({ reason: "protected-action", source: "episode-tip", mode: "login" });
@@ -100,6 +103,7 @@ export function TipDialog({
         amountKrw,
         message: cleanMessage,
         requestId: createRequestId(),
+        acceptedTerms,
       });
       if (!order.checkoutEnabled) {
         throw new Error(order.disabledReason ?? t("tipping.dialog.checkoutDisabled"));
@@ -246,10 +250,25 @@ export function TipDialog({
                 </p>
               )}
 
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(event) => setAcceptedTerms(event.target.checked)}
+                  className="size-5 shrink-0 accent-[var(--color-accent)]"
+                />
+                <span>
+                  {bt(
+                    "후원 결제와 환불 안내를 확인했어요. 베타 기간에는 실제 결제가 진행되지 않아요.",
+                    "I checked the tip payment and refund guidance. No real payment is processed during beta.",
+                  )}
+                </span>
+              </label>
+
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!amountValid || phase === "processing"}
+                disabled={!amountValid || phase === "processing" || !acceptedTerms}
                 className={cn(buttonClass({ variant: "solid" }), "w-full gap-2")}
               >
                 {phase === "processing" ? (

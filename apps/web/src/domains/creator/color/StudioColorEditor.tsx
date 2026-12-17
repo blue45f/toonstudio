@@ -106,7 +106,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
     saveRef.current = true; setSaving(true); setNotice("");
     try {
       await getProductStudioPaletteSqliteRepository().save(createPalette(name, uniqueColors(colors)));
-      if (aliveRef.current && ownerRef.current === key) setNotice("내 팔레트에 저장했어요.");
+      if (aliveRef.current && ownerRef.current === key) setNotice("이 기기의 내 팔레트에 저장했어요. 다른 기기와 동기화되지 않아요.");
     } catch {
       if (aliveRef.current && ownerRef.current === key) setNotice(t("studio.brushCanvasStatus.color.paletteSaveFailed", "팔레트를 저장하지 못했어요. 다시 시도해 주세요."));
     } finally { saveRef.current = false; if (aliveRef.current) setSaving(false); }
@@ -202,10 +202,11 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
               {swatches("추천 색", activePalette?.colors ?? [])}
             </>}
         </details>
-        <section aria-label="내 팔레트" className="space-y-2">
-          <h4 className="text-xs font-semibold">내 팔레트 · 이름 / 가져오기 / 내보내기</h4>
+        <section aria-label="이 기기의 내 팔레트" className="space-y-2">
+          <h4 className="text-xs font-semibold">이 기기의 내 팔레트 · 이름 / 가져오기 / 내보내기</h4>
+          <p className="text-xs text-fg-3">다른 기기와 동기화되지 않아요. 내보내기로 백업해 두세요.</p>
           <button type="button" className={button} disabled={saving}
-            onClick={() => void save(`작업 색 ${session.color}`, [session.color, ...recent])}>현재 색 모음을 내 팔레트에 저장</button>
+            onClick={() => void save(`작업 색 ${session.color}`, [session.color, ...recent])}>현재 색 모음을 이 기기의 내 팔레트에 저장</button>
           {libraryContent ?? <Suspense fallback={<p role="status" className="text-xs">{t("studio.brushCanvasStatus.color.myPalettesLoading", "내 팔레트를 불러오는 중…")}</p>}>
             <PaletteLibrary onPickColor={choose} seedColors={[session.color, ...recent]} />
           </Suspense>}

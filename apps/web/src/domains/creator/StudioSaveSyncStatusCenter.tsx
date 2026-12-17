@@ -271,27 +271,10 @@ export function StudioSaveSyncStatusCenter({
   const recorded = recordedCandidate && Number.isFinite(recordedCandidate.getTime()) ? recordedCandidate : null;
   const recordedTime = recorded ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(recorded) : "";
   const rawDrawingPending = !readOnlyTab && status.localDurable && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending");
-  const settledSavedRef = useRef(false);
-  const [debouncedDrawingPending, setDebouncedDrawingPending] = useState(false);
-  const hadSettledSaved = settledSavedRef.current;
-  useEffect(() => {
-    if (!drawing) return;
-    if (!rawDrawingPending && recorded && !readOnlyTab && status.localDurable) {
-      settledSavedRef.current = true;
-      setDebouncedDrawingPending(false);
-      return;
-    }
-    if (!rawDrawingPending) {
-      setDebouncedDrawingPending(false);
-      return;
-    }
-    if (!settledSavedRef.current) return;
-    const timer = window.setTimeout(() => setDebouncedDrawingPending(true), 450);
-    return () => window.clearTimeout(timer);
-  }, [drawing, rawDrawingPending, recorded, readOnlyTab, status.localDurable]);
   const drawingState = readOnlyTab ? "readonly" : !status.localDurable ? "failed"
     : rawDrawingPending ? "pending" : recorded ? "saved" : "empty";
-  const visualDrawingState = drawing && drawingState === "pending" && hadSettledSaved && !debouncedDrawingPending ? "saved" : drawingState;
+  // 저장 중 상태를 잠시 "저장됨"으로 가리지 않는다. 깜빡임보다 정확한 표시가 우선이다.
+  const visualDrawingState = drawingState;
   const drawingLabel = visualDrawingState === "readonly" ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
     : visualDrawingState === "failed" ? bi("저장 확인 필요", "Check the save")
       : visualDrawingState === "pending" ? bi("이 기기에 저장 중", "Saving on this device")
@@ -509,7 +492,7 @@ export function StudioSaveSyncStatusCenter({
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-labelledby={`${noticeSummaryId}-name${drawing && visualDrawingState !== drawingState ? ` ${noticeSummaryId}-receipt` : ""} ${noticeSummaryId}`}
+        aria-labelledby={`${noticeSummaryId}-name ${noticeSummaryId}`}
         data-studio-drawing-save-summary={drawing ? "true" : undefined}
         data-studio-local-save-state={drawing ? drawingState : undefined}
         data-studio-save-matched-page-id={cutMatch?.matchedPageId ?? undefined}
