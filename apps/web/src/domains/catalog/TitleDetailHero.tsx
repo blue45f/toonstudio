@@ -150,7 +150,7 @@ export function TitleDetailHero({
             <img
               src={proxiedCoverSrc(backdropCoverSrc, 160)}
               alt=""
-              loading="eager"
+              loading="lazy"
               fetchPriority="low"
               decoding="async"
               onError={() => setFailedBackdropSrc(backdropCoverSrc)}

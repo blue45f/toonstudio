@@ -443,8 +443,8 @@ export function AuthorPage() {
             </div>
           ) : (
             <div className={AUTHOR_WORKS_GRID}>
-              {filteredWorks.map((title) => (
-                <TitleCard key={title.id} title={title} />
+              {filteredWorks.map((title, index) => (
+                <TitleCard key={title.id} title={title} index={index} />
               ))}
             </div>
           )}

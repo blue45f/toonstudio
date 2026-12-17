@@ -526,8 +526,8 @@ export function RankingBoard({
           limit={RANK_ENTRY_STAGGER_CAP}
         >
           {/* 진입 스태거 — TitleCard API는 그대로 두고 StaggerReveal 래퍼에 지연만 입힌다(캡 밖은 즉시). */}
-          {windowedRanked.map((r) => (
-            <TitleCard key={r.title.id} title={r.title} rank={r.rank} />
+          {windowedRanked.map((r, index) => (
+            <TitleCard key={r.title.id} title={r.title} rank={r.rank} index={index} />
           ))}
         </StaggerReveal>
       ) : (
