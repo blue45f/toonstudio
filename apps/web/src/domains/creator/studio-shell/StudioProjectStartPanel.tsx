@@ -1,7 +1,6 @@
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { FileText, FileUp, Lightbulb, PlayCircle, UsersRound } from "lucide-react";
 
-import { WorkflowTrustBadge } from "@/shared/components/WorkflowTrustBadge";
 
 import { StudioIntentLauncher, StudioTaskFlow, type StudioIntentAction, type StudioTaskFlowStep } from "./StudioTaskFlow";
 
@@ -92,7 +91,7 @@ export function StudioProjectStartPanel({ locale }: { readonly locale: StudioPro
             {bt("실력 수준이 아니라 현재 재료를 기준으로 가장 짧은 시작 경로를 안내해요. 기존 프로젝트는 아래에서 바로 이어서 작업할 수 있어요.", "The shortest path is based on your current material, not an expertise label. Continue existing projects below.")}
           </p>
         </div>
-        <WorkflowTrustBadge state="device-saved" locale={locale} compact={false} className="max-w-full" />
+        <p className="max-w-full text-xs leading-5 text-fg-3 [word-break:keep-all]">{bt("기기 자동 저장을 지원해요. 서버 저장과는 별개예요.", "On-device autosave is supported, separate from server saving.")}</p>
       </div>
 
       <StudioIntentLauncher

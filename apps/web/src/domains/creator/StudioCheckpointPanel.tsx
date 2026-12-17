@@ -683,7 +683,7 @@ export function StudioCheckpointPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold tabular-nums text-fg">현재 서버 저장 #{serverCurrentRevision}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                    저장할 때마다 자동으로 만들고 최신 20개를 보관해요. 다른 창이 먼저 저장하면 덮어쓰지 않고 충돌을 알려요.
+                    저장할 때마다 자동으로 만들고, 목록에는 최신 20개까지 표시해요. 다른 창이 먼저 저장하면 덮어쓰지 않고 충돌을 알려요.
                   </p>
                 </div>
                 <button
