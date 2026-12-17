@@ -177,7 +177,7 @@ describe("GlobalAssetSearchPalette — 전역 통합 소재 검색 (⌘⇧K)", (
     fireEvent.click(licenseToggle);
     expect(screen.getAllByRole("option").length).toBe(1);
 
-    const hubBtn = screen.getByRole("button", { name: "소재 허브" });
+    const hubBtn = screen.getByRole("button", { name: "작품 재료" });
     fireEvent.click(hubBtn);
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({ id: "bg-seoul-office-subway" }),

@@ -43,6 +43,8 @@ function Harness({ initial }: { readonly initial: ThreadedCommentRecord[] }) {
   );
 }
 
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+
 beforeEach(() => {
   window.localStorage.clear();
 });
@@ -51,6 +53,12 @@ afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  if (originalScrollIntoView) {
+    Object.defineProperty(Element.prototype, "scrollIntoView", originalScrollIntoView);
+  } else {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  }
 });
 
 describe("댓글 영역의 주소 해시 처리", () => {
@@ -60,12 +68,19 @@ describe("댓글 영역의 주소 해시 처리", () => {
     expect(() => render(<Harness initial={[comment("c1", "첫 댓글")]} />)).not.toThrow();
   });
 
-  it("정상 해시는 해당 댓글로 스크롤한다", async () => {
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
-    window.history.replaceState(null, "", "/#comment-c1");
-    render(<Harness initial={[comment("c1", "첫 댓글")]} />);
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
-  });
+  it.each([{ reducedMotion: false, behavior: "smooth" }, { reducedMotion: true, behavior: "auto" }])(
+    "정상 해시는 움직임 설정($reducedMotion)에 맞춰 해당 댓글로 스크롤한다",
+    async ({ reducedMotion, behavior }) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)" && reducedMotion,
+      }));
+      const scrollIntoView = vi.fn();
+      Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+      window.history.replaceState(null, "", "/#comment-c1");
+      render(<Harness initial={[comment("c1", "첫 댓글")]} />);
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.contexts).toEqual([document.getElementById("comment-c1")]);
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior, block: "center" });
+    },
+  );
 });
