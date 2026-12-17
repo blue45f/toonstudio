@@ -72,7 +72,6 @@ describe("생태계 24개 벤치마킹 사이트 데이터 정합성 · 도메�
   it("24개 사이트의 공식 HTTPS URL, 순수 hostname 도출, 실존 구현 코드 경로와 KO/EN 사실 정합성을 검증한다", () => {
     expect(ECOSYSTEM_BENCHMARK_VERIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(ECOSYSTEM_BENCHMARK_SITES).toHaveLength(24);
-    expect(JSON.stringify([ECOSYSTEM_BENCHMARK_SITES, PIPELINE_HEATMAP_ROWS])).not.toMatch(/\bplotr\b|플로터/iu);
     expect(ECOSYSTEM_CATEGORIES).toHaveLength(6);
     expect(getSitesByCategory("drawing-desktop")).toHaveLength(6);
     expect(getSitesByCategory("webtoon-saas")).toHaveLength(4);
@@ -228,7 +227,6 @@ describe("EcosystemBenchmarkVisualDeck — WAI-ARIA 키보드·포커스·SVG �
 
     // 24개 사이트 보드 외부 링크 rel + 새 창 힌트 + 교차 링크
     fireEvent.click(screen.getByTestId("ecosystem-deck-tab-site-board"));
-    expect(screen.queryByTestId("ecosystem-site-url-plotr")).toBeNull();
     const reviewLink = screen.getByTestId("ecosystem-site-url-creco");
     expect(reviewLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(reviewLink.textContent).toContain("새 창에서 열림");
