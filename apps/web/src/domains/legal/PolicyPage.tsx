@@ -346,7 +346,7 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
               </button>
             </div>
           </aside>
-          <article aria-label={bi(`${title} 전체 본문`, "Full policy text")} className="min-w-0 max-w-[46rem]">
+          <article lang="ko" aria-label={bi(`${title} 전체 본문`, "Full policy text")} className="min-w-0 max-w-[46rem]">
             <PolicyArticle doc={doc} filterQuery={query} />
           </article>
         </div>
