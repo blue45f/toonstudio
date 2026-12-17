@@ -319,7 +319,7 @@ export function UserProfilePage() {
   }, [feed, hideSpoilers, searchQuery]);
 
   const author = profile?.name ?? feed[0]?.author ?? t("userProfile.authorFallback");
-  const avatar = profile?.avatar ?? feed[0]?.avatar ?? "var(--accent)";
+  const avatar = profile?.avatar ?? feed[0]?.avatar ?? "var(--color-accent)";
   const roleProfile = normalizePublicCreatorRoleProfile(profile?.creatorRoleProfile);
   const primaryRole = creatorRoleDefinition(roleProfile?.primaryRole);
   const secondaryRoles = (roleProfile?.secondaryRoles ?? [])
