@@ -64,7 +64,7 @@ export function StudioSaveConflictResolutionDialog({
         aria-describedby="save-conflict-dialog-desc"
         data-testid="studio-save-conflict-dialog"
         className={cn(
-          "w-full max-w-lg rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl",
+          "max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-5 text-fg shadow-xl",
           className,
         )}
       >

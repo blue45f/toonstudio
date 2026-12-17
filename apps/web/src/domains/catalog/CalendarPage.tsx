@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import "./catalog-page-controls.css";
 import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -433,7 +434,7 @@ export function CalendarPage() {
     const target =
       document.getElementById(`${dayTabsId}-panel`) ??
       document.getElementById("calendar-today-col");
-    target?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    target?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest", inline: "center" });
   };
 
   return (

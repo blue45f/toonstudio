@@ -411,7 +411,7 @@ function MarketAcquisitionSessionModal({
       aria-labelledby="market-acquire-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/65 p-4 backdrop-blur-sm"
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="market-acquire-title" className="flex items-center gap-2 text-base font-bold text-fg">
             <Compass className="size-4 text-accent" aria-hidden="true" />

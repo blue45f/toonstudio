@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { communityStatusText } from "./community-status-i18n";
 import {
   translateCurrentStaticSourceText,
@@ -168,7 +169,7 @@ export function CommunityPostPage() {
 
   function jumpToReplies() {
     const target = document.getElementById("community-post-replies");
-    target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    target?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" });
   }
 
   return (
