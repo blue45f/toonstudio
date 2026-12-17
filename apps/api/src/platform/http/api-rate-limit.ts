@@ -28,8 +28,20 @@ interface Bucket {
   expiresAt: number;
 }
 
-function policyFor(method: string, pathname: string): { group: string; limit: number } | null {
-  if (pathname.includes("/health") || pathname.endsWith("/events/stream")) {
+function policyFor(method: string, rawPathname: string): { group: string; limit: number } | null {
+  // 라우팅이 대소문자를 가리지 않으므로 분류도 소문자·디코딩 기준으로 맞춘다.
+  let pathname = rawPathname.toLowerCase();
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch {
+    // 깨진 인코딩은 원문 소문자로 분류한다.
+  }
+  const segments = pathname.split("/").filter(Boolean);
+  const healthIndex = segments.indexOf("health");
+  if (
+    (healthIndex >= 0 && healthIndex === segments.length - 1)
+    || pathname.endsWith("/events/stream")
+  ) {
     return null;
   }
   const write = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
@@ -37,7 +49,7 @@ function policyFor(method: string, pathname: string): { group: string; limit: nu
     pathname.includes("/creator/review/")
     || pathname.includes("/handoff/guest-links")
     || pathname.includes("/version-shares")
-    || pathname.includes("/pinned-review-shares")
+    || pathname.includes("/pinned-review-shares") || pathname.includes("/public-reviews")
     || pathname.includes("/rights-certificate")
   ) {
     return { group: "guest-token", limit: write ? 30 : 120 };

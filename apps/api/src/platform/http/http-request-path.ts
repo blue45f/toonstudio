@@ -27,7 +27,13 @@ const CREDENTIAL_PATH_MARKERS = new Set([
 function redactCredentialPathSegments(pathname: string): string {
   const segments = pathname.split("/");
   for (let index = 0; index < segments.length - 1; index += 1) {
-    if (CREDENTIAL_PATH_MARKERS.has(segments[index]!) && segments[index + 1]) {
+    let marker = segments[index]!.toLowerCase();
+    try {
+      marker = decodeURIComponent(marker);
+    } catch {
+      // 깨진 인코딩 구간은 소문자 원문으로 본다.
+    }
+    if (CREDENTIAL_PATH_MARKERS.has(marker) && segments[index + 1]) {
       segments[index + 1] = "[redacted]";
     }
   }
