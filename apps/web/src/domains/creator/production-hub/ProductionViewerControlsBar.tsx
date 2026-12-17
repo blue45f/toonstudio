@@ -216,12 +216,11 @@ export function ProductionViewerControlsBar({
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
-          <strong style={{ fontSize: "0.92rem" }}>뷰어 제어 &amp; 3종 동기화 독 ({episodeLabel})</strong>
+          <strong style={{ fontSize: "0.92rem" }}>{formatI18nTemplate(hubText("뷰어 제어 & 3종 동기화 독 ({v0})"), { v0: episodeLabel })}</strong>
           <span style={{ marginLeft: "0.6rem", fontSize: "0.78rem", color: "#475569" }}>
-            도킹 위치: {controls.toolbarDock === "left" ? "좌측" : controls.toolbarDock === "right" ? "우측" : "하단 중앙"} ·{" "}
-            {controls.optimalWidthLock === "free"
-              ? "자유 배율 줌"
-              : `${controls.optimalWidthLock}px 최적 폭 고정 (줌 잠금)`}
+            {formatI18nTemplate(hubText("도킹 위치: {v0} · {v1}"), { v0: controls.toolbarDock === "left" ? hubText("좌측") : controls.toolbarDock === "right" ? hubText("우측") : hubText("하단 중앙"), v1: controls.optimalWidthLock === "free"
+              ? hubText("자유 배율 줌")
+              : formatI18nTemplate(hubText("{v0}px 최적 폭 고정 (줌 잠금)"), { v0: controls.optimalWidthLock }) })}
           </span>
         </div>
 
@@ -237,7 +236,7 @@ export function ProductionViewerControlsBar({
             }
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            툴바 위치 전환 (T: {controls.toolbarDock})
+            {formatI18nTemplate(hubText("툴바 위치 전환 (T: {v0})"), { v0: controls.toolbarDock })}
           </button>
 
           <button
@@ -251,7 +250,7 @@ export function ProductionViewerControlsBar({
             }
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            디바이스 미리보기 (M: {controls.devicePreview === "pc" ? "PC" : "모바일"})
+            {formatI18nTemplate(hubText("디바이스 미리보기 (M: {v0})"), { v0: controls.devicePreview === "pc" ? "PC" : hubText("모바일") })}
           </button>
 
           <button
@@ -265,7 +264,7 @@ export function ProductionViewerControlsBar({
             }
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            최적 너비 고정 (V: {controls.optimalWidthLock === "free" ? "해제" : `${controls.optimalWidthLock}px`})
+            {formatI18nTemplate(hubText("최적 너비 고정 (V: {v0})"), { v0: controls.optimalWidthLock === "free" ? hubText("해제") : `${controls.optimalWidthLock}px` })}
           </button>
 
           <button
@@ -279,7 +278,7 @@ export function ProductionViewerControlsBar({
             }
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            자동 스크롤 (&gt;: {controls.autoScrollSpeed === 0 ? "정지" : `x${controls.autoScrollSpeed} (${stepPxPer100ms}px/0.1s)`})
+            {formatI18nTemplate(hubText("자동 스크롤 (>: {v0})"), { v0: controls.autoScrollSpeed === 0 ? hubText("정지") : `x${controls.autoScrollSpeed} (${stepPxPer100ms}px/0.1s)` })}
           </button>
 
           <button
@@ -288,7 +287,7 @@ export function ProductionViewerControlsBar({
             onClick={() => setControls((prev) => ({ ...prev, leftPanelOpen: !prev.leftPanelOpen }))}
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            좌측 패널 ([ : {controls.leftPanelOpen ? "열림" : "접힘"})
+            {formatI18nTemplate(hubText("좌측 패널 ([ : {v0})"), { v0: controls.leftPanelOpen ? hubText("열림") : hubText("접힘") })}
           </button>
 
           <button
@@ -297,7 +296,7 @@ export function ProductionViewerControlsBar({
             onClick={() => setControls((prev) => ({ ...prev, rightPanelOpen: !prev.rightPanelOpen }))}
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            우측 패널 (] : {controls.rightPanelOpen ? "열림" : "접힘"})
+            {formatI18nTemplate(hubText("우측 패널 (] : {v0})"), { v0: controls.rightPanelOpen ? hubText("열림") : hubText("접힘") })}
           </button>
 
           <button
@@ -306,7 +305,7 @@ export function ProductionViewerControlsBar({
             onClick={() => setControls((prev) => ({ ...prev, uiHidden: !prev.uiHidden }))}
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
           >
-            UI 숨김 (H: {controls.uiHidden ? "숨김 활성" : "표시 중"})
+            {formatI18nTemplate(hubText("UI 숨김 (H: {v0})"), { v0: controls.uiHidden ? hubText("숨김 활성") : hubText("표시 중") })}
           </button>
 
           <button
@@ -315,7 +314,7 @@ export function ProductionViewerControlsBar({
             onClick={() => shortcutDialogRef.current?.showModal()}
             style={{ padding: "0.28rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid var(--spectrum-pigment-3d, #2563eb)", color: "var(--color-fg)" }}
           >
-            단축키 안내 (?)
+            {hubText("단축키 안내 (?)")}
           </button>
         </div>
       </div>
@@ -324,7 +323,7 @@ export function ProductionViewerControlsBar({
         <>
           {/* 뷰어 3모드(D/C/G) 및 비교 3종 동기화(A/S/P) */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ fontSize: "0.78rem", fontWeight: 600 }}>뷰어 모드:</span>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600 }}>{hubText("뷰어 모드:")}</span>
             {(
               [
                 { id: "vertical", label: "기본 세로 (D)" },
@@ -351,7 +350,7 @@ export function ProductionViewerControlsBar({
               </button>
             ))}
 
-            <span style={{ marginLeft: "0.5rem", fontSize: "0.78rem", fontWeight: 600 }}>비교 스크롤 동기화:</span>
+            <span style={{ marginLeft: "0.5rem", fontSize: "0.78rem", fontWeight: 600 }}>{hubText("비교 스크롤 동기화:")}</span>
             {(
               [
                 { id: "all", label: "전체 동기화 (A)" },
@@ -380,7 +379,7 @@ export function ProductionViewerControlsBar({
 
             {controls.compareSyncMode === "scroll-offset" && (
               <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                수동 오프셋(px):
+                {hubText("수동 오프셋(px):")}
                 <input
                   type="number"
                   aria-label={hubText("수동 스크롤 오프셋")}
@@ -392,7 +391,7 @@ export function ProductionViewerControlsBar({
             )}
 
             <span data-testid="viewer-synced-scroll-readout" style={{ fontSize: "0.75rem", color: "#334155" }}>
-              동기화 대상 스크롤 위치: <strong>{syncedTargetScrollPx}px</strong>
+              {hubText("동기화 대상 스크롤 위치:")}{" "}<strong>{syncedTargetScrollPx}px</strong>
             </span>
           </div>
 
@@ -410,7 +409,7 @@ export function ProductionViewerControlsBar({
                 background: "#eef2ff",
               }}
             >
-              <strong style={{ fontSize: "0.76rem" }}>가로 모드 페이지 필터:</strong>
+              <strong style={{ fontSize: "0.76rem" }}>{hubText("가로 모드 페이지 필터:")}</strong>
               {[1, 2, 3, 4, 5, 6].map((pageNum) => {
                 const selected = controls.selectedHorizontalPages.includes(pageNum);
                 return (
@@ -439,7 +438,7 @@ export function ProductionViewerControlsBar({
                 );
               })}
 
-              <span style={{ marginLeft: "0.5rem", fontSize: "0.76rem", fontWeight: 600 }}>페이지 폭 프리셋:</span>
+              <span style={{ marginLeft: "0.5rem", fontSize: "0.76rem", fontWeight: 600 }}>{hubText("페이지 폭 프리셋:")}</span>
               {HORIZONTAL_WIDTH_PRESETS.map((preset: HorizontalWidthPreset) => (
                 <button
                   key={String(preset)}
@@ -456,7 +455,7 @@ export function ProductionViewerControlsBar({
                     color: controls.horizontalWidthPreset === preset ? "#ffffff" : "#1e1b4b",
                   }}
                 >
-                  {preset === "fit" ? "화면 맞춤" : `${preset}px`}
+                  {preset === "fit" ? hubText("화면 맞춤") : `${preset}px`}
                 </button>
               ))}
             </div>
@@ -465,7 +464,7 @@ export function ProductionViewerControlsBar({
           {/* 타 회차 사이드 뷰어 (최대 2개) */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
             <strong style={{ fontSize: "0.76rem" }}>
-              타 회차 사이드 뷰어 ({controls.sideViewers.length}/{MAX_SIDE_VIEWERS}):
+              {formatI18nTemplate(hubText("타 회차 사이드 뷰어 ({v0}/{v1}):"), { v0: controls.sideViewers.length, v1: MAX_SIDE_VIEWERS })}
             </strong>
             {CANDIDATE_SIDE_EPISODES.map((candidate) => (
               <button
@@ -524,7 +523,7 @@ export function ProductionViewerControlsBar({
           >
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.45rem" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
-                <strong style={{ fontSize: "0.78rem" }}>피드백 공개, 중요도, 포커스 제어</strong>
+                <strong style={{ fontSize: "0.78rem" }}>{hubText("피드백 공개, 중요도, 포커스 제어")}</strong>
                 <button
                   type="button"
                   data-testid="publish-all-draft-feedbacks-btn"
@@ -538,7 +537,7 @@ export function ProductionViewerControlsBar({
                     color: "#0369a1",
                   }}
                 >
-                  초안 전체 발행 ({draftCount}건)
+                  {formatI18nTemplate(hubText("초안 전체 발행 ({v0}건)"), { v0: draftCount })}
                 </button>
 
                 <button
@@ -547,7 +546,7 @@ export function ProductionViewerControlsBar({
                   onClick={() => handleBulkVisibilityChange("public")}
                   style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
                 >
-                  선택 공개 상태 일괄 변경 → 전체 공개
+                  {hubText("선택 공개 상태 일괄 변경 → 전체 공개")}
                 </button>
 
                 <button
@@ -556,7 +555,7 @@ export function ProductionViewerControlsBar({
                   onClick={() => handleBulkVisibilityChange("restricted")}
                   style={{ padding: "0.22rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
                 >
-                  일부 공개로 변경
+                  {hubText("일부 공개로 변경")}
                 </button>
 
                 <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -567,11 +566,11 @@ export function ProductionViewerControlsBar({
                       setControls((prev) => ({ ...prev, feedbackFocusEnabled: e.target.checked }))
                     }
                   />
-                  피드백 포커스 (스크롤 중심 자동 하이라이트)
+                  {hubText("피드백 포커스 (스크롤 중심 자동 하이라이트)")}
                 </label>
 
                 <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                  스크롤 위치(%):
+                  {hubText("스크롤 위치(%):")}
                   <input
                     type="range"
                     aria-label={hubText("원고 스크롤 중심 위치")}
@@ -588,7 +587,7 @@ export function ProductionViewerControlsBar({
                     checked={viewerRoleCanEdit}
                     onChange={(e) => setViewerRoleCanEdit(e.target.checked)}
                   />
-                  편집 허용 열람자 시점
+                  {hubText("편집 허용 열람자 시점")}
                 </label>
               </div>
 
@@ -603,7 +602,7 @@ export function ProductionViewerControlsBar({
                 }
                 style={{ padding: "0.22rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #475569" }}
               >
-                {controls.popoutFeedbackId ? "탭 안으로 복귀" : "피드백 새 창으로 열기"}
+                {controls.popoutFeedbackId ? hubText("탭 안으로 복귀") : hubText("피드백 새 창으로 열기")}
               </button>
             </div>
 
@@ -618,7 +617,7 @@ export function ProductionViewerControlsBar({
                   color: "#92400e",
                 }}
               >
-                현재 스크롤 중심 포커스 피드백: <strong>[{IMPORTANCE_LABELS[focusedFeedback.importance]}]</strong>{" "}
+                {hubText("현재 스크롤 중심 포커스 피드백:")}{" "}<strong>[{IMPORTANCE_LABELS[focusedFeedback.importance]}]</strong>{" "}
                 {focusedFeedback.body} ({VISIBILITY_LABELS[focusedFeedback.visibility]})
               </div>
             )}
@@ -634,7 +633,7 @@ export function ProductionViewerControlsBar({
                   color: "#1e3a8a",
                 }}
               >
-                독립 팝아웃 창 활성화됨 ({controls.popoutFeedbackId}): 드로잉 오버레이 및 코멘트가 실시간 동기화돼요.
+                {formatI18nTemplate(hubText("독립 팝아웃 창 활성화됨 ({v0}): 드로잉 오버레이 및 코멘트가 실시간 동기화돼요."), { v0: controls.popoutFeedbackId })}
               </div>
             )}
 
@@ -666,7 +665,7 @@ export function ProductionViewerControlsBar({
                     <span>{item.body}</span>
                   </label>
                   <span style={{ color: "#475569" }}>
-                    {VISIBILITY_LABELS[item.visibility]} {item.hasDrawing ? "· 드로잉 포함" : ""}
+                    {VISIBILITY_LABELS[item.visibility]} {item.hasDrawing ? hubText("· 드로잉 포함") : ""}
                   </span>
                 </div>
               ))}
@@ -697,25 +696,25 @@ export function ProductionViewerControlsBar({
         <div style={{ display: "grid", gap: "0.65rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 id="viewer-shortcut-dialog-title" style={{ margin: 0, fontSize: "0.95rem" }}>
-              원고 뷰어 &amp; 비교 검수 단축키 안내
+              {hubText("원고 뷰어 & 비교 검수 단축키 안내")}
             </h3>
             <button
               type="button"
               onClick={() => shortcutDialogRef.current?.close()}
               style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
             >
-              닫기
+              {hubText("닫기")}
             </button>
           </div>
           <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.8rem", lineHeight: 1.6 }}>
-            <li><strong>T</strong>: 플로팅 툴바 위치 전환 (좌측 / 하단 중앙 / 우측)</li>
-            <li><strong>D / C / G</strong>: 기본 세로 뷰어 / 비교 모드 / 가로 스프레드 모드</li>
-            <li><strong>M</strong>: PC / 모바일 디바이스 미리보기 전환</li>
-            <li><strong>V</strong>: 최적 너비 고정 (720px / 1080px, 활성화 시 배율 줌 잠금)</li>
-            <li><strong>&gt;</strong>: 자동 스크롤 배속 순환 (x1.0 / x1.5 / x2.0 / x3.0)</li>
-            <li><strong>[ / ]</strong>: 좌측 / 우측 사이드 패널 접기·펼치기</li>
-            <li><strong>H / Esc</strong>: 작업에 집중하도록 전체 UI 숨김·복귀</li>
-            <li><strong>A / S / P</strong>: 비교 모드 전체 동기화 / 수동 오프셋 유지 / 페이지 높이 비례 동기화</li>
+            <li><strong>T</strong>{hubText(": 플로팅 툴바 위치 전환 (좌측 / 하단 중앙 / 우측)")}</li>
+            <li><strong>D / C / G</strong>{hubText(": 기본 세로 뷰어 / 비교 모드 / 가로 스프레드 모드")}</li>
+            <li><strong>M</strong>{hubText(": PC / 모바일 디바이스 미리보기 전환")}</li>
+            <li><strong>V</strong>{hubText(": 최적 너비 고정 (720px / 1080px, 활성화 시 배율 줌 잠금)")}</li>
+            <li><strong>&gt;</strong>{hubText(": 자동 스크롤 배속 순환 (x1.0 / x1.5 / x2.0 / x3.0)")}</li>
+            <li><strong>[ / ]</strong>{hubText(": 좌측 / 우측 사이드 패널 접기·펼치기")}</li>
+            <li><strong>H / Esc</strong>{hubText(": 작업에 집중하도록 전체 UI 숨김·복귀")}</li>
+            <li><strong>A / S / P</strong>{hubText(": 비교 모드 전체 동기화 / 수동 오프셋 유지 / 페이지 높이 비례 동기화")}</li>
           </ul>
         </div>
       </dialog>

@@ -288,13 +288,13 @@ export function ProductionRiskEditorDialog({
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-accent" aria-hidden="true" />
               <h2 id="production-risk-editor-title" className="text-lg font-semibold text-fg">
-                {risk ? "위험 항목 편집" : "위험 직접 등록"}
+                {risk ? hubText("위험 항목 편집") : hubText("위험 직접 등록")}
               </h2>
             </div>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {manualFieldsEditable
-                ? "가능성과 영향도를 평가하고 담당자, 대응 기한, 완화 계획을 기록해요."
-                : "자동 계산 필드는 감지 엔진이 관리해요. 담당자와 대응 계획만 수정할 수 있어요."}
+                ? hubText("가능성과 영향도를 평가하고 담당자, 대응 기한, 완화 계획을 기록해요.")
+                : hubText("자동 계산 필드는 감지 엔진이 관리해요. 담당자와 대응 계획만 수정할 수 있어요.")}
             </p>
           </div>
           <button
@@ -310,7 +310,7 @@ export function ProductionRiskEditorDialog({
         <div className="space-y-5 p-5 sm:p-6">
           <div className="grid gap-4 lg:grid-cols-2">
             <label className="block lg:col-span-2">
-              <FieldLabel>위험 제목</FieldLabel>
+              <FieldLabel>{hubText("위험 제목")}</FieldLabel>
               <input
                 ref={titleRef}
                 value={draft.title}
@@ -323,7 +323,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block lg:col-span-2">
-              <FieldLabel>원인과 예상 영향</FieldLabel>
+              <FieldLabel>{hubText("원인과 예상 영향")}</FieldLabel>
               <textarea
                 value={draft.description}
                 onChange={(event) => setDraftValue("description", event.target.value)}
@@ -335,7 +335,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block">
-              <FieldLabel>유형</FieldLabel>
+              <FieldLabel>{hubText("유형")}</FieldLabel>
               <select
                 value={draft.category}
                 onChange={(event) => setDraftValue("category", event.target.value as ProductionRiskCategory)}
@@ -348,14 +348,14 @@ export function ProductionRiskEditorDialog({
               </select>
             </label>
             <label className="block">
-              <FieldLabel>담당자</FieldLabel>
+              <FieldLabel>{hubText("담당자")}</FieldLabel>
               <select
                 value={draft.ownerAssignmentId}
                 onChange={(event) => setDraftValue("ownerAssignmentId", event.target.value)}
                 disabled={saving}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg disabled:opacity-65"
               >
-                <option value="">담당자 미정</option>
+                <option value="">{hubText("담당자 미정")}</option>
                 {activeAssignments.map((assignment) => (
                   <option key={assignment.id} value={assignment.id}>
                     {assignmentLabel(aggregate, assignment.id)}
@@ -364,14 +364,14 @@ export function ProductionRiskEditorDialog({
               </select>
             </label>
             <label className="block">
-              <FieldLabel>대상 회차</FieldLabel>
+              <FieldLabel>{hubText("대상 회차")}</FieldLabel>
               <select
                 value={draft.episodeId}
                 onChange={(event) => setDraftValue("episodeId", event.target.value)}
                 disabled={!manualFieldsEditable || saving}
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg disabled:opacity-65"
               >
-                <option value="">프로젝트 전체</option>
+                <option value="">{hubText("프로젝트 전체")}</option>
                 {aggregate.episodes.map((episode) => (
                   <option key={episode.episodeId} value={episode.episodeId}>{episode.episodeId}</option>
                 ))}
@@ -379,7 +379,7 @@ export function ProductionRiskEditorDialog({
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <FieldLabel>발생 가능성</FieldLabel>
+                <FieldLabel>{hubText("발생 가능성")}</FieldLabel>
                 <select
                   value={draft.probability}
                   onChange={(event) => setDraftValue("probability", Number(event.target.value) as RiskDraft["probability"])}
@@ -390,7 +390,7 @@ export function ProductionRiskEditorDialog({
                 </select>
               </label>
               <label className="block">
-                <FieldLabel>영향도</FieldLabel>
+                <FieldLabel>{hubText("영향도")}</FieldLabel>
                 <select
                   value={draft.impact}
                   onChange={(event) => setDraftValue("impact", Number(event.target.value) as RiskDraft["impact"])}
@@ -404,13 +404,13 @@ export function ProductionRiskEditorDialog({
           </div>
 
           <div className="grid gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-4 sm:grid-cols-3">
-            <div><p className="text-xs font-bold text-fg-3">노출도</p><p className="mt-1 text-lg font-semibold text-fg">{exposureScore}</p></div>
-            <div><p className="text-xs font-bold text-fg-3">운영 우선순위</p><p className="mt-1 text-lg font-semibold text-fg">{priorityScore}</p></div>
-            <div><p className="text-xs font-bold text-fg-3">위험도</p><p className="mt-1 text-lg font-semibold text-fg">{severity}</p></div>
+            <div><p className="text-xs font-bold text-fg-3">{hubText("노출도")}</p><p className="mt-1 text-lg font-semibold text-fg">{exposureScore}</p></div>
+            <div><p className="text-xs font-bold text-fg-3">{hubText("운영 우선순위")}</p><p className="mt-1 text-lg font-semibold text-fg">{priorityScore}</p></div>
+            <div><p className="text-xs font-bold text-fg-3">{hubText("위험도")}</p><p className="mt-1 text-lg font-semibold text-fg">{severity}</p></div>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <label className="block lg:col-span-2">
-              <FieldLabel>영향받는 작업</FieldLabel>
+              <FieldLabel>{hubText("영향받는 작업")}</FieldLabel>
               <select
                 multiple
                 size={Math.min(7, Math.max(3, aggregate.tasks.length))}
@@ -426,10 +426,10 @@ export function ProductionRiskEditorDialog({
                   <option key={task.id} value={task.id}>{task.title} · {task.status}</option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs text-fg-3">여러 작업은 Command 또는 Ctrl 키를 누른 채 선택해요.</span>
+              <span className="mt-1 block text-xs text-fg-3">{hubText("여러 작업은 Command 또는 Ctrl 키를 누른 채 선택해요.")}</span>
             </label>
             <label className="block">
-              <FieldLabel>대응 기한</FieldLabel>
+              <FieldLabel>{hubText("대응 기한")}</FieldLabel>
               <input
                 type="datetime-local"
                 value={draft.responseDueAt}
@@ -439,7 +439,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block">
-              <FieldLabel>다음 검토</FieldLabel>
+              <FieldLabel>{hubText("다음 검토")}</FieldLabel>
               <input
                 type="datetime-local"
                 value={draft.nextReviewAt}
@@ -451,7 +451,7 @@ export function ProductionRiskEditorDialog({
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <label className="block">
-              <FieldLabel>발생 조건·트리거</FieldLabel>
+              <FieldLabel>{hubText("발생 조건·트리거")}</FieldLabel>
               <input
                 value={draft.trigger}
                 onChange={(event) => setDraftValue("trigger", event.target.value)}
@@ -461,7 +461,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block">
-              <FieldLabel>원인 코드</FieldLabel>
+              <FieldLabel>{hubText("원인 코드")}</FieldLabel>
               <input
                 value={draft.causeCodes}
                 onChange={(event) => setDraftValue("causeCodes", event.target.value)}
@@ -471,7 +471,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block lg:col-span-2">
-              <FieldLabel>조기 징후</FieldLabel>
+              <FieldLabel>{hubText("조기 징후")}</FieldLabel>
               <textarea
                 value={draft.earlySignals}
                 onChange={(event) => setDraftValue("earlySignals", event.target.value)}
@@ -482,7 +482,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block lg:col-span-2">
-              <FieldLabel>대응 계획</FieldLabel>
+              <FieldLabel>{hubText("대응 계획")}</FieldLabel>
               <textarea
                 value={draft.mitigation}
                 onChange={(event) => setDraftValue("mitigation", event.target.value)}
@@ -494,7 +494,7 @@ export function ProductionRiskEditorDialog({
               />
             </label>
             <label className="block lg:col-span-2">
-              <FieldLabel>비상 계획</FieldLabel>
+              <FieldLabel>{hubText("비상 계획")}</FieldLabel>
               <textarea
                 value={draft.contingency}
                 onChange={(event) => setDraftValue("contingency", event.target.value)}
@@ -520,7 +520,7 @@ export function ProductionRiskEditorDialog({
             disabled={saving}
             onClick={onClose}
           >
-            취소
+            {hubText("취소")}
           </button>
           <button
             type="submit"
@@ -528,7 +528,7 @@ export function ProductionRiskEditorDialog({
             disabled={saving}
           >
             <Save className="size-4" aria-hidden="true" />
-            {saving ? t("productionHub.status.saving", "저장 중…") : risk ? "변경 저장" : "위험 등록"}
+            {saving ? t("productionHub.status.saving", "저장 중…") : risk ? hubText("변경 저장") : hubText("위험 등록")}
           </button>
         </footer>
       </form>

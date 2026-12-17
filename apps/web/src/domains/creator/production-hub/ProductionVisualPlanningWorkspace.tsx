@@ -344,7 +344,7 @@ export function ProductionVisualPlanningWorkspace({
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Visual Planning Workspace</p>
         </div>
         <h2 className="mt-1 truncate text-base font-semibold text-fg">
-          {selectedEpisode ? `${selectedEpisode.episodeNumber}화 · ${selectedEpisode.title}` : "회차를 선택하세요"}
+          {selectedEpisode ? formatI18nTemplate(hubText("{v0}화 · {v1}"), { v0: selectedEpisode.episodeNumber, v1: selectedEpisode.title }) : hubText("회차를 선택하세요")}
         </h2>
       </div>
       <div className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("기획 보기 방식")}>
@@ -414,7 +414,7 @@ export function ProductionVisualPlanningWorkspace({
                       <span className={cn("rounded-full border px-1.5 py-0.5 text-xs font-bold", statusTone(plan.status))}>{STATUS_LABELS[plan.status]}</span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm font-bold leading-5 text-fg">{plan.title}</p>
-                    <p className="mt-2 text-xs text-fg-3">장면 {scenes.length} · 설계 컷 {cuts.length}/{plan.targetCutCount}</p>
+                    <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(hubText("장면 {v0} · 설계 컷 {v1}/{v2}"), { v0: scenes.length, v1: cuts.length, v2: plan.targetCutCount })}</p>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised">
                       <div
                         className="h-full rounded-full bg-accent"
@@ -432,7 +432,7 @@ export function ProductionVisualPlanningWorkspace({
               onClick={() => void createEpisode()}
             >
               <Plus className="size-4" aria-hidden="true" />
-              회차 초안 추가
+              {hubText("회차 초안 추가")}
             </button>
           </aside>
         ) : null}
@@ -459,24 +459,24 @@ export function ProductionVisualPlanningWorkspace({
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <MiniPill className={statusTone(selectedEpisode.status)}>{STATUS_LABELS[selectedEpisode.status]} · {selectedEpisode.revision}차</MiniPill>
-                    <MiniPill>{selectedEpisode.targetCutCount}컷 목표</MiniPill>
+                    <MiniPill className={statusTone(selectedEpisode.status)}>{formatI18nTemplate(hubText("{v0} · {v1}차"), { v0: STATUS_LABELS[selectedEpisode.status], v1: selectedEpisode.revision })}</MiniPill>
+                    <MiniPill>{formatI18nTemplate(hubText("{v0}컷 목표"), { v0: selectedEpisode.targetCutCount })}</MiniPill>
                     <MiniPill>{selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px</MiniPill>
                   </div>
                 </div>
                 <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
                   <summary className="min-h-11 content-center flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
                     <ChevronDown className="size-3.5 text-fg-3" aria-hidden="true" />
-                    회차 의도와 엔딩 직접 편집
+                    {hubText("회차 의도와 엔딩 직접 편집")}
                   </summary>
                   <div className="mt-3 grid gap-3 lg:grid-cols-3">
-                    <div className="text-xs font-bold text-fg-3"><p>오프닝 훅</p>
+                    <div className="text-xs font-bold text-fg-3"><p>{hubText("오프닝 훅")}</p>
                       <InlineText label="오프닝 훅" value={selectedEpisode.openingHook} allowEmpty disabled={!canEdit} multiline onCommit={(openingHook) => saveEpisode({ openingHook }, "오프닝 훅을 저장했어요.")} />
                     </div>
-                    <div className="text-xs font-bold text-fg-3"><p>핵심 갈등</p>
+                    <div className="text-xs font-bold text-fg-3"><p>{hubText("핵심 갈등")}</p>
                       <InlineText label="핵심 갈등" value={selectedEpisode.coreConflict} allowEmpty disabled={!canEdit} multiline onCommit={(coreConflict) => saveEpisode({ coreConflict }, "핵심 갈등을 저장했어요.")} />
                     </div>
-                    <div className="text-xs font-bold text-fg-3"><p>클리프행어</p>
+                    <div className="text-xs font-bold text-fg-3"><p>{hubText("클리프행어")}</p>
                       <InlineText label="클리프행어" value={selectedEpisode.cliffhanger} allowEmpty disabled={!canEdit} multiline onCommit={(cliffhanger) => saveEpisode({ cliffhanger }, "클리프행어를 저장했어요.")} />
                     </div>
                   </div>
@@ -508,7 +508,7 @@ export function ProductionVisualPlanningWorkspace({
                                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Scene {scene.order}</p>
                                 <p className="mt-1 line-clamp-2 text-sm font-bold leading-5 text-fg">{scene.purpose}</p>
                               </button>
-                              <MiniPill>{scene.revision}차</MiniPill>
+                              <MiniPill>{formatI18nTemplate(hubText("{v0}차"), { v0: scene.revision })}</MiniPill>
                             </header>
                             <div className="mt-3 grid grid-cols-2 gap-2">
                               {sceneCuts.map((cut) => (
@@ -534,7 +534,7 @@ export function ProductionVisualPlanningWorkspace({
                               }}
                             >
                               <Plus className="size-3.5" aria-hidden="true" />
-                              컷 추가
+                              {hubText("컷 추가")}
                             </button>
                           </article>
                         );
@@ -546,7 +546,7 @@ export function ProductionVisualPlanningWorkspace({
                         onClick={() => void createScene()}
                       >
                         <Plus className="mb-2 size-5" aria-hidden="true" />
-                        새 장면 추가
+                        {hubText("새 장면 추가")}
                       </button>
                     </div>
                   ) : (
@@ -556,7 +556,7 @@ export function ProductionVisualPlanningWorkspace({
                       description="첫 장면을 만들면 목적, 감정 비트, 컷 구성을 같은 화면에서 직접 편집할 수 있어요."
                       action={(
                         <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createScene()}>
-                          <Plus className="size-4" aria-hidden="true" />첫 장면 만들기
+                          <Plus className="size-4" aria-hidden="true" />{hubText("첫 장면 만들기")}
                         </button>
                       )}
                     />
@@ -567,7 +567,7 @@ export function ProductionVisualPlanningWorkspace({
                   episodeCuts.length > 0 ? (
                     <div className="mx-auto max-w-md rounded-[2rem] border border-line bg-card p-3 shadow-lg" aria-label={hubText("세로 스크롤 독자 미리보기")}>
                       <div className="mb-3 flex items-center justify-between rounded-xl bg-raised px-3 py-2 text-xs text-fg-2">
-                        <span>모바일 독자뷰</span><span>{episodeCuts.length} 설계 컷 · {selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale())}px 목표</span>
+                        <span>{hubText("모바일 독자뷰")}</span><span>{formatI18nTemplate(hubText("{v0} 설계 컷 · {v1}px 목표"), { v0: episodeCuts.length, v1: selectedEpisode.targetScrollHeightPx.toLocaleString(getCurrentUiLocale()) })}</span>
                       </div>
                       <div className="space-y-5 bg-canvas p-2">
                         {episodeScenes.map((scene) => (
@@ -602,7 +602,7 @@ export function ProductionVisualPlanningWorkspace({
                             >
                               <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft font-semibold text-accent">{scene.order}</div>
                               <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-fg">{scene.purpose}</p><p className="mt-1 text-xs text-fg-3">{scene.timeLabel} · {scene.emotionalBeat}</p></div>
-                              <MiniPill>{sceneCuts.length}컷</MiniPill>
+                              <MiniPill>{formatI18nTemplate(hubText("{v0}컷"), { v0: sceneCuts.length })}</MiniPill>
                             </button>
                             <div className="divide-y divide-line">
                               {sceneCuts.map((cut) => (
@@ -643,11 +643,11 @@ export function ProductionVisualPlanningWorkspace({
             <div className="space-y-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <MiniPill className={statusTone(selectedCut.status)}>{STATUS_LABELS[selectedCut.status]} · {selectedCut.revision}차</MiniPill>
+                  <MiniPill className={statusTone(selectedCut.status)}>{formatI18nTemplate(hubText("{v0} · {v1}차"), { v0: STATUS_LABELS[selectedCut.status], v1: selectedCut.revision })}</MiniPill>
                   <MiniPill>{selectedCut.cutId}</MiniPill>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-fg">컷 인스펙터</h3>
+                  <h3 className="text-sm font-semibold text-fg">{hubText("컷 인스펙터")}</h3>
                   <div className="flex items-center gap-1" role="group" aria-label={hubText("컷 순서 이동")}>
                     <button
                       type="button"
@@ -667,18 +667,18 @@ export function ProductionVisualPlanningWorkspace({
                   </div>
                 </div>
                 {isCanonicalStatus(selectedCut.status) ? (
-                  <p className="mt-1 text-xs leading-5 text-fg-3">잠긴 정본은 직접 덮어쓰지 않고 다음 차수의 새 초안으로 나뉘어요.</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-3">{hubText("잠긴 정본은 직접 덮어쓰지 않고 다음 차수의 새 초안으로 나뉘어요.")}</p>
                 ) : null}
               </div>
 
               <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
-                <div className="block text-xs font-bold text-fg-3"><p>프레이밍</p>
+                <div className="block text-xs font-bold text-fg-3"><p>{hubText("프레이밍")}</p>
                   <InlineText label="컷 프레이밍" value={selectedCut.framing} disabled={!canEdit} onCommit={(framing) => saveCut({ framing }, "컷 프레이밍을 저장했어요.")} />
                 </div>
-                <div className="block text-xs font-bold text-fg-3"><p>카메라·연출</p>
+                <div className="block text-xs font-bold text-fg-3"><p>{hubText("카메라·연출")}</p>
                   <InlineText label="컷 카메라와 연출" value={selectedCut.camera} disabled={!canEdit} multiline onCommit={(camera) => saveCut({ camera }, "컷 카메라 연출을 저장했어요.")} />
                 </div>
-                <div className="block text-xs font-bold text-fg-3"><p>레이어 요구사항</p>
+                <div className="block text-xs font-bold text-fg-3"><p>{hubText("레이어 요구사항")}</p>
                   <InlineText
                     label="레이어 요구사항"
                     value={selectedCut.layerRequirements.join(", ")}
@@ -688,7 +688,7 @@ export function ProductionVisualPlanningWorkspace({
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs font-bold text-fg-3">예상 공수
+                  <label className="text-xs font-bold text-fg-3">{hubText("예상 공수")}
                     <input
                       type="number"
                       min="0"
@@ -706,7 +706,7 @@ export function ProductionVisualPlanningWorkspace({
                       }}
                     />
                   </label>
-                  <label className="text-xs font-bold text-fg-3">복잡도
+                  <label className="text-xs font-bold text-fg-3">{hubText("복잡도")}
                     <select
                       aria-label={hubText("컷 복잡도")}
                       value={selectedCut.complexity}
@@ -723,31 +723,31 @@ export function ProductionVisualPlanningWorkspace({
               {selectedScene ? (
                 <div className="rounded-2xl border border-line bg-card p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2"><FilePenLine className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">장면 맥락</h4></div>
+                    <div className="flex items-center gap-2"><FilePenLine className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">{hubText("장면 맥락")}</h4></div>
                     <div className="flex items-center gap-1" role="group" aria-label={hubText("장면 순서 이동")}>
                       <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("이전 장면으로 이동")} disabled={!canEdit || selectedSceneIndex <= 0} onClick={() => void moveScene(-1)}><ChevronLeft className="size-4" aria-hidden="true" /></button>
                       <span className="min-w-10 text-center text-xs text-fg-3">{selectedSceneIndex + 1}/{episodeScenes.length}</span>
                       <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={hubText("다음 장면으로 이동")} disabled={!canEdit || selectedSceneIndex < 0 || selectedSceneIndex >= episodeScenes.length - 1} onClick={() => void moveScene(1)}><ChevronRight className="size-4" aria-hidden="true" /></button>
                     </div>
                   </div>
-                  <div className="mt-3 block text-xs font-bold text-fg-3"><p>장면 목적</p>
+                  <div className="mt-3 block text-xs font-bold text-fg-3"><p>{hubText("장면 목적")}</p>
                     <InlineText label="장면 목적" value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
                   </div>
-                  <div className="mt-2 block text-xs font-bold text-fg-3"><p>감정 비트</p>
+                  <div className="mt-2 block text-xs font-bold text-fg-3"><p>{hubText("감정 비트")}</p>
                     <InlineText label="장면 감정 비트" value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
                   </div>
-                  <div className="mt-2 block text-xs font-bold text-fg-3"><p>시간</p>
+                  <div className="mt-2 block text-xs font-bold text-fg-3"><p>{hubText("시간")}</p>
                     <InlineText label="장면 시간" value={selectedScene.timeLabel} disabled={!canEdit} allowEmpty onCommit={(timeLabel) => saveScene({ timeLabel }, "장면 시간을 저장했어요.")} />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {selectedScene.continuityRefs.map((ref) => <MiniPill key={ref}>{ref}</MiniPill>)}
-                    {selectedScene.continuityRefs.length === 0 ? <span className="text-xs text-fg-3">연속성 참조 없음</span> : null}
+                    {selectedScene.continuityRefs.length === 0 ? <span className="text-xs text-fg-3">{hubText("연속성 참조 없음")}</span> : null}
                   </div>
                 </div>
               ) : null}
 
               <div className="rounded-2xl border border-line bg-card p-3">
-                <div className="flex items-center gap-2"><Boxes className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">소재·제작 연결</h4></div>
+                <div className="flex items-center gap-2"><Boxes className="size-4 text-accent" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">{hubText("소재·제작 연결")}</h4></div>
                 <div className="mt-3 space-y-2">
                   {linkedAssets.map((asset) => (
                     <div key={asset.id} className="rounded-xl bg-panel p-2.5">
@@ -758,25 +758,25 @@ export function ProductionVisualPlanningWorkspace({
                   {linkedAssets.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.visualPlanning.emptyLinkedAssets", "이 컷에 직접 연결된 소재 요구사항이 없어요.")}</p> : null}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-panel p-2"><Layers3 className="mx-auto size-4 text-fg-3" aria-hidden="true" /><p className="mt-1 font-bold text-fg">{selectedCut.layerRequirements.length}</p><p className="text-fg-3">레이어</p></div>
-                  <div className="rounded-xl bg-panel p-2"><Users className="mx-auto size-4 text-fg-3" aria-hidden="true" /><p className="mt-1 font-bold text-fg">{relatedTasks.length}</p><p className="text-fg-3">연결 작업</p></div>
+                  <div className="rounded-xl bg-panel p-2"><Layers3 className="mx-auto size-4 text-fg-3" aria-hidden="true" /><p className="mt-1 font-bold text-fg">{selectedCut.layerRequirements.length}</p><p className="text-fg-3">{hubText("레이어")}</p></div>
+                  <div className="rounded-xl bg-panel p-2"><Users className="mx-auto size-4 text-fg-3" aria-hidden="true" /><p className="mt-1 font-bold text-fg">{relatedTasks.length}</p><p className="text-fg-3">{hubText("연결 작업")}</p></div>
                 </div>
               </div>
 
               {relatedRisks.length > 0 ? (
                 <div className="rounded-2xl border border-warn/30 bg-warn/10 p-3">
-                  <div className="flex items-center gap-2"><AlertTriangle className="size-4 text-warn" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">회차 위험</h4></div>
-                  <div className="mt-2 space-y-2">{relatedRisks.map((risk) => <div key={risk.id} className="text-xs"><p className="font-semibold text-fg">{risk.title}</p><p className="mt-1 text-fg-2">발생 가능성 {risk.probability} · 영향도 {risk.impact} · {risk.status}</p></div>)}</div>
+                  <div className="flex items-center gap-2"><AlertTriangle className="size-4 text-warn" aria-hidden="true" /><h4 className="text-xs font-semibold text-fg">{hubText("회차 위험")}</h4></div>
+                  <div className="mt-2 space-y-2">{relatedRisks.map((risk) => <div key={risk.id} className="text-xs"><p className="font-semibold text-fg">{risk.title}</p><p className="mt-1 text-fg-2">{formatI18nTemplate(hubText("발생 가능성 {v0} · 영향도 {v1} · {v2}"), { v0: risk.probability, v1: risk.impact, v2: risk.status })}</p></div>)}</div>
                 </div>
               ) : null}
             </div>
           ) : selectedScene ? (
             <div className="space-y-3">
-              <MiniPill className={statusTone(selectedScene.status)}>{STATUS_LABELS[selectedScene.status]} · {selectedScene.revision}차</MiniPill>
-              <h3 className="text-sm font-semibold text-fg">장면 인스펙터</h3>
+              <MiniPill className={statusTone(selectedScene.status)}>{formatI18nTemplate(hubText("{v0} · {v1}차"), { v0: STATUS_LABELS[selectedScene.status], v1: selectedScene.revision })}</MiniPill>
+              <h3 className="text-sm font-semibold text-fg">{hubText("장면 인스펙터")}</h3>
               <InlineText label="장면 목적" value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
               <InlineText label="장면 감정 비트" value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
-              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createCut()}><Plus className="size-4" aria-hidden="true" />첫 컷 추가</button>
+              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createCut()}><Plus className="size-4" aria-hidden="true" />{hubText("첫 컷 추가")}</button>
             </div>
           ) : (
             <EmptyCanvas icon={Clock3} title={t("productionHub.visualPlanning.emptySelection", "선택한 항목이 없어요")} description="장면이나 컷을 선택하면 작업 차수, 연출, 소재와 위험 정보를 여기서 바로 편집할 수 있어요." />

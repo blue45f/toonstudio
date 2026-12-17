@@ -5,6 +5,8 @@ import type { ProductionProjectAggregate, ProductionRisk, ProductionRiskResponse
 import type { ProductionClientCommand } from "./production-api";
 import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export interface ProductionRiskResponseDraftAction {
   readonly actionType: ProductionRiskResponse["actionType"];
@@ -55,14 +57,14 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
   };
   return (
     <form className="space-y-3 rounded-xl border border-accent/35 bg-panel p-4" onSubmit={(event) => void submit(event)}>
-      <h3 className="text-sm font-bold text-fg">대응안 작성</h3>
-      <p className="text-xs text-fg-2">{action.title} · 관리자의 승인 이후 대응을 시작할 수 있어요.</p>
-      <label className="block text-xs font-bold text-fg">예상 효과
+      <h3 className="text-sm font-bold text-fg">{hubText("대응안 작성")}</h3>
+      <p className="text-xs text-fg-2">{formatI18nTemplate(hubText("{v0} · 관리자의 승인 이후 대응을 시작할 수 있어요."), { v0: action.title })}</p>
+      <label className="block text-xs font-bold text-fg">{hubText("예상 효과")}
         <textarea required maxLength={4000} value={expectedEffect} onChange={(event) => setExpectedEffect(event.target.value)} disabled={!canEdit || saving} rows={2} className="mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm" />
       </label>
-      <label className="block text-xs font-bold text-fg">대응 담당자
+      <label className="block text-xs font-bold text-fg">{hubText("대응 담당자")}
         <select value={owner} onChange={(event) => setOwner(event.target.value)} disabled={!canEdit || saving} className="mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm">
-          <option value="">담당자 미정</option>
+          <option value="">{hubText("담당자 미정")}</option>
           {aggregate.assignments.filter((entry) => entry.status === "active").map((entry) => (
             <option key={entry.id} value={entry.id}>{aggregate.parties.find((party) => party.id === entry.partyId)?.publicDisplayName ?? entry.id}</option>
           ))}
@@ -70,8 +72,8 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
       </label>
       {error ? <p role="alert" className="text-xs text-bad">{error}</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onClose} disabled={saving} className={buttonClass({ variant: "outline", size: "sm" })}>작성 취소</button>
-        <button type="submit" disabled={!canEdit || saving || !expectedEffect.trim()} className={buttonClass({ size: "sm" })}>{saving ? "제안 중…" : "대응안 제안"}</button>
+        <button type="button" onClick={onClose} disabled={saving} className={buttonClass({ variant: "outline", size: "sm" })}>{hubText("작성 취소")}</button>
+        <button type="submit" disabled={!canEdit || saving || !expectedEffect.trim()} className={buttonClass({ size: "sm" })}>{saving ? hubText("제안 중…") : hubText("대응안 제안")}</button>
       </div>
     </form>
   );

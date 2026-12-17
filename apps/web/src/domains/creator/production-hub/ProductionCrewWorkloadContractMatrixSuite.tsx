@@ -17,6 +17,7 @@ import { ProductionCrewEnergyPerspectivesCard } from "./ProductionCrewEnergyPers
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export function ProductionCrewWorkloadContractMatrixSuite() {
   const bt = useBilingual("ProductionCrewWorkloadContractMatrixSuite");
@@ -176,7 +177,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
                     <td className="px-2 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-fg">
-                          {seat.assignedEpisodeCuts}/{seat.weeklyMaxCutCapacity}컷 ({seat.utilizationPercent}%)
+                          {formatI18nTemplate(hubText("{v0}/{v1}컷 ({v2}%)"), { v0: seat.assignedEpisodeCuts, v1: seat.weeklyMaxCutCapacity, v2: seat.utilizationPercent })}
                         </span>
                         <ProductionPill tone={loadTone}>
                           {seat.loadState === "overloaded"

@@ -18,6 +18,7 @@ import {
 } from "./production-studio-erp-bottleneck-model";
 import { ProductionErpBottleneckPerspectivesCard } from "./ProductionErpBottleneckPerspectivesCard";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_SERIES_FLEET: readonly SerializedSeriesErpEntry[] = [
   {
@@ -354,10 +355,10 @@ export function ProductionStudioErpBottleneckSuite() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "0.95rem" }}>
-            투니스트(Toonist) · 웹툰 스튜디오 전용 ERP (동시 연재작 채색 지연 &amp; 어시스턴트 병목 실시간 관제)
+            {hubText("투니스트(Toonist) · 웹툰 스튜디오 전용 ERP (동시 연재작 채색 지연 & 어시스턴트 병목 실시간 관제)")}
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            재담미디어 4대 사업 트랙 · 케나즈 7단계 사전제작(Pre-Production) · 스피노프 9대 파트 어시스턴트 병목 지수를 통합 모니터링해요.
+            {hubText("재담미디어 4대 사업 트랙 · 케나즈 7단계 사전제작(Pre-Production) · 스피노프 9대 파트 어시스턴트 병목 지수를 통합 모니터링해요.")}
           </p>
         </div>
 
@@ -369,7 +370,7 @@ export function ProductionStudioErpBottleneckSuite() {
               checked={onlyColoringDelayed}
               onChange={(e) => setOnlyColoringDelayed(e.target.checked)}
             />
-            <strong>채색(03 컬러) 밀림 작품만 보기</strong>
+            <strong>{hubText("채색(03 컬러) 밀림 작품만 보기")}</strong>
           </label>
 
           <select
@@ -379,7 +380,7 @@ export function ProductionStudioErpBottleneckSuite() {
             onChange={(e) => setStageFilter(e.target.value as KenazSevenStageKey | "all")}
             className="min-h-11 text-base lg:text-xs" style={{ padding: "0.25rem 0.5rem", borderRadius: "6px" }}
           >
-            <option value="all">전 공정 (01 콘티 ~ 07 현지화)</option>
+            <option value="all">{hubText("전 공정 (01 콘티 ~ 07 현지화)")}</option>
             {KENAZ_SEVEN_STAGE_ORDER.map((key) => (
               <option key={key} value={key}>
                 {KENAZ_SEVEN_STAGE_LABELS_KO[key]}
@@ -400,7 +401,7 @@ export function ProductionStudioErpBottleneckSuite() {
               color: "#ffffff",
             }}
           >
-            투니스트·에이툰 투고 규격 &amp; MG/RS 정산 원장
+            {hubText("투니스트·에이툰 투고 규격 & MG/RS 정산 원장")}
           </button>
         </div>
       </div>
@@ -425,8 +426,8 @@ export function ProductionStudioErpBottleneckSuite() {
           data-testid="erp-kpi-total-series"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#475569" }}>동시 가동 연재작</div>
-          <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.totalSeriesCount}편</strong>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>{hubText("동시 가동 연재작")}</div>
+          <strong style={{ fontSize: "1.05rem" }}>{formatI18nTemplate(hubText("{v0}편"), { v0: fleetSummary.totalSeriesCount })}</strong>
         </div>
         <div
           data-testid="erp-kpi-coloring-delayed"
@@ -437,22 +438,22 @@ export function ProductionStudioErpBottleneckSuite() {
             background: fleetSummary.coloringDelayedCount > 0 ? "#fef2f2" : "#f8fafc",
           }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#991b1b" }}>채색(03 컬러) 밀림 작품</div>
-          <strong style={{ fontSize: "1.05rem", color: "#b91c1c" }}>{fleetSummary.coloringDelayedCount}편</strong>
+          <div style={{ fontSize: "0.75rem", color: "#991b1b" }}>{hubText("채색(03 컬러) 밀림 작품")}</div>
+          <strong style={{ fontSize: "1.05rem", color: "#b91c1c" }}>{formatI18nTemplate(hubText("{v0}편"), { v0: fleetSummary.coloringDelayedCount })}</strong>
         </div>
         <div
           data-testid="erp-kpi-low-buffer"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#475569" }}>사전제작 세이브 부족(&lt;2화)</div>
-          <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.lowBufferSeriesCount}편</strong>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>{hubText("사전제작 세이브 부족(<2화)")}</div>
+          <strong style={{ fontSize: "1.05rem" }}>{formatI18nTemplate(hubText("{v0}편"), { v0: fleetSummary.lowBufferSeriesCount })}</strong>
         </div>
         <div
           data-testid="erp-kpi-avg-buffer"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#475569" }}>평균 사전제작 세이브</div>
-          <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.averageBufferEpisodes}화</strong>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>{hubText("평균 사전제작 세이브")}</div>
+          <strong style={{ fontSize: "1.05rem" }}>{formatI18nTemplate(hubText("{v0}화"), { v0: fleetSummary.averageBufferEpisodes })}</strong>
         </div>
       </div>
 
@@ -465,16 +466,16 @@ export function ProductionStudioErpBottleneckSuite() {
       >
         <table>
           <caption id={tableCaptionId} style={{ textAlign: "left", padding: "0.45rem 0.65rem", fontWeight: 700, fontSize: "0.78rem" }}>
-            동시 연재작 7단계 사전제작 파이프라인 및 채색 지연 모니터링 현황표
+            {hubText("동시 연재작 7단계 사전제작 파이프라인 및 채색 지연 모니터링 현황표")}
           </caption>
           <thead>
             <tr>
-              <th scope="col">연재 작품명 (플랫폼)</th>
-              <th scope="col">사업 트랙</th>
-              <th scope="col">현재 공정</th>
-              <th scope="col">채색 지연</th>
-              <th scope="col">사전제작 세이브</th>
-              <th scope="col">상태 진단</th>
+              <th scope="col">{hubText("연재 작품명 (플랫폼)")}</th>
+              <th scope="col">{hubText("사업 트랙")}</th>
+              <th scope="col">{hubText("현재 공정")}</th>
+              <th scope="col">{hubText("채색 지연")}</th>
+              <th scope="col">{hubText("사전제작 세이브")}</th>
+              <th scope="col">{hubText("상태 진단")}</th>
             </tr>
           </thead>
           <tbody>
@@ -486,14 +487,14 @@ export function ProductionStudioErpBottleneckSuite() {
               return (
                 <tr key={diag.seriesId} data-testid={`erp-series-row-${diag.seriesId}`}>
                   <th scope="row">
-                    {diag.title} ({diag.currentEpisodeNumber}화 · {diag.platform})
+                    {formatI18nTemplate(hubText("{v0} ({v1}화 · {v2})"), { v0: diag.title, v1: diag.currentEpisodeNumber, v2: diag.platform })}
                   </th>
                   <td>{STUDIO_ERP_TRACK_LABELS_KO[diag.track]}</td>
                   <td>{currentStageLabel}</td>
                   <td style={{ color: diag.isColoringDelayed ? "#b91c1c" : "#15803d", fontWeight: 700 }}>
-                    {diag.isColoringDelayed ? `+${diag.coloringDelayHours}h 지연` : "정상"}
+                    {diag.isColoringDelayed ? formatI18nTemplate(hubText("+{v0}h 지연"), { v0: diag.coloringDelayHours }) : hubText("정상")}
                   </td>
-                  <td>{diag.preProductionBufferEpisodes}화 비축</td>
+                  <td>{formatI18nTemplate(hubText("{v0}화 비축"), { v0: diag.preProductionBufferEpisodes })}</td>
                   <td>{diag.summaryKo}</td>
                 </tr>
               );
@@ -516,10 +517,10 @@ export function ProductionStudioErpBottleneckSuite() {
       >
         <div>
           <strong style={{ fontSize: "0.86rem" }}>
-            어시스턴트 병목 현상(Bottleneck) 실시간 감지 &amp; 1클릭 부하 분산 재배치 (스피노프 9파트 × 4툴 매칭)
+            {hubText("어시스턴트 병목 현상(Bottleneck) 실시간 감지 & 1클릭 부하 분산 재배치 (스피노프 9파트 × 4툴 매칭)")}
           </strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-            동시 담당 작품 수, 남은 작업 컷, 하루 처리 속도, 수정 재요청 반복을 기반으로 병목 원인을 자동 진단해요.
+            {hubText("동시 담당 작품 수, 남은 작업 컷, 하루 처리 속도, 수정 재요청 반복을 기반으로 병목 원인을 자동 진단해요.")}
           </p>
         </div>
 
@@ -561,14 +562,14 @@ export function ProductionStudioErpBottleneckSuite() {
                   {diag.assistantName} ({ASSISTANT_PART_LABELS_KO[diag.primaryPart]})
                 </strong>
                 <span style={{ fontWeight: 700, color: diag.bottleneckLevel === "critical" ? "#b91c1c" : "#0f172a" }}>
-                  병목 {diag.bottleneckScore}점
+                  {formatI18nTemplate(hubText("병목 {v0}점"), { v0: diag.bottleneckScore })}
                 </span>
               </div>
               <div style={{ color: "#475569" }}>
-                툴: {ASSISTANT_DCC_LABELS_KO[diag.dccTool]} · 배정 {diag.assignedSeriesCount}작품 · 잔여 {diag.wipCutCount}컷 (일 {diag.dailyCapacityCuts}컷)
+                {formatI18nTemplate(hubText("툴: {v0} · 배정 {v1}작품 · 잔여 {v2}컷 (일 {v3}컷)"), { v0: ASSISTANT_DCC_LABELS_KO[diag.dccTool], v1: diag.assignedSeriesCount, v2: diag.wipCutCount, v3: diag.dailyCapacityCuts })}
               </div>
               <div style={{ color: diag.bottleneckLevel === "critical" ? "#991b1b" : "#15803d", fontWeight: 600 }}>
-                원인: {diag.rootCauseLabelKo}
+                {formatI18nTemplate(hubText("원인: {v0}"), { v0: diag.rootCauseLabelKo })}
               </div>
               {diag.bottleneckLevel === "critical" || diag.bottleneckLevel === "warning" ? (
                 <button
@@ -586,7 +587,7 @@ export function ProductionStudioErpBottleneckSuite() {
                     color: "#ffffff",
                   }}
                 >
-                  여유 어시스턴트에게 병목 물량 분산 재배치
+                  {hubText("여유 어시스턴트에게 병목 물량 분산 재배치")}
                 </button>
               ) : null}
             </div>
@@ -611,19 +612,19 @@ export function ProductionStudioErpBottleneckSuite() {
       >
         <div style={{ display: "grid", gap: "0.75rem", fontSize: "0.78rem" }}>
           <h4 id={erpModalTitleId} style={{ margin: 0, fontSize: "0.92rem" }}>
-            투니스트(Toonist) · 에이툰(ATOON) 작가 경력·투고 규격 검증 및 MG/RS 정산 원장
+            {hubText("투니스트(Toonist) · 에이툰(ATOON) 작가 경력·투고 규격 검증 및 MG/RS 정산 원장")}
           </h4>
 
           <div style={{ padding: "0.6rem", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
-            <strong>작가 연재 경력 자동 계산기 (ATOON `/creator/artist/`):</strong>{" "}
+            <strong>{formatI18nTemplate(hubText("작가 연재 경력 자동 계산기 (ATOON `{v0}`):"), { v0: "/creator/artist/" })}</strong>{" "}
             <span data-testid="atoon-career-summary-text">{careerSummary.formattedKo}</span>
           </div>
 
           <div style={{ padding: "0.6rem", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "grid", gap: "0.4rem" }}>
-            <strong>작품 투고 &amp; 3종 썸네일 규격 검증기 (ATOON `/creator/series/`):</strong>
+            <strong>{formatI18nTemplate(hubText("작품 투고 & 3종 썸네일 규격 검증기 (ATOON `{v0}`):"), { v0: "/creator/series/" })}</strong>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" }}>
               <label>
-                작품명(30자 이내):{" "}
+                {hubText("작품명(30자 이내):")}{" "}
                 <input
                   type="text"
                   aria-label={hubText("에이툰 투고 작품명")}
@@ -634,7 +635,7 @@ export function ProductionStudioErpBottleneckSuite() {
                 />
               </label>
               <label>
-                대표 배너 가로(px):{" "}
+                {hubText("대표 배너 가로(px):")}{" "}
                 <input
                   type="number"
                   aria-label={hubText("에이툰 대표 배너 가로 픽셀")}
@@ -647,15 +648,15 @@ export function ProductionStudioErpBottleneckSuite() {
             </div>
             <div data-testid="atoon-validation-status" style={{ color: atoonValidation.valid ? "#15803d" : "#b91c1c", fontWeight: 600 }}>
               {atoonValidation.valid
-                ? "검증 통과: 대표 배너(1920×1080), 메인(300×420), 회차(250×125), 한·일 스튜디오 매칭 규격 충족"
-                : `규격 오류: ${atoonValidation.errorsKo.join(" / ")}`}
+                ? hubText("검증 통과: 대표 배너(1920×1080), 메인(300×420), 회차(250×125), 한·일 스튜디오 매칭 규격 충족")
+                : formatI18nTemplate(hubText("규격 오류: {v0}"), { v0: atoonValidation.errorsKo.join(" / ") })}
             </div>
           </div>
 
           <div style={{ padding: "0.6rem", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "grid", gap: "0.35rem" }}>
-            <strong>스튜디오 MG(미니멈 개런티) + RS(수익 배분) &amp; 어시스턴트 공정비 정산:</strong>
+            <strong>{hubText("스튜디오 MG(미니멈 개런티) + RS(수익 배분) & 어시스턴트 공정비 정산:")}</strong>
             <label>
-              월간 플랫폼 총매출(원):{" "}
+              {hubText("월간 플랫폼 총매출(원):")}{" "}
               <input
                 type="number"
                 aria-label={hubText("월간 플랫폼 총매출")}
@@ -666,8 +667,8 @@ export function ProductionStudioErpBottleneckSuite() {
               />
             </label>
             <div data-testid="studio-settlement-summary">
-              월 MG 합계 {settlement.totalMgKrw.toLocaleString("ko-KR")}원 · 초과 RS 배분 {settlement.excessRsPayoutKrw.toLocaleString("ko-KR")}원 · 어시 공정비 공제 후 작가 실수령{" "}
-              <strong>{settlement.creatorNetAfterAssistantKrw.toLocaleString("ko-KR")}원</strong>
+              {formatI18nTemplate(hubText("월 MG 합계 {v0}원 · 초과 RS 배분 {v1}원 · 어시 공정비 공제 후 작가 실수령"), { v0: settlement.totalMgKrw.toLocaleString(getCurrentUiLocale()), v1: settlement.excessRsPayoutKrw.toLocaleString(getCurrentUiLocale()) })}{" "}
+              <strong>{formatI18nTemplate(hubText("{v0}원"), { v0: settlement.creatorNetAfterAssistantKrw.toLocaleString(getCurrentUiLocale()) })}</strong>
             </div>
           </div>
 
@@ -678,7 +679,7 @@ export function ProductionStudioErpBottleneckSuite() {
               onClick={() => erpDialogRef.current?.close()}
               style={{ padding: "0.28rem 0.65rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
             >
-              닫기
+              {hubText("닫기")}
             </button>
           </div>
         </div>

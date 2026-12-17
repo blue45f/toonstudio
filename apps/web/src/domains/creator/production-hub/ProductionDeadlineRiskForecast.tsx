@@ -45,7 +45,7 @@ export function ProductionDeadlineRiskForecast({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <Gauge className="size-3.5 text-accent" aria-hidden="true" />
-          마감 위험 예보
+          {hubText("마감 위험 예보")}
         </p>
         <span
           className={cn(

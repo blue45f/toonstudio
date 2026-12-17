@@ -232,10 +232,10 @@ export function ProductionAssetLicenseDistributionSuite() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
           <strong style={{ fontSize: "0.9rem" }}>
-            스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 &amp; 어시스턴트 시트 배포 (에이콘3D · 픽셀 · 스냅툰 표준)
+            {hubText("스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 & 어시스턴트 시트 배포 (에이콘3D · 픽셀 · 스냅툰 표준)")}
           </strong>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-            개인 사용권(1인) vs 공동 사용권(1회권, 5회권, 무제한권) 구분, 창작자명·창작물명 의무 등록, 외부 공개 전 업그레이드 및 <code>/api/v1/resources/batch</code> 기반 시트 배포·계약 만료 회수를 통제해요.
+            {hubText("개인 사용권(1인) vs 공동 사용권(1회권, 5회권, 무제한권) 구분, 창작자명·창작물명 의무 등록, 외부 공개 전 업그레이드 및")}{" "}<code>/api/v1/resources/batch</code>{" "}{hubText("기반 시트 배포·계약 만료 회수를 통제해요.")}
           </p>
         </div>
         <button
@@ -252,7 +252,7 @@ export function ProductionAssetLicenseDistributionSuite() {
             fontWeight: 600,
           }}
         >
-          외주 계약 만료자 시트 일괄 회수
+          {hubText("외주 계약 만료자 시트 일괄 회수")}
         </button>
       </div>
 
@@ -269,7 +269,7 @@ export function ProductionAssetLicenseDistributionSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.76rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: 600 }}>
-            관리 대상 스튜디오 소재:
+            {hubText("관리 대상 스튜디오 소재:")}
             <select
               aria-label={hubText("관리 대상 스튜디오 소재 선택")}
               data-testid="studio-asset-select"
@@ -298,19 +298,17 @@ export function ProductionAssetLicenseDistributionSuite() {
               fontWeight: 600,
             }}
           >
-            {ACON_USAGE_SCOPE_SPECS[selectedAsset.usageScopeTier].labelKo} · 활성 원본 시트{" "}
-            {countActiveRawEditableSeats(selectedAsset)}/
-            {selectedAsset.maxEditableSeats === -1 ? "∞" : selectedAsset.maxEditableSeats}석
+            {formatI18nTemplate(hubText("{v0} · 활성 원본 시트 {v1}/{v2}석"), { v0: ACON_USAGE_SCOPE_SPECS[selectedAsset.usageScopeTier].labelKo, v1: countActiveRawEditableSeats(selectedAsset), v2: selectedAsset.maxEditableSeats === -1 ? "∞" : selectedAsset.maxEditableSeats })}
           </span>
           <span style={{ color: "#64748b" }}>
-            분류: {STUDIO_ASSET_CATEGORY_LABELS[selectedAsset.category]} ({selectedAsset.genreLabelKo})
+            {formatI18nTemplate(hubText("분류: {v0} ({v1})"), { v0: STUDIO_ASSET_CATEGORY_LABELS[selectedAsset.category], v1: selectedAsset.genreLabelKo })}
           </span>
         </div>
 
         {/* 2. 창작자명·창작물명 필수 등록 및 외부 공개 전 공동 사용권 업그레이드 */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.75rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            창작자명(필명/스튜디오):
+            {hubText("창작자명(필명/스튜디오):")}
             <input
               type="text"
               aria-label={hubText("소재 등록 창작자명")}
@@ -328,7 +326,7 @@ export function ProductionAssetLicenseDistributionSuite() {
 
           <div style={{ display: "inline-flex", flexDirection: "column", gap: "0.15rem" }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              창작물명(작품명):
+              {hubText("창작물명(작품명):")}
               <input
                 type="text"
                 required
@@ -357,7 +355,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 data-testid="asset-work-title-error"
                 style={{ fontSize: "0.75rem", color: "#b91c1c" }}
               >
-                저작권 보호를 위해 창작물명(작품명)을 반드시 기입해야 해요.
+                {hubText("저작권 보호를 위해 창작물명(작품명)을 반드시 기입해야 해요.")}
               </span>
             )}
           </div>
@@ -374,7 +372,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 }))
               }
             />
-            창작물 외부 공개(연재 런칭) 완료 여부
+            {hubText("창작물 외부 공개(연재 런칭) 완료 여부")}
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -389,7 +387,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 }))
               }
             />
-            어시스턴트 공용 드라이브 마운트
+            {hubText("어시스턴트 공용 드라이브 마운트")}
           </label>
         </div>
 
@@ -416,9 +414,9 @@ export function ProductionAssetLicenseDistributionSuite() {
               onChange={(e) => setTargetUpgradeTier(e.target.value as AconUsageScopeTier)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.16rem 0.35rem" }}
             >
-              <option value="co-use-1">공동 사용권 1회권 (5인)</option>
-              <option value="co-use-5">공동 사용권 5회권 (15인)</option>
-              <option value="co-use-unlimited">공동 사용권 무제한권</option>
+              <option value="co-use-1">{hubText("공동 사용권 1회권 (5인)")}</option>
+              <option value="co-use-5">{hubText("공동 사용권 5회권 (15인)")}</option>
+              <option value="co-use-unlimited">{hubText("공동 사용권 무제한권")}</option>
             </select>
             <button
               type="button"
@@ -434,7 +432,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 color: "#ffffff",
               }}
             >
-              공동 사용권 전환
+              {hubText("공동 사용권 전환")}
             </button>
           </div>
         </div>
@@ -452,11 +450,11 @@ export function ProductionAssetLicenseDistributionSuite() {
           fontSize: "0.75rem",
         }}
       >
-        <strong>어시스턴트 소재 시트 배치 할당 (<code>/api/v1/resources/batch</code>)</strong>
+        <strong>{hubText("어시스턴트 소재 시트 배치 할당 (")}<code>/api/v1/resources/batch</code>)</strong>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            배정 인원 필명:
+            {hubText("배정 인원 필명:")}
             <input
               type="text"
               aria-label={hubText("시트 배정 어시스턴트 필명")}
@@ -468,7 +466,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            담당 파트:
+            {hubText("담당 파트:")}
             <select
               aria-label={hubText("시트 배정 담당 파트")}
               value={assigneePartCode}
@@ -484,7 +482,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            전달 방식:
+            {hubText("전달 방식:")}
             <select
               aria-label={hubText("소재 전달 및 시트 소모 방식")}
               data-testid="batch-delivery-mode-select"
@@ -492,13 +490,13 @@ export function ProductionAssetLicenseDistributionSuite() {
               onChange={(e) => setDeliveryMode(e.target.value as AssetDeliveryMode)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="raw-editable-seat">원본 파일(.skp/.sut) 직접 편집 (시트 1석 소모)</option>
-              <option value="flattened-2d-render-only">작가 추출 2D 원고만 전달 (시트 미소모)</option>
+              <option value="raw-editable-seat">{hubText("원본 파일(.skp/.sut) 직접 편집 (시트 1석 소모)")}</option>
+              <option value="flattened-2d-render-only">{hubText("작가 추출 2D 원고만 전달 (시트 미소모)")}</option>
             </select>
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            외주 계약 종료일:
+            {hubText("외주 계약 종료일:")}
             <input
               type="text"
               aria-label={hubText("어시스턴트 외주 계약 종료일")}
@@ -522,7 +520,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               fontWeight: 600,
             }}
           >
-            시트 배치 배정
+            {hubText("시트 배치 배정")}
           </button>
         </div>
 
@@ -558,8 +556,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 fontSize: "0.75rem",
               }}
             >
-              {seat.assigneePenName} ({seat.deliveryMode === "raw-editable-seat" ? "원본시트" : "2D원고전달"} · 만료 {seat.contractEndDateIso}
-              {seat.isRevoked ? " · 회수됨" : ""})
+              {formatI18nTemplate(hubText("{v0} ({v1} · 만료 {v2}{v3})"), { v0: seat.assigneePenName, v1: seat.deliveryMode === "raw-editable-seat" ? hubText("원본시트") : hubText("2D원고전달"), v2: seat.contractEndDateIso, v3: seat.isRevoked ? hubText(" · 회수됨") : "" })}
             </span>
           ))}
         </div>
@@ -579,7 +576,7 @@ export function ProductionAssetLicenseDistributionSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.45rem" }}>
           <strong data-testid="eula-compliance-status-heading" style={{ color: eulaAudit.isCompliant ? "#166534" : "#991b1b" }}>
-            EULA 실시간 감사 결과: {eulaAudit.isCompliant ? "라이선스 준수 (적법 배포 중)" : `약관 위반 위험 ${eulaAudit.violationsKo.length}건 감지`}
+            {formatI18nTemplate(hubText("EULA 실시간 감사 결과: {v0}"), { v0: eulaAudit.isCompliant ? hubText("라이선스 준수 (적법 배포 중)") : formatI18nTemplate(hubText("약관 위반 위험 {v0}건 감지"), { v0: eulaAudit.violationsKo.length }) })}
           </strong>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -589,7 +586,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 checked={isSimpleRenderResaleAttempt}
                 onChange={(e) => setIsSimpleRenderResaleAttempt(e.target.checked)}
               />
-              단순 이미지 추출 판매 차단 검사
+              {hubText("단순 이미지 추출 판매 차단 검사")}
             </label>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               <input
@@ -598,7 +595,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 checked={isSecondaryToolificationAttempt}
                 onChange={(e) => setIsSecondaryToolificationAttempt(e.target.checked)}
               />
-              2차 도구화(재가공 판매) 차단 검사
+              {hubText("2차 도구화(재가공 판매) 차단 검사")}
             </label>
           </div>
         </div>

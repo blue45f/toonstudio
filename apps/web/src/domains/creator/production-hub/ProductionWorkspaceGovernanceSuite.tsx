@@ -20,6 +20,7 @@ import {
   type PublishPlatformPreset,
 } from "./production-workspace-governance-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_PLATFORMS: readonly PublishPlatformPreset[] = [
   {
@@ -170,7 +171,7 @@ export function ProductionWorkspaceGovernanceSuite() {
         }}
       >
         <strong style={{ fontSize: "0.86rem" }}>
-          연재처 카탈로그 &amp; 에피소드 썸네일 규격 관리 ({THUMBNAIL_MIN_PX}~{THUMBNAIL_MAX_PX}px)
+          {formatI18nTemplate(hubText("연재처 카탈로그 & 에피소드 썸네일 규격 관리 ({v0}~{v1}px)"), { v0: THUMBNAIL_MIN_PX, v1: THUMBNAIL_MAX_PX })}
         </strong>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
@@ -200,14 +201,14 @@ export function ProductionWorkspaceGovernanceSuite() {
               />
               <strong>{plat.name}</strong>
               <span style={{ color: "#475569" }}>
-                ({plat.startDateIso} · {plat.isPublicSeries ? "공개 연재" : "비공개 준비"})
+                ({plat.startDateIso} · {plat.isPublicSeries ? hubText("공개 연재") : hubText("비공개 준비")})
               </span>
             </label>
           ))}
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem", fontSize: "0.75rem" }}>
-          <span>규격 이름:</span>
+          <span>{hubText("규격 이름:")}</span>
           <input
             type="text"
             aria-label={hubText("새 썸네일 규격 이름")}
@@ -216,7 +217,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             className="min-h-11 text-base lg:text-xs" style={{ width: "10rem", padding: "0.18rem 0.4rem" }}
           />
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            가로(px):
+            {hubText("가로(px):")}
             <input
               type="number"
               aria-label={hubText("새 썸네일 가로 픽셀")}
@@ -227,7 +228,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             />
           </label>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-            세로(px):
+            {hubText("세로(px):")}
             <input
               type="number"
               aria-label={hubText("새 썸네일 세로 픽셀")}
@@ -243,7 +244,7 @@ export function ProductionWorkspaceGovernanceSuite() {
             onClick={handleAddThumbnailSpec}
             style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #0284c7" }}
           >
-            썸네일 규격 추가
+            {hubText("썸네일 규격 추가")}
           </button>
         </div>
 
@@ -284,7 +285,7 @@ export function ProductionWorkspaceGovernanceSuite() {
         }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-          <strong style={{ fontSize: "0.86rem" }}>통합 구성원 초대 &amp; 실시간 시트 필요 여부 판별기</strong>
+          <strong style={{ fontSize: "0.86rem" }}>{hubText("통합 구성원 초대 & 실시간 시트 필요 여부 판별기")}</strong>
           <button
             type="button"
             data-testid="open-permission-guide-modal-btn"
@@ -298,13 +299,13 @@ export function ProductionWorkspaceGovernanceSuite() {
               background: "#eef2ff",
             }}
           >
-            7×6 권한 안내 보기
+            {hubText("7×6 권한 안내 보기")}
           </button>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.75rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            워크스페이스 역할:
+            {hubText("워크스페이스 역할:")}
             <select
               aria-label={hubText("초대 워크스페이스 역할")}
               data-testid="invite-workspace-role-select"
@@ -312,15 +313,15 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) => setWorkspaceRole(e.target.value as GovernanceWorkspaceRole)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="owner">소유자 (Owner)</option>
-              <option value="admin">관리자 (Admin)</option>
-              <option value="member">멤버 (Member)</option>
-              <option value="guest">게스트 (Guest)</option>
+              <option value="owner">{hubText("소유자 (Owner)")}</option>
+              <option value="admin">{hubText("관리자 (Admin)")}</option>
+              <option value="member">{hubText("멤버 (Member)")}</option>
+              <option value="guest">{hubText("게스트 (Guest)")}</option>
             </select>
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            프로젝트 권한(7단계):
+            {hubText("프로젝트 권한(7단계):")}
             <select
               aria-label={hubText("초대 프로젝트 권한")}
               data-testid="invite-project-perm-select"
@@ -328,18 +329,18 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) => setProjectPermission(e.target.value as GovernanceProjectPermission)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="full">전체 허용</option>
-              <option value="manage">관리 허용</option>
-              <option value="edit">편집 허용</option>
-              <option value="limited-edit">제한된 편집 허용</option>
-              <option value="comment">의견 허용 (무료 게스트 가능)</option>
-              <option value="view">보기 허용 (무료 게스트 가능)</option>
-              <option value="access">접근 허용 (무료 게스트 가능)</option>
+              <option value="full">{hubText("전체 허용")}</option>
+              <option value="manage">{hubText("관리 허용")}</option>
+              <option value="edit">{hubText("편집 허용")}</option>
+              <option value="limited-edit">{hubText("제한된 편집 허용")}</option>
+              <option value="comment">{hubText("의견 허용 (무료 게스트 가능)")}</option>
+              <option value="view">{hubText("보기 허용 (무료 게스트 가능)")}</option>
+              <option value="access">{hubText("접근 허용 (무료 게스트 가능)")}</option>
             </select>
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            공정 권한(6단계):
+            {hubText("공정 권한(6단계):")}
             <select
               aria-label={hubText("초대 공정 권한")}
               data-testid="invite-process-perm-select"
@@ -347,12 +348,12 @@ export function ProductionWorkspaceGovernanceSuite() {
               onChange={(e) => setProcessPermission(e.target.value as GovernanceProcessPermission)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="manage">관리 허용</option>
-              <option value="edit">편집 허용</option>
-              <option value="limited-edit">제한된 편집 허용 (버전 업로드·작업 완료)</option>
-              <option value="comment">의견 허용 (무료 게스트 가능)</option>
-              <option value="view">보기 허용 (무료 게스트 가능)</option>
-              <option value="none">권한 없음</option>
+              <option value="manage">{hubText("관리 허용")}</option>
+              <option value="edit">{hubText("편집 허용")}</option>
+              <option value="limited-edit">{hubText("제한된 편집 허용 (버전 업로드·작업 완료)")}</option>
+              <option value="comment">{hubText("의견 허용 (무료 게스트 가능)")}</option>
+              <option value="view">{hubText("보기 허용 (무료 게스트 가능)")}</option>
+              <option value="none">{hubText("권한 없음")}</option>
             </select>
           </label>
         </div>
@@ -383,12 +384,12 @@ export function ProductionWorkspaceGovernanceSuite() {
         }}
       >
         <strong style={{ fontSize: "0.86rem" }}>
-          원고 내보내기 3종 리사이즈 (고정 사이즈 분할 720×1100 · 비율 유지 {EXPORT_KEEP_RATIO_MIN_PX}~{EXPORT_KEEP_RATIO_MAX_PX}px · 원본)
+          {formatI18nTemplate(hubText("원고 내보내기 3종 리사이즈 (고정 사이즈 분할 720×1100 · 비율 유지 {v0}~{v1}px · 원본)"), { v0: EXPORT_KEEP_RATIO_MIN_PX, v1: EXPORT_KEEP_RATIO_MAX_PX })}
         </strong>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.75rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            파일명 접두사:
+            {hubText("파일명 접두사:")}
             <input
               type="text"
               aria-label={hubText("내보내기 파일명 접두사")}
@@ -399,7 +400,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            리사이즈 방식:
+            {hubText("리사이즈 방식:")}
             <select
               aria-label={hubText("원고 내보내기 리사이즈 방식")}
               data-testid="export-resize-mode-select"
@@ -409,14 +410,14 @@ export function ProductionWorkspaceGovernanceSuite() {
               }
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="fixed-slice">고정 사이즈 분할 ({exportConfig.fixedWidthPx}×{exportConfig.fixedHeightPx}px)</option>
-              <option value="keep-ratio">비율 유지 리사이즈 ({exportConfig.keepRatioWidthPx}px)</option>
-              <option value="original">원본 해상도 유지</option>
+              <option value="fixed-slice">{formatI18nTemplate(hubText("고정 사이즈 분할 ({v0}×{v1}px)"), { v0: exportConfig.fixedWidthPx, v1: exportConfig.fixedHeightPx })}</option>
+              <option value="keep-ratio">{formatI18nTemplate(hubText("비율 유지 리사이즈 ({v0}px)"), { v0: exportConfig.keepRatioWidthPx })}</option>
+              <option value="original">{hubText("원본 해상도 유지")}</option>
             </select>
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            포맷:
+            {hubText("포맷:")}
             <select
               aria-label={hubText("내보내기 파일 포맷")}
               value={exportConfig.format}
@@ -432,7 +433,7 @@ export function ProductionWorkspaceGovernanceSuite() {
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            품질:
+            {hubText("품질:")}
             <select
               aria-label={hubText("내보내기 이미지 품질")}
               value={exportConfig.quality}
@@ -441,9 +442,9 @@ export function ProductionWorkspaceGovernanceSuite() {
               }
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="best">최상 (Best)</option>
-              <option value="high">상 (High)</option>
-              <option value="standard">보통 (Standard)</option>
+              <option value="best">{hubText("최상 (Best)")}</option>
+              <option value="high">{hubText("상 (High)")}</option>
+              <option value="standard">{hubText("보통 (Standard)")}</option>
             </select>
           </label>
 
@@ -455,7 +456,7 @@ export function ProductionWorkspaceGovernanceSuite() {
                 setExportConfig((prev) => ({ ...prev, includeEpisodeThumbnails: e.target.checked }))
               }
             />
-            회차 썸네일 동반 ZIP 패키징
+            {hubText("회차 썸네일 동반 ZIP 패키징")}
           </label>
         </div>
       </div>
@@ -473,7 +474,7 @@ export function ProductionWorkspaceGovernanceSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
           <strong style={{ fontSize: "0.86rem" }}>
-            보안 원고 공유 링크 (수신인 + 조회일 동적 워터마크 · NDA 서약 · 즉시 활성 제어)
+            {hubText("보안 원고 공유 링크 (수신인 + 조회일 동적 워터마크 · NDA 서약 · 즉시 활성 제어)")}
           </strong>
           <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
             <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -483,7 +484,7 @@ export function ProductionWorkspaceGovernanceSuite() {
                 checked={shareConfig.isActive}
                 onChange={(e) => setShareConfig((prev) => ({ ...prev, isActive: e.target.checked }))}
               />
-              링크 활성화 상태 ({shareConfig.isActive ? "열람 가능" : "즉시 차단됨"})
+              {formatI18nTemplate(hubText("링크 활성화 상태 ({v0})"), { v0: shareConfig.isActive ? hubText("열람 가능") : hubText("즉시 차단됨") })}
             </label>
 
             <button
@@ -499,14 +500,14 @@ export function ProductionWorkspaceGovernanceSuite() {
                 color: "#115e59",
               }}
             >
-              공유 안내 메시지 복사
+              {hubText("공유 안내 메시지 복사")}
             </button>
           </div>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.75rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            수신인 식별자:
+            {hubText("수신인 식별자:")}
             <input
               type="text"
               aria-label={hubText("보안 공유 수신인 식별자")}
@@ -523,7 +524,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               checked={shareConfig.watermarkEnabled}
               onChange={(e) => setShareConfig((prev) => ({ ...prev, watermarkEnabled: e.target.checked }))}
             />
-            수신인+조회일 워터마크 표시
+            {hubText("수신인+조회일 워터마크 표시")}
           </label>
 
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -532,7 +533,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               checked={shareConfig.ndaBannerEnabled}
               onChange={(e) => setShareConfig((prev) => ({ ...prev, ndaBannerEnabled: e.target.checked }))}
             />
-            NDA 기밀 유지 보호 배너
+            {hubText("NDA 기밀 유지 보호 배너")}
           </label>
         </div>
 
@@ -548,7 +549,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               fontFamily: "monospace",
             }}
           >
-            워터마크 오버레이 미리보기: {dynamicWatermarkText}
+            {formatI18nTemplate(hubText("워터마크 오버레이 미리보기: {v0}"), { v0: dynamicWatermarkText })}
           </div>
         )}
 
@@ -586,21 +587,21 @@ export function ProductionWorkspaceGovernanceSuite() {
         <div style={{ display: "grid", gap: "0.65rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 id="permission-guide-dialog-title" style={{ margin: 0, fontSize: "0.95rem" }}>
-              프로젝트(7단계) × 공정(6단계) 세부 권한 및 시트 과금 기준 안내
+              {hubText("프로젝트(7단계) × 공정(6단계) 세부 권한 및 시트 과금 기준 안내")}
             </h3>
             <button
               type="button"
               onClick={() => permissionGuideDialogRef.current?.close()}
               style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
             >
-              닫기
+              {hubText("닫기")}
             </button>
           </div>
           <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.79rem", lineHeight: 1.6 }}>
-            <li><strong>전체 허용 / 관리 허용 / 편집 허용</strong>: 회차·공정 설정 및 공정 마감 확정 가능 (유료 시트 필요)</li>
-            <li><strong>제한된 편집 허용</strong>: 본인 담당 공정의 새 버전 업로드 및 1단계 작업 완료 기록 가능 (유료 시트 필요)</li>
-            <li><strong>의견 허용</strong>: 원고 열람 및 드로잉·코멘트 피드백 작성 가능 (게스트 역할 시 무료 초대)</li>
-            <li><strong>보기 허용 / 접근 허용</strong>: 공개된 원고 및 피드백 열람 전용 (게스트 역할 시 무료 초대)</li>
+            <li><strong>{hubText("전체 허용 / 관리 허용 / 편집 허용")}</strong>{hubText(": 회차·공정 설정 및 공정 마감 확정 가능 (유료 시트 필요)")}</li>
+            <li><strong>{hubText("제한된 편집 허용")}</strong>{hubText(": 본인 담당 공정의 새 버전 업로드 및 1단계 작업 완료 기록 가능 (유료 시트 필요)")}</li>
+            <li><strong>{hubText("의견 허용")}</strong>{hubText(": 원고 열람 및 드로잉·코멘트 피드백 작성 가능 (게스트 역할 시 무료 초대)")}</li>
+            <li><strong>{hubText("보기 허용 / 접근 허용")}</strong>{hubText(": 공개된 원고 및 피드백 열람 전용 (게스트 역할 시 무료 초대)")}</li>
           </ul>
         </div>
       </dialog>

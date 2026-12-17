@@ -194,19 +194,19 @@ function RiskListRow({
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone={severityTone(risk.severity)}>{SEVERITY_LABELS[risk.severity]}</Pill>
         <Pill tone={statusTone(risk.status)}>{STATUS_LABELS[risk.status]}</Pill>
-        <Pill>{risk.source === "automatic" ? "자동 감지" : "직접 등록"}</Pill>
+        <Pill>{risk.source === "automatic" ? hubText("자동 감지") : hubText("직접 등록")}</Pill>
       </div>
       <p className="mt-3 text-sm font-semibold leading-5 text-fg">{risk.title}</p>
       <p className="mt-1 text-xs leading-5 text-fg-2">{risk.description}</p>
       <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-3">
         <span>{CATEGORY_LABELS[risk.category]}</span>
-        <span>우선순위 {Math.round(risk.priorityScore)}</span>
+        <span>{formatI18nTemplate(hubText("우선순위 {v0}"), { v0: Math.round(risk.priorityScore) })}</span>
         <span>{riskOwnerName(aggregate, risk)}</span>
         {risk.varianceHours !== null ? (
-          <span>예상 {risk.varianceHours >= 0 ? "+" : ""}{Math.round(risk.varianceHours)}h</span>
+          <span>{formatI18nTemplate(hubText("예상 {v0}{v1}h"), { v0: risk.varianceHours >= 0 ? "+" : "", v1: Math.round(risk.varianceHours) })}</span>
         ) : null}
       </div>
-      {signal ? <p className="mt-2 text-xs leading-4 text-fg-3">마지막 평가 {formatProductionDateTime(signal.lastDetectedAt, "미정")}</p> : null}
+      {signal ? <p className="mt-2 text-xs leading-4 text-fg-3">{formatI18nTemplate(hubText("마지막 평가 {v0}"), { v0: formatProductionDateTime(signal.lastDetectedAt, hubText("미정")) })}</p> : null}
     </button>
   );
 }
@@ -324,7 +324,7 @@ function RiskDetail({
   return (
     <div className="rounded-2xl border border-line bg-card p-4 sm:p-5">
       <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1 text-xs font-bold text-fg-3 hover:text-accent xl:hidden">
-        <ChevronLeft className="size-4" aria-hidden="true" /> 위험 목록
+        <ChevronLeft className="size-4" aria-hidden="true" />{" "}{hubText("위험 목록")}
       </button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -338,8 +338,8 @@ function RiskDetail({
         </div>
         <div className="flex flex-col items-end gap-3">
           <div className="text-right text-xs leading-5 text-fg-3">
-            <p>우선순위 <strong className="text-fg">{Math.round(risk.priorityScore)}</strong></p>
-            <p>노출도 P{risk.probability} × I{risk.impact} = {risk.exposureScore}</p>
+            <p>{hubText("우선순위")}{" "}<strong className="text-fg">{Math.round(risk.priorityScore)}</strong></p>
+            <p>{formatI18nTemplate(hubText("노출도 P{v0} × I{v1} = {v2}"), { v0: risk.probability, v1: risk.impact, v2: risk.exposureScore })}</p>
             <p>{riskOwnerName(aggregate, risk)}</p>
           </div>
           <button
@@ -348,7 +348,7 @@ function RiskDetail({
             disabled={!canEdit || busy}
             onClick={onEditRisk}
           >
-            <Pencil className="size-4" aria-hidden="true" /> 위험 편집
+            <Pencil className="size-4" aria-hidden="true" />{" "}{hubText("위험 편집")}
           </button>
         </div>
       </div>
@@ -374,14 +374,14 @@ function RiskDetail({
       {tab === "overview" ? (
         <div className="mt-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">기준 마감</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.baselineDueAt, "미정")}</p></div>
-            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">예상 완료</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.forecastDueAt, "미정")}</p></div>
-            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">대응 기한</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.responseDueAt, "미정")}</p></div>
-            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">최근 평가</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.lastEvaluatedAt, "미정")}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">{hubText("기준 마감")}</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.baselineDueAt, hubText("미정"))}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">{hubText("예상 완료")}</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.forecastDueAt, hubText("미정"))}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">{hubText("대응 기한")}</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.responseDueAt, hubText("미정"))}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">{hubText("최근 평가")}</p><p className="mt-1 text-xs font-semibold text-fg">{formatProductionDateTime(risk.lastEvaluatedAt, hubText("미정"))}</p></div>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-line bg-panel p-4">
-              <p className="text-xs font-semibold text-fg">조기 징후</p>
+              <p className="text-xs font-semibold text-fg">{hubText("조기 징후")}</p>
               <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
                 {risk.earlySignals.length > 0
                   ? risk.earlySignals.slice(0, 8).map((entry) => <li key={entry} className="flex gap-2"><CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" /><span>{entry}</span></li>)
@@ -389,9 +389,9 @@ function RiskDetail({
               </ul>
             </div>
             <div className="rounded-xl border border-line bg-panel p-4">
-              <p className="text-xs font-semibold text-fg">대응 계획</p>
+              <p className="text-xs font-semibold text-fg">{hubText("대응 계획")}</p>
               <p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation || t("productionHub.risk.emptyMitigation", "대응 계획이 아직 없어요.")}</p>
-              <p className="mt-3 text-xs font-semibold text-fg">비상 계획</p>
+              <p className="mt-3 text-xs font-semibold text-fg">{hubText("비상 계획")}</p>
               <p className="mt-2 text-xs leading-5 text-fg-2">{risk.contingency || t("productionHub.risk.emptyContingency", "비상 계획이 아직 없어요.")}</p>
             </div>
           </div>
@@ -403,18 +403,18 @@ function RiskDetail({
           {(signal?.evidence ?? []).map((item) => (
             <div key={item.key} className="grid gap-2 rounded-xl border border-line bg-panel p-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.7fr)_minmax(8rem,0.7fr)] sm:items-center">
               <div><p className="text-xs font-bold text-fg">{item.label}</p><p className="mt-1 text-xs text-fg-3">{item.sourceType} · {item.sourceId}</p></div>
-              <p className="text-xs font-semibold text-fg">{String(item.value ?? "미정")}{item.unit ? ` ${item.unit}` : ""}</p>
-              <p className="text-xs text-fg-3">기준 {String(item.threshold ?? "—")}</p>
+              <p className="text-xs font-semibold text-fg">{String(item.value ?? hubText("미정"))}{item.unit ? ` ${item.unit}` : ""}</p>
+              <p className="text-xs text-fg-3">{formatI18nTemplate(hubText("기준 {v0}"), { v0: String(item.threshold ?? "—") })}</p>
             </div>
           ))}
-          {!signal || signal.evidence.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">직접 등록 위험에는 자동 계산 근거가 없을 수 있어요.</div> : null}
+          {!signal || signal.evidence.length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3">{hubText("직접 등록 위험에는 자동 계산 근거가 없을 수 있어요.")}</div> : null}
         </div>
       ) : null}
 
       {tab === "impact" ? (
         <div className="mt-4 space-y-4">
           <div className="rounded-xl border border-line bg-panel p-4">
-            <p className="text-xs font-semibold text-fg">영향받는 작업</p>
+            <p className="text-xs font-semibold text-fg">{hubText("영향받는 작업")}</p>
             <div className="mt-3 space-y-2">
               {risk.affectedTaskIds.map((taskId, index) => (
                 <div key={taskId} className="flex items-center gap-2 text-xs text-fg-2">
@@ -427,13 +427,13 @@ function RiskDetail({
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-line bg-panel p-4"><p className="text-xs font-semibold text-fg">영향 회차</p><p className="mt-2 text-xs leading-5 text-fg-2">{risk.affectedEpisodeIds.join(" · ") || "없음"}</p></div>
-            <div className="rounded-xl border border-line bg-panel p-4"><p className="text-xs font-semibold text-fg">계약 마일스톤</p><p className="mt-2 text-xs leading-5 text-fg-2">{risk.affectedMilestoneIds.join(" · ") || "없음"}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-4"><p className="text-xs font-semibold text-fg">{hubText("영향 회차")}</p><p className="mt-2 text-xs leading-5 text-fg-2">{risk.affectedEpisodeIds.join(" · ") || hubText("없음")}</p></div>
+            <div className="rounded-xl border border-line bg-panel p-4"><p className="text-xs font-semibold text-fg">{hubText("계약 마일스톤")}</p><p className="mt-2 text-xs leading-5 text-fg-2">{risk.affectedMilestoneIds.join(" · ") || hubText("없음")}</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/schedule`}><CalendarClock className="size-4" aria-hidden="true" /> 일정에서 보기</Link>
-            <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/production`}><Workflow className="size-4" aria-hidden="true" /> 작업 보드에서 보기</Link>
-            {risk.affectedEpisodeIds[0] ? <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/episodes/${encodeURIComponent(risk.affectedEpisodeIds[0])}`}>회차 열기</Link> : null}
+            <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/schedule`}><CalendarClock className="size-4" aria-hidden="true" />{" "}{hubText("일정에서 보기")}</Link>
+            <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/production`}><Workflow className="size-4" aria-hidden="true" />{" "}{hubText("작업 보드에서 보기")}</Link>
+            {risk.affectedEpisodeIds[0] ? <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`${projectBase}/episodes/${encodeURIComponent(risk.affectedEpisodeIds[0])}`}>{hubText("회차 열기")}</Link> : null}
           </div>
         </div>
       ) : null}
@@ -441,7 +441,7 @@ function RiskDetail({
       {tab === "response" ? (
         <div className="mt-4 space-y-4">
           <label className="block">
-            <span className="text-xs font-bold text-fg">위험 상태 판단 사유</span>
+            <span className="text-xs font-bold text-fg">{hubText("위험 상태 판단 사유")}</span>
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
@@ -452,13 +452,13 @@ function RiskDetail({
             />
           </label>
           <p className="text-xs leading-4 text-fg-3">
-            위험 수용, 오탐 처리, 해결 확인, 신호 숨김은 판단 사유를 입력해야 실행할 수 있어요.
+            {hubText("위험 수용, 오탐 처리, 해결 확인, 신호 숨김은 판단 사유를 입력해야 실행할 수 있어요.")}
           </p>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("split-task", "작업 분할")}>작업 분할</button>
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("reschedule", "일정 조정")}>일정 조정</button>
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("resolve-dependency", "차단 해소")}>차단 해소</button>
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("outsource", "외주 전환 검토")}>외주 전환</button>
+            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("split-task", "작업 분할")}>{hubText("작업 분할")}</button>
+            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("reschedule", "일정 조정")}>{hubText("일정 조정")}</button>
+            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("resolve-dependency", "차단 해소")}>{hubText("차단 해소")}</button>
+            <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void createResponse("outsource", "외주 전환 검토")}>{hubText("외주 전환")}</button>
           </div>
           {responseDraft ? <ProductionRiskResponseComposer
             key={`${risk.id}:${responseDraft.actionType}`} aggregate={aggregate} risk={risk}
@@ -466,12 +466,12 @@ function RiskDetail({
             execute={execute} canEdit={canEdit} onClose={() => setResponseDraft(null)}
           /> : null}
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-            {risk.status === "open" || risk.status === "monitoring" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("mitigating", "대응을 시작해요.")}>대응 시작</button> : null}
-            {risk.status === "mitigating" || risk.status === "occurred" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy || !trimmedReason} onClick={() => void transition("resolved", "")}>해결 확인</button> : null}
-            {risk.status === "resolved" || risk.status === "dismissed" || risk.status === "closed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("open", "조건이 변경되어 위험을 다시 열어요.")}>다시 열기</button> : null}
-            {["open", "monitoring", "mitigating", "occurred"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("accepted", "")}>위험 수용</button> : null}
-            {["open", "monitoring"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("dismissed", "")}>오탐 처리</button> : null}
-            {signal && signal.severity !== "critical" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || !actorAssignmentId || busy || !trimmedReason} onClick={() => void suppressSignal()}>신호 24시간 숨김</button> : null}
+            {risk.status === "open" || risk.status === "monitoring" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("mitigating", "대응을 시작해요.")}>{hubText("대응 시작")}</button> : null}
+            {risk.status === "mitigating" || risk.status === "occurred" ? <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busy || !trimmedReason} onClick={() => void transition("resolved", "")}>{hubText("해결 확인")}</button> : null}
+            {risk.status === "resolved" || risk.status === "dismissed" || risk.status === "closed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busy} onClick={() => void transition("open", "조건이 변경되어 위험을 다시 열어요.")}>{hubText("다시 열기")}</button> : null}
+            {["open", "monitoring", "mitigating", "occurred"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("accepted", "")}>{hubText("위험 수용")}</button> : null}
+            {["open", "monitoring"].includes(risk.status) ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busy || !trimmedReason} onClick={() => void transition("dismissed", "")}>{hubText("오탐 처리")}</button> : null}
+            {signal && signal.severity !== "critical" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || !actorAssignmentId || busy || !trimmedReason} onClick={() => void suppressSignal()}>{hubText("신호 24시간 숨김")}</button> : null}
           </div>
           <div className="space-y-2">
             {responses.map((response) => (
@@ -498,12 +498,12 @@ function RiskDetail({
             .map((event) => (
               <div key={event.id} className="rounded-xl border border-line bg-panel p-3">
                 <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold text-fg">{productionActivityLabel(event.action, bt)}</p><span className="text-xs text-fg-3">{formatI18nTemplate(bt("{v0}번째 변경", "Change #{v0}"), { v0: event.aggregateRevision })}</span></div>
-                <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(event.occurredAt, "미정")}{event.reason ? ` · ${event.reason}` : ""}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(event.occurredAt, hubText("미정"))}{event.reason ? ` · ${event.reason}` : ""}</p>
               </div>
             ))}
           <div className="rounded-xl border border-line bg-panel p-3">
-            <p className="text-xs font-bold text-fg">위험 최초 감지</p>
-            <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(risk.detectedAt, "미정")}</p>
+            <p className="text-xs font-bold text-fg">{hubText("위험 최초 감지")}</p>
+            <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(risk.detectedAt, hubText("미정"))}</p>
           </div>
         </div>
       ) : null}
@@ -579,11 +579,11 @@ function RiskPolicyPanel({
     <Section
       title={hubText("자동 감지 정책")}
       description="자동 오픈 기준, 안정화 시간, 알림 주기와 차단, 작업량, 검수, 연재 버퍼 임계값을 조정해요."
-      action={<button type="button" className={buttonClass({ size: "sm" })} disabled={!canManage || saving || Boolean(validationError)} onClick={() => void save()}><SlidersHorizontal className="size-4" aria-hidden="true" /> 정책 저장</button>}
+      action={<button type="button" className={buttonClass({ size: "sm" })} disabled={!canManage || saving || Boolean(validationError)} onClick={() => void save()}><SlidersHorizontal className="size-4" aria-hidden="true" />{" "}{hubText("정책 저장")}</button>}
     >
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
         <label className="rounded-xl border border-line bg-panel p-3">
-          <span className="text-xs font-bold text-fg">프로젝트 시간대</span>
+          <span className="text-xs font-bold text-fg">{hubText("프로젝트 시간대")}</span>
           <input
             value={draft.timezone}
             onChange={(event) => setDraft((current) => ({ ...current, timezone: event.target.value }))}
@@ -593,7 +593,7 @@ function RiskPolicyPanel({
           />
         </label>
         <label className="rounded-xl border border-line bg-panel p-3">
-          <span className="text-xs font-bold text-fg">업무 종료 시각</span>
+          <span className="text-xs font-bold text-fg">{hubText("업무 종료 시각")}</span>
           <input
             type="time"
             value={draft.workdayEndLocal}
@@ -603,16 +603,16 @@ function RiskPolicyPanel({
           />
         </label>
         <label className="rounded-xl border border-line bg-panel p-3">
-          <span className="text-xs font-bold text-fg">자동 위험 생성 기준</span>
+          <span className="text-xs font-bold text-fg">{hubText("자동 위험 생성 기준")}</span>
           <select
             value={draft.autoOpenSeverity}
             onChange={(event) => setDraft((current) => ({ ...current, autoOpenSeverity: event.target.value as ProductionRiskPolicy["autoOpenSeverity"] }))}
             disabled={!canManage}
             className="mt-2 w-full rounded-lg border border-line bg-card px-2 py-1.5 text-sm text-fg"
           >
-            <option value="warning">주의 이상</option>
-            <option value="high">높음 이상</option>
-            <option value="critical">긴급만</option>
+            <option value="warning">{hubText("주의 이상")}</option>
+            <option value="high">{hubText("높음 이상")}</option>
+            <option value="critical">{hubText("긴급만")}</option>
           </select>
         </label>
       </div>
@@ -755,22 +755,22 @@ export function ProductionRiskWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="accent">자동 위험 감지</Pill>
+              <Pill tone="accent">{hubText("자동 위험 감지")}</Pill>
               <Pill tone={evaluation.summary.critical > 0 ? "danger" : evaluation.summary.high > 0 ? "warning" : "success"}>
-                마지막 평가 {formatProductionDateTime(evaluation.evaluatedAt, "미정")}
+                {formatI18nTemplate(hubText("마지막 평가 {v0}"), { v0: formatProductionDateTime(evaluation.evaluatedAt, hubText("미정")) })}
               </Pill>
             </div>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">위험·병목</h1>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{hubText("위험·병목")}</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              마감 초과 전에 예상 지연과 병목을 발견하고, 근거, 영향 경로, 대응 결과를 한곳에서 관리해요.
+              {hubText("마감 초과 전에 예상 지연과 병목을 발견하고, 근거, 영향 경로, 대응 결과를 한곳에서 관리해요.")}
             </p>
-            {nextDeadlineRisk ? <p className="mt-2 text-xs leading-5 text-fg-3">가장 먼저 확인할 항목 · {nextDeadlineRisk.title}</p> : null}
+            {nextDeadlineRisk ? <p className="mt-2 text-xs leading-5 text-fg-3">{formatI18nTemplate(hubText("가장 먼저 확인할 항목 · {v0}"), { v0: nextDeadlineRisk.title })}</p> : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <RiskSeverityHeatmapSvg risks={evaluation.risks} />
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit} onClick={() => void refresh()}><RefreshCw className="size-4" aria-hidden="true" /> 다시 평가</button>
-              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={openCreateRisk}><Plus className="size-4" aria-hidden="true" /> 위험 직접 등록</button>
+              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit} onClick={() => void refresh()}><RefreshCw className="size-4" aria-hidden="true" />{" "}{hubText("다시 평가")}</button>
+              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={openCreateRisk}><Plus className="size-4" aria-hidden="true" />{" "}{hubText("위험 직접 등록")}</button>
             </div>
           </div>
         </div>
@@ -791,11 +791,11 @@ export function ProductionRiskWorkspace({
         action={<Filter className="size-4 text-fg-3" aria-hidden="true" />}
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <label className="block"><span className="text-xs font-bold text-fg-3">검색</span><input value={searchParams.get("q") ?? ""} onChange={(event) => updateParam("q", event.target.value)} className="min-h-11 mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg outline-none focus:border-accent" placeholder={hubText("제목·원인 검색")} /></label>
-          <label className="block"><span className="text-xs font-bold text-fg-3">위험도</span><select value={searchParams.get("severity") ?? "all"} onChange={(event) => updateParam("severity", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">전체</option><option value="critical">긴급</option><option value="high">높음</option><option value="warning">주의</option><option value="watch">관찰</option></select></label>
-          <label className="block"><span className="text-xs font-bold text-fg-3">상태</span><select value={searchParams.get("status") ?? "all"} onChange={(event) => updateParam("status", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">활성 위험</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label className="block"><span className="text-xs font-bold text-fg-3">유형</span><select value={searchParams.get("category") ?? "all"} onChange={(event) => updateParam("category", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">전체</option>{Object.entries(CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label className="block"><span className="text-xs font-bold text-fg-3">등록 방식</span><select value={searchParams.get("source") ?? "all"} onChange={(event) => updateParam("source", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">전체</option><option value="automatic">자동 감지</option><option value="manual">직접 등록</option></select></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("검색")}</span><input value={searchParams.get("q") ?? ""} onChange={(event) => updateParam("q", event.target.value)} className="min-h-11 mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg outline-none focus:border-accent" placeholder={hubText("제목·원인 검색")} /></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("위험도")}</span><select value={searchParams.get("severity") ?? "all"} onChange={(event) => updateParam("severity", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">{hubText("전체")}</option><option value="critical">{hubText("긴급")}</option><option value="high">{hubText("높음")}</option><option value="warning">{hubText("주의")}</option><option value="watch">{hubText("관찰")}</option></select></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("상태")}</span><select value={searchParams.get("status") ?? "all"} onChange={(event) => updateParam("status", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">{hubText("활성 위험")}</option>{Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("유형")}</span><select value={searchParams.get("category") ?? "all"} onChange={(event) => updateParam("category", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">{hubText("전체")}</option>{Object.entries(CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label className="block"><span className="text-xs font-bold text-fg-3">{hubText("등록 방식")}</span><select value={searchParams.get("source") ?? "all"} onChange={(event) => updateParam("source", event.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"><option value="all">{hubText("전체")}</option><option value="automatic">{hubText("자동 감지")}</option><option value="manual">{hubText("직접 등록")}</option></select></label>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <ProductionRiskMultiFilter label="회차" options={episodeOptions} selected={episodeIds} onChange={(values) => updateParam("episode", values.join(","))} />
@@ -812,8 +812,8 @@ export function ProductionRiskWorkspace({
       <div className="grid gap-4 xl:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.4fr)]">
         <section className={cn("rounded-2xl border border-line bg-card p-4", mobileDetailOpen && "hidden xl:block")}>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div><h2 className="text-sm font-semibold text-fg">{view === "episode" ? "회차별 위험" : "위험 목록"}</h2><p className="mt-1 text-xs text-fg-3" aria-live="polite">{filteredRisks.length}건 · 운영 우선순위순</p></div>
-            <Pill>{evaluation.risks.filter((risk) => ACTIVE_STATUSES.has(risk.status)).length} 활성</Pill>
+            <div><h2 className="text-sm font-semibold text-fg">{view === "episode" ? hubText("회차별 위험") : hubText("위험 목록")}</h2><p className="mt-1 text-xs text-fg-3" aria-live="polite">{formatI18nTemplate(hubText("{v0}건 · 운영 우선순위순"), { v0: filteredRisks.length })}</p></div>
+            <Pill>{formatI18nTemplate(hubText("{v0} 활성"), { v0: evaluation.risks.filter((risk) => ACTIVE_STATUSES.has(risk.status)).length })}</Pill>
           </div>
           <div className="space-y-2">
             {view === "episode" ? <ProductionRiskEpisodeView aggregate={aggregate} risks={filteredRisks}
@@ -831,7 +831,7 @@ export function ProductionRiskWorkspace({
               <div className="rounded-xl border border-dashed border-line p-8 text-center">
                 <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
                 <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.risk.emptyFiltered", "조건에 맞는 위험이 없어요")}</p>
-                <p className="mt-1 text-xs text-fg-3">필터를 바꾸거나 제작 데이터를 다시 평가해 보세요.</p>
+                <p className="mt-1 text-xs text-fg-3">{hubText("필터를 바꾸거나 제작 데이터를 다시 평가해 보세요.")}</p>
               </div>
             ) : null}
           </div>
@@ -856,7 +856,7 @@ export function ProductionRiskWorkspace({
           ) : (
             <div className="rounded-2xl border border-dashed border-line bg-card p-10 text-center">
               <BadgeCheck className="mx-auto size-9 text-good" aria-hidden="true" />
-              <p className="mt-3 text-sm font-semibold text-fg">확인할 위험을 선택해 주세요</p>
+              <p className="mt-3 text-sm font-semibold text-fg">{hubText("확인할 위험을 선택해 주세요")}</p>
             </div>
           )}
         </div>

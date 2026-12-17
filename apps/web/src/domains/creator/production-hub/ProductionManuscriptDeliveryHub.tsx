@@ -287,13 +287,13 @@ function ProductionManuscriptDeliveryHubForActor({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">SHARE · DELIVERY · EXPORT</p>
-          <h2 id="delivery-hub-title" className="mt-2 text-xl font-bold text-fg">링크 공유, 외부 검토, 공식 전달을 구분해요</h2>
+          <h2 id="delivery-hub-title" className="mt-2 text-xl font-bold text-fg">{hubText("링크 공유, 외부 검토, 공식 전달을 구분해요")}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
-            현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.
+            {hubText("현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.")}
           </p>
         </div>
         <button type="button" onClick={() => void verify()} disabled={checking || !subject || !actorId || !online} className={buttonClass({ variant: "outline", size: "sm" })}>
-          <RefreshCcw className={cn("size-4", checking && "animate-spin")} aria-hidden="true" /> 권한 다시 확인
+          <RefreshCcw className={cn("size-4", checking && "animate-spin")} aria-hidden="true" />{" "}{hubText("권한 다시 확인")}
         </button>
       </div>
 
@@ -306,7 +306,7 @@ function ProductionManuscriptDeliveryHubForActor({
         >
           <button type="button" onClick={() => void copyCurrentWorkspace()} className={buttonClass({ variant: "outline", size: "sm" })}>
             {copyStatus === "copied" ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
-            {copyStatus === "copied" ? "복사됨" : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.") : "화면 링크 복사"}
+            {copyStatus === "copied" ? hubText("복사됨") : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.") : hubText("화면 링크 복사")}
           </button>
         </ToolCard>
         <ToolCard
@@ -319,7 +319,7 @@ function ProductionManuscriptDeliveryHubForActor({
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
             canCreateShare ? "border-good/35 bg-good/10 text-good" : "border-line bg-raised text-fg-3",
           )}>
-            {canCreateShare ? "공유 가능" : "검수본·편집 권한 필요"}
+            {canCreateShare ? hubText("공유 가능") : hubText("검수본·편집 권한 필요")}
           </span>
         </ToolCard>
         <ToolCard
@@ -332,7 +332,7 @@ function ProductionManuscriptDeliveryHubForActor({
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
             reviewApproved ? "border-good/35 bg-good/10 text-good" : "border-warn/35 bg-warn/10 text-warn",
           )}>
-            {reviewApproved ? "승인본 전달 가능" : "검수 승인 필요"}
+            {reviewApproved ? hubText("승인본 전달 가능") : hubText("검수 승인 필요")}
           </span>
         </ToolCard>
         <ToolCard
@@ -341,7 +341,7 @@ function ProductionManuscriptDeliveryHubForActor({
           title={hubText("목적별 내보내기")}
           description="플랫폼, SNS, 인쇄, PDF, 보관 규격을 사전 검사한 뒤 별도의 변환 작업으로 생성해요."
         >
-          <span className="inline-flex min-h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">프로젝트 출력 도구</span>
+          <span className="inline-flex min-h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">{hubText("프로젝트 출력 도구")}</span>
         </ToolCard>
       </div>
 
@@ -349,55 +349,55 @@ function ProductionManuscriptDeliveryHubForActor({
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-fg">전달 준비 점검</h3>
+            <h3 className="text-sm font-bold text-fg">{hubText("전달 준비 점검")}</h3>
           </div>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            <CheckRow ok={Boolean(subject)}>고정 검수 snapshot 선택</CheckRow>
-            <CheckRow ok={requiredClear}>열린 필수 수정 0개</CheckRow>
-            <CheckRow ok={finalReady}>승인 FINAL 지정</CheckRow>
-            <CheckRow ok={headMatchesFinal}>FINAL 이후 미승인 변경 없음</CheckRow>
-            <CheckRow ok={reviewApproved}>선택 검수본 승인</CheckRow>
-            <CheckRow ok={Boolean(process?.releaseRevision)}>RELEASE/전달 기록</CheckRow>
+            <CheckRow ok={Boolean(subject)}>{hubText("고정 검수 snapshot 선택")}</CheckRow>
+            <CheckRow ok={requiredClear}>{hubText("열린 필수 수정 0개")}</CheckRow>
+            <CheckRow ok={finalReady}>{hubText("승인 FINAL 지정")}</CheckRow>
+            <CheckRow ok={headMatchesFinal}>{hubText("FINAL 이후 미승인 변경 없음")}</CheckRow>
+            <CheckRow ok={reviewApproved}>{hubText("선택 검수본 승인")}</CheckRow>
+            <CheckRow ok={Boolean(process?.releaseRevision)}>{hubText("RELEASE/전달 기록")}</CheckRow>
           </ul>
         </div>
         {!reviewApproved ? <button type="button" onClick={onOpenFeedback} className={buttonClass({ size: "sm" })}>
-          검수로 이동 <PackageCheck className="size-4" aria-hidden="true" />
+          {hubText("검수로 이동")}{" "}<PackageCheck className="size-4" aria-hidden="true" />
         </button> : <span className="inline-flex min-h-10 items-center rounded-xl border border-good/35 bg-good/10 px-3 text-sm font-bold text-good">
-          <BadgeCheck className="mr-2 size-4" aria-hidden="true" /> 승인 검수본 준비됨
+          <BadgeCheck className="mr-2 size-4" aria-hidden="true" />{" "}{hubText("승인 검수본 준비됨")}
         </span>}
       </div>
       <span className="sr-only" role="status" aria-live="polite">
-        {copyStatus === "copied" ? "현재 업무 화면 링크를 복사했어요." : copyStatus === "error" ? t("productionHub.status.workScreenLinkCopyFailed", "현재 업무 화면 링크를 복사하지 못했어요. 주소창의 주소를 직접 복사해 주세요.") : ""}
+        {copyStatus === "copied" ? hubText("현재 업무 화면 링크를 복사했어요.") : copyStatus === "error" ? t("productionHub.status.workScreenLinkCopyFailed", "현재 업무 화면 링크를 복사하지 못했어요. 주소창의 주소를 직접 복사해 주세요.") : ""}
       </span>
     </section>
 
     {checking ? <section className="rounded-2xl border border-line bg-card p-5" role="status">
-      <LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" /> 고정 검수본과 현재 권한을 확인하고 있어요.
+      <LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" />{" "}{hubText("고정 검수본과 현재 권한을 확인하고 있어요.")}
     </section> : null}
 
     {!checking && !subject ? <section className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
       <FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <h3 className="mt-3 font-bold text-fg">공유할 고정 검수본을 먼저 선택하세요</h3>
-      <p className="mt-1 text-sm text-fg-2">편집 중인 HEAD를 바로 외부에 노출하지 않아요. 검수 snapshot을 만든 뒤 피드백 탭에서 선택하세요.</p>
-      <button type="button" onClick={onOpenFeedback} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>검수본 선택</button>
+      <h3 className="mt-3 font-bold text-fg">{hubText("공유할 고정 검수본을 먼저 선택하세요")}</h3>
+      <p className="mt-1 text-sm text-fg-2">{hubText("편집 중인 HEAD를 바로 외부에 노출하지 않아요. 검수 snapshot을 만든 뒤 피드백 탭에서 선택하세요.")}</p>
+      <button type="button" onClick={onOpenFeedback} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>{hubText("검수본 선택")}</button>
     </section> : null}
 
     {!checking && subject && gateReason ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
       <h3 className="font-bold text-fg">{gateReason === "offline"
-        ? "연결이 끊겨 공유·전달 권한을 숨겼어요"
+        ? hubText("연결이 끊겨 공유·전달 권한을 숨겼어요")
         : gateReason === "signed-out"
-          ? "로그인한 계정으로 다시 확인해야 해요"
-          : "권한 확인 시간이 지나 공유·전달 도구를 닫았어요"}</h3>
+          ? hubText("로그인한 계정으로 다시 확인해야 해요")
+          : hubText("권한 확인 시간이 지나 공유·전달 도구를 닫았어요")}</h3>
       <p className="mt-1 text-sm text-fg-2">{gateReason === "offline"
         ? r5CreatorStatusText("r5cat1.creator.deliveryHub.offlineGate", "현재 화면 링크는 복사할 수 있지만, 연결이 복구되어 서버 권한을 다시 읽기 전에는 외부 공유와 공식 전달을 실행하지 않아요.")
         : gateReason === "signed-out"
-          ? "고정 검수본의 페이지, 공유 목록과 전달 기록은 로그인 후 서버에서 다시 확인해요."
-          : "고정 revision과 현재 계정 권한을 다시 확인하면 안전하게 이어서 작업할 수 있어요."}</p>
+          ? hubText("고정 검수본의 페이지, 공유 목록과 전달 기록은 로그인 후 서버에서 다시 확인해요.")
+          : hubText("고정 revision과 현재 계정 권한을 다시 확인하면 안전하게 이어서 작업할 수 있어요.")}</p>
     </section> : null}
 
     {!checking && subject && !gateReason && verification && !verification.ok ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
-      <h3 className="font-bold text-fg">선택한 검수본을 다시 확인해야 해요</h3>
-      <p className="mt-1 text-sm text-fg-2">현재 권한, 고정 revision 또는 원고 해시가 달라 다른 버전으로 자동 대체하지 않았어요.</p>
+      <h3 className="font-bold text-fg">{hubText("선택한 검수본을 다시 확인해야 해요")}</h3>
+      <p className="mt-1 text-sm text-fg-2">{hubText("현재 권한, 고정 revision 또는 원고 해시가 달라 다른 버전으로 자동 대체하지 않았어요.")}</p>
     </section> : null}
 
     {verification?.ok && canCreateShare ? <Suspense fallback={<p role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">{t("productionHub.delivery.loadingShareTools", "외부 공유 도구를 불러오는 중…")}</p>}>
@@ -412,8 +412,8 @@ function ProductionManuscriptDeliveryHubForActor({
       <div className="flex items-center gap-2">
         <FileArchive className="size-5 text-accent" aria-hidden="true" />
         <div>
-          <h2 id="project-export-title" className="font-bold text-fg">프로젝트 내보내기</h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">승인 검수본의 원본 ZIP·공식 전달과 별개로, 목적별 변환 프로필을 사용해요.</p>
+          <h2 id="project-export-title" className="font-bold text-fg">{hubText("프로젝트 내보내기")}</h2>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{hubText("승인 검수본의 원본 ZIP·공식 전달과 별개로, 목적별 변환 프로필을 사용해요.")}</p>
         </div>
       </div>
       <div className="mt-4"><StudioExportPanel projectId={projectId} locale="ko" /></div>

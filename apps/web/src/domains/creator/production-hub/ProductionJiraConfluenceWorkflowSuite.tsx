@@ -24,6 +24,7 @@ import {
   type ShotGridPipelineStep,
 } from "./production-shotgrid-version-lineage-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const CARD_STYLE = {
   background: "#ffffff",
@@ -179,13 +180,13 @@ export function ProductionJiraConfluenceWorkflowSuite() {
       <header style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "0.75rem" }}>
         <div>
           <span style={{ display: "inline-block", fontSize: "0.75rem", fontWeight: 800, color: "#1d4ed8", background: "#dbeafe", padding: "0.15rem 0.55rem", borderRadius: 999 }}>
-            Jira & Confluence 애자일 파이프라인 내재화
+            {hubText("Jira & Confluence 애자일 파이프라인 내재화")}
           </span>
           <h3 style={{ margin: "0.3rem 0 0", fontSize: "1rem", fontWeight: 800, color: "#0f172a" }}>
-            메인 PD 일감 티켓 발행 · 담당자 가져가기(Pull) · 완료 시 PD 자동 검수 알림 & 설정집 스마트 링크
+            {hubText("메인 PD 일감 티켓 발행 · 담당자 가져가기(Pull) · 완료 시 PD 자동 검수 알림 & 설정집 스마트 링크")}
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            메인 PD가 &lsquo;화산귀환 O화 채색 요청&rsquo; 티켓을 발행하면 채색 담당자가 가져가 작업하고, 완료 제출 즉시 담당 PD에게 자동 검수 알림이 발송되며 Confluence 설정집과 양방향 동기화돼요.
+            {hubText("메인 PD가 ‘화산귀환 O화 채색 요청’ 티켓을 발행하면 채색 담당자가 가져가 작업하고, 완료 제출 즉시 담당 PD에게 자동 검수 알림이 발송되며 Confluence 설정집과 양방향 동기화돼요.")}
           </p>
         </div>
 
@@ -201,7 +202,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             color: unreadPdNotificationCount > 0 ? "#b45309" : "#475569",
           }}
         >
-          PD 미확인 자동 검수 알림 {unreadPdNotificationCount}건
+          {formatI18nTemplate(hubText("PD 미확인 자동 검수 알림 {v0}건"), { v0: unreadPdNotificationCount })}
         </span>
       </header>
 
@@ -218,24 +219,24 @@ export function ProductionJiraConfluenceWorkflowSuite() {
       <div style={CARD_STYLE}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
           <h4 style={{ margin: 0, fontSize: "0.85rem", fontWeight: 800, color: "#0f172a" }}>
-            1. 메인 PD 일감 티켓 발행기 (Jira Issue Dispatch)
+            {hubText("1. 메인 PD 일감 티켓 발행기 (Jira Issue Dispatch)")}
           </h4>
           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#0369a1" }}>
-            발행 예정 티켓명: <strong>{previewTicketTitle}</strong>
+            {hubText("발행 예정 티켓명:")}{" "}<strong>{previewTicketTitle}</strong>
           </span>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.55rem", alignItems: "end" }}>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-            작품명
+            {hubText("작품명")}
             <input type="text" aria-label={hubText("티켓 발행 작품명")} value={workTitleInput} onChange={(e) => setWorkTitleInput(e.target.value)} style={INPUT_STYLE} />
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-            회차 번호 (화)
+            {hubText("회차 번호 (화)")}
             <input type="number" aria-label={hubText("티켓 발행 회차 번호")} value={episodeInput} onChange={(e) => setEpisodeInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-            요청 공정
+            {hubText("요청 공정")}
             <select aria-label={hubText("티켓 발행 공정 선택")} value={stepInput} onChange={(e) => setStepInput(e.target.value as ShotGridPipelineStep)} style={INPUT_STYLE}>
               {(Object.keys(SHOTGRID_STEP_LABELS) as ShotGridPipelineStep[]).map((step) => (
                 <option key={step} value={step}>{SHOTGRID_STEP_LABELS[step]}</option>
@@ -243,14 +244,14 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             </select>
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-            컷 구간 (시작~종료)
+            {hubText("컷 구간 (시작~종료)")}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.3rem" }}>
               <input type="number" aria-label={hubText("티켓 시작 컷")} value={cutStartInput} onChange={(e) => setCutStartInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
               <input type="number" aria-label={hubText("티켓 종료 컷")} value={cutEndInput} onChange={(e) => setCutEndInput(Number(e.target.value) || 1)} style={INPUT_STYLE} />
             </div>
           </label>
           <label style={{ display: "grid", gap: "0.2rem", fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-            우선순위
+            {hubText("우선순위")}
             <select aria-label={hubText("티켓 우선순위 선택")} value={priorityInput} onChange={(e) => setPriorityInput(e.target.value as WebtoonTicketPriority)} style={INPUT_STYLE}>
               {(Object.keys(WEBTOON_TICKET_PRIORITY_LABELS) as WebtoonTicketPriority[]).map((prio) => (
                 <option key={prio} value={prio}>{WEBTOON_TICKET_PRIORITY_LABELS[prio]}</option>
@@ -263,7 +264,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             onClick={handleIssueTicket}
             style={{ minHeight: 44, borderRadius: 8, border: "none", background: "#1d4ed8", color: "#ffffff", fontWeight: 800, fontSize: "0.78rem", cursor: "pointer", padding: "0 0.85rem" }}
           >
-            일감 티켓 발행 ({previewTicketTitle})
+            {formatI18nTemplate(hubText("일감 티켓 발행 ({v0})"), { v0: previewTicketTitle })}
           </button>
         </div>
       </div>
@@ -271,11 +272,11 @@ export function ProductionJiraConfluenceWorkflowSuite() {
       <div style={CARD_STYLE}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
           <h4 style={{ margin: 0, fontSize: "0.85rem", fontWeight: 800, color: "#0f172a" }}>
-            2. 애자일 공정 일감 보드 ({filteredTickets.length}건)
+            {formatI18nTemplate(hubText("2. 애자일 공정 일감 보드 ({v0}건)"), { v0: filteredTickets.length })}
           </h4>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" }}>
             <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-              작업자 프로필
+              {hubText("작업자 프로필")}
               <input
                 type="text"
                 aria-label={hubText("현재 작업자 이름")}
@@ -285,7 +286,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               />
             </label>
             <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
-              제출 버전 코드
+              {hubText("제출 버전 코드")}
               <input
                 type="text"
                 aria-label={hubText("제출할 ShotGrid 버전 코드")}
@@ -300,14 +301,14 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               onChange={(e) => setStatusFilter(e.target.value as WebtoonTicketStatus | "ALL")}
               className="min-h-11 text-base lg:text-xs" style={{ ...INPUT_STYLE, minHeight: 44 }}
             >
-              <option value="ALL">전체 상태</option>
+              <option value="ALL">{hubText("전체 상태")}</option>
               {(Object.keys(WEBTOON_TICKET_STATUS_META) as WebtoonTicketStatus[]).map((st) => (
                 <option key={st} value={st}>{WEBTOON_TICKET_STATUS_META[st].labelKo}</option>
               ))}
             </select>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "0.75rem", fontWeight: 700 }}>
               <input type="checkbox" checked={onlyPullable} onChange={(e) => setOnlyPullable(e.target.checked)} />
-              가져가기 가능 일감만
+              {hubText("가져가기 가능 일감만")}
             </label>
             <input
               type="search"
@@ -359,7 +360,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                     </span>
                     <strong style={{ fontSize: "0.84rem", color: "#0f172a" }}>{ticket.title}</strong>
                     <span style={{ fontSize: "0.75rem", color: "#475569" }}>
-                      ({ticket.cutRange[0]}~{ticket.cutRange[1]}컷 · 마감 {ticket.dueDate})
+                      {formatI18nTemplate(hubText("({v0}~{v1}컷 · 마감 {v2})"), { v0: ticket.cutRange[0], v1: ticket.cutRange[1], v2: ticket.dueDate })}
                     </span>
                   </button>
                   <span style={{ fontSize: "0.75rem", fontWeight: 800, padding: "0.18rem 0.55rem", borderRadius: 999, background: statusMeta.bg, color: statusMeta.color }}>
@@ -369,9 +370,9 @@ export function ProductionJiraConfluenceWorkflowSuite() {
 
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem", color: "#334155" }}>
                   <div>
-                    발행 PD: <strong>{ticket.reporterPdName}</strong> · 담당자: <strong>{ticket.assigneeWorkerName ?? "미배정 (대기열)"}</strong>
-                    {ticket.linkedVersionCode ? <span> · 제출 버전: <strong>{ticket.linkedVersionCode}</strong></span> : null}
-                    {isBlocked ? <span style={{ marginLeft: 8, color: "#b91c1c", fontWeight: 800 }}>[선행 공정 대기: {ticket.blockedByIssueKeys.join(", ")}]</span> : null}
+                    {hubText("발행 PD:")}{" "}<strong>{ticket.reporterPdName}</strong>{" "}{hubText("· 담당자:")}{" "}<strong>{ticket.assigneeWorkerName ?? hubText("미배정 (대기열)")}</strong>
+                    {ticket.linkedVersionCode ? <span>{" "}{hubText("· 제출 버전:")}{" "}<strong>{ticket.linkedVersionCode}</strong></span> : null}
+                    {isBlocked ? <span style={{ marginLeft: 8, color: "#b91c1c", fontWeight: 800 }}>{formatI18nTemplate(hubText("[선행 공정 대기: {v0}]"), { v0: ticket.blockedByIssueKeys.join(", ") })}</span> : null}
                   </div>
 
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
@@ -382,7 +383,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                         onClick={(e) => { e.stopPropagation(); handleClaimTicket(ticket.issueKey); }}
                         style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #0284c7", background: "#e0f2fe", color: "#0369a1", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                       >
-                        일감 가져가기 (Claim & Start)
+                        {hubText("일감 가져가기 (Claim & Start)")}
                       </button>
                     ) : null}
 
@@ -393,7 +394,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                         onClick={(e) => { e.stopPropagation(); handleSubmitForReview(ticket.issueKey); }}
                         style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#d97706", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                       >
-                        작업 완료 및 PD 자동 검수 알림 전송
+                        {hubText("작업 완료 및 PD 자동 검수 알림 전송")}
                       </button>
                     ) : null}
 
@@ -405,7 +406,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                           onClick={(e) => { e.stopPropagation(); handlePdDecision(ticket.issueKey, "approve"); }}
                           style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "none", background: "#15803d", color: "#ffffff", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                         >
-                          PD 검수 승인 (후속 공정 잠금 해제)
+                          {hubText("PD 검수 승인 (후속 공정 잠금 해제)")}
                         </button>
                         <button
                           type="button"
@@ -413,7 +414,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                           onClick={(e) => { e.stopPropagation(); handlePdDecision(ticket.issueKey, "retake"); }}
                           style={{ minHeight: 44, padding: "0.25rem 0.65rem", borderRadius: 6, border: "1px solid #dc2626", background: "#fee2e2", color: "#b91c1c", fontWeight: 800, fontSize: "0.75rem", cursor: "pointer" }}
                         >
-                          리테이크 요청
+                          {hubText("리테이크 요청")}
                         </button>
                       </>
                     ) : null}
@@ -428,7 +429,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(290px, 100%), 1fr))", gap: "0.75rem" }}>
         <div style={CARD_STYLE}>
           <h4 style={{ margin: 0, fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
-            3. 담당 PD 실시간 자동 검수 알림 인박스 ({notifications.length}건)
+            {formatI18nTemplate(hubText("3. 담당 PD 실시간 자동 검수 알림 인박스 ({v0}건)"), { v0: notifications.length })}
           </h4>
           {notifications.map((notif) => (
             <div
@@ -448,7 +449,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
         <div style={CARD_STYLE}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
             <h4 style={{ margin: 0, fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
-              4. Confluence 설정집 스마트 링크 ({selectedTicket?.issueKey ?? "미선택"})
+              {formatI18nTemplate(hubText("4. Confluence 설정집 스마트 링크 ({v0})"), { v0: selectedTicket?.issueKey ?? hubText("미선택") })}
             </h4>
             {selectedTicket ? (
               <button
@@ -457,7 +458,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                 onClick={() => handleSyncConfluenceSpecs(selectedTicket.issueKey)}
                 style={{ minHeight: 44, padding: "0.2rem 0.6rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
               >
-                최신 설정집 버전 확인 완료 동기화
+                {hubText("최신 설정집 버전 확인 완료 동기화")}
               </button>
             ) : null}
           </div>
@@ -475,16 +476,16 @@ export function ProductionJiraConfluenceWorkflowSuite() {
                   onClick={() => handleBumpConfluenceVersion(page.id)}
                   style={{ minHeight: 44, padding: "0.15rem 0.5rem", borderRadius: 6, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
                 >
-                  설정집 개정 (v{page.versionNumber + 1})
+                  {formatI18nTemplate(hubText("설정집 개정 (v{v0})"), { v0: page.versionNumber + 1 })}
                 </button>
               </div>
               {isOutdatedSpec ? (
                 <p style={{ margin: 0, fontSize: "0.75rem", fontWeight: 800, color: "#b45309" }}>
-                  설정 변경 경고: 티켓 확인 버전(v{acknowledgedVersion}) 이후 최신 문서(v{page.versionNumber})가 개정됐어요.
+                  {formatI18nTemplate(hubText("설정 변경 경고: 티켓 확인 버전(v{v0}) 이후 최신 문서(v{v1})가 개정됐어요."), { v0: acknowledgedVersion, v1: page.versionNumber })}
                 </p>
               ) : (
                 <p style={{ margin: 0, fontSize: "0.75rem", color: "#15803d", fontWeight: 700 }}>
-                  기준 설정 동기화됨 (v{page.versionNumber}) · 인라인 코멘트 {page.inlineCommentsCount}건
+                  {formatI18nTemplate(hubText("기준 설정 동기화됨 (v{v0}) · 인라인 코멘트 {v1}건"), { v0: page.versionNumber, v1: page.inlineCommentsCount })}
                 </p>
               )}
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>

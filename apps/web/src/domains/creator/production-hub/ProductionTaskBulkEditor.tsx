@@ -20,7 +20,8 @@ import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -157,8 +158,8 @@ export function ProductionTaskBulkEditor({
       >
         <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/25 bg-accent-soft p-4 text-sm">
           <CheckCheck size={18} className="text-accent" />
-          <strong>{snapshots.length}개 선택</strong>
-          <span className="text-fg-2">· 미리 보기 후 한 번에 저장</span>
+          <strong>{formatI18nTemplate(hubText("{v0}개 선택"), { v0: snapshots.length })}</strong>
+          <span className="text-fg-2">{hubText("· 미리 보기 후 한 번에 저장")}</span>
         </div>
         <fieldset
           disabled={!canEdit || busy}
@@ -304,7 +305,7 @@ export function ProductionTaskBulkEditor({
             className="mt-5 rounded-2xl border border-line p-4"
           >
             <h3 className="text-sm font-bold">
-              {plan.tasks.length}개 변경 · {plan.unchangedCount}개 유지
+              {formatI18nTemplate(hubText("{v0}개 변경 · {v1}개 유지"), { v0: plan.tasks.length, v1: plan.unchangedCount })}
             </h3>
             <p className="mt-2 text-xs leading-5 text-fg-3">
               {productionText(
@@ -421,7 +422,7 @@ export function ProductionTaskBulkEditor({
             {busy
               ? productionText("저장 중…")
               : reviewed
-              ? `${plan?.tasks.length ?? 0}개 작업 변경`
+              ? formatI18nTemplate(hubText("{v0}개 작업 변경"), { v0: plan?.tasks.length ?? 0 })
               : productionText("변경 미리 보기")}
           </button>
         </div>

@@ -31,6 +31,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { useT } from "@/shared/lib/i18n";
+import { hubText } from "./production-hub-text";
 
 interface BridgeData {
   readonly project: StudioProjectRecord;
@@ -187,12 +188,11 @@ export function ProductionStudioRevisionBridgePanel({
           <div className="flex items-center gap-2">
             <GitBranch className="size-4 text-accent" aria-hidden="true" />
             <h2 id="production-studio-bridge-title" className="font-bold text-fg">
-              Studio 정본 연결
+              {hubText("Studio 정본 연결")}
             </h2>
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">
-            제작 작업의 입력·제출 revision을 실제 Studio ProjectGraph 산출물과 digest로 대조해요.
-            설명용 번호가 아니라 저장된 원고 정본을 다음 공정의 입력으로 고정해요.
+            {hubText("제작 작업의 입력·제출 revision을 실제 Studio ProjectGraph 산출물과 digest로 대조해요. 설명용 번호가 아니라 저장된 원고 정본을 다음 공정의 입력으로 고정해요.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -202,7 +202,7 @@ export function ProductionStudioRevisionBridgePanel({
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
               <Link2 className="size-4" aria-hidden="true" />
-              Studio 프로젝트
+              {hubText("Studio 프로젝트")}
             </Link>
           ) : null}
           <button
@@ -212,7 +212,7 @@ export function ProductionStudioRevisionBridgePanel({
             disabled={!enabled || state.kind === "loading"}
           >
             <RefreshCw className="size-4" aria-hidden="true" />
-            다시 확인
+            {hubText("다시 확인")}
           </button>
         </div>
       </header>
@@ -225,7 +225,7 @@ export function ProductionStudioRevisionBridgePanel({
 
       {state.kind === "loading" ? (
         <div className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm text-fg-2" role="status">
-          Studio ProjectGraph와 원고 revision을 대조하고 있어요…
+          {hubText("Studio ProjectGraph와 원고 revision을 대조하고 있어요…")}
         </div>
       ) : null}
 
@@ -254,33 +254,33 @@ export function ProductionStudioRevisionBridgePanel({
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">Studio 산출물</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("Studio 산출물")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{state.kind === "ready" ? state.data.project.artifacts.length : 0}</p>
-              <p className="mt-1 text-xs text-fg-2">ProjectGraph v3 정본</p>
+              <p className="mt-1 text-xs text-fg-2">{hubText("ProjectGraph v3 정본")}</p>
             </div>
             <div className="rounded-xl border border-good/30 bg-good/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">고정 완료</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("고정 완료")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.boundTaskCount}</p>
-              <p className="mt-1 text-xs text-fg-2">실제 digest 일치</p>
+              <p className="mt-1 text-xs text-fg-2">{hubText("실제 digest 일치")}</p>
             </div>
             <div className="rounded-xl border border-warn/30 bg-warn/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">연결 가능</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("연결 가능")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.recommendableTaskCount}</p>
-              <p className="mt-1 text-xs text-fg-2">승인본 우선 추천</p>
+              <p className="mt-1 text-xs text-fg-2">{hubText("승인본 우선 추천")}</p>
             </div>
             <div className="rounded-xl border border-bad/30 bg-bad/10 p-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">불일치</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{hubText("불일치")}</p>
               <p className="mt-2 text-2xl font-bold text-fg">{audit.staleTaskCount + submissionIssues.length}</p>
-              <p className="mt-1 text-xs text-fg-2">검수 전 해결 필요</p>
+              <p className="mt-1 text-xs text-fg-2">{hubText("검수 전 해결 필요")}</p>
             </div>
           </div>
           {actionable.length > 0 ? (
             <div className="mt-4 rounded-xl border border-line bg-panel/65 p-3 sm:p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-fg">입력 revision 연결</h3>
+                  <h3 className="text-sm font-bold text-fg">{hubText("입력 revision 연결")}</h3>
                   <p className="mt-1 text-xs leading-5 text-fg-2">
-                    범위와 담당 공정이 일치하는 승인 revision을 우선해요. 승인본이 없으면 현재 head를 제안해요.
+                    {hubText("범위와 담당 공정이 일치하는 승인 revision을 우선해요. 승인본이 없으면 현재 head를 제안해요.")}
                   </p>
                 </div>
                 <button
@@ -290,7 +290,7 @@ export function ProductionStudioRevisionBridgePanel({
                   disabled={!canEdit || !audit.workMatches || audit.recommendableTaskCount === 0 || pinningTaskIds.size > 0}
                 >
                   <ShieldCheck className="size-4" aria-hidden="true" />
-                  추천 revision 모두 고정
+                  {hubText("추천 revision 모두 고정")}
                 </button>
               </div>
 
@@ -309,7 +309,7 @@ export function ProductionStudioRevisionBridgePanel({
                           {bridgeStatusLabel(binding.status, modelTranslate)}
                         </span>
                         <span className="text-xs font-semibold text-fg-3">
-                          {binding.department ?? "공정 미분류"}
+                          {binding.department ?? hubText("공정 미분류")}
                         </span>
                       </div>
                       <h4 className="mt-2 truncate text-sm font-bold text-fg">{binding.task.title}</h4>
@@ -317,7 +317,7 @@ export function ProductionStudioRevisionBridgePanel({
                       {binding.recommended ? (
                         <p className="mt-1 break-all font-mono text-xs text-fg-3">
                           {binding.recommended.artifactTitle} · {binding.recommended.revisionRef.id}
-                          {binding.recommended.approved ? " · 승인본" : binding.recommended.head ? " · 현재 head" : ""}
+                          {binding.recommended.approved ? hubText(" · 승인본") : binding.recommended.head ? hubText(" · 현재 head") : ""}
                         </p>
                       ) : null}
                     </div>
@@ -328,7 +328,7 @@ export function ProductionStudioRevisionBridgePanel({
                       disabled={!canEdit || !audit.workMatches || !binding.recommended || pinningTaskIds.has(binding.task.id)}
                     >
                       <Link2 className="size-4" aria-hidden="true" />
-                      {pinningTaskIds.has(binding.task.id) ? "고정 중…" : "추천 revision 고정"}
+                      {pinningTaskIds.has(binding.task.id) ? hubText("고정 중…") : hubText("추천 revision 고정")}
                     </button>
                   </article>
                 ))}
@@ -337,13 +337,13 @@ export function ProductionStudioRevisionBridgePanel({
           ) : (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 p-4 text-sm text-fg">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-              모든 제작 작업의 입력이 현재 Studio 정본과 일치해요.
+              {hubText("모든 제작 작업의 입력이 현재 Studio 정본과 일치해요.")}
             </div>
           )}
 
           {submissionIssues.length > 0 ? (
             <div className="mt-4 rounded-xl border border-bad/30 bg-bad/10 p-3 sm:p-4">
-              <h3 className="text-sm font-bold text-fg">제출본 정본 불일치</h3>
+              <h3 className="text-sm font-bold text-fg">{hubText("제출본 정본 불일치")}</h3>
               <p className="mt-1 text-xs leading-5 text-fg-2">
                 {t("productionHub.status.revisionBridgeSubmittedPreserved", "이미 제출된 revision은 자동으로 바꾸지 않아요. 새 Studio revision으로 다시 제출하고 기존 제출본은 그대로 두세요.")}
               </p>
@@ -355,7 +355,7 @@ export function ProductionStudioRevisionBridgePanel({
                         "rounded-full border px-2 py-0.5 text-xs font-bold",
                         statusTone(binding.status),
                       )}>
-                        {binding.status === "stale" ? "digest 불일치" : "정본 없음"}
+                        {binding.status === "stale" ? hubText("digest 불일치") : hubText("정본 없음")}
                       </span>
                       <strong className="text-xs text-fg">{binding.submission.id}</strong>
                     </div>

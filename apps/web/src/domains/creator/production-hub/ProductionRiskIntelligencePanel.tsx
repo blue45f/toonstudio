@@ -196,14 +196,13 @@ export function ProductionRiskIntelligencePanel({
               <Radar className="size-4" aria-hidden="true" />
               <p className="text-xs font-bold uppercase tracking-[0.12em]">Risk Outlook</p>
             </div>
-            <h2 id="predictive-risk-heading" className="mt-2 text-lg font-bold text-fg">위험 미리 보기</h2>
+            <h2 id="predictive-risk-heading" className="mt-2 text-lg font-bold text-fg">{hubText("위험 미리 보기")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-2">
-              이미 늦은 작업뿐 아니라 남은 공수, 담당자 가용량, 선행 작업, 검수, revision 연결과 연재 버퍼를 함께 계산해요.
-              결과는 규칙 기반 설명이며, 자동으로 담당자나 일정을 바꾸지 않아요.
+              {hubText("이미 늦은 작업뿐 아니라 남은 공수, 담당자 가용량, 선행 작업, 검수, revision 연결과 연재 버퍼를 함께 계산해요. 결과는 규칙 기반 설명이며, 자동으로 담당자나 일정을 바꾸지 않아요.")}
             </p>
           </div>
           <Link className={buttonClass({ variant: "outline", size: "sm" })} to={`/production/projects/${encodeURIComponent(projectId)}/planning`}>
-            위험 목록 열기 <ArrowRight className="size-3.5" aria-hidden="true" />
+            {hubText("위험 목록 열기")}{" "}<ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -293,7 +292,7 @@ export function ProductionRiskIntelligencePanel({
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-xl font-bold text-fg">{signal.score}</p>
-                  <p className="text-xs text-fg-3">위험 점수</p>
+                  <p className="text-xs text-fg-3">{hubText("위험 점수")}</p>
                 </div>
               </header>
 
@@ -303,22 +302,22 @@ export function ProductionRiskIntelligencePanel({
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-line bg-card p-3">
-                  <p className="text-xs font-bold text-fg">왜 위험한가</p>
+                  <p className="text-xs font-bold text-fg">{hubText("왜 위험한가")}</p>
                   <ul className="mt-2 space-y-1 text-xs leading-5 text-fg-2">
                     {signal.causes.slice(0, 3).map((cause) => <li key={cause}>• {cause}</li>)}
                   </ul>
                 </div>
                 <div className="rounded-xl border border-line bg-card p-3">
-                  <p className="text-xs font-bold text-fg">예상 영향</p>
+                  <p className="text-xs font-bold text-fg">{hubText("예상 영향")}</p>
                   <p className="mt-2 text-xs leading-5 text-fg-2">{signal.impact}</p>
                   {signal.projectedDelayDays ? (
-                    <Pill tone="danger">예상 +{signal.projectedDelayDays}일</Pill>
+                    <Pill tone="danger">{formatI18nTemplate(hubText("예상 +{v0}일"), { v0: signal.projectedDelayDays })}</Pill>
                   ) : null}
                 </div>
               </div>
 
               <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/40 p-3">
-                <p className="text-xs font-bold text-fg">권장 대응</p>
+                <p className="text-xs font-bold text-fg">{hubText("권장 대응")}</p>
                 <ol className="mt-2 space-y-1 text-xs leading-5 text-fg-2">
                   {signal.mitigations.slice(0, 3).map((mitigation, index) => (
                     <li key={mitigation} className="flex gap-2">
@@ -331,7 +330,7 @@ export function ProductionRiskIntelligencePanel({
 
               <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
                 <Link className={buttonClass({ variant: "outline", size: "sm" })} to={signal.href}>
-                  관련 작업 열기 <ArrowRight className="size-3.5" aria-hidden="true" />
+                  {hubText("관련 작업 열기")}{" "}<ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
                 {signal.source === "derived" ? (
                   <button
@@ -342,10 +341,10 @@ export function ProductionRiskIntelligencePanel({
                     onClick={() => void registerRisk(signal)}
                   >
                     {registering ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : registered ? <CheckCircle2 className="size-4" aria-hidden="true" /> : <ShieldAlert className="size-4" aria-hidden="true" />}
-                    {registering ? "등록 중…" : registered ? "위험 목록에 등록됨" : canEdit ? "위험으로 등록" : "편집 권한 필요"}
+                    {registering ? hubText("등록 중…") : registered ? hubText("위험 목록에 등록됨") : canEdit ? hubText("위험으로 등록") : hubText("편집 권한 필요")}
                   </button>
                 ) : (
-                  <Pill tone="success"><CheckCircle2 className="mr-1 size-3" aria-hidden="true" />위험 목록</Pill>
+                  <Pill tone="success"><CheckCircle2 className="mr-1 size-3" aria-hidden="true" />{hubText("위험 목록")}</Pill>
                 )}
               </footer>
             </article>
@@ -356,7 +355,7 @@ export function ProductionRiskIntelligencePanel({
           <div className="col-span-full rounded-2xl border border-dashed border-line p-10 text-center">
             <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-fg">{t("productionHub.riskIntelligence.emptySignals", "이 조건에서 감지된 예측 위험이 없어요")}</p>
-            <p className="mt-1 text-xs text-fg-2">업무, 일정, 배정, revision 연결이 바뀌면 다시 계산해요.</p>
+            <p className="mt-1 text-xs text-fg-2">{hubText("업무, 일정, 배정, revision 연결이 바뀌면 다시 계산해요.")}</p>
           </div>
         ) : null}
       </div>

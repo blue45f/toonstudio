@@ -22,6 +22,7 @@ import {
 import { listProductionManuscriptSnapshots } from "./production-manuscript-snapshots";
 import { formatProductionShortDateTime } from "./production-format";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 type Destination = "versions" | "feedback" | "delivery";
 
@@ -104,28 +105,28 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
             {productionManuscriptLifecycleLabel(process.lifecyclePhase)}
           </span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
-            {process.artifact.scope.episodeId ?? "프로젝트 공통"} · {process.label}
+            {process.artifact.scope.episodeId ?? hubText("프로젝트 공통")} · {process.label}
           </span>
         </div>
         <h2 id={`manuscript-lifecycle-${process.artifact.id}`} className="mt-2 truncate text-xl font-bold text-fg">
           {process.artifact.title}
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-2">
-          HEAD는 가장 최근 작업, FINAL은 승인 기준, RELEASE는 실제 전달·게시 기준이에요. 세 상태는 서로 자동 대체되지 않아요.
+          {hubText("HEAD는 가장 최근 작업, FINAL은 승인 기준, RELEASE는 실제 전달·게시 기준이에요. 세 상태는 서로 자동 대체되지 않아요.")}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onOpen("versions")} className={buttonClass({ variant: "outline", size: "sm" })}>
-          <GitCompareArrows className="size-4" aria-hidden="true" /> 버전·비교
+          <GitCompareArrows className="size-4" aria-hidden="true" />{" "}{hubText("버전·비교")}
           {snapshotCount > 0 ? <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
             {snapshotCount}
           </span> : null}
         </button>
         <button type="button" onClick={() => onOpen("feedback")} className={buttonClass({ variant: "outline", size: "sm" })}>
-          <MessageSquare className="size-4" aria-hidden="true" /> 검수
+          <MessageSquare className="size-4" aria-hidden="true" />{" "}{hubText("검수")}
         </button>
         <button type="button" onClick={() => onOpen("delivery")} className={buttonClass({ size: "sm" })}>
-          <PackageCheck className="size-4" aria-hidden="true" /> 공유·전달
+          <PackageCheck className="size-4" aria-hidden="true" />{" "}{hubText("공유·전달")}
         </button>
       </div>
     </div>
@@ -158,17 +159,17 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
 
     {process.hasUnapprovedChanges ? <div className="mt-3 flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs leading-5 text-fg-2" role="status">
       <FileCheck2 className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
-      <p>승인된 FINAL 이후 HEAD가 변경됐어요. 기존 FINAL은 보존되며 새 작업본은 다시 제출·검수해야 해요.</p>
+      <p>{hubText("승인된 FINAL 이후 HEAD가 변경됐어요. 기존 FINAL은 보존되며 새 작업본은 다시 제출·검수해야 해요.")}</p>
     </div> : null}
     {hasActiveReview && process.latestReview ? <div className="mt-3 flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="truncate text-xs font-bold text-fg">{process.latestReview.title}</p>
         <p className="mt-1 text-xs text-fg-3">
-          검토자 {process.latestReview.reviewerIds.length}명 · 필수 수정 {process.latestReview.openRequiredCommentCount}개
+          {formatI18nTemplate(hubText("검토자 {v0}명 · 필수 수정 {v1}개"), { v0: process.latestReview.reviewerIds.length, v1: process.latestReview.openRequiredCommentCount })}
         </p>
       </div>
       <button type="button" onClick={() => onOpen("feedback")} className={buttonClass({ variant: "outline", size: "sm" })}>
-        검수 계속 <ArrowRight className="size-4" aria-hidden="true" />
+        {hubText("검수 계속")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
       </button>
     </div> : null}
   </section>;

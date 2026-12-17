@@ -594,14 +594,14 @@ export function ProductionEpisodeOperationsWorkspace({
       </section>
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="min-h-11 content-center cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
-        {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.</p> : null}
+        <summary className="min-h-11 content-center cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? hubText("저장된 팀 제작 공정 보기") : hubText("표준 웹툰 제작 공정 보기")}</summary>
+        {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">{hubText("공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.")}</p> : null}
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {(workflowEpisodePipeline(aggregate) ?? WEBTOON_EPISODE_PIPELINE).map((step, index) => (
             <div key={step.processKey} className="rounded-xl border border-line bg-panel p-3">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-accent">{String(index + 1).padStart(2, "0")}</span><span className="text-xs text-fg-3">게시 {step.daysBeforeRelease ? `${step.daysBeforeRelease}일 전` : "당일"}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-accent">{String(index + 1).padStart(2, "0")}</span><span className="text-xs text-fg-3">{formatI18nTemplate(hubText("게시 {v0}"), { v0: step.daysBeforeRelease ? formatI18nTemplate(hubText("{v0}일 전"), { v0: step.daysBeforeRelease }) : hubText("당일") })}</span></div>
               <p className="mt-1 text-sm font-bold text-fg">{step.label}</p>
-              <p className="mt-1 text-xs leading-5 text-fg-2">기준 공수 {step.likelyHours}h · 선행 {step.dependencyProcessKeys.length ? step.dependencyProcessKeys.join(", ") : "없음"}</p>
+              <p className="mt-1 text-xs leading-5 text-fg-2">{formatI18nTemplate(hubText("기준 공수 {v0}h · 선행 {v1}"), { v0: step.likelyHours, v1: step.dependencyProcessKeys.length ? step.dependencyProcessKeys.join(", ") : hubText("없음") })}</p>
             </div>
           ))}
         </div>
