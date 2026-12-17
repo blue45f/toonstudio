@@ -1,12 +1,11 @@
 /**
  * studio-webtoon-storyboard-pipeline.ts
  *
- * 웹툰 작가 그림체 학습 데이터셋/모델(Artist Style DNA) + 지문·간단한 러프 스케치 기반 스토리보드 생성 +
- * 4막(기·승·전·결) 스토리라인·캐릭터 대사 추천 + 글로벌 K-웹툰 다국어(KO/EN/JA/ES) 식자 패키지를
- * 단일 파이프라인으로 통합 실행하는 마스터 엔진.
+ * 화풍 프롬프트 바인딩(Artist Style DNA) + 지문·간단한 러프 스케치 기반 콘티 + 4막(기·승·전·결) 스토리라인·
+ * 캐릭터 대사 추천 + 다국어(KO/EN/JA/ES) 식자 미리보기를 한 번에 묶는 로컬 규칙 파이프라인.
  *
- * 외부 유료 BYOK API 키가 없어도 로컬 결정적 엔진 및 기본 연결만으로 100% 동작하며,
- * 전문 웹툰 작가의 작화·콘티 공수 단축과 미래 웹툰 작가 지망생의 연출 학습을 동시에 지원한다.
+ * 모델을 부르지 않는 결정적 규칙이라 키 없이 돌지만, 결과는 콘티·프롬프트·와이어프레임 설계이지 그림이 아니다
+ * (REA 12에서 화풍 미리보기 그림 합성을 걷어 냈다). 실제 화풍 그림은 fal 학습 LoRA나 참조 이미지 도구로 그린다.
  */
 
 import {
@@ -42,7 +41,6 @@ import {
   auditStoryboardStyleConsistency,
   BUILTIN_ARTIST_STYLE_PRESETS,
   getArtistStyleDnaPreset,
-  synthesizeLocalStyleModelPreviewDataUrl,
   type ArtistDatasetAnalysisReport,
   type ArtistStyleDnaProfile,
   type ArtistStyleTrainingSample,
@@ -127,17 +125,22 @@ export interface EnrichedStoryboardCutSpec {
   readonly mobileBubbles: readonly string[];
   readonly localizedDialogues: readonly GlobalLocalizedDialogueEntry[];
   readonly cutWireframeDataUrl: string;
-  readonly stylePreviewDataUrl: string;
   /** 리얼드로우(RealDraw) 벤치마크: 4레이어(3D배경/밑색/명암/선화) 및 카메라 초점거리 분해 사양. */
   readonly productionLayers: RealDrawCutDecomposition;
 }
+
+/**
+ * 전문 작가용 협업 가이드 문구(사전 키·ko 기본 문구). 화면은 report.proProductionGuideValues로 자리표시를 채워 현재
+ * 언어로 보인다. 사전은 ai/studio-lora-style-i18n이 등록한다.
+ */
+export const PRO_PRODUCTION_GUIDE_COPY: readonly [key: string, ko: string] = ["studio.loraStyle.master.proGuide", "[{label}] 화풍 프롬프트와 캐릭터 토큰({token})을 전 컷({cuts}컷) 프롬프트에 넣어 콘티·선화·밑색·명암 4레이어 분업과 다국어 식자 준비를 도와요. 수작업 대비 약 {minutes}분을 아끼는 것으로 어림해요."];
 
 export interface CreatorEcosystemImpactReport {
   readonly creatorLevel: "pro" | "aspiring";
   /** 기존 수작업 콘티·식자 대비 예상 절감 시간(분). */
   readonly estimatedTimeSavedMinutes: number;
-  /** 전문 작가용 작화·어시스턴트 협업 가이드. */
-  readonly proProductionGuide: string;
+  /** 전문 작가용 작화·어시스턴트 협업 가이드(PRO_PRODUCTION_GUIDE_COPY)의 자리표시 값. */
+  readonly proProductionGuideValues: Readonly<{ label: string; token: string; cuts: number; minutes: number }>;
   /** 예비 웹툰 작가 지망생용 단계별 연출 학습 로드맵. */
   readonly aspiringCreatorCurriculum: readonly string[];
   /** 글로벌 K-웹툰 플랫폼(네이버웹툰 글로벌·라인망가·픽코마·타파스) 규격 적합 점수 (0..100). */
@@ -154,7 +157,7 @@ export interface WebtoonStoryboardMasterOutput {
   readonly dialogueExchange: CharacterVoiceExchangeRecommendation;
   /** 오노마AI 페뷸레이터 & 투툰 벤치마크: 5단계 서사 빌드업 체인. */
   readonly fabulatorNarrativeChain: FabulatorNarrativeChainResult;
-  /** 라이언로켓 젠버스 벤치마크: 소량(10장) 캐릭터·화풍 고정 + 포즈 제어 + 클린 학습 인증. */
+  /** 라이언로켓 젠버스 벤치마크 대응: 캐릭터 토큰 + 포즈 프리셋 프롬프트(원고 권리 확인은 작가 몫이다). */
   readonly genvasCharacterPoseLock: GenvasCharacterPoseLockSpec;
   readonly directingResult: StoryboardDirectingResult;
   readonly styleConsistencyAudit: StoryboardStyleConsistencyAudit;
@@ -299,7 +302,7 @@ export function runWebtoonStoryboardMasterPipeline(
     );
   }
 
-  // 5. 지문 + 스케치 + 작가 그림체 모델 결합 스토리보드 디렉팅
+  // 5. 지문 + 스케치 + 화풍 프롬프트 결합 콘티(로컬 규칙)
   const effectiveScript =
     input.scriptText && input.scriptText.trim().length > 0
       ? input.scriptText
@@ -314,13 +317,13 @@ export function runWebtoonStoryboardMasterPipeline(
     targetLocale,
   });
 
-  // 6. 전 컷 화풍 일관성 감사
+  // 6. 전 컷 프롬프트의 화풍 트리거 워드 포함 점검
   const styleConsistencyAudit = auditStoryboardStyleConsistency(directingResult, {
     genre: storylineArc.genre,
   });
   const artistStyleDna = styleConsistencyAudit.dnaProfile!;
 
-  // 7. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 다국어 현지화 식자 · 와이어프레임/스타일 프리뷰 · 리얼드로우 4레이어 분해
+  // 7. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 다국어 현지화 식자 · 와이어프레임 · 리얼드로우 4레이어 분해
   const bubbleMatcher = new StudioAiEmotionBubbleMatcher();
   const enrichedCuts: EnrichedStoryboardCutSpec[] = directingResult.cuts.map((cut, idx) => {
     // 대사·나레이션이 없는 컷은 요약으로 말풍선을 만들므로 [ ] 연출 지시는 빼고 쓴다.
@@ -338,14 +341,6 @@ export function runWebtoonStoryboardMasterPipeline(
     });
     const sketchAnalysis = freehandAnalyses[idx] ?? null;
     const cutWireframeDataUrl = renderStoryboardCutWireframeDataUrl(cut, sketchAnalysis);
-    const stylePreview = synthesizeLocalStyleModelPreviewDataUrl({
-      artistLabel: resolvedArtistStyle.artistLabel,
-      triggerWord: resolvedArtistStyle.triggerWord,
-      prompt: cut.stageDirection || cut.summary,
-      lineWeight: resolvedArtistStyle.lineWeight,
-      shadingMode: resolvedArtistStyle.shadingMode,
-      paletteMood: resolvedArtistStyle.paletteMood,
-    });
     const productionLayers = decomposeCutIntoProductionLayers(cut, resolvedArtistStyle);
 
     return Object.freeze({
@@ -355,7 +350,6 @@ export function runWebtoonStoryboardMasterPipeline(
       mobileBubbles,
       localizedDialogues,
       cutWireframeDataUrl,
-      stylePreviewDataUrl: stylePreview.dataUrl,
       productionLayers,
     });
   });
@@ -374,9 +368,12 @@ export function runWebtoonStoryboardMasterPipeline(
   const creatorEcosystemReport: CreatorEcosystemImpactReport = Object.freeze({
     creatorLevel,
     estimatedTimeSavedMinutes,
-    proProductionGuide:
-      `[${resolvedArtistStyle.artistLabel}] 화풍 DNA(${artistStyleDna.summaryKo}) 및 캐릭터 고정 시드(${genvasCharacterPoseLock.characterIdentityToken})가 ` +
-      `전 컷(${directingResult.totalCuts}컷)에 일관 바인딩되어 콘티·선화·밑색·명암 4레이어 분업 및 글로벌 식자 공수를 약 ${estimatedTimeSavedMinutes}분 단축해요.`,
+    proProductionGuideValues: Object.freeze({
+      label: resolvedArtistStyle.artistLabel,
+      token: genvasCharacterPoseLock.characterIdentityToken,
+      cuts: directingResult.totalCuts,
+      minutes: estimatedTimeSavedMinutes,
+    }),
     aspiringCreatorCurriculum: Object.freeze([
       "1단계 (구도·스케치): 간단한 도형·실루엣과 동세선만으로 샷 스케일(CU/FS)과 카메라 앵글을 설계해요.",
       "2단계 (스토리라인·호흡): 기·승·전·결 4막 텐션 곡선과 회차 엔딩 클리프행어 직전 180px 스크롤 여백 원리를 익혀요.",

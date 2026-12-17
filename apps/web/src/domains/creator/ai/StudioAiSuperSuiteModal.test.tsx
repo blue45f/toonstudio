@@ -361,7 +361,7 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
     // dvh 사이징. vh 기반 높이는 모바일 주소창에서 잘린다.
     expect(modalSource).toContain("max-h-[100dvh]");
     expect(modalSource).toContain("sm:max-h-[calc(100dvh-2rem)]");
-    expect(modalSource).not.toContain("h-[88vh]");
+    expect(modalSource).not.toContain("h-[88dvh]");
     expect(modalSource).toContain("overscroll-contain");
     // 두께·오프셋 없는 맨 outline 대신 공용 포커스 링.
     expect(modalSource).not.toContain("focus-visible:outline-accent");
@@ -406,8 +406,16 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     fireEvent.click(dialog.getByRole("tab", { name: "콘티 자동 디렉터" }));
     const director = within(dialog.getByRole("tabpanel", { name: "콘티 자동 디렉터" }));
 
-    const styleSelect = director.getByLabelText("그림체 모델 선택") as HTMLSelectElement;
+    const styleSelect = director.getByLabelText("주 화풍 선택") as HTMLSelectElement;
+    // fal에서 학습을 마친 LoRA(https 결과 주소)는 화풍 프롬프트 프리셋과 따로 묶여 보인다.
+    expect(within(styleSelect).getByRole("group", { name: "fal 학습 LoRA" }).textContent).toContain("K-액션 먹선 작가체");
+    expect(within(styleSelect).getByRole("group", { name: "화풍 프롬프트 프리셋" }).textContent).toContain("K-액션 강렬 먹선 프리셋");
     fireEvent.change(styleSelect, { target: { value: "lora-style-ktoon" } });
+    // 콘티는 LoRA 가중치를 불러오지 않고 트리거 워드만 넣으므로, 실제로 LoRA로 그리는 곳을 함께 안내한다.
+    const trainedHint = director.getByTestId("storyboard-trained-lora-hint").textContent ?? "";
+    expect(trainedHint).toContain("컷 프롬프트에 그 트리거 워드만 넣어요");
+    expect(trainedHint).toContain("LoRA 파일은 불러오지 않으니");
+    expect(trainedHint).toContain("'캐릭터·화풍 학습 (LoRA)'에서 '학습 모델로 생성'을 쓰세요.");
 
     const storylineGenres = director.getByRole("group", { name: "스토리라인 추천 장르" });
     const storylineCard = storylineGenres.parentElement?.parentElement;
@@ -421,7 +429,7 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     const scriptTextarea = director.getByLabelText("대본 / 시나리오 줄글 입력") as HTMLTextAreaElement;
     expect(scriptTextarea.value).toContain("주인공:");
 
-    expect(director.getAllByText(/작가 그림체 모델 프롬프트 \(K-액션 먹선 작가체\)/u).length).toBeGreaterThan(0);
+    expect(director.getAllByText(/화풍 프롬프트 \(K-액션 먹선 작가체\)/u).length).toBeGreaterThan(0);
     expect(director.getByText(/번역 말풍선 안전율:/u)).toBeTruthy();
 
     // 대본이 비어 있어도 스케치 구도가 선택되어 있으면 스케치 단독 모드로 1컷 콘티를 유지한다.
@@ -433,19 +441,24 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(Array.from(styleSelect.options).some((option) => option.value === "lora-style-ktoon")).toBe(true);
   });
 
-  it("BYOK 없이도 화풍 DNA·보조 화풍 블렌딩·1화 기승전결 4막 자동 설계·자유 스케치 스트로크 분석·다국어 프리뷰가 동작한다", () => {
+  it("키 없이도 로컬 규칙 콘티·화풍 프롬프트 요약·보조 화풍 가중치·1화 기승전결 4막 설계·내장 스트로크 템플릿 분석·다국어 프리뷰가 동작하고 근거 없는 점수는 없다", () => {
     render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
     const dialog = within(screen.getByRole("dialog", { name: "AI + 스마트 웹툰 제작 스위트" }));
     fireEvent.click(dialog.getByRole("tab", { name: "콘티 자동 디렉터" }));
     const director = within(dialog.getByRole("tabpanel", { name: "콘티 자동 디렉터" }));
 
-    expect(director.getByTestId("storyboard-ai-engine-mode-badge")).toBeTruthy();
-    expect(director.getByTestId("artist-style-dna-summary").textContent).toContain("화풍 DNA 분석:");
-    expect(director.getByTestId("storyboard-style-consistency-badge").textContent).toContain("화풍 일관성");
+    expect(director.getByTestId("storyboard-ai-engine-mode-badge").textContent).toBe("로컬 규칙 콘티 (모델 호출 없음)");
+    const dnaSummary = director.getByTestId("artist-style-dna-summary").textContent ?? "";
+    expect(dnaSummary).toContain("화풍 프롬프트 요약:");
+    expect(dnaSummary).not.toMatch(/권장 LoRA|CFG/u);
+    expect(director.queryByTestId("storyboard-style-consistency-badge")).toBeNull();
+    expect(director.queryByText(/화풍 일관성 \d+점/u)).toBeNull();
+    // 학습한 LoRA가 없으면(프롬프트 프리셋만 고르면) 트리거 워드 안내를 띄우지 않는다.
+    expect(director.queryByTestId("storyboard-trained-lora-hint")).toBeNull();
 
-    const secondarySelect = director.getByRole("combobox", { name: "보조 화풍 블렌딩 선택" }) as HTMLSelectElement;
+    const secondarySelect = director.getByRole("combobox", { name: "보조 화풍 선택" }) as HTMLSelectElement;
     fireEvent.change(secondarySelect, { target: { value: "preset-k-noir-thriller" } });
-    expect(director.getByTestId("artist-style-dna-summary").textContent).toContain("블렌딩(");
+    expect(director.getByTestId("artist-style-dna-summary").textContent).toContain("프롬프트 가중치 7:3 (");
 
     fireEvent.click(director.getByTestId("generate-episode-arc-btn"));
     const scriptTextarea = director.getByRole("textbox", { name: "대본 / 시나리오 줄글 입력" }) as HTMLTextAreaElement;
@@ -453,7 +466,9 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
 
     const sketchTemplates = within(director.getByRole("group", { name: "자유 드로잉 스케치 스트로크 템플릿" }));
     fireEvent.click(sketchTemplates.getByRole("button", { name: "대각선 돌진 액션 스케치" }));
-    expect(director.getByTestId("freehand-sketch-geometry-note").textContent).toContain("스트로크 기하 분석");
+    const strokeNote = director.getByTestId("freehand-sketch-geometry-note").textContent ?? "";
+    expect(strokeNote).toContain("내장 스트로크 템플릿 분석:");
+    expect(strokeNote).not.toContain("신뢰도");
 
     const firstCut = director.getByText("컷 #1", { exact: true }).closest("li");
     if (!firstCut) throw new Error("대사 추천을 펼칠 첫 번째 컷이 없습니다.");

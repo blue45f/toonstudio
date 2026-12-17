@@ -18,14 +18,14 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기), 자동 명암 깊이 추정(Depth Anything V2 Small)에 씁니다.",
-        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer) and depth estimation for auto shading's AI depth (Depth Anything V2 Small).",
+        "AI 모델을 내 기기에서 돌리는 엔진. 배경 제거(U-2-Netp), 채색(Tag2Pix·사용자 가중치), 확대(Real-ESRGAN), 윤곽(TEED), 애니풍(AnimeGANv2), 물체 선택(SlimSAM), 말풍선 글자(검출기·PP-OCRv5), 명암 깊이(Depth Anything V2 Small), 오디오 전사(Whisper base, Transformers.js 경유)에 씁니다.",
+        "Runs AI models on your device without a server: background removal (U-2-Netp), colorizing (Tag2Pix, user weights), upscaling (Real-ESRGAN), edges (TEED), anime style (AnimeGANv2), object select (SlimSAM), balloon text (detector, PP-OCRv5), shading depth (Depth Anything V2 Small) and audio transcription (Whisper base, via Transformers.js).",
       ),
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
       note: t(
-        "상업 허용형 모델 파일 9개(합계 88,918,036B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다(비상업 Tag2Pix·Paprika 가중치는 번들에서 제거). 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
-        "Nine permissively licensed model files (88,918,036 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked (non-commercial Tag2Pix and Paprika weights were removed from the bundle). Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
+        "상업 허용형 모델 파일 11개(합계 165,812,665B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다(비상업 Tag2Pix·Paprika 가중치는 번들에서 제거). 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
+        "Eleven permissively licensed model files (165,812,665 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked (non-commercial Tag2Pix and Paprika weights were removed from the bundle). Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
       ),
     },
     evidence: [
@@ -43,17 +43,18 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "한글 검색어를 영어로 번역하는 작은 언어 모델(OPUS-MT)을 브라우저에서 돌립니다. 해외 소재 검색의 '모델 단계'이고, 모델이 없으면 사전과 원문으로 대신합니다.",
-        "Runs a small translation model (OPUS-MT) in the browser to turn Korean search words into English. It is the model step of the overseas-asset search, and without the model the search falls back to a dictionary and the original text.",
+        "모션 웹툰 자막 패널에서 오디오를 자막 대사로 바꾸는 음성 인식 모델(Whisper base 8비트)을 전용 워커에서 돌립니다. 한글 검색어를 영어로 번역하는 작은 언어 모델(OPUS-MT)도 브라우저에서 돌립니다. 해외 소재 검색의 '모델 단계'이고, 번역 모델이 없으면 사전과 원문으로 대신합니다.",
+        "Runs a speech recognition model (8-bit Whisper base) in a dedicated worker to turn audio into caption lines in the motion-webtoon caption panel. It also runs a small translation model (OPUS-MT) in the browser to turn Korean search words into English; that is the model step of the overseas-asset search, and without the translation model the search falls back to a dictionary and the original text.",
       ),
       license: same("Apache-2.0"),
       mode: t("WASM · 지연 로드 · 자체 호스팅", "WASM · lazy · self-hosted"),
       note: t(
-        "모델 약 123MB는 저장소에 없고 배포할 때 dist/models/Xenova/opus-mt-ko-en/에 두어야 켜집니다. 배치 스크립트를 저장소에서 찾지 못해, 실제 배포에서 켜져 있는지는 확인하지 못했습니다.",
-        "The model (about 123 MB) is not in the repository and only turns on when placed under dist/models/Xenova/opus-mt-ko-en/ at deploy time. We found no placement script, so whether it is on in the real deployment is unverified.",
+        "Whisper base 모델 파일 7개(79,664,191B)는 저장소에 있고 길이와 SHA-256을 확인한 뒤 씁니다. 번역 모델 약 123MB는 저장소에 없고 배포할 때 dist/models/Xenova/opus-mt-ko-en/에 두어야 켜집니다. 배치 스크립트를 저장소에서 찾지 못해, 실제 배포에서 켜져 있는지는 확인하지 못했습니다.",
+        "The seven Whisper base model files (79,664,191 bytes) live in the repository and are used after their length and SHA-256 are checked. The translation model (about 123 MB) is not in the repository and only turns on when placed under dist/models/Xenova/opus-mt-ko-en/ at deploy time. We found no placement script, so whether it is on in the real deployment is unverified.",
       ),
     },
     evidence: [
+      "apps/web/src/domains/creator/motion-webtoon/on-device-asr/motion-webtoon-whisper-runtime-assets.ts",
       "apps/web/src/domains/creator-resources/research-query-mt.ts",
       "apps/web/src/domains/creator-resources/research-query-translation.ts",
       "package.json",
@@ -222,8 +223,8 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 11개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 71개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
-        "Records of installed libraries edited at exact versions (11 patches) and rules that force sub-dependency versions (71 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
+        "설치된 라이브러리를 정확한 버전에 묶어 고쳐 쓴 기록(패치 11개)과, 하위 의존성의 버전을 강제로 정한 규칙(override 73개 — 보안 권고 대응·도구 버전 통일·저장소 보안 대체본 지정). 설치할 때 pnpm이 자동으로 적용합니다.",
+        "Records of installed libraries edited at exact versions (11 patches) and rules that force sub-dependency versions (73 overrides for security advisories, tool-version alignment and repository security replacements). pnpm applies both automatically at install time.",
       ),
       license: t("원본 라이선스를 따름", "Follows each original"),
       mode: t("설치 단계(pnpm)", "Install step (pnpm)"),

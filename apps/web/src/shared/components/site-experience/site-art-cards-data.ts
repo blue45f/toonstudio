@@ -89,7 +89,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
     title: { ko: "실시간 랭킹 & 연재 천문 시계탑", en: "Constellation Ranking & Serialization Clockwork" },
     subtitle: { ko: "시간대별 급상승 랭킹과 월~일 요일별 연재 주기를 천문 시계처럼 꼼꼼하게 따라가요.", en: "Track hourly rising podiums and Monday-to-Sunday serialization cycles with astronomical precision." },
     quickChips: [
-      { ko: "TOP 3 골든 포디움", en: "TOP 3 Golden Podium" },
+      { ko: "상위 3개", en: "Top 3" },
       { ko: "일간, 주간, 월간 급상승", en: "Daily · Weekly · Monthly Velocity" },
       { ko: "요일별 업데이트 리듬", en: "Weekly Update Rhythm" },
     ],
@@ -476,7 +476,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
     boardId: "board-04-personal-trust-play", domain: "workflow", routeVisual: "workflow",
     accentHex: "#ff7849",
     secondaryHex: "#f6c453",
-    title: { ko: "올인원 창작-연재 골든 브리지", en: "All-in-One Creation-to-Serial Golden Bridge" },
+    title: { ko: "창작에서 연재까지의 연결", en: "From creation to serialization" },
     subtitle: { ko: "아이디어 스케치북에서 3D 공간 연출, 원고 캔버스, 연재 송출까지 끊김 없이 이어지는 웹툰 플랫폼이에요.", en: "A seamless golden bridge linking idea sketchbooks, 3D staging, manuscript canvas, and global serialization." },
     quickChips: [
       { ko: "기획부터 작화, 검수, 연재까지 한곳에서", en: "Plan → Draw → QA → Publish" },

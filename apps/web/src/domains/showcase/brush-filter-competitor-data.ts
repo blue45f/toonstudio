@@ -1,5 +1,5 @@
 /**
- * 브러시 · 필터 실측 정본 개수 · 차세대 스튜디오 6대 역량 · 필기감/장시간 안정성 · 3D 셰이퍼 비교 정본 데이터 (`/compare/studio`).
+ * 브러시 · 필터 실측 정본 개수 · 스튜디오 6대 역량 · 필기감/장시간 안정성 · 3D 셰이퍼 비교 정본 데이터 (`/compare/studio`).
  *
  * 정직성 원칙:
  * - 무료 기본 브러시 정본: 선택 가능 502종 (Core+Pro 246 + MyPaint CC0 196 + 글로벌 시그니처 60) / 전체 등록 640종 (전부 100% 무료).
@@ -212,8 +212,8 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
   },
   {
     id: "all-in-one-web-design-editor",
-    categoryTag: bi("올인원 웹 디자인 · 카드뉴스 · UI", "All-in-One Web Design · Social · UI"),
-    title: bi("미리캔버스 · Canva · Figma 올인원 웹 디자인 에디터", "MiriCanvas · Canva · Figma All-in-One Web Design Editor"),
+    categoryTag: bi("웹 디자인 · 카드뉴스 · UI", "Web Design · Social · UI"),
+    title: bi("웹 디자인 에디터 비교", "Web design editor comparison"),
     headlineMetric: bi("매직 리사이즈 14종 · Figma Auto-Layout · 브랜드 키트 8종 · 템플릿 16종", "14 Magic Resize Formats · Figma Auto-Layout · 8 Brand Kits · 16 Templates"),
     summary: bi(
       "웹툰 컷·유튜브 썸네일·인스타 카드뉴스·A4 인쇄(3mm 재단선)를 1클릭 리플로우하고, Figma Auto-Layout 제약 솔버·컴포넌트 인스턴스 동기화·Excalidraw 손그림 화이트보드까지 내장했어요.",
@@ -252,7 +252,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "Assigns Z-depth (mm) to 5 comic layers for real-time off-axis frustum projection, WebXR side-by-side stereo with <=2.5 deg eye-comfort clamping, anaglyph 3D, and 32-view Looking Glass Quilt export.",
     ),
     competitorEdge: bi(
-      "기존 2D 컷 제작 도구를 넘어 `.toon-holo.json` 표준 매니페스트로 차세대 공간 웹툰·AR/XR 전시용 입체 컷을 바로 출고해요.",
+      "기존 2D 컷 제작 도구를 넘어 `.toon-holo.json` 표준 매니페스트로 공간 웹툰·AR/XR 전시용 입체 컷을 출고해요.",
       "Extends traditional 2D comic pages directly into spatial WebXR and lightfield exhibition cuts via the portable `.toon-holo.json` manifest.",
     ),
     repoAnchor: "apps/web/src/domains/creator/hologram-webtoon/",

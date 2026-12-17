@@ -199,7 +199,7 @@ export function MarketEditResourceModal({
           </button>
         </div>
 
-        <form onSubmit={(event) => void handleSubmit(event)} className="max-h-[80vh] space-y-4 overflow-y-auto p-5">
+        <form onSubmit={(event) => void handleSubmit(event)} className="max-h-[80dvh] space-y-4 overflow-y-auto p-5">
           {errorMessage ? (
             <div
               role="alert"

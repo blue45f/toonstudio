@@ -4,3 +4,6 @@ patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
 # Reviewed upstream license copies are hash-pinned verbatim; preserve their whitespace.
 crates/studio-engine-vello/pkg*/THIRD_PARTY_LICENSES.txt whitespace=-blank-at-eol,-blank-at-eof
 packages/studio-brush-platform/src/ink-*/LICENSE-* whitespace=-blank-at-eol,-blank-at-eof
+
+# Whisper 모델 JSON은 실행 중 SHA-256으로 검증하므로 줄끝을 바꾸지 않고 바이트 그대로 둔다.
+apps/web/src/domains/creator/assets/whisper-base-*.json -text

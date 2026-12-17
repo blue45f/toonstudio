@@ -21,7 +21,7 @@ export class PinnedReviewShareService {
       const body = { code: `studio_pinned_share_${code}`, message: "고정 공유본의 현재 권한·기한·원본을 확인할 수 없어요." };
       if (code === "forbidden") throw new ForbiddenException(body);
       if (code === "not-found") throw new NotFoundException(body);
-      if (code === "expired" || code === "revoked") throw new GoneException(body);
+      if (code === "expired" || code === "revoked" || code === "superseded") throw new GoneException(body);
       if (code === "conflict") throw new ConflictException(body);
       if (code === "quota") throw new HttpException(body, 429);
       if (code === "invalid-source") throw new BadRequestException(body);
@@ -40,8 +40,11 @@ export class PinnedReviewShareService {
     await this.sources(actor, input.subject, 0);
     return this.repository.create(actor, workId, input);
   }
-  async image(access: PinnedShareAccess, ordinal: number, signal?: AbortSignal) {
+  async image(access: PinnedShareAccess, ordinal: number, signal?: AbortSignal,
+    intent: "view" | "download" = "view") {
     const original = await this.repository.image(access, ordinal);
+    // 다운로드 차단 링크는 보기용 바이트만 낸다. 다운로드 의도는 서버에서 거부한다.
+    if (intent === "download" && original.downloadBlocked) return failShare("forbidden");
     if (!this.storage) return failShare("unavailable");
     if ((await this.storage.verifyPrivatePurposeBuckets(undefined, ["derived"])).ready !== true) return failShare("unavailable");
     const signed = PrivateSignedReadUrlSchema.parse(await this.storage.createSignedReadUrl({ object: original.object, expiresInSeconds: 30 }));
@@ -67,6 +70,7 @@ export class PinnedReviewShareService {
     if (createHash("sha256").update(bytes).digest("hex") !== original.page.sha256) return failShare("unavailable");
     // No signed URL or bytes escape before a second current ACL/revoke/approval check.
     const current = await this.repository.image(access, ordinal);
+    if (intent === "download" && current.downloadBlocked) return failShare("forbidden");
     if (current.shareId !== original.shareId || canonicalJson(current.page) !== canonicalJson(original.page)
       || canonicalJson(current.object) !== canonicalJson(original.object) || current.expiresAt <= Date.now()) return failShare("unavailable");
     return { bytes, page: current.page };

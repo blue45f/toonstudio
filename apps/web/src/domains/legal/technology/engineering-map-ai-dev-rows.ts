@@ -291,7 +291,7 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
       title: "GitHub Actions · Events that trigger workflows",
       url: "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
     },
-    evidence: [".github/workflows/openwiki-update.yml"],
+    evidence: [".github/workflows/operations.yml"],
     cells: cells({
       kind: KNOWLEDGE,
       what: t(
@@ -299,8 +299,8 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
         "A weekly job that runs OpenWiki and opens a documentation-update PR. All four settings (key, token, provider, model) must exist; if any is missing the job is skipped.",
       ),
       where: t(
-        ".github/workflows/openwiki-update.yml · 일요일 18:30 UTC 정기 실행과 수동 실행. 추론 비용을 묶어 두려고 매일이 아닌 주 1회로 정했습니다.",
-        ".github/workflows/openwiki-update.yml: runs Sundays 18:30 UTC or manually. Weekly rather than daily to keep documentation inference cost bounded.",
+        ".github/workflows/operations.yml · 일요일 21:30 UTC 정기 실행과 수동 실행. 추론 비용을 묶어 두려고 매일이 아닌 주 1회로 정했습니다.",
+        ".github/workflows/operations.yml: runs Sundays 21:30 UTC or manually. Weekly rather than daily to keep documentation inference cost bounded.",
       ),
       guard: t(
         "자동 병합은 하지 않아 사람이 PR을 검토해야 반영됩니다. 실제로 실행되어 PR을 낸 적이 있는지와 쓰는 모델은 저장소에서 확인하지 못했습니다.",

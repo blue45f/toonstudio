@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { users } from "./auth.schema";
-import { bytea } from "./common.schema";
+import { bytea } from "./common.schema"; import { teamCommentRegionAnchorCase, teamCommentTargetCheck } from "./creator-team-comment-checks";
 
 export const creatorProfiles = pgTable(
   "creator_profile",
@@ -897,6 +897,9 @@ export const creatorWorkTeamCommentThreads = pgTable(
       >()
       .notNull(),
     status: text("status").notNull().default("open"),
+    // 내부 댓글은 편집 권한자만 본다(0169). target은 고정한 버전·회차·컷이다.
+    visibility: text("visibility").notNull().default("internal"),
+    target: jsonb("target").$type<{ versionId?: string; episodeId?: string; cutId?: string }>(),
     createdBy: text("createdBy"),
     resolvedBy: text("resolvedBy"),
     resolvedAt: timestamp("resolvedAt", { mode: "date", withTimezone: true }),
@@ -931,6 +934,7 @@ export const creatorWorkTeamCommentThreads = pgTable(
       .on(t.workId, t.updatedAt.desc(), t.id.desc()),
     index("idx_creator_work_team_comment_thread_work_status_updated")
       .on(t.workId, t.status, t.updatedAt.desc(), t.id.desc()),
+    index("idx_creator_work_team_comment_thread_work_visibility").on(t.workId, t.visibility, t.createdAt.desc(), t.id.desc()),
     index("idx_creator_work_team_comment_thread_created_by")
       .on(t.createdBy, t.createdAt.desc()),
     index("idx_creator_work_team_comment_thread_resolved_by")
@@ -974,10 +978,13 @@ export const creatorWorkTeamCommentThreads = pgTable(
             and (${t.anchor}->>'x')::numeric between 0 and 1
             and jsonb_typeof(${t.anchor}->'y') = 'number'
             and (${t.anchor}->>'y')::numeric between 0 and 1
+          ${teamCommentRegionAnchorCase(t.anchor)}
           else false
         end
       ) is true`
     ),
+    check("creator_work_team_comment_thread_visibility_check", sql`${t.visibility} in ('internal', 'external')`),
+    check("creator_work_team_comment_thread_target_check", teamCommentTargetCheck(t.target)),
     check(
       "creator_work_team_comment_thread_status_check",
       sql`${t.status} in ('open', 'resolved')`
@@ -1110,15 +1117,12 @@ export const creatorWorkTeamCommentActivities = pgTable(
       "creator_work_team_comment_activity_id_check",
       sql`length(${t.id}) between 1 and 160`
     ),
-    check(
-      "creator_work_team_comment_activity_action_check",
-      sql`${t.action} in ('thread_created', 'reply_added', 'resolved', 'reopened', 'reanchored')`
-    ),
+    check("creator_work_team_comment_activity_action_check", sql`${t.action} in ('thread_created', 'reply_added', 'resolved', 'reopened', 'reanchored', 'visibility_changed')`),
     check(
       "creator_work_team_comment_activity_message_state_check",
       sql`(
         (${t.action} in ('thread_created', 'reply_added') and ${t.messageId} is not null)
-        or (${t.action} in ('resolved', 'reopened', 'reanchored') and ${t.messageId} is null)
+        or (${t.action} in ('resolved', 'reopened', 'reanchored', 'visibility_changed') and ${t.messageId} is null)
       )`
     ),
   ]
@@ -1222,15 +1226,12 @@ export const creatorWorkTeamCommentMutations = pgTable(
         and ${t.mutationId} = btrim(${t.mutationId})
         and ${t.mutationId} !~ '[[:cntrl:]]'`
     ),
-    check(
-      "creator_work_team_comment_mutation_operation_check",
-      sql`${t.operation} in ('thread_create', 'reply_add', 'thread_reanchor')`
-    ),
+    check("creator_work_team_comment_mutation_operation_check", sql`${t.operation} in ('thread_create', 'reply_add', 'thread_reanchor', 'thread_visibility')`),
     check(
       "creator_work_team_comment_mutation_message_state_check",
       sql`(
         (${t.operation} in ('thread_create', 'reply_add') and ${t.messageId} is not null)
-        or (${t.operation} = 'thread_reanchor' and ${t.messageId} is null)
+        or (${t.operation} in ('thread_reanchor', 'thread_visibility') and ${t.messageId} is null)
       )`
     ),
     check(

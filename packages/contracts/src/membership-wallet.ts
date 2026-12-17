@@ -423,3 +423,83 @@ export function membershipPolicy(
 ): MembershipPlanPolicy {
   return MEMBERSHIP_PLAN_POLICIES[planId];
 }
+
+/**
+ * 무료 진입 설계. 카드 등록 없이 시작하고, 기획 단계는 크레딧을 쓰지 않으며,
+ * 생성 단계부터 Free 등급 월 포함 크레딧을 쓴다. 남용 방지는 기존 일·월 한도에
+ * 생성 사이 쿨다운을 더한다. 실제 과금·결제 연결은 하지 않는다
+ * (MEMBERSHIP_ECONOMY_POLICY.paymentsEnabled=false가 정본).
+ */
+export const FREE_ENTRY_POLICY = Object.freeze({
+  planId: "free" as const,
+  cardRequired: false,
+  /** 기획 단계(구조·장면·대사 초안)는 무료 풀·기기 처리로 크레딧 차감이 없다. */
+  planningStageCredits: 0,
+  monthlyIncludedCredits: Number(
+    MEMBERSHIP_PLAN_POLICIES.free.entitlements["credit.monthlyIncluded"],
+  ),
+  dailyCreditLimit: Number(
+    MEMBERSHIP_PLAN_POLICIES.free.entitlements["credit.dailyLimit"],
+  ),
+  /** Free 등급 생성 예약 사이 최소 간격(초). 연속 대량 생성 남용을 늦춘다. */
+  generationCooldownSeconds: 30,
+});
+
+export type FreeEntryStage = "planning" | "generation";
+
+export type FreeEntryDecision =
+  | { readonly allowed: true; readonly credits: number }
+  | {
+      readonly allowed: false;
+      readonly reason: "daily-limit" | "monthly-limit" | "cooldown";
+      readonly retryAfterSeconds: number | null;
+    };
+
+/**
+ * 무료 진입 사용 가능 여부를 판정한다. 기획 단계는 한도와 무관하게 허용하고,
+ * 생성 단계는 일·월 한도와 쿨다운을 모두 통과해야 한다.
+ */
+export function evaluateFreeEntryUse(input: {
+  readonly stage: FreeEntryStage;
+  readonly requestedCredits: number;
+  readonly usedTodayCredits: number;
+  readonly usedThisMonthCredits: number;
+  readonly lastGenerationAtMs?: number | null;
+  readonly nowMs: number;
+}): FreeEntryDecision {
+  if (input.stage === "planning") {
+    return { allowed: true, credits: FREE_ENTRY_POLICY.planningStageCredits };
+  }
+  const requested = Number.isFinite(input.requestedCredits)
+    ? Math.max(0, Math.ceil(input.requestedCredits))
+    : 0;
+  if (input.usedThisMonthCredits + requested > FREE_ENTRY_POLICY.monthlyIncludedCredits) {
+    return { allowed: false, reason: "monthly-limit", retryAfterSeconds: null };
+  }
+  if (input.usedTodayCredits + requested > FREE_ENTRY_POLICY.dailyCreditLimit) {
+    return { allowed: false, reason: "daily-limit", retryAfterSeconds: null };
+  }
+  const cooldownMs = FREE_ENTRY_POLICY.generationCooldownSeconds * 1000;
+  if (
+    typeof input.lastGenerationAtMs === "number"
+    && Number.isFinite(input.lastGenerationAtMs)
+    && input.nowMs - input.lastGenerationAtMs < cooldownMs
+  ) {
+    return {
+      allowed: false,
+      reason: "cooldown",
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((cooldownMs - (input.nowMs - input.lastGenerationAtMs)) / 1000),
+      ),
+    };
+  }
+  return { allowed: true, credits: requested };
+}
+
+/** 무료 진입 쿨다운 대상인 생성 기능. 기획·번역·마켓 결제는 대상이 아니다. */
+export function isFreeEntryGenerationFeature(feature: CreditFeatureKey): boolean {
+  return feature !== "ai.text.generate"
+    && feature !== "ai.translation"
+    && feature !== "market.purchase";
+}

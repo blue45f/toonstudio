@@ -951,7 +951,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                 role="list"
                 aria-label="프로젝트 센터 검색 결과"
                 data-project-center-search-results="true"
-                className="max-h-[min(48vh,28rem)] overflow-y-auto p-1.5"
+                className="max-h-[min(48dvh,28rem)] overflow-y-auto p-1.5"
               >
                 {visibleResults.map((action, index) => {
                   const favorite = favoriteKeys.includes(action.key);

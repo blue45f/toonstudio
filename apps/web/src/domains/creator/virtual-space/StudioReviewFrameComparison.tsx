@@ -140,7 +140,7 @@ function CutCrop({ preview, frameId, label }: { readonly preview: Preview; reado
   if (!crop) return <p className="text-sm">{bt("안전한 표시 영역을 확인할 수 없어요. 전체 페이지에서 확인하세요.", "No safe display region is available. Inspect the full page.")}</p>;
   return <div>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only cut scroll regions require keyboard access. */}
-    <div tabIndex={0} role="region" aria-label={label} className="max-h-[60vh] min-w-0 overflow-auto rounded-lg border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+    <div tabIndex={0} role="region" aria-label={label} className="max-h-[60dvh] min-w-0 overflow-auto rounded-lg border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       data-review-cut={frameId} onErrorCapture={() => setFailed(true)} onLoadCapture={() => setFailed(false)}>
     <div data-review-cut-window className="relative w-full overflow-hidden bg-panel" style={{ aspectRatio: `${crop.width} / ${crop.height}` }}>
       <div className="absolute" style={{ width: `${crop.imageWidth}%`, height: `${crop.imageHeight}%`, left: `${crop.imageLeft}%`, top: `${crop.imageTop}%` }}>

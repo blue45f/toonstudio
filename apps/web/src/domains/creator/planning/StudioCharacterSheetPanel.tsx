@@ -48,6 +48,8 @@ export interface StudioCharacterSheetPanelProps {
   readonly onFreezeModelSheet?: (characterId: string) => void;
   readonly onAcknowledgeModelSheetImpact?: (characterId: string, episodeId: string) => void;
   /** 회차 단위 등장 추적 장착 (optional). 전달된 경우 선택 캐릭터의 등장 회차·1클릭 이동을 표시한다. */
+  /** 문서 이름공간 소유자. 주면 정체성 앵커를 서버 문서에 연결한다. */
+  readonly ownerId?: string;
   readonly episodes?: readonly CoverageEpisodeRef[];
   readonly appearances?: readonly CharacterAppearanceRecord[];
   readonly onOpenEpisode?: (episodeId: string) => void;
@@ -83,6 +85,7 @@ const FIELD_TEXTAREA_CLASS =
   "mt-1.5 w-full resize-y rounded-lg border border-line bg-card px-3 py-2 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function StudioCharacterSheetPanel({
+  ownerId,
   bible,
   narrative,
   onSaveProfile,
@@ -190,6 +193,8 @@ export function StudioCharacterSheetPanel({
           <LazyStudioCharacterIdentityAnchorSection
             character={sheet.character}
             profile={sheet.profile}
+            ownerId={ownerId}
+            projectId={bible.projectId}
           />
         </Suspense>
       ) : null}

@@ -77,7 +77,7 @@ export function StudioWorkSessionPreview({ view, controller, busy, request = nul
         <button type="button" className={control} key={en} onClick={() => { stop(); const el = viewport.current; if (el) { el.scrollLeft += x * el.clientWidth * 0.5; el.scrollTop += y * el.clientHeight * 0.5; } }}>{bt(ko, en)}</button>)}
     </div>
     <div ref={viewport} role="region" aria-label={bt("검수본 스크롤 영역", "Review scrolling area")}
-      className="max-h-[50vh] overflow-auto rounded-lg border border-line bg-panel" onWheel={stop} onPointerDown={stop}
+      className="max-h-[50dvh] overflow-auto rounded-lg border border-line bg-panel" onWheel={stop} onPointerDown={stop}
       onLoadCapture={applyPosition}>
       {selected ? <div style={{ width: `${shownZoom * 100}%` }}><StudioReviewImage key={selected.sha256} preview={selected}
         label={bt(`고정 입력본 ${selected.ordinal + 1}페이지`, `Pinned input page ${selected.ordinal + 1}`)} className="block h-auto w-full" figureClassName="m-0" /></div>

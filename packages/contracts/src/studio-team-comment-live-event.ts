@@ -30,7 +30,7 @@ export const StudioTeamCommentLiveEventSchema = z.object({
   workId: BoundedIdSchema,
   threadId: BoundedIdSchema,
   activitySequence: ActivitySequenceSchema,
-  kind: z.enum(["created", "replied", "resolved", "reopened", "reanchored"]),
+  kind: z.enum(["created", "replied", "resolved", "reopened", "reanchored", "visibility"]),
 }).strict();
 
 export type StudioTeamCommentLiveEvent = z.infer<typeof StudioTeamCommentLiveEventSchema>;

@@ -67,7 +67,7 @@ export function TechSeminarRecipeSvgDiagram({
         </span>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain">
+      <div tabIndex={0} role="region" aria-label={diagram.caption} className="overflow-x-auto rounded-xl overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <svg
           role="img"
           aria-labelledby={titleId}

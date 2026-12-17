@@ -4,7 +4,7 @@ import {
 } from "./elements-catalog";
 import {
   getStudio2dAssetMetadata,
-  isRecommendedStudio2dScene,
+  isFeaturedStudio2dScene,
   studio2dResolutionLabel,
 } from "./studio-2d-asset-quality";
 import {
@@ -264,7 +264,7 @@ function backgroundItem(
   sceneTemplates: readonly SceneTemplate[],
 ): StudioUnifiedAssetItem {
   const metadata = getStudio2dAssetMetadata(background);
-  const recommended = isRecommendedStudio2dScene(background);
+  const recommended = isFeaturedStudio2dScene(background);
   const linkedTemplateIds = getStudioBackgroundTemplateIds(background.id);
   const linkedTemplates = sceneTemplates.filter((template) => linkedTemplateIds.includes(template.id));
   const vector = !background.imgSrc && Boolean(background.svg);
@@ -291,7 +291,7 @@ function backgroundItem(
     category: "scene",
     scope: "studio",
     title: metadata?.title ?? background.label,
-    description: `${background.genre} 배경 · ${metadata?.style === "photographic-reference" ? "포토 레퍼런스 · " : ""}${metadata ? studio2dResolutionLabel(background) : vector ? "벡터" : "원본 정보 미확인"}`,
+    description: `${background.genre} 배경 · ${rightsUnverified ? "권리 미확인 · 상업 이용 전 확인 필요 · " : ""}${metadata?.style === "photographic-reference" ? "포토 레퍼런스 · " : ""}${metadata ? studio2dResolutionLabel(background) : vector ? "벡터" : "원본 정보 미확인"}`,
     categoryLabel: "2D 배경",
     keywords: Object.freeze([
       background.id,
@@ -315,7 +315,7 @@ function backgroundItem(
     useMode: "insert",
     useLabel: "배경 삽입",
     discoverability,
-    sortPriority: (recommended ? 700 : vector ? 560 : 260) - index,
+    sortPriority: (rightsUnverified ? 120 : recommended ? 700 : vector ? 560 : 260) - index,
     source: { kind: "background", value: background },
   };
 }

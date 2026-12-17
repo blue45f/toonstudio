@@ -13,6 +13,21 @@ import {
 
 import { MotionWebtoonCaptionPanel } from "./MotionWebtoonCaptionPanel";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { GROQ_TRANSCRIPTION_UI_ALLOWED } from "./motion-webtoon-transcription";
+import type {
+  MotionWebtoonOnDeviceTranscribeInput,
+  MotionWebtoonOnDeviceTranscribeOutput,
+} from "./on-device-asr/motion-webtoon-on-device-transcribe";
+
+// 기기 안 전사의 무거운 조율(오디오 디코드·워커)은 훅이 실행 때 import()한다. 패널 시험은 조율 함수를 바꿔 끼운다.
+const mocks = vi.hoisted(() => ({
+  transcribe: vi.fn<(input: MotionWebtoonOnDeviceTranscribeInput) => Promise<MotionWebtoonOnDeviceTranscribeOutput>>(),
+}));
+
+vi.mock("./on-device-asr/motion-webtoon-on-device-transcribe", () => ({
+  transcribeMotionWebtoonAudioOnDevice: mocks.transcribe,
+  disposeMotionWebtoonOnDeviceTranscription: vi.fn(),
+}));
 
 function makeEpisode(): MotionEpisode {
   return {
@@ -45,6 +60,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  mocks.transcribe.mockReset();
   setUserAiConfiguration(initialConfiguration);
 });
 
@@ -122,30 +138,44 @@ describe("MotionWebtoonCaptionPanel", () => {
     expect(stage?.classList.contains("mw-caption-stage-top")).toBe(true);
   });
 
-  it("Groq 키가 없으면 전사 대신 키 등록 안내와 설정 링크를 보여준다", () => {
-    render(<MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={() => {}} />);
-    expect(screen.getByText("통합 AI 설정에 등록된 Groq 키가 없어 전사를 사용할 수 없어요.")).toBeTruthy();
-    const link = screen.getByText("AI 설정에서 Groq 키 등록하기") as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/settings/ai");
-    expect(screen.queryByText("전사해 자막 만들기")).toBeNull();
+  it("키가 없어도 기기 안 전사가 보이고 키 등록 안내·링크는 없다", () => {
+    const { container } = render(
+      <MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={() => {}} />,
+    );
+    expect(screen.getByText(/API 키 없이 이 브라우저에서 음성 인식 모델\(Whisper base\)을 돌려/u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이 기기에서 전사해 자막 만들기" })).toBeTruthy();
+    expect(screen.queryByText("통합 AI 설정에 등록된 Groq 키가 없어 전사를 사용할 수 없어요.")).toBeNull();
+    expect(screen.queryByText("AI 설정에서 Groq 키 등록하기")).toBeNull();
+    expect(container.querySelector('a[href="/settings/ai"]')).toBeNull();
   });
 
-  it("Groq 키가 있으면 오디오를 전사해 컷 오프셋 대사로 넣는다", async () => {
+  it("Groq 키가 있으면 운영 CSP가 허용할 때만 Groq 전사를 접힌 선택 블록으로 더하고 기기 안 전사는 그대로 둔다", () => {
     setUserAiConfiguration(groqConfiguration());
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            text: "전사된 대사",
-            language: "ko",
-            duration: 6,
-            segments: [{ start: 2, end: 3.5, text: "전사된 대사" }],
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        ),
-      ),
+    const { container } = render(
+      <MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={() => {}} />,
     );
+    // GROQ_TRANSCRIPTION_UI_ALLOWED는 CSP connect-src와 묶여 있다(motion-webtoon-transcription.test.ts).
+    const groqBlock = container.querySelector<HTMLDetailsElement>("details.mw-transcribe-groq");
+    expect(groqBlock !== null).toBe(GROQ_TRANSCRIPTION_UI_ALLOWED);
+    if (GROQ_TRANSCRIPTION_UI_ALLOWED) {
+      // 기본 경로가 아니므로 처음에는 접혀 있고, 요약 줄로만 보인다.
+      expect(groqBlock?.open).toBe(false);
+      expect(screen.getByText("본인 Groq 키로 전사(선택)").tagName).toBe("SUMMARY");
+    } else {
+      expect(screen.queryByText("본인 Groq 키로 전사(선택)")).toBeNull();
+      expect(screen.queryByText("전사해 자막 만들기")).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "이 기기에서 전사해 자막 만들기" })).toBeTruthy();
+  });
+
+  it("기기 안 전사 결과를 컷 오프셋 대사로 넣고 기존 대사는 남긴다", async () => {
+    mocks.transcribe.mockResolvedValue({
+      segments: [{ index: 0, startSeconds: 2, endSeconds: 3.5, text: "전사된 대사" }],
+      filteredCount: 0,
+      durationSeconds: 6,
+      timings: { downloadMs: 0, sessionMs: 0, transcribeMs: 0 },
+      threads: 1,
+    });
     const onEpisodeChange = vi.fn();
     const { container } = render(
       <MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={onEpisodeChange} />,
@@ -154,8 +184,11 @@ describe("MotionWebtoonCaptionPanel", () => {
     fireEvent.change(fileInput, {
       target: { files: [new File(["fake"], "voice.mp3", { type: "audio/mpeg" })] },
     });
-    fireEvent.click(screen.getByText("전사해 자막 만들기"));
+    fireEvent.change(screen.getByRole("combobox", { name: /오디오 언어/u }), { target: { value: "ko" } });
+    fireEvent.click(screen.getByRole("button", { name: "이 기기에서 전사해 자막 만들기" }));
     await waitFor(() => expect(onEpisodeChange).toHaveBeenCalledTimes(1));
+    expect(mocks.transcribe).toHaveBeenCalledTimes(1);
+    expect(mocks.transcribe.mock.calls[0][0].language).toBe("ko");
     const next = onEpisodeChange.mock.calls[0][0] as MotionEpisode;
     const added = next.cuts[0].dialogues.find((dialogue) => dialogue.text === "전사된 대사");
     expect(added?.startOffsetSeconds).toBe(2);
@@ -165,32 +198,6 @@ describe("MotionWebtoonCaptionPanel", () => {
     await waitFor(() =>
       expect(screen.getByText(/전사한 대사 1개를 자막에 넣었어요/)).toBeTruthy(),
     );
-  });
-
-  it("전사가 인증 오류면 오류를 안내하고 회차를 바꾸지 않는다", async () => {
-    setUserAiConfiguration(groqConfiguration());
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(JSON.stringify({ error: { message: "Invalid API Key" } }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        }),
-      ),
-    );
-    const onEpisodeChange = vi.fn();
-    const { container } = render(
-      <MotionWebtoonCaptionPanel episode={makeEpisode()} onEpisodeChange={onEpisodeChange} />,
-    );
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(fileInput, {
-      target: { files: [new File(["fake"], "voice.mp3", { type: "audio/mpeg" })] },
-    });
-    fireEvent.click(screen.getByText("전사해 자막 만들기"));
-    await waitFor(() =>
-      expect(screen.getByText(/Groq 키 인증에 실패했어요/)).toBeTruthy(),
-    );
-    expect(onEpisodeChange).not.toHaveBeenCalled();
   });
 
   it("SRT 내려받기는 자막 파일 Blob을 만든다", async () => {

@@ -2,14 +2,18 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
   Inject,
   Param,
+  Post,
   Put,
+  Query,
 } from "@nestjs/common";
-import type { z } from "zod";
+import { SaveStudioProjectMemberSchema } from "@toonstudio/contracts/studio-project-access";
+import { z } from "zod";
 
 import {
   STUDIO_PROJECT_PERSISTENCE_LABELS,
@@ -38,7 +42,9 @@ const SAVE_SCHEMAS: {
 /**
  * 프로젝트 기획·생성 문서의 서버 저장 경계.
  * 인증은 세션 미들웨어가 치환한 x-user-id 헤더 규약을 따른다.
- * 게스트는 이 경계를 쓰지 않는다 — 게스트 문서는 기기 로컬이 정본이다.
+ * 소유자 이름공간은 ownerId 쿼리(조회)와 expectedOwnerId(저장)로 받고,
+ * 행위자의 역할 판정은 서비스가 공유 권한 모델로 한다. 계정 없는 게스트는
+ * 이 경계를 쓰지 않고 공유 링크로만 검토한다.
  */
 @Controller("studio/projects/:projectId")
 export class StudioProjectPersistenceController {
@@ -71,9 +77,10 @@ export class StudioProjectPersistenceController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   getStoryStructureMap(
     @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.get("story-structure-map", userId, projectId);
+    return this.service.get("story-structure-map", userId, projectId, ownerId);
   }
 
   @Put("story-structure-map")
@@ -90,9 +97,10 @@ export class StudioProjectPersistenceController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   getSceneCards(
     @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.get("scene-cards", userId, projectId);
+    return this.service.get("scene-cards", userId, projectId, ownerId);
   }
 
   @Put("scene-cards")
@@ -109,9 +117,10 @@ export class StudioProjectPersistenceController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   getStoryStagePipeline(
     @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.get("story-stage-pipeline", userId, projectId);
+    return this.service.get("story-stage-pipeline", userId, projectId, ownerId);
   }
 
   @Put("story-stage-pipeline")
@@ -128,9 +137,10 @@ export class StudioProjectPersistenceController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   getCandidateDecisions(
     @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.get("candidate-decisions", userId, projectId);
+    return this.service.get("candidate-decisions", userId, projectId, ownerId);
   }
 
   @Put("candidate-decisions")
@@ -147,9 +157,10 @@ export class StudioProjectPersistenceController {
   @Header("Cache-Control", "private, no-store, max-age=0")
   getIdentityAnchorBible(
     @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.get("identity-anchor-bible", userId, projectId);
+    return this.service.get("identity-anchor-bible", userId, projectId, ownerId);
   }
 
   @Put("identity-anchor-bible")
@@ -161,4 +172,95 @@ export class StudioProjectPersistenceController {
   ) {
     return this.save("identity-anchor-bible", userId, projectId, body);
   }
+  @Get("access")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getAccess(
+    @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.getAccess(userId, projectId, ownerId);
+  }
+
+  @Get("members")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listMembers(
+    @Param("projectId") projectId: string,
+    @Query("ownerId") ownerId?: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.listMembers(userId, projectId, ownerId);
+  }
+
+  @Put("members/:memberId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  saveMember(
+    @Param("projectId") projectId: string,
+    @Param("memberId") memberId: string,
+    @Body() body: unknown,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const parsed = SaveStudioProjectMemberSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        code: "invalid_project_member",
+        message: "멤버 역할과 만료 시각을 확인해 주세요.",
+      });
+    }
+    return this.service.saveMember(userId, projectId, memberId, parsed.data);
+  }
+
+  @Delete("members/:memberId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  revokeMember(
+    @Param("projectId") projectId: string,
+    @Param("memberId") memberId: string,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.revokeMember(userId, projectId, memberId);
+  }
+
+  @Post("members/respond")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  respondMemberInvite(
+    @Param("projectId") projectId: string,
+    @Body() body: unknown,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const parsed = z
+      .object({
+        ownerId: z.string().trim().min(1).max(160),
+        accept: z.boolean(),
+      })
+      .strict()
+      .safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        code: "invalid_project_member_response",
+        message: "초대 응답을 확인해 주세요.",
+      });
+    }
+    return this.service.respondMemberInvite(
+      userId,
+      projectId,
+      parsed.data.ownerId,
+      parsed.data.accept,
+    );
+  }
+}
+
+/** 내가 초대받거나 참여 중인 공유 프로젝트 목록. */
+@Controller("studio")
+export class StudioSharedProjectController {
+  constructor(
+    @Inject(StudioProjectPersistenceService)
+    private readonly service: StudioProjectPersistenceService,
+  ) {}
+
+  @Get("shared-projects")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listSharedProjects(@Headers("x-user-id") userId?: string) {
+    return this.service.listSharedProjects(userId);
+  }
+
 }

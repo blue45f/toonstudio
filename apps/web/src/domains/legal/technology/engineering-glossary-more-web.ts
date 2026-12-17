@@ -226,7 +226,7 @@ export const GLOSSARY_MORE_WEB: readonly GlossaryTerm[] = [
       "Like phoning a new shop to check it is open before going: if it is closed you take another route instead of a wasted trip.",
     ),
     inToonstudio: t(
-      "shared/lib/web-platform-capabilities.ts 한 곳에 차세대 API 27개(Compute Pressure, EyeDropper, View Transitions, WebXR, Navigation API 등)의 감지를 모았습니다. 감지는 예외를 던지지 않고 API가 없거나 막히면 그냥 ‘미지원’이며, 실험 기능은 미지원 환경에서 조용히 없어도 됩니다. ‘감지됨’은 ‘제품에서 쓰임’과 다른 말입니다.",
+      "shared/lib/web-platform-capabilities.ts 한 곳에 최신 웹 API 27개(Compute Pressure, EyeDropper, View Transitions, WebXR, Navigation API 등)의 감지를 모았습니다. 감지는 예외를 던지지 않고 API가 없거나 막히면 그냥 ‘미지원’이며, 실험 기능은 미지원 환경에서 조용히 없어도 됩니다. ‘감지됨’은 ‘제품에서 쓰임’과 다른 말입니다.",
       "shared/lib/web-platform-capabilities.ts gathers detection for 27 next-generation APIs (Compute Pressure, EyeDropper, View Transitions, WebXR, Navigation API and more) in one place. Detection never throws: a missing or blocked API is simply ‘unsupported’, and experimental features may quietly be absent there. ‘Detected’ does not mean ‘used in the product’.",
     ),
     chapters: ["nextgen-web-experiments"],

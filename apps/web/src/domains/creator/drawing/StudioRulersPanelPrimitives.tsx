@@ -125,7 +125,7 @@ export function SliderRow({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-1 w-full accent-[#4f9cf9]"
+        className="mt-1 w-full accent-cool"
       />
     </label>
   );

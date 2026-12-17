@@ -35,7 +35,8 @@ describe("브러시·캔버스 사전 첫 로드", () => {
     expect(body.brushCanvasStatusText(key, "폴백")).not.toMatch(/[가-힣]/u);
     const englishKeys = Object.keys(DICT.en).filter((key) => key.startsWith("studio.brushCanvasStatus.")).sort();
     const koreanKeys = Object.keys(DICT.ko).filter((key) => key.startsWith("studio.brushCanvasStatus.")).sort();
-    expect(englishKeys).toHaveLength(113);
+    // 코어 32키 + 패널 본문 74키(미사용 v5 브러시 랩 7키 삭제 뒤).
+    expect(englishKeys).toHaveLength(106);
     expect(koreanKeys).toEqual(englishKeys);
     expect(DICT.en).toMatchObject({
       "studio.brushCanvasStatus.canvas.legacyPigmentConfirm": "Earlier pigment stroke · review required",

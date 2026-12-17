@@ -396,7 +396,7 @@ export function buildStandalonePromoLandingHtml(input: WebtoonPromoInput): strin
   <style>
     :root { --promo-bg: ${theme.bg}; --promo-surface: ${theme.surface}; --promo-surface-alt: ${theme.surfaceAlt}; --promo-border: ${theme.border}; --promo-ink: ${theme.ink}; --promo-ink-muted: ${theme.inkMuted}; --promo-accent: ${theme.accent}; --promo-on-accent: ${theme.onAccent}; --promo-badge-bg: ${theme.badgeBg}; --promo-badge-ink: ${theme.badgeInk}; }
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: var(--promo-bg); color: var(--promo-ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; line-height: 1.65; word-break: keep-all; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--promo-bg); color: var(--promo-ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; line-height: 1.65; word-break: keep-all; }
     .page-shell { max-width: 720px; margin: 0 auto; padding: 36px 20px 64px; }
     .hero { background: var(--promo-surface); border: 1px solid var(--promo-border); border-radius: 20px; padding: 32px 28px; }
     .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }

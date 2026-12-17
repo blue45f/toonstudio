@@ -12,7 +12,7 @@ import { studioReviewPreviewObject, type StudioReviewPreviewBlobRow } from "../s
 import type { LocatedPrivateObjectReference } from "../../../platform/adapters/private-object-storage/private-object-storage.contract";
 
 export class PinnedShareError extends Error {
-  constructor(readonly code: "forbidden" | "not-found" | "expired" | "revoked" | "invalid-source" | "conflict" | "quota" | "unavailable") { super(`pinned_share_${code}`); }
+  constructor(readonly code: "forbidden" | "not-found" | "expired" | "revoked" | "superseded" | "invalid-source" | "conflict" | "quota" | "unavailable") { super(`pinned_share_${code}`); }
 }
 export const failShare = (code: PinnedShareError["code"]): never => { throw new PinnedShareError(code); };
 export const shareHash = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex");

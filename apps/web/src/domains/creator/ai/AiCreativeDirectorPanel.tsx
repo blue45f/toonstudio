@@ -71,6 +71,10 @@ import {
 } from "../studio-ai-job";
 import { AnswerTuningControls } from "./AnswerTuningControls";
 import { StudioAiJobQueuePanel } from "./StudioAiJobQueuePanel";
+import {
+  studioSettlementFromBillingReceipt,
+  type StudioGenerationSettlement,
+} from "./generation-detail-model";
 
 const SUGGESTION_ICONS: Readonly<Record<AiDirectorIcon, LucideIcon>> = {
   story: BookOpenText,
@@ -146,6 +150,9 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
   const [localCoachBusy, setLocalCoachBusy] = useState(false);
   const [handoffError, setHandoffError] = useState("");
   const [jobs, setJobs] = useState<readonly StudioAiJob[]>([]);
+  const [settlementByJobId, setSettlementByJobId] = useState<
+    Readonly<Record<string, StudioGenerationSettlement | undefined>>
+  >({});
   const [error, setError] = useState("");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [applyCopyFailed, setApplyCopyFailed] = useState(false);
@@ -278,11 +285,19 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
         return;
       }
       if (!result.ok) {
+        const settlement = studioSettlementFromBillingReceipt(result.billing);
+        if (settlement) {
+          setSettlementByJobId((prev) => ({ ...prev, [jobId]: settlement }));
+        }
         setJobs((prev) =>
-          prev.map((j) => (j.id === jobId ? transitionStudioAiJob(j, { type: "fail", at: doneAt, code: "AI_ERROR", message: result.error }) : j)),
+          prev.map((j) => (j.id === jobId ? transitionStudioAiJob(j, { type: "fail", at: doneAt, code: "AI_ERROR", message: result.error, ...(settlement ? { settlement } : {}) }) : j)),
         );
         setError(result.error);
         return;
+      }
+      const settlement = studioSettlementFromBillingReceipt(result.data.billing);
+      if (settlement) {
+        setSettlementByJobId((prev) => ({ ...prev, [jobId]: settlement }));
       }
       setJobs((prev) =>
         prev.map((j) =>
@@ -293,9 +308,10 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 preview: {
                   previewId: `prev-${jobId}`,
                   outputRefs: [`draft-${jobId}`],
-                  estimatedCreditsUsed: 0,
+                  estimatedCreditsUsed: settlement?.chargedCredits ?? 0,
                   warnings: [],
                 },
+                ...(settlement ? { settlement } : {}),
               })
             : j,
         ),
@@ -661,6 +677,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             <StudioAiJobQueuePanel
               className="mt-4"
               jobs={jobs}
+              settlementByJobId={settlementByJobId}
               clipboardCopy={{
                 description: bt("승인한 제안만 복사할 수 있어요. 원고는 변경되지 않아요.", "Only approved suggestions can be copied. Your work is not changed."),
                 actionLabel: bt("클립보드에 복사", "Copy to clipboard"),

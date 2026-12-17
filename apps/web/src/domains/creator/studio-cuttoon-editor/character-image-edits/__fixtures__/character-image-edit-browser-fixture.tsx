@@ -24,7 +24,7 @@ export function CharacterImageEditBrowserFixture() {
     ? { data: currentSession, ready: true, status: "authenticated", update: async () => getAuthSession() }
     : { data: null, ready: true, status: "unauthenticated", update: async () => getAuthSession() };
   return <SessionContext.Provider value={auth}><MemoryRouter initialEntries={["/studio/canvas"]}>
-    <main data-testid="character-image-edit-fixture" className="mx-auto min-h-screen w-full min-w-0 max-w-4xl space-y-4 bg-canvas p-3 text-fg [word-break:keep-all]">
+    <main data-testid="character-image-edit-fixture" className="mx-auto min-h-dvh w-full min-w-0 max-w-4xl space-y-4 bg-canvas p-3 text-fg [word-break:keep-all]">
       <header className="space-y-2">
         <h1 className="text-xl font-semibold">캐릭터 그림 수정 브라우저 검증</h1>
         <p className="text-sm leading-6 text-fg-2">실제 수정 UI와 픽셀 처리 · 고정 PNG 응답 · 문서 적용 수신 경계 검증</p>

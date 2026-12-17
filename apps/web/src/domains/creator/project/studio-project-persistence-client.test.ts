@@ -22,6 +22,15 @@ const emptyMapSnapshot = {
   revision: 0,
   document: { version: 1, nodes: [], relations: [] },
   updatedAt: null,
+  role: "owner",
+  permissions: {
+    read: true,
+    writeDocuments: true,
+    comment: true,
+    decideReview: true,
+    manageMembers: true,
+    createShareLink: true,
+  },
 };
 
 describe("프로젝트 문서 저장 클라이언트", () => {
@@ -42,6 +51,7 @@ describe("프로젝트 문서 저장 클라이언트", () => {
       emptyMapSnapshot,
     );
     expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ method: "GET" });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain("ownerId=owner-a");
   });
 
   it("저장은 기대 소유자와 기준 리비전을 함께 보낸다", async () => {

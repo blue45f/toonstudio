@@ -266,7 +266,7 @@ export function ProductionConsensusMediationEnergyCard(
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-on-accent">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
                     DO NOW · {report.doNowAction.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">{report.doNowAction.title}</span>

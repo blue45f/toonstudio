@@ -51,6 +51,12 @@ export interface Studio2dAssetMetadata {
     readonly recipeId?: string;
     readonly generatedAt?: string;
   };
+  readonly rightsReview?: {
+    readonly status: "unverified" | "verified";
+    readonly action: "verify-or-replace" | "none";
+    readonly checkedOn: string | null;
+    readonly note: string;
+  };
   readonly mediaType: "image/jpeg" | "image/png" | "image/webp";
   readonly legacySrc: string | null;
   readonly label?: string;
@@ -59,7 +65,7 @@ export interface Studio2dAssetMetadata {
   readonly style?: "photographic-reference" | "webtoon-illustration" | "stylized-low-poly";
 }
 export type Studio2dOrientation = "all" | "landscape" | "portrait" | "square";
-export type Studio2dQualityFilter = "all" | "recommended" | "large" | "raster" | "vector";
+export type Studio2dQualityFilter = "all" | "recommended" | "rights-verified" | "large" | "raster" | "vector";
 export type Studio2dSort = "recommended" | "resolution" | "name";
 export type Studio2dEnvironment = "all" | "실내" | "실외";
 export type Studio2dTimeOfDay = "all" | "낮" | "노을" | "밤";
@@ -105,6 +111,63 @@ export function isRecommendedStudio2dScene(scene: Studio2dScene): boolean {
     && asset.review.method === "full-image" && isLargeStudio2dAsset(asset);
 }
 
+/** 권리 원장에서 확인이 끝난 배경인지. 원장이 없으면 확인된 것으로 보지 않는다. */
+export function isRightsVerifiedStudio2dScene(scene: Studio2dScene): boolean {
+  const asset = getStudio2dAssetMetadata(scene);
+  return !!asset && asset.provenance.licenseStatus !== "unverified";
+}
+
+export function isRightsUnverifiedStudio2dScene(scene: Studio2dScene): boolean {
+  return getStudio2dAssetMetadata(scene)?.provenance.licenseStatus === "unverified";
+}
+
+/**
+ * 추천 노출 기준. 시각 검수를 통과해도 권리 미검증 배경은 추천하지 않는다.
+ * 원본과 기존 문서 해석은 유지하고, 검증 또는 교체 전까지 추천에서만 제외한다.
+ */
+export function isFeaturedStudio2dScene(scene: Studio2dScene): boolean {
+  return isRecommendedStudio2dScene(scene) && isRightsVerifiedStudio2dScene(scene);
+}
+
+export function studio2dRightsLabelKo(scene: Studio2dScene): string | null {
+  const asset = getStudio2dAssetMetadata(scene);
+  if (!asset) return null;
+  if (asset.provenance.licenseStatus === "cc0-verified") return "CC0";
+  if (asset.provenance.licenseStatus === "first-party-generated") return "Studio 생성";
+  return "권리 미확인";
+}
+
+/** 권리 미검증 배경 목록(원장 기준). 검증·교체 작업의 대상이다. */
+export const RIGHTS_UNVERIFIED_STUDIO_2D_ASSETS: readonly Studio2dAssetMetadata[] =
+  Object.freeze(STUDIO_2D_ASSET_METADATA.filter(
+    (asset) => asset.provenance.licenseStatus === "unverified",
+  ));
+
+/**
+ * 권리 미검증 배경을 대신할 권리 확인된 배경을 찾는다.
+ * 같은 실내외·시간대를 먼저 보고, 없으면 추천 가능한 확인된 배경 중 가장 큰 원본을 고른다.
+ */
+export function findVerifiedStudio2dReplacement<T extends Studio2dScene>(
+  scene: Studio2dScene,
+  candidates: readonly T[],
+): T | null {
+  const asset = getStudio2dAssetMetadata(scene);
+  if (!asset || asset.provenance.licenseStatus !== "unverified") return null;
+  const verified = candidates.filter(
+    (candidate) => candidate.id !== scene.id && isFeaturedStudio2dScene(candidate),
+  );
+  const sameSetting = verified.filter((candidate) => {
+    const meta = getStudio2dAssetMetadata(candidate);
+    return meta?.environment === asset.environment && meta?.timeOfDay === asset.timeOfDay;
+  });
+  const pool = sameSetting.length > 0 ? sameSetting : verified;
+  return [...pool].sort((a, b) => {
+    const metaA = getStudio2dAssetMetadata(a);
+    const metaB = getStudio2dAssetMetadata(b);
+    return (metaB ? metaB.width * metaB.height : 0) - (metaA ? metaA.width * metaA.height : 0);
+  })[0] ?? null;
+}
+
 export function studio2dOrientation(width: number, height: number): Exclude<Studio2dOrientation, "all"> {
   if (width === height) return "square";
   return width > height ? "landscape" : "portrait";
@@ -136,7 +199,8 @@ export function filterStudio2dScenes<T extends Studio2dScene>(
       if (seen.has(scene.id)) continue;
       seen.add(scene.id);
       const asset = getStudio2dAssetMetadata(scene);
-      if (filters.quality === "recommended" && !isRecommendedStudio2dScene(scene)) continue;
+      if (filters.quality === "recommended" && !isFeaturedStudio2dScene(scene)) continue;
+      if (filters.quality === "rights-verified" && !isRightsVerifiedStudio2dScene(scene)) continue;
       if (filters.quality === "large" && (!asset || !isLargeStudio2dAsset(asset))) continue;
       if (filters.quality === "raster" && !scene.imgSrc) continue;
       if (filters.quality === "vector" && (scene.imgSrc || !scene.svg)) continue;
@@ -164,7 +228,7 @@ export function filterStudio2dScenes<T extends Studio2dScene>(
   return result.sort((a, b) => {
     if (filters.sort === "name") return studio2dDisplayName(a).localeCompare(studio2dDisplayName(b), "ko");
     if (filters.sort === "resolution") return pixels(b) - pixels(a);
-    return Number(isRecommendedStudio2dScene(b)) - Number(isRecommendedStudio2dScene(a))
+    return Number(isFeaturedStudio2dScene(b)) - Number(isFeaturedStudio2dScene(a))
       || pixels(b) - pixels(a);
   });
 }

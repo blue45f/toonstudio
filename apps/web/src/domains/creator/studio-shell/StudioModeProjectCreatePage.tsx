@@ -277,14 +277,14 @@ export function StudioModeProjectCreatePage() {
     setError(null);
   }
 
-  function applyQuickPreset(preset: StudioCreateQuickPreset) {
+  function applyQuickPreset(preset: StudioCreateQuickPreset, titleOverride?: string) {
     const nextProfile = studioProjectFormatProfile(preset.formatId);
     setActiveQuickPresetId(preset.quickPresetId);
     setAuxiliaryKind(null);
     setFormatId(nextProfile.id);
     setTemplateId(preset.templateId ?? nextProfile.templates[0]!.id);
     setSizeOverride(null);
-    setTitle(bt(preset.sampleTitleKo, preset.sampleTitleEn));
+    setTitle(titleOverride?.trim() || bt(preset.sampleTitleKo, preset.sampleTitleEn));
     setTitleEdited(true);
     syncStartPointSelection(preset.startPoint, nextProfile.projectKind === "webtoon");
     if (nextProfile.projectKind !== "webtoon") setOnboardingEnabled(false);
@@ -511,7 +511,7 @@ export function StudioModeProjectCreatePage() {
             />
             <details className="studio-create-genre-options" data-studio-create-genres="true" open={Boolean(activeQuickPresetId) || undefined}>
               <summary className="studio-create-disclosure-summary">
-                <span>{bt("장르·한 줄 AI로 채우기", "Fill with genre examples or one-line AI")}</span>
+                <span>{bt("장르·한 줄 설명으로 채우기", "Fill with genre examples or a one-line description")}</span>
                 <span className="studio-create-disclosure-badge tabular-nums" data-active-count={activeQuickPresetId ? 1 : 0}>
                   {activeQuickPresetId ? bt("1개 적용됨", "1 active") : bt("4개 예시", "4 presets")}
                 </span>

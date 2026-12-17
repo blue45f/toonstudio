@@ -331,7 +331,7 @@ export function MarketQuickPreviewDialog({
           <div
             ref={scrollRef}
             data-testid="market-quick-preview-scroll"
-            className="max-h-[min(86vh,48rem)] overflow-y-auto overscroll-contain"
+            className="max-h-[min(86dvh,48rem)] overflow-y-auto overscroll-contain"
           >
             <div
               key={record.id}
@@ -342,7 +342,7 @@ export function MarketQuickPreviewDialog({
                   setFailedCoverRecordId(record.id);
                 }
               }}
-              className="ink-sheen relative aspect-[16/9] max-h-[28vh] w-full overflow-hidden border-b border-line bg-card sm:max-h-56"
+              className="ink-sheen relative aspect-[16/9] max-h-[28dvh] w-full overflow-hidden border-b border-line bg-card sm:max-h-56"
             >
               <MarketResourceCover record={record} />
               {coverImageFailed ? (

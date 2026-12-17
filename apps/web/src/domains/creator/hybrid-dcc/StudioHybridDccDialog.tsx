@@ -144,7 +144,7 @@ export function StudioHybridDccDialog({
           <StudioHybridDccHeading titleId="studio-hybrid-dcc-title" />
           {workspacePresentation ? (
             <nav
-              aria-label={bt("3D 제작 허브 바로가기", "3D creation suite shortcuts")}
+              aria-label={bt("3D 도구 바로가기", "3D tool shortcuts")}
               className="ml-auto hidden items-center gap-1 md:flex"
             >
               {([

@@ -188,7 +188,7 @@ export const WORKFLOW_ROLES: readonly WorkflowRoleSpec[] = [
     handoffChecklist: [
       t("OPFS 로컬 우선 저장으로 오프라인에서도 1차 원고 유실 차단", "Local OPFS saves protect primary work offline"),
       t("수밀 3D 히어로 에셋·5패스 툰 셰이더로 배경 작화 시간 절감", "Watertight 3D hero sets & 5-pass NPR cut background time"),
-      t("출하 전 Rights BOM과 SHA-256 해시로 혼자서도 완벽한 납품 마감", "Pre-export Rights BOM & SHA-256 seal solo deliveries"),
+      t("출하 전 Rights BOM과 SHA-256 해시로 혼자서도 납품 전 점검 마감", "Pre-export Rights BOM & SHA-256 seal solo deliveries"),
     ],
   },
   {

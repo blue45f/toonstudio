@@ -217,12 +217,12 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "onnx-runtime-web-inference", needles: ["88,918,036", "19.1MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
+    atlasId: "onnx-runtime-web-inference", needles: ["165,812,665", "53.7MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(9);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(88_918_036);
-      expect(Math.max(...files.map((file) => file.bytes))).toBe(19_126_267);
+      expect(files).toHaveLength(11);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(165_812_665);
+      expect(Math.max(...files.map((file) => file.bytes))).toBe(53_693_315);
       expect(readText("apps", "web", "src", "domains", "creator", "studio-onnx-tag2pix.ts")).toContain("STUDIO_TAG2PIX_INPUT_SIZE = 512");
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(readText("onnx-poc", "README.md")).toContain("2,632ms");
@@ -280,7 +280,7 @@ const PREP_FACTS: readonly PrepFact[] = [
       const pkg = JSON.parse(readText("package.json")) as { readonly packageManager: string; readonly engines: { readonly node: string } };
       expect(pkg.packageManager).toMatch(/^pnpm@11\./u);
       expect(pkg.engines.node).toBe(">=24.16.0");
-      expect(readText(".github", "workflows", "admin-hardening-regression.yml")).toContain("pnpm install --frozen-lockfile");
+      expect(readText(".github", "workflows", "learning-quality.yml")).toContain("pnpm install --frozen-lockfile");
       expect(readText("apps", "web", "src", "shared", "lib", "strict-raster-image-inspector.ts")).toContain("@toonstudio/contracts");
       expect(readText("apps", "api", "src", "modules", "catalog", "catalog.controller.ts")).toContain("@toonstudio/contracts");
       const protocol = readText("apps", "api", "src", "modules", "creator", "studio-live.protocol.ts");

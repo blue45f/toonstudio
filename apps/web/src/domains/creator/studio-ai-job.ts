@@ -101,7 +101,7 @@ export type StudioAiJobEvent =
   | { readonly type: "confirm"; readonly at: string; readonly accepted: boolean }
   | { readonly type: "start"; readonly at: string }
   | { readonly type: "progress"; readonly at: string; readonly value: number }
-  | { readonly type: "preview"; readonly at: string; readonly preview: StudioAiJobPreview }
+  | { readonly type: "preview"; readonly at: string; readonly preview: StudioAiJobPreview; readonly settlement?: StudioAiJobSettlement }
   | { readonly type: "approve"; readonly at: string }
   | { readonly type: "apply"; readonly at: string; readonly application: StudioAiJobApplication }
   | { readonly type: "retry"; readonly at: string }
@@ -296,6 +296,7 @@ export function transitionStudioAiJob(
             : {}),
           warnings: Object.freeze([...event.preview.warnings]),
         }),
+        ...(event.settlement ? { settlement: freezeSettlement(event.settlement) } : {}),
         completedAt: event.at,
         audit: audit(job, event.at, event.type, "preview-ready"),
       });

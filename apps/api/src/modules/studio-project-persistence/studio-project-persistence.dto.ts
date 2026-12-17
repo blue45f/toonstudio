@@ -12,6 +12,10 @@ import {
   type StoryStagePipelineDocument,
   type StoryStructureMapDocument,
 } from "@toonstudio/contracts/studio-planning-persistence";
+import type {
+  StudioProjectPermissions,
+  StudioProjectRole,
+} from "@toonstudio/contracts/studio-project-access";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -117,4 +121,11 @@ export interface StudioProjectDocumentSnapshot<Kind extends StudioProjectPersist
   readonly revision: number;
   readonly document: StudioProjectPersistenceDocuments[Kind];
   readonly updatedAt: string | null;
+}
+
+/** 응답 스냅샷. 행위자의 역할·권한을 함께 실어 화면이 같은 판정을 쓴다. */
+export interface StudioProjectDocumentView<Kind extends StudioProjectPersistenceKind>
+  extends StudioProjectDocumentSnapshot<Kind> {
+  readonly role: StudioProjectRole;
+  readonly permissions: StudioProjectPermissions;
 }

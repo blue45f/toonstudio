@@ -78,7 +78,7 @@ export function MembershipPlanTable({ plans, formatter }: {
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto sm:block" data-responsive-table-wrap="true">
+      <div tabIndex={0} className="hidden overflow-x-auto rounded-2xl sm:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data-responsive-table-wrap="true">
         <table className="w-full min-w-[34rem] border-separate border-spacing-0 overflow-hidden rounded-2xl border border-line bg-panel text-sm">
           <caption className="sr-only">{t(TAB_COPY.tableCaption)}</caption>
           <thead>

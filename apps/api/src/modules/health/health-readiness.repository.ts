@@ -5,13 +5,12 @@ import {
   evaluateCapabilitySchemaReadiness,
   isFullSchemaCatalogReady,
 } from "./health-capability-schema";
-import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
+import { COMMENT_VISIBILITY_READY_SQL } from "./health-comment-visibility"; import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
 import { timedHealthQuery, verifyRequiredMigrationsApplied } from "./health-readiness-query";
 import {
   REQUIRED_DATABASE_MIGRATIONS,
   REQUIRED_DATABASE_RELATIONS,
 } from "./health-readiness-inventory";
-
 import type { CapabilitySchemaReadiness, SchemaCatalogRow } from "./health-readiness-inventory";
 import type { DatabasePingRow, QueryablePool } from "./health-readiness-query";
 
@@ -1352,6 +1351,7 @@ export class PostgresHealthReadinessRepository
                 AND attribute.attnum > 0
                 AND NOT attribute.attisdropped
             ) AS "commentMutationMessageNullable",
+            ${COMMENT_VISIBILITY_READY_SQL} AS "commentVisibilityReady",
             EXISTS (
               SELECT 1
               FROM pg_catalog.pg_extension

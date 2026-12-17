@@ -3,6 +3,7 @@ import { Download, X } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { El } from "../studio-element-model";
 import { downloadBlob } from "./studio-export";
+import { StudioColorizePsdBridgeSection } from "./StudioColorizePsdBridgeSection";
 import { StudioExportSection } from "./StudioExportSection";
 import type { StudioExportMenuPackageContext } from "./StudioExportMenuPanel";
 import {
@@ -101,6 +102,8 @@ export function StudioImageLayerExportSection({
         <Download size={14} aria-hidden />{bt("선택한 조명 결과 묶음", "Selected lighting result bundle")}
       </button>
       <p className="text-xs leading-relaxed text-fg-3">{bt("조명 묶음은 저장된 원본·합성 또는 색상·노멀맵·그림자·빛 중 연결된 파일만 담아요. 원본 픽셀을 유지하고 불투명도와 배치는 설정 파일에 기록해요.", "Lighting bundles include only linked source, composite or color, normal, shadow and light files. Source pixels are retained; opacity and placement are recorded in the manifest.")}</p>
+      <StudioColorizePsdBridgeSection autoColorRoles={elements.flatMap(element =>
+        element.type === "image" && element.autoColorLayerPair ? [element.autoColorLayerPair.role] : [])} />
       <button type="button" className={BUTTON} disabled={locked || !selectedAutoColor} onClick={() => { void run("autocolor"); }}>
         <Download size={14} aria-hidden />{bt("선택한 채색 결과 묶음", "Selected color result bundle")}
       </button>

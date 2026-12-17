@@ -19,6 +19,8 @@ import { translateNow } from "@/shared/lib/i18n";
 import {
   MAX_STORED_AI_QUEUE_JOBS,
   parsePersistedQueuePayload,
+  settlementFromRunnerError,
+  withArtifactPreviewUrl,
   STUDIO_AI_QUEUE_SKILL_META,
   studioAiQueueMovedSkillNotice,
   type PersistedQueuePayload,
@@ -122,6 +124,7 @@ export interface StudioAiGenerationQueueStore {
     jobId: string,
     preview: StudioAiJobPreview,
     artifact: StudioAiQueueArtifact,
+    settlement?: StudioAiJobSettlement,
   ): StudioAiJob;
   approve(jobId: string): StudioAiJob;
   apply(
@@ -367,9 +370,14 @@ export function createStudioAiGenerationQueueStore(options: {
       return replaceJob(transitionStudioAiJob(current, { type: "progress", value: Number(clamped.toFixed(3)), at: now() }));
     },
 
-    deliverPreview(jobId, preview, artifact) {
+    deliverPreview(jobId, preview, artifact, settlement) {
       return replaceJob(
-        transitionStudioAiJob(findJobOrThrow(jobId), { type: "preview", preview, at: now() }),
+        transitionStudioAiJob(findJobOrThrow(jobId), {
+          type: "preview",
+          preview: withArtifactPreviewUrl(preview, artifact),
+          at: now(),
+          ...(settlement ? { settlement } : {}),
+        }),
         { jobId, artifact },
       );
     },
@@ -475,7 +483,7 @@ export function createStudioAiGenerationQueueStore(options: {
         if (controller.signal.aborted) return findJobOrThrow(jobId);
         const latest = snapshot.jobs.find((item) => item.id === jobId);
         if (!latest || latest.status !== "running") return latest ?? running;
-        return store.deliverPreview(jobId, output.preview, output.artifact);
+        return store.deliverPreview(jobId, output.preview, output.artifact, output.settlement);
       } catch (error) {
         const latest = snapshot.jobs.find((item) => item.id === jobId);
         if (!latest || latest.status !== "running") return latest ?? running;
@@ -484,7 +492,7 @@ export function createStudioAiGenerationQueueStore(options: {
           error instanceof Error && error.message.trim().length > 0
             ? error.message
             : "초안을 생성하지 못했어요. 설정을 확인한 뒤 다시 생성해 주세요.";
-        return store.fail(jobId, "GENERATION_FAILED", message);
+        return store.fail(jobId, "GENERATION_FAILED", message, settlementFromRunnerError(error));
       } finally {
         if (activeControllers.get(jobId) === controller) activeControllers.delete(jobId);
       }

@@ -33,8 +33,8 @@ export interface StudioGenerationCandidateOption {
  * 우선순위는 호출부가 따로 준 미리보기 URL, 그다음 참조 자체가 이미지
  * URL인 경우다. `asset-out-1`·`draft-…` 같은 불투명 참조는 URL이 아니므로
  * null을 돌려주고, 카드는 이미지를 지어내지 않고 대체 표시를 그린다.
- * 현재 생산자(텍스트 초안 작업, 큐 산출물)는 후보별 미리보기 URL을 주지
- * 않으므로, 실제 화면에서는 이 해석이 닿는 후보만 이미지가 보인다.
+ * 큐 산출물의 실제 이미지(dataUrl)는 생산자가 후보별 미리보기 URL로 채우고,
+ * 텍스트 초안처럼 이미지가 없는 후보는 대체 표시를 그린다.
  *
  * 허용 범위: 래스터 data URL, blob URL, https URL, 같은 출처 경로.
  * SVG data URL(활성 문서), http 외부 주소, 그 밖의 스킴은 막는다.
@@ -211,10 +211,31 @@ export type StudioGenerationPhase =
 
 /**
  * 정산 데이터. 서버 정산·환불 결과에서 온 값만 넣는다.
- * 현재 웹 클라이언트(서버 텍스트 완료, 3D 작업 조회)는 차감·환불액을
- * 내려주지 않으므로 실제 화면에서는 비어 있는 경우가 대부분이다.
+ * 서버 텍스트 완료는 정산 영수증을 내려주고 생산자가 이 값으로 채운다.
  * 값이 없으면 금액 숫자를 표시하지 않는다. 예상 크레딧으로 대신하지 않는다.
  */
+/**
+ * 서버 정산 영수증을 화면 정산 데이터로 바꾼다.
+ * released는 예약액을 돌려준 것이고, unknown은 금액을 만들지 않는다.
+ */
+export function studioSettlementFromBillingReceipt(receipt: {
+  readonly status: "not_charged" | "captured" | "released" | "unknown";
+  readonly reservedCredits: number;
+  readonly chargedCredits: number | null;
+} | null | undefined): StudioGenerationSettlement | undefined {
+  if (!receipt) return undefined;
+  switch (receipt.status) {
+    case "captured":
+      return { chargedCredits: receipt.chargedCredits, refundedCredits: 0 };
+    case "released":
+      return { chargedCredits: 0, refundedCredits: receipt.reservedCredits };
+    case "not_charged":
+      return { chargedCredits: 0, refundedCredits: 0 };
+    case "unknown":
+      return { chargedCredits: null, refundedCredits: null };
+  }
+}
+
 export interface StudioGenerationSettlement {
   /** 실제로 차감된 크레딧. 모르면 비워 둔다. */
   readonly chargedCredits?: number | null;

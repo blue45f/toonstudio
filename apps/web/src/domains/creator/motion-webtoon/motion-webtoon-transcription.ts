@@ -34,7 +34,19 @@ export const GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3";
 /** Groq 무료 티어 파일 상한: 25MB (서버 전사 검증과 동일). */
 export const GROQ_TRANSCRIPTION_MAX_BYTES = 25 * 1024 * 1024;
 
-const GROQ_TRANSCRIPTION_EXTENSIONS = new Set([
+/**
+ * Groq 전사 화면을 보여도 되는지. 운영 CSP connect-src는 2026-12-10부터 Groq 전사 주소 하나
+ * (https://api.groq.com/openai/v1/audio/transcriptions, 커뮤니티 자막 초안과 함께 씀)만 허용한다
+ * (scripts/verify-static-illustration.mjs가 그 한 줄만 남도록 막는다). CSP가 이 주소를 빼면 false로 되돌린다.
+ * motion-webtoon-transcription.test.ts가 이 값과 CSP를 묶는다.
+ */
+export const GROQ_TRANSCRIPTION_UI_ALLOWED: boolean = true;
+
+/**
+ * 전사에 받는 오디오 확장자(소문자). Groq 전사와 기기 안 전사(on-device-asr)가 같은 목록을 쓰고,
+ * 파일 고르기 창의 accept도 이 목록에서 만든다.
+ */
+export const MOTION_WEBTOON_TRANSCRIPTION_AUDIO_EXTENSIONS: ReadonlySet<string> = new Set([
   "flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "wav", "webm",
 ]);
 
@@ -43,13 +55,19 @@ const TRANSCRIPTION_PATH = "/audio/transcriptions";
 const TRANSCRIPTION_TIMEOUT_MS = 180_000;
 const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 
-/** 전사 구간 하나 — 자막 큐와 1:1로 대응한다 (서버 전사 계약과 같은 형태). */
-export interface GroqTranscriptionSegment {
+/**
+ * 전사 구간 하나 — 자막 큐와 1:1로 대응한다 (서버 전사 계약과 같은 형태).
+ * Groq 전사와 기기 안 전사가 함께 쓰므로 제공자 이름이 없는 이름을 정본으로 둔다.
+ */
+export interface MotionWebtoonTranscriptSegment {
   readonly index: number;
   readonly startSeconds: number;
   readonly endSeconds: number;
   readonly text: string;
 }
+
+/** Groq 전사 쪽 기존 이름(같은 형태). */
+export type GroqTranscriptionSegment = MotionWebtoonTranscriptSegment;
 
 export interface GroqTranscriptionResult {
   readonly model: string;
@@ -131,7 +149,7 @@ export function validateTranscriptionAudioFile(file: { name: string; size: numbe
     );
   }
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!GROQ_TRANSCRIPTION_EXTENSIONS.has(extension)) {
+  if (!MOTION_WEBTOON_TRANSCRIPTION_AUDIO_EXTENSIONS.has(extension)) {
     throw new GroqTranscriptionError(
       "unsupported-format",
       "지원하지 않는 오디오 형식이에요. (flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm)",
@@ -146,9 +164,9 @@ function finiteSeconds(value: unknown): number | undefined {
 }
 
 /** 제공자 segments를 자막 계약 형태로 정규화한다 (서버 정규화와 같은 규칙). */
-export function normalizeTranscriptionSegments(raw: unknown): GroqTranscriptionSegment[] {
+export function normalizeTranscriptionSegments(raw: unknown): MotionWebtoonTranscriptSegment[] {
   if (!Array.isArray(raw)) return [];
-  const segments: GroqTranscriptionSegment[] = [];
+  const segments: MotionWebtoonTranscriptSegment[] = [];
   for (const candidate of raw as Array<{ start?: unknown; end?: unknown; text?: unknown }>) {
     if (!candidate || typeof candidate !== "object") continue;
     const start = finiteSeconds(candidate.start);
@@ -363,7 +381,7 @@ function roundOffset(seconds: number): number {
  */
 export function applyTranscriptionSegments(
   episode: MotionEpisode,
-  segments: readonly GroqTranscriptionSegment[],
+  segments: readonly MotionWebtoonTranscriptSegment[],
   characterId: string,
   createId: () => string = () => createMotionId("dlg"),
 ): ApplyTranscriptionResult {

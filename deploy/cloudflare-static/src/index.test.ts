@@ -12,9 +12,11 @@ import {
   resolveStaticPublicReadSnapshotCandidates,
 } from "./edge-public-read-fallback";
 import {
+  CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS,
   CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
   cloudflareLargeAssetDescriptor,
   cloudflareSameOriginOnlyAllows,
+  supportsCloudflareStaticSidecar,
 } from "./large-static-assets";
 
 import {
@@ -166,6 +168,7 @@ describe("Cloudflare static gateway", () => {
       "/assets/ort-wasm-simd-threaded.jsep-*.wasm",
       "/assets/ort-wasm-simd-threaded.asyncify-*.wasm",
       "/assets/tag2pix-*.onnx",
+      "/assets/whisper-base-decoder-merged-q8-*.onnx",
       "/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
       "/assets/studio/bundle-v2/*",
       "/assets/studio/wasm-cas/*",
@@ -1096,6 +1099,7 @@ describe("Cloudflare static gateway", () => {
       ["OpenCascade wasm", "/assets/opencascade.wasm-build123.wasm", "application/wasm"],
       ["ORT JSEP wasm", "/assets/ort-wasm-simd-threaded.jsep-DC5y_g6C.wasm", "application/wasm"],
       ["Tag2Pix model", "/assets/tag2pix-B03WmUfQ.onnx", "application/octet-stream"],
+      ["Whisper base decoder", "/assets/whisper-base-decoder-merged-q8-B03WmUfQ.onnx", "application/octet-stream"],
       [
         "CC0 street seating GLB",
         "/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
@@ -1198,7 +1202,7 @@ describe("Cloudflare static gateway", () => {
     });
   });
 
-  it("serves the ONNX JSEP runtime and Tag2Pix model from R2, not Static Assets", async () => {
+  it("serves the ONNX JSEP runtime, Tag2Pix and Whisper base decoder models from R2, not Static Assets", async () => {
     const assetFetch = vi.fn<typeof fetch>();
     const get = vi.fn(async (
       _key: string,
@@ -1216,6 +1220,7 @@ describe("Cloudflare static gateway", () => {
       ["/assets/ort-wasm-simd-threaded.jsep-DC5y_g6C.wasm", "application/wasm"],
       ["/assets/ort-wasm-simd-threaded.asyncify-CxOG5pUO.wasm", "application/wasm"],
       ["/assets/tag2pix-B03WmUfQ.onnx", "application/octet-stream"],
+      ["/assets/whisper-base-decoder-merged-q8-B03WmUfQ.onnx", "application/octet-stream"],
     ] as const) {
       const response = await gateway(
         new Request(`https://www.toonstudio.cloud${pathname}`),
@@ -1228,6 +1233,14 @@ describe("Cloudflare static gateway", () => {
     }
     expect(assetFetch).not.toHaveBeenCalled();
     expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Whisper base decoder R2-only and leaves the smaller encoder on Static Assets", () => {
+    // 디코더(53,693,315 B)는 압축 사본 없이 R2가 유일한 원본이다.
+    expect(CLOUDFLARE_OVERSIZED_ASSET_IGNORE_PATTERNS).toContain("assets/whisper-base-decoder-merged-q8-*.onnx");
+    expect(supportsCloudflareStaticSidecar("/assets/whisper-base-decoder-merged-q8-B03WmUfQ.onnx")).toBe(false);
+    // 인코더(23,201,314 B)는 25 MiB 아래라 대형 파일 경로가 아니다.
+    expect(cloudflareLargeAssetDescriptor("/assets/whisper-base-encoder-q8-B03WmUfQ.onnx")).toBeNull();
   });
 
   it("serves a full R2 object as 200 even when R2 reports its full byte range", async () => {

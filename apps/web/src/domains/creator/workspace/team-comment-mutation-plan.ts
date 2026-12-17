@@ -11,8 +11,11 @@ import {
   StudioCommentsDocumentSchema,
   type StudioCommentActor,
   type StudioCommentAnchor,
+  type StudioCommentTarget,
   type StudioCommentsDocument,
+  type StudioCommentVisibility,
 } from "../review/comments";
+import { setStudioCommentThreadVisibility } from "../review/comment-visibility";
 
 export type StudioTeamCommentMutationPlan =
   | {
@@ -21,6 +24,15 @@ export type StudioTeamCommentMutationPlan =
       anchor: StudioCommentAnchor;
       body: string;
       mentions: readonly StudioCommentActor[];
+      visibility: StudioCommentVisibility;
+      target: StudioCommentTarget | null;
+    }
+  | {
+      kind: "visibility";
+      mutationId: string;
+      threadId: string;
+      visibility: StudioCommentVisibility;
+      expectedActivitySequence: string;
     }
   | {
       kind: "reply";
@@ -105,6 +117,8 @@ export function planStudioTeamCommentMutation(
         author: thread.author,
         body: thread.body,
         mentions: thread.mentions,
+        ...(thread.visibility ? { visibility: thread.visibility } : {}),
+        ...(thread.target ? { target: thread.target } : {}),
       }, new Date(thread.createdAt));
       return documentsEqual(replayed, next.data)
         ? {
@@ -113,6 +127,8 @@ export function planStudioTeamCommentMutation(
             anchor: thread.anchor,
             body: thread.body,
             mentions: planMentions(thread.body, thread.mentions, previous.data, thread.author),
+            visibility: thread.visibility ?? "internal",
+            target: thread.target ?? null,
           }
         : null;
     } catch {
@@ -154,6 +170,14 @@ export function planStudioTeamCommentMutation(
       } catch {
         return null;
       }
+    }
+
+    if (
+      (previousThread.visibility ?? "internal") !== (nextThread.visibility ?? "internal")
+    ) {
+      // 공개 범위 변경은 서버 활동 순서(CAS)가 필요해 문서 차이만으로
+      // 확정하지 않는다. planStudioTeamCommentVisibilityMutation을 쓴다.
+      return null;
     }
 
     if (!previousThread.resolved && nextThread.resolved && nextThread.resolvedAt) {
@@ -254,4 +278,57 @@ export function planStudioTeamCommentReanchorMutation(
     anchor: changedAnchor,
     expectedActivitySequence: command.expectedActivitySequence,
   };
+}
+
+/**
+ * 공개 범위 변경 계획. 위치 이동과 같은 이유로 서버 활동 순서를
+ * 호출자가 함께 넘겨야 하며, 문서 차이만으로 만들지 않는다.
+ */
+export function planStudioTeamCommentVisibilityMutation(
+  previousValue: StudioCommentsDocument,
+  nextValue: StudioCommentsDocument,
+  command: {
+    mutationId: string;
+    expectedActivitySequence: string;
+  }
+): Extract<StudioTeamCommentMutationPlan, { kind: "visibility" }> | null {
+  const previous = StudioCommentsDocumentSchema.safeParse(previousValue);
+  const next = StudioCommentsDocumentSchema.safeParse(nextValue);
+  if (!previous.success || !next.success) return null;
+  if (previous.data.threads.length !== next.data.threads.length) return null;
+  if (!/^(?:[1-9]\d{0,18})$/u.test(command.expectedActivitySequence)) return null;
+  if (BigInt(command.expectedActivitySequence) > BigInt("9223372036854775807")) return null;
+  const mutationId = command.mutationId.trim();
+  if (mutationId.length < 1 || mutationId.length > 160) return null;
+
+  let changed: Extract<StudioTeamCommentMutationPlan, { kind: "visibility" }> | null = null;
+  for (const previousThread of previous.data.threads) {
+    const nextThread = next.data.threads.find((thread) => thread.id === previousThread.id);
+    if (!nextThread) return null;
+    if (documentsEqual(
+      { version: 1, threads: [previousThread] },
+      { version: 1, threads: [nextThread] }
+    )) continue;
+    if (changed) return null;
+    const visibility = nextThread.visibility ?? "internal";
+    try {
+      const replayed = setStudioCommentThreadVisibility(
+        previous.data,
+        previousThread.id,
+        visibility,
+        new Date(nextThread.updatedAt)
+      );
+      if (!documentsEqual(replayed, next.data)) return null;
+    } catch {
+      return null;
+    }
+    changed = {
+      kind: "visibility",
+      mutationId,
+      threadId: previousThread.id,
+      visibility,
+      expectedActivitySequence: command.expectedActivitySequence,
+    };
+  }
+  return changed;
 }

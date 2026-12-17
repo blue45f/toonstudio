@@ -49,7 +49,7 @@ export function useStudioCommentEditorFocus({
     marker.dataset.studioReviewFocusMarker = "true";
     marker.setAttribute("role", "img");
     marker.setAttribute("aria-label", label);
-    marker.className = "pointer-events-none absolute z-30 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-red-700 bg-transparent ring-2 ring-white after:absolute after:left-1/2 after:top-1/2 after:size-1.5 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-red-700 after:ring-1 after:ring-white";
+    marker.className = "pointer-events-none absolute z-30 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bad bg-transparent ring-2 ring-white after:absolute after:left-1/2 after:top-1/2 after:size-1.5 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-bad after:ring-1 after:ring-white";
     marker.style.left = `${100 * point.x / point.viewWidth}%`;
     marker.style.top = `${100 * point.y / point.viewHeight}%`;
     hostNode.append(marker);

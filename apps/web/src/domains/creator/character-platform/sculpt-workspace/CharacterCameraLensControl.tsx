@@ -196,7 +196,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
           data-character-lens-panel="true"
           className={cn(
             "col-span-2 min-w-0 space-y-2 rounded-2xl border border-line/70 bg-panel p-2.5 text-xs text-fg-2 shadow-sm max-md:basis-full",
-            "md:absolute md:left-2 md:top-full md:z-40 md:mt-1 md:max-h-[min(24rem,70vh)] md:w-[22rem] md:max-w-[calc(100%-1rem)] md:overflow-y-auto md:shadow-lg",
+            "md:absolute md:left-2 md:top-full md:z-40 md:mt-1 md:max-h-[min(24rem,70dvh)] md:w-[22rem] md:max-w-[calc(100%-1rem)] md:overflow-y-auto md:shadow-lg",
           )}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -251,7 +251,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
                 <option key={mm} value={Math.round(characterLensSliderPosition(mm))} label={formatCharacterLensFocal(mm)} />
               ))}
             </datalist>
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-4 text-[0.6rem] tabular-nums text-fg-3">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-4 text-[11px] tabular-nums text-fg-3">
               {CHARACTER_LENS_STANDARD_MM.map((mm) => {
                 const fraction = characterLensSliderPosition(mm) / CHARACTER_LENS_SLIDER_STEPS;
                 return (
@@ -266,7 +266,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
               })}
             </div>
           </div>
-          <p id={helpId} className="text-[0.65rem] text-fg-3">
+          <p id={helpId} className="text-[11px] text-fg-3">
             {bt(
               "화살표는 1mm, Shift+화살표나 PageUp·PageDown은 다음 표준 초점거리로 움직여요. 35mm 필름 세로 24mm 기준이에요.",
               "Arrows move 1mm; Shift+arrows or PageUp/PageDown jump to the next standard focal length. Based on the 24mm height of 35mm film.",
@@ -282,7 +282,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
                   aria-pressed={active}
                   onClick={() => apply(mm)}
                   className={cn(
-                    "min-h-11 min-w-0 rounded-lg border px-1 text-[0.68rem] font-semibold tabular-nums transition-colors motion-reduce:transition-none",
+                    "min-h-11 min-w-0 rounded-lg border px-1 text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none",
                     STUDIO_FOCUS_RING,
                     active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                   )}
@@ -309,14 +309,14 @@ export function CharacterCameraLensControl({ h, disabled }: {
               <span aria-hidden className={cn("inline-block size-2.5 rounded-full", keepSubjectSize ? "bg-accent" : "bg-line")} />
               {bt("피사체 크기 유지", "Keep subject size")}
             </button>
-            <p id={keepHelpId} className="text-[0.65rem] text-fg-3">
+            <p id={keepHelpId} className="text-[11px] text-fg-3">
               {bt(
                 "렌즈를 바꿀 때 카메라를 앞뒤로 옮겨 캐릭터의 화면 크기를 지켜요. 광각일수록 원근이 과장되고 망원일수록 눌려 보여요.",
                 "Moves the camera along its view axis so the character keeps its on-screen size. Wide lenses exaggerate perspective; long lenses flatten it.",
               )}
             </p>
           </div>
-          <p role="status" aria-live="polite" className="min-h-4 text-[0.65rem] text-fg-2" data-testid="shaper-camera-lens-status">
+          <p role="status" aria-live="polite" className="min-h-4 text-[11px] text-fg-2" data-testid="shaper-camera-lens-status">
             {statusText}
           </p>
         </div>

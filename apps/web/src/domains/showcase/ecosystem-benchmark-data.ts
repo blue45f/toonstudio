@@ -217,7 +217,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     "https://www.blender.org", "current",
     bi("100% 무료 GPL 풀스택 3D DCC, Cycles 패스트레이싱 · EEVEE 실시간 래스터, Geometry Nodes, Grease Pencil", "Free GPL full 3D DCC with Cycles path tracing, EEVEE real-time rasterizer, Geometry Nodes and Grease Pencil"),
     bi("높은 학습 곡선과 데스크톱 전용 실행, 웹툰 세로 스크롤 식자·팀 핀 검수·Rights BOM 출고 미내장", "Steep learning curve, desktop-only runtime and no built-in vertical webtoon lettering or BOM"),
-    bi("현재 구현: GLB/VRM 오픈 포맷 반입·HLR 벡터 선화·2D 컷 직결로 Blender와 최고의 보완 파트너 구성", "Current: open GLB/VRM import, HLR vector lineart & direct 2D panel handoff pairing cleanly with Blender"),
+    bi("현재 구현: GLB/VRM 오픈 포맷 반입·HLR 벡터 선화·2D 컷 직결로 Blender와 나눠 쓰는 구성", "Current: open GLB/VRM import, HLR vector lineart & direct 2D panel handoff used alongside Blender"),
     "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
     [52, 100, 18, 0, 55, 18],
   ),

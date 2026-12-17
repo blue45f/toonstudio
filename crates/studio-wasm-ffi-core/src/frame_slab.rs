@@ -242,9 +242,10 @@ mod tests {
     #[test]
     fn overflow_keeps_earlier_pointers_stable_then_high_water_resizes_primary() {
         let mut arena = FrameSlabArena::new(INITIAL, MAX);
-        let first = arena.alloc(1024, 16);
+        let first = core::ptr::NonNull::new(arena.alloc(1024, 16))
+            .expect("초기 슬랩 1024바이트 할당에 성공해야 한다");
         // SAFETY: 방금 받은 1024바이트 슬랩 영역이다.
-        unsafe { first.write_bytes(0x5A, 1024) };
+        unsafe { core::slice::from_raw_parts_mut(first.as_ptr(), 1024) }.fill(0x5A);
 
         // 주 슬랩(4 KiB)에 들어가지 않는 요청은 오버플로 청크로 간다.
         let big = arena.alloc(8192, 16);
@@ -252,7 +253,7 @@ mod tests {
         assert_eq!(arena.primary_capacity(), INITIAL);
         assert_eq!(arena.used_bytes(), 1024 + 8192);
         // SAFETY: 오버플로 할당이 주 슬랩을 옮기지 않았으므로 `first`는 여전히 유효하다.
-        let still_valid = unsafe { core::slice::from_raw_parts(first, 1024) };
+        let still_valid = unsafe { core::slice::from_raw_parts(first.as_ptr(), 1024) };
         assert!(still_valid.iter().all(|&b| b == 0x5A));
 
         arena.reset();

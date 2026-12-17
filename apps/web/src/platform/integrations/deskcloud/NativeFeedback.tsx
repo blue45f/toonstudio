@@ -192,7 +192,7 @@ export function NativeFeedback() {
       {open && (
         <div
           role="presentation"
-          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 backdrop-blur-sm motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12vh]"
+          className="fixed inset-0 z-[95] flex items-end justify-end bg-canvas/70 p-4 backdrop-blur-sm motion-safe:animate-[fade-up_0.16s_var(--ease-out-expo)_both] sm:items-start sm:pt-[12dvh]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeDialog();
           }}
@@ -204,7 +204,7 @@ export function NativeFeedback() {
             aria-labelledby={survey ? titleId : undefined}
             aria-describedby={survey?.intro ? introId : undefined}
             aria-label={survey ? undefined : "피드백"}
-            className="flex max-h-[min(640px,calc(100vh-2rem))] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.2s_var(--ease-out-expo)_both]"
+            className="flex max-h-[min(640px,calc(100dvh-2rem))] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.2s_var(--ease-out-expo)_both]"
           >
             {phase === "loading" && (
               <div className="px-5 py-10 text-center" aria-busy="true">

@@ -5,6 +5,7 @@ import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio
 
 import { CountUp, PulseCta, TiltCard } from "@/domains/marketing/PricingPolish";
 import { BusinessPlanPricingSection } from "@/domains/marketing/membership/BusinessPlanPricingSection";
+import { TrustAndEpisodeCostSection } from "@/domains/marketing/membership/TrustAndEpisodeCostSection";
 import { CreditSubscriptionSynergyCard } from "@/domains/marketing/membership/CreditSubscriptionSynergyCard";
 import { PricingWorkstyleMatcher } from "@/domains/marketing/PricingWorkstyleMatcher";
 import {
@@ -344,6 +345,8 @@ export function PricingPage() {
       </SectionContainer>
 
       <BusinessPlanPricingSection />
+
+      <TrustAndEpisodeCostSection />
 
       <SectionContainer
         id="compare"

@@ -11,12 +11,23 @@ import {
   type GuidedGenreStarterSpec,
 } from "./guided-flow/studio-guided-flow-catalog";
 import { GuidedGenreStarterDiagram } from "./guided-flow/GuidedGenreStarterCards";
+import { normalizeStudioProjectTitleDraft } from "./studio-project-title";
 
 const StudioSmartAutofillAssistantCard = React.lazy(
   () => import("../smart-form-autofill/StudioSmartAutofillAssistantCard"),
 );
 
 export type StudioCreateQuickPreset = GuidedGenreStarterSpec;
+
+/**
+ * 빠른 채우기 도우미가 넘기는 값의 구조(도우미 모듈을 정적으로 불러오지 않으려고 구조 타입으로 받는다).
+ * 새 작품에는 사용자가 적은 한 줄(제목)과 장르·규격으로 고른 시작 구성만 쓴다. 나머지 칸은 저장하지 않는다.
+ */
+interface SmartAutofillAppliedPayload {
+  readonly requiredValues: Readonly<Record<string, string>>;
+  readonly genre: string | null;
+  readonly targetPlatformSpec: string | null;
+}
 
 function resolveStarterForSmartAutofill(payload: {
   readonly genre: string | null;
@@ -45,7 +56,8 @@ export function StudioCreateQuickPresetStrip({
   quickStartLabel,
 }: {
   readonly activePresetId: string | null;
-  readonly onSelectPreset: (preset: StudioCreateQuickPreset) => void;
+  /** `titleOverride`가 있으면 예시 제목 대신 그 제목을 쓴다(빠른 채우기에서 사용자가 적은 한 줄). */
+  readonly onSelectPreset: (preset: StudioCreateQuickPreset, titleOverride?: string) => void;
   readonly onQuickStart?: () => void;
   readonly quickStartSummary?: string;
   readonly creating?: boolean;
@@ -53,13 +65,23 @@ export function StudioCreateQuickPresetStrip({
 }) {
   const bt = useBilingual("StudioCreateQuickPresetStrip");
   const [autofillOpen, setAutofillOpen] = useState(false);
+  const [autofillPresetId, setAutofillPresetId] = useState<string | null>(null);
   const activePreset = STUDIO_GUIDED_GENRE_STARTERS.find(
     (item) => item.quickPresetId === activePresetId,
   ) ?? null;
 
+  // 호스트가 고른 시작 구성을 props(activePresetId)로 돌려줬을 때만 상태 줄을 보인다. 제목은 여기서 볼 수 없어
+  // "넣었어요"라고 단정하지 않고 확인할 곳을 안내한다.
+  const autofillStarter =
+    autofillPresetId !== null && autofillPresetId === activePresetId ? activePreset : null;
+
   const handleSmartAutofillApply = useCallback(
-    (payload: { readonly genre: string | null; readonly targetPlatformSpec: string | null }) => {
-      onSelectPreset(resolveStarterForSmartAutofill(payload));
+    (payload: SmartAutofillAppliedPayload) => {
+      const starter = resolveStarterForSmartAutofill(payload);
+      const title = normalizeStudioProjectTitleDraft(payload.requiredValues.workPrompt);
+      setAutofillPresetId(starter.quickPresetId);
+      if (title) onSelectPreset(starter, title);
+      else onSelectPreset(starter);
     },
     [onSelectPreset],
   );
@@ -87,7 +109,10 @@ export function StudioCreateQuickPresetStrip({
               aria-pressed={active}
               data-testid={`studio-quick-preset-${preset.quickPresetId}`}
               data-format-pigment={studioFormatPigmentDomain(preset.formatId)}
-              onClick={() => onSelectPreset(preset)}
+              onClick={() => {
+                setAutofillPresetId(null);
+                onSelectPreset(preset);
+              }}
               className={cn(
                 "studio-create-preset-tile flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
@@ -186,9 +211,22 @@ export function StudioCreateQuickPresetStrip({
             >
               <StudioSmartAutofillAssistantCard
                 initialWorkflowId="project-create"
+                availableWorkflowIds={["project-create"]}
                 onApplyRecommendation={handleSmartAutofillApply}
               />
             </Suspense>
+            <p
+              role="status"
+              data-testid="studio-smart-autofill-applied"
+              className="mt-2 text-xs font-semibold text-fg-2 empty:hidden [word-break:keep-all]"
+            >
+              {autofillStarter
+                ? bt(
+                    `‘${autofillStarter.titleKo}’ 시작 구성을 골랐어요. 2단계 프로젝트 이름 칸에서 확인하세요.`,
+                    `Picked the "${autofillStarter.titleEn}" starter. Check the project name in step 2.`,
+                  )
+                : null}
+            </p>
           </div>
         ) : null}
       </div>

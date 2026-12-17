@@ -163,7 +163,7 @@ function WorkbenchPane({
         </div>
       ) : (
         <div className="grid min-h-0 grid-cols-[4.5rem_minmax(0,1fr)]">
-          <nav className="max-h-[66vh] overflow-y-auto border-r border-line bg-panel/60 p-2" aria-label={`${candidate.artifactTitle} 페이지 레일`}>
+          <nav className="max-h-[66dvh] overflow-y-auto border-r border-line bg-panel/60 p-2" aria-label={`${candidate.artifactTitle} 페이지 레일`}>
             <div className="space-y-2">
               {preview.result.previews.map((page) => (
                 <button
@@ -187,7 +187,7 @@ function WorkbenchPane({
             ref={setViewport}
             onScroll={(event) => onScroll(candidate, current, event)}
             onLoadCapture={restoreScroll}
-            className="max-h-[66vh] min-w-0 overflow-auto overscroll-contain p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="max-h-[66dvh] min-w-0 overflow-auto overscroll-contain p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             style={{ backgroundColor: BACKGROUND_COLORS[background] }}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only manuscript viewport needs keyboard scrolling.
             tabIndex={0}

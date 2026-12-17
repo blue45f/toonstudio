@@ -131,12 +131,12 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         id: "ai-assistance",
         ko: {
           title: "AI는 대체가 아니라 보조",
-          body: "AI는 아이디어, 반복 작업과 검수를 돕되 창작자의 의도와 최종 결정을 대신하지 않습니다.",
+          body: "AI는 아이디어, 반복 작업과 검수를 돕되 창작자의 의도와 최종 결정을 대신하지 않습니다. 입력은 학습에 쓰지 않는 것이 원칙이며, 명시 동의한 경우에만 사용합니다.",
           practice: "가능한 기능에서는 전송 범위, 공급자, 비용과 결과 적용 전 확인을 함께 표시합니다.",
         },
         en: {
           title: "AI assists rather than replaces",
-          body: "AI may help with ideas, repetitive work and review, but it does not replace creator intent or the final decision.",
+          body: "AI may help with ideas, repetitive work and review, but it does not replace creator intent or the final decision. Inputs are not used for training in principle, and only with explicit consent.",
           practice: "Where AI is connected, data scope, provider, cost and pre-application review are shown together.",
         },
       },
@@ -145,12 +145,12 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         ko: {
           title: "서비스에 가두지 않는 파일과 데이터",
           body: "한곳에서 작업하더라도 사용자는 결과물과 프로젝트를 가져오고 내보낼 수 있어야 합니다.",
-          practice: "이미지, PSD, 공개 포맷 호환, 로컬 저장과 백업 경로를 지속적으로 확장합니다.",
+          practice: "이미지, PSD, 공개 포맷 호환, 로컬 저장과 백업 경로를 둡니다. 정식 서비스 규정으로, 종료할 때는 90일 전에 공지하고 종료 후 180일간 내보내기를 제공합니다.",
         },
         en: {
           title: "Portable files and data",
           body: "Working in one place must not prevent creators from importing, exporting and keeping their results elsewhere.",
-          practice: "Image, PSD and open-format compatibility, local storage and backup paths continue to expand.",
+          practice: "Image, PSD and open-format compatibility, local storage and backup paths stay available. Under the official-service rules, termination is announced 90 days ahead and export stays open for 180 days after.",
         },
       },
     ],
@@ -232,13 +232,13 @@ export const PRODUCT_PRINCIPLE_GROUPS = [
         id: "transparent-revenue",
         ko: {
           title: "요금과 수수료는 이해하기 쉽게",
-          body: "유료화할 때 무료 범위, 사용 한도, 외부 AI·저장 비용과 정산 기준을 숨기지 않고 설명합니다.",
-          practice: "기능별 운영 원가와 지불 의향을 확인한 뒤 개인, 팀, 마켓 요금의 경계를 정합니다.",
+          body: "지금은 정식 서비스·상업화 이전의 베타·시범 기간이라 실결제가 없습니다. 정식 요금과 과금 시작 시점을 미리 밝혀 두고, 그 전에는 결제를 받지 않습니다.",
+          practice: "정식 요금은 개인 9,900원, 팀 5석 29,000원, 팀 15석 79,000원, 제작사 990,000원(부가세 별도)이며 과금은 2027년 6월부터 시작할 예정입니다. 화면의 등급 표시는 베타 혜택 등급입니다.",
         },
         en: {
           title: "Understandable pricing and fees",
-          body: "Free limits, usage caps, external AI and storage costs, and settlement rules must be explained before monetisation.",
-          practice: "Personal, team and marketplace boundaries follow measured operating cost and willingness to pay.",
+          body: "ToonStudio is in a beta and pilot period before official service and commercialisation, so no real payments are taken. Official pricing and the billing start are stated in advance.",
+          practice: "Official pricing is Personal KRW 9,900, Team 5 seats KRW 29,000, Team 15 seats KRW 79,000 and Studio KRW 990,000 (VAT excluded), with billing planned from June 2027. Tiers shown in the product are beta benefit tiers.",
         },
       },
       {

@@ -1,16 +1,29 @@
 /**
- * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 대본 편집 보조.
+ * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 손그림 콘티,
+ * 대본 편집 보조.
  *
  * - 판정은 전부 순수 모델(studio-story-stage-pipeline,
- *   studio-structure-scene-cards, studio-script-edit-assist)이 맡고
- *   이 표면은 상태 보관과 표시만 한다.
- * - 데이터는 props로 받고 변경은 콜백으로 올린다. 라우트·메뉴 연결과
- *   서버 저장은 호출자 몫이다 (미연결 상태로 둔다).
+ *   studio-structure-scene-cards, studio-sketch-storyboard,
+ *   studio-script-edit-assist)이 맡고 이 표면은 상태 보관과 표시만 한다.
+ * - 데이터는 props로 받고 변경은 콜백으로 올린다. ownerId를 주면 단계
+ *   파이프라인과 장면 카드를 서버 문서에 연결하고, 충돌하면 보관할
+ *   버전을 고르게 한다. 검토 역할은 본문을 고치지 못하고 결정만 저장한다.
  * - 공개 5단계 중 1단계(기획·콘티) 안의 도구다. 단계 이름은
  *   키워드→로그라인→시놉시스→트리트먼트→시나리오로 고정한다.
  */
 import { useMemo, useState } from "react";
+import { StudioProjectDocumentSyncBar } from "../project/StudioProjectDocumentSyncBar";
+import { useStudioProjectDocumentSync } from "../project/use-studio-project-document-sync";
 import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
+import { StudioSceneTaggingRhythmPanel } from "./StudioSceneTaggingRhythmPanel";
+import type {
+  BatchGenerationPlan,
+  TaggedScene,
+} from "./studio-scene-tagging";
+import { StudioSketchStoryboardPanel } from "./StudioSketchStoryboardPanel";
+import { StudioCutVideoPanel } from "./StudioCutVideoPanel";
+import { StudioStyleColoringHelperPanel } from "./StudioStyleColoringHelperPanel";
+import { storyStructureMapStorageKey } from "./story-structure-map-storage";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
   analyzeScriptForEditing,
@@ -43,6 +56,8 @@ import {
 
 export interface StudioPlanningDetailPanelProps {
   readonly workId: string;
+  /** 문서 이름공간 소유자. 주면 서버 저장에 연결한다. */
+  readonly ownerId?: string;
   readonly characters?: readonly ScriptCharacterRef[];
   readonly episodeIds?: readonly string[];
   readonly initialScript?: string;
@@ -53,6 +68,10 @@ export interface StudioPlanningDetailPanelProps {
   /** 켜면 같은 장면 카드·단계 상태를 공유하는 흐름 패널을 아래에 붙인다. */
   readonly showFlowPanel?: boolean;
   readonly workTitle?: string;
+  /** 일괄 생성 단위당 크레딧. 없으면 씬 태그 패널이 단위만 집계한다. */
+  readonly batchUnitCredit?: number | null;
+  readonly onSceneTagsChange?: (tagged: readonly TaggedScene[]) => void;
+  readonly onBatchPlanChange?: (plan: BatchGenerationPlan) => void;
 }
 
 const STATUS_DOT: Readonly<Record<StoryStageStatus, string>> = {
@@ -82,6 +101,36 @@ export function StudioPlanningDetailPanel(
     STRUCTURE_TEMPLATES[0]?.id ?? "three-act",
   );
   const [sceneCards, setSceneCards] = useState<readonly StructureSceneCard[]>([]);
+  const pipelineSync = useStudioProjectDocumentSync({
+    kind: "story-stage-pipeline",
+    ownerId: props.ownerId ?? null,
+    projectId: props.workId,
+    document: {
+      version: 1,
+      workId: props.workId,
+      stages: pipeline?.stages ?? {
+        keywords: { stageId: "keywords", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        logline: { stageId: "logline", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        synopsis: { stageId: "synopsis", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        treatment: { stageId: "treatment", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+        scenario: { stageId: "scenario", status: "empty", text: "", revision: 0, stale: false, updatedAt: 0, decisions: [] },
+      },
+    },
+    onRemoteDocument: (document) => {
+      setPipeline({ workId: document.workId, stages: document.stages });
+      props.onPipelineChange?.({ workId: document.workId, stages: document.stages });
+    },
+  });
+  const sceneCardSync = useStudioProjectDocumentSync({
+    kind: "scene-cards",
+    ownerId: props.ownerId ?? null,
+    projectId: props.workId,
+    document: { version: 1, cards: sceneCards },
+    onRemoteDocument: (document) => {
+      setSceneCards(document.cards);
+      props.onSceneCardsChange?.(document.cards);
+    },
+  });
   const [script, setScript] = useState(props.initialScript ?? "");
   const [speaker, setSpeaker] = useState<string | null>(null);
 
@@ -117,7 +166,15 @@ export function StudioPlanningDetailPanel(
     props.onPipelineChange?.(result.pipeline);
   };
   const stage = pipeline.stages[stageId];
-  const writable = canWriteStoryStage(pipeline, stageId);
+  const canEditDocuments =
+    !props.ownerId ||
+    pipelineSync.permissions === null ||
+    pipelineSync.permissions.writeDocuments;
+  const canDecide =
+    !props.ownerId ||
+    pipelineSync.permissions === null ||
+    pipelineSync.permissions.decideReview;
+  const writable = canWriteStoryStage(pipeline, stageId) && canEditDocuments;
   const decider = props.deciderName?.trim() || "작가";
 
   const applyTemplate = () => {
@@ -133,6 +190,12 @@ export function StudioPlanningDetailPanel(
     props.onSceneCardsChange?.(next);
   };
 
+  const applySketchCards = (cards: readonly StructureSceneCard[]) => {
+    const next = mergeSceneCards(sceneCards, cards);
+    setSceneCards(next);
+    props.onSceneCardsChange?.(next);
+  };
+
   return (
     <section className="space-y-5 text-fg [word-break:keep-all]">
       <header className="flex flex-wrap items-end justify-between gap-2">
@@ -141,6 +204,13 @@ export function StudioPlanningDetailPanel(
           승인 {progress.approvedCount}/{progress.totalStages}단계
         </p>
       </header>
+
+      {props.ownerId ? (
+        <div className="space-y-1">
+          <StudioProjectDocumentSyncBar kind="story-stage-pipeline" sync={pipelineSync} />
+          <StudioProjectDocumentSyncBar kind="scene-cards" sync={sceneCardSync} />
+        </div>
+      ) : null}
 
       {/* 단계 파이프라인 */}
       <div className="space-y-3">
@@ -211,7 +281,7 @@ export function StudioPlanningDetailPanel(
           <button
             type="button"
             className={buttonClass}
-            disabled={stage.status !== "in-review"}
+            disabled={stage.status !== "in-review" || !canDecide}
             onClick={() =>
               applyPipeline(
                 approveStoryStage(pipeline, stageId, { decidedBy: decider }),
@@ -230,7 +300,7 @@ export function StudioPlanningDetailPanel(
           <button
             type="button"
             className={buttonClass}
-            disabled={stage.status !== "in-review" || !reviewNote.trim()}
+            disabled={stage.status !== "in-review" || !reviewNote.trim() || !canDecide}
             onClick={() => {
               applyPipeline(
                 requestStoryStageChanges(pipeline, stageId, {
@@ -261,7 +331,7 @@ export function StudioPlanningDetailPanel(
               {template.label} · {structureTemplateSummary(template).beatCount}비트
             </button>
           ))}
-          <button type="button" className={buttonClass} onClick={applyTemplate}>
+          <button type="button" className={buttonClass} onClick={applyTemplate} disabled={Boolean(props.ownerId) && sceneCardSync.permissions !== null && !sceneCardSync.canWrite}>
             장면 카드 만들기
           </button>
         </div>
@@ -312,6 +382,13 @@ export function StudioPlanningDetailPanel(
           </p>
         )}
       </div>
+
+      {/* 손그림 콘티 → 컷 후보 → 장면 카드·구조 지도 */}
+      <StudioSketchStoryboardPanel
+        onSceneCards={applySketchCards}
+        structureMapStorageKey={storyStructureMapStorageKey(props.workId)}
+        workTitle={props.workTitle}
+      />
 
       {/* 대본 편집 보조 */}
       <div className="space-y-3">
@@ -387,6 +464,25 @@ export function StudioPlanningDetailPanel(
           </ul>
         ) : null}
       </div>
+
+      {/* 씬 태그·리듬: 대본 장면 우선, 없으면 장면 카드 기준 */}
+      <StudioSceneTaggingRhythmPanel
+        script={script}
+        sceneCards={sceneCards}
+        characters={props.characters ?? []}
+        batchUnitCredit={props.batchUnitCredit ?? null}
+        onTagsChange={props.onSceneTagsChange}
+        onBatchPlanChange={props.onBatchPlanChange}
+      />
+
+      {/* 컷 영상 타임라인 골격: 장면 카드를 클립으로 이어 붙인다 */}
+      <StudioCutVideoPanel sceneCards={sceneCards} />
+
+      {/* 커스텀 화풍·자동 채색 층·화면 맥락 도우미 */}
+      <StudioStyleColoringHelperPanel
+        sceneCards={sceneCards}
+        hasScript={script.trim().length > 0}
+      />
 
       {props.showFlowPanel ? (
         <StudioPlanningFlowPanel

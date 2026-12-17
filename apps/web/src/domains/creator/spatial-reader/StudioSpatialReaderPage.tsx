@@ -596,7 +596,7 @@ export function StudioSpatialReaderPage() {
 
       {busy && !book ? (
         <div aria-hidden className="grid gap-3">
-          <span className="skeleton block h-[min(60vh,520px)] rounded-3xl" />
+          <span className="skeleton block h-[min(60dvh,520px)] rounded-3xl" />
           <span className="skeleton block h-16 rounded-2xl" />
         </div>
       ) : null}

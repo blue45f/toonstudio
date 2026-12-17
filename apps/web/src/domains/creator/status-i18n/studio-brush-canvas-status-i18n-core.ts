@@ -1,8 +1,8 @@
 /**
- * 캔버스 첫 화면·GPU 실패·원고 복구 안내와 ICC 도구 로딩에 필요한 상태 문구 31키.
+ * 캔버스 첫 화면·GPU 실패·원고 복구 안내와 ICC 도구 로딩에 필요한 상태 문구 32키.
  *
  * ko/en을 동기로 등록하므로 복구 오류 중에도 네트워크를 기다리지 않는다.
- * 나머지 79키는 studio-brush-canvas-status-i18n.ts를 패널과 함께 불러올 때 등록한다.
+ * 나머지 74키는 studio-brush-canvas-status-i18n.ts를 패널과 함께 불러올 때 등록한다.
  */
 import {
   FALLBACK_CHAIN,

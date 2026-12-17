@@ -21,7 +21,7 @@ describe("요청별 최종 크레딧 예약 한도", () => {
   it("최종 단가가 예전 예상치보다 올라도 상한 초과에는 예약·차감이 없다", async () => {
     let currentPrice = 3;
     const dependencies = {
-      prepare: vi.fn(async () => { currentPrice = 8; return 100; }),
+      prepare: vi.fn(async () => { currentPrice = 8; return { dailyLimit: 100, cooldownSeconds: 0 }; }),
       estimate: vi.fn(async () => ({ credits: currentPrice })),
       reserve: vi.fn(async () => ({ id: "unexpected" })),
     };
@@ -32,7 +32,7 @@ describe("요청별 최종 크레딧 예약 한도", () => {
 
   it("견적·상한 검사·예약이 같은 금액을 쓰고 미지정 호출은 기존 계약을 유지한다", async () => {
     const reserve = vi.fn(async (request: { amount: number }) => ({ requestedAmount: request.amount }));
-    const dependencies = { prepare: async () => 100, estimate: vi.fn(async () => ({ credits: 4 })), reserve };
+    const dependencies = { prepare: async () => ({ dailyLimit: 100, cooldownSeconds: 0 }), estimate: vi.fn(async () => ({ credits: 4 })), reserve };
     await expect(reserveStudioCreditsWithLimit({ ...input, maxCredits: 4 }, dependencies)).resolves.toEqual({ requestedAmount: 4 });
     expect(reserve).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 4, maxCredits: 4 }));
     await reserveStudioCreditsWithLimit(input, dependencies);
@@ -40,7 +40,7 @@ describe("요청별 최종 크레딧 예약 한도", () => {
   });
 
   it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1])("잘못된 상한 %s는 준비 작업 전 거절한다", async maxCredits => {
-    const prepare = vi.fn(async () => 100);
+    const prepare = vi.fn(async () => ({ dailyLimit: 100, cooldownSeconds: 0 }));
     await expect(reserveStudioCreditsWithLimit({ ...input, maxCredits }, {
       prepare, estimate: async () => ({ credits: 1 }), reserve: async () => undefined,
     })).rejects.toBeInstanceOf(BadRequestException);
@@ -50,7 +50,7 @@ describe("요청별 최종 크레딧 예약 한도", () => {
   it("0 상한은 유효하지만 양수 가격을 차단한다", async () => {
     const reserve = vi.fn();
     await expect(reserveStudioCreditsWithLimit({ ...input, maxCredits: 0 }, {
-      prepare: async () => 100, estimate: async () => ({ credits: 1 }), reserve,
+      prepare: async () => ({ dailyLimit: 100, cooldownSeconds: 0 }), estimate: async () => ({ credits: 1 }), reserve,
     })).rejects.toBeInstanceOf(ConflictException);
     expect(reserve).not.toHaveBeenCalled();
   });

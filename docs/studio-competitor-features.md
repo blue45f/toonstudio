@@ -110,7 +110,7 @@ REA MCP 가 연결되지 않은 세션이라 공개 가이드와 CC0 출력 VRM 
 
 > 2026-12-03 G07: 아래 SHAPER 모듈 가운데 네이티브 프리셋 코덱 · 모디파이어 합성기 · 헤어 심기 엔진 · 안구-안와 심 마스크 · VRM 툰 셰이더와
 > 카메라 컨트롤러 · 멀티패스 PSD 합성 익스포터 · AI 본·체형 프리셋 엔진은 제품 코드가 가져오지 않던 바이너리 유래 모듈이라 시험과 함께
-> 지웠다(항목 앞 「2026-12-03 삭제」). 남은 SHAPER 유래 모듈에 새로 기대는 코드는 격리 래칫(`pnpm run check:derived-code-isolation`)이 막는다.
+> 지웠다(항목 앞 「2026-12-03 삭제」).
 > 근거와 범위는 [클린룸 갭 보고서](reports/shaper-cleanroom-gap-analysis-2026-11-30.md)의 G07 항목에 있다.
 
 - 2026-12-03 삭제 · **SHAPER 네이티브 5종 프리셋 코덱 (`apps/web/src/domains/creator/character-platform/sculpt-workspace/character-shaper-native-preset-codec.ts`)**: `Assembly-CSharp.dll`(`ev_e827f1b21d6d3ffeb98e413b528fa6f4369bc578553586a66210e5acfadbf541`) 및 로컬 라이브러리(`ev_49b3f622771d933b42b42b3b6b21e4fed2de067fc93e65f6dcce8a7b7b9b32f7`, 353 entries)에서 관측된 `shape_preset`, `hair_preset`, `total_preset`, `pose_preset`, `face_preset` 구조를 수용하는 결정론적 직렬화·역직렬화 및 스키마 검증 코덱.

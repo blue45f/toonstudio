@@ -27,7 +27,10 @@ import {
   updateRequiredFieldValue,
   validateMinimalFormSubmission,
   type SmartFormFieldDefinition,
+  type SmartFormNotice,
+  type SmartFormRecommendationSource,
   type SmartFormState,
+  type SmartFormWorkflowSchema,
   type SmartFormWorkflowId,
   type ZeroBillAssistRunner,
 } from "./minimal-required-form-engine";
@@ -42,10 +45,79 @@ export interface SmartFormAppliedPayload {
 
 export interface StudioSmartAutofillAssistantCardProps {
   readonly initialWorkflowId?: SmartFormWorkflowId;
+  /** 보여 줄 워크플로 탭. 새 작품 화면처럼 실제로 처리할 수 있는 동작만 넘긴다(기본은 전체). */
+  readonly availableWorkflowIds?: readonly SmartFormWorkflowId[];
   readonly initialPrompt?: string;
   readonly assistRunner?: ZeroBillAssistRunner;
   readonly onApplyRecommendation?: (payload: SmartFormAppliedPayload) => void;
   readonly className?: string;
+}
+
+type Bilingual = (ko: string, en: string) => string;
+
+/** 추천값 출처 배지. 실제 무료 클라우드 AI가 답한 칸만 "무료 AI 제안"이다(고정 신뢰도 %는 보이지 않는다). */
+function sourceBadgeLabel(bt: Bilingual, source: SmartFormRecommendationSource | undefined): string {
+  if (source === "ai-zero-bill-cascade") return bt("무료 AI 제안", "Free AI suggestion");
+  if (source === "rule-coach") return bt("규칙 코치", "Rule coach");
+  return bt("규칙 추천", "Rule-based");
+}
+
+function enhancementText(
+  bt: Bilingual,
+  notice: Extract<SmartFormNotice, { kind: "applied" }>,
+  schema: SmartFormWorkflowSchema,
+): string {
+  const enhancement = notice.enhancement;
+  if (!enhancement) return "";
+  if (enhancement.kind === "cloud-free") {
+    const field = schema.optionalFields.find((item) => item.id === enhancement.fieldId);
+    return bt(
+      `무료 AI가 ‘${field?.labelKo ?? ""}’ 칸에 제안 1줄을 더했어요. `,
+      `Free AI added one suggestion to "${field?.labelEn ?? ""}". `,
+    );
+  }
+  if (enhancement.kind === "rule-coach") {
+    return bt(
+      "무료 AI에 연결되지 않아 규칙 코치 제안 1줄을 더했어요. ",
+      "Free AI was unavailable, so one rule coach suggestion was added. ",
+    );
+  }
+  if (enhancement.kind === "unchanged") {
+    return bt("더할 제안이 없어 그대로예요. ", "No suggestion to add. Nothing changed. ");
+  }
+  return bt(
+    "무료 AI 보강을 하지 못해 키워드 규칙 추천만 채웠어요. 인터넷 연결을 확인하고 다시 시도해 주세요. ",
+    "Free AI could not add a suggestion, so only keyword rules were used. Check your connection and try again. ",
+  );
+}
+
+function noticeText(bt: Bilingual, notice: SmartFormNotice, schema: SmartFormWorkflowSchema): string {
+  switch (notice.kind) {
+    case "applied": {
+      const kept =
+        notice.preservedCount > 0
+          ? bt(
+              ` 직접 고친 ${notice.preservedCount}개 칸은 그대로 두었어요.`,
+              ` Fields you edited were kept: ${notice.preservedCount}.`,
+            )
+          : "";
+      return `${enhancementText(bt, notice, schema)}${bt(
+        `추천값 ${notice.appliedCount}개를 채웠어요.`,
+        `Suggestions filled: ${notice.appliedCount}.`,
+      )}${kept}`;
+    }
+    case "not-enough":
+      return bt(
+        "필수 칸에 두 글자 이상 적으면 추천값을 채울 수 있어요.",
+        "Write at least two characters in the required field to get suggestions.",
+      );
+    case "undone":
+      return bt("자동 채우기 이전 상태로 되돌렸어요.", "Restored the fields from before the autofill.");
+    case "nothing-to-undo":
+      return bt("되돌릴 자동 채우기 기록이 없어요.", "There is no autofill to undo.");
+    case "restored":
+      return bt("선택한 칸에 추천값을 다시 넣었어요.", "Put the suggestion back in the selected field.");
+  }
 }
 
 function buildInitialState(
@@ -62,6 +134,7 @@ function buildInitialState(
 
 export function StudioSmartAutofillAssistantCard({
   initialWorkflowId = "project-create",
+  availableWorkflowIds = SMART_FORM_WORKFLOW_IDS,
   initialPrompt,
   assistRunner,
   onApplyRecommendation,
@@ -74,7 +147,7 @@ export function StudioSmartAutofillAssistantCard({
   );
   const [optionalOpen, setOptionalOpen] = useState(false);
   const [missingFieldIds, setMissingFieldIds] = useState<readonly string[]>([]);
-  const [validationBannerKo, setValidationBannerKo] = useState<string | null>(null);
+  const [bannerMissingIds, setBannerMissingIds] = useState<readonly string[] | null>(null);
   const [enhancing, setEnhancing] = useState(false);
 
   const requiredInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -85,6 +158,7 @@ export function StudioSmartAutofillAssistantCard({
   const schema = SMART_FORM_WORKFLOW_SCHEMAS[state.workflowId];
   const aiFilledCount = useMemo(() => countAiFilledOptionalFields(state), [state]);
   const optionalTotalCount = schema.optionalFields.length;
+  const bannerFields = schema.requiredFields.filter((field) => bannerMissingIds?.includes(field.id));
   const manualEditedCount = useMemo(
     () =>
       Object.values(state.fieldOrigins).filter((origin) => origin === "user-edited").length,
@@ -95,13 +169,13 @@ export function StudioSmartAutofillAssistantCard({
     setState(createInitialSmartFormState(nextWorkflowId));
     setOptionalOpen(false);
     setMissingFieldIds([]);
-    setValidationBannerKo(null);
+    setBannerMissingIds(null);
   }, []);
 
   const handleRequiredChange = useCallback((fieldId: string, value: string) => {
     setState((prev) => updateRequiredFieldValue(prev, fieldId, value));
     setMissingFieldIds((prev) => prev.filter((id) => id !== fieldId));
-    setValidationBannerKo(null);
+    setBannerMissingIds(null);
   }, []);
 
   const handleOptionalChange = useCallback((fieldId: string, value: string) => {
@@ -123,7 +197,7 @@ export function StudioSmartAutofillAssistantCard({
         return firstField ? updateRequiredFieldValue(prev, firstField.id, sampleText) : prev;
       });
       setMissingFieldIds([]);
-      setValidationBannerKo(null);
+      setBannerMissingIds(null);
     },
     [],
   );
@@ -139,7 +213,7 @@ export function StudioSmartAutofillAssistantCard({
     const validation = validateMinimalFormSubmission(state);
     if (!validation.valid) {
       setMissingFieldIds(validation.missingFieldIds);
-      setValidationBannerKo(validation.messageKo);
+      setBannerMissingIds(validation.missingFieldIds);
       focusFirstMissing(validation.missingFieldIds);
       return;
     }
@@ -148,7 +222,7 @@ export function StudioSmartAutofillAssistantCard({
       requiredValues: state.requiredValues,
     });
     setMissingFieldIds([]);
-    setValidationBannerKo(null);
+    setBannerMissingIds(null);
     setState((prev) => applySmartFormRecommendations(prev, result));
     if (result.hasEnoughContext) {
       setOptionalOpen(true);
@@ -159,13 +233,13 @@ export function StudioSmartAutofillAssistantCard({
     const validation = validateMinimalFormSubmission(state);
     if (!validation.valid) {
       setMissingFieldIds(validation.missingFieldIds);
-      setValidationBannerKo(validation.messageKo);
+      setBannerMissingIds(validation.missingFieldIds);
       focusFirstMissing(validation.missingFieldIds);
       return;
     }
     setEnhancing(true);
     setMissingFieldIds([]);
-    setValidationBannerKo(null);
+    setBannerMissingIds(null);
     try {
       const result = await enhanceRecommendationsWithZeroBillAi({
         workflowId: state.workflowId,
@@ -201,12 +275,12 @@ export function StudioSmartAutofillAssistantCard({
     const validation = validateMinimalFormSubmission(state);
     if (!validation.valid) {
       setMissingFieldIds(validation.missingFieldIds);
-      setValidationBannerKo(validation.messageKo);
+      setBannerMissingIds(validation.missingFieldIds);
       focusFirstMissing(validation.missingFieldIds);
       return;
     }
     setMissingFieldIds([]);
-    setValidationBannerKo(validation.messageKo);
+    setBannerMissingIds(null);
     onApplyRecommendation?.({
       workflowId: state.workflowId,
       requiredValues: state.requiredValues,
@@ -278,7 +352,7 @@ export function StudioSmartAutofillAssistantCard({
 
   return (
     <section
-      aria-label={bt("필수항목 최소화 AI 자동 채우기 도우미", "Minimal Required Form AI Autofill")}
+      aria-label={bt("필수 칸 최소화 빠른 채우기 도우미", "Minimal required fields quick fill helper")}
       data-testid="smart-form-autofill-card"
       className={cn(
         "rounded-3xl border border-line-strong/70 bg-card p-4 text-fg shadow-sm sm:p-5",
@@ -292,16 +366,16 @@ export function StudioSmartAutofillAssistantCard({
             <Compass size={14} aria-hidden="true" />
             <span>
               {bt(
-                "필수 1개만 입력하면 나머지는 AI가 채워드립니다",
-                "Fill just 1 required field and let AI complete the rest",
+                "필수 칸만 적으면 나머지는 키워드 규칙으로 먼저 채워요",
+                "Fill in the required field and the rest is pre-filled from keyword rules",
               )}
             </span>
           </p>
           <h3 className="mt-1 text-base font-bold text-fg [word-break:keep-all]">
-            {schema.headlineKo}
+            {bt(schema.headlineKo, schema.headlineEn)}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            {schema.summaryKo}
+            {bt(schema.summaryKo, schema.summaryEn)}
           </p>
         </div>
 
@@ -317,7 +391,10 @@ export function StudioSmartAutofillAssistantCard({
             data-testid="smart-form-field-ratio-badge"
             className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2 tabular-nums"
           >
-            {`필수 ${schema.requiredFields.length}개 · 선택 ${optionalTotalCount}개`}
+            {bt(
+              `필수 ${schema.requiredFields.length}개 · 선택 ${optionalTotalCount}개`,
+              `Required ${schema.requiredFields.length} · Optional ${optionalTotalCount}`,
+            )}
           </span>
         </div>
       </div>
@@ -328,7 +405,7 @@ export function StudioSmartAutofillAssistantCard({
         aria-label={bt("스마트 폼 워크플로 선택", "Select smart form workflow")}
         className="mt-4 flex flex-wrap gap-2"
       >
-        {SMART_FORM_WORKFLOW_IDS.map((workflowId) => {
+        {availableWorkflowIds.map((workflowId) => {
           const item = SMART_FORM_WORKFLOW_SCHEMAS[workflowId];
           const selected = state.workflowId === workflowId;
           return (
@@ -351,7 +428,7 @@ export function StudioSmartAutofillAssistantCard({
             >
               <span>{bt(item.tabLabelKo, item.tabLabelEn)}</span>
               <span className="rounded-md bg-card px-1.5 py-0.5 text-xs font-extrabold text-accent tabular-nums">
-                {`필수 ${item.requiredFields.length}`}
+                {bt(`필수 ${item.requiredFields.length}`, `Req ${item.requiredFields.length}`)}
               </span>
             </button>
           );
@@ -373,7 +450,7 @@ export function StudioSmartAutofillAssistantCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg [word-break:keep-all]">
               <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-on-accent tabular-nums">
-                {`필수 ${schema.requiredFields.length}개`}
+                {bt(`필수 ${schema.requiredFields.length}개`, `Required ${schema.requiredFields.length}`)}
               </span>
               <span>{bt("여기만 채우면 바로 시작할 수 있어요", "Only this section is required")}</span>
             </span>
@@ -423,7 +500,7 @@ export function StudioSmartAutofillAssistantCard({
                       role="alert"
                       className="mt-1 text-xs font-bold text-danger [word-break:keep-all]"
                     >
-                      {`${field.labelKo} 항목을 한 줄만 입력해 주세요.`}
+                      {bt(`${field.labelKo} 항목을 한 줄만 입력해 주세요.`, `Enter one line for ${field.labelEn}.`)}
                     </p>
                   ) : null}
                 </div>
@@ -449,7 +526,7 @@ export function StudioSmartAutofillAssistantCard({
           </div>
         </div>
 
-        {/* AI 권장 채우기 & Undo 컨트롤 바 */}
+        {/* 키워드 규칙 채우기 · 무료 AI 보강 · 되돌리기 컨트롤 바 */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -461,7 +538,7 @@ export function StudioSmartAutofillAssistantCard({
             })}
           >
             <Wand2 size={16} aria-hidden="true" />
-            <span>{bt("AI 권장값 한 번에 채우기", "Fill Recommended Values with AI")}</span>
+            <span>{bt("키워드로 빠르게 채우기", "Quick fill from keywords")}</span>
           </button>
 
           <button
@@ -479,8 +556,8 @@ export function StudioSmartAutofillAssistantCard({
             <Compass size={15} aria-hidden="true" />
             <span>
               {enhancing
-                ? bt("₩0 무료 AI로 보강 중…", "Enhancing with ₩0 AI…")
-                : bt("₩0 무료 AI 심화 보강", "Enhance with ₩0 Free AI")}
+                ? bt("무료 AI 제안을 받는 중이에요…", "Getting a free AI suggestion…")
+                : bt("무료 AI로 한 줄 보강하기 (로그인)", "Add one free AI suggestion (sign-in)")}
             </span>
           </button>
 
@@ -497,8 +574,8 @@ export function StudioSmartAutofillAssistantCard({
             <RotateCcw size={15} aria-hidden="true" />
             <span>
               {state.undoStack.length > 0
-                ? `이전으로 되돌리기 (${state.undoStack.length})`
-                : bt("이전으로 되돌리기", "Undo Autofill")}
+                ? bt(`이전으로 되돌리기 (${state.undoStack.length})`, `Undo autofill (${state.undoStack.length})`)
+                : bt("이전으로 되돌리기", "Undo autofill")}
             </span>
           </button>
 
@@ -513,30 +590,45 @@ export function StudioSmartAutofillAssistantCard({
               })}
             >
               <CheckCircle2 size={15} aria-hidden="true" />
-              <span>{schema.submitLabelKo}</span>
+              <span>{bt(schema.submitLabelKo, schema.submitLabelEn)}</span>
             </button>
           ) : null}
         </div>
 
+        {onApplyRecommendation && state.workflowId === "project-create" ? (
+          <p
+            data-testid="smart-form-not-saved-notice"
+            className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+          >
+            {bt(
+              "새 작품에는 제목과 장르·규격으로 고른 시작 구성만 들어가요. 태그·시놉시스 같은 나머지 칸은 저장되지 않으니 필요하면 복사해 두세요.",
+              "Only the title and the starter picked from genre and format go into the new work. Tags, synopsis, and the other fields are not saved, so copy them if you need them.",
+            )}
+          </p>
+        ) : null}
+
         {/* 라이브 상태 / 검증 안내 */}
-        {validationBannerKo ? (
+        {bannerMissingIds && bannerMissingIds.length > 0 ? (
           <p
             role="alert"
             data-testid="smart-form-validation-banner"
             className="rounded-xl border border-danger/45 bg-danger-soft px-3.5 py-2.5 text-xs font-bold text-danger [word-break:keep-all]"
           >
-            {validationBannerKo}
+            {bt(
+              `필수 항목(${bannerFields.map((field) => field.labelKo).join(", ")})만 입력하면 바로 진행할 수 있어요.`,
+              `Fill in only the required fields (${bannerFields.map((field) => field.labelEn).join(", ")}) to continue.`,
+            )}
           </p>
         ) : null}
 
-        {state.lastNoticeKo ? (
+        {state.lastNotice ? (
           <p
             role="status"
             aria-live="polite"
             data-testid="smart-form-status-banner"
             className="rounded-xl border border-good/35 bg-good-soft px-3.5 py-2.5 text-xs font-semibold text-fg tabular-nums [word-break:keep-all]"
           >
-            {`${state.lastNoticeKo} · 과금 ₩0`}
+            {`${noticeText(bt, state.lastNotice, schema)}${bt(" · 과금 ₩0", " · Cost ₩0")}`}
           </p>
         ) : null}
 
@@ -561,12 +653,15 @@ export function StudioSmartAutofillAssistantCard({
                 )}
               />
               <span>
-                {`선택 항목 ${optionalTotalCount}개 보기 (AI 권장 채움 ${aiFilledCount}개)`}
+                {bt(
+                  `선택 항목 ${optionalTotalCount}개 보기 (추천값 ${aiFilledCount}개)`,
+                  `Show optional fields: ${optionalTotalCount} (suggested: ${aiFilledCount})`,
+                )}
               </span>
             </span>
             <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2 tabular-nums">
               {manualEditedCount > 0
-                ? `직접 수정 ${manualEditedCount}개`
+                ? bt(`직접 수정 ${manualEditedCount}개`, `Edited ${manualEditedCount}`)
                 : bt("안 채워도 진행 가능", "All optional")}
             </span>
           </summary>
@@ -608,11 +703,11 @@ export function StudioSmartAutofillAssistantCard({
                       {isAiFilled ? (
                         <span
                           data-testid={`smart-form-ai-badge-${field.id}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-bold text-good tabular-nums"
+                          data-source={rec?.source ?? "ai-local"}
+                          className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-bold text-good"
                         >
                           <Compass size={12} aria-hidden="true" />
-                          <span>{bt("AI 권장 채움", "AI Filled")}</span>
-                          {rec ? <span>{`${Math.round(rec.confidence * 100)}%`}</span> : null}
+                          <span>{sourceBadgeLabel(bt, rec?.source)}</span>
                         </span>
                       ) : null}
 
@@ -634,14 +729,14 @@ export function StudioSmartAutofillAssistantCard({
                       data-testid={`smart-form-reason-${field.id}`}
                       className="mt-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
                     >
-                      {`추천 사유: ${rec.reasonKo}`}
+                      {`${bt("추천 사유: ", "Why: ")}${rec.reasonKo}`}
                     </p>
                   ) : (
                     <p className="mt-2 text-xs text-fg-3 [word-break:keep-all]">{field.helperKo}</p>
                   )}
 
                   {rec?.tagsPreview && rec.tagsPreview.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1.5" aria-label="추천 태그 미리보기">
+                    <div className="mt-2 flex flex-wrap gap-1.5" aria-label={bt("추천 태그 미리보기", "Suggested tag preview")}>
                       {rec.tagsPreview.map((tag) => (
                         <span
                           key={tag}
@@ -670,8 +765,8 @@ export function StudioSmartAutofillAssistantCard({
                       <CheckCircle2 size={13} aria-hidden="true" />
                       <span>
                         {isAiFilled
-                          ? bt("AI 제안 유지 중", "Keeping AI suggestion")
-                          : bt("AI 제안 유지", "Keep AI suggestion")}
+                          ? bt("추천값 쓰는 중", "Using suggestion")
+                          : bt("추천값 다시 넣기", "Use suggestion again")}
                       </span>
                     </button>
 

@@ -12,7 +12,7 @@ function props(): ComponentProps<typeof ScenarioProjectActions> {
   return {
     actorId: "author", fileBusy: false,
     project: { busy: false, dirty: false, revision: 0, projects: [{ projectId: "saved", title: "저장한 이야기", revision: 2, updatedAtIso: "2026-12-08T00:00:00Z" }],
-      listing: false, refresh: vi.fn(async () => undefined), cancel: vi.fn(), error: null, localWarning: null },
+      listing: false, refresh: vi.fn(async () => undefined), cancel: vi.fn(), error: null, localWarning: null, localSaving: false, localSaved: false },
     onSave: vi.fn(), onDownload: vi.fn(), onImport: vi.fn(), onCopy: vi.fn(), onOpenProject: vi.fn(),
   };
 }

@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const PERMANENT_WORKFLOW = ".github/workflows/toonstudio-integration.yml";
+// The permanent workflow delegates its per-track checks to this script, which owns the vitest file list.
+const PERMANENT_VERIFIER = "scripts/verify-toonstudio-integration.sh";
 const TRANSIENT_WORKFLOWS = [
   ".github/workflows/pr1307-final-squash-rebase.yml",
   ".github/workflows/pr1307-integration-validation.yml",
@@ -46,12 +48,16 @@ describe("ToonStudio integration closure", () => {
     }
 
     const workflow = source(PERMANENT_WORKFLOW);
+    const verifier = source(PERMANENT_VERIFIER);
     expect(workflow).toContain("permissions:\n  contents: read");
     expect(workflow).toContain("NODE_OPTIONS: --max-old-space-size=8192");
-    expect(workflow).toContain("studio-integration-closure.test.ts");
+    expect(workflow).toContain(`run: bash ${PERMANENT_VERIFIER} "\${{ matrix.track }}"`);
+    expect(verifier).toContain("apps/web/src/domains/creator/studio-integration-closure.test.ts");
     expect(workflow).not.toContain("contents: write");
-    expect(workflow).not.toContain("git push");
-    expect(workflow).not.toContain("--force-with-lease");
+    for (const owner of [workflow, verifier]) {
+      expect(owner).not.toContain("git push");
+      expect(owner).not.toContain("--force-with-lease");
+    }
   });
 
   it("routes canonical project sections through the integrated runtime instead of a shell-only page", () => {

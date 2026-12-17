@@ -20,7 +20,7 @@ import {
 } from "./workspace/point-comment-composer-model";
 
 export interface StudioPointCommentComposerProps {
-  anchor: Extract<StudioCommentAnchor, { type: "point" }>;
+  anchor: Extract<StudioCommentAnchor, { type: "point" | "region" }>;
   authorName: string;
   screenPoint: { x: number; y: number };
   /** Reprojects the document anchor while the canvas pans or zooms. `screenPoint` remains fallback. */
@@ -287,9 +287,11 @@ export function StudioPointCommentComposer({
             {initial(authorName)}
           </span>
           <span className="min-w-0 flex-1">
-            <strong className="block truncate text-xs font-bold">위치 댓글</strong>
+            <strong className="block truncate text-xs font-bold">{anchor.type === "region" ? "영역 댓글" : "위치 댓글"}</strong>
             <span className="block truncate text-xs text-fg-3">
-              {Math.round(anchor.x * 100)}%, {Math.round(anchor.y * 100)}% · {authorName}
+              {Math.round(anchor.x * 100)}%, {Math.round(anchor.y * 100)}%
+              {anchor.type === "region" ? ` · 가로 ${Math.round(anchor.width * 100)}% × 세로 ${Math.round(anchor.height * 100)}%` : ""}
+              {" · "}{authorName}
             </span>
           </span>
           {onOpenReview ? (

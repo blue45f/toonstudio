@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { pinnedShareCreateSchema, pinnedShareAccessSchema, pinnedShareSnapshotSchema, pinnedShareFeedbackInputSchema,
-  pinnedShareViewSchema, type PinnedShareCreate } from "../graph/pinned-review-share";
+  pinnedShareViewSchema, pinnedShareDecisionInputSchema, pinnedShareGuestDecisionEnabled, pinnedShareLatestOnly, type PinnedShareCreate } from "../graph/pinned-review-share";
 
 const id = "123e4567-e89b-42d3-a456-426614174000";
 function input(): PinnedShareCreate { return { id, operationId: id, subject: { schemaVersion: 1, workId: "work", projectId: "project", artifactId: "artifact", reviewId: "review", revisionId: "revision", rootGraphHash: "a".repeat(64) },
@@ -41,6 +41,15 @@ describe("strict isolated pinned-share contracts", () => {
     expect(pinnedShareFeedbackInputSchema.safeParse({ ...comment, kind: "approve" }).success).toBe(false);
     expect(pinnedShareFeedbackInputSchema.safeParse({ ...comment, actorUserId: "owner" }).success).toBe(false);
   });
+  it("게스트 결정과 최신 버전 정책은 외부 검토 링크에서만 켠다", () => {
+    expect(pinnedShareCreateSchema.parse({ ...input(), guestDecision: "approve-or-request-changes", versionPolicy: "latest-only" }).guestDecision).toBe("approve-or-request-changes");
+    expect(pinnedShareCreateSchema.safeParse({ ...input(), role: "viewer", guestDecision: "approve-or-request-changes" }).success).toBe(false);
+    expect(pinnedShareCreateSchema.safeParse({ ...input(), purpose: "showcase", role: "viewer", publicationConsent: true, rightsStatement: "근거", versionPolicy: "latest-only" }).success).toBe(false);
+    expect(pinnedShareGuestDecisionEnabled(input())).toBe(false);
+    expect(pinnedShareLatestOnly({ versionPolicy: "latest-only" })).toBe(true);
+    expect(pinnedShareDecisionInputSchema.parse({ id, reviewerName: "PD", decision: "approved", note: "" }).decision).toBe("approved");
+    expect(pinnedShareDecisionInputSchema.safeParse({ id, reviewerName: "PD", decision: "changes-requested", note: "" }).success).toBe(false);
+  });
   it("rejects arbitrary URLs, mixed public/private grants and short bearer keys", () => {
     expect(pinnedShareAccessSchema.safeParse({ token: "a".repeat(43) }).success).toBe(true);
     expect(pinnedShareAccessSchema.safeParse({ publicId: id }).success).toBe(true);
@@ -50,7 +59,8 @@ describe("strict isolated pinned-share contracts", () => {
   it("does not serialize source manuscript or private storage fields in guest responses", () => {
     const state = snapshot(), value = { id, title: "Shared", instructions: "", purpose: "external-review", role: "viewer", watermark: true,
       rightsStatement: "", revisionFingerprint: "a".repeat(64), expiresAt: state.expiresAt, leaseExpiresAt: state.createdAt, pages: state.pages, feedback: [] };
-    expect(pinnedShareViewSchema.safeParse(value).success).toBe(true);
+    expect(pinnedShareViewSchema.parse(value)).not.toHaveProperty("downloadPolicy");
+    expect(pinnedShareViewSchema.parse({ ...value, downloadPolicy: "blocked" }).downloadPolicy).toBe("blocked");
     for (const field of ["workId", "subject", "createdBy", "storageUrl", "token", "document"]) expect(pinnedShareViewSchema.safeParse({ ...value, [field]: "private" }).success).toBe(false);
   });
 });

@@ -217,7 +217,7 @@ export function StudioPuppetWarpPanel({
                           : "원본 위치"}
                     </span>
                     {editorMode === "pro" && (p.locked || Math.round(p.rotationDeg ?? 0) !== 0) ? (
-                      <span className="shrink-0 rounded bg-raised px-1 py-0.5 text-[10px] font-medium tabular-nums text-fg-3">
+                      <span className="shrink-0 rounded bg-raised px-1 py-0.5 text-[11px] font-medium tabular-nums text-fg-3">
                         {p.locked ? "고정" : `${Math.round(p.rotationDeg ?? 0)}°`}
                       </span>
                     ) : null}

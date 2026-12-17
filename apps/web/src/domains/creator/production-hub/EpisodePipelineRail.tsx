@@ -106,7 +106,7 @@ export function EpisodePipelineRail({ aggregate }: { readonly aggregate: Product
                   ) : (
                     <span
                       className={cn(
-                        "grid size-5 place-items-center rounded-full text-[0.65rem] font-black tabular-nums",
+                        "grid size-5 place-items-center rounded-full text-[11px] font-extrabold tabular-nums",
                         segment.status === "current" ? "bg-on-accent/20" : "bg-raised",
                       )}
                     >

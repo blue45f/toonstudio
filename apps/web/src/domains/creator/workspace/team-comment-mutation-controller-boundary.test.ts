@@ -133,7 +133,11 @@ describe("Studio team-comment mutation controller boundary", () => {
 
     expect(controller.allImports).not.toContain("../StudioPage");
     expect(controller.allImports).not.toContain("../StudioCuttoonEditorHost");
-    expect(controller.valueImports).toEqual(["../review/comments", "../status-i18n/studio-producer-error-i18n-comments"]);
+    expect(controller.valueImports).toEqual([
+      "../review/comments",
+      "../review/comment-visibility",
+      "../status-i18n/studio-producer-error-i18n-comments",
+    ]);
     expect(controller.valueImports).not.toContain("./team-comment-client");
     expect(controller.allImports).not.toContain("react");
     expect(execute).toContain("readCapabilities()");
@@ -144,8 +148,9 @@ describe("Studio team-comment mutation controller boundary", () => {
     expect(execute).toContain("commentClient.createStudioTeamCommentThread(");
     expect(execute).toContain("commentClient.addStudioTeamCommentReply(");
     expect(execute).toContain("commentClient.resolveStudioTeamCommentThread(");
+    expect(execute).toContain("commentClient.setStudioTeamCommentVisibility(");
     expect(execute).toContain("commentClient.reopenStudioTeamCommentThread(");
-    expect(execute.match(/mergeMutationReceipt\(/gu)).toHaveLength(4);
+    expect(execute.match(/mergeMutationReceipt\(/gu)).toHaveLength(5);
     expect(execute).toContain("if (!receipt.stale)");
     expect(execute).toContain("if (current?.promise === pending) flights.delete(flightKey)");
   });

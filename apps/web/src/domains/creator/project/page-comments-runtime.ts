@@ -284,7 +284,7 @@ export function createStudioTeamCommentLiveRefreshRuntime(
 /** 위치 댓글 컴포저 핀의 화면 좌표 투영 입력 — 값은 렌더 스냅샷, refs 는 ref 그대로 흐른다. */
 export interface StudioPointCommentScreenProjectionContext {
   readonly pointCommentComposerRef: {
-    readonly current: { readonly anchor: Extract<StudioCommentAnchor, { type: "point" }> } | null;
+    readonly current: { readonly anchor: Extract<StudioCommentAnchor, { type: "point" | "region" }> } | null;
   };
   readonly zoomHostRef: { readonly current: HTMLElement | null };
   readonly canvasH: number;

@@ -484,12 +484,12 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 9개 합계 88,918,036바이트, 가장 큰 깊이 추정 모델 19,126,267바이트", needles: ["9개", "88,918,036바이트", "19.1MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 11개 합계 165,812,665바이트, 가장 큰 Whisper base 디코더 53,693,315바이트", needles: ["11개", "165,812,665바이트", "53.7MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(9);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(88_918_036);
-      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "depth-anything-v2-small-q4f16.onnx", bytes: 19_126_267 });
+      expect(files).toHaveLength(11);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(165_812_665);
+      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "whisper-base-decoder-merged-q8.onnx", bytes: 53_693_315 });
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(fileIndex().get("studio-onnx-inference-provider.ts")).toBeDefined();
     },
@@ -639,7 +639,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
       const pkg = JSON.parse(readText("package.json")) as { readonly packageManager: string; readonly engines: { readonly node: string } };
       expect(pkg.packageManager).toBe("pnpm@11.4.0");
       expect(pkg.engines.node).toBe(">=24.16.0");
-      expect(readText(".github", "workflows", "admin-hardening-regression.yml")).toContain("pnpm install --frozen-lockfile");
+      expect(readText(".github", "workflows", "learning-quality.yml")).toContain("pnpm install --frozen-lockfile");
       expect(readText("apps", "web", "src", "shared", "lib", "strict-raster-image-inspector.ts")).toContain("@toonstudio/contracts");
       expect(readText("apps", "api", "src", "modules", "catalog", "catalog.controller.ts")).toContain("@toonstudio/contracts");
       // 프런트 buildId: 내용 해시(SHA-256)의 앞 12자. 번들과 API 헬스 응답에는 커밋 SHA 가 없다(도감 카드가 코드 기준으로 확인).

@@ -193,7 +193,7 @@ export function StudioAsset3dFullPlatformDeck({
               max={100}
               value={decalDotPercent}
               onChange={(e) => setDecalDotPercent(Number(e.target.value))}
-              className="w-24 accent-[#338FFF]"
+              className="w-24 accent-cool"
             />
           </label>
           <div className="flex flex-wrap gap-1">
@@ -206,7 +206,7 @@ export function StudioAsset3dFullPlatformDeck({
                 onClick={() => setSelectedStickerId(sticker.id)}
                 className={`rounded border px-1.5 py-0.5 text-xs ${
                   selectedStickerId === sticker.id
-                    ? "border-[#338FFF] bg-[#338FFF]/20 font-semibold text-fg"
+                    ? "border-cool bg-cool/20 font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
                 }`}
               >

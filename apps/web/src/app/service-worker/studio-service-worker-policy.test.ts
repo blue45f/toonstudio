@@ -149,6 +149,7 @@ describe("classifyStudioServiceWorkerRequest", () => {
       ["/assets/studio/bundle-renders-v1/assets/cbv1-045-food-props-render-001/prop.webp", "immutable-asset"],
       ["/assets/canvaskit-DB1zH3nD.wasm", "heavy-asset"],
       ["/assets/tag2pix-X1y2Z3.onnx", "heavy-asset"],
+      ["/assets/whisper-base-decoder-merged-q8-X1y2Z3.onnx", "heavy-asset"],
       ["/assets/sqlite3-opfs-abc123.wasm", "heavy-asset"],
       [`/assets/studio/wasm-cas/${"b".repeat(64)}.wasm`, "heavy-asset"],
       ["/wasm/studio-wasm64-drawing-core.wasm", "catalog-data"],

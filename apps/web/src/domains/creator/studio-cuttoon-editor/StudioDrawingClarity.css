@@ -953,7 +953,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] [data-studio-radial-quick-dial-trigger="true"]{display:none}
 /* 선택 도구처럼 그리기 옵션이 없는 도구에서는 빈 포드 테두리를 남기지 않는다. */
 .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] .studio-drawing-instrument-pod:not(:has(button,input)){display:none}
-.studio-drawing-row-popover{position:fixed;z-index:80;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(352px,calc(100vw - 16px));max-height:min(70vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--color-line-strong);border-radius:14px;background:var(--color-panel);color:var(--color-fg);box-shadow:var(--elevation-3)}
+.studio-drawing-row-popover{position:fixed;z-index:80;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:min(352px,calc(100vw - 16px));max-height:min(70dvh,560px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--color-line-strong);border-radius:14px;background:var(--color-panel);color:var(--color-fg);box-shadow:var(--elevation-3)}
 .studio-drawing-row-popover-item{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:0 12px;border-radius:8px;background:transparent;color:var(--color-fg);font-size:13px;text-align:start;transition:background-color var(--motion-fast,120ms) ease-out}
 .studio-drawing-row-popover-item kbd{color:var(--color-fg-3);font-family:var(--font-mono);font-size:12px}
 @media (hover:hover) and (pointer:fine){.studio-drawing-row-popover-item:hover{background:var(--color-control-fill)}}
@@ -1025,7 +1025,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 #studio-app-shell .studio-drawing-menu-popover .studio-drawing-classic-menu-item[aria-expanded="true"]{background:var(--color-control-fill);box-shadow:inset 0 0 0 1px var(--color-line-strong)}
 #studio-app-shell .studio-drawing-menu-popover .studio-drawing-classic-menu-item:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
 /* `옵션` 팝오버의 값 고르기: 값이 모두 보이는 분절 단추. 고른 칸은 면·굵기·테두리로(강조색 채움은 손에 든 도구 하나). */
-#studio-app-shell .studio-drawing-options-popover{width:min(416px,calc(100vw - 16px));max-width:min(416px,calc(100vw - 16px));max-height:min(calc(100vh - 104px),640px)}
+#studio-app-shell .studio-drawing-options-popover{width:min(416px,calc(100vw - 16px));max-width:min(416px,calc(100vw - 16px));max-height:min(calc(100dvh - 104px),640px)}
 #studio-app-shell .studio-drawing-options-popover .studio-drawing-option-segments-stack{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;padding:2px 2px 8px;margin-bottom:4px;border-bottom:1px solid var(--color-line)}
 /* 이름은 왼쪽 한 칸, 값은 오른쪽 한 줄(읽는 순서대로). */
 .studio-drawing-option-segments{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:8px}

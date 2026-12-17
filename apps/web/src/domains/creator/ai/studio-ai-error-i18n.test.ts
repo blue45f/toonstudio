@@ -93,9 +93,9 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
-  it("ko/en 키 집합이 일치하고 3D 공급자 키 안내를 포함해 135키다", () => {
+  it("ko/en 키 집합이 일치하고 3D 공급자 키 안내와 https 모델 주소 방어 사유를 포함해 136키다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(AI_ERROR_KEYS);
-    expect(AI_ERROR_KEYS).toHaveLength(135);
+    expect(AI_ERROR_KEYS).toHaveLength(136);
     expect(AI_ERROR_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
     expect(DICTS.ko).toMatchObject({
       "studio.aiError.client.colorizeReferenceInvalid": "채색 지시의 색상 조건이 손상됐어요. 배색을 초기화하고 다시 적용해 주세요.",
@@ -117,13 +117,13 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     }
   });
 
-  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 45·reference 13·wizard 2·server 15·fal 22·personal 18·threed 20)", () => {
+  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 45·reference 13·wizard 2·server 15·fal 23·personal 18·threed 20)", () => {
     const count = (prefix: string) => AI_ERROR_KEYS.filter((key) => key.startsWith(prefix)).length;
     expect(count("studio.aiError.client.")).toBe(45);
     expect(count("studio.aiError.reference.")).toBe(13);
     expect(count("studio.aiError.wizard.")).toBe(2);
     expect(count("studio.aiError.server.")).toBe(15);
-    expect(count("studio.aiError.fal.")).toBe(22);
+    expect(count("studio.aiError.fal.")).toBe(23);
     expect(count("studio.aiError.personal.")).toBe(18);
     expect(count("studio.aiError.threed.")).toBe(20);
   });

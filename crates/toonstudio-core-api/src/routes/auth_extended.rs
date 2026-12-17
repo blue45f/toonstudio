@@ -8,8 +8,8 @@ use std::sync::RwLock;
 use crate::aes_gcm::{encrypt_session_cookie_token, sign_session_jwt, SESSION_TOKEN_TTL_MS};
 use crate::config::ServerConfig;
 use crate::crypto::{
-    format_iso8601_utc, hash_password, password_policy_error, random_uuid_v4, sha256_hex,
-    unix_timestamp_ms,
+    format_iso8601_utc, hash_password, missing_password_policy_error, password_policy_error,
+    random_uuid_v4, sha256_hex, unix_timestamp_ms,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::auth_extended_oauth;
@@ -391,13 +391,18 @@ fn confirm_password_reset(
         .and_then(Value::as_str)
         .unwrap_or("")
         .trim();
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
     if !storage.check_rate_limit("pw-reset-confirm", 30, 600_000, unix_timestamp_ms()) {
         return Err(ApiError::new(
             429,
             json!({ "error": "요청이 너무 많아요." }),
         ));
     }
+    let Some(password) = body.get("password").and_then(Value::as_str) else {
+        return Err(ApiError::new(
+            400,
+            json!({ "error": missing_password_policy_error() }),
+        ));
+    };
     if let Some(err_msg) = password_policy_error(password) {
         return Err(ApiError::new(400, json!({ "error": err_msg })));
     }

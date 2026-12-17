@@ -367,7 +367,7 @@ export function StudioUnderpaintingColorizePanel({
                       <span className="inline-block h-2.5 w-2.5 rounded-full border border-black/15" style={{ backgroundColor: rgbToHex(pal.baseRgb) }} />
                       {label}
                     </span>
-                    <span className="block text-[10px] text-fg-2 tabular-nums">{count}핀</span>
+                    <span className="block text-[11px] text-fg-2 tabular-nums">{count}핀</span>
                   </button>
                 );
               })}

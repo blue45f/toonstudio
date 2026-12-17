@@ -8,6 +8,7 @@ import { REPOSITORY_ROOT } from "./typecheck-shards-checkpoint.mjs";
 
 export const SUPPORTED_TYPECHECK_ENGINES = Object.freeze(["tsc", "tsgo"]);
 export const DEFAULT_TSGO_LOCK_DIR = resolve(tmpdir(), "toonstudio-tsgo-host.lock");
+const GIB = 1024 * MIB;
 const DEFAULT_TSGO_LOCK_TIMEOUT_MS = 15 * 60 * 1000;
 const DEFAULT_TSGO_LOCK_POLL_MS = 250;
 const DEFAULT_TSGO_LOCK_STALE_MS = 10 * 60 * 1000;
@@ -117,12 +118,20 @@ export function resolveTsgoRuntimeBudget({
   cpuCount = cpus().length,
   scope = "full",
 } = {}) {
-  const totalMb = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
-    ? Math.floor(totalMemoryBytes / MIB)
-    : 16384;
-  const availableMb = Number.isFinite(availableMemoryBytes) && availableMemoryBytes > 0
+  const totalBytes = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0 ? totalMemoryBytes : 16 * GIB;
+  const totalMb = Math.floor(totalBytes / MIB);
+  const availableMb = Number.isFinite(availableMemoryBytes) && availableMemoryBytes >= 0
     ? Math.floor(availableMemoryBytes / MIB)
     : null;
+  if (isCi && totalBytes <= 18 * GIB) {
+    // GOMEMLIMIT is a soft target. Leave headroom for live data and the runner, even with inherited Go settings.
+    const usableMb = Math.min(totalMb, availableMb ?? totalMb);
+    const limitMb = Math.max(512, Math.min(3072, Math.floor(usableMb * 0.45)));
+    return {
+      gomemlimit: `${limitMb}MiB`, gogc: "50", gomaxprocs: "2",
+      checkers: 1, singleThreaded: true, availableMb, totalMb,
+    };
+  }
   const ceilingMb = isCi ? 6144 : (scope === "changed-only" ? 2048 : 4608);
   const physicalCapMb = Math.max(1024, Math.floor(totalMb * (isCi ? 0.65 : 0.45)));
   const freeCapMb = availableMb !== null
@@ -156,9 +165,9 @@ export function resolveTsgoRuntimeBudget({
 export function applyTsgoBudgetToEnv(baseEnv = process.env, budget = resolveTsgoRuntimeBudget({ env: baseEnv })) {
   return {
     ...baseEnv,
-    GOMEMLIMIT: baseEnv?.GOMEMLIMIT ? String(baseEnv.GOMEMLIMIT).trim() : budget.gomemlimit,
-    GOGC: baseEnv?.GOGC ? String(baseEnv.GOGC).trim() : budget.gogc,
-    GOMAXPROCS: baseEnv?.GOMAXPROCS ? String(baseEnv.GOMAXPROCS).trim() : budget.gomaxprocs,
+    GOMEMLIMIT: budget.gomemlimit,
+    GOGC: budget.gogc,
+    GOMAXPROCS: budget.gomaxprocs,
   };
 }
 
