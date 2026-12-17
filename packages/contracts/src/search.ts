@@ -39,7 +39,7 @@ function searchQuery(value: unknown): string {
 }
 
 function norm(s: string): string {
-  return s.toLowerCase().replace(/\s+/g, "");
+  return s.normalize("NFC").toLowerCase().replace(/\s+/g, "");
 }
 
 // Reuse normalized text while preserving the original ranking and tie-breaks.
