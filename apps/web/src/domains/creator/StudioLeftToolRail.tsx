@@ -805,7 +805,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "label": quickShapeActive ? "스마트 도형 끄기" : "스마트 도형 켜기",
 "description": quickShapeActive
                 ? "자동 도형 보정을 끄고 그린 획을 그대로 둬요."
-                : "그리다가 잠깐 멈추면 선, 원, 사각형 같은 깔끔한 도형으로 자동으로 다듬어요.",
+                : "켜면 펜 도구로 바뀌어요. 그리다가 잠깐 멈추면 선, 원, 사각형 같은 깔끔한 도형으로 자동으로 다듬어요.",
 "hintPreview": "smart-shape",
 "hintPreviewVariant": quickShapeActive ? "disable" : "enable",
 "active": quickShapeActive,
@@ -881,7 +881,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "perspective": {
 "data-studio-rail-tool-id": "perspective", "hintPreview": "perspective", "icon": Triangle,
 "label": "투시도",
-"description": "소실점 가이드로 원근을 맞춰요.",
+"description": "켜면 펜 도구로 바뀌어요. 소실점 가이드로 원근을 맞춰요.",
 "active": perspectiveRulerActive,
 "disabled": activeSurfaceReviewLocked,
 "unavailableReason": activeSurfaceReviewLocked ? reviewLockReason() : undefined,
