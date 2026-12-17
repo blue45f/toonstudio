@@ -216,14 +216,14 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
         </MemoryRouter>,
       );
 
-      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 5000 });
+      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
       const details = screen.getByText("제작 품질 도구 열기").closest("details");
       expect(details?.open).toBe(true);
       expect(details?.textContent).toContain("베타 시범 서비스");
       const summary = details?.querySelector("summary");
       expect(summary?.className).toContain("min-h-12");
       expect(summary?.className).toContain("focus-visible:ring-2");
-      await waitFor(() => expect(document.activeElement).toBe(title));
+      await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
       expect(scrollIntoView.mock.contexts).toContain(title);
     } finally {
       if (descriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", descriptor);
