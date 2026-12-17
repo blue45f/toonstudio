@@ -180,3 +180,19 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
     expect((await screen.findAllByTestId(first.getAttribute("data-testid")!))[0]).toHaveProperty("disabled", true);
   });
 });
+
+describe("회차 룸 빈 상태의 다음 행동", () => {
+  it("열린 질문이 없는 회차에서 인계 화면으로 갈 수 있다", async () => {
+    renderEpisodeRoom(13);
+    expect(await screen.findByRole("heading", { level: 1, name: "13화 · 보낸 적 없는 편지" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "인계 화면 열기" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/handoff?episode=episode-13");
+  });
+
+  it("공개된 회차는 다음 작업을 제시하지 않는다", async () => {
+    renderEpisodeRoom(11);
+    expect(await screen.findByRole("heading", { level: 1, name: "11화" })).toBeTruthy();
+    expect(screen.queryByText(/다음 작업/u)).toBeNull();
+    expect(screen.getByText("모든 단계를 마쳤어요")).toBeTruthy();
+  });
+});

@@ -3,6 +3,7 @@ import { useT } from "@/shared/lib/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import type { ProductionProjectAggregate, ProductionRisk, ProductionRiskResponse } from "@toonstudio/contracts/production";
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 export interface ProductionRiskResponseDraftAction {
@@ -47,7 +48,7 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
       await execute({ type: "upsert-risk-response", response }, `${action.title} 대응안을 제안했어요.`);
       onClose();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t("productionHub.status.riskResponseSaveFailed", "대응안을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(failure, t("productionHub.status.riskResponseSaveFailed", "대응안을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       savingRef.current = false; setSaving(false);
     }

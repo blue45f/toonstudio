@@ -47,7 +47,6 @@ const cacheEntrySchema = z
 export interface StudioProjectGraphCacheEntry {
   readonly record: StudioProjectRecord;
   readonly cachedAt: number;
-  readonly stale: boolean;
 }
 
 function normalizedAlias(value: string): string | null {
@@ -77,7 +76,6 @@ export function readStudioProjectGraphCache(input: {
   readonly storage: StudioProjectGraphCacheStorage | null;
   readonly alias: string;
   readonly now?: number;
-  readonly allowExpired?: boolean;
 }): StudioProjectGraphCacheEntry | null {
   const key = studioProjectGraphCacheKey(input.alias);
   if (!input.storage || !key) return null;
@@ -104,15 +102,19 @@ export function readStudioProjectGraphCache(input: {
     return null;
   }
   const now = input.now ?? Date.now();
-  const stale = result.data.expiresAt <= now;
-  if (stale && input.allowExpired !== true) {
-    bestEffortRemove(input.storage, key);
+  if (result.data.expiresAt <= now) {
+    // 만료된 스냅샷은 어느 별칭으로 읽어도 다시 표시하지 않고, 프로젝트·작업
+    // 양쪽 키를 함께 지워 다른 별칭으로 되살아나지 않게 한다.
+    clearStudioProjectGraphCache({
+      storage: input.storage,
+      projectId: result.data.record.id,
+      workId: result.data.record.workId,
+    });
     return null;
   }
   return Object.freeze({
     record: result.data.record,
     cachedAt: result.data.cachedAt,
-    stale,
   });
 }
 

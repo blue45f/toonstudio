@@ -189,12 +189,12 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
   const bt = useBilingual("TeamWorkspaceUsagePage");
   const [searchParams, setSearchParams] = useSearchParams();
   const scope = parseUsageGaugeScopeParam(searchParams.get("scope"));
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<"idle" | "copied" | "failed">("idle");
   const { counters, policy } = usage;
   const resetLabel = new Date(usage.nextDailyResetAt).toLocaleString(bt("ko-KR", "en-US"), { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const selectScope = (nextScope: UsageGaugeScope) => {
-    setCopiedLink(false);
+    setCopiedLink("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -210,7 +210,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
     const suffix = searchParams.toString();
     const url = `${window.location.origin}/team/people/${workspaceId}/usage${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
-    setCopiedLink(ok);
+    setCopiedLink(ok ? "copied" : "failed");
   };
 
   const handleExportUsageCsv = () => {
@@ -278,7 +278,7 @@ function UsageSections({ workspaceId, workspaceName, usage }: { workspaceId: str
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyUsageLink()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedLink ? bt("사용량 링크 복사됨", "Copied link") : bt("사용량 링크 복사", "Copy usage link")}
+            {copiedLink === "copied" ? bt("사용량 링크 복사됨", "Copied link") : copiedLink === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("사용량 링크 복사", "Copy usage link")}
           </button>
           <button type="button" onClick={handleExportUsageCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />

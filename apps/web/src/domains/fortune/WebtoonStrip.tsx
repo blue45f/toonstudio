@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 
@@ -66,7 +67,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
   useEffect(() => {
     if (!playback.active || playback.activePanel < 0) return;
     const el = panelRefs.current[playback.activePanel];
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
   }, [playback.active, playback.activePanel]);
 
   let dialogueCounter = 0;

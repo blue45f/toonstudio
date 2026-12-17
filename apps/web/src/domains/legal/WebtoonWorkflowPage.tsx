@@ -199,20 +199,20 @@ export function WebtoonWorkflowPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
           <IntroSectionHeading
             id="workflow-all-stages-title"
-            eyebrow={bi("웹툰 7단계 제작 흐름", "THE SEVEN-STAGE FLOW")}
+            eyebrow={bi("웹툰 5단계 제작 흐름", "THE FIVE-STAGE FLOW")}
             title={bi("어디까지 만들었나요?", "Where are you in the story?")}
           />
           <IntroTabs
             tabs={tabs}
             fallback="plan"
-            label={bi("웹툰 제작 7단계", "Seven production stages")}
+            label={bi("웹툰 제작 5단계", "Five production stages")}
             idPrefix="workflow-stage"
             param="stage"
             anchors={WORKFLOW_STAGE_ANCHORS}
             mount="all"
             className="mt-5"
             tabsClassName="[&_button]:min-h-11"
-            panelClassName="mt-4 rounded-[1.75rem] border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
+            panelClassName="mt-4 rounded-section border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
           >
             {(id, api) => {
               const index = WORKFLOW_STAGES.findIndex((stage) => stage.id === id);
@@ -258,7 +258,7 @@ export function WebtoonWorkflowPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
               >
                 <Download size={14} aria-hidden="true" />
-                {bi("제작 단계 표 받기 (CSV)", "Export 7-stage CSV")}
+                {bi("제작 단계 표 받기 (CSV)", "Export 5-stage CSV")}
               </button>
             </div>
           </div>

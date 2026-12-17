@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { encodePng, Image } from "image-js";
 import { PinnedReviewShareService } from "./pinned-share.service";
 import { PinnedShareError } from "./pinned-share-storage";
 import type { PinnedReviewShareRepository } from "./pinned-share.repository";
 import type { PrivateObjectStoragePort } from "../../../platform/adapters/private-object-storage/private-object-storage.port";
 
-const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const bytes = Buffer.from(encodePng(new Image(8, 8, { data: new Uint8Array(8 * 8 * 4).fill(255), colorModel: "RGBA" })));
 const hash = createHash("sha256").update(bytes).digest("hex");
 const source = () => ({ shareId: "share", expiresAt: Date.now() + 60_000,
-  page: { ordinal: 0, sha256: hash, byteLength: bytes.length, mediaType: "image/png" as const, width: 1, height: 1 },
+  page: { ordinal: 0, sha256: hash, byteLength: bytes.length, mediaType: "image/png" as const, width: 8, height: 8 },
   object: { contractVersion: "toonspectrum.private-object-storage.v2" as const, providerId: "cloudflare-r2" as const,
     purpose: "derived" as const, digest: `sha256:${hash}`, objectPath: `sha256/${hash.slice(0, 2)}/${hash}`, byteLength: bytes.length, contentType: "image/png" } });
 const access = { token: "a".repeat(43) };
@@ -42,7 +43,8 @@ describe("private pinned-share image delivery", () => {
     await expect(service.image(access, 0, undefined, "download")).rejects.toMatchObject({ code: "forbidden" });
     expect(fetcher).not.toHaveBeenCalled(); expect(signed).not.toHaveBeenCalled();
     const viewed = await service.image(access, 0, undefined, "view");
-    expect(viewed.bytes).toEqual(bytes);
+    // 다운로드 차단 링크의 보기 응답은 원본이 아니라 워터마크 파생본이다.
+    expect(viewed.bytes.equals(bytes)).toBe(false);
   });
   it("fails closed without a private storage adapter", async () => {
     await expect(new PinnedReviewShareService(repository).image(access, 0)).rejects.toMatchObject({ code: "unavailable" }); expect(fetcher).not.toHaveBeenCalled();

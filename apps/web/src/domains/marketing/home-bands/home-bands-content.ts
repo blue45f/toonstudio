@@ -115,7 +115,7 @@ export const HOME_PROOFS: readonly HomeProofItem[] = [
     pigment: "draw",
     chip: { ko: "WEB · 무설치", en: "WEB · Instant" },
     title: { ko: "설치 없이 브라우저에서", en: "Nothing to install" },
-    line: { ko: "앱을 받지 않고 2D 작화부터 3D 무대·작품 발견까지 바로 열어요.", en: "Open 2D drawing, 3D staging, and story discovery right in your browser." },
+    line: { ko: "앱을 받지 않고 2D 작화부터 3D 배경, 팀 검수·승인까지 바로 열어요.", en: "Open 2D drawing, 3D backgrounds, and team review and approval right in your browser." },
   },
   {
     id: "local",

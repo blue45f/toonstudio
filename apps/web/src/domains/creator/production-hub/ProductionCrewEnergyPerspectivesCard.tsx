@@ -71,7 +71,8 @@ export function ProductionCrewEnergyPerspectivesCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -269,7 +270,7 @@ export function ProductionCrewEnergyPerspectivesCard(
                     } else {
                       onSignSeatContract(report.doNowAction!.targetSeatId);
                     }
-                    setFeedback(
+                    showFeedback(
                       bt(
                         `${report.doNowAction!.roleTitle} 우선 보호 조치를 반영했어요.`,
                         `Applied priority protection for ${report.doNowAction!.roleTitle}.`,
@@ -364,7 +365,7 @@ export function ProductionCrewEnergyPerspectivesCard(
 
             <pre
               data-testid="crew-calibrated-memo"
-              className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line bg-panel p-2.5 font-sans text-xs text-fg"
             >
               {report.calibratedCrewMemo}
             </pre>
@@ -373,8 +374,7 @@ export function ProductionCrewEnergyPerspectivesCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.briefClipboardText);
-                  setFeedback(bt("30초 크루 브리프를 복사했어요.", "Copied 30s crew brief."));
+                  void copyText(report.briefClipboardText).then((ok) => showFeedback(ok ? bt("30초 크루 브리프를 복사했어요.", "Copied 30s crew brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -384,8 +384,7 @@ export function ProductionCrewEnergyPerspectivesCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.calibratedCrewMemo);
-                  setFeedback(bt("크루 안내 메모를 복사했어요.", "Copied crew alignment memo."));
+                  void copyText(report.calibratedCrewMemo).then((ok) => showFeedback(ok ? bt("크루 안내 메모를 복사했어요.", "Copied crew alignment memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -397,14 +396,14 @@ export function ProductionCrewEnergyPerspectivesCard(
                 data-testid="crew-seed-btn"
                 onClick={() => {
                   publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-                  setFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
+                  showFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-accent transition-colors hover:bg-raised"
               >
                 <Send className="size-3.5" aria-hidden="true" />
                 {bt("Fresh Ideas 시드로 보내기", "Send Seed to Fresh Ideas")}
               </button>
-              {feedback ? <span className="text-xs text-good">{feedback}</span> : null}
+              {feedback ? <span role={feedback.ok ? "status" : "alert"} className={`text-xs ${feedback.ok ? "text-good" : "font-semibold text-bad"}`}>{feedback.message}</span> : null}
             </div>
           </div>
         </div>

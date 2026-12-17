@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import "./catalog-page-controls.css";
 import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -114,9 +115,9 @@ function CalendarCoverTile({
       data-cover-fallback="true"
       className="relative grid size-full place-items-center overflow-hidden p-2 text-center"
     >
-      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]" />
-      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,oklch(0.14_0.015_70/0)_20%,oklch(0.14_0.015_70/0.72)_100%)]" />
-      <span className="relative font-display text-3xl font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]">
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-on-scrim/30" />
+      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,transparent_20%,color-mix(in_oklch,var(--color-scrim)_72%,transparent)_100%)]" />
+      <span className="relative font-display text-3xl font-bold text-on-scrim drop-shadow-[0_1px_8px_var(--color-scrim)]">
         {glyph}
       </span>
     </span>
@@ -433,7 +434,7 @@ export function CalendarPage() {
     const target =
       document.getElementById(`${dayTabsId}-panel`) ??
       document.getElementById("calendar-today-col");
-    target?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    target?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest", inline: "center" });
   };
 
   return (

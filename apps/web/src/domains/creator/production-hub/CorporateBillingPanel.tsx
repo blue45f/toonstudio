@@ -136,6 +136,10 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
   function submitPayment(event: FormEvent): void {
     event.preventDefault();
     const amount = Number(payAmount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      setError(bt("결제 금액은 1원 이상의 정수여야 해요.", "Payment amount must be a positive whole number of won."));
+      return;
+    }
     void runMutation(async () => {
       const { payment } = await createCorporatePayment(organizationId, {
         method: payMethod,

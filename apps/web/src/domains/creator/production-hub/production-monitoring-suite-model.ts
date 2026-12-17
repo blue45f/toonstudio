@@ -5,6 +5,7 @@
  * - 컬럼 표시/숨김 커스터마이징(`테이블 편집`): 선택한 컬럼만 화면 표시 및 CSV 내보내기
  * - 탈퇴한 멤버 포함 필터(`includeDepartedMembers`)
  */
+import { escapeProductionCsvCell as escapeCsvCell } from "./production-csv-utils";
 
 export type MonitoringSubtab = "feedback" | "version" | "activity";
 
@@ -88,13 +89,6 @@ export function filterMonitoringRows(
       || row.status.toLocaleLowerCase("ko-KR").includes(normalized)
     );
   });
-}
-
-function escapeCsvCell(value: string): string {
-  if (/[",\r\n]/u.test(value)) {
-    return `"${value.replace(/"/gu, '""')}"`;
-  }
-  return value;
 }
 
 /**

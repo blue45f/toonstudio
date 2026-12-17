@@ -286,7 +286,7 @@ export function countBillableStudioProjectSeats(input: {
   return seats;
 }
 
-/** 내부 댓글은 팀(소유자·편집·검토)만, 외부 댓글은 게스트까지 본다. */
+/** 내부 댓글은 소유자·편집만 본다. 서버 댓글 저장소의 편집 권한 기준과 같은 규칙이다. 외부 댓글은 게스트까지 본다. */
 export type StudioCommentVisibility = "internal" | "external";
 
 export function canStudioProjectRoleSeeComment(
@@ -295,5 +295,5 @@ export function canStudioProjectRoleSeeComment(
 ): boolean {
   if (!role) return false;
   if (visibility === "external") return true;
-  return role !== "guest";
+  return role === "owner" || role === "editor";
 }

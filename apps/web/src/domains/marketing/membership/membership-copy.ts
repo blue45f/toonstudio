@@ -26,7 +26,7 @@ export const COPY = {
   heroLede: defineBilingualText(
     "membershipPolicy",
     "heroLede",
-    "현재는 실제 결제를 받지 않아요. 활동 보상은 Reward Point로, 향후 ToonStudio이 비용을 부담하는 AI·서버 렌더에는 Studio Credit을 사용해요. 개인 API 키·Creator Runtime·브라우저 로컬 작업에는 Credit을 차감하지 않아요.",
+    "현재는 실제 결제를 받지 않아요. 활동 보상은 Reward Point로, 향후 툰스튜디오가 비용을 부담하는 AI·서버 렌더에는 Studio Credit을 사용해요. 개인 API 키·Creator Runtime·브라우저 로컬 작업에는 Credit을 차감하지 않아요.",
     "We do not accept payments yet. Activity rewards are paid in Reward Points, and Studio Credits will cover platform-funded AI and server rendering in the future. Your own API keys, Creator Runtime, and browser-local work never consume Credits.",
   ),
   chipNoPayment: defineBilingualText("membershipPolicy", "chipNoPayment", "결제 비활성", "No payments active"),
@@ -186,8 +186,8 @@ export const COPY = {
   creditDescription: defineBilingualText(
     "membershipPolicy",
     "creditDescription",
-    "매월 멤버십에 포함된 Studio Credit이 지급되며 다음 월로 이월되지 않아요. 플랜 승급 시에는 해당 월 목표량과의 차액만 추가 지급돼요. 현재 운영 중인 개인 API 키·개인 Creator Runtime·브라우저 로컬 작업에는 차감하지 않으며, 향후 플랫폼 비용형 AI·서버 렌더 기능이 활성화될 때만 사용해요. 추가 구매는 현재 비활성이에요.",
-    "Studio Credits are granted with your membership every month and do not roll over. When you move up a plan, only the difference to that month's target is added. Your own API keys, personal Creator Runtime, and browser-local work never consume Credits; they will only be used when platform-funded AI and server rendering go live. Additional purchases are currently inactive.",
+    "베타 혜택으로 매월 멤버십에 포함된 Studio Credit이 지급되며 다음 월로 이월되지 않아요. 정식 서비스 구독에 포함된 크레딧은 약관 확정 규정대로 90일 이월 후 만료돼요. 플랜 승급 시에는 해당 월 목표량과의 차액만 추가 지급돼요. 현재 운영 중인 개인 API 키·개인 Creator Runtime·브라우저 로컬 작업에는 차감하지 않으며, 향후 플랫폼 비용형 AI·서버 렌더 기능이 활성화될 때만 사용해요. 추가 구매는 현재 비활성이에요.",
+    "Studio Credits granted as a beta perk with your membership do not roll over. Credits included in a paid subscription after launch roll over for 90 days, as the terms state. When you move up a plan, only the difference to that month's target is added. Your own API keys, personal Creator Runtime, and browser-local work never consume Credits; they will only be used when platform-funded AI and server rendering go live. Additional purchases are currently inactive.",
   ),
   notProductTitle: defineBilingualText(
     "membershipPolicy",
@@ -229,8 +229,8 @@ export const COPY = {
   opsItem4: defineBilingualText(
     "membershipPolicy",
     "opsItem4",
-    "멤버십 Studio Credit은 월별로 새로 지급되고 이월되지 않으며, 플랜별 일일 사용 한도도 함께 적용돼요.",
-    "Membership Studio Credits are granted fresh each month, never roll over, and are subject to each plan's daily usage cap.",
+    "베타 혜택 멤버십 Studio Credit은 월별로 새로 지급되고 이월되지 않으며, 플랜별 일일 사용 한도도 함께 적용돼요. 정식 서비스 구독 포함분은 90일 이월 후 만료돼요.",
+    "Beta-perk membership Studio Credits are granted fresh each month, never roll over, and are subject to each plan's daily usage cap. Paid-subscription credits after launch roll over for 90 days.",
   ),
   opsItem5: defineBilingualText(
     "membershipPolicy",

@@ -233,7 +233,7 @@ export function ProductionActivityWorkspace({
                         <span>{formatDateTime(entry.occurredAt)}</span>
                         <Link
                           to={entry.href}
-                          className="font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+                          className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           {bt("버전 보기", "View versions")}
                         </Link>

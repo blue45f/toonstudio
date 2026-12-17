@@ -92,7 +92,7 @@ function CopyableSnippetCard({ snippet, ko, copiedId, onCopy }: CopyableSnippetC
           <span>{copied ? (ko ? "복사됨" : "Copied") : (ko ? "복사" : "Copy")}</span>
         </button>
       </div>
-      <pre className="ig-code-pre font-mono">
+      <pre tabIndex={0} role="region" aria-label={ko ? "코드 예시" : "Code example"} className="ig-code-pre font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <code>{snippet.code}</code>
       </pre>
       <p className="border-t border-line/70 bg-card px-4 py-2.5 text-xs leading-5 text-fg-2">
@@ -604,7 +604,7 @@ export function IntegrationsGuidePage() {
                 </p>
               </div>
 
-              <div className="ig-scroll-table">
+              <div className="ig-scroll-table" tabIndex={0} role="region" aria-label={ko ? "파일 형식별 입출력 규격 표" : "Roundtrip format table"}>
                 <table className="ig-table">
                   <caption className="sr-only">
                     {ko ? "파일 형식별 입출력 규격 및 Rights BOM 검수 표" : "Roundtrip format fidelity and Rights BOM verification table"}

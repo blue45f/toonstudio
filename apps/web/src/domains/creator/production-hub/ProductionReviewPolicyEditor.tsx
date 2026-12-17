@@ -10,6 +10,7 @@ import { reviewLaneLabel, roleTypeLabel } from "./production-labels";
 import { buildProductionReviewPolicy, productionReviewPolicyDraft, productionReviewPolicyScopes, productionReviewPolicyVoterCount } from "./production-review-policy-model";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
 import { useProductionReviewClock } from "./use-production-review-clock";
+import { productionErrorMessage } from "./production-error-message";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm";
 const subscribe = (notify: () => void) => { listeners.add(notify); return () => { listeners.delete(notify); }; };
@@ -23,7 +24,7 @@ export function ProductionReviewPolicyEditor(props: Props) {
   const original = props.aggregate.reviewPolicies.find((policy) => policy.id === selected) ?? null;
   if (!props.canManage) return null;
   const scopeLabels = new Map(productionReviewPolicyScopes(props.aggregate).map((entry) => [entry.key, entry.label] as const));
-  return <section className="rounded-2xl border border-line bg-card p-4" aria-label={bt("제작 검수 정책", "Production review policy")}>
+  return <section id="production-review-policy" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={bt("제작 검수 정책", "Production review policy")}>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold">{bt("제작 검수 기준", "Production review rules")}</h2><p className="mt-1 text-sm text-fg-2">{bt("회차·산출물별 검수 역할, 독립 계정 정족수와 응답 기한을 정해요.", "Set scoped reviewer roles, independent-account quorum and response deadlines.")}</p></div>
       <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => select("new")}>{bt("검수 기준 만들기", "Create review rules")}</button></div>
     <div className="mt-3 flex flex-wrap gap-2">{props.aggregate.reviewPolicies.map((policy) => <button key={policy.id} type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => select(policy.id)}>{scopeLabels.get(canonicalJson(policy.scope)) ?? policy.scope.id} · {policy.quorumBasis === "accounts" ? bt("계정 인원", "Accounts") : bt("역할표 기준 · 기존 정책", "Assignment votes · existing policy")}</button>)}</div>
@@ -66,7 +67,7 @@ function PolicyForm({ aggregate, canManage, execute, refresh, original, actorId,
     } catch (cause) {
       if (current()) {
         if (taskOutputRejectionDisposition(cause, actorId, aggregate.projectId) !== "sealed") { request.current = null; setSealed(false); }
-        setError(cause instanceof Error ? cause.message : bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept."));
+        setError(productionErrorMessage(cause, bt("저장 결과를 확인하지 못했어요. 입력 내용을 유지해요.", "The save could not be confirmed. Your draft is kept.")));
       }
     } finally { saving.current = false; if (current()) setBusy(false); }
   };

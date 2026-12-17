@@ -14,7 +14,7 @@ export const CREATOR_FILM = {
 export const CREATOR_FILM_CHAPTER_LINKS = [
   { href: "/story-lab", ko: "스토리 연구실", en: "Story Lab" },
   { href: "/studio/canvas", ko: "드로잉 캔버스", en: "Drawing canvas" },
-  { href: "/studio/bg3d", ko: "3D 배경 스튜디오", en: "3D background studio" },
+  { href: "/studio/bg3d", ko: "3D 배경", en: "3D backgrounds" },
   { href: "/studio/new", ko: "새 작품 시작", en: "Start a new work" },
 ] as const;
 

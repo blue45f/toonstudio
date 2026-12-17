@@ -224,7 +224,7 @@ export function AuthCallbackPage() {
 
   return (
     <Container size="prose" className="py-24">
-      <div className="mx-auto max-w-sm rounded-[1.5rem] border border-line-strong bg-panel p-7 text-center shadow-xl shadow-[oklch(0.1_0.02_70/0.12)] sm:p-8">
+      <div className="mx-auto max-w-sm rounded-3xl border border-line-strong bg-panel p-7 text-center shadow-xl shadow-scrim/10 sm:p-8">
         <div className="flex items-center justify-center gap-2.5">
           <ToonStudioMark className="size-9 rounded-lg" />
           <p className="font-display text-base font-bold tracking-tight text-fg">ToonStudio</p>

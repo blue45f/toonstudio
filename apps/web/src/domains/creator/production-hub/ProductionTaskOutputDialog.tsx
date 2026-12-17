@@ -14,6 +14,7 @@ import { taskOutputRejectionDisposition } from "./production-task-output-rejecti
 import { createTaskOutputSaveExpectation, hasConfirmedTaskOutputSave, type TaskOutputSaveExpectation } from "./production-task-output-save-confirmation";
 import { useTaskOutputAssignments } from "./use-task-output-assignments";
 import { ProductionTaskOutputRefreshContext } from "./production-task-output-refresh-context";
+import { productionErrorMessage } from "./production-error-message";
 
 const FIELD = "mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 type Copy = ReturnType<typeof useBilingual>;
@@ -39,7 +40,7 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
     void loadTaskOutputCaptureChoices(workId, { signal: controller.signal }).then((items) => {
       if (current()) setState({ scope, choices: items, error: null });
     }, (cause: unknown) => {
-      if (current()) setState({ scope, choices: null, error: cause instanceof Error ? cause.message : bt("저장된 원고를 확인하지 못했어요.", "Could not check saved manuscripts.") });
+      if (current()) setState({ scope, choices: null, error: productionErrorMessage(cause, bt("저장된 원고를 확인하지 못했어요.", "Could not check saved manuscripts.")) });
     });
     return () => controller.abort();
   }, [workId, authRevision, scope, attempt, onVerified, bt]);
@@ -51,7 +52,7 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
       if (!controller.signal.aborted && getAuthSessionRevision() === authRevision) { onVerified(pages); setChecked(pages); setChecking(false); }
     }, (cause: unknown) => {
       if (!controller.signal.aborted && getAuthSessionRevision() === authRevision) {
-        setChecking(false); setPageError(cause instanceof Error ? cause.message : bt("원고 페이지를 확인하지 못했어요.", "Could not verify manuscript pages."));
+        setChecking(false); setPageError(productionErrorMessage(cause, bt("원고 페이지를 확인하지 못했어요.", "Could not verify manuscript pages.")));
       }
     });
     return () => controller.abort();
@@ -110,7 +111,7 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
       onVerified((baseline) => sameScope() && baseline === source ? { ...source, pages: source.pages.map((item) => item.ordinal === fresh.ordinal ? fresh : item) } : baseline);
       setFailed(false);
     } catch (cause) {
-      if (current()) { onVerified((baseline) => sameScope() && baseline === source ? null : baseline); onError(cause instanceof Error ? cause.message : bt("원고 이미지 접근을 확인하지 못했어요.", "Could not verify access to the manuscript image.")); }
+      if (current()) { onVerified((baseline) => sameScope() && baseline === source ? null : baseline); onError(productionErrorMessage(cause, bt("원고 이미지 접근을 확인하지 못했어요.", "Could not verify access to the manuscript image."))); }
     } finally { if (current()) { controller.current = null; setRenewing(false); } }
   };
   return <fieldset className="space-y-2 rounded-xl border border-line p-3" disabled={!source}>
@@ -200,7 +201,7 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
         setError(bt("원래 제출의 입력, 선택 원고, 작업 연결을 아직 모두 확인하지 못했어요. 고정 내용은 유지돼요. 최신 상태 확인을 다시 시도하거나 프로젝트의 제출 이력을 확인하세요.", "The original submission's inputs, selected manuscript and task link could not all be confirmed yet. Its fixed content is kept. Check the save status again or inspect the project's submission history."));
       }
     } catch (cause) {
-      if (current()) setError(cause instanceof Error ? cause.message : bt("저장 상태를 확인하지 못했어요. 고정 내용을 유지한 채 다시 확인할 수 있어요.", "Could not check the save status. The fixed content is kept for another check."));
+      if (current()) setError(productionErrorMessage(cause, bt("저장 상태를 확인하지 못했어요. 고정 내용을 유지한 채 다시 확인할 수 있어요.", "Could not check the save status. The fixed content is kept for another check.")));
     } finally { checkingSave.current = false; if (current()) setConfirming(false); }
   };
   const patch = (value: Partial<TaskOutputFormDraft>) => { if (!sealed) { setDraft((old) => ({ ...old, ...value })); setError(null); } };
@@ -235,7 +236,7 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
       if (current()) {
         const disposition = taskOutputRejectionDisposition(cause, actorId, aggregate.projectId);
         if (disposition !== "sealed") { command.current = null; expectedSave.current = null; setSealed(false); }
-        const message = cause instanceof Error ? cause.message : bt("제출하지 못했어요. 선택한 내용은 유지돼요.", "Submission failed. Your choices are preserved.");
+        const message = productionErrorMessage(cause, bt("제출하지 못했어요. 선택한 내용은 유지돼요.", "Submission failed. Your choices are preserved."));
         setError(disposition === "permission-denied" ? `${message} ${bt("현재 프로젝트와 원고 권한을 다시 확인하세요. 입력을 수정하거나 창을 닫을 수 있어요.", "Recheck current project and manuscript access. You can edit the draft or close this dialog.")}` : message);
       }
     } finally { saving.current = false; if (current()) setBusy(false); }

@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { ProductionReviewAdvisorVoiceCard } from "./ProductionReviewAdvisorVoiceCard";
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
+import { productionErrorMessage } from "./production-error-message";
 
 export type ExternalReviewPermissionPreset = "viewer" | "commenter" | "approver";
 
@@ -80,7 +81,7 @@ export function ProductionExternalReviewWizard({
       setLink(url);
       setIndex(2);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("productionHub.status.reviewLinkCreateFailed", "링크를 만들지 못했어요. 다시 시도해 주세요."));
+      setError(productionErrorMessage(cause, t("productionHub.status.reviewLinkCreateFailed", "링크를 만들지 못했어요. 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }

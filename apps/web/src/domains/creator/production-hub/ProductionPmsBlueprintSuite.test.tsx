@@ -241,6 +241,18 @@ describe("웹툰 스튜디오 블루프린트 및 제작 관리(PMS) 도메인 �
     const csv = exportAssetBreakdownCsv(copied, assets);
     expect(csv).toContain("cut_id,asset_id,asset_name,category,quantity,license_tier,formats");
     expect(csv).toContain("pitch-50off");
+
+    // 소재 이름·컷 id에 쉼표·수식 접두가 있어도 셀 경계와 수식 주입을 막는다.
+    const hostileCsv = exportAssetBreakdownCsv(
+      [{ cutId: "=cmd,1", assetId: "a9", quantity: 2 }],
+      [{
+        id: "a9", name: "@SUM(A1:A9),배경", category: "background-3d",
+        status: "approved", licenseTier: "studio-owned", formats: ["png"],
+        aiTrainingRestricted: false, isGlobalLibraryAsset: false,
+      }],
+    );
+    expect(hostileCsv).toContain(`"'=cmd,1"`);
+    expect(hostileCsv).toContain(`"'@SUM(A1:A9),배경"`);
   });
 
   it("Kitsu형 Quotas(타임시트 가중치 vs WIP→WFA First-Take)와 Bid vs Actual 공수 편차, 노션형 종속성 시프트를 계산한다", () => {

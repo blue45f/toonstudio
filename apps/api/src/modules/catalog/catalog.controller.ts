@@ -347,10 +347,18 @@ export class CatalogController {
 
     // 쿼리의 줄바꿈은 URL 파서가 걷어내 검증은 통과하므로, 원본 문자열 대신 검증·정규화된 목적지를
     // 남기고 헤더 값도 한 줄로 정화한다(가짜 로그 줄 삽입 방지).
-    const referrer = sanitizeLogValue(req.headers["referer"] || "direct");
+    const stripQueryForLog = (value: string): string => {
+      try {
+        const url = new URL(value);
+        return `${url.origin}${url.pathname}`;
+      } catch {
+        return value.split(/[?#]/u)[0] ?? "";
+      }
+    };
+    const referrer = sanitizeLogValue(stripQueryForLog(req.headers["referer"] || "direct"));
     const userAgent = sanitizeLogValue(req.headers["user-agent"] || "unknown");
     const timestamp = new Date().toISOString();
-    console.log(`[Affiliate Click] platform=${platformId} timestamp=${timestamp} to=${sanitizeLogValue(destination)} referrer=${referrer} ua=${userAgent}`);
+    console.log(`[Affiliate Click] platform=${platformId} timestamp=${timestamp} to=${sanitizeLogValue(stripQueryForLog(destination))} referrer=${referrer} ua=${userAgent}`);
 
     const finalUrl = buildAffiliateUrl(platformId, destination);
     res.redirect(302, finalUrl);

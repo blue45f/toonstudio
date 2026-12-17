@@ -8,7 +8,7 @@ export function DemoTag({ dark }: { dark?: boolean }) {
       className={cn(
         "rounded px-1 py-0.5 text-xs font-bold uppercase tracking-wide",
         dark
-          ? "bg-[oklch(0.2_0.02_60/0.16)] text-on-accent"
+          ? "bg-scrim/15 text-on-accent"
           : "border border-line bg-raised text-fg-3"
       )}
     >

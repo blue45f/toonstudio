@@ -38,10 +38,10 @@ export function MarketWishlistPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("q") ?? "";
 
-  useDocumentTitle(bt("찜한 소재 · 창작 마켓", "Wishlist · Creator Market"));
+  useDocumentTitle(bt("찜한 소재 · 소재 마켓", "Wishlist · Material Market"));
   useMetaDescription(
     bt(
-      "내가 찜한 웹툰 창작 마켓 리소스들을 프로젝트별 무드보드 컬렉션으로 묶고, 공정 준비도와 출처 표기를 한 번에 점검하세요.",
+      "내가 찜한 웹툰 소재 마켓 리소스들을 프로젝트별 무드보드 컬렉션으로 묶고, 공정 준비도와 출처 표기를 한 번에 점검하세요.",
       "Organize saved webtoon market resources into project moodboard collections, check episode stage readiness, and copy unified credits.",
     ),
   );

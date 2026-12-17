@@ -214,7 +214,7 @@ export function UiUxDesignComparisonSection(
       data-testid="uiux-design-comparison-section"
       aria-labelledby={`${uid}-heading`}
       className={cn(
-        "rounded-[2rem] border border-line/80 bg-panel p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7",
+        "rounded-4xl border border-line/80 bg-panel p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7",
         className,
       )}
     >

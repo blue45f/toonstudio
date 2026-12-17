@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { ClarificationThread, CutPlan, Submission } from "@toonstudio/contracts/production";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -44,17 +45,15 @@ export function ProductionRoleTransitionBanner({
 }) {
   const bt = useBilingual("ProductionReviewDeepLinkBanners.roleTransition");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const clipboardText = formatPreservedDraftClipboardText(preservedEntries);
   const nonEmptyCount = preservedEntries.filter((entry) => entry.value.trim().length > 0).length;
 
   const handleCopy = async () => {
     if (!clipboardText) return;
-    try {
-      await navigator.clipboard?.writeText(clipboardText);
-    } catch {
-      // 클립보드 권한이 제한된 환경에서도 화면 입력값과 상태 속성에 보존된다.
-    }
-    setCopied(true);
+    const ok = await copyText(clipboardText);
+    setCopied(ok);
+    setCopyFailed(!ok);
   };
 
   return (
@@ -95,7 +94,7 @@ export function ProductionRoleTransitionBanner({
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {clipboardText ? (
+        {clipboardText ? (<>
           <button
             type="button"
             data-testid={copyTestId}
@@ -107,7 +106,8 @@ export function ProductionRoleTransitionBanner({
               ? bt("남은 작성 내용 복사됨", "Preserved draft copied")
               : bt("남은 작성 내용 복사", "Copy preserved draft")}
           </button>
-        ) : null}
+          {copyFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("복사하지 못했어요. 작성 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select your draft text and copy it manually.")}</span> : null}
+        </>) : null}
         {onDismiss ? (
           <button
             type="button"
@@ -476,7 +476,7 @@ export function ProductionReviewClarificationCards({
           placeholder="수정 이유나 확인할 의도를 입력하세요."
           className="mt-3 w-full resize-y rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg outline-none focus:border-accent/50 disabled:opacity-60"
         />
-        <label className="mt-2 flex items-center gap-2 text-xs text-fg-2">
+        <label className="min-h-11 mt-2 flex items-center gap-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={blocking}

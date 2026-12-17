@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
 import type { StudioAiComicComposerHandoff } from "../ai/studio-ai-comic-composer-handoff";
 import type { StudioTextAiProvenance } from "../ai/studio-ai-response-parsing";
@@ -580,7 +581,7 @@ export function runStudioOpenWorkMetadataStep({
   openInspectorRoute({ primary: "publish" }, isMobile ? "props" : null);
   dismissQuickStart();
   globalThis.requestAnimationFrame(() => {
-    propsSheetRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    propsSheetRef.current?.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
     titleInputRef.current?.focus({ preventScroll: true });
   });
 }

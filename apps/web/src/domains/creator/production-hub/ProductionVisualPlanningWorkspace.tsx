@@ -79,7 +79,7 @@ const STATUS_LABELS: Readonly<Record<PlanningDocumentStatus, string>> = {
 };
 
 const EDITABLE_CLASS =
-  "w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-fg outline-none transition-colors hover:border-line hover:bg-raised focus:border-accent/50 focus:bg-panel disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-fg outline-none transition-colors hover:border-line hover:bg-raised focus:border-accent/50 focus:bg-panel disabled:cursor-not-allowed disabled:opacity-60";
 
 function latestProjection<T extends { readonly revision: number }>(
   values: readonly T[],
@@ -345,8 +345,9 @@ export function ProductionVisualPlanningWorkspace({
   const preferenceKey = `production-planning-view:${aggregate.projectId}:${showEpisodeRail ? "project" : "episode"}`;
   const [view, setView] = useState<PlanningView>(() => {
     if (typeof window === "undefined") return defaultView;
-    const stored = window.localStorage.getItem(preferenceKey);
-    return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    try { const stored = window.localStorage.getItem(preferenceKey);
+      return stored === "board" || stored === "scroll" || stored === "outline" ? stored : defaultView;
+    } catch { return defaultView; } // 저장소 접근이 막힌 환경에서도 화면은 열린다.
   });
   const [episodeQuery, setEpisodeQuery] = useState("");
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(
@@ -355,9 +356,7 @@ export function ProductionVisualPlanningWorkspace({
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [selectedCutId, setSelectedCutId] = useState<string | null>(null);
 
-  useEffect(() => {
-    window.localStorage.setItem(preferenceKey, view);
-  }, [preferenceKey, view]);
+  useEffect(() => { try { window.localStorage.setItem(preferenceKey, view); } catch { /* 이번 세션 선택은 상태로 유지된다. */ } }, [preferenceKey, view]);
 
   useEffect(() => {
     if (initialEpisodeId && currentEpisodePlans.some((plan) => plan.episodeId === initialEpisodeId)) {
@@ -702,7 +701,7 @@ export function ProductionVisualPlanningWorkspace({
                   </div>
                 </div>
                 <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
+                  <summary className="min-h-11 content-center flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
                     <ChevronDown className="size-3.5 text-fg-3" aria-hidden="true" />
                     회차 의도와 엔딩 직접 편집
                   </summary>

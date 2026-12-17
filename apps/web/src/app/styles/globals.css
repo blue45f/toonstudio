@@ -139,6 +139,8 @@
   --color-scrim: oklch(0.12 0.01 70);
   --color-on-scrim: oklch(0.97 0.008 85);
   --color-scrim-line: oklch(0.97 0.008 85 / 0.22);
+  --color-scrim-accent: oklch(0.88 0.14 75);
+  --color-scrim-good: oklch(0.82 0.14 158);
 
   /* 타이포 — grotesque=데이터/serif=문학/sans=한국어UI/mono=코드·단축키 */
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont,
@@ -156,6 +158,8 @@
   --radius-lg: 0.875rem;
   --radius-xl: 1.1rem;
   --radius-2xl: 1.4rem;
+  --radius-section: 1.75rem;
+  --radius-4xl: 2rem;
 
   /* 애니메이션 */
   --animate-shimmer: shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;

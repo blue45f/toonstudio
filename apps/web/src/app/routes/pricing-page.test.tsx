@@ -176,7 +176,7 @@ describe("pricing polish integration", () => {
     // 결제 CTA는 두지 않는다 — Free 외 등급 카드는 받는 방법을 설명하는 멤버십 정책 동선만 둔다.
     for (const plan of ["Creator", "Pro", "Team"]) {
       const card = screen.getByRole("article", { name: plan });
-      expect(within(card).getByText("요금 미정")).toBeTruthy();
+      expect(within(card).getByText("베타 혜택으로 제공")).toBeTruthy();
       const cta = within(card).getByRole("link", { name: `${plan} 받는 방법 보기` });
       expect(cta.getAttribute("href")).toBe("/membership");
     }

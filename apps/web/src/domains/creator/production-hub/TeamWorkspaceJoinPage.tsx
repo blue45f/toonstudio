@@ -59,7 +59,7 @@ export function TeamWorkspaceJoinPage() {
   const [token, setToken] = useState("");
   const [fromLink, setFromLink] = useState(false);
   const [restored, setRestored] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<"idle" | "copied" | "failed">("idle");
   const [entryContext, setEntryContext] = useState<StudioSpatialInviteContext>({ kind: "team-lobby" });
   const [packagePresetHint, setPackagePresetHint] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -114,7 +114,7 @@ export function TeamWorkspaceJoinPage() {
 
   const handleCopyJoinSheetUrl = async () => {
     const ok = await copyText(`${window.location.origin}/team/people/join`);
-    setCopiedLink(ok);
+    setCopiedLink(ok ? "copied" : "failed");
   };
 
   const handleExportReadinessCsv = () => {
@@ -144,7 +144,7 @@ export function TeamWorkspaceJoinPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyJoinSheetUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedLink ? bt("합류 시트 주소 복사됨", "Copied link") : bt("합류 시트 주소 복사", "Copy join sheet link")}
+            {copiedLink === "copied" ? bt("합류 시트 주소 복사됨", "Copied link") : copiedLink === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("합류 시트 주소 복사", "Copy join sheet link")}
           </button>
           <button type="button" onClick={handleExportReadinessCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />

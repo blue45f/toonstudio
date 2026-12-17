@@ -7,6 +7,7 @@ import {
   loadProductionVersionActivity,
   type ProductionVersionActivityLoadResult,
 } from "./production-version-activity";
+import { productionErrorMessage } from "./production-error-message";
 import { useT } from "@/shared/lib/i18n";
 
 export type ProductionVersionActivityState =
@@ -59,7 +60,7 @@ export function useProductionVersionActivity(input: {
         if (controller.signal.aborted || generation.current !== current) return;
         setState({
           status: "error",
-          message: error instanceof Error ? error.message : t("productionHub.versionActivity.loadFailed", "버전 활동을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
+          message: productionErrorMessage(error, t("productionHub.versionActivity.loadFailed", "버전 활동을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")),
         });
       },
     );

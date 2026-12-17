@@ -37,7 +37,7 @@ describe("pricing page contracts", () => {
     const pageSource = readSource(PAGE_SOURCE);
     expect(pageSource).toContain("베타 기간에는 무료로 써요");
     expect(pageSource).toContain("그 위 등급은 아직 결제로 열 수 없고");
-    expect(pageSource).toContain("요금 미정");
+    expect(pageSource).toContain("베타 혜택으로 제공");
     expect(pageSource).not.toContain("결제하기");
     expect(pageSource).not.toContain("checkout");
   });

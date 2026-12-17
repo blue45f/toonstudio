@@ -45,6 +45,30 @@ describe("validateLtiPlatformInput", () => {
     ).toBeNull();
   });
 
+  it("사설·루프백 주소는 거절한다", () => {
+    for (const keySetUrl of [
+      "https://127.0.0.1/jwks",
+      "https://10.0.0.5/jwks",
+      "https://192.168.1.10/jwks",
+      "https://169.254.169.254/latest/meta-data",
+      "https://localhost/jwks",
+      "https://user:pass@canvas.example.edu/jwks",
+    ]) {
+      expect(
+        validateLtiPlatformInput({
+          name: "Canvas",
+          issuer: "https://canvas.example.edu",
+          clientId: "client",
+          authLoginUrl: "https://canvas.example.edu/api/lti/authorize_redirect",
+          authTokenUrl: "https://canvas.example.edu/login/oauth2/token",
+          keySetUrl,
+          deploymentId: "deployment-1",
+        }),
+        keySetUrl,
+      ).toBeNull();
+    }
+  });
+
   it("빈 필드는 거절한다", () => {
     expect(
       validateLtiPlatformInput({

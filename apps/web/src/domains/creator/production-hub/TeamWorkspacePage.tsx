@@ -186,7 +186,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const memberRoleFilter = parseMemberRoleFilterParam(searchParams.get("memberRole"));
-  const [copiedTeamUrl, setCopiedTeamUrl] = useState(false);
+  const [copiedTeamUrl, setCopiedTeamUrl] = useState<"idle" | "copied" | "failed">("idle");
   const onboardingId = searchParams.get("onboard") ?? "";
   const [onboarding] = useState<CollaborationOnboardingCandidate | null>(() => {
     const state = location.state as { collaborationOnboarding?: unknown } | null;
@@ -219,7 +219,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const [refresh, setRefresh] = useState(0);
 
   const selectMemberRoleFilter = (nextRole: MemberRoleFilter) => {
-    setCopiedTeamUrl(false);
+    setCopiedTeamUrl("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -235,7 +235,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     const query = searchParams.toString();
     const url = `${window.location.origin}${location.pathname}${query ? `?${query}` : ""}`;
     const ok = await copyText(url);
-    setCopiedTeamUrl(ok);
+    setCopiedTeamUrl(ok ? "copied" : "failed");
   };
 
   const handleExportTeamCsv = () => {
@@ -325,7 +325,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         {userId ? <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyTeamUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedTeamUrl ? bt("팀 관리 링크 복사됨", "Copied link") : bt("팀 관리 링크 복사", "Copy team link")}
+            {copiedTeamUrl === "copied" ? bt("팀 관리 링크 복사됨", "Copied link") : copiedTeamUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("팀 관리 링크 복사", "Copy team link")}
           </button>
           <button type="button" onClick={handleExportTeamCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />
@@ -341,7 +341,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {invitationLink && <Card title={bt("초대 링크가 준비됐어요", "Invite link ready")}><p className="mb-2 text-sm">{bt("이메일은 보내지 않았어요. 받을 사람에게 직접 전해 주세요. 인증된 수신자만 수락할 수 있어요.", "No email was sent. Share this directly with the recipient. Only a verified recipient can accept.")}</p>
       <input aria-label={bt("새 초대 링크", "New invite link")} readOnly value={invitationLink} className={`${fieldClass} w-full`} onFocus={(event) => event.currentTarget.select()} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { void navigator.clipboard.writeText(invitationLink).then(() => setNotice(bt("초대 링크를 복사했어요.", "Invite link copied."))).catch(() => setError(bt("복사 권한이 없어요. 링크를 선택해 직접 복사해 주세요.", "No clipboard permission. Select the link and copy it manually."))); }}>{bt("초대 링크 복사", "Copy invite link")}</button>
+        <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { void copyText(invitationLink).then((ok) => { if (ok) setNotice(bt("초대 링크를 복사했어요.", "Invite link copied.")); else setError(bt("링크를 복사하지 못했어요. 링크를 선택해 직접 복사해 주세요.", "Could not copy the link. Select it and copy it manually.")); }); }}>{bt("초대 링크 복사", "Copy invite link")}</button>
         <button type="button" className="inline-flex min-h-11 items-center px-2 underline" onClick={() => setInvitationLink("")}>{bt("링크 숨기기", "Hide link")}</button>
       </div></Card>}
     {loading && <p role="status">{bt("워크스페이스를 불러오는 중이에요.", "Loading the workspace…")}</p>}
