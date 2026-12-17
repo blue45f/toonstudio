@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
-import { AdminMemberTestAccountPanel } from "../apps/web/src/domains/admin/AdminMembersPage";
+import { AdminMemberTestAccountPanel } from "../apps/admin-web/src/domains/console/components/AdminMemberTestAccountPanel";
 import { emitSession, getAuthUserId } from "../apps/web/src/domains/auth/public/session/auth-session-state";
 import { FanPostReplySection } from "../apps/web/src/domains/community/components/fan-cafe-reply-section";
 import { ReviewReplies } from "../apps/web/src/domains/community/components/review-replies";

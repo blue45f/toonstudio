@@ -238,14 +238,9 @@ test("모바일 키보드의 짧은 녹음 최종 데이터를 보존하고 읽�
   const stop = panel.getByRole("button", { name: /녹화 종료/u });
   await expect(stop).toBeVisible();
   await expect(stop).toBeEnabled();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-      ),
-  );
+  // Paint frames are not audio frames. Give Chromium's fake microphone time to
+  // deliver samples while keeping the strict sub-500 ms final-chunk assertion below.
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 125)));
   await stop.focus(); await stop.press("Enter");
   const receipt = await readReceipt(page);
   expect(receipt.track.durationMs).toBeGreaterThan(0);
@@ -263,8 +258,18 @@ test("모바일 키보드의 짧은 녹음 최종 데이터를 보존하고 읽�
   api.readDenied = false;
   const retry = panel.getByRole("button", { name: "해설 듣기", exact: true });
   await retry.focus(); await retry.press("Enter");
-  await expect.poll(() => panel.locator("audio").evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0.01);
-  await expect(panel.locator("audio")).toHaveAttribute("src", "https://voice-fixture.invalid/fresh.webm");
+  const freshUrl = "https://voice-fixture.invalid/fresh.webm";
+  const observation = mediaObservations.get(page);
+  if (!observation) throw new Error("갱신 주소의 실제 재생 관측이 없습니다.");
+  // Chromium can report currentTime=0 again at EOF for a short, streamed WebM.
+  // Observe playback and natural completion on the refreshed source, not a polling sample.
+  await expect.poll(() => observation.handle.evaluate(({ events }, url) => {
+    const fresh = events.filter((event) => event.trusted && event.currentSrc === url && !event.error);
+    const playing = fresh.find((event) => event.event === "playing" && !event.paused && event.readyState >= 3);
+    const end = fresh.find((event) => event.event === "ended" && event.ended && !event.seeking);
+    return playing && end ? end.at - playing.at : null;
+  }, freshUrl)).toBeGreaterThan(10);
+  await expect(panel.locator("audio")).toHaveAttribute("src", freshUrl);
   await expect(panel.getByRole("alert")).toHaveCount(0);
   expect(api.reads).toBe(2); expect(api.freshRequests).toBeGreaterThan(0); expect(api.expiredRequests).toBe(0);
   expect(api.uploads).toBe(1); expect(api.unexpected).toEqual([]); expect(pageErrors).toEqual([]);
