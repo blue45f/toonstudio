@@ -77,7 +77,7 @@ function projectFlow(bt: (ko: string, en: string) => string): readonly StudioTas
 }
 
 /** Keep the existing project library as the canonical home while making first actions obvious. */
-export function StudioProjectStartPanel({ locale }: { readonly locale: StudioProjectStartLocale }) {
+export function StudioProjectStartPanel({ locale: _locale }: { readonly locale: StudioProjectStartLocale }) {
   const bt = useBilingual("StudioProjectStartPanel");
   return (
     <section className="mt-7 min-w-0 rounded-3xl border border-line bg-panel/55 p-4 shadow-sm sm:p-6" aria-labelledby="studio-starting-point-title">
