@@ -146,12 +146,13 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
       {status === "ready" && quick && (
         <div className="mt-5 space-y-5">
           <div className="flex flex-col items-center gap-1 text-center">
-            <span className="text-xs font-bold text-fg-3">오늘의 점수</span>
+            <span className="text-xs font-bold text-fg-3">{tx("오늘의 점수")}</span>
             <span className="font-display text-5xl font-extrabold text-fg">
               {quick.score}
               <span className="ml-1 text-base font-bold text-accent">{tx("점")}</span>
             </span>
             <span className="text-sm font-semibold text-fg-2">{quick.headline}</span>
+            <span className="text-[11px] text-fg-3">{tx("날짜로 정해지는 재미용 점수예요 (60~100점)")}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

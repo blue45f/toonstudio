@@ -288,18 +288,18 @@ export function FortuneResultPanel({
             <div className="flex flex-col gap-1 text-center md:text-left">
               <span className="text-xs font-bold text-accent ">궁합</span>
               <h4 className="text-lg font-bold text-fg">웹툰 주인공 같은 두 사람의 만남</h4>
-              <p className="text-xs text-fg-3">오행의 상생 흐름과 상성 결합도를 분석한 결과예요.</p>
+              <p className="text-xs text-fg-3">오행 상생 규칙으로 계산한 재미용 지수예요. 실제 궁합의 확률은 아니에요.</p>
             </div>
             <div className="flex items-center gap-3.5 bg-card px-5 py-3.5 rounded-xl border border-line/40">
               <div className="text-right">
                 <span className="text-xs font-bold text-fg-3 block">{tx("궁합 지수")}</span>
                 <span className="text-2xl font-extrabold text-accent font-display">
-                  <CountUp value={fortuneResult.score} />%
+                  <CountUp value={fortuneResult.score} />점
                 </span>
               </div>
               <div className="h-8 w-px bg-line" />
               <span className="text-xs font-semibold text-fg-2">
-                {fortuneResult.score >= 90 ? "신이 내린 찰떡궁합" : fortuneResult.score >= 80 ? "든든하고 편안한 연인" : fortuneResult.score >= 70 ? "서로 맞춰가는 든든한 동반자" : "유연한 소통이 필요한 인연"}
+                {fortuneResult.score >= 90 ? "아주 잘 맞는 조합" : fortuneResult.score >= 80 ? "든든하고 편안한 연인" : fortuneResult.score >= 70 ? "서로 맞춰가는 든든한 동반자" : "유연한 소통이 필요한 인연"}
               </span>
             </div>
           </div>
