@@ -21,9 +21,9 @@ export function buildHiringEscrowBudgetCsv(input: {
     ["stage", "key", "amountKrw", "note"],
     ["meta", "exportedAt", "0", input.exportedAt],
     ["preset", input.roleKey, String(input.unitKrw), `${input.roleLabel} (${input.cutCount} cuts)`],
-    ["escrow-1-kickoff", "30%", String(Math.round(total * 0.3)), "Kickoff deposit"],
-    ["escrow-2-review", "30%", String(Math.round(total * 0.3)), "Mid-review milestone"],
-    ["escrow-3-delivery", "40%", String(Math.round(total * 0.4)), "Final delivery settlement"],
+    ["split-example-1-start", "30%", String(Math.round(total * 0.3)), "Example only — ToonStudio does not intermediate payments or escrow"],
+    ["split-example-2-review", "30%", String(Math.round(total * 0.3)), "Example split"],
+    ["split-example-3-delivery", "40%", String(Math.round(total * 0.4)), "Example split"],
     ["total", "100%", String(total), "Episode total KRW"],
   ];
   return `\uFEFF${rows.map((cols) => cols.map(escapeHiringCsvCell).join(",")).join("\r\n")}`;
