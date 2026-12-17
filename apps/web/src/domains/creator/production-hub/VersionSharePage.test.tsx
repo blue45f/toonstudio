@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { VersionSharePage } from "./VersionSharePage";
@@ -122,5 +122,31 @@ describe("VersionSharePage", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("잠시 뒤에 다시 시도해 주세요");
     expect(alert.textContent).not.toContain("분 뒤에");
+  });
+});
+
+describe("VersionSharePage 토큰 전환 경합", () => {
+  it("이전 토큰의 늦은 응답이 새 토큰 화면을 덮지 않는다", async () => {
+    let resolveFirst!: (value: unknown) => void;
+    resolveMock.mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }));
+    resolveMock.mockResolvedValueOnce({ status: "password_required" });
+    function GoNext() {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate("/share/version/token-2")}>다음 링크</button>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/share/version/token-1"]}>
+        <GoNext />
+        <Routes>
+          <Route path="/share/version/:token" element={<VersionSharePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "다음 링크" }));
+    expect(await screen.findByRole("heading", { name: "비밀번호가 필요한 링크예요" })).toBeTruthy();
+    // 이전 토큰 요청이 뒤늦게 만료로 끝나도 새 화면이 그대로여야 한다.
+    await act(async () => { resolveFirst({ status: "expired" }); });
+    expect(screen.getByRole("heading", { name: "비밀번호가 필요한 링크예요" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "만료된 공유 링크예요" })).toBeNull();
   });
 });

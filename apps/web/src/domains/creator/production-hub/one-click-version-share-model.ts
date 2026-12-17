@@ -197,7 +197,12 @@ export function mergeVersionShareLinks(
   const local = table[artifactId] ?? [];
   const incomingIds = new Set(incoming.map((link) => link.id));
   const localOnly = local.filter((link) => !incomingIds.has(link.id));
-  table[artifactId] = [...localOnly, ...incoming];
+  const localById = new Map(local.map((link) => [link.id, link]));
+  // 회수는 되돌릴 수 없는 단조 상태다. 동기화가 도는 동안(또는 다른 탭에서)
+  // 회수한 링크를 아직 회수를 모르는 서버 값으로 되살리지 않는다.
+  const mergedIncoming = incoming.map((link) =>
+    localById.get(link.id)?.revoked && !link.revoked ? { ...link, revoked: true } : link);
+  table[artifactId] = [...localOnly, ...mergedIncoming];
   writeTable(table);
   return listVersionShareLinks(artifactId);
 }
