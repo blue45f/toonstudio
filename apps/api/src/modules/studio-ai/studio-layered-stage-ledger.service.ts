@@ -13,7 +13,8 @@ import {
   type LayeredStageGenerationResponse, type LayeredStageImageReference,
   type LayeredStageStatus, type RegionGenerationRequest,
 } from "@toonstudio/contracts/layered-stage-pipeline";
-import { decode, encodePng } from "image-js";
+import { decode, encodePng, Image } from "image-js";
+import { decode as decodeJpegPixels } from "jpeg-js";
 
 import { PNG_SIGNATURE, guardPng } from "../../platform/images/guard-png";
 import { inspectStudioRemoteReferenceImage } from "../creator/studio-remote-reference-image-format";
@@ -212,7 +213,20 @@ export class StudioLayeredStageLedgerService {
         if (!guarded) throw new Error("reference-png-invalid");
         decodeSource = guarded.sanitized;
       }
-      const decoded = decode(decodeSource);
+      const decoded = decodeSource === raw && raw[0] === 0xff && raw[1] === 0xd8
+        ? (() => {
+            const pixels = decodeJpegPixels(raw, {
+              useTArray: true,
+              maxResolutionInMP: 16,
+              maxMemoryUsageInMB: 512,
+              tolerantDecoding: false,
+            });
+            return new Image(pixels.width, pixels.height, {
+              data: pixels.data,
+              colorModel: "RGBA",
+            });
+          })()
+        : decode(decodeSource);
       const scale = Math.min(1, 504 / Math.max(decoded.width, decoded.height));
       const resized = scale < 1 ? decoded.resize({ width: Math.max(1, Math.round(decoded.width * scale)), height: Math.max(1, Math.round(decoded.height * scale)), interpolationType: "bilinear" }) : decoded;
       const bytes = encodePng(resized);
