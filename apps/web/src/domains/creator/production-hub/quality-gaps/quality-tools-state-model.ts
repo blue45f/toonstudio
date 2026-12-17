@@ -156,8 +156,10 @@ function parseCommentTriageItem(value: unknown): CommentTriageItem | null {
   const verification =
     resolution === null ? null : parseCommentVerification(value.verification, resolution);
 
+  const title = typeof value.title === "string" ? value.title.trim() : "";
   return {
     id,
+    ...(title ? { title } : {}),
     ...(isNonEmptyString(value.cutId) ? { cutId: value.cutId } : {}),
     authorId,
     severity,

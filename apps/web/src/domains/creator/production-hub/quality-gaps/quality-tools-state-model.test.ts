@@ -114,6 +114,40 @@ describe("quality-tools-state-model 직렬화", () => {
     expect(parseQualityToolsState(serializeQualityToolsState(state))).toEqual(state);
   });
 
+  it("댓글 제목을 왕복하고, 제목 없는 옛 항목도 그대로 읽는다", () => {
+    const state: QualityToolsState = {
+      ...createDefaultQualityToolsState(),
+      commentTriageItems: [
+        item({ id: "titled", title: "말풍선 위치 확인" }),
+        item({ id: "legacy" }),
+      ],
+    };
+    const parsed = parseQualityToolsState(serializeQualityToolsState(state));
+    expect(parsed).toEqual(state);
+    expect(parsed?.commentTriageItems[0]?.title).toBe("말풍선 위치 확인");
+    expect(parsed?.commentTriageItems[1]?.title).toBeUndefined();
+  });
+
+  it("제목이 문자열이 아니거나 비어 있으면 제목만 버리고 항목은 살린다", () => {
+    const parsed = parseQualityToolsState(
+      envelope({
+        commentTriageItems: [
+          { ...item({ id: "bad-title" }), title: 3 },
+          { ...item({ id: "blank-title" }), title: "   " },
+          { ...item({ id: "padded-title" }), title: "  배경 확인  " },
+        ],
+      }),
+    );
+    expect(parsed?.commentTriageItems.map((entry) => entry.id)).toEqual([
+      "bad-title",
+      "blank-title",
+      "padded-title",
+    ]);
+    expect(parsed?.commentTriageItems[0]?.title).toBeUndefined();
+    expect(parsed?.commentTriageItems[1]?.title).toBeUndefined();
+    expect(parsed?.commentTriageItems[2]?.title).toBe("배경 확인");
+  });
+
   it("봉투가 깨지면 전체 null이다", () => {
     expect(parseQualityToolsState(null)).toBeNull();
     expect(parseQualityToolsState("")).toBeNull();
