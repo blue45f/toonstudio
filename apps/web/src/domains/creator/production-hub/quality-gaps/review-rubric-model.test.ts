@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   criterionMinPassScore,
   evaluateReviewRubric,
+  isValidReviewRubric,
   isSelfCheckComplete,
   summarizeReviewRubricEvaluations,
   validateReviewRubric,
@@ -239,5 +240,32 @@ describe("summarizeReviewRubricEvaluations 집계", () => {
     expect(summary.incompleteCount).toBe(1);
     expect(summary.selfCheckCompleteCount).toBe(1);
     expect(summary.belowMinimumCountByCriterion).toEqual({ story: 1, art: 1 });
+  });
+});
+
+describe("review-rubric-model 빈 항목 id와 잘못된 가중치", () => {
+  it("빈 항목 id를 잡고 isValidReviewRubric이 유효 여부를 그대로 돌려준다", () => {
+    const broken: ReviewRubric = {
+      ...rubric,
+      criteria: [{ id: "  ", label: { ko: "빈 id", en: "Empty id" }, weight: 1, maxScore: 10 }],
+    };
+    expect(validateReviewRubric(broken).map((issue) => issue.code)).toEqual([
+      "empty-criterion-id",
+    ]);
+    expect(isValidReviewRubric(broken)).toBe(false);
+    expect(isValidReviewRubric(rubric)).toBe(true);
+  });
+
+  it("음수 가중치 항목의 정규화 가중치는 0~1 범위를 벗어나지 않는다", () => {
+    const broken: ReviewRubric = {
+      ...rubric,
+      criteria: [
+        { id: "a", label: { ko: "가", en: "A" }, weight: -2, maxScore: 10 },
+        { id: "b", label: { ko: "나", en: "B" }, weight: 1, maxScore: 10 },
+      ],
+    };
+    const evaluation = evaluateReviewRubric(broken, {});
+    expect(evaluation.verdict).toBe("invalid-rubric");
+    expect(evaluation.criteria.map((criterion) => criterion.normalizedWeight)).toEqual([0, 1]);
   });
 });

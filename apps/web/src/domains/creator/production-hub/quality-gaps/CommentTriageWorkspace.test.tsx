@@ -52,7 +52,7 @@ function button(name: RegExp): HTMLButtonElement {
 }
 
 function registerComment(title: string) {
-  fireEvent.change(screen.getByRole("textbox", { name: /제목/ }), { target: { value: title } });
+  fireEvent.change(screen.getByLabelText("제목 (선택)"), { target: { value: title } });
   fireEvent.click(button(/댓글 등록/));
 }
 
@@ -399,5 +399,19 @@ describe("CommentTriageWorkspace 해결 표시가 지워지는 전이", () => {
     fireEvent.click(button(/"말풍선 겹침" 댓글 수락/));
     expect(button(/"말풍선 겹침" 댓글 해결 표시/).disabled).toBe(false);
     expect(document.activeElement).toBe(button(/"말풍선 겹침" 댓글 해결 표시/));
+  });
+});
+
+describe("CommentTriageWorkspace 등록 심각도", () => {
+  it("등록 폼에서 고른 심각도가 새 댓글에 적용된다", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText(/심각도/), { target: { value: "blocker" } });
+    registerComment("차단 댓글");
+
+    expect(screen.getByText(/차단 중 1/)).toBeTruthy();
+    const severitySelect = screen.getByLabelText(
+      /"차단 댓글" 댓글 심각도 변경/,
+    ) as HTMLSelectElement;
+    expect(severitySelect.value).toBe("blocker");
   });
 });

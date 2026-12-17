@@ -82,7 +82,7 @@ export interface LocalizationAggregate {
   readonly inProgressCells: number;
   readonly notStartedCells: number;
   readonly unknownCells: number;
-  /** 상태가 기록된 공정 칸 수. 완료율의 분모다. */
+  /** 상태가 기록된 공정 칸 수(unknown 칸 제외). 완료율의 분모다. */
   readonly knownStageSlots: number;
   readonly doneStageSlots: number;
   readonly blockedStageSlots: number;
@@ -153,6 +153,10 @@ function aggregate(cells: readonly LocalizationCell[]): LocalizationAggregate {
   };
   for (const cell of cells) {
     stateCounts[cell.state] += 1;
+    // unknown 칸(중복 회차·언어로 정본을 정할 수 없는 칸)의 공정 기록은
+    // 표시용으로만 남기고 완료율 재료로 세지 않는다. 정본을 모르는 기록이
+    // 완료율을 끌어올리면 재료 없음이 완료로 둔갑한다.
+    if (cell.state === "unknown") continue;
     for (const stage of LOCALIZATION_STAGES) {
       const status = cell.stages[stage];
       if (status === undefined) continue;

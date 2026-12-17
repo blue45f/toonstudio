@@ -278,3 +278,63 @@ describe("매니페스트 직렬화 왕복", () => {
     expect(parseExportManifest(JSON.stringify({ id: "x", entries: [{ path: "a" }] }))).toBeNull();
   });
 });
+
+describe("export-manifest-model 중복·깨진 모양 경계", () => {
+  it("매니페스트 중복 경로는 한 번만 대조하고 복원 차단 사유로 남는다", () => {
+    const manifest = {
+      id: "dup",
+      entries: [
+        { path: "a.png", sizeBytes: 10, checksum: { algorithm: "sha-256", value: "aaa" } },
+        { path: "./a.png", sizeBytes: 20, checksum: { algorithm: "sha-256", value: "bbb" } },
+      ],
+    };
+    const actual = [{ path: "a.png", sizeBytes: 10, checksum: { algorithm: "sha-256", value: "aaa" } }];
+    const verification = verifyExportManifest(manifest, actual);
+    expect(verification.files).toHaveLength(1);
+    expect(verification.files[0]?.status).toBe("ok");
+    expect(verification.manifestIssues.map((issue) => issue.code)).toEqual(["duplicate-path"]);
+    expect(verification.intact).toBe(false);
+
+    const plan = planRestoreDryRun(manifest, actual, { availableBytes: 100 });
+    expect(plan.steps).toHaveLength(1);
+    expect(plan.canProceed).toBe(false);
+    expect(plan.blockers.map((blocker) => blocker.detail.ko)).toContain(
+      "같은 경로가 두 번 들어 있어요.",
+    );
+  });
+
+  it("알고리즘이 빈 체크섬은 기록된 체크섬으로 세지 않는다", () => {
+    const built = buildExportManifest("export-2", [
+      { path: "a.png", sizeBytes: 10, checksum: { algorithm: "sha-256", value: "aaa" } },
+      { path: "b.png", sizeBytes: 10, checksum: { algorithm: " ", value: "bbb" } },
+    ]);
+    expect(built.checksummedCount).toBe(1);
+    expect(built.issues.map((issue) => issue.code)).toEqual(["empty-checksum"]);
+  });
+
+  it("중첩 모양이 깨진 저장 매니페스트는 부분 복원하지 않고 null이다", () => {
+    expect(parseExportManifest("123")).toBeNull();
+    expect(parseExportManifest(JSON.stringify({ id: "x", entries: [null] }))).toBeNull();
+    expect(
+      parseExportManifest(
+        JSON.stringify({ id: "x", entries: [{ path: "a", sizeBytes: 1, checksum: null }] }),
+      ),
+    ).toBeNull();
+    expect(
+      parseExportManifest(
+        JSON.stringify({
+          id: "x",
+          entries: [{ path: "a", sizeBytes: 1, checksum: { algorithm: 1, value: "v" } }],
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      parseExportManifest(
+        JSON.stringify({
+          id: "x",
+          entries: [{ path: "a", sizeBytes: 1, checksum: { algorithm: "sha-256", value: 2 } }],
+        }),
+      ),
+    ).toBeNull();
+  });
+});

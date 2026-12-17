@@ -337,3 +337,69 @@ describe("수입 달력·실수령 역산", () => {
     ).toThrow(RangeError);
   });
 });
+
+describe("print-pen-income-model RangeError 계약과 쓸 수 없는 요구값", () => {
+  it("종이 두께·제본 여유가 잘못되면 RangeError다", () => {
+    expect(() =>
+      calculateSpineThickness({ pageCount: 100, paperThicknessMmPerSheet: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateSpineThickness({
+        pageCount: 100,
+        paperThicknessMmPerSheet: 0.1,
+        bindingAllowanceMm: -1,
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it("쓸 수 없는 선택 요구값은 fail이 아니라 skipped다", () => {
+    const report = checkPrintSpec({
+      trimWidthMm: 100,
+      trimHeightMm: 100,
+      bleedMm: 3,
+      requiredBleedMm: Number.NaN,
+      imageWidthPx: 1000,
+      imageHeightPx: 1000,
+      requiredDpi: 0,
+      expectedTrimWidthMm: Number.POSITIVE_INFINITY,
+      expectedTrimHeightMm: 100,
+      trimToleranceMm: -1,
+    });
+    expect(report.checks.map((check) => [check.checkId, check.status])).toEqual([
+      ["bleed", "skipped"],
+      ["resolution", "skipped"],
+      ["safe-margin", "skipped"],
+      ["page-size", "skipped"],
+    ]);
+    expect(report.overall).toBe("unknown");
+  });
+
+  it("필압 곡선과 원시 필압이 계약을 어기면 RangeError다", () => {
+    expect(() => applyPressureCurve(Number.NaN, IDENTITY_PRESSURE_CURVE)).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, gamma: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, minOutput: 0.8, maxOutput: 0.2 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, deadZone: Number.NaN }),
+    ).toThrow(RangeError);
+  });
+
+  it("연월 형식과 금액·올림 단위가 잘못되면 RangeError다", () => {
+    expect(() => buildIncomeCalendar([], "2026-3")).toThrow(RangeError);
+    expect(() => calculateNetIncome({ grossAmount: -1, feeRate: 0, taxRate: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      calculateNetIncome({ grossAmount: 100, feeRate: 0, taxRate: 0, fixedFeeAmount: -1 }),
+    ).toThrow(RangeError);
+    expect(() => requiredGrossForNet({ targetNetAmount: -1, feeRate: 0, taxRate: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      requiredGrossForNet({ targetNetAmount: 100, feeRate: 0, taxRate: 0, roundingUnit: 0 }),
+    ).toThrow(RangeError);
+  });
+});

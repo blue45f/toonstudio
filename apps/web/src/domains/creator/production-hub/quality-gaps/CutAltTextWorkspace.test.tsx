@@ -296,3 +296,20 @@ describe("CutAltTextWorkspace", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:dialogue-script");
   });
 });
+
+describe("CutAltTextWorkspace 대사 형식 경계", () => {
+  it("컷 이름이나 대사 본문이 빈 줄은 건너뛴 줄 수에 함께 센다", async () => {
+    render(<CutAltTextWorkspace />);
+    fireEvent.change(screen.getByLabelText(/대사 목록/), {
+      target: {
+        value: ["| 주인공 | 이름 없는 컷 대사", "1컷 | 주인공 |", "1컷 | 주인공 | 늦겠다!"].join(
+          "\n",
+        ),
+      },
+    });
+    await waitFor(() => expect(screen.getByText(/건너뛴 대사 2줄/)).toBeTruthy());
+    const preview = screen.getByLabelText("대사 스크립트 미리보기");
+    await waitFor(() => expect(preview.textContent).toContain("주인공: 늦겠다!"));
+    expect(preview.textContent).not.toContain("이름 없는 컷 대사");
+  });
+});

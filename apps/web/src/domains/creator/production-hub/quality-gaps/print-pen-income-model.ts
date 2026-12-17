@@ -4,6 +4,8 @@
  * 수치 규율: 종이 두께·재단 여백·요구 해상도·수수료율·세율은 전부 입력값이다.
  * 이 모듈은 어떤 인쇄소 규격이나 플랫폼 수수료·세율도 기본값으로 지어내지 않는다.
  * 재료가 없으면 결과는 null/unknown으로 남고, 검사 항목은 skipped로 드러난다.
+ * 선택 요구값(요구 도련·해상도·기대 크기·허용 오차)이 비유한하거나 음수처럼
+ * 쓸 수 없는 값이어도 fail로 단정하지 않고 그 검사를 skipped로 남긴다.
  *
  * RangeError 계약: 계약을 어긴 필수 입력은 RangeError를 던진다 — pageCount,
  * trim 크기, 종이 두께(넣은 경우), 필압 곡선과 rawPressure, yearMonth,
@@ -145,7 +147,13 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
 
   const checks: PrintCheckResult[] = [];
 
-  if (bleed === null || input.requiredBleedMm === undefined) {
+  const requiredBleedMm =
+    input.requiredBleedMm !== undefined &&
+    Number.isFinite(input.requiredBleedMm) &&
+    input.requiredBleedMm >= 0
+      ? input.requiredBleedMm
+      : undefined;
+  if (bleed === null || requiredBleedMm === undefined) {
     checks.push({
       checkId: "bleed",
       status: "skipped",
@@ -156,7 +164,7 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
       detailValues: {},
     });
   } else {
-    const ok = bleed >= input.requiredBleedMm;
+    const ok = bleed >= requiredBleedMm;
     checks.push({
       checkId: "bleed",
       status: ok ? "pass" : "fail",
@@ -164,11 +172,15 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
         ko: "도련 {bleedMm}mm / 요구 {requiredBleedMm}mm",
         en: "Bleed {bleedMm}mm / required {requiredBleedMm}mm",
       },
-      detailValues: { bleedMm: bleed, requiredBleedMm: input.requiredBleedMm },
+      detailValues: { bleedMm: bleed, requiredBleedMm },
     });
   }
 
-  if (input.requiredDpi === undefined || effectiveDpiX === null || effectiveDpiY === null) {
+  const requiredDpi =
+    input.requiredDpi !== undefined && Number.isFinite(input.requiredDpi) && input.requiredDpi > 0
+      ? input.requiredDpi
+      : undefined;
+  if (requiredDpi === undefined || effectiveDpiX === null || effectiveDpiY === null) {
     checks.push({
       checkId: "resolution",
       status: "skipped",
@@ -182,7 +194,7 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
     const minDpi = Math.min(effectiveDpiX, effectiveDpiY);
     checks.push({
       checkId: "resolution",
-      status: minDpi >= input.requiredDpi ? "pass" : "fail",
+      status: minDpi >= requiredDpi ? "pass" : "fail",
       // 기준 표기는 언어 종속 값으로 빼지 않고 템플릿 자체를 나눈다.
       // 자리표시는 양쪽 언어가 같아야 하고, 다른 언어 번역도 기준 문구를 함께 받는다.
       detail:
@@ -197,7 +209,7 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
             },
       detailValues: {
         effectiveDpi: Math.round(minDpi),
-        requiredDpi: input.requiredDpi,
+        requiredDpi,
       },
     });
   }
@@ -223,7 +235,29 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
     });
   }
 
-  if (input.expectedTrimWidthMm === undefined || input.expectedTrimHeightMm === undefined) {
+  const expectedTrimWidthMm =
+    input.expectedTrimWidthMm !== undefined &&
+    Number.isFinite(input.expectedTrimWidthMm) &&
+    input.expectedTrimWidthMm > 0
+      ? input.expectedTrimWidthMm
+      : undefined;
+  const expectedTrimHeightMm =
+    input.expectedTrimHeightMm !== undefined &&
+    Number.isFinite(input.expectedTrimHeightMm) &&
+    input.expectedTrimHeightMm > 0
+      ? input.expectedTrimHeightMm
+      : undefined;
+  const trimToleranceMm =
+    input.trimToleranceMm === undefined
+      ? 0
+      : Number.isFinite(input.trimToleranceMm) && input.trimToleranceMm >= 0
+        ? input.trimToleranceMm
+        : undefined;
+  if (
+    expectedTrimWidthMm === undefined ||
+    expectedTrimHeightMm === undefined ||
+    trimToleranceMm === undefined
+  ) {
     checks.push({
       checkId: "page-size",
       status: "skipped",
@@ -234,10 +268,9 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
       detailValues: {},
     });
   } else {
-    const tolerance = input.trimToleranceMm ?? 0;
     const ok =
-      Math.abs(input.trimWidthMm - input.expectedTrimWidthMm) <= tolerance &&
-      Math.abs(input.trimHeightMm - input.expectedTrimHeightMm) <= tolerance;
+      Math.abs(input.trimWidthMm - expectedTrimWidthMm) <= trimToleranceMm &&
+      Math.abs(input.trimHeightMm - expectedTrimHeightMm) <= trimToleranceMm;
     checks.push({
       checkId: "page-size",
       status: ok ? "pass" : "fail",
@@ -248,8 +281,8 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
       detailValues: {
         trimWidthMm: input.trimWidthMm,
         trimHeightMm: input.trimHeightMm,
-        expectedTrimWidthMm: input.expectedTrimWidthMm,
-        expectedTrimHeightMm: input.expectedTrimHeightMm,
+        expectedTrimWidthMm,
+        expectedTrimHeightMm,
       },
     });
   }
@@ -507,7 +540,7 @@ export interface IncomeCalendar {
   readonly monthGrossTotal: number;
   readonly monthKnownNetTotal: number | null;
   readonly incompleteCount: number;
-  /** 날짜 형식이 깨졌거나 그 달 밖이라 제외한 건의 entryId. */
+  /** 날짜 형식이 깨졌거나 그 달 밖이거나 총액이 비유한해 제외한 건의 entryId. */
   readonly excludedEntryIds: readonly string[];
 }
 

@@ -157,3 +157,17 @@ describe("summarizeDialogueSuggestions", () => {
     expect(summary.withVoiceCardCount).toBe(1);
   });
 });
+
+describe("dialogue-suggestion-model 결정 메모 이력", () => {
+  it("채택·되돌리기 메모가 이력에 그대로 남는다", () => {
+    const accepted = mustOk(
+      acceptDialogueSuggestion(suggestion(), { ...decision, note: "말투에 맞아요" }),
+    );
+    expect(accepted.history.at(-1)).toMatchObject({ type: "accepted", note: "말투에 맞아요" });
+
+    const reopened = mustOk(
+      reopenDialogueSuggestion(accepted, { ...decision, note: "다시 볼게요" }),
+    );
+    expect(reopened.history.at(-1)).toMatchObject({ type: "reopened", note: "다시 볼게요" });
+  });
+});

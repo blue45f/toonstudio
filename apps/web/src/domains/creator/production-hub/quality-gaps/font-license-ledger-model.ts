@@ -130,7 +130,10 @@ export interface FontUsageResult {
 export interface FontUsageEvaluation {
   readonly results: readonly FontUsageResult[];
   readonly ledgerIssues: readonly FontLedgerIssue[];
-  /** 전부 allowed일 때만 true. 확인 필요·기록 없음은 통과가 아니다. */
+  /**
+   * 요청이 있고 원장 오류가 없으며 전부 allowed일 때만 true.
+   * 확인 필요·기록 없음·빈 요청은 통과가 아니다.
+   */
   readonly canShip: boolean;
   readonly blockedFontIds: readonly string[];
   readonly needsConfirmationFontIds: readonly string[];
@@ -518,7 +521,7 @@ export interface SpeakerPresetAudit {
   readonly readability: readonly LetteringReadabilityResult[];
   /** 프리셋 폰트들의 원장 판정(상업 사용 기준은 호출자가 intendedUses로 정한다). */
   readonly fontUsage: FontUsageEvaluation;
-  /** 프리셋 오류 없음 + 가독성 문제 없음 + 폰트 판정 통과일 때만 true. */
+  /** 프리셋이 있고 오류 없음 + 가독성 문제 없음 + 폰트 판정 통과일 때만 true. */
   readonly ready: boolean;
 }
 

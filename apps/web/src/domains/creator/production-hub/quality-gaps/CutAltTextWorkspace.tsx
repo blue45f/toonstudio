@@ -463,8 +463,8 @@ export function CutAltTextWorkspace() {
               {bt("대사 스크립트 내려받기", "Download dialogue script")}
             </button>
           </div>
-          <pre
-            tabIndex={0}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 가능한 대사 스크립트 미리보기 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+          <pre tabIndex={0} role="region"
             aria-label={bt("대사 스크립트 미리보기", "Dialogue script preview")}
             className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-3 text-xs leading-6 text-fg [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
