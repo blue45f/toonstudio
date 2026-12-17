@@ -7,7 +7,8 @@
  * 내보내기·가져오기·초기화는 댓글 트리아지도 함께 다룬다. 초기화는 손상
  * 원본 백업까지 지운다. 다른 탭 값으로 교체되거나 충돌하면 열어 둔
  * 가져오기·초기화 확인을 닫는다. 보지 못한 새 값을 덮지 않기 위해서다.
- * 기억해 둔 조용한 시간 구간은 실제로 교체될 때만 다시 맞춘다.
+ * 마지막으로 고른 조용한 시간 구간은 상태에 함께 저장해, 꺼 둔 채
+ * 새로고침해도 다시 켤 때 같은 구간을 쓴다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -17,6 +18,7 @@ import {
   parseQualityToolsStateWithReport,
   serializeQualityToolsState,
   setNotificationPolicy,
+  setRememberedQuietHours,
   setSoftLockPresenceSettings,
   type QualityToolsState,
 } from "./quality-tools-state-model";
@@ -27,7 +29,7 @@ export interface QualityToolsSettingsProps {
   readonly onStateChange: (next: QualityToolsState) => boolean;
   /** 기본값으로 되돌리고 손상 원본 백업까지 지운다. 저장 성공 여부를 돌려준다. */
   readonly onResetState: () => boolean;
-  /** 다른 탭 값으로 실제로 교체될 때마다 늘어나는 신호. 기억 구간을 다시 맞춘다. */
+  /** 다른 탭 값으로 실제로 교체될 때마다 늘어나는 신호. 지난 안내를 닫는다. */
   readonly externalReplacementSignal: number;
   /**
    * 교체와 충돌 모두에서 늘어나는 확인 무효화 신호. 열어 둔 확인을 닫는다.
@@ -42,8 +44,6 @@ const BUTTON_CLASS =
   "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const TIME_INPUT_CLASS =
   "min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-
-type QuietHours = NonNullable<QualityToolsState["notificationPolicy"]["quietHours"]>;
 
 type PendingAction =
   | {
@@ -127,16 +127,12 @@ export function QualityToolsSettings({
 
   const quietHours = state.notificationPolicy.quietHours;
   const softLock = state.softLockPresenceSettings;
-
-  // 끈 뒤 다시 켤 때 쓰던 구간을 그대로 되살리기 위해 마지막 구간을 기억한다.
-  const [rememberedQuietHours, setRememberedQuietHours] = useState<QuietHours | null>(quietHours);
-  useEffect(() => {
-    if (quietHours) setRememberedQuietHours(quietHours);
-  }, [quietHours]);
+  // 기억 구간은 상태에 저장돼 있어 새로고침·다른 탭 교체 뒤에도 그대로다.
+  const rememberedQuietHours = state.rememberedQuietHours ?? null;
 
   // 교체·충돌 신호가 오면 보지 못한 새 값을 덮을 수 있는 확인을 닫는다.
   // 포커스가 확인 박스 안에 있었으면 원래 버튼으로 돌려 포커스를 잃지 않는다.
-  // 충돌에서는 상태가 그대로이므로 안내와 기억 구간은 건드리지 않는다.
+  // 충돌에서는 상태가 그대로이므로 안내는 건드리지 않는다.
   useEffect(() => {
     if (seenConfirmationSignalRef.current === confirmationSignal) return;
     seenConfirmationSignalRef.current = confirmationSignal;
@@ -146,13 +142,12 @@ export function QualityToolsSettings({
     setPending(null);
   }, [confirmationSignal, pending]);
 
-  // 실제로 교체될 때만 안내를 닫고 기억해 둔 조용한 시간 구간을 다시 맞춘다.
+  // 실제로 교체될 때만 지난 안내를 닫는다. 기억 구간은 교체된 상태가 들고 온다.
   useEffect(() => {
     if (seenExternalReplacementSignalRef.current === externalReplacementSignal) return;
     seenExternalReplacementSignalRef.current = externalReplacementSignal;
     setNotice(null);
-    setRememberedQuietHours(quietHours ? { ...quietHours } : null);
-  }, [externalReplacementSignal, quietHours]);
+  }, [externalReplacementSignal]);
 
   const shownQuietHours = quietHours ?? rememberedQuietHours ?? DEFAULT_QUIET_HOURS;
   const quietHoursLabel = formatI18nTemplate(
@@ -225,9 +220,8 @@ export function QualityToolsSettings({
 
   const confirmPending = () => {
     if (!pending) return;
-    // 초기화·가져오기 뒤에는 예전 조용한 시간 구간을 되살리지 않는다.
-    // 가져온 상태에 구간이 있으면 위 effect가 그 구간을 다시 기억한다.
-    setRememberedQuietHours(null);
+    // 기억 구간은 상태 안에 있다. 가져오면 파일의 구간을, 초기화하면
+    // 기본값(기억 없음)을 그대로 쓰므로 예전 구간이 되살아나지 않는다.
     if (pending.kind === "import") {
       const saved = onStateChange(pending.next);
       setNotice(
@@ -266,11 +260,20 @@ export function QualityToolsSettings({
   };
 
   const toggleQuietHours = () => {
+    // 끌 때도 쓰던 구간을 기억 구간으로 남겨 새로고침 뒤 다시 켤 수 있게 한다.
+    // 기억 구간이 없던 기존 상태로 켜져 있었다면 지금 구간이 그 기억이 된다.
+    const nextQuietHours = quietHours
+      ? null
+      : { ...(rememberedQuietHours ?? DEFAULT_QUIET_HOURS) };
+    const nextRemembered = quietHours ?? nextQuietHours;
     onStateChange(
-      setNotificationPolicy(state, {
-        ...state.notificationPolicy,
-        quietHours: quietHours ? null : { ...(rememberedQuietHours ?? DEFAULT_QUIET_HOURS) },
-      }),
+      setRememberedQuietHours(
+        setNotificationPolicy(state, {
+          ...state.notificationPolicy,
+          quietHours: nextQuietHours,
+        }),
+        nextRemembered,
+      ),
     );
   };
 
@@ -291,11 +294,14 @@ export function QualityToolsSettings({
     setNotice(null);
     if (quietHours) {
       onStateChange(
-        setNotificationPolicy(state, { ...state.notificationPolicy, quietHours: next }),
+        setRememberedQuietHours(
+          setNotificationPolicy(state, { ...state.notificationPolicy, quietHours: next }),
+          next,
+        ),
       );
     } else {
-      // 꺼져 있을 때는 켤 때 쓸 구간만 바꿔 둔다. 켜는 결정은 토글 몫이다.
-      setRememberedQuietHours(next);
+      // 꺼져 있을 때는 켤 때 쓸 구간을 상태에 저장해 둔다. 켜는 결정은 토글 몫이다.
+      onStateChange(setRememberedQuietHours(state, next));
     }
   };
 

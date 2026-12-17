@@ -373,6 +373,9 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       if (!target) return false;
       scrolledQualityAnchorRef.current = hash;
       target.scrollIntoView({ block: "start" });
+      // 스크롤만 옮기면 키보드 포커스는 위에 남는다. 대상은 tabIndex=-1이라
+      // 탭 순서에는 끼지 않고, preventScroll이라 방금 맞춘 위치가 유지된다.
+      target.focus({ preventScroll: true });
       return true;
     };
     if (scrollToAnchor()) return;

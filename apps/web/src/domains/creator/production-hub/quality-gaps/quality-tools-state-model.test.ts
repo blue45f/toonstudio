@@ -21,6 +21,7 @@ import {
   saveQualityToolsState,
   serializeQualityToolsState,
   setNotificationPolicy,
+  setRememberedQuietHours,
   setSoftLockPresenceSettings,
   type QualityToolsState,
   type QualityToolsStorage,
@@ -62,6 +63,7 @@ function fullState(): QualityToolsState {
       lockTtlMs: 10 * 60 * 1000,
       presenceStaleAfterMs: 45 * 1000,
     },
+    rememberedQuietHours: { startMinuteOfDay: 22 * 60, endMinuteOfDay: 8 * 60 },
   };
 }
 
@@ -116,6 +118,60 @@ describe("quality-tools-state-model 직렬화", () => {
   it("기본 상태도 왕복한다", () => {
     const state = createDefaultQualityToolsState();
     expect(parseQualityToolsState(serializeQualityToolsState(state))).toEqual(state);
+  });
+
+  it("꺼진 조용한 시간의 기억 구간도 저장해 새로고침 뒤에 남긴다", () => {
+    const state: QualityToolsState = {
+      ...createDefaultQualityToolsState(),
+      rememberedQuietHours: { startMinuteOfDay: 23 * 60 + 30, endMinuteOfDay: 7 * 60 + 15 },
+    };
+    const raw = serializeQualityToolsState(state);
+    expect(JSON.parse(raw).rememberedQuietHours).toEqual({
+      startMinuteOfDay: 1410,
+      endMinuteOfDay: 435,
+    });
+    const parsed = parseQualityToolsState(raw);
+    expect(parsed).toEqual(state);
+    expect(parsed?.notificationPolicy.quietHours).toBeNull();
+    expect(parsed?.rememberedQuietHours).toEqual(state.rememberedQuietHours);
+  });
+
+  it("기억 구간이 없던 기존 v1 파일도 나머지 상태를 그대로 읽는다", () => {
+    const state = fullState();
+    const legacy = JSON.stringify({
+      version: QUALITY_TOOLS_STATE_VERSION,
+      commentTriageItems: state.commentTriageItems,
+      notificationPolicy: state.notificationPolicy,
+      softLockPresenceSettings: state.softLockPresenceSettings,
+    });
+    const parsed = parseQualityToolsState(legacy);
+    expect(parsed?.commentTriageItems).toEqual(state.commentTriageItems);
+    expect(parsed?.notificationPolicy).toEqual(state.notificationPolicy);
+    expect(parsed?.softLockPresenceSettings).toEqual(state.softLockPresenceSettings);
+    expect(parsed?.rememberedQuietHours).toBeUndefined();
+    // 기억 구간이 없으면 저장 파일에도 필드를 만들지 않는다.
+    expect(JSON.parse(serializeQualityToolsState(createDefaultQualityToolsState()))).not.toHaveProperty(
+      "rememberedQuietHours",
+    );
+  });
+
+  it("기억 구간이 깨졌으면 그 필드만 버리고 나머지는 살린다", () => {
+    const rememberedWith = (rememberedQuietHours: unknown) =>
+      parseQualityToolsState(envelope({ rememberedQuietHours }));
+    expect(
+      rememberedWith({ startMinuteOfDay: 600, endMinuteOfDay: 600 })?.rememberedQuietHours,
+    ).toBeUndefined();
+    expect(
+      rememberedWith({ startMinuteOfDay: 1440, endMinuteOfDay: 480 })?.rememberedQuietHours,
+    ).toBeUndefined();
+    expect(rememberedWith("23:30")?.rememberedQuietHours).toBeUndefined();
+    expect(rememberedWith(null)?.rememberedQuietHours).toBeUndefined();
+    expect(
+      rememberedWith({ startMinuteOfDay: 1410, endMinuteOfDay: 435 })?.rememberedQuietHours,
+    ).toEqual({
+      startMinuteOfDay: 1410,
+      endMinuteOfDay: 435,
+    });
   });
 
   it("댓글 제목을 왕복하고, 제목 없는 옛 항목도 그대로 읽는다", () => {
@@ -433,6 +489,27 @@ describe("quality-tools-state-model 순수 전이", () => {
     const withSettings = setSoftLockPresenceSettings(withPolicy, settings);
     expect(withSettings.softLockPresenceSettings).toBe(settings);
     expect(withSettings.notificationPolicy).toBe(policy);
+  });
+
+  it("기억 구간 전이는 정책을 건드리지 않고, 지우면 필드가 사라진다", () => {
+    const base = createDefaultQualityToolsState();
+    const remembered = setRememberedQuietHours(base, {
+      startMinuteOfDay: 23 * 60,
+      endMinuteOfDay: 7 * 60,
+    });
+    expect(remembered.rememberedQuietHours).toEqual({
+      startMinuteOfDay: 23 * 60,
+      endMinuteOfDay: 7 * 60,
+    });
+    expect(remembered.notificationPolicy).toBe(base.notificationPolicy);
+    expect(base.rememberedQuietHours).toBeUndefined();
+
+    const cleared = setRememberedQuietHours(remembered, null);
+    expect(cleared).not.toHaveProperty("rememberedQuietHours");
+    expect(setRememberedQuietHours(base, null)).toBe(base);
+    expect(
+      setRememberedQuietHours(remembered, { startMinuteOfDay: 60, endMinuteOfDay: 60 }),
+    ).not.toHaveProperty("rememberedQuietHours");
   });
 });
 

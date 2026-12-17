@@ -150,6 +150,34 @@ describe("묶음 발송 판정과 요약", () => {
     expect(bypass.reason).toBe("severity-bypass");
   });
 
+  it("조용한 시간대가 아니면 심각도 예외만으로 묶음을 앞당겨 보내지 않는다", () => {
+    const pending = [event({ severity: "critical", kind: "deploy-failed", createdAtMs: 1000 })];
+
+    // 낮 시간에는 예외 심각도가 섞여 있어도 간격이 지날 때까지 기다린다.
+    const waiting = shouldFlushDigest(
+      { pending, nowMs: 1000 + interval - 1, nowMinuteOfDay: 12 * 60 },
+      quietNight,
+    );
+    expect(waiting.flush).toBe(false);
+    expect(waiting.reason).toBe("waiting");
+
+    // 간격이 지나면 예외가 아니라 간격 경과를 이유로 보낸다.
+    const elapsed = shouldFlushDigest(
+      { pending, nowMs: 1000 + interval, nowMinuteOfDay: 12 * 60 },
+      quietNight,
+    );
+    expect(elapsed.flush).toBe(true);
+    expect(elapsed.reason).toBe("interval-elapsed");
+
+    // 조용한 시간대를 아예 쓰지 않을 때도 마찬가지다.
+    const noQuietHours = shouldFlushDigest(
+      { pending, nowMs: 1001, nowMinuteOfDay: 23 * 60 },
+      DEFAULT_NOTIFICATION_POLICY,
+    );
+    expect(noQuietHours.flush).toBe(false);
+    expect(noQuietHours.reason).toBe("waiting");
+  });
+
   it("묶음 요약을 심각도·종류별로 센다", () => {
     const summary = summarizeDigest([
       event({ severity: "high", kind: "review-request" }),

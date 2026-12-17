@@ -234,10 +234,12 @@ export interface DigestFlushDecision {
 /**
  * 묶음을 지금 보낼지 판정한다. 우선순위는 다음과 같다.
  * 1. 대기 없음 → 보내지 않음
- * 2. 예외 심각도(critical 등)가 섞여 있음 → 조용한 시간대여도 보냄
- * 3. 조용한 시간대 → 보류
- * 4. 최대 개수 도달 또는 가장 오래된 알림이 간격만큼 묵음 → 보냄
- * 5. 그 외 → 대기
+ * 2. 조용한 시간대 → 예외 심각도(critical 등)가 섞였을 때만 보냄, 아니면 보류
+ * 3. 최대 개수 도달 또는 가장 오래된 알림이 간격만큼 묵음 → 보냄
+ * 4. 그 외 → 대기
+ *
+ * 심각도 예외는 조용한 시간대를 건너뛰는 규칙일 뿐이다. 조용한 시간대가
+ * 아니면 예외 심각도가 섞여 있어도 묶음 간격·최대 개수를 그대로 따른다.
  */
 export function shouldFlushDigest(
   input: DigestFlushInput,
@@ -246,20 +248,20 @@ export function shouldFlushDigest(
   if (input.pending.length === 0) {
     return { flush: false, reason: "empty", detail: { ko: "묶을 알림이 없어요.", en: "No notifications to digest." } };
   }
-  const hasBypass = input.pending.some((event) =>
-    policy.quietHoursBypassSeverities.includes(event.severity),
-  );
-  if (hasBypass) {
-    return {
-      flush: true,
-      reason: "severity-bypass",
-      detail: {
-        ko: "심각도 예외 알림이 섞여 있어 묶음을 지금 보내요.",
-        en: "A bypass-severity notification is pending, so the digest sends now.",
-      },
-    };
-  }
   if (isInQuietHours(input.nowMinuteOfDay, policy.quietHours)) {
+    const hasBypass = input.pending.some((event) =>
+      policy.quietHoursBypassSeverities.includes(event.severity),
+    );
+    if (hasBypass) {
+      return {
+        flush: true,
+        reason: "severity-bypass",
+        detail: {
+          ko: "조용한 시간대지만 심각도 예외 알림이 섞여 있어 묶음을 지금 보내요.",
+          en: "Quiet hours, but a bypass-severity notification is pending, so the digest sends now.",
+        },
+      };
+    }
     return {
       flush: false,
       reason: "quiet-hours",

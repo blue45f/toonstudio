@@ -133,6 +133,16 @@ export function CommentTriageWorkspace({
   );
   const visibleItems = items.slice(0, visibleCount);
   const remainingCount = items.length - visibleItems.length;
+  // 같은 제목이 여럿이면 접근성 이름에 순번을 붙여 서로 구분한다.
+  // 아직 펼치지 않은 댓글까지 세어, 더보기를 눌러도 이름이 바뀌지 않게 한다.
+  const titleCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      const itemTitle = item.title?.trim();
+      if (itemTitle) counts.set(itemTitle, (counts.get(itemTitle) ?? 0) + 1);
+    }
+    return counts;
+  }, [items]);
 
   // 삭제 확인이 열리면 확인 버튼으로 포커스를 옮긴다.
   useEffect(() => {
@@ -276,10 +286,16 @@ export function CommentTriageWorkspace({
     if (firstNew) setPendingFocus({ kind: "item-delete", itemId: firstNew.id });
   };
 
-  /** 버튼 이름표에 쓸 댓글 식별 문구. 제목이 없으면 순번과 심각도로 구분한다. */
+  /** 버튼 이름표에 쓸 댓글 식별 문구. 제목이 겹치거나 없으면 순번으로 구분한다. */
   const itemIdentity = (item: CommentTriageItem, index: number): string => {
     const itemTitle = item.title?.trim();
     // 제목은 사용자 입력이라 번역 문구에 섞지 않고 자리표시로 채운다.
+    if (itemTitle && (titleCounts.get(itemTitle) ?? 0) > 1) {
+      return formatI18nTemplate(
+        bt('"{title}" {index}번째 댓글', 'comment {index} "{title}"'),
+        { title: itemTitle, index: index + 1 },
+      );
+    }
     if (itemTitle) {
       return formatI18nTemplate(bt('"{title}" 댓글', 'comment "{title}"'), { title: itemTitle });
     }
