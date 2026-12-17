@@ -13,7 +13,7 @@ import {
   boardDueBadge,
   highlightSegments,
 } from "./board/board-card-model";
-import { boardAssigneeOptions, dueAtFromLocalDate, isSameLocalDate, localDateInputValue } from "./board/board-inline-edit";
+import { boardAssigneeOptions, dueAtFromSeoulDate, isSameSeoulDate, seoulDateInputValue } from "./board/board-inline-edit";
 import type { BoardCardDragProps, BoardHandleDragProps } from "./board/use-board-dnd";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionProcessLabel } from "./production-labels";
@@ -31,6 +31,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { productionScopeEpisodeId } from "./production-scope-episode";
+import { hubLabelText } from "./production-hub-text";
 
 const STATUS_TONE: Readonly<Record<ProductionTaskStatus, ProductionTone>> = {
   draft: "neutral",
@@ -319,7 +320,7 @@ export function ProductionBoardTaskCard({
         <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
           <ProductionPill tone={STATUS_TONE[task.status]}>{boardStatusLabel(task.status, bt)}</ProductionPill>
           {signals.map((signal) => (
-            <ProductionPill key={signal.id} tone={signal.tone}>{bt(signal.label.ko, signal.label.en)}</ProductionPill>
+            <ProductionPill key={signal.id} tone={signal.tone}>{hubLabelText(bt, signal.label)}</ProductionPill>
           ))}
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-fg-2">
@@ -391,14 +392,14 @@ export function ProductionBoardTaskCard({
               autoFocus
               type="date"
               aria-label={formatI18nTemplate(bt("{v0} 기한 날짜", "Due date for {v0}"), { v0: task.title })}
-              defaultValue={localDateInputValue(task.dueAt)}
+              defaultValue={seoulDateInputValue(task.dueAt)}
               disabled={busy}
               onChange={(event) => {
                 const value = event.target.value;
                 if (!value) return;
                 setPanel("none");
-                if (isSameLocalDate(task.dueAt, value)) return;
-                const next = dueAtFromLocalDate(value);
+                if (isSameSeoulDate(task.dueAt, value)) return;
+                const next = dueAtFromSeoulDate(value);
                 if (next) onDueDateChange(next);
               }}
               className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"

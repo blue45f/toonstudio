@@ -8,7 +8,7 @@ import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus }
 
 import type { BilingualLabel } from "../production-labels";
 import type { ProductionTone } from "../production-tone";
-import { formatProductionDday } from "../production-format";
+import { formatProductionDay, formatProductionDday } from "../production-format";
 import { getCurrentUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { productionTaskDueInfo } from "../production-workboard-model";
 
@@ -44,8 +44,8 @@ export function boardDueBadge(task: ProductionTask, now: number): BoardDueBadge 
   if (info.state === "none" || !task.dueAt) return null;
   const date = new Date(task.dueAt);
   const locale = getCurrentUiLocale();
-  const short = date.toLocaleDateString(locale, { month: "short", day: "numeric" });
-  const title = date.toLocaleString(locale, { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const short = formatProductionDay(task.dueAt, "", locale);
+  const title = date.toLocaleString(locale, { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
   if (info.state === "closed" || info.state === "later") return { tone: "neutral", title, label: short };
   // 오늘인데 시각만 지난 경우(days=0인 지남)는 D-day 문법으로 구분이 안 돼 "오늘 지남"으로 따로 적는다.
   const signal =
@@ -87,7 +87,7 @@ export function boardCardSignals(
       return status !== undefined && !FINISHED.has(status);
     }).length;
     if (waiting > 0)
-      signals.push({ id: "dependency", tone: "warning", label: { ko: `선행 ${waiting}개 대기`, en: `Waiting on ${waiting}` } });
+      signals.push({ id: "dependency", tone: "warning", label: { ko: "선행 {v0}개 대기", en: "Waiting on {v0}", values: { v0: waiting } } });
     if (task.inputRevisionRefs.length === 0)
       signals.push({ id: "input-pin", tone: "warning", label: { ko: "입력 버전 고정 필요", en: "Pin input version" } });
   }

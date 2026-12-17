@@ -10,6 +10,7 @@ import { BoardColumn, type BoardColumnDrop } from "./BoardColumn";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { hubLabelText } from "../production-hub-text";
 
 const COLLAPSED_WIDTH_REM = 6.5;
 const COLUMN_MIN_REM = 16;
@@ -62,7 +63,7 @@ export function BoardColumns({
         key={`${laneId ?? "all"}:${column.id}`}
         column={column}
         laneId={laneId}
-        laneLabel={lane ? bt(lane.title.ko, lane.title.en) : undefined}
+        laneLabel={lane ? hubLabelText(bt, lane.title) : undefined}
         tasks={tasksFor(column, source)}
         limit={limit}
         onMore={onMore}
@@ -112,7 +113,7 @@ export function BoardColumns({
       </div>
       {lanes.map((lane) => {
         const collapsed = collapsedLanes.includes(lane.id) && !dragging;
-        const title = bt(lane.title.ko, lane.title.en);
+        const title = hubLabelText(bt, lane.title);
         return (
           <section key={lane.id} aria-label={formatI18nTemplate(bt("{v0} 줄", "{v0} lane"), { v0: title })} className="rounded-2xl border border-line bg-card/60 p-2">
             <button
@@ -124,7 +125,7 @@ export function BoardColumns({
             >
               <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 transition-transform motion-reduce:transition-none", collapsed && "-rotate-90")} />
               <span className="min-w-0 truncate text-sm font-bold text-fg">{title}</span>
-              {lane.hint ? <span className="shrink-0 text-xs text-fg-3">{bt(lane.hint.ko, lane.hint.en)}</span> : null}
+              {lane.hint ? <span className="shrink-0 text-xs text-fg-3">{hubLabelText(bt, lane.hint)}</span> : null}
               <span className="ml-auto shrink-0 rounded-lg bg-raised px-2 py-0.5 text-xs font-bold tabular-nums text-fg-2">{lane.tasks.length}</span>
             </button>
             {collapsed ? null : (

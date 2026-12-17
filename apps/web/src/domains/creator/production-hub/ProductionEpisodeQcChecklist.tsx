@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { formatProductionDay } from "./production-format";
+import { hubLabelText } from "./production-hub-text";
 import { deriveEpisodeQcChecklist, type EpisodeQcItem } from "./production-episode-qc";
 import {
   productionEpisodeRoomPath,
@@ -58,7 +59,7 @@ function QcItemRow({
             : item.status === "blocked" ? bt("확인 필요", "Needs review") : bt("해당 없음", "Not applicable")} · </span>
           {label}
         </p>
-        <p className="mt-1 text-xs leading-5 text-fg-2">{bt(item.detail.ko, item.detail.en)}</p>
+        <p className="mt-1 text-xs leading-5 text-fg-2">{hubLabelText(bt, item.detail)}</p>
       </div>
       {item.status === "blocked" && item.target ? (
         item.id === "blockers" ? (

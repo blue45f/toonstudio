@@ -3,6 +3,7 @@
  * 실제 Uint8ClampedArray RGBA 비가시 LSB 포렌식 워터마크 인코더/디코더 (T-008, T-009).
  */
 
+import type { BilingualLabel } from "../production-labels";
 import type { DivisionRoleId, LayerFolderId } from "./layer-authority-rbac";
 
 export const SUPPORTED_BINARY_EXTENSIONS = [".clip", ".psd", ".blend", ".skp", ".vrm"] as const;
@@ -37,8 +38,7 @@ export interface BinaryLockRegistry {
 export interface BinaryLockOperationResult {
   readonly ok: boolean;
   readonly registry: BinaryLockRegistry;
-  readonly reasonKo: string;
-  readonly reasonEn: string;
+  readonly reason: BilingualLabel;
 }
 
 export interface OutsourceScopedLink {
@@ -57,8 +57,7 @@ export interface OutsourceScopedLink {
 
 export interface OutsourceScopedVerificationResult {
   readonly allowed: boolean;
-  readonly reasonKo: string;
-  readonly reasonEn: string;
+  readonly reason: BilingualLabel;
 }
 
 export interface ForensicWatermarkEmbedResult {
@@ -78,8 +77,7 @@ export interface ForensicWatermarkExtractResult {
   readonly payload: string | null;
   readonly crc16Hex: string | null;
   readonly byteLength: number;
-  readonly reasonKo: string;
-  readonly reasonEn: string;
+  readonly reason: BilingualLabel;
 }
 
 const WATERMARK_MAGIC: readonly [number, number, number, number] = [0x54, 0x53, 0x57, 0x4d]; // "TSWM"
@@ -202,8 +200,11 @@ export function checkoutBinaryAssetLock(
     return {
       ok: false,
       registry: cleaned,
-      reasonKo: `지원하지 않는 바이너리 형식이에요. (${SUPPORTED_BINARY_EXTENSIONS.join(", ")} 전용)`,
-      reasonEn: `Unsupported binary extension. Supported: ${SUPPORTED_BINARY_EXTENSIONS.join(", ")}.`,
+      reason: {
+        ko: "지원하지 않는 바이너리 형식이에요. ({v0} 전용)",
+        en: "Unsupported binary extension. Supported: {v0}.",
+        values: { v0: SUPPORTED_BINARY_EXTENSIONS.join(", ") },
+      },
     };
   }
 
@@ -212,8 +213,11 @@ export function checkoutBinaryAssetLock(
     return {
       ok: false,
       registry: cleaned,
-      reasonKo: `${input.assetPath}은(는) ${existing.holderName}님이 단독 점유 중이에요.`,
-      reasonEn: `${input.assetPath} is exclusively locked by ${existing.holderName}.`,
+      reason: {
+        ko: "{v0}은(는) {v1}님이 단독 점유 중이에요.",
+        en: "{v0} is exclusively locked by {v1}.",
+        values: { v0: input.assetPath, v1: existing.holderName },
+      },
     };
   }
 
@@ -246,8 +250,11 @@ export function checkoutBinaryAssetLock(
         },
       ],
     },
-    reasonKo: `${input.assetPath} 체크아웃 완료 (${ttlMinutes}분 단독 잠금)`,
-    reasonEn: `Checked out ${input.assetPath} with ${ttlMinutes}m exclusive lock.`,
+    reason: {
+      ko: "{v0} 체크아웃 완료 ({v1}분 단독 잠금)",
+      en: "Checked out {v0} with {v1}m exclusive lock.",
+      values: { v0: input.assetPath, v1: ttlMinutes },
+    },
   };
 }
 
@@ -265,16 +272,22 @@ export function releaseBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: `${input.assetPath}에 활성 잠금이 없어요.`,
-      reasonEn: `No active lock found for ${input.assetPath}.`,
+      reason: {
+        ko: "{v0}에 활성 잠금이 없어요.",
+        en: "No active lock found for {v0}.",
+        values: { v0: input.assetPath },
+      },
     };
   }
   if (existing.holderId !== input.actorId) {
     return {
       ok: false,
       registry,
-      reasonKo: `${existing.holderName}님이 보유한 잠금은 본인 해제할 수 없어요. PD/AD 강제 회수를 사용하세요.`,
-      reasonEn: `Cannot release lock held by ${existing.holderName}; PD/AD force-reclaim required.`,
+      reason: {
+        ko: "{v0}님이 보유한 잠금은 본인 해제할 수 없어요. PD/AD 강제 회수를 사용하세요.",
+        en: "Cannot release lock held by {v0}; PD/AD force-reclaim required.",
+        values: { v0: existing.holderName },
+      },
     };
   }
 
@@ -297,8 +310,11 @@ export function releaseBinaryAssetLock(
         },
       ],
     },
-    reasonKo: `${input.assetPath} 체크인 및 잠금 해제 완료`,
-    reasonEn: `Checked in and released lock on ${input.assetPath}.`,
+    reason: {
+      ko: "{v0} 체크인 및 잠금 해제 완료",
+      en: "Checked in and released lock on {v0}.",
+      values: { v0: input.assetPath },
+    },
   };
 }
 
@@ -317,8 +333,10 @@ export function forceReclaimBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: "강제 회수는 PD나 AD 권한이 있어야 할 수 있어요.",
-      reasonEn: "Only PD or AD roles can force-reclaim an active binary lock.",
+      reason: {
+        ko: "강제 회수는 PD나 AD 권한이 있어야 할 수 있어요.",
+        en: "Only PD or AD roles can force-reclaim an active binary lock.",
+      },
     };
   }
   const existing = registry.locks[input.assetPath];
@@ -326,8 +344,11 @@ export function forceReclaimBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: `${input.assetPath}에 회수할 잠금이 없어요.`,
-      reasonEn: `No active lock to reclaim on ${input.assetPath}.`,
+      reason: {
+        ko: "{v0}에 회수할 잠금이 없어요.",
+        en: "No active lock to reclaim on {v0}.",
+        values: { v0: input.assetPath },
+      },
     };
   }
 
@@ -351,8 +372,11 @@ export function forceReclaimBinaryAssetLock(
         },
       ],
     },
-    reasonKo: `${input.assetPath} 잠금을 강제 회수하고 감사 로그에 기록했어요.`,
-    reasonEn: `Force-reclaimed ${input.assetPath} and recorded audit entry.`,
+    reason: {
+      ko: "{v0} 잠금을 강제 회수하고 감사 로그에 기록했어요.",
+      en: "Force-reclaimed {v0} and recorded audit entry.",
+      values: { v0: input.assetPath },
+    },
   };
 }
 
@@ -399,35 +423,42 @@ export function verifyOutsourceScopedAccess(
   if (link.revoked) {
     return {
       allowed: false,
-      reasonKo: "폐기된 외주 링크예요.",
-      reasonEn: "Outsource link has been revoked.",
+      reason: { ko: "폐기된 외주 링크예요.", en: "Outsource link has been revoked." },
     };
   }
   if (Date.parse(request.nowIso) >= Date.parse(link.expiresAtIso)) {
     return {
       allowed: false,
-      reasonKo: "만료된 외주 스코프 링크예요.",
-      reasonEn: "Outsource scoped link has expired.",
+      reason: { ko: "만료된 외주 스코프 링크예요.", en: "Outsource scoped link has expired." },
     };
   }
   if (request.sliceId !== link.sliceId) {
     return {
       allowed: false,
-      reasonKo: `허가되지 않은 슬라이스(${request.sliceId}) 접근 차단 (허가: ${link.sliceId}).`,
-      reasonEn: `Denied out-of-scope slice ${request.sliceId} (allowed: ${link.sliceId}).`,
+      reason: {
+        ko: "허가되지 않은 슬라이스({v0}) 접근 차단 (허가: {v1}).",
+        en: "Denied out-of-scope slice {v0} (allowed: {v1}).",
+        values: { v0: request.sliceId, v1: link.sliceId },
+      },
     };
   }
   if (!link.allowedFolders.includes(request.folder)) {
     return {
       allowed: false,
-      reasonKo: `허가되지 않은 레이어 폴더(${request.folder}) 접근 차단.`,
-      reasonEn: `Denied out-of-scope layer folder ${request.folder}.`,
+      reason: {
+        ko: "허가되지 않은 레이어 폴더({v0}) 접근 차단.",
+        en: "Denied out-of-scope layer folder {v0}.",
+        values: { v0: request.folder },
+      },
     };
   }
   return {
     allowed: true,
-    reasonKo: `${link.vendorName} 외주 스코프 접근 허용 (${request.sliceId} / ${request.folder})`,
-    reasonEn: `Granted scoped access to ${link.vendorName} (${request.sliceId} / ${request.folder}).`,
+    reason: {
+      ko: "{v0} 외주 스코프 접근 허용 ({v1} / {v2})",
+      en: "Granted scoped access to {v0} ({v1} / {v2}).",
+      values: { v0: link.vendorName, v1: request.sliceId, v2: request.folder },
+    },
   };
 }
 
@@ -551,8 +582,10 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex: null,
       byteLength: 0,
-      reasonKo: "픽셀 버퍼가 포렌식 헤더 크기보다 작아요.",
-      reasonEn: "RGBA buffer is smaller than the forensic header size.",
+      reason: {
+        ko: "픽셀 버퍼가 포렌식 헤더 크기보다 작아요.",
+        en: "RGBA buffer is smaller than the forensic header size.",
+      },
     };
   }
 
@@ -576,8 +609,10 @@ export function extractForensicLsbWatermark(
         payload: null,
         crc16Hex: null,
         byteLength: 0,
-        reasonKo: "포렌식 워터마크 매직 시그니처(TSWM)가 감지되지 않았어요.",
-        reasonEn: "Forensic watermark magic signature (TSWM) not found.",
+        reason: {
+          ko: "포렌식 워터마크 매직 시그니처(TSWM)가 감지되지 않았어요.",
+          en: "Forensic watermark magic signature (TSWM) not found.",
+        },
       };
     }
   }
@@ -592,8 +627,10 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex: expectedCrc16.toString(16).toUpperCase().padStart(4, "0"),
       byteLength: payloadLength,
-      reasonKo: "워터마크 길이 헤더가 손상되었거나 픽셀 용량을 초과했어요.",
-      reasonEn: "Corrupted watermark length header or truncated pixel buffer.",
+      reason: {
+        ko: "워터마크 길이 헤더가 손상되었거나 픽셀 용량을 초과했어요.",
+        en: "Corrupted watermark length header or truncated pixel buffer.",
+      },
     };
   }
 
@@ -611,8 +648,14 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex,
       byteLength: payloadLength,
-      reasonKo: `CRC-16 무결성 불일치 (기대 ${expectedCrc16.toString(16).toUpperCase().padStart(4, "0")} ≠ 실측 ${crc16Hex}): 픽셀 변조 의심`,
-      reasonEn: `CRC-16 checksum mismatch (expected ${expectedCrc16.toString(16).toUpperCase().padStart(4, "0")} vs actual ${crc16Hex}) — possible tampering.`,
+      reason: {
+        ko: "CRC-16 무결성 불일치 (기대 {v0} ≠ 실측 {v1}): 픽셀 변조 의심",
+        en: "CRC-16 checksum mismatch (expected {v0} vs actual {v1}) — possible tampering.",
+        values: {
+          v0: expectedCrc16.toString(16).toUpperCase().padStart(4, "0"),
+          v1: crc16Hex,
+        },
+      },
     };
   }
 
@@ -623,8 +666,11 @@ export function extractForensicLsbWatermark(
     payload,
     crc16Hex,
     byteLength: payloadLength,
-    reasonKo: `포렌식 워터마크 복원 및 CRC-16(${crc16Hex}) 검증 완료 (${payloadLength} bytes)`,
-    reasonEn: `Forensic watermark extracted & CRC-16(${crc16Hex}) verified (${payloadLength} bytes).`,
+    reason: {
+      ko: "포렌식 워터마크 복원 및 CRC-16({v0}) 검증 완료 ({v1} bytes)",
+      en: "Forensic watermark extracted & CRC-16({v0}) verified ({v1} bytes).",
+      values: { v0: crc16Hex, v1: payloadLength },
+    },
   };
 }
 

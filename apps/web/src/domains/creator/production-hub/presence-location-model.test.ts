@@ -68,8 +68,9 @@ describe("위치 라벨", () => {
   it("회차·페이지·공정을 한 줄로 잇는다", () => {
     const location = derivePresenceLocation({ pageId: "episode-12-page-03", stageId: "color" });
     expect(formatPresenceLocation(location)).toEqual({
-      ko: "12화 · 3페이지 · 채색",
-      en: "Episode 12 · Page 3 · Color",
+      ko: "{v0}화 · {v1}페이지 · 채색",
+      en: "Episode {v0} · Page {v1} · Color",
+      values: { v0: 12, v1: 3 },
     });
   });
 
@@ -83,20 +84,20 @@ describe("위치 라벨", () => {
 
   it("라벨표에 없는 공정 키는 원문을 그대로 싣는다 (팀 커스텀 공정)", () => {
     const location = derivePresenceLocation({ pageId: "episode-12-page-03", stageId: "team-ink" });
-    expect(formatPresenceLocation(location)?.ko).toBe("12화 · 3페이지 · team-ink");
+    expect(formatPresenceLocation(location)).toEqual({ ko: "{v0}화 · {v1}페이지 · team-ink", en: "Episode {v0} · Page {v1} · team-ink", values: { v0: 12, v1: 3 } });
   });
 
   it("회차 제목을 알면 번호 대신 제목이 우선한다", () => {
     const location = derivePresenceLocation({ pageId: "episode-12-page-03" });
-    expect(formatPresenceLocation(location, { episodeLabel: "12화 · 비 오는 밤" })?.ko)
-      .toBe("12화 · 비 오는 밤 · 3페이지");
+    expect(formatPresenceLocation(location, { episodeLabel: "12화 · 비 오는 밤" }))
+      .toEqual({ ko: "12화 · 비 오는 밤 · {v0}페이지", en: "12화 · 비 오는 밤 · Page {v0}", values: { v0: 3 } });
   });
 
   it("아는 조각만으로 라벨을 만들고, 아무것도 모르면 null이다", () => {
     expect(formatPresenceLocation(derivePresenceLocation({ stageId: "lettering" })))
       .toEqual({ ko: "식자", en: "Lettering" });
     expect(formatPresenceLocation(derivePresenceLocation({ pageId: "episode-9-page-01" })))
-      .toEqual({ ko: "9화 · 1페이지", en: "Episode 9 · Page 1" });
+      .toEqual({ ko: "{v0}화 · {v1}페이지", en: "Episode {v0} · Page {v1}", values: { v0: 9, v1: 1 } });
     expect(formatPresenceLocation(derivePresenceLocation({}))).toBeNull();
   });
 

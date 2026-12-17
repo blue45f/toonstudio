@@ -152,7 +152,11 @@ export function deriveReviewRequestEpisodes(
       return {
         episodeId: episode.episodeId,
         label: plan
-          ? { ko: `${plan.episodeNumber}화 · ${plan.title}`, en: `Ep. ${plan.episodeNumber} · ${plan.title}` }
+          ? {
+              ko: "{v0}화 · {v1}",
+              en: "Ep. {v0} · {v1}",
+              values: { v0: plan.episodeNumber, v1: plan.title },
+            }
           : { ko: episode.episodeId, en: episode.episodeId },
       };
     });

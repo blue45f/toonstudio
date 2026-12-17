@@ -2,6 +2,7 @@
  * AD 5종 자동 레귤레이션 검수 엔진 + 비동기 레드라인 스트로크 · 음성 핀 · v1↔v2 블링크/와이프 비교 모델 (T-004, T-005).
  */
 
+import type { BilingualLabel } from "../production-labels";
 import type { LayerFolderId } from "./layer-authority-rbac";
 
 export interface OklchColor {
@@ -68,8 +69,7 @@ export interface AdQaCheckResult {
   readonly titleEn: string;
   readonly severity: QaSeverity;
   readonly metricLabel: string;
-  readonly detailKo: string;
-  readonly detailEn: string;
+  readonly detail: BilingualLabel;
 }
 
 export interface AdRegulationQaReport {
@@ -192,12 +192,13 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     titleEn: "Art Bible OKLCH ΔE Color Chips",
     severity: colorChipSeverity,
     metricLabel: `max ΔE ${maxDeltaE.toFixed(2)}`,
-    detailKo: worstChip
-      ? `${worstChip.characterNameKo} ${worstChip.partLabelKo} 최대 편차 ΔE ${maxDeltaE.toFixed(2)} (기준 ≤ 4.0 PASS, > 7.5 차단)`
-      : "검사할 컬러 칩이 없어요.",
-    detailEn: worstChip
-      ? `${worstChip.characterNameEn} ${worstChip.partLabelEn} max ΔE ${maxDeltaE.toFixed(2)} (PASS ≤ 4.0, FAIL > 7.5).`
-      : "No color chips provided.",
+    detail: worstChip
+      ? {
+          ko: `${worstChip.characterNameKo} ${worstChip.partLabelKo} 최대 편차 ΔE {v0} (기준 ≤ 4.0 PASS, > 7.5 차단)`,
+          en: `${worstChip.characterNameEn} ${worstChip.partLabelEn} max ΔE {v0} (PASS ≤ 4.0, FAIL > 7.5).`,
+          values: { v0: maxDeltaE.toFixed(2) },
+        }
+      : { ko: "검사할 컬러 칩이 없어요.", en: "No color chips provided." },
   };
 
   // 2) 선폭 변동계수 (CV = σ / μ)
@@ -220,8 +221,11 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     titleEn: "Line Weight Consistency (CV)",
     severity: lineCvSeverity,
     metricLabel: `CV ${lineWeightCv.toFixed(3)} · μ ${meanWidth.toFixed(2)}px`,
-    detailKo: `평균 선폭 ${meanWidth.toFixed(2)}px, 변동계수 ${lineWeightCv.toFixed(3)} (기준 ≤ 0.18 PASS, > 0.28 리테이크)`,
-    detailEn: `Mean ${meanWidth.toFixed(2)}px, CV ${lineWeightCv.toFixed(3)} (PASS ≤ 0.18, FAIL > 0.28).`,
+    detail: {
+      ko: "평균 선폭 {v0}px, 변동계수 {v1} (기준 ≤ 0.18 PASS, > 0.28 리테이크)",
+      en: "Mean {v0}px, CV {v1} (PASS ≤ 0.18, FAIL > 0.28).",
+      values: { v0: meanWidth.toFixed(2), v1: lineWeightCv.toFixed(3) },
+    },
   };
 
   // 3) 컬러스크립트 무드 편차
@@ -244,8 +248,15 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     titleEn: "Color Script Scene Mood Drift",
     severity: moodSeverity,
     metricLabel: `ΔL ${(moodDeltaL * 100).toFixed(1)}% · ΔH ${moodDeltaH.toFixed(0)}°`,
-    detailKo: `${input.colorScriptMood.sceneId} 명도 편차 ${(moodDeltaL * 100).toFixed(1)}%, 색상각 편차 ${moodDeltaH.toFixed(0)}°`,
-    detailEn: `${input.colorScriptMood.sceneId} lightness drift ${(moodDeltaL * 100).toFixed(1)}%, hue drift ${moodDeltaH.toFixed(0)}°.`,
+    detail: {
+      ko: "{v0} 명도 편차 {v1}%, 색상각 편차 {v2}°",
+      en: "{v0} lightness drift {v1}%, hue drift {v2}°.",
+      values: {
+        v0: input.colorScriptMood.sceneId,
+        v1: (moodDeltaL * 100).toFixed(1),
+        v2: moodDeltaH.toFixed(0),
+      },
+    },
   };
 
   // 4) 모바일 375px 가독성 & 컷 세로 길이
@@ -273,14 +284,18 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     titleEn: "Mobile 375px Readability & Cut Height",
     severity: mobileSeverity,
     metricLabel: `min ${safeMinFont.toFixed(1)}px · max ${maxCutHeightPx}px`,
-    detailKo:
+    detail:
       readabilityFailCuts > 0
-        ? `375px 축소 기준 11.5px 미만 대사 또는 2,800px 초과 컷 ${readabilityFailCuts}건 감지`
-        : `375px 축소 최소 폰트 ${safeMinFont.toFixed(1)}px, 최대 컷 높이 ${maxCutHeightPx}px 적정`,
-    detailEn:
-      readabilityFailCuts > 0
-        ? `${readabilityFailCuts} cut(s) below 11.5px effective mobile type or exceeding 2,800px height.`
-        : `Minimum 375px effective type ${safeMinFont.toFixed(1)}px, max cut height ${maxCutHeightPx}px.`,
+        ? {
+            ko: "375px 축소 기준 11.5px 미만 대사 또는 2,800px 초과 컷 {v0}건 감지",
+            en: "{v0} cut(s) below 11.5px effective mobile type or exceeding 2,800px height.",
+            values: { v0: readabilityFailCuts },
+          }
+        : {
+            ko: "375px 축소 최소 폰트 {v0}px, 최대 컷 높이 {v1}px 적정",
+            en: "Minimum 375px effective type {v0}px, max cut height {v1}px.",
+            values: { v0: safeMinFont.toFixed(1), v1: maxCutHeightPx },
+          },
   };
 
   // 5) Rights BOM NC/GPL 상업 차단
@@ -297,14 +312,17 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
       blockedAssets.length > 0
         ? `${blockedAssets.length} blocked`
         : `${input.rightsBomAssets.length}/${input.rightsBomAssets.length} OK`,
-    detailKo:
+    detail:
       blockedAssets.length > 0
-        ? `상업 연재 불가 라이선스 감지: ${blockedAssets.map((a) => `${a.nameKo}(${a.licenseCode})`).join(", ")}`
-        : `등록된 소재 ${input.rightsBomAssets.length}종 모두 상업 연재 허용 라이선스 확인`,
-    detailEn:
-      blockedAssets.length > 0
-        ? `Blocked non-commercial/copyleft asset(s): ${blockedAssets.map((a) => `${a.nameEn} (${a.licenseCode})`).join(", ")}`
-        : `All ${input.rightsBomAssets.length} BOM assets cleared for commercial serialization.`,
+        ? {
+            ko: `상업 연재 불가 라이선스 감지: ${blockedAssets.map((a) => `${a.nameKo}(${a.licenseCode})`).join(", ")}`,
+            en: `Blocked non-commercial/copyleft asset(s): ${blockedAssets.map((a) => `${a.nameEn} (${a.licenseCode})`).join(", ")}`,
+          }
+        : {
+            ko: "등록된 소재 {v0}종 모두 상업 연재 허용 라이선스 확인",
+            en: "All {v0} BOM assets cleared for commercial serialization.",
+            values: { v0: input.rightsBomAssets.length },
+          },
   };
 
   const checks: readonly AdQaCheckResult[] = [

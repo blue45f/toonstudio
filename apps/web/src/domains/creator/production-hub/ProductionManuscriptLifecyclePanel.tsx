@@ -152,9 +152,9 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
     </ol>
 
     <div className="mt-4 grid gap-3 sm:grid-cols-3">
-      <RevisionIdentity label="HEAD · 최근 작업" revision={process.headRevision} fallback="작업본 없음" tone="accent" />
-      <RevisionIdentity label="FINAL · 승인 기준" revision={process.approvedRevision} fallback="최종본 미지정" tone="good" />
-      <RevisionIdentity label="RELEASE · 전달 기준" revision={process.releaseRevision} fallback="아직 전달되지 않음" />
+      <RevisionIdentity label={hubText("HEAD · 최근 작업")} revision={process.headRevision} fallback={hubText("작업본 없음")} tone="accent" />
+      <RevisionIdentity label={hubText("FINAL · 승인 기준")} revision={process.approvedRevision} fallback={hubText("최종본 미지정")} tone="good" />
+      <RevisionIdentity label={hubText("RELEASE · 전달 기준")} revision={process.releaseRevision} fallback={hubText("아직 전달되지 않음")} />
     </div>
 
     {process.hasUnapprovedChanges ? <div className="mt-3 flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs leading-5 text-fg-2" role="status">

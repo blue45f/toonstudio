@@ -18,6 +18,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { hubLabelText } from "./production-hub-text";
 
 export interface ReviewSessionBarProps {
   /** null이면 열린 세션이 없다. */
@@ -261,7 +262,7 @@ export function ReviewSessionBar({
                 title={participant.attention === "focus"
                   ? formatI18nTemplate(bt("{v0} · 집중 중 (위치 숨김)", "{v0} · focusing (position hidden)"), { v0: participant.displayName })
                   : locationLabel
-                    ? formatI18nTemplate(bt("{v0} · {v1}", "{v0} · {v1}"), { v0: String(participant.displayName), v1: bt(locationLabel.ko, locationLabel.en) })
+                    ? formatI18nTemplate(bt("{v0} · {v1}", "{v0} · {v1}"), { v0: String(participant.displayName), v1: hubLabelText(bt, locationLabel) })
                     : formatI18nTemplate(bt("{v0} · 함께 보는 중", "{v0} · viewing together"), { v0: participant.displayName })}
               >
                 <ProductionAvatar name={participant.displayName} size="sm" />
@@ -273,7 +274,7 @@ export function ReviewSessionBar({
                 {locationLabel ? (
                   <span className="inline-flex items-center gap-0.5 text-fg-3">
                     <MapPin className="size-3" aria-hidden="true" />
-                    <span className="max-w-44 truncate">{bt(locationLabel.ko, locationLabel.en)}</span>
+                    <span className="max-w-44 truncate">{hubLabelText(bt, locationLabel)}</span>
                   </span>
                 ) : null}
                 {participant.attention === "focus" ? (

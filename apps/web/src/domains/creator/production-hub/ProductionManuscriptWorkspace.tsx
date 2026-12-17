@@ -704,27 +704,27 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric
-            label="FINAL · 승인 기준"
+            label={hubText("FINAL · 승인 기준")}
             value={`${metrics.approvedProcessCount}/${metrics.processCount || 0}`}
-            detail={`${metrics.versionCount}개 불변 revision · 텍스트 ${metrics.textProcessCount}`}
+            detail={formatI18nTemplate(hubText("{v0}개 불변 revision · 텍스트 {v1}"), { v0: metrics.versionCount, v1: metrics.textProcessCount })}
             tone={metrics.approvedProcessCount === metrics.processCount && metrics.processCount > 0 ? "success" : "neutral"}
           />
           <Metric
-            label="전달 준비"
+            label={hubText("전달 준비")}
             value={String(metrics.readyToDeliverProcessCount)}
-            detail={`RELEASE ${metrics.releasedProcessCount} · FINAL 이후 변경 ${metrics.unapprovedChangeCount}`}
+            detail={formatI18nTemplate(hubText("RELEASE {v0} · FINAL 이후 변경 {v1}"), { v0: metrics.releasedProcessCount, v1: metrics.unapprovedChangeCount })}
             tone={metrics.unapprovedChangeCount > 0 ? "warning" : metrics.readyToDeliverProcessCount > 0 || metrics.releasedProcessCount > 0 ? "success" : "neutral"}
           />
           <Metric
-            label="진행 검수"
+            label={hubText("진행 검수")}
             value={String(metrics.openReviewCount)}
-            detail="열린 검수본"
+            detail={hubText("열린 검수본")}
             tone={metrics.openReviewCount > 0 ? "warning" : "success"}
           />
           <Metric
-            label="필수 수정"
+            label={hubText("필수 수정")}
             value={String(metrics.openRequiredFeedbackCount)}
-            detail="승인 전 해결 필요"
+            detail={hubText("승인 전 해결 필요")}
             tone={metrics.openRequiredFeedbackCount > 0 ? "danger" : "success"}
           />
         </div>
@@ -849,7 +849,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       <div className="flex flex-wrap items-center justify-end gap-2">
         <ProcessCompareLauncher processes={allProcesses} />
       </div>
-      <Suspense fallback={<ManuscriptFeatureFallback label="회차·공정 매트릭스" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("회차·공정 매트릭스")} />}>
         <ProductionEpisodeProcessMatrix
           aggregate={aggregate}
           processes={allProcesses}
@@ -898,7 +898,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       role="tabpanel"
       aria-labelledby="manuscript-tab-workbench"
     >
-      <Suspense fallback={<ManuscriptFeatureFallback label="전문 비교 작업대" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("전문 비교 작업대")} />}>
         <ProductionMultiManuscriptWorkbench
           candidates={reviewCandidates}
           preferredReviewId={selectedReview?.id ?? null}
@@ -924,7 +924,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
         onChanged={() => void load()}
       /> : null}
       {selectedProcess ? <ProductionManuscriptLifecyclePanel process={selectedProcess} onOpen={openLifecycleDestination} /> : null}
-      <Suspense fallback={<ManuscriptFeatureFallback label="페이지 버전 조립" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("페이지 버전 조립")} />}>
         <ProductionPageManifestBuilder
           projectId={data.project.id}
           workId={data.project.workId}
@@ -1030,7 +1030,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
           <p className="mt-1 text-sm text-fg-2">{hubText("Studio에서 저장된 원고를 고정 검수본으로 캡처하면 위치 피드백, 개인 초안, 댓글, 비교, 승인을 사용할 수 있어요.")}</p>
         </div>}
       </section>
-      {!requestedReviewMissing ? <Suspense fallback={<ManuscriptFeatureFallback label="통합 제작 흐름" />}>
+      {!requestedReviewMissing ? <Suspense fallback={<ManuscriptFeatureFallback label={hubText("통합 제작 흐름")} />}>
         <ProductionUnifiedManuscriptFlow
           projectId={data.project.id}
           workId={data.project.workId}
@@ -1050,7 +1050,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="delivery" onSelect={selectProcess} />
       {selectedProcess ? <ProductionManuscriptLifecyclePanel process={selectedProcess} compact onOpen={openLifecycleDestination} /> : null}
-      <Suspense fallback={<ManuscriptFeatureFallback label="빠른 출력" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("빠른 출력")} />}>
         <ProductionQuickExportPanel
           projectId={data.project.id}
           workId={data.project.workId}
@@ -1073,7 +1073,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       className="space-y-4"
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="assistant" onSelect={selectProcess} />
-      <Suspense fallback={<ManuscriptFeatureFallback label="비파괴 AI 보조" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("비파괴 AI 보조")} />}>
         <ProductionFocusedAiWorkflow
           workId={data.project.workId}
           process={selectedProcess}
@@ -1103,7 +1103,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       role="tabpanel"
       aria-labelledby="manuscript-tab-permissions"
     >
-      <Suspense fallback={<ManuscriptFeatureFallback label="초대 프리셋" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("초대 프리셋")} />}>
         <ProductionRolePresetPanel canManage={data.project.access.manageMembers} />
       </Suspense>
     </div> : null}
@@ -1113,7 +1113,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
       role="tabpanel"
       aria-labelledby="manuscript-tab-start"
     >
-      <Suspense fallback={<ManuscriptFeatureFallback label="역할별 시작 가이드" />}>
+      <Suspense fallback={<ManuscriptFeatureFallback label={hubText("역할별 시작 가이드")} />}>
         <ProductionAdoptionCenter
           isDemo={isDemo}
           process={selectedProcess}

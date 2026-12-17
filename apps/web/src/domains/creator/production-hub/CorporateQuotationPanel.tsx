@@ -19,7 +19,7 @@ import {
   type CorporateQuotationEffectiveStatus,
   type CorporateQuotationItemKind,
 } from "@/platform/corporate-quotation-client";
-import { formatProductionSeoulDate } from "./production-format";
+import { formatProductionSeoulDate, productionSeoulDateIso } from "./production-format";
 import { hubText } from "./production-hub-text";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
@@ -27,8 +27,7 @@ const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold t
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function defaultValidUntil(): string {
-  const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
-  return date.toISOString().slice(0, 10);
+  return productionSeoulDateIso(Date.now() + 30 * 24 * 60 * 60 * 1_000);
 }
 
 interface ItemDraft {
@@ -358,7 +357,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                       </select>
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-semibold">{bt("대상 번호 (청구 주문번호 또는 법인 결제 ID)", "Target ID (charge order ID or payment ID)")}
-                      <input className={inputClass} value={convertTargetId} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : "결제 ID"} required />
+                      <input className={inputClass} value={convertTargetId} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
                     </label>
                     <button type="submit" className={buttonClass} disabled={busy}>{bt("전환 기록", "Record conversion")}</button>
                   </form>

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { CorporateSpendBreakdownBar } from "./ProductionVisualCharts";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 import { getApiErrorMessage } from "@/platform/api";
 import {
   corporatePaymentStatusTone,
@@ -230,7 +231,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
               </select>
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("근거 번호 (청구 주문번호 또는 법인 결제 ID)", "Source ID (charge order ID or payment ID)")}
-              <input className={inputClass} value={sourceId} onChange={(event) => setSourceId(event.target.value)} placeholder={sourceType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : "결제 ID"} required />
+              <input className={inputClass} value={sourceId} onChange={(event) => setSourceId(event.target.value)} placeholder={sourceType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("상호", "Company name")}

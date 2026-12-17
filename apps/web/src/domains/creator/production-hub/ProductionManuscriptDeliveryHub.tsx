@@ -302,7 +302,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={ClipboardCopy}
           eyebrow="INTERNAL URL"
           title={hubText("현재 업무 화면")}
-          description="회차, 공정, 필터 위치를 되살리는 내부 URL이에요. 원고 열람 권한이나 외부 공유 권한을 새로 주지 않아요."
+          description={hubText("회차, 공정, 필터 위치를 되살리는 내부 URL이에요. 원고 열람 권한이나 외부 공유 권한을 새로 주지 않아요.")}
         >
           <button type="button" onClick={() => void copyCurrentWorkspace()} className={buttonClass({ variant: "outline", size: "sm" })}>
             {copyStatus === "copied" ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
@@ -313,7 +313,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={ExternalLink}
           eyebrow="IMMUTABLE SHARE"
           title={hubText("외부 검토 링크")}
-          description="현재 HEAD가 아니라 선택한 검수 snapshot의 페이지, 해시, 만료, 워터마크를 고정해요."
+          description={hubText("현재 HEAD가 아니라 선택한 검수 snapshot의 페이지, 해시, 만료, 워터마크를 고정해요.")}
         >
           <span className={cn(
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
@@ -326,7 +326,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={Users}
           eyebrow="OFFICIAL DELIVERY"
           title={hubText("공식 전달·수신 확인")}
-          description="승인 원본, 페이지 checksum, 수신자 binding을 manifest로 고정하고 발행, 다운로드, 수신 완료를 따로 기록해요."
+          description={hubText("승인 원본, 페이지 checksum, 수신자 binding을 manifest로 고정하고 발행, 다운로드, 수신 완료를 따로 기록해요.")}
         >
           <span className={cn(
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
@@ -339,7 +339,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={Download}
           eyebrow="TRANSFORMED EXPORT"
           title={hubText("목적별 내보내기")}
-          description="플랫폼, SNS, 인쇄, PDF, 보관 규격을 사전 검사한 뒤 별도의 변환 작업으로 생성해요."
+          description={hubText("플랫폼, SNS, 인쇄, PDF, 보관 규격을 사전 검사한 뒤 별도의 변환 작업으로 생성해요.")}
         >
           <span className="inline-flex min-h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">{hubText("프로젝트 출력 도구")}</span>
         </ToolCard>

@@ -31,6 +31,8 @@ import {
   type ReassignmentRecommendation,
 } from "./multi-episode-pipeline-scheduler";
 
+import { hubLabelText } from "../production-hub-text";
+
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 function severityTone(severity: QaSeverity): "good" | "warn" | "bad" {
@@ -196,7 +198,7 @@ export function PdControlTowerView({
                 {stitchResult.ok ? bt("무손실 합본 PASS", "LOSSLESS PASS") : bt("합본 차단", "STITCH BLOCKED")}
               </span>
               <span className="divos-num font-semibold text-fg">
-                {bt(stitchResult.summaryKo, stitchResult.summaryEn)}
+                {hubLabelText(bt, stitchResult.summary)}
               </span>
             </div>
             {stitchResult.manuscript ? (
@@ -408,7 +410,7 @@ export function AdQaRoomView({
                 </span>
               </div>
               <p className="divos-num mt-1 text-xs font-semibold text-fg">{check.metricLabel}</p>
-              <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{bt(check.detailKo, check.detailEn)}</p>
+              <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{hubLabelText(bt, check.detail)}</p>
             </article>
           ))}
         </div>

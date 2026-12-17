@@ -444,14 +444,14 @@ export function ProductionVisualPlanningWorkspace({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <InlineText
-                      label="회차 제목"
+                      label={hubText("회차 제목")}
                       value={selectedEpisode.title}
                       disabled={!canEdit}
                       className="text-lg font-semibold"
                       onCommit={(title) => saveEpisode({ title }, "회차 제목의 새 기획 작업본을 저장했어요.")}
                     />
                     <InlineText
-                      label="회차 로그라인"
+                      label={hubText("회차 로그라인")}
                       value={selectedEpisode.logline}
                       disabled={!canEdit}
                       multiline
@@ -471,13 +471,13 @@ export function ProductionVisualPlanningWorkspace({
                   </summary>
                   <div className="mt-3 grid gap-3 lg:grid-cols-3">
                     <div className="text-xs font-bold text-fg-3"><p>{hubText("오프닝 훅")}</p>
-                      <InlineText label="오프닝 훅" value={selectedEpisode.openingHook} allowEmpty disabled={!canEdit} multiline onCommit={(openingHook) => saveEpisode({ openingHook }, "오프닝 훅을 저장했어요.")} />
+                      <InlineText label={hubText("오프닝 훅")} value={selectedEpisode.openingHook} allowEmpty disabled={!canEdit} multiline onCommit={(openingHook) => saveEpisode({ openingHook }, "오프닝 훅을 저장했어요.")} />
                     </div>
                     <div className="text-xs font-bold text-fg-3"><p>{hubText("핵심 갈등")}</p>
-                      <InlineText label="핵심 갈등" value={selectedEpisode.coreConflict} allowEmpty disabled={!canEdit} multiline onCommit={(coreConflict) => saveEpisode({ coreConflict }, "핵심 갈등을 저장했어요.")} />
+                      <InlineText label={hubText("핵심 갈등")} value={selectedEpisode.coreConflict} allowEmpty disabled={!canEdit} multiline onCommit={(coreConflict) => saveEpisode({ coreConflict }, "핵심 갈등을 저장했어요.")} />
                     </div>
                     <div className="text-xs font-bold text-fg-3"><p>{hubText("클리프행어")}</p>
-                      <InlineText label="클리프행어" value={selectedEpisode.cliffhanger} allowEmpty disabled={!canEdit} multiline onCommit={(cliffhanger) => saveEpisode({ cliffhanger }, "클리프행어를 저장했어요.")} />
+                      <InlineText label={hubText("클리프행어")} value={selectedEpisode.cliffhanger} allowEmpty disabled={!canEdit} multiline onCommit={(cliffhanger) => saveEpisode({ cliffhanger }, "클리프행어를 저장했어요.")} />
                     </div>
                   </div>
                 </details>
@@ -553,7 +553,7 @@ export function ProductionVisualPlanningWorkspace({
                     <EmptyCanvas
                       icon={Film}
                       title={t("productionHub.visualPlanning.emptyScenes", "아직 장면이 없어요")}
-                      description="첫 장면을 만들면 목적, 감정 비트, 컷 구성을 같은 화면에서 직접 편집할 수 있어요."
+                      description={hubText("첫 장면을 만들면 목적, 감정 비트, 컷 구성을 같은 화면에서 직접 편집할 수 있어요.")}
                       action={(
                         <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createScene()}>
                           <Plus className="size-4" aria-hidden="true" />{hubText("첫 장면 만들기")}
@@ -584,7 +584,7 @@ export function ProductionVisualPlanningWorkspace({
                       </div>
                     </div>
                   ) : (
-                    <EmptyCanvas icon={ScrollText} title={t("productionHub.visualPlanning.emptyReaderCuts", "독자뷰에 표시할 컷이 없어요")} description="장면을 선택하고 첫 컷을 추가해 세로 리듬을 확인하세요." />
+                    <EmptyCanvas icon={ScrollText} title={t("productionHub.visualPlanning.emptyReaderCuts", "독자뷰에 표시할 컷이 없어요")} description={hubText("장면을 선택하고 첫 컷을 추가해 세로 리듬을 확인하세요.")} />
                   )
                 ) : null}
 
@@ -628,13 +628,13 @@ export function ProductionVisualPlanningWorkspace({
                       })}
                     </div>
                   ) : (
-                    <EmptyCanvas icon={ListTree} title={t("productionHub.visualPlanning.emptyOutlineScenes", "구조화할 장면이 없어요")} description="장면과 컷이 생성되면 기획 계층을 한 화면에서 살펴볼 수 있어요." />
+                    <EmptyCanvas icon={ListTree} title={t("productionHub.visualPlanning.emptyOutlineScenes", "구조화할 장면이 없어요")} description={hubText("장면과 컷이 생성되면 기획 계층을 한 화면에서 살펴볼 수 있어요.")} />
                   )
                 ) : null}
               </div>
             </>
           ) : (
-            <div className="p-4"><EmptyCanvas icon={Film} title={t("productionHub.visualPlanning.emptyEpisodePlan", "회차 기획이 없어요")} description="회차 초안을 만든 뒤 장면과 컷을 시각적으로 구성하세요." /></div>
+            <div className="p-4"><EmptyCanvas icon={Film} title={t("productionHub.visualPlanning.emptyEpisodePlan", "회차 기획이 없어요")} description={hubText("회차 초안을 만든 뒤 장면과 컷을 시각적으로 구성하세요.")} /></div>
           )}
         </div>
 
@@ -673,14 +673,14 @@ export function ProductionVisualPlanningWorkspace({
 
               <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
                 <div className="block text-xs font-bold text-fg-3"><p>{hubText("프레이밍")}</p>
-                  <InlineText label="컷 프레이밍" value={selectedCut.framing} disabled={!canEdit} onCommit={(framing) => saveCut({ framing }, "컷 프레이밍을 저장했어요.")} />
+                  <InlineText label={hubText("컷 프레이밍")} value={selectedCut.framing} disabled={!canEdit} onCommit={(framing) => saveCut({ framing }, "컷 프레이밍을 저장했어요.")} />
                 </div>
                 <div className="block text-xs font-bold text-fg-3"><p>{hubText("카메라·연출")}</p>
-                  <InlineText label="컷 카메라와 연출" value={selectedCut.camera} disabled={!canEdit} multiline onCommit={(camera) => saveCut({ camera }, "컷 카메라 연출을 저장했어요.")} />
+                  <InlineText label={hubText("컷 카메라와 연출")} value={selectedCut.camera} disabled={!canEdit} multiline onCommit={(camera) => saveCut({ camera }, "컷 카메라 연출을 저장했어요.")} />
                 </div>
                 <div className="block text-xs font-bold text-fg-3"><p>{hubText("레이어 요구사항")}</p>
                   <InlineText
-                    label="레이어 요구사항"
+                    label={hubText("레이어 요구사항")}
                     value={selectedCut.layerRequirements.join(", ")}
                     disabled={!canEdit}
                     multiline
@@ -731,13 +731,13 @@ export function ProductionVisualPlanningWorkspace({
                     </div>
                   </div>
                   <div className="mt-3 block text-xs font-bold text-fg-3"><p>{hubText("장면 목적")}</p>
-                    <InlineText label="장면 목적" value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
+                    <InlineText label={hubText("장면 목적")} value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
                   </div>
                   <div className="mt-2 block text-xs font-bold text-fg-3"><p>{hubText("감정 비트")}</p>
-                    <InlineText label="장면 감정 비트" value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
+                    <InlineText label={hubText("장면 감정 비트")} value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
                   </div>
                   <div className="mt-2 block text-xs font-bold text-fg-3"><p>{hubText("시간")}</p>
-                    <InlineText label="장면 시간" value={selectedScene.timeLabel} disabled={!canEdit} allowEmpty onCommit={(timeLabel) => saveScene({ timeLabel }, "장면 시간을 저장했어요.")} />
+                    <InlineText label={hubText("장면 시간")} value={selectedScene.timeLabel} disabled={!canEdit} allowEmpty onCommit={(timeLabel) => saveScene({ timeLabel }, "장면 시간을 저장했어요.")} />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {selectedScene.continuityRefs.map((ref) => <MiniPill key={ref}>{ref}</MiniPill>)}
@@ -774,12 +774,12 @@ export function ProductionVisualPlanningWorkspace({
             <div className="space-y-3">
               <MiniPill className={statusTone(selectedScene.status)}>{formatI18nTemplate(hubText("{v0} · {v1}차"), { v0: STATUS_LABELS[selectedScene.status], v1: selectedScene.revision })}</MiniPill>
               <h3 className="text-sm font-semibold text-fg">{hubText("장면 인스펙터")}</h3>
-              <InlineText label="장면 목적" value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
-              <InlineText label="장면 감정 비트" value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
+              <InlineText label={hubText("장면 목적")} value={selectedScene.purpose} disabled={!canEdit} multiline onCommit={(purpose) => saveScene({ purpose }, "장면 목적을 저장했어요.")} />
+              <InlineText label={hubText("장면 감정 비트")} value={selectedScene.emotionalBeat} disabled={!canEdit} onCommit={(emotionalBeat) => saveScene({ emotionalBeat }, "장면 감정 비트를 저장했어요.")} />
               <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit} onClick={() => void createCut()}><Plus className="size-4" aria-hidden="true" />{hubText("첫 컷 추가")}</button>
             </div>
           ) : (
-            <EmptyCanvas icon={Clock3} title={t("productionHub.visualPlanning.emptySelection", "선택한 항목이 없어요")} description="장면이나 컷을 선택하면 작업 차수, 연출, 소재와 위험 정보를 여기서 바로 편집할 수 있어요." />
+            <EmptyCanvas icon={Clock3} title={t("productionHub.visualPlanning.emptySelection", "선택한 항목이 없어요")} description={hubText("장면이나 컷을 선택하면 작업 차수, 연출, 소재와 위험 정보를 여기서 바로 편집할 수 있어요.")} />
           )}
         </aside>
       </div>

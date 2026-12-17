@@ -172,7 +172,7 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
                   block.kind === "heading" ? "text-lg font-bold" : "text-sm",
                   block.checked && block.kind === "checklist" && "text-fg-3 line-through",
                 )}
-                placeholder={block.kind === "heading" ? "섹션 제목" : "내용을 입력하세요"}
+                placeholder={block.kind === "heading" ? hubText("섹션 제목") : hubText("내용을 입력하세요")}
               />
             </div>
           </div>

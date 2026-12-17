@@ -32,6 +32,12 @@ import type { ProductionProjectAccess } from "./production-dashboard-api";
 export interface BilingualLabel {
   readonly ko: string;
   readonly en: string;
+  /**
+   * ko/en이 `{v0}` 같은 자리표시를 품은 형식 문자열일 때 채워 넣을 값.
+   * 값이 문구에 섞인 채 번역 키로 등록되지 않도록 분리해 둔다.
+   * 소비자는 `hubLabelText(bt, label)`로 표시한다.
+   */
+  readonly values?: Readonly<Record<string, string | number>>;
 }
 
 /** `useBilingual()`가 돌려주는 번역 함수와 같은 모양. */

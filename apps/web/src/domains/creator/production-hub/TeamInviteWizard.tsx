@@ -108,7 +108,7 @@ export function TeamInviteWizard({
       onIndexChange={setIndex}
       onComplete={() => void invite()}
       onCancel={onCancel}
-      completeLabel="초대 링크 만들기"
+      completeLabel={hubText("초대 링크 만들기")}
       isNextDisabled={(stepIndex) => stepIndex === 0 && !emailValid}
     >
       {(stepIndex) => {
@@ -167,7 +167,7 @@ export function TeamInviteWizard({
             <div className="block text-sm font-semibold">
               <span className="flex items-center gap-1">
                 {hubText("함께 참여할 작품")}
-                <InlineHelp label="작품 배정">
+                <InlineHelp label={hubText("작품 배정")}>
                   {hubText("작품을 고르면 워크스페이스 초대와 함께 작품 권한 초대도 만들어져요. 건너뛰면 나중에 작품 설정에서 권한을 줄 수 있어요.")}
                 </InlineHelp>
               </span>

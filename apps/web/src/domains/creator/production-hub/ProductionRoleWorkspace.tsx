@@ -782,11 +782,11 @@ export function ProductionRoleWorkspace({
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <MetricTile label="활성 작업 셀" value={String(activeCellCount)} detail={`${PRODUCTION_DEPARTMENTS.length}개 직군 중`} icon={Workflow} tone="accent" />
-        <MetricTile label="차단 작업" value={String(blockedCount)} detail="선행, 입력, 담당 조건" icon={LockKeyhole} tone={blockedCount > 0 ? "danger" : "success"} />
-        <MetricTile label="검수 대기" value={String(reviewCount)} detail="내부·외부 검수 queue" icon={ClipboardCheck} tone={reviewCount > 0 ? "warning" : "neutral"} />
-        <MetricTile label="직군 공백" value={String(board.coverageGapDepartmentKeys.length)} detail="열린 작업이 있는 미충원 셀" icon={Users} tone={board.coverageGapDepartmentKeys.length > 0 ? "danger" : "success"} />
-        <MetricTile label="예상 잔여 공수" value={`${board.totalLikelyHours}h`} detail="열린 작업 likely 합계" icon={Clock3} />
+        <MetricTile label={hubText("활성 작업 셀")} value={String(activeCellCount)} detail={formatI18nTemplate(hubText("{v0}개 직군 중"), { v0: PRODUCTION_DEPARTMENTS.length })} icon={Workflow} tone="accent" />
+        <MetricTile label={hubText("차단 작업")} value={String(blockedCount)} detail={hubText("선행, 입력, 담당 조건")} icon={LockKeyhole} tone={blockedCount > 0 ? "danger" : "success"} />
+        <MetricTile label={hubText("검수 대기")} value={String(reviewCount)} detail={hubText("내부·외부 검수 queue")} icon={ClipboardCheck} tone={reviewCount > 0 ? "warning" : "neutral"} />
+        <MetricTile label={hubText("직군 공백")} value={String(board.coverageGapDepartmentKeys.length)} detail={hubText("열린 작업이 있는 미충원 셀")} icon={Users} tone={board.coverageGapDepartmentKeys.length > 0 ? "danger" : "success"} />
+        <MetricTile label={hubText("예상 잔여 공수")} value={`${board.totalLikelyHours}h`} detail={hubText("열린 작업 likely 합계")} icon={Clock3} />
       </div>
       {view === "crew" ? (
         <ProductionCrewCoverage aggregate={aggregate} at={at} />

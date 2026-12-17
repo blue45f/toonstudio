@@ -239,7 +239,7 @@ function ProcessCard({  process,
       </button>
       <Link
         to={workHref(process, projectHref, editorHref)}
-        aria-label={process.artifact.title + " 작업 열기"}
+        aria-label={formatI18nTemplate(hubText("{v0} 작업 열기"), { v0: process.artifact.title })}
         className={buttonClass({ size: "sm" })}
       >
         {hubText("작업 열기")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
@@ -352,7 +352,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 </button>
                 <Link
                   to={workHref(process, projectHref, editorHref)}
-                  aria-label={process.artifact.title + " 작업 열기"}
+                  aria-label={formatI18nTemplate(hubText("{v0} 작업 열기"), { v0: process.artifact.title })}
                   className={buttonClass({ size: "sm" })}
                 >
                   {hubText("열기")}

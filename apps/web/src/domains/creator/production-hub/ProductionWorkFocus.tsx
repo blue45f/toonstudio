@@ -24,7 +24,7 @@ export function ProductionViewFilters<Key extends string>({
   );
 }
 
-const options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+const options: Intl.DateTimeFormatOptions = { timeZone: "Asia/Seoul", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
 
 export function ProductionDueTime({
   value, now, bt,

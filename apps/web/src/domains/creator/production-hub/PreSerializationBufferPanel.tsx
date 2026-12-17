@@ -8,6 +8,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { productionSeoulDateIso } from "./production-format";
+
 import {
   EPISODE_FLOW_STAGE_ZERO,
   derivePreSerializationBuffer,
@@ -147,7 +149,7 @@ export function AggregatePreSerializationBufferPanel({
       episodes: aggregate.episodes,
       releasePlans: aggregate.releasePlans ?? [],
       seasonPlans: aggregate.seasonPlans,
-      today: new Date().toISOString().slice(0, 10),
+      today: productionSeoulDateIso(Date.now()),
     }),
     [aggregate],
   );

@@ -16,7 +16,7 @@ export function ProductionRiskMultiFilter({
   selected,
   onChange,
   className,
-  emptyLabel = "전체",
+  emptyLabel = hubText("전체"),
 }: {
   readonly label: string;
   readonly options: readonly ProductionRiskFilterOption[];

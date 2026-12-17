@@ -7,6 +7,7 @@ import {
 } from "@toonstudio/contracts/production";
 
 import type { CreatorRoleId } from "@/shared/lib/creator-role-contract";
+import { productionDaysUntil, productionSeoulDateIso } from "./production-format";
 import {
   creatorDetailedRoleLens,
   creatorRoleProductionRoles,
@@ -54,15 +55,6 @@ function addReason(reasons: CreatorWorkReason[], reason: CreatorWorkReason): voi
   if (!reasons.includes(reason)) reasons.push(reason);
 }
 
-function dayStart(value: Date): number {
-  return Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
-}
-
-function dueDate(value: string | null): string | null {
-  if (!value || !Number.isFinite(Date.parse(value))) return null;
-  return new Date(value).toISOString().slice(0, 10);
-}
-
 export function creatorProductionRoleForTask(
   task: ProductionTask,
   assignments: ProductionProjectAggregate["assignments"],
@@ -107,7 +99,6 @@ export function rankCreatorProductionWork(
   },
 ): readonly RankedCreatorWorkItem[] {
   const now = options.now ?? new Date();
-  const today = dayStart(now);
   const assignmentIds = creatorProductionAssignmentIdsForUser(aggregate, options.userId);
   const productionRoles = new Set(creatorRoleProductionRoles(options.activeRole));
   const producerView = creatorDetailedRoleLens(options.activeRole) === "production";
@@ -138,9 +129,9 @@ export function rankCreatorProductionWork(
     }
     if (!assigned && !reviewing && !roleMatch && !producerView) continue;
 
-    const due = dueDate(task.dueAt);
-    if (due) {
-      const days = Math.round((Date.parse(`${due}T00:00:00.000Z`) - today) / 86_400_000);
+    const days = productionDaysUntil(task.dueAt, now.getTime());
+    const due = days === null || !task.dueAt ? null : productionSeoulDateIso(Date.parse(task.dueAt));
+    if (days !== null) {
       if (days < 0) {
         score += 110 + Math.min(30, Math.abs(days));
         addReason(reasons, "overdue");

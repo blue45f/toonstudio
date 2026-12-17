@@ -727,7 +727,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title={hubText("일정 회복 계획")}
-            description="현재 계획과 검수 병렬화, 핵심 작화 분할, 핵심 공정 인원 추가안을 동일 기준으로 비교해요. 적용 전 예상 완료일, 절감 시간과 부작용을 확인할 수 있어요."
+            description={hubText("현재 계획과 검수 병렬화, 핵심 작화 분할, 핵심 공정 인원 추가안을 동일 기준으로 비교해요. 적용 전 예상 완료일, 절감 시간과 부작용을 확인할 수 있어요.")}
           >
             <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
               {(schedule.inputReadiness.complete ? scenarios : []).map((scenario) => {
@@ -787,7 +787,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title={hubText("핵심 일정과 여유 시간")}
-            description="공수의 3점 추정값과 의존관계를 사용해 가장 긴 제작 경로, 총 여유시간과 근무 캘린더 기준 예상 완료일을 계산해요."
+            description={hubText("공수의 3점 추정값과 의존관계를 사용해 가장 긴 제작 경로, 총 여유시간과 근무 캘린더 기준 예상 완료일을 계산해요.")}
             action={schedule.cycleTaskIds.length > 0 ? <Pill tone="danger">{hubText("순환 의존성 해결 필요")}</Pill> : <Pill tone="success">{hubText("의존성 정상")}</Pill>}
           >
             {schedule.inputReadiness.complete && schedule.nodes.length > 0 ? (
@@ -837,7 +837,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="space-y-4">
           <Section
             title={hubText("개인 통합 작업함")}
-            description="프로젝트 화면을 순회하지 않고 시작 가능 업무, 진행 중, 오늘 제출, 내 검수, 입력 대기와 다른 사람을 막고 있는 업무를 한곳에서 처리해요."
+            description={hubText("프로젝트 화면을 순회하지 않고 시작 가능 업무, 진행 중, 오늘 제출, 내 검수, 입력 대기와 다른 사람을 막고 있는 업무를 한곳에서 처리해요.")}
             action={(
               <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
                 {hubText("담당자")}
@@ -900,7 +900,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(20rem,0.6fr)]">
           <Section
             title={hubText("근무 캘린더와 가용량")}
-            description="팀원별 근무 요일, 일·주간 가용 시간, 휴가, 공휴일, 초과 근무를 일정 계산에 반영해요."
+            description={hubText("팀원별 근무 요일, 일·주간 가용 시간, 휴가, 공휴일, 초과 근무를 일정 계산에 반영해요.")}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2 sm:col-span-2">
@@ -975,7 +975,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <Section
             title={hubText("등록된 예외 일정")}
-            description="휴가, 공휴일, 가용량 변경은 핵심 작업 흐름과 담당자 배정 예측에 즉시 반영돼요."
+            description={hubText("휴가, 공휴일, 가용량 변경은 핵심 작업 흐름과 담당자 배정 예측에 즉시 반영돼요.")}
           >
             <div className="space-y-2">
               {((aggregate.resourceCalendars ?? []).find((entry) => entry.assignmentId === selectedAssignmentId)?.exceptions ?? []).map((exception) => (
@@ -1000,7 +1000,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(22rem,0.7fr)]">
           <Section
             title={hubText("컷 범위 업무 배정")}
-            description="회차의 연속 컷 범위를 하나의 공정으로 나누어 배정해요. 같은 컷·공정의 열린 업무가 이미 있으면 중복 배정을 차단해요."
+            description={hubText("회차의 연속 컷 범위를 하나의 공정으로 나누어 배정해요. 같은 컷·공정의 열린 업무가 이미 있으면 중복 배정을 차단해요.")}
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("회차")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutEpisodeId} onChange={(event) => { setCutEpisodeId(event.target.value); setCutFrom(1); setCutTo(1); }}>
@@ -1021,7 +1021,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </button>
           </Section>
 
-          <Section title={hubText("선택 범위 미리보기")} description={`${cuts.length}개 컷 중 실제 배정될 범위와 예상 공수를 확인해요.`}>
+          <Section title={hubText("선택 범위 미리보기")} description={formatI18nTemplate(hubText("{v0}개 컷 중 실제 배정될 범위와 예상 공수를 확인해요."), { v0: cuts.length })}>
             <div className="space-y-2 max-h-[34rem] overflow-y-auto overscroll-contain pr-1">
               {cuts.map((cut, index) => {
                 const selected = index + 1 >= Math.min(cutFrom, cutTo) && index + 1 <= Math.max(cutFrom, cutTo);
@@ -1042,7 +1042,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(22rem,0.6fr)]">
           <Section
             title={hubText("플랫폼·언어별 연재 계획")}
-            description="원본 회차에서 플랫폼과 언어별 변형본을 분리하고, 승인본, 메타데이터, 썸네일, 권리, 규격 검사를 통과한 경우에만 예약해요."
+            description={hubText("원본 회차에서 플랫폼과 언어별 변형본을 분리하고, 승인본, 메타데이터, 썸네일, 권리, 규격 검사를 통과한 경우에만 예약해요.")}
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2">{hubText("회차")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseEpisodeId} onChange={(event) => setReleaseEpisodeId(event.target.value)}>{episodeIds.map((episodeId) => <option key={episodeId} value={episodeId}>{episodeId}</option>)}</select></label>
@@ -1074,7 +1074,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             </div>
           </Section>
 
-          <Section title={hubText("연재 준비도")} description="예약 버튼이 비활성화된 이유를 항목별로 보여 줘요.">
+          <Section title={hubText("연재 준비도")} description={hubText("예약 버튼이 비활성화된 이유를 항목별로 보여 줘요.")}>
             <div className={cn("rounded-2xl border p-4", releaseReadiness.ready ? "border-good/35 bg-good/10" : "border-warn/35 bg-warn/10")}>
               <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-fg-3">{hubText("준비 점수")}</p><p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{releaseReadiness.score}</p></div>{releaseReadiness.ready ? <CheckCircle2 className="size-9 text-good" aria-hidden="true" /> : <AlertTriangle className="size-9 text-warn" aria-hidden="true" />}</div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-card"><div className={cn("h-full rounded-full", releaseReadiness.ready ? "bg-good" : "bg-warn")} style={{ width: `${releaseReadiness.score}%` }} /></div>
@@ -1103,7 +1103,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
       {view === "review" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
-          <Section title={hubText("외부 검수 링크 생성")} description="승인된 불변 제출본만 선택하고, 만료, 워터마크, 권한을 고정한 일회성 전달 링크를 만들어요.">
+          <Section title={hubText("외부 검수 링크 생성")} description={hubText("승인된 불변 제출본만 선택하고, 만료, 워터마크, 권한을 고정한 일회성 전달 링크를 만들어요.")}>
             <div className="grid gap-3">
               <label className="text-xs font-semibold text-fg-2">{hubText("제출본")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewSubmissionId} onChange={(event) => setReviewSubmissionId(event.target.value)}>{approvedSubmissions.map((submission) => <option key={submission.id} value={submission.id}>{submission.id}</option>)}</select></label>
               <label className="text-xs font-semibold text-fg-2">{hubText("링크 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewLabel} onChange={(event) => setReviewLabel(event.target.value)} /></label>
@@ -1141,7 +1141,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ) : null}
           </Section>
 
-          <Section title={hubText("활성 외부 검수")} description="만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수해요.">
+          <Section title={hubText("활성 외부 검수")} description={hubText("만료 시각과 응답 이력을 확인하고, 권한·기한을 변경하거나 계약 종료 시 접근을 회수해요.")}>
             <div className="space-y-2">
               {activeExternalReviews.map((access) => (
                 <ExternalReviewAccessCard
@@ -1163,7 +1163,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       {view === "automation" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
           <div className="space-y-4">
-            <Section title={hubText("자동화 규칙")} description="자동화는 알림과 조치 업무를 만드는 데까지만 해요. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않아요.">
+            <Section title={hubText("자동화 규칙")} description={hubText("자동화는 알림과 조치 업무를 만드는 데까지만 해요. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않아요.")}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("규칙 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationName} onChange={(event) => setAutomationName(event.target.value)} /></label>
                 <label className="text-xs font-semibold text-fg-2">{hubText("트리거")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationTrigger} onChange={(event) => setAutomationTrigger(event.target.value as ProductionAutomationRule["trigger"])}><option value="due-passed">{hubText("마감 경과")}</option><option value="due-soon">{hubText("마감 임박")}</option><option value="task-status-changed">{hubText("업무 상태 변경")}</option><option value="review-opened">{hubText("검수 시작")}</option><option value="capacity-exceeded">{hubText("일정 용량 초과")}</option><option value="release-preflight-failed">{t("productionHub.operations.releaseCheckFailed", "연재 검사 실패")}</option><option value="manual">{hubText("수동 실행")}</option></select></label>
@@ -1171,16 +1171,16 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
               <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />{hubText("규칙 저장")}</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
             </Section>
-            <Section title={hubText("알림·에스컬레이션 정책")} description="담당자의 묶음 주기와 시간대를 프로젝트에 명시적으로 저장해요. 실제 예약 발송은 별도이고, 이 기기에만 저장되는 품질 도구 알림 설정과는 서로 반영되지 않아요.">
+            <Section title={hubText("알림·에스컬레이션 정책")} description={hubText("담당자의 묶음 주기와 시간대를 프로젝트에 명시적으로 저장해요. 실제 예약 발송은 별도이고, 이 기기에만 저장되는 품질 도구 알림 설정과는 서로 반영되지 않아요.")}>
               <ProductionNotificationPolicyEditor aggregate={aggregate} assignmentId={selectedAssignmentId} canManage={canManage} disabled={busyKey !== null} execute={execute} />
             </Section>
           </div>
 
           <div className="space-y-4">
-            <Section title={hubText("등록된 규칙")} description="실행 근거와 마지막 평가 시각을 확인해요.">
+            <Section title={hubText("등록된 규칙")} description={hubText("실행 근거와 마지막 평가 시각을 확인해요.")}>
               <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? hubText("활성") : hubText("중지")}</Pill></div><p className="mt-1 text-xs tabular-nums text-fg-3">{formatI18nTemplate(hubText("{v0} · 행동 {v1}개"), { v0: rule.trigger, v1: rule.actions.length })}</p><p className="mt-1 text-xs tabular-nums text-fg-3">{formatI18nTemplate(hubText("최근 평가 {v0}"), { v0: formatProductionDateTime(rule.lastEvaluatedAt, hubText("미정")) })}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
             </Section>
-            <Section title={hubText("알림 받은함")} description="선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동해요.">
+            <Section title={hubText("알림 받은함")} description={hubText("선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동해요.")}>
               <ProductionNotificationDigest aggregate={aggregate} assignmentId={selectedAssignmentId} disabled={!canEdit || busyKey !== null} onRead={markNotificationRead} />
             </Section>
           </div>
@@ -1203,13 +1203,13 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             ))}
           </div>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(22rem,0.7fr)]">
-            <Section title={hubText("공정 병목 분석")} description="잔여 공수, 추정 불확실성, 차단, 지연, 검수 대기를 합산해 먼저 조치할 공정을 정렬해요.">
+            <Section title={hubText("공정 병목 분석")} description={hubText("잔여 공수, 추정 불확실성, 차단, 지연, 검수 대기를 합산해 먼저 조치할 공정을 정렬해요.")}>
               <div className="overflow-x-auto rounded-xl border border-line"><table className="w-full min-w-[42rem] border-collapse text-left">
                 <thead className="bg-panel text-xs font-medium text-fg-3"><tr><th className="px-3 py-3">{hubText("공정")}</th><th className="px-3 py-3 text-right">{hubText("병목 점수")}</th><th className="px-3 py-3 text-right">{hubText("잔여 공수")}</th><th className="px-3 py-3 text-right">{hubText("열린 업무")}</th><th className="px-3 py-3 text-right">{hubText("차단, 초과, 검수")}</th></tr></thead>
                 <tbody>{flowAnalytics.processes.map((process, index) => <tr key={process.processKey} className="border-t border-line text-xs tabular-nums"><td className="px-3 py-3"><div className="flex items-center gap-2"><Pill tone={index === 0 && process.bottleneckScore > 0 ? "danger" : index < 3 ? "warning" : "neutral"}>{index + 1}</Pill><span className="font-semibold text-fg">{process.processKey}</span></div></td><td className="px-3 py-3 text-right font-semibold text-fg">{process.bottleneckScore}</td><td className="px-3 py-3 text-right text-fg-2">{process.remainingHours}h</td><td className="px-3 py-3 text-right text-fg-2">{process.openTaskCount}</td><td className="px-3 py-3 text-right text-fg-2">{process.blockedCount} · {process.overdueCount} · {process.reviewCount}</td></tr>)}</tbody>
               </table></div>
             </Section>
-            <Section title={hubText("예산·정산 전망")} description="계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산해요.">
+            <Section title={hubText("예산·정산 전망")} description={hubText("계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산해요.")}>
               <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>{formatI18nTemplate(hubText("기한 초과 {v0}"), { v0: forecast.overdueInvoiceCount })}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-xs tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("계약+변경 전망")}</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("청구")}</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("검증 지급")}</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("미지급 잔액")}</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
                 {financialForecast.currencies.length === 0 ? <div className="rounded-xl border border-dashed border-line p-7 text-center text-xs text-fg-3">{t("productionHub.operations.emptyFinanceData", "등록된 계약·청구 데이터가 없어요.")}</div> : null}
                 {financialForecast.warnings.map((warning) => <div key={warning} className="flex gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="size-4 shrink-0 text-warn" aria-hidden="true" /><span>{warning}</span></div>)}
@@ -1221,7 +1221,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
       {view === "views" ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.75fr)_minmax(24rem,0.75fr)]">
-          <Section title={hubText("운영 보기 저장")} description="현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장해요.">
+          <Section title={hubText("운영 보기 저장")} description={hubText("현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장해요.")}>
             <div className="grid gap-3">
               <label className="text-xs font-semibold text-fg-2">{hubText("보기 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewName} onChange={(event) => setSavedViewName(event.target.value)} /></label>
               <label className="text-xs font-semibold text-fg-2">{hubText("표 밀도")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewDensity} onChange={(event) => setSavedViewDensity(event.target.value as ProductionSavedView["density"])}><option value="comfortable">{hubText("기본")}</option><option value="compact">{hubText("조밀")}</option></select></label>
@@ -1230,7 +1230,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null} onClick={() => void saveView()}>{busyKey === "saved-view" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{hubText("현재 보기 저장")}</button>
           </Section>
 
-          <Section title={hubText("저장된 보기")} description="개인 보기와 팀 공유 보기의 필터, 열, 위젯 구성을 확인해요.">
+          <Section title={hubText("저장된 보기")} description={hubText("개인 보기와 팀 공유 보기의 필터, 열, 위젯 구성을 확인해요.")}>
             <div className="grid gap-3 sm:grid-cols-2">
               {(aggregate.savedViews ?? []).map((savedView) => (
                 <article key={savedView.id} className="rounded-2xl border border-line bg-panel p-4">
