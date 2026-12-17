@@ -113,7 +113,12 @@ function buildAlternative(units: readonly HangulSearchUnit[]): HangulSearchAlter
     if (key) keys.add(key);
   }
   if (keys.size === 0) return null;
-  return { units, keys: [...keys].sort(), exact: units.length === 2 };
+  // 초성+음절(예: "ㄹ벨")은 c: 키로 떨어져 두 번째 음절 정보가 사라지므로
+  // 키만으로 동치가 아니다. 행 검증을 거쳐야 오탐이 없다.
+  const lossyPair = units.length === 2
+    && units[0]!.kind === "choseong"
+    && units[1]!.kind === "exact";
+  return { units, keys: [...keys].sort(), exact: units.length === 2 && !lossyPair };
 }
 
 function unitsForQuery(chars: readonly string[]): HangulSearchUnit[] | null {

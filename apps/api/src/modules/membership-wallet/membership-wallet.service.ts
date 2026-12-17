@@ -688,6 +688,26 @@ export class MembershipWalletService {
       const reservationId = randomUUID();
       const expiresAt = new Date(Date.now() + RESERVATION_TTL_MS);
 
+      // 예약 만료 전에 끝나는 롯은 배정할 수 없다. 계정 잔액에는 들어 있어도
+      // 배정 가능액이 모자라면 내부 invariant 오류가 아니라 잔액 부족으로 답한다.
+      const allocatable = await client.query<{ total: string | number }>(
+        `SELECT COALESCE(SUM("remainingAmount"), 0)::bigint AS total
+         FROM wallet_lot
+         WHERE "accountId" = $1 AND "remainingAmount" > 0
+           AND ("expiresAt" IS NULL OR "expiresAt" > $2)`,
+        [account.id, expiresAt],
+      );
+      const allocatableAmount = asInt(allocatable.rows[0]?.total ?? 0);
+      if (allocatableAmount < amountToReserve) {
+        throw new ConflictException({
+          code: "wallet_balance_insufficient",
+          asset: input.asset,
+          required: amountToReserve,
+          available: allocatableAmount,
+          message: "사용 가능한 잔액이 부족해요.",
+        });
+      }
+
       const debit = await client.query(
         `UPDATE wallet_account
          SET "availableAmount" = "availableAmount" - $2,

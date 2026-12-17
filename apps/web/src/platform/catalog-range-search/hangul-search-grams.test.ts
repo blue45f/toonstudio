@@ -39,6 +39,8 @@ describe("2음절·초성 검색 계획", () => {
       { units: [{ kind: "exact", value: "레" }, { kind: "choseong", value: "ㅂ" }], keys: ["p:레ㅂ"], exact: true },
     ]);
     expect(planHangulSearch("ㄹㅂㅇ")?.alternatives[0]).toMatchObject({ keys: ["c:ㄹㅂ", "c:ㅂㅇ"], exact: false });
+    // 초성+음절은 c: 키에서 음절이 사라져 검증이 필요하다.
+    expect(planHangulSearch("ㄹ벨")?.alternatives[0]).toMatchObject({ keys: ["c:ㄹㅂ"], exact: false });
   });
 
   it("1글자·단독 모음·과도한 길이는 처리하지 않고 API로 넘긴다", () => {

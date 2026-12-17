@@ -171,7 +171,7 @@ describe("서버 대기 지시 읽기", () => {
 
 describe("공개 읽기 재시도 설정", () => {
   it("기본 읽기 재시도(api.ts READ_RETRY)를 물려받고, 대기 한도 2초와 한도를 넘는 대기 지시를 거절하는 판정만 더한다", () => {
-    expect(READ_RETRY.maxRetryAfter).toBe(30_000);
+    expect(READ_RETRY.maxRetryAfter).toBe(20_000);
     expect(READ_RETRY.shouldRetry).toBeUndefined();
     expect(RESOURCE_READ_RETRY).toMatchObject({ ...READ_RETRY, maxRetryAfter: 2_000 });
     expect(typeof RESOURCE_READ_RETRY.shouldRetry).toBe("function");

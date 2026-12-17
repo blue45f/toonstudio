@@ -799,6 +799,10 @@ export class ProductionIntegrationService {
             this.repository.deletePushSubscriptionByHash(endpointHash)
           ),
         );
+        // 구독이 있는데 한 건도 닿지 않았으면 성공으로 기록하지 않는다.
+        if (input.channel === "web-push" && subscriptions.length > 0 && result.sent === 0) {
+          throw new Error("web_push_all_deliveries_failed");
+        }
         return {
           response: asRecord({
             channel: input.channel,

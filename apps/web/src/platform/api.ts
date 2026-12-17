@@ -101,7 +101,9 @@ const client = ky.create({
 });
 
 const READ_TIMEOUT_MS = 12_000;
-const READ_TOTAL_TIMEOUT_MS = 30_000;
+// 재시도 대기(Retry-After 최대 20초)와 재시도 시도(12초)가 총 상한 안에
+// 들어가야 한다. 총 상한이 대기와 같으면 기다린 뒤 재시도가 시작도 못 한다.
+const READ_TOTAL_TIMEOUT_MS = 60_000;
 /**
  * 쓰기 요청의 기본 상한. 무료 Core API의 절전 해제는 첫 응답까지 약 1분이 걸릴 수 있어
  * 읽기의 12초보다 길게 잡되, 무한 대기로 화면이 멈추지 않도록 반드시 유한하게 둔다.
@@ -109,14 +111,14 @@ const READ_TOTAL_TIMEOUT_MS = 30_000;
  */
 export const WRITE_TIMEOUT_MS = 75_000;
 const WRITE_TOTAL_TIMEOUT_MS = 90_000;
-/** 읽기 요청 기본 재시도. 무료 Core API 절전 해제를 Retry-After 만큼(최대 30초) 기다린다. 화면별 변형은 이 값을 펼쳐 쓴다. */
+/** 읽기 요청 기본 재시도. 무료 Core API 절전 해제를 Retry-After 만큼(최대 20초) 기다린다. 화면별 변형은 이 값을 펼쳐 쓴다. */
 export type ApiReadRetryOptions = Exclude<NonNullable<Options["retry"]>, number>;
 export const READ_RETRY: Readonly<ApiReadRetryOptions> = {
   limit: 2,
   methods: ["get"],
   statusCodes: [408, 425, 429, 502, 503, 504],
   afterStatusCodes: [429, 503],
-  maxRetryAfter: 30_000,
+  maxRetryAfter: 20_000,
   backoffLimit: 2_000,
   jitter: true,
   retryOnTimeout: true,
