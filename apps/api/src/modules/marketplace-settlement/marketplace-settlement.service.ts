@@ -16,6 +16,7 @@
  */
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -440,8 +441,8 @@ export class MarketplaceSettlementService {
     const updated = await this.store.updateSettlement(record.id, {
       status: "requested",
       requestedAt: new Date(),
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     return { settlement: projectSettlement(updated) };
   }
 
@@ -455,8 +456,8 @@ export class MarketplaceSettlementService {
     const updated = await this.store.updateSettlement(record.id, {
       status: "pending",
       requestedAt: null,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     return { settlement: projectSettlement(updated) };
   }
 
@@ -545,8 +546,8 @@ export class MarketplaceSettlementService {
       approvedAt: new Date(),
       adminNote: note,
       reviewedBy: adminId,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     void logAuditAction(adminId, "MARKETPLACE_SETTLEMENT_APPROVE", "marketplace-settlement", record.id, {
       sellerId: record.sellerId,
       period: record.period,
@@ -575,8 +576,8 @@ export class MarketplaceSettlementService {
       approvedAt: null,
       adminNote: note,
       reviewedBy: adminId,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     void logAuditAction(adminId, "MARKETPLACE_SETTLEMENT_RETURN", "marketplace-settlement", record.id, {
       sellerId: record.sellerId,
       period: record.period,
@@ -604,8 +605,8 @@ export class MarketplaceSettlementService {
       payoutReference,
       adminNote: note,
       reviewedBy: adminId,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     void logAuditAction(adminId, "MARKETPLACE_SETTLEMENT_PAY", "marketplace-settlement", record.id, {
       sellerId: record.sellerId,
       period: record.period,
@@ -644,8 +645,8 @@ export class MarketplaceSettlementService {
       heldAt: new Date(),
       holdReason: reason,
       reviewedBy: adminId,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     void logAuditAction(adminId, "MARKETPLACE_SETTLEMENT_HOLD", "marketplace-settlement", record.id, {
       sellerId: record.sellerId,
       period: record.period,
@@ -673,8 +674,8 @@ export class MarketplaceSettlementService {
       heldAt: null,
       holdReason: "",
       reviewedBy: adminId,
-    });
-    if (!updated) throw new NotFoundException("정산을 찾을 수 없어요.");
+    }, record.status);
+    if (!updated) throw new ConflictException("정산 상태가 바뀌었어요. 새로고침해 주세요.");
     void logAuditAction(adminId, "MARKETPLACE_SETTLEMENT_RELEASE", "marketplace-settlement", record.id, {
       sellerId: record.sellerId,
       period: record.period,
