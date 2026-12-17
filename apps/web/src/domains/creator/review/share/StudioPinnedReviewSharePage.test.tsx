@@ -6,11 +6,12 @@ import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-re
 
 import { StudioPinnedReviewSharePage } from "./StudioPinnedReviewSharePage";
 
-const mocks = vi.hoisted(() => ({ view: vi.fn(), image: vi.fn(), feedback: vi.fn() }));
+const mocks = vi.hoisted(() => ({ view: vi.fn(), image: vi.fn(), feedback: vi.fn(), decision: vi.fn() }));
 vi.mock("./studio-pinned-review-share-client", () => ({
   viewPinnedReviewShare: mocks.view,
   loadPinnedReviewSharePage: mocks.image,
   submitPinnedReviewShareFeedback: mocks.feedback,
+  submitPinnedReviewShareDecision: mocks.decision,
 }));
 
 const TOKEN = "A".repeat(43);
@@ -65,6 +66,7 @@ beforeEach(() => {
   mocks.view.mockResolvedValue(shareView());
   mocks.image.mockImplementation(async (_access: unknown, ordinal: number) => new Blob([`page-${ordinal}`], { type: "image/png" }));
   mocks.feedback.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", pageOrdinal: 0, reviewerName: "멘토", body: "첫 컷을 조금 더 길게 보여 주세요.", createdAt: "2026-09-23T00:00:00.000Z" });
+  mocks.decision.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", reviewerName: "PD", decision: "approved", note: "", revisionFingerprint: "c".repeat(64), createdAt: "2026-09-23T00:00:00.000Z" });
   vi.spyOn(crypto, "randomUUID").mockReturnValue("22222222-2222-4222-8222-222222222222");
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -282,5 +284,26 @@ describe("external immutable review page", () => {
     expect(screen.getByRole("link", { name: "공개 검수본 전시 보기" }).getAttribute("href")).toBe("/showcase/reviews");
     expect(screen.getByRole("link", { name: "샘플 검수 화면 둘러보기" }).getAttribute("href"))
       .toBe("/production/projects/sample-project/episodes/episode-12");
+  });
+
+  it("게스트 결정 링크는 계정 없이 승인하고 최신 버전 안내를 보여 준다", async () => {
+    mocks.view.mockResolvedValue({
+      ...shareView(),
+      guestDecision: "approve-or-request-changes",
+      versionPolicy: "latest-only",
+      downloadPolicy: "blocked",
+      decisions: [],
+    });
+    render(<Harness />);
+    expect(await screen.findByText(/최신 버전만 보여 주는 링크/)).toBeTruthy();
+    expect(screen.getByText(/앱 내 다운로드가 제한된 링크/)).toBeTruthy();
+    const nameInputs = screen.getAllByLabelText("검토자 이름");
+    fireEvent.change(nameInputs[0]!, { target: { value: "PD" } });
+    fireEvent.click(screen.getByRole("button", { name: "승인" }));
+    await waitFor(() => expect(mocks.decision).toHaveBeenCalledWith(
+      { token: TOKEN },
+      expect.objectContaining({ reviewerName: "PD", decision: "approved" }),
+    ));
+    expect(await screen.findByText("승인을 기록했어요.")).toBeTruthy();
   });
 });

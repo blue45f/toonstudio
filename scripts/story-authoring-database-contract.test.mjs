@@ -51,6 +51,7 @@ test("manifest lists every numbered SQL migration exactly once in order", () => 
     "0165_studio_project_persistence",
     "0166_studio_team_comment_region_anchor",
     "0167_studio_project_member",
+    "0168_studio_pinned_review_decision",
   ]);
   expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(manifest.length);
 });

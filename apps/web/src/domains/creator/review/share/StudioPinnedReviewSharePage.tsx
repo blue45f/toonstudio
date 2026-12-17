@@ -16,6 +16,7 @@ import { normalizeReviewCommentText } from "../../production-hub/production-comm
 import { StudioReviewImageViewport } from "../../virtual-space/StudioReviewImageViewport";
 import {
   loadPinnedReviewSharePage,
+  submitPinnedReviewShareDecision,
   submitPinnedReviewShareFeedback,
   viewPinnedReviewShare,
 } from "./studio-pinned-review-share-client";
@@ -117,6 +118,9 @@ export function StudioPinnedReviewSharePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewerName, setReviewerName] = useState("");
   const [body, setBody] = useState("");
+  const [decisionNote, setDecisionNote] = useState("");
+  const [deciding, setDeciding] = useState(false);
+  const decisionAttempt = useRef<{ fingerprint: string; id: string } | null>(null);
   const generation = useRef<object>({});
   const authorityRequest = useRef(0);
   const imageAuthority = useRef<object | null>(null);
@@ -285,6 +289,35 @@ export function StudioPinnedReviewSharePage() {
     }
   };
 
+  const submitDecision = async (decision: "approved" | "changes-requested") => {
+    if (!access || !view || view.guestDecision !== "approve-or-request-changes" || deciding) return;
+    const name = reviewerName.trim();
+    const note = decisionNote.trim();
+    if (!name || (decision === "changes-requested" && !note)) return;
+    const fingerprint = JSON.stringify({ decision, reviewerName: name, note });
+    if (decisionAttempt.current?.fingerprint !== fingerprint) {
+      decisionAttempt.current = { fingerprint, id: crypto.randomUUID() };
+    }
+    setDeciding(true); setError(null); setNotice(null);
+    try {
+      await submitPinnedReviewShareDecision(access, {
+        id: decisionAttempt.current.id,
+        reviewerName: name,
+        decision,
+        note,
+      });
+      decisionAttempt.current = null;
+      setDecisionNote("");
+      setNotice(decision === "approved" ? "승인을 기록했어요." : "수정 요청을 기록했어요.");
+      await refresh(true);
+    } catch (cause) {
+      const message = await getApiErrorMessage(cause, "결정 저장 결과를 확인하지 못했어요.");
+      setError(message);
+    } finally {
+      setDeciding(false);
+    }
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     await submitFeedback();
@@ -323,6 +356,7 @@ export function StudioPinnedReviewSharePage() {
             <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />현재 원고가 아닌 고정 검수 이미지</p>
             <p className="mt-2 tabular-nums">만료 · {formatDate(view.expiresAt)}</p>
             {view.downloadPolicy === "blocked" ? <p className="mt-1">{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
+            {view.versionPolicy === "latest-only" ? <p className="mt-1">{bt("최신 버전만 보여 주는 링크예요. 새 버전이 공유되면 이 링크는 닫혀요.", "This link shows only the latest version and closes when a newer version is shared.")}</p> : null}
           </div>
         </div>
       </div>
@@ -395,13 +429,35 @@ export function StudioPinnedReviewSharePage() {
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        {view.guestDecision === "approve-or-request-changes" ? (
+          <section className="rounded-2xl border border-line bg-card p-5" aria-label="승인 결정">
+            <h2 className="font-semibold">이 버전을 승인할까요?</h2>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
+            <label className="mt-4 block text-xs font-semibold text-fg-2">수정 요청 사유<textarea className="mt-1.5 min-h-20 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={2000} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="수정 요청일 때만 필요해요" /></label>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button type="button" className={cn(buttonClass({ className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim()} onClick={() => void submitDecision("approved")}>승인</button>
+              <button type="button" className={cn(buttonClass({ variant: "outline", className: "min-h-11" }), "w-full")} disabled={deciding || !reviewerName.trim() || !decisionNote.trim()} onClick={() => void submitDecision("changes-requested")}>수정 요청</button>
+            </div>
+            {(view.decisions ?? []).length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {(view.decisions ?? []).map((item) => (
+                  <li key={item.id} className="rounded-xl border border-line bg-panel p-3 text-xs leading-5">
+                    <span className="font-semibold">{item.decision === "approved" ? "승인" : "수정 요청"}</span>
+                    {" · "}{item.reviewerName} · <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                    {item.note ? <span className="mt-1 block whitespace-pre-wrap text-fg-2">{item.note}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
         {view.role === "commenter" ? <form onSubmit={(event) => void submit(event)} className="rounded-2xl border border-line bg-card p-5">
           <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="font-semibold">이 페이지에 의견 남기기</h2></div>
           <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
           <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
           <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : "의견 기록"}</button>
           <p className="mt-3 text-xs leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결돼요. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없어요.</p>
-        </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글, 승인, 원고 수정을 허용하지 않아요.</p></section>}
+        </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글과 원고 수정을 허용하지 않아요.</p></section>}
 
         <section className="rounded-2xl border border-line bg-card p-5">
           <h2 className="font-semibold">기록된 의견</h2>

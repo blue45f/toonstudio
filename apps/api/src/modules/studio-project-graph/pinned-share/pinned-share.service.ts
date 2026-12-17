@@ -21,7 +21,7 @@ export class PinnedReviewShareService {
       const body = { code: `studio_pinned_share_${code}`, message: "고정 공유본의 현재 권한·기한·원본을 확인할 수 없어요." };
       if (code === "forbidden") throw new ForbiddenException(body);
       if (code === "not-found") throw new NotFoundException(body);
-      if (code === "expired" || code === "revoked") throw new GoneException(body);
+      if (code === "expired" || code === "revoked" || code === "superseded") throw new GoneException(body);
       if (code === "conflict") throw new ConflictException(body);
       if (code === "quota") throw new HttpException(body, 429);
       if (code === "invalid-source") throw new BadRequestException(body);

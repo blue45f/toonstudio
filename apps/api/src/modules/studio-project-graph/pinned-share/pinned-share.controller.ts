@@ -4,7 +4,7 @@ import { createZodDto } from "nestjs-zod";
 import type { Request } from "express";
 import { z } from "zod";
 import { studioWorkSessionId } from "@toonstudio/studio-project-model/work-session";
-import { pinnedShareId, pinnedShareSubject, pinnedShareCreateSchema, pinnedShareAccessSchema, pinnedShareFeedbackInputSchema } from "@toonstudio/studio-project-model/pinned-review-share";
+import { pinnedShareId, pinnedShareSubject, pinnedShareCreateSchema, pinnedShareAccessSchema, pinnedShareDecisionInputSchema, pinnedShareFeedbackInputSchema } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { ZodValidationPipe } from "../../../platform/http/zod-validation.pipe";
 import { authenticatedStudioUserId } from "../studio-project-graph.controller";
@@ -20,6 +20,7 @@ class Cursor extends createZodDto(z.object({ cursor: pinnedShareId.optional() })
 class AccessBody extends createZodDto(z.object({ access: pinnedShareAccessSchema }).strict()) {}
 class PageBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, ordinal: z.number().int().min(0).max(99_999), intent: z.enum(["view", "download"]).optional() }).strict()) {}
 class CommentBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, feedback: pinnedShareFeedbackInputSchema }).strict()) {}
+class DecisionBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, decision: pinnedShareDecisionInputSchema }).strict()) {}
 @Controller("/creator")
 export class PinnedReviewShareController {
   constructor(@Inject(PinnedReviewShareService) private readonly service: PinnedReviewShareService) {}
@@ -64,6 +65,11 @@ export class PinnedReviewShareController {
   comment(@Body(new ZodValidationPipe(CommentBody)) body: CommentBody, @Req() req: Request) {
     requirePinnedShareBrowserOrigin(req); limitPinnedShareRequest(req, "comment", JSON.stringify(body.access));
     return this.service.run(() => this.service.repository.comment(body.access, body.feedback));
+  }
+  @Post("pinned-review-shares/decision") @HttpCode(200) @privateResponse()
+  decision(@Body(new ZodValidationPipe(DecisionBody)) body: DecisionBody, @Req() req: Request) {
+    requirePinnedShareBrowserOrigin(req); limitPinnedShareRequest(req, "comment", JSON.stringify(body.access));
+    return this.service.run(() => this.service.repository.decision(body.access, body.decision));
   }
   @Get("pinned-review-shares/showcase") @privateResponse()
   publicList(@Query(new ZodValidationPipe(Cursor)) query: Cursor, @Req() req: Request) {
