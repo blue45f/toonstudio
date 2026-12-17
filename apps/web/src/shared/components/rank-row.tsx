@@ -80,18 +80,25 @@ function Delta({ delta }: { delta: number }) {
   if (delta > 0)
     return (
       <span className="flex items-center text-xs font-semibold text-good tnum">
-        <ChevronUp size={12} strokeWidth={3} />
-        {delta}
+        <ChevronUp size={12} strokeWidth={3} aria-hidden="true" />
+        <span aria-hidden="true">{delta}</span>
+        <span className="sr-only">{`${delta}계단 상승`}</span>
       </span>
     );
   if (delta < 0)
     return (
       <span className="flex items-center text-xs font-semibold text-bad tnum">
-        <ChevronDown size={12} strokeWidth={3} />
-        {Math.abs(delta)}
+        <ChevronDown size={12} strokeWidth={3} aria-hidden="true" />
+        <span aria-hidden="true">{Math.abs(delta)}</span>
+        <span className="sr-only">{`${Math.abs(delta)}계단 하락`}</span>
       </span>
     );
-  return <Minus size={12} className="text-fg-3" />;
+  return (
+    <span className="flex items-center">
+      <Minus size={12} className="text-fg-3" aria-hidden="true" />
+      <span className="sr-only">순위 변동 없음</span>
+    </span>
+  );
 }
 
 // memo — 보드의 다른 상태(필터·보기 방식 등)가 바뀌어도 이 행의 props
