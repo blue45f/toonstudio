@@ -1,9 +1,10 @@
 /**
- * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 대본 편집 보조.
+ * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 손그림 콘티,
+ * 대본 편집 보조.
  *
  * - 판정은 전부 순수 모델(studio-story-stage-pipeline,
- *   studio-structure-scene-cards, studio-script-edit-assist)이 맡고
- *   이 표면은 상태 보관과 표시만 한다.
+ *   studio-structure-scene-cards, studio-sketch-storyboard,
+ *   studio-script-edit-assist)이 맡고 이 표면은 상태 보관과 표시만 한다.
  * - 데이터는 props로 받고 변경은 콜백으로 올린다. 라우트·메뉴 연결과
  *   서버 저장은 호출자 몫이다 (미연결 상태로 둔다).
  * - 공개 5단계 중 1단계(기획·콘티) 안의 도구다. 단계 이름은
@@ -11,6 +12,13 @@
  */
 import { useMemo, useState } from "react";
 import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
+import { StudioSceneTaggingRhythmPanel } from "./StudioSceneTaggingRhythmPanel";
+import type {
+  BatchGenerationPlan,
+  TaggedScene,
+} from "./studio-scene-tagging";
+import { StudioSketchStoryboardPanel } from "./StudioSketchStoryboardPanel";
+import { storyStructureMapStorageKey } from "./story-structure-map-storage";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
   analyzeScriptForEditing,
@@ -53,6 +61,10 @@ export interface StudioPlanningDetailPanelProps {
   /** 켜면 같은 장면 카드·단계 상태를 공유하는 흐름 패널을 아래에 붙인다. */
   readonly showFlowPanel?: boolean;
   readonly workTitle?: string;
+  /** 일괄 생성 단위당 크레딧. 없으면 씬 태그 패널이 단위만 집계한다. */
+  readonly batchUnitCredit?: number | null;
+  readonly onSceneTagsChange?: (tagged: readonly TaggedScene[]) => void;
+  readonly onBatchPlanChange?: (plan: BatchGenerationPlan) => void;
 }
 
 const STATUS_DOT: Readonly<Record<StoryStageStatus, string>> = {
@@ -129,6 +141,12 @@ export function StudioPlanningDetailPanel(
         characterIds: (props.characters ?? []).map((character) => character.id),
       }),
     );
+    setSceneCards(next);
+    props.onSceneCardsChange?.(next);
+  };
+
+  const applySketchCards = (cards: readonly StructureSceneCard[]) => {
+    const next = mergeSceneCards(sceneCards, cards);
     setSceneCards(next);
     props.onSceneCardsChange?.(next);
   };
@@ -313,6 +331,13 @@ export function StudioPlanningDetailPanel(
         )}
       </div>
 
+      {/* 손그림 콘티 → 컷 후보 → 장면 카드·구조 지도 */}
+      <StudioSketchStoryboardPanel
+        onSceneCards={applySketchCards}
+        structureMapStorageKey={storyStructureMapStorageKey(props.workId)}
+        workTitle={props.workTitle}
+      />
+
       {/* 대본 편집 보조 */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold">대본 번호·대사·등장</h3>
@@ -387,6 +412,16 @@ export function StudioPlanningDetailPanel(
           </ul>
         ) : null}
       </div>
+
+      {/* 씬 태그·리듬: 대본 장면 우선, 없으면 장면 카드 기준 */}
+      <StudioSceneTaggingRhythmPanel
+        script={script}
+        sceneCards={sceneCards}
+        characters={props.characters ?? []}
+        batchUnitCredit={props.batchUnitCredit ?? null}
+        onTagsChange={props.onSceneTagsChange}
+        onBatchPlanChange={props.onBatchPlanChange}
+      />
 
       {props.showFlowPanel ? (
         <StudioPlanningFlowPanel

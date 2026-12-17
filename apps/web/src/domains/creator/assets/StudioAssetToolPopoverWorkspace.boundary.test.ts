@@ -14,6 +14,7 @@ const detailSource = read("../asset-workspace/StudioUnifiedAssetWorkspaceDetail.
 const sessionSource = read("../asset-workspace/studio-unified-asset-workspace-state.ts");
 const workspaceCss = read("../asset-workspace/studio-unified-asset-workspace.css");
 const previewSource = read("../StudioUnifiedAssetPreviewSurface.tsx");
+const gltfLoaderSource = read("../bg3d/studio-bg3d-gltf-loader.ts");
 const previewModelSource = read("../workspace/unified-asset-preview.ts");
 const insertModelSource = read("../workspace/insert-hub-model.ts");
 const lazySource = read("../workspace/unified-asset-lazy-ui.ts");
@@ -31,15 +32,15 @@ describe("Studio asset workspace boundaries", () => {
     );
     expect(wrapperSource).toContain("<Suspense");
     expect(lazySource).toContain(
-      'import("./StudioUnifiedAssetToolPopoverContent")',
+      'import("../StudioUnifiedAssetToolPopoverContent")',
     );
 
     for (const heavyModule of [
       "./studio-bg-scenes",
-      "./studio-bg-scenes-extra",
-      "./studio-scene-templates",
-      "./studio-unified-asset-catalog",
-      "./studio-insert-hub-model",
+      "./workspace/bg-scenes-extra",
+      "./workspace/scene-templates",
+      "./workspace/unified-asset-catalog",
+      "./workspace/insert-hub-model",
       "./StudioUnifiedAssetWorkspace",
     ]) {
       expect(wrapperSource).not.toContain(heavyModule);
@@ -65,10 +66,10 @@ describe("Studio asset workspace boundaries", () => {
       'import { BG_SCENES } from "./studio-bg-scenes"',
     );
     expect(contentSource).toContain(
-      'import { BG_SCENES_EXTRA } from "./studio-bg-scenes-extra"',
+      'import { BG_SCENES_EXTRA } from "./workspace/bg-scenes-extra"',
     );
     expect(contentSource).toContain(
-      'import { SCENE_TEMPLATES } from "./studio-scene-templates"',
+      'import { SCENE_TEMPLATES } from "./workspace/scene-templates"',
     );
     expect(contentSource).toContain("...BG_SCENES");
     expect(contentSource).toContain("...BG_SCENES_EXTRA");
@@ -80,7 +81,9 @@ describe("Studio asset workspace boundaries", () => {
   it("uses actual template maps and lazy Three.js previews instead of generic icons", () => {
     expect(previewSource).toContain("<StudioSceneTemplateMap");
     expect(previewSource).toContain('import("three")');
-    expect(previewSource).toContain('import("three/examples/jsm/loaders/GLTFLoader.js")');
+    expect(previewSource).toContain('await import("./bg3d/studio-bg3d-gltf-loader")');
+    expect(previewSource).toContain("loader.loadAsync(source.url)");
+    expect(gltfLoaderSource).toContain('import("three/examples/jsm/loaders/GLTFLoader.js")');
     expect(previewSource).toContain('canvasToDataUrlAsync(renderer.domElement, "image/webp", 0.86)');
     expect(previewSource).toContain("disposeObject");
     expect(resultsSource).toContain("<StudioUnifiedAssetPreviewSurface");

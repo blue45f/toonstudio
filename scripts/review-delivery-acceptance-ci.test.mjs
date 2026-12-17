@@ -8,6 +8,8 @@ import { test as vitestTest } from "vitest";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
+import { select } from "../.github/ci/select.mjs";
+
 const test = process.env.VITEST ? vitestTest : nodeTest;
 
 const root = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
@@ -16,10 +18,12 @@ const wrapper = await fs.readFile(
   path.join(root, "scripts/verify-review-delivery-workflow-ci.mjs"),
   "utf8",
 );
-const workflow = await fs.readFile(
-  path.join(root, ".github/workflows/studio-manuscript-delivery-acceptance.yml"),
-  "utf8",
-);
+const workflowPath = ".github/workflows/studio-production-integrity.yml";
+const suitesPath = ".github/ci/studio-production-integrity.suites.json";
+const workflow = parse(await fs.readFile(path.join(root, workflowPath), "utf8"));
+const suites = JSON.parse(await fs.readFile(path.join(root, suitesPath), "utf8"));
+const suite = "studio-manuscript-delivery-acceptance";
+const acceptance = workflow.jobs.acceptance;
 
 test("the public acceptance command owns its Vite bootstrap", () => {
   assert.equal(
@@ -33,15 +37,18 @@ test("the public acceptance command owns its Vite bootstrap", () => {
   assert.match(wrapper, /verify-production-manuscript-workspace\.mjs/u);
 });
 test("the workflow runs the complete delivery evidence gate", () => {
-  assert.match(workflow, /^name: Studio manuscript delivery acceptance$/mu);
-  assert.match(workflow, /STUDIO_DELIVERY_SOAK_MS: '60000'/u);
-  assert.match(workflow, /pnpm run verify:studio-manuscript-delivery-acceptance/u);
-  assert.match(workflow, /review-delivery-zip\.test\.ts/u);
-  assert.match(workflow, /StudioReviewDelivery\.test\.tsx/u);
-  assert.match(workflow, /StudioPinnedReviewPanel\.test\.tsx/u);
-  assert.match(workflow, /verify-production-manuscript-workspace\.mjs/u);
-  assert.match(workflow, /production-manuscript-workspace/u);
-  assert.match(workflow, /^[ \t]+uses: actions\/upload-artifact@[0-9a-f]{40}(?: # v7)?$/mu);
+  assert.equal(acceptance.needs, "select");
+  assert.match(acceptance.if, /contains\(fromJSON\(needs\.select\.outputs\.jobs\), 'studio-manuscript-delivery-acceptance'\)/u);
+  const steps = acceptance.steps;
+  const run = steps.find((step) => step.run === "pnpm run verify:studio-manuscript-delivery-acceptance");
+  assert.equal(run?.env?.STUDIO_DELIVERY_SOAK_MS, "60000");
+  const regression = steps.find((step) => step.run?.includes("review-delivery-zip.test.ts"));
+  assert.match(regression?.run ?? "", /StudioReviewDelivery\.test\.tsx/u);
+  assert.match(regression?.run ?? "", /StudioPinnedReviewPanel\.test\.tsx/u);
+  const upload = steps.find((step) => step.with?.name === suite);
+  assert.match(upload?.uses ?? "", /^actions\/upload-artifact@[0-9a-f]{40}$/u);
+  assert.equal(upload.with.path, ".qa/review-delivery-release-acceptance/");
+  assert.match(wrapper, /production-manuscript-workspace/u);
 });
 
 test("the workflow is retriggered by every authority boundary it validates", () => {
@@ -55,20 +62,33 @@ test("the workflow is retriggered by every authority boundary it validates", () 
     "apps/web/tools/browser-harnesses/production-manuscript-workspace*",
     "scripts/verify-review-delivery-workflow*.mjs",
     "scripts/verify-production-manuscript-workspace.mjs",
+    "scripts/review-delivery-acceptance-ci.test.mjs",
+    workflowPath,
+    suitesPath,
   ]) {
-    assert.match(workflow, new RegExp(expectedPath.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"));
+    const events = {
+      pull_request: { action: "synchronize", pull_request: { base: { ref: "main" } } },
+      push: { ref: "refs/heads/main" },
+    };
+    const representative = expectedPath.replace(/\*\*/gu, "fixture/one.test.ts").replace(/\*/gu, "Fixture");
+    for (const [event, payload] of Object.entries(events)) {
+      assert(workflow.on[event].paths.some((pattern) => path.matchesGlob(representative, pattern)),
+      `outer ${event}: ${expectedPath}`);
+      assert(select(suites, event, payload, [representative]).jobs.includes(suite),
+        `inner ${event}: ${expectedPath}`);
+    }
   }
 });
 
 test("납품 체크아웃은 소스·검증 입력을 보존하고 공개 대형 미디어만 제외한다", async () => {
-  const checkout = parse(workflow).jobs.acceptance.steps.find(
+  const checkout = acceptance.steps.find(
     (step) => step.uses?.startsWith("actions/checkout@"),
   );
   assert.equal(checkout.with.filter, "blob:none");
   assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
   const retained = [
     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
-    ".github/workflows/studio-manuscript-delivery-acceptance.yml",
+    workflowPath, suitesPath,
     "scripts/verify-review-delivery-workflow-ci.mjs",
     "apps/api/package.json", "packages/contracts/package.json",
     "tests/integration/example/package.json", "patches/minimatch/dist/index.js",

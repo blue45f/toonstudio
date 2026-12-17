@@ -509,4 +509,53 @@ describe("Scenario 원고의 비동기 보존 경계", () => {
     expect(hook.result.current.localWarning).toContain("JSON");
     expect((await loadSavedScenarioDraft("a")).draft).toEqual(beforeQuotaFailure);
   });
+
+  it("기기 저장 중에는 저장 중 상태를, 확인 뒤에는 저장됨 상태를 노출한다", async () => {
+    const { hook } = await setup();
+    expect(hook.result.current.localSaving).toBe(false);
+    expect(hook.result.current.localSaved).toBe(false);
+    const ack = deferred<void>();
+    deviceCompareAndSet.mockImplementationOnce(async (namespace, key, expected, next) => {
+      const saved = await scenarioTestDatabase().kvCompareAndSet(namespace, key, expected, next);
+      await ack.promise;
+      return saved;
+    });
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "저장 중 본문" }); });
+    await waitFor(() => expect(hook.result.current.localSaving).toBe(true));
+    expect(hook.result.current.localSaved).toBe(false);
+    await act(async () => { ack.resolve(); });
+    await waitFor(() => expect(hook.result.current.localSaved).toBe(true));
+    expect(hook.result.current.localSaving).toBe(false);
+    expect(hook.result.current.localWarning).toBeNull();
+    expect(await storedTitle("a")).toBe("저장 중 본문");
+  });
+
+  it("기기 저장이 실패하면 저장됨이 거짓이 되고 저장 중 표시가 꺼진다", async () => {
+    const { hook } = await setup();
+    deviceCompareAndSet.mockResolvedValueOnce(false);
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "저장 실패 본문" }); });
+    await waitFor(() => expect(hook.result.current.localWarning).toMatch(/저장.*못했/u));
+    expect(hook.result.current.localSaved).toBe(false);
+    expect(hook.result.current.localSaving).toBe(false);
+  });
+
+  it("이미 기기에 저장된 원고를 열면 저장됨 상태를 노출한다", async () => {
+    const original = { version: 1 as const, graph: defaultScenarioGraph(), revision: 2, dirty: false, writerId: "11111111-1111-4111-8111-111111111111" };
+    expect(await saveScenarioDraft("a", original)).toBe(true);
+    const { hook } = await setup();
+    expect(hook.result.current.graph).toEqual(original.graph);
+    expect(hook.result.current.localSaved).toBe(true);
+    expect(hook.result.current.localSaving).toBe(false);
+  });
+
+  it("다른 탭이 저장소를 쓰는 중이면 내부 오류 대신 다른 탭 안내를 보여준다", async () => {
+    const { hook } = await setup();
+    deviceCompareAndSet.mockRejectedValueOnce(
+      new Error("SqliteUnavailableError: DedicatedWorker ownership lock failed"));
+    act(() => { hook.result.current.edit({ ...hook.result.current.graph, title: "경합 중 편집" }); });
+    await waitFor(() => expect(hook.result.current.localWarning).toContain("다른 Studio 탭"));
+    expect(hook.result.current.localWarning).not.toMatch(/Worker|SqliteUnavailableError|OPFS/u);
+    expect(hook.result.current.localSaved).toBe(false);
+    expect(hook.result.current.graph.title).toBe("경합 중 편집");
+  });
 });

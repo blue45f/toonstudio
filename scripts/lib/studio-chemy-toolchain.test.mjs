@@ -9,6 +9,9 @@ import { loadStudioChemyBrowserToolchain } from "./studio-chemy-toolchain.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("../fixtures/studio-chemy-v1-pressure/original-source-manifest.json", import.meta.url), "utf8"));
 
+const runtime = JSON.parse(readFileSync(new URL("../../.github/ci-tools/studio-chemy-toolchain/package.json", import.meta.url), "utf8"));
+const lock = JSON.parse(readFileSync(new URL("../../.github/ci-tools/studio-chemy-toolchain/package-lock.json", import.meta.url), "utf8"));
+
 const directories = [];
 afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
@@ -19,7 +22,7 @@ function fixture(playwrightVersion = manifest.dependencies.playwright.version) {
   directories.push(directory);
   for (const [name, version, source] of [
     ["playwright", playwrightVersion, 'export const chromium = { marker: "isolated-frozen-browser", launch() {} };'],
-    ["vite", manifest.dependencies.vite.version, 'export function createServer() { return "isolated-frozen-server"; }'],
+    ["vite", runtime.dependencies.vite, 'export function createServer() { return "isolated-frozen-server"; }'],
   ]) {
     const moduleDirectory = join(directory, "node_modules", name);
     mkdirSync(moduleDirectory, { recursive: true });
@@ -52,15 +55,20 @@ test("고정 Vite 버전도 브라우저와 별도로 검증한다", async () =>
   const directory = fixture();
   const packageFile = join(directory, "node_modules/vite/package.json");
   const metadata = JSON.parse(readFileSync(packageFile, "utf8"));
-  writeFileSync(packageFile, JSON.stringify({ ...metadata, version: "8.3.6" }));
-  await assert.rejects(loadStudioChemyBrowserToolchain(directory), /vite 8\.3\.4.*실제 8\.3\.6/u);
+  writeFileSync(packageFile, JSON.stringify({ ...metadata, version: manifest.dependencies.vite.version }));
+  await assert.rejects(loadStudioChemyBrowserToolchain(directory), /vite 8\.3\.7.*실제 8\.3\.4/u);
 });
 
-test("CI의 별도 설치도 고정 원래 manifest의 모든 도구 버전을 따른다", () => {
+test("CI는 원본 골든 이력과 별개로 패치된 Vite를 잠그고 다른 도구를 유지한다", () => {
   const workflow = suiteSource("studio-material-morphology");
-  for (const name of ["playwright", "vite", "spectral.js", "colormix"]) {
-    assert.ok(workflow.includes(`${name}@${manifest.dependencies[name].version}`));
+  for (const name of ["playwright", "spectral.js", "colormix"]) {
+    assert.equal(runtime.dependencies[name], manifest.dependencies[name].version);
   }
+  assert.equal(manifest.dependencies.vite.version, "8.3.4");
+  assert.equal(runtime.dependencies.vite, "8.3.7");
+  assert.deepEqual(lock.packages[""].dependencies, runtime.dependencies);
+  assert.equal(lock.packages["node_modules/vite"].version, runtime.dependencies.vite);
+  assert.match(workflow, /npm ci --ignore-scripts --no-audit --no-fund/u);
   assert.ok(workflow.includes('echo "TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR=$RUNNER_TEMP/studio-chemy-toolchain" >> "$GITHUB_ENV"'));
   assert.doesNotMatch(workflow, /TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR: \$\{\{ runner\.temp \}\}/u);
   assert.ok(workflow.includes('node "$TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR/node_modules/playwright/cli.js" install --with-deps chromium'));

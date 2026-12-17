@@ -21,9 +21,9 @@ await writeFile(path.join(fixture, "entry.tsx"), `import {useState} from 'react'
 import {createRoot} from 'react-dom/client';
 import {Studio2dSceneBrowser} from '../apps/web/src/domains/creator/Studio2dSceneBrowser';
 import {BG_SCENES,groupBgScenes} from '../apps/web/src/domains/creator/studio-bg-scenes';
-import {BG_SCENES_EXTRA} from '../apps/web/src/domains/creator/studio-bg-scenes-extra';
-import {filterStudio2dScenes} from '../apps/web/src/domains/creator/studio-2d-asset-quality';
-import {createStudio2dCanvasImage} from '../apps/web/src/domains/creator/studio-2d-source-size';
+import {BG_SCENES_EXTRA} from '../apps/web/src/domains/creator/workspace/bg-scenes-extra';
+import {filterStudio2dScenes} from '../apps/web/src/domains/creator/workspace/studio-2d-asset-quality';
+import {createStudio2dCanvasImage} from '../apps/web/src/domains/creator/workspace/studio-2d-source-size';
 import '../apps/web/src/app/styles/globals.css';
 const groups=groupBgScenes([...BG_SCENES,...BG_SCENES_EXTRA]);
 const baseFilters={query:'',genre:'all',quality:'all',orientation:'all',sort:'recommended',emptySceneOnly:false,environment:'all',timeOfDay:'all',textFreeOnly:false} as const;

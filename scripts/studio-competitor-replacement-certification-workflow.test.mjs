@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -5,7 +6,7 @@ import { resolve } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const ROOT = resolve(import.meta.dirname, "..");
-const WORKFLOW_PATH = ".github/workflows/studio-competitor-replacement-certification.yml";
+const SUITE = "studio-competitor-replacement-certification";
 
 async function readRepoFile(relativePath) {
   return readFile(resolve(ROOT, relativePath), "utf8");
@@ -16,7 +17,7 @@ function triggerPaths(workflow, sectionStart, sectionEnd) {
   const end = workflow.indexOf(sectionEnd, start);
   assert.ok(start >= 0 && end > start, `workflow section missing: ${sectionStart}`);
   const section = workflow.slice(start, end);
-  return [...section.matchAll(/^\s+- "([^"]+)"$/gmu)].map((match) => match[1]);
+  return [...section.matchAll(/^\s+- ["\x27]([^"\x27]+)["\x27]$/gmu)].map((match) => match[1]);
 }
 
 function patternMatches(pattern, path) {
@@ -63,7 +64,7 @@ function expandScript(scripts, name, seen = new Set()) {
 }
 
 test("every certification evidence path triggers the gate on pull request and push", async () => {
-  const workflow = await readRepoFile(WORKFLOW_PATH);
+  const workflow = suiteSource(SUITE);
   const pullRequestPaths = triggerPaths(workflow, "pull_request:", "  push:");
   const pushPaths = triggerPaths(workflow, "  push:", "  workflow_dispatch:");
   assert.ok(pullRequestPaths.length > 0, "pull_request trigger paths missing");
@@ -74,7 +75,7 @@ test("every certification evidence path triggers the gate on pull request and pu
 });
 
 test("gate legs run as separate named steps in the original order", async () => {
-  const workflow = await readRepoFile(WORKFLOW_PATH);
+  const workflow = suiteSource(SUITE);
   const runLines = [...workflow.matchAll(/^\s+run: (.+)$/gmu)].map((match) => match[1].trim());
   const legSteps = [
     "pnpm run verify:studio-competitor-replacement:program",
