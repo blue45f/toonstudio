@@ -46,6 +46,9 @@ function isEditableTarget(target: EventTarget | null): boolean {
     || Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 }
 
+/** 한 번에 그리는 검색 결과 수. 회차가 수백 화여도 팔레트 DOM이 그만큼 늘지 않는다. */
+const MAX_RESULTS = 50;
+
 const SURFACE_ITEMS: readonly {
   readonly id: string;
   readonly label: string;
@@ -109,13 +112,18 @@ export function ProductionCommandPalette({
       icon: FolderKanban,
       searchText: `${task.title} ${task.processKey} ${task.status} ${task.scope.id}`,
     }));
-    return [...surfaces, ...episodes, ...tasks];
+    // 소문자 변환은 항목을 만들 때 한 번만 한다. 입력할 때마다 전체 항목을
+    // 다시 변환하면 회차 수에 비례해 키 입력이 무거워진다.
+    return [...surfaces, ...episodes, ...tasks].map((item) => ({
+      ...item,
+      searchText: item.searchText.toLocaleLowerCase("ko-KR"),
+    }));
   }, [aggregate.episodes, aggregate.projectId, aggregate.tasks]);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ko-KR");
-    if (!normalized) return items;
-    return items.filter((item) => item.searchText.toLocaleLowerCase("ko-KR").includes(normalized));
+    if (!normalized) return items.slice(0, MAX_RESULTS);
+    return items.filter((item) => item.searchText.includes(normalized)).slice(0, MAX_RESULTS);
   }, [items, query]);
 
   useEffect(() => {
