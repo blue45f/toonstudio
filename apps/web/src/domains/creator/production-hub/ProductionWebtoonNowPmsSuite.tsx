@@ -238,7 +238,7 @@ export function ProductionWebtoonNowPmsSuite() {
       </div>
 
       {/* 4단계 파이프라인 카드 그리드 */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.65rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: "0.65rem" }}>
         {stageSummaries.map((summary, idx) => (
           <div
             key={summary.coreStage}
@@ -313,7 +313,7 @@ export function ProductionWebtoonNowPmsSuite() {
               data-testid="psd-clip-inspect-stage-select"
               value={inspectStage}
               onChange={(e) => setInspectStage(e.target.value as WebtoonNowCoreStage)}
-              style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.25rem 0.5rem", borderRadius: "6px" }}
             >
               {WEBTOON_NOW_CORE_STAGES.map((st) => (
                 <option key={st.coreStage} value={st.coreStage}>{st.labelKo} 공정 기준 검수</option>
@@ -397,7 +397,7 @@ export function ProductionWebtoonNowPmsSuite() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", fontSize: "0.75rem" }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               대상 컷:
-              <select aria-label="빨간 펜 피드백 대상 칸 번호" data-testid="redpen-cut-select" value={activeCutNumber} onChange={(e) => setActiveCutNumber(Number(e.target.value))} style={{ padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}>
+              <select aria-label="빨간 펜 피드백 대상 칸 번호" data-testid="redpen-cut-select" value={activeCutNumber} onChange={(e) => setActiveCutNumber(Number(e.target.value))} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
                 <option value={4}>12화 · 4컷 (콘티)</option>
                 <option value={12}>12화 · 12컷 (선화)</option>
                 <option value={18}>12화 · 18컷 (채색)</option>
@@ -407,7 +407,7 @@ export function ProductionWebtoonNowPmsSuite() {
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               펜 도구:
-              <select aria-label="빨간 펜 마킹 도구" data-testid="redpen-tool-select" value={activeTool} onChange={(e) => setActiveTool(e.target.value as RedPenToolKind)} style={{ padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}>
+              <select aria-label="빨간 펜 마킹 도구" data-testid="redpen-tool-select" value={activeTool} onChange={(e) => setActiveTool(e.target.value as RedPenToolKind)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
                 <option value="freehand-pen">빨간 펜 자유곡선</option>
                 <option value="arrow">지시 화살표</option>
                 <option value="rect-box">수정 영역 박스</option>
@@ -417,7 +417,7 @@ export function ProductionWebtoonNowPmsSuite() {
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               잉크 색상:
-              <select aria-label="빨간 펜 잉크 색상" data-testid="redpen-color-select" value={activeColor} onChange={(e) => setActiveColor(e.target.value as RedPenInkColor)} style={{ padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}>
+              <select aria-label="빨간 펜 잉크 색상" data-testid="redpen-color-select" value={activeColor} onChange={(e) => setActiveColor(e.target.value as RedPenInkColor)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
                 <option value="#ef4444">빨간 펜 (필수 작화/채색 교정)</option>
                 <option value="#3b82f6">파란 펜 (구도/투시 가이드)</option>
                 <option value="#eab308">노란 펜 (조명/이펙트 체크)</option>
@@ -426,7 +426,7 @@ export function ProductionWebtoonNowPmsSuite() {
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               대상 레이어:
-              <select aria-label="빨간 펜 타깃 레이어" data-testid="redpen-layer-select" value={targetLayer} onChange={(e) => setTargetLayer(e.target.value as StandardWebtoonLayerRole)} style={{ padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}>
+              <select aria-label="빨간 펜 타깃 레이어" data-testid="redpen-layer-select" value={targetLayer} onChange={(e) => setTargetLayer(e.target.value as StandardWebtoonLayerRole)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
                 {(Object.keys(STANDARD_LAYER_ROLE_LABELS_KO) as StandardWebtoonLayerRole[]).map((role) => (
                   <option key={role} value={role}>{STANDARD_LAYER_ROLE_LABELS_KO[role]}</option>
                 ))}
@@ -436,7 +436,7 @@ export function ProductionWebtoonNowPmsSuite() {
         </div>
 
         {/* 인터랙티브 빨간 펜 마킹 캔버스 & 코멘트 입력 */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "0.75rem", alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "0.75rem", alignItems: "start" }}>
           <div style={{ border: "1px solid #f87171", borderRadius: "8px", background: "#1e293b", padding: "0.5rem" }}>
             <div style={{ fontSize: "0.75rem", color: "#f8fafc", marginBottom: "0.3rem" }}>
               12화 {activeCutNumber}컷 원고 캔버스 (클릭하여 마우스로 빨간 펜 마킹 좌표 추가)
@@ -472,7 +472,7 @@ export function ProductionWebtoonNowPmsSuite() {
                   setDraftInstruction(e.target.value);
                   setTargetStage(activeCutNumber <= 4 ? "storyboard" : activeCutNumber <= 12 ? "lineart" : activeCutNumber <= 18 ? "coloring" : "postprocess");
                 }}
-                style={{ width: "100%", marginTop: "0.25rem", padding: "0.38rem 0.55rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #fca5a5" }}
+                className="min-h-11 text-base lg:text-xs" style={{ width: "100%", marginTop: "0.25rem", padding: "0.38rem 0.55rem", borderRadius: "6px", border: "1px solid #fca5a5" }}
               />
             </label>
 

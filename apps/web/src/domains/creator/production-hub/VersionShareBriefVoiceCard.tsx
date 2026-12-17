@@ -336,7 +336,7 @@ export function VersionShareBriefVoiceCard({ share }: VersionShareBriefVoiceCard
 
             <pre
               data-testid="version-share-memo-preview"
-              className="whitespace-pre-wrap rounded-xl border border-line/70 bg-card p-3 font-sans text-xs leading-5 text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-card p-3 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedPartnerMemo}
             </pre>

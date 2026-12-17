@@ -79,7 +79,7 @@ const STATUS_LABELS: Readonly<Record<PlanningDocumentStatus, string>> = {
 };
 
 const EDITABLE_CLASS =
-  "w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-fg outline-none transition-colors hover:border-line hover:bg-raised focus:border-accent/50 focus:bg-panel disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-fg outline-none transition-colors hover:border-line hover:bg-raised focus:border-accent/50 focus:bg-panel disabled:cursor-not-allowed disabled:opacity-60";
 
 function latestProjection<T extends { readonly revision: number }>(
   values: readonly T[],
@@ -701,7 +701,7 @@ export function ProductionVisualPlanningWorkspace({
                   </div>
                 </div>
                 <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
+                  <summary className="min-h-11 content-center flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-fg">
                     <ChevronDown className="size-3.5 text-fg-3" aria-hidden="true" />
                     회차 의도와 엔딩 직접 편집
                   </summary>

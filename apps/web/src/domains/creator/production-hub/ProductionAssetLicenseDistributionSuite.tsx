@@ -273,7 +273,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="studio-asset-select"
               value={selectedAsset.assetId}
               onChange={(e) => setSelectedAssetId(e.target.value)}
-              style={{ fontSize: "0.75rem", padding: "0.2rem 0.4rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}
             >
               {assets.map((asset) => {
                 const activeSeats = countActiveRawEditableSeats(asset);
@@ -320,7 +320,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                   attribution: { ...curr.attribution, creatorPenName: e.target.value },
                 }))
               }
-              style={{ width: "10rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "10rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
 
@@ -345,7 +345,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 onInput={(e) => {
                   if (workTitleInvalidAfterBlur) syncWorkTitleValidity(e, false);
                 }}
-                style={{ width: "10rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+                className="min-h-11 text-base lg:text-xs" style={{ width: "10rem", padding: "0.18rem 0.35rem" }}
               />
             </label>
             {workTitleInvalidAfterBlur && (
@@ -412,7 +412,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="target-upgrade-tier-select"
               value={targetUpgradeTier}
               onChange={(e) => setTargetUpgradeTier(e.target.value as AconUsageScopeTier)}
-              style={{ fontSize: "0.75rem", padding: "0.16rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.16rem 0.35rem" }}
             >
               <option value="co-use-1">공동 사용권 1회권 (5인)</option>
               <option value="co-use-5">공동 사용권 5회권 (15인)</option>
@@ -461,7 +461,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="batch-assignee-pen-name-input"
               value={assigneePenName}
               onChange={(e) => setAssigneePenName(e.target.value)}
-              style={{ width: "8.5rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "8.5rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
 
@@ -471,7 +471,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               aria-label="시트 배정 담당 파트"
               value={assigneePartCode}
               onChange={(e) => setAssigneePartCode(e.target.value as WebtoonSpecializationCode)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               {WEBTOON_SPECIALIZATION_PARTS.map((part) => (
                 <option key={part.code} value={part.code}>
@@ -488,7 +488,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="batch-delivery-mode-select"
               value={deliveryMode}
               onChange={(e) => setDeliveryMode(e.target.value as AssetDeliveryMode)}
-              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
               <option value="raw-editable-seat">원본 파일(.skp/.sut) 직접 편집 (시트 1석 소모)</option>
               <option value="flattened-2d-render-only">작가 추출 2D 원고만 전달 (시트 미소모)</option>
@@ -502,7 +502,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               aria-label="어시스턴트 외주 계약 종료일"
               value={contractEndDateIso}
               onChange={(e) => setContractEndDateIso(e.target.value)}
-              style={{ width: "6.5rem", padding: "0.18rem 0.35rem", fontSize: "0.75rem" }}
+              className="min-h-11 text-base lg:text-xs" style={{ width: "6.5rem", padding: "0.18rem 0.35rem" }}
             />
           </label>
 

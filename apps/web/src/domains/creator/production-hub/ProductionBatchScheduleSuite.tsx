@@ -294,7 +294,7 @@ export function ProductionBatchScheduleSuite() {
             value={singleTitle}
             onChange={(e) => setSingleTitle(e.target.value)}
             placeholder="회차 제목"
-            className="w-40 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
+            className="min-h-11 w-40 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
           <input
             type="text"
@@ -302,7 +302,7 @@ export function ProductionBatchScheduleSuite() {
             value={singleTreatment}
             onChange={(e) => setSingleTreatment(e.target.value)}
             placeholder="트리트먼트(시놉시스)"
-            className="w-56 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
+            className="min-h-11 w-56 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           />
 
           {singleKind === "special" && (
@@ -352,7 +352,7 @@ export function ProductionBatchScheduleSuite() {
               min={1}
               value={batchStartNum}
               onChange={(e) => setBatchStartNum(Number(e.target.value) || 1)}
-              className="w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
+              className="min-h-11 w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             />
           </label>
           <label className="inline-flex items-center gap-1 text-xs">
@@ -363,7 +363,7 @@ export function ProductionBatchScheduleSuite() {
               min={1}
               value={batchEndNum}
               onChange={(e) => setBatchEndNum(Number(e.target.value) || 1)}
-              className="w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
+              className="min-h-11 w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             />
           </label>
           <span data-testid="batch-episode-preview-readout" className="text-xs text-fg-2">
@@ -395,10 +395,10 @@ export function ProductionBatchScheduleSuite() {
                 value={treatmentQuery}
                 onChange={(e) => setTreatmentQuery(e.target.value)}
                 placeholder="시놉시스 키워드 검색 (예: 봉인석, 추격전)"
-                className="w-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
+                className="min-h-11 w-60 rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
               />
             </label>
-            <label className="inline-flex items-center gap-1 text-xs">
+            <label className="min-h-11 inline-flex items-center gap-1 text-xs">
               <input
                 type="checkbox"
                 checked={pullSubsequentOnDelete}
@@ -560,7 +560,7 @@ export function ProductionBatchScheduleSuite() {
               시작 기준일:
               <input
                 type="date"
-                className="rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
+                className="min-h-11 rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
                 value={startDateIso}
                 onChange={(e) => setStartDateIso(e.target.value)}
               />
@@ -570,7 +570,7 @@ export function ProductionBatchScheduleSuite() {
               반복 주기 (일):
               <input
                 type="number"
-                className="rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
+                className="min-h-11 rounded border border-line bg-panel px-2 py-1 text-xs text-fg"
                 min={1}
                 max={30}
                 value={intervalDays}
@@ -578,7 +578,7 @@ export function ProductionBatchScheduleSuite() {
               />
             </label>
 
-            <label className="inline-flex items-center gap-1.5">
+            <label className="min-h-11 inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={includeWeekends}
@@ -587,7 +587,7 @@ export function ProductionBatchScheduleSuite() {
               주말(토·일) 포함하여 계산
             </label>
 
-            <label className="inline-flex items-center gap-1.5">
+            <label className="min-h-11 inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={ignoreSpecialEpisodes}
@@ -596,7 +596,7 @@ export function ProductionBatchScheduleSuite() {
               특별 회차 무시 (정규 번호 회차에만 데드라인 배치)
             </label>
 
-            <label className="inline-flex items-center gap-1.5">
+            <label className="min-h-11 inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={overwriteExisting}

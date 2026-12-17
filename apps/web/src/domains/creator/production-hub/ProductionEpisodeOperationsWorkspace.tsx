@@ -595,7 +595,7 @@ export function ProductionEpisodeOperationsWorkspace({
       </section>
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
+        <summary className="min-h-11 content-center cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
         {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.</p> : null}
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {(workflowEpisodePipeline(aggregate) ?? WEBTOON_EPISODE_PIPELINE).map((step, index) => (
