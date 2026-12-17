@@ -126,7 +126,7 @@ export function AiRecoveryNotice({
                 <button
                   type="button"
                   onClick={() => requestAuthModalOpen({ reason: "free-ai", source: "ai-recovery" })}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <CircleUserRound size={13} aria-hidden />
                   로그인하고 계속
@@ -137,7 +137,7 @@ export function AiRecoveryNotice({
                   href="/settings/ai"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <Settings2 size={13} aria-hidden />
                   {recoveryCode === "login_required" ? "개인 무료 키 연결" : "AI 설정 열기"}
@@ -147,7 +147,7 @@ export function AiRecoveryNotice({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <RefreshCw size={13} aria-hidden /> {aiSharedStatusText("shared.aiStatus.recovery.retry", "다시 시도")}
                 </button>
