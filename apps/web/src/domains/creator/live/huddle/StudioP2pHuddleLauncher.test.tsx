@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Profiler } from "react";
+import { Profiler, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext, type StudioLiveCollaborationContextValue } from "../studio-live-collaboration-context";
 import type { StudioLivePeer, StudioLiveRoom, StudioLiveRoomEvent } from "../studio-live-collaboration-room";
 import StudioP2pHuddleLauncher from "./StudioP2pHuddleLauncher";
-import { closeStudioP2pHuddle, openStudioP2pHuddle, STUDIO_P2P_HUDDLE_CLOSED_EVENT } from "./studio-p2p-huddle-events";
+import { clearPendingStudioP2pHuddleOpen, closeStudioP2pHuddle, openStudioP2pHuddle, queuePendingStudioP2pHuddleOpen, consumePendingStudioP2pHuddleOpen, STUDIO_P2P_HUDDLE_CLOSE_EVENT, STUDIO_P2P_HUDDLE_CLOSED_EVENT, StudioP2pHuddleOwnerContext } from "./studio-p2p-huddle-events";
 import { resetStudioStrokeFocusActivityForTests, setStudioStrokeFocusActivity } from "../../studio-stroke-focus-activity";
 import { studioHuddleAudioFocusSnapshot } from "./studio-p2p-huddle-audio-focus";
 import { registerStudioHuddleAuthority } from "./studio-p2p-huddle-authority";
@@ -90,6 +90,46 @@ describe("P2P launcher while working alone", () => {
     expect(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "대화 패널 접기" }));
     expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+  });
+
+  it("마운트 전에 대기열에 쌓인 open 요청을 마운트 직후 소비해 패널을 연다", () => {
+    environment();
+    queuePendingStudioP2pHuddleOpen({ source: "toolbar" });
+    render(view(fixture(), true, { peers: [] }));
+    expect(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeTruthy();
+    expect(consumePendingStudioP2pHuddleOpen()).toBeNull();
+  });
+
+  it("close 이벤트는 대기 중인 open 요청을 비운다(conversationId 없음 또는 일치)", () => {
+    const detail = { conversationId: "c1", peerIds: ["p1"], source: "unknown" } as const;
+    queuePendingStudioP2pHuddleOpen(detail);
+    clearPendingStudioP2pHuddleOpen("other");
+    expect(consumePendingStudioP2pHuddleOpen()).toMatchObject({ conversationId: "c1" });
+    queuePendingStudioP2pHuddleOpen(detail);
+    clearPendingStudioP2pHuddleOpen("c1");
+    expect(consumePendingStudioP2pHuddleOpen()).toBeNull();
+    environment();
+    render(view(fixture(), true, { peers: [] }));
+    queuePendingStudioP2pHuddleOpen(detail);
+    act(() => { window.dispatchEvent(new CustomEvent(STUDIO_P2P_HUDDLE_CLOSE_EVENT, { detail: {} })); });
+    expect(consumePendingStudioP2pHuddleOpen()).toBeNull();
+  });
+
+  it("준비 상태가 마운트 직후 바뀌어도 소비한 open 요청을 잃지 않고, 소유자가 다른 요청은 건드리지 않는다", () => {
+    environment();
+    queuePendingStudioP2pHuddleOpen({ source: "toolbar" }, "owner-a");
+    const first = render(view(fixture(), true, { peers: [] }));
+    // 소유자 없는 런처(inline)는 owner-a의 요청을 소비하지 않는다.
+    expect(screen.queryByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeNull();
+    first.unmount();
+    clearPendingStudioP2pHuddleOpen("c1", "owner-b");
+    expect(consumePendingStudioP2pHuddleOpen("owner-b")).toBeNull();
+    clearPendingStudioP2pHuddleOpen(undefined, "owner-a");
+    expect(consumePendingStudioP2pHuddleOpen("owner-a")).toBeNull();
+    queuePendingStudioP2pHuddleOpen({ source: "toolbar" });
+    const second = render(view(fixture(), true, { peers: [] }));
+    second.rerender(view(fixture(), true, { peers: [] }));
+    expect(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeTruthy();
   });
 
   it("작업실 안 패널(inline)은 혼자여도 그대로 둔다", () => {
@@ -456,6 +496,26 @@ describe("P2P launcher consent and lifetime", () => {
       globalThis.removeEventListener(STUDIO_P2P_HUDDLE_CLOSED_EVENT, closed);
     }
   });
+  it("keeps a conversation staged before signaling connects once the room becomes ready", () => {
+    environment();
+    const closed = vi.fn();
+    globalThis.addEventListener(STUDIO_P2P_HUDDLE_CLOSED_EVENT, closed);
+    try {
+      const rendered = render(view(null, true, { availability: "connecting", peers: [] }));
+      act(() => openStudioP2pHuddle({ source: "virtual-space", conversationId: "conv-connect", peerIds: ["b"] }));
+      const join = screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" });
+      expect(join.hasAttribute("disabled")).toBe(true);
+      expect(closed).not.toHaveBeenCalled();
+      rendered.rerender(view(fixture(), true, { peers: [] }));
+      expect(closed).not.toHaveBeenCalled();
+      const ready = screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" });
+      expect(ready.hasAttribute("disabled")).toBe(false);
+      fireEvent.click(ready);
+      expect(document.querySelector('[data-studio-p2p-conversation="conv-connect"]')).toBeTruthy();
+    } finally {
+      globalThis.removeEventListener(STUDIO_P2P_HUDDLE_CLOSED_EVENT, closed);
+    }
+  });
   it("notifies cancellation of a pending scoped join without notifying general calls", () => {
     environment(); render(view(fixture()));
     const closed = vi.fn();
@@ -473,4 +533,48 @@ describe("P2P launcher consent and lifetime", () => {
     }
   });
 
+});
+describe("P2P launcher owner scoping", () => {
+  const owned = (owner: string, room: StudioLiveRoom | null, overrides: Partial<StudioLiveCollaborationContextValue> = {}) =>
+    <StudioP2pHuddleOwnerContext.Provider value={owner}>{view(room, true, overrides)}</StudioP2pHuddleOwnerContext.Provider>;
+  const joinButton = () => screen.queryByRole("button", { name: "동의하고 P2P 채팅 참여" });
+
+  it("마운트된 채로 소유자가 바뀌면 소비한 참여 전 상태를 깨끗이 비운다", () => {
+    environment();
+    queuePendingStudioP2pHuddleOpen({ conversationId: "conv-a", peerIds: ["b"], source: "virtual-space" }, "owner-a");
+    const rendered = render(owned("owner-a", null, { availability: "connecting" }));
+    expect((joinButton() as HTMLButtonElement).disabled).toBe(true);
+    const closed: string[] = [];
+    const onClosed = (event: Event) => closed.push((event as CustomEvent<{ conversationId: string }>).detail.conversationId);
+    window.addEventListener(STUDIO_P2P_HUDDLE_CLOSED_EVENT, onClosed);
+    rendered.rerender(owned("owner-b", null, { availability: "connecting" }));
+    window.removeEventListener(STUDIO_P2P_HUDDLE_CLOSED_EVENT, onClosed);
+    expect(closed).toContain("conv-a");
+    expect(joinButton()).toBeNull();
+    rendered.rerender(owned("owner-b", fixture()));
+    fireEvent.click(screen.getByRole("button", { name: "채팅·통화" }));
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" }));
+    expect(document.querySelector("[data-studio-p2p-conversation=\"conv-a\"]")).toBeNull();
+  });
+
+  it("소유자가 바뀌면 새 소유자의 대기 요청을 연다", () => {
+    environment();
+    queuePendingStudioP2pHuddleOpen({ conversationId: "conv-a", peerIds: ["b"], source: "virtual-space" }, "owner-a");
+    const rendered = render(owned("owner-a", null, { availability: "connecting" }));
+    queuePendingStudioP2pHuddleOpen({ conversationId: "conv-b", peerIds: ["c"], source: "virtual-space" }, "owner-b");
+    rendered.rerender(owned("owner-b", null, { availability: "connecting" }));
+    expect(joinButton()).toBeTruthy();
+    rendered.rerender(owned("owner-b", fixture()));
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" }));
+    expect(document.querySelector("[data-studio-p2p-conversation=\"conv-b\"]")).toBeTruthy();
+    expect(document.querySelector("[data-studio-p2p-conversation=\"conv-a\"]")).toBeNull();
+  });
+
+  it("StrictMode 재마운트에도 소비한 대기 open 요청을 유지한다", () => {
+    environment();
+    queuePendingStudioP2pHuddleOpen({ conversationId: "conv-strict", peerIds: ["b"], source: "virtual-space" }, "owner-strict");
+    render(<StrictMode><StudioP2pHuddleOwnerContext.Provider value="owner-strict">{view(fixture(), true, { peers: [] })}</StudioP2pHuddleOwnerContext.Provider></StrictMode>);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" }));
+    expect(document.querySelector("[data-studio-p2p-conversation=\"conv-strict\"]")).toBeTruthy();
+  });
 });

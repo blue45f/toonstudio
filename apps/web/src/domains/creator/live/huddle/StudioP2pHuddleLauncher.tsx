@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { MessageCircle, Mic, MicOff, Video, MonitorUp, PhoneOff, Hand, VolumeX, X } from "lucide-react";
 import { formatI18nTemplate, translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -6,7 +6,7 @@ import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-sta
 import { useStudioLiveCollaboration } from "../studio-live-collaboration-context";
 import { StudioP2pCreativeHuddleController as StudioP2pHuddleController, type CreativeHuddleSnapshot as HuddleSnapshot } from "./studio-p2p-creative-huddle-controller";
 import { HUDDLE_MAX_REMOTE_PEERS, HUDDLE_REACTIONS, HUDDLE_TEXT_LIMIT } from "./studio-p2p-huddle-protocol";
-import { STUDIO_P2P_HUDDLE_OPEN_EVENT, STUDIO_P2P_HUDDLE_CLOSE_EVENT, notifyStudioP2pHuddleClosed, normalizeStudioP2pHuddleOpenDetail, type StudioP2pHuddleOpenDetail, type StudioP2pHuddleCloseDetail } from "./studio-p2p-huddle-events";
+import { STUDIO_P2P_HUDDLE_OPEN_EVENT, STUDIO_P2P_HUDDLE_CLOSE_EVENT, notifyStudioP2pHuddleClosed, normalizeStudioP2pHuddleOpenDetail, consumePendingStudioP2pHuddleOpen, clearPendingStudioP2pHuddleOpen, registerStudioP2pHuddleLauncherMount, StudioP2pHuddleOwnerContext, type StudioP2pHuddleOpenDetail, type StudioP2pHuddleCloseDetail } from "./studio-p2p-huddle-events";
 import { StudioP2pMediaTile as MediaTile, P2P_CONTROL_CLASS as controlClass } from "./StudioP2pMediaTile";
 import { StudioP2pActivitiesPanel } from "./StudioP2pActivitiesPanel";
 import { StudioP2pVirtualStudio } from "./StudioP2pVirtualStudio";
@@ -19,6 +19,7 @@ import { useStudioChromePortalTarget } from "../../studio-shell/use-studio-chrom
 
 export default function StudioP2pHuddleLauncher({ placement = "floating", idleChromeTargetId }: { readonly placement?: "floating" | "inline"; readonly idleChromeTargetId?: string } = {}) {
   const live = useStudioLiveCollaboration();
+  const ownerId = useContext(StudioP2pHuddleOwnerContext);
   const bt = useBilingual("domains.creator.live.huddle.StudioP2pHuddleLauncher");
   const chromeTarget = useStudioChromePortalTarget(idleChromeTargetId ?? "");
   const controller = useRef<StudioP2pHuddleController | null>(null);
@@ -27,6 +28,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
   const offAuthority = useRef<(() => void) | null>(null);
   const proximityPeerIds = useRef<Set<string> | null>(null);
   const conversation = useRef<{ id: string; peerIds: readonly string[] } | null>(null);
+  const pendingOpenReplay = useRef<{ ownerId: string | undefined; detail: StudioP2pHuddleOpenDetail } | null>(null);
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<HuddleSnapshot | null>(null);
   const [draft, setDraft] = useState("");
@@ -87,17 +89,31 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     if (conversationId) notifyStudioP2pHuddleClosed({ conversationId });
   }, []);
   const leave = useCallback(() => {
+    pendingOpenReplay.current = null;
     disposeSession();
     setSnapshot(null); setDraft(""); setExternalMeetingLink(""); setBusy(false); setDeafened(false); setProximityMedia(true);
   }, [disposeSession]);
-  useEffect(() => {
+  const resetSession = useCallback(() => {
+    pendingOpenReplay.current = null;
+    disposeSession();
     proximityPeerIds.current = null;
     conversation.current = null;
     nearbyPeerIdsRef.current = [];
     proximityMediaRef.current = true;
     setSnapshot(null); setDraft(""); setBusy(false); setProximityMedia(true);
-    return disposeSession;
-  }, [disposeSession, room, direct, canJoin, live.canChat]);
+  }, [disposeSession]);
+  // Unmount-only safety cleanup.
+  useEffect(() => disposeSession, [disposeSession]);
+  const previousTransport = useRef({ room, direct, canJoin, canChat: live.canChat, ownerId });
+  useEffect(() => {
+    const prev = previousTransport.current;
+    previousTransport.current = { room, direct, canJoin, canChat: live.canChat, ownerId };
+    if (prev.ownerId !== ownerId) { resetSession(); setOpen(false); }
+    else if (!live.canChat) resetSession();
+    else if (controller.current !== null && (prev.room !== room || prev.direct !== direct || !canJoin)) resetSession();
+    else if (prev.room !== null && prev.room !== room) resetSession();
+    // A staged pre-join conversation survives room/direct/canJoin merely finishing initialization.
+  }, [resetSession, room, direct, canJoin, live.canChat, ownerId]);
   // 대화가 막혀 독이 통째로 사라지면 blur가 오지 않는다. 초점 표시를 직접 지운다.
   useEffect(() => {
     if (!live.canChat) setDockFocused(false);
@@ -108,9 +124,9 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
       if (studioStrokeFocusActivitySnapshot() === "drawing") setOpen(false);
     });
   }, [open]);
-  useEffect(() => {
-    const handleOpen = (event: Event) => {
-      const detail = normalizeStudioP2pHuddleOpenDetail((event as CustomEvent<StudioP2pHuddleOpenDetail>).detail ?? {});
+  // 이벤트 리스너와 마운트 시 대기열 소비가 함께 쓰는 단일 적용 경로. authorityToken은 여기서만 해석한다.
+  const applyOpenDetail = useCallback((raw: StudioP2pHuddleOpenDetail) => {
+      const detail = normalizeStudioP2pHuddleOpenDetail(raw);
       if (!detail) return;
       const requestedIds = detail.peerIds ? [...detail.peerIds].sort() : null;
       const nextConversation = detail.conversationId && requestedIds
@@ -137,9 +153,31 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
       controller.current?.setMediaPeerScope(requestedIds);
       controller.current?.refreshPeers();
       setOpen(true);
+  }, [leave]);
+  useEffect(() => {
+    // 런처가 늦게 마운트되기 전에 도착한 open 요청을 한 번 소비한다.
+    const release = registerStudioP2pHuddleLauncherMount(ownerId);
+    const pending = consumePendingStudioP2pHuddleOpen(ownerId);
+    if (pending) {
+      applyOpenDetail(pending);
+      // Record after applyOpenDetail (which may call leave()) so a StrictMode remount can replay.
+      pendingOpenReplay.current = { ownerId, detail: pending };
+    } else if (pendingOpenReplay.current && pendingOpenReplay.current.ownerId === ownerId) {
+      const replay = pendingOpenReplay.current;
+      pendingOpenReplay.current = null;
+      applyOpenDetail(replay.detail);
+    }
+    return release;
+  }, [applyOpenDetail, ownerId]);
+  useEffect(() => {
+    const handleOpen = (event: Event) => {
+      pendingOpenReplay.current = null;
+      applyOpenDetail((event as CustomEvent<StudioP2pHuddleOpenDetail>).detail ?? {});
     };
     const handleClose = (event: Event) => {
       const detail = (event as CustomEvent<StudioP2pHuddleCloseDetail>).detail;
+      clearPendingStudioP2pHuddleOpen(detail?.conversationId, ownerId);
+      pendingOpenReplay.current = null;
       if ((detail?.conversationId ?? null) !== (conversation.current?.id ?? null)) return;
       leave(); setOpen(false);
     };
@@ -149,7 +187,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
       globalThis.removeEventListener(STUDIO_P2P_HUDDLE_OPEN_EVENT, handleOpen);
       globalThis.removeEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleClose);
     };
-  }, [leave]);
+  }, [applyOpenDetail, leave, ownerId]);
   useEffect(() => {
     if (!active) return undefined;
     const resume = () => {

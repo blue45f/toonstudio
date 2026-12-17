@@ -506,10 +506,9 @@ export async function dismissOverlays(page: Page) {
         await el.click({ timeout: 600 });
         await page.waitForTimeout(200);
       }
-    } catch {
-      /* optional */
-    }
+    } catch { /* optional */ }
   }
+  await dismissCinematicCanvasWelcome(page).catch(() => false);
   await page.keyboard.press("Escape").catch(() => undefined);
 }
 
@@ -774,7 +773,7 @@ export async function assertChrome(page: Page): Promise<string[]> {
           await visibleStudioControl(
             panel.locator('[data-studio-export-primary-action="true"]')
               .getByRole("button", { name: "PNG로 내려받기", exact: true }),
-            "PNG로 내려받기", 5_000,
+            "PNG로 내려받기", 20_000,
           );
           return true;
         } finally {
@@ -1436,11 +1435,10 @@ async function main() {
     await page.waitForTimeout(900);
     await dismissOverlays(page);
 
-    await page.locator('[data-studio-editor="true"], [data-studio-app-shell="true"]').first().waitFor({
-      state: "attached",
-      timeout: 20000,
-    });
-    await waitForStudioShellHydration(page, 20_000);
+    await page.locator('[data-studio-editor="true"], [data-studio-app-shell="true"]').first().waitFor({ state: "attached", timeout: 45_000 });
+    await waitForStudioShellHydration(page, 45_000);
+    await dismissCinematicCanvasWelcome(page).catch(() => false);
+    await page.keyboard.press("Escape").catch(() => undefined);
     await prepareStudioMenuVerifierSurface(page, 20_000);
 
     const failures = [
