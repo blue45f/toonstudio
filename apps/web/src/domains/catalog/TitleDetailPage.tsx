@@ -378,6 +378,12 @@ export function TitleDetailPage() {
                 <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
                   {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
                 </p>
+                <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">
+                  {bi(
+                    "장르 연출 템플릿만 가져와요. 원작 캐릭터·대사·설정 사용 허락은 포함되지 않으니 오리지널로 만들어 주세요.",
+                    "Only the genre staging template carries over. It does not include permission to use the original characters, dialogue, or setting — please make it original.",
+                  )}
+                </p>
               </div>
               <Link
                 href={quickThreeCutHref}
