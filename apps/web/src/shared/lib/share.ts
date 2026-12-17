@@ -58,7 +58,7 @@ export function absoluteShareImageUrl(
   value?: string,
   origin = browserOrigin(),
 ): string {
-  return absoluteShareUrl(value?.trim() || "/brand/toonstudio-og.png", origin);
+  return absoluteShareUrl(value?.trim() || "/og-web.png", origin);
 }
 
 function shareMedium(channel: ShareChannel): "email" | "share" | "social" {
@@ -79,10 +79,10 @@ export function withShareAttribution(
 }
 
 function compact(value: string | undefined, maxLength: number): string {
-  return (value ?? "")
-    .replace(/\s+/gu, " ")
-    .trim()
-    .slice(0, maxLength);
+  const normalized = (value ?? "").replace(/\s+/gu, " ").trim();
+  const graphemes = Array.from(normalized);
+  if (graphemes.length <= maxLength) return normalized;
+  return `${graphemes.slice(0, Math.max(0, maxLength - 1)).join("").trimEnd()}…`;
 }
 
 export function shareText(payload: SharePayload): string {
