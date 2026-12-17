@@ -303,8 +303,6 @@ export function FloatingControls({
       {/* 펼친 행 — 무동작 시 흐려지며 물러나고(hover/focus/근접 시 복귀).
           접힘형은 데스크톱(md+)에서 보이고, static 배치는 항상 보인다. */}
       <div
-        aria-hidden={!visible || undefined}
-        inert={!visible || undefined}
         className={cx(
           "items-center gap-2 transition-[opacity,transform] duration-500 ease-out",
           collapsible ? "hidden md:flex" : "flex",
