@@ -1,4 +1,4 @@
-import { createStudioManualChunks } from "./vite-manual-chunks";
+import { createStudioManualChunks, REACT_RUNTIME_MODULE_ID } from "./vite-manual-chunks";
 
 export function createWebCodeSplittingGroups({
   isInitialIconModule,
@@ -14,7 +14,7 @@ export function createWebCodeSplittingGroups({
       name: "react-runtime",
       priority: 100,
       minSize: 0,
-      test: /vite\/preload-helper|\/node_modules\/(?:react|react-dom|scheduler|react-router|react-router-dom)\//u,
+      test: REACT_RUNTIME_MODULE_ID,
     },
     {
       // Public Zod v4 ESM dependencies must be assigned before Studio's recursive groups.
