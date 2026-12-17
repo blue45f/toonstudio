@@ -71,6 +71,8 @@ export interface StudioAiCreditWallet {
 
 export interface StudioAiCreditCharge {
   charged: boolean;
+  /** 지갑이 없어 차감 여부를 확인할 수 없는 경우. 0 청구로 표시하지 않는다. */
+  settlementUnknown?: boolean;
   reservationId?: string;
   feature?: CreditFeatureKey;
   maxCredits?: number;
@@ -141,7 +143,7 @@ export async function beginStudioAiCreditCharge(
   }
   if (!wallet) {
     if (input.maxCredits !== undefined) throw new StudioAiCreditError("credit_guard_unavailable", 503, "크레딧 상한을 확인할 수 없어 실행하지 않았어요.");
-    return { charged: false };
+    return { charged: false, settlementUnknown: true };
   }
   // 유료 실행 게이트: 운영자 부담 차감 경로에서, 예약 전에 검사한다.
   // 스토어 미주입·미설정 시 false이므로 기본 OFF에서 예약하지 않는다.
@@ -167,15 +169,19 @@ export async function beginStudioAiCreditCharge(
       studioAiIdempotencyKey: input.idempotencyKey,
     },
   });
+  if (!isStudioAiCreditLimit(reservation.requestedAmount)) {
+    await wallet.releaseCreditReservation(reservation.id);
+    throw new StudioAiCreditError("credit_limit_unverified", 503, "예약 금액을 확인할 수 없어 실행하지 않았어요.");
+  }
   if (input.maxCredits !== undefined) {
     if (reservation.status !== "reserved") throw new StudioAiCreditError("credit_reservation_not_active", 409, "이미 정산되거나 만료된 요청은 다시 실행하지 않았어요.");
-    if (!isStudioAiCreditLimit(reservation.requestedAmount) || reservation.requestedAmount > input.maxCredits) {
+    if (reservation.requestedAmount > input.maxCredits) {
       await wallet.releaseCreditReservation(reservation.id);
       throw new StudioAiCreditError("credit_limit_unverified", 503, "예약 금액의 상한을 확인할 수 없어 실행하지 않았어요.");
     }
     return { charged: true, reservationId: reservation.id, feature, maxCredits: input.maxCredits, reservedCredits: reservation.requestedAmount };
   }
-  return { charged: true, reservationId: reservation.id, feature };
+  return { charged: true, reservationId: reservation.id, feature, reservedCredits: reservation.requestedAmount };
 }
 
 export async function settleStudioAiCreditCharge(
@@ -183,20 +189,23 @@ export async function settleStudioAiCreditCharge(
   charge: StudioAiCreditCharge,
   outcome: { succeeded: boolean; providerFreePool: boolean },
 ): Promise<StudioAiCreditBillingReceipt | undefined> {
-  if (!charge.charged) return charge.maxCredits === undefined ? undefined : {
-    version: 1, maxCredits: charge.maxCredits, reservedCredits: 0, chargedCredits: 0, status: "not_charged",
-  };
+  if (!charge.charged) {
+    if (charge.settlementUnknown) return undefined;
+    return {
+      version: 1, maxCredits: charge.maxCredits ?? 0, reservedCredits: 0, chargedCredits: 0, status: "not_charged",
+    };
+  }
   if (!wallet || !charge.reservationId) throw new Error("credit-settlement-unavailable");
   const capturing = outcome.succeeded && !outcome.providerFreePool;
   const settled = capturing ? await wallet.captureCreditReservation(charge.reservationId) : await wallet.releaseCreditReservation(charge.reservationId);
-  if (charge.maxCredits === undefined) return;
   const record = settled && typeof settled === "object" ? settled as Record<string, unknown> : null;
   const expectedStatus = capturing ? "captured" : "released";
   if (record?.status !== expectedStatus || !isStudioAiCreditLimit(record.capturedAmount)
     || record.capturedAmount > (charge.reservedCredits ?? 0) || (!capturing && record.capturedAmount !== 0)) {
     throw new Error("credit-settlement-unverified");
   }
-  return { version: 1, maxCredits: charge.maxCredits, reservedCredits: charge.reservedCredits ?? 0,
+  return { version: 1, maxCredits: charge.maxCredits ?? charge.reservedCredits ?? 0,
+    reservedCredits: charge.reservedCredits ?? 0,
     chargedCredits: record.capturedAmount, status: expectedStatus };
 }
 
@@ -207,7 +216,7 @@ export async function finalizeStudioAiCreditCharge(wallet: StudioAiCreditWallet 
   try { return await settleStudioAiCreditCharge(wallet, charge, outcome); }
   catch {
     onFailure();
-    return charge.maxCredits === undefined ? undefined : { version: 1, maxCredits: charge.maxCredits,
+    return { version: 1, maxCredits: charge.maxCredits ?? charge.reservedCredits ?? 0,
       reservedCredits: charge.reservedCredits ?? 0, chargedCredits: null, status: "unknown", retry: "reconciliation_required" };
   }
 }

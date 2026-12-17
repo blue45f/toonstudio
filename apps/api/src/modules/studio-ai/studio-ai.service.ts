@@ -1089,7 +1089,17 @@ export class StudioAiService {
       });
     }
 
-    if (failed) throw failure;
+    if (failed) {
+      // 실패해도 정산 결과(예약 해제·환불 금액)를 클라이언트가 볼 수 있게 붙인다.
+      if (billing && failure instanceof HttpException) {
+        const response = failure.getResponse();
+        const body = response && typeof response === "object" && !Array.isArray(response)
+          ? { ...(response as Record<string, unknown>), billing }
+          : { message: typeof response === "string" ? response : failure.message, billing };
+        throw new HttpException(body, failure.getStatus());
+      }
+      throw failure;
+    }
     if (!result) throw new BadGatewayException("AI 응답을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
     return result;
   }

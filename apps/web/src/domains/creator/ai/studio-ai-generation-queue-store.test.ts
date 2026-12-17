@@ -178,6 +178,7 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
       },
     );
     expect(previewReady.status).toBe("preview-ready");
+    expect(previewReady.preview?.outputPreviewUrls).toEqual(["data:image/png;base64,AAAA"]);
     expect(canApplyStudioAiJob(previewReady)).toBe(false);
 
     // Refuses to apply before explicit approval
@@ -341,5 +342,35 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expectCancelled("outline-preview", "no-real-route");
     expect(jobs.get("char-applied")?.status).toBe("applied");
     expect(snapshot.artifacts["char-applied"]?.kind).toBe("image");
+  });
+});
+
+describe("생산자 미리보기·정산 연결", () => {
+  it("실행기 정산과 실패 환불 금액을 작업에 채운다", async () => {
+    const store = createStudioAiGenerationQueueStore({ documentId: "producer", storage: createMemoryStorage() });
+    await store.hydrate();
+    store.submitForConfirmation({ id: "ok-1", skill: "flat-color", prompt: "채색", privacy: "local" });
+    store.confirm("ok-1", true);
+    const ran = await store.executeQueuedJob("ok-1", {
+      runner: async ({ job }) => ({
+        preview: { previewId: `prev-${job.id}`, outputRefs: [`out-${job.id}`], estimatedCreditsUsed: 8, warnings: [] },
+        artifact: { previewId: `prev-${job.id}`, kind: "image" as const, title: "결과", dataUrl: "data:image/png;base64,BBBB" },
+        settlement: { chargedCredits: 8, refundedCredits: 0 },
+      }),
+    });
+    expect(ran.preview?.outputPreviewUrls).toEqual(["data:image/png;base64,BBBB"]);
+    expect(ran.settlement).toEqual({ chargedCredits: 8, refundedCredits: 0 });
+
+    store.submitForConfirmation({ id: "fail-1", skill: "flat-color", prompt: "채색", privacy: "local" });
+    store.confirm("fail-1", true);
+    const failed = await store.executeQueuedJob("fail-1", {
+      runner: async () => {
+        throw Object.assign(new Error("생성 실패"), {
+          billing: { version: 1, maxCredits: 8, reservedCredits: 8, chargedCredits: 0, status: "released" },
+        });
+      },
+    });
+    expect(failed.status).toBe("failed");
+    expect(failed.settlement).toEqual({ chargedCredits: 0, refundedCredits: 8 });
   });
 });

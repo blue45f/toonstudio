@@ -23,15 +23,15 @@ function stubWallet() {
   const wallet: StudioAiCreditWallet = {
     reserveStudioCredits: vi.fn(async () => {
       calls.reserve += 1;
-      return { id: "credit-reservation-1", status: "reserved" };
+      return { id: "credit-reservation-1", status: "reserved", requestedAmount: 1 };
     }),
     captureCreditReservation: vi.fn(async () => {
       calls.capture += 1;
-      return { status: "captured" };
+      return { status: "captured", capturedAmount: 1 };
     }),
     releaseCreditReservation: vi.fn(async () => {
       calls.release += 1;
-      return { status: "released" };
+      return { status: "released", capturedAmount: 0 };
     }),
   };
   return { wallet, calls };
@@ -139,6 +139,7 @@ describe("begin/settleStudioAiCreditCharge", () => {
       charged: true,
       reservationId: "credit-reservation-1",
       feature: "ai.text.generate",
+      reservedCredits: 1,
     });
     expect(wallet.reserveStudioCredits).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -212,7 +213,7 @@ describe("begin/settleStudioAiCreditCharge", () => {
       idempotencyKey: "studio-ai-operation-0000000000000001",
       providers: [{ freePool: false }],
     });
-    expect(charge).toEqual({ charged: false });
+    expect(charge).toEqual({ charged: false, settlementUnknown: true });
     await expect(
       settleStudioAiCreditCharge(null, charge, {
         succeeded: true,

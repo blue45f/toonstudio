@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from "react";
 
+import {
+  isStudioAiCreditBillingReceipt,
+  type StudioAiCreditBillingReceipt,
+} from "@toonstudio/contracts/studio-ai-credit-limit";
+
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
 import { fetchStudioAiStatusRaw } from "@/shared/ai/studio-ai-status-circuit";
 import { isOpenRouterConnection } from "@/shared/ai/ai-data-transfer-policy";
@@ -134,7 +139,11 @@ export type StudioServerAiCompletion = {
     totalTokens?: number;
   };
   failover?: StudioServerAiFailoverMetadata;
+  /** 서버 정산 영수증. 차감·환불 금액은 이 값으로만 표시한다. */
+  billing?: StudioAiCreditBillingReceipt;
 };
+
+export type { StudioAiCreditBillingReceipt };
 
 export type StudioServerAiResult<T> =
   | { ok: true; data: T }
@@ -148,6 +157,8 @@ export type StudioServerAiResult<T> =
         | "free_exhausted"
         | "login_required";
       error: string;
+      /** 실패 응답에 실린 정산 영수증(예약 해제·환불 금액). */
+      billing?: StudioAiCreditBillingReceipt;
     };
 
 function parseStudioServerAiStatus(value: unknown): StudioServerAiStatus {
@@ -462,6 +473,9 @@ export function parseStudioServerAiCompletion(value: unknown): StudioServerAiCom
     { provider: actualProvider, model },
   );
   const requestId = text(value.requestId, 240);
+  const billing = isStudioAiCreditBillingReceipt(value.billing)
+    ? value.billing
+    : undefined;
   return {
     content,
     provider: actualProvider,
@@ -469,7 +483,20 @@ export function parseStudioServerAiCompletion(value: unknown): StudioServerAiCom
     ...(requestId ? { requestId } : {}),
     ...(usage ? { usage } : {}),
     ...(failover ? { failover } : {}),
+    ...(billing ? { billing } : {}),
   };
+}
+
+function httpErrorBilling(error: unknown): StudioAiCreditBillingReceipt | undefined {
+  if (isAppApiError(error)) {
+    return isStudioAiCreditBillingReceipt(error.billing) ? error.billing : undefined;
+  }
+  if (error instanceof HTTPError && isRecord(error.data)) {
+    return isStudioAiCreditBillingReceipt(error.data.billing)
+      ? error.data.billing
+      : undefined;
+  }
+  return undefined;
 }
 
 function httpErrorCode(error: unknown): string | undefined {
@@ -636,10 +663,12 @@ export async function completeStudioServerText(
         error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
       };
     }
+    const billing = httpErrorBilling(error);
     return {
       ok: false,
       code: code === "FREE_AI_POOL_EXHAUSTED" ? "free_exhausted" : "http_error",
       error: await getApiErrorMessage(error, aiErrorText("studio.aiError.server.requestFailed", "자동 무료 AI 요청에 실패했어요.")),
+      ...(billing ? { billing } : {}),
     };
   }
 }

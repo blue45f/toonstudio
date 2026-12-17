@@ -3,6 +3,7 @@ import {
   transitionStudioAiJob,
   type StudioAiJob,
   type StudioAiJobPreview,
+  type StudioAiJobSettlement,
   type StudioAiJobStatus,
   type StudioAiSkillId,
 } from "../studio-ai-job";
@@ -21,6 +22,55 @@ export interface StudioAiQueueArtifact {
 export interface StudioAiQueueRunOutput {
   readonly preview: StudioAiJobPreview;
   readonly artifact: StudioAiQueueArtifact;
+  /** 생산자가 확인한 실제 정산. 없으면 금액을 표시하지 않는다. */
+  readonly settlement?: StudioAiJobSettlement;
+}
+
+/**
+ * 산출물의 실제 이미지를 후보 미리보기 URL로 채운다.
+ * 생산자가 이미 후보별 URL을 줬으면 그대로 두고, 없으면 첫 후보에 산출물 이미지를 연결한다.
+ */
+export function withArtifactPreviewUrl(
+  preview: StudioAiJobPreview,
+  artifact: StudioAiQueueArtifact,
+): StudioAiJobPreview {
+  if (preview.outputPreviewUrls?.some((url) => url !== null)) return preview;
+  if (artifact.kind !== "image" || !artifact.dataUrl) return preview;
+  return {
+    ...preview,
+    outputPreviewUrls: preview.outputRefs.map((_, index) =>
+      index === 0 ? (artifact.dataUrl ?? null) : null),
+  };
+}
+
+/** 실행기 오류에 실린 정산(직접 settlement 또는 서버 billing 영수증)을 꺼낸다. */
+export function settlementFromRunnerError(error: unknown): StudioAiJobSettlement | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const record = error as Record<string, unknown>;
+  const direct = record.settlement;
+  if (direct && typeof direct === "object") {
+    const value = direct as Record<string, unknown>;
+    const charged = typeof value.chargedCredits === "number" ? value.chargedCredits : undefined;
+    const refunded = typeof value.refundedCredits === "number" ? value.refundedCredits : undefined;
+    if (charged !== undefined || refunded !== undefined) {
+      return { chargedCredits: charged ?? null, refundedCredits: refunded ?? null };
+    }
+  }
+  const billing = record.billing;
+  if (billing && typeof billing === "object") {
+    const value = billing as Record<string, unknown>;
+    const reserved = typeof value.reservedCredits === "number" ? value.reservedCredits : null;
+    const charged = typeof value.chargedCredits === "number" ? value.chargedCredits : null;
+    if (value.status === "released" && reserved !== null) {
+      return { chargedCredits: 0, refundedCredits: reserved };
+    }
+    if (value.status === "not_charged") return { chargedCredits: 0, refundedCredits: 0 };
+    if (value.status === "captured" && charged !== null) {
+      return { chargedCredits: charged, refundedCredits: 0 };
+    }
+    if (value.status === "unknown") return { chargedCredits: null, refundedCredits: null };
+  }
+  return undefined;
 }
 
 export interface PersistedQueuePayload {
