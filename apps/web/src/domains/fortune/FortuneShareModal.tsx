@@ -211,7 +211,7 @@ export function FortuneShareModal({
         </div>
 
         {/* 카드 미리보기 (이 노드를 그대로 PNG로 캡처) */}
-        <div className="flex justify-center overflow-x-auto">
+        <div className="flex justify-start overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center" tabIndex={0} role="region" aria-label="공유 카드 미리보기">
           <FortuneShareCard
             ref={cardRef}
             result={result}
@@ -221,7 +221,7 @@ export function FortuneShareModal({
           />
         </div>
 
-        {error && <p className="text-center text-xs text-bad">{error}</p>}
+        {error && <p role="alert" className="text-center text-xs text-bad">{error}</p>}
 
         <div className="grid grid-cols-3 gap-2">
           <button

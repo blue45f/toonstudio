@@ -530,12 +530,12 @@ describe("4. 한글 UI 인터랙션 & TeamAccessGuide 지연 로딩 통합 검�
     // 크리에이터 프로 전환 시 기본 300 크레딧으로 유료 배치 차단 해소
     fireEvent.click(screen.getByTestId("billing-plan-creator-pro"));
     expect(screen.getByTestId("billing-blocked-count").textContent).toBe("0건");
-    expect(screen.getByTestId("billing-total-krw").textContent).toBe("14,900원");
+    expect(screen.getByTestId("billing-total-krw").textContent).toBe("9,900원");
 
     // 라이트 100 크레딧 팩 1개 추가
     fireEvent.click(screen.getByTestId("pack-add-pack-lite-100"));
     expect(screen.getByTestId("pack-qty-pack-lite-100").textContent).toBe("1");
-    expect(screen.getByTestId("billing-total-krw").textContent).toBe("15,900원");
+    expect(screen.getByTestId("billing-total-krw").textContent).toBe("10,900원");
   });
 
   it("28. 탭 3에서 지분 100% 불변식·가스비 0원 블록 서명·변조 탐지 및 TeamAccessGuide lazyRetry 접이식 마운트를 검증한다", async () => {

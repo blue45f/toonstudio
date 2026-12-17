@@ -268,7 +268,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
     <section
       aria-labelledby="drawing-matrix-heading"
       data-testid="drawing-comparison-matrix"
-      className="mt-8 rounded-[2rem] border border-line/80 bg-panel/75 p-4 shadow-sm sm:mt-10 sm:p-6 lg:p-7"
+      className="mt-8 rounded-4xl border border-line/80 bg-panel/75 p-4 shadow-sm sm:mt-10 sm:p-6 lg:p-7"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -294,14 +294,13 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
 
       {/* 카테고리 필터 탭 (전체 + 7개 영역) */}
       <div
-        role="tablist"
+        role="group"
         aria-label={locale === "ko" ? "비교 영역 필터" : "Filter comparison domain"}
         className="mt-5 flex gap-2 overflow-x-auto overscroll-x-contain border-b border-line/70 pb-4 [scrollbar-width:thin]"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeCategory === "all"}
+          aria-pressed={activeCategory === "all"}
           data-testid="drawing-category-tab-all"
           onClick={() => setActiveCategory("all")}
           className={cx(
@@ -323,8 +322,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
             <button
               key={category.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               data-testid={`drawing-category-tab-${category.id}`}
               onClick={() => setActiveCategory(category.id)}
               className={cx(

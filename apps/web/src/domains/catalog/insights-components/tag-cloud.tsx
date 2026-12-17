@@ -25,7 +25,7 @@ export function TagCloud({
       {tags.map(({ tag, count }) => {
         const t = (count - min) / span; // 0~1
         const fontRem = 0.78 + t * 0.74; // 0.78rem ~ 1.52rem
-        const opacity = 0.5 + t * 0.5;
+        const opacity = 0.78 + t * 0.22;
         const strong = t > 0.66;
         return (
           <span
@@ -34,11 +34,13 @@ export function TagCloud({
               "inline-flex items-baseline gap-0.5 font-medium leading-none transition-colors",
               strong ? "text-accent" : "text-fg"
             )}
-            style={{ fontSize: `${fontRem}rem`, opacity }}
+            style={{ fontSize: `${fontRem}rem` }}
             title={`${count}개 작품`}
           >
-            <span className={cn(strong ? "text-accent/60" : "text-fg-3")}>#</span>
-            {tag}
+            <span style={{ opacity }}>
+              <span className={cn(strong ? "text-accent" : "text-fg-3")}>#</span>
+              {tag}
+            </span>
             <span className="numeral ml-0.5 text-xs text-fg-3">{count}</span>
           </span>
         );

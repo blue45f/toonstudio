@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { restStatusText } from "../../rest-status-i18n";
 import {
   ChevronDown,
@@ -257,7 +258,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
     const id = safeDecodeRouteText(window.location.hash.slice(1));
     if (!id.startsWith("comment-")) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById(id)?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [comments.length]);

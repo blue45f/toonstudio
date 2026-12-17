@@ -80,15 +80,15 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/atelier-editorial/about-manuscript-start.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
-    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
-    en: { tab: "Drawing", title: "Drawing and panels", body: "Brushes, layers and corrections sit next to panels, balloons and lettering on one canvas.", points: ["226 brushes with layers, selection and adjustments", "Panels, balloons and lettering on the same screen", "Autosave and version history to roll back"], cta: "Open the canvas", secondaryCta: "Comic editor" },
+    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다뤄요.", points: ["브러시와 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
+    en: { tab: "Drawing", title: "Drawing and panels", body: "Brushes, layers and corrections sit next to panels, balloons and lettering on one canvas.", points: ["Brushes with layers, selection and adjustments", "Panels, balloons and lettering on the same screen", "Autosave and version history to roll back"], cta: "Open the canvas", secondaryCta: "Comic editor" },
   },
   {
     id: "three-d",
     image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
-    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
+    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 열기", secondaryCta: "3D 배경" },
     en: { tab: "3D", title: "3D characters and sets", body: "Pose preset characters, frame 3D sets and cameras, then bring them to the panel.", points: ["Face, hair, outfit and pose presets", "Camera angles for difficult compositions", "3D sets as a base for the panel"], cta: "Create a 3D character", secondaryCta: "3D background studio" },
   },
   {
@@ -97,7 +97,7 @@ const ABOUT_CORE_FEATURES = [
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
     ko: { tab: "협업", title: "연재 관리", body: "이번 화는 누가 어디까지 그렸을까요? 회차별로 마감과 담당자를 보고, 수정할 곳은 원고에 바로 표시해요.", points: ["작업별 담당자와 마감", "컷에 남긴 수정 요청", "검수와 승인 기록"], cta: "연재 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
-    en: { tab: "Team", title: "Manage your series", body: "See who’s working on an episode and when it’s due. Mark changes right on the page.", points: ["Track progress as cards on a production board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open production", secondaryCta: "Try a sample project" },
+    en: { tab: "Team", title: "Manage your series", body: "See who’s working on an episode and when it’s due. Mark changes right on the page.", points: ["Track progress as cards on a series board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open series management", secondaryCta: "Try a sample project" },
   },
   {
     id: "virtual-studio",
@@ -120,7 +120,7 @@ const ABOUT_CORE_FEATURES = [
 /** 툰스튜디오를 이루는 5대 기둥과 5대 도메인 안료. */
 const ABOUT_PILLARS = [
   { href: "/studio", domain: "draw" as const, ko: { title: "창작·작화", body: "브러시·컷·말풍선으로 바로 그려요." }, en: { title: "Create & Draw", body: "Draw panels, ink and balloons directly." } },
-  { href: "/studio/bg3d", domain: "3d" as const, ko: { title: "3D 무대·캐릭터", body: "배경 구도와 캐릭터 포즈를 컷에 얹어요." }, en: { title: "3D Stage & Cast", body: "Frame 3D rooms and character poses." } },
+  { href: "/studio/bg3d", domain: "3d" as const, ko: { title: "3D 배경·캐릭터", body: "배경 구도와 캐릭터 포즈를 컷에 얹어요." }, en: { title: "3D Backgrounds & Cast", body: "Frame 3D rooms and character poses." } },
   { href: "/market", domain: "market" as const, ko: { title: "소재 마켓", body: "상업 검증 브러시·배경과 리서치를 붙여요." }, en: { title: "Asset Market", body: "Attach verified brushes, 3D sets and references." } },
   { href: "/production", domain: "collab" as const, ko: { title: "연재 협업", body: "팀 마감·핀 검수와 커뮤니티를 연결해요." }, en: { title: "Series & Team", body: "Run schedules, pin reviews and community." } },
   { href: "/discover", domain: "character" as const, ko: { title: "독자 발견", body: "작품 탐색·랭킹·서재로 이야기를 잇고 나눠요." }, en: { title: "Reader Discovery", body: "Discover stories through charts, genres and shelves." } },
@@ -251,7 +251,7 @@ export function AboutPage() {
       <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
         <HeroBlock
           title={bi("한 화를 그리고, 다음 화를 준비하는 곳.", "Draw this episode. Plan the next.")}
-          lede={bi("한 컷의 영감부터 3D 무대·소재 마켓·원고 작화·팀 검수·독자 발견까지 하나의 작업실에서 이어 가요.", "Connect every step from a single spark and 3D stage to assets, drawing, team review, and reader discovery in one studio.")}
+          lede={bi("기획·콘티부터 3D 배경·소재, 작화·채색·식자, 팀 검수·승인과 출고까지 하나의 작업실에서 이어 가요.", "From planning and storyboards through 3D backgrounds and materials, drawing, colour and lettering, to team review, approval and delivery — in one studio.")}
           actions={(
             <IntroActions
               primary={{ href: "/create", label: bi("새 작품 시작하기", "Start a new work") }}

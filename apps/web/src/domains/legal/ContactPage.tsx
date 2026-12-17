@@ -219,7 +219,7 @@ export function ContactPage() {
       </div>
 
       <section aria-labelledby="contact-after-title" className="mt-8 rounded-2xl border border-line/80 bg-panel/45 p-5 sm:mt-10 sm:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{bi("문의 접수 후 진행 안내", "AFTER YOU SEND")}</p>
+        <p className="text-xs font-bold tracking-[0.025em] text-accent">{bi("문의 접수 후 진행 안내", "AFTER YOU SEND")}</p>
         <h2 id="contact-after-title" className="mt-2 font-display text-lg font-bold text-fg">
           {bi("보낸 뒤에는 이렇게 진행돼요", "What happens after you send")}
         </h2>

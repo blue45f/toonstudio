@@ -245,7 +245,7 @@ function TocList({
       {groups.map((group) => (
         <div key={group.id}>
           {group.label ? (
-            <p className="px-3 pb-1 pt-1 font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{group.label}</p>
+            <p className="px-3 pb-1 pt-1 font-display text-xs font-bold tracking-[0.025em] text-fg-3">{group.label}</p>
           ) : null}
           <ol className="grid gap-0.5">
             {group.items.map((item) => {

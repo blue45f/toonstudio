@@ -256,8 +256,8 @@ export function IrPitchPage() {
           {[
             { ko: "아직 비어 있는 자리 — 브라우저 로컬 WebGPU·Wasm64(1 GiB 3D) + 전 공정 통합", en: "A position still open — browser-local WebGPU/Wasm64 (1 GiB 3D) + full workflow" },
             { ko: "WebGPU 7밴드 KM 분광 안료(₩0 자체 IP) · 클린룸 자체 제작 엔진 8종", en: "WebGPU 7-band KM spectral pigment (KRW 0 IP) · 8 cleanroom engines" },
-            { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed" },
-            { ko: "PostgreSQL 17 스키마 0133 · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 · cross-LLM deploy manifest · webtoon workflow built in" },
+            { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과 (2026-11-22 실측)", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed (measured 2026-11-22)" },
+            { ko: "PostgreSQL 17 스키마 0133 (2026-11-22 실측) · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 (measured 2026-11-22) · cross-LLM deploy manifest · webtoon workflow built in" },
           ].map((item) => (
             <li key={item.en} className="rounded-2xl border border-line/70 bg-card/65 p-6 font-display text-xl font-bold leading-snug text-fg">{bi(item.ko, item.en)}</li>
           ))}
@@ -273,7 +273,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-1.5 p-4">
                   <h3 className="font-display text-lg font-bold text-fg">{copy.title}</h3>
                   <p className="text-sm font-bold text-accent">{capability.stats.map((stat) => bi(stat.ko, stat.en)).join(" · ")}</p>
@@ -531,7 +531,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-2 p-5">
                   <h3 className="flex items-center gap-2 break-keep font-display text-lg font-bold text-fg">
                     <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />{copy.title}

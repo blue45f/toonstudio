@@ -1,11 +1,12 @@
 // 캐릭터 캐논 관리자 — 등록·목록·수정·삭제와 캐릭터별 생성 갤러리를 한 화면에 둔다.
 // 게스트는 이 브라우저 로컬 저장소(IndexedDB)에만 저장되고, 상단에 그 사실을 알린다.
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ClipboardCopy, ImagePlus, MessageCircle, Pencil, Plus, Trash2, UserRound, Users, X } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import { buildCanonPromptBlock } from "./studio-character-canon-prompt";
 import { StudioCharacterCanonEditor } from "./StudioCharacterCanonEditor";
@@ -18,6 +19,28 @@ import type { useStudioCharacterCanon } from "./useStudioCharacterCanon";
 import type { CanonSheetDraft, CharacterCanonSheet } from "./studio-character-canon";
 
 type CanonApi = ReturnType<typeof useStudioCharacterCanon>;
+
+function CanonDialog({
+  label,
+  role = "dialog",
+  zClass = "z-[120]",
+  onClose,
+  children,
+}: {
+  readonly label: string;
+  readonly role?: "dialog" | "alertdialog";
+  readonly zClass?: string;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true, { onEscape: onClose });
+  return (
+    <div ref={dialogRef} className={`fixed inset-0 ${zClass} grid place-items-center bg-scrim/70 p-3`} role={role} aria-modal="true" aria-label={label}>
+      {children}
+    </div>
+  );
+}
 
 function SheetCard({
   sheet,
@@ -237,18 +260,18 @@ function CanonManagerContent({
       </div>
 
       {wizardOpen ? (
-        <div className="fixed inset-0 z-[120] grid place-items-center bg-[oklch(0.08_0.01_70/0.7)] p-3" role="dialog" aria-modal="true" aria-label={bt("사진으로 캐릭터 만들기", "Make a character from a photo")}>
+        <CanonDialog label={bt("사진으로 캐릭터 만들기", "Make a character from a photo")} onClose={() => setWizardOpen(false)}>
           <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-line bg-canvas p-4 shadow-2xl">
             <StudioPhotoCharacterWizard
               canon={canon}
               onClose={() => setWizardOpen(false)}
             />
           </div>
-        </div>
+        </CanonDialog>
       ) : null}
 
       {editorOpen ? (
-        <div className="fixed inset-0 z-[120] grid place-items-center bg-[oklch(0.08_0.01_70/0.7)] p-3" role="dialog" aria-modal="true" aria-label={editing ? bt("캐릭터 캐논 수정", "Edit character canon") : bt("캐릭터 캐논 등록", "Register character canon")}>
+        <CanonDialog label={editing ? bt("캐릭터 캐논 수정", "Edit character canon") : bt("캐릭터 캐논 등록", "Register character canon")} onClose={() => { setEditorOpen(false); setEditing(null); setInitialDraft(null); }}>
           <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-line bg-canvas p-4 shadow-2xl">
             <StudioCharacterCanonEditor
               sheet={editing}
@@ -270,15 +293,22 @@ function CanonManagerContent({
               }}
             />
           </div>
-        </div>
+        </CanonDialog>
       ) : null}
 
       {confirmDeleteId ? (
-        <div className="fixed inset-0 z-[120] grid place-items-center bg-[oklch(0.08_0.01_70/0.7)] p-3" role="alertdialog" aria-modal="true" aria-label={bt("캐릭터 삭제 확인", "Confirm character deletion")}>
+        <CanonDialog role="alertdialog" label={bt("캐릭터 삭제 확인", "Confirm character deletion")} onClose={() => setConfirmDeleteId(null)}>
           <div className="w-full max-w-sm rounded-2xl border border-line bg-canvas p-4 shadow-2xl">
             <p className="text-sm font-bold">{bt("이 캐릭터 캐논을 삭제할까요?", "Delete this character canon?")}</p>
             <p className="mt-1 text-xs text-fg-3">{bt("시트와 이 캐릭터로 만든 패널 기록이 함께 지워져요.", "The sheet and its panel records will be removed together.")}</p>
             <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(null)}
+                className="min-h-11 flex-1 rounded-lg border border-line bg-card px-3 text-sm font-semibold hover:bg-raised"
+              >
+                {bt("취소", "Cancel")}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -289,16 +319,9 @@ function CanonManagerContent({
               >
                 {bt("삭제", "Delete")}
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteId(null)}
-                className="min-h-11 flex-1 rounded-lg border border-line bg-card px-3 text-sm font-semibold hover:bg-raised"
-              >
-                {bt("취소", "Cancel")}
-              </button>
             </div>
           </div>
-        </div>
+        </CanonDialog>
       ) : null}
     </div>
   );

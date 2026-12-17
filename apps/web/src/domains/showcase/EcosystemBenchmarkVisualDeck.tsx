@@ -50,7 +50,7 @@ interface TabSpec {
 
 const DECK_TABS: readonly TabSpec[] = [
   { id: "radar", labelKo: "1. 6축 능력 레이더", labelEn: "1. 6-Axis Radar", shortHintKo: "경쟁사 1:1 중첩", shortHintEn: "1:1 Overlay" },
-  { id: "pipeline", labelKo: "2. 8단계 파이프라인 히트맵", labelEn: "2. 8-Stage Heatmap", shortHintKo: "단절·파일 왕복 대조", shortHintEn: "Handoff Gaps" },
+  { id: "pipeline", labelKo: "2. 8개 세부 공정 파이프라인 히트맵", labelEn: "2. 8-Step Heatmap", shortHintKo: "단절·파일 왕복 대조", shortHintEn: "Handoff Gaps" },
   { id: "p2p-gpu", labelKo: "3. P2P 개인 GPU 3축 비교", labelEn: "3. P2P Home GPU", shortHintKo: "보안·전송·안전핀", shortHintEn: "E2EE & Cap" },
   { id: "site-board", labelKo: "4. 24개 벤치마킹 사이트 보드", labelEn: "4. 24 Benchmarked Sites", shortHintKo: "공식 도메인·상태 필터", shortHintEn: "Domains & Status" },
 ];
