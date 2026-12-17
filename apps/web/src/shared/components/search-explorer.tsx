@@ -115,6 +115,7 @@ export function SearchExplorer({
   ]);
   const { q, setQ, debouncedQ, canCommitQuery } = useSearchQueryDraft(parsed.query);
   const [showFilters, setShowFilters] = useState(false);
+  const queryInputRef = useRef<HTMLInputElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterSheetRef = useRef<HTMLElement>(null);
   const filterPortalRef = useRef<HTMLDivElement>(null);
@@ -489,7 +490,14 @@ export function SearchExplorer({
           <div className="flex items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2 transition-colors focus-within:border-accent/50 focus-within:bg-panel/90">
             <Search size={18} className="text-fg-3" />
             <input
+              ref={queryInputRef}
               id="search-explorer-query"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && q && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  setQ("");
+                }
+              }}
               type="search"
               value={q}
               onChange={(event) => {
@@ -504,7 +512,10 @@ export function SearchExplorer({
             {q && (
               <button
                 type="button"
-                onClick={() => setQ("")}
+                onClick={() => {
+                  setQ("");
+                  queryInputRef.current?.focus({ preventScroll: true });
+                }}
                 className="grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg"
                 aria-label={t("search.explorer.search.clear")}
               >
