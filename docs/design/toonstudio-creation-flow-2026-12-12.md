@@ -309,7 +309,7 @@ flowchart LR
 | 수정을 어떻게 요청하는가 | 7분 29초부터 7분 38초까지 |
 | 어떻게 내보내는가 | 8분 55초부터 9분 5초까지 |
 
-[시연 화면 코드](../../apps/web/src/domains/marketing/home-bands/HomeTourDialog.tsx) · [한국어 자막](../../apps/web/public/brand/toonstudio-product-tour.ko.vtt) · [영어 자막](../../apps/web/public/brand/toonstudio-product-tour.en.vtt)
+시연은 `/product-tour`에서 본다 · [한국어 자막](../../apps/web/public/brand/toonstudio-product-tour.ko.vtt) · [영어 자막](../../apps/web/public/brand/toonstudio-product-tour.en.vtt)
 
 ## 처음 여는 속도와 연결이 끊겼을 때
 

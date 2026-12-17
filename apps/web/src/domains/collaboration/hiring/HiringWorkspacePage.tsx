@@ -27,7 +27,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
-import { SCENE_NARROW } from "@/shared/components/scene/ScenePanel";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";

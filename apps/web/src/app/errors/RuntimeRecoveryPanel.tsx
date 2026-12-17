@@ -3,9 +3,10 @@ import { useId, useState } from "react";
 
 import type { ErrorAnalysis } from "@/platform/browser/runtime-error-classification";
 import { copyText } from "@/shared/lib/copy-text";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { restStatusText } from "@/shared/rest-status-i18n-core";
+
+import { LostArt } from "./LostArt";
 
 interface RuntimeRecoveryPanelProps {
   readonly analysis: ErrorAnalysis;
@@ -69,7 +70,7 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
   return (
     <section className="mx-auto flex min-h-[min(65dvh,36rem)] w-full max-w-3xl items-center px-4 py-10 sm:px-6" aria-labelledby={titleId}>
       <div className="w-full min-w-0 rounded-2xl border border-line bg-panel p-6 sm:p-9" role={reloading ? "status" : "alert"} aria-busy={reloading || undefined}>
-        <ScenePanel scene="lost" ratio="wide" className="mb-5 overflow-hidden rounded-xl" />
+        <LostArt className="mb-5 aspect-video w-full rounded-xl object-cover" />
         <p className="mb-2 text-xs font-medium text-fg-3 [word-break:keep-all]">{studio ? bt("툰스튜디오 작업실", "ToonStudio workspace") : bt("툰스튜디오", "ToonStudio")}</p>
         <h2 id={titleId} className="text-xl font-semibold leading-snug tracking-tight text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:text-2xl">{title}</h2>
         <p className="mt-3 max-w-prose text-sm leading-7 text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{description}</p>

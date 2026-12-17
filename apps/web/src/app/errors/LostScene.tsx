@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 import { SceneAction, type SceneActionSpec } from "@/shared/components/scene/SceneAction";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+
+import { LostArt } from "./LostArt";
 
 import "./lost-scene.css";
 
@@ -20,7 +21,7 @@ export function LostScene({ title, detail, action, titleId, headingLevel = 1, ch
   const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <section className="lost-scene" aria-labelledby={titleId}>
-      <ScenePanel scene="lost" ratio="tall" priority className="lost-scene__art" />
+      <LostArt className="lost-scene__art" />
       <div className="lost-scene__bar">
         <Heading id={titleId} className="lost-scene__title">{title}</Heading>
         {detail ? <p className="lost-scene__detail">{detail}</p> : null}

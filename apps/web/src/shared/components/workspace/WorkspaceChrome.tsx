@@ -14,7 +14,7 @@ import { ToonStudioWordmark } from "../toonstudio-brand";
 import type { WorkspaceNavigationContext } from "./workspace-navigation-model";
 import { SITE_NAVIGATION_ITEMS, siteNavigationText } from "../site-navigation";
 import { closeSiteBetaNotice, requestSiteBetaNotice, useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
-import { WorkspaceAllPanel } from "./WorkspaceAllPanel";
+import { WorkspaceAllEntry } from "./WorkspaceAllEntry";
 
 const WorkspaceMenuNavigation = lazyRetry(
   () => import("./WorkspaceMenuNavigation").then(
@@ -85,7 +85,7 @@ export function WorkspaceSidebar({ activeId, context, children }: {
     </Suspense>
     {children}
     <nav className="workspace-support-nav" aria-label={korean ? "전체와 설정" : "All and settings"}>
-      {mobile ? null : <WorkspaceAllPanel current={allCurrent} />}
+      {mobile ? null : <WorkspaceAllEntry current={allCurrent} />}
       <Link href="/settings" aria-current={settingsCurrent ? "page" : undefined}><Settings size={17} strokeWidth={1.6} aria-hidden="true" /><span>{siteNavigationText(SITE_NAVIGATION_ITEMS.settings.label, korean ? "ko" : "en")}</span></Link>
     </nav>
   </aside>;

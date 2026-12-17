@@ -18,11 +18,44 @@ import { StudioOffscreenPaintRasterLayer } from "../render/StudioOffscreenPaintR
 import { defaultStudioAppSettings, normalizeStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import type { StudioLeftToolRailHandlers } from "../StudioLeftToolRail";
 import { resolveCoreActionProjection, verifySevenMenuProjectionCoverage } from "./studio-core-action-spec";
 import { DeferredChromeTransitionQueue, resolveStudioChromeBudget } from "./studio-chrome-layout";
 import { deriveStudioSaveProof } from "./studio-save-proof";
 import { collectStylusActualSamples, shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
 import { useStudioProgressiveDisclosure } from "./useStudioProgressiveDisclosure";
+
+/** 왼쪽 도구 레일 처리기 묶음을 빠짐없이 가짜로 만든다. 시험에서 보는 것만 덮어쓴다. */
+function createLeftToolRailHandlers(overrides: Partial<StudioLeftToolRailHandlers> = {}): StudioLeftToolRailHandlers {
+  return {
+    activatePrimaryCanvasTool: vi.fn(),
+    fitCanvasToWidth: vi.fn(),
+    openFrameAnimationForSelected: vi.fn(),
+    openPixelSelectionTransform: vi.fn(),
+    openSelectedLayerCrop: vi.fn(),
+    toggleBg3dEditor: vi.fn(),
+    addBubble: vi.fn(),
+    addText: vi.fn(),
+    announceDrawingShortcut: vi.fn(),
+    clearPolyLassoDraft: vi.fn(),
+    commitAppSettings: vi.fn(),
+    disarmAllPixelTools: vi.fn(),
+    onRequestPixelSelection: vi.fn(),
+    onRequestSelectImage: vi.fn(),
+    returnToSelectTool: vi.fn(),
+    toggleHandTool: vi.fn(),
+    onPickImage: vi.fn(async () => undefined),
+    revealDrawToolProperties: vi.fn(),
+    toggleAdvancedFill: vi.fn(),
+    toggleDodgeBurnTool: vi.fn(),
+    toggleWetMixTool: vi.fn(),
+    toggleLiquifyTool: vi.fn(),
+    togglePixelMarquee: vi.fn(),
+    toggleSmudgeTool: vi.fn(),
+    toggleStudioCommentPinPlacement: vi.fn(),
+    ...overrides,
+  };
+}
 
 const chromeCss = readFileSync(path.resolve(__dirname, "studio-chrome-layout.css"), "utf8");
 
@@ -408,7 +441,7 @@ describe("Mobile Single Dock & Stylus Palm/Hover Guard (UX-05)", () => {
     // Mobile eraser state & dock mutual exclusion
     const commitAppSettings = vi.fn();
     const mobileSession = { ...fullSession, isMobile: true, appSettings: persisted, uiDensityMode: "simple" as const,
-      studioLeftToolRailHandlers: { commitAppSettings } };
+      studioLeftToolRailHandlers: createLeftToolRailHandlers({ commitAppSettings }) };
     render(
       <div data-studio-editor="true">
         <StudioDrawingClarityProvider session={mobileSession}>

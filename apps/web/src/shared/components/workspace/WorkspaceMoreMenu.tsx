@@ -9,11 +9,15 @@ import { useUi } from "@/shared/lib/ui-store";
 
 import { requestSiteBetaNotice } from "../site-header-beta-notice-store";
 import { useCampus } from "../spatial-campus/campus-context";
-import { WorkspaceSpaceMap } from "./WorkspaceSpaceMap";
 
 const GlobalAssetSearchPalette = lazyRetry(
   () => import("./GlobalAssetSearchPalette").then((module) => ({ default: module.GlobalAssetSearchPalette })),
   "GlobalAssetSearchPalette",
+);
+
+const WorkspaceSpaceMap = lazyRetry(
+  () => import("./WorkspaceSpaceMap").then((module) => ({ default: module.WorkspaceSpaceMap })),
+  "WorkspaceSpaceMap",
 );
 
 /** 소재 검색은 ⌘⇧K로 어디서나 연다. 일반 검색(⌘K)이 열리면 닫힌다. */
@@ -85,10 +89,14 @@ export function WorkspaceMoreMenu({ withSearch }: { readonly withSearch: boolean
   return (
     <>
       <MoreMenu label={bt("더보기", "More")} items={items} className="workspace-more-trigger" />
-      {mapOpen ? <WorkspaceSpaceMap open onClose={() => {
-        setMapOpen(false);
-        document.querySelector<HTMLElement>(".workspace-more-trigger")?.focus({ preventScroll: true });
-      }} /> : null}
+      {mapOpen ? (
+        <Suspense fallback={null}>
+          <WorkspaceSpaceMap open onClose={() => {
+            setMapOpen(false);
+            document.querySelector<HTMLElement>(".workspace-more-trigger")?.focus({ preventScroll: true });
+          }} />
+        </Suspense>
+      ) : null}
       {assetsOpen ? (
         <Suspense fallback={null}>
           <GlobalAssetSearchPalette open onClose={() => setAssetsOpen(false)} />

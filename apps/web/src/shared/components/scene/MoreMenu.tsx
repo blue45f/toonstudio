@@ -9,7 +9,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import { SCENE_NARROW } from "./ScenePanel";
+import { SCENE_NARROW } from "./scene-breakpoint";
 import "./scene.css";
 
 export interface MoreItem {

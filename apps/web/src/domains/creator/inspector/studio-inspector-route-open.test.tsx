@@ -104,12 +104,18 @@ describe("호스트 인스펙터 경로와 실제 작업면 소유자", () => {
     expect(handlers.setRightPanelOpen).not.toHaveBeenCalled();
   });
 
-  it("revealCompactClarity=false 여도 일반 데스크톱 편집기는 오른쪽 인스펙터를 연다", () => {
+  it("revealCompactClarity=false 여도 사람이 한 번 입력한 뒤의 일반 데스크톱 편집기는 오른쪽 인스펙터를 연다", () => {
     const owner = editor(), panel = clarity();
     renderHook(() => useStudioCompactInspectorOpen(owner.ref, false, panel));
     const handlers = { ...input(owner.root, null), revealCompactClarity: false };
+    // 첫 입력 전(편집기가 스스로 보낸 요청)에는 경로만 고르고 판을 펴지 않는다.
     openStudioInspectorRouteSurface(handlers);
     expect(handlers.selectRoute).toHaveBeenCalledWith(handlers.route);
+    expect(handlers.setRightPanelOpen).not.toHaveBeenCalled();
+    // 키 입력 한 번 뒤에는 연다.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "v" }));
+    openStudioInspectorRouteSurface(handlers);
+    expect(handlers.selectRoute).toHaveBeenCalledTimes(2);
     expect(handlers.setRightPanelOpen).toHaveBeenCalledWith(true);
     expect(panel.reveal).not.toHaveBeenCalled();
   });
