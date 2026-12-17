@@ -171,7 +171,7 @@ export function BenchmarkHubPage() {
     <PageShell surfaceKind="explanation">
       <AboutSectionNav variant="compact" />
 
-      <header className="mt-5 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
+      <header className="mt-5 rounded-4xl border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
             <Scale size={15} aria-hidden="true" />
@@ -530,7 +530,7 @@ export function BenchmarkHubPage() {
       <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={BENCHMARK_SNAPSHOT_DATE} className="mt-10" />
 
       <section
-        className="mt-12 rounded-[2rem] border border-line/75 bg-panel/75 p-6 sm:p-8"
+        className="mt-12 rounded-4xl border border-line/75 bg-panel/75 p-6 sm:p-8"
         aria-labelledby="benchmark-cross-heading"
       >
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">

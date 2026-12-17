@@ -237,7 +237,7 @@ export function EngineeringLicensesPage() {
           </h2>
           <div className="mt-7 grid gap-4 lg:grid-cols-3">
             {OPEN_SOURCE_ROLES.map((item) => (
-              <article key={item.role.en} className="rounded-[1.75rem] border border-line/70 bg-panel/60 p-6 shadow-sm">
+              <article key={item.role.en} className="rounded-section border border-line/70 bg-panel/60 p-6 shadow-sm">
                 <Boxes size={21} className="text-accent" aria-hidden="true" />
                 <h3 className="mt-4 text-lg font-bold text-fg">{bi((item.role).ko, (item.role).en)}</h3>
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -262,7 +262,7 @@ export function EngineeringLicensesPage() {
           </h2>
           <div className="mt-7 grid gap-4 md:grid-cols-2">
             {RIGHTS_LAYERS.map((layer, index) => (
-              <article key={layer.title.en} className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
+              <article key={layer.title.en} className="rounded-section border border-line/70 bg-card/70 p-6">
                 <div className="flex items-start gap-4">
                   <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft font-display text-xs font-bold text-accent">
                     {String(index + 1).padStart(2, "0")}
@@ -311,7 +311,7 @@ export function EngineeringLicensesPage() {
               {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: licenseGroups.length })}
             </p>
           </div>
-          <div className="mt-7 overflow-hidden rounded-[1.75rem] border border-line/70 bg-panel/55">
+          <div className="mt-7 overflow-hidden rounded-section border border-line/70 bg-panel/55">
             <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
               <span>{bi("종류", "Family")}</span>
               <span>{bi("예시", "Examples")}</span>
@@ -368,7 +368,7 @@ export function EngineeringLicensesPage() {
 
         <section id="license-pipeline" className="mt-16 grid gap-6 scroll-mt-32 lg:grid-cols-[0.95fr_1.05fr]" aria-labelledby="license-pipeline-title">
           <div className="space-y-6">
-            <div className="rounded-[2rem] border border-line/70 bg-panel/65 p-6 shadow-sm sm:p-8">
+            <div className="rounded-4xl border border-line/70 bg-panel/65 p-6 shadow-sm sm:p-8">
               <FileCheck2 size={23} className="text-accent" aria-hidden="true" />
               <p className="mt-5 eyebrow text-accent">{bi("자동 검사 + 사람 검토", "AUTOMATED + HUMAN REVIEW")}</p>
               <h2 id="license-pipeline-title" className="mt-3 text-2xl font-bold tracking-tight text-fg">
@@ -392,7 +392,7 @@ export function EngineeringLicensesPage() {
           </div>
 
           <div className="space-y-4">
-            <article className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
+            <article className="rounded-section border border-line/70 bg-card/70 p-6">
               <FileText size={21} className="text-accent" aria-hidden="true" />
               <h3 className="mt-4 text-lg font-bold text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
               <p className="mt-3 text-sm leading-7 text-fg-2">
@@ -403,7 +403,7 @@ export function EngineeringLicensesPage() {
               </code>
             </article>
 
-            <article className="rounded-[1.75rem] border border-line/70 bg-card/70 p-6">
+            <article className="rounded-section border border-line/70 bg-card/70 p-6">
               <Scale size={21} className="text-accent" aria-hidden="true" />
               <h3 className="mt-4 text-lg font-bold text-fg">
                 {bi("Remotion은 일반적인 permissive 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
@@ -421,7 +421,7 @@ export function EngineeringLicensesPage() {
               </a>
             </article>
 
-            <article className="rounded-[1.75rem] border border-accent/25 bg-accent-soft/25 p-6">
+            <article className="rounded-section border border-accent/25 bg-accent-soft/25 p-6">
               <ShieldCheck size={21} className="text-accent" aria-hidden="true" />
               <h3 className="mt-4 text-lg font-bold text-fg">
                 {bi("출시 전 반드시 사람이 확인할 항목", "Human review required before release")}

@@ -235,7 +235,7 @@ export function GlobalCompetitorLandscapeSection({
     <section
       data-testid="global-competitor-landscape-section"
       aria-labelledby="global-competitor-landscape-title"
-      className={`rounded-[2rem] border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`rounded-4xl border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">

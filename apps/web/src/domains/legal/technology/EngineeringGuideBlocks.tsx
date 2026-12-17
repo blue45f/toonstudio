@@ -41,7 +41,7 @@ export function GuideSectionShell({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={cx("scroll-mt-36 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-8", className)}
+      className={cx("scroll-mt-36 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-8", className)}
     >
       {children}
     </section>

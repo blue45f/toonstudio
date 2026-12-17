@@ -347,7 +347,7 @@ function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry 
   const korean = getActiveI18nLocale().startsWith("ko");
   const fallback = stage === "fallback";
   return (
-    <figure className="relative m-0 overflow-hidden rounded-[2rem] border border-line/70 bg-panel shadow-sm">
+    <figure className="relative m-0 overflow-hidden rounded-4xl border border-line/70 bg-panel shadow-sm">
       <img
         src={fallback ? `/brand/illustrated-20260928/${copy.fallback}-640.webp` : workflowIllustrationSource(page.art)}
         srcSet={fallback ? undefined : workflowIllustrationSources(page.art)}

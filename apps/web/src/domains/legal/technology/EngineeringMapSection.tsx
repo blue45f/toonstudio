@@ -113,7 +113,7 @@ export function EngineeringMapSection({
     <section
       id={`map-${map.id}`}
       aria-labelledby={headingId}
-      className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
+      className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">

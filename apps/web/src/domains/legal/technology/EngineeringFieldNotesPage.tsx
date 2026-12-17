@@ -131,7 +131,7 @@ function ProcessRail({
 }) {
   useBilingualI18nRevision();
   return (
-    <article className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
+    <article className="rounded-4xl border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
       <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
         <Icon size={20} aria-hidden="true" />
       </span>
@@ -158,7 +158,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
       id={note.id}
       data-engineering-field-note={note.category}
       data-engineering-field-note-id={note.id}
-      className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
+      className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -552,7 +552,7 @@ export function EngineeringFieldNotesPage() {
             </header>
             <div className="grid gap-4 lg:grid-cols-2">
               {openApis.map((api) => (
-                <article key={api.id} className="rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
+                <article key={api.id} className="rounded-section border border-line/70 bg-panel/60 p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
                       <PlugZap size={18} className="text-accent" aria-hidden="true" />
@@ -614,7 +614,7 @@ export function EngineeringFieldNotesPage() {
             </div>
           </section>
 
-          <aside className="flex items-start gap-4 rounded-[2rem] border border-accent/25 bg-accent-soft/20 p-6" role="note">
+          <aside className="flex items-start gap-4 rounded-4xl border border-accent/25 bg-accent-soft/20 p-6" role="note">
             <ShieldCheck size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div>
               <p className="font-bold text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</p>

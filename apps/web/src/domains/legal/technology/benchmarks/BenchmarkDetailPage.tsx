@@ -250,7 +250,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
         hubTabLabel={copy.hubTab}
       />
 
-      <header className="mt-6 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8">
+      <header className="mt-6 rounded-4xl border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
             <CategoryIcon size={15} aria-hidden="true" />

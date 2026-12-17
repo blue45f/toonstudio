@@ -102,7 +102,7 @@ export function EngineeringAdoptionGuideSection({
       id="adoption-architecture"
       data-testid="external-adoption-guides-section"
       aria-labelledby="adoption-architecture-title"
-      className="min-w-0 rounded-[2rem] border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:p-6"
+      className="min-w-0 rounded-4xl border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:p-6"
     >
       <div className="max-w-4xl">
         <p className="eyebrow text-accent">{copy.eyebrow}</p>

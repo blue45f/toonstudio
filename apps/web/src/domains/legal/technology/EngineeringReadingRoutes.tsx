@@ -232,7 +232,7 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
           "Big picture → evidence (steps 1–4) → talk (step 5), with dashed links to on-demand reference tools.",
         )}
       </p>
-      <div className="mt-5 rounded-[2rem] border border-line/70 bg-panel/65 p-4 shadow-sm sm:p-6">
+      <div className="mt-5 rounded-4xl border border-line/70 bg-panel/65 p-4 shadow-sm sm:p-6">
         <EngineeringDiagramFrame diagram={ENGINEERING_READING_FLOW_DIAGRAM} />
       </div>
     </section>

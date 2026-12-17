@@ -404,9 +404,11 @@ export function DesignSystemPage() {
               <p className="eyebrow text-fg-3">반경 & 깊이</p>
               <div className="mt-4 flex flex-wrap gap-4">
                 {[
-                  ["rounded-lg", "0.5rem"],
+                  ["rounded-lg", "--radius-lg · 0.875rem"],
                   ["rounded-xl", "--radius-xl · 1.1rem"],
                   ["rounded-2xl", "--radius-2xl · 1.4rem"],
+                  ["rounded-section", "--radius-section · 1.75rem"],
+                  ["rounded-4xl", "--radius-4xl · 2rem"],
                 ].map(([cls, label]) => (
                   <div key={cls} className="flex flex-col items-center gap-1.5">
                     <span className={cn("size-16 border border-line bg-raised surface-hl", cls)} />

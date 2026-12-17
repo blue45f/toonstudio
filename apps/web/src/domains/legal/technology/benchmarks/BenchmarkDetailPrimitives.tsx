@@ -306,7 +306,7 @@ export function BenchmarkFooterSections({
         </div>
       </section>
 
-      <section className="mt-12 rounded-[2rem] border border-line/75 bg-panel/75 p-6 sm:p-8" aria-labelledby="benchmark-next-heading">
+      <section className="mt-12 rounded-4xl border border-line/75 bg-panel/75 p-6 sm:p-8" aria-labelledby="benchmark-next-heading">
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">{labels.nextEyebrow}</p>
         <h2 id="benchmark-next-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {labels.nextTitle}

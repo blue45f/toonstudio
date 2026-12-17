@@ -82,7 +82,7 @@ export function DrawingBenchmarkTelemetrySvgChart({ locale }: DrawingBenchmarkTe
     <section
       data-testid="drawing-telemetry-svg-section"
       aria-labelledby="drawing-telemetry-heading"
-      className="mt-8 min-w-0 overflow-hidden rounded-[2rem] border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:mt-10 sm:p-6"
+      className="mt-8 min-w-0 overflow-hidden rounded-4xl border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:mt-10 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 max-w-3xl">

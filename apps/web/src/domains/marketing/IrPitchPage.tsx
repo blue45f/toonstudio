@@ -273,7 +273,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-1.5 p-4">
                   <h3 className="font-display text-lg font-bold text-fg">{copy.title}</h3>
                   <p className="text-sm font-bold text-accent">{capability.stats.map((stat) => bi(stat.ko, stat.en)).join(" · ")}</p>
@@ -531,7 +531,7 @@ export function IrPitchPage() {
             const copy = bi(capability.ko, capability.en);
             return (
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
-                <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                <img src={capability.image} alt={bi(`${copy.title} 실제 제품 화면`, `${copy.title} — actual product screen`)} width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-2 p-5">
                   <h3 className="flex items-center gap-2 break-keep font-display text-lg font-bold text-fg">
                     <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />{copy.title}

@@ -238,7 +238,7 @@ export function EngineeringReferencesPage() {
         {references.length ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             {references.map((reference) => (
-              <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
+              <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className={cx("inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-bold", RELATION_STYLES[reference.relation])}>
                     {bi(ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.ko, ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.en)}
@@ -338,7 +338,7 @@ export function EngineeringReferencesPage() {
           {products.map((product) => {
             const role = ENGINEERING_REFERENCE_ROLE_META[product.role];
             return (
-              <article key={product.id} className="flex flex-col rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
+              <article key={product.id} className="flex flex-col rounded-section border border-line/70 bg-panel/60 p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <span className="grid size-10 place-items-center rounded-2xl border border-line bg-card text-accent">
                     <Compass size={18} aria-hidden="true" />

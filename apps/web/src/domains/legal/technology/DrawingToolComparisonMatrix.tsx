@@ -268,7 +268,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
     <section
       aria-labelledby="drawing-matrix-heading"
       data-testid="drawing-comparison-matrix"
-      className="mt-8 rounded-[2rem] border border-line/80 bg-panel/75 p-4 shadow-sm sm:mt-10 sm:p-6 lg:p-7"
+      className="mt-8 rounded-4xl border border-line/80 bg-panel/75 p-4 shadow-sm sm:mt-10 sm:p-6 lg:p-7"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

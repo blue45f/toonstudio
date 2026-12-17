@@ -63,7 +63,7 @@ function parseGuideFilter(raw: string | null): GuideFilter {
 function GuideArticle({ guide }: { readonly guide: EngineeringGuide }) {
   useBilingualI18nRevision();
   return (
-    <article id={guide.id} className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
+    <article id={guide.id} className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
           <Code2 size={20} aria-hidden="true" />
@@ -239,7 +239,7 @@ export function EngineeringGuidesPage() {
             </header>
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {reuseBlueprints.map((blueprint) => (
-                <article key={blueprint.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm">
+                <article key={blueprint.id} className="rounded-4xl border border-line/70 bg-card/65 p-5 shadow-sm">
                   <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
                     <Workflow size={18} aria-hidden="true" />
                   </span>
@@ -307,21 +307,21 @@ export function EngineeringGuidesPage() {
           <EngineeringCompanionDevicesSection />
 
           <section id="boundaries" aria-label={bi("중요한 적용 경계", "Important implementation boundaries")} className="grid gap-4 lg:grid-cols-3">
-            <article className="rounded-[2rem] border border-warn/30 bg-warn/8 p-6">
+            <article className="rounded-4xl border border-warn/30 bg-warn/8 p-6">
               <AlertTriangle size={22} className="text-warn" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-bold text-fg">{bi("Toss 인증을 단순 유료 제외로 설명하지 않습니다.", "Toss authentication is not reduced to a pricing decision.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
                 {bi("현재 허용 공급자는 Google, Apple, Kakao, Naver와 GitHub입니다. Toss는 일반 웹 OAuth 어댑터와 적용 범위, 심사, 보안 운영 조건이 달라 지금 제품 범위에서 뺐습니다. 가격만을 이유로 들지 않습니다.", "The current allowlist is Google, Apple, Kakao, Naver and GitHub. Toss remains outside the present scope because product, review and security operations differ from a general web OAuth adapter; price alone is not presented as the reason.")}
               </p>
             </article>
-            <article className="rounded-[2rem] border border-accent/25 bg-accent-soft/20 p-6">
+            <article className="rounded-4xl border border-accent/25 bg-accent-soft/20 p-6">
               <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-bold text-fg">{bi("Testifly는 CI를 대신하지 않습니다.", "Testifly does not replace CI.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
                 {bi("Vitest와 Playwright, 성능과 보안, 라이선스 검사가 병합 판단의 정본입니다. Testifly를 연결할 때는 기능 카탈로그와 수동 피드백을 이해하기 쉽게 보여 주는 선택형 포털로만 씁니다.", "Vitest, Playwright, performance, security and license checks remain authoritative for merge decisions. When connected, Testifly is only an optional portal for understandable feature catalogues and manual feedback.")}
               </p>
             </article>
-            <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
+            <article className="rounded-4xl border border-line/70 bg-card/65 p-6">
               <KeyRound size={22} className="text-accent" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-bold text-fg">{bi("공개 예제에는 비밀값을 넣지 않습니다.", "Public examples never contain secrets.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">

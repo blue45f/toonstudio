@@ -212,7 +212,7 @@ export function WebtoonWorkflowPage() {
             mount="all"
             className="mt-5"
             tabsClassName="[&_button]:min-h-11"
-            panelClassName="mt-4 rounded-[1.75rem] border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
+            panelClassName="mt-4 rounded-section border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
           >
             {(id, api) => {
               const index = WORKFLOW_STAGES.findIndex((stage) => stage.id === id);

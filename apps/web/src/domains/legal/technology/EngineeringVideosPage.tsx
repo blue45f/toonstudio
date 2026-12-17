@@ -144,7 +144,7 @@ export function EngineeringVideosPage() {
       <ServiceStoryJourney current="film" className="mb-8" />
 
       <section className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]" aria-labelledby="film-preview-title">
-        <div className="relative isolate aspect-video overflow-hidden rounded-[2rem] border border-line/70 bg-panel p-6 text-fg shadow-2xl sm:p-9">
+        <div className="relative isolate aspect-video overflow-hidden rounded-4xl border border-line/70 bg-panel p-6 text-fg shadow-2xl sm:p-9">
           <div
             className="pointer-events-none absolute inset-0 -z-10 opacity-40"
             style={{ backgroundImage: "radial-gradient(color-mix(in oklab, var(--color-accent) 22%, transparent) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
@@ -234,7 +234,7 @@ export function EngineeringVideosPage() {
         </div>
       </section>
 
-      <section aria-labelledby="rendered-sample-title" className="mt-8 rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
+      <section aria-labelledby="rendered-sample-title" className="mt-8 rounded-4xl border border-line/70 bg-card/65 p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <MonitorPlay size={20} className="text-accent" aria-hidden="true" />
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
@@ -324,7 +324,7 @@ export function EngineeringVideosPage() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_0.8fr]" aria-labelledby="render-pipeline-title">
-        <div className="rounded-[2rem] border border-line/70 bg-card/65 p-6 sm:p-8">
+        <div className="rounded-4xl border border-line/70 bg-card/65 p-6 sm:p-8">
           <Workflow size={23} className="text-accent" aria-hidden="true" />
           <h2 id="render-pipeline-title" className="mt-4 text-2xl font-bold text-fg">
             {bi("검토 가능한 렌더 파이프라인", "Reviewable render pipeline")}
@@ -340,21 +340,21 @@ export function EngineeringVideosPage() {
         </div>
 
         <div className="space-y-4">
-          <article className="rounded-[2rem] border border-accent/25 bg-accent-soft/25 p-6">
+          <article className="rounded-4xl border border-accent/25 bg-accent-soft/25 p-6">
             <Captions size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("무음으로도 이해", "Understandable without sound")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("모든 핵심 메시지는 화면 텍스트로 전달하고, 한국어·영어 VTT와 전체 대본을 영상 artifact와 함께 생성하도록 설계합니다.", "Every key message appears on screen, with Korean and English VTT captions and a complete transcript designed to ship with the artifact.")}
             </p>
           </article>
-          <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
+          <article className="rounded-4xl border border-line/70 bg-card/65 p-6">
             <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("자동 공개 없음", "No automatic publication")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {bi("workflow 권한은 contents: read로 제한되고 렌더 결과는 artifact에만 올라갑니다. 운영 사이트 반영은 검수된 파일을 별도 변경으로 제출합니다.", "Workflow permission stays at contents: read and rendered output is uploaded only as an artifact. Publishing requires a separate reviewed change.")}
             </p>
           </article>
-          <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
+          <article className="rounded-4xl border border-line/70 bg-card/65 p-6">
             <Subtitles size={22} className="text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-bold text-fg">{bi("접근성 폴백", "Accessible fallback")}</h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
@@ -374,7 +374,7 @@ export function EngineeringVideosPage() {
         </p>
         <div className="mt-7 grid gap-4 md:grid-cols-2">
           {filmCuts.map((cut) => (
-            <article key={cut.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
+            <article key={cut.id} className="rounded-4xl border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="font-display text-3xl font-bold text-accent">{cut.duration}</p>
@@ -406,7 +406,7 @@ export function EngineeringVideosPage() {
         </div>
       </section>
 
-      <section className="mt-10 rounded-[2rem] border border-line/70 bg-panel/65 p-6 sm:p-8" aria-labelledby="video-next-title">
+      <section className="mt-10 rounded-4xl border border-line/70 bg-panel/65 p-6 sm:p-8" aria-labelledby="video-next-title">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <MonitorPlay size={23} className="text-accent" aria-hidden="true" />

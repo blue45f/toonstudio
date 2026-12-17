@@ -142,7 +142,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
       aria-labelledby={headingId}
       data-role-workflow-visualizer="true"
       className={cx(
-        "grid gap-6 rounded-[2rem] border border-line/80 bg-panel/70 p-5 shadow-sm sm:p-7",
+        "grid gap-6 rounded-4xl border border-line/80 bg-panel/70 p-5 shadow-sm sm:p-7",
         className,
       )}
     >
