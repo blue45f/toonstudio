@@ -138,6 +138,9 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
     expect(
       result.issues.filter((issue) => issue.code === "missing-asset"),
     ).toHaveLength(2);
+    const missing = result.issues.find((issue) => issue.code === "missing-asset");
+    expect(missing?.detail.ko).toContain("{assetId}");
+    expect(missing?.detailValues).toEqual({ assetId: "b" });
   });
 
   it("기대 목록을 주지 않으면 누락을 판정하지 않는다", () => {
@@ -159,6 +162,7 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
     expect(codes).toContain("duplicate-path");
     const hashIssue = result.issues.find((issue) => issue.code === "duplicate-hash");
     expect(hashIssue?.severity).toBe("warn");
+    expect(hashIssue?.detailValues).toEqual({ hash: "same" });
   });
 
   it("자산별 문제만 골라 볼 수 있다", () => {

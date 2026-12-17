@@ -70,11 +70,17 @@ describe("인쇄 규격 사전 검사", () => {
       imageHeightPx: 750,
       requiredDpi: 300,
     });
+    // skipped 항목이 있어도 fail이 있으면 overall은 fail이다.
     expect(report.overall).toBe("fail");
-    expect(report.checks.find((check) => check.checkId === "bleed")?.status).toBe("fail");
+    const bleed = report.checks.find((check) => check.checkId === "bleed");
+    expect(bleed?.status).toBe("fail");
+    expect(bleed?.detail.ko).toContain("{bleedMm}");
+    expect(bleed?.detailValues).toEqual({ bleedMm: 1, requiredBleedMm: 3 });
     const resolution = report.checks.find((check) => check.checkId === "resolution");
     expect(resolution?.status).toBe("fail");
-    expect(resolution?.detail).toContain("요구 300dpi");
+    expect(resolution?.detail.ko).toContain("요구 {requiredDpi}dpi");
+    expect(resolution?.detail.en).toContain("{requiredDpi}dpi");
+    expect(resolution?.detailValues.requiredDpi).toBe(300);
   });
 
   it("요구값을 모르는 항목은 skipped이고 전부 skipped면 unknown이다(규격을 지어내지 않음)", () => {
@@ -83,6 +89,21 @@ describe("인쇄 규격 사전 검사", () => {
     expect(report.checks.every((check) => check.status === "skipped")).toBe(true);
     expect(report.printWidthMm).toBeNull();
     expect(report.effectiveDpiX).toBeNull();
+  });
+
+  it("통과와 skipped가 섞이면 pass가 아니라 partial이다", () => {
+    const report = checkPrintSpec({
+      trimWidthMm: 100,
+      trimHeightMm: 150,
+      expectedTrimWidthMm: 100,
+      expectedTrimHeightMm: 150,
+    });
+    expect(report.checks.find((check) => check.checkId === "page-size")?.status).toBe("pass");
+    expect(report.checks.some((check) => check.status === "skipped")).toBe(true);
+    expect(report.overall).toBe("partial");
+    const skipped = report.checks.find((check) => check.status === "skipped");
+    expect(skipped?.detail.en.length).toBeGreaterThan(0);
+    expect(skipped?.detailValues).toEqual({});
   });
 
   it("페이지 크기 허용 오차를 적용한다", () => {
@@ -102,6 +123,14 @@ describe("인쇄 규격 사전 검사", () => {
       trimToleranceMm: 0.5,
     });
     expect(outside.overall).toBe("fail");
+    expect(
+      outside.checks.find((check) => check.checkId === "page-size")?.detailValues,
+    ).toEqual({
+      trimWidthMm: 101,
+      trimHeightMm: 150,
+      expectedTrimWidthMm: 100,
+      expectedTrimHeightMm: 150,
+    });
   });
 });
 
@@ -121,6 +150,21 @@ describe("펜 진단·필압 곡선", () => {
     expect(diagnosis.issues).toContain("non-monotonic");
     expect(diagnosis.issues).toContain("large-dead-zone");
     expect(diagnosis.issues).toContain("early-saturation");
+  });
+
+  it("샘플은 있는데 출력이 한 번도 활성화되지 않으면 no-activation이다", () => {
+    const diagnosis = diagnosePen([
+      { input: 0, output: 0 },
+      { input: 0.5, output: 0 },
+      { input: 1, output: 0 },
+    ]);
+    expect(diagnosis.activationInput).toBeNull();
+    expect(diagnosis.issues).toContain("no-activation");
+    expect(diagnosis.issues).not.toContain("no-samples");
+    expect(calibratePressureCurve([
+      { input: 0, output: 0 },
+      { input: 1, output: 0 },
+    ]).curve).toBeNull();
   });
 
   it("샘플이 없으면 no-samples, 변화가 없으면 no-variation이다", () => {

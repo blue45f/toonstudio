@@ -15,7 +15,9 @@
  * 것으로 읽힘)를 만들 수 있고, 반대로 댓글 하나가 깨졌다고 트리아지 기록
  * 전체를 잃는 것은 더 큰 손실이기 때문이다. 설정 블록이 깨졌을 때 되돌리는
  * 기본값은 안전측(소프트 락·프레즌스 꺼짐, 조용한 시간대 없음)이라 부분
- * 복원이 위험을 만들지 않는다.
+ * 복원이 위험을 만들지 않는다. 식별자·역할·시각 문자열은 앞뒤 공백을
+ * 걷어 내고 읽는다. 공백만 다른 id를 별개 댓글로, 공백만 다른 역할을
+ * 다른 사람으로 보면 중복 id와 자기 검증 금지를 우회할 수 있기 때문이다.
  */
 import {
   COMMENT_SEVERITIES,
@@ -102,15 +104,21 @@ function copyNotificationPolicy(policy: NotificationPolicy): NotificationPolicy 
 // 직렬화 / 역직렬화
 // ---------------------------------------------------------------------------
 
-/** 상태를 버전 봉투 JSON 문자열로 만든다. 모르는 필드는 저장하지 않는다. */
+/**
+ * 상태를 버전 봉투 JSON 문자열로 만든다. 저장·내보내기 전에 파싱과 같은
+ * 정규화를 거쳐, 파일에 적힌 값이 다시 읽을 때 조용히 바뀌지 않게 한다.
+ * 모르는 추가 필드, 겹친 id, 불변 조건을 어긴 표시, 말이 안 되는 숫자는
+ * 파일에 남기지 않는다. 기억 구간은 유효할 때만 선택 필드로 남긴다.
+ * 없으면 기존 v1 파일과 같은 모양이다.
+ */
 export function serializeQualityToolsState(state: QualityToolsState): string {
-  // 기억 구간은 유효할 때만 선택 필드로 남긴다. 없으면 기존 v1 파일과 같은 모양이다.
   const rememberedQuietHours = parseQuietHours(state.rememberedQuietHours);
   return JSON.stringify({
     version: QUALITY_TOOLS_STATE_VERSION,
-    commentTriageItems: state.commentTriageItems,
-    notificationPolicy: state.notificationPolicy,
-    softLockPresenceSettings: state.softLockPresenceSettings,
+    commentTriageItems: parseCommentTriageItems(state.commentTriageItems).items,
+    notificationPolicy: parseNotificationPolicy(state.notificationPolicy).value,
+    softLockPresenceSettings: parseSoftLockPresenceSettings(state.softLockPresenceSettings)
+      .value,
     ...(rememberedQuietHours === null ? {} : { rememberedQuietHours }),
   });
 }
@@ -125,15 +133,36 @@ export function parseQualityToolsState(raw: string | null): QualityToolsState | 
   return parseQualityToolsStateWithReport(raw)?.state ?? null;
 }
 
-/** 파싱 결과와 함께, 버려진 댓글 항목 수를 알려 주는 확장 결과. */
+/** 기본값으로 되돌릴 수 있는 설정 블록. 가져오기 확인 문구가 이 값으로 블록을 가리킨다. */
+export type QualityToolsSettingsBlock = "notificationPolicy" | "softLockPresenceSettings";
+
+/** 파싱 결과와 함께, 버려진 항목·표시와 기본값으로 되돌린 설정을 알려 주는 확장 결과. */
 export interface QualityToolsStateParseReport {
   readonly state: QualityToolsState;
   /**
    * 깨졌거나 id가 겹쳐 버린 댓글 항목 수. 댓글 목록 자체가 배열이 아니면
    * 목록 하나로 세고, 목록이 아예 없으면 버린 것으로 세지 않는다.
-   * 항목 안에서 해결·검증 표시만 버린 경우는 항목이 살아 있어 세지 않는다.
+   * 항목 안에서 해결·검증 표시만 버린 경우는 아래 표시 수로 따로 센다.
    */
   readonly discardedCommentItemCount: number;
+  /**
+   * 살린 댓글에서 버린 해결 표시 수. 수락 상태가 아니거나 표시 자체가
+   * 깨졌을 때 센다. 표시가 아예 없던 경우와, 항목째 버린 경우의 표시는
+   * 세지 않는다(후자는 discardedCommentItemCount에 이미 들어 있다).
+   */
+  readonly discardedResolutionCount: number;
+  /**
+   * 살린 댓글에서 버린 검증 표시 수. 해결 표시가 없거나 버려졌거나,
+   * 검증자가 해결 표시자와 같거나, 표시 자체가 깨졌을 때 센다.
+   * 표시가 아예 없던 경우와 항목째 버린 경우의 표시는 세지 않는다.
+   */
+  readonly discardedVerificationCount: number;
+  /**
+   * 읽지 못해 일부나 전체를 기본값으로 되돌린 설정 블록. 블록이 없거나
+   * 깨진 경우뿐 아니라, 블록 안 필드 하나라도 기본값으로 되돌렸으면
+   * 그 블록을 넣는다. 파일 값 그대로 읽힌 블록은 넣지 않는다.
+   */
+  readonly defaultedSettingsBlocks: readonly QualityToolsSettingsBlock[];
 }
 
 /**
@@ -143,27 +172,39 @@ export interface QualityToolsStateParseReport {
 export function parseQualityToolsStateWithReport(
   raw: string | null,
 ): QualityToolsStateParseReport | null {
-  if (raw === null || raw.trim() === "") return null;
+  if (raw === null) return null;
+  // 파일 편집기가 붙인 BOM 하나는 내용의 일부가 아니다. 내보낸 파일을
+  // 다른 편집기로 저장해 BOM이 붙어도 같은 상태로 읽는다.
+  const text = raw.replace(/^\uFEFF/, "");
+  if (text.trim() === "") return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(text);
   } catch {
     return null;
   }
   if (!isRecord(parsed)) return null;
   if (parsed.version !== QUALITY_TOOLS_STATE_VERSION) return null;
   const comments = parseCommentTriageItems(parsed.commentTriageItems);
+  const notificationPolicy = parseNotificationPolicy(parsed.notificationPolicy);
+  const softLockPresenceSettings = parseSoftLockPresenceSettings(parsed.softLockPresenceSettings);
   // 기억 구간이 없거나 깨졌으면 그 필드만 버린다. 기존 v1 파일은 이 필드가
   // 없어도 나머지 상태가 그대로 살아난다.
   const rememberedQuietHours = parseQuietHours(parsed.rememberedQuietHours);
   return {
     state: {
       commentTriageItems: comments.items,
-      notificationPolicy: parseNotificationPolicy(parsed.notificationPolicy),
-      softLockPresenceSettings: parseSoftLockPresenceSettings(parsed.softLockPresenceSettings),
+      notificationPolicy: notificationPolicy.value,
+      softLockPresenceSettings: softLockPresenceSettings.value,
       ...(rememberedQuietHours === null ? {} : { rememberedQuietHours }),
     },
     discardedCommentItemCount: comments.discardedCount,
+    discardedResolutionCount: comments.discardedResolutionCount,
+    discardedVerificationCount: comments.discardedVerificationCount,
+    defaultedSettingsBlocks: [
+      ...(notificationPolicy.defaulted ? (["notificationPolicy"] as const) : []),
+      ...(softLockPresenceSettings.defaulted ? (["softLockPresenceSettings"] as const) : []),
+    ],
   };
 }
 
@@ -171,8 +212,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
+/** 앞뒤 공백을 걷어 낸 문자열. 공백뿐이면 값이 없는 것으로 본다. */
+function parseTrimmedString(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function isPositiveFiniteNumber(value: unknown): value is number {
@@ -184,56 +228,83 @@ function isPositiveFiniteNumber(value: unknown): value is number {
 function parseCommentTriageItems(value: unknown): {
   readonly items: readonly CommentTriageItem[];
   readonly discardedCount: number;
+  readonly discardedResolutionCount: number;
+  readonly discardedVerificationCount: number;
 } {
   if (!Array.isArray(value)) {
-    return { items: [], discardedCount: value === undefined ? 0 : 1 };
+    return {
+      items: [],
+      discardedCount: value === undefined ? 0 : 1,
+      discardedResolutionCount: 0,
+      discardedVerificationCount: 0,
+    };
   }
   const items: CommentTriageItem[] = [];
   const seenIds = new Set<string>();
   let discardedCount = 0;
+  let discardedResolutionCount = 0;
+  let discardedVerificationCount = 0;
   for (const entry of value) {
-    const item = parseCommentTriageItem(entry);
+    const parsed = parseCommentTriageItem(entry);
     // id가 겹치면 먼저 온 항목만 살린다. 전이 함수가 id 하나로 항목을
-    // 특정하므로 중복 id는 상태의 불변 조건을 깬다.
-    if (item === null || seenIds.has(item.id)) {
+    // 특정하므로 중복 id는 상태의 불변 조건을 깬다. 항목째 버린 경우의
+    // 표시는 표시 수에 겹쳐 세지 않는다.
+    if (parsed === null || seenIds.has(parsed.item.id)) {
       discardedCount += 1;
       continue;
     }
-    seenIds.add(item.id);
-    items.push(item);
+    seenIds.add(parsed.item.id);
+    items.push(parsed.item);
+    discardedResolutionCount += parsed.discardedResolutionCount;
+    discardedVerificationCount += parsed.discardedVerificationCount;
   }
-  return { items, discardedCount };
+  return { items, discardedCount, discardedResolutionCount, discardedVerificationCount };
 }
 
-function parseCommentTriageItem(value: unknown): CommentTriageItem | null {
+function parseCommentTriageItem(value: unknown): {
+  readonly item: CommentTriageItem;
+  readonly discardedResolutionCount: number;
+  readonly discardedVerificationCount: number;
+} | null {
   if (!isRecord(value)) return null;
-  const { id, authorId, severity, status, createdAt } = value;
-  if (!isNonEmptyString(id) || !isNonEmptyString(authorId) || !isNonEmptyString(createdAt)) {
-    return null;
-  }
+  const { severity, status } = value;
+  const id = parseTrimmedString(value.id);
+  const authorId = parseTrimmedString(value.authorId);
+  const createdAt = parseTrimmedString(value.createdAt);
+  if (id === null || authorId === null || createdAt === null) return null;
   if (!isCommentSeverity(severity) || !isCommentTriageStatus(status)) return null;
 
   // 해결·검증 표시는 comment-triage-model의 불변 조건을 지킬 때만 살린다:
   // 해결 표시는 수락 상태에서만, 검증은 해결 표시가 있고 검증자가 해결
   // 표시자와 다를 때만(자기 검증 금지). 어긋난 표시는 항목째 버리지 않고
-  // 표시만 버려 열린 댓글로 되돌린다.
+  // 표시만 버려 열린 댓글로 되돌린다. 파일에 있던 표시를 버렸을 때만
+  // 세고, 표시가 아예 없던 경우는 버린 것으로 세지 않는다.
   const resolution = status === "accepted" ? parseCommentResolution(value.resolution) : null;
   const verification =
     resolution === null ? null : parseCommentVerification(value.verification, resolution);
 
   const title = typeof value.title === "string" ? value.title.trim() : "";
+  const cutId = parseTrimmedString(value.cutId);
+  const triagedBy = parseTrimmedString(value.triagedBy);
+  const triagedAt = parseTrimmedString(value.triagedAt);
   return {
-    id,
-    ...(title ? { title } : {}),
-    ...(isNonEmptyString(value.cutId) ? { cutId: value.cutId } : {}),
-    authorId,
-    severity,
-    status,
-    createdAt,
-    ...(isNonEmptyString(value.triagedBy) ? { triagedBy: value.triagedBy } : {}),
-    ...(isNonEmptyString(value.triagedAt) ? { triagedAt: value.triagedAt } : {}),
-    ...(resolution !== null ? { resolution } : {}),
-    ...(verification !== null ? { verification } : {}),
+    item: {
+      id,
+      ...(title ? { title } : {}),
+      ...(cutId !== null ? { cutId } : {}),
+      authorId,
+      severity,
+      status,
+      createdAt,
+      ...(triagedBy !== null ? { triagedBy } : {}),
+      ...(triagedAt !== null ? { triagedAt } : {}),
+      ...(resolution !== null ? { resolution } : {}),
+      ...(verification !== null ? { verification } : {}),
+    },
+    discardedResolutionCount:
+      value.resolution !== undefined && resolution === null ? 1 : 0,
+    discardedVerificationCount:
+      value.verification !== undefined && verification === null ? 1 : 0,
   };
 }
 
@@ -249,10 +320,12 @@ function isCommentTriageStatus(value: unknown): value is CommentTriageStatus {
 
 function parseCommentResolution(value: unknown): CommentResolution | null {
   if (!isRecord(value)) return null;
-  if (!isNonEmptyString(value.resolvedBy) || !isNonEmptyString(value.resolvedAt)) return null;
+  const resolvedBy = parseTrimmedString(value.resolvedBy);
+  const resolvedAt = parseTrimmedString(value.resolvedAt);
+  if (resolvedBy === null || resolvedAt === null) return null;
   return {
-    resolvedBy: value.resolvedBy,
-    resolvedAt: value.resolvedAt,
+    resolvedBy,
+    resolvedAt,
     ...(typeof value.note === "string" ? { note: value.note } : {}),
   };
 }
@@ -262,11 +335,13 @@ function parseCommentVerification(
   resolution: CommentResolution,
 ): CommentVerification | null {
   if (!isRecord(value)) return null;
-  if (!isNonEmptyString(value.verifiedBy) || !isNonEmptyString(value.verifiedAt)) return null;
-  if (value.verifiedBy === resolution.resolvedBy) return null;
+  const verifiedBy = parseTrimmedString(value.verifiedBy);
+  const verifiedAt = parseTrimmedString(value.verifiedAt);
+  if (verifiedBy === null || verifiedAt === null) return null;
+  if (verifiedBy === resolution.resolvedBy) return null;
   return {
-    verifiedBy: value.verifiedBy,
-    verifiedAt: value.verifiedAt,
+    verifiedBy,
+    verifiedAt,
     ...(typeof value.note === "string" ? { note: value.note } : {}),
   };
 }
@@ -282,9 +357,12 @@ const NOTIFICATION_SEVERITIES: readonly NotificationSeverity[] = [
 
 const NOTIFICATION_TIERS: readonly NotificationTier[] = ["immediate", "digest", "quiet"];
 
-function parseNotificationPolicy(value: unknown): NotificationPolicy {
+function parseNotificationPolicy(value: unknown): {
+  readonly value: NotificationPolicy;
+  readonly defaulted: boolean;
+} {
   const fallback = DEFAULT_NOTIFICATION_POLICY;
-  if (!isRecord(value)) return copyNotificationPolicy(fallback);
+  if (!isRecord(value)) return { value: copyNotificationPolicy(fallback), defaulted: true };
 
   const storedTiers = isRecord(value.tierBySeverity) ? value.tierBySeverity : {};
   const tierBySeverity = Object.fromEntries(
@@ -293,20 +371,40 @@ function parseNotificationPolicy(value: unknown): NotificationPolicy {
       return [severity, isNotificationTier(tier) ? tier : fallback.tierBySeverity[severity]];
     }),
   ) as Record<NotificationSeverity, NotificationTier>;
+  const quietHours = parseQuietHours(value.quietHours);
+  const digestIntervalValid = isPositiveFiniteNumber(value.digestIntervalMs);
+  const digestMaxBatchValid =
+    typeof value.digestMaxBatch === "number" &&
+    Number.isInteger(value.digestMaxBatch) &&
+    value.digestMaxBatch >= 1;
+  const digestIntervalMs = isPositiveFiniteNumber(value.digestIntervalMs)
+    ? value.digestIntervalMs
+    : fallback.digestIntervalMs;
+  const digestMaxBatch =
+    typeof value.digestMaxBatch === "number" &&
+    Number.isInteger(value.digestMaxBatch) &&
+    value.digestMaxBatch >= 1
+      ? value.digestMaxBatch
+      : fallback.digestMaxBatch;
 
   return {
-    tierBySeverity,
-    quietHours: parseQuietHours(value.quietHours),
-    quietHoursBypassSeverities: parseBypassSeverities(value.quietHoursBypassSeverities),
-    digestIntervalMs: isPositiveFiniteNumber(value.digestIntervalMs)
-      ? value.digestIntervalMs
-      : fallback.digestIntervalMs,
-    digestMaxBatch:
-      typeof value.digestMaxBatch === "number" &&
-      Number.isInteger(value.digestMaxBatch) &&
-      value.digestMaxBatch >= 1
-        ? value.digestMaxBatch
-        : fallback.digestMaxBatch,
+    value: {
+      tierBySeverity,
+      quietHours,
+      quietHoursBypassSeverities: parseBypassSeverities(value.quietHoursBypassSeverities),
+      digestIntervalMs,
+      digestMaxBatch,
+    },
+    // 필드 하나라도 기본값으로 되돌렸으면 블록 전체를 보고에 넣는다.
+    // 조용한 시간 null은 꺼짐이라는 유효한 값이라 되돌린 것으로 세지 않고,
+    // 예외 심각도 목록 안의 깨진 값만 걸러낸 경우도 기본값이 아니다.
+    defaulted:
+      !isRecord(value.tierBySeverity) ||
+      NOTIFICATION_SEVERITIES.some((severity) => !isNotificationTier(storedTiers[severity])) ||
+      (value.quietHours !== null && quietHours === null) ||
+      !Array.isArray(value.quietHoursBypassSeverities) ||
+      !digestIntervalValid ||
+      !digestMaxBatchValid,
   };
 }
 
@@ -343,17 +441,28 @@ function parseBypassSeverities(value: unknown): readonly NotificationSeverity[] 
 
 // --- 소프트 락 설정 ----------------------------------------------------------
 
-function parseSoftLockPresenceSettings(value: unknown): SoftLockPresenceSettings {
+function parseSoftLockPresenceSettings(value: unknown): {
+  readonly value: SoftLockPresenceSettings;
+  readonly defaulted: boolean;
+} {
   const fallback = DEFAULT_SOFT_LOCK_PRESENCE_SETTINGS;
-  if (!isRecord(value)) return { ...fallback };
+  if (!isRecord(value)) return { value: { ...fallback }, defaulted: true };
   return {
-    // boolean이 아닌 값은 켜진 것으로 읽지 않는다. 기본 꺼짐 유지가 원칙이다.
-    presenceEnabled: value.presenceEnabled === true,
-    softLockEnabled: value.softLockEnabled === true,
-    lockTtlMs: isPositiveFiniteNumber(value.lockTtlMs) ? value.lockTtlMs : fallback.lockTtlMs,
-    presenceStaleAfterMs: isPositiveFiniteNumber(value.presenceStaleAfterMs)
-      ? value.presenceStaleAfterMs
-      : fallback.presenceStaleAfterMs,
+    value: {
+      // boolean이 아닌 값은 켜진 것으로 읽지 않는다. 기본 꺼짐 유지가 원칙이다.
+      presenceEnabled: value.presenceEnabled === true,
+      softLockEnabled: value.softLockEnabled === true,
+      lockTtlMs: isPositiveFiniteNumber(value.lockTtlMs) ? value.lockTtlMs : fallback.lockTtlMs,
+      presenceStaleAfterMs: isPositiveFiniteNumber(value.presenceStaleAfterMs)
+        ? value.presenceStaleAfterMs
+        : fallback.presenceStaleAfterMs,
+    },
+    // boolean false는 꺼짐이라는 유효한 값이라 되돌린 것으로 세지 않는다.
+    defaulted:
+      typeof value.presenceEnabled !== "boolean" ||
+      typeof value.softLockEnabled !== "boolean" ||
+      !isPositiveFiniteNumber(value.lockTtlMs) ||
+      !isPositiveFiniteNumber(value.presenceStaleAfterMs),
   };
 }
 
@@ -467,6 +576,22 @@ export function qualityToolsStateBackupStorageKey(key: string): string {
 }
 
 /**
+ * 마지막으로 확인한 저장 원본 문자열과 읽을 수 있는지 여부. 저장할 때마다
+ * 기존 값을 통째로 다시 파싱해 손상 여부를 가리는 비용을 줄인다. 원본이
+ * 캐시와 글자 그대로 같으면 판정도 같으므로 파싱을 건너뛴다. 계정이
+ * 달라도 문자열이 같으면 판정은 같아 키를 나눌 필요가 없다. 마지막
+ * 하나만 들고 있어, 다른 탭이나 계정의 값으로 바뀌면 다시 파싱한다.
+ */
+let lastCheckedRaw: { readonly raw: string; readonly readable: boolean } | null = null;
+
+function isReadableStoredRaw(raw: string): boolean {
+  if (lastCheckedRaw?.raw === raw) return lastCheckedRaw.readable;
+  const readable = parseQualityToolsState(raw) !== null;
+  lastCheckedRaw = { raw, readable };
+  return readable;
+}
+
+/**
  * 저장소에서 상태를 읽어 없음·읽음·읽을 수 없음을 구분해 돌려준다.
  * key는 qualityToolsStateStorageKey로 만든 계정별 키를 넘긴다.
  */
@@ -482,6 +607,8 @@ export function loadQualityToolsStateResult(
   }
   if (raw === null) return { kind: "empty" };
   const state = parseQualityToolsState(raw);
+  // 방금 확인한 원본을 남겨, 곧이어 저장할 때 같은 문자열을 다시 파싱하지 않는다.
+  lastCheckedRaw = { raw, readable: state !== null };
   return state === null ? { kind: "unreadable" } : { kind: "loaded", state };
 }
 
@@ -510,10 +637,14 @@ export function saveQualityToolsState(
 ): boolean {
   try {
     const existing = storage.getItem(key);
-    if (existing !== null && parseQualityToolsState(existing) === null) {
+    // 기존 값이 마지막으로 확인한 원본과 같으면 전체 파싱을 건너뛴다.
+    if (existing !== null && !isReadableStoredRaw(existing)) {
       storage.setItem(qualityToolsStateBackupStorageKey(key), existing);
     }
-    storage.setItem(key, serializeQualityToolsState(state));
+    const serialized = serializeQualityToolsState(state);
+    storage.setItem(key, serialized);
+    // 방금 쓴 문자열은 읽을 수 있는 원본이다. 다음 저장에서 다시 파싱하지 않는다.
+    lastCheckedRaw = { raw: serialized, readable: true };
     return true;
   } catch {
     return false;
@@ -529,6 +660,8 @@ export function clearQualityToolsState(
   storage: QualityToolsStorage,
   key: string,
 ): boolean {
+  // 지운 원본 문자열을 캐시에 남기지 않는다. 다음 저장은 다시 파싱한다.
+  lastCheckedRaw = null;
   let cleared = true;
   for (const targetKey of [key, qualityToolsStateBackupStorageKey(key)]) {
     try {

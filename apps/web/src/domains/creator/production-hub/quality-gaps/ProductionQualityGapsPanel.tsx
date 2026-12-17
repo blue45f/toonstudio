@@ -14,7 +14,11 @@
  * 변경을 덮지 않고 충돌만 알린다. 교체와 충돌 모두 확인 무효화 신호를
  * 올려, 다른 탭 값을 보지 못한 채 열어 둔 삭제·가져오기·초기화 확인을
  * 닫는다. 댓글 작업 공간은 다시 마운트하지 않아 입력·역할이 남는다.
- * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다.
+ * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다. 저장에 실패하면
+ * 화면 상태를 그대로 들고 다시 저장할 수 있고, 초기화가 백업 삭제에서
+ * 실패했으면 다음 저장 전에 백업 삭제를 먼저 마친다. 같은 설정으로 가는
+ * 이동 링크는 도구마다 이름이 다르고, 앵커 대상은 이름 있는 그룹이라 포커스가
+ * 옮겨간 뒤 어디인지 읽힌다.
  *
  * 현재 ToonStudio는 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이다.
  */
@@ -31,6 +35,7 @@ import {
   createDefaultQualityToolsState,
   createLocalStorageQualityToolsStorage,
   loadQualityToolsStateResult,
+  qualityToolsStateBackupStorageKey,
   qualityToolsStateStorageKey,
   saveQualityToolsState,
   type QualityToolsState,
@@ -74,8 +79,8 @@ const QUALITY_TOOLS: readonly QualityTool[] = [
   { id: "dialogue-suggestion", titleKo: "대사·지문 제안 모드", titleEn: "Dialogue suggestions", ...PREPARING_STATUS, detailKo: "화면이 연결되면 원문을 보존한 채 제안 채택·거절·부분 채택 이력을 남길 예정이에요.", detailEn: "Once connected, suggestions will keep the original text and a decision history." },
   { id: "asset-manifest-gate", titleKo: "자산 매니페스트 검증 게이트", titleEn: "Asset manifest gate", ...PREPARING_STATUS, detailKo: "화면이 연결되면 해시·크기·형식·권리 상태를 검사하고 권리 미검증 자산은 정책대로 막을 예정이에요.", detailEn: "Once connected, it will check hash, size, format and rights status before shipping." },
   { id: "work-style-sheet", titleKo: "스타일 시트·용어집·말투 카드", titleEn: "Style sheet and glossary", ...PREPARING_STATUS, detailKo: "화면이 연결되면 표준 표기와 금지 표기, 캐릭터 말투, 작품 메타데이터 단일 원본을 관리할 예정이에요.", detailEn: "Once connected, it will manage standard terms, voice cards and one metadata source." },
-  { id: "soft-lock-presence", titleKo: "소프트 락과 프레즌스", titleEn: "Soft lock and presence", statusKo: "설정만 저장돼요 · 실제 표시 연결 예정", statusEn: "Settings are saved only · display not connected yet", detailKo: "기본은 꺼져 있어요. 아래 설정에서 켜고 끌 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 편집 중 표시와 충돌 경고는 아직 화면에 나오지 않아요.", detailEn: "Off by default. The toggles below only save the setting on this device; editing presence and conflict warnings do not appear yet.", anchorId: "quality-tools-settings", anchorLabelKo: "설정으로 이동", anchorLabelEn: "Go to settings" },
-  { id: "notification-policy", titleKo: "알림 등급과 조용한 시간", titleEn: "Notification policy", statusKo: "설정만 저장돼요 · 실제 발송 연결 예정", statusEn: "Settings are saved only · delivery not connected yet", detailKo: "아래 설정에서 조용한 시간대를 정할 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 알림 발송에는 아직 쓰이지 않아요.", detailEn: "You can set quiet hours below, but for now the setting is only saved on this device. It does not affect notification delivery yet.", anchorId: "quality-tools-settings", anchorLabelKo: "설정으로 이동", anchorLabelEn: "Go to settings" },
+  { id: "soft-lock-presence", titleKo: "소프트 락과 프레즌스", titleEn: "Soft lock and presence", statusKo: "설정만 저장돼요 · 실제 표시 연결 예정", statusEn: "Settings are saved only · display not connected yet", detailKo: "기본은 꺼져 있어요. 아래 설정에서 켜고 끌 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 편집 중 표시와 충돌 경고는 아직 화면에 나오지 않아요.", detailEn: "Off by default. The toggles below only save the setting on this device; editing presence and conflict warnings do not appear yet.", anchorId: "quality-tools-settings", anchorLabelKo: "소프트 락 설정으로 이동", anchorLabelEn: "Go to soft lock settings" },
+  { id: "notification-policy", titleKo: "알림 등급과 조용한 시간", titleEn: "Notification policy", statusKo: "설정만 저장돼요 · 실제 발송 연결 예정", statusEn: "Settings are saved only · delivery not connected yet", detailKo: "아래 설정에서 조용한 시간대를 정할 수 있지만, 지금은 설정값만 이 기기에 저장돼요. 알림 발송에는 아직 쓰이지 않아요.", detailEn: "You can set quiet hours below, but for now the setting is only saved on this device. It does not affect notification delivery yet.", anchorId: "quality-tools-settings", anchorLabelKo: "알림 설정으로 이동", anchorLabelEn: "Go to notification settings" },
   { id: "cut-alt-text", titleKo: "컷 대체텍스트와 대사 스크립트", titleEn: "Alt text and dialogue script", statusKo: "지금 쓸 수 있어요 · 아래 컷 대체텍스트", statusEn: "Available now · cut alt text below", detailKo: "아래에서 컷별 대체텍스트 완성도와 누락 컷을 확인하고, 대사 스크립트를 텍스트 파일로 내려받을 수 있어요.", detailEn: "Below, you can check alt-text coverage and missing cuts, and download the dialogue script as a text file.", anchorId: "quality-cut-alt-text", anchorLabelKo: "컷 대체텍스트로 이동", anchorLabelEn: "Go to cut alt text" },
   { id: "review-rubric", titleKo: "검수 루브릭과 자기 점검", titleEn: "Review rubric", ...PREPARING_STATUS, detailKo: "화면이 연결되면 작가 자기 점검과 검수자 평가를 분리해 통과를 판정할 예정이에요.", detailEn: "Once connected, self-checks will stay separate from reviewer scores." },
   { id: "export-manifest", titleKo: "내보내기 매니페스트와 복원 드라이런", titleEn: "Export manifest and restore dry run", ...PREPARING_STATUS, detailKo: "화면이 연결되면 체크섬으로 파일 무결성을 확인하고 복원 계획을 먼저 세울 예정이에요.", detailEn: "Once connected, it will verify checksums and plan a restore before restoring." },
@@ -110,6 +115,9 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   );
   const [loadUnreadable, setLoadUnreadable] = useState(initialLoad?.kind === "unreadable");
   const [saveFailed, setSaveFailed] = useState(false);
+  // 초기화가 백업 삭제까지 마치지 못했으면 다음 저장 전에 삭제를 마친다.
+  // 그러지 않으면 다시 저장에 성공해도 지우기로 한 옛 원본이 남는다.
+  const [backupClearPending, setBackupClearPending] = useState(false);
   const [tabConflict, setTabConflict] = useState(false);
   // 다른 탭 값으로 실제로 교체한 횟수. 설정의 지난 안내를 닫을 때 쓴다.
   const [externalReplacementCount, setExternalReplacementCount] = useState(0);
@@ -147,7 +155,21 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
     const storage = createLocalStorageQualityToolsStorage();
     // 저장소 자체가 없는 환경에서도 변경이 저장되지 않았음을 알린다.
     // 읽을 수 없는 원본이 있으면 saveQualityToolsState가 백업 키에 남기고 덮는다.
-    const saved = storage !== null && saveQualityToolsState(storage, next, storageKey);
+    let saved = false;
+    if (storage !== null) {
+      if (backupClearPending) {
+        try {
+          storage.removeItem(qualityToolsStateBackupStorageKey(storageKey));
+          setBackupClearPending(false);
+          saved = saveQualityToolsState(storage, next, storageKey);
+        } catch {
+          // 지우기로 한 백업을 지우지 못하면 저장 성공으로 치지 않는다.
+          saved = false;
+        }
+      } else {
+        saved = saveQualityToolsState(storage, next, storageKey);
+      }
+    }
     setSaveFailed(!saved);
     if (saved) {
       setLoadUnreadable(false);
@@ -162,16 +184,26 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
     const next = createDefaultQualityToolsState();
     setState(next);
     const storage = createLocalStorageQualityToolsStorage();
+    const cleared = storage !== null && clearQualityToolsState(storage, storageKey);
+    setBackupClearPending(!cleared);
     const saved =
-      storage !== null &&
-      clearQualityToolsState(storage, storageKey) &&
-      saveQualityToolsState(storage, next, storageKey);
+      cleared && storage !== null && saveQualityToolsState(storage, next, storageKey);
     setSaveFailed(!saved);
     if (saved) {
       setLoadUnreadable(false);
       setTabConflict(false);
     }
     return saved;
+  };
+
+  // 저장 실패 뒤에는 다른 변경을 만들지 않고 지금 화면 상태를 다시 저장한다.
+  // 성공하면 사라지는 버튼에서 패널 제목으로 포커스를 옮겨 잃지 않는다.
+  const handleRetrySave = () => {
+    if (handleStateChange(state)) {
+      document
+        .getElementById("production-quality-gaps-title")
+        ?.focus({ preventScroll: true });
+    }
   };
 
   const readyTools = QUALITY_TOOLS.filter((tool) => !tool.preparing);
@@ -263,18 +295,27 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         </p>
       ) : null}
       {saveFailed ? (
-        <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
-          {bt(
-            "이 기기에 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요. 지금 화면의 변경은 새로고침하면 사라질 수 있어요.",
-            "Saving on this device failed. Check your browser storage space; changes on this screen may be lost on refresh.",
-          )}
-        </p>
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          <span>
+            {bt(
+              "이 기기에 저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 저장해 주세요. 지금 화면의 변경은 새로고침하면 사라질 수 있어요.",
+              "Saving on this device failed. Check your browser storage space, then save again; changes on this screen may be lost on refresh.",
+            )}
+          </span>
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={handleRetrySave}
+          >
+            {bt("다시 저장", "Save again")}
+          </button>
+        </div>
       ) : null}
       {tabConflict ? (
         <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
           {bt(
-            "다른 탭에서 품질 도구 상태가 바뀌었어요. 이 탭에 아직 저장되지 않은 변경이 있어 덮어쓰지 않았어요. 이 탭에서 다시 바꾸면 저장에 성공할 때 다른 탭의 값을 덮어요.",
-            "The quality tool state changed in another tab. This tab has changes that are not saved yet, so they were not overwritten. Changing something here again will overwrite the other tab's value once saving succeeds.",
+            "다른 탭에서 품질 도구 상태가 바뀌었어요. 이 탭에 아직 저장되지 않은 변경이 있어 덮어쓰지 않았어요. 이 탭에서 다시 저장하거나 다시 바꾸면 저장에 성공할 때 다른 탭의 값을 덮어요.",
+            "The quality tool state changed in another tab. This tab has changes that are not saved yet, so they were not overwritten. Saving again or changing something here will overwrite the other tab's value once saving succeeds.",
           )}
         </p>
       ) : null}
@@ -294,7 +335,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         </summary>
         <ul className="grid gap-2 px-2 pb-2 sm:grid-cols-2">{preparingTools.map(renderTool)}</ul>
       </details>
-      <div id="quality-comment-triage" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-comment-triage" role="group" aria-label={bt("댓글 트리아지", "Comment triage")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {/* 신호로 삭제 확인만 닫는다. 다시 마운트하지 않아 입력·역할이 남는다. */}
         <CommentTriageWorkspace
           state={state}
@@ -302,16 +343,17 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           externalReplacementSignal={confirmationInvalidationCount}
         />
       </div>
-      <div id="quality-cut-alt-text" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-cut-alt-text" role="group" aria-label={bt("컷 대체텍스트와 대사 스크립트", "Alt text and dialogue script")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <CutAltTextWorkspace />
       </div>
-      <div id="quality-tools-settings" tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <div id="quality-tools-settings" role="group" aria-label={bt("알림과 편집 표시 설정", "Notification and presence settings")} tabIndex={-1} className="scroll-mt-24 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <QualityToolsSettings
           state={state}
           onStateChange={handleStateChange}
           onResetState={handleResetState}
           externalReplacementSignal={externalReplacementCount}
           confirmationInvalidationSignal={confirmationInvalidationCount}
+          saveFailed={saveFailed}
         />
       </div>
     </section>

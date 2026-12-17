@@ -49,18 +49,29 @@ export type ManifestIssueCode =
 export interface ManifestIssue {
   readonly code: ManifestIssueCode;
   readonly path?: string;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 /** 경로를 비교용으로 정규화한다: 역슬래시→슬래시, 앞뒤 공백·"./" 제거. */
 export function normalizeExportPath(path: string): string {
+  // 이미 정규형인 경로는 정규식 치환을 건너뛴다. 검증·대조가 항목마다
+  // 같은 경로를 여러 번 정규화하므로 흔한 경우의 비용을 줄인다.
+  if (
+    !path.includes("\\") &&
+    !path.includes("//") &&
+    !path.startsWith("./") &&
+    path.trim() === path
+  ) {
+    return path;
+  }
   let normalized = path.trim().replace(/\\/g, "/");
   while (normalized.startsWith("./")) normalized = normalized.slice(2);
   return normalized.replace(/\/{2,}/g, "/");
 }
 
-function pathIssue(path: string): ManifestIssueCode | null {
-  const normalized = normalizeExportPath(path);
+function pathIssue(normalized: string): ManifestIssueCode | null {
   if (!normalized) return "empty-path";
   if (normalized.startsWith("/") || /^[a-zA-Z]:\//.test(normalized)) return "absolute-path";
   if (normalized.split("/").includes("..")) return "path-traversal";
@@ -81,21 +92,21 @@ export function validateExportManifest(manifest: ExportManifest): readonly Manif
   const issues: ManifestIssue[] = [];
   const seen = new Set<string>();
   for (const entry of manifest.entries) {
-    const code = pathIssue(entry.path);
+    const normalized = normalizeExportPath(entry.path);
+    const code = pathIssue(normalized);
     if (code) {
-      issues.push({ code, path: entry.path, detail: PATH_ISSUE_DETAIL[code] });
+      issues.push({ code, path: entry.path, detail: PATH_ISSUE_DETAIL[code], detailValues: {} });
       continue;
     }
-    const normalized = normalizeExportPath(entry.path);
     if (seen.has(normalized)) {
-      issues.push({ code: "duplicate-path", path: normalized, detail: PATH_ISSUE_DETAIL["duplicate-path"] });
+      issues.push({ code: "duplicate-path", path: normalized, detail: PATH_ISSUE_DETAIL["duplicate-path"], detailValues: {} });
     }
     seen.add(normalized);
     if (typeof entry.sizeBytes !== "number" || !Number.isFinite(entry.sizeBytes) || entry.sizeBytes < 0) {
-      issues.push({ code: "invalid-size", path: normalized, detail: PATH_ISSUE_DETAIL["invalid-size"] });
+      issues.push({ code: "invalid-size", path: normalized, detail: PATH_ISSUE_DETAIL["invalid-size"], detailValues: {} });
     }
     if (entry.checksum && (!entry.checksum.algorithm.trim() || !entry.checksum.value.trim())) {
-      issues.push({ code: "empty-checksum", path: normalized, detail: PATH_ISSUE_DETAIL["empty-checksum"] });
+      issues.push({ code: "empty-checksum", path: normalized, detail: PATH_ISSUE_DETAIL["empty-checksum"], detailValues: {} });
     }
   }
   return issues;
@@ -171,7 +182,9 @@ export interface ManifestFileResult {
   readonly status: ManifestFileStatus;
   readonly expectedSizeBytes?: number;
   readonly actualSizeBytes?: number;
+  /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */
   readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface ExportManifestVerification {
@@ -212,17 +225,19 @@ export function verifyExportManifest(
 ): ExportManifestVerification {
   const manifestIssues = validateExportManifest(manifest);
   const actualByPath = new Map<string, ActualExportFile>();
-  const duplicatePaths: string[] = [];
+  // 중복 경로를 배열 includes로 확인하면 중복 파일이 많을 때 O(n²)가 된다.
+  // Set 삽입 순서는 처음 중복이 발견된 순서와 같아 결과 순서는 그대로다.
+  const duplicatePathSet = new Set<string>();
   for (const file of actualFiles) {
     const normalized = normalizeExportPath(file.path);
     if (actualByPath.has(normalized)) {
       // 첫 파일만 조용히 쓰면 어느 파일이 진짜인지 알 수 없는 상태가 숨는다.
-      if (!duplicatePaths.includes(normalized)) duplicatePaths.push(normalized);
+      duplicatePathSet.add(normalized);
       continue;
     }
     actualByPath.set(normalized, file);
   }
-  const duplicatePathSet = new Set(duplicatePaths);
+  const duplicatePaths = [...duplicatePathSet];
 
   const files: ManifestFileResult[] = [];
   const seenExpected = new Set<string>();
@@ -237,6 +252,7 @@ export function verifyExportManifest(
         status: "missing",
         expectedSizeBytes: entry.sizeBytes,
         detail: { ko: "매니페스트에 있는데 파일이 없어요.", en: "Listed in the manifest but the file is missing." },
+        detailValues: {},
       });
       continue;
     }
@@ -250,6 +266,7 @@ export function verifyExportManifest(
           ko: "같은 경로의 실제 파일이 여럿이라 어느 파일인지 정할 수 없어요.",
           en: "Several actual files share this path, so it is unclear which one counts.",
         },
+        detailValues: {},
       });
       continue;
     }
@@ -260,9 +277,10 @@ export function verifyExportManifest(
         expectedSizeBytes: entry.sizeBytes,
         actualSizeBytes: actual.sizeBytes,
         detail: {
-          ko: `크기가 달라요: 기록 ${entry.sizeBytes}바이트, 실제 ${actual.sizeBytes}바이트`,
-          en: `Size differs: recorded ${entry.sizeBytes} bytes, actual ${actual.sizeBytes} bytes`,
+          ko: "크기가 달라요: 기록 {recordedSizeBytes}바이트, 실제 {actualSizeBytes}바이트",
+          en: "Size differs: recorded {recordedSizeBytes} bytes, actual {actualSizeBytes} bytes",
         },
+        detailValues: { recordedSizeBytes: entry.sizeBytes, actualSizeBytes: actual.sizeBytes },
       });
       continue;
     }
@@ -274,6 +292,7 @@ export function verifyExportManifest(
         expectedSizeBytes: entry.sizeBytes,
         actualSizeBytes: actual.sizeBytes,
         detail: { ko: "체크섬이 기록과 달라요. 내용이 바뀌었을 수 있어요.", en: "Checksum differs from the record; contents may have changed." },
+        detailValues: {},
       });
     } else if (state === "unverifiable") {
       files.push({
@@ -285,6 +304,7 @@ export function verifyExportManifest(
           ko: "체크섬 재료가 없어 온전함을 확인할 수 없어요.",
           en: "No comparable checksum, so integrity cannot be confirmed.",
         },
+        detailValues: {},
       });
     } else {
       files.push({
@@ -293,6 +313,7 @@ export function verifyExportManifest(
         expectedSizeBytes: entry.sizeBytes,
         actualSizeBytes: actual.sizeBytes,
         detail: { ko: "크기와 체크섬이 기록과 같아요.", en: "Size and checksum match the record." },
+        detailValues: {},
       });
     }
   }
@@ -310,20 +331,29 @@ export function verifyExportManifest(
             en: "Several actual files outside the manifest share this path.",
           }
         : { ko: "매니페스트에 없는 파일이 있어요.", en: "A file exists that is not in the manifest." },
+      detailValues: {},
     });
   }
 
-  const pathsWith = (status: ManifestFileStatus) => files.filter((f) => f.status === status).map((f) => f.path);
-  const missingPaths = pathsWith("missing");
-  const sizeMismatchPaths = pathsWith("size-mismatch");
-  const checksumMismatchPaths = pathsWith("checksum-mismatch");
-  const unverifiablePaths = pathsWith("checksum-unverifiable");
+  // 상태별 경로는 한 번의 순회로 모은다(상태마다 filter로 다시 훑지 않는다).
+  const missingPaths: string[] = [];
+  const sizeMismatchPaths: string[] = [];
+  const checksumMismatchPaths: string[] = [];
+  const unverifiablePaths: string[] = [];
+  let okCount = 0;
+  for (const file of files) {
+    if (file.status === "missing") missingPaths.push(file.path);
+    else if (file.status === "size-mismatch") sizeMismatchPaths.push(file.path);
+    else if (file.status === "checksum-mismatch") checksumMismatchPaths.push(file.path);
+    else if (file.status === "checksum-unverifiable") unverifiablePaths.push(file.path);
+    else if (file.status === "ok") okCount += 1;
+  }
 
   return {
     manifestId: manifest.id,
     manifestIssues,
     files,
-    okCount: pathsWith("ok").length,
+    okCount,
     missingPaths,
     duplicatePaths,
     sizeMismatchPaths,
@@ -360,7 +390,15 @@ export interface RestorePlanStep {
   readonly path: string;
   readonly action: RestoreStepAction;
   readonly sizeBytes: number;
+  /** 사유 문구 템플릿. 동적 값은 reasonValues로 따로 건넨다. */
   readonly reason: BilingualLabel;
+  readonly reasonValues: Readonly<Record<string, string | number>>;
+}
+
+/** 복원 차단 사유 한 건. detail은 템플릿이고 동적 값은 detailValues로 건넨다. */
+export interface RestoreBlocker {
+  readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface RestoreDryRunPlan {
@@ -377,7 +415,7 @@ export interface RestoreDryRunPlan {
   readonly fitsAvailableBytes: boolean | null;
   /** 계획을 그대로 실행해도 되는지: 막힌 단계 없음 + 용량 확인됨·충분함. */
   readonly canProceed: boolean;
-  readonly blockers: readonly BilingualLabel[];
+  readonly blockers: readonly RestoreBlocker[];
 }
 
 /**
@@ -398,18 +436,26 @@ export function planRestoreDryRun(
   );
 
   const steps: RestorePlanStep[] = [];
-  const blockers: BilingualLabel[] = [];
-  for (const issue of verification.manifestIssues) blockers.push(issue.detail);
+  const blockers: RestoreBlocker[] = [];
+  for (const issue of verification.manifestIssues) {
+    blockers.push({ detail: issue.detail, detailValues: issue.detailValues });
+  }
   for (const path of verification.duplicatePaths) {
     blockers.push({
-      ko: `같은 경로의 실제 파일이 여럿 있어요: ${path}`,
-      en: `Several actual files share the same path: ${path}`,
+      detail: {
+        ko: "같은 경로의 실제 파일이 여럿 있어요: {path}",
+        en: "Several actual files share the same path: {path}",
+      },
+      detailValues: { path },
     });
   }
   if (manifest.entries.length === 0) {
     blockers.push({
-      ko: "복원할 파일이 없어요. 매니페스트가 비어 있어요.",
-      en: "Nothing to restore: the manifest is empty.",
+      detail: {
+        ko: "복원할 파일이 없어요. 매니페스트가 비어 있어요.",
+        en: "Nothing to restore: the manifest is empty.",
+      },
+      detailValues: {},
     });
   }
 
@@ -424,7 +470,7 @@ export function planRestoreDryRun(
       file.status === "size-mismatch" ||
       file.status === "checksum-mismatch"
     ) {
-      steps.push({ path: file.path, action: "blocked", sizeBytes, reason: file.detail });
+      steps.push({ path: file.path, action: "blocked", sizeBytes, reason: file.detail, reasonValues: file.detailValues });
       continue;
     }
     if (file.status === "checksum-unverifiable" && !options.allowUnverifiable) {
@@ -436,6 +482,7 @@ export function planRestoreDryRun(
           ko: "체크섬을 확인할 수 없어 복원 계획에서 막았어요.",
           en: "Blocked from the restore plan because the checksum cannot be verified.",
         },
+        reasonValues: {},
       });
       continue;
     }
@@ -446,6 +493,7 @@ export function planRestoreDryRun(
           action: "blocked",
           sizeBytes,
           reason: { ko: "복원 대상에 같은 경로가 이미 있어요.", en: "The restore target already has this path." },
+          reasonValues: {},
         });
         continue;
       }
@@ -455,6 +503,7 @@ export function planRestoreDryRun(
           action: "skip",
           sizeBytes,
           reason: { ko: "대상에 이미 있어 건너뛰어요.", en: "Skipped because the target already has this path." },
+          reasonValues: {},
         });
         continue;
       }
@@ -463,6 +512,7 @@ export function planRestoreDryRun(
         action: "restore",
         sizeBytes,
         reason: { ko: "대상 파일을 덮어쓰는 것으로 계획했어요.", en: "Planned to overwrite the target file." },
+        reasonValues: {},
       });
       continue;
     }
@@ -474,6 +524,7 @@ export function planRestoreDryRun(
         file.status === "checksum-unverifiable"
           ? { ko: "체크섬 미확인 상태로 복원을 계획했어요.", en: "Planned without checksum confirmation." }
           : { ko: "검증을 통과해 복원할 수 있어요.", en: "Verified and ready to restore." },
+      reasonValues: {},
     });
   }
 
@@ -482,21 +533,30 @@ export function planRestoreDryRun(
   const blockedCount = steps.filter((step) => step.action === "blocked").length;
   if (blockedCount > 0) {
     blockers.push({
-      ko: `막힌 파일이 ${blockedCount}개 있어요.`,
-      en: `${blockedCount} file(s) are blocked.`,
+      detail: {
+        ko: "막힌 파일이 {blockedCount}개 있어요.",
+        en: "{blockedCount} file(s) are blocked.",
+      },
+      detailValues: { blockedCount },
     });
   }
   const fitsAvailableBytes =
     options.availableBytes === undefined ? null : plannedBytes <= options.availableBytes;
   if (fitsAvailableBytes === false) {
     blockers.push({
-      ko: `여유 공간이 모자라요: 필요 ${plannedBytes}바이트, 여유 ${options.availableBytes}바이트`,
-      en: `Not enough space: need ${plannedBytes} bytes, have ${options.availableBytes} bytes`,
+      detail: {
+        ko: "여유 공간이 모자라요: 필요 {plannedBytes}바이트, 여유 {availableBytes}바이트",
+        en: "Not enough space: need {plannedBytes} bytes, have {availableBytes} bytes",
+      },
+      detailValues: { plannedBytes, availableBytes: options.availableBytes ?? 0 },
     });
   } else if (fitsAvailableBytes === null) {
     blockers.push({
-      ko: "대상 여유 공간을 몰라 용량을 확인하지 못했어요.",
-      en: "Available space is unknown, so capacity was not confirmed.",
+      detail: {
+        ko: "대상 여유 공간을 몰라 용량을 확인하지 못했어요.",
+        en: "Available space is unknown, so capacity was not confirmed.",
+      },
+      detailValues: {},
     });
   }
 

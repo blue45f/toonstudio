@@ -45,6 +45,10 @@ describe("용어집 금지 표기 검사", () => {
     expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검", "수도"]);
     expect(findings[0]?.standardForm).toBe("마법검");
     expect(findings[0]?.index).toBe(3);
+    // detail은 템플릿이고 동적 값은 detailValues로 따로 온다.
+    expect(findings[0]?.detail.ko).toContain("{foundForm}");
+    expect(findings[0]?.detail.ko).not.toContain("마법 검");
+    expect(findings[0]?.detailValues).toEqual({ foundForm: "마법 검", standardForm: "마법검" });
   });
 
   it("표준 표기만 쓴 본문에서는 아무것도 찾지 않는다", () => {
@@ -69,6 +73,40 @@ describe("용어집 금지 표기 검사", () => {
     expect(findings.map((finding) => finding.foundForm)).toEqual(["마법 검"]);
   });
 
+  it("표준 구간이 여럿이고 금지 표기끼리 겹쳐도 구간 판정이 정확하다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "마법검", forbiddenForms: ["법검", "마법 검"] },
+      { id: "g2", standardForm: "왕도", forbiddenForms: ["수도", "도"] },
+    ];
+    // 표준 표기 안의 법검·도는 세지 않고, 수도 안의 도는 더 긴 수도에 밀린다.
+    const findings = checkGlossaryText("마법검과 왕도, 법검과 마법 검, 수도로", entries);
+    expect(findings.map((finding) => finding.foundForm)).toEqual(["법검", "마법 검", "수도"]);
+  });
+
+  it("같은 표기의 겹치는 등장은 왼쪽부터 겹치지 않게 세고, 접미사 표기도 찾는다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "표준", forbiddenForms: ["abcd", "bcd", "cd"] },
+      { id: "g2", standardForm: "", forbiddenForms: ["aaa"] },
+    ];
+    // 접미사 표기 bcd·cd는 더 긴 abcd에 밀리고, aaaaaa의 aaa는 겹치지 않게 두 번만 센다.
+    const findings = checkGlossaryText("xabcd aaaaaa", entries);
+    expect(findings.map((finding) => [finding.foundForm, finding.index])).toEqual([
+      ["abcd", 1],
+      ["aaa", 6],
+      ["aaa", 9],
+    ]);
+  });
+
+  it("같은 금지 표기가 두 항목에 있으면 먼저 등록한 항목으로 보고한다", () => {
+    const entries: GlossaryEntry[] = [
+      { id: "g1", standardForm: "왕도", forbiddenForms: ["수도"] },
+      { id: "g2", standardForm: "도성", forbiddenForms: ["수도"] },
+    ];
+    const findings = checkGlossaryText("수도로 향했다", entries);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.entryId).toBe("g1");
+  });
+
   it("용어집 자체의 모순을 찾는다", () => {
     const issues = validateGlossary([
       { id: "a", standardForm: "왕도", forbiddenForms: ["왕도", "마법검"] },
@@ -81,6 +119,9 @@ describe("용어집 금지 표기 검사", () => {
     expect(codes).toContain("glossary-forbidden-equals-standard");
     expect(codes).toContain("glossary-forbidden-is-other-standard");
     expect(codes).toContain("glossary-empty-standard");
+    expect(issues.find((issue) => issue.code === "glossary-duplicate-standard")?.detailValues).toEqual({
+      standardForm: "왕도",
+    });
     expect(validateGlossary(glossary)).toHaveLength(0);
   });
 });
@@ -90,6 +131,7 @@ describe("캐릭터 말투 카드", () => {
     const findings = checkDialogueAgainstVoiceCard("야, 너 지금 뭐 하는 거예요?", voiceCard);
     expect(findings).toHaveLength(1);
     expect(findings[0]?.foundExpression).toBe("야, 너");
+    expect(findings[0]?.detailValues).toEqual({ characterName: "루나", expression: "야, 너" });
     expect(checkDialogueAgainstVoiceCard("단장님, 달이 보고 있어요.", voiceCard)).toHaveLength(0);
   });
 
@@ -117,7 +159,10 @@ describe("작품 메타데이터 단일 원본과 파생 표시값", () => {
     const display = deriveWorkDisplayValues(metadata);
     expect(display.displayTitle).toBe("달빛 기사단 — 첫 번째 맹세");
     expect(display.genreLine).toBe("판타지 · 액션");
-    expect(display.metaLine.ko).toBe("판타지 · 액션 · 청소년 이용가 · 연재 중");
+    // 장르는 사용자 입력이라 템플릿에 섞지 않고 자리표시 값으로 따로 건넨다.
+    expect(display.metaLine.ko).toBe("{genres} · 청소년 이용가 · 연재 중");
+    expect(display.metaLine.en).toBe("{genres} · Teen · Serializing");
+    expect(display.metaLineValues).toEqual({ genres: "판타지 · 액션" });
     expect(display.missingFields).toEqual([]);
   });
 
@@ -132,6 +177,7 @@ describe("작품 메타데이터 단일 원본과 파생 표시값", () => {
     expect(display.displayTitle).toBeNull();
     expect(display.genreLine).toBeNull();
     expect(display.metaLine.ko).toBe("연재 준비 중");
+    expect(display.metaLineValues).toEqual({});
     expect(display.missingFields).toEqual(["title", "authorName", "genres", "ageRating", "synopsis"]);
   });
 
