@@ -319,7 +319,7 @@ export function HelpCenterPage() {
             placeholder={bt("예: 저장이 안 돼요, 말풍선, 소재 라이선스", "e.g. save failed, speech balloon, asset license")}
             enterKeyHint="search"
             autoComplete="off"
-            className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3"
+            className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base sm:text-sm text-fg outline-none placeholder:text-fg-3"
           />
           {query.length > 0 ? (
             <button
