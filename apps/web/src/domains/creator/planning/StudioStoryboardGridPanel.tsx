@@ -656,7 +656,7 @@ export function StudioStoryboardGridPanel({
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="검색어 지우기"
-                  className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg"
+                  className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-fg"
                 >
                   <X size={13} aria-hidden />
                 </button>
