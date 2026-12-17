@@ -39,7 +39,7 @@ import { ProductionRiskResponseComposer, type ProductionRiskResponseDraftAction 
 import { ProductionRiskMultiFilter } from "./ProductionRiskMultiFilter";
 import { ProductionRiskEpisodeView, ProductionRiskMatrixView, ProductionRiskViewSwitcher } from "./ProductionRiskViews";
 import { RiskSeverityHeatmapSvg } from "./ProductionVisualCharts";
-import { parseProductionRiskUrlState } from "./production-risk-url-state";
+import { parseProductionRiskUrlState } from "./production-risk-url-state"; import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -573,7 +573,7 @@ function RiskPolicyPanel({
         },
       }, "위험 감지 정책을 저장했어요.");
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : t("productionHub.status.riskPolicySaveFailed", "위험 감지 정책을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setSaveError(productionErrorMessage(error, t("productionHub.status.riskPolicySaveFailed", "위험 감지 정책을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setSaving(false);
     }

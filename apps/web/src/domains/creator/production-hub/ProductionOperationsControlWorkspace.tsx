@@ -15,7 +15,7 @@ import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
-import { hostErrorText } from "../status-i18n/studio-host-reason-i18n";
+import { hostErrorText } from "../status-i18n/studio-host-reason-i18n"; import { productionErrorMessage } from "./production-error-message";
 
 type ControlView = "schedule" | "inbox" | "calendar" | "cuts" | "release" | "review" | "automation" | "analytics" | "views";
 type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
@@ -335,7 +335,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
     try {
       await operation();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("productionHub.status.taskCompleteFailed", "작업을 완료하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(cause, t("productionHub.status.taskCompleteFailed", "작업을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusyKey(null);
     }

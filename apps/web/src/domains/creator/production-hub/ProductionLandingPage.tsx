@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { Component, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -25,6 +25,7 @@ import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-
 import { SeriesWeekPreview } from "./SeriesWeekPreview";
 import { SeriesWorkRow } from "./SeriesWorkRow";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
+import { LandingLazySectionErrorBoundary } from "./ProductionLandingLazySection";
 import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
@@ -64,7 +65,6 @@ import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { announceStudioRenderFailure } from "@/shared/lib/render-failure-event";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
@@ -72,8 +72,10 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
 
-const LazyAiCollabApprovalCompareStage = lazyRetry(
-  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })), "AiCollabApprovalCompareStage");
+function createLazyAiCollabApprovalCompareStage() {
+  return lazyRetry(
+    () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })), "AiCollabApprovalCompareStage");
+}
 
 function createLazyProductionQualityGapsPanel() {
   return lazyRetry(
@@ -82,36 +84,16 @@ function createLazyProductionQualityGapsPanel() {
   );
 }
 
-function QualityToolsPanelError({ onRetry }: { readonly onRetry: () => void }) {
-  const bt = useBilingual("ProductionLandingPage");
+export function QualityToolsPanelErrorBoundary({ children, onRetry }: { readonly children: ReactNode; readonly onRetry: () => void }) {
   return (
-    <div role="alert" className="mt-3 rounded-xl border border-line bg-panel p-3">
-      <p className="text-xs leading-6 text-fg [word-break:keep-all]">
-        {bt("제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", "Production quality tools could not be opened. The rest of this page still works. Try again.")}
-      </p>
-      <button type="button" onClick={onRetry} className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
-        <RefreshCw className="size-4" aria-hidden="true" /> {bt("다시 시도", "Try again")}
-      </button>
-    </div>
+    <LandingLazySectionErrorBoundary
+      surface="production-quality-tools"
+      message={{ ko: "제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", en: "Production quality tools could not be opened. The rest of this page still works. Try again." }}
+      onRetry={onRetry}
+    >
+      {children}
+    </LandingLazySectionErrorBoundary>
   );
-}
-
-/** 패널 자리에서만 로드·렌더 오류를 잡는다. 경계가 청크 안에 있으면 그 청크 로드
- * 실패를 잡을 수 없어 랜딩에 둔다. 실패해도 랜딩의 다른 화면은 그대로 쓴다. */
-export class QualityToolsPanelErrorBoundary extends Component<
-  { readonly children: ReactNode; readonly onRetry: () => void },
-  { readonly failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    announceStudioRenderFailure({ surface: "production-quality-tools", error, componentStack: info.componentStack ?? null });
-    if (import.meta.env.DEV) console.error("제작 품질 도구 로드·렌더 오류:", error, info.componentStack);
-  }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return <QualityToolsPanelError onRetry={() => { this.setState({ failed: false }); this.props.onRetry(); }} />;
-  }
 }
 
 /** 품질 도구 패널 안 앵커. 이 해시로 들어오면 접힌 패널을 열고 그 자리로 이동한다. */
@@ -119,8 +101,10 @@ const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
   "production-quality-gaps-title", "quality-comment-triage", "quality-cut-alt-text", "quality-tools-settings",
 ]);
 
-const LazyTeamPilotDemandSection = lazyRetry(
-  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })), "TeamPilotDemandSection");
+function createLazyTeamPilotDemandSection() {
+  return lazyRetry(
+    () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })), "TeamPilotDemandSection");
+}
 
 interface Copy {
   readonly ko: string;
@@ -369,6 +353,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
   // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를
   // 캐시해, 같은 컴포넌트를 다시 렌더해도 청크를 다시 받지 않는다.
+  const [LazyAiCollabApprovalCompareStage, setLazyAiCollabApprovalCompareStage] = useState(createLazyAiCollabApprovalCompareStage);
+  const [LazyTeamPilotDemandSection, setLazyTeamPilotDemandSection] = useState(createLazyTeamPilotDemandSection);
   const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
   const [qualityToolsLoadAttempt, setQualityToolsLoadAttempt] = useState(0);
   const retryQualityToolsLoad = () => {
@@ -751,22 +737,36 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           </summary>
           <ProductionGrandAtelierCollabHub />
         </details>
-        <Suspense fallback={null}>
-          <LazyAiCollabApprovalCompareStage
-            id="ai-collab-compare"
-            pilotHref="#team-pilot-demand"
-            sampleHref={`${SAMPLE_BASE}/overview`}
-            compareDetailHref="/compare/studio#ai-collab-compare"
-            className="mt-6"
-          />
-        </Suspense>
-        <Suspense fallback={null}>
-          <LazyTeamPilotDemandSection
-            id="team-pilot-demand"
-            defaultExpanded
-            className="mt-6"
-          />
-        </Suspense>
+        <LandingLazySectionErrorBoundary
+          surface="production-ai-collab-compare"
+          className="mt-6"
+          message={{ ko: "협업·승인 비교 화면을 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", en: "The collaboration and approval comparison could not be opened. The rest of this page still works. Try again." }}
+          onRetry={() => setLazyAiCollabApprovalCompareStage(createLazyAiCollabApprovalCompareStage())}
+        >
+          <Suspense fallback={null}>
+            <LazyAiCollabApprovalCompareStage
+              id="ai-collab-compare"
+              pilotHref="#team-pilot-demand"
+              sampleHref={`${SAMPLE_BASE}/overview`}
+              compareDetailHref="/compare/studio#ai-collab-compare"
+              className="mt-6"
+            />
+          </Suspense>
+        </LandingLazySectionErrorBoundary>
+        <LandingLazySectionErrorBoundary
+          surface="production-team-pilot-demand"
+          className="mt-6"
+          message={{ ko: "팀 파일럿 수요 조사 화면을 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", en: "The team pilot demand survey could not be opened. The rest of this page still works. Try again." }}
+          onRetry={() => setLazyTeamPilotDemandSection(createLazyTeamPilotDemandSection())}
+        >
+          <Suspense fallback={null}>
+            <LazyTeamPilotDemandSection
+              id="team-pilot-demand"
+              defaultExpanded
+              className="mt-6"
+            />
+          </Suspense>
+        </LandingLazySectionErrorBoundary>
         <details
           open={qualityToolsOpen}
           onToggle={(event) => {

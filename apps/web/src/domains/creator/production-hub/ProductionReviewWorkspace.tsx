@@ -65,6 +65,7 @@ import { productionReviewActorAssignments } from "./production-review-actor";
 import { useProductionReviewClock } from "./use-production-review-clock";
 import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, roleTypeLabel, submissionStatusLabel } from "./production-labels";
+import { productionErrorMessage } from "./production-error-message";
 
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -379,7 +380,7 @@ function ProductionReviewWorkspaceForProject({
     if (sending.current) return false;
     sending.current = true; setPending(true); setRequestError(null); setRequestNotice(null);
     try { await execute(command, message); return true; }
-    catch (cause) { setRequestError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 입력 내용을 유지했어요.", "Could not save. Your input was preserved.")); return false; }
+    catch (cause) { setRequestError(productionErrorMessage(cause, bt("저장하지 못했어요. 입력 내용을 유지했어요.", "Could not save. Your input was preserved."))); return false; }
     finally { sending.current = false; setPending(false); }
   };
   const stepLabel = (stage: SubmissionReviewStep["stage"]): string => {
@@ -445,7 +446,7 @@ function ProductionReviewWorkspaceForProject({
         setSelectedSubmissionId(decisionMeta.targetSubmission.id);
         return;
       }
-      const detail = cause instanceof Error ? cause.message : bt("저장 응답을 확인하지 못했어요.", "The save response could not be confirmed.");
+      const detail = productionErrorMessage(cause, bt("저장 응답을 확인하지 못했어요.", "The save response could not be confirmed."));
       setRequestError(completed.length
         ? bt(`${completed.join(" · ")}까지 저장됐어요. 이후 단계를 완료하지 못했어요. 현재 제출본 상태를 확인한 뒤 다시 진행하세요. ${detail}`, `${completed.join(" · ")} was saved. A later step did not complete. Check the current submission before continuing. ${detail}`)
         : detail);
@@ -478,7 +479,7 @@ function ProductionReviewWorkspaceForProject({
         setSelectedSubmissionId(targetSubmission.id);
         return;
       }
-      setRequestError(cause instanceof Error ? cause.message : bt("검수 조건을 다시 확인하세요.", "Check the review requirements again."));
+      setRequestError(productionErrorMessage(cause, bt("검수 조건을 다시 확인하세요.", "Check the review requirements again.")));
     }
   };
   const finalizeSubmission = async () => {
@@ -487,7 +488,7 @@ function ProductionReviewWorkspaceForProject({
       setRequestError(bt("선택한 내 검수 역할의 현재 범위·기간을 다시 확인하세요.", "Recheck the current scope and dates of your selected review assignment.")); return;
     }
     try { await runReviewSteps([planProductionSubmissionApproval(aggregate, submission, policy, assignment.id, new Date().toISOString())]); }
-    catch (cause) { setRequestError(cause instanceof Error ? cause.message : bt("승인 조건을 다시 확인하세요.", "Check the approval requirements again.")); }
+    catch (cause) { setRequestError(productionErrorMessage(cause, bt("승인 조건을 다시 확인하세요.", "Check the approval requirements again."))); }
   };
 
   const addClarification = async () => {
@@ -591,7 +592,7 @@ function ProductionReviewWorkspaceForProject({
       syncDeepLinkCoordinates({ submissionId: plan.nextSubmission.id, revisionId: plan.nextSubmission.revisionRef.id });
       setRequestNotice(bt(`${plan.nextSubmission.revisionRef.revision}차 수정본을 재제출했어요. 새 리비전은 0승인부터 다시 검수해요.`, `Resubmitted rev. ${plan.nextSubmission.revisionRef.revision}. Approvals start fresh from 0.`));
     } catch (cause) {
-      setRequestError(cause instanceof Error ? cause.message : bt("재제출하지 못했어요.", "Could not resubmit."));
+      setRequestError(productionErrorMessage(cause, bt("재제출하지 못했어요.", "Could not resubmit.")));
     } finally { sending.current = false; setPending(false); }
   };
 

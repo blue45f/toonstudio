@@ -6,6 +6,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
+import { productionErrorMessage } from "./production-error-message";
 import { useT } from "@/shared/lib/i18n";
 
 export interface TeamInviteProject {
@@ -70,7 +71,7 @@ export function TeamInviteWizard({
       await onInvite({ email: email.trim(), tierId, projectWorkId, projectRole });
       setDone(true);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : t("productionHub.teamInvite.createFailed", "초대를 만들지 못했어요. 다시 시도해 주세요."));
+      setError(productionErrorMessage(cause, t("productionHub.teamInvite.createFailed", "초대를 만들지 못했어요. 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }

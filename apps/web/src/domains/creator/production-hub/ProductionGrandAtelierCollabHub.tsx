@@ -6,6 +6,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { productionErrorMessage } from "./production-error-message";
 
 import {
   archiveStudioReviewSession,
@@ -257,9 +258,7 @@ export function ProductionGrandAtelierCollabHub() {
       );
     } catch (cause) {
       setPinError(
-        cause instanceof Error
-          ? `${cause.message} 작성한 핀 댓글과 좌표는 그대로 있어요.`
-          : bt("핀 댓글을 저장하지 못했어요. 작성한 내용과 좌표는 그대로 있으니 다시 보내 주세요.", "Could not save pin comment. Your text and coordinates were preserved."),
+        `${productionErrorMessage(cause, bt("핀 댓글을 저장하지 못했어요.", "Could not save pin comment."))} ${bt("작성한 핀 댓글과 좌표는 그대로 있어요.", "Your pin comment and coordinates were preserved.")}`,
       );
     }
   };

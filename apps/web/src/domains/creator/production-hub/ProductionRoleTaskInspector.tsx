@@ -16,6 +16,7 @@ import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionProcessLabel, taskStatusLabel } from "./production-labels";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill } from "./production-ui";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -74,7 +75,7 @@ export function ProductionRoleTaskInspector({ aggregate, task, gate, canEdit, ex
     setBusy(true);
     setError(null);
     try { await execute(command, message); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 다시 시도해 주세요.", "Could not save. Try again.")); }
+    catch (cause) { setError(productionErrorMessage(cause, bt("저장하지 못했어요. 다시 시도해 주세요.", "Could not save. Try again."))); }
     finally { pending.current = false; setBusy(false); }
   };
   const assign = (kind: "owner" | "reviewer", id: string) => {

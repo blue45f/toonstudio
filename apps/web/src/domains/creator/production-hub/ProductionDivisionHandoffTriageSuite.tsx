@@ -13,6 +13,7 @@ import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionAssignmentName, productionProcessLabel, submissionStatusLabel, taskStatusLabel } from "./production-labels";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 import { ProductionDivisionEnergyPerspectivesCard } from "./ProductionDivisionEnergyPerspectivesCard";
+import { productionErrorMessage } from "./production-error-message";
 
 export interface ProductionDivisionHandoffTriageSuiteProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -79,7 +80,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
       if (mounted.current) setNotice(message);
     } catch (cause) {
       if (mounted.current && (!refresh || cause instanceof ProductionCommandRevisionChangedError)) {
-        setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again."));
+        setError(productionErrorMessage(cause, bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again.")));
       }
     } finally {
       busy.current = false;

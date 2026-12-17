@@ -24,6 +24,7 @@ import type { ProductionLocalize } from "../production-labels";
 import { applyOptimisticOps, statusPatch, type ProductionTaskPatch } from "./board-optimistic";
 import { boardWipForMove, boardWipOverflow } from "./board-wip";
 import type { BoardToastMessage } from "./BoardToast";
+import { productionErrorMessage } from "../production-error-message";
 
 export interface BoardActionContext {
   /** 낙관적 덧씌움이 적용된, 지금 화면에 보이는 프로젝트 데이터. */
@@ -59,7 +60,7 @@ export interface BoardActions {
 }
 
 function errorText(cause: unknown, fallback: string): string {
-  return cause instanceof Error && cause.message ? cause.message : fallback;
+  return productionErrorMessage(cause, fallback);
 }
 
 /** `getContext`는 호출할 때마다 최신 화면 데이터와 콜백을 돌려줘야 한다(비동기 저장 중에도 오래된 값을 쓰지 않도록). */

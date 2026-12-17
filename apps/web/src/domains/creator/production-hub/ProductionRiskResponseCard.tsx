@@ -16,6 +16,7 @@ import type {
 } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -93,7 +94,7 @@ export function ProductionRiskResponseCard({
       }, `${response.title} 대응을 ${STATUS_LABELS[toStatus]} 상태로 변경했어요.`);
       if (toStatus === "proposed") setResultNote("");
     } catch (transitionError) {
-      setError(transitionError instanceof Error ? transitionError.message : t("productionHub.status.riskResponseTransitionFailed", "대응 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setError(productionErrorMessage(transitionError, t("productionHub.status.riskResponseTransitionFailed", "대응 상태를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(false);
     }

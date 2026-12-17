@@ -5,6 +5,7 @@ import type { ClarificationThread } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
 import { normalizeReviewCommentText } from "./production-comment-retry-guard";
+import { productionErrorMessage } from "./production-error-message";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -66,9 +67,7 @@ export function ProductionClarificationAnswer({
       attemptRef.current = null;
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : bt("답변을 저장하지 못했어요. 작성한 내용은 그대로 유지됐어요.", "Could not save answer. Your input was preserved."),
+        productionErrorMessage(cause, bt("답변을 저장하지 못했어요. 작성한 내용은 그대로 유지됐어요.", "Could not save answer. Your input was preserved.")),
       );
     } finally {
       savingRef.current = false;

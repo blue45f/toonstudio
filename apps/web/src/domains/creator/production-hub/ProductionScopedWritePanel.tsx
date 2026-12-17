@@ -15,11 +15,12 @@ import { clearScopedManagementRecovery, loadScopedManagementRecovery, saveScoped
 import { useProductionReviewClock } from "./use-production-review-clock";
 import { ProductionRolePipelinePanel } from "./ProductionRolePipelinePanel";
 import { roleTypeLabel } from "./production-labels";
+import { productionErrorMessage } from "./production-error-message";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const subscribe = (notify: () => void) => { const listener = () => notify(); listeners.add(listener); return () => { listeners.delete(listener); }; };
 const activeTask = (status: string) => !["conditionally-approved", "approved", "done", "cancelled", "out-of-scope"].includes(status);
-const message = (error: unknown) => error instanceof Error ? error.message : "요청 결과를 확인하지 못했어요.";
+const message = (error: unknown) => productionErrorMessage(error, "요청 결과를 확인하지 못했어요.");
 const entityKey = (entity: StudioScopedEntity) => `${entity.kind}:${entity.id}`;
 
 /** 선택 이벤트의 시각 읽기를 부모의 파생 역할 목록과 다른 React 경계에 둔다. */
