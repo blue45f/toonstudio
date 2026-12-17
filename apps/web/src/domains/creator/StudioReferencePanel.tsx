@@ -1536,10 +1536,10 @@ export function StudioReferencePanel({
             className="ml-auto rounded-md border border-accent/45 bg-accent-soft px-1.5 py-0.5 font-semibold text-accent hover:border-accent"
             onClick={() => {
               onCopyToEpisodeBoard();
-              setImportStatus(frozenStatusText("studio.frozenStatus.reference.copiedToTeamBoard", "이 회차 팀 보드로 복사했어요. 팀원이 같은 보드를 열 수 있어요."));
+              setImportStatus(frozenStatusText("studio.frozenStatus.reference.copiedToTeamBoard", "선택한 이미지 1장을 이 회차 팀 보드로 복사했어요."));
             }}
           >
-            이 회차 보드로 복사
+            선택한 이미지 1장 팀 보드로 복사
           </button>
         </div>
       ) : null}
