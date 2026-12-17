@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -64,6 +64,7 @@ import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { announceStudioRenderFailure } from "@/shared/lib/render-failure-event";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
@@ -81,12 +82,12 @@ function createLazyProductionQualityGapsPanel() {
   );
 }
 
-function QualityToolsPanelLoadError({ onRetry }: { readonly onRetry: () => void }) {
+function QualityToolsPanelError({ onRetry }: { readonly onRetry: () => void }) {
   const bt = useBilingual("ProductionLandingPage");
   return (
     <div role="alert" className="mt-3 rounded-xl border border-line bg-panel p-3">
       <p className="text-xs leading-6 text-fg [word-break:keep-all]">
-        {bt("제작 품질 도구를 불러오지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 연결을 확인하고 다시 시도해 주세요.", "Production quality tools could not be loaded. The rest of this page still works. Check your connection and try again.")}
+        {bt("제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", "Production quality tools could not be opened. The rest of this page still works. Try again.")}
       </p>
       <button type="button" onClick={onRetry} className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
         <RefreshCw className="size-4" aria-hidden="true" /> {bt("다시 시도", "Try again")}
@@ -95,20 +96,21 @@ function QualityToolsPanelLoadError({ onRetry }: { readonly onRetry: () => void 
   );
 }
 
-/**
- * 품질 도구 패널 자리에서만 오류를 잡는다. 지연 로드가 실패해도 랜딩 전체가
- * 오류 화면으로 바뀌지 않고, 패널 안에만 안내와 다시 시도를 보여 준다.
- * 경계가 패널 청크 안에 있으면 그 청크 로드 실패를 잡을 수 없어 여기 둔다.
- */
+/** 패널 자리에서만 로드·렌더 오류를 잡는다. 경계가 청크 안에 있으면 그 청크 로드
+ * 실패를 잡을 수 없어 랜딩에 둔다. 실패해도 랜딩의 다른 화면은 그대로 쓴다. */
 export class QualityToolsPanelErrorBoundary extends Component<
   { readonly children: ReactNode; readonly onRetry: () => void },
   { readonly failed: boolean }
 > {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    announceStudioRenderFailure({ surface: "production-quality-tools", error, componentStack: info.componentStack ?? null });
+    if (import.meta.env.DEV) console.error("제작 품질 도구 로드·렌더 오류:", error, info.componentStack);
+  }
   render() {
     if (!this.state.failed) return this.props.children;
-    return <QualityToolsPanelLoadError onRetry={() => { this.setState({ failed: false }); this.props.onRetry(); }} />;
+    return <QualityToolsPanelError onRetry={() => { this.setState({ failed: false }); this.props.onRetry(); }} />;
   }
 }
 

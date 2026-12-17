@@ -9,6 +9,12 @@
  * - 공정 상태가 기록되지 않은 공정은 unknown으로 세며 완료율 분모에서 뺀다.
  * - 말풍선 수용량(capacityUnits)을 모르면 넘침 위험은 unknown이다.
  *   팽창률만으로 넘침을 단정하지 않는다.
+ *
+ * RangeError 계약: 이 모듈에서 던지는 곳은 tightFillRatio뿐이다.
+ * assessBubbleFit는 0 초과 1 이하가 아니면 RangeError를 던지고,
+ * summarizeBubbleFit도 줄이 있으면 같은 검사를 거친다(빈 목록은 던지지 않음).
+ * 수용량이 없거나 쓸 수 없으면 risk는 unknown이고, 번역문이 비면 길이와
+ * 위험을 판정하지 않는다. 보드의 중복·누락 기록도 던지지 않고 결과에 드러낸다.
  */
 import type { BilingualLabel } from "../production-labels";
 

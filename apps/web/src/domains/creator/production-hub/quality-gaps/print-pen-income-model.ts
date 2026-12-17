@@ -4,6 +4,14 @@
  * 수치 규율: 종이 두께·재단 여백·요구 해상도·수수료율·세율은 전부 입력값이다.
  * 이 모듈은 어떤 인쇄소 규격이나 플랫폼 수수료·세율도 기본값으로 지어내지 않는다.
  * 재료가 없으면 결과는 null/unknown으로 남고, 검사 항목은 skipped로 드러난다.
+ *
+ * RangeError 계약: 계약을 어긴 필수 입력은 RangeError를 던진다 — pageCount,
+ * trim 크기, 종이 두께(넣은 경우), 필압 곡선과 rawPressure, yearMonth,
+ * 금액·수수료율·세율·roundingUnit이 그렇다. bindingAllowanceMm는 종이 두께를
+ * 넣었을 때만 검사한다. 재료가 없으면 null·skipped로 남기고, 달력의 깨진
+ * 날짜·비유한 총액 건은 excludedEntryIds, 수수료·세금이 비유한한 건은
+ * incomplete로 남긴다. 펜 샘플의 비유한값은 버리고 범위 밖 유한값은 0~1로
+ * 자른다. 역산 계수가 0 이하면 던지지 않고 impossible로 돌려준다.
  */
 import type { BilingualLabel } from "../production-labels";
 
