@@ -244,7 +244,7 @@ export function CreatorCareerGalleryPage() {
       )}
 
       {items === null && !error && (
-        <div role="status" aria-label={t("collaboration.careerGallery.loading", "전시를 불러오는 중")} className="grid gap-4 md:grid-cols-2" aria-hidden="true">
+        <div role="status" aria-label={t("collaboration.careerGallery.loading", "전시를 불러오는 중")} className="grid gap-4 md:grid-cols-2">
           <div className="skeleton h-40 rounded-xl" />
           <div className="skeleton h-40 rounded-xl" />
           <div className="skeleton h-40 rounded-xl" />

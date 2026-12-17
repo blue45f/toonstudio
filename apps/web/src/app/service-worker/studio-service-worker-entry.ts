@@ -97,6 +97,18 @@ async function persist(bucket: StudioServiceWorkerCacheBucket, request: Request,
   }
 }
 
+function persistInBackground(
+  event: FetchEvent,
+  bucket: StudioServiceWorkerCacheBucket,
+  request: Request,
+  response: Response,
+): void {
+  if (!isStudioServiceWorkerResponseCacheable(response)) return;
+  // Clone before the page starts consuming the body; cache.put must not
+  // delay the response the page is waiting for.
+  event.waitUntil(persist(bucket, request, response.clone()));
+}
+
 async function readCached(
   bucket: StudioServiceWorkerCacheBucket,
   request: Request,
@@ -140,6 +152,7 @@ async function fetchWithAssetHtmlRecovery(
 }
 
 async function handlePinnedCritical(
+  event: FetchEvent,
   request: Request,
   pathname = new URL(request.url).pathname,
 ): Promise<Response> {
@@ -167,7 +180,7 @@ async function handlePinnedCritical(
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
       });
     }
-    await persist("precache", canonical, response);
+    persistInBackground(event, "precache", canonical, response);
     return response;
   } catch {
     return new Response("Offline shell resource unavailable", {
@@ -178,6 +191,7 @@ async function handlePinnedCritical(
 }
 
 async function handleCacheFirst(
+  event: FetchEvent,
   request: Request,
   bucket: StudioServiceWorkerCacheBucket,
   routeClass: StudioServiceWorkerRouteClass,
@@ -193,7 +207,7 @@ async function handleCacheFirst(
   if (cached) return cached;
   const response = await fetchWithAssetHtmlRecovery(request, routeClass);
   if (isAssetSpaFallback(request, routeClass, response)) return response;
-  await persist(bucket, request, response);
+  persistInBackground(event, bucket, request, response);
   return response;
 }
 
@@ -437,11 +451,11 @@ scope.addEventListener("fetch", (event) => {
   if (emergencyPath) {
     event.respondWith((async () =>
       (await readEmergencyDrawing(emergencyPath))
-      ?? handlePinnedCritical(request, emergencyPath))());
+      ?? handlePinnedCritical(event, request, emergencyPath))());
     return;
   }
   if (isPinnedCriticalRequest(request)) {
-    event.respondWith(handlePinnedCritical(request));
+    event.respondWith(handlePinnedCritical(event, request));
     return;
   }
   if (isLocalDrawingRequest(request, scope.location.origin)) {
@@ -457,7 +471,7 @@ scope.addEventListener("fetch", (event) => {
   const bucket = studioServiceWorkerCacheBucket(routeClass);
   if (!bucket) return;
   if (strategy === "network-first") { event.respondWith(handleNavigation(event, routeClass)); return; }
-  if (strategy === "cache-first") { event.respondWith(handleCacheFirst(request, bucket, routeClass)); return; }
+  if (strategy === "cache-first") { event.respondWith(handleCacheFirst(event, request, bucket, routeClass)); return; }
   event.respondWith(handleStaleWhileRevalidate(event, request, bucket, routeClass));
 });
 

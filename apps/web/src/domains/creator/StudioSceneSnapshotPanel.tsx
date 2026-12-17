@@ -476,7 +476,7 @@ export function StudioSceneSnapshotPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => void deleteSnapshot(snapshot.id)}
-                        className="min-h-11 rounded-xl bg-danger px-3 text-xs font-bold text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
+                        className="min-h-11 rounded-xl bg-danger px-3 text-xs font-bold text-on-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
                       >
                         {busy
                           ? t("studio.panelStatus.sceneSnapshot.deleting", "삭제 중…")

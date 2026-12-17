@@ -192,7 +192,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
             aria-current={step === flow.step ? "step" : undefined}
             className={
               step === flow.step
-                ? "rounded-full bg-accent px-3 py-1 text-xs font-bold text-on-scrim"
+                ? "rounded-full bg-accent px-3 py-1 text-xs font-bold text-on-accent"
                 : "rounded-full border border-line px-3 py-1 text-xs text-fg-3"
             }
           >
@@ -423,7 +423,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
             type="button"
             disabled={analyzing}
             onClick={() => void goNext()}
-            className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50"
+            className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-50"
           >
             {analyzing ? r3c04StatusText("studio.r3c04Status.shaper.stcFlow.analyzing", "특징을 읽는 중…") : flow.step === "photo" ? "특징 확인으로" : "초안 만들기"}
           </button>
@@ -432,7 +432,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
             type="button"
             disabled={flow.handedOff}
             onClick={handleHandOff}
-            className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50"
+            className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-50"
           >
             작업실로 보내기
           </button>

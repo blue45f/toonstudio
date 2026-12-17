@@ -4,6 +4,7 @@ import {
   getLang,
   registerI18nEnglishSourceEntries,
   registerI18nLocaleEntries,
+  registerI18nRuntimeSourceEntries,
   resolveTranslationForDisplay,
   triggerTranslationBundleUpdate,
   useI18n,
@@ -103,7 +104,7 @@ export function defineStaticSourceText(
   const key = `staticUi.${normalizedScope}.${normalizedSourceLocale}.${id}`;
   const sourceRoot = normalizedSourceLocale.split("-")[0];
   if (sourceRoot === "en") registerI18nEnglishSourceEntries({ [key]: source });
-  else registerI18nLocaleEntries(normalizedSourceLocale, { [key]: source });
+  else registerI18nRuntimeSourceEntries(normalizedSourceLocale, { [key]: source });
   return key;
 }
 

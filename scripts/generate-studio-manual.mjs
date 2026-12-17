@@ -44,7 +44,8 @@ function renderArticle(article, slugOf, level) {
   const related = article.related
     .map((id) => MANUAL_ARTICLES.find((entry) => entry.id === id))
     .filter(Boolean)
-    .map((entry) => `[${entry.title}](#${slugOf.get(entry.id)})`);
+    // 이 파일에 실리지 않은 문서는 앵커가 없으므로 링크 대신 이름만 적는다.
+    .map((entry) => (slugOf.has(entry.id) ? `[${entry.title}](#${slugOf.get(entry.id)})` : entry.title));
   if (related.length) lines.push(`관련 문서: ${related.join(", ")}`, "");
   return lines;
 }

@@ -370,7 +370,7 @@ export function StudioAsset3dCatalogExecutionPanel({
                     motionLabelKo: archetypeMannequinApp.motionTask?.labelKo,
                   })
                 }
-                className="mt-1 rounded-md border border-cool/70 bg-cool px-2.5 py-1 text-xs font-semibold text-on-scrim shadow-sm transition-opacity hover:opacity-95"
+                className="mt-1 rounded-md border border-cool/70 bg-cool px-2.5 py-1 text-xs font-semibold text-on-cool shadow-sm transition-opacity hover:opacity-95"
               >
                 데생 인형 포저에 선택 아키타입({archetypeMannequinApp.archetype.headTallRatio}등신)·모션(
                 {archetypeMannequinApp.posePresetId}) 즉시 적용

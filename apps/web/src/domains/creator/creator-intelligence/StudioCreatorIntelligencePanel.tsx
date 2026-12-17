@@ -51,7 +51,7 @@ interface Props {
 const CARD = "rounded-3xl border border-line bg-panel p-5 shadow-sm";
 const INPUT = "min-h-10 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent";
 const BUTTON = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-semibold text-fg transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY = `${BUTTON} border-accent bg-accent text-on-scrim hover:bg-accent/90`;
+const PRIMARY = `${BUTTON} border-accent bg-accent text-on-accent hover:bg-accent/90`;
 const EMPTY_SOUND_CAPTIONS = "data:text/vtt;charset=utf-8,WEBVTT%0A%0A";
 
 const REFERENCE_STARTERS = {
@@ -534,7 +534,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
                 aria-pressed={referenceMediaType === mediaType}
                 className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-bold transition ${
                   referenceMediaType === mediaType
-                    ? "bg-accent text-on-scrim shadow-sm"
+                    ? "bg-accent text-on-accent shadow-sm"
                     : "text-fg-2 hover:bg-raised hover:text-fg"
                 }`}
                 onClick={() => {

@@ -8,6 +8,7 @@ import { Crown } from "lucide-react";
 import { useState } from "react";
 
 import { useT, getLang } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -38,7 +39,9 @@ function formatDate(iso: string, lang: string): string {
 
 export function MyMembershipCard({ subscription, onChanged }: MyMembershipCardProps) {
   const t = useT();
+  const bt = useBilingual("MyMembershipCard");
   const [confirming, setConfirming] = useState(false);
+  const [cancelFailed, setCancelFailed] = useState(false);
   const tier: MembershipTier | null = getTier(subscription.tierId);
   const active = isSubscriptionActive(subscription);
 
@@ -47,7 +50,11 @@ export function MyMembershipCard({ subscription, onChanged }: MyMembershipCardPr
       setConfirming(true);
       return;
     }
-    cancelSubscription(subscription.id);
+    if (!cancelSubscription(subscription.id)) {
+      setCancelFailed(true);
+      return;
+    }
+    setCancelFailed(false);
     setConfirming(false);
     onChanged();
   };
@@ -81,6 +88,12 @@ export function MyMembershipCard({ subscription, onChanged }: MyMembershipCardPr
           ? t("membership.my.untilDate", { date: formatDate(subscription.currentPeriodEnd, getLang()) })
           : t("membership.my.nextBilling", { date: formatDate(subscription.currentPeriodEnd, getLang()) })}
       </p>
+
+      {cancelFailed && (
+        <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
+          {bt("해지를 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the cancellation. Please try again.")}
+        </p>
+      )}
 
       {active && subscription.status === "active" && (
         <div className="mt-3">

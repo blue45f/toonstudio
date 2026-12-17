@@ -9,8 +9,7 @@ import { PNG_SIGNATURE, guardPng } from "../../platform/images/guard-png";
  * 브라우저마다 다른 색이 나오고, 위치 정보가 남는다. 디코드한 뒤 다시 인코딩하면
  * 메타데이터가 함께 떨어지고, 최대 변 길이도 여기서 256으로 고정된다.
  *
- * JPEG에는 알파가 없으므로 아예 받지 않는다(계약 단계에서 거름). WebP 알파는
- * 유지되도록 PNG로 출력한다.
+ * JPEG에는 알파가 없고 WebP는 디코더가 읽지 못하므로 둘 다 계약 단계에서 거른다.
  */
 export interface StudioVirtualFurnitureReencode {
   readonly bytes: Uint8Array;

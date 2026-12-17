@@ -106,9 +106,9 @@ describe("법인 결제·세금계산서 장부 서비스", () => {
     expect(invoice.status).toBe("issued");
     expect(invoice.documentNumber).toMatch(/^TS-TAX-\d{6}-[0-9a-f]{8}$/u);
     expect(invoice.period).toBe(corporateBillingPeriodFor(new Date()));
-    expect(invoice.supplyAmountKrw).toBe(10_000);
-    expect(invoice.vatAmountKrw).toBe(1_000);
-    expect(invoice.totalAmountKrw).toBe(11_000);
+    expect(invoice.supplyAmountKrw).toBe(11_000);
+    expect(invoice.vatAmountKrw).toBe(1_100);
+    expect(invoice.totalAmountKrw).toBe(12_100);
     expect(invoice.businessNumberMasked).toBe("123-45-*****");
     expect(invoice.issuedBy).toBe(OWNER);
   });

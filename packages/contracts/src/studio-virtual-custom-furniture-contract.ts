@@ -6,7 +6,9 @@
  * 받는다. JPEG는 알파 채널이 없어 가구 투명 배경이 깨지므로 받지 않는다.
  */
 
-export const STUDIO_VIRTUAL_CUSTOM_FURNITURE_MIME = ["image/png", "image/webp"] as const;
+// 서버 재인코딩 디코더(image-js)가 WebP를 읽지 못해, 받는다고 해 놓고
+// 변환 단계에서 항상 실패하던 WebP는 계약에서 뺀다.
+export const STUDIO_VIRTUAL_CUSTOM_FURNITURE_MIME = ["image/png"] as const;
 export type StudioVirtualCustomFurnitureMime = (typeof STUDIO_VIRTUAL_CUSTOM_FURNITURE_MIME)[number];
 
 /** 원본 업로드 상한. 재인코딩으로 더 작아질 수 있어 원본 기준이다. */
@@ -23,7 +25,6 @@ export const STUDIO_VIRTUAL_CUSTOM_FURNITURE_NAME_MAX = 40;
 
 export const STUDIO_VIRTUAL_CUSTOM_FURNITURE_EXTENSIONS: Record<StudioVirtualCustomFurnitureMime, string> = {
   "image/png": "png",
-  "image/webp": "webp",
 };
 
 export type StudioVirtualCustomFurnitureRejectReason =
@@ -79,7 +80,7 @@ export function readWebpDimensions(bytes: Uint8Array): { width: number; height: 
   return null;
 }
 
-export function detectFurnitureMime(bytes: Uint8Array): StudioVirtualCustomFurnitureMime | null {
+export function detectFurnitureMime(bytes: Uint8Array): "image/png" | "image/webp" | null {
   if (readPngDimensions(bytes)) return "image/png";
   if (readWebpDimensions(bytes)) return "image/webp";
   return null;
@@ -120,7 +121,7 @@ export function admitStudioVirtualCustomFurniture(input: {
   bytes: Uint8Array;
 }): StudioVirtualCustomFurnitureAdmission {
   if (!input || !isDeclaredMime(input.declaredMime)) {
-    return { ok: false, reason: "mime", error: "PNG 또는 WebP만 올릴 수 있어요." };
+    return { ok: false, reason: "mime", error: "PNG만 올릴 수 있어요. WebP는 PNG로 바꿔 올려 주세요." };
   }
 
   const name = sanitizeName(input.name);
@@ -144,11 +145,14 @@ export function admitStudioVirtualCustomFurniture(input: {
   if (!detected) {
     return { ok: false, reason: "signature", error: "이 파일은 지원하지 않는 이미지 형식이에요." };
   }
+  if (detected === "image/webp") {
+    return { ok: false, reason: "mime", error: "WebP는 아직 변환할 수 없어요. PNG로 바꿔 올려 주세요." };
+  }
   if (detected !== input.declaredMime) {
     return { ok: false, reason: "signature", error: "선택한 형식과 실제 파일 내용이 달라요." };
   }
 
-  const size = detected === "image/png" ? readPngDimensions(input.bytes) : readWebpDimensions(input.bytes);
+  const size = readPngDimensions(input.bytes);
   if (!size || size.width < 1 || size.height < 1) {
     return { ok: false, reason: "dimensions", error: "이미지 크기를 읽지 못했어요." };
   }

@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -8,7 +8,7 @@ import { api, apiPath } from "@/platform/api";
 import { AuthSplitLayout } from "./AuthSplitLayout";
 import { buildEmailVerificationReceiptCsv, sanitizeVerifyReturnPath } from "./email-verification-receipt";
 
-type Phase = "working" | "done" | "error";
+type Phase = "form" | "working" | "done" | "error";
 
 /** 인증 토큰 원문은 포함하지 않고 완료 시각·상태·이동 경로만 기록한다. */
 
@@ -51,13 +51,15 @@ export function VerifyEmailPage() {
   const safeNext = sanitizeVerifyReturnPath(searchParams.get("next"));
   const signInHref = safeNext ? `/auth/login?next=${encodeURIComponent(safeNext)}` : "/auth/login";
 
-  const [phase, setPhase] = useState<Phase>("working");
+  const [phase, setPhase] = useState<Phase>(token ? "form" : "error");
+  const [password, setPassword] = useState("");
   const [verifiedAtIso, setVerifiedAtIso] = useState("");
-  const [message, setMessage] = useState(() => t("이메일 주소를 확인하고 있어요.", "Verifying your email address."));
-  const requestedTokenRef = useRef<string | null>(null);
+  const [message, setMessage] = useState(() => token
+    ? t("로그인에 쓸 비밀번호를 정하면 이메일 인증이 끝나요.", "Set the password you will sign in with to finish verifying your email.")
+    : t("인증 링크가 올바르지 않아요.", "This verification link is not valid."));
 
   const runVerification = useCallback(
-    (targetToken: string) => {
+    (targetToken: string, nextPassword: string) => {
       if (!targetToken) {
         setPhase("error");
         setMessage(t("인증 링크가 올바르지 않아요.", "This verification link is not valid."));
@@ -70,12 +72,12 @@ export function VerifyEmailPage() {
         .raw(apiPath("/auth/email/verify"), {
           method: "POST",
           throwHttpErrors: false,
-          json: { token: targetToken },
+          json: { token: targetToken, password: nextPassword },
         })
         .then(async (response) => {
           const payload = await response.json<unknown>().catch(() => null);
           if (!response.ok) {
-            setPhase("error");
+            setPhase("form");
             setMessage(readError(payload, t("이메일 인증을 완료하지 못했어요.", "Could not complete email verification.")));
             return;
           }
@@ -84,18 +86,13 @@ export function VerifyEmailPage() {
           setMessage(t("이메일 인증이 완료됐어요. 이제 로그인할 수 있어요.", "Your email is verified. You can now sign in."));
         })
         .catch(() => {
-          setPhase("error");
+          setPhase("form");
           setMessage(t("인증 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not reach the verification server. Please try again later."));
         });
     },
     [t],
   );
 
-  useEffect(() => {
-    if (requestedTokenRef.current === token) return;
-    requestedTokenRef.current = token;
-    runVerification(token);
-  }, [runVerification, token]);
 
   const handleExportReceiptCsv = () => {
     const nowIso = verifiedAtIso || new Date().toISOString();
@@ -131,12 +128,42 @@ export function VerifyEmailPage() {
       >
         {message}
       </p>
+      {(phase === "form" || phase === "working") && token && (
+        <form
+          className="mt-5 grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            runVerification(token, password);
+          }}
+        >
+          <label className="grid gap-1.5 text-sm font-semibold text-fg-2">
+            {t("비밀번호", "Password")}
+            <input
+              type="password"
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="min-h-11 rounded-xl border border-line bg-panel px-3 text-sm font-normal text-fg"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={phase === "working" || !password}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {phase === "working"
+              ? t("확인하고 있어요…", "Verifying…")
+              : t("비밀번호 정하고 인증 마치기", "Set password and finish")}
+          </button>
+        </form>
+      )}
       {phase === "error" && (
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {t("링크가 만료됐거나 이미 사용됐다면, 로그인 화면에서 이메일 인증 메일을 다시 보낼 수 있어요.", "If the link expired or was already used, you can resend the verification email from the sign-in screen.")}
         </p>
       )}
-      {phase !== "working" && (
+      {(phase === "done" || phase === "error") && (
         <div className="mt-6 flex flex-wrap gap-2">
           <Link
             to={signInHref}
@@ -150,7 +177,7 @@ export function VerifyEmailPage() {
             <button
               type="button"
               data-testid="verify-email-retry"
-              onClick={() => runVerification(token)}
+              onClick={() => runVerification(token, password)}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
             >
               <RotateCw className="size-4" aria-hidden />

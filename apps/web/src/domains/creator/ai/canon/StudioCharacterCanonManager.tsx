@@ -315,7 +315,7 @@ function CanonManagerContent({
                   canon.deleteSheet(confirmDeleteId);
                   setConfirmDeleteId(null);
                 }}
-                className="min-h-11 flex-1 rounded-lg bg-bad px-3 text-sm font-bold text-on-scrim hover:opacity-90"
+                className="min-h-11 flex-1 rounded-lg bg-bad px-3 text-sm font-bold text-on-bad hover:opacity-90"
               >
                 {bt("삭제", "Delete")}
               </button>

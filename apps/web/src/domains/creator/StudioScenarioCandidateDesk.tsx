@@ -448,7 +448,7 @@ export function StudioScenarioCandidateDesk({
                           ) : null}
                         </span>
                         {approved ? (
-                          <span className="absolute left-1 top-1 rounded bg-good/90 px-1 py-0.5 text-xs font-bold text-on-scrim">
+                          <span className="absolute left-1 top-1 rounded bg-good/90 px-1 py-0.5 text-xs font-bold text-on-good">
                             승인
                           </span>
                         ) : stale ? (

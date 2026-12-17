@@ -79,7 +79,10 @@ export class MarketplaceCreditPaymentService {
                  (id, "userId", "productType", "productId", "sourceOrderId",
                   "grantedAt", "revokedAt", "updatedAt")
                VALUES ($1, $2, $3, $4, NULL, now(), NULL, now())
-               ON CONFLICT ("userId", "productType", "productId") DO NOTHING
+               ON CONFLICT ("userId", "productType", "productId") DO UPDATE
+                 SET "sourceOrderId" = NULL, "grantedAt" = now(),
+                     "revokedAt" = NULL, "updatedAt" = now()
+                 WHERE commerce_entitlement."revokedAt" IS NOT NULL
                RETURNING id`,
               [
                 randomUUID(),

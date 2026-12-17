@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -38,11 +39,13 @@ export function MembershipTierEditor({
   onCancel,
 }: MembershipTierEditorProps) {
   const t = useT();
+  const bt = useBilingual("MembershipTierEditor");
   const [name, setName] = useState(editingTier?.name ?? "");
   const [price, setPrice] = useState(editingTier ? String(editingTier.monthlyPriceKrw) : "");
   const [description, setDescription] = useState(editingTier?.description ?? "");
   const [perks, setPerks] = useState<readonly MembershipPerk[]>(editingTier?.perks ?? []);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const togglePerk = (perk: MembershipPerk) => {
     setPerks((prev) =>
@@ -63,10 +66,16 @@ export function MembershipTierEditor({
       return;
     }
     setErrorKey(null);
-    if (editingTier) {
-      updateTier(editingTier.id, { name, monthlyPriceKrw, description, perks });
-    } else {
-      createTier({ creatorId, name, monthlyPriceKrw, description, perks });
+    setSaveFailed(false);
+    try {
+      if (editingTier) {
+        updateTier(editingTier.id, { name, monthlyPriceKrw, description, perks });
+      } else {
+        createTier({ creatorId, name, monthlyPriceKrw, description, perks });
+      }
+    } catch {
+      setSaveFailed(true);
+      return;
     }
     onSaved();
   };
@@ -161,6 +170,11 @@ export function MembershipTierEditor({
         {errorKey && (
           <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
             {t(`membership.tierEditor.error.${errorKey}`)}
+          </p>
+        )}
+        {saveFailed && (
+          <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
+            {bt("저장하지 못했어요. 브라우저 저장 공간을 확인하고 다시 시도해 주세요.", "Could not save. Check browser storage and try again.")}
           </p>
         )}
 

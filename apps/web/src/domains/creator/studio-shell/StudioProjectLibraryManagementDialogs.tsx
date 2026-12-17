@@ -104,7 +104,7 @@ export function StudioProjectLibraryManagementDialogs({
             <button
               type="button"
               onClick={() => permanentlyDeleteProjects(deleteRequest.ids)}
-              className={buttonClass({ className: "bg-danger text-on-scrim hover:bg-danger/90" })}
+              className={buttonClass({ className: "bg-danger text-on-bad hover:bg-danger/90" })}
             >
               <Trash2 size={15} aria-hidden="true" />
               {deleteRequest.source === "all"

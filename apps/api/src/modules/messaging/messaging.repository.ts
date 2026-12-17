@@ -344,7 +344,7 @@ export class PostgresMessagingRepository implements MessagingRepository {
       await this.requireActiveUser(this.pool, actorUserId);
       const result = await this.pool.query<ThreadSummaryRow>(
         this.threadSummarySql(query.tab),
-        [actorUserId, query.limit]
+        [actorUserId, query.limit, query.offset]
       );
       return { items: result.rows.map((row) => projectSummary(row, actorUserId)) };
     });
@@ -1013,7 +1013,7 @@ export class PostgresMessagingRepository implements MessagingRepository {
     return `${this.threadSummaryBaseSql()}
       WHERE participant."userId" = $1 AND ${filter}
       ORDER BY thread."lastMessageAt" DESC, thread."id" DESC
-      LIMIT $2`;
+      LIMIT $2 OFFSET $3`;
   }
 
   private threadSummaryBaseSql(): string {

@@ -680,6 +680,8 @@ export class CommerceService {
       eq(commerceEntitlements.userId, row.userId),
       eq(commerceEntitlements.productType, row.productType),
       eq(commerceEntitlements.productId, row.productId),
+      // 더 새 주문·크레딧 구매로 다시 부여된 이용권은 옛 주문 취소로 거두지 않는다.
+      eq(commerceEntitlements.sourceOrderId, row.id),
     ));
   }
 }

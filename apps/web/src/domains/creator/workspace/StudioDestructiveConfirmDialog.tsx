@@ -39,7 +39,7 @@ const TONE = Object.freeze({
     icon: OctagonAlert,
     badge: "되돌릴 수 없음",
     shell: "border-bad/40 bg-bad/10 text-bad",
-    confirm: "bg-bad text-on-scrim hover:bg-bad/90",
+    confirm: "bg-bad text-on-bad hover:bg-bad/90",
     defaultConfirmLabel: "영구 삭제",
   },
   undoable: {

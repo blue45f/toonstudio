@@ -56,7 +56,7 @@ export function StudioTaskFlow({
               <span
                 className={cn(
                   "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold",
-                  complete && "border-good/35 bg-good text-on-scrim",
+                  complete && "border-good/35 bg-good text-on-good",
                   current && "border-accent/35 bg-accent text-on-accent",
                   step.state === "upcoming" && "border-line bg-card text-fg-3",
                 )}

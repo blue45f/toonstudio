@@ -79,7 +79,7 @@ export function AiAssetNotice({ onCancel, onAcknowledge }: { onCancel: () => voi
             ref={confirmRef}
             type="button"
             onClick={onAcknowledge}
-            className="min-h-12 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim transition-colors hover:bg-accent/90"
+            className="min-h-12 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90"
           >
             {localizeText(t, "이해했어요, 생성하기", "studio.aiNotice.confirm")}
           </button>

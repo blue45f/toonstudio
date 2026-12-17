@@ -158,7 +158,7 @@ export function StudioIntermediateColorPanel({
                 className={cn(
                   "px-1.5 py-0.5 rounded text-xs font-mono transition-colors",
                   interpolationSpace === space
-                    ? "bg-accent text-on-scrim font-semibold"
+                    ? "bg-accent text-on-accent font-semibold"
                     : "text-fg-3 hover:text-fg",
                 )}
                 title={
