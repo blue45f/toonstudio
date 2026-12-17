@@ -178,6 +178,9 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
             <span>{dateLabel}</span>
             <span style={{ fontWeight: 700, color: accent }}>www.toonstudio.cloud/fortune</span>
           </div>
+          <div style={{ marginTop: 6, fontSize: 11, color: sub }}>
+            재미·자기성찰 콘텐츠예요. 점수는 확률이 아니에요.
+          </div>
         </div>
       </div>
     );
