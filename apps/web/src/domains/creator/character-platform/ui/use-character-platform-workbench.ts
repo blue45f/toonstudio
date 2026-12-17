@@ -16,6 +16,8 @@ import { characterPresetInkKeysForParts } from "../presets/character-part-preset
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
+import { characterSurfaceInkNotices } from "../surface-ink/character-surface-ink-notices";
+import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
 import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../sculpt-workspace/character-accessory-settings";
 import { projectCharacterShaperDocument } from "../sculpt-workspace/character-sculpt-document-projection";
 import {
@@ -358,6 +360,8 @@ export function useCharacterPlatformWorkbench(
   const uiBinding = options.documentAuthority ? documentBinding : binding;
   const authorityDocument = characterDocumentCompatibilityView(authoring.snapshot.document);
   const documentV3 = authoring.snapshot.previewDocument ?? authoring.snapshot.document;
+  // 「외곽선 색 따라가기」 펜선은 세션 외곽선 색을 따른다(바뀌면 리본 색만 제자리에서 바꾼다).
+  const { shaperMaterial } = useCharacterShaperMaterialSettings();
   const surfaceInk = useCharacterSurfaceInkRuntime({
     h,
     modelKey: modelId,
@@ -381,6 +385,7 @@ export function useCharacterPlatformWorkbench(
     authoringRedo: authoring.redo,
     authoringCanUndo: authoring.snapshot.canUndo,
     authoringCanRedo: authoring.snapshot.canRedo,
+    outline: shaperMaterial,
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });
@@ -555,6 +560,12 @@ export function useCharacterPlatformWorkbench(
       }) : null;
       if (plan && !plan.ok) {
         setNotice(plan.reason);
+        return false;
+      }
+      // 넣을 레이어가 잠기거나 숨겨졌거나 안전 한도에 걸리면 병합은 문서를 그대로 돌려준다. 펜선이 그대로인데 요약이
+      // 있으면 다시 놓은 획을 하나도 넣지 못했다는 뜻이라(지운 획이 있으면 문서가 바뀐다) 성공처럼 알리지 않고 멈춘다.
+      if (plan && plan.ink.next === plan.ink.previous && plan.summary !== "") {
+        setNotice(characterSurfaceInkNotices.presetInkBlocked(plan.ink.previous));
         return false;
       }
       if (plan) {

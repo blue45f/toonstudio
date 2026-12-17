@@ -176,6 +176,45 @@ describe("character PSD worker contract", () => {
     clean(worker);
   });
 
+  it("copies G03 ink-layer storage by default and transfers it with the passes only when owned", async () => {
+    const inkLayer = () => ({
+      left: 1, top: 0, width: 2, height: 1, rgba: new Uint8ClampedArray([200, 40, 40, 255, 200, 40, 40, 128]),
+      name: "얼굴 선", opacity: 0.5, hidden: false,
+    });
+    const copied = inkLayer();
+    const copyWorker = new FakeWorker();
+    const copying = assembleCharacterPsdInWorker([pass()], [], { title: "copy", inkLayers: [copied], workerFactory: () => copyWorker });
+    copyWorker.ready();
+    expect(copied.rgba.byteLength).toBe(8);
+    expect(copyWorker.requests[0]?.inkLayers?.map((entry) => [...entry.rgba])).toEqual([[200, 40, 40, 255, 200, 40, 40, 128]]);
+    copyWorker.emit(copyWorker.result());
+    await copying;
+    clean(copyWorker);
+
+    const owned = inkLayer();
+    const source = pass();
+    const worker = new FakeWorker();
+    const pending = assembleCharacterPsdInWorker([source], [], { title: "owned", inkLayers: [owned], ownership: "transfer", workerFactory: () => worker });
+    expect(owned.rgba.byteLength).toBe(8);
+    worker.ready();
+    expect(owned.rgba.byteLength).toBe(0);
+    expect(source.rgba.byteLength).toBe(0);
+    expect(worker.requests[0]?.inkLayers?.[0]).toMatchObject({ name: "얼굴 선", opacity: 0.5, hidden: false, left: 1, top: 0, width: 2, height: 1 });
+    expect([...(worker.requests[0]?.inkLayers?.[0]?.rgba ?? [])]).toEqual([200, 40, 40, 255, 200, 40, 40, 128]);
+    worker.emit(worker.result());
+    await pending;
+    clean(worker);
+
+    // An empty list is the same as none: the request carries no ink layers at all.
+    const emptyWorker = new FakeWorker();
+    const empty = assembleCharacterPsdInWorker([pass()], [], { title: "none", inkLayers: [], workerFactory: () => emptyWorker });
+    emptyWorker.ready();
+    expect(Object.hasOwn(emptyWorker.requests[0] ?? {}, "inkLayers")).toBe(false);
+    emptyWorker.emit(emptyWorker.result());
+    await empty;
+    clean(emptyWorker);
+  });
+
   // G09: the 18th pass is the garment-region index pass (17 → 18 passes at 2K).
   it("admits a real 2K pass and preserves the 18-pass input budget", () => {
     const rgba = new Uint8ClampedArray(2048 * 2048 * 4);

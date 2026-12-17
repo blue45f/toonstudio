@@ -136,17 +136,21 @@ export function addCharacterSurfaceInkStroke(
   return Object.freeze({ version: 1, layers: Object.freeze(layers) });
 }
 
+/** 잠긴 레이어의 획은 지우지 않는다. 지운 획이 없으면 같은 문서를 돌려줘 되돌리기 단계가 생기지 않는다. */
 export function removeCharacterSurfaceInkStroke(
   document: CharacterSurfaceInkDocument,
   strokeId: string,
 ): CharacterSurfaceInkDocument {
-  return Object.freeze({
-    version: 1,
-    layers: Object.freeze(document.layers.map((layer) => Object.freeze({
+  let removed = false;
+  const layers = document.layers.map((layer) => {
+    if (layer.locked || !layer.strokes.some((stroke) => stroke.strokeId === strokeId)) return layer;
+    removed = true;
+    return Object.freeze({
       ...layer,
       strokes: Object.freeze(layer.strokes.filter((stroke) => stroke.strokeId !== strokeId)),
-    }))),
+    });
   });
+  return removed ? Object.freeze({ version: 1, layers: Object.freeze(layers) }) : document;
 }
 
 export function resampleCharacterInkPositions(
@@ -177,12 +181,24 @@ export function resampleCharacterInkPositions(
   return Object.freeze(result);
 }
 
-function widthAt(style: CharacterSurfaceInkStyle, anchor: CharacterSurfaceInkAnchor, index: number, count: number): number {
-  const progress = count <= 1 ? 0 : index / (count - 1);
+/**
+ * 획 진행도(0=시작, 1=끝)와 필압에서 폭 배율을 구한다. 끝 가늘기 두 개와 필압 반응(0.5가 기준, pressureWidth가
+ * 반응 세기)을 곱한다. 리본과 붓 스타일 미리보기가 같은 식을 쓰도록 이 함수 하나만 둔다.
+ */
+export function characterSurfaceInkWidthFactor(
+  style: Pick<CharacterSurfaceInkStyle, "taperStart" | "taperEnd" | "pressureWidth">,
+  progress: number,
+  pressure: number,
+): number {
   const start = style.taperStart <= 0 ? 1 : clamp(progress / style.taperStart, 0, 1);
   const end = style.taperEnd <= 0 ? 1 : clamp((1 - progress) / style.taperEnd, 0, 1);
-  const pressure = 1 + (clamp(anchor.pressure, 0, 1) - 0.5) * 2 * clamp(style.pressureWidth, 0, 1);
-  return Math.max(0.00001, anchor.width * style.baseWidth * start * end * pressure);
+  const response = 1 + (clamp(pressure, 0, 1) - 0.5) * 2 * clamp(style.pressureWidth, 0, 1);
+  return start * end * response;
+}
+
+function widthAt(style: CharacterSurfaceInkStyle, anchor: CharacterSurfaceInkAnchor, index: number, count: number): number {
+  const progress = count <= 1 ? 0 : index / (count - 1);
+  return Math.max(0.00001, anchor.width * style.baseWidth * characterSurfaceInkWidthFactor(style, progress, anchor.pressure));
 }
 
 function pushVector3(target: number[], value: CharacterInkVector3): void {

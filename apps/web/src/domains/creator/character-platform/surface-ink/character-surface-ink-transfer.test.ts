@@ -152,6 +152,63 @@ describe("프리셋 펜선 담기와 다시 놓기", () => {
   });
 });
 
+describe("프리셋 펜선의 색 출처와 대칭 짝", () => {
+  const head = createSyntheticInkHead({ ...HEAD_A, name: "HeadP" });
+  const base = scoped(syntheticInkStroke(head, "crease", leftCreasePoints(HEAD_A), "model-p"), head);
+  const outline = { ...base.style, colorSource: "outline" as const };
+
+  it("담을 때 색 출처를 지키고, 짝의 두 획을 함께 담았을 때만 짝을 블록 안 번호로 적는다", () => {
+    const lonelyPartner = { ...base, strokeId: "hidden-partner", pairId: "ink:pair-2" };
+    const document = validateCharacterSurfaceInkDocument({ version: 1, layers: [
+      { layerId: "default", name: "3D 펜선", visible: true, locked: false, opacity: 1, blendMode: "normal", strokes: [
+        { ...base, style: outline, pairId: "ink:pair-1" },
+        { ...base, strokeId: "crease-mirror", pairId: "ink:pair-1" },
+        { ...base, strokeId: "crease-lonely", pairId: "ink:pair-2" },
+      ] },
+      { layerId: "layer:hidden", name: "숨긴 레이어", visible: false, locked: false, opacity: 1, blendMode: "normal", strokes: [lonelyPartner] },
+    ] });
+    const result = captureCharacterPresetInk({ document, parts: ["face:eye-creases"], scene: head.scene, vrm: head.vrm });
+    expect(result.skipped).toBe(1);
+    const strokes = result.ink?.strokes ?? [];
+    expect(strokes.map((stroke) => stroke.pairId)).toEqual(["pair:0", "pair:0", undefined]);
+    expect(strokes[2]).not.toHaveProperty("pairId");
+    expect(strokes[0]?.style.colorSource).toBe("outline");
+    expect(strokes[1]?.style).not.toHaveProperty("colorSource");
+    expect(parseCharacterPartPresetInk(JSON.parse(JSON.stringify(result.ink)))).toEqual(result.ink);
+  });
+
+  it("적용할 때 짝을 새 식별자로 함께 바꾸고, 짝이 없는 획은 짝을 버린다", () => {
+    const captured = captureCharacterPresetInk({ document: documentOf([base]), parts: ["face:eye-creases"], scene: head.scene, vrm: head.vrm }).ink;
+    const template = captured?.strokes[0];
+    if (!template) throw new Error("담은 획 없음");
+    // 라이브러리 원본은 형식 검사만 통과한 날값이라 짝·색 출처를 다시 정리해야 한다(시험 전용 변환).
+    const raw = { parts: ["face:eye-creases"], strokes: [
+      { ...template, pairId: "pair:a", style: { ...template.style, colorSource: "outline" } },
+      { ...template, pairId: "pair:b" },
+      { ...template, pairId: "pair:a", style: { ...template.style, colorSource: "neon" } },
+      { ...template, pairId: "pair:c" }, { ...template, pairId: "pair:c" }, { ...template, pairId: "pair:c" },
+      { ...template, pairId: "pair:d", mesh: { path: "Gone/Mesh", topology: "conn:1:none" }, canonical: undefined },
+      { ...template, pairId: "pair:d" },
+    ] } as unknown as Parameters<typeof reprojectCharacterPresetInk>[0]["ink"];
+    const first = reprojectCharacterPresetInk({ ink: raw, scene: head.scene, vrm: head.vrm, modelKey: "model-p", idPrefix: "preset-ink:ab12cd34" });
+    expect(first.strokes.map((stroke) => stroke.pairId)).toEqual([
+      "preset-ink:ab12cd34:pair:0", undefined, "preset-ink:ab12cd34:pair:0",
+      undefined, undefined, undefined,
+      "preset-ink:ab12cd34:pair:1", "preset-ink:ab12cd34:pair:1",
+    ]);
+    expect(first.strokes[6]?.status).toBe("needs-reprojection");
+    expect(first.strokes[0]?.style.colorSource).toBe("outline");
+    expect(first.strokes[2]?.style).not.toHaveProperty("colorSource");
+    const second = reprojectCharacterPresetInk({ ink: raw, scene: head.scene, vrm: head.vrm, modelKey: "model-p", idPrefix: "preset-ink:ff00ff00" });
+    expect(second.strokes[0]?.pairId).toBe("preset-ink:ff00ff00:pair:0");
+    // 두 번 적용해도 짝 식별자가 겹치지 않아 짝마다 획이 둘씩만 묶인다.
+    const merged = validateCharacterSurfaceInkDocument({ version: 1, layers: [
+      { layerId: "default", name: "3D 펜선", visible: true, locked: false, opacity: 1, blendMode: "normal", strokes: [...first.strokes, ...second.strokes] },
+    ] });
+    expect(merged.layers[0]?.strokes.filter((stroke) => stroke.pairId !== undefined)).toHaveLength(8);
+  });
+});
+
 describe("적응형 얼굴 조형과 펜선 표면 개정", () => {
   it("눈 카드 조형으로 얼굴 지오메트리가 바뀌어도 펜선은 유효하고, 예전 방식(조형 중 지오메트리) 개정도 그 조형 동안 맞는다", () => {
     const head = createSyntheticInkHead({ ...HEAD_A, name: "HeadS" });

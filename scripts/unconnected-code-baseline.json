@@ -239,7 +239,6 @@
     "test-only-module:apps/web/src/domains/creator/studio-shell/StudioTemplateStartRoute.tsx",
     "test-only-module:apps/web/src/domains/creator/studio-spectral-pigment-mix-approx.ts",
     "test-only-module:apps/web/src/domains/creator/studio-story-corkboard.ts",
-    "test-only-module:apps/web/src/domains/creator/studio-three-mesh-bvh-provider.ts",
     "test-only-module:apps/web/src/domains/creator/StudioAssetLibraryCollections.tsx",
     "test-only-module:apps/web/src/domains/creator/timeline/anim-timelines.ts",
     "test-only-module:apps/web/src/domains/creator/timeline/animation-production.ts",

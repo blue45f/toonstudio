@@ -25,7 +25,7 @@ import {
   isCharacterShaperTypingTarget,
   pushCharacterShaperKeyLayer,
 } from "../sculpt-workspace/character-sculpt-ui-model";
-import { resolveViewportKeycapStatusGuide } from "../sculpt-workspace/character-viewport-input-guide";
+import { resolveCharacterInkToolShortcut, resolveViewportKeycapStatusGuide } from "../sculpt-workspace/character-viewport-input-guide";
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
 import { LegacyCharacterAppearanceImport } from "./LegacyCharacterAppearanceImport";
 import { CharacterGroomPanel } from "./CharacterGroomPanel";
@@ -33,7 +33,8 @@ import { CharacterPoseV3Panel } from "../pose-document/CharacterPosePanel";
 import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
-import { computeTabletStrokeWidthMultiplier } from "../surface-ink/character-tablet-stroke-width";
+import { CharacterSurfaceInkToolPanel, CharacterSurfaceInkToolSwitch } from "./CharacterSurfaceInkToolPanel";
+import { CharacterSurfaceInkLayerList } from "./CharacterSurfaceInkLayerList";
 import { characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture } from "../sculpt-workspace/character-output-size";
 import { boundCharacterSemanticCaptureSize } from "../sculpt-workspace/character-sculpt-semantic-psd";
 import { useCharacterOutputSizeIssueText } from "../sculpt-workspace/use-character-output-size-issue";
@@ -203,7 +204,6 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const vrmLicenseBadges = summarizeVrmUsageMatrix(activeVrmLicense);
   const activeSubRoute = VRM_CHARACTER_SUB_ROUTES.find((route) => route.workbenchTab === tab) ?? VRM_CHARACTER_SUB_ROUTES[0]!;
   const onwardBridges = resolveCreatorPostActionBridgeRoutes(tab === "presets" ? "preset" : tab === "groom" ? "groom" : tab === "pose" ? "pose" : tab === "ink" ? "ink" : "render");
-  const shaperTabletOverdrive = computeTabletStrokeWidthMultiplier(1.0, 0.18, true);
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const [launcherRoot, setLauncherRoot] = useState<HTMLElement | null>(null);
   const compact = !useMediaQuery(CHARACTER_SHAPER_TABLET_QUERY);
@@ -228,6 +228,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     tab,
     drawingActive: drawing,
     cameraStyle: settings?.cameraStyle,
+    inkTool: workbench.surfaceInk.tool,
   });
   const ownerDialogRef = h.dialogRef as RefObject<HTMLElement | null> | undefined;
 
@@ -329,6 +330,14 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         event.stopImmediatePropagation();
         if (key === "y" || event.shiftKey) workbench.authoring.redo();
         else workbench.authoring.undo();
+        return true;
+      } else if (drawing && !isCharacterShaperTypingTarget(event.target)) {
+        // 그리는 중에만 B 펜 · E 지우개. 입력란(글자 · 색 · 범위)에 포커스가 있으면 쓰지 않는다.
+        const inkTool = resolveCharacterInkToolShortcut(event);
+        if (!inkTool) return false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        workbench.surfaceInk.setTool(inkTool);
         return true;
       }
       return false;
@@ -488,19 +497,11 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     <div className="space-y-3">
       <Section title={`3D 펜선 · ${workbench.surfaceInk.strokeCount}획`} description="UV 픽셀이 아니라 배리센트릭 표면점과 스킨 웨이트를 가진 실제 리본 메시를 생성해요.">
         <button type="button" role="switch" aria-checked={workbench.surfaceInk.active} onClick={() => workbench.surfaceInk.setActive(!workbench.surfaceInk.active)} className={cn(PRIMARY_BUTTON, workbench.surfaceInk.active && "bg-good text-on-accent hover:bg-good")}><PenLine size={14} aria-hidden />{workbench.surfaceInk.active ? "그리기 종료" : "뷰포트에 그리기"}</button>
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs font-semibold text-fg-2">선 색
-          <input type="color" value={workbench.surfaceInk.style.color} aria-label="3D 펜선 색" onChange={(event) => workbench.surfaceInk.setStyle({ color: event.currentTarget.value })} className="size-11 rounded-lg border border-line bg-card p-0.5" />
-        </label>
-        <label className="block text-xs font-semibold text-fg-2">선 굵기 · {(workbench.surfaceInk.style.baseWidth * 1000).toFixed(1)}mm
-          <input type="range" min="0.002" max="0.03" step="0.001" value={workbench.surfaceInk.style.baseWidth} onChange={(event) => workbench.surfaceInk.setStyle({ baseWidth: Number(event.currentTarget.value) })} className="h-11 w-full" />
-        </label>
-        <label className="block text-xs font-semibold text-fg-2">불투명도 · {Math.round(workbench.surfaceInk.style.opacity * 100)}%
-          <input type="range" min="0.1" max="1" step="0.05" value={workbench.surfaceInk.style.opacity} onChange={(event) => workbench.surfaceInk.setStyle({ opacity: Number(event.currentTarget.value) })} className="h-11 w-full" />
-        </label>
-        <div className="grid grid-cols-3 gap-2">
+        <CharacterSurfaceInkToolPanel ink={workbench.surfaceInk} />
+        <CharacterSurfaceInkLayerList ink={workbench.surfaceInk} />
+        <div className="grid grid-cols-2 gap-2">
           <button type="button" className={BUTTON} disabled={!workbench.surfaceInk.canUndo} onClick={workbench.surfaceInk.undo}>실행 취소</button>
           <button type="button" className={BUTTON} disabled={!workbench.surfaceInk.canRedo} onClick={workbench.surfaceInk.redo}>다시 실행</button>
-          <button type="button" className={BUTTON} disabled={workbench.surfaceInk.strokeCount === 0} onClick={workbench.surfaceInk.clear}>전체 지우기</button>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BUTTON} onClick={() => requestImport("ink")}><Upload size={14} aria-hidden />불러오기</button>
@@ -509,14 +510,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         {workbench.surfaceInk.notice ? <p role="status" className="text-xs leading-relaxed text-accent">{workbench.surfaceInk.notice}</p> : null}
       </Section>
       <Section title="동작 방식">
-        <p className="text-xs leading-relaxed text-fg-3">선은 Hit Triangle의 배리센트릭 좌표와 보간된 Skin Weight를 저장해요. 포즈는 GPU Skinning으로 따라가며, 토폴로지가 달라지면 원본 획을 지우지 않고 재투영 필요 상태로 보존해요.</p>
-        <div data-testid="shaper-ink-prism-badge" className="rounded-xl border border-line bg-panel/60 px-2.5 py-2 text-xs text-fg-2">
-          <div className="flex items-center justify-between font-semibold text-fg">
-            <span>삼각기둥 펜선 단면 · 태블릿 필압 증폭</span>
-            <span className="font-mono text-accent">{shaperTabletOverdrive.toFixed(1)}x Max</span>
-          </div>
-          <p className="mt-1 font-mono text-xs text-fg-3">단면: ±{(workbench.surfaceInk.style.baseWidth * 500).toFixed(2)}mm 좌우 기저 · +{(workbench.surfaceInk.style.baseWidth * 300).toFixed(2)}mm 능선 돌출 · 의상 가림 자동 마스킹</p>
-        </div>
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{t("studio.character.ink.howItWorks", "선은 닿은 삼각형의 배리센트릭 좌표와 보간된 스킨 웨이트를 저장해서, 포즈를 바꾸면 GPU 스키닝으로 함께 움직여요. 표면 구조가 달라진 획은 지우지 않고 다시 맞춰야 하는 상태로 보관해요. 펜의 필압은 그대로 쓰고, 마우스 · 터치는 그은 속도로 필압을 흉내 내요. 지우개와 좌우 대칭 획은 손을 뗄 때 한 번에 저장돼서 실행 취소 한 번으로 되돌릴 수 있어요.")}</p>
       </Section>
     </div>
   );
@@ -644,8 +638,11 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <CharacterShaperCameraStyleSelect workbench disabled={Boolean(h.viewportCameraInteractionLocked || h.isCapturing)} />
           <CharacterShaperGazeSelect h={h} workbench />
         </nav> : null}
-        {drawing ? <div className="flex items-center gap-3 p-3">
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.</p>
+        {drawing ? <div className="flex flex-wrap items-center gap-3 p-3 [word-break:keep-all]">
+          <p className="min-w-[12rem] flex-1 text-xs leading-relaxed text-fg-3">{workbench.surfaceInk.tool === "eraser"
+            ? t("studio.character.ink.drawingHint.eraser", "지울 펜선 위를 문지르세요. 손을 떼면 한 번에 지워져요.")
+            : t("studio.character.ink.drawingHint.pen", "캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.")}</p>
+          <CharacterSurfaceInkToolSwitch ink={workbench.surfaceInk} />
           <button type="button" className={PRIMARY_BUTTON} onClick={() => workbench.surfaceInk.setActive(false)}>그리기 종료</button>
         </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label="캐릭터 품질 기능" className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
           {TABS.map((item) => {
