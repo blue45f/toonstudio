@@ -152,12 +152,12 @@ export function CreatorAnalyticsPage() {
 
   const handleExportCsv = () => {
     if (!payload) return;
-    const csv = buildAnalyticsCsv(payload);
+    const csv = buildAnalyticsCsv(payload, { sample });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = objectUrl;
-    anchor.download = `toonstudio-analytics-${payload.seriesId || "series"}-${payload.period}.csv`;
+    anchor.download = `toonstudio-analytics-${payload.seriesId || "series"}-${payload.period}${sample ? "-sample" : ""}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -169,7 +169,7 @@ export function CreatorAnalyticsPage() {
     const activeSeriesTitle =
       seriesOptions.find((item) => item.id === selectedSeries)?.title ?? payload.seriesId;
     const kpiSummary = payload.kpis.map((item) => `${item.key}: ${item.value}`).join(" · ");
-    const text = `[ToonStudio Analytics] ${activeSeriesTitle} (${payload.period}) — ${kpiSummary}`;
+    const text = `${sample ? bt("[예시 데이터] ", "[Sample data] ") : ""}[ToonStudio Analytics] ${activeSeriesTitle} (${payload.period}, ${payload.generatedAt}) — ${kpiSummary}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedSummary(true);
