@@ -15,7 +15,9 @@
  * 것으로 읽힘)를 만들 수 있고, 반대로 댓글 하나가 깨졌다고 트리아지 기록
  * 전체를 잃는 것은 더 큰 손실이기 때문이다. 설정 블록이 깨졌을 때 되돌리는
  * 기본값은 안전측(소프트 락·프레즌스 꺼짐, 조용한 시간대 없음)이라 부분
- * 복원이 위험을 만들지 않는다.
+ * 복원이 위험을 만들지 않는다. 식별자·역할·시각 문자열은 앞뒤 공백을
+ * 걷어 내고 읽는다. 공백만 다른 id를 별개 댓글로, 공백만 다른 역할을
+ * 다른 사람으로 보면 중복 id와 자기 검증 금지를 우회할 수 있기 때문이다.
  */
 import {
   COMMENT_SEVERITIES,
@@ -102,15 +104,21 @@ function copyNotificationPolicy(policy: NotificationPolicy): NotificationPolicy 
 // 직렬화 / 역직렬화
 // ---------------------------------------------------------------------------
 
-/** 상태를 버전 봉투 JSON 문자열로 만든다. 모르는 필드는 저장하지 않는다. */
+/**
+ * 상태를 버전 봉투 JSON 문자열로 만든다. 저장·내보내기 전에 파싱과 같은
+ * 정규화를 거쳐, 파일에 적힌 값이 다시 읽을 때 조용히 바뀌지 않게 한다.
+ * 모르는 추가 필드, 겹친 id, 불변 조건을 어긴 표시, 말이 안 되는 숫자는
+ * 파일에 남기지 않는다. 기억 구간은 유효할 때만 선택 필드로 남긴다.
+ * 없으면 기존 v1 파일과 같은 모양이다.
+ */
 export function serializeQualityToolsState(state: QualityToolsState): string {
-  // 기억 구간은 유효할 때만 선택 필드로 남긴다. 없으면 기존 v1 파일과 같은 모양이다.
   const rememberedQuietHours = parseQuietHours(state.rememberedQuietHours);
   return JSON.stringify({
     version: QUALITY_TOOLS_STATE_VERSION,
-    commentTriageItems: state.commentTriageItems,
-    notificationPolicy: state.notificationPolicy,
-    softLockPresenceSettings: state.softLockPresenceSettings,
+    commentTriageItems: parseCommentTriageItems(state.commentTriageItems).items,
+    notificationPolicy: parseNotificationPolicy(state.notificationPolicy).value,
+    softLockPresenceSettings: parseSoftLockPresenceSettings(state.softLockPresenceSettings)
+      .value,
     ...(rememberedQuietHours === null ? {} : { rememberedQuietHours }),
   });
 }
@@ -164,10 +172,14 @@ export interface QualityToolsStateParseReport {
 export function parseQualityToolsStateWithReport(
   raw: string | null,
 ): QualityToolsStateParseReport | null {
-  if (raw === null || raw.trim() === "") return null;
+  if (raw === null) return null;
+  // 파일 편집기가 붙인 BOM 하나는 내용의 일부가 아니다. 내보낸 파일을
+  // 다른 편집기로 저장해 BOM이 붙어도 같은 상태로 읽는다.
+  const text = raw.replace(/^\uFEFF/, "");
+  if (text.trim() === "") return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(text);
   } catch {
     return null;
   }
@@ -200,8 +212,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
+/** 앞뒤 공백을 걷어 낸 문자열. 공백뿐이면 값이 없는 것으로 본다. */
+function parseTrimmedString(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function isPositiveFiniteNumber(value: unknown): value is number {
@@ -252,10 +267,11 @@ function parseCommentTriageItem(value: unknown): {
   readonly discardedVerificationCount: number;
 } | null {
   if (!isRecord(value)) return null;
-  const { id, authorId, severity, status, createdAt } = value;
-  if (!isNonEmptyString(id) || !isNonEmptyString(authorId) || !isNonEmptyString(createdAt)) {
-    return null;
-  }
+  const { severity, status } = value;
+  const id = parseTrimmedString(value.id);
+  const authorId = parseTrimmedString(value.authorId);
+  const createdAt = parseTrimmedString(value.createdAt);
+  if (id === null || authorId === null || createdAt === null) return null;
   if (!isCommentSeverity(severity) || !isCommentTriageStatus(status)) return null;
 
   // 해결·검증 표시는 comment-triage-model의 불변 조건을 지킬 때만 살린다:
@@ -268,17 +284,20 @@ function parseCommentTriageItem(value: unknown): {
     resolution === null ? null : parseCommentVerification(value.verification, resolution);
 
   const title = typeof value.title === "string" ? value.title.trim() : "";
+  const cutId = parseTrimmedString(value.cutId);
+  const triagedBy = parseTrimmedString(value.triagedBy);
+  const triagedAt = parseTrimmedString(value.triagedAt);
   return {
     item: {
       id,
       ...(title ? { title } : {}),
-      ...(isNonEmptyString(value.cutId) ? { cutId: value.cutId } : {}),
+      ...(cutId !== null ? { cutId } : {}),
       authorId,
       severity,
       status,
       createdAt,
-      ...(isNonEmptyString(value.triagedBy) ? { triagedBy: value.triagedBy } : {}),
-      ...(isNonEmptyString(value.triagedAt) ? { triagedAt: value.triagedAt } : {}),
+      ...(triagedBy !== null ? { triagedBy } : {}),
+      ...(triagedAt !== null ? { triagedAt } : {}),
       ...(resolution !== null ? { resolution } : {}),
       ...(verification !== null ? { verification } : {}),
     },
@@ -301,10 +320,12 @@ function isCommentTriageStatus(value: unknown): value is CommentTriageStatus {
 
 function parseCommentResolution(value: unknown): CommentResolution | null {
   if (!isRecord(value)) return null;
-  if (!isNonEmptyString(value.resolvedBy) || !isNonEmptyString(value.resolvedAt)) return null;
+  const resolvedBy = parseTrimmedString(value.resolvedBy);
+  const resolvedAt = parseTrimmedString(value.resolvedAt);
+  if (resolvedBy === null || resolvedAt === null) return null;
   return {
-    resolvedBy: value.resolvedBy,
-    resolvedAt: value.resolvedAt,
+    resolvedBy,
+    resolvedAt,
     ...(typeof value.note === "string" ? { note: value.note } : {}),
   };
 }
@@ -314,11 +335,13 @@ function parseCommentVerification(
   resolution: CommentResolution,
 ): CommentVerification | null {
   if (!isRecord(value)) return null;
-  if (!isNonEmptyString(value.verifiedBy) || !isNonEmptyString(value.verifiedAt)) return null;
-  if (value.verifiedBy === resolution.resolvedBy) return null;
+  const verifiedBy = parseTrimmedString(value.verifiedBy);
+  const verifiedAt = parseTrimmedString(value.verifiedAt);
+  if (verifiedBy === null || verifiedAt === null) return null;
+  if (verifiedBy === resolution.resolvedBy) return null;
   return {
-    verifiedBy: value.verifiedBy,
-    verifiedAt: value.verifiedAt,
+    verifiedBy,
+    verifiedAt,
     ...(typeof value.note === "string" ? { note: value.note } : {}),
   };
 }

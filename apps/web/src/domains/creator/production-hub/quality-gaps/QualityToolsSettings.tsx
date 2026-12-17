@@ -12,7 +12,10 @@
  * 댓글·해결·검증 표시 수와 기본값으로 되돌리는 설정 블록을 함께 보여
  * 주고, 내보낸 파일이 가져오기 한도인 2MB를 넘으면 다시 가져올 수
  * 없다고 경고한다. 내보내기가 시작되면 그 사실을 안내하고, 조용한 시간
- * 시작·종료가 같다는 오류는 두 시간 입력의 설명으로 연결한다.
+ * 시작·종료가 같다는 오류는 두 시간 입력의 설명으로 연결한다. 가져오기
+ * 파일 읽기는 가장 최근 선택만 반영한다. 먼저 고른 파일을 늦게 읽어
+ * 나중에 고른 파일이나 초기화 확인을 덮으면, 보던 확인과 다른 동작을
+ * 확정할 수 있기 때문이다. 저장 실패가 회복되면 지난 실패 안내는 닫는다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -45,6 +48,8 @@ export interface QualityToolsSettingsProps {
    * 주지 않으면 교체 신호를 그대로 쓴다.
    */
   readonly confirmationInvalidationSignal?: number;
+  /** 패널 저장이 실패한 상태인지. 실패에서 회복되면 지난 실패 안내를 닫는다. */
+  readonly saveFailed: boolean;
 }
 
 /** 가져오기 한도. 내보낸 파일이 이 크기를 넘으면 다시 가져올 수 없어 경고한다. */
@@ -135,6 +140,7 @@ export function QualityToolsSettings({
   onResetState,
   externalReplacementSignal,
   confirmationInvalidationSignal,
+  saveFailed,
 }: QualityToolsSettingsProps) {
   const confirmationSignal = confirmationInvalidationSignal ?? externalReplacementSignal;
   const bt = useBilingual("QualityToolsSettings");
@@ -143,6 +149,8 @@ export function QualityToolsSettings({
   const resetButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const pendingBoxRef = useRef<HTMLDivElement | null>(null);
+  const importReadGenerationRef = useRef(0);
+  const seenSaveFailedRef = useRef(saveFailed);
   const seenExternalReplacementSignalRef = useRef(externalReplacementSignal);
   const seenConfirmationSignalRef = useRef(confirmationSignal);
   const latestConfirmationSignalRef = useRef(confirmationSignal);
@@ -171,6 +179,14 @@ export function QualityToolsSettings({
     }
     setPending(null);
   }, [confirmationSignal, pending]);
+
+  // 저장 실패에서 회복되면 가져오기·초기화 실패 안내는 더 이상 사실이
+  // 아니므로 닫는다. 다시 저장 버튼이나 다음 변경으로 회복한 경우 모두다.
+  useEffect(() => {
+    const wasSaveFailed = seenSaveFailedRef.current;
+    seenSaveFailedRef.current = saveFailed;
+    if (wasSaveFailed && !saveFailed) setNotice(null);
+  }, [saveFailed]);
 
   // 실제로 교체될 때만 지난 안내를 닫는다. 기억 구간은 교체된 상태가 들고 온다.
   useEffect(() => {
@@ -225,6 +241,9 @@ export function QualityToolsSettings({
   };
 
   const readImportFile = async (file: File) => {
+    // 가장 최근 선택만 확인을 연다. 앞선 파일 읽기가 늦게 끝나도 뒤의
+    // 선택이나 초기화 확인을 덮지 않는다.
+    const generation = ++importReadGenerationRef.current;
     const signalAtStart = confirmationSignal;
     if (file.size > MAX_STATE_FILE_BYTES) {
       setPending(null);
@@ -237,6 +256,7 @@ export function QualityToolsSettings({
     } catch {
       report = null;
     }
+    if (generation !== importReadGenerationRef.current) return;
     if (!report) {
       setPending(null);
       setNotice({ kind: "error", text: bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file.") });
@@ -475,6 +495,8 @@ export function QualityToolsSettings({
           type="button"
           className={BUTTON_CLASS}
           onClick={() => {
+            // 읽고 있던 가져오기 파일이 초기화 확인을 덮지 않게 무효화한다.
+            importReadGenerationRef.current += 1;
             setNotice(null);
             setPending({ kind: "reset" });
           }}

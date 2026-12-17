@@ -14,7 +14,9 @@
  * 변경을 덮지 않고 충돌만 알린다. 교체와 충돌 모두 확인 무효화 신호를
  * 올려, 다른 탭 값을 보지 못한 채 열어 둔 삭제·가져오기·초기화 확인을
  * 닫는다. 댓글 작업 공간은 다시 마운트하지 않아 입력·역할이 남는다.
- * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다. 같은 설정으로 가는
+ * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다. 저장에 실패하면
+ * 화면 상태를 그대로 들고 다시 저장할 수 있고, 초기화가 백업 삭제에서
+ * 실패했으면 다음 저장 전에 백업 삭제를 먼저 마친다. 같은 설정으로 가는
  * 이동 링크는 도구마다 이름이 다르고, 앵커 대상은 이름 있는 그룹이라 포커스가
  * 옮겨간 뒤 어디인지 읽힌다.
  *
@@ -33,6 +35,7 @@ import {
   createDefaultQualityToolsState,
   createLocalStorageQualityToolsStorage,
   loadQualityToolsStateResult,
+  qualityToolsStateBackupStorageKey,
   qualityToolsStateStorageKey,
   saveQualityToolsState,
   type QualityToolsState,
@@ -112,6 +115,9 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   );
   const [loadUnreadable, setLoadUnreadable] = useState(initialLoad?.kind === "unreadable");
   const [saveFailed, setSaveFailed] = useState(false);
+  // 초기화가 백업 삭제까지 마치지 못했으면 다음 저장 전에 삭제를 마친다.
+  // 그러지 않으면 다시 저장에 성공해도 지우기로 한 옛 원본이 남는다.
+  const [backupClearPending, setBackupClearPending] = useState(false);
   const [tabConflict, setTabConflict] = useState(false);
   // 다른 탭 값으로 실제로 교체한 횟수. 설정의 지난 안내를 닫을 때 쓴다.
   const [externalReplacementCount, setExternalReplacementCount] = useState(0);
@@ -149,7 +155,21 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
     const storage = createLocalStorageQualityToolsStorage();
     // 저장소 자체가 없는 환경에서도 변경이 저장되지 않았음을 알린다.
     // 읽을 수 없는 원본이 있으면 saveQualityToolsState가 백업 키에 남기고 덮는다.
-    const saved = storage !== null && saveQualityToolsState(storage, next, storageKey);
+    let saved = false;
+    if (storage !== null) {
+      if (backupClearPending) {
+        try {
+          storage.removeItem(qualityToolsStateBackupStorageKey(storageKey));
+          setBackupClearPending(false);
+          saved = saveQualityToolsState(storage, next, storageKey);
+        } catch {
+          // 지우기로 한 백업을 지우지 못하면 저장 성공으로 치지 않는다.
+          saved = false;
+        }
+      } else {
+        saved = saveQualityToolsState(storage, next, storageKey);
+      }
+    }
     setSaveFailed(!saved);
     if (saved) {
       setLoadUnreadable(false);
@@ -164,16 +184,26 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
     const next = createDefaultQualityToolsState();
     setState(next);
     const storage = createLocalStorageQualityToolsStorage();
+    const cleared = storage !== null && clearQualityToolsState(storage, storageKey);
+    setBackupClearPending(!cleared);
     const saved =
-      storage !== null &&
-      clearQualityToolsState(storage, storageKey) &&
-      saveQualityToolsState(storage, next, storageKey);
+      cleared && storage !== null && saveQualityToolsState(storage, next, storageKey);
     setSaveFailed(!saved);
     if (saved) {
       setLoadUnreadable(false);
       setTabConflict(false);
     }
     return saved;
+  };
+
+  // 저장 실패 뒤에는 다른 변경을 만들지 않고 지금 화면 상태를 다시 저장한다.
+  // 성공하면 사라지는 버튼에서 패널 제목으로 포커스를 옮겨 잃지 않는다.
+  const handleRetrySave = () => {
+    if (handleStateChange(state)) {
+      document
+        .getElementById("production-quality-gaps-title")
+        ?.focus({ preventScroll: true });
+    }
   };
 
   const readyTools = QUALITY_TOOLS.filter((tool) => !tool.preparing);
@@ -265,18 +295,27 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         </p>
       ) : null}
       {saveFailed ? (
-        <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
-          {bt(
-            "이 기기에 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요. 지금 화면의 변경은 새로고침하면 사라질 수 있어요.",
-            "Saving on this device failed. Check your browser storage space; changes on this screen may be lost on refresh.",
-          )}
-        </p>
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          <span>
+            {bt(
+              "이 기기에 저장하지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 저장해 주세요. 지금 화면의 변경은 새로고침하면 사라질 수 있어요.",
+              "Saving on this device failed. Check your browser storage space, then save again; changes on this screen may be lost on refresh.",
+            )}
+          </span>
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={handleRetrySave}
+          >
+            {bt("다시 저장", "Save again")}
+          </button>
+        </div>
       ) : null}
       {tabConflict ? (
         <p role="alert" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-6 text-fg [word-break:keep-all]">
           {bt(
-            "다른 탭에서 품질 도구 상태가 바뀌었어요. 이 탭에 아직 저장되지 않은 변경이 있어 덮어쓰지 않았어요. 이 탭에서 다시 바꾸면 저장에 성공할 때 다른 탭의 값을 덮어요.",
-            "The quality tool state changed in another tab. This tab has changes that are not saved yet, so they were not overwritten. Changing something here again will overwrite the other tab's value once saving succeeds.",
+            "다른 탭에서 품질 도구 상태가 바뀌었어요. 이 탭에 아직 저장되지 않은 변경이 있어 덮어쓰지 않았어요. 이 탭에서 다시 저장하거나 다시 바꾸면 저장에 성공할 때 다른 탭의 값을 덮어요.",
+            "The quality tool state changed in another tab. This tab has changes that are not saved yet, so they were not overwritten. Saving again or changing something here will overwrite the other tab's value once saving succeeds.",
           )}
         </p>
       ) : null}
@@ -314,6 +353,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           onResetState={handleResetState}
           externalReplacementSignal={externalReplacementCount}
           confirmationInvalidationSignal={confirmationInvalidationCount}
+          saveFailed={saveFailed}
         />
       </div>
     </section>
