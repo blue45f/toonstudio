@@ -152,7 +152,7 @@ export function WorkspaceCafeHubPanel({
         attachments: result.post.attachments,
       })
       .catch(() => {
-        // 오프라인/로컬 환경에서는 낙관적 게시글 상태를 유지한다.
+        setError("서버에 저장하지 못했어요. 이 화면에만 남아 있으니 연결을 확인하고 다시 올려 주세요.");
       });
     setTitle("");
     setBody("");
