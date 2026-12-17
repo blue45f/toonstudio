@@ -397,11 +397,11 @@ export function StudioAiJobQueuePanel({
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-fg-3">
                       <span>초안 생성 중</span>
-                      <span className="font-display tnum">{percent}%</span>
+                      <span className="font-display tnum">{percent > 0 ? `${percent}%` : "진행률 측정 중"}</span>
                     </div>
                     <div
                       role="progressbar"
-                      aria-valuenow={percent}
+                      aria-valuenow={percent > 0 ? percent : undefined}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-label={`${SKILL_LABELS_KO[job.skill]} 진행률`}
@@ -409,7 +409,7 @@ export function StudioAiJobQueuePanel({
                     >
                       <div
                         className="h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none"
-                        style={{ width: `${percent}%` }}
+                        style={{ width: percent > 0 ? `${percent}%` : "33%" }}
                       />
                     </div>
                   </div>
@@ -496,7 +496,7 @@ export function StudioAiJobQueuePanel({
 
                 {job.error && (
                   <p role="alert" className="rounded-lg bg-raised px-2.5 py-2 text-xs text-bad">
-                    오류 ({job.error.code}): {job.error.message}
+                    {job.error.message}
                   </p>
                 )}
 
@@ -545,17 +545,18 @@ export function StudioAiJobQueuePanel({
                     </>
                   )}
 
-                  {job.status === "preview-ready" && onApprove && (
+                  {job.status === "preview-ready" && onApprove && !reviewState?.approvalCandidateId && (
                     <button
                       type="button"
-                      disabled={safetyBlocked}
+                      disabled={safetyBlocked || candidates.length > 1}
+                      title={candidates.length > 1 ? "후보를 먼저 채택해 주세요" : undefined}
                       onClick={() =>
                         approveJob(job, reviewState?.approvalCandidateId ?? null)
                       }
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CheckCircle2 size={13} aria-hidden="true" />
-                      결과 승인
+                      {candidates.length > 1 ? "후보를 먼저 채택하세요" : "결과 승인"}
                     </button>
                   )}
 
