@@ -1,9 +1,10 @@
 /**
- * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 대본 편집 보조.
+ * 기획 상세 패널 — 단계 파이프라인, 구조 템플릿 장면 카드, 손그림 콘티,
+ * 대본 편집 보조.
  *
  * - 판정은 전부 순수 모델(studio-story-stage-pipeline,
- *   studio-structure-scene-cards, studio-script-edit-assist)이 맡고
- *   이 표면은 상태 보관과 표시만 한다.
+ *   studio-structure-scene-cards, studio-sketch-storyboard,
+ *   studio-script-edit-assist)이 맡고 이 표면은 상태 보관과 표시만 한다.
  * - 데이터는 props로 받고 변경은 콜백으로 올린다. 라우트·메뉴 연결과
  *   서버 저장은 호출자 몫이다 (미연결 상태로 둔다).
  * - 공개 5단계 중 1단계(기획·콘티) 안의 도구다. 단계 이름은
@@ -11,6 +12,8 @@
  */
 import { useMemo, useState } from "react";
 import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
+import { StudioSketchStoryboardPanel } from "./StudioSketchStoryboardPanel";
+import { storyStructureMapStorageKey } from "./story-structure-map-storage";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
   analyzeScriptForEditing,
@@ -129,6 +132,12 @@ export function StudioPlanningDetailPanel(
         characterIds: (props.characters ?? []).map((character) => character.id),
       }),
     );
+    setSceneCards(next);
+    props.onSceneCardsChange?.(next);
+  };
+
+  const applySketchCards = (cards: readonly StructureSceneCard[]) => {
+    const next = mergeSceneCards(sceneCards, cards);
     setSceneCards(next);
     props.onSceneCardsChange?.(next);
   };
@@ -312,6 +321,13 @@ export function StudioPlanningDetailPanel(
           </p>
         )}
       </div>
+
+      {/* 손그림 콘티 → 컷 후보 → 장면 카드·구조 지도 */}
+      <StudioSketchStoryboardPanel
+        onSceneCards={applySketchCards}
+        structureMapStorageKey={storyStructureMapStorageKey(props.workId)}
+        workTitle={props.workTitle}
+      />
 
       {/* 대본 편집 보조 */}
       <div className="space-y-3">
