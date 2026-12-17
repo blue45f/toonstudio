@@ -25,6 +25,8 @@ import type { ProductionClientCommand } from "./production-api";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 export type ProductionStudioRoleLens = "story" | "art" | "producer";
 
@@ -178,14 +180,14 @@ export function ProductionStudioRevisionWorkspace({
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">Production ↔ Studio</p>
           </div>
           <h2 id="studio-revision-link-title" className="mt-2 text-lg font-bold text-fg">
-            실제 원고 revision 연결
+            {hubText("실제 원고 revision 연결")}
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
-            업무 완료 표시만으로 다음 공정을 열지 않아요. Studio 제출본과 승인 revision을 산출물에 고정해 검수·게시 기준으로 사용해요.
+            {hubText("업무 완료 표시만으로 다음 공정을 열지 않아요. Studio 제출본과 승인 revision을 산출물에 고정해 검수·게시 기준으로 사용해요.")}
           </p>
         </div>
         <label className="text-xs font-bold text-fg-2">
-          회차
+          {hubText("회차")}
           <select
             value={selectedEpisodeId}
             onChange={(event) => setSelectedEpisodeId(event.target.value)}
@@ -199,15 +201,15 @@ export function ProductionStudioRevisionWorkspace({
       </header>
       <div className="mt-4 grid gap-2 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-xs font-bold text-fg-3">필요 revision</p>
+          <p className="text-xs font-bold text-fg-3">{hubText("필요 revision")}</p>
           <p className="mt-1 text-xl font-bold text-fg">{coverage.expectedRoles.length}</p>
         </div>
         <div className="rounded-xl border border-good/35 bg-good/10 p-3">
-          <p className="text-xs font-bold text-good">승인 연결</p>
+          <p className="text-xs font-bold text-good">{hubText("승인 연결")}</p>
           <p className="mt-1 text-xl font-bold text-fg">{coverage.approvedRoles.length}</p>
         </div>
         <div className="rounded-xl border border-warn/35 bg-warn/10 p-3">
-          <p className="text-xs font-bold text-warn">검수 대기</p>
+          <p className="text-xs font-bold text-warn">{hubText("검수 대기")}</p>
           <p className="mt-1 text-xl font-bold text-fg">{coverage.pendingRoles.length}</p>
         </div>
         <div className={cn(
@@ -215,7 +217,7 @@ export function ProductionStudioRevisionWorkspace({
           coverage.missingRoles.length > 0 ? "border-bad/35 bg-bad/10" : "border-good/35 bg-good/10",
         )}>
           <p className={cn("text-xs font-bold", coverage.missingRoles.length > 0 ? "text-bad" : "text-good")}>
-            미연결
+            {hubText("미연결")}
           </p>
           <p className="mt-1 text-xl font-bold text-fg">{coverage.missingRoles.length}</p>
         </div>
@@ -230,10 +232,10 @@ export function ProductionStudioRevisionWorkspace({
         {coverage.readyForIntegratedReview
           ? <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
           : <CircleAlert className="size-4 shrink-0 text-warn" aria-hidden="true" />}
-        <strong>{coverage.readyForIntegratedReview ? "통합 검수 revision 준비 완료" : "아직 통합 검수 기준이 완성되지 않았어요"}</strong>
+        <strong>{coverage.readyForIntegratedReview ? hubText("통합 검수 revision 준비 완료") : hubText("아직 통합 검수 기준이 완성되지 않았어요")}</strong>
         {!coverage.readyForIntegratedReview ? (
           <span>
-            {coverage.missingRoles.map((role) => ROLE_LABELS[role]).join(" · ") || "검수 대기 revision"}을 확인하세요.
+            {formatI18nTemplate(hubText("{v0}을 확인하세요."), { v0: coverage.missingRoles.map((role) => ROLE_LABELS[role]).join(" · ") || hubText("검수 대기 revision") })}
           </span>
         ) : null}
       </div>
@@ -285,7 +287,7 @@ export function ProductionStudioRevisionWorkspace({
                   to={versionHref}
                   className={buttonClass({ variant: "outline", size: "sm" })}
                 >
-                  Studio에서 열기 <ArrowRight className="size-3.5" aria-hidden="true" />
+                  {hubText("Studio에서 열기")}{" "}<ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
@@ -298,23 +300,23 @@ export function ProductionStudioRevisionWorkspace({
                   {linkingId === linkId(row.deliverable.id, row.submission?.id ?? "missing")
                     ? t("productionHub.status.linkingRevision", "연결 중…")
                     : approved
-                      ? "승인 revision 갱신"
+                      ? hubText("승인 revision 갱신")
                       : pending
-                        ? "검수 revision 갱신"
+                        ? hubText("검수 revision 갱신")
                         : row.submission?.status === "approved"
-                          ? "승인 revision 연결"
-                          : "검수 revision 연결"}
+                          ? hubText("승인 revision 연결")
+                          : hubText("검수 revision 연결")}
                 </button>
               </div>
               {!canConnect ? (
                 <p id={`${row.deliverable.id}-link-reason`} className="mt-2 text-xs leading-4 text-fg-3">
                   {!row.submission
-                    ? "산출물 제출본을 먼저 등록해야 해요."
+                    ? hubText("산출물 제출본을 먼저 등록해야 해요.")
                     : !assignment
                       ? t("productionHub.revisionWorkspace.emptyActiveAssignment", "이 관점에서 쓸 수 있는 활성 역할 배정이 없어요.")
                       : !canEdit
                         ? t("productionHub.status.linkingRequiresEditPermission", "편집 권한이 있어야 revision을 연결할 수 있어요.")
-                        : "다른 revision을 연결하는 중이에요."}
+                        : hubText("다른 revision을 연결하는 중이에요.")}
                 </p>
               ) : null}
             </article>
@@ -326,7 +328,7 @@ export function ProductionStudioRevisionWorkspace({
         <div className="mt-4 rounded-xl border border-dashed border-line p-6 text-center">
           <FilePlus2 className="mx-auto size-7 text-fg-3" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">{t("productionHub.revisionWorkspace.emptyDeliverables", "연결할 제작 산출물이 없어요")}</p>
-          <p className="mt-1 text-xs text-fg-2">회차 작업 보드에서 대본, 콘티, 작화, 통합 산출물을 먼저 구성하세요.</p>
+          <p className="mt-1 text-xs text-fg-2">{hubText("회차 작업 보드에서 대본, 콘티, 작화, 통합 산출물을 먼저 구성하세요.")}</p>
         </div>
       ) : null}
     </section>

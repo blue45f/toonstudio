@@ -189,36 +189,36 @@ function ExternalReviewAccessCard({ access, nowMs, canManage, disabled, onUpdate
     <div className="rounded-xl border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-fg">{access.label}</p>
-        <Pill tone={expired ? "danger" : access.status === "active" ? "success" : "neutral"}>{expired ? "만료됨" : access.status === "active" ? "활성" : access.status === "revoked" ? "회수됨" : "만료됨"}</Pill>
+        <Pill tone={expired ? "danger" : access.status === "active" ? "success" : "neutral"}>{expired ? hubText("만료됨") : access.status === "active" ? hubText("활성") : access.status === "revoked" ? hubText("회수됨") : hubText("만료됨")}</Pill>
       </div>
       <p className="mt-1 text-xs text-fg-3">
-        만료 {formatProductionDateTime(access.expiresAt, "미정")} · 제출본 {access.submissionIds.length}개 · 권한 {reviewPresetLabel(initialPermission)} · 원본 링크 {access.permissions.includes("download") ? "허용" : "차단"}
+        {formatI18nTemplate(hubText("만료 {v0} · 제출본 {v1}개 · 권한 {v2} · 원본 링크 {v3}"), { v0: formatProductionDateTime(access.expiresAt, hubText("미정")), v1: access.submissionIds.length, v2: reviewPresetLabel(initialPermission), v3: access.permissions.includes("download") ? hubText("허용") : hubText("차단") })}
       </p>
-      <p className="mt-2 text-xs text-fg-2">응답 {access.responses.length}건 · 최근 접근 {formatProductionDateTime(access.lastAccessedAt, "미정")}</p>
+      <p className="mt-2 text-xs text-fg-2">{formatI18nTemplate(hubText("응답 {v0}건 · 최근 접근 {v1}"), { v0: access.responses.length, v1: formatProductionDateTime(access.lastAccessedAt, hubText("미정")) })}</p>
       <div className="mt-3 grid gap-2 border-t border-line pt-3">
-        <label className="text-xs font-semibold text-fg-2">권한
+        <label className="text-xs font-semibold text-fg-2">{hubText("권한")}
           <select className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" value={permission} disabled={!canManage || disabled} onChange={(event) => setPermission(event.target.value as ReviewPermissionPreset)}>
-            <option value="viewer">보기 전용</option>
-            <option value="commenter">댓글 가능 (보기·댓글)</option>
-            <option value="approver">승인 가능 (보기, 댓글, 승인)</option>
+            <option value="viewer">{hubText("보기 전용")}</option>
+            <option value="commenter">{hubText("댓글 가능 (보기·댓글)")}</option>
+            <option value="approver">{hubText("승인 가능 (보기, 댓글, 승인)")}</option>
           </select>
         </label>
         <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-fg-2">
           <input type="checkbox" className="size-4 shrink-0" checked={allowDownload} disabled={!canManage || disabled} onChange={(event) => setAllowDownload(event.target.checked)} />
-          원본 자료 링크 허용
+          {hubText("원본 자료 링크 허용")}
         </label>
         <div>
-          <label className="text-xs font-semibold text-fg-2">만료 시각
+          <label className="text-xs font-semibold text-fg-2">{hubText("만료 시각")}
             <input className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" type="datetime-local" value={expiresAt} disabled={!canManage || disabled} onChange={(event) => setExpiresAt(event.target.value)} />
           </label>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={hubText("기한 연장")}>
-            <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => extend(7)}>7일 연장</button>
-            <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => extend(30)}>30일 연장</button>
+            <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => extend(7)}>{hubText("7일 연장")}</button>
+            <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => extend(30)}>{hubText("30일 연장")}</button>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={cn(buttonClass({ size: "sm" }))} disabled={!canManage || disabled || !dirty} onClick={save}>변경 저장</button>
-          <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => onRevoke(access)}>접근 즉시 회수</button>
+          <button type="button" className={cn(buttonClass({ size: "sm" }))} disabled={!canManage || disabled || !dirty} onClick={save}>{hubText("변경 저장")}</button>
+          <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || disabled} onClick={() => onRevoke(access)}>{hubText("접근 즉시 회수")}</button>
         </div>
       </div>
     </div>
@@ -653,46 +653,46 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   return (
     <div className="space-y-4" data-production-operations-control>
       {!schedule.inputReadiness.complete ? <section className="space-y-2 rounded-xl border border-warn/40 bg-warn/10 p-4" aria-label={hubText("일정 계산 입력 확인")}>
-        <h3 className="font-semibold">아직 확인되지 않은 일정 입력이 있어요.</h3>
-        <p className="text-sm">예상 시간 미입력 {schedule.inputReadiness.missingEstimateIds.length}개 · 미배정·비활성 담당 업무 {schedule.inputReadiness.missingAssignmentTaskIds.length}개 · 근무 시간·시간대 확인 필요 {schedule.inputReadiness.missingCalendarAssignmentIds.length}명 · 누락 선행 작업 {schedule.inputReadiness.missingDependencyIds.length}개 · 순환 의존 업무 {schedule.inputReadiness.cycleTaskIds.length}개</p>
-        <p className="text-xs">모르는 값을 0시간이나 기본 8시간으로 확정하지 않아요. 실제 공수·가용량을 저장하기 전에는 완료일·신뢰도를 확정 표시하거나 일정 회복안을 적용하지 않아요.</p>
-        <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => setView("calendar")}>가용 시간 확인하기</button>
+        <h3 className="font-semibold">{hubText("아직 확인되지 않은 일정 입력이 있어요.")}</h3>
+        <p className="text-sm">{formatI18nTemplate(hubText("예상 시간 미입력 {v0}개 · 미배정·비활성 담당 업무 {v1}개 · 근무 시간·시간대 확인 필요 {v2}명 · 누락 선행 작업 {v3}개 · 순환 의존 업무 {v4}개"), { v0: schedule.inputReadiness.missingEstimateIds.length, v1: schedule.inputReadiness.missingAssignmentTaskIds.length, v2: schedule.inputReadiness.missingCalendarAssignmentIds.length, v3: schedule.inputReadiness.missingDependencyIds.length, v4: schedule.inputReadiness.cycleTaskIds.length })}</p>
+        <p className="text-xs">{hubText("모르는 값을 0시간이나 기본 8시간으로 확정하지 않아요. 실제 공수·가용량을 저장하기 전에는 완료일·신뢰도를 확정 표시하거나 일정 회복안을 적용하지 않아요.")}</p>
+        <button type="button" className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => setView("calendar")}>{hubText("가용 시간 확인하기")}</button>
       </section> : null}
       <section className="overflow-hidden rounded-2xl border border-line bg-card">
         <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="accent">제작 운영</Pill>
+              <Pill tone="accent">{hubText("제작 운영")}</Pill>
               <Pill tone={schedule.cycleTaskIds.length > 0 ? "danger" : schedule.marginHours !== null && schedule.marginHours < 0 ? "warning" : "success"}>
                 {schedule.cycleTaskIds.length > 0
-                  ? `의존 순환 ${schedule.cycleTaskIds.length}건`
+                  ? formatI18nTemplate(hubText("의존 순환 {v0}건"), { v0: schedule.cycleTaskIds.length })
                   : schedule.marginHours === null
-                    ? "게시 목표 미연결"
+                    ? hubText("게시 목표 미연결")
                     : schedule.marginHours < 0
-                      ? `예상 ${Math.ceil(Math.abs(schedule.marginHours) / 24)}일 지연`
-                      : `게시 여유 ${Math.floor(schedule.marginHours / 24)}일`}
+                      ? formatI18nTemplate(hubText("예상 {v0}일 지연"), { v0: Math.ceil(Math.abs(schedule.marginHours) / 24) })
+                      : formatI18nTemplate(hubText("게시 여유 {v0}일"), { v0: Math.floor(schedule.marginHours / 24) })}
               </Pill>
             </div>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">운영 센터</h2>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{hubText("운영 센터")}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              실제 근무 캘린더, 마감을 좌우하는 핵심 작업, 컷 배정, 플랫폼별 연재, 외부 검수, 자동화와 개인화 설정을 한곳에서 관리해요.
+              {hubText("실제 근무 캘린더, 마감을 좌우하는 핵심 작업, 컷 배정, 플랫폼별 연재, 외부 검수, 자동화와 개인화 설정을 한곳에서 관리해요.")}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">핵심 업무</p>
+              <p className="text-xs font-medium text-fg-3">{hubText("핵심 업무")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{schedule.criticalTaskIds.length}</p>
             </div>
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">완료 신뢰도</p>
+              <p className="text-xs font-medium text-fg-3">{hubText("완료 신뢰도")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{schedule.confidencePercent === null ? "—" : `${schedule.confidencePercent}%`}</p>
             </div>
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-medium text-fg-3">외부 검수</p>
+              <p className="text-xs font-medium text-fg-3">{hubText("외부 검수")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{activeExternalReviews.length}</p>
             </div>
             <div className={cn("rounded-xl border p-3", unreadNotifications.length > 0 ? "border-warn/35 bg-warn/10" : "border-line bg-panel")}>
-              <p className="text-xs font-medium text-fg-3">읽지 않은 알림</p>
+              <p className="text-xs font-medium text-fg-3">{hubText("읽지 않은 알림")}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{unreadNotifications.length}</p>
             </div>
           </div>
@@ -704,7 +704,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <details data-testid="production-ops-advanced-tabs" className="group border-t border-line pt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
-              <span>고급 운영 · 4개</span>
+              <span>{hubText("고급 운영 · 4개")}</span>
               {activeAdvancedView ? <Pill tone="accent">{activeAdvancedView.label}</Pill> : null}
             </span>
             <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -719,10 +719,10 @@ export function ProductionOperationsControlWorkspace({  aggregate,
       {view === "schedule" ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">예상 완료</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.inputReadiness.complete ? formatProductionDateTime(schedule.projectFinishAt, "미정") : "입력 확인 필요"}</p></div>
-            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">게시 목표</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{formatProductionDateTime(schedule.releaseAt, "미정")}</p></div>
-            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">예상 공정 길이</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.inputReadiness.complete ? `${Math.round(schedule.projectDurationHours)}h` : "공수·가용량 확인 필요"}</p></div>
-            <div className={cn("rounded-2xl border p-4", schedule.marginHours !== null && schedule.marginHours < 0 ? "border-bad/35 bg-bad/10" : "border-good/35 bg-good/10")}><p className="text-xs font-medium text-fg-3">일정 여유</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.marginHours === null ? "—" : `${Math.round(schedule.marginHours)}h`}</p></div>
+            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">{hubText("예상 완료")}</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.inputReadiness.complete ? formatProductionDateTime(schedule.projectFinishAt, hubText("미정")) : hubText("입력 확인 필요")}</p></div>
+            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">{hubText("게시 목표")}</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{formatProductionDateTime(schedule.releaseAt, hubText("미정"))}</p></div>
+            <div className="rounded-2xl border border-line bg-card p-4"><p className="text-xs font-medium text-fg-3">{hubText("예상 공정 길이")}</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.inputReadiness.complete ? `${Math.round(schedule.projectDurationHours)}h` : hubText("공수·가용량 확인 필요")}</p></div>
+            <div className={cn("rounded-2xl border p-4", schedule.marginHours !== null && schedule.marginHours < 0 ? "border-bad/35 bg-bad/10" : "border-good/35 bg-good/10")}><p className="text-xs font-medium text-fg-3">{hubText("일정 여유")}</p><p className="mt-2 text-lg font-semibold tabular-nums text-fg">{schedule.marginHours === null ? "—" : `${Math.round(schedule.marginHours)}h`}</p></div>
           </div>
 
           <Section
@@ -742,21 +742,21 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                   <article key={scenario.id} className={cn("rounded-2xl border p-4", productionToneClass(tone))}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <Pill tone={tone}>{baseline ? "기준안" : `${Math.round(scenario.savedHours)}h 단축`}</Pill>
+                        <Pill tone={tone}>{baseline ? hubText("기준안") : formatI18nTemplate(hubText("{v0}h 단축"), { v0: Math.round(scenario.savedHours) })}</Pill>
                         <h4 className="mt-2 text-sm font-semibold text-fg">{scenario.label}</h4>
                       </div>
                       <span className="text-right text-xs tabular-nums text-fg-3">
-                        {scenario.confidencePercent === null ? "신뢰도 —" : `신뢰도 ${scenario.confidencePercent}%`}
+                        {scenario.confidencePercent === null ? hubText("신뢰도 —") : formatI18nTemplate(hubText("신뢰도 {v0}%"), { v0: scenario.confidencePercent })}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-fg-2">{scenario.description}</p>
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                       <div className="rounded-lg border border-line/70 bg-card/70 p-2">
-                        <dt className="text-fg-3">예상 완료</dt>
-                        <dd className="mt-1 font-bold text-fg">{formatProductionDateTime(scenario.projectFinishAt, "미정")}</dd>
+                        <dt className="text-fg-3">{hubText("예상 완료")}</dt>
+                        <dd className="mt-1 font-bold text-fg">{formatProductionDateTime(scenario.projectFinishAt, hubText("미정"))}</dd>
                       </div>
                       <div className="rounded-lg border border-line/70 bg-card/70 p-2">
-                        <dt className="text-fg-3">비용 영향</dt>
+                        <dt className="text-fg-3">{hubText("비용 영향")}</dt>
                         <dd className="mt-1 font-bold text-fg">{scenario.costImpact}</dd>
                       </div>
                     </dl>
@@ -776,7 +776,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                         onClick={() => void applyScenario(scenario)}
                       >
                         {active ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
-                        {active ? "적용 중…" : "이 일정안 적용"}
+                        {active ? hubText("적용 중…") : hubText("이 일정안 적용")}
                       </button>
                     ) : null}
                   </article>
@@ -788,19 +788,19 @@ export function ProductionOperationsControlWorkspace({  aggregate,
           <Section
             title={hubText("핵심 일정과 여유 시간")}
             description="공수의 3점 추정값과 의존관계를 사용해 가장 긴 제작 경로, 총 여유시간과 근무 캘린더 기준 예상 완료일을 계산해요."
-            action={schedule.cycleTaskIds.length > 0 ? <Pill tone="danger">순환 의존성 해결 필요</Pill> : <Pill tone="success">의존성 정상</Pill>}
+            action={schedule.cycleTaskIds.length > 0 ? <Pill tone="danger">{hubText("순환 의존성 해결 필요")}</Pill> : <Pill tone="success">{hubText("의존성 정상")}</Pill>}
           >
             {schedule.inputReadiness.complete && schedule.nodes.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[56rem] border-collapse text-left">
                   <thead className="bg-panel text-xs font-medium text-fg-3">
                     <tr>
-                      <th className="px-3 py-3">업무</th>
-                      <th className="px-3 py-3">공정</th>
-                      <th className="px-3 py-3 text-right">예상 공수</th>
-                      <th className="px-3 py-3 text-right">총 여유</th>
-                      <th className="px-3 py-3">예상 시작</th>
-                      <th className="px-3 py-3">예상 완료</th>
+                      <th className="px-3 py-3">{hubText("업무")}</th>
+                      <th className="px-3 py-3">{hubText("공정")}</th>
+                      <th className="px-3 py-3 text-right">{hubText("예상 공수")}</th>
+                      <th className="px-3 py-3 text-right">{hubText("총 여유")}</th>
+                      <th className="px-3 py-3">{hubText("예상 시작")}</th>
+                      <th className="px-3 py-3">{hubText("예상 완료")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -808,15 +808,15 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                       <tr key={node.task.id} className={cn("border-t border-line text-xs", node.critical && "bg-bad/5")}>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
-                            {node.critical ? <Pill tone="danger">핵심</Pill> : <Pill tone="neutral">여유</Pill>}
+                            {node.critical ? <Pill tone="danger">{hubText("핵심")}</Pill> : <Pill tone="neutral">{hubText("여유")}</Pill>}
                             <span className="font-semibold text-fg">{node.task.title}</span>
                           </div>
                         </td>
                         <td className="px-3 py-3 text-fg-2">{PRODUCTION_PROCESS_LABELS[canonicalProductionProcessKey(node.task.processKey)]?.ko ?? node.task.processKey}</td>
                         <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{Math.round(node.expectedHours * 10) / 10}h</td>
                         <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{Math.round(node.totalFloatHours * 10) / 10}h</td>
-                        <td className="px-3 py-3 tabular-nums text-fg-2">{formatProductionDateTime(node.forecastStartAt, "미정")}</td>
-                        <td className="px-3 py-3 tabular-nums text-fg-2">{formatProductionDateTime(node.forecastEndAt, "미정")}</td>
+                        <td className="px-3 py-3 tabular-nums text-fg-2">{formatProductionDateTime(node.forecastStartAt, hubText("미정"))}</td>
+                        <td className="px-3 py-3 tabular-nums text-fg-2">{formatProductionDateTime(node.forecastEndAt, hubText("미정"))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -826,7 +826,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               <div className="rounded-xl border border-dashed border-line p-8 text-center">
                 <AlertTriangle className="mx-auto size-8 text-warn" aria-hidden="true" />
                 <p className="mt-3 text-sm font-semibold text-fg">{t("productionHub.operations.emptySchedulable", "계산할 수 있는 일정이 없어요")}</p>
-                <p className="mt-1 text-xs text-fg-2">작업 공수와 의존관계를 확인하거나 순환 의존성을 해소해 주세요.</p>
+                <p className="mt-1 text-xs text-fg-2">{hubText("작업 공수와 의존관계를 확인하거나 순환 의존성을 해소해 주세요.")}</p>
               </div>
             )}
           </Section>
@@ -840,7 +840,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             description="프로젝트 화면을 순회하지 않고 시작 가능 업무, 진행 중, 오늘 제출, 내 검수, 입력 대기와 다른 사람을 막고 있는 업무를 한곳에서 처리해요."
             action={(
               <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-                담당자
+                {hubText("담당자")}
                 <select
                   aria-label={hubText("개인 작업함 담당자")}
                   className="min-h-11 rounded-lg border border-line bg-panel px-2 text-fg"
@@ -879,9 +879,9 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
                           <span>{task.processKey}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{formatProductionDateTime(task.dueAt, "미정")}</span>
+                          <span>{formatProductionDateTime(task.dueAt, hubText("미정"))}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{task.estimateHours ? `${task.estimateHours.likely}h` : "공수 미입력"}</span>
+                          <span>{task.estimateHours ? `${task.estimateHours.likely}h` : hubText("공수 미입력")}</span>
                         </div>
                       </a>
                     ))}
@@ -904,7 +904,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-semibold text-fg-2 sm:col-span-2">
-                대상 담당자
+                {hubText("대상 담당자")}
                 <select
                   className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg"
                   value={selectedAssignmentId}
@@ -916,7 +916,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 </select>
               </label>
               <label className="text-xs font-semibold text-fg-2">
-                주간 가용 시간
+                {hubText("주간 가용 시간")}
                 <input
                   className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg"
                   type="number"
@@ -927,7 +927,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 />
               </label>
               <label className="text-xs font-semibold text-fg-2">
-                하루 가용 시간
+                {hubText("하루 가용 시간")}
                 <input
                   className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg"
                   type="number"
@@ -939,7 +939,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </label>
             </div>
             <fieldset className="mt-4">
-              <legend className="text-xs font-semibold text-fg-2">근무 요일</legend>
+              <legend className="text-xs font-semibold text-fg-2">{hubText("근무 요일")}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {["일", "월", "화", "수", "목", "금", "토"].map((label, day) => {
                   const checked = calendarWeekdays.includes(day);
@@ -960,16 +960,16 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
             </fieldset>
             <div className="mt-5 rounded-xl border border-line bg-panel p-4">
-              <h4 className="text-xs font-semibold text-fg">휴가·부재 추가</h4>
+              <h4 className="text-xs font-semibold text-fg">{hubText("휴가·부재 추가")}</h4>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-fg-2">시작일<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" type="date" value={timeOffFrom} onChange={(event) => setTimeOffFrom(event.target.value)} /></label>
-                <label className="text-xs font-semibold text-fg-2">종료일<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" type="date" value={timeOffTo} onChange={(event) => setTimeOffTo(event.target.value)} /></label>
-                <label className="text-xs font-semibold text-fg-2 sm:col-span-2">사유<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" value={timeOffReason} onChange={(event) => setTimeOffReason(event.target.value)} placeholder={hubText("휴가, 병가, 외부 일정")} /></label>
+                <label className="text-xs font-semibold text-fg-2">{hubText("시작일")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" type="date" value={timeOffFrom} onChange={(event) => setTimeOffFrom(event.target.value)} /></label>
+                <label className="text-xs font-semibold text-fg-2">{hubText("종료일")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" type="date" value={timeOffTo} onChange={(event) => setTimeOffTo(event.target.value)} /></label>
+                <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("사유")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg" value={timeOffReason} onChange={(event) => setTimeOffReason(event.target.value)} placeholder={hubText("휴가, 병가, 외부 일정")} /></label>
               </div>
             </div>
             <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canManage || busyKey !== null || !selectedAssignmentId || calendarWeekdays.length === 0} onClick={() => void saveCalendar()}>
               {busyKey === "calendar" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
-              근무 캘린더 저장
+              {hubText("근무 캘린더 저장")}
             </button>
           </Section>
 
@@ -985,7 +985,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                     <span className="text-xs text-fg-3">{exception.availableHours}h</span>
                   </div>
                   <p className="mt-2 text-xs font-bold text-fg">{exception.reason}</p>
-                  <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(exception.startsAt, "미정")} → {formatProductionDateTime(exception.endsAt, "미정")}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(exception.startsAt, hubText("미정"))} → {formatProductionDateTime(exception.endsAt, hubText("미정"))}</p>
                 </div>
               ))}
               {((aggregate.resourceCalendars ?? []).find((entry) => entry.assignmentId === selectedAssignmentId)?.exceptions.length ?? 0) === 0 ? (
@@ -1003,21 +1003,21 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             description="회차의 연속 컷 범위를 하나의 공정으로 나누어 배정해요. 같은 컷·공정의 열린 업무가 이미 있으면 중복 배정을 차단해요."
           >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">회차<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutEpisodeId} onChange={(event) => { setCutEpisodeId(event.target.value); setCutFrom(1); setCutTo(1); }}>
+              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("회차")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutEpisodeId} onChange={(event) => { setCutEpisodeId(event.target.value); setCutFrom(1); setCutTo(1); }}>
                 {episodeIds.map((episodeId) => <option key={episodeId} value={episodeId}>{episodeId}</option>)}
               </select></label>
-              <label className="text-xs font-semibold text-fg-2">시작 컷<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutFrom} onChange={(event) => setCutFrom(Number(event.target.value))} /></label>
-              <label className="text-xs font-semibold text-fg-2">종료 컷<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutTo} onChange={(event) => setCutTo(Number(event.target.value))} /></label>
-              <label className="text-xs font-semibold text-fg-2">공정<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutProcessKey} onChange={(event) => setCutProcessKey(event.target.value)}>
-                <option value="line-art">선화</option><option value="background">배경</option><option value="color">채색</option><option value="lettering">식자</option><option value="effect">효과</option>
+              <label className="text-xs font-semibold text-fg-2">{hubText("시작 컷")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutFrom} onChange={(event) => setCutFrom(Number(event.target.value))} /></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("종료 컷")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutTo} onChange={(event) => setCutTo(Number(event.target.value))} /></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("공정")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutProcessKey} onChange={(event) => setCutProcessKey(event.target.value)}>
+                <option value="line-art">{hubText("선화")}</option><option value="background">{hubText("배경")}</option><option value="color">{hubText("채색")}</option><option value="lettering">{hubText("식자")}</option><option value="effect">{hubText("효과")}</option>
               </select></label>
-              <label className="text-xs font-semibold text-fg-2">담당자<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutAssignmentId} onChange={(event) => setCutAssignmentId(event.target.value)}>
+              <label className="text-xs font-semibold text-fg-2">{hubText("담당자")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutAssignmentId} onChange={(event) => setCutAssignmentId(event.target.value)}>
                 {assignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentName(aggregate, assignment.id)}</option>)}
               </select></label>
             </div>
             <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null || cuts.length === 0 || !cutAssignmentId} onClick={() => void assignCuts()}>
               {busyKey === "cuts" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Scissors className="size-4" aria-hidden="true" />}
-              선택 범위 업무로 배정
+              {hubText("선택 범위 업무로 배정")}
             </button>
           </Section>
 
@@ -1027,8 +1027,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 const selected = index + 1 >= Math.min(cutFrom, cutTo) && index + 1 <= Math.max(cutFrom, cutTo);
                 return (
                   <div key={cut.cutId} className={cn("rounded-xl border p-3", selected ? "border-accent/40 bg-accent-soft" : "border-line bg-panel opacity-65")}>
-                    <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold tabular-nums text-fg">{cut.order}컷 · {cut.cutId}</span><Pill tone={selected ? "accent" : "neutral"}>{cut.estimatedHours}h</Pill></div>
-                    <p className="mt-1 text-xs tabular-nums text-fg-2">{cut.framing} · {cut.camera} · {cut.layerRequirements.length}개 레이어 요구</p>
+                    <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold tabular-nums text-fg">{formatI18nTemplate(hubText("{v0}컷 · {v1}"), { v0: cut.order, v1: cut.cutId })}</span><Pill tone={selected ? "accent" : "neutral"}>{cut.estimatedHours}h</Pill></div>
+                    <p className="mt-1 text-xs tabular-nums text-fg-2">{formatI18nTemplate(hubText("{v0} · {v1} · {v2}개 레이어 요구"), { v0: cut.framing, v1: cut.camera, v2: cut.layerRequirements.length })}</p>
                   </div>
                 );
               })}
@@ -1045,16 +1045,16 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             description="원본 회차에서 플랫폼과 언어별 변형본을 분리하고, 승인본, 메타데이터, 썸네일, 권리, 규격 검사를 통과한 경우에만 예약해요."
           >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-fg-2">회차<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseEpisodeId} onChange={(event) => setReleaseEpisodeId(event.target.value)}>{episodeIds.map((episodeId) => <option key={episodeId} value={episodeId}>{episodeId}</option>)}</select></label>
-              <label className="text-xs font-semibold text-fg-2">플랫폼<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releasePlatform} onChange={(event) => setReleasePlatform(event.target.value)}><option value="naver-webtoon">네이버웹툰</option><option value="kakao-page">카카오페이지</option><option value="webtoon">WEBTOON</option><option value="tapas">Tapas</option><option value="community">자체 커뮤니티</option></select></label>
-              <label className="text-xs font-semibold text-fg-2">언어<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseLocale} onChange={(event) => setReleaseLocale(event.target.value)}><option value="ko-KR">한국어</option><option value="en-US">영어</option><option value="ja-JP">일본어</option><option value="zh-TW">중국어 번체</option></select></label>
-              <label className="text-xs font-semibold text-fg-2">공개 예정<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="datetime-local" value={releaseAt} onChange={(event) => setReleaseAt(event.target.value)} /></label>
-              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">회차 제목<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseTitle} onChange={(event) => setReleaseTitle(event.target.value)} /></label>
-              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">소개문<textarea className="mt-1.5 min-h-24 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={releaseDescription} onChange={(event) => setReleaseDescription(event.target.value)} /></label>
-              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">썸네일 revision<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseThumbnail} onChange={(event) => setReleaseThumbnail(event.target.value)} placeholder="asset-revision-id" /></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("회차")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseEpisodeId} onChange={(event) => setReleaseEpisodeId(event.target.value)}>{episodeIds.map((episodeId) => <option key={episodeId} value={episodeId}>{episodeId}</option>)}</select></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("플랫폼")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releasePlatform} onChange={(event) => setReleasePlatform(event.target.value)}><option value="naver-webtoon">{hubText("네이버웹툰")}</option><option value="kakao-page">{hubText("카카오페이지")}</option><option value="webtoon">WEBTOON</option><option value="tapas">Tapas</option><option value="community">{hubText("자체 커뮤니티")}</option></select></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("언어")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseLocale} onChange={(event) => setReleaseLocale(event.target.value)}><option value="ko-KR">{hubText("한국어")}</option><option value="en-US">{hubText("영어")}</option><option value="ja-JP">{hubText("일본어")}</option><option value="zh-TW">{hubText("중국어 번체")}</option></select></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("공개 예정")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="datetime-local" value={releaseAt} onChange={(event) => setReleaseAt(event.target.value)} /></label>
+              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("회차 제목")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseTitle} onChange={(event) => setReleaseTitle(event.target.value)} /></label>
+              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("소개문")}<textarea className="mt-1.5 min-h-24 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" value={releaseDescription} onChange={(event) => setReleaseDescription(event.target.value)} /></label>
+              <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("썸네일 revision")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={releaseThumbnail} onChange={(event) => setReleaseThumbnail(event.target.value)} placeholder="asset-revision-id" /></label>
             </div>
             <fieldset className="mt-4">
-              <legend className="text-xs font-semibold text-fg-2">게시 사전 검사</legend>
+              <legend className="text-xs font-semibold text-fg-2">{hubText("게시 사전 검사")}</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {requiredReleaseChecks.map((check) => {
                   const checked = releaseChecks.includes(check);
@@ -1068,31 +1068,31 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </div>
             </fieldset>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void saveReleasePlan("preflight")}><Save className="size-4" aria-hidden="true" />계획·검사 저장</button>
-              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => downloadReleaseManifest(currentReleasePlan ?? releaseDraft)}><ClipboardList className="size-4" aria-hidden="true" />업로드 manifest</button>
-              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busyKey !== null || !releaseReadiness.ready || !releaseDraft.scheduledAt} onClick={() => void saveReleasePlan("scheduled")}><Rocket className="size-4" aria-hidden="true" />예약 상태로 전환</button>
+              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void saveReleasePlan("preflight")}><Save className="size-4" aria-hidden="true" />{hubText("계획·검사 저장")}</button>
+              <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => downloadReleaseManifest(currentReleasePlan ?? releaseDraft)}><ClipboardList className="size-4" aria-hidden="true" />{hubText("업로드 manifest")}</button>
+              <button type="button" className={buttonClass({ size: "sm" })} disabled={!canEdit || busyKey !== null || !releaseReadiness.ready || !releaseDraft.scheduledAt} onClick={() => void saveReleasePlan("scheduled")}><Rocket className="size-4" aria-hidden="true" />{hubText("예약 상태로 전환")}</button>
             </div>
           </Section>
 
           <Section title={hubText("연재 준비도")} description="예약 버튼이 비활성화된 이유를 항목별로 보여 줘요.">
             <div className={cn("rounded-2xl border p-4", releaseReadiness.ready ? "border-good/35 bg-good/10" : "border-warn/35 bg-warn/10")}>
-              <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-fg-3">준비 점수</p><p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{releaseReadiness.score}</p></div>{releaseReadiness.ready ? <CheckCircle2 className="size-9 text-good" aria-hidden="true" /> : <AlertTriangle className="size-9 text-warn" aria-hidden="true" />}</div>
+              <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium text-fg-3">{hubText("준비 점수")}</p><p className="mt-1 text-3xl font-semibold tabular-nums text-fg">{releaseReadiness.score}</p></div>{releaseReadiness.ready ? <CheckCircle2 className="size-9 text-good" aria-hidden="true" /> : <AlertTriangle className="size-9 text-warn" aria-hidden="true" />}</div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-card"><div className={cn("h-full rounded-full", releaseReadiness.ready ? "bg-good" : "bg-warn")} style={{ width: `${releaseReadiness.score}%` }} /></div>
             </div>
             <div className="mt-3 space-y-2">
               {[...releaseReadiness.blockers, ...releaseReadiness.missingCheckKeys].map((issue) => <div key={issue} className="flex gap-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /><span>{issue}</span></div>)}
-              {releaseReadiness.ready ? <div className="flex gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-fg-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" /><span>필수 승인, 메타데이터, 썸네일, 사전 검사가 완료됐어요.</span></div> : null}
+              {releaseReadiness.ready ? <div className="flex gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-fg-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" /><span>{hubText("필수 승인, 메타데이터, 썸네일, 사전 검사가 완료됐어요.")}</span></div> : null}
             </div>
             <div className="mt-4 space-y-2">
               {(aggregate.releasePlans ?? []).filter((plan) => plan.episodeId === releaseEpisodeId).map((plan) => (
                 <div key={plan.id} className="rounded-xl border border-line bg-panel p-3">
                   <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-fg">{plan.platformKey} · {plan.locale}</span><Pill tone={plan.status === "scheduled" || plan.status === "published" ? "success" : plan.status === "failed" ? "danger" : "accent"}>{plan.status}</Pill></div>
-                  <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(plan.scheduledAt, "미정")}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatProductionDateTime(plan.scheduledAt, hubText("미정"))}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <button type="button" className={buttonClass({ variant: "ghost", size: "sm" })} onClick={() => downloadReleaseManifest(plan)}>manifest</button>
-                    {plan.status === "scheduled" || plan.status === "failed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "published")}>공개 완료</button> : null}
+                    {plan.status === "scheduled" || plan.status === "failed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "published")}>{hubText("공개 완료")}</button> : null}
                     {plan.status === "scheduled" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "failed")}>{t("productionHub.operations.recordFailure", "실패 기록")}</button> : null}
-                    {plan.status === "published" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "withdrawn")}>회수 기록</button> : null}
+                    {plan.status === "published" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "withdrawn")}>{hubText("회수 기록")}</button> : null}
                   </div>
                 </div>
               ))}
@@ -1105,38 +1105,38 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(22rem,0.65fr)]">
           <Section title={hubText("외부 검수 링크 생성")} description="승인된 불변 제출본만 선택하고, 만료, 워터마크, 권한을 고정한 일회성 전달 링크를 만들어요.">
             <div className="grid gap-3">
-              <label className="text-xs font-semibold text-fg-2">제출본<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewSubmissionId} onChange={(event) => setReviewSubmissionId(event.target.value)}>{approvedSubmissions.map((submission) => <option key={submission.id} value={submission.id}>{submission.id}</option>)}</select></label>
-              <label className="text-xs font-semibold text-fg-2">링크 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewLabel} onChange={(event) => setReviewLabel(event.target.value)} /></label>
-              <label className="text-xs font-semibold text-fg-2">권한
+              <label className="text-xs font-semibold text-fg-2">{hubText("제출본")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewSubmissionId} onChange={(event) => setReviewSubmissionId(event.target.value)}>{approvedSubmissions.map((submission) => <option key={submission.id} value={submission.id}>{submission.id}</option>)}</select></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("링크 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewLabel} onChange={(event) => setReviewLabel(event.target.value)} /></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("권한")}
                 <select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={reviewPermission} onChange={(event) => setReviewPermission(event.target.value as ReviewPermissionPreset)}>
-                  <option value="viewer">보기 전용</option>
-                  <option value="commenter">댓글 가능 (보기·댓글)</option>
-                  <option value="approver">승인 가능 (보기, 댓글, 승인)</option>
+                  <option value="viewer">{hubText("보기 전용")}</option>
+                  <option value="commenter">{hubText("댓글 가능 (보기·댓글)")}</option>
+                  <option value="approver">{hubText("승인 가능 (보기, 댓글, 승인)")}</option>
                 </select>
               </label>
               <div>
-                <label className="text-xs font-semibold text-fg-2">만료 시각<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="datetime-local" value={reviewExpiresAt} onChange={(event) => setReviewExpiresAt(event.target.value)} /></label>
+                <label className="text-xs font-semibold text-fg-2">{hubText("만료 시각")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="datetime-local" value={reviewExpiresAt} onChange={(event) => setReviewExpiresAt(event.target.value)} /></label>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={hubText("만료 기한 빠른 선택")}>
-                  <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || busyKey !== null} onClick={() => setReviewExpiresAt(isoToLocalInput(new Date(now.getTime() + 7 * DAY_MS)))}>7일</button>
-                  <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || busyKey !== null} onClick={() => setReviewExpiresAt(isoToLocalInput(new Date(now.getTime() + 30 * DAY_MS)))}>30일</button>
+                  <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || busyKey !== null} onClick={() => setReviewExpiresAt(isoToLocalInput(new Date(now.getTime() + 7 * DAY_MS)))}>{hubText("7일")}</button>
+                  <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }))} disabled={!canManage || busyKey !== null} onClick={() => setReviewExpiresAt(isoToLocalInput(new Date(now.getTime() + 30 * DAY_MS)))}>{hubText("30일")}</button>
                 </div>
               </div>
               <label htmlFor="external-review-allow-download" className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2">
                 <input id="external-review-allow-download" aria-label={hubText("원본 자료 링크 허용")} type="checkbox" className="mt-0.5 size-4 shrink-0" checked={reviewAllowDownload} onChange={(event) => setReviewAllowDownload(event.target.checked)} />
-                <span><strong className="block text-fg">원본 자료 링크 허용</strong><span className="mt-1 block leading-5 text-fg-3">켜면 외부 검수자가 연결된 증빙 URL을 열고 저장할 수 있어요. 기본값은 비공개예요.</span></span>
+                <span><strong className="block text-fg">{hubText("원본 자료 링크 허용")}</strong><span className="mt-1 block leading-5 text-fg-3">{hubText("켜면 외부 검수자가 연결된 증빙 URL을 열고 저장할 수 있어요. 기본값은 비공개예요.")}</span></span>
               </label>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><ShieldCheck className="size-4 text-good" aria-hidden="true" /><p className="mt-2 font-bold text-fg">워터마크</p><p className="mt-1 text-fg-3">항상 적용</p></div>
-              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><UserRound className="size-4 text-accent" aria-hidden="true" /><p className="mt-2 font-bold text-fg">권한</p><p className="mt-1 text-fg-3">{reviewPresetLabel(reviewPermission)}{reviewAllowDownload ? "·원본 링크" : ""}</p></div>
-              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><Clock3 className="size-4 text-warn" aria-hidden="true" /><p className="mt-2 font-bold text-fg">자동 만료</p><p className="mt-1 text-fg-3">기본 7일</p></div>
+              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><ShieldCheck className="size-4 text-good" aria-hidden="true" /><p className="mt-2 font-bold text-fg">{hubText("워터마크")}</p><p className="mt-1 text-fg-3">{hubText("항상 적용")}</p></div>
+              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><UserRound className="size-4 text-accent" aria-hidden="true" /><p className="mt-2 font-bold text-fg">{hubText("권한")}</p><p className="mt-1 text-fg-3">{reviewPresetLabel(reviewPermission)}{reviewAllowDownload ? hubText("·원본 링크") : ""}</p></div>
+              <div className="rounded-xl border border-line bg-panel p-3 text-xs"><Clock3 className="size-4 text-warn" aria-hidden="true" /><p className="mt-2 font-bold text-fg">{hubText("자동 만료")}</p><p className="mt-1 text-fg-3">{hubText("기본 7일")}</p></div>
             </div>
-            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canManage || busyKey !== null || !reviewSubmissionId} onClick={() => void generateExternalReview()}>{busyKey === "external-review" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}외부 검수 링크 만들기</button>
+            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canManage || busyKey !== null || !reviewSubmissionId} onClick={() => void generateExternalReview()}>{busyKey === "external-review" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}{hubText("외부 검수 링크 만들기")}</button>
             {generatedReviewLink ? (
               <div className="mt-4 rounded-xl border border-good/35 bg-good/10 p-3">
-                <p className="text-xs font-semibold text-fg">이번 한 번만 표시되는 링크</p>
+                <p className="text-xs font-semibold text-fg">{hubText("이번 한 번만 표시되는 링크")}</p>
                 <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-xs text-fg-2">{generatedReviewLink}</p>
-                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void copyText(generatedReviewLink).then((ok) => { if (ok) { setError(null); setNotice(hubText("검수 링크를 복사했어요. 원문 토큰은 다시 표시되지 않으니 지금 전달해 주세요.")); } else setError(hubText("링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요. 다시 표시되지 않는 링크예요.")); })}><Copy className="size-3.5" aria-hidden="true" />복사</button>
+                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void copyText(generatedReviewLink).then((ok) => { if (ok) { setError(null); setNotice(hubText("검수 링크를 복사했어요. 원문 토큰은 다시 표시되지 않으니 지금 전달해 주세요.")); } else setError(hubText("링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요. 다시 표시되지 않는 링크예요.")); })}><Copy className="size-3.5" aria-hidden="true" />{hubText("복사")}</button>
               </div>
             ) : null}
           </Section>
@@ -1165,11 +1165,11 @@ export function ProductionOperationsControlWorkspace({  aggregate,
           <div className="space-y-4">
             <Section title={hubText("자동화 규칙")} description="자동화는 알림과 조치 업무를 만드는 데까지만 해요. 승인, 공개, 계약 선정, 지급과 원본 삭제는 사람 검토 없이 실행하지 않아요.">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-fg-2 sm:col-span-2">규칙 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationName} onChange={(event) => setAutomationName(event.target.value)} /></label>
-                <label className="text-xs font-semibold text-fg-2">트리거<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationTrigger} onChange={(event) => setAutomationTrigger(event.target.value as ProductionAutomationRule["trigger"])}><option value="due-passed">마감 경과</option><option value="due-soon">마감 임박</option><option value="task-status-changed">업무 상태 변경</option><option value="review-opened">검수 시작</option><option value="capacity-exceeded">일정 용량 초과</option><option value="release-preflight-failed">{t("productionHub.operations.releaseCheckFailed", "연재 검사 실패")}</option><option value="manual">수동 실행</option></select></label>
-                <label className="text-xs font-semibold text-fg-2">알림 대상<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={selectedAssignmentId} onChange={(event) => setSelectedAssignmentId(event.target.value)}>{assignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentName(aggregate, assignment.id)}</option>)}</select></label>
+                <label className="text-xs font-semibold text-fg-2 sm:col-span-2">{hubText("규칙 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationName} onChange={(event) => setAutomationName(event.target.value)} /></label>
+                <label className="text-xs font-semibold text-fg-2">{hubText("트리거")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={automationTrigger} onChange={(event) => setAutomationTrigger(event.target.value as ProductionAutomationRule["trigger"])}><option value="due-passed">{hubText("마감 경과")}</option><option value="due-soon">{hubText("마감 임박")}</option><option value="task-status-changed">{hubText("업무 상태 변경")}</option><option value="review-opened">{hubText("검수 시작")}</option><option value="capacity-exceeded">{hubText("일정 용량 초과")}</option><option value="release-preflight-failed">{t("productionHub.operations.releaseCheckFailed", "연재 검사 실패")}</option><option value="manual">{hubText("수동 실행")}</option></select></label>
+                <label className="text-xs font-semibold text-fg-2">{hubText("알림 대상")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={selectedAssignmentId} onChange={(event) => setSelectedAssignmentId(event.target.value)}>{assignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentName(aggregate, assignment.id)}</option>)}</select></label>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />규칙 저장</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
+              <div className="mt-4 flex flex-wrap gap-2"><button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canManage || busyKey !== null} onClick={() => void saveAutomation()}><Save className="size-4" aria-hidden="true" />{hubText("규칙 저장")}</button><ProductionAutomationExecutionControl aggregate={aggregate} canManage={canManage} disabled={busyKey !== null} execute={execute} /></div>
             </Section>
             <Section title={hubText("알림·에스컬레이션 정책")} description="담당자의 묶음 주기와 시간대를 프로젝트에 명시적으로 저장해요. 실제 예약 발송은 별도이고, 이 기기에만 저장되는 품질 도구 알림 설정과는 서로 반영되지 않아요.">
               <ProductionNotificationPolicyEditor aggregate={aggregate} assignmentId={selectedAssignmentId} canManage={canManage} disabled={busyKey !== null} execute={execute} />
@@ -1178,7 +1178,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <div className="space-y-4">
             <Section title={hubText("등록된 규칙")} description="실행 근거와 마지막 평가 시각을 확인해요.">
-              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "활성" : "중지"}</Pill></div><p className="mt-1 text-xs tabular-nums text-fg-3">{rule.trigger} · 행동 {rule.actions.length}개</p><p className="mt-1 text-xs tabular-nums text-fg-3">최근 평가 {formatProductionDateTime(rule.lastEvaluatedAt, "미정")}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
+              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? hubText("활성") : hubText("중지")}</Pill></div><p className="mt-1 text-xs tabular-nums text-fg-3">{formatI18nTemplate(hubText("{v0} · 행동 {v1}개"), { v0: rule.trigger, v1: rule.actions.length })}</p><p className="mt-1 text-xs tabular-nums text-fg-3">{formatI18nTemplate(hubText("최근 평가 {v0}"), { v0: formatProductionDateTime(rule.lastEvaluatedAt, hubText("미정")) })}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
             </Section>
             <Section title={hubText("알림 받은함")} description="선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동해요.">
               <ProductionNotificationDigest aggregate={aggregate} assignmentId={selectedAssignmentId} disabled={!canEdit || busyKey !== null} onRead={markNotificationRead} />
@@ -1205,12 +1205,12 @@ export function ProductionOperationsControlWorkspace({  aggregate,
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(22rem,0.7fr)]">
             <Section title={hubText("공정 병목 분석")} description="잔여 공수, 추정 불확실성, 차단, 지연, 검수 대기를 합산해 먼저 조치할 공정을 정렬해요.">
               <div className="overflow-x-auto rounded-xl border border-line"><table className="w-full min-w-[42rem] border-collapse text-left">
-                <thead className="bg-panel text-xs font-medium text-fg-3"><tr><th className="px-3 py-3">공정</th><th className="px-3 py-3 text-right">병목 점수</th><th className="px-3 py-3 text-right">잔여 공수</th><th className="px-3 py-3 text-right">열린 업무</th><th className="px-3 py-3 text-right">차단, 초과, 검수</th></tr></thead>
+                <thead className="bg-panel text-xs font-medium text-fg-3"><tr><th className="px-3 py-3">{hubText("공정")}</th><th className="px-3 py-3 text-right">{hubText("병목 점수")}</th><th className="px-3 py-3 text-right">{hubText("잔여 공수")}</th><th className="px-3 py-3 text-right">{hubText("열린 업무")}</th><th className="px-3 py-3 text-right">{hubText("차단, 초과, 검수")}</th></tr></thead>
                 <tbody>{flowAnalytics.processes.map((process, index) => <tr key={process.processKey} className="border-t border-line text-xs tabular-nums"><td className="px-3 py-3"><div className="flex items-center gap-2"><Pill tone={index === 0 && process.bottleneckScore > 0 ? "danger" : index < 3 ? "warning" : "neutral"}>{index + 1}</Pill><span className="font-semibold text-fg">{process.processKey}</span></div></td><td className="px-3 py-3 text-right font-semibold text-fg">{process.bottleneckScore}</td><td className="px-3 py-3 text-right text-fg-2">{process.remainingHours}h</td><td className="px-3 py-3 text-right text-fg-2">{process.openTaskCount}</td><td className="px-3 py-3 text-right text-fg-2">{process.blockedCount} · {process.overdueCount} · {process.reviewCount}</td></tr>)}</tbody>
               </table></div>
             </Section>
             <Section title={hubText("예산·정산 전망")} description="계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산해요.">
-              <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>기한 초과 {forecast.overdueInvoiceCount}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-xs tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">계약+변경 전망</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">청구</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">검증 지급</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">미지급 잔액</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
+              <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>{formatI18nTemplate(hubText("기한 초과 {v0}"), { v0: forecast.overdueInvoiceCount })}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-xs tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("계약+변경 전망")}</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("청구")}</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("검증 지급")}</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">{hubText("미지급 잔액")}</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
                 {financialForecast.currencies.length === 0 ? <div className="rounded-xl border border-dashed border-line p-7 text-center text-xs text-fg-3">{t("productionHub.operations.emptyFinanceData", "등록된 계약·청구 데이터가 없어요.")}</div> : null}
                 {financialForecast.warnings.map((warning) => <div key={warning} className="flex gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="size-4 shrink-0 text-warn" aria-hidden="true" /><span>{warning}</span></div>)}
               </div>
@@ -1223,21 +1223,21 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.75fr)_minmax(24rem,0.75fr)]">
           <Section title={hubText("운영 보기 저장")} description="현재 역할·운영 탭, 정렬, 열, 밀도와 대시보드 위젯을 개인 또는 팀 공유 보기로 저장해요.">
             <div className="grid gap-3">
-              <label className="text-xs font-semibold text-fg-2">보기 이름<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewName} onChange={(event) => setSavedViewName(event.target.value)} /></label>
-              <label className="text-xs font-semibold text-fg-2">표 밀도<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewDensity} onChange={(event) => setSavedViewDensity(event.target.value as ProductionSavedView["density"])}><option value="comfortable">기본</option><option value="compact">조밀</option></select></label>
-              <label className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2"><input type="checkbox" checked={savedViewShared} onChange={(event) => setSavedViewShared(event.target.checked)} />팀 공유 보기로 저장</label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("보기 이름")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewName} onChange={(event) => setSavedViewName(event.target.value)} /></label>
+              <label className="text-xs font-semibold text-fg-2">{hubText("표 밀도")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={savedViewDensity} onChange={(event) => setSavedViewDensity(event.target.value as ProductionSavedView["density"])}><option value="comfortable">{hubText("기본")}</option><option value="compact">{hubText("조밀")}</option></select></label>
+              <label className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2"><input type="checkbox" checked={savedViewShared} onChange={(event) => setSavedViewShared(event.target.checked)} />{hubText("팀 공유 보기로 저장")}</label>
             </div>
-            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null} onClick={() => void saveView()}>{busyKey === "saved-view" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}현재 보기 저장</button>
+            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null} onClick={() => void saveView()}>{busyKey === "saved-view" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{hubText("현재 보기 저장")}</button>
           </Section>
 
           <Section title={hubText("저장된 보기")} description="개인 보기와 팀 공유 보기의 필터, 열, 위젯 구성을 확인해요.">
             <div className="grid gap-3 sm:grid-cols-2">
               {(aggregate.savedViews ?? []).map((savedView) => (
                 <article key={savedView.id} className="rounded-2xl border border-line bg-panel p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-fg">{savedView.name}</h4><Pill tone={savedView.shared ? "accent" : "neutral"}>{savedView.shared ? "팀 공유" : "개인"}</Pill></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-fg">{savedView.name}</h4><Pill tone={savedView.shared ? "accent" : "neutral"}>{savedView.shared ? hubText("팀 공유") : hubText("개인")}</Pill></div>
                   <p className="mt-2 text-xs text-fg-2">{savedView.resource} · {savedView.density}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">{savedView.dashboardWidgets.map((widget) => <span key={widget} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">{widget}</span>)}</div>
-                  <p className="mt-3 text-xs tabular-nums text-fg-3">열 {savedView.columns.length}개 · {formatProductionDateTime(savedView.updatedAt, "미정")}</p>
+                  <p className="mt-3 text-xs tabular-nums text-fg-3">{formatI18nTemplate(hubText("열 {v0}개 · {v1}"), { v0: savedView.columns.length, v1: formatProductionDateTime(savedView.updatedAt, hubText("미정")) })}</p>
                 </article>
               ))}
               {(aggregate.savedViews ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3 sm:col-span-2">{t("productionHub.operations.emptySavedViews", "저장된 운영 보기가 없어요.")}</div> : null}

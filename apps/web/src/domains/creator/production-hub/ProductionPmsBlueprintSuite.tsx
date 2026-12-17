@@ -15,6 +15,7 @@ import {
   type WebtoonAssistantRole,
 } from "./production-pms-blueprint-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_ASSISTANT_TASKS: readonly AssistantCutTaskItem[] = [
   {
@@ -245,17 +246,17 @@ export function ProductionPmsBlueprintSuite() {
             Multi-Assistant Blueprint &amp; PMS Engine
           </p>
           <h3 className="mt-0.5 text-base font-bold text-fg">
-            어시스턴트 협업 파일 인계 · 맞춤 역산 캘린더 · 소재 캐스팅 · 쿼터 · 노션형 다중 뷰 DB
+            {hubText("어시스턴트 협업 파일 인계 · 맞춤 역산 캘린더 · 소재 캐스팅 · 쿼터 · 노션형 다중 뷰 DB")}
           </h3>
           <p className="mt-0.5 text-xs text-fg-2">
-            선화, 밑색, 명암, 3D배경, 후보정 분업 파일 네이밍 검증과 Kitsu형 상태 자동화, 툰메이트형 역산 스케줄러, 노션형 다중 뷰 롤업을 통합 지원해요.
+            {hubText("선화, 밑색, 명암, 3D배경, 후보정 분업 파일 네이밍 검증과 Kitsu형 상태 자동화, 툰메이트형 역산 스케줄러, 노션형 다중 뷰 롤업을 통합 지원해요.")}
           </p>
         </div>
         <span
           data-testid="pms-automation-cycle-guard-badge"
           className="rounded-full border border-good/35 bg-good/10 px-2.5 py-1 text-xs font-bold text-good"
         >
-          자동화 순환 참조 {cycleWarnings.length}건
+          {formatI18nTemplate(hubText("자동화 순환 참조 {v0}건"), { v0: cycleWarnings.length })}
         </span>
       </header>
 
@@ -274,7 +275,7 @@ export function ProductionPmsBlueprintSuite() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <strong className="text-xs font-bold text-fg">
-              1. 어시스턴트 파일명·레이어 인계 검증기
+              {hubText("1. 어시스턴트 파일명·레이어 인계 검증기")}
             </strong>
             <span
               data-testid="handover-validation-badge"
@@ -284,7 +285,7 @@ export function ProductionPmsBlueprintSuite() {
                   : "bg-bad/15 text-bad"
               }`}
             >
-              {handoverValidation.valid ? "인계 규격 통과" : "인계 규격 위반"}
+              {handoverValidation.valid ? hubText("인계 규격 통과") : hubText("인계 규격 위반")}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -338,7 +339,7 @@ export function ProductionPmsBlueprintSuite() {
         <div className="space-y-2 border-t border-line pt-2 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
           <div className="flex items-center justify-between gap-2">
             <strong className="text-xs font-bold text-fg">
-              Kitsu형 공정 상태 자동 전이 &amp; 프리뷰 자동 인계
+              {hubText("Kitsu형 공정 상태 자동 전이 & 프리뷰 자동 인계")}
             </strong>
             <button
               type="button"
@@ -346,11 +347,11 @@ export function ProductionPmsBlueprintSuite() {
               onClick={handleCompleteLineartWithAutomation}
               className="rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
             >
-              선화 완료(done) → 밑색 자동 Ready + 파일 인계
+              {hubText("선화 완료(done) → 밑색 자동 Ready + 파일 인계")}
             </button>
           </div>
           <p className="text-xs text-fg-2">
-            선화 완료 시 후속 밑색 공정이 자동으로 <code>ready</code>로 바뀌며 선화 최신 <code>.clip</code> 파일과 프리뷰가 밑색 입력 슬롯에 자동 복사돼요.
+            {hubText("선화 완료 시 후속 밑색 공정이 자동으로")}{" "}<code>ready</code>{hubText("로 바뀌며 선화 최신")}{" "}<code>.clip</code>{" "}{hubText("파일과 프리뷰가 밑색 입력 슬롯에 자동 복사돼요.")}
           </p>
         </div>
       </div>
@@ -360,18 +361,18 @@ export function ProductionPmsBlueprintSuite() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="text-xs font-bold text-fg">
-              2. 툰메이트형 연재 마감일 역산 자동 캘린더 (선화∥3D배경 병렬 반영)
+              {hubText("2. 툰메이트형 연재 마감일 역산 자동 캘린더 (선화∥3D배경 병렬 반영)")}
             </strong>
             <span
               data-testid="reverse-schedule-kickoff-badge"
               className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg"
             >
-              최소 착수일: {reverseSchedule.earliestKickoffDateIso} (총 {reverseSchedule.totalWorkDaysOnCriticalPath}영업일)
+              {formatI18nTemplate(hubText("최소 착수일: {v0} (총 {v1}영업일)"), { v0: reverseSchedule.earliestKickoffDateIso, v1: reverseSchedule.totalWorkDaysOnCriticalPath })}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1">
-              <span>연재 마감:</span>
+              <span>{hubText("연재 마감:")}</span>
               <input
                 type="date"
                 aria-label={hubText("연재 마감일 입력")}
@@ -382,7 +383,7 @@ export function ProductionPmsBlueprintSuite() {
               />
             </label>
             <label className="flex items-center gap-1">
-              <span>회차 컷수:</span>
+              <span>{hubText("회차 컷수:")}</span>
               <input
                 type="number"
                 aria-label={hubText("회차 컷수 입력")}
@@ -400,7 +401,7 @@ export function ProductionPmsBlueprintSuite() {
                 checked={includeWeekends}
                 onChange={(e) => setIncludeWeekends(e.target.checked)}
               />
-              <span>주말 작업 포함</span>
+              <span>{hubText("주말 작업 포함")}</span>
             </label>
           </div>
           <div className="grid gap-1.5 sm:grid-cols-2">
@@ -413,12 +414,12 @@ export function ProductionPmsBlueprintSuite() {
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>{slot.labelKo}</span>
                   <span>
-                    {slot.requiredHours}h ({slot.requiredWorkDays}일)
+                    {formatI18nTemplate(hubText("{v0}h ({v1}일)"), { v0: slot.requiredHours, v1: slot.requiredWorkDays })}
                   </span>
                 </div>
                 <p className="text-fg-3">
                   {slot.startDateIso} ~ {slot.dueDateIso}{" "}
-                  {slot.isCriticalPath ? "· 임계경로(Critical)" : "· 병렬여유"}
+                  {slot.isCriticalPath ? hubText("· 임계경로(Critical)") : hubText("· 병렬여유")}
                 </p>
               </div>
             ))}
@@ -428,22 +429,22 @@ export function ProductionPmsBlueprintSuite() {
         <div className="space-y-2 border-t border-line pt-2 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
           <div className="flex items-center justify-between gap-2">
             <strong className="text-xs font-bold text-fg">
-              세이브 원고 버퍼 소진 시뮬레이터 (6주 예측)
+              {hubText("세이브 원고 버퍼 소진 시뮬레이터 (6주 예측)")}
             </strong>
             <span
               data-testid="buffer-simulation-summary-badge"
               className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg"
             >
               {bufferSimulation.firstDepletedWeek
-                ? `${bufferSimulation.firstDepletedWeek}주차 세이브 고갈 위험`
+                ? formatI18nTemplate(hubText("{v0}주차 세이브 고갈 위험"), { v0: bufferSimulation.firstDepletedWeek })
                 : bufferSimulation.firstWarningWeek
-                  ? `${bufferSimulation.firstWarningWeek}주차 안전선(2화) 하회`
-                  : "6주간 세이브 안정"}
+                  ? formatI18nTemplate(hubText("{v0}주차 안전선(2화) 하회"), { v0: bufferSimulation.firstWarningWeek })
+                  : hubText("6주간 세이브 안정")}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <label className="flex items-center gap-1">
-              <span>현재 세이브(화):</span>
+              <span>{hubText("현재 세이브(화):")}</span>
               <input
                 type="number"
                 aria-label={hubText("현재 세이브 원고 수")}
@@ -456,7 +457,7 @@ export function ProductionPmsBlueprintSuite() {
               />
             </label>
             <label className="flex items-center gap-1">
-              <span>주간 팀 완성량(화):</span>
+              <span>{hubText("주간 팀 완성량(화):")}</span>
               <input
                 type="number"
                 step="0.1"
@@ -474,8 +475,8 @@ export function ProductionPmsBlueprintSuite() {
                 key={pt.weekNumber}
                 className="rounded border border-line bg-card p-1.5"
               >
-                <div className="font-bold text-fg">{pt.weekNumber}주차</div>
-                <div className="text-fg-2">{pt.remainingBufferEpisodes}화</div>
+                <div className="font-bold text-fg">{formatI18nTemplate(hubText("{v0}주차"), { v0: pt.weekNumber })}</div>
+                <div className="text-fg-2">{formatI18nTemplate(hubText("{v0}화"), { v0: pt.remainingBufferEpisodes })}</div>
               </div>
             ))}
           </div>

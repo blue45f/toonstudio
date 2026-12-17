@@ -15,6 +15,7 @@ import {
 } from "./production-async-walkthrough-butler-model";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 const BUTLER_MODE_OPTIONS: readonly {
   readonly value: ButlerRuleTriggerMode;
@@ -248,7 +249,7 @@ export function ProductionAsyncWalkthroughButlerSuite(
                     className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-bold text-accent hover:border-accent"
                   >
                     <Play className="size-3" aria-hidden="true" />
-                    {pin.timestampLabel} · #{pin.cutNumber}컷
+                    {formatI18nTemplate(hubText("{v0} · #{v1}컷"), { v0: pin.timestampLabel, v1: pin.cutNumber })}
                   </button>
                 </th>
                 <td className="px-3 py-2.5 text-fg-2">

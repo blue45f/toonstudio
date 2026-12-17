@@ -175,8 +175,7 @@ function ProcessCard({  process,
           </span>
         </div>
         <p className="mt-1 text-xs text-fg-3">
-          {process.artifact.scope.episodeId ?? "프로젝트 공통"}
-          {" · 최근 "}{formatProductionShortDateTime(process.latestActivityAt)}
+          {formatI18nTemplate(hubText("{v0} · 최근 {v1}"), { v0: process.artifact.scope.episodeId ?? hubText("프로젝트 공통"), v1: formatProductionShortDateTime(process.latestActivityAt) })}
         </p>
       </div>
       <span className={cn(
@@ -189,18 +188,18 @@ function ProcessCard({  process,
     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
       <div className="rounded-xl border border-line bg-card p-2">
         <p className="text-lg font-bold text-fg">{process.revisions.length}</p>
-        <p className="text-xs text-fg-3">버전</p>
+        <p className="text-xs text-fg-3">{hubText("버전")}</p>
       </div>
       <div className="rounded-xl border border-line bg-card p-2">
         <p className="text-lg font-bold text-fg">{process.openReviewCount}</p>
-        <p className="text-xs text-fg-3">진행 검수</p>
+        <p className="text-xs text-fg-3">{hubText("진행 검수")}</p>
       </div>
       <div className={cn(
         "rounded-xl border p-2",
         process.openRequiredFeedbackCount > 0 ? "border-bad/30 bg-bad/10" : "border-line bg-card",
       )}>
         <p className="text-lg font-bold text-fg">{process.openRequiredFeedbackCount}</p>
-        <p className="text-xs text-fg-3">필수 수정</p>
+        <p className="text-xs text-fg-3">{hubText("필수 수정")}</p>
       </div>
     </div>
     <div className="mt-3 grid grid-cols-3 gap-2" aria-label={formatI18nTemplate(hubText("{v0} 버전 기준"), { v0: process.artifact.title })}>
@@ -219,7 +218,7 @@ function ProcessCard({  process,
       })}
     </div>
     {process.hasUnapprovedChanges ? <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-xs leading-5 text-fg-2">
-      FINAL 이후에 바뀐 HEAD예요. 다시 제출하고 검수해야 해요.
+      {hubText("FINAL 이후에 바뀐 HEAD예요. 다시 제출하고 검수해야 해요.")}
     </p> : null}
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
       <button
@@ -243,7 +242,7 @@ function ProcessCard({  process,
         aria-label={process.artifact.title + " 작업 열기"}
         className={buttonClass({ size: "sm" })}
       >
-        작업 열기 <ArrowRight className="size-4" aria-hidden="true" />
+        {hubText("작업 열기")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
       </Link>
     </div>
   </article>;
@@ -263,18 +262,18 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
   >
     <table className="w-full min-w-[76rem] border-collapse text-left text-xs">
       <caption className="sr-only">
-        공정별 현재 작업본, 최종본, 진행 검수와 필수 수정 상태
+        {hubText("공정별 현재 작업본, 최종본, 진행 검수와 필수 수정 상태")}
       </caption>
       <thead className="sticky top-0 z-10 bg-raised text-fg-2">
         <tr>
-          <th scope="col" className="sticky left-0 z-20 border-r border-line bg-raised px-4 py-3 font-bold">공정·원고</th>
-          <th scope="col" className="px-3 py-3 font-bold">단계</th>
-          <th scope="col" className="px-3 py-3 font-bold">HEAD · 현재 작업</th>
-          <th scope="col" className="px-3 py-3 font-bold">FINAL · 승인 기준</th>
-          <th scope="col" className="px-3 py-3 font-bold">RELEASE · 전달 기준</th>
-          <th scope="col" className="px-3 py-3 text-center font-bold">검수</th>
-          <th scope="col" className="px-3 py-3 text-center font-bold">필수 수정</th>
-          <th scope="col" className="px-4 py-3 text-right font-bold">다음 행동</th>
+          <th scope="col" className="sticky left-0 z-20 border-r border-line bg-raised px-4 py-3 font-bold">{hubText("공정·원고")}</th>
+          <th scope="col" className="px-3 py-3 font-bold">{hubText("단계")}</th>
+          <th scope="col" className="px-3 py-3 font-bold">{hubText("HEAD · 현재 작업")}</th>
+          <th scope="col" className="px-3 py-3 font-bold">{hubText("FINAL · 승인 기준")}</th>
+          <th scope="col" className="px-3 py-3 font-bold">{hubText("RELEASE · 전달 기준")}</th>
+          <th scope="col" className="px-3 py-3 text-center font-bold">{hubText("검수")}</th>
+          <th scope="col" className="px-3 py-3 text-center font-bold">{hubText("필수 수정")}</th>
+          <th scope="col" className="px-4 py-3 text-right font-bold">{hubText("다음 행동")}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-line bg-card">
@@ -298,7 +297,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <div className="min-w-0">
                   <p className="truncate font-bold text-fg">{process.artifact.title}</p>
                   <p className="mt-0.5 text-fg-3">
-                    {process.artifact.scope.episodeId ?? "프로젝트 공통"} · {process.label}
+                    {process.artifact.scope.episodeId ?? hubText("프로젝트 공통")} · {process.label}
                   </p>
                 </div>
               </div>
@@ -308,7 +307,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <CircleDot className="mr-1 size-3" aria-hidden="true" />
                 {productionManuscriptLifecycleLabel(process.lifecyclePhase)}
               </span>
-              {process.hasUnapprovedChanges ? <p className="mt-1 text-xs text-warn">FINAL 이후 변경</p> : null}
+              {process.hasUnapprovedChanges ? <p className="mt-1 text-xs text-warn">{hubText("FINAL 이후 변경")}</p> : null}
             </td>
             <td className="px-3 py-3 text-fg-2">
               {process.headRevision ? <>
@@ -321,18 +320,18 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
             <td className="px-3 py-3">
               {process.approvedRevision ? <>
                 <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 font-bold text-good">
-                  <BadgeCheck className="size-3.5" aria-hidden="true" /> 확정
+                  <BadgeCheck className="size-3.5" aria-hidden="true" />{" "}{hubText("확정")}
                 </span>
                 <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.approvedRevision.createdAt)}</p>
-              </> : <span className="font-bold text-fg-3">미지정</span>}
+              </> : <span className="font-bold text-fg-3">{hubText("미지정")}</span>}
             </td>
             <td className="px-3 py-3">
               {process.releaseRevision ? <>
                 <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-1 font-bold text-accent">
-                  <PackageCheck className="size-3.5" aria-hidden="true" /> 기록됨
+                  <PackageCheck className="size-3.5" aria-hidden="true" />{" "}{hubText("기록됨")}
                 </span>
                 <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.releaseRevision.createdAt)}</p>
-              </> : <span className="font-bold text-fg-3">미전달</span>}
+              </> : <span className="font-bold text-fg-3">{hubText("미전달")}</span>}
             </td>
             <td className="px-3 py-3 text-center font-bold text-fg">{process.openReviewCount}</td>
             <td className={cn(
@@ -356,7 +355,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                   aria-label={process.artifact.title + " 작업 열기"}
                   className={buttonClass({ size: "sm" })}
                 >
-                  열기
+                  {hubText("열기")}
                 </Link>
               </div>
             </td>
@@ -405,24 +404,24 @@ export function ProductionManuscriptProcessBrowser({
           <ListFilter className="size-4" aria-hidden="true" /> PROCESS EXPLORER
         </p>
         <h2 id="manuscript-process-list-title" className="mt-2 text-xl font-bold text-fg">
-          공정과 원고
+          {hubText("공정과 원고")}
         </h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
-          먼저 해결할 항목을 위로 모으고, 카드 또는 한눈 보기로 현재 작업본, 최종본, 검수를 비교해요.
+          {hubText("먼저 해결할 항목을 위로 모으고, 카드 또는 한눈 보기로 현재 작업본, 최종본, 검수를 비교해요.")}
         </p>
       </div>
       <Link
         to={`${projectHref}/production?view=documents`}
         className={buttonClass({ variant: "outline", size: "sm" })}
       >
-        공정·문서 관리 <ArrowRight className="size-4" aria-hidden="true" />
+        {hubText("공정·문서 관리")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
       </Link>
     </div>
 
     <div className="mt-5 rounded-2xl border border-line bg-panel/70 p-3 sm:p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">원고·공정 검색</span>
+          <span className="sr-only">{hubText("원고·공정 검색")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
           <input
             ref={searchRef}
@@ -438,16 +437,16 @@ export function ProductionManuscriptProcessBrowser({
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2">
-            정렬
+            {hubText("정렬")}
             <select
               data-manuscript-touch-target=""
               value={sort}
               onChange={(event) => onSortChange(event.target.value as ProductionManuscriptSort)}
               className="min-h-11 bg-transparent text-fg outline-none"
             >
-              <option value="attention">확인 필요순</option>
-              <option value="recent">최근 활동순</option>
-              <option value="process">공정순</option>
+              <option value="attention">{hubText("확인 필요순")}</option>
+              <option value="recent">{hubText("최근 활동순")}</option>
+              <option value="process">{hubText("공정순")}</option>
             </select>
           </label>
           <div className="inline-flex rounded-xl border border-line bg-card p-1" role="group" aria-label={hubText("원고 표시 방식")}>
@@ -495,8 +494,7 @@ export function ProductionManuscriptProcessBrowser({
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3" aria-live="polite">
       <p>
-        {visibleProcesses.length}개 표시
-        {filtered ? ` · 전체 ${processes.length}개 중 필터됨` : ""}
+        {formatI18nTemplate(hubText("{v0}개 표시{v1}"), { v0: visibleProcesses.length, v1: filtered ? formatI18nTemplate(hubText(" · 전체 {v0}개 중 필터됨"), { v0: processes.length }) : "" })}
       </p>
       {filtered ? <button
         type="button"
@@ -504,14 +502,14 @@ export function ProductionManuscriptProcessBrowser({
         onClick={onReset}
         className="inline-flex min-h-11 items-center font-bold text-accent hover:underline"
       >
-        검색·필터 초기화
+        {hubText("검색·필터 초기화")}
       </button> : null}
     </div>
 
     {visibleProcesses.length > 0 ? (
       layout === "matrix" ? <div className="mt-3">
         <p className="mb-2 text-xs text-fg-3 sm:hidden">
-          표를 좌우로 밀어 현재 작업본과 최종본을 함께 확인하세요.
+          {hubText("표를 좌우로 밀어 현재 작업본과 최종본을 함께 확인하세요.")}
         </p>
         <ProcessMatrix
           processes={visibleProcesses}
@@ -534,13 +532,13 @@ export function ProductionManuscriptProcessBrowser({
       <SearchX className="mx-auto size-8 text-fg-3" aria-hidden="true" />
       <p className="mt-3 font-bold text-fg">{t("productionHub.processBrowser.emptySearch", "검색 조건에 맞는 원고가 없어요")}</p>
       <p className="mt-1 text-sm text-fg-2">
-        회차, 검색어, 상태 필터를 바꾸거나 전체 원고를 다시 표시하세요.
+        {hubText("회차, 검색어, 상태 필터를 바꾸거나 전체 원고를 다시 표시하세요.")}
       </p>
       <button
         type="button"
         onClick={onReset}        className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}
       >
-        검색·필터 초기화
+        {hubText("검색·필터 초기화")}
       </button>
     </div>}
   </section>;

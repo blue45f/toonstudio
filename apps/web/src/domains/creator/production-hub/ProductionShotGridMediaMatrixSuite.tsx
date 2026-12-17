@@ -181,14 +181,14 @@ export function ProductionShotGridMediaMatrixSuite() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
-              컷 버전 이력 · 공용 소재 최신 반영 현황
+              {hubText("컷 버전 이력 · 공용 소재 최신 반영 현황")}
             </span>
             <span className="text-xs text-fg-3">
-              컷별 완성본 · 공용 배경·캐릭터 연결 · 컷 정보 표기판
+              {hubText("컷별 완성본 · 공용 배경·캐릭터 연결 · 컷 정보 표기판")}
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            컷 버전 이력 &amp; 공용 소재 최신 반영 현황
+            {hubText("컷 버전 이력 & 공용 소재 최신 반영 현황")}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -196,10 +196,10 @@ export function ProductionShotGridMediaMatrixSuite() {
             data-testid="shotgrid-overall-progress"
             className="rounded-lg border border-line bg-raised px-3 py-1.5 font-semibold text-fg"
           >
-            전체 파이프라인 공정률: {matrixSummary.overallProgressPercent}%
+            {formatI18nTemplate(hubText("전체 파이프라인 공정률: {v0}%"), { v0: matrixSummary.overallProgressPercent })}
           </span>
           <span className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-fg-2">
-            작업 가능 {matrixSummary.readyToStartCount} · 검수 중 {matrixSummary.pendingReviewCount} · 보완 권장 {matrixSummary.cbbCount}
+            {formatI18nTemplate(hubText("작업 가능 {v0} · 검수 중 {v1} · 보완 권장 {v2}"), { v0: matrixSummary.readyToStartCount, v1: matrixSummary.pendingReviewCount, v2: matrixSummary.cbbCount })}
           </span>
           <button
             type="button"
@@ -207,7 +207,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             onClick={() => slateDialogRef.current?.showModal()}
             className="rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 font-semibold text-accent hover:bg-accent/20"
           >
-            컷 정보 표기판 상세 보기
+            {hubText("컷 정보 표기판 상세 보기")}
           </button>
         </div>
       </header>
@@ -227,7 +227,7 @@ export function ProductionShotGridMediaMatrixSuite() {
         <div className="lg:col-span-5 space-y-3 rounded-xl border border-line bg-panel p-4">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-              Screening Room 검수 플레이리스트 ({versions.length} Versions)
+              {formatI18nTemplate(hubText("Screening Room 검수 플레이리스트 ({v0} Versions)"), { v0: versions.length })}
             </h4>
           </div>
           <div className="space-y-2">
@@ -270,8 +270,8 @@ export function ProductionShotGridMediaMatrixSuite() {
                       }
                     >
                       {verHealth.isUpToDate
-                        ? "소재 리비전 최신"
-                        : `구버전 소재 ${verHealth.outdatedAssets.length}건`}
+                        ? hubText("소재 리비전 최신")
+                        : formatI18nTemplate(hubText("구버전 소재 {v0}건"), { v0: verHealth.outdatedAssets.length })}
                     </span>
                   </div>
                 </button>
@@ -285,10 +285,10 @@ export function ProductionShotGridMediaMatrixSuite() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-                선택 버전 공용 소재 연결 현황 &amp; 컷 정보 표기판
+                {hubText("선택 버전 공용 소재 연결 현황 & 컷 정보 표기판")}
               </h4>
               <p className="text-xs text-fg-3">
-                3D 배경·캐릭터 시트 공용 소재가 새로 바뀌면 바로 감지해 최신 버전으로 맞춰요.
+                {hubText("3D 배경·캐릭터 시트 공용 소재가 새로 바뀌면 바로 감지해 최신 버전으로 맞춰요.")}
               </p>
             </div>
             {!lineageHealth.isUpToDate ? (
@@ -298,7 +298,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                 onClick={() => handleSyncUpstreamPins(selectedVersion.versionId)}
                 className="rounded-lg bg-warn px-3 py-1.5 text-xs font-bold text-canvas hover:opacity-90"
               >
-                최신 공용 소재로 한 번에 맞추기 (+v00{selectedVersion.revisionNumber + 1})
+                {formatI18nTemplate(hubText("최신 공용 소재로 한 번에 맞추기 (+v00{v0})"), { v0: selectedVersion.revisionNumber + 1 })}
               </button>
             ) : null}
           </div>
@@ -353,17 +353,17 @@ export function ProductionShotGridMediaMatrixSuite() {
                       onClick={() => handlePublishNewAssetRevision(asset.assetId)}
                       className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:text-fg"
                     >
-                      +새 버전 배포(v{asset.latestRevision + 1})
+                      {formatI18nTemplate(hubText("+새 버전 배포(v{v0})"), { v0: asset.latestRevision + 1 })}
                     </button>
                   </div>
                   <p className="mt-0.5 font-medium text-fg">{asset.assetName}</p>
                   <p className="mt-1 text-xs text-fg-2">
-                    최신: <strong>v{asset.latestRevision}</strong> ({asset.fileFormat}) ·{" "}
+                    {hubText("최신:")}{" "}<strong>v{asset.latestRevision}</strong> ({asset.fileFormat}) ·{" "}
                     {pin
                       ? isOutdated
-                        ? `현재 컷 참조: v${pin.pinnedRevision} (구버전 -${asset.latestRevision - pin.pinnedRevision})`
-                        : `현재 컷 참조: v${pin.pinnedRevision} (일치)`
-                      : "이 컷에서 미참조"}
+                        ? formatI18nTemplate(hubText("현재 컷 참조: v{v0} (구버전 -{v1})"), { v0: pin.pinnedRevision, v1: asset.latestRevision - pin.pinnedRevision })
+                        : formatI18nTemplate(hubText("현재 컷 참조: v{v0} (일치)"), { v0: pin.pinnedRevision })
+                      : hubText("이 컷에서 미참조")}
                   </p>
                 </div>
               );
@@ -376,11 +376,11 @@ export function ProductionShotGridMediaMatrixSuite() {
       <div className="rounded-xl border border-line bg-panel p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            A/B 버전 사양 비교기
+            {hubText("A/B 버전 사양 비교기")}
           </h4>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1 text-fg-2">
-              <span>기준 버전(A):</span>
+              <span>{hubText("기준 버전(A):")}</span>
               <select
                 aria-label={hubText("기준 버전 A 선택")}
                 data-testid="shotgrid-compare-select-a"
@@ -396,7 +396,7 @@ export function ProductionShotGridMediaMatrixSuite() {
               </select>
             </label>
             <label className="flex items-center gap-1 text-fg-2">
-              <span>비교 버전(B):</span>
+              <span>{hubText("비교 버전(B):")}</span>
               <select
                 aria-label={hubText("비교 버전 B 선택")}
                 data-testid="shotgrid-compare-select-b"
@@ -418,7 +418,7 @@ export function ProductionShotGridMediaMatrixSuite() {
           className="grid gap-2 sm:grid-cols-4 text-xs"
         >
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <span className="text-fg-3">리비전 격차</span>
+            <span className="text-fg-3">{hubText("리비전 격차")}</span>
             <p className="mt-0.5 font-bold text-fg">
               {versionComparisonDiff.versionACode} → {versionComparisonDiff.versionBCode} (
               {versionComparisonDiff.revisionGap >= 0
@@ -428,7 +428,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             </p>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <span className="text-fg-3">캔버스 세로 픽셀 변화</span>
+            <span className="text-fg-3">{hubText("캔버스 세로 픽셀 변화")}</span>
             <p className="mt-0.5 font-bold text-fg">
               {versionComparisonDiff.heightDeltaPx >= 0
                 ? `+${versionComparisonDiff.heightDeltaPx}px`
@@ -436,7 +436,7 @@ export function ProductionShotGridMediaMatrixSuite() {
             </p>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <span className="text-fg-3">레이어 수 / 용량 편차</span>
+            <span className="text-fg-3">{hubText("레이어 수 / 용량 편차")}</span>
             <p className="mt-0.5 font-bold text-fg">
               {versionComparisonDiff.layerCountDelta >= 0
                 ? `+${versionComparisonDiff.layerCountDelta}`
@@ -449,9 +449,9 @@ export function ProductionShotGridMediaMatrixSuite() {
             </p>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <span className="text-fg-3">미해결 감독 노트</span>
+            <span className="text-fg-3">{hubText("미해결 감독 노트")}</span>
             <p className="mt-0.5 font-bold text-fg">
-              A: {versionComparisonDiff.unresolvedNotesA}건 → B: {versionComparisonDiff.unresolvedNotesB}건
+              {formatI18nTemplate(hubText("A: {v0}건 → B: {v1}건"), { v0: versionComparisonDiff.unresolvedNotesA, v1: versionComparisonDiff.unresolvedNotesB })}
             </p>
           </div>
         </div>
@@ -461,7 +461,7 @@ export function ProductionShotGridMediaMatrixSuite() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            컷 × 공정 단계 상태 표 (선행 공정 승인 시 다음 단계 대기 → 작업 가능 자동 전환)
+            {hubText("컷 × 공정 단계 상태 표 (선행 공정 승인 시 다음 단계 대기 → 작업 가능 자동 전환)")}
           </h4>
         </div>
         <div
@@ -471,23 +471,23 @@ export function ProductionShotGridMediaMatrixSuite() {
         >
           <table className="w-full border-separate border-spacing-0 text-left text-xs">
             <caption id={matrixCaptionId} className="sr-only">
-              컷별 파이프라인 스텝 진행 상태 및 공정률 매트릭스 표
+              {hubText("컷별 파이프라인 스텝 진행 상태 및 공정률 매트릭스 표")}
             </caption>
             <thead className="sticky top-0 z-10 bg-raised text-fg-2">
               <tr>
                 <th scope="col" className="sticky left-0 z-20 border-b border-line bg-raised px-3 py-2 font-bold">
-                  컷 코드 / 장면명
+                  {hubText("컷 코드 / 장면명")}
                 </th>
                 {SHOTGRID_PIPELINE_STEPS.map((stepMeta) => (
                   <th key={stepMeta.step} scope="col" className="border-b border-line px-2.5 py-2 font-bold">
                     <div>{stepMeta.labelKo}</div>
                     <div className="text-xs font-normal text-fg-3">
-                      평균 {matrixSummary.stepProgressByKey[stepMeta.step]}%
+                      {formatI18nTemplate(hubText("평균 {v0}%"), { v0: matrixSummary.stepProgressByKey[stepMeta.step] })}
                     </div>
                   </th>
                 ))}
                 <th scope="col" className="border-b border-line px-3 py-2 font-bold text-right">
-                  컷 공정률
+                  {hubText("컷 공정률")}
                 </th>
               </tr>
             </thead>
@@ -555,14 +555,14 @@ export function ProductionShotGridMediaMatrixSuite() {
         <div className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-3">
             <h4 id={slateDialogTitleId} className="text-sm font-bold text-fg">
-              컷 정보 표기판 상세 규격
+              {hubText("컷 정보 표기판 상세 규격")}
             </h4>
             <button
               type="button"
               onClick={() => slateDialogRef.current?.close()}
               className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-fg-2 hover:text-fg"
             >
-              닫기 (Esc)
+              {hubText("닫기 (Esc)")}
             </button>
           </div>
           <div className="space-y-2 rounded-xl border border-line bg-canvas p-4 font-mono text-xs text-fg">
@@ -570,10 +570,10 @@ export function ProductionShotGridMediaMatrixSuite() {
             <p>{burnInSlate.topRight}</p>
             <p className="text-fg-2">{burnInSlate.bottomLeft}</p>
             <p className="text-fg-2">{burnInSlate.bottomRight}</p>
-            <p className="text-xs text-fg-3">워터마크: {burnInSlate.watermarkText}</p>
+            <p className="text-xs text-fg-3">{formatI18nTemplate(hubText("워터마크: {v0}"), { v0: burnInSlate.watermarkText })}</p>
           </div>
           <div className="space-y-1.5">
-            <h5 className="text-xs font-bold text-fg-2">타임코드 / 스크롤 Y축 감독 노트</h5>
+            <h5 className="text-xs font-bold text-fg-2">{hubText("타임코드 / 스크롤 Y축 감독 노트")}</h5>
             {selectedVersion.directorNotes.map((note) => (
               <div
                 key={note.noteId}
@@ -584,7 +584,7 @@ export function ProductionShotGridMediaMatrixSuite() {
                     {note.author} (Y={note.scrollYOrFrame}px)
                   </span>
                   <span className={note.resolved ? "text-good" : "text-warn"}>
-                    {note.resolved ? "해결됨" : "미해결"}
+                    {note.resolved ? hubText("해결됨") : hubText("미해결")}
                   </span>
                 </div>
                 <p className="mt-1 text-fg-2">{note.body}</p>

@@ -22,6 +22,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { formatProductionDateTime } from "./production-format";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 interface ProductionRiskResponseCardProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -98,7 +99,7 @@ export function ProductionRiskResponseCard({
         <div>
           <p className="text-xs font-bold text-fg">{response.title}</p>
           <p className="mt-1 text-xs text-fg-3">
-            {ownerName(aggregate, response)} · 기한 {formatProductionDateTime(response.dueAt, "미정")}
+            {formatI18nTemplate(hubText("{v0} · 기한 {v1}"), { v0: ownerName(aggregate, response), v1: formatProductionDateTime(response.dueAt, hubText("미정")) })}
           </p>
         </div>
         <span className={cn(
@@ -111,17 +112,17 @@ export function ProductionRiskResponseCard({
       <p className="mt-3 text-xs leading-5 text-fg-2">{response.description}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-line bg-card p-2.5">
-          <p className="text-xs font-bold text-fg-3">기대 효과</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{response.expectedEffect || "기대 효과 미정"}</p>
+          <p className="text-xs font-bold text-fg-3">{hubText("기대 효과")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{response.expectedEffect || hubText("기대 효과 미정")}</p>
         </div>
         <div className="rounded-lg border border-line bg-card p-2.5">
-          <p className="text-xs font-bold text-fg-3">실제 결과</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{response.actualEffect || "아직 기록되지 않음"}</p>
+          <p className="text-xs font-bold text-fg-3">{hubText("실제 결과")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{response.actualEffect || hubText("아직 기록되지 않음")}</p>
         </div>
       </div>
       {active ? (
         <label className="mt-3 block">
-          <span className="text-xs font-bold text-fg-3">결과 또는 취소 사유</span>
+          <span className="text-xs font-bold text-fg-3">{hubText("결과 또는 취소 사유")}</span>
           <textarea
             value={resultNote}
             onChange={(event) => setResultNote(event.target.value)}
@@ -142,32 +143,32 @@ export function ProductionRiskResponseCard({
       <div className="mt-3 flex flex-wrap gap-2">
         {response.status === "proposed" && canManage ? (
           <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={busy} onClick={() => void transition("approved")}>
-            <ShieldCheck className="size-4" aria-hidden="true" /> 승인
+            <ShieldCheck className="size-4" aria-hidden="true" />{" "}{hubText("승인")}
           </button>
         ) : null}
         {response.status === "approved" && canEdit ? (
           <button type="button" className={buttonClass({ size: "sm" })} disabled={busy} onClick={() => void transition("in-progress")}>
-            <Play className="size-4" aria-hidden="true" /> 대응 시작
+            <Play className="size-4" aria-hidden="true" />{" "}{hubText("대응 시작")}
           </button>
         ) : null}
         {response.status === "in-progress" && canEdit ? (
           <button type="button" className={buttonClass({ size: "sm" })} disabled={busy || !resultNote.trim()} onClick={() => void transition("completed")}>
-            <CheckCircle2 className="size-4" aria-hidden="true" /> 완료 처리
+            <CheckCircle2 className="size-4" aria-hidden="true" />{" "}{hubText("완료 처리")}
           </button>
         ) : null}
         {active && canEdit ? (
           <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={busy || !resultNote.trim()} onClick={() => void transition("cancelled")}>
-            <XCircle className="size-4" aria-hidden="true" /> 취소
+            <XCircle className="size-4" aria-hidden="true" />{" "}{hubText("취소")}
           </button>
         ) : null}
         {response.status === "cancelled" && canEdit ? (
           <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={busy} onClick={() => void transition("proposed")}>
-            <RotateCcw className="size-4" aria-hidden="true" /> 다시 제안
+            <RotateCcw className="size-4" aria-hidden="true" />{" "}{hubText("다시 제안")}
           </button>
         ) : null}
       </div>
       {response.completedAt ? (
-        <p className="mt-2 text-xs text-fg-3">완료 {formatProductionDateTime(response.completedAt, "미정")}</p>
+        <p className="mt-2 text-xs text-fg-3">{formatI18nTemplate(hubText("완료 {v0}"), { v0: formatProductionDateTime(response.completedAt, hubText("미정")) })}</p>
       ) : null}
     </article>
   );

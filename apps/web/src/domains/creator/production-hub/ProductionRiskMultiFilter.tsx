@@ -50,7 +50,7 @@ export function ProductionRiskMultiFilter({
         <span className="min-w-0 truncate">
           {label}
           <span className="ml-1 font-medium text-fg-3">
-            {selected.length > 0 ? `${selected.length}개 선택` : emptyLabel}
+            {selected.length > 0 ? formatI18nTemplate(hubText("{v0}개 선택"), { v0: selected.length }) : emptyLabel}
           </span>
         </span>
         <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -64,7 +64,7 @@ export function ProductionRiskMultiFilter({
             disabled={selected.length === 0}
             className="inline-flex min-h-7 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-40"
           >
-            <X className="size-3" aria-hidden="true" /> 전체 해제
+            <X className="size-3" aria-hidden="true" />{" "}{hubText("전체 해제")}
           </button>
         </div>
         <div className="space-y-1" role="group" aria-label={formatI18nTemplate(hubText("{v0} 다중 선택"), { v0: label })}>

@@ -277,10 +277,10 @@ export function ProductionWorkspaceSheetDriveSuite() {
             Google Workspace · Sheets Deadline Checklist &amp; Drive Continuous Sync
           </div>
           <h3 className="mt-1 text-xl font-bold text-fg">
-            스프레드시트 마감 체크리스트 &amp; 구글 드라이브 원고 공유 폴더 상시 동기화
+            {hubText("스프레드시트 마감 체크리스트 & 구글 드라이브 원고 공유 폴더 상시 동기화")}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            복잡한 설정 없이 엑셀·스프레드시트 형태의 공유 표로 공정별 마감을 체크하고, 각 셀과 연결된 원고 공유 폴더를 상시 동기화 상태로 유지해요.
+            {hubText("복잡한 설정 없이 엑셀·스프레드시트 형태의 공유 표로 공정별 마감을 체크하고, 각 셀과 연결된 원고 공유 폴더를 상시 동기화 상태로 유지해요.")}
           </p>
         </div>
 
@@ -291,14 +291,14 @@ export function ProductionWorkspaceSheetDriveSuite() {
             className={buttonClass({ variant: "outline", size: "sm" })}
           >
             <Download className="size-3.5" aria-hidden="true" />
-            CSV 시트 내보내기
+            {hubText("CSV 시트 내보내기")}
           </button>
           <button
             type="button"
             onClick={() => handleExportSheet("\t")}
             className={buttonClass({ variant: "outline", size: "sm" })}
           >
-            TSV 클립보드 포맷
+            {hubText("TSV 클립보드 포맷")}
           </button>
           <button
             type="button"
@@ -306,7 +306,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             className={buttonClass({ size: "sm" })}
           >
             <FolderSync className="size-3.5" aria-hidden="true" />
-            다음 회차 시트+공유폴더 자동 생성
+            {hubText("다음 회차 시트+공유폴더 자동 생성")}
           </button>
         </div>
       </header>
@@ -326,24 +326,24 @@ export function ProductionWorkspaceSheetDriveSuite() {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1.5 font-semibold text-fg-2">
-              담당자 필터 뷰 (Filter View)
+              {hubText("담당자 필터 뷰 (Filter View)")}
               <select
                 aria-label={hubText("스프레드시트 담당자 필터")}
                 value={assigneeFilter}
                 onChange={(e) => setAssigneeFilter(e.target.value)}
                 className="min-h-8 rounded-lg border border-line bg-card px-2 text-fg"
               >
-                <option value="all">전체 작업자</option>
-                <option value="작가 직접">작가 직접</option>
-                <option value="김지현">김지현 (선화)</option>
-                <option value="박민수">박민수 (밑색·명암)</option>
-                <option value="이서연">이서연 (배경)</option>
-                <option value="최유진">최유진 (식자)</option>
+                <option value="all">{hubText("전체 작업자")}</option>
+                <option value="작가 직접">{hubText("작가 직접")}</option>
+                <option value="김지현">{hubText("김지현 (선화)")}</option>
+                <option value="박민수">{hubText("박민수 (밑색·명암)")}</option>
+                <option value="이서연">{hubText("이서연 (배경)")}</option>
+                <option value="최유진">{hubText("최유진 (식자)")}</option>
               </select>
             </label>
 
             <label className="flex items-center gap-1.5 font-semibold text-fg-2">
-              조건부 서식 필터
+              {hubText("조건부 서식 필터")}
               <select
                 aria-label={hubText("스프레드시트 조건부 서식 상태 필터")}
                 value={toneFilter}
@@ -352,11 +352,11 @@ export function ProductionWorkspaceSheetDriveSuite() {
                 }
                 className="min-h-8 rounded-lg border border-line bg-card px-2 text-fg"
               >
-                <option value="all">모든 행 표시</option>
-                <option value="overdue">마감 기한 초과 (적색 강조)</option>
-                <option value="due-soon">마감 임박 D-2 (황색 강조)</option>
-                <option value="completed">100% 마감 완료 (녹색 강조)</option>
-                <option value="in-progress">정상 진행 중</option>
+                <option value="all">{hubText("모든 행 표시")}</option>
+                <option value="overdue">{hubText("마감 기한 초과 (적색 강조)")}</option>
+                <option value="due-soon">{hubText("마감 임박 D-2 (황색 강조)")}</option>
+                <option value="completed">{hubText("100% 마감 완료 (녹색 강조)")}</option>
+                <option value="in-progress">{hubText("정상 진행 중")}</option>
               </select>
             </label>
           </div>
@@ -373,7 +373,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
           >
             <thead className="border-b border-line bg-raised text-fg-2">
               <tr>
-                <th className="border-r border-line p-2.5 font-bold">A · 회차 / 마감일</th>
+                <th className="border-r border-line p-2.5 font-bold">{hubText("A · 회차 / 마감일")}</th>
                 {SPREADSHEET_PROCESS_COLUMNS.map((col) => (
                   <th
                     key={col.key}
@@ -383,9 +383,9 @@ export function ProductionWorkspaceSheetDriveSuite() {
                   </th>
                 ))}
                 <th className="border-r border-line p-2.5 text-right font-bold">
-                  I · 진행률 수식
+                  {hubText("I · 진행률 수식")}
                 </th>
-                <th className="p-2.5 font-bold">J · 조건부 서식</th>
+                <th className="p-2.5 font-bold">{hubText("J · 조건부 서식")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line bg-panel">
@@ -410,7 +410,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                         {row.episodeTitle}
                       </button>
                       <p className="text-xs text-fg-3">
-                        마감: {row.deadlineDateIso}
+                        {formatI18nTemplate(hubText("마감: {v0}"), { v0: row.deadlineDateIso })}
                       </p>
                     </td>
                     {SPREADSHEET_PROCESS_COLUMNS.map((col) => {
@@ -451,10 +451,10 @@ export function ProductionWorkspaceSheetDriveSuite() {
                                 )}
                               >
                                 {linkedFolder.syncState === "conflict"
-                                  ? "충돌"
+                                  ? hubText("충돌")
                                   : linkedFolder.syncState === "synced"
-                                    ? "동기화됨"
-                                    : "동기화대기"}
+                                    ? hubText("동기화됨")
+                                    : hubText("동기화대기")}
                               </button>
                             ) : null}
                           </div>
@@ -494,14 +494,14 @@ export function ProductionWorkspaceSheetDriveSuite() {
           <div className="rounded-xl border border-line bg-panel p-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-fg">
-                내보낸 스프레드시트 원문 데이터 프리뷰
+                {hubText("내보낸 스프레드시트 원문 데이터 프리뷰")}
               </span>
               <button
                 type="button"
                 onClick={() => setExportedSheetText(null)}
                 className="text-fg-3 underline"
               >
-                닫기
+                {hubText("닫기")}
               </button>
             </div>
             <pre
@@ -520,13 +520,12 @@ export function ProductionWorkspaceSheetDriveSuite() {
           <div>
             <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <HardDrive className="size-4 text-accent" aria-hidden="true" />
-              구글 드라이브 원고 공유 폴더 상시 동기화 모니터 (`DriveFS` 브리지)
+              {formatI18nTemplate(hubText("구글 드라이브 원고 공유 폴더 상시 동기화 모니터 (`{v0}` 브리지)"), { v0: "DriveFS" })}
             </h4>
             <p className="mt-0.5 text-xs text-fg-2">
-              전체 폴더 {syncSummary.total}개 · 동기화 완료 {syncSummary.synced}개 ·
-              업로드/오프라인 대기 {syncSummary.pending}개 · 충돌 감지{" "}
+              {formatI18nTemplate(hubText("전체 폴더 {v0}개 · 동기화 완료 {v1}개 · 업로드/오프라인 대기 {v2}개 · 충돌 감지"), { v0: syncSummary.total, v1: syncSummary.synced, v2: syncSummary.pending })}{" "}
               <strong className={syncSummary.conflicts > 0 ? "text-bad" : "text-fg"}>
-                {syncSummary.conflicts}개
+                {formatI18nTemplate(hubText("{v0}개"), { v0: syncSummary.conflicts })}
               </strong>
             </p>
           </div>
@@ -540,7 +539,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             >
               {rows.map((r) => (
                 <option key={r.episodeId} value={r.episodeId}>
-                  {r.episodeTitle} 공유 폴더 트리
+                  {formatI18nTemplate(hubText("{v0} 공유 폴더 트리"), { v0: r.episodeTitle })}
                 </option>
               ))}
             </select>
@@ -551,7 +550,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
               className={buttonClass({ size: "sm" })}
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
-              상시 동기화 즉시 실행 ({syncSummary.pending}건 대기)
+              {formatI18nTemplate(hubText("상시 동기화 즉시 실행 ({v0}건 대기)"), { v0: syncSummary.pending })}
             </button>
           </div>
         </div>
@@ -617,7 +616,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                         }
                         className={buttonClass({ variant: "outline", size: "sm" })}
                       >
-                        양쪽 사본 보존 병합
+                        {hubText("양쪽 사본 보존 병합")}
                       </button>
                       <button
                         type="button"
@@ -629,7 +628,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
                         }
                         className={buttonClass({ size: "sm" })}
                       >
-                        최신 리비전 우선 통합
+                        {hubText("최신 리비전 우선 통합")}
                       </button>
                     </div>
                   </div>

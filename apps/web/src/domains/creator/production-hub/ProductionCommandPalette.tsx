@@ -174,7 +174,7 @@ export function ProductionCommandPalette({
         aria-expanded={open}
       >
         <Search className="size-4" aria-hidden="true" />
-        빠른 이동
+        {hubText("빠른 이동")}
         <kbd className="ml-1 rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-fg-3">⌘K</kbd>
       </button>
 
@@ -255,7 +255,7 @@ export function ProductionCommandPalette({
                   </div>
                 );
               })}
-              {filtered.length === 0 && unavailableStudioMatches.length === 0 ? <div className="p-8 text-center"><Settings className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">{t("productionHub.status.commandEmptySearch", "검색 결과가 없어요")}</p><p className="mt-1 text-xs text-fg-2">화면 이름, 회차 ID 또는 작업명을 입력하세요.</p></div> : null}
+              {filtered.length === 0 && unavailableStudioMatches.length === 0 ? <div className="p-8 text-center"><Settings className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">{t("productionHub.status.commandEmptySearch", "검색 결과가 없어요")}</p><p className="mt-1 text-xs text-fg-2">{hubText("화면 이름, 회차 ID 또는 작업명을 입력하세요.")}</p></div> : null}
             </div>
             <ProductionUnavailableFeatureSection
               matches={unavailableStudioMatches}
@@ -266,7 +266,7 @@ export function ProductionCommandPalette({
                 void navigate(href);
               }}
             />
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel px-4 py-2 text-xs text-fg-3"><span>↑↓ 이동 · Enter 열기 · Esc 닫기</span><span>{aggregate.title}</span></footer>
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel px-4 py-2 text-xs text-fg-3"><span>{hubText("↑↓ 이동 · Enter 열기 · Esc 닫기")}</span><span>{aggregate.title}</span></footer>
           </section>
         </div>
       ) : null}

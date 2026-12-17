@@ -175,7 +175,7 @@ export function ProductionIntegrationsPanel({
   };
 
   if (loading) {
-    return <div className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2">무료 외부 연동 상태를 확인하는 중…</div>;
+    return <div className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2">{hubText("무료 외부 연동 상태를 확인하는 중…")}</div>;
   }
 
   const projectPath = `/production/projects/${encodeURIComponent(aggregate.projectId)}/settings`;
@@ -187,14 +187,14 @@ export function ProductionIntegrationsPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-accent/25 bg-accent-soft/10 p-4">
-        <p className="text-sm font-bold text-fg">비용 없는 경로를 기본값으로 사용해요.</p>
+        <p className="text-sm font-bold text-fg">{hubText("비용 없는 경로를 기본값으로 사용해요.")}</p>
         <p className="mt-1 text-xs leading-5 text-fg-2">
-          ICS, mailto, Web Push, 직접 웹훅, 해시 증명은 별도 사용료가 없어요. 전자서명은 자체 호스팅을 우선하고, 결제는 테스트 키만 기본 허용해요.
+          {hubText("ICS, mailto, Web Push, 직접 웹훅, 해시 증명은 별도 사용료가 없어요. 전자서명은 자체 호스팅을 우선하고, 결제는 테스트 키만 기본 허용해요.")}
         </p>
         {capabilities ? (
           <div className="mt-2 space-y-2">
             <p className="text-xs leading-5 text-fg-3">
-              정책 {capabilities.costPolicy} · 오늘 남은 횟수: Calendar {capabilities.budget.remaining.googleCalendarSyncs ?? 0}, Gmail {capabilities.budget.remaining.gmailDrafts ?? 0}, Drive {capabilities.budget.remaining.googleDriveUploads ?? 0}, 알림 {capabilities.budget.remaining.notifications ?? 0}
+              {formatI18nTemplate(hubText("정책 {v0} · 오늘 남은 횟수: Calendar {v1}, Gmail {v2}, Drive {v3}, 알림 {v4}"), { v0: capabilities.costPolicy, v1: capabilities.budget.remaining.googleCalendarSyncs ?? 0, v2: capabilities.budget.remaining.gmailDrafts ?? 0, v3: capabilities.budget.remaining.googleDriveUploads ?? 0, v4: capabilities.budget.remaining.notifications ?? 0 })}
             </p>
             <PriorityLaneStripSvg
               lanes={[
@@ -214,7 +214,7 @@ export function ProductionIntegrationsPanel({
         <Card title={hubText("일정 · Google Calendar")} icon={CalendarClock} description="모든 마감은 ICS로 즉시 내보내고, 선택적으로 사용자의 Google Calendar에 동기화해요.">
           <div className="flex flex-wrap gap-2">
             <a href={productionCalendarIcsUrl(aggregate.projectId)} className={buttonClass({ variant: "outline", size: "sm" })}>
-              ICS 내려받기
+              {hubText("ICS 내려받기")}
             </a>
             {capabilities?.calendar.googleConnected ? (
               <>
@@ -227,7 +227,7 @@ export function ProductionIntegrationsPanel({
                   })}
                   className={buttonClass({ size: "sm" })}
                 >
-                  {busy === "calendar-sync" ? "동기화 중…" : "Google 일정 동기화"}
+                  {busy === "calendar-sync" ? hubText("동기화 중…") : hubText("Google 일정 동기화")}
                 </button>
                 <button
                   type="button"
@@ -238,7 +238,7 @@ export function ProductionIntegrationsPanel({
                   })}
                   className={buttonClass({ variant: "quiet", size: "sm" })}
                 >
-                  연결 해제
+                  {hubText("연결 해제")}
                 </button>
               </>
             ) : capabilities?.calendar.googleApiConfigured ? (
@@ -251,7 +251,7 @@ export function ProductionIntegrationsPanel({
                 })}
                 className={buttonClass({ size: "sm" })}
               >
-                Google 연결
+                {hubText("Google 연결")}
               </button>
             ) : null}
           </div>
@@ -262,7 +262,7 @@ export function ProductionIntegrationsPanel({
                   <p className="truncate text-sm font-semibold text-fg">{event.title}</p>
                   <p className="mt-1 text-xs text-fg-3">{new Date(event.startsAt).toLocaleString(getCurrentUiLocale())}</p>
                 </div>
-                <a href={event.googleCalendarUrl} target="_blank" rel="noreferrer" className={buttonClass({ variant: "quiet", size: "sm" })}>추가</a>
+                <a href={event.googleCalendarUrl} target="_blank" rel="noreferrer" className={buttonClass({ variant: "quiet", size: "sm" })}>{hubText("추가")}</a>
               </div>
             ))}
             {events.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyDeadlines", "등록할 마감 일정이 없어요.")}</p> : null}
@@ -270,7 +270,7 @@ export function ProductionIntegrationsPanel({
         </Card>
         <Card title={hubText("이메일 초안")} icon={Mail} description="메일을 자동 발송하지 않고, mailto 또는 사용자가 연결한 Gmail의 초안으로만 만들어요.">
           <label className="text-xs font-bold text-fg-2">
-            받는 사람
+            {hubText("받는 사람")}
             <input
               type="email"
               value={email}
@@ -280,7 +280,7 @@ export function ProductionIntegrationsPanel({
             />
           </label>
           <label className="mt-3 block text-xs font-bold text-fg-2">
-            메시지
+            {hubText("메시지")}
             <textarea
               value={messageBody}
               onChange={(event) => setMessageBody(event.target.value)}
@@ -298,7 +298,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
-              mailto 초안
+              {hubText("mailto 초안")}
             </button>
             <button
               type="button"
@@ -308,7 +308,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ size: "sm" })}
             >
-              {busy === "gmail" ? t("productionHub.status.creatingDraft", "초안 생성 중…") : "Gmail 초안 만들기"}
+              {busy === "gmail" ? t("productionHub.status.creatingDraft", "초안 생성 중…") : hubText("Gmail 초안 만들기")}
             </button>
           </div>
         </Card>
@@ -316,7 +316,7 @@ export function ProductionIntegrationsPanel({
         <Card title={hubText("Google Drive 백업")} icon={HardDrive} description="앱이 만든 파일만 볼 수 있는 drive.file 최소 권한으로 프로젝트 자료를 보관해요.">
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
             <label className="text-xs font-bold text-fg-2">
-              백업 종류
+              {hubText("백업 종류")}
               <select
                 value={driveArtifact}
                 onChange={(event) => setDriveArtifact(event.target.value as ProductionGoogleDriveArtifact)}
@@ -329,7 +329,7 @@ export function ProductionIntegrationsPanel({
               </select>
             </label>
             <label className="text-xs font-bold text-fg-2">
-              선택 폴더 ID · 선택 사항
+              {hubText("선택 폴더 ID · 선택 사항")}
               <input
                 value={driveFolderId}
                 onChange={(event) => setDriveFolderId(event.target.value)}
@@ -352,7 +352,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ size: "sm" })}
             >
-              {busy === "drive-upload" ? t("productionHub.status.savingToDrive", "Drive에 저장 중…") : "Google Drive에 저장"}
+              {busy === "drive-upload" ? t("productionHub.status.savingToDrive", "Drive에 저장 중…") : hubText("Google Drive에 저장")}
             </button>
             {!capabilities?.drive.googleConnected && capabilities?.drive.googleApiConfigured ? (
               <button
@@ -364,7 +364,7 @@ export function ProductionIntegrationsPanel({
                 })}
                 className={buttonClass({ variant: "outline", size: "sm" })}
               >
-                Google 연결
+                {hubText("Google 연결")}
               </button>
             ) : null}
             {driveFileLink ? (
@@ -374,19 +374,19 @@ export function ProductionIntegrationsPanel({
                 rel="noreferrer"
                 className={buttonClass({ variant: "quiet", size: "sm" })}
               >
-                저장된 파일 열기
+                {hubText("저장된 파일 열기")}
               </a>
             ) : null}
           </div>
           <p className="mt-3 text-xs leading-5 text-fg-3">
-            일반 JSON, ICS, CSV는 같은 앱 생성 파일을 갱신해요. Google Sheet 변환은 원본 보존을 위해 새 문서로 만들어요.
+            {hubText("일반 JSON, ICS, CSV는 같은 앱 생성 파일을 갱신해요. Google Sheet 변환은 원본 보존을 위해 새 문서로 만들어요.")}
           </p>
         </Card>
 
         <Card title={hubText("알림")} icon={Bell} description="브라우저 알림은 별도 유료 중계 없이 바로 동작하며, Discord·외부 웹훅 연동도 선택할 수 있어요.">
           <details className="mb-3 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">알림 연동 방식 상세</summary>
-            <p className="mt-1 leading-relaxed">Web Push(VAPID) 표준과 Discord, ntfy, 서명 검증(HMAC) 웹훅을 지원해요.</p>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">{hubText("알림 연동 방식 상세")}</summary>
+            <p className="mt-1 leading-relaxed">{hubText("Web Push(VAPID) 표준과 Discord, ntfy, 서명 검증(HMAC) 웹훅을 지원해요.")}</p>
           </details>
           <div className="flex flex-wrap gap-2">
             <button
@@ -399,7 +399,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
-              이 브라우저 알림 켜기
+              {hubText("이 브라우저 알림 켜기")}
             </button>
             <button
               type="button"
@@ -409,7 +409,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "quiet", size: "sm" })}
             >
-              이 프로젝트 알림 끄기
+              {hubText("이 프로젝트 알림 끄기")}
             </button>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-[12rem_1fr]">
@@ -434,13 +434,13 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ size: "sm" })}
             >
-              {busy === "notification" ? "전송 중…" : "테스트 알림 보내기"}
+              {busy === "notification" ? hubText("전송 중…") : hubText("테스트 알림 보내기")}
             </button>
           </div>
         </Card>
         <Card title={hubText("전자서명 · Documenso")} icon={FileSignature} description="오픈소스 Documenso 인스턴스 또는 API를 사용해요. 연결되지 않은 경우 PDF를 내려받아 수동 서명하는 흐름을 유지해요.">
           <label className="block text-xs font-bold text-fg-2">
-            계약 PDF
+            {hubText("계약 PDF")}
             <input
               type="file"
               accept="application/pdf"
@@ -450,17 +450,17 @@ export function ProductionIntegrationsPanel({
           </label>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <label className="text-xs font-bold text-fg-2">
-              서명자 이름
+              {hubText("서명자 이름")}
               <input value={signerName} onChange={(event) => setSignerName(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
             </label>
             <label className="text-xs font-bold text-fg-2">
-              서명자 이메일
+              {hubText("서명자 이메일")}
               <input type="email" value={signerEmail} onChange={(event) => setSignerEmail(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
             </label>
           </div>
           <label className="min-h-11 mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
             <input type="checkbox" checked={distribute} onChange={(event) => setDistribute(event.target.checked)} />
-            생성 직후 서명 요청 배포
+            {hubText("생성 직후 서명 요청 배포")}
           </label>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
@@ -477,7 +477,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ size: "sm" })}
             >
-              {busy === "documenso" ? t("productionHub.status.creatingSignatureDocument", "서명 문서 생성 중…") : distribute ? "생성 후 배포" : "서명 초안 만들기"}
+              {busy === "documenso" ? t("productionHub.status.creatingSignatureDocument", "서명 문서 생성 중…") : distribute ? hubText("생성 후 배포") : hubText("서명 초안 만들기")}
             </button>
             <button
               type="button"
@@ -488,12 +488,12 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
-              수동 서명 패키지
+              {hubText("수동 서명 패키지")}
             </button>
             <span className="text-xs text-fg-3">
               {capabilities?.signatures.documensoConfigured
-                ? capabilities.signatures.selfHosted ? "자체 호스팅 연결됨" : "Documenso API 연결됨"
-                : "미연결 · 수동 서명 사용"}
+                ? capabilities.signatures.selfHosted ? hubText("자체 호스팅 연결됨") : hubText("Documenso API 연결됨")
+                : hubText("미연결 · 수동 서명 사용")}
             </span>
           </div>
         </Card>
@@ -509,7 +509,7 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
-              프로젝트 전체 백업
+              {hubText("프로젝트 전체 백업")}
             </button>
             <button
               type="button"
@@ -520,19 +520,19 @@ export function ProductionIntegrationsPanel({
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
             >
-              작품 출처 증명 파일 내려받기
+              {hubText("작품 출처 증명 파일 내려받기")}
             </button>
             <a href={productionTaxInvoiceCsvUrl(aggregate.projectId)} className={buttonClass({ variant: "outline", size: "sm" })}>
-              청구 CSV 내려받기
+              {hubText("청구 CSV 내려받기")}
             </a>
           </div>
           <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
-            <li className="rounded-xl border border-line bg-panel px-3 py-2">• 이 증명 파일은 작업 이력 위변조 여부를 확인하는 용도이며, 공인 인증기관의 전자서명은 아니에요.</li>
-            <li className="rounded-xl border border-line bg-panel px-3 py-2">• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않아요.</li>
+            <li className="rounded-xl border border-line bg-panel px-3 py-2">{hubText("• 이 증명 파일은 작업 이력 위변조 여부를 확인하는 용도이며, 공인 인증기관의 전자서명은 아니에요.")}</li>
+            <li className="rounded-xl border border-line bg-panel px-3 py-2">{hubText("• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않아요.")}</li>
           </ul>
           <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">증명 기술 방식 상세</summary>
-            <p className="mt-1 leading-relaxed">SHA-256 해시 기반 manifest 포맷으로 내보내며, 외부 신뢰 인증서가 붙은 공개 C2PA 서명과는 구분돼요.</p>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">{hubText("증명 기술 방식 상세")}</summary>
+            <p className="mt-1 leading-relaxed">{hubText("SHA-256 해시 기반 manifest 포맷으로 내보내며, 외부 신뢰 인증서가 붙은 공개 C2PA 서명과는 구분돼요.")}</p>
           </details>
         </Card>
 
@@ -540,7 +540,7 @@ export function ProductionIntegrationsPanel({
           {aggregate.invoices.length > 0 ? (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-fg-2">
-                청구서
+                {hubText("청구서")}
                 <select
                   value={invoiceId}
                   onChange={(event) => {
@@ -574,9 +574,9 @@ export function ProductionIntegrationsPanel({
                 })}
                 className={buttonClass({ size: "sm" })}
               >
-                {busy === "toss" ? "결제 검증 중…" : capabilities?.payments.mode === "test" ? "테스트 결제 검증" : "결제 검증"}
+                {busy === "toss" ? hubText("결제 검증 중…") : capabilities?.payments.mode === "test" ? hubText("테스트 결제 검증") : hubText("결제 검증")}
               </button>
-              <p className="text-xs text-fg-3">현재 모드: {capabilities?.payments.mode ?? "disabled"}</p>
+              <p className="text-xs text-fg-3">{formatI18nTemplate(hubText("현재 모드: {v0}"), { v0: capabilities?.payments.mode ?? "disabled" })}</p>
             </div>
           ) : <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyInvoices", "검증할 청구서가 없어요.")}</p>}
         </Card>

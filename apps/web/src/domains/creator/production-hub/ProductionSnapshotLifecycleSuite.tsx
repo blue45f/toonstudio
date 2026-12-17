@@ -198,9 +198,9 @@ export function ProductionSnapshotLifecycleSuite() {
       {/* 1. 3종 업로드 모드 + 3단계 공개 범위 + 활성/아카이브 탭 */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
-          <strong style={{ fontSize: "0.95rem" }}>버전 업로드 모드 &amp; 3단계 공개 범위 · 아카이브 관리</strong>
+          <strong style={{ fontSize: "0.95rem" }}>{hubText("버전 업로드 모드 & 3단계 공개 범위 · 아카이브 관리")}</strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            기본 일괄 업로드 · 개별 페이지 슬롯 업로드 · 기존 버전 페이지 조합 생성 및 PDF 페이지 자동 분할을 지원해요.
+            {hubText("기본 일괄 업로드 · 개별 페이지 슬롯 업로드 · 기존 버전 페이지 조합 생성 및 PDF 페이지 자동 분할을 지원해요.")}
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export function ProductionSnapshotLifecycleSuite() {
               color: activeTab === "active" ? "#ffffff" : "#0f172a",
             }}
           >
-            활성 버전 (3)
+            {hubText("활성 버전 (3)")}
           </button>
           <button
             type="button"
@@ -235,13 +235,13 @@ export function ProductionSnapshotLifecycleSuite() {
               color: activeTab === "archived" ? "#ffffff" : "#0f172a",
             }}
           >
-            아카이브됨 (1)
+            {hubText("아카이브됨 (1)")}
           </button>
         </div>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem" }}>
-        <span style={{ fontSize: "0.78rem", fontWeight: 600 }}>업로드 방식:</span>
+        <span style={{ fontSize: "0.78rem", fontWeight: 600 }}>{hubText("업로드 방식:")}</span>
         {(
           [
             { id: "bulk", label: "기본 일괄 업로드" },
@@ -274,10 +274,10 @@ export function ProductionSnapshotLifecycleSuite() {
             checked={pdfAutoSplit}
             onChange={(e) => setPdfAutoSplit(e.target.checked)}
           />
-          PDF 업로드 시 페이지 단위 자동 분할
+          {hubText("PDF 업로드 시 페이지 단위 자동 분할")}
         </label>
 
-        <span style={{ marginLeft: "0.4rem", fontSize: "0.78rem", fontWeight: 600 }}>버전 공개 범위:</span>
+        <span style={{ marginLeft: "0.4rem", fontSize: "0.78rem", fontWeight: 600 }}>{hubText("버전 공개 범위:")}</span>
         {(
           [
             { id: "public", label: "공개 (전체 열람)" },
@@ -310,7 +310,7 @@ export function ProductionSnapshotLifecycleSuite() {
             checked={deleteUniqueAssetsToo}
             onChange={(e) => setDeleteUniqueAssetsToo(e.target.checked)}
           />
-          버전 삭제 시 이 버전에만 속한 고유 결과물 동반 삭제
+          {hubText("버전 삭제 시 이 버전에만 속한 고유 결과물 동반 삭제")}
         </label>
       </div>
 
@@ -344,21 +344,20 @@ export function ProductionSnapshotLifecycleSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
           <strong style={{ fontSize: "0.84rem" }}>
-            2단계 공정 완료 체계: 1단계 [작업 완료] → 2단계 [공정 마감]
+            {hubText("2단계 공정 완료 체계: 1단계 [작업 완료] → 2단계 [공정 마감]")}
           </strong>
           <span data-testid="snapshot-completion-stage-badge" style={{ fontSize: "0.76rem", fontWeight: 600, color: "#0369a1" }}>
-            현재 상태:{" "}
-            {completionStage === "in-progress"
-              ? "작업 진행 중"
+            {formatI18nTemplate(hubText("현재 상태: {v0}"), { v0: completionStage === "in-progress"
+              ? hubText("작업 진행 중")
               : completionStage === "worker-completed"
-                ? "1단계: 작업자 작업 완료"
-                : "2단계: 관리자 공정 마감 완료"}
+                ? hubText("1단계: 작업자 작업 완료")
+                : hubText("2단계: 관리자 공정 마감 완료") })}
           </span>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.65rem" }}>
           <label style={{ fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            소요 작업 시간(h):
+            {hubText("소요 작업 시간(h):")}
             <input
               type="number"
               aria-label={hubText("소요 작업 시간")}
@@ -370,7 +369,7 @@ export function ProductionSnapshotLifecycleSuite() {
             />
           </label>
           <span data-testid="derived-process-start-readout" style={{ fontSize: "0.75rem", color: "#475569" }}>
-            역산된 공정 시작 시각: <code>{derivedStartIso.slice(0, 16).replace("T", " ")} UTC</code>
+            {hubText("역산된 공정 시작 시각:")}{" "}<code>{derivedStartIso.slice(0, 16).replace("T", " ")} UTC</code>
           </span>
 
           <button
@@ -386,24 +385,24 @@ export function ProductionSnapshotLifecycleSuite() {
               color: "#0369a1",
             }}
           >
-            1단계: 작업 완료 기록
+            {hubText("1단계: 작업 완료 기록")}
           </button>
 
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            마감 시 미해결 공개 피드백:
+            {hubText("마감 시 미해결 공개 피드백:")}
             <select
               aria-label={hubText("마감 시 미해결 공개 피드백 처리")}
               value={openFeedbackAction}
               onChange={(e) => setOpenFeedbackAction(e.target.value as OpenFeedbackFinalizeAction)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="complete-all">미해결 피드백 일괄 완료 처리</option>
-              <option value="keep-open">미해결 상태로 유지</option>
+              <option value="complete-all">{hubText("미해결 피드백 일괄 완료 처리")}</option>
+              <option value="keep-open">{hubText("미해결 상태로 유지")}</option>
             </select>
           </label>
 
           <label style={{ fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-            기여도 배분 방식:
+            {hubText("기여도 배분 방식:")}
             <select
               aria-label={hubText("작업자 기여도 배분 방식")}
               data-testid="worker-contribution-split-select"
@@ -411,8 +410,8 @@ export function ProductionSnapshotLifecycleSuite() {
               onChange={(e) => setSplitMode(e.target.value as WorkerContributionSplitMode)}
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.18rem 0.35rem" }}
             >
-              <option value="time-proportional">시간 비율 배분 (합계 100%)</option>
-              <option value="equal">인원 균등 배분 (합계 100%)</option>
+              <option value="time-proportional">{hubText("시간 비율 배분 (합계 100%)")}</option>
+              <option value="equal">{hubText("인원 균등 배분 (합계 100%)")}</option>
             </select>
           </label>
 
@@ -429,7 +428,7 @@ export function ProductionSnapshotLifecycleSuite() {
               color: "#166534",
             }}
           >
-            2단계: 공정 마감 확정
+            {hubText("2단계: 공정 마감 확정")}
           </button>
         </div>
 
@@ -454,14 +453,14 @@ export function ProductionSnapshotLifecycleSuite() {
       {/* 3. 페이지 인스펙터: 5종 변경 배지 & 페이지별 컷 수 합산·수동 총합 오버라이드 */}
       <div style={{ display: "grid", gap: "0.45rem" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-          <strong style={{ fontSize: "0.84rem" }}>페이지 파일 인스펙터 (5종 변경 배지) &amp; 컷 수 계산기</strong>
+          <strong style={{ fontSize: "0.84rem" }}>{hubText("페이지 파일 인스펙터 (5종 변경 배지) & 컷 수 계산기")}</strong>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", fontSize: "0.76rem" }}>
             <span data-testid="episode-cut-sum-readout">
-              페이지 합산: <strong>{cutSummary.autoSum}컷</strong> / 최종 적용 총합:{" "}
-              <strong>{cutSummary.effectiveTotal}컷</strong> {cutSummary.isManual ? "(수동 입력 우선)" : "(자동 합산)"}
+              {hubText("페이지 합산:")}{" "}<strong>{formatI18nTemplate(hubText("{v0}컷"), { v0: cutSummary.autoSum })}</strong>{" "}{hubText("/ 최종 적용 총합:")}{" "}
+              <strong>{formatI18nTemplate(hubText("{v0}컷"), { v0: cutSummary.effectiveTotal })}</strong> {cutSummary.isManual ? hubText("(수동 입력 우선)") : hubText("(자동 합산)")}
             </span>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              총 컷 수 직접 지정:
+              {hubText("총 컷 수 직접 지정:")}
               <input
                 type="number"
                 aria-label={hubText("총 컷 수 수동 오버라이드")}
@@ -494,7 +493,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-                  <strong>{page.pageNumber}페이지</strong>
+                  <strong>{formatI18nTemplate(hubText("{v0}페이지"), { v0: page.pageNumber })}</strong>
                   <span
                     data-testid={`snapshot-page-badge-${page.pageNumber}`}
                     style={{
@@ -509,13 +508,13 @@ export function ProductionSnapshotLifecycleSuite() {
                     {badge.label}
                   </span>
                   <span style={{ color: "#475569" }}>
-                    {page.fileName ?? "미업로드 슬롯"} ·{" "}
-                    {page.widthPx > 0 ? `${page.widthPx}×${page.heightPx}px` : "해상도 없음"}
+                    {page.fileName ?? hubText("미업로드 슬롯")} ·{" "}
+                    {page.widthPx > 0 ? `${page.widthPx}×${page.heightPx}px` : hubText("해상도 없음")}
                   </span>
                 </div>
 
                 <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                  컷 수:
+                  {hubText("컷 수:")}
                   <input
                     type="number"
                     aria-label={formatI18nTemplate(hubText("{v0}페이지 컷 수"), { v0: page.pageNumber })}
@@ -544,20 +543,20 @@ export function ProductionSnapshotLifecycleSuite() {
         }}
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-          <strong style={{ fontSize: "0.84rem" }}>텍스트 공정 블록 딥링크 &amp; 버전 간 나란히 Diff 비교</strong>
+          <strong style={{ fontSize: "0.84rem" }}>{hubText("텍스트 공정 블록 딥링크 & 버전 간 나란히 Diff 비교")}</strong>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
             <input
               type="checkbox"
               checked={showBlankPlaceholders}
               onChange={(e) => setShowBlankPlaceholders(e.target.checked)}
             />
-            빈 자리 표시 (추가·삭제된 블록의 반대편 행 정렬 유지)
+            {hubText("빈 자리 표시 (추가·삭제된 블록의 반대편 행 정렬 유지)")}
           </label>
         </div>
 
         {copiedBlockLink && (
           <p data-testid="copied-block-deeplink-readout" style={{ margin: 0, color: "#0369a1" }}>
-            복사된 블록 URL: <code>{copiedBlockLink}</code>
+            {hubText("복사된 블록 URL:")}{" "}<code>{copiedBlockLink}</code>
           </p>
         )}
 
@@ -594,12 +593,12 @@ export function ProductionSnapshotLifecycleSuite() {
                           fontSize: "0.75rem",
                         }}
                       >
-                        원본 컨텐츠 삭제됨 ({row.left.orphanedFeedbackCount})
+                        {formatI18nTemplate(hubText("원본 컨텐츠 삭제됨 ({v0})"), { v0: row.left.orphanedFeedbackCount })}
                       </span>
                     ) : null}
                   </>
                 ) : (
-                  <em style={{ color: "#94a3b8" }}>(빈 자리: 이전 버전에 없음)</em>
+                  <em style={{ color: "#94a3b8" }}>{hubText("(빈 자리: 이전 버전에 없음)")}</em>
                 )}
               </div>
 
@@ -607,7 +606,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 {row.right ? (
                   <span>{row.right.content}</span>
                 ) : (
-                  <em style={{ color: "#94a3b8" }}>(빈 자리: 새 버전에서 삭제됨)</em>
+                  <em style={{ color: "#94a3b8" }}>{hubText("(빈 자리: 새 버전에서 삭제됨)")}</em>
                 )}
               </div>
 
@@ -617,7 +616,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 onClick={() => handleCopyBlockUrl(row.right?.blockId ?? row.left?.blockId ?? `row-${row.rowIndex}`)}
                 style={{ padding: "0.18rem 0.45rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
               >
-                블록 URL 복사
+                {hubText("블록 URL 복사")}
               </button>
             </div>
           ))}

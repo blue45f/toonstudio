@@ -201,10 +201,10 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                 <strong className="block text-sm">{PRODUCTION_WORKFLOW_SCALES[scale]}</strong>
                 <span className="mt-1 block text-xs text-fg-2">
                   {scale === "solo"
-                    ? "4단계 · 한 번에 한 작업"
+                    ? hubText("4단계 · 한 번에 한 작업")
                     : scale === "team"
-                    ? "6단계 · 역할 분담과 검수"
-                    : "8단계 · 병렬 공정과 납품"}
+                    ? hubText("6단계 · 역할 분담과 검수")
+                    : hubText("8단계 · 병렬 공정과 납품")}
                 </span>
               </button>
             );
@@ -332,7 +332,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <span className="break-words text-sm font-semibold">
-                        {step.name || "이름 없는 공정"}
+                        {step.name || hubText("이름 없는 공정")}
                       </span>
                     </button>
                     <button
@@ -356,13 +356,13 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                   </div>
                   <p className="px-3 pb-1 text-xs leading-5 text-fg-2">
                     {step.dependsOn.length
-                      ? `선행: ${step.dependsOn
+                      ? formatI18nTemplate(hubText("선행: {v0}"), { v0: step.dependsOn
                           .map((key) => profile.steps.find((s) => s.key === key)?.name ?? key)
-                          .join(" · ")}`
-                      : "독립 시작"}{" "}
+                          .join(" · ") })
+                      : hubText("독립 시작")}{" "}
                     {productionText("· 동시")}
-                    {step.wipLimit ?? "제한 없음"}
-                    {step.reviewRequired ? " · 검수자 필수" : ""}
+                    {step.wipLimit ?? hubText("제한 없음")}
+                    {step.reviewRequired ? hubText(" · 검수자 필수") : ""}
                   </p>
                 </li>
               ))}
@@ -505,7 +505,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
                           }
                           className="size-4"
                         />
-                        <span className="break-words">{step.name || "이름 없는 공정"}</span>
+                        <span className="break-words">{step.name || hubText("이름 없는 공정")}</span>
                       </label>
                     ))}
                 </div>
@@ -601,10 +601,10 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <p className="text-xs leading-5 text-fg-3">
             {dirty
-              ? "저장하지 않은 변경 있음"
+              ? hubText("저장하지 않은 변경 있음")
               : aggregate.workflowProfile
-              ? `저장된 설정 v${session.expectedRevision}`
-              : "아직 프로젝트에 저장되지 않은 기본 템플릿"}
+              ? formatI18nTemplate(hubText("저장된 설정 v{v0}"), { v0: session.expectedRevision })
+              : hubText("아직 프로젝트에 저장되지 않은 기본 템플릿")}
           </p>
           {canManage ? (
             <button
@@ -613,7 +613,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
               className={cn(buttonClass({ variant: "solid" }), "min-h-11 gap-2")}
             >
               <Save size={16} />
-              {busy ? bt("공정 저장 중…", "Saving workflow…") : "프로세스 저장"}
+              {busy ? bt("공정 저장 중…", "Saving workflow…") : hubText("프로세스 저장")}
             </button>
           ) : null}
         </div>

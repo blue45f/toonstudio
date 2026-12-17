@@ -14,6 +14,7 @@ import {
   type NotionLoreRecord,
 } from "./production-lorebook-knowledge-calendar-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_LORE_RECORDS: readonly NotionLoreRecord[] = [
   {
@@ -174,14 +175,14 @@ export function ProductionNotionKnowledgeCalendarSuite() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
-              연재 일정표 · 설정 연결 집계
+              {hubText("연재 일정표 · 설정 연결 집계")}
             </span>
             <span className="text-xs text-fg-3">
-              멀티뷰 연재 일정표 · 양방향 작품 설정집 · 설정 유효기간 관리
+              {hubText("멀티뷰 연재 일정표 · 양방향 작품 설정집 · 설정 유효기간 관리")}
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            콘텐츠 연재·홍보 멀티뷰 일정표 &amp; 연결형 작품 설정집 데이터베이스
+            {hubText("콘텐츠 연재·홍보 멀티뷰 일정표 & 연결형 작품 설정집 데이터베이스")}
           </h3>
         </div>
 
@@ -199,7 +200,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
             {bufferMetrics.bufferSummaryLabel}
           </span>
           <span className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-fg-2">
-            7일 내 공개 예정: {bufferMetrics.upcomingSevenDaysCount}건
+            {formatI18nTemplate(hubText("7일 내 공개 예정: {v0}건"), { v0: bufferMetrics.upcomingSevenDaysCount })}
           </span>
         </div>
       </header>
@@ -219,10 +220,10 @@ export function ProductionNotionKnowledgeCalendarSuite() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-              콘텐츠 연재 & 글로벌 프로모션 캘린더 (Multi-View Collection)
+              {hubText("콘텐츠 연재 & 글로벌 프로모션 캘린더 (Multi-View Collection)")}
             </h4>
             <p className="text-xs text-fg-3">
-              동일한 레코드 컬렉션을 캘린더, 테이블, 보드, 타임라인 뷰로 즉석 프로젝션해요.
+              {hubText("동일한 레코드 컬렉션을 캘린더, 테이블, 보드, 타임라인 뷰로 즉석 프로젝션해요.")}
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-line bg-card p-0.5 text-xs">
@@ -260,19 +261,19 @@ export function ProductionNotionKnowledgeCalendarSuite() {
           >
             <table className="w-full border-separate border-spacing-0 text-left text-xs">
               <caption id={tableCaptionId} className="sr-only">
-                콘텐츠 연재 및 프로모션 캘린더 데이터베이스 테이블 뷰
+                {hubText("콘텐츠 연재 및 프로모션 캘린더 데이터베이스 테이블 뷰")}
               </caption>
               <thead className="sticky top-0 z-10 bg-raised text-fg-2">
                 <tr>
                   <th scope="col" className="sticky left-0 z-20 border-b border-line bg-raised px-3 py-2 font-bold">
-                    회차/코드
+                    {hubText("회차/코드")}
                   </th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">제목</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">공개일</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">연재 플랫폼</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">상태</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">{hubText("제목")}</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">{hubText("공개일")}</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">{hubText("연재 플랫폼")}</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-bold">{hubText("상태")}</th>
                   <th scope="col" className="border-b border-line px-3 py-2 font-bold">
-                    연결된 설정집
+                    {hubText("연결된 설정집")}
                   </th>
                 </tr>
               </thead>
@@ -300,7 +301,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                       </span>
                     </td>
                     <td className="border-b border-line px-3 py-2 text-fg-2">
-                      {rec.relatedLoreIds.length}개 설정 연결됨
+                      {formatI18nTemplate(hubText("{v0}개 설정 연결됨"), { v0: rec.relatedLoreIds.length })}
                     </td>
                   </tr>
                 ))}
@@ -331,7 +332,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                   </div>
                   <p className="font-bold text-fg">{rec.title}</p>
                   <p className="text-xs text-fg-2">
-                    {getPublishStatusLabelKo(rec.publishStatus)} · 완성도 {rec.manuscriptReadyPercent}%
+                    {formatI18nTemplate(hubText("{v0} · 완성도 {v1}%"), { v0: getPublishStatusLabelKo(rec.publishStatus), v1: rec.manuscriptReadyPercent })}
                   </p>
                   <div className="flex flex-wrap gap-1 pt-1">
                     {rec.platforms.map((plat) => (
@@ -344,7 +345,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                     ))}
                   </div>
                   <div className="border-t border-line pt-1.5 text-xs text-fg-3">
-                    연결 설정: {linkedLoreTitles.length > 0 ? linkedLoreTitles.join(", ") : "없음"}
+                    {formatI18nTemplate(hubText("연결 설정: {v0}"), { v0: linkedLoreTitles.length > 0 ? linkedLoreTitles.join(", ") : hubText("없음") })}
                   </div>
                 </div>
               );
@@ -358,7 +359,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-              작품 설정집 보관함 · 회차 연결 및 등장 횟수 자동 집계
+              {hubText("작품 설정집 보관함 · 회차 연결 및 등장 횟수 자동 집계")}
             </h4>
             <select
               aria-label={hubText("설정집 카테고리 필터")}
@@ -367,17 +368,17 @@ export function ProductionNotionKnowledgeCalendarSuite() {
               onChange={(e) => setSelectedLoreCategory(e.target.value as LoreCategoryKind | "all")}
               className="rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg"
             >
-              <option value="all">전체 설정 카테고리 ({loreRecords.length})</option>
-              <option value="character">캐릭터(Character)</option>
-              <option value="location_3d">배경·3D 장소(Location)</option>
-              <option value="artifact_prop">소품·아티팩트(Prop)</option>
-              <option value="timeline_event">세계관 사건 연표(Timeline)</option>
+              <option value="all">{formatI18nTemplate(hubText("전체 설정 카테고리 ({v0})"), { v0: loreRecords.length })}</option>
+              <option value="character">{hubText("캐릭터(Character)")}</option>
+              <option value="location_3d">{hubText("배경·3D 장소(Location)")}</option>
+              <option value="artifact_prop">{hubText("소품·아티팩트(Prop)")}</option>
+              <option value="timeline_event">{hubText("세계관 사건 연표(Timeline)")}</option>
             </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1 text-fg-2">
-              <span>연결 대상 회차:</span>
+              <span>{hubText("연결 대상 회차:")}</span>
               <select
                 aria-label={hubText("연결 대상 회차 선택")}
                 data-testid="notion-active-episode-relation-select"
@@ -400,10 +401,10 @@ export function ProductionNotionKnowledgeCalendarSuite() {
               onChange={(e) => setTemplateKind(e.target.value as LoreCategoryKind)}
               className="rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg"
             >
-              <option value="character">캐릭터 시트 템플릿</option>
-              <option value="location_3d">3D 배경 세트 템플릿</option>
-              <option value="artifact_prop">핵심 소품 시트 템플릿</option>
-              <option value="timeline_event">세계관 연표 템플릿</option>
+              <option value="character">{hubText("캐릭터 시트 템플릿")}</option>
+              <option value="location_3d">{hubText("3D 배경 세트 템플릿")}</option>
+              <option value="artifact_prop">{hubText("핵심 소품 시트 템플릿")}</option>
+              <option value="timeline_event">{hubText("세계관 연표 템플릿")}</option>
             </select>
             <button
               type="button"
@@ -411,7 +412,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
               onClick={handleInstantiateTemplate}
               className="rounded-lg bg-good px-3 py-1.5 font-bold text-canvas hover:opacity-90"
             >
-              +표준 템플릿으로 설정 추가
+              {hubText("+표준 템플릿으로 설정 추가")}
             </button>
           </div>
         </div>
@@ -460,17 +461,17 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                     }`}
                   >
                     {row.verificationState === "verified"
-                      ? `검증됨 (D-${row.daysUntilVerificationExpiry})`
+                      ? formatI18nTemplate(hubText("검증됨 (D-{v0})"), { v0: row.daysUntilVerificationExpiry })
                       : row.verificationState === "expiring_soon"
-                        ? `검증 만료 임박 (D-${row.daysUntilVerificationExpiry})`
-                        : `검증 만료됨 (${Math.abs(row.daysUntilVerificationExpiry)}일 경과)`}
+                        ? formatI18nTemplate(hubText("검증 만료 임박 (D-{v0})"), { v0: row.daysUntilVerificationExpiry })
+                        : formatI18nTemplate(hubText("검증 만료됨 ({v0}일 경과)"), { v0: Math.abs(row.daysUntilVerificationExpiry) })}
                   </span>
                 </div>
 
                 <p className="text-fg-2 leading-relaxed">{lore.summaryBlock}</p>
 
                 <div className="rounded-lg border border-line bg-raised p-2.5 space-y-1">
-                  <div className="font-semibold text-fg">작화·3D 불변 설정 규격</div>
+                  <div className="font-semibold text-fg">{hubText("작화·3D 불변 설정 규격")}</div>
                   <p className="text-xs text-fg-2">{lore.outfitOrVisualSpec}</p>
                 </div>
 
@@ -486,10 +487,10 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                   className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs text-fg-2"
                 >
                   <span>
-                    등장 집계: <strong>{row.appearanceCount}회</strong> (
+                    {hubText("등장 집계:")}{" "}<strong>{formatI18nTemplate(hubText("{v0}회"), { v0: row.appearanceCount })}</strong> (
                     {row.firstAppearanceEpisode
                       ? `${row.firstAppearanceEpisode} ~ ${row.latestAppearanceEpisode}`
-                      : "미등장"}
+                      : hubText("미등장")}
                     )
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -500,7 +501,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                         onClick={() => handleRenewVerification(lore.loreId)}
                         className="rounded border border-line bg-raised px-2 py-0.5 text-xs font-bold text-fg hover:bg-card"
                       >
-                        검증 갱신(+30일)
+                        {hubText("검증 갱신(+30일)")}
                       </button>
                     ) : null}
                     <button
@@ -516,8 +517,8 @@ export function ProductionNotionKnowledgeCalendarSuite() {
                       }`}
                     >
                       {isLinkedToActiveEpisode
-                        ? `${activeEpisodeRecord?.episodeCode} 등장 연결됨`
-                        : `+${activeEpisodeRecord?.episodeCode} 등장 연결`}
+                        ? formatI18nTemplate(hubText("{v0} 등장 연결됨"), { v0: activeEpisodeRecord?.episodeCode ?? "" })
+                        : formatI18nTemplate(hubText("+{v0} 등장 연결"), { v0: activeEpisodeRecord?.episodeCode ?? "" })}
                     </button>
                   </div>
                 </div>

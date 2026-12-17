@@ -10,6 +10,7 @@ import { ProductionReviewAdvisorVoiceCard } from "./ProductionReviewAdvisorVoice
 import { InlineHelp, ProductionWizard } from "./ProductionUxKit";
 import { productionErrorMessage } from "./production-error-message";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export type ExternalReviewPermissionPreset = "viewer" | "commenter" | "approver";
 
@@ -122,7 +123,7 @@ export function ProductionExternalReviewWizard({
           return (
             <div className="space-y-4">
               <label className="block text-sm font-semibold">
-                검수할 제출본
+                {hubText("검수할 제출본")}
                 <select
                   className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
                   value={submissionId}
@@ -136,7 +137,7 @@ export function ProductionExternalReviewWizard({
                 </select>
               </label>
               <label className="block text-sm font-semibold">
-                링크 이름
+                {hubText("링크 이름")}
                 <input
                   className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
                   value={label}
@@ -147,7 +148,7 @@ export function ProductionExternalReviewWizard({
               </label>
               {!canProceedFromStep0 ? (
                 <p role="alert" className="text-sm text-bad">
-                  검수할 제출본을 먼저 선택해 주세요.
+                  {hubText("검수할 제출본을 먼저 선택해 주세요.")}
                 </p>
               ) : null}
             </div>
@@ -158,10 +159,9 @@ export function ProductionExternalReviewWizard({
             <div className="space-y-4">
               <fieldset>
                 <legend className="flex items-center gap-1 text-sm font-semibold">
-                  검수자 권한
+                  {hubText("검수자 권한")}
                   <InlineHelp label="검수자 권한">
-                    검수자는 로그인 없이 링크로만 참여해요. 승인 권한을 주면 "승인/수정 요청" 버튼이 보이고,
-                    댓글 권한만 주면 의견만 남길 수 있어요.
+                    {hubText("검수자는 로그인 없이 링크로만 참여해요. 승인 권한을 주면 \"승인/수정 요청\" 버튼이 보이고, 댓글 권한만 주면 의견만 남길 수 있어요.")}
                   </InlineHelp>
                 </legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -186,7 +186,7 @@ export function ProductionExternalReviewWizard({
               </fieldset>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-semibold">
-                  링크 만료
+                  {hubText("링크 만료")}
                   <select
                     className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
                     value={expiresInDays}
@@ -194,7 +194,7 @@ export function ProductionExternalReviewWizard({
                   >
                     {EXPIRY_OPTIONS.map((days) => (
                       <option key={days} value={days}>
-                        {days}일 후 만료
+                        {formatI18nTemplate(hubText("{v0}일 후 만료"), { v0: days })}
                       </option>
                     ))}
                   </select>
@@ -206,11 +206,11 @@ export function ProductionExternalReviewWizard({
                     onChange={(event) => setAllowDownload(event.target.checked)}
                     className="size-5 shrink-0"
                   />
-                  원본 다운로드 허용
+                  {hubText("원본 다운로드 허용")}
                 </label>
               </div>
               <p className="text-xs leading-6 text-fg-3">
-                워터마크는 항상 적용되며, 링크는 만료 후 자동으로 비활성화돼요.
+                {hubText("워터마크는 항상 적용되며, 링크는 만료 후 자동으로 비활성화돼요.")}
               </p>
               {error ? (
                 <p role="alert" className="text-sm text-bad">
@@ -224,7 +224,7 @@ export function ProductionExternalReviewWizard({
                 onClick={() => void create()}
               >
                 {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-                링크 만들기
+                {hubText("링크 만들기")}
               </button>
             </div>
           );
@@ -232,7 +232,7 @@ export function ProductionExternalReviewWizard({
         return (
           <div className="space-y-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-good">
-              <Check size={16} aria-hidden="true" /> 링크가 만들어졌어요
+              <Check size={16} aria-hidden="true" />{" "}{hubText("링크가 만들어졌어요")}
             </p>
             {link ? (
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -244,12 +244,12 @@ export function ProductionExternalReviewWizard({
                   className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-sm"
                 />
                 <button type="button" className={buttonClass()} onClick={() => void copyLink()}>
-                  <Copy size={16} aria-hidden="true" /> {copied ? "복사됨" : "복사하기"}
+                  <Copy size={16} aria-hidden="true" /> {copied ? hubText("복사됨") : hubText("복사하기")}
                 </button>
               </div>
             ) : null}
             <p className="text-xs leading-6 text-fg-3">
-              이 링크를 아는 사람은 로그인 없이 검수에 참여할 수 있어요. 필요하면 언제든 링크를 회수할 수 있어요.
+              {hubText("이 링크를 아는 사람은 로그인 없이 검수에 참여할 수 있어요. 필요하면 언제든 링크를 회수할 수 있어요.")}
             </p>
             {link ? (
               <ProductionReviewAdvisorVoiceCard

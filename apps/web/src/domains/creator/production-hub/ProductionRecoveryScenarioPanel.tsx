@@ -282,7 +282,7 @@ export function ProductionRecoveryScenarioPanel({
         <div className="flex items-start gap-3 border-b border-bad/25 bg-bad/10 px-4 py-3 sm:px-5" role="alert">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
           <div>
-            <p className="text-xs font-bold text-fg">안전한 변경 조건을 확인해 주세요</p>
+            <p className="text-xs font-bold text-fg">{hubText("안전한 변경 조건을 확인해 주세요")}</p>
             <p className="mt-1 text-xs leading-5 text-fg-2">{operationError}</p>
           </div>
         </div>
@@ -291,7 +291,7 @@ export function ProductionRecoveryScenarioPanel({
       {lastApplied ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-good/25 bg-good/10 px-4 py-3 sm:px-5" role="status">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-fg">{undoConflictTaskIds.length > 0 ? `${lastApplied.title} 이후 추가 변경 감지` : `${lastApplied.title} 적용됨`}</p>
+            <p className="text-xs font-bold text-fg">{undoConflictTaskIds.length > 0 ? formatI18nTemplate(hubText("{v0} 이후 추가 변경 감지"), { v0: lastApplied.title }) : formatI18nTemplate(hubText("{v0} 적용됨"), { v0: lastApplied.title })}</p>
             <p className="mt-1 text-xs leading-5 text-fg-2">{undoConflictTaskIds.length > 0
               ? r44CreatorHubStatusText("r44cat1.hub.recovery.undoConflictBody", { count: undoConflictTaskIds.length }, "같은 업무 {count}개가 이후 변경되어 자동 되돌리기를 잠갔어요. 최신 내용을 확인한 뒤 직접 조정해 주세요.")
               : r44CreatorHubStatusText("r44cat1.hub.recovery.originalKeptBody", "원래 업무 상태를 보관했어요. 이후 같은 업무가 바뀌면 덮어쓰지 않고 되돌리기를 중단해요.")}</p>
@@ -304,7 +304,7 @@ export function ProductionRecoveryScenarioPanel({
             onClick={() => void undoLastScenario()}
           >
             {undoing ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Undo2 className="size-4" aria-hidden="true" />}
-            {undoing ? "되돌리는 중…" : undoConflictTaskIds.length > 0 ? "추가 변경으로 잠김" : "적용 취소"}
+            {undoing ? hubText("되돌리는 중…") : undoConflictTaskIds.length > 0 ? hubText("추가 변경으로 잠김") : hubText("적용 취소")}
           </button>
         </div>
       ) : null}

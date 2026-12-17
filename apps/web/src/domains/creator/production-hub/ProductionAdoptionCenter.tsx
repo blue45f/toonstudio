@@ -23,6 +23,7 @@ import { handleTabListKeyDown } from "./production-roving-selection";
 import type { ProductionReviewCandidate } from "./production-manuscript-competitive-model";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const LazyStudioAcademyAndRoleCraftHub = lazyRetry(
   () =>
@@ -100,10 +101,10 @@ export function ProductionAdoptionCenter({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent"><GraduationCap className="size-4" aria-hidden="true" /> TWO-MINUTE START</p>
-          <h2 id="adoption-title" className="mt-2 text-xl font-bold text-fg">역할별 대표 과업을 실제 화면에서 완주해요</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">소개 영상 대신 현재 프로젝트의 원고, 검수, 전달 화면으로 이동해요. 샘플이나 데모 데이터는 실제 작업처럼 표시하지 않아요.</p>
+          <h2 id="adoption-title" className="mt-2 text-xl font-bold text-fg">{hubText("역할별 대표 과업을 실제 화면에서 완주해요")}</h2>
+          <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("소개 영상 대신 현재 프로젝트의 원고, 검수, 전달 화면으로 이동해요. 샘플이나 데모 데이터는 실제 작업처럼 표시하지 않아요.")}</p>
         </div>
-        <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold", isDemo ? "border-warn/35 bg-warn/10 text-warn" : "border-good/35 bg-good/10 text-good")}>{isDemo ? "데모 프로젝트 · 변경 저장 안 됨" : "실제 프로젝트 문맥"}</span>
+        <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold", isDemo ? "border-warn/35 bg-warn/10 text-warn" : "border-good/35 bg-good/10 text-good")}>{isDemo ? hubText("데모 프로젝트 · 변경 저장 안 됨") : hubText("실제 프로젝트 문맥")}</span>
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label={hubText("시작 역할")}>
@@ -113,13 +114,13 @@ export function ProductionAdoptionCenter({
 
       <ol className="mt-4 grid gap-3 lg:grid-cols-3">
         {steps.map((step, index) => <li key={step.title} className="rounded-2xl border border-line bg-panel p-4">
-          <div className="flex items-start gap-3"><button type="button" aria-pressed={checked.has(index)} onClick={() => toggle(index)} className={cn("grid size-11 shrink-0 place-items-center rounded-xl border", checked.has(index) ? "border-good/35 bg-good/10 text-good" : "border-line bg-card text-fg-3")}><CheckCircle2 className="size-5" aria-hidden="true" /><span className="sr-only">{step.title} 완료 표시</span></button><div><p className="text-xs font-bold text-fg-3">{index + 1}단계 · 약 40초</p><h3 className="mt-1 font-bold text-fg">{step.title}</h3><p className="mt-1 text-xs leading-5 text-fg-2">{step.detail}</p></div></div>
-          {step.view ? <button type="button" onClick={() => onOpen(step.view!)} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 w-full justify-between" })}>실제 화면 열기 <ArrowRight className="size-4" aria-hidden="true" /></button> : step.href ? <Link to={step.href} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 w-full justify-between" })}>실제 화면 열기 <ExternalLink className="size-4" aria-hidden="true" /></Link> : <p className="mt-4 rounded-lg border border-line bg-card p-2 text-xs text-fg-3">{t("productionHub.status.adoptionUnavailable", "현재 선택 원고에서 사용할 수 없어요.")}</p>}
+          <div className="flex items-start gap-3"><button type="button" aria-pressed={checked.has(index)} onClick={() => toggle(index)} className={cn("grid size-11 shrink-0 place-items-center rounded-xl border", checked.has(index) ? "border-good/35 bg-good/10 text-good" : "border-line bg-card text-fg-3")}><CheckCircle2 className="size-5" aria-hidden="true" /><span className="sr-only">{formatI18nTemplate(hubText("{v0} 완료 표시"), { v0: step.title })}</span></button><div><p className="text-xs font-bold text-fg-3">{formatI18nTemplate(hubText("{v0}단계 · 약 40초"), { v0: index + 1 })}</p><h3 className="mt-1 font-bold text-fg">{step.title}</h3><p className="mt-1 text-xs leading-5 text-fg-2">{step.detail}</p></div></div>
+          {step.view ? <button type="button" onClick={() => onOpen(step.view!)} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 w-full justify-between" })}>{hubText("실제 화면 열기")}{" "}<ArrowRight className="size-4" aria-hidden="true" /></button> : step.href ? <Link to={step.href} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 w-full justify-between" })}>{hubText("실제 화면 열기")}{" "}<ExternalLink className="size-4" aria-hidden="true" /></Link> : <p className="mt-4 rounded-lg border border-line bg-card p-2 text-xs text-fg-3">{t("productionHub.status.adoptionUnavailable", "현재 선택 원고에서 사용할 수 없어요.")}</p>}
         </li>)}
       </ol>
     </section>
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="adoption-boundaries-title">
-      <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-accent" aria-hidden="true" /><h2 id="adoption-boundaries-title" className="text-lg font-bold text-fg">도입 전에 확인할 기능, 비용, 데이터 경계</h2></div>
+      <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-accent" aria-hidden="true" /><h2 id="adoption-boundaries-title" className="text-lg font-bold text-fg">{hubText("도입 전에 확인할 기능, 비용, 데이터 경계")}</h2></div>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {[
           ["현재 원고", process ? `${process.label} · ${process.lifecyclePhase}` : "선택되지 않음"],
@@ -131,9 +132,9 @@ export function ProductionAdoptionCenter({
         ].map(([label, value]) => <article key={label} className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg-3">{label}</p><p className="mt-1 text-sm font-bold leading-5 text-fg">{value}</p></article>)}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => onOpen("permissions")} className={buttonClass({ variant: "outline", size: "sm" })}><UserRound className="size-4" aria-hidden="true" /> 역할·권한 미리보기</button>
-        <button type="button" onClick={() => onOpen("delivery")} className={buttonClass({ variant: "outline", size: "sm" })}><ExternalLink className="size-4" aria-hidden="true" /> 출력·전달 경계</button>
-        <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs text-fg-2"><Clock3 className="size-4" aria-hidden="true" /> 체크 완료 {checked.size}/{steps.length}</span>
+        <button type="button" onClick={() => onOpen("permissions")} className={buttonClass({ variant: "outline", size: "sm" })}><UserRound className="size-4" aria-hidden="true" />{" "}{hubText("역할·권한 미리보기")}</button>
+        <button type="button" onClick={() => onOpen("delivery")} className={buttonClass({ variant: "outline", size: "sm" })}><ExternalLink className="size-4" aria-hidden="true" />{" "}{hubText("출력·전달 경계")}</button>
+        <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs text-fg-2"><Clock3 className="size-4" aria-hidden="true" />{" "}{formatI18nTemplate(hubText("체크 완료 {v0}/{v1}"), { v0: checked.size, v1: steps.length })}</span>
       </div>
     </section>
     <details
@@ -146,7 +147,7 @@ export function ProductionAdoptionCenter({
           <GraduationCap className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span>{ACADEMY_AND_ROLES_HUB_SUMMARY.titleKo}</span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
-            {ACADEMY_AND_ROLES_HUB_SUMMARY.roleCount}직군 · {ACADEMY_AND_ROLES_HUB_SUMMARY.pipelineStageCount}단계 · {ACADEMY_AND_ROLES_HUB_SUMMARY.governanceTierCount}규모
+            {formatI18nTemplate(hubText("{v0}직군 · {v1}단계 · {v2}규모"), { v0: ACADEMY_AND_ROLES_HUB_SUMMARY.roleCount, v1: ACADEMY_AND_ROLES_HUB_SUMMARY.pipelineStageCount, v2: ACADEMY_AND_ROLES_HUB_SUMMARY.governanceTierCount })}
           </span>
         </span>
         <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/academy-roles:rotate-180 motion-reduce:transition-none" aria-hidden="true" />

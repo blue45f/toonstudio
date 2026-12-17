@@ -28,6 +28,7 @@ import {
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";
 import { productionManuscriptAttention } from "./production-manuscript-ux";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export function Badge({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
   return <span className={cn("inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-bold", className)}>{children}</span>;
@@ -52,8 +53,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
           <Badge className={attentionBadgeClass(attention.level)}>{attention.label}</Badge>
         </div>
         <p className="mt-1 text-xs text-fg-2">
-          {selected.artifact.scope.episodeId ?? "프로젝트 공통"} · {selected.label}
-          {` · ${selected.revisions.length}개 revision`}
+          {formatI18nTemplate(hubText("{v0} · {v1} · {v2}개 revision"), { v0: selected.artifact.scope.episodeId ?? hubText("프로젝트 공통"), v1: selected.label, v2: selected.revisions.length })}
         </p>
       </div>
       <div className="flex min-w-0 items-center gap-1">
@@ -68,7 +68,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
         <label className="min-w-0 flex-1 lg:flex-none">
-          <span className="sr-only">원고 공정 선택</span>
+          <span className="sr-only">{hubText("원고 공정 선택")}</span>
           <select
             value={selected.artifact.id}
             onChange={(event) => {
@@ -111,10 +111,10 @@ export function CapabilityGrid({ aggregate, setView }: {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">CREATIVE OPERATIONS</p>
-        <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-bold text-fg">툰스튜디오에 통합된 제작 기능</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트, revision, 권한을 사용해요.</p>
+        <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-bold text-fg">{hubText("툰스튜디오에 통합된 제작 기능")}</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트, revision, 권한을 사용해요.")}</p>
       </div>
-      <Badge className="border-good/35 bg-good/10 text-good"><CheckCircle2 className="mr-1 size-3.5" aria-hidden="true" />통합 운영</Badge>
+      <Badge className="border-good/35 bg-good/10 text-good"><CheckCircle2 className="mr-1 size-3.5" aria-hidden="true" />{hubText("통합 운영")}</Badge>
     </div>
     <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       {CAPABILITIES.map((capability) => {
@@ -123,7 +123,7 @@ export function CapabilityGrid({ aggregate, setView }: {
           <span className="flex size-9 items-center justify-center rounded-xl border border-line bg-raised text-accent"><Icon className="size-4" aria-hidden="true" /></span>
           <span className="mt-3 block text-sm font-bold text-fg">{capability.title}</span>
           <span className="mt-1 block text-xs leading-5 text-fg-2">{capability.description}</span>
-          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">열기 <ArrowRight className="size-3.5" aria-hidden="true" /></span>
+          <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">{hubText("열기")}{" "}<ArrowRight className="size-3.5" aria-hidden="true" /></span>
         </>;
         if (capability.destination === "workspace" || capability.destination === "production") {
           return <Link key={capability.title} to={hrefFor(capability.destination)!} className="rounded-2xl border border-line bg-panel p-4 transition hover:border-accent/40 hover:bg-raised">{content}</Link>;
@@ -139,10 +139,10 @@ export function DemoWorkspace({ aggregate }: { readonly aggregate: ProductionPro
   const [view, setView] = useState<ManuscriptView>("processes");
   return <div className="space-y-4">
     <section className="rounded-3xl border border-accent/30 bg-accent-soft/20 p-5">
-      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-bold text-fg">기능 미리보기 프로젝트</h2><p className="mt-1 text-sm leading-6 text-fg-2">실제 원고 revision과 검수 권한을 임의로 만들지 않아요. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결돼요.</p></div></div>
+      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-bold text-fg">{hubText("기능 미리보기 프로젝트")}</h2><p className="mt-1 text-sm leading-6 text-fg-2">{hubText("실제 원고 revision과 검수 권한을 임의로 만들지 않아요. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결돼요.")}</p></div></div>
     </section>
     <CapabilityGrid aggregate={aggregate} setView={setView} />
-    <div className="rounded-2xl border border-line bg-card p-4 text-xs text-fg-2">현재 선택: {VIEW_ITEMS.find((item) => item.id === view)?.label}</div>
+    <div className="rounded-2xl border border-line bg-card p-4 text-xs text-fg-2">{formatI18nTemplate(hubText("현재 선택: {v0}"), { v0: VIEW_ITEMS.find((item) => item.id === view)?.label ?? "" })}</div>
   </div>;
 }
 

@@ -130,7 +130,7 @@ export function CutArtwork({
       <div className="absolute inset-x-3 bottom-3 rounded-lg border border-line/70 bg-card/88 p-2 backdrop-blur-sm">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-accent">{cut.cutId}</span>
-          <span className="text-xs text-fg-3">난도 {cut.complexity}</span>
+          <span className="text-xs text-fg-3">{formatI18nTemplate(hubText("난도 {v0}"), { v0: cut.complexity })}</span>
         </div>
         <p className="mt-1 line-clamp-2 text-xs font-semibold leading-4 text-fg">{cut.framing}</p>
         <p className="mt-1 line-clamp-1 text-xs text-fg-3">{cut.camera}</p>

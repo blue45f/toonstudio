@@ -4,6 +4,8 @@ import { productionText } from "./production-workboard-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { hubText } from "./production-hub-text";
 
 interface ProductionWorkBoardDialogsProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -100,7 +102,7 @@ export function ProductionWorkBoardDialogs({
             </p>
           ) : null}
           <button type="button" disabled={dialogBusy || !canEdit || !previewTasks.length} className={cn(buttonClass(), "mt-5 min-h-11 w-full")} onClick={() => void onGenerate()}>
-            {dialogBusy ? creatingTasksLabel : `${previewTasks.length}개 공정 작업 생성`}
+            {dialogBusy ? creatingTasksLabel : formatI18nTemplate(hubText("{v0}개 공정 작업 생성"), { v0: previewTasks.length })}
           </button>
         </ProductionWorkspaceDialog>
       ) : null}
@@ -136,7 +138,7 @@ export function ProductionWorkBoardDialogs({
               </p>
             ) : null}
             <button type="submit" disabled={dialogBusy || !canManage || !viewName.trim()} className={cn(buttonClass(), "mt-5 min-h-11 w-full")}>
-              {dialogBusy ? savingViewLabel : "팀 보기 저장"}
+              {dialogBusy ? savingViewLabel : hubText("팀 보기 저장")}
             </button>
           </form>
         </ProductionWorkspaceDialog>

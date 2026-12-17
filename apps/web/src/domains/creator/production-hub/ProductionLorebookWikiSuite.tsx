@@ -265,13 +265,13 @@ export function ProductionNotionLorebookWikiSuite() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
             <BookOpenText className="size-4" aria-hidden="true" />
-            작품 설정집 · 인물 관계도 &amp; 공용 설정
+            {hubText("작품 설정집 · 인물 관계도 & 공용 설정")}
           </div>
           <h3 className="mt-1 text-xl font-bold text-fg">
-            작품 설정집 · 전체 줄거리 · 양방향 인물 관계도 &amp; 캐릭터 시트
+            {hubText("작품 설정집 · 전체 줄거리 · 양방향 인물 관계도 & 캐릭터 시트")}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            세계관 설정, 인물 관계도(양방향 연결), 캐릭터 시트 이미지·컬러칩, 회차 간 공용 설정 블록을 팀원들과 실시간 공유해요.
+            {hubText("세계관 설정, 인물 관계도(양방향 연결), 캐릭터 시트 이미지·컬러칩, 회차 간 공용 설정 블록을 팀원들과 실시간 공유해요.")}
           </p>
         </div>
 
@@ -289,7 +289,7 @@ export function ProductionNotionLorebookWikiSuite() {
                   : "border-line bg-panel text-fg-2",
               )}
             >
-              {cat === "all" ? "전체 문서" : LOREBOOK_CATEGORY_LABELS[cat]}
+              {cat === "all" ? hubText("전체 문서") : LOREBOOK_CATEGORY_LABELS[cat]}
             </button>
           ))}
         </div>
@@ -311,7 +311,7 @@ export function ProductionNotionLorebookWikiSuite() {
           <div className="flex items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <Palette className="size-4 text-accent" aria-hidden="true" />
-              캐릭터 시트 이미지 &amp; 지정 컬러칩 아카이브
+              {hubText("캐릭터 시트 이미지 & 지정 컬러칩 아카이브")}
             </h4>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={hubText("캐릭터 시트 선택")}>
               {characters.map((char) => (
@@ -361,20 +361,20 @@ export function ProductionNotionLorebookWikiSuite() {
                 )}
               >
                 <Share2 className="size-3.5" aria-hidden="true" />
-                {selectedCharacter.sharedWithTeam ? "어시스턴트 실시간 공유 중" : "비공개 초안"}
+                {selectedCharacter.sharedWithTeam ? hubText("어시스턴트 실시간 공유 중") : hubText("비공개 초안")}
               </button>
             </div>
 
             {/* 노션 Callout 블록 */}
             <div className="rounded-xl border border-accent/35 bg-accent-soft p-3 text-xs leading-5 text-fg">
-              <strong className="font-bold">작화·선화 Callout: </strong>
+              <strong className="font-bold">{hubText("작화·선화 Callout:")}{" "}</strong>
               {selectedCharacter.personalityCallout}
             </div>
 
             {/* 캐릭터 시트 이미지 뷰 아카이브 */}
             <div>
               <p className="text-xs font-bold text-fg-3 mb-1.5">
-                아카이빙된 캐릭터 시트 이미지 슬롯
+                {hubText("아카이빙된 캐릭터 시트 이미지 슬롯")}
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 {selectedCharacter.turnaroundViews.map((viewLabel) => (
@@ -394,7 +394,7 @@ export function ProductionNotionLorebookWikiSuite() {
             {/* 밑색 어시스턴트용 지정 컬러 팔레트 */}
             <div>
               <p className="text-xs font-bold text-fg-3 mb-1.5">
-                밑색·채색 어시스턴트용 지정 HEX 컬러칩
+                {hubText("밑색·채색 어시스턴트용 지정 HEX 컬러칩")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {selectedCharacter.colorPalette.map((chip) => (
@@ -416,14 +416,14 @@ export function ProductionNotionLorebookWikiSuite() {
             {/* 노션 Toggle 블록 (스포일러 설정) & 자동 역링크(Backlinks) */}
             <details className="rounded-lg border border-line bg-panel p-2.5 text-xs">
               <summary className="min-h-11 content-center cursor-pointer font-bold text-fg">
-                스포일러·복선 토글 블록 열기 (`toggle`)
+                {formatI18nTemplate(hubText("스포일러·복선 토글 블록 열기 (`{v0}`)"), { v0: "toggle" })}
               </summary>
               <p className="mt-1.5 text-fg-2">{selectedCharacter.hiddenSpoilerToggle}</p>
             </details>
 
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs text-fg-2">
               <Link2 className="size-3.5 text-accent" aria-hidden="true" />
-              <span className="font-bold">자동 역링크(Mentioned in):</span>
+              <span className="font-bold">{hubText("자동 역링크(Mentioned in):")}</span>
               {selectedBacklink && selectedBacklink.mentionedInPages.length > 0 ? (
                 selectedBacklink.mentionedInPages.map((page) => (
                   <span
@@ -434,7 +434,7 @@ export function ProductionNotionLorebookWikiSuite() {
                   </span>
                 ))
               ) : (
-                <span>언급된 문서 없음</span>
+                <span>{hubText("언급된 문서 없음")}</span>
               )}
             </div>
           </article>
@@ -444,10 +444,10 @@ export function ProductionNotionLorebookWikiSuite() {
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
           <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <GitCompareArrows className="size-4 text-accent" aria-hidden="true" />
-            양방향 인물 관계도 매트릭스
+            {hubText("양방향 인물 관계도 매트릭스")}
           </h4>
           <p className="text-xs text-fg-2">
-            선택된 <strong>{selectedCharacter.name}</strong> 기준 정방향·역방향 대칭 미러링 관계예요.
+            {hubText("선택된")}{" "}<strong>{selectedCharacter.name}</strong>{" "}{hubText("기준 정방향·역방향 대칭 미러링 관계예요.")}
           </p>
 
           <div className="space-y-2">
@@ -468,12 +468,12 @@ export function ProductionNotionLorebookWikiSuite() {
                         : "border-bad/40 bg-bad/10 text-bad",
                     )}
                   >
-                    {rel.relationLabel} (호감도 {rel.affinityScore})
+                    {formatI18nTemplate(hubText("{v0} (호감도 {v1})"), { v0: rel.relationLabel, v1: rel.affinityScore })}
                   </span>
                 </div>
                 <p className="text-xs text-fg-2">{rel.note}</p>
                 <p className="text-xs text-fg-3">
-                  방향성: {rel.direction === "forward" ? "정방향 포인터" : "역방향 자동 미러링(inverse)"}
+                  {formatI18nTemplate(hubText("방향성: {v0}"), { v0: rel.direction === "forward" ? hubText("정방향 포인터") : hubText("역방향 자동 미러링(inverse)") })}
                 </p>
               </div>
             ))}
@@ -481,10 +481,10 @@ export function ProductionNotionLorebookWikiSuite() {
 
           {/* 인물 관계 추가/갱신 폼 */}
           <div className="rounded-xl border border-line bg-card p-3 space-y-2.5 text-xs">
-            <p className="font-bold text-fg">새 인물 관계 연결 · 역방향 미러링 설정</p>
+            <p className="font-bold text-fg">{hubText("새 인물 관계 연결 · 역방향 미러링 설정")}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
-                기준 캐릭터 (Record 1)
+                {hubText("기준 캐릭터 (Record 1)")}
                 <select
                   aria-label={hubText("관계 기준 캐릭터")}
                   value={relSourceId}
@@ -499,7 +499,7 @@ export function ProductionNotionLorebookWikiSuite() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
-                상대 캐릭터 (Record 2)
+                {hubText("상대 캐릭터 (Record 2)")}
                 <select
                   aria-label={hubText("관계 상대 캐릭터")}
                   value={relTargetId}
@@ -514,7 +514,7 @@ export function ProductionNotionLorebookWikiSuite() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
-                관계 유형
+                {hubText("관계 유형")}
                 <select
                   aria-label={hubText("인물 관계 유형")}
                   value={relKind}
@@ -534,7 +534,7 @@ export function ProductionNotionLorebookWikiSuite() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
-                호감·신뢰도 (-100~100)
+                {hubText("호감·신뢰도 (-100~100)")}
                 <input
                   type="number"
                   aria-label={hubText("인물 관계 호감도")}
@@ -545,7 +545,7 @@ export function ProductionNotionLorebookWikiSuite() {
               </label>
             </div>
             <label className="flex flex-col gap-1 font-semibold text-fg-2">
-              관계 설정 메모
+              {hubText("관계 설정 메모")}
               <input
                 aria-label={hubText("인물 관계 설정 메모")}
                 value={relNote}
@@ -560,14 +560,14 @@ export function ProductionNotionLorebookWikiSuite() {
                   checked={relMirrorInverse}
                   onChange={(e) => setRelMirrorInverse(e.target.checked)}
                 />
-                역방향 관계 자동 미러링 (`relation_toggle_inverse_on`)
+                {formatI18nTemplate(hubText("역방향 관계 자동 미러링 (`{v0}`)"), { v0: "relation_toggle_inverse_on" })}
               </label>
               <button
                 type="button"
                 onClick={handleUpsertRelation}
                 className={buttonClass({ size: "sm" })}
               >
-                인물 관계 저장
+                {hubText("인물 관계 저장")}
               </button>
             </div>
           </div>
@@ -580,7 +580,7 @@ export function ProductionNotionLorebookWikiSuite() {
           <div className="flex items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <RefreshCw className="size-4 text-accent" aria-hidden="true" />
-              공용 설정 블록 (전 회차 자동 반영)
+              {hubText("공용 설정 블록 (전 회차 자동 반영)")}
             </h4>
             <select
               aria-label={hubText("편집할 동기화 블록 선택")}
@@ -601,7 +601,7 @@ export function ProductionNotionLorebookWikiSuite() {
             </select>
           </div>
           <p className="text-xs text-fg-2">
-            원본 설정 블록을 한 번 수정하면 이 설정을 불러온 모든 회차 줄거리와 캐릭터 시트에 실시간 반영돼요.
+            {hubText("원본 설정 블록을 한 번 수정하면 이 설정을 불러온 모든 회차 줄거리와 캐릭터 시트에 실시간 반영돼요.")}
           </p>
           <textarea
             aria-label={hubText("동기화 블록 원본 내용")}
@@ -612,10 +612,9 @@ export function ProductionNotionLorebookWikiSuite() {
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-fg-3">
-              실시간 참조 회차:{" "}
-              {syncedBlocks
+              {formatI18nTemplate(hubText("실시간 참조 회차: {v0}"), { v0: syncedBlocks
                 .find((b) => b.syncedBlockId === activeSyncedBlockId)
-                ?.referenceEpisodeIds.join(", ")}
+                ?.referenceEpisodeIds.join(", ") ?? "" })}
             </span>
             <button
               type="button"
@@ -623,14 +622,14 @@ export function ProductionNotionLorebookWikiSuite() {
               className={buttonClass({ size: "sm" })}
             >
               <Compass className="size-3.5" aria-hidden="true" />
-              전 회차 동기화 반영
+              {hubText("전 회차 동기화 반영")}
             </button>
           </div>
         </div>
 
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
           <h4 className="text-sm font-bold text-fg">
-            실시간 공유 세계관 설정집 &amp; 회차별 시놉시스 문서
+            {hubText("실시간 공유 세계관 설정집 & 회차별 시놉시스 문서")}
           </h4>
           <div className="space-y-3">
             {filteredPages.map((page) => (
@@ -658,7 +657,7 @@ export function ProductionNotionLorebookWikiSuite() {
                       className="rounded-lg border-l-4 border-accent bg-accent-soft/60 p-2 text-xs text-fg"
                     >
                       <p className="font-bold text-accent">
-                        동기화 참조됨 ({synced.title})
+                        {formatI18nTemplate(hubText("동기화 참조됨 ({v0})"), { v0: synced.title })}
                       </p>
                       <p className="mt-0.5">{synced.canonicalContent}</p>
                     </div>
