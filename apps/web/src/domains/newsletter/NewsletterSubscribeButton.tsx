@@ -49,7 +49,7 @@ export function NewsletterSubscribeButton({
         disabled
         aria-busy="true"
         className={cn(
-          "flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-card py-2.5 text-sm font-medium text-fg-2",
+          "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card py-2.5 text-sm font-medium text-fg-2",
           className,
         )}
       >
@@ -65,7 +65,7 @@ export function NewsletterSubscribeButton({
       aria-pressed={subscribed}
       onClick={handleClick}
       className={cn(
-        "flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors duration-150",
+        "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors duration-150",
         subscribed
           ? "border-accent/50 bg-accent-soft text-accent"
           : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -74,10 +74,10 @@ export function NewsletterSubscribeButton({
     >
       {subscribed ? <MailCheck size={16} /> : <Mail size={16} />}
       {subscribed
-        ? t("뉴스레터 구독 중", "Subscribed to newsletter")
-        : t("작가 뉴스레터 구독", "Subscribe to the newsletter")}
+        ? t("이 기기에 구독 표시됨", "Marked on this device")
+        : t("작가 소식 표시해 두기", "Save author updates")}
       <span className="text-xs font-normal opacity-80">
-        {t("주 1회 묶음 발송", "Weekly digest")}
+        {t("이 기기에만 저장", "Saved on this device only")}
       </span>
     </button>
   );
