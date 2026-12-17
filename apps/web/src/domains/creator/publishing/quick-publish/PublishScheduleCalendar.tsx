@@ -244,6 +244,11 @@ export function PublishScheduleCalendar({
                   {dayReservations.slice(0, 4).map((r) => (
                     <span key={r.id} className={statusDotClass(r.status)} />
                   ))}
+                  {dayReservations.length > 4 ? (
+                    <span className="text-[11px] font-semibold leading-none text-fg-3">
+                      +{dayReservations.length - 4}
+                    </span>
+                  ) : null}
                 </span>
               )}
             </button>
