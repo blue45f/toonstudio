@@ -67,7 +67,7 @@ const PAGE_COPY = {
     ctaSupport: "문의하기",
     downloadTitle: "기능 지도를 문서로 내려받기",
     downloadBody:
-      "이 페이지의 영역별 기능과 제작 7단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
+      "이 페이지의 영역별 기능과 제작 5단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
     eyebrow: "Features",

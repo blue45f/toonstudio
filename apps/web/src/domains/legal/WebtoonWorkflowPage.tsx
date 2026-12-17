@@ -199,13 +199,13 @@ export function WebtoonWorkflowPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
           <IntroSectionHeading
             id="workflow-all-stages-title"
-            eyebrow={bi("웹툰 7단계 제작 흐름", "THE SEVEN-STAGE FLOW")}
+            eyebrow={bi("웹툰 5단계 제작 흐름", "THE FIVE-STAGE FLOW")}
             title={bi("어디까지 만들었나요?", "Where are you in the story?")}
           />
           <IntroTabs
             tabs={tabs}
             fallback="plan"
-            label={bi("웹툰 제작 7단계", "Seven production stages")}
+            label={bi("웹툰 제작 5단계", "Five production stages")}
             idPrefix="workflow-stage"
             param="stage"
             anchors={WORKFLOW_STAGE_ANCHORS}
