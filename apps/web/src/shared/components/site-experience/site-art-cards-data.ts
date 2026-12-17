@@ -89,7 +89,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
     title: { ko: "실시간 랭킹 & 연재 천문 시계탑", en: "Constellation Ranking & Serialization Clockwork" },
     subtitle: { ko: "시간대별 급상승 랭킹과 월~일 요일별 연재 주기를 천문 시계처럼 꼼꼼하게 따라가요.", en: "Track hourly rising podiums and Monday-to-Sunday serialization cycles with astronomical precision." },
     quickChips: [
-      { ko: "TOP 3 골든 포디움", en: "TOP 3 Golden Podium" },
+      { ko: "상위 3개", en: "Top 3" },
       { ko: "일간, 주간, 월간 급상승", en: "Daily · Weekly · Monthly Velocity" },
       { ko: "요일별 업데이트 리듬", en: "Weekly Update Rhythm" },
     ],

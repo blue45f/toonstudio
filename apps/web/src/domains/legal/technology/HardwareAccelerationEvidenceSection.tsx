@@ -232,7 +232,7 @@ export function HardwareAccelerationEvidenceSection({
           >
             {isEn
               ? "Measured SIMD/WASM64 throughput, heterogeneous GPU/NPU roadmap & 10-stage workflow parity"
-              : "실측 WASM64·SIMD 성능, 차세대 GPU·NPU 아키텍처 및 웹툰 10단계 공정 정합성"}
+              : "실측 WASM64·SIMD 성능, GPU·NPU 아키텍처 및 웹툰 10단계 공정 정합성"}
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
             {isEn

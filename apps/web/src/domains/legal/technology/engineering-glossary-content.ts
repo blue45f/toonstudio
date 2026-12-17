@@ -210,7 +210,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("Vello", "Vello"),
     definition: t(
-      "GPU에서 벡터 그래픽을 그리는 차세대 렌더러입니다. CPU가 아니라 그래픽카드가 곡선을 계산합니다.",
+      "GPU에서 벡터 그래픽을 그리는 렌더러입니다. CPU가 아니라 그래픽카드가 곡선을 계산합니다.",
       "A next-generation vector renderer that draws on the GPU — the graphics card computes the curves, not the CPU.",
     ),
     analogy: t(

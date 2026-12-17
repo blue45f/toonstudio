@@ -195,7 +195,7 @@ export const SEMINAR_PREP_QUESTIONS: readonly SeminarPrepQuestion[] = [
     atlasId: "proximity-video-capacity-chain",
   },
   {
-    question: t("차세대 웹 기능이 안 되는 브라우저에서는 어떻게 됩니까?", "What happens in a browser that lacks next-generation web features?"),
+    question: t("최신 웹 기능이 안 되는 브라우저에서는 어떻게 됩니까?", "What happens in a browser that lacks newer web features?"),
     answer: t(
       "27종의 감지는 오류를 던지지 않고 미지원이면 false로 끝나며, 실험 기능은 폴백을 만들지 않아 그 기능만 조용히 없고 기존 기능은 그대로 동작합니다. 실제로 연결한 화면 꺼짐 방지·스튜디오 프리렌더·화면 전환·스포이트 중 앞의 세 가지는 설정에서 끌 수 있습니다. Speculation Rules는 보안 정책에 막히는지 실제 브라우저로 확인하지 못해 효과를 단정하지 않으며, WebTransport는 클라이언트 코드만 있어 운영은 WebSocket뿐입니다.",
       "Detection of the 27 APIs never throws and ends in false when unsupported; experimental features have no fallback, so only that feature is silently absent and existing features work as before. Of the wired screen wake lock, studio prerender, view transitions and eyedropper, the first three can be switched off in settings. Whether the security policy blocks Speculation Rules was not confirmed in a real browser, so no effect is claimed, and WebTransport has only client code, so production uses WebSocket alone.",
