@@ -631,7 +631,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         {!viewportOverlay ? <nav aria-label="단계별 연관 이동 동선" data-testid="workbench-onward-bridge" className="flex flex-wrap items-center gap-1.5 border-b border-line bg-card/50 px-3 py-1.5 text-xs">
           <span className="font-bold text-fg-3">다음 동선:</span>
           {onwardBridges.map((bridge) => (
-            <a key={bridge.id} href={bridge.href} className="rounded-full border border-line bg-panel px-2 py-0.5 font-semibold text-fg-2 hover:border-accent/60 hover:text-accent">
+            <a key={bridge.id} href={bridge.href} className="inline-flex items-center rounded-full border border-line bg-panel px-2 py-0.5 font-semibold text-fg-2 hover:border-accent/60 hover:text-accent">
               {bridge.koLabel}
             </a>
           ))}
