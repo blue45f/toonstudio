@@ -16,6 +16,7 @@ import {
   STUDIO_STANDARD_SEVEN_MENU_GROUPS,
   studioStandardSevenMenuGroupFor,
 } from "./studio-main-menu-group-spec";
+import { STUDIO_MAIN_MENU_GROUP_TITLES } from "./studio-main-menu-group-titles";
 import {
   STUDIO_MENU_GROUP_ORDER,
   studioMenuGroupSpec,
@@ -135,6 +136,22 @@ describe("§15.3 menu group spec", () => {
       STUDIO_MENU_GROUP_SPEC.map((group) => group.specName),
       "spec names are the §15.3 headings",
     ).toContain("Text & Balloon");
+  });
+
+  it("keeps the menubar title table in the spec's order with the spec's labels", () => {
+    // 조립기는 진입 그래프에서 이 표만 읽는다. 적용 범위 표와 어긋나면 메뉴바 순서·라벨이 조용히 바뀐다.
+    const labelsOf = (group: {
+      readonly id: string;
+      readonly labelKo: string;
+      readonly labelEn?: string;
+      readonly labelKey?: string;
+    }) => ({
+      id: group.id,
+      labelKo: group.labelKo,
+      ...(group.labelEn === undefined ? {} : { labelEn: group.labelEn }),
+      ...(group.labelKey === undefined ? {} : { labelKey: group.labelKey }),
+    });
+    expect(STUDIO_MAIN_MENU_GROUP_TITLES.map(labelsOf)).toEqual(STUDIO_MENU_GROUP_SPEC.map(labelsOf));
   });
 
   it("claims every live menu item exactly once, and claims nothing that does not exist", () => {
