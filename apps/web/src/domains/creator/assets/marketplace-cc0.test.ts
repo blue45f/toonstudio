@@ -8,7 +8,7 @@ import { STUDIO_MARKETPLACE_CC0_ASSETS } from "./marketplace-cc0-catalog.generat
 import { findStudioMarketplaceCc0Asset, resolveStudioMarketplaceCc0Model } from "./marketplace-cc0-registry";
 import { resolveStudioMarketplaceAssetPreview } from "./marketplace-preview";
 
-const root = new URL("../../../public/assets/studio/cc0-20260906/", import.meta.url);
+const root = new URL("../../../../public/assets/studio/cc0-20260906/", import.meta.url);
 afterEach(() => vi.unstubAllGlobals());
 
 describe("pinned marketplace CC0 delivery", () => {
