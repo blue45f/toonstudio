@@ -14,7 +14,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
@@ -501,6 +501,42 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
     setPinPlacementKey(null);
   };
 
+  // 키보드만으로도 핀을 찍을 수 있게 한다. 방향키가 핀을 옮기고(Shift는 크게),
+  // Enter·Space는 현재 위치로 확정한다. 처음 누르면 가운데에서 시작한다.
+  const movePinWithKeyboard = (
+    submissionId: string,
+    imageIndex: number,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    const step = event.shiftKey ? 10 : 2;
+    const current =
+      selectedPin?.submissionId === submissionId && selectedPin.imageIndex === imageIndex
+        ? selectedPin
+        : { submissionId, imageIndex, xPercent: 50, yPercent: 50 };
+    const moves: Record<string, { xPercent: number; yPercent: number }> = {
+      ArrowLeft: { xPercent: current.xPercent - step, yPercent: current.yPercent },
+      ArrowRight: { xPercent: current.xPercent + step, yPercent: current.yPercent },
+      ArrowUp: { xPercent: current.xPercent, yPercent: current.yPercent - step },
+      ArrowDown: { xPercent: current.xPercent, yPercent: current.yPercent + step },
+    };
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault();
+      setSelectedPin({
+        submissionId,
+        imageIndex,
+        xPercent: clampPinPercent(move.xPercent),
+        yPercent: clampPinPercent(move.yPercent),
+      });
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setSelectedPin(current);
+      setPinPlacementKey(null);
+    }
+  };
+
   return (
     <div data-creator-workflow="external-review" className="min-h-dvh bg-canvas text-fg">
       <header className="creator-workflow-topbar border-b border-line bg-card">
@@ -628,7 +664,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                               <span className="flex min-h-11 items-center justify-center gap-1 px-2 py-1.5 text-xs font-bold text-accent">{t("extreview.evidence.originalLabel")} <ExternalLink className="size-3" aria-hidden="true" /></span>
                             </a>
                             {placingHere ? (
-                              <button type="button" data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택`, `Place feedback pin on image ${imageIndex + 1}`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
+                              <button type="button" data-extreview-pin-surface={key} aria-label={bt(`이미지 ${imageIndex + 1} 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요`, `Place feedback pin on image ${imageIndex + 1}. Move with arrow keys, confirm with Enter`)} onClick={(event) => placePinOnImage(submission.id, imageIndex, event)} onKeyDown={(event) => movePinWithKeyboard(submission.id, imageIndex, event)} className="absolute inset-0 z-20 cursor-crosshair bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" />
                             ) : null}
                             {imageIndex === 0 ? parsedPins.map((pin) => (
                               <span key={pin.responseId} style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }} title={`${pin.author} · ${pin.xPercent}% ${pin.yPercent}%`} className="pointer-events-none absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-card bg-warn text-xs font-bold text-on-accent tabular-nums">{pin.number}</span>
@@ -640,7 +676,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                           {mayEditDraft ? (
                             <button type="button" aria-pressed={placingHere} onClick={() => setPinPlacementKey((currentKey) => (currentKey === key ? null : key))} className={cn("flex min-h-11 items-center justify-center gap-1 border-t border-line px-2 text-xs font-semibold transition-colors [word-break:keep-all]", placingHere ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
                               <MapPin className="size-3.5" aria-hidden="true" />
-                              {placingHere ? bt("이미지 위를 눌러 좌표 선택", "Click image to set pin") : bt(`이미지 ${imageIndex + 1} 핀 찍기`, `Pin image ${imageIndex + 1}`)}
+                              {placingHere ? bt("이미지를 누르거나 방향키로 핀 이동", "Click image or use arrow keys") : bt(`이미지 ${imageIndex + 1} 핀 찍기`, `Pin image ${imageIndex + 1}`)}
                             </button>
                           ) : null}
                         </div>

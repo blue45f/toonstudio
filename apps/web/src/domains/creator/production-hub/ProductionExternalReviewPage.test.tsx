@@ -371,7 +371,7 @@ describe("ProductionExternalReviewPage", () => {
     expect(screen.getByText(/팀 유료 좌석 0석 차감/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "이미지 1 핀 찍기" }));
-    const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택" });
+    const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요" });
     vi.spyOn(pinSurface, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
