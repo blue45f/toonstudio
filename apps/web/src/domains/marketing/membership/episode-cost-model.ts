@@ -6,8 +6,8 @@ import {
 
 /**
  * 신뢰 규정·회차 단가·무료 진입의 공개 표시 모델.
- * 확정된 규칙과 아직 사업 결정이 필요한 항목을 구분해 표시한다.
- * 확정 안 된 수치는 만들지 않고 "확정 필요"로 남긴다.
+ * 지금은 정식 서비스 전, 상업화 이전의 베타·시범 서비스 기간이라 실결제가 없다.
+ * 아래 규정은 2026-12-17 확정된 정식 서비스 기준 규정이다.
  */
 
 export type TrustPolicyStatus = "confirmed" | "needs-decision";
@@ -18,7 +18,9 @@ export interface TrustPolicyItem {
     | "commercial"
     | "credit-expiry"
     | "failure-refund"
-    | "shutdown-export";
+    | "shutdown-export"
+    | "market-split"
+    | "api-limits";
   readonly titleKo: string;
   readonly status: TrustPolicyStatus;
   readonly bodyKo: string;
@@ -30,21 +32,21 @@ export const TRUST_POLICY_ITEMS: readonly TrustPolicyItem[] = Object.freeze([
     titleKo: "입력 학습 미사용",
     status: "confirmed",
     bodyKo:
-      "미공개 원고와 입력은 명시적 사전 동의 없이 외부 AI 모델 학습에 제공하지 않아요. 학습 미사용과 처리 후 보관 조건은 서로 달라서, 전송 경로별 조건은 개인정보처리방침에 따로 적어요.",
+      "입력은 학습에 쓰지 않는 것이 원칙이에요. 명시 동의한 경우에만 쓰고, 동의를 철회하면 원본 삭제와 다음 학습부터의 제외, 해당 데이터로 만든 개인 모델 폐기를 30일 안에 처리해요.",
   },
   {
     id: "commercial",
     titleKo: "상업 이용 범위",
-    status: "needs-decision",
+    status: "confirmed",
     bodyKo:
-      "직접 제작·업로드한 창작물의 권리는 창작자에게 남아요. AI 생성 결과와 내장 소재의 상업 연재·출판 범위는 소재별 권리 표시를 따라야 하며, 생성 결과 전반의 상업 이용 보장 범위는 확정 필요예요.",
+      "정식 서비스 기준 규정으로, 무료·유료 플랜 모두 생성물의 상업 이용을 허용해요. 플랫폼별 AI 정책 확인과 회차별 AI 사용 기록 제출은 이용자 책임이고, 배경·폰트 등 소재 권리는 소재별 라이선스를 따라요. 지금은 베타 기간이라 실결제가 없어요.",
   },
   {
     id: "credit-expiry",
     titleKo: "크레딧 만료",
-    status: "needs-decision",
+    status: "confirmed",
     bodyKo:
-      "아직 유료 충전이 열리지 않았어요. 무상 크레딧과 유료 충전 크레딧의 만료 기간은 약관 문안과 정책 수치가 어긋나지 않게 확정 필요예요. 확정 전에는 만료 기간을 단정해 표시하지 않아요.",
+      "정식 서비스 기준 규정으로, 구매한 크레딧은 만료되지 않고 구독에 포함된 크레딧은 90일 이월 후 만료돼요. 지금은 베타·시범 서비스 기간이라 크레딧 충전과 실결제가 없어요.",
   },
   {
     id: "failure-refund",
@@ -56,9 +58,23 @@ export const TRUST_POLICY_ITEMS: readonly TrustPolicyItem[] = Object.freeze([
   {
     id: "shutdown-export",
     titleKo: "종료 시 자산 내보내기",
-    status: "needs-decision",
+    status: "confirmed",
     bodyKo:
-      "원고와 결과물은 지금도 파일로 내보낼 수 있어요. 서비스 종료 시 내보내기 보장 기간과 공지 시점은 확정 필요예요.",
+      "정식 서비스 기준 규정으로, 서비스를 종료할 때는 90일 전에 공지하고 종료 후 180일간 작품·캐릭터·소재 내보내기를 제공해요. 미사용 구매 크레딧은 환불해요.",
+  },
+  {
+    id: "market-split",
+    titleKo: "소재 마켓 배분",
+    status: "confirmed",
+    bodyKo:
+      "정식 서비스 기준 규정으로, 소재 마켓 판매 금액은 창작자 70%, 플랫폼 30%로 배분해요. 플랫폼 몫에는 검수·결제·정산 비용이 포함돼요. 베타 기간에는 마켓 거래가 없어요.",
+  },
+  {
+    id: "api-limits",
+    titleKo: "API 한도",
+    status: "confirmed",
+    bodyKo:
+      "정식 서비스 기준 규정으로, API는 Free 플랜에는 제공하지 않고 개인 플랜은 분당 10회·일 200회, 팀 플랜은 분당 60회·일 2,000회까지 제공해요. 제작사 플랜은 협의로 정하고, 모든 호출은 크레딧 견적·승인 게이트를 거쳐요.",
   },
 ]);
 

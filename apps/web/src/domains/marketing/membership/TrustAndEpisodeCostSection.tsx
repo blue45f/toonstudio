@@ -14,7 +14,8 @@ const CUT_CHOICES = [20, 40, 60, 100] as const;
 
 /**
  * 신뢰 규정, 회차 단가 모델, 무료 진입을 요금 페이지에 함께 공개한다.
- * 회차 단가는 실측 전 모델값으로 표시하고, 확정 안 된 규정은 확정 필요로 남긴다.
+ * 지금은 정식 서비스 전, 상업화 이전의 베타·시범 서비스 기간이라 실결제가 없다.
+ * 규정은 정식 서비스 기준으로 확정된 내용이고, 회차 단가는 실측 전 모델값이다.
  */
 export function TrustAndEpisodeCostSection(): ReactElement {
   const bt = useBilingual("TrustAndEpisodeCostSection");
@@ -26,8 +27,8 @@ export function TrustAndEpisodeCostSection(): ReactElement {
       id="trust-and-episode-cost"
       title={bt("신뢰 규정과 회차 단가", "Trust rules and per-episode cost")}
       description={bt(
-        "확정된 규칙과 아직 정해야 할 항목을 나눠 적어요. 회차 단가는 실제 생성 실측이 쌓이기 전이라 단가 기준 모델값으로 보여줘요.",
-        "Confirmed rules and items still to decide are listed separately. Per-episode cost is a model value until real generation measurements accumulate.",
+        "지금은 정식 서비스 전, 상업화 이전의 베타·시범 서비스 기간이에요. 실결제는 없고, 아래 규정은 정식 서비스 기준으로 확정한 내용이에요. 회차 단가는 실제 생성 실측이 쌓이기 전이라 단가 기준 모델값으로 보여줘요.",
+        "ToonStudio is in a beta pilot period before official launch and commercialization, with no real payments. The rules below are confirmed for the official service. Per-episode cost is a model value until real measurements accumulate.",
       )}
       spacing="compact"
       className="mx-auto max-w-4xl"
