@@ -5,7 +5,7 @@
  * `completeStudioServerText`가 이미 정한 계약을 따른다. 순수 로직(serial-script-draft)과 나눠 둔 이유는 네트워크 의존을
  * 이 한 파일에 가두고, 화면이 버튼을 누를 때만 동적으로 불러오게 하려는 것이다(my-story-ai-client와 같은 이유).
  */
-import { completeStudioServerText } from "../studio-server-ai-client";
+import { completeStudioServerText } from "../workspace/server-ai-client";
 
 import type { SerialScriptDraftCompleter } from "./serial-script-draft";
 

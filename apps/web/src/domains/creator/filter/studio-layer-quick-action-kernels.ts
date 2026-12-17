@@ -1,7 +1,7 @@
 /**
  * 레이어 퀵 액션 픽셀 커널(순수 함수).
  *
- * 퀵 액션 13종(기존 정의 `studio-photoshop-quick-actions.ts`와 같은 이름·분류·강도)이 선택한 레이어의 실제 픽셀에
+ * 퀵 액션 13종(기존 정의 `studio-raster-quick-actions.ts`와 같은 이름·분류·강도)이 선택한 레이어의 실제 픽셀에
  * 하는 일을 계산한다. 픽셀 동작 11종은 기존 보정 엔진(자동 보정·레벨·섀도/하이라이트·비네트·그레인·포토 필터)을
  * 그대로 부르고, 결과를 정의의 `defaultOpacity` 비율로 원본과 섞는다. 배경 동작 2종은 U²-Net-p 신뢰도(320×320)를
  * 레이어 자연 해상도로 쌍선형 확대해 쓴다.
@@ -13,15 +13,15 @@
  * - 마스크는 `layer/studio-layer-mask.ts` 규약(RGB 흰색, 알파 = 마스크 값, 레이어와 같은 자연 해상도)을 따른다.
  * - 큰 버퍼는 행·픽셀 구간 단위로 나눠 부를 수 있어 호출부가 사이사이 화면에 양보할 수 있다.
  */
-import { applyAutoAdjust } from "../studio-auto-adjust";
-import { applyGrain } from "../studio-grain";
-import { applyLevels, DEFAULT_LEVELS } from "../studio-levels";
-import { applyPhotoFilter, PHOTO_FILTER_PRESETS } from "../studio-photo-filter";
-import { applyShadowHighlight } from "../studio-shadow-highlight";
+import { applyAutoAdjust } from "./auto-adjust";
+import { applyGrain } from "../workspace/grain";
+import { applyLevels, DEFAULT_LEVELS } from "../workspace/levels";
+import { applyPhotoFilter, PHOTO_FILTER_PRESETS } from "../workspace/photo-filter";
+import { applyShadowHighlight } from "../workspace/shadow-highlight";
 import { applyVignetteFx } from "./studio-filter-pack";
 
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
+import type { StudioImageDataLike } from "./filters";
 
 export const STUDIO_LAYER_QUICK_ACTION_IDS = [
   "remove_background",

@@ -27,8 +27,8 @@ import { StudioAiLoraTrainingPanel } from "./StudioAiLoraTrainingPanel";
 
 // 키 없는 안내의 무료 참조 경로 표시는 서버 무료 이미지 상태 훅만 본다(캐릭터 일관성 패널과 같은 훅).
 const server = vi.hoisted(() => ({ status: null as unknown }));
-vi.mock("../studio-server-ai-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../studio-server-ai-client")>()),
+vi.mock("../workspace/server-ai-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../workspace/server-ai-client")>()),
   useStudioServerFreeImageStatus: () => server.status,
 }));
 

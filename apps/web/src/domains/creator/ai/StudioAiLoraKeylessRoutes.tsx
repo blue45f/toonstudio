@@ -16,7 +16,7 @@ import { ArrowRight, TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 
 import { freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 

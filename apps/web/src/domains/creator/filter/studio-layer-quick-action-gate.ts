@@ -9,7 +9,7 @@
  * - 꺼 둔 기존 마스크: 덮어쓰면 사용자가 꺼 둔 마스크가 사라지므로 배경 제거만 막는다.
  * 그룹 잠금처럼 여기서 알 수 없는 거절은 patchEl이 false를 돌려주고 화면이 그대로 알린다.
  */
-import { isStudioLinked3dReservedRasterSource } from "../studio-linked-3d-raster-edit-policy";
+import { isStudioLinked3dReservedRasterSource } from "../workspace/linked-3d-raster-edit-policy";
 
 import type { StudioLayerQuickActionId } from "./studio-layer-quick-action-kernels";
 import type { El } from "../studio-element-model";

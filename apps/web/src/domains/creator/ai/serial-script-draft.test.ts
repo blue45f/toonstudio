@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { canonicalStudioServerAiOperationId } from "../studio-server-ai-client";
+import { canonicalStudioServerAiOperationId } from "../workspace/server-ai-client";
 
 import {
   appendScriptDraft,
@@ -23,7 +23,7 @@ const SCENES_JSON = JSON.stringify({
   ],
 });
 
-type ScenarioCodec = typeof import("../studio-scenario-scenes");
+type ScenarioCodec = typeof import("../workspace/scenario-scenes");
 
 function completer(content: string): SerialScriptDraftCompleter {
   return vi.fn<SerialScriptDraftCompleter>(async () => ({ ok: true, data: { content, provider: "gemini", model: "gemini-flash" } }));
@@ -134,22 +134,22 @@ describe("연재 스위트 대본 초안 — 요청 결과", () => {
 describe("연재 스위트 대본 초안 — 장면 코덱은 요청할 때만 불러온다", () => {
   it("장면 코덱의 값은 정적으로 가져오지 않고 타입만 가져온다", () => {
     const source = readFileSync(new URL("./serial-script-draft.ts", import.meta.url), "utf8");
-    expect(source).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/studio-scenario-scenes["']/u);
-    expect(source).toContain('import type { ScenarioScenesPlan } from "../studio-scenario-scenes";');
+    expect(source).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/workspace\/scenario-scenes["']/u);
+    expect(source).toContain('import type { ScenarioScenesPlan } from "../workspace/scenario-scenes";');
     // 이름 붙인 가져오기만 막으면 이름공간·기본·부수효과 가져오기와 다시 내보내기가 빠져나간다. 코덱을 가리키는
     // 정적 import·export 문은 타입 전용 한 줄뿐이어야 한다.
     const staticCodecStatements = source.match(
-      /^[ \t]*(?:import|export)\b(?:[^;'"]*\bfrom)?\s*["']\.\.\/studio-scenario-scenes["']/gmu,
+      /^[ \t]*(?:import|export)\b(?:[^;'"]*\bfrom)?\s*["']\.\.\/workspace\/scenario-scenes["']/gmu,
     ) ?? [];
-    expect(staticCodecStatements).toEqual(['import type { ScenarioScenesPlan } from "../studio-scenario-scenes"']);
-    expect(source).toContain('import("../studio-scenario-scenes")');
+    expect(staticCodecStatements).toEqual(['import type { ScenarioScenesPlan } from "../workspace/scenario-scenes"']);
+    expect(source).toContain('import("../workspace/scenario-scenes")');
     // `typeof import(...)` 타입 질의만으로는 위 줄이 통과하므로, 값으로 불러오는 동적 import가 있는지도 본다.
-    expect(source).toMatch(/=>\s*import\(["']\.\.\/studio-scenario-scenes["']\)/u);
+    expect(source).toMatch(/=>\s*import\(["']\.\.\/workspace\/scenario-scenes["']\)/u);
     expect(source).toContain("await loadOptionalStudioAiCodec(");
   });
 
   it("빈 줄거리와 이미 멈춘 요청은 장면 코덱도 불러오지 않는다", async () => {
-    const importScenarioCodec = vi.fn<() => Promise<ScenarioCodec>>(() => import("../studio-scenario-scenes"));
+    const importScenarioCodec = vi.fn<() => Promise<ScenarioCodec>>(() => import("../workspace/scenario-scenes"));
     const complete = completer(SCENES_JSON);
     const stopped = new AbortController();
     stopped.abort();
@@ -162,7 +162,7 @@ describe("연재 스위트 대본 초안 — 장면 코덱은 요청할 때만 �
   it("장면 코덱 내려받기 실패는 한 번만 다시 시도하고 AI는 한 번만 부른다", async () => {
     const importScenarioCodec = vi.fn<() => Promise<ScenarioCodec>>()
       .mockRejectedValueOnce(new Error("chunk transport failed"))
-      .mockImplementationOnce(() => import("../studio-scenario-scenes"));
+      .mockImplementationOnce(() => import("../workspace/scenario-scenes"));
     const complete = completer(SCENES_JSON);
     const outcome = await requestSerialScriptDraft("줄거리", { complete, importScenarioCodec });
     expect(outcome.ok).toBe(true);
@@ -206,7 +206,7 @@ describe("연재 스위트 대본 초안 — 장면 코덱은 요청할 때만 �
     const pending = requestSerialScriptDraft("줄거리", { complete, importScenarioCodec, signal: controller.signal });
     controller.abort();
     await expect(pending).resolves.toEqual({ ok: false, code: "cancelled" });
-    deferred.resolve?.(await import("../studio-scenario-scenes"));
+    deferred.resolve?.(await import("../workspace/scenario-scenes"));
     await Promise.resolve();
     expect(importScenarioCodec).toHaveBeenCalledTimes(1);
     expect(complete).not.toHaveBeenCalled();

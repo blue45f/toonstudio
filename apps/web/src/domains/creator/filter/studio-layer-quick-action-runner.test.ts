@@ -10,7 +10,7 @@ import {
   type StudioQuickActionRunnerDeps,
 } from "./studio-layer-quick-action-runner";
 
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
 
 // 실행기 계약: 디코드 → (배경 2종만 모델) → 커널 → 인코드를 잇고, 실제로 바뀐 것이 없으면 인코드하지 않으며,
 // 실패는 코드가 붙은 오류로, 중단은 AbortError로 끝낸다. DOM·모델은 전부 가짜로 주입한다.

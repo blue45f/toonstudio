@@ -3,7 +3,7 @@
  *
  * 이 모듈은 AI 호출 경로를 모른다. 호출은 주입받은 completer(기본: serial-script-draft-client가 감싼 무료 우선 서버 텍스트
  * AI 경로)로만 나가고, 사용자가 버튼을 눌렀을 때만 호출된다. 프롬프트와 응답 해석은 시나리오 장면 코덱
- * (studio-scenario-scenes)을 그대로 쓴다(새 프롬프트·스키마를 만들지 않는다. 개인 정보 가리기도 코덱이 한다).
+ * (workspace/scenario-scenes)을 그대로 쓴다(새 프롬프트·스키마를 만들지 않는다. 개인 정보 가리기도 코덱이 한다).
  * 코덱은 다른 AI 경로(studio-ai-client·studio-comic-draft-planning)처럼 요청할 때 loadOptionalStudioAiCodec으로 불러온다.
  * 값을 정적으로 import 하면 코덱이 스위트 청크에 묶여 지연 로딩 경계가 깨지므로 타입만 `import type`으로 가져온다.
  *
@@ -13,7 +13,7 @@
  */
 import type { AiRecoveryCode } from "@/shared/ai/ai-recovery-code";
 
-import type { ScenarioScenesPlan } from "../studio-scenario-scenes";
+import type { ScenarioScenesPlan } from "../workspace/scenario-scenes";
 
 import { loadOptionalStudioAiCodec } from "./studio-ai-optional-codec";
 
@@ -113,11 +113,11 @@ export interface RequestSerialScriptDraftOptions {
   readonly complete: SerialScriptDraftCompleter;
   readonly signal?: AbortSignal;
   readonly createOperationId?: () => string;
-  /** 시험 주입용. 없으면 요청할 때 장면 코덱(studio-scenario-scenes)을 동적으로 불러온다. */
-  readonly importScenarioCodec?: () => Promise<typeof import("../studio-scenario-scenes")>;
+  /** 시험 주입용. 없으면 요청할 때 장면 코덱(workspace/scenario-scenes)을 동적으로 불러온다. */
+  readonly importScenarioCodec?: () => Promise<typeof import("../workspace/scenario-scenes")>;
 }
 
-const importScenarioScenesCodec = (): Promise<typeof import("../studio-scenario-scenes")> => import("../studio-scenario-scenes");
+const importScenarioScenesCodec = (): Promise<typeof import("../workspace/scenario-scenes")> => import("../workspace/scenario-scenes");
 
 /** 버튼을 눌렀을 때 한 번 호출한다. 실패해도 예외 없이 결과 값으로 돌려준다. */
 export async function requestSerialScriptDraft(
@@ -128,7 +128,7 @@ export async function requestSerialScriptDraft(
   if (!story) return { ok: false, code: "invalid_input" };
   if (options.signal?.aborted) return { ok: false, code: "cancelled" };
   // 입력 확인을 마친 뒤에만 장면 코덱을 불러온다. 코덱 내려받기만 한 번 다시 시도하고, 그동안 AI는 부르지 않는다.
-  let scenarioCodec: typeof import("../studio-scenario-scenes");
+  let scenarioCodec: typeof import("../workspace/scenario-scenes");
   try {
     scenarioCodec = await loadOptionalStudioAiCodec(options.importScenarioCodec ?? importScenarioScenesCodec, options.signal);
   } catch (error) {

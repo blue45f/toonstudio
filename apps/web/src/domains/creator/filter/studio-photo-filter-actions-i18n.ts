@@ -2,7 +2,7 @@
  * 포토 필터 고급 스위트의 레이어 퀵 액션·예시 미리보기 문구 사전(REA 16회차).
  *
  * 퀵 액션 13종은 선택한 그림 레이어를 기기 안에서 실제로 바꾸고(StudioLayerQuickActionsSection.tsx), 웹 필터
- * 프리셋·조정 프리셋 V2 읽기값은 예시 픽셀로만 계산한다(StudioPhotoshopFeatureSuitePanel.tsx). 그 동작과 결과를
+ * 프리셋·조정 프리셋 V2 읽기값은 예시 픽셀로만 계산한다(StudioRasterFeatureSuitePanel.tsx). 그 동작과 결과를
  * 화면 언어로 알리는 문구를 `registerI18nLocaleEntries`로 등록한다(studio-expanded-tool-sample-i18n.ts와 같은 지연
  * 등록 패턴). 화면은 [키, 한국어 기본 문구] 표(studio-layer-quick-actions-copy.ts)나 `t(키, 값, 기본 문구)`로
  * 부르므로 기본 문구는 아래 ko 값과 같아야 한다. 퀵 액션 화면과 스위트 청크가 이 모듈을 side-effect import 해서

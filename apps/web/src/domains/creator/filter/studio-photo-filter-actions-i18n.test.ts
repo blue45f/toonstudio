@@ -26,7 +26,7 @@ const DICTIONARY = read("./studio-photo-filter-actions-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   section: read("./StudioLayerQuickActionsSection.tsx"),
   copy: read("./studio-layer-quick-actions-copy.ts"),
-  suite: read("./StudioPhotoshopFeatureSuitePanel.tsx"),
+  suite: read("./StudioRasterFeatureSuitePanel.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
 const OWNED_KEY = /^studio\.photoFilterActions\.[A-Za-z0-9.]+$/u;

@@ -195,7 +195,7 @@ describe("연재 스위트 대본 초안 칸", () => {
     expect(status().textContent).toBe("만들기를 멈췄어요. 대본은 그대로예요.");
     // 코덱이 뒤늦게 도착해도 요청은 나가지 않는다.
     await act(async () => {
-      await import("../studio-scenario-scenes");
+      await import("../workspace/scenario-scenes");
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(complete).not.toHaveBeenCalled();

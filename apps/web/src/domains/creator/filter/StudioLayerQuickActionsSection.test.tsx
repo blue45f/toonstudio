@@ -8,7 +8,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { StudioLayerQuickActionsSection, type StudioLayerQuickActionHost } from "./StudioLayerQuickActionsSection";
 
 import type { StudioQuickActionRaster, StudioQuickActionRunnerDeps } from "./studio-layer-quick-action-runner";
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
 import type { El } from "../studio-element-model";
 
 // 레이어 퀵 액션 화면 계약(REA 16회차): 실행기 결과를 patch 한 번으로 레이어에 쓰고, 다시 그려진 레이어가 결과를

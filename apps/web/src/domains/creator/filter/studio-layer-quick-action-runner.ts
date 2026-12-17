@@ -26,7 +26,7 @@ import {
   writeSubjectMaskRange,
 } from "./studio-layer-quick-action-kernels";
 
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
 
 export interface StudioQuickActionRaster {
   readonly width: number;

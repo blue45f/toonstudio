@@ -4,7 +4,7 @@
  * - 디코드: loadPixelEditImage → 해상도 한도 확인(캔버스를 만들기 전) → 자연 해상도 캔버스 → getImageData.
  *   쓴 캔버스는 곧바로 0×0으로 줄여 백킹 메모리를 돌려준다.
  * - 인코드: 같은 버퍼를 감싼 ImageData → putImageData → toBlob PNG(encodeStudioPixelEditCanvasPng).
- * - 모델: studio-onnx-foreground(U²-Net-p, 같은 출처 자산·sha256 고정)를 처음 쓸 때만 동적 import한다.
+ * - 모델: wasm64/onnx-foreground(U²-Net-p, 같은 출처 자산·sha256 고정)를 처음 쓸 때만 동적 import한다.
  *   네트워크로 내보내는 픽셀은 없다(추론은 브라우저 안에서만 돈다).
  */
 import {
@@ -12,16 +12,16 @@ import {
   loadPixelEditImage,
   studioCanvasDecodedPixelLimit,
 } from "../canvas/studio-canvas-image-io";
-import { encodeStudioPixelEditCanvasPng, yieldStudioMainThread } from "../studio-pixel-edit-async";
+import { encodeStudioPixelEditCanvasPng, yieldStudioMainThread } from "../workspace/pixel-edit-async";
 import {
   StudioQuickActionError,
   type StudioQuickActionRaster,
   type StudioQuickActionRunnerDeps,
 } from "./studio-layer-quick-action-runner";
 
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
 
-/** 피사체 모델 입력과 같은 축 한도(studio-onnx-foreground 입력 규약). */
+/** 피사체 모델 입력과 같은 축 한도(wasm64/onnx-foreground 입력 규약). */
 export const STUDIO_LAYER_QUICK_ACTION_MAX_AXIS = 8192;
 
 export function fitsStudioQuickActionLimit(width: number, height: number, maxPixels: number): boolean {
@@ -49,7 +49,7 @@ export interface StudioQuickActionBrowserDepsOptions {
 }
 
 async function loadDefaultSegmenter(): Promise<StudioQuickActionSegmenter> {
-  const foreground = await import("../studio-onnx-foreground");
+  const foreground = await import("../wasm64/onnx-foreground");
   return foreground.getGeneralForegroundConfidenceMask;
 }
 

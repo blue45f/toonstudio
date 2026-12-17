@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_BG_REMOVE_MAX_DECODED_AXIS, STUDIO_BG_REMOVE_MAX_DECODED_PIXELS } from "../studio-bg-remove";
+import { STUDIO_BG_REMOVE_MAX_DECODED_AXIS, STUDIO_BG_REMOVE_MAX_DECODED_PIXELS } from "../workspace/bg-remove";
 import { selectStudioUploadDecodedPixelLimit } from "../studio-upload-image-safety";
 import {
   createStudioQuickActionBrowserDeps,

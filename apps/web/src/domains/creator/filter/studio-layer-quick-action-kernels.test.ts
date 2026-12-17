@@ -17,10 +17,10 @@ import {
   type StudioLayerQuickActionPixelId,
   writeSubjectMaskRange,
 } from "./studio-layer-quick-action-kernels";
-import { PHOTOSHOP_QUICK_ACTION_CATEGORIES } from "./studio-photoshop-quick-actions";
+import { PHOTOSHOP_QUICK_ACTION_CATEGORIES } from "./studio-raster-quick-actions";
 
-import type { StudioForegroundConfidenceMask } from "../studio-bg-remove";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioForegroundConfidenceMask } from "../workspace/bg-remove";
+import type { StudioImageDataLike } from "./filters";
 
 // 퀵 액션 픽셀 커널의 계약: 기존 퀵 액션 정의 13종과 같은 동작·강도를 쓰고, 투명 픽셀은 바이트까지 그대로 두며,
 // 배경 흐림은 알파를 보존하고 투명 픽셀 색을 번지게 하지 않는다. 마스크는 흰 RGB + 알파 값 규약을 따른다.
