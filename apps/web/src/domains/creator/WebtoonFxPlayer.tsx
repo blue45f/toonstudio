@@ -437,10 +437,10 @@ function FxControlBar({
           "inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
           autoPlay ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"
         )}
-        title={autoPlay ? "자동 재생 멈춤" : "자동 재생 — 효과와 소리와 함께 스스로 스크롤"}
+        title={autoPlay ? "자동 재생 멈춤" : hasSound ? "자동 재생 — 효과와 소리와 함께 스스로 스크롤" : "자동 재생 — 효과와 함께 스스로 스크롤"}
       >
         {autoPlay ? <Pause size={13} /> : <Play size={13} />}
-        자동 재생 (소리 포함)
+        {hasSound ? "자동 재생 (소리 포함)" : "자동 재생"}
       </button>
       {hasSound && (
         <>
