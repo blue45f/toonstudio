@@ -348,6 +348,11 @@ class StudioLiveP2pOverlayTransport implements StudioLiveTransport {
 
   send(envelope: StudioLiveEnvelope): boolean {
     if (this.closed) return false;
+    if (envelope.kind === "chat:message" && this.primary.mode === "server" && this.primary.crdtFanout === "authoritative") {
+      // Saved-work chat uses the authenticated server identity and keeps its room permission check.
+      // An open RTC link does not make a tab-local sender ID equal to its gateway connection ID.
+      return this.primary.send(envelope);
+    }
     const cooperativeLock =
       this.canvasLockPolicy === "cooperative"
       && isStudioLiveP2pCooperativeLockKind(envelope.kind);
