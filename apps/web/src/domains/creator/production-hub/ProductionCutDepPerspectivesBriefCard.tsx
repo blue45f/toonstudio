@@ -73,7 +73,8 @@ export function ProductionCutDepPerspectivesBriefCard(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(() => {
     if (!expanded) return null;
@@ -267,7 +268,7 @@ export function ProductionCutDepPerspectivesBriefCard(
                   data-testid="cutdep-donow-apply-btn"
                   onClick={() => {
                     onApplyScheduleAdjustment(report.doNowAction!);
-                    setFeedback(
+                    showFeedback(
                       bt(
                         `임계 경로 ${report.doNowAction!.savedHours}h 단축안을 적용했어요.`,
                         `Applied ${report.doNowAction!.savedHours}h critical-path recovery.`,
@@ -369,8 +370,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.briefClipboardText);
-                  setFeedback(bt("30초 임계경로 브리프를 복사했어요.", "Copied 30s DAG brief."));
+                  void copyText(report.briefClipboardText).then((ok) => showFeedback(ok ? bt("30초 임계경로 브리프를 복사했어요.", "Copied 30s DAG brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -380,8 +380,7 @@ export function ProductionCutDepPerspectivesBriefCard(
               <button
                 type="button"
                 onClick={() => {
-                  void copyText(report.calibratedScheduleMemo);
-                  setFeedback(bt("일정 조율 메모를 복사했어요.", "Copied schedule sync memo."));
+                  void copyText(report.calibratedScheduleMemo).then((ok) => showFeedback(ok ? bt("일정 조율 메모를 복사했어요.", "Copied schedule sync memo.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised"
               >
@@ -393,14 +392,14 @@ export function ProductionCutDepPerspectivesBriefCard(
                 data-testid="cutdep-seed-btn"
                 onClick={() => {
                   publishPaceHandoffToFreshIdeas(report.freshIdeasPaceSeed);
-                  setFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
+                  showFeedback(bt("Fresh Ideas 시드로 전송했어요.", "Sent seed packet to Fresh Ideas."));
                 }}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-accent transition-colors hover:bg-raised"
               >
                 <Send className="size-3.5" aria-hidden="true" />
                 {bt("Fresh Ideas 시드로 보내기", "Send Seed to Fresh Ideas")}
               </button>
-              {feedback ? <span className="text-xs text-good">{feedback}</span> : null}
+              {feedback ? <span role={feedback.ok ? "status" : "alert"} className={`text-xs ${feedback.ok ? "text-good" : "font-semibold text-bad"}`}>{feedback.message}</span> : null}
             </div>
           </div>
         </div>

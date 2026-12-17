@@ -6,6 +6,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { matchReviewSourcePage, reviewOverlayAllowed } from "../virtual-space/studio-review-comparison-model";
+import { productionErrorMessage } from "./production-error-message";
 
 const ApprovedCutComparison = lazy(() => import("../virtual-space/StudioApprovedCutComparison")
   .then((module) => ({ default: module.StudioApprovedCutComparison })));
@@ -109,7 +110,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
           } });
         if (!cancelled && generation === requestGeneration.current) setState({ kind: "ready", data, pages, complete: true });
       } catch (cause) {
-        if (!cancelled && generation === requestGeneration.current) setState({ kind: "error", message: cause instanceof Error ? cause.message : bt("원고 이미지를 불러오지 못했어요.", "Could not load manuscript images."),
+        if (!cancelled && generation === requestGeneration.current) setState({ kind: "error", message: productionErrorMessage(cause, bt("원고 이미지를 불러오지 못했어요.", "Could not load manuscript images.")),
           captureHref: cause instanceof Error && "captureHref" in cause && typeof cause.captureHref === "string" ? cause.captureHref : null });
       }
     })();
@@ -133,7 +134,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
       if (!pages) return;
       if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "ready", revisionId: baseline.revision.id, sourceKey, pages, complete: true });
     }).catch((cause: unknown) => {
-      if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "error", revisionId: baseline.revision.id, sourceKey, message: cause instanceof Error ? cause.message : bt("기준 원고를 불러오지 못했어요.", "Could not load the baseline.") });
+      if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "error", revisionId: baseline.revision.id, sourceKey, message: productionErrorMessage(cause, bt("기준 원고를 불러오지 못했어요.", "Could not load the baseline.")) });
     });
     return () => { cancelled = true; controller.abort(); };
   }, [baseline, bt]);
@@ -195,7 +196,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
           ? { ...current, pages: current.pages.map(replace) } : current);
       }).catch((cause: unknown) => {
         if (!currentRequest()) return;
-        const message = cause instanceof Error ? cause.message : bt("고정 원고 이미지를 다시 확인해 주세요.", "Check the pinned manuscript images again.");
+        const message = productionErrorMessage(cause, bt("고정 원고 이미지를 다시 확인해 주세요.", "Check the pinned manuscript images again."));
         setState((current) => current.kind === "ready" && previewSourceKey(current.data.submission) === sourceKey
           ? { kind: "error", message, captureHref: cause instanceof Error && "captureHref" in cause && typeof cause.captureHref === "string" ? cause.captureHref : null } : current);
         setBaselineState((current) => current.kind === "ready" && current.sourceKey === sourceKey

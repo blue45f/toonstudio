@@ -41,6 +41,7 @@ import {
   downloadProductionPageManifestArchive,
   type ProductionPageManifestArchiveResult,
 } from "./production-page-manifest-archive";
+import { productionErrorMessage } from "./production-error-message";
 import { useT } from "@/shared/lib/i18n";
 
 const STATE_LABELS = {
@@ -153,7 +154,7 @@ export function ProductionPageManifestBuilder({
       setLastArchive(null);
       setNotice(`${all.length}페이지 전체를 불러왔어요. 이후 교체, 삽입, 제거한 차이를 페이지별로 표시해요.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(null);
     }
@@ -184,7 +185,7 @@ export function ProductionPageManifestBuilder({
         openImportHandoff(editorHref, file);
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.status.manifestPackageFailed", "페이지 버전 패키지를 만들지 못했어요. 잠시 후 다시 시도해 주세요."));
+      setNotice(productionErrorMessage(error, t("productionHub.status.manifestPackageFailed", "페이지 버전 패키지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.")));
     } finally {
       setBusy(null);
     }

@@ -75,4 +75,18 @@ describe("ProductionQualityGapsPanel 접근성 이름과 오류 연결", () => {
       Reflect.deleteProperty(URL, "revokeObjectURL");
     }
   });
+
+  it("상태 내보내기를 시작하지 못하면 성공으로 알리지 않는다", () => {
+    URL.createObjectURL = vi.fn(() => { throw new Error("blocked"); }) as typeof URL.createObjectURL;
+    try {
+      render(<ProductionQualityGapsPanel userId="user-a" />);
+      fireEvent.click(screen.getByRole("button", { name: "상태 내보내기" }));
+
+      const notice = screen.getByText(/상태 파일을 내려받지 못했어요/);
+      expect(notice.getAttribute("role")).toBe("alert");
+      expect(screen.queryByText("상태 파일을 내려받기 시작했어요.")).toBeNull();
+    } finally {
+      Reflect.deleteProperty(URL, "createObjectURL");
+    }
+  });
 });

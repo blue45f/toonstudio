@@ -142,22 +142,22 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
   const poolCounts = useMemo(() => countProcessCompareItemsBySourceKind(poolItems), [poolItems]);
 
   const addFiles = useCallback((files: readonly File[]) => {
+    // 일부만 읽혀도 성공으로 덮지 않는다. 전부 끝난 뒤 실패를 알린다.
+    let pending = files.length; let failed = 0;
+    const settle = (ok: boolean) => { if (!ok) failed += 1; pending -= 1;
+      if (pending === 0) setPoolError(failed === 0 ? null : bt("일부 파일을 넣지 못했어요. 이미지 파일인지 확인하고 다시 시도해 주세요.", "Some files could not be added. Check they are images and try again.")); };
     for (const file of files) {
-      if (!file.type.startsWith("image/")) continue;
+      if (!file.type.startsWith("image/")) { settle(false); continue; }
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result !== "string") return;
+        if (typeof reader.result !== "string") { settle(false); return; }
         const dataUrl: string = reader.result;
         setAddedItems((prev) => mergeProcessCompareItems(prev, [buildExternalCompareItem({
-          assetId: externalCompareAssetIdForFile(file),
-          label: file.name,
-          imageUrl: dataUrl,
-          createdAt: file.lastModified > 0 ? new Date(file.lastModified).toISOString() : new Date().toISOString(),
-        })]));
-        setPoolError(null);
+          assetId: externalCompareAssetIdForFile(file), label: file.name, imageUrl: dataUrl,
+          createdAt: file.lastModified > 0 ? new Date(file.lastModified).toISOString() : new Date().toISOString() })]));
+        settle(true);
       };
-      reader.onerror = () => setPoolError(bt("파일을 읽지 못했어요. 다른 이미지를 시도해 주세요.", "Could not read that file. Try another image."));
-      reader.readAsDataURL(file);
+      reader.onerror = reader.onabort = () => settle(false); reader.readAsDataURL(file);
     }
   }, [bt]);
 

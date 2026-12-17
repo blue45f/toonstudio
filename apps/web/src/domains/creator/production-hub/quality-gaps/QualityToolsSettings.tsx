@@ -207,6 +207,23 @@ export function QualityToolsSettings({
 
   const exportState = () => {
     const blob = new Blob([serializeQualityToolsState(state)], { type: "application/json" });
+    try {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "toonstudio-quality-tools-state.json";
+      // 문서에 붙인 뒤 눌러야 내려받기가 시작되는 브라우저가 있고, URL을 바로
+      // 해제하면 내려받기가 끊길 수 있어 잠시 뒤에 앵커와 함께 정리한다.
+      document.body.appendChild(anchor);
+      anchor.click();
+      window.setTimeout(() => {
+        anchor.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
+    } catch {
+      setNotice({ kind: "error", text: bt("상태 파일을 내려받지 못했어요. 이 브라우저에서 파일 내려받기가 막혀 있는지 확인해 주세요.", "The state file could not be downloaded. Check whether this browser blocks file downloads.") });
+      return;
+    }
     // 가져오기 한도를 넘은 파일은 내려받아도 다시 가져올 수 없다. 백업으로는
     // 남기되, 그 사실을 바로 알린다.
     setNotice(
@@ -226,18 +243,6 @@ export function QualityToolsSettings({
             ),
           },
     );
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "toonstudio-quality-tools-state.json";
-    // 문서에 붙인 뒤 눌러야 내려받기가 시작되는 브라우저가 있고, URL을 바로
-    // 해제하면 내려받기가 끊길 수 있어 잠시 뒤에 앵커와 함께 정리한다.
-    document.body.appendChild(anchor);
-    anchor.click();
-    window.setTimeout(() => {
-      anchor.remove();
-      URL.revokeObjectURL(url);
-    }, 1000);
   };
 
   const readImportFile = async (file: File) => {
