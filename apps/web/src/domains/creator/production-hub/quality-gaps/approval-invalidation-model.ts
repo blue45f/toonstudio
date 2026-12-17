@@ -203,15 +203,14 @@ function uniqueInOrder(ids: readonly string[]): readonly string[] {
 
 function duplicatedCutIds(cutIds: readonly string[]): readonly string[] {
   const seen = new Set<string>();
-  const duplicated: string[] = [];
+  // 중복 목록을 배열 includes로 확인하면 중복이 많을 때 O(n²)가 된다.
+  // Set 삽입 순서는 처음 중복이 발견된 순서와 같아 결과 순서는 그대로다.
+  const duplicated = new Set<string>();
   for (const cutId of cutIds) {
-    if (seen.has(cutId)) {
-      if (!duplicated.includes(cutId)) duplicated.push(cutId);
-    } else {
-      seen.add(cutId);
-    }
+    if (seen.has(cutId)) duplicated.add(cutId);
+    else seen.add(cutId);
   }
-  return duplicated;
+  return [...duplicated];
 }
 
 /**

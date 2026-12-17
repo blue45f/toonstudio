@@ -65,6 +65,106 @@ function findOccurrences(text: string, needle: string): number[] {
   }
 }
 
+interface GlossaryPattern {
+  readonly entry: GlossaryEntry;
+  readonly form: string;
+  readonly standard: boolean;
+}
+
+/**
+ * 표준·금지 표기를 한 번의 본문 스캔으로 모두 찾는다(Aho-Corasick).
+ * 표기마다 indexOf로 본문을 다시 훑으면 표기 수 × 본문 길이가 되는데,
+ * 용어집이 수백 항목이고 본문이 회차 전체면 그 곱이 그대로 지연이 된다.
+ * 같은 표기의 겹치는 등장은 표기별로 왼쪽부터 겹치지 않게 골라,
+ * indexOf를 표기 길이만큼 건너뛰며 찾던 기존 방식과 같은 등장만 남긴다.
+ * 같은 문자열이 여러 항목에 등록돼 있으면 항목마다 별도 패턴으로 둔다.
+ */
+function scanGlossaryPatterns(
+  text: string,
+  glossary: readonly GlossaryEntry[],
+): {
+  readonly standardRanges: { start: number; end: number }[];
+  readonly candidates: Occurrence[];
+} {
+  const patterns: GlossaryPattern[] = [];
+  for (const entry of glossary) {
+    if (entry.standardForm.length > 0) {
+      patterns.push({ entry, form: entry.standardForm, standard: true });
+    }
+    for (const forbidden of entry.forbiddenForms) {
+      if (forbidden.length === 0 || forbidden === entry.standardForm) continue;
+      patterns.push({ entry, form: forbidden, standard: false });
+    }
+  }
+
+  // 트라이 노드: 자식 전이, 실패 링크, 이 노드에서 끝나는 패턴 번호들.
+  const children: Map<string, number>[] = [new Map()];
+  const failure: number[] = [0];
+  const outputs: number[][] = [[]];
+  patterns.forEach((pattern, patternIndex) => {
+    let node = 0;
+    for (let index = 0; index < pattern.form.length; index += 1) {
+      const char = pattern.form[index] ?? "";
+      let next = children[node]?.get(char);
+      if (next === undefined) {
+        next = children.length;
+        children[node]?.set(char, next);
+        children.push(new Map());
+        failure.push(0);
+        outputs.push([]);
+      }
+      node = next;
+    }
+    outputs[node]?.push(patternIndex);
+  });
+  // 실패 링크를 너비 우선으로 채우고, 접미사 패턴의 출력도 함께 물려받는다.
+  const queue: number[] = [];
+  for (const child of children[0]?.values() ?? []) queue.push(child);
+  for (let head = 0; head < queue.length; head += 1) {
+    const node = queue[head] ?? 0;
+    for (const [char, child] of children[node] ?? []) {
+      let fallback = failure[node] ?? 0;
+      while (fallback !== 0 && !children[fallback]?.has(char)) {
+        fallback = failure[fallback] ?? 0;
+      }
+      const target = children[fallback]?.get(char) ?? 0;
+      failure[child] = target;
+      outputs[child]?.push(...(outputs[target] ?? []));
+      queue.push(child);
+    }
+  }
+
+  const standardRanges: { start: number; end: number }[] = [];
+  const candidates: Occurrence[] = [];
+  // 패턴별로 마지막으로 채택한 등장의 끝. 겹치는 등장은 건너뛴다.
+  const lastAcceptedEnd = Array.from({ length: patterns.length }, () => 0);
+  let node = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] ?? "";
+    while (node !== 0 && !children[node]?.has(char)) node = failure[node] ?? 0;
+    node = children[node]?.get(char) ?? 0;
+    for (const patternIndex of outputs[node] ?? []) {
+      const pattern = patterns[patternIndex];
+      if (pattern === undefined) continue;
+      const start = index - pattern.form.length + 1;
+      if (start < (lastAcceptedEnd[patternIndex] ?? 0)) continue;
+      lastAcceptedEnd[patternIndex] = index + 1;
+      if (pattern.standard) {
+        standardRanges.push({ start, end: index + 1 });
+      } else {
+        candidates.push({
+          entryId: pattern.entry.id,
+          standardForm: pattern.entry.standardForm,
+          foundForm: pattern.form,
+          index: start,
+          end: index + 1,
+        });
+      }
+    }
+  }
+  return { standardRanges, candidates };
+}
+
 /**
  * 본문에서 금지 표기를 찾는다.
  * - 표준 표기와 겹치는 구간은 금지 표기로 세지 않는다(예: 표준 "마법검" 안의 "검").
@@ -77,14 +177,10 @@ export function checkGlossaryText(
 ): readonly GlossaryFinding[] {
   if (text.length === 0 || glossary.length === 0) return [];
 
+  const scanned = scanGlossaryPatterns(text, glossary);
   // 표준 표기 구간을 정렬·병합해 두면 후보마다 전체 구간을 훑지 않고
   // 이진 탐색으로 겹침을 판정할 수 있다(후보 수 × log 구간 수).
-  const rawStandardRanges: { start: number; end: number }[] = [];
-  for (const entry of glossary) {
-    for (const index of findOccurrences(text, entry.standardForm)) {
-      rawStandardRanges.push({ start: index, end: index + entry.standardForm.length });
-    }
-  }
+  const rawStandardRanges = scanned.standardRanges;
   rawStandardRanges.sort((a, b) => a.start - b.start || a.end - b.end);
   const standardRanges: { start: number; end: number }[] = [];
   for (const range of rawStandardRanges) {
@@ -109,23 +205,9 @@ export function checkGlossaryText(
     return range !== undefined && range.start < end;
   };
 
-  const candidates: Occurrence[] = [];
-  for (const entry of glossary) {
-    for (const forbidden of entry.forbiddenForms) {
-      if (forbidden.length === 0 || forbidden === entry.standardForm) continue;
-      for (const index of findOccurrences(text, forbidden)) {
-        const end = index + forbidden.length;
-        if (overlapsStandard(index, end)) continue;
-        candidates.push({
-          entryId: entry.id,
-          standardForm: entry.standardForm,
-          foundForm: forbidden,
-          index,
-          end,
-        });
-      }
-    }
-  }
+  const candidates = scanned.candidates.filter(
+    (candidate) => !overlapsStandard(candidate.index, candidate.end),
+  );
 
   // 긴 표기 우선으로 겹침을 제거한다. 채택 구간을 시작 위치 순으로 유지하면
   // 이웃 구간(바로 앞·뒤)만 확인하면 되므로 후보마다 전체를 훑지 않는다.

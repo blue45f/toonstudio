@@ -164,9 +164,15 @@ export function evaluateFontUsages(
     usesByFont.set(request.fontId, uses);
   }
 
+  // 폰트마다 원장을 find로 훑으면 폰트 수 × 원장 크기가 된다. 먼저
+  // 색인하되, 중복 id는 find와 마찬가지로 첫 기록을 쓴다.
+  const recordByFontId = new Map<string, FontLicenseRecord>();
+  for (const record of ledger.records) {
+    if (!recordByFontId.has(record.fontId)) recordByFontId.set(record.fontId, record);
+  }
   const results: FontUsageResult[] = [...usesByFont.entries()].map(([fontId, useSet]) => {
     const intendedUses = FONT_USE_KINDS.filter((use) => useSet.has(use));
-    const record = fontLicenseRecord(ledger, fontId);
+    const record = recordByFontId.get(fontId) ?? null;
     if (intendedUses.length === 0) {
       return {
         fontId,

@@ -320,7 +320,13 @@ export function diagnosePen(
   samples: readonly PressureSample[],
   options: PenDiagnosisOptions = {},
 ): PenDiagnosis {
-  const sorted = validSamples(samples);
+  return diagnoseSortedSamples(validSamples(samples), options);
+}
+
+function diagnoseSortedSamples(
+  sorted: readonly PressureSample[],
+  options: PenDiagnosisOptions,
+): PenDiagnosis {
   if (sorted.length === 0) {
     return {
       sampleCount: 0,
@@ -432,8 +438,10 @@ export function calibratePressureCurve(
   samples: readonly PressureSample[],
   options: PenDiagnosisOptions = {},
 ): PressureCalibration {
-  const diagnosis = diagnosePen(samples, options);
+  // 진단과 추정이 같은 정렬 결과를 나눠 쓴다. 샘플이 많으면 정렬이
+  // 비용의 대부분이라 두 번 정렬하지 않는다.
   const sorted = validSamples(samples);
+  const diagnosis = diagnoseSortedSamples(sorted, options);
   const saturationOutput = options.saturationOutput ?? 0.99;
   const zeroOutputs = sorted.filter((sample) => sample.output === 0);
   const deadZone = zeroOutputs.length === 0 ? 0 : (zeroOutputs[zeroOutputs.length - 1]?.input ?? 0);

@@ -153,6 +153,16 @@ describe("팽창률·말풍선 넘침 사전 검사", () => {
     expect(countTextUnits("👨‍👩‍👧")).toBe(1);
   });
 
+  it("붙는 문자가 있는 문자열도 grapheme 단위를 그대로 센다", () => {
+    expect(countTextUnits("🇰🇷")).toBe(1);
+    expect(countTextUnits("각")).toBe(1);
+    expect(countTextUnits("e\u0301clair")).toBe(6);
+    expect(countTextUnits("a\r\nb")).toBe(3);
+    expect(countTextUnits("กํา")).toBe(2);
+    expect(countTextUnits("ｶﾞ")).toBe(1);
+    expect(countTextUnits("어서 가자!")).toBe(6);
+  });
+
   it("팽창률과 수용량 대비 위험을 계산한다", () => {
     const fits = assessBubbleFit({
       lineId: "l1",
