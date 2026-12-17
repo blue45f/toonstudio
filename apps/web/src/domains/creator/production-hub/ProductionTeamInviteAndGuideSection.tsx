@@ -86,9 +86,12 @@ export function ProductionTeamInviteAndGuideSection({
         bt("연결된 작품 ID가 없어 초대를 보낼 수 없어요.", "No linked work ID to send the invite."),
       );
     }
-    const role: StudioTeamAssignableRole = ASSIGNABLE_ROLES.has(input.projectRole)
-      ? (input.projectRole as StudioTeamAssignableRole)
-      : "editor";
+    // 작품을 고르지 않았으면 2단계에서 고른 역할(tierId)이 실제 초대 역할이다.
+    // 기본값으로 편집자를 주면 뷰어·검수자로 초대하려던 의도가 권한 과다 부여가 된다.
+    const requestedRole = input.projectWorkId ? input.projectRole : input.tierId;
+    const role: StudioTeamAssignableRole = ASSIGNABLE_ROLES.has(requestedRole)
+      ? (requestedRole as StudioTeamAssignableRole)
+      : "viewer";
     await inviteStudioTeamMember(targetWorkId, {
       identity: input.email,
       role,
