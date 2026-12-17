@@ -1440,7 +1440,7 @@ export function StudioExportMenuPanel({
 
       <StudioExportEpubAndShieldHost
         title={exportTitle}
-        pageCount={exportRangeCount}
+        pageCount={pageCount}
         disabled={!packagePreflight.canExport || isExporting || pdfBusy || presetBusy}
         capturePages={() => capturePagesForPreset("all")}
         setPdfPrintSpec={setPdfPrintSpec}
