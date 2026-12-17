@@ -7,7 +7,8 @@ import { ProcessCompareViewer } from "./ProcessCompareViewer";
 import { ProcessComparePaneEmptyArt } from "./process-compare-empty-art";
 import { buildProcessCompareItems } from "./process-compare-model";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>(),
   useBilingual: () => (ko: string) => ko,
 }));
 
