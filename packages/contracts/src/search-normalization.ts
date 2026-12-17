@@ -29,7 +29,7 @@ type Entry = {
 const cache = new WeakMap<Title, Entry>();
 
 function norm(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, "");
+  return value.normalize("NFC").toLowerCase().replace(/\s+/g, "");
 }
 
 function same(a: readonly string[], b: readonly string[]): boolean {
