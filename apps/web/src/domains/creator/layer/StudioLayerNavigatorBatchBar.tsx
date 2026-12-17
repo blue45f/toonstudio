@@ -102,9 +102,15 @@ export function StudioLayerNavigatorBatchBar({
   onPurgeDeletedEntry,
 }: StudioLayerNavigatorBatchBarProps) {
   const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
+  const [pendingMergeKey, setPendingMergeKey] = useState<string | null>(null);
   if (selectedIds.length === 0) return null;
   const primaryId = batchSelectedIds[0] ?? selectedIds[0] ?? null;
   const isSoloActive = primaryId !== null && soloLayerId === primaryId;
+  const requestMerge = (key: string, action: StudioLayerNavigatorAction, fallbackNote: string | null) => {
+    if (!fallbackNote && pendingMergeKey !== key) { setPendingMergeKey(key); return; }
+    setPendingMergeKey(null);
+    onAction(action);
+  };
 
   return (
     <div
@@ -306,7 +312,7 @@ export function StudioLayerNavigatorBatchBar({
           title: batchMergeFallbackNote ? "선택 레이어 묶기 (병합 보류)" : "선택 레이어 병합",
           description:
             batchMergeFallbackNote ??
-            "선택한 두 개 이상의 레이어를 표시 순서대로 하나의 결과로 합쳐요.",
+            "선택한 두 개 이상의 레이어를 표시 순서대로 하나의 결과로 합쳐요. 원본 레이어는 따로 편집할 수 없어요.",
           preview: "layer-merge",
           tip: "편집 가능한 원본을 유지하려면 병합 전에 프로젝트 체크포인트를 만들어 두세요.",
         }}
@@ -314,13 +320,13 @@ export function StudioLayerNavigatorBatchBar({
         <button
           type="button"
           disabled={mutationDisabled || batchSelectedIds.length < 2}
-          onClick={() => onAction({ type: "merge-selected", ids: batchSelectedIds })}
-          className={batchActionBtn}
-          aria-label={batchMergeFallbackNote ? `선택 레이어 ${batchSelectedIds.length}개 묶기 (병합 보류)` : `선택 레이어 ${batchSelectedIds.length}개 병합`}
+          onClick={() => requestMerge(`selected:${batchSelectedIds.join(",")}`, { type: "merge-selected", ids: batchSelectedIds }, batchMergeFallbackNote)}
+          className={pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? cn(batchActionBtn, "border-warning/60 bg-warning/10 px-2 text-xs font-semibold text-warning") : batchActionBtn}
+          aria-label={batchMergeFallbackNote ? `선택 레이어 ${batchSelectedIds.length}개 묶기 (병합 보류)` : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? `선택 레이어 ${batchSelectedIds.length}개 병합 확정, 원본을 따로 편집할 수 없어요` : `선택 레이어 ${batchSelectedIds.length}개 병합`}
           aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
           title={batchMergeFallbackNote ?? undefined}
         >
-          <Layers3 size={13} />
+          {pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? "병합 확정" : <Layers3 size={13} />}
         </button>
       </StudioToolHintTarget>
       <StudioToolHintTarget
@@ -334,7 +340,7 @@ export function StudioLayerNavigatorBatchBar({
           title: flattenVisibleFallbackNote ? "표시 레이어 묶기 (병합 보류)" : "표시 레이어 병합",
           description:
             flattenVisibleFallbackNote ??
-            "현재 보이는 레이어 전체를 화면에 보이는 순서대로 하나의 결과로 합쳐요.",
+            "현재 보이는 레이어 전체를 화면에 보이는 순서대로 하나의 결과로 합쳐요. 원본 레이어는 따로 편집할 수 없어요.",
           preview: "layer-merge",
           tip: "숨겨진 레이어는 결과에 포함되지 않아요.",
         }}
@@ -342,13 +348,13 @@ export function StudioLayerNavigatorBatchBar({
         <button
           type="button"
           disabled={mutationDisabled}
-          onClick={() => onAction({ type: "flatten-visible" })}
-          className={batchActionBtn}
-          aria-label={flattenVisibleFallbackNote ? "표시 레이어 묶기 (병합 보류)" : "표시 레이어 병합"}
+          onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
+          className={pendingMergeKey === "flatten-visible" ? cn(batchActionBtn, "border-warning/60 bg-warning/10 px-2 text-xs font-semibold text-warning") : batchActionBtn}
+          aria-label={flattenVisibleFallbackNote ? "표시 레이어 묶기 (병합 보류)" : pendingMergeKey === "flatten-visible" ? "표시 레이어 병합 확정, 원본을 따로 편집할 수 없어요" : "표시 레이어 병합"}
           aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
           title={flattenVisibleFallbackNote ?? undefined}
         >
-          <Grid2X2 size={13} />
+          {pendingMergeKey === "flatten-visible" ? "병합 확정" : <Grid2X2 size={13} />}
         </button>
       </StudioToolHintTarget>
       <StudioToolHintTarget
