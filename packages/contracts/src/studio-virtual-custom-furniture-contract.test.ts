@@ -99,14 +99,14 @@ describe("signature is the truth, not the client", () => {
   it("refuses a WebP file that was declared as PNG", () => {
     expect(admit({ declaredMime: "image/png", bytes: webp(32, 32) })).toMatchObject({
       ok: false,
-      reason: "signature",
+      reason: "mime",
     });
   });
 
   it("refuses a PNG file that was declared as WebP", () => {
     expect(admit({ declaredMime: "image/webp", bytes: png(32, 32) })).toMatchObject({
       ok: false,
-      reason: "signature",
+      reason: "mime",
     });
   });
 
@@ -118,10 +118,14 @@ describe("signature is the truth, not the client", () => {
 });
 
 describe("dimensions", () => {
-  it("accepts a WebP declared correctly", () => {
+  it("refuses WebP up front instead of failing at re-encode", () => {
     expect(admit({ declaredMime: "image/webp", bytes: webp(64, 64) })).toMatchObject({
-      ok: true,
-      mime: "image/webp",
+      ok: false,
+      reason: "mime",
+    });
+    expect(admit({ declaredMime: "image/png", bytes: webp(64, 64) })).toMatchObject({
+      ok: false,
+      reason: "mime",
     });
   });
 
@@ -132,9 +136,9 @@ describe("dimensions", () => {
   });
 
   it("refuses an image taller than the edge cap", () => {
-    const tall = webp(32, STUDIO_VIRTUAL_CUSTOM_FURNITURE_MAX_EDGE + 1);
+    const tall = png(32, STUDIO_VIRTUAL_CUSTOM_FURNITURE_MAX_EDGE + 1);
 
-    expect(admit({ declaredMime: "image/webp", bytes: tall })).toMatchObject({
+    expect(admit({ bytes: tall })).toMatchObject({
       ok: false,
       reason: "dimensions",
     });
