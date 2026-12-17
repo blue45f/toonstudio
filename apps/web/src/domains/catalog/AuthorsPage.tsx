@@ -284,7 +284,7 @@ export function AuthorsPage() {
                   );
                 })}
                 {hasActiveFilter ? (
-                  <span data-testid="authors-filtered-count" className="ml-1 font-mono text-xs tabular-nums text-fg-3">
+                  <span role="status" data-testid="authors-filtered-count" className="ml-1 font-mono text-xs tabular-nums text-fg-3">
                     {pickLang(`${formatNumber(filteredCount)}명 일치`, `${formatNumber(filteredCount)} matched`)}
                   </span>
                 ) : null}

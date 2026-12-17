@@ -85,7 +85,12 @@
     "search.explorer.time.minutesAgo": "{count}m ago",
     "search.explorer.time.hoursAgo": "{count}h ago",
     "search.explorer.time.daysAgo": "{count}d ago",
-    "search.explorer.loadMore": "Load more"
+    "search.explorer.loadMore": "Load more",
+    "search.explorer.filterClose": "Close filters",
+    "search.explorer.filterActiveCount": "{count} filters applied",
+    "search.explorer.filterPickHint": "Pick conditions to narrow the results.",
+    "search.explorer.filterShowResults": "Show {count} results",
+    "search.explorer.filterShow": "Show results"
   },
   "ko": {
     "search.badge": "통합 검색",
@@ -173,6 +178,11 @@
     "search.explorer.time.minutesAgo": "{count}분 전 갱신",
     "search.explorer.time.hoursAgo": "{count}시간 전 갱신",
     "search.explorer.time.daysAgo": "{count}일 전 갱신",
-    "search.explorer.loadMore": "더 보기"
+    "search.explorer.loadMore": "더 보기",
+    "search.explorer.filterClose": "필터 닫기",
+    "search.explorer.filterActiveCount": "{count}개 조건 적용 중",
+    "search.explorer.filterPickHint": "원하는 조건을 골라 결과를 좁히세요.",
+    "search.explorer.filterShowResults": "{count}개 결과 보기",
+    "search.explorer.filterShow": "결과 보기"
   }
 }

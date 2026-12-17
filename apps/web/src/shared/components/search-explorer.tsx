@@ -752,7 +752,7 @@ export function SearchExplorer({
           <div ref={filterPortalRef} data-search-filter-portal="true" className="lg:hidden">
             <button
               type="button"
-              aria-label="필터 닫기"
+              aria-label={t("search.explorer.filterClose")}
               className="fixed inset-0 z-[70] bg-canvas/75 backdrop-blur-sm"
               onClick={() => setShowFilters(false)}
             />
@@ -771,7 +771,7 @@ export function SearchExplorer({
                     {t("search.explorer.filter")}
                   </h2>
                   <p className="mt-0.5 text-xs text-fg-3">
-                    {activeCount > 0 ? `${activeCount}개 조건 적용 중` : "원하는 조건을 골라 결과를 좁히세요."}
+                    {activeCount > 0 ? t("search.explorer.filterActiveCount").replace("{count}", String(activeCount)) : t("search.explorer.filterPickHint")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -812,8 +812,8 @@ export function SearchExplorer({
                   className="min-h-12 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
                 >
                   {search.total > 0
-                    ? `${compactNumber(search.total)}개 결과 보기`
-                    : "결과 보기"}
+                    ? t("search.explorer.filterShowResults").replace("{count}", compactNumber(search.total))
+                    : t("search.explorer.filterShow")}
                 </button>
               </footer>
             </section>
