@@ -166,11 +166,12 @@ export function StudioShadingAssistPanel({
                 key={p.id}
                 type="button"
                 onClick={() => setDirection(p.id)}
+                aria-pressed={isSelected}
                 className={buttonClass({
                   size: "sm",
                   variant: isSelected ? "solid" : "outline",
                   className: cn(
-                    "h-7 text-xs px-1 transition-[background-color,border-color,color,transform,opacity]",
+                    "h-7 pointer-coarse:h-11 text-xs px-1 transition-[background-color,border-color,color,transform,opacity]",
                     isSelected
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line text-fg-2 hover:bg-raised hover:text-fg",
@@ -243,7 +244,7 @@ export function StudioShadingAssistPanel({
               backgroundRepeat: "no-repeat",
               backgroundImage: "linear-gradient(to right, #fb923c, #fef3c7, #93c5fd)",
             }}
-            className="h-6 w-full cursor-pointer appearance-none rounded-full bg-transparent accent-accent"
+            className="h-6 pointer-coarse:h-11 w-full cursor-pointer appearance-none rounded-full bg-transparent accent-accent"
           />
           <div className="flex items-center justify-between text-xs text-fg-3 tabular-nums">
             <span>← 따뜻한 빛 · 차가운 빛 →</span>
@@ -263,7 +264,7 @@ export function StudioShadingAssistPanel({
             value={intensity}
             aria-label="명암 강도"
             onChange={(e) => setIntensity(Number(e.target.value))}
-            className="h-6 w-full cursor-pointer accent-accent"
+            className="h-6 pointer-coarse:h-11 w-full cursor-pointer accent-accent"
           />
         </div>
 
@@ -281,7 +282,7 @@ export function StudioShadingAssistPanel({
             value={softness}
             aria-label="그림자 부드러움"
             onChange={(e) => setSoftness(Number(e.target.value))}
-            className="w-full h-1.5 bg-raised rounded-lg appearance-none cursor-pointer accent-accent"
+            className="w-full h-1.5 pointer-coarse:h-11 bg-raised rounded-lg appearance-none cursor-pointer accent-accent"
           />
         </div>
       </div>
@@ -326,7 +327,7 @@ export function StudioShadingAssistPanel({
           size: "sm",
           variant: "solid",
           className:
-            "mt-1 h-8 w-full gap-1.5 bg-accent font-bold text-on-accent transition-colors hover:bg-accent-2",
+            "mt-1 h-8 pointer-coarse:h-11 w-full gap-1.5 bg-accent font-bold text-on-accent transition-colors hover:bg-accent-2",
         })}
       >
         {appliedNotice ? (
