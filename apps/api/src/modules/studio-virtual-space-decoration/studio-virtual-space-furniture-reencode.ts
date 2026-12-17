@@ -1,5 +1,7 @@
 import { STUDIO_VIRTUAL_CUSTOM_FURNITURE_EDGE } from "@toonstudio/contracts/studio-virtual-custom-furniture-contract";
 
+import { PNG_SIGNATURE, guardPng } from "../../platform/images/guard-png";
+
 /**
  * 업로드 원본을 렌더에 쓸 정사각 PNG로 다시 인코딩한다.
  *
@@ -31,9 +33,17 @@ export async function reencodeStudioVirtualFurniture(
   const imageJs = await import("image-js");
   const source = Buffer.from(bytes);
 
+  // PNG는 검사한 청크만 다시 조립한 바이트를 디코드한다. 원본을 그대로
+  // 디코더에 넣으면 보조 청크가 메모리를 부풀릴 수 있다.
+  let decodeSource: Buffer = source;
+  if (source.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    const guarded = guardPng(source, 16_777_216, 67_108_864);
+    if (!guarded) return { ok: false, error: "이미지를 읽지 못했어요." };
+    decodeSource = guarded.sanitized;
+  }
   let image: { width: number; height: number };
   try {
-    image = imageJs.decode(source);
+    image = imageJs.decode(decodeSource);
   } catch {
     return { ok: false, error: "이미지를 읽지 못했어요." };
   }

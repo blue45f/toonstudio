@@ -110,7 +110,7 @@ export function usePageCommitAndSharingSlice({
   const {
     navigate, location, t, params, tracePracticeRequested, ecosystemSampleImportRef, workId, setError,
     studioAuthUserId, studioHasAuthenticatedSession, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef,
-    publishStudioCrdtSceneTransitionRef, studioMarketplaceCloudSyncRetry,
+    publishStudioCrdtSceneTransitionRef, uiDensityMode, studioMarketplaceCloudSyncRetry,
     setStudioMarketplaceCloudSyncRetry, studioMarketplaceCloudSyncRetryPending,
     setStudioMarketplaceCloudSyncRetryPending, studioMarketplaceCloudSyncRetryControllerRef,
     studioRevisionProjectGenerationRef, canApplyStudioMutation, captureStudioMutationTicket, workHydrated,
@@ -127,7 +127,7 @@ export function usePageCommitAndSharingSlice({
     coalesceKeyRef, setWriterRoomOpen, writerRoomCanvasPlan, buildAndInsertWriterRoomPages,
     setSharedDocumentNotice
   } = artboardMacroSlice;
-  const { menu, setMenu } = workspacePanelsSlice;
+  const { isMobile, openInspectorRoute, menu, setMenu } = workspacePanelsSlice;
   const {
     hasAutosave, autosaveChecked, pendingStrokeRealtimeHistory, setTool, tool, primaryToolActivatedRef,
     setSelectedId, selectedId, setMarqueeIds, marqueeIds, groupResizeRef, currentCanvasResizeSelectionIds

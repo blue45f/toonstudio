@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -249,44 +249,25 @@ describe("기술 허브 문서 도서관", () => {
 });
 
 describe("소개 메뉴", () => {
-  const openMenu = () => {
-    const button = screen.getByRole("button", { name: /기술과 신뢰, 소개|Technology & trust, About/u });
-    fireEvent.keyDown(button, { key: "Enter" });
-    return button;
-  };
-
-  it("이름표 하나만 보이고, 열면 네 소개 화면이 나오며 현재 화면 하나에만 aria-current가 붙는다", () => {
-    render(
+  it("현재 페이지는 page, 기술 하위 페이지에서는 기술 탭을 location으로 표시한다", () => {
+    const { unmount } = render(
       <MemoryRouter initialEntries={["/about/technology"]}>
         <AboutSectionNav />
       </MemoryRouter>,
     );
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-    const trigger = openMenu();
-    // 간결한 이름만 보이고 설명 문구는 없다.
-    expect(trigger.textContent).toBe("기술과 신뢰");
-    const items = screen.getAllByRole("menuitem");
-    expect(items.map((item) => item.getAttribute("href"))).toEqual([
-      "/about",
-      "/about/workflow",
-      "/about/technology",
-      "/about/principles",
-    ]);
-    expect(items.map((item) => item.textContent)).toEqual(["서비스 소개", "웹툰 제작 과정", "기술과 신뢰", "제품 원칙"]);
-    expect(items.filter((item) => item.getAttribute("aria-current") === "page")).toHaveLength(1);
-    expect(screen.getByRole("menuitem", { name: /기술과 신뢰/u }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("menuitem", { name: /서비스 소개|Service/u }).getAttribute("aria-current")).toBeNull();
-  });
+    expect(screen.getByRole("link", { name: /기술과 신뢰|Technology & trust/u }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /서비스 소개|Service/u }).getAttribute("aria-current")).toBeNull();
+    unmount();
 
-  it("기술 하위 페이지에서도 기술 항목이 현재 위치로 표시된다", () => {
     render(
       <MemoryRouter initialEntries={["/about/technology/deck"]}>
-        <AboutSectionNav />
+        <AboutSectionNav variant="compact" />
       </MemoryRouter>,
     );
-    openMenu();
-    expect(screen.getByRole("menuitem", { name: /기술과 신뢰/u }).getAttribute("aria-current")).toBe("page");
+    const technology = screen.getByRole("link", { name: /기술과 신뢰|Technology & trust/u });
+    expect(technology.getAttribute("aria-current")).toBe("location");
+    // 간결형은 한 줄 이름만 보여준다(설명 문구 없음).
+    expect(technology.textContent).toBe("기술과 신뢰");
   });
 });
 
