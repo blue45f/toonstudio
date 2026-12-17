@@ -45,7 +45,12 @@ describe("admin route manifest", () => {
     expect(resolveAdminRedirectHref("/admin/security/audit/", "", "#latest")).toBe(
       "/admin/security/audit#latest",
     );
+    expect(resolveAdminRedirectHref("/admin/security/audit///", "", "#latest")).toBe(
+      "/admin/security/audit#latest",
+    );
     expect(resolveAdminRedirectHref("/admin/security/audit")).toBeNull();
     expect(resolveAdminRoute("/admin/security/audit/")?.id).toBe("audit");
+    expect(resolveAdminRoute("/admin/security/audit///")?.id).toBe("audit");
+    expect(resolveAdminRoute("///")).toBeNull();
   });
 });
