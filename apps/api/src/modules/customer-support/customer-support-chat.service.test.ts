@@ -344,15 +344,15 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
 
   it("컨트롤러 aiChat과 aiChatAutofillTicket은 게스트와 로그인 사용자 모두 정상 응답한다", async () => {
     const { controller } = createControllerHarness();
-    const guestStart = await controller.aiChat(undefined, "203.0.113.7", { action: "start" });
+    const guestStart = await controller.aiChat(undefined, { headers: {}, socket: { remoteAddress: "203.0.113.7" } }, { action: "start" });
     expect("greeting" in guestStart).toBe(true);
 
-    const guestReply = await controller.aiChat(undefined, "203.0.113.7", {
+    const guestReply = await controller.aiChat(undefined, { headers: {}, socket: { remoteAddress: "203.0.113.7" } }, {
       message: SUPPORT_CHAT_QUICK_PROMPTS[0].prompt,
     });
     expect("assistantTurn" in guestReply && guestReply.topicId === "local-backup-opfs").toBe(true);
 
-    const autofill = controller.aiChatAutofillTicket("signed-in-user", undefined, {
+    const autofill = controller.aiChatAutofillTicket("signed-in-user", { headers: {}, socket: { remoteAddress: "203.0.113.8" } }, {
       oneLineIssue: "분업 OS 컷 잠금이 안 풀려요",
     });
     expect(autofill.category).toBe("collab-os-locks");
