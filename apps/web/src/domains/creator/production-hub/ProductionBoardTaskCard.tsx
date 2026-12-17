@@ -13,7 +13,7 @@ import {
   boardDueBadge,
   highlightSegments,
 } from "./board/board-card-model";
-import { boardAssigneeOptions, dueAtFromLocalDate, isSameLocalDate, localDateInputValue } from "./board/board-inline-edit";
+import { boardAssigneeOptions, dueAtFromSeoulDate, isSameSeoulDate, seoulDateInputValue } from "./board/board-inline-edit";
 import type { BoardCardDragProps, BoardHandleDragProps } from "./board/use-board-dnd";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionProcessLabel } from "./production-labels";
@@ -392,14 +392,14 @@ export function ProductionBoardTaskCard({
               autoFocus
               type="date"
               aria-label={formatI18nTemplate(bt("{v0} 기한 날짜", "Due date for {v0}"), { v0: task.title })}
-              defaultValue={localDateInputValue(task.dueAt)}
+              defaultValue={seoulDateInputValue(task.dueAt)}
               disabled={busy}
               onChange={(event) => {
                 const value = event.target.value;
                 if (!value) return;
                 setPanel("none");
-                if (isSameLocalDate(task.dueAt, value)) return;
-                const next = dueAtFromLocalDate(value);
+                if (isSameSeoulDate(task.dueAt, value)) return;
+                const next = dueAtFromSeoulDate(value);
                 if (next) onDueDateChange(next);
               }}
               className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"

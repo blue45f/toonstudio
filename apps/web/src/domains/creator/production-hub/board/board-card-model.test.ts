@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { boardCardSignals, boardChecklistProgress, boardDueBadge, highlightSegments } from "./board-card-model";
 import { boardTask } from "./board-fixtures";
 
-// 날짜는 사용자의 시간대 기준이므로 같은 달력일을 로컬 시각으로 만든다.
-const NOW = new Date(2026, 8, 27, 12, 0).getTime();
-const at = (day: number, hour = 9) => new Date(2026, 8, day, hour, 0).toISOString();
+// 날짜는 서울 기준이므로 브라우저 시간대와 무관하게 +09:00으로 만든다.
+const NOW = Date.parse("2026-09-27T12:00:00+09:00");
+const at = (day: number, hour = 9) => `2026-09-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00+09:00`;
 
 describe("카드 마감 배지", () => {
   it("지남·오늘·임박·이번 주·그 이후를 색과 글자로 함께 나누고 날짜와 신호를 병기한다", () => {
@@ -16,7 +16,7 @@ describe("카드 마감 배지", () => {
     // 모레(2일 뒤)까지가 임박이다 — 오늘·내일만 경고이던 경계를 PM-UX-1 기준(≤2일)으로 통일.
     expect(boardDueBadge(boardTask({ id: "g", dueAt: at(29) }), NOW)).toMatchObject({ tone: "warning", label: "9월 29일 · D-2" });
     expect(boardDueBadge(boardTask({ id: "e", dueAt: at(30) }), NOW)).toMatchObject({ tone: "neutral", label: "9월 30일 · D-3" });
-    expect(boardDueBadge(boardTask({ id: "f", dueAt: new Date(2026, 9, 20, 9).toISOString() }), NOW)).toMatchObject({ tone: "neutral", label: "10월 20일" });
+    expect(boardDueBadge(boardTask({ id: "f", dueAt: "2026-10-20T09:00:00+09:00" }), NOW)).toMatchObject({ tone: "neutral", label: "10월 20일" });
   });
 
   it("마감이 없거나 이미 끝난 카드는 지남으로 표시하지 않는다", () => {

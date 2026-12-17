@@ -127,8 +127,8 @@ describe("readProductionBoardLayout", () => {
 });
 
 describe("빠른 필터·마감·우선순위 필터", () => {
-  const local = new Date(2026, 8, 27, 12, 0).getTime();
-  const at = (day: number, hour = 9) => new Date(2026, 8, day, hour, 0).toISOString();
+  const local = Date.parse("2026-09-27T12:00:00+09:00");
+  const at = (day: number, hour = 9) => `2026-09-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00+09:00`;
   function board() {
     const aggregate = createProductionDemoProject();
     const base = aggregate.tasks[0];
@@ -140,7 +140,7 @@ describe("빠른 필터·마감·우선순위 필터", () => {
       make("others", { assignmentIds: ["other"], dueAt: at(29), priority: "urgent" }),
       make("nobody", { assignmentIds: [], dueAt: null, priority: "high" }),
       make("mine-done", { status: "done", assignmentIds: ["me"], dueAt: at(1) }),
-      make("later", { assignmentIds: ["other"], dueAt: new Date(2026, 9, 30, 9).toISOString(), status: "blocked" }),
+      make("later", { assignmentIds: ["other"], dueAt: "2026-10-30T09:00:00+09:00", status: "blocked" }),
     ];
     return { ...aggregate, tasks };
   }
@@ -148,7 +148,7 @@ describe("빠른 필터·마감·우선순위 필터", () => {
   const ids = (query: string, mineAssignmentIds: readonly string[] = ["me"]) =>
     filterProductionBoardTasks(board(), read(query), local, { mineAssignmentIds }).map((task) => task.id).sort();
 
-  it("마감 구간을 사용자의 달력 날짜 기준으로 나눈다", () => {
+  it("마감 구간을 서울 달력 날짜 기준으로 나눈다", () => {
     const tasks = board().tasks;
     const info = (id: string) => {
       const found = tasks.find((entry) => entry.id === id);

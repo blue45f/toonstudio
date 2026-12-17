@@ -12,6 +12,7 @@ import {
 } from "./collab-notification-model";
 import { handleTabListKeyDown } from "./production-roving-selection";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatProductionRelative } from "./production-format";
 import { hubText } from "./production-hub-text";
 
 export interface CollabNotificationInboxProps {
@@ -61,21 +62,6 @@ const EMPTY_COPY: Readonly<Record<CollabInboxTab, string>> = {
   approval: "승인 결과가 없어요.",
   handover: "인계 알림이 없어요.",
 };
-
-function relativeTime(createdAt: string, now: Date): string {
-  const then = Date.parse(createdAt);
-  if (!Number.isFinite(then)) return "";
-  const diffMs = Math.max(0, now.getTime() - then);
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "방금";
-  if (minutes < 60) return `${minutes}분 전`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}시간 전`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}일 전`;
-  const date = new Date(then);
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
-}
 
 /**
  * 통합 협업 알림 인박스.
@@ -221,7 +207,7 @@ export function CollabNotificationInbox({
                   ) : null}
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-fg-3">
-                  {relativeTime(item.createdAt, referenceNow)}
+                  {formatProductionRelative(item.createdAt, referenceNow.getTime(), bt)}
                   <ExternalLink size={11} aria-hidden />
                 </span>
               </button>

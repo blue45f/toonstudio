@@ -6,6 +6,7 @@ import {
   type ProductionTask,
   type ProductionTaskStatus,
 } from "@toonstudio/contracts/production";
+import { productionDaysUntil } from "./production-format";
 import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export const BOARD_STATUS_LABELS: Readonly<Record<ProductionTaskStatus, string>> = {
@@ -139,7 +140,6 @@ export function readProductionBoardGroup(params: URLSearchParams): ProductionBoa
 }
 const CLOSED_STATUSES: ReadonlySet<ProductionTaskStatus> = new Set(["approved", "done", "cancelled", "out-of-scope"]);
 const REVIEW_STATUSES: ReadonlySet<ProductionTaskStatus> = new Set(["internal-review", "external-review", "conditionally-approved"]);
-const DAY_MS = 86_400_000;
 export function productionTaskIsOverdue(task: ProductionTask, now: number): boolean {
   return Boolean(task.dueAt && Date.parse(task.dueAt) < now && !CLOSED_STATUSES.has(task.status));
 }
@@ -150,15 +150,11 @@ export interface ProductionDueInfo {
   /** 오늘 0시 기준으로 센 달력 날짜 차이. 지난 마감은 음수다. */
   readonly days: number;
 }
-function localDayStart(time: number): number {
-  const date = new Date(time);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-/** 마감 배지·마감 필터가 같은 기준을 쓰도록 한곳에서 구간을 정한다. 날짜는 사용자의 시간대 기준이다. */
+/** 마감 배지·마감 필터·작업 큐가 같은 기준을 쓰도록 한곳에서 구간을 정한다. 달력일은 서울 기준이다. */
 export function productionTaskDueInfo(task: ProductionTask, now: number): ProductionDueInfo {
   const due = task.dueAt ? Date.parse(task.dueAt) : Number.NaN;
-  if (!Number.isFinite(due)) return { state: "none", days: 0 };
-  const days = Math.round((localDayStart(due) - localDayStart(now)) / DAY_MS);
+  const days = productionDaysUntil(task.dueAt, now);
+  if (!Number.isFinite(due) || days === null) return { state: "none", days: 0 };
   if (CLOSED_STATUSES.has(task.status)) return { state: "closed", days };
   if (due < now) return { state: "overdue", days };
   if (days <= 0) return { state: "today", days };

@@ -19,7 +19,7 @@ import {
   type CorporateQuotationEffectiveStatus,
   type CorporateQuotationItemKind,
 } from "@/platform/corporate-quotation-client";
-import { formatProductionSeoulDate } from "./production-format";
+import { formatProductionSeoulDate, productionSeoulDateIso } from "./production-format";
 import { hubText } from "./production-hub-text";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
@@ -27,8 +27,7 @@ const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold t
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function defaultValidUntil(): string {
-  const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
-  return date.toISOString().slice(0, 10);
+  return productionSeoulDateIso(Date.now() + 30 * 24 * 60 * 60 * 1_000);
 }
 
 interface ItemDraft {

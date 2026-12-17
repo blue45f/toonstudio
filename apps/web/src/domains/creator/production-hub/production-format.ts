@@ -69,6 +69,11 @@ export function productionReleaseSlot(value: string | null | undefined, locale =
   };
 }
 
+/** 서울 달력일(YYYY-MM-DD). UTC 날짜로 자르면 서울 새벽에 어제가 된다. */
+export function productionSeoulDateIso(time: number): string {
+  return new Date(time + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 export function nextProductionMidnight(now: number): number {
   return (Math.floor((now + KST_OFFSET_MS) / DAY_MS) + 1) * DAY_MS - KST_OFFSET_MS;
 }
@@ -91,6 +96,7 @@ export function formatProductionDday(days: number | null, localize: (ko: string,
 }
 
 const SHORT_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  timeZone: KST,
   month: "short",
   day: "numeric",
   hour: "2-digit",
@@ -99,39 +105,39 @@ const SHORT_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 
 /** 원고 기록 시각을 "12월 17일 오후 04:30"처럼 짧게. 읽을 수 없으면 —. */
 export function formatProductionShortDateTime(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return dateFormatter(getCurrentUiLocale(), SHORT_DATE_TIME_OPTIONS).format(date);
+  const time = productionInstant(value);
+  if (!Number.isFinite(time)) return "—";
+  return dateFormatter(getCurrentUiLocale(), SHORT_DATE_TIME_OPTIONS).format(time);
 }
 
 /** 날짜와 시각을 함께. 값이 없거나 읽을 수 없으면 대체 문구를 쓴다. */
 export function formatProductionDateTime(value: string | null, fallback: string): string {
   if (!value) return fallback;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? dateFormatter(getCurrentUiLocale(), { dateStyle: "medium", timeStyle: "short" }).format(date)
+  const time = productionInstant(value);
+  return Number.isFinite(time)
+    ? dateFormatter(getCurrentUiLocale(), { timeZone: KST, dateStyle: "medium", timeStyle: "short" }).format(time)
     : fallback;
 }
 
-/** 서울 달력일만. 값이 없으면 -, 읽을 수 없으면 원문을 그대로 보여 준다. */
+/** 서울 달력일만. 값이 없거나 읽을 수 없으면 - (깨진 원문을 화면에 흘리지 않는다). */
 export function formatProductionSeoulDate(value: string | null): string {
   if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(getCurrentUiLocale(), { timeZone: KST });
+  const time = productionInstant(value);
+  if (!Number.isFinite(time)) return "-";
+  return dateFormatter(getCurrentUiLocale(), { timeZone: KST }).format(time);
 }
 
 /** 최근 기록 시각을 "3시간 전"처럼 짧게. 미래 시각이나 잘못된 값은 날짜로 보여 준다. */
 export function formatProductionRelative(value: string, now: number, localize: (ko: string, en: string) => string): string {
-  const time = Date.parse(value);
-  if (!Number.isFinite(time)) return value;
+  const time = productionInstant(value);
+  if (!Number.isFinite(time)) return "—";
   const minutes = Math.floor((now - time) / 60_000);
-  if (minutes < 0) return formatProductionDay(value, value);
+  if (minutes < 0) return formatProductionDay(value, "—");
   if (minutes < 1) return localize("방금", "Just now");
   if (minutes < 60) return formatI18nTemplate(localize("{v0}분 전", "{v0} min ago"), { v0: minutes });
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return formatI18nTemplate(localize("{v0}시간 전", "{v0}h ago"), { v0: hours });
   const days = Math.floor(hours / 24);
   if (days < 7) return formatI18nTemplate(localize("{v0}일 전", "{v0}d ago"), { v0: days });
-  return formatProductionDay(value, value);
+  return formatProductionDay(value, "—");
 }

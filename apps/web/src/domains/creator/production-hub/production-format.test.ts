@@ -4,10 +4,12 @@ import {
   formatProductionDateTime,
   formatProductionDay,
   formatProductionDday,
+  formatProductionRelative,
   formatProductionSeoulDate,
   formatProductionShortDateTime,
   nextProductionMidnight,
   productionDaysUntil,
+  productionSeoulDateIso,
   productionReleaseSlot,
 } from "./production-format";
 
@@ -62,7 +64,7 @@ describe("공통 날짜·시각 표기", () => {
     expect(formatProductionDateTime(null, "미정")).toBe("미정");
     expect(formatProductionDateTime("not-a-date", "미정")).toBe("미정");
     expect(formatProductionSeoulDate(null)).toBe("-");
-    expect(formatProductionSeoulDate("not-a-date")).toBe("not-a-date");
+    expect(formatProductionSeoulDate("not-a-date")).toBe("-");
   });
 
   it("서울 달력일로 날짜를 보여 준다", () => {
@@ -70,5 +72,28 @@ describe("공통 날짜·시각 표기", () => {
     expect(formatProductionSeoulDate("2026-12-17T16:00:00Z")).toContain("12. 18");
     expect(formatProductionShortDateTime("2026-12-17T00:00:00Z")).toContain("12");
     expect(formatProductionDateTime("2026-12-17T00:00:00Z", "미정")).toContain("2026");
+  });
+
+  it("서울 자정 경계에서 날짜 문자열이 하루 밀리지 않는다", () => {
+    expect(productionSeoulDateIso(Date.parse("2026-12-17T14:59:59Z"))).toBe("2026-12-17");
+    expect(productionSeoulDateIso(Date.parse("2026-12-17T15:00:00Z"))).toBe("2026-12-18");
+    // 윤년 2월 29일 서울 자정 직전/직후
+    expect(productionSeoulDateIso(Date.parse("2028-02-28T15:00:00Z"))).toBe("2028-02-29");
+    expect(productionDaysUntil("2028-02-29", Date.parse("2028-02-28T15:00:00Z"))).toBe(0);
+  });
+
+  it("상대 시간 경계와 깨진·미래 값을 고정한다", () => {
+    const now = Date.parse("2026-12-17T12:00:00+09:00");
+    const ago = (ms: number) => formatProductionRelative(new Date(now - ms).toISOString(), now, ko);
+    expect(ago(59_999)).toBe("방금");
+    expect(ago(60_000)).toBe("1분 전");
+    expect(ago(59 * 60_000)).toBe("59분 전");
+    expect(ago(60 * 60_000)).toBe("1시간 전");
+    expect(ago(23 * 3_600_000)).toBe("23시간 전");
+    expect(ago(24 * 3_600_000)).toBe("1일 전");
+    expect(ago(6 * 86_400_000)).toBe("6일 전");
+    expect(ago(7 * 86_400_000)).toContain("10일");
+    expect(formatProductionRelative("not-a-date", now, ko)).toBe("—");
+    expect(formatProductionRelative(new Date(now + 60_000).toISOString(), now, ko)).toContain("17일");
   });
 });

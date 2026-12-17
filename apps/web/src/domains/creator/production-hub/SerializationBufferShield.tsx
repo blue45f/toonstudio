@@ -5,6 +5,8 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { productionSeoulDateIso } from "./production-format";
+
 import {
   DEFAULT_RELEASE_INTERVAL_DAYS,
   DEFAULT_SAFE_BUFFER_COUNT,
@@ -31,7 +33,7 @@ export function SerializationBufferShield({
 }>) {
   const bt = useBilingual("SerializationBufferShield");
   const warning = serializationBufferWarning(digest, bt);
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => productionSeoulDateIso(Date.now()), []);
   const [startsOn, setStartsOn] = useState(todayIso);
   const [weeks, setWeeks] = useState(2);
   const scenario = useMemo(
@@ -125,7 +127,7 @@ export function AggregateBufferShield({
         episodes: facts,
         releaseIntervalDays: interval,
         policy: { safeBufferCount: DEFAULT_SAFE_BUFFER_COUNT },
-        today: new Date().toISOString().slice(0, 10),
+        today: productionSeoulDateIso(Date.now()),
       }),
       interval,
     };
@@ -142,7 +144,7 @@ export function SummaryBufferShield({
       readyBufferCount,
       releaseIntervalDays: DEFAULT_RELEASE_INTERVAL_DAYS,
       policy: { safeBufferCount: DEFAULT_SAFE_BUFFER_COUNT },
-      today: new Date().toISOString().slice(0, 10),
+      today: productionSeoulDateIso(Date.now()),
     }),
     [readyBufferCount],
   );
