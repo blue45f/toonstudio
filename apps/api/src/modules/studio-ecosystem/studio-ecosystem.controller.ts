@@ -7,13 +7,35 @@ import type {
 } from "@toonstudio/contracts/studio-security-rbac";
 
 import { requireStudioEcosystemActor } from "./studio-ecosystem-actor";
-import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import {
+  STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT,
+  StudioEcosystemEventsService,
+  type StudioEcosystemRealtimeEvent,
+} from "./studio-ecosystem-events.service";
 import {
   StudioEcosystemService,
   type EcosystemCafePostAttachmentInput,
   type PlazaAvatarFacing,
   type PlazaPresenceAvailability,
 } from "./studio-ecosystem.service";
+
+/** 프록시·로드밸런서의 유휴 연결 종료보다 짧게 잡은 SSE heartbeat 주기. */
+export const STUDIO_ECOSYSTEM_SSE_HEARTBEAT_MS = 25_000;
+
+function toSseMessage(event: StudioEcosystemRealtimeEvent): MessageEvent {
+  // id를 SSE 프레임 id로 실어야 브라우저가 재연결 때 Last-Event-ID를 보낸다.
+  // type은 비워 둔다: 이름 있는 프레임은 클라이언트 onmessage로 오지 않는다.
+  return { id: event.id, data: event };
+}
+
+function heartbeatMessage(): MessageEvent {
+  // 이름 있는 프레임이라 onmessage 이벤트 목록을 오염시키지 않고 연결만 유지한다.
+  // id가 없어 Last-Event-ID 기준점도 건드리지 않는다.
+  return {
+    type: "heartbeat",
+    data: { type: "heartbeat", createdAt: new Date().toISOString() },
+  };
+}
 
 /**
  * 공개 읽기는 역할 카탈로그·파티·메시지·프레즌스·이모트·카페 목록뿐이다.
@@ -33,13 +55,33 @@ export class StudioEcosystemController {
   @Sse("events/stream")
   streamEvents(
     @Headers("x-user-id") userId: string | undefined,
+    @Headers("last-event-id") lastEventId?: string,
   ): Observable<MessageEvent> {
     requireStudioEcosystemActor(userId);
     return new Observable<MessageEvent>((subscriber) => {
+      // 구독을 먼저 걸고 같은 동기 구간에서 replay하면 그 사이 발생한
+      // 이벤트가 replay 뒤 라이브로 이어져 유실도 중복도 생기지 않는다.
       const unsubscribe = this.events.subscribe((event) => {
-        subscriber.next({ data: event });
+        subscriber.next(toSseMessage(event));
       });
+      const resumeFrom = lastEventId?.trim();
+      if (resumeFrom) {
+        // 기준점이 보관 범위 밖이면 보관 중인 최근 이벤트 전체를 발생
+        // 순서대로 다시 보낸다(클라이언트는 이벤트 id로 중복을 거른다).
+        const missed =
+          this.events.listAfter(resumeFrom) ??
+          [...this.events.listRecent(STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT)].reverse();
+        for (const event of missed) {
+          subscriber.next(toSseMessage(event));
+        }
+      }
+      subscriber.next(heartbeatMessage());
+      const heartbeat = setInterval(() => {
+        subscriber.next(heartbeatMessage());
+      }, STUDIO_ECOSYSTEM_SSE_HEARTBEAT_MS);
+      heartbeat.unref?.();
       return () => {
+        clearInterval(heartbeat);
         unsubscribe();
       };
     });
