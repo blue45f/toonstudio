@@ -730,7 +730,7 @@ export function StudioAppSettingsPanel({
                 className="text-xs text-fg-3"
                 data-studio-app-settings-persistence="loading"
               >
-                저장된 내 설정을 불러오는 중이에요.
+                {bt("저장된 내 설정을 불러오는 중이에요.", "Loading your saved settings…")}
               </p>
             ) : (
               <p className="text-xs text-fg-3">
