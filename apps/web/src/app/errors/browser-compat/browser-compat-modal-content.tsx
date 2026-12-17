@@ -120,7 +120,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
 
           {reason && (
             <details className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-xs text-bad">
-              <summary className="cursor-pointer font-semibold select-none">{bi("기술 세부 정보", "Technical details")}</summary>
+              <summary className="flex min-h-11 items-center cursor-pointer font-semibold select-none">{bi("기술 세부 정보", "Technical details")}</summary>
               <div className="mt-2 flex items-start gap-2 font-mono break-all">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5 text-bad" />
                 <span>{reason}</span>
