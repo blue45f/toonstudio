@@ -34,6 +34,7 @@ export const CreatorWorkListQuerySchema = z
     portfolio: z.enum(["1", "true"]).optional(),
     provenance: z.enum(["human", "ai_assisted", "agent_assisted", "ai_generated", "mixed"]).optional(),
     bookmarked: z.enum(["1", "true"]).optional(),
+    limit: z.coerce.number().int().min(1).max(200).optional(),
   })
   .strict();
 

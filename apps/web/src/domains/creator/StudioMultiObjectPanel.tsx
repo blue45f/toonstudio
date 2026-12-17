@@ -239,6 +239,8 @@ export function StudioMultiObjectPanel({
                 tabIndex={0}
                 onClick={() => setSelectedId((prev) => (prev === obj.id ? null : obj.id))}
                 onKeyDown={(e) => {
+                  // 행 안 버튼에서 온 키는 그 버튼 몫이라 행 선택으로 새지 않게 한다.
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     setSelectedId((prev) => (prev === obj.id ? null : obj.id));
