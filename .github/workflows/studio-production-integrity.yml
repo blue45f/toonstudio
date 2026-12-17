@@ -694,7 +694,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
-          # 원래 manifest 고정 버전: playwright@1.64.1 vite@8.3.4 spectral.js@3.0.0 colormix@3.2.0
+          # 원본 manifest의 버전 이력은 유지하고 CI 서버용 Vite에는 보안 패치를 적용한다.
           mkdir -p "$TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR"
           cp .github/ci-tools/studio-chemy-toolchain/package.json .github/ci-tools/studio-chemy-toolchain/package-lock.json "$TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR/"
           cd "$TOONSPECTRUM_CHEMY_TOOLCHAIN_DIR"
