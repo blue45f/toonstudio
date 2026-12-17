@@ -26,6 +26,7 @@ import {
   type CustomStyleTrainingPlan,
 } from "./studio-custom-style";
 import type { StructureSceneCard } from "./studio-structure-scene-cards";
+import { StudioModelTrainingPlanSection } from "./StudioModelTrainingPlanSection";
 
 export interface StudioStyleColoringHelperPanelProps {
   readonly sceneCards?: readonly StructureSceneCard[];
@@ -175,6 +176,8 @@ export function StudioStyleColoringHelperPanel(
           </div>
         ) : null}
       </div>
+
+      <StudioModelTrainingPlanSection referenceCount={referenceCount} />
 
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">자동 채색 층</h3>
