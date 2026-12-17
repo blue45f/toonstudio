@@ -426,6 +426,12 @@ export class StudioEcosystemService {
     return { items: this.auditLogs.slice(0, 50) };
   }
 
+  /** 파티가 있으면 만든 사람 식별자, 없으면 null. 인계 팩 소유 판정에 쓴다. */
+  plazaPartyCreatorUserId(partyId: string): string | null {
+    const party = this.plazaParties.find((entry) => entry.partyId === partyId);
+    return party?.creatorUserId ?? null;
+  }
+
   listPlazaParties() {
     return { parties: this.plazaParties.map((party) => ({
       ...party,

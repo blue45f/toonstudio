@@ -180,9 +180,12 @@ export function analyzeDialogueHealth(
   const pages = [...pageMap.values()]
     .sort((a, b) => a.pageIndex - b.pageIndex)
     .map((page) => ({ ...page, budgetRatio: page.charCount / pageCharBudget }));
+  // 페이지 예산 초과는 개별 대사 지적보다 먼저 보여준다. 목록을 잘라 보여주는
+  // 화면에서 뒤에 붙이면 정작 페이지 단위 문제가 가려지기 때문이다.
+  const pageIssues: DialogueHealthIssue[] = [];
   for (const page of pages) {
     if (page.budgetRatio > 1) {
-      issues.push({
+      pageIssues.push({
         kind: "page-over-budget",
         itemId: null,
         pageIndex: page.pageIndex,
@@ -190,6 +193,7 @@ export function analyzeDialogueHealth(
       });
     }
   }
+  issues.unshift(...pageIssues);
 
   return {
     totalItems: items.length,

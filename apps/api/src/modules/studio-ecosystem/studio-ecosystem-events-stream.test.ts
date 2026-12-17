@@ -5,7 +5,10 @@ import {
   STUDIO_ECOSYSTEM_SSE_HEARTBEAT_MS,
   StudioEcosystemController,
 } from "./studio-ecosystem.controller";
-import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import {
+  STUDIO_ECOSYSTEM_SSE_MAX_SUBSCRIBERS_PER_ACTOR,
+  StudioEcosystemEventsService,
+} from "./studio-ecosystem-events.service";
 import { StudioEcosystemService } from "./studio-ecosystem.service";
 
 function makeController(events: StudioEcosystemEventsService) {
@@ -43,6 +46,31 @@ describe("StudioEcosystemEventsService.listAfterForActor", () => {
     ]);
     expect(events.listAfterForActor("user-1", third.id)).toEqual([]);
     expect(events.listAfterForActor("user-1", "evt-없는-기준점")).toBeNull();
+  });
+});
+
+describe("StudioEcosystemEventsService.trySubscribe", () => {
+  it("사용자별 구독 상한을 넘으면 새 구독을 거절하고, 해제하면 다시 받는다", () => {
+    const events = new StudioEcosystemEventsService();
+    const unsubscribes: Array<() => void> = [];
+    for (let index = 0; index < STUDIO_ECOSYSTEM_SSE_MAX_SUBSCRIBERS_PER_ACTOR; index += 1) {
+      const unsubscribe = events.trySubscribe("user-1", () => undefined);
+      expect(unsubscribe).not.toBeNull();
+      unsubscribes.push(unsubscribe!);
+    }
+    expect(events.trySubscribe("user-1", () => undefined)).toBeNull();
+    // 다른 사용자는 자기 상한 안에서 구독할 수 있다.
+    const other = events.trySubscribe("user-2", () => undefined);
+    expect(other).not.toBeNull();
+    other?.();
+
+    unsubscribes[0]?.();
+    // 같은 해제를 반복해도 상한 계산이 음수로 가지 않는다.
+    unsubscribes[0]?.();
+    const again = events.trySubscribe("user-1", () => undefined);
+    expect(again).not.toBeNull();
+    again?.();
+    for (const unsubscribe of unsubscribes.slice(1)) unsubscribe();
   });
 });
 

@@ -8,6 +8,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Optional,
   ServiceUnavailableException,
@@ -20,6 +21,7 @@ import {
 } from "./studio-ecosystem-actor";
 
 import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import { StudioEcosystemService } from "./studio-ecosystem.service";
 
 export type ObjectiveTrustBadgeTier =
   | "unverified"
@@ -209,6 +211,8 @@ export class PlazaHandoffOpsService {
 
   constructor(
     @Optional() private readonly events?: StudioEcosystemEventsService,
+    @Optional() @Inject(StudioEcosystemService)
+    private readonly ecosystem?: StudioEcosystemService,
   ) {}
 
   private toBadgeRecord(raw: {
@@ -364,8 +368,14 @@ export class PlazaHandoffOpsService {
   ): PartyStarterKitPack {
     const actor = requireStudioEcosystemActor(actorUserId);
     const cleanId = boundedText(partyId, "파티 식별자", 128);
+    // 실제 파티가 있으면 만든 사람만 인계 팩을 정한다. 파티 목록이 공개라
+    // 식별자를 아는 제3자가 먼저 저장해 파티 주인을 잠그는 선점을 막는다.
+    const partyCreator = this.ecosystem?.plazaPartyCreatorUserId(cleanId) ?? null;
+    if (partyCreator && partyCreator !== actor) {
+      throw new ForbiddenException("이 인계 팩을 바꿀 권한이 없어요.");
+    }
     const owner = this.starterKitOwners.get(cleanId);
-    if (owner && owner !== actor) {
+    if (owner && owner !== actor && partyCreator !== actor) {
       throw new ForbiddenException("이 인계 팩을 바꿀 권한이 없어요.");
     }
     if (!owner && this.starterKits.size >= 5_000) {

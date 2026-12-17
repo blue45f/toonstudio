@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
+import type { StudioEcosystemService } from "./studio-ecosystem.service";
 import {
   PlazaHandoffOpsService,
   parsePsdHeaderBase64,
@@ -74,6 +75,21 @@ describe("PlazaHandoffOpsService (5대 확장 기능: 신뢰 배지·인계 팩�
     expect(soloLatest.verifiedHandoffCount).toBe(4);
     expect(soloLatest.distinctReporterCount).toBe(1);
     expect(soloLatest.badgeTier).toBe("unverified");
+  });
+
+  it("실제 파티의 인계 팩은 파티를 만든 사람만 정할 수 있어 제3자 선점이 막힌다", () => {
+    const ecosystem = {
+      plazaPartyCreatorUserId: (partyId: string) =>
+        partyId === "party-real-01" ? "party-owner" : null,
+    } as unknown as StudioEcosystemService;
+    const service = new PlazaHandoffOpsService(undefined, ecosystem);
+    const kit = {
+      workTitle: "선점 시도", canvasWidthPx: 1440, dpi: 300, colorProfile: "sRGB" as const,
+      brushSpecKo: "x", perspectiveGuideKo: "y", colorChips: [],
+    };
+    expect(() => service.saveStarterKit("party-real-01", kit, "intruder")).toThrow(/권한/);
+    expect(service.saveStarterKit("party-real-01", kit, "party-owner").partyId)
+      .toBe("party-real-01");
   });
 
   it("파티별 스타일시트·컬러칩·브러시 인계 팩을 저장하고 PSD(8BPS) 바이너리 헤더 및 필수 핀 잠금을 대조한다", () => {

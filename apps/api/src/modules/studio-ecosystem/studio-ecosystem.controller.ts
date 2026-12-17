@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Inject, MessageEvent, Param, Post, Query, Sse } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Inject, MessageEvent, Param, Post, Query, ServiceUnavailableException, Sse } from "@nestjs/common";
 import { Observable } from "rxjs";
 import type {
   SecurityPermissionId,
@@ -62,9 +62,13 @@ export class StudioEcosystemController {
     return new Observable<MessageEvent>((subscriber) => {
       // 구독을 먼저 걸고 같은 동기 구간에서 replay하면 그 사이 발생한
       // 이벤트가 replay 뒤 라이브로 이어져 유실도 중복도 생기지 않는다.
-      const unsubscribe = this.events.subscribe((event) => {
+      const unsubscribe = this.events.trySubscribe(actor, (event) => {
         if (canReceiveStudioEcosystemEvent(event, actor)) subscriber.next(toSseMessage(event));
       });
+      if (!unsubscribe) {
+        subscriber.error(new ServiceUnavailableException("실시간 연결이 가득 찼어요. 잠시 뒤 다시 시도해 주세요."));
+        return;
+      }
       const resumeFrom = lastEventId?.trim();
       if (resumeFrom) {
         // 기준점이 없거나 접근할 수 없으면 읽을 수 있는 최근 이벤트만 발생

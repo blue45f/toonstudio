@@ -347,18 +347,20 @@ export class CatalogController {
 
     // 쿼리의 줄바꿈은 URL 파서가 걷어내 검증은 통과하므로, 원본 문자열 대신 검증·정규화된 목적지를
     // 남기고 헤더 값도 한 줄로 정화한다(가짜 로그 줄 삽입 방지).
-    const stripQueryForLog = (value: string): string => {
+    // 로그에는 호스트만 남긴다. 경로 조각에도 작품·사용자 식별자가 실릴 수 있고,
+    // 원본 User-Agent는 기기 지문 재료라 대략적인 기기 종류로 줄인다.
+    const hostForLog = (value: string): string => {
       try {
-        const url = new URL(value);
-        return `${url.origin}${url.pathname}`;
+        return new URL(value).hostname;
       } catch {
-        return value.split(/[?#]/u)[0] ?? "";
+        return "direct";
       }
     };
-    const referrer = sanitizeLogValue(stripQueryForLog(req.headers["referer"] || "direct"));
-    const userAgent = sanitizeLogValue(req.headers["user-agent"] || "unknown");
+    const referrerHost = sanitizeLogValue(hostForLog(req.headers["referer"] || ""));
+    const rawUserAgent = req.headers["user-agent"] || "";
+    const deviceClass = /mobile|android|iphone|ipad/iu.test(rawUserAgent) ? "mobile" : "desktop";
     const timestamp = new Date().toISOString();
-    console.log(`[Affiliate Click] platform=${platformId} timestamp=${timestamp} to=${sanitizeLogValue(stripQueryForLog(destination))} referrer=${referrer} ua=${userAgent}`);
+    console.log(`[Affiliate Click] platform=${sanitizeLogValue(platformId)} timestamp=${timestamp} toHost=${sanitizeLogValue(hostForLog(destination))} referrerHost=${referrerHost} device=${deviceClass}`);
 
     const finalUrl = buildAffiliateUrl(platformId, destination);
     res.redirect(302, finalUrl);
