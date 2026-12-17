@@ -42,6 +42,13 @@ function isTipRecord(item: unknown): item is TipRecord {
   );
 }
 
+export class TipStoreWriteError extends Error {
+  constructor() {
+    super("tip_store_write_failed");
+    this.name = "TipStoreWriteError";
+  }
+}
+
 function writeStoredTips(tips: readonly TipRecord[]): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -92,7 +99,7 @@ export function recordTip(input: NewTipInput): TipRecord {
   };
   const tips = readStoredTips();
   tips.push(record);
-  writeStoredTips(tips);
+  if (!writeStoredTips(tips)) throw new TipStoreWriteError();
   return record;
 }
 

@@ -36,6 +36,18 @@ export type Dict = Record<string, string>;
 export const FALLBACK_LANG: Lang = "ko";
 export const FALLBACK_CHAIN: readonly string[] = ["en", FALLBACK_LANG];
 
+const LOCALE_ALIASES: Readonly<Record<string, string>> = {
+  "zh-tw": "zh-hant",
+  "zh-hk": "zh-hant",
+  "zh-mo": "zh-hant",
+  "zh-hans": "zh",
+  nb: "no",
+  nn: "no",
+  tl: "fil",
+  iw: "he",
+  in: "id",
+};
+
 export function getLocaleCandidateChain(
   raw: string,
   fallbackChain: readonly string[],
@@ -54,6 +66,10 @@ export function getLocaleCandidateChain(
   for (let i = parts.length; i >= 1; i--) {
     const candidate = parts.slice(0, i).join("-");
     candidates.add(candidate);
+    // 접두사 절단만으로는 자산 로케일에 닿지 않는 별칭·문자 체계를 잇는다.
+    // zh-TW가 간체 zh로 떨어지거나 nb/tl/iw/in이 자산 없음으로 보이는 것을 막는다.
+    const alias = LOCALE_ALIASES[candidate];
+    if (alias) candidates.add(alias);
   }
 
   for (const fallback of fallbackChain) {
