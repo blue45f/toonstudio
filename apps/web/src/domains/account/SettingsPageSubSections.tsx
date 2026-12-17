@@ -213,10 +213,10 @@ export interface SettingsSearchEntry {
 }
 
 export const SETTINGS_SEARCH_SECTIONS: readonly SettingsSearchEntry[] = [
-  { key: "theme", title: ["디자인 테마", "Design theme"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "테마 다크 라이트 디자인 색상 theme dark light appearance", anchor: "#settings-display" },
+  { key: "theme", title: ["디자인 테마", "Design theme"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "테마 다크모드 라이트모드 어두운 밝은 다크 라이트 디자인 색상 theme dark light appearance", anchor: "#settings-display" },
   { key: "effects", title: ["화면 연출", "Motion feel"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "연출 몰입 집중 애니메이션 vivid calm motion 효과", anchor: "#settings-effects" },
   { key: "scale", title: ["별점 척도", "Rating scale"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "별점 평점 점수 rating scale star", anchor: "#settings-scale" },
-  { key: "sound", title: ["클릭·드로잉 효과음", "Click & drawing sounds"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "소리 볼륨 사운드 효과음 펜 음소거 sfx click drawing volume mute audio", anchor: "#settings-sound" },
+  { key: "sound", title: ["클릭·드로잉 효과음", "Click & drawing sounds"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "소리 끄기 볼륨 사운드 효과음 펜 음소거 sfx click drawing volume mute audio", anchor: "#settings-sound" },
   { key: "voice", title: ["음성 안내", "Voice guide"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "음성 나레이션 내레이션 안내 읽기 읽어주기 소리 tts voice narration", anchor: "#settings-voice" },
   { key: "wasm64", title: ["고속 캔버스 가속", "Canvas Acceleration"], hint: ["화면·음성 탭", "Display & voice tab"], keywords: "메모리64 wasm64 webgpu 가속 성능 크롬 엔진 벤치마크 memory64 performance turbo", anchor: "#settings-wasm64" },
   { key: "ambient", title: ["앰비언트 효과", "Ambient effects"], hint: ["화면·음성 탭 · 고급 설정", "Display & voice tab · Advanced"], keywords: "앰비언트 분위기 배경 ambient mood", anchor: "#settings-ambient" },
@@ -238,7 +238,7 @@ export const RELATED_SEARCH_KEYWORDS: Readonly<Record<string, string>> = {
   "/settings/ai": "AI 모델 제공자 생성 ai model provider",
   "/settings/api-keys": "API 키 발급 api key token",
   "/settings/integrations": "연동 통합 외부 integration connect",
-  "/settings/notifications": "알림 수신 끄기 켜기 종 notification alerts bell",
+  "/settings/notifications": "알림 푸시 수신 끄기 켜기 종 notification alerts bell",
   "/settings/role": "직군 직업 역할 작업환경 개인화 알림 수준 role job workspace personalization",
 };
 
@@ -246,11 +246,18 @@ function settingsText(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu, " ").trim();
 }
 
+const SETTINGS_QUERY_STOPWORDS = new Set([
+  "바꾸기", "변경", "설정", "켜기", "끄기", "하기", "어디", "어떻게",
+  "change", "setting", "settings", "turn", "on", "off",
+]);
+
 export function matchesSettingsQuery(entry: SettingsSearchEntry, query: string): boolean {
   const text = settingsText(`${entry.title[0]} ${entry.title[1]} ${entry.keywords}`);
   const compact = text.replaceAll(" ", "");
-  const words = settingsText(query).split(" ").filter(Boolean);
-  return words.length > 0 && words.every((word) => text.includes(word) || compact.includes(word));
+  const allWords = settingsText(query).split(" ").filter(Boolean);
+  const words = allWords.filter((word) => !SETTINGS_QUERY_STOPWORDS.has(word));
+  const effective = words.length > 0 ? words : allWords;
+  return effective.length > 0 && effective.every((word) => text.includes(word) || compact.includes(word));
 }
 
 function settingsMatchRank(entry: SettingsSearchEntry, query: string): number {
