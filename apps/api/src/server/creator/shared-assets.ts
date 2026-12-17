@@ -156,12 +156,14 @@ function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; o
   if (isCreatorAssetLicenseId(opts.license)) wheres.push(eq(creatorAssets.license, opts.license));
   if (ASSET_KINDS.has(opts.kind ?? "")) wheres.push(eq(creatorAssets.kind, opts.kind!));
   const sort = parseCreatorAssetCatalogSort(opts.sort);
+  // 오프셋 페이지네이션에서 동률 행 순서가 흔들리면 페이지 경계에서 중복·누락이 생기므로
+  // 모든 정렬의 마지막 키를 유일한 id로 고정한다.
   const order =
     sort === "popular"
-      ? [desc(creatorAssets.downloads), desc(creatorAssets.createdAt)]
+      ? [desc(creatorAssets.downloads), desc(creatorAssets.createdAt), desc(creatorAssets.id)]
       : sort === "name"
-        ? [asc(creatorAssets.name), desc(creatorAssets.createdAt)]
-        : [desc(creatorAssets.createdAt)];
+        ? [asc(creatorAssets.name), desc(creatorAssets.createdAt), desc(creatorAssets.id)]
+        : [desc(creatorAssets.createdAt), desc(creatorAssets.id)];
   return { wheres, order };
 }
 
@@ -634,7 +636,7 @@ export async function listAssetModerationQueue(opts: {
     .innerJoin(creatorAssets, eq(creatorAssetReports.assetId, creatorAssets.id))
     .leftJoin(users, eq(creatorAssets.userId, users.id))
     .where(eq(creatorAssetReports.status, opts.status ?? "open"))
-    .orderBy(desc(creatorAssetReports.createdAt))
+    .orderBy(desc(creatorAssetReports.createdAt), desc(creatorAssetReports.id))
     .limit(limit)
     .offset(offset);
   const items = rows.map((row) => {
