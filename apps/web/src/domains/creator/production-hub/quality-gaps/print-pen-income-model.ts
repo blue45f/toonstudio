@@ -183,14 +183,20 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
     checks.push({
       checkId: "resolution",
       status: minDpi >= input.requiredDpi ? "pass" : "fail",
-      detail: {
-        ko: "유효 해상도 {effectiveDpi}dpi({basisKo}) / 요구 {requiredDpi}dpi",
-        en: "Effective resolution {effectiveDpi}dpi ({basisEn}) / required {requiredDpi}dpi",
-      },
+      // 기준 표기는 언어 종속 값으로 빼지 않고 템플릿 자체를 나눈다.
+      // 자리표시는 양쪽 언어가 같아야 하고, 다른 언어 번역도 기준 문구를 함께 받는다.
+      detail:
+        bleed === null
+          ? {
+              ko: "유효 해상도 {effectiveDpi}dpi(재단 크기 기준) / 요구 {requiredDpi}dpi",
+              en: "Effective resolution {effectiveDpi}dpi (trim size basis) / required {requiredDpi}dpi",
+            }
+          : {
+              ko: "유효 해상도 {effectiveDpi}dpi(도련 포함 크기 기준) / 요구 {requiredDpi}dpi",
+              en: "Effective resolution {effectiveDpi}dpi (bleed-included size basis) / required {requiredDpi}dpi",
+            },
       detailValues: {
         effectiveDpi: Math.round(minDpi),
-        basisKo: bleed === null ? "재단 크기 기준" : "도련 포함 크기 기준",
-        basisEn: bleed === null ? "trim size basis" : "bleed-included size basis",
         requiredDpi: input.requiredDpi,
       },
     });

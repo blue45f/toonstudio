@@ -135,7 +135,10 @@ describe("작품 메타데이터 단일 원본과 파생 표시값", () => {
     const display = deriveWorkDisplayValues(metadata);
     expect(display.displayTitle).toBe("달빛 기사단 — 첫 번째 맹세");
     expect(display.genreLine).toBe("판타지 · 액션");
-    expect(display.metaLine.ko).toBe("판타지 · 액션 · 청소년 이용가 · 연재 중");
+    // 장르는 사용자 입력이라 템플릿에 섞지 않고 자리표시 값으로 따로 건넨다.
+    expect(display.metaLine.ko).toBe("{genres} · 청소년 이용가 · 연재 중");
+    expect(display.metaLine.en).toBe("{genres} · Teen · Serializing");
+    expect(display.metaLineValues).toEqual({ genres: "판타지 · 액션" });
     expect(display.missingFields).toEqual([]);
   });
 
@@ -150,6 +153,7 @@ describe("작품 메타데이터 단일 원본과 파생 표시값", () => {
     expect(display.displayTitle).toBeNull();
     expect(display.genreLine).toBeNull();
     expect(display.metaLine.ko).toBe("연재 준비 중");
+    expect(display.metaLineValues).toEqual({});
     expect(display.missingFields).toEqual(["title", "authorName", "genres", "ageRating", "synopsis"]);
   });
 

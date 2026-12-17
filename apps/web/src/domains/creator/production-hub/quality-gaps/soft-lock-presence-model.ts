@@ -365,7 +365,7 @@ export function evaluateEditConflict(input: {
       conflictingNames: [...names],
       detail: {
         ko: "{names}이(가) 같은 곳을 편집 중이에요. 동시에 고치면 덮어쓸 수 있어요.",
-        en: "{names} is editing the same place. Editing at once may overwrite changes.",
+        en: "Editing the same place: {names}. Editing at once may overwrite changes.",
       },
       detailValues: { names: joined },
     };
@@ -379,7 +379,7 @@ export function evaluateEditConflict(input: {
       conflictingNames: [],
       detail: {
         ko: "{names}이(가) 보고 있어요.",
-        en: "{names} is viewing.",
+        en: "Viewing: {names}.",
       },
       detailValues: { names: watcherNames.join(" · ") },
     };

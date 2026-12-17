@@ -329,8 +329,13 @@ export interface WorkDisplayValues {
   readonly genreLine: string | null;
   readonly ageRatingLabel: BilingualLabel;
   readonly serialStatusLabel: BilingualLabel;
-  /** 있는 값만 이은 한 줄 요약(장르 · 등급 · 상태). 등급 미정은 빼고 누락으로 보고한다. */
+  /**
+   * 있는 값만 이은 한 줄 요약 템플릿(장르 · 등급 · 상태). 등급 미정은 빼고
+   * 누락으로 보고한다. 장르는 사용자 입력이라 템플릿에 섞지 않고 {genres}
+   * 자리표시로 두며, 실제 값은 metaLineValues로 따로 건넨다.
+   */
   readonly metaLine: BilingualLabel;
+  readonly metaLineValues: Readonly<Record<string, string | number>>;
   /** 아직 채우지 않은 항목 이름 목록. */
   readonly missingFields: readonly string[];
 }
@@ -370,8 +375,8 @@ export function deriveWorkDisplayValues(metadata: WorkMetadata): WorkDisplayValu
   const metaPartsKo: string[] = [];
   const metaPartsEn: string[] = [];
   if (genres.length > 0) {
-    metaPartsKo.push(genres.join(" · "));
-    metaPartsEn.push(genres.join(" · "));
+    metaPartsKo.push("{genres}");
+    metaPartsEn.push("{genres}");
   }
   if (metadata.ageRating !== "unrated") {
     metaPartsKo.push(ageRatingLabel.ko);
@@ -386,6 +391,7 @@ export function deriveWorkDisplayValues(metadata: WorkMetadata): WorkDisplayValu
     ageRatingLabel,
     serialStatusLabel,
     metaLine: { ko: metaPartsKo.join(" · "), en: metaPartsEn.join(" · ") },
+    metaLineValues: genres.length > 0 ? { genres: genres.join(" · ") } : {},
     missingFields,
   };
 }

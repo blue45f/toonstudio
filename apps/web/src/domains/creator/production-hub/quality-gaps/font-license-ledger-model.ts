@@ -136,8 +136,16 @@ export interface FontUsageEvaluation {
   readonly needsConfirmationFontIds: readonly string[];
 }
 
-function useNames(uses: readonly FontUseKind[]): string {
-  return uses.map((use) => FONT_USE_LABELS[use].ko).join("·");
+function useNames(uses: readonly FontUseKind[], language: "ko" | "en"): string {
+  if (language === "ko") return uses.map((use) => FONT_USE_LABELS[use].ko).join("·");
+  // 영어 문장 중간에 들어가므로 라벨 첫 글자만 소문자로 낮춘다.
+  // 원시 id(commercial 등)를 그대로 적으면 한국어 쪽 라벨 표기와 어긋난다.
+  return uses
+    .map((use) => {
+      const label = FONT_USE_LABELS[use].en;
+      return label.charAt(0).toLowerCase() + label.slice(1);
+    })
+    .join(", ");
 }
 
 /**
@@ -199,12 +207,12 @@ export function evaluateFontUsages(
         unknownUses,
         detail: {
           ko: "{familyName}: {usesKo}이(가) 허용되지 않는다고 기록돼 있어요.",
-          en: "{familyName}: recorded as not allowed for {usesEn}.",
+          en: "{familyName}: not allowed for {usesEn}.",
         },
         detailValues: {
           familyName: record.familyName,
-          usesKo: useNames(deniedUses),
-          usesEn: deniedUses.join(", "),
+          usesKo: useNames(deniedUses, "ko"),
+          usesEn: useNames(deniedUses, "en"),
         },
       };
     }
@@ -217,12 +225,12 @@ export function evaluateFontUsages(
         unknownUses,
         detail: {
           ko: "{familyName}: {usesKo} 허용 여부를 아직 확인하지 않았어요.",
-          en: "{familyName}: {usesEn} permission is not confirmed yet.",
+          en: "{familyName}: permission not confirmed yet for {usesEn}.",
         },
         detailValues: {
           familyName: record.familyName,
-          usesKo: useNames(unknownUses),
-          usesEn: unknownUses.join(", "),
+          usesKo: useNames(unknownUses, "ko"),
+          usesEn: useNames(unknownUses, "en"),
         },
       };
     }
