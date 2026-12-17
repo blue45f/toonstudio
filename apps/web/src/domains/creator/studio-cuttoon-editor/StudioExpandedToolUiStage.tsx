@@ -570,7 +570,8 @@ export function StudioExpandedToolUiStage({
     case "blend-if-panel":
       return renderModuleComponent<StudioBlendIfPanelProps>(loadedModule, primaryExportName, {
         config: workspace.blendIf,
-        onChange: (next) => commitWorkspace("blend-if-panel", `휘도·채널 Blend-If(${next.activeChannel}) 설정을 실스토어에 반영했어요.`, (prev) => ({ ...prev, blendIf: next }), { activeChannel: next.activeChannel, enabled: next.enabled }),
+        previewOnly: true,
+        onChange: (next) => commitWorkspace("blend-if-panel", `휘도·채널 Blend-If(${next.activeChannel}) 연습 설정을 바꿨어요. 원고에는 적용되지 않아요.`, (prev) => ({ ...prev, blendIf: next }), { activeChannel: next.activeChannel, enabled: next.enabled }),
       });
     case "character-inline-quick-bar":
       return (
