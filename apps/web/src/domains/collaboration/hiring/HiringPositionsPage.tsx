@@ -150,7 +150,7 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
     {error && (postId || page
       ? <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3 min-w-11`} onClick={() => setRetry((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>
       : <PositionsUnavailable message={error} onRetry={() => setRetry((value) => value + 1)} />)}
-    {loading && <div role="status" aria-label={bt("모집 조건을 불러오는 중", "Loading positions")} className="grid gap-4 md:grid-cols-2" aria-hidden="true"><div className="skeleton h-44 rounded-xl" /><div className="skeleton h-44 rounded-xl" /></div>}
+    {loading && <div role="status" aria-label={bt("모집 조건을 불러오는 중", "Loading positions")} className="grid gap-4 md:grid-cols-2"><div className="skeleton h-44 rounded-xl" /><div className="skeleton h-44 rounded-xl" /></div>}
     {page && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-fg-3">{bt(`${cursors.length}페이지 · 이 페이지 ${page.items.length}개 · 한 번에 최대 30개`, `Page ${cursors.length} · ${page.items.length} items on this page · up to 30 per page`)}</p>

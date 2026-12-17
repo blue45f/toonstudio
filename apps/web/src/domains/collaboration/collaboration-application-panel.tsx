@@ -192,7 +192,7 @@ export function ApplicationsPanel({ id, busy, act }: { id: string; busy: boolean
       onDismiss={() => setSelectedInvite(null)}
     /></div>}
     {error && <div className="mt-4"><CollabNotice error>{error}</CollabNotice></div>}
-    {!items && !error && <div role="status" aria-label={t("collaboration.application.loading", "지원서를 불러오는 중")} className="mt-5 space-y-4" aria-hidden="true"><div className="skeleton h-32 rounded-xl" /><div className="skeleton h-32 rounded-xl" /></div>}
+    {!items && !error && <div role="status" aria-label={t("collaboration.application.loading", "지원서를 불러오는 중")} className="mt-5 space-y-4"><div className="skeleton h-32 rounded-xl" /><div className="skeleton h-32 rounded-xl" /></div>}
     {items?.length === 0 && <div className="mt-5 rounded-xl border border-dashed border-line px-4 py-8 text-center"><p className="text-sm font-medium text-fg">{t("collaboration.application.empty", "아직 접수된 지원서가 없어요.")}</p><p className="mt-1 text-xs leading-6 text-fg-3">공고를 공유하거나 작업 조건을 다듬어 첫 지원을 받아보세요.</p></div>}
     <div className="mt-5 space-y-4">{items?.map((item) => <article key={item.id} className="rounded-xl border border-line p-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-fg">{item.applicantName || "창작자"}</h3><span className="text-xs text-accent">{APPLICATION_STATUS[item.status]}</span></div>

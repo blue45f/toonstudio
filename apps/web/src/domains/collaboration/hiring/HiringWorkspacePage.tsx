@@ -241,7 +241,7 @@ function ResumeWorkspace() {
       </section>
     )}
     {error && <CollabNotice error>{error}<button className={`${collabButton} ml-3`} onClick={() => { setError(""); setReload((value) => value + 1); }}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>}{note && <CollabNotice>{note}</CollabNotice>}
-    {!items && !error && <div role="status" aria-label={bt("이력서를 불러오는 중", "Loading resumes")} className="grid gap-4 md:grid-cols-2" aria-hidden="true"><div className="skeleton h-36 rounded-xl" /><div className="skeleton h-36 rounded-xl" /></div>}
+    {!items && !error && <div role="status" aria-label={bt("이력서를 불러오는 중", "Loading resumes")} className="grid gap-4 md:grid-cols-2"><div className="skeleton h-36 rounded-xl" /><div className="skeleton h-36 rounded-xl" /></div>}
     {items?.length === 0 && (
       <ActionableEmptyState
         icon={FileUser}

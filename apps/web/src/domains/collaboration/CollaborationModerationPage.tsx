@@ -97,7 +97,7 @@ function Reports() {
   const hasActiveFilters = Boolean(searchQuery.trim() || visibilityFilter !== "all");
   return <div className="space-y-4">
     {error && <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3`} onClick={() => setRefresh((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>}
-    {!items && !error && <div role="status" aria-label={bt("신고를 불러오는 중", "Loading reports")} className="space-y-4" aria-hidden="true"><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>}
+    {!items && !error && <div role="status" aria-label={bt("신고를 불러오는 중", "Loading reports")} className="space-y-4"><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /><div className="skeleton h-40 rounded-2xl" /></div>}
     {items && items.length > 0 && (
       <section className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto_auto] sm:items-end">
         <CollabField label={bt("신고 제목·사유 검색", "Search title or reason")}>
