@@ -518,6 +518,7 @@ export function ToonStudioTechShowcasePage() {
                   <p className="mt-0.5 font-mono text-xs text-fg-3">ref: {activeRecipe.sourceRef}</p>
                   <pre
                     data-testid="remotion-recipe-code"
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
                     tabIndex={0}
                     role="region"
                     aria-label={locale === "ko" ? "레시피 코드" : "Recipe code"}

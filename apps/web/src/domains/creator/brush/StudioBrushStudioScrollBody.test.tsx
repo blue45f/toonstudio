@@ -42,7 +42,21 @@ interface FakeGeometry {
   scale: number;
   /** 폭 640px 미만 배치. 설정 탭 패널의 `max-sm:scroll-mt-[var(--studio-brush-pinned-height,0px)]`가 쓰인다. */
   narrow: boolean;
+  /** 본문이 스크롤될 수 있는 끝. 대입한 `scrollTop`은 브라우저처럼 여기서 멈춘다. */
+  maxScrollTop: number;
+  /** 스크롤 내용 안에서 목표 고르기 카드 맨 위의 위치와 높이. */
+  goalButtonOffset: number;
+  goalButtonHeight: number;
+  /** 가로로 스크롤되는 탭 줄의 보이는 폭(`clientWidth`, 0이면 잴 수 없다)과 가로 스크롤 위치. */
+  tabRowWidth: number;
+  tabRowScrollLeft: number;
 }
+
+/** 탭 줄 안에서 탭의 가로 위치와 폭(스크롤하지 않았을 때). 375px 폭이면 엔진 조합 탭은 오른쪽 끝에서 59px 잘린다. */
+const TAB_SPANS: Record<string, readonly [number, number]> = {
+  "tab-quick": [12, 90],
+  "tab-engines": [343, 91],
+};
 
 let geometry: FakeGeometry;
 let observers: FakeResizeObserver[];
@@ -99,7 +113,14 @@ function visualBox(top: number, height: number): DOMRect {
 
 function boxOf(element: Element): DOMRect {
   const contentTop = geometry.bodyTop - geometry.scrollTop;
-  switch (testIdOf(element)) {
+  const id = testIdOf(element);
+  const tabSpan = id ? TAB_SPANS[id] : undefined;
+  if (tabSpan) {
+    // 탭은 축소 비율 1에서만 쓴다. 세로는 탭 줄과 같고, 가로는 탭 줄의 스크롤 위치만큼 왼쪽으로 간다.
+    const [left, width] = tabSpan;
+    return new DOMRect(left - geometry.tabRowScrollLeft, contentTop + geometry.leadHeight + geometry.previewHeight, width, geometry.tabRowHeight);
+  }
+  switch (id) {
     case "body":
       return visualBox(geometry.bodyTop, geometry.bodyHeight);
     case "columns":
@@ -110,6 +131,8 @@ function boxOf(element: Element): DOMRect {
       return visualBox(contentTop + geometry.leadHeight + geometry.previewHeight, geometry.tabRowHeight);
     case "panel":
       return visualBox(contentTop + geometry.panelOffset, 600);
+    case "goal-button":
+      return visualBox(contentTop + geometry.goalButtonOffset, geometry.goalButtonHeight);
     default:
       return new DOMRect();
   }
@@ -122,7 +145,10 @@ function overrideComputedProperty(style: CSSStyleDeclaration, name: string, valu
   });
 }
 
-/** 브라우저의 계산된 값을 흉내 낸다. 본문 `height`는 배치 px이고, 좁은 배치에서는 설정 탭 패널에 붙인 높이 여백이 쓰인다. */
+/**
+ * 브라우저의 계산된 값을 흉내 낸다. 본문 `height`는 배치 px이고, 좁은 배치에서는 설정 탭 패널에 붙인 높이 여백과
+ * 탭 줄의 sticky `top`(`max-sm:top-[var(--studio-brush-tabs-top,auto)]`)이 쓰인다.
+ */
 function fakeComputedStyle(element: Element, pseudoElement?: string | null): CSSStyleDeclaration {
   const style = realGetComputedStyle(element, pseudoElement);
   const id = testIdOf(element);
@@ -130,6 +156,10 @@ function fakeComputedStyle(element: Element, pseudoElement?: string | null): CSS
   if (id === "panel" && geometry.narrow) {
     const pinnedHeight = scrollBody().style.getPropertyValue("--studio-brush-pinned-height");
     overrideComputedProperty(style, "scroll-margin-top", pinnedHeight || "0px");
+  }
+  if (id === "tabs") {
+    const tabRowTop = geometry.narrow ? scrollBody().style.getPropertyValue("--studio-brush-tabs-top") : "";
+    overrideComputedProperty(style, "top", tabRowTop || "auto");
   }
   return style;
 }
@@ -153,12 +183,13 @@ function Fixture({ section }: { readonly section: string }) {
     <StudioBrushStudioScrollBody section={section}>
       <div data-testid="restore">기본값 복원 줄</div>
       <section data-studio-brush-goal-start="true" data-testid="goal">
-        <button type="button"><span>빠른 펜</span></button>
+        <button type="button" data-testid="goal-button"><span>빠른 펜</span></button>
         <p>목표 설명</p>
       </section>
       <div data-testid="columns">
         <div role="tablist" aria-label="설정 분류" data-testid="tabs">
-          <button type="button" role="tab" aria-selected="true">빠른 설정</button>
+          <button type="button" role="tab" aria-selected={section !== "engines"} data-testid="tab-quick">빠른 설정</button>
+          <button type="button" role="tab" aria-selected={section === "engines"} data-testid="tab-engines">엔진 조합</button>
         </div>
         <section role="tabpanel" aria-label="설정" data-testid="panel">
           <button type="button">설정 버튼</button>
@@ -211,6 +242,11 @@ beforeEach(() => {
     scrollTop: 0,
     scale: 1,
     narrow: false,
+    maxScrollTop: Number.POSITIVE_INFINITY,
+    goalButtonOffset: 184,
+    goalButtonHeight: 114,
+    tabRowWidth: 0,
+    tabRowScrollLeft: 0,
   };
   observers = [];
   frames = new Map();
@@ -230,12 +266,23 @@ beforeEach(() => {
     return boxOf(this);
   });
   vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function fakeClientHeight(this: Element) {
-    return testIdOf(this) === "body" ? geometry.bodyHeight : 0;
+    const id = testIdOf(this);
+    if (id === "body") return geometry.bodyHeight;
+    return id === "tabs" ? geometry.tabRowHeight : 0;
+  });
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function fakeClientWidth(this: Element) {
+    return testIdOf(this) === "tabs" ? geometry.tabRowWidth : 0;
   });
   vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(() => geometry.scrollTop);
   vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation((value: number) => {
     assignedScrollTops.push(value);
-    geometry.scrollTop = value;
+    geometry.scrollTop = Math.min(value, geometry.maxScrollTop);
+  });
+  vi.spyOn(Element.prototype, "scrollLeft", "get").mockImplementation(function fakeScrollLeft(this: Element) {
+    return testIdOf(this) === "tabs" ? geometry.tabRowScrollLeft : 0;
+  });
+  vi.spyOn(Element.prototype, "scrollLeft", "set").mockImplementation(function fakeSetScrollLeft(this: Element, value: number) {
+    if (testIdOf(this) === "tabs") geometry.tabRowScrollLeft = value;
   });
   vi.spyOn(window, "getComputedStyle").mockImplementation(fakeComputedStyle);
 });
@@ -491,5 +538,73 @@ describe("StudioBrushStudioScrollBody", () => {
     geometry.scrollTop = 1200;
     rerender(<Fixture section="quick" />);
     expect(assignedScrollTops).toEqual([638, 638]);
+  });
+
+  it("키보드로 누른 목표 카드가 설정을 보여 주느라 본문 위로 밀려 가려지면 초점을 고른 탭으로 옮긴다", () => {
+    geometry.narrow = true;
+    render(<Fixture section="quick" />);
+    const goalButton = screen.getByRole("button", { name: "빠른 펜" });
+    goalButton.focus();
+
+    // Enter로 누르면 초점이 카드에 남는다. 본문을 316으로 옮기면 카드(184..298)는 보이는 칸 위로 사라진다.
+    fireEvent.click(goalButton);
+    runFrames();
+    expect(geometry.scrollTop).toBe(316);
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "빠른 설정" }));
+  });
+
+  it("본문이 스크롤되지 않아 목표 카드가 그대로 보이면 초점을 옮기지 않는다", () => {
+    geometry.maxScrollTop = 0;
+    render(<Fixture section="quick" />);
+    const goalButton = screen.getByRole("button", { name: "빠른 펜" });
+    goalButton.focus();
+
+    fireEvent.click(goalButton);
+    runFrames();
+    expect(assignedScrollTops).toEqual([638]);
+    expect(geometry.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(goalButton);
+  });
+
+  it("초점을 받은 탭 줄이 붙어 있지 않으면 분류가 바뀔 때 설정 탭 패널이 아니라 탭 줄의 맨 위로 옮긴다", () => {
+    geometry.narrow = true;
+    const { rerender } = render(<Fixture section="quick" />);
+    screen.getByRole("tab", { name: "빠른 설정" }).focus();
+
+    // 375×812: 탭 줄이 미리보기 아래에 붙어 있으므로 설정 탭 패널 기준으로 옮겨도 탭이 보인다.
+    rerender(<Fixture section="tip" />);
+    expect(assignedScrollTops).toEqual([316]);
+
+    // 480×300: 본문이 242px이라 아무것도 붙이지 않는다. 설정 탭 패널 맨 위(638)로 가면 초점 받은 탭이 본문 위로 밀린다.
+    geometry.bodyHeight = 242;
+    resizeBoxes();
+    runFrames();
+    expect(layoutProperties()["--studio-brush-tabs-top"]).toBe("");
+    rerender(<Fixture section="engines" />);
+    expect(assignedScrollTops).toEqual([316, 577]);
+  });
+
+  it("초점을 옮긴 탭이 가로로 스크롤되는 탭 줄 밖에 있으면 탭 줄만 가장 가까운 쪽으로 민다", () => {
+    Object.assign(geometry, { narrow: true, tabRowWidth: 375 });
+    const { rerender } = render(<Fixture section="quick" />);
+    const goalButton = screen.getByRole("button", { name: "빠른 펜" });
+    goalButton.focus();
+
+    // 목표 카드가 엔진 조합 분류를 연다. 엔진 조합 탭(343..434)은 375px 탭 줄의 오른쪽 끝에서 59px 잘려 있다.
+    fireEvent.click(goalButton);
+    rerender(<Fixture section="engines" />);
+    const enginesTab = screen.getByRole("tab", { name: "엔진 조합" });
+    expect(document.activeElement).toBe(enginesTab);
+    expect(geometry.tabRowScrollLeft).toBe(59);
+    runFrames();
+    expect(document.activeElement).toBe(enginesTab);
+    expect(geometry.scrollTop).toBe(316);
+
+    // 왼쪽으로 밀려 잘린 빠른 설정 탭(12-59..)은 탭 줄 왼쪽 끝에 맞춘다.
+    goalButton.focus();
+    fireEvent.click(goalButton);
+    rerender(<Fixture section="quick" />);
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "빠른 설정" }));
+    expect(geometry.tabRowScrollLeft).toBe(12);
   });
 });

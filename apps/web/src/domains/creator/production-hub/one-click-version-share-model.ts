@@ -35,13 +35,6 @@ export interface VersionShareLink {
   readonly revoked: boolean;
 }
 
-export const DEFAULT_VERSION_SHARE_SETTINGS: VersionShareSettings = Object.freeze({
-  permission: "comment",
-  expiresInDays: 7,
-  watermark: true,
-  password: "",
-});
-
 export const VERSION_SHARE_EXPIRY_OPTIONS = [1, 3, 7, 14, 30] as const;
 
 const STORAGE_KEY = "toonstudio.version-share-links.v1";

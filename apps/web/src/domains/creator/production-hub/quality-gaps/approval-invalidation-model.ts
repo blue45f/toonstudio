@@ -43,14 +43,6 @@ export type ChangedCutBadgeKind =
   | "needs-check"
   | "not-approved";
 
-export const CHANGED_CUT_BADGE_LABELS: Readonly<Record<ChangedCutBadgeKind, BilingualLabel>> =
-  Object.freeze({
-    approved: { ko: "승인됨", en: "Approved" },
-    "changed-after-approval": { ko: "승인 후 변경됨", en: "Changed after approval" },
-    "needs-check": { ko: "승인 확인 필요", en: "Approval needs checking" },
-    "not-approved": { ko: "미승인", en: "Not approved" },
-  });
-
 export interface CutApprovalEvaluation {
   readonly cutId: string;
   readonly validity: ApprovalValidity;

@@ -14,13 +14,6 @@ import type { BilingualLabel } from "../production-labels";
 /** verified=권리 확인됨 · unverified=미검증 · restricted=사용 제한됨 */
 export type AssetRightsStatus = "verified" | "unverified" | "restricted";
 
-export const ASSET_RIGHTS_STATUS_LABELS: Readonly<Record<AssetRightsStatus, BilingualLabel>> =
-  Object.freeze({
-    verified: { ko: "권리 확인됨", en: "Rights verified" },
-    unverified: { ko: "권리 미검증", en: "Rights unverified" },
-    restricted: { ko: "사용 제한됨", en: "Use restricted" },
-  });
-
 export interface AssetManifestEntry {
   readonly id: string;
   /** 패키지 안 경로 또는 파일명. 중복 판정의 기준이다. */
@@ -85,13 +78,6 @@ export interface AssetGateIssue {
 
 /** pass=통과 · warn=경고 있음(진행 가능) · block=차단(진행 불가) */
 export type AssetGateVerdict = "pass" | "warn" | "block";
-
-export const ASSET_GATE_VERDICT_LABELS: Readonly<Record<AssetGateVerdict, BilingualLabel>> =
-  Object.freeze({
-    pass: { ko: "통과", en: "Pass" },
-    warn: { ko: "경고", en: "Warning" },
-    block: { ko: "차단", en: "Blocked" },
-  });
 
 export interface AssetGateResult {
   readonly verdict: AssetGateVerdict;

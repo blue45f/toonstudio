@@ -44,6 +44,7 @@ export const STUDIO_WET_MIX_PANEL_I18N_KO = Object.freeze({
   "studio.wetMix.paperEnvironment.rewetLabel": "종이 다시 적시기",
   "studio.wetMix.paperEnvironment.reset": "수평 복원",
   "studio.wetMix.paperEnvironment.resetLabel": "기울기 및 건조 초기화",
+  "studio.wetMix.paperEnvironment.nextStrokeHint": "다음에 그리는 획부터 적용돼요. 이미 그린 획은 바뀌지 않아요.",
 });
 
 export const STUDIO_WET_MIX_PANEL_I18N_EN = Object.freeze({
@@ -82,6 +83,7 @@ export const STUDIO_WET_MIX_PANEL_I18N_EN = Object.freeze({
   "studio.wetMix.paperEnvironment.rewetLabel": "Rewet the paper",
   "studio.wetMix.paperEnvironment.reset": "Reset to level",
   "studio.wetMix.paperEnvironment.resetLabel": "Reset tilt and drying",
+  "studio.wetMix.paperEnvironment.nextStrokeHint": "Applies to the strokes you draw next. Strokes you already drew stay the same.",
 });
 
 registerI18nLocaleEntries("ko", STUDIO_WET_MIX_PANEL_I18N_KO);

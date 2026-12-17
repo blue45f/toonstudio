@@ -16,13 +16,6 @@ import type { BilingualLabel } from "../production-labels";
 /** 내부 제안 등급 구간. 법적 등급 표기가 아니다. */
 export type SuggestedAgeBand = "all-ages" | "teen" | "mature" | "adults-only";
 
-export const SUGGESTED_AGE_BAND_LABELS: Readonly<Record<SuggestedAgeBand, BilingualLabel>> = Object.freeze({
-  "all-ages": { ko: "전체 이용가(제안)", en: "All ages (suggested)" },
-  teen: { ko: "청소년 이용가(제안)", en: "Teen (suggested)" },
-  mature: { ko: "성인 지향(제안)", en: "Mature (suggested)" },
-  "adults-only": { ko: "성인 전용(제안)", en: "Adults only (suggested)" },
-});
-
 /** 낮을수록 가벼운 구간. 비교·정렬에만 쓴다. */
 export const SUGGESTED_AGE_BAND_RANK: Readonly<Record<SuggestedAgeBand, number>> = Object.freeze({
   "all-ages": 0,
@@ -48,15 +41,6 @@ export const AGE_SURVEY_DIMENSIONS: readonly AgeSurveyDimensionId[] = Object.fre
   "gambling",
   "horror",
 ]);
-
-export const AGE_SURVEY_DIMENSION_LABELS: Readonly<Record<AgeSurveyDimensionId, BilingualLabel>> = Object.freeze({
-  violence: { ko: "폭력 묘사", en: "Violence" },
-  "sexual-content": { ko: "선정적 묘사", en: "Sexual content" },
-  language: { ko: "언어(욕설 등)", en: "Language" },
-  substances: { ko: "음주·흡연·약물", en: "Substances" },
-  gambling: { ko: "사행성 요소", en: "Gambling" },
-  horror: { ko: "공포·혐오 묘사", en: "Horror" },
-});
 
 /** 0=없음 · 1=약함 · 2=보통 · 3=강함. 답하지 않은 문항은 키를 생략한다. */
 export type AgeSurveyLevel = 0 | 1 | 2 | 3;

@@ -15,11 +15,16 @@ import {
   type StudioWetPaperCanvasBake,
 } from "./studio-wet-paper-host";
 import { compositeStudioWetPaperRaster } from "./studio-wet-paper-composite";
+import { normalizeStudioWetPaperBakeRequestKey, studioWetPaperBakeEnvironmentCacheSuffix } from "./studio-wet-paper-program-ids";
 import { normalizeStudioWetPaperBakeSettings } from "./studio-wet-paper-programs";
 import { solveStudioWetPaperBakeUncached } from "./studio-wet-paper-solver";
 import { studioDryBrushLiveHostStatsForTests } from "./studio-dry-brush-live-host";
 
+import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { WetPaperInputDab } from "./studio-wet-paper-deposit";
+
+const NEUTRAL_ENVIRONMENT: StudioWetPaperEnvironment = { tiltXDeg: 0, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "auto" };
+const TILTED_DRY_ENVIRONMENT: StudioWetPaperEnvironment = { tiltXDeg: 30, tiltYDeg: -15, gravityStrength: 0.5, dryingMode: "dry" };
 
 const DABS: readonly WetPaperInputDab[] = Array.from({ length: 30 }, (_, index) => ({
   x: 30 + index * 3,
@@ -191,6 +196,60 @@ describe("wet-paper settled bake host (time-sliced, cached)", () => {
     expect(context.globalAlpha).toBe(0.3);
   });
 
+  it("획의 환경이 있으면 조각으로 구운 바이트가 같은 환경의 동기 굽기와 같고 중립 굽기와는 다르다", async () => {
+    const canvases = installFakeDocument();
+    const request = { seed: 11, programId: "curtis-watercolor-backrun" as const, wetPaperEnvironment: TILTED_DRY_ENVIRONMENT };
+    let first: StudioWetPaperCanvasBake | null = null;
+    await waitFor((onReady) => {
+      first = requestStudioWetPaperBake(DABS, request, "#1f6feb", onReady, 0);
+    });
+    expect(first).toBeNull();
+    const settings = normalizeStudioWetPaperBakeSettings({ ...request, phase: "settled" });
+    const neutralSettings = normalizeStudioWetPaperBakeSettings({ seed: request.seed, programId: request.programId, phase: "settled" });
+    if (!settings || !neutralSettings) throw new Error("settings");
+    expect(settings.wetPaperEnvironment).toEqual(TILTED_DRY_ENVIRONMENT);
+    const sync = solveStudioWetPaperBakeUncached(DABS, settings);
+    const neutral = solveStudioWetPaperBakeUncached(DABS, neutralSettings);
+    const cached = peekStudioWetPaperBakeResult(DABS, settings);
+    if (!cached || !sync || !neutral) throw new Error("환경이 있는 굽기 결과가 없습니다.");
+    expect(Buffer.from(cached.density.buffer)).toEqual(Buffer.from(sync.density.buffer));
+    expect(Buffer.from(cached.coverage)).toEqual(Buffer.from(sync.coverage));
+    expect(Buffer.from(sync.density.buffer)).not.toEqual(Buffer.from(neutral.density.buffer));
+    // 환경별 항목이라 같은 dab 의 중립 결과는 아직 캐시에 없다.
+    expect(peekStudioWetPaperBakeResult(DABS, neutralSettings)).toBeUndefined();
+
+    const bake = requestStudioWetPaperBake(DABS, request, "#1f6feb", () => {}, 1);
+    const raster = compositeStudioWetPaperRaster(sync, "#1f6feb");
+    if (!bake || !raster) throw new Error("환경이 있는 래스터가 없습니다.");
+    expect(canvases).toHaveLength(1);
+    expect(Buffer.from(canvases[0]?.pixels ?? [])).toEqual(Buffer.from(raster.rgba));
+    expect(bake.x).toBe(raster.originXPx);
+    expect(bake.y).toBe(raster.originYPx);
+    expect(bake.width).toBeCloseTo(raster.width * raster.pixelPx, 9);
+    expect(bake.height).toBeCloseTo(raster.height * raster.pixelPx, 9);
+    expect(studioWetPaperBakeHostStatsForTests()).toMatchObject({ entries: 1, pendingSolves: 0, pendingComposites: 0 });
+  });
+
+  it("캔버스 정착 표면은 획에 기록된 환경으로 굽기를 요청한다", async () => {
+    installFakeDocument();
+    const base = {
+      brush: "watercolor--curtis-bake", plannedDabs: DABS, seed: 7, activeDraft: false, durableDocumentRender: true,
+      enginePrograms: null, color: "#1f6feb", bakeGeneration: 0, requester: "settled-environment#0",
+      wetPaperEnvironment: TILTED_DRY_ENVIRONMENT,
+    };
+    await waitFor((onReady) => resolveStudioWatercolorSettledSurface({ ...base, onBakeReady: onReady }));
+    const dabs = applyStudioBrushAliasWatercolorMaterial(base.brush, DABS, base.seed, "settled", null);
+    const settingsFor = (wetPaperEnvironment?: StudioWetPaperEnvironment) => {
+      const settings = normalizeStudioWetPaperBakeSettings({ seed: base.seed, phase: "settled", programId: "curtis-watercolor-backrun", wetPaperEnvironment });
+      if (!settings) throw new Error("settings");
+      return settings;
+    };
+    expect(peekStudioWetPaperBakeResult(dabs, settingsFor(TILTED_DRY_ENVIRONMENT))).toBeDefined();
+    expect(peekStudioWetPaperBakeResult(dabs, settingsFor())).toBeUndefined();
+    expect(resolveStudioWatercolorSettledSurface({ ...base, onBakeReady: () => {} }).wetPaperBake).not.toBeNull();
+    expect(studioWetPaperBakeHostStatsForTests()).toMatchObject({ entries: 1, pendingSolves: 0 });
+  });
+
   it("recomposites a new colour without solving again and shares one job per input", async () => {
     installFakeDocument();
     const request = { seed: 5, programId: "moxi-sumi-dispersion" as const };
@@ -289,5 +348,45 @@ describe("wet-paper settled bake host (time-sliced, cached)", () => {
     expect(peekStudioWetPaperBakeResult(DABS, settings)).toBe(result);
     // 다른 시드는 다른 키다.
     expect(peekStudioWetPaperBakeResult(DABS, { ...settings, seed: 10 })).toBeUndefined();
+  });
+
+  it("요청 키는 중립 환경이면 환경 속성이 없고, 아니면 정규화한 환경과 캐시 꼬리를 싣는다", () => {
+    const base = { seed: 3, phase: "settled", programId: "curtis-watercolor-backrun" };
+    const plain = normalizeStudioWetPaperBakeRequestKey(base);
+    const neutral = normalizeStudioWetPaperBakeRequestKey({ ...base, wetPaperEnvironment: { ...NEUTRAL_ENVIRONMENT } });
+    const tilted = normalizeStudioWetPaperBakeRequestKey({ ...base, wetPaperEnvironment: { tiltXDeg: 20 } });
+    if (!plain || !neutral || !tilted) throw new Error("요청 키를 만들 수 없습니다.");
+    expect("wetPaperEnvironment" in plain).toBe(false);
+    expect("wetPaperEnvironment" in neutral).toBe(false);
+    expect(neutral).toEqual(plain);
+    expect(tilted).toEqual({ ...plain, wetPaperEnvironment: { tiltXDeg: 20, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "auto" } });
+    expect(studioWetPaperBakeEnvironmentCacheSuffix(plain)).toBe("");
+    expect(studioWetPaperBakeEnvironmentCacheSuffix(neutral)).toBe("");
+    expect(studioWetPaperBakeEnvironmentCacheSuffix(tilted)).toBe("|env:20,0,0.5,auto");
+    expect(studioWetPaperBakeEnvironmentCacheSuffix({ wetPaperEnvironment: TILTED_DRY_ENVIRONMENT })).toBe("|env:30,-15,0.5,dry");
+    // 손으로 만든 키가 명시적인 중립 객체를 넘겨도 꼬리가 없다.
+    expect(studioWetPaperBakeEnvironmentCacheSuffix({ wetPaperEnvironment: NEUTRAL_ENVIRONMENT })).toBe("");
+  });
+
+  it("내보내기가 넣은 결과도 환경별 항목이라 다른 환경의 획은 읽지 않는다", () => {
+    const otherEnvironment: StudioWetPaperEnvironment = { tiltXDeg: -25, tiltYDeg: 10, gravityStrength: 0.8, dryingMode: "rewet" };
+    const settingsFor = (wetPaperEnvironment?: unknown) => {
+      const settings = normalizeStudioWetPaperBakeSettings({ seed: 9, phase: "settled", programId: "curtis-granulating-wash", wetPaperEnvironment });
+      if (!settings) throw new Error("settings");
+      return settings;
+    };
+    const tiltedSettings = settingsFor(TILTED_DRY_ENVIRONMENT);
+    const tiltedResult = solveStudioWetPaperBakeUncached(DABS, tiltedSettings);
+    rememberStudioWetPaperBakeResult(DABS, tiltedSettings, tiltedResult);
+    expect(peekStudioWetPaperBakeResult(DABS, settingsFor({ ...TILTED_DRY_ENVIRONMENT }))).toBe(tiltedResult);
+    expect(peekStudioWetPaperBakeResult(DABS, settingsFor())).toBeUndefined();
+    expect(peekStudioWetPaperBakeResult(DABS, settingsFor(otherEnvironment))).toBeUndefined();
+
+    const neutralResult = solveStudioWetPaperBakeUncached(DABS, settingsFor());
+    rememberStudioWetPaperBakeResult(DABS, settingsFor(), neutralResult);
+    expect(neutralResult).not.toBe(tiltedResult);
+    expect(peekStudioWetPaperBakeResult(DABS, settingsFor({ ...NEUTRAL_ENVIRONMENT }))).toBe(neutralResult);
+    expect(peekStudioWetPaperBakeResult(DABS, { ...settingsFor(), wetPaperEnvironment: NEUTRAL_ENVIRONMENT })).toBe(neutralResult);
+    expect(peekStudioWetPaperBakeResult(DABS, tiltedSettings)).toBe(tiltedResult);
   });
 });

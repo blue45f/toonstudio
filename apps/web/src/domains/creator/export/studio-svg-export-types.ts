@@ -1,3 +1,4 @@
+import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { StudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
 import type { StudioStampBrushTuning } from "../brush/studio-brush-stamp-engine";
@@ -180,6 +181,7 @@ export interface SvgDrawElLike extends SvgElMeta {
   pressures?: number[];
   pressureModel?: StudioInkPressureModel;
   paperModel?: StudioPaperSubstrateModel;
+  wetPaperEnvironment?: StudioWetPaperEnvironment;
   materialPressureModel?: StudioMaterialPressureModel;
   materialMinimumDiameterRatio?: StudioMaterialMinimumDiameterRatio;
   paintModel?: StudioStrokePaintModel;

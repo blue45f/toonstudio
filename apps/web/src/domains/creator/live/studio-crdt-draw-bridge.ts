@@ -1,4 +1,5 @@
 import { isStudioLegacyPigmentArchiveSource, parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS, type StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
+import { normalizeStudioWetPaperEnvironment, type StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import { isStudioBrushEngineProgramWireValue } from "../../../shared/lib/studio-brush-material-program-contract";
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
 import {
@@ -80,6 +81,7 @@ export interface StudioCrdtCompatibleDrawElement {
   inkInput?: StudioInkInputContract;
   pressureModel?: StudioInkPressureModel;
   paperModel?: StudioPaperSubstrateModel;
+  wetPaperEnvironment?: StudioWetPaperEnvironment;
   outlineStroke?: StudioOutlineStrokeContractV1;
   materialPressureModel?: StudioMaterialPressureModel;
   materialMinimumDiameterRatio?: StudioMaterialMinimumDiameterRatio;
@@ -342,6 +344,10 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
   if (isStudioPaperSubstrateModel(element.paperModel)) {
     extensions.paperModel = element.paperModel;
   }
+  // 같은 이유로 젖은 종이 환경도 화이트리스트 밖에서 정규화해 쓴다. 협업 상대가 이 키를 떨어뜨리거나
+  // 망가뜨리면 두 클라이언트가 같은 획을 서로 다르게 굽는다.
+  const wetPaperEnvironment = normalizeStudioWetPaperEnvironment(element.wetPaperEnvironment);
+  if (wetPaperEnvironment) extensions.wetPaperEnvironment = jsonObject(wetPaperEnvironment)!;
   if (element.outlineStroke !== undefined) {
     const outlineStroke = normalizeStudioOutlineStrokeContract(element.outlineStroke);
     if (!outlineStroke) {

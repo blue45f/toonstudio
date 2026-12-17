@@ -52,8 +52,6 @@ export const REVIEW_REQUEST_DEFAULT_CHECKPOINTS: readonly ReviewRequestCheckpoin
 export const REVIEW_REQUEST_DEFAULT_DUE_DAYS = 3;
 
 /** 검수 요청 작업이 속하는 공정. 모든 규모(개인·팀·스튜디오) 기본 워크플로에 있는 최종 교정 단계. */
-export const REVIEW_REQUEST_PROCESS_KEY = "joint-proof";
-
 /** `yyyy-mm-dd` (로컬 날짜 입력값). */
 export function toLocalDateInputValue(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");

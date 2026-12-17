@@ -5,9 +5,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { copyText } from "../../../shared/lib/copy-text";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 import { useModalFocus } from "../../../shared/lib/use-modal-focus";
-
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("browser-compat", ko, en);
 import { allowStudioProgrammaticReload } from "../../../shared/lib/programmatic-reload";
 import {
   checkBrowserCompatibility,
@@ -17,6 +14,9 @@ import {
 
 
 import type { BrowserCompatModalProps } from "./browser-compat-modal";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("browser-compat", ko, en);
 
 export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
   isOpen,

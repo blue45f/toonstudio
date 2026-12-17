@@ -12,11 +12,11 @@ import { api, apiPath } from "@/platform/api";
 import { useT } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("account-merge", ko, en);
-
 import { ensureCollaborationAccountStatusI18n } from "../collaboration/public/collaboration-account-status-i18n";
 import { formatNumber } from "@/shared/lib/format";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("account-merge", ko, en);
 
 ensureCollaborationAccountStatusI18n();
 

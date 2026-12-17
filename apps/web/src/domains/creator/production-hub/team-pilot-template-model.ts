@@ -33,6 +33,7 @@ import type { ReviewLane } from "@toonstudio/contracts/production";
 
 import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import type { BilingualLabel } from "./production-labels";
+import { isRecord } from "./production-model-primitives";
 
 /* ------------------------------------------------------------------ */
 /* 체크포인트 정의                                                      */
@@ -131,12 +132,6 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     },
   },
 ]);
-
-export function pilotStepDefinition(stepId: PilotStepId): PilotStepDefinition {
-  const definition = PILOT_STEP_DEFINITIONS.find((entry) => entry.id === stepId);
-  if (!definition) throw new Error(`Unknown pilot step: ${stepId}`);
-  return definition;
-}
 
 /* ------------------------------------------------------------------ */
 /* 파일럿 명세와 내장 템플릿                                             */
@@ -486,10 +481,6 @@ export interface StudioTeamPilotEventTarget {
 
 function storageKey(workspaceId: string): string {
   return `toonstudio:team-pilot:v1:${encodeURIComponent(workspaceId)}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function plainClone<T>(value: T): T {

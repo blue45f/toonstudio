@@ -279,7 +279,7 @@ export function ProductionReviewAdvisorVoiceCard(
 
             <pre
               data-testid={`review-voice-preview-${mode}`}
-              className="whitespace-pre-wrap rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedMemoText}
             </pre>

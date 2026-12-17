@@ -261,7 +261,9 @@ describe("레이어 그룹(D4)", () => {
     const group = rebuildCharacterSurfaceInkGroup(f.scene, layered(f));
     const materials = ribbons(group).map(ribbonMaterial);
     expect(materials.map((material) => material.opacity)).toEqual([0.5, expect.closeTo(0.4, 10), 1]);
-    expect(materials.map((material) => material.transparent)).toEqual([true, true, false]);
+    // 불투명한 리본도 반투명 패스에 둔다. 패스가 갈리면 위 레이어의 불투명 리본이 아래 레이어의 반투명 리본보다
+    // 먼저 그려져(three.js 는 불투명 패스를 다 그린 뒤 반투명 패스를 그린다) 레이어 순서가 뒤집힌다.
+    expect(materials.map((material) => material.transparent)).toEqual([true, true, true]);
     expect(materials.map((material) => material.userData.toonstudioSurfaceInkStrokeOpacity)).toEqual([1, 0.5, 1]);
     disposeCharacterSurfaceInkGroup(group);
   });
@@ -280,7 +282,7 @@ describe("레이어 그룹(D4)", () => {
     expect(applyCharacterSurfaceInkLayerOpacity(group, "upper", 0.25)).toBe(0);
     expect(applyCharacterSurfaceInkLayerOpacity(group, "default", 1)).toBe(1);
     expect(lower.opacity).toBe(1);
-    expect(lower.transparent).toBe(false);
+    expect(lower.transparent).toBe(true);
     expect(applyCharacterSurfaceInkLayerOpacity(group, "missing", 0.5)).toBe(0);
     expect(applyCharacterSurfaceInkLayerOpacity(group, "upper", Number.NaN)).toBe(0);
     disposeCharacterSurfaceInkGroup(group);

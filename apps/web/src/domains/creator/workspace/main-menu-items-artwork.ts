@@ -35,7 +35,7 @@ import {
   X,
 } from "lucide-react";
 
-import { requestStudioLayerBorderEffectPanelOpen } from "../layer/studio-layer-border-effect";
+import { requestStudioLayerBorderEffectPanelOpen } from "../layer/studio-layer-border-effect-events";
 import { STUDIO_EDIT_MENU_COMMANDS } from "../studio-edit-controls";
 
 import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";

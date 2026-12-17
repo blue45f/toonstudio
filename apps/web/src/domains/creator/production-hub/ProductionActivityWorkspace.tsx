@@ -25,18 +25,9 @@ import { ProductionStudioErpBottleneckSuite } from "./ProductionStudioErpBottlen
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { formatProductionDateTime } from "./production-format";
 
 const PAGE_SIZE = 30;
-
-const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-function formatDateTime(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? DATE_TIME.format(date) : value;
-}
 
 type BilingualText = (ko: string, en: string) => string;
 
@@ -230,10 +221,10 @@ export function ProductionActivityWorkspace({
                         {entry.permission ? ` · ${sharePermissionLabel(bt, entry.permission)}` : ""}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-3">
-                        <span>{formatDateTime(entry.occurredAt)}</span>
+                        <span>{formatProductionDateTime(entry.occurredAt, entry.occurredAt)}</span>
                         <Link
                           to={entry.href}
-                          className="font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+                          className="inline-flex min-h-11 items-center font-bold text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           {bt("버전 보기", "View versions")}
                         </Link>
@@ -273,7 +264,7 @@ export function ProductionActivityWorkspace({
                     <p className="mt-1 text-xs text-fg-3">
                       {bt(`${event.aggregateRevision}번째 변경`, `Change #${event.aggregateRevision}`)}
                       {" · "}
-                      {formatDateTime(event.occurredAt)}
+                      {formatProductionDateTime(event.occurredAt, event.occurredAt)}
                     </p>
                   </div>
                 </li>

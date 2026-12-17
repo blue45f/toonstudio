@@ -7,7 +7,7 @@
 import type { ProductionProjectAggregate, ProductionTask, ProductionTaskStatus } from "@toonstudio/contracts/production";
 
 import type { BilingualLabel } from "../production-labels";
-import type { ProductionTone } from "../production-ui";
+import type { ProductionTone } from "../production-tone";
 import { formatProductionDday } from "../production-format";
 import { productionTaskDueInfo } from "../production-workboard-model";
 

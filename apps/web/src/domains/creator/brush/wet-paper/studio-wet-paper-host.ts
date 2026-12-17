@@ -8,8 +8,9 @@
  * waitForStudioWetPaperBakesIdle은 최종 준비 완료 경계다. 아직 준비되지 않으면 리졸버가 대체 표면을 고른다.
  */
 
-import { normalizeStudioWetPaperBakeRequestKey } from "./studio-wet-paper-program-ids";
+import { normalizeStudioWetPaperBakeRequestKey, studioWetPaperBakeEnvironmentCacheSuffix } from "./studio-wet-paper-program-ids";
 
+import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { StudioWetPaperRaster } from "./studio-wet-paper-composite";
 import type { WetPaperInputDab } from "./studio-wet-paper-deposit";
 import type {
@@ -39,6 +40,8 @@ export interface StudioWetPaperBakeRequest {
   /** 획 고정 시드(`watercolorBrushSeedFromKey(element.id)`). */
   readonly seed: number;
   readonly programId: StudioWetPaperBakeProgramId;
+  /** 획에 기록된 젖은 종이 환경. 없으면 중립이다. */
+  readonly wetPaperEnvironment?: StudioWetPaperEnvironment;
 }
 
 /** `drawImage`와 `globalAlpha`만 쓰는 최소 컨텍스트(Konva.Context·CanvasRenderingContext2D 모두 만족). */
@@ -135,7 +138,7 @@ function signaturesEqual(left: Float64Array, right: Float64Array): boolean {
 }
 
 function cacheKey(request: StudioWetPaperBakeRequestKey, count: number, signature: Float64Array): string {
-  return `${request.programId}|${request.seed}|${count}|${signatureHash(signature)}`;
+  return `${request.programId}|${request.seed}|${count}|${signatureHash(signature)}${studioWetPaperBakeEnvironmentCacheSuffix(request)}`;
 }
 
 function readEntry(key: string, signature: Float64Array): WetPaperBakeCacheEntry | null {
@@ -532,6 +535,7 @@ function requestBake(
     seed: request.seed,
     phase: "settled",
     programId: request.programId,
+    wetPaperEnvironment: request.wetPaperEnvironment,
   });
   if (!bakeKey || dabs.length === 0 || runtimeFailed) return null;
   if (typeof globalThis.setTimeout !== "function") return null;

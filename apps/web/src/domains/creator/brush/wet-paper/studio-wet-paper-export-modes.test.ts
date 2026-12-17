@@ -6,12 +6,15 @@
  * - 내보내기 한 번의 굽기 작업량은 결정적 한도 안이고, 넘는 획은 베이스 워시로 내보내며 근사로 알린다(내보내기
  *   Worker 는 캐시가 비어 매번 모든 획을 풀어 30초 시간 한도를 넘었다).
  * - 반투명·투명·거의 흰 안료는 굽지 않는다('transparent' 가 검정으로 구워지고, 흰 획이 굽고 나면 사라졌다).
+ * - 종이 기울기·건조는 획에 기록된 환경만 읽는다(예전에는 커널이 패널 저장소를 읽어, 패널을 바꾸면 Canvas 와
+ *   내보내기, 그리고 이미 그은 획까지 서로 다르게 구워졌다).
  */
 import { afterEach, describe, expect, it } from "vitest";
 
 import { exportPageToSvg } from "../../export/studio-svg-export";
 import { STUDIO_SVG_WET_PAPER_BAKE_CELL_STEP_BUDGET } from "../../export/studio-svg-export-watercolor";
 import { summarizeStudioRasterPreparationSources } from "../../render/studio-raster-edit-preparation";
+import { resetStudioRebelleEnvironmentForTests, setStudioRebelleEnvironment } from "../studio-rebelle-physics-store";
 
 import { parseStudioWetPaperPigmentColor } from "./studio-wet-paper-composite";
 import { resetStudioWetPaperBakeHostForTests, studioWetPaperBakeHostStatsForTests } from "./studio-wet-paper-host";
@@ -109,5 +112,47 @@ describe("젖은 종이 굽기 · 굽지 않는 색", () => {
     expect(bakedCount(svg)).toBe(0);
     // 걸러진 색은 풀기 전에 빠져 작업량·캐시를 쓰지 않는다.
     expect(studioWetPaperBakeHostStatsForTests().entries).toBe(0);
+  });
+});
+
+describe("젖은 종이 굽기 · 획에 기록된 환경", () => {
+  afterEach(() => resetStudioRebelleEnvironmentForTests());
+
+  it("명시적인 중립 환경은 환경이 없는 획과 바이트가 같은 SVG 를 낸다", () => {
+    const neutral: SvgDrawElLike = {
+      ...wetStroke(0),
+      wetPaperEnvironment: { tiltXDeg: 0, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "auto" },
+    };
+    resetStudioWetPaperBakeHostForTests();
+    const plain = exportPage([wetStroke(0)]).svg;
+    resetStudioWetPaperBakeHostForTests();
+    expect(bakedCount(plain)).toBe(1);
+    expect(exportPage([neutral]).svg).toBe(plain);
+  });
+
+  it("말리기·기울기 환경은 다른 SVG 를 내고, 같은 문서는 늘 같은 SVG 다", () => {
+    const tilted: SvgDrawElLike = {
+      ...wetStroke(0),
+      wetPaperEnvironment: { tiltXDeg: 35, tiltYDeg: 20, gravityStrength: 0.9, dryingMode: "dry" },
+    };
+    resetStudioWetPaperBakeHostForTests();
+    const plain = exportPage([wetStroke(0)]).svg;
+    resetStudioWetPaperBakeHostForTests();
+    const first = exportPage([tilted]).svg;
+    resetStudioWetPaperBakeHostForTests();
+    const second = exportPage([tilted]).svg;
+    expect(bakedCount(first)).toBe(1);
+    expect(first).not.toBe(plain);
+    expect(second).toBe(first);
+  });
+
+  it("패널 저장소의 기울기·건조는 내보내기에 들어가지 않는다", () => {
+    resetStudioWetPaperBakeHostForTests();
+    const before = exportPage([wetStroke(0)]).svg;
+    resetStudioWetPaperBakeHostForTests();
+    setStudioRebelleEnvironment({ tiltXDeg: 45, dryingMode: "rewet" });
+    const after = exportPage([wetStroke(0)]).svg;
+    expect(bakedCount(before)).toBe(1);
+    expect(after).toBe(before);
   });
 });

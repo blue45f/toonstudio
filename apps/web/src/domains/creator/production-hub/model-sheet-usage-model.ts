@@ -51,6 +51,7 @@ import {
   type ModelSheetImpact,
   type ModelSheetUsageEpisode,
 } from "./model-sheet-freeze-model";
+import { parseProductionTimeMs } from "./production-model-primitives";
 
 /* ------------------------------------------------------------------ */
 /* 입력 계약 — 실제 레코드의 구조적 부분집합                             */
@@ -205,12 +206,6 @@ export interface ModelSheetUsageAggregation {
 /* drawnRevision 타임라인 도출                                          */
 /* ------------------------------------------------------------------ */
 
-function parseTime(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 /**
  * 시각 t에 동결돼 있던 리비전을 시트 이력만으로 복원한다.
  * - 동결된 적 없으면 null이 아니라 0(pre-freeze) — 기준본 없이 그린 것이다.
@@ -230,27 +225,27 @@ function revisionFrozenAt(
     return { revision: 0, source: "pre-freeze" };
   }
   const changes = [...sheet.changes].sort(
-    (a, b) => (parseTime(a.changedAt) ?? 0) - (parseTime(b.changedAt) ?? 0),
+    (a, b) => (parseProductionTimeMs(a.changedAt) ?? 0) - (parseProductionTimeMs(b.changedAt) ?? 0),
   );
   const firstChange = changes[0];
   if (firstChange) {
-    const firstChangeMs = parseTime(firstChange.changedAt);
+    const firstChangeMs = parseProductionTimeMs(firstChange.changedAt);
     if (firstChangeMs !== null && atMs < firstChangeMs) {
       const fromRevision = sheet.revisions.find(
         (revision) => revision.revision === firstChange.fromRevision,
       );
-      const createdMs = fromRevision ? parseTime(fromRevision.createdAt) : null;
+      const createdMs = fromRevision ? parseProductionTimeMs(fromRevision.createdAt) : null;
       if (createdMs !== null && atMs < createdMs) return { revision: 0, source: "pre-freeze" };
       return { revision: firstChange.fromRevision, source: "timeline" };
     }
     let current = firstChange.toRevision;
     for (const change of changes) {
-      const changeMs = parseTime(change.changedAt);
+      const changeMs = parseProductionTimeMs(change.changedAt);
       if (changeMs !== null && atMs >= changeMs) current = change.toRevision;
     }
     return { revision: current, source: "timeline" };
   }
-  const frozenMs = parseTime(sheet.frozenAt);
+  const frozenMs = parseProductionTimeMs(sheet.frozenAt);
   if (frozenMs === null) return null; // 동결됐다는데 시각이 없다 — 판정 불가.
   if (atMs < frozenMs) return { revision: 0, source: "pre-freeze" };
   return { revision: sheet.frozenRevision, source: "timeline" };
@@ -268,7 +263,7 @@ function deriveDrawnRevision(
   let stampMs = Number.NEGATIVE_INFINITY;
   for (const candidate of sources.stamps) {
     if (candidate.episodeId !== episodeId || candidate.characterId !== characterId) continue;
-    const ms = parseTime(candidate.stampedAt) ?? Number.NEGATIVE_INFINITY;
+    const ms = parseProductionTimeMs(candidate.stampedAt) ?? Number.NEGATIVE_INFINITY;
     if (!stamp || ms >= stampMs) {
       stamp = candidate;
       stampMs = ms;
@@ -291,7 +286,7 @@ function deriveDrawnRevision(
   }
 
   // 3) 그렸다면 그린 시점 × 시트 이력으로 리비전을 복원한다.
-  const drawnMs = parseTime(art.updatedAt);
+  const drawnMs = parseProductionTimeMs(art.updatedAt);
   if (drawnMs === null || !sheet) {
     return { drawnRevision: null, drawnRevisionSource: "indeterminate", drawnAt: art.updatedAt };
   }

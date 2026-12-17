@@ -23,13 +23,14 @@ import {
   BOARD_MOVE_TARGETS,
   boardPriorityLabel,
   boardStatusLabel,
-  productionTaskEpisodeId,
 } from "./production-workboard-model";
-import { ProductionAvatarStack, ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionAvatarStack, ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 const STATUS_TONE: Readonly<Record<ProductionTaskStatus, ProductionTone>> = {
   draft: "neutral",
@@ -207,7 +208,7 @@ export function ProductionBoardTaskCard({
   const assigneeOptions = boardAssigneeOptions(aggregate, task);
   const signals = boardCardSignals(task, statusById);
   const processName = productionProcessLabel(aggregate, task.processKey, bt);
-  const episodeId = productionTaskEpisodeId(task);
+  const episodeId = productionScopeEpisodeId(task.scope);
   const episodeNumber = episodeId ? aggregate.episodePlans.find((plan) => plan.episodeId === episodeId)?.episodeNumber : undefined;
   const priority = task.priority ?? "normal";
   const segments = highlightSegments(task.title, query);

@@ -12,15 +12,11 @@ import {
   type ProductionTask,
   type ReviewDecision,
   type ReviewPolicy,
-  type ScopeRef,
   type Submission,
 } from "@toonstudio/contracts/production";
 
 import type { ProductionClientCommand } from "./production-api";
-
-function episodeForScope(scope: ScopeRef): string | null {
-  return scope.kind === "episode" ? scope.id : scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id ?? null;
-}
+import { productionScopeEpisodeId } from "./production-scope-episode";
 
 export interface ProductionReviewTarget {
   readonly targeted: boolean;
@@ -41,8 +37,8 @@ export function resolveProductionReviewTarget(
   if (!task) return { targeted: true, task: null, episodeId: null, issue: "missing-task", submissions: [] };
   const outputs = task.outputDeliverableIds.map((id) => aggregate.deliverables.find((entry) => entry.id === id
     && entry.projectId === aggregate.projectId && scopeContains(task.scope, entry.scope))).filter((entry) => entry != null);
-  const outputEpisodes = new Set(outputs.map((entry) => episodeForScope(entry.scope)).filter((id) => id != null));
-  const episodeId = episodeForScope(task.scope) ?? (outputEpisodes.size === 1 ? [...outputEpisodes][0] ?? null : requestedEpisodeId ?? null);
+  const outputEpisodes = new Set(outputs.map((entry) => productionScopeEpisodeId(entry.scope)).filter((id) => id != null));
+  const episodeId = productionScopeEpisodeId(task.scope) ?? (outputEpisodes.size === 1 ? [...outputEpisodes][0] ?? null : requestedEpisodeId ?? null);
   if (requestedEpisodeId !== undefined && requestedEpisodeId !== episodeId) return { targeted: true, task, episodeId, issue: "episode-conflict", submissions: [] };
   if (episodeId && !aggregate.episodes.some((episode) => episode.episodeId === episodeId && episode.state !== "cancelled")) {
     return { targeted: true, task, episodeId, issue: "missing-episode", submissions: [] };

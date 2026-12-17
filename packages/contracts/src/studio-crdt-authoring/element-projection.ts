@@ -3,6 +3,7 @@ import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-p
 import { STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, isStudioFilterMaskReferenceProps } from "../studio-filter-mask-surface-contract";
 import { parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "../studio-legacy-pigment-archive";
 import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, studioProceduralSvgRenderUri } from "../studio-procedural-svg";
+import { normalizeStudioWetPaperEnvironment } from "../studio-wet-paper-environment";
 import { STUDIO_WORK_ASSET_REFERENCE_EDIT_KEYS, STUDIO_WORK_ASSET_TYPES, parseStudioWorkAssetSourceUri, studioWorkAssetSourceUri } from "../studio-work-asset-contract";
 
 import type { StudioCrdtCompatibleElement, StudioCrdtAuthoringSceneRecord, StudioCrdtAuthoringGroupRecord } from "./page-reconcile";
@@ -54,6 +55,8 @@ export function projectValidatedStudioCrdtDrawStroke(record: { id: string; layer
   }
   if (["linear-full-v1", "linear-residual-v2", "linear-residual-path-v3"].includes(String(extensions.pressureModel))) result.pressureModel = extensions.pressureModel;
   if (extensions.paperModel === "contact-tooth-v2") result.paperModel = extensions.paperModel;
+  const wetPaperEnvironment = normalizeStudioWetPaperEnvironment(extensions.wetPaperEnvironment);
+  if (wetPaperEnvironment) result.wetPaperEnvironment = wetPaperEnvironment;
   if (extensions.materialPressureModel !== undefined || extensions.materialMinimumDiameterRatio !== undefined) {
     result.materialPressureModel = extensions.materialPressureModel; result.materialMinimumDiameterRatio = extensions.materialMinimumDiameterRatio;
   }

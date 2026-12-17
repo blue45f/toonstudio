@@ -177,8 +177,14 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
             </dl>
           </div>
 
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 클라이언트 설정의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
-          <pre data-testid="llm-client-config-json" tabIndex={0} role="region" aria-label={locale === "ko" ? "클라이언트 설정 JSON" : "Client config JSON"} className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <pre
+            data-testid="llm-client-config-json"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장
+            tabIndex={0}
+            role="region"
+            aria-label={locale === "ko" ? "클라이언트 설정 JSON" : "Client config JSON"}
+            className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             <code>{configJson}</code>
           </pre>
         </div>

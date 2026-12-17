@@ -36,6 +36,7 @@ import {
   type ProductionManuscriptSort,
 } from "./production-manuscript-ux";
 import { useT } from "@/shared/lib/i18n";
+import { formatProductionShortDateTime } from "./production-format";
 
 interface Props {
   readonly processes: readonly ProductionManuscriptProcess[];
@@ -57,17 +58,6 @@ interface Props {
     view: "versions" | "feedback" | "delivery",
   ) => void;
   readonly onReset: () => void;
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function ProcessKindIcon({ process, className }: {
@@ -103,7 +93,7 @@ function revisionSummary(process: ProductionManuscriptProcess, kind: "head" | "f
     : kind === "final" ? process.approvedRevision : process.releaseRevision;
   return revision ? {
     title: productionManuscriptRevisionLabel(revision.kind),
-    detail: formatDate(revision.createdAt),
+    detail: formatProductionShortDateTime(revision.createdAt),
   } : {
     title: kind === "head" ? "작업본 없음" : kind === "final" ? "미지정" : "미전달",
     detail: "—",
@@ -184,7 +174,7 @@ function ProcessCard({  process,
         </div>
         <p className="mt-1 text-xs text-fg-3">
           {process.artifact.scope.episodeId ?? "프로젝트 공통"}
-          {" · 최근 "}{formatDate(process.latestActivityAt)}
+          {" · 최근 "}{formatProductionShortDateTime(process.latestActivityAt)}
         </p>
       </div>
       <span className={cn(
@@ -323,7 +313,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <p className="font-bold text-fg">
                   {productionManuscriptRevisionLabel(process.headRevision.kind)}
                 </p>
-                <p className="mt-0.5 text-fg-3">{formatDate(process.headRevision.createdAt)}</p>
+                <p className="mt-0.5 text-fg-3">{formatProductionShortDateTime(process.headRevision.createdAt)}</p>
               </> : "—"}
             </td>
             <td className="px-3 py-3">
@@ -331,7 +321,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 font-bold text-good">
                   <BadgeCheck className="size-3.5" aria-hidden="true" /> 확정
                 </span>
-                <p className="mt-1 text-xs text-fg-3">{formatDate(process.approvedRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.approvedRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미지정</span>}
             </td>
             <td className="px-3 py-3">
@@ -339,7 +329,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-1 font-bold text-accent">
                   <PackageCheck className="size-3.5" aria-hidden="true" /> 기록됨
                 </span>
-                <p className="mt-1 text-xs text-fg-3">{formatDate(process.releaseRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatProductionShortDateTime(process.releaseRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미전달</span>}
             </td>
             <td className="px-3 py-3 text-center font-bold text-fg">{process.openReviewCount}</td>

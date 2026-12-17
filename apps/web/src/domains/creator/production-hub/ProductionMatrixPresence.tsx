@@ -126,7 +126,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
                 {locationHref ? (
                   <Link
                     to={locationHref}
-                    className="inline-flex max-w-44 items-center gap-0.5 truncate text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-11 items-center inline-flex max-w-44 items-center gap-0.5 truncate text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
                     aria-label={bt(
                       `${entry.displayName}님이 있는 ${locationText}로 이동`,
                       `Go to ${locationText}, where ${entry.displayName} is`,

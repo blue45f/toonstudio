@@ -33,6 +33,8 @@ const CATALOGUE_MODULE_LINE_BUDGETS = {
   // Help group's own declaration moved out rather than the number moving up —
   // raising it would have retired the invariant it exists for.
   "./studio-main-menu-group-spec.ts": 640,
+  // Menubar group order and labels the assembler reads; the spec test pins it to the table above.
+  "./studio-main-menu-group-titles.ts": 60,
   // 7대 표준 메뉴 투영은 정본 카탈로그에서 분리하되 순수 변환·파일 예산을 함께 검사한다.
   "./studio-shell/studio-standard-seven-menu-projection.ts": 200,
   // Row constructors and the spec types the table is written in.
@@ -104,7 +106,9 @@ describe("studio main-menu catalogue ownership boundary", () => {
     const assembler = source("./studio-main-menu-groups.ts");
 
     expect(assembler).toContain('from "./workspace/main-menu-localization"');
-    expect(assembler).toContain('from "./studio-main-menu-group-spec"');
+    // 그룹 순서·라벨은 제목 표에서 받는다. §15.3 적용 범위 표는 첫 Studio 청크에 싣지 않는다.
+    expect(assembler).toContain('from "./studio-main-menu-group-titles"');
+    expect(assembler).not.toContain('from "./studio-main-menu-group-spec"');
     expect(assembler).not.toContain("function localizeText(");
     expect(assembler).not.toContain("translateItemUnavailableReason");
     // Item objects (and therefore labels, icons, shortcuts) live in the item modules.

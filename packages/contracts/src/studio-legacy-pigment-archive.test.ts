@@ -117,5 +117,8 @@ describe("외부 혼색 원본 보관 출처 계약", () => {
     expect(hasValidStudioLegacyPigmentArchiveStroke({ version: 7, type: "draw", kind: "freehand", mode: "pen" })).toBe(false);
     expect(hasValidStudioLegacyPigmentArchiveStroke({ version: 7, type: "draw", extensions: { colorizeMaskEnabled: false } })).toBe(true);
     expect(hasValidStudioLegacyPigmentArchiveStroke({ version: 6, type: "draw", extensions: { colorizeMaskEnabled: false } })).toBe(false);
+    const wetPaperEnvironment = { tiltXDeg: 20, tiltYDeg: 0, gravityStrength: 0.5, dryingMode: "dry" };
+    expect(hasValidStudioLegacyPigmentArchiveStroke({ version: 7, type: "draw", extensions: { colorizeMaskEnabled: false, wetPaperEnvironment } })).toBe(true);
+    expect(hasValidStudioLegacyPigmentArchiveStroke({ version: 7, type: "draw", extensions: { colorizeMaskEnabled: false, someFutureKey: 1 } })).toBe(false);
   });
 });

@@ -11,7 +11,7 @@
  */
 
 import { LayoutGrid, Search } from "lucide-react";
-import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -77,7 +77,7 @@ export type StudioCommandSearchHostProps = Omit<
    * 대기 호스트: 화면에 아무것도 그리지 않고 F1·⌘K·검색 요청만 받는다. 간단 그리기 화면은
    * 인스펙터(진짜 호스트)를 레이어 패널을 처음 열 때까지 마운트하지 않으므로, 그 사이에
    * F1·⌘K가 사이트 전역 검색으로 새지 않게 이 호스트가 대신 받는다. 인스펙터 호스트가
-   * 마운트되면 요청을 그쪽에 양보한다.
+   * 마운트되면 요청을 그쪽에 양보한다. 다만 자기 창이 이미 열려 있으면 그 창이 이어 받는다.
    */
   standby?: boolean;
 };
@@ -94,6 +94,22 @@ function isEditingTarget(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+/**
+ * 지금 검색창을 띄운 호스트(useId). 간단 화면에서는 대기 호스트와 인스펙터 호스트가 함께 붙을 수 있으므로,
+ * 한 호스트의 창이 열려 있는 동안 들어온 요청은 그 창이 받고 다른 호스트는 창을 겹쳐 열지 않는다.
+ */
+let searchWindowHolder: string | null = null;
+
+function holdStudioCommandSearchWindow(hostId: string): () => void {
+  searchWindowHolder = hostId;
+  return () => {
+    if (searchWindowHolder === hostId) searchWindowHolder = null;
+  };
+}
+
+const searchWindowHeldByOtherHost = (hostId: string) =>
+  searchWindowHolder !== null && searchWindowHolder !== hostId;
+
 export function StudioCommandSearchHost({
   hideTrigger = false,
   standby = false,
@@ -105,6 +121,7 @@ export function StudioCommandSearchHost({
   ...dialogProps
 }: StudioCommandSearchHostProps) {
   const bt = useBilingual("studio.commandSearch");
+  const hostId = useId();
   const [open, setOpen] = useState(false);
   const [expandedToolsOpen, setExpandedToolsOpen] = useState(false);
   const [recentExpandedTool, setRecentExpandedTool] = useState<{
@@ -154,6 +171,8 @@ export function StudioCommandSearchHost({
     }
   }, []);
   const openSearch = useCallback((nextScope: StudioCommandSearchScope = "all", nextQuery = "") => {
+    // 새로 여는 검색창은 아직 아무 호스트도 이어 받지 못한 이전 이동을 대신한다(나중에 뒤에서 실행되지 않게).
+    if (!open) takeDeferredStudioCommandSearchAction();
     if (!open && typeof document !== "undefined") {
       const activeElement = document.activeElement;
       restoreFocusRef.current =
@@ -167,11 +186,15 @@ export function StudioCommandSearchHost({
     setOpen(true);
   }, [onRequestOpen, open]);
 
-  // 대기 호스트는 인스펙터 호스트가 붙어 있으면 아무 요청도 받지 않는다(창이 두 개 뜨지 않게).
+  // 대기 호스트는 창이 닫혀 있는 동안 인스펙터 호스트가 붙어 있으면 요청을 양보한다(창이 두 개 뜨지 않게).
   const yieldsToInspectorHost = useCallback(
     () => standby && studioCommandSearchHostCount() > 1,
     [standby],
   );
+  useEffect(() => {
+    if (!open) return;
+    return holdStudioCommandSearchWindow(hostId);
+  }, [hostId, open]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -189,8 +212,9 @@ export function StudioCommandSearchHost({
 
   // 메뉴·인스펙터·모바일 도크는 도메인 채널, 전역 ⌘K / Ctrl+K 는 AppShell 브리지를
   // 사용한다. 둘 다 같은 `openSearch`로 수렴해 색인·범위·포커스 복귀 계약이 갈라지지 않는다.
+  // 다른 호스트의 창이 열려 있으면 그 창이 받고, 창을 연 호스트는 양보하지 않고 열린 창으로 받는다.
   const openRequest = useEffectEvent((request: StudioCommandSearchRequest) => {
-    if (yieldsToInspectorHost()) return;
+    if (searchWindowHeldByOtherHost(hostId) || (!open && yieldsToInspectorHost())) return;
     openSearch(request.scope ?? "all", request.query ?? "");
   });
   const inspectPaletteCommand = useEffectEvent(
@@ -309,9 +333,10 @@ export function StudioCommandSearchHost({
 
   useEffect(() => {
     if (!pendingRequest) return;
-    openSearch(pendingRequest.scope ?? "all", pendingRequest.query ?? "");
+    // 다른 호스트의 창이 이미 떠 있으면 그 창이 받은 것으로 보고 겹쳐 열지 않는다.
+    if (!searchWindowHeldByOtherHost(hostId)) openSearch(pendingRequest.scope ?? "all", pendingRequest.query ?? "");
     onRequestHandled?.();
-  }, [pendingRequest, onRequestHandled, openSearch]);
+  }, [hostId, pendingRequest, onRequestHandled, openSearch]);
 
   return (
     <>

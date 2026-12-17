@@ -13,7 +13,8 @@ import {
   type MyReviewTriageStatusFilter,
 } from "./production-my-review-triage-model";
 import { ProductionMyReviewEnergyAndBriefCard } from "./ProductionMyReviewEnergyAndBriefCard";
-import { ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";

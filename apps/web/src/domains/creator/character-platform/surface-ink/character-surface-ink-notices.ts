@@ -6,7 +6,6 @@ import { translateNow } from "@/shared/lib/i18n";
 
 import {
   CHARACTER_SURFACE_INK_DEFAULT_LAYER_ID,
-  characterSurfaceInkLayerEditBlock,
   findCharacterSurfaceInkLayer,
   resolveCharacterSurfaceInkActiveLayer,
 } from "./character-surface-ink-layers";
@@ -79,8 +78,6 @@ export const characterSurfaceInkNotices = Object.freeze({
   topologyPreserved: () => translateNow(`${P}.topologyPreserved`, "표면 구조가 바뀐 펜선은 원본을 보존하고 표시를 중지했어요. 원래 모델을 복원하면 다시 표시돼요."),
   imported: () => translateNow(`${P}.imported`, "3D 펜선 문서를 불러왔어요."),
   importFailed: () => translateNow(`${P}.importFailed`, "3D 펜선 문서를 불러오지 못했어요. 다시 열어 주세요."),
-  activePen: () => translateNow(`${P}.activePen`, "뷰포트의 캐릭터 표면에 직접 그리세요."),
-  activeEraser: () => translateNow(`${P}.activeEraser`, "뷰포트의 캐릭터 표면을 문질러 펜선을 지우세요."),
   blocked: (block: CharacterSurfaceInkLayerEditBlock, action: CharacterSurfaceInkBlockedAction) =>
     translateNow(`${P}.blocked.${action}.${block}`, BLOCKED_TEXT[action][block]),
   strokeBlocked: (block: CharacterSurfaceInkStrokeAddBlock) => block === "locked" || block === "hidden"
@@ -113,13 +110,13 @@ export const characterSurfaceInkNotices = Object.freeze({
   layerRemoveBlocked: (block: CharacterSurfaceInkLayerRemoveBlock) => translateNow(`${P}.layerRemoveBlocked.${block}`, REMOVE_BLOCK_TEXT[block]),
   layerSelected: (name: string) => translateNow(`${P}.layerSelected`, { name }, "'{name}' 레이어에 그려요."),
   /**
-   * 프리셋 펜선(G12)을 하나도 더하지 못해 프리셋 적용을 멈췄을 때. 병합과 같은 규칙(기본 레이어, 문서에 없으면 맨 위
-   * 레이어)으로 넣으려던 레이어를 다시 보고 잠금 · 숨김이면 그 까닭을, 아니면 안전 한도 · 겹친 식별자 까닭을 알린다.
+   * 프리셋 펜선(G12)을 하나도 더하지 못해 프리셋 적용을 멈췄을 때. 병합과 같은 규칙(그리기의 활성 레이어, 없으면 기본
+   * 레이어, 문서에 없으면 맨 위 레이어)으로 넣으려던 레이어 이름과 병합이 돌려준 까닭(잠금 · 숨김 · 안전 한도 ·
+   * 겹친 식별자)을 알린다.
    */
-  presetInkBlocked: (document: CharacterSurfaceInkDocument) => {
-    const layerId = resolveCharacterSurfaceInkActiveLayer(document, CHARACTER_SURFACE_INK_DEFAULT_LAYER_ID);
-    const name = findCharacterSurfaceInkLayer(document, layerId)?.name ?? "";
-    const block = characterSurfaceInkLayerEditBlock(document, layerId);
+  presetInkBlocked: (document: CharacterSurfaceInkDocument, layerId: string | undefined, block: CharacterSurfaceInkStrokeAddBlock) => {
+    const target = resolveCharacterSurfaceInkActiveLayer(document, layerId ?? CHARACTER_SURFACE_INK_DEFAULT_LAYER_ID);
+    const name = findCharacterSurfaceInkLayer(document, target)?.name ?? "";
     if (block === "locked") {
       return translateNow(`${P}.presetInkBlocked.locked`, { name }, "프리셋 펜선을 넣을 '{name}' 레이어가 잠겨 있어 프리셋을 적용하지 않았어요. 레이어 잠금을 푼 뒤 다시 적용해 주세요.");
     }
