@@ -297,6 +297,25 @@ describe("런치", () => {
     ).rejects.toThrow("LTI 인증이 만료되었거나 올바르지 않아요.");
   });
 
+  it("기관 소유자가 아닌 기존 계정은 LMS 이메일만으로 연결하지 않는다", async () => {
+    const fixture = await setupFixture();
+    const platform = await registerPlatform(fixture);
+    await fixture.ltiStore.createUser({
+      id: "victim-1", name: "피해자", email: "victim@example.edu", image: null, avatar: "피",
+    });
+    const issued = issueLtiState(platform.id);
+    await expect(fixture.service.completeLaunch({
+      idToken: signedLaunchToken(fixture, issued.nonce, {
+        sub: "lms-attacker-1",
+        email: "victim@example.edu",
+        "https://purl.imsglobal.org/spec/lti/claim/roles": [
+          "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor",
+        ],
+      }),
+      state: issued.state,
+    })).rejects.toThrow("이미 가입된 이메일이에요.");
+  });
+
   it("같은 이메일로 들어온 LMS 계정은 기존 사용자로 연결한다", async () => {
     const fixture = await setupFixture();
     const platform = await registerPlatform(fixture);
