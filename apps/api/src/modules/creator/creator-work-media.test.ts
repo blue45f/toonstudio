@@ -8,18 +8,19 @@ import {
   projectCreatorWorkSummaryMedia,
 } from "./creator-work-media";
 
-const PNG_DATA = `data:image/png;base64,${Buffer.from("png-payload").toString("base64")}`;
+const PNG_BYTES = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("png-payload")]);
+const PNG_DATA = `data:image/png;base64,${PNG_BYTES.toString("base64")}`;
 
 describe("creator work media projection", () => {
   it("decodes supported inline images and derives a stable content digest", () => {
     const media = decodeCreatorWorkDataImage(PNG_DATA);
 
     expect(media).toMatchObject({
-      byteLength: 11,
+      byteLength: 19,
       mediaType: "image/png",
-      sha256: "9365bafed84754819501f0e2834abb98d433323529bb39e405fb489dfe4e75cb",
+      sha256: "ca545d315c7d75cd457608b57a5832bb340b2fe7ddeddf587fbb2f2f409c00ff",
     });
-    expect(media?.bytes.toString()).toBe("png-payload");
+    expect(media?.bytes.equals(PNG_BYTES)).toBe(true);
   });
 
   it("rejects active or malformed data URLs instead of proxying them", () => {
@@ -28,6 +29,9 @@ describe("creator work media projection", () => {
     expect(decodeCreatorWorkDataImage("data:image/png;base64,not-valid***"))
       .toBeNull();
     expect(decodeCreatorWorkDataImage(PNG_DATA, 3)).toBeNull();
+    expect(decodeCreatorWorkDataImage(
+      `data:image/png;base64,${Buffer.from("<html>bad</html>").toString("base64")}`,
+    )).toBeNull();
   });
 
   it("projects only inline media and keeps remote URLs untouched", () => {
@@ -39,10 +43,10 @@ describe("creator work media projection", () => {
     });
 
     expect(work.cover).toBe(
-      "/api/creator/works/work%20%2F%201/media/cover/9365bafed84754819501f0e2834abb98d433323529bb39e405fb489dfe4e75cb",
+      "/api/creator/works/work%20%2F%201/media/cover/ca545d315c7d75cd457608b57a5832bb340b2fe7ddeddf587fbb2f2f409c00ff",
     );
     expect(work.pages).toEqual([
-      "/api/creator/works/work%20%2F%201/media/pages/0/9365bafed84754819501f0e2834abb98d433323529bb39e405fb489dfe4e75cb",
+      "/api/creator/works/work%20%2F%201/media/pages/0/ca545d315c7d75cd457608b57a5832bb340b2fe7ddeddf587fbb2f2f409c00ff",
       "https://cdn.example.test/page.webp",
     ]);
     expect(work.title).toBe("work");
