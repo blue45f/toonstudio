@@ -35,6 +35,7 @@ import {
 } from "./studio-creator-pack-runtime";
 import { inspectLocalRenderCacheReadiness } from "./local-render-cache";
 import { filterStudioMarketplacePackages } from "./assets/marketplace-packages";
+import { StudioAssetMarketPlanSection } from "./assets/StudioAssetMarketPlanSection";
 
 import { cx } from "@/shared/lib/cx";
 
@@ -371,6 +372,7 @@ export function StudioCreatorPackMarketplacePanel({
           </div>
         ) : null}
       </details>
+      <StudioAssetMarketPlanSection />
     </section>
   );
 }
