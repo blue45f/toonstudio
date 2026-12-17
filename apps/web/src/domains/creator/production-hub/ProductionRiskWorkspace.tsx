@@ -39,7 +39,7 @@ import { ProductionRiskResponseComposer, type ProductionRiskResponseDraftAction 
 import { ProductionRiskMultiFilter } from "./ProductionRiskMultiFilter";
 import { ProductionRiskEpisodeView, ProductionRiskMatrixView, ProductionRiskViewSwitcher } from "./ProductionRiskViews";
 import { RiskSeverityHeatmapSvg } from "./ProductionVisualCharts";
-import { parseProductionRiskUrlState } from "./production-risk-url-state"; import { productionErrorMessage } from "./production-error-message";
+import { parseProductionRiskUrlState } from "./production-risk-url-state"; import { productionErrorMessage } from "./production-error-message"; import { handleTabListKeyDown } from "./production-roving-selection";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -359,8 +359,8 @@ function RiskDetail({
             key={item.id}
             type="button"
             role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
+            aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1}
+            onKeyDown={handleTabListKeyDown} onClick={() => setTab(item.id)}
             className={cn(
               "min-h-9 shrink-0 rounded-lg px-3 text-xs font-bold",
               tab === item.id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
@@ -812,7 +812,7 @@ export function ProductionRiskWorkspace({
       <div className="grid gap-4 xl:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.4fr)]">
         <section className={cn("rounded-2xl border border-line bg-card p-4", mobileDetailOpen && "hidden xl:block")}>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div><h2 className="text-sm font-semibold text-fg">{view === "episode" ? "회차별 위험" : "위험 목록"}</h2><p className="mt-1 text-xs text-fg-3">{filteredRisks.length}건 · 운영 우선순위순</p></div>
+            <div><h2 className="text-sm font-semibold text-fg">{view === "episode" ? "회차별 위험" : "위험 목록"}</h2><p className="mt-1 text-xs text-fg-3" aria-live="polite">{filteredRisks.length}건 · 운영 우선순위순</p></div>
             <Pill>{evaluation.risks.filter((risk) => ACTIVE_STATUSES.has(risk.status)).length} 활성</Pill>
           </div>
           <div className="space-y-2">

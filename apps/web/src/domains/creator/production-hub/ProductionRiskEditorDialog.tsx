@@ -21,6 +21,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { productionScopeEpisodeId } from "./production-scope-episode";
 
 interface ProductionRiskEditorDialogProps {
@@ -127,6 +128,7 @@ export function ProductionRiskEditorDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
   const manualFieldsEditable = !risk || risk.source === "manual";
 
@@ -138,19 +140,13 @@ export function ProductionRiskEditorDialog({
     if (!open) return;
     setDraft(initialDraft(risk, defaultOwnerAssignmentId));
     setError(null);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const focusTimer = window.setTimeout(() => titleRef.current?.focus(), 0);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !savingRef.current) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => window.clearTimeout(focusTimer);
   }, [defaultOwnerAssignmentId, onClose, open, risk]);
+  // Tab 가둠·배경 inert·닫을 때 포커스 복귀·Escape(저장 중에는 닫지 않음)는 공용 훅이 맡는다.
+  useModalFocus(dialogRef, open, {
+    onEscape: () => { if (!savingRef.current) onClose(); },
+  });
   const activeAssignments = useMemo(
     () => aggregate.assignments.filter((assignment) => assignment.status === "active"),
     [aggregate.assignments],
@@ -270,7 +266,7 @@ export function ProductionRiskEditorDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6">
+    <div ref={dialogRef} className="fixed inset-0 z-[120] flex items-end justify-center bg-canvas/75 p-0 sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="위험 편집 창 닫기"
