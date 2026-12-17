@@ -39,19 +39,19 @@ describe("CutsRewardsPage", () => {
     expect(screen.getByTestId("cuts-rewards-rea-rpm-status").textContent).toContain("100% 반복 시청 ×1.60");
     expect(screen.getByTestId("cuts-rewards-rea-rpm-simulator").textContent).not.toMatch(/TikTok|YouTube Shorts|Super Like|\bREA\b/iu);
     const summary = await screen.findByLabelText("정산 요약");
-    expect(within(summary).getByText("예상 정산액")).toBeTruthy();
+    expect(within(summary).getByText("예상 정산액 (데모)")).toBeTruthy();
     expect(summary.textContent).toMatch(/[\d,]+원/);
     // 클립별 내역 표에 행이 있다.
     const table = screen.getByRole("table");
     expect(table.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
   });
 
-  it("지난 기간을 고르면 확정 정산액으로 바뀐다", async () => {
+  it("지난 기간을 고르면 예시 정산액(데모)으로 바뀐다", async () => {
     renderPage();
     await screen.findByLabelText("정산 요약");
     fireEvent.click(screen.getByRole("button", { name: /마감/ }));
     await waitFor(() => {
-      expect(screen.getByText("확정 정산액")).toBeTruthy();
+      expect(screen.getByText("예시 정산액 (데모)")).toBeTruthy();
     });
   });
 
