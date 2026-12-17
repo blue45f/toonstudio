@@ -36,6 +36,21 @@ describe("StudioNodeEditPanel", () => {
     expect(within(refinementRegion).getByRole("status").getAttribute("aria-live")).toBe("polite");
   });
 
+  it("reports refinement intent when the region is hovered, pressed or focused", () => {
+    const onRefine = vi.fn();
+    const onRefineIntent = vi.fn();
+    render(<StudioNodeEditPanel {...createProps({ onRefine, onRefineIntent })} />);
+    const refinementRegion = screen.getByRole("region", { name: "경로 정리" });
+
+    fireEvent.pointerEnter(refinementRegion);
+    expect(onRefineIntent).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(within(refinementRegion).getByRole("button", { name: "단순화" }));
+    expect(onRefineIntent).toHaveBeenCalledTimes(2);
+    fireEvent.focus(within(refinementRegion).getByRole("button", { name: "부드럽게" }));
+    expect(onRefineIntent).toHaveBeenCalledTimes(3);
+    expect(onRefine).not.toHaveBeenCalled();
+  });
+
   it("uses real disabled controls and keeps unavailable reasons visible", () => {
     const onToolChange = vi.fn();
     const onRefine = vi.fn();
