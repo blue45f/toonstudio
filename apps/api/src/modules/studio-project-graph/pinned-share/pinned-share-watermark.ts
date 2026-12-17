@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { decode, encodePng } from "image-js";
 
 /**
@@ -7,6 +9,8 @@ import { decode, encodePng } from "image-js";
  */
 const MAX_WATERMARK_BYTES = 25 * 1024 * 1024;
 const MAX_WATERMARK_PIXELS = 40_000_000;
+const MAX_WATERMARK_CACHE = 16;
+const watermarkCache = new Map<string, Buffer>();
 
 export function burnPinnedShareWatermark(input: {
   readonly bytes: Uint8Array;
@@ -20,6 +24,13 @@ export function burnPinnedShareWatermark(input: {
   if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_WATERMARK_BYTES) {
     throw new Error("watermark source size is out of range");
   }
+  // 같은 원본을 반복 요청해도 화소 순회를 다시 하지 않는다.
+  const cacheKey = createHash("sha256")
+    .update(input.bytes)
+    .update(`${input.mediaType}:${input.width ?? ""}x${input.height ?? ""}`)
+    .digest("hex");
+  const cached = watermarkCache.get(cacheKey);
+  if (cached) return Buffer.from(cached);
   const decoded = decode(input.bytes);
   if (decoded.width * decoded.height > MAX_WATERMARK_PIXELS) {
     throw new Error("watermark source pixel count is out of range");
@@ -47,5 +58,11 @@ export function burnPinnedShareWatermark(input: {
       rgba.setValue(x, y, 3, 255);
     }
   }
-  return Buffer.from(encodePng(rgba));
+  const derivative = Buffer.from(encodePng(rgba));
+  if (watermarkCache.size >= MAX_WATERMARK_CACHE) {
+    const oldest = watermarkCache.keys().next().value;
+    if (oldest !== undefined) watermarkCache.delete(oldest);
+  }
+  watermarkCache.set(cacheKey, derivative);
+  return Buffer.from(derivative);
 }
