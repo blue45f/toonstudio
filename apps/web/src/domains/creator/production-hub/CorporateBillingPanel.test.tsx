@@ -214,6 +214,25 @@ describe("CorporateBillingPanel", () => {
     });
   });
 
+  it("안전 정수 범위를 넘는 결제 금액은 기록하지 않는다", async () => {
+    render(<CorporateBillingPanel organizationId="org-1" myRole="owner" />);
+    await waitFor(() => {
+      expect(screen.getByText("TS-TAX-202611-abcdef01")).not.toBeNull();
+    });
+    fireEvent.change(screen.getByLabelText(/금액 \(원\)/), {
+      target: { value: "99999999999999999999" },
+    });
+    const paymentInputs = screen.getAllByRole("textbox");
+    for (const [label, value] of [["은행명", "테스트은행"], ["예금주", "테스트 스튜디오"], ["계좌 뒤 4자리", "1234"]] as const) {
+      fireEvent.change(paymentInputs.find((input) => input.closest("label")?.textContent?.includes(label))!, {
+        target: { value },
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "법인 결제 기록" }));
+    expect(await screen.findByRole("alert")).not.toBeNull();
+    expect(createCorporatePayment).not.toHaveBeenCalled();
+  });
+
   it("불러오기에 실패하면 오류를 보여준다", async () => {
     fetchCorporateBillingReport.mockRejectedValue(new Error("서버 오류"));
     render(<CorporateBillingPanel organizationId="org-1" myRole="owner" />);

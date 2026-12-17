@@ -37,6 +37,12 @@ const DECORATIVE_TOKENS = new Set(["(장식)", "(decorative)"]);
 const RESULT_PAGE_SIZE = 50;
 /** 누락·중복 이름 줄에 적는 이름 수. 나머지는 개수로만 알린다. */
 const LABEL_LIST_LIMIT = 20;
+/**
+ * 붙여넣기 입력 상한(칸마다). 상한이 없으면 수 MB 붙여넣기가 전량 파싱과
+ * 스크립트 미리보기 렌더로 이어져 화면이 멈춘다. 50만 자면 회차 수십 개
+ * 분량이라 실제 대사 목록은 닿지 않고, 닿으면 잘렸음을 화면에 알린다.
+ */
+const INPUT_CHAR_LIMIT = 500_000;
 
 /** 화자 종류 토큰. 한국어와 영어 별칭을 함께 받는다(영어는 대소문자 무관). */
 const SPEAKER_KIND_TOKENS: ReadonlyMap<string, Exclude<DialogueLine["kind"], "dialogue">> =
@@ -297,6 +303,7 @@ export function CutAltTextWorkspace() {
             id="cut-alt-text-input"
             className={inputClassName}
             rows={5}
+            maxLength={INPUT_CHAR_LIMIT}
             value={cutText}
             placeholder={bt(
               "1컷 | 비 오는 골목을 달리는 주인공\n2컷 |",
@@ -327,6 +334,7 @@ export function CutAltTextWorkspace() {
             id="dialogue-script-input"
             className={inputClassName}
             rows={5}
+            maxLength={INPUT_CHAR_LIMIT}
             value={dialogueText}
             placeholder={bt(
               "1컷 | 주인공 | 늦겠다!\n1컷 | 효과음 | 쏴아",
@@ -351,6 +359,15 @@ export function CutAltTextWorkspace() {
           ) : null}
         </div>
       </div>
+
+      {cutText.length >= INPUT_CHAR_LIMIT || dialogueText.length >= INPUT_CHAR_LIMIT ? (
+        <p role="status" className="mt-2 text-xs leading-6 text-fg [word-break:keep-all]">
+          {bt(
+            "입력이 500,000자 상한에 닿았어요. 그보다 긴 내용은 잘려서 검사·내려받기에 들어가지 않으니 나눠서 넣어 주세요.",
+            "Input reached the 500,000-character limit. Anything longer is cut off and excluded from checks and downloads, so paste it in parts.",
+          )}
+        </p>
+      ) : null}
 
       <div className="mt-3">
         {summary.totalCuts === 0 ? (
