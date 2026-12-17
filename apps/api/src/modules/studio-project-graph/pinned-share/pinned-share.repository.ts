@@ -164,8 +164,8 @@ export class PinnedReviewShareRepository {
         rightsStatement: snapshot.input.rightsStatement,
         revisionFingerprint: snapshot.input.subject.rootGraphHash, expiresAt: snapshot.expiresAt,
         leaseExpiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 15_000)).toISOString(),
-        pages: snapshot.pages, feedback: snapshot.input.purpose === "showcase" ? [] : await feedback(client, row.id),
-        decisions: snapshot.input.purpose === "showcase" ? [] : await decisions(client, row.id) });
+        pages: snapshot.pages, feedback: [], // 게스트에게는 다른 검수자의 의견을 노출하지 않는다. 소유자 화면에서만 본다.
+        decisions: snapshot.input.purpose === "showcase" ? [] : (await decisions(client, row.id)).map((d) => ({ ...d, reviewerName: "외부 검수자" })) });
     });
   }
   image(access: PinnedShareAccess, ordinal: number) {
@@ -176,7 +176,7 @@ export class PinnedReviewShareRepository {
       const { pages, objects } = await pinnedShareImages(client, snapshot.input.subject, capture, [ordinal]);
       if (canonicalJson(pages[0]) !== canonicalJson(expected)) return failShare("unavailable");
       return { shareId: row.id, page: expected, object: objects[0]!, expiresAt: row.expiresAt.getTime(),
-        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input) };
+        downloadBlocked: pinnedShareDownloadBlocked(snapshot.input), watermark: snapshot.input.watermark };
     });
   }
   comment(access: PinnedShareAccess, raw: PinnedShareFeedbackInput) {
