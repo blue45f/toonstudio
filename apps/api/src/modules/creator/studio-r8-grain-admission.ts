@@ -9,6 +9,8 @@ import {
   STUDIO_WORK_ASSET_MAX_IMAGE_DECODED_BYTES,
 } from "@toonstudio/contracts/studio-work-asset-contract";
 
+import { guardPng } from "../../platform/images/guard-png";
+
 import type { StudioWorkAssetContent } from "./studio-work-asset.repository";
 import type { StudioBrushR8TextureGrainSource } from "@toonstudio/contracts/studio-brush-r8-grain-asset-contract";
 import type { StudioWorkAssetManifest } from "@toonstudio/contracts/studio-work-asset-contract";
@@ -64,10 +66,16 @@ async function defaultDecodePng(bytes: Uint8Array): Promise<StudioR8GrainDecoded
   // Vitest/Vite preserve native import. Keeping this lazy avoids loading the decoder on ordinary
   // asset and CRDT requests.
   imageJsModulePromise ??= import("image-js");
+  const guarded = guardPng(
+    Buffer.from(bytes),
+    STUDIO_R8_GRAIN_ADMISSION_MAX_TOTAL_DECODED_BYTES,
+    STUDIO_R8_GRAIN_ADMISSION_MAX_TOTAL_DECODED_BYTES * 8,
+  );
+  if (!guarded) throw new Error("R8 브러시 PNG 구조가 올바르지 않아요.");
   const { decodePng } = await imageJsModulePromise;
   // image-js intentionally marks its owned data array private in declarations even though the
   // runtime field is present and scrubbed below; the public channel access surface is identical.
-  return decodePng(bytes) as unknown as StudioR8GrainDecodedPng;
+  return decodePng(guarded.sanitized) as unknown as StudioR8GrainDecodedPng;
 }
 
 function exactChannelValue(value: number): number {
