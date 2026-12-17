@@ -68,6 +68,10 @@ function EpisodeRow({
 }) {
   const [coverFrom, coverTo] = title.cover;
   const scheduled = episode.status === "scheduled";
+  // NEW는 공개 14일 이내 최신 회차에만. 날짜를 모르면 붙이지 않는다.
+  const publishedTime = episode.publishedAt ? Date.parse(episode.publishedAt) : Number.NaN;
+  const showNew = isNewest && Number.isFinite(publishedTime)
+    && Date.now() - publishedTime >= 0 && Date.now() - publishedTime <= 14 * 24 * 60 * 60 * 1000;
   const content = (
     <>
       {!compact ? (
@@ -118,7 +122,7 @@ function EpisodeRow({
             <span className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-xs font-medium text-warn">
               {bi("공개 예정", "Scheduled")}
             </span>
-          ) : isNewest ? (
+          ) : showNew ? (
             <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-medium text-on-accent">NEW</span>
           ) : null}
           {readBadge && (
