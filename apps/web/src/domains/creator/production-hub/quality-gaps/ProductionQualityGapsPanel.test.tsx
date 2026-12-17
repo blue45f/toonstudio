@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_RENDER_FAILURE_EVENT } from "@/shared/lib/render-failure-event";
 import { QualityToolsPanelErrorBoundary } from "../ProductionLandingPage";
 import { ProductionQualityGapsPanel } from "./ProductionQualityGapsPanel";
 import {
@@ -770,7 +771,7 @@ describe("ProductionQualityGapsPanel", () => {
 
     // 실패 안내만 패널 자리에 뜨고 바깥 화면은 그대로 남는다.
     expect(screen.getByText("랜딩의 다른 화면")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("제작 품질 도구를 불러오지 못했어요");
+    expect(screen.getByRole("alert").textContent).toContain("제작 품질 도구를 열지 못했어요");
     const retryButton = screen.getByRole("button", { name: /다시 시도/ });
     expect(retryButton.className).toContain("min-h-11");
 
@@ -779,5 +780,20 @@ describe("ProductionQualityGapsPanel", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByText("품질 도구 패널")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("패널 렌더 오류를 렌더 실패 이벤트로 알린다", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = new Error("패널 렌더 실패");
+    const received = vi.fn();
+    window.addEventListener(STUDIO_RENDER_FAILURE_EVENT, received);
+    function BrokenPanel(): never { throw failure; }
+    render(<QualityToolsPanelErrorBoundary onRetry={() => undefined}><BrokenPanel /></QualityToolsPanelErrorBoundary>);
+    window.removeEventListener(STUDIO_RENDER_FAILURE_EVENT, received);
+    const detail = (received.mock.calls[0]?.[0] as CustomEvent | undefined)?.detail;
+    expect(received).toHaveBeenCalledTimes(1);
+    expect(detail?.surface).toBe("production-quality-tools");
+    expect(detail?.error).toBe(failure);
+    expect(detail?.componentStack).toEqual(expect.any(String));
   });
 });
