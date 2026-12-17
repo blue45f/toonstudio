@@ -18,19 +18,27 @@ let mounts = 0;
 /** 예전 둘째 줄(보기·공개 화면·원고로)은 머리의 ⋯ 안에 있다. 키보드로 열고 항목을 고른다. */
 /** 보기 방식·공개 화면처럼 켜짐 상태가 있는 항목은 menuitemcheckbox, 나머지 동작은 menuitem이다. */
 type MoreRole = "menuitem" | "menuitemcheckbox";
+async function moreTrigger() {
+  // The loading placeholder is replaced by the actual desktop menu trigger.
+  return waitFor(() => {
+    const trigger = screen.getByRole("button", { name: "더보기" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    return trigger;
+  });
+}
 async function chooseMore(name: string, role: MoreRole = "menuitem") {
-  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.keyDown(await moreTrigger(), { key: "Enter" });
   fireEvent.click(await screen.findByRole(role, { name }));
 }
 async function moreItemNames(): Promise<string[]> {
-  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.keyDown(await moreTrigger(), { key: "Enter" });
   await screen.findAllByRole("menuitem");
   const names = Array.from(document.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'), (item) => item.textContent ?? "");
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   return names;
 }
 async function moreItemChecked(name: string): Promise<string | null> {
-  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.keyDown(await moreTrigger(), { key: "Enter" });
   const checked = (await screen.findByRole("menuitemcheckbox", { name })).getAttribute("aria-checked");
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   return checked;
@@ -82,7 +90,7 @@ describe("campus state continuity", () => {
     const view = render(<MemoryRouter initialEntries={["/studio/p/project-A/d/document-B?pageId=C"]}><Fixture /></MemoryRouter>);
     await waitFor(() => expect(sessionStorage.getItem(CAMPUS_RETURN_KEY)).toContain("document-B"));
     fireEvent.click(screen.getByRole("button", { name: "visit fortune" }));
-    fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.keyDown(await moreTrigger(), { key: "Enter" });
     expect((await screen.findByRole("menuitem", { name: "원고로" })).getAttribute("href")).toBe("/studio/p/project-A/d/document-B?pageId=C");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await act(async () => {
@@ -134,7 +142,7 @@ describe("campus state continuity", () => {
 
   it("⋯의 '공간 지도'는 아홉 공간으로 바로 가는 판을 열고, Esc로 닫으면 ⋯로 초점이 돌아온다", async () => {
     render(<MemoryRouter initialEntries={["/fortune"]}><Fixture /></MemoryRouter>);
-    const trigger = await screen.findByRole("button", { name: "더보기" });
+    const trigger = await moreTrigger();
     await chooseMore("공간 지도");
     const dialog = await screen.findByRole("dialog", { name: "공간 지도" });
     expect(dialog.querySelectorAll(".campus-place")).toHaveLength(9);

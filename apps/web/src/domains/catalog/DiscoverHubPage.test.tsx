@@ -157,7 +157,7 @@ describe("DiscoverHubPage", () => {
     const slides = within(reel).getAllByRole("link");
     // 오늘의 작품이 맨 앞, 편집 추천과 오늘 연재가 뒤를 잇는다. 같은 작품은 한 번만 나온다.
     expect(slides.map((link) => link.getAttribute("href"))).toEqual(["/title/lead", "/title/f1", "/title/today", "/title/rated"]);
-    expect(slides[0].getAttribute("aria-label")).toBe("스포트라이트 작품");
+    expect(within(reel).getByRole("link", { name: /스포트라이트 작품/u })).toBe(slides[0]);
     // 표지를 누르면 상세의 표지로 이어지는 공유 요소 전환 표식을 남긴다.
     expect(slides[0].getAttribute("data-route-return-focus")).toBe("catalog-title:lead");
     const next = within(reel).getByRole("button", { name: "다음 작품" });
@@ -428,7 +428,7 @@ describe("DiscoverHubPage", () => {
     renderPage();
 
     const reel = screen.getByTestId("discover-cover-reel");
-    expect(within(reel).getByRole("link", { name: "작품-today" }).getAttribute("href")).toBe("/title/today");
+    expect(within(reel).getByRole("link", { name: /작품-today/u }).getAttribute("href")).toBe("/title/today");
     expect(screen.queryByText("지금 바로 시작할 인기작")).toBeNull();
 
     const moreToggle = await screen.findByTestId("discover-shelves-more-toggle");
