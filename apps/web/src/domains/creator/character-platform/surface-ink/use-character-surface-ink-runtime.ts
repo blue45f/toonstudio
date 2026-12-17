@@ -149,7 +149,7 @@ export function useCharacterSurfaceInkRuntime({
   readonly authoringRedo?: () => void;
   readonly authoringCanUndo?: boolean;
   readonly authoringCanRedo?: boolean;
-  /** 세션 외곽선 색 설정(셰이퍼 재질 설정). 「외곽선 색 따라가기」 획의 색을 정한다. */
+  /** 세션 외곽선 색 설정(`ToonMaterialSettings` 의 일부). 「외곽선 색 따라가기」 획의 색을 정한다. */
   readonly outline?: CharacterSurfaceInkOutlineSettings | null;
 }): CharacterSurfaceInkRuntimeState {
   const [active, setActiveState] = useState(false);
@@ -308,6 +308,7 @@ export function useCharacterSurfaceInkRuntime({
   useCharacterSurfaceInkCanvasInput({
     active,
     editable,
+    tool,
     h,
     modelKey,
     documentRef,
@@ -379,8 +380,9 @@ export function useCharacterSurfaceInkRuntime({
       return;
     }
     setActiveState(next);
-    setNotice(next ? (tool === "eraser" ? notices.activeEraser() : notices.activePen()) : null);
-  }, [editable, ready, tool]);
+    // 그리기 막대가 고른 도구의 안내를 늘 보여 주므로, 들어갈 때 · 나올 때 지난 알림만 지운다.
+    setNotice(null);
+  }, [editable, ready]);
 
   const setStyle = useCallback((patch: Partial<CharacterSurfaceInkStyle>) => {
     setStyleState((current) => Object.freeze({ ...current, ...patch }));
@@ -400,7 +402,8 @@ export function useCharacterSurfaceInkRuntime({
   const setTool = useCallback((next: CharacterSurfaceInkTool) => {
     setToolState(next);
     if (next === "eraser") preloadBvh(notices.eraserUnavailable());
-    if (active) setNotice(next === "eraser" ? notices.activeEraser() : notices.activePen());
+    // 그리는 중에 도구를 바꾸면 막대 안내가 새 도구로 바뀐다. 지난 도구의 알림은 지운다.
+    if (active) setNotice(null);
   }, [active, preloadBvh]);
 
   const setSymmetry = useCallback((next: boolean) => {

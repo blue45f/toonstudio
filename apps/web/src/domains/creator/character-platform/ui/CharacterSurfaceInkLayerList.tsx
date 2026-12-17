@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { CHARACTER_SURFACE_INK_MAX_LAYERS } from "../../contracts/character-document/character-surface-ink-schema";
+import { CHARACTER_RANGE_EDIT_KEYS } from "../sculpt-workspace/character-sculpt-precision";
 import { CHARACTER_SURFACE_INK_LAYER_NAME_LIMIT, normalizeCharacterSurfaceInkLayerName } from "../surface-ink/character-surface-ink-layers";
 
 import type { CharacterSurfaceInkLayerView } from "../surface-ink/character-surface-ink-layers";
@@ -65,8 +66,10 @@ function LayerNameField({ ink, layer, disabled }: {
 
 /**
  * 레이어 불투명도. 끄는 동안(React onChange = 네이티브 input)은 지역 값과 뷰포트 미리보기만 바꾸고, 놓을 때 한 번
- * 커밋한다. 「놓음」은 범위 입력의 네이티브 change(끌기를 놓거나 키로 값을 바꿀 때 한 번)와 포인터 떼기 · 포커스
- * 이동이다. 같은 값으로 두 번 불려도 두 번째는 바뀐 것이 없어 커밋하지 않는다.
+ * 커밋한다. 「놓음」은 범위 입력의 네이티브 change(끌기를 놓을 때 한 번)와 포인터 떼기 · 포커스 이동이다. 키로 바꿀
+ * 때는 브라우저가 한 칸마다(누르고 있으면 반복마다) change 를 보내므로, 키를 누르는 동안의 change 는 미리보기로만 두고
+ * 키를 뗄 때 한 번 커밋한다(조각 도구 범위 슬라이더와 같은 규칙). 같은 값으로 두 번 불려도 두 번째는 바뀐 것이 없어
+ * 커밋하지 않는다.
  */
 function LayerOpacityField({ ink, layer, disabled }: {
   readonly ink: CharacterSurfaceInkRuntimeState;
@@ -75,6 +78,8 @@ function LayerOpacityField({ ink, layer, disabled }: {
 }) {
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
+  /** 값을 바꾸는 키(방향 · Page · Home · End)를 누르고 있는지. */
+  const keyHeldRef = useRef(false);
   const [draft, setDraft] = useState<number | null>(null);
   const value = draft ?? layer.opacity;
   const commit = (next: number | null) => {
@@ -87,7 +92,7 @@ function LayerOpacityField({ ink, layer, disabled }: {
   useEffect(() => {
     const input = inputRef.current;
     if (!input) return;
-    const onRelease = () => commitRef.current(Number(input.value));
+    const onRelease = () => { if (!keyHeldRef.current) commitRef.current(Number(input.value)); };
     input.addEventListener("change", onRelease);
     return () => input.removeEventListener("change", onRelease);
   }, []);
@@ -100,7 +105,15 @@ function LayerOpacityField({ ink, layer, disabled }: {
           setDraft(next);
           ink.previewLayerOpacity(layer.layerId, next);
         }}
-        onPointerUp={() => commit(draft)} onBlur={() => commit(draft)} className="h-11 w-full" />
+        onKeyDown={(event) => { if (CHARACTER_RANGE_EDIT_KEYS.has(event.key)) keyHeldRef.current = true; }}
+        onKeyUp={(event) => {
+          if (!keyHeldRef.current || !CHARACTER_RANGE_EDIT_KEYS.has(event.key)) return;
+          keyHeldRef.current = false;
+          commit(draft);
+        }}
+        onPointerDown={() => { keyHeldRef.current = false; }}
+        onPointerUp={() => commit(draft)}
+        onBlur={() => { keyHeldRef.current = false; commit(draft); }} className="h-11 w-full" />
     </label>
   );
 }
