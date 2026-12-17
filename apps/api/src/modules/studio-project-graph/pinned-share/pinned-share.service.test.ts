@@ -37,6 +37,13 @@ describe("private pinned-share image delivery", () => {
     image.mockResolvedValueOnce(source()).mockRejectedValueOnce(new PinnedShareError("revoked"));
     await expect(service.image(access, 0)).rejects.toMatchObject({ code: "revoked" }); expect(fetcher).toHaveBeenCalledOnce();
   });
+  it("rejects download intent on a download-blocked share before fetching bytes", async () => {
+    image.mockImplementation(async () => ({ ...source(), downloadBlocked: true }));
+    await expect(service.image(access, 0, undefined, "download")).rejects.toMatchObject({ code: "forbidden" });
+    expect(fetcher).not.toHaveBeenCalled(); expect(signed).not.toHaveBeenCalled();
+    const viewed = await service.image(access, 0, undefined, "view");
+    expect(viewed.bytes).toEqual(bytes);
+  });
   it("fails closed without a private storage adapter", async () => {
     await expect(new PinnedReviewShareService(repository).image(access, 0)).rejects.toMatchObject({ code: "unavailable" }); expect(fetcher).not.toHaveBeenCalled();
   });

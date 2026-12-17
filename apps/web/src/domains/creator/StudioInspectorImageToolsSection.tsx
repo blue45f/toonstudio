@@ -437,6 +437,8 @@ export function StudioInspectorSelectedImageTools({
                           onContentAwareFill={() => void applyContentAwareFill()}
                           onCopyToNewLayer={() => void extractPixelSelectionToLayer("copy")}
                           onCutToNewLayer={() => void extractPixelSelectionToLayer("cut")}
+                          onSeparateObject={() => void extractPixelSelectionToLayer("cut")}
+                          onKeepBackgroundOnly={() => void extractPixelSelectionToLayer("background-copy")}
                           colorRangeSamples={colorRangeSamples}
                           colorRangeFuzziness={colorRangeFuzziness}
                           colorRangePickArmed={colorRangePickActive}

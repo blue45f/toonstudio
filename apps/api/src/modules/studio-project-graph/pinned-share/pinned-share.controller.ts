@@ -18,7 +18,7 @@ class SourceBody extends createZodDto(z.object({ subject: pinnedShareSubject, of
 class CreateBody extends createZodDto(pinnedShareCreateSchema) {}
 class Cursor extends createZodDto(z.object({ cursor: pinnedShareId.optional() }).strict()) {}
 class AccessBody extends createZodDto(z.object({ access: pinnedShareAccessSchema }).strict()) {}
-class PageBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, ordinal: z.number().int().min(0).max(99_999) }).strict()) {}
+class PageBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, ordinal: z.number().int().min(0).max(99_999), intent: z.enum(["view", "download"]).optional() }).strict()) {}
 class CommentBody extends createZodDto(z.object({ access: pinnedShareAccessSchema, feedback: pinnedShareFeedbackInputSchema }).strict()) {}
 @Controller("/creator")
 export class PinnedReviewShareController {
@@ -55,7 +55,7 @@ export class PinnedReviewShareController {
     requirePinnedShareBrowserOrigin(req); limitPinnedShareRequest(req, "image", JSON.stringify(body.access));
     const abort = new AbortController(), stop = () => abort.abort(); req.once("aborted", stop);
     try {
-      const result = await this.service.run(() => this.service.image(body.access, body.ordinal, abort.signal));
+      const result = await this.service.run(() => this.service.image(body.access, body.ordinal, abort.signal, body.intent ?? "view"));
       return new StreamableFile(result.bytes, { type: result.page.mediaType, length: result.bytes.length,
         disposition: `inline; filename="review-page-${body.ordinal + 1}.${result.page.mediaType === "image/png" ? "png" : result.page.mediaType === "image/jpeg" ? "jpg" : "webp"}"` });
     } finally { req.off("aborted", stop); }

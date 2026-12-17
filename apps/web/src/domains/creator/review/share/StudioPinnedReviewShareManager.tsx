@@ -95,6 +95,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
   const [instructions, setInstructions] = useState("");
   const [expiresInHours, setExpiresInHours] = useState(72);
   const [watermark, setWatermark] = useState(true);
+  const [downloadBlocked, setDownloadBlocked] = useState(true);
   const [rightsStatement, setRightsStatement] = useState("");
   const [publicationConsent, setPublicationConsent] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -242,6 +243,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       pageOrdinals: selected,
       expiresInHours,
       watermark,
+      downloadPolicy: downloadBlocked ? "blocked" : "allowed",
       rightsStatement: rightsStatement.trim(),
       publicationConsent: purpose === "showcase" && publicationConsent,
     } satisfies Omit<PinnedShareCreate, "id" | "operationId">;
@@ -347,7 +349,12 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
               <input type="checkbox" checked={watermark} disabled={busy} onChange={(event) => setWatermark(event.target.checked)} />
               {bt("검토 워터마크 표시", "Show review watermark")}
             </label>
+            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" checked={downloadBlocked} disabled={busy} onChange={(event) => setDownloadBlocked(event.target.checked)} />
+              {bt("앱 내 다운로드 제한", "Restrict in-app downloads")}
+            </label>
           </div>
+          {downloadBlocked ? <p className="mt-2 text-xs text-fg-2">{bt("화면 캡처나 별도 저장까지 막지는 못해요.", "This does not prevent screenshots or saving outside the app.")}</p> : null}
         </details>
 
         {purpose === "showcase" ? <div className="mt-4 space-y-3 rounded-lg border border-warn/40 bg-warn/10 p-3">
@@ -364,8 +371,8 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
 
         <p className="mt-4 text-xs leading-5 text-fg-2" data-share-summary="true">
           {bt(
-            `${purposeLabel(purpose, true)} · ${purpose === "showcase" || role === "viewer" ? "열람만" : "열람·댓글"} · ${lifetimeLabel(expiresInHours, true)} · ${watermark ? "워터마크 표시" : "워터마크 없음"} · ${selected.length}페이지`,
-            `${purposeLabel(purpose, false)} · ${purpose === "showcase" || role === "viewer" ? "view only" : "view and comment"} · ${lifetimeLabel(expiresInHours, false)} · ${watermark ? "watermarked" : "no watermark"} · ${selected.length} pages`,
+            `${purposeLabel(purpose, true)} · ${purpose === "showcase" || role === "viewer" ? "열람만" : "열람·댓글"} · ${lifetimeLabel(expiresInHours, true)} · ${watermark ? "워터마크 표시" : "워터마크 없음"} · ${downloadBlocked ? "앱 내 다운로드 제한" : "다운로드 허용"} · ${selected.length}페이지`,
+            `${purposeLabel(purpose, false)} · ${purpose === "showcase" || role === "viewer" ? "view only" : "view and comment"} · ${lifetimeLabel(expiresInHours, false)} · ${watermark ? "watermarked" : "no watermark"} · ${downloadBlocked ? "in-app downloads restricted" : "downloads allowed"} · ${selected.length} pages`,
           )}
         </p>
         <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50"
@@ -392,7 +399,8 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
                   <div><p className="font-semibold">{share.input.title}</p><p className="text-xs text-fg-3">{bt(purposeLabel(share.input.purpose, true), purposeLabel(share.input.purpose, false))} · {share.input.pageOrdinals.length}{bt("페이지", " pages")}</p></div>
                   <span className="rounded-full border border-line px-2 py-1 text-xs">{share.revokedAt ? bt("철회됨", "Revoked") : active ? bt("사용 가능", "Active") : bt("만료됨", "Expired")}</span>
                 </div>
-                <p className="mt-2 text-xs text-fg-3">{bt("만료", "Expires")} · <time dateTime={share.expiresAt}>{new Date(share.expiresAt).toLocaleString()}</time></p>
+                <p className="mt-2 text-xs text-fg-3">{bt("만료", "Expires")} · <time dateTime={share.expiresAt}>{new Date(share.expiresAt).toLocaleString()}</time>
+                  {" · "}{share.input.downloadPolicy === "blocked" ? bt("앱 내 다운로드 제한", "In-app downloads restricted") : bt("다운로드 허용", "Downloads allowed")}</p>
                 {active ? <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 text-sm text-bad" disabled={busy || !online}
                   onClick={() => { void revoke(share); }}><Trash2 size={14} aria-hidden />{bt("링크 철회", "Revoke link")}</button> : null}
               </article>;
