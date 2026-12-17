@@ -5,13 +5,12 @@ import {
   evaluateCapabilitySchemaReadiness,
   isFullSchemaCatalogReady,
 } from "./health-capability-schema";
-import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
+import { COMMENT_VISIBILITY_READY_SQL } from "./health-comment-visibility"; import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
 import { timedHealthQuery, verifyRequiredMigrationsApplied } from "./health-readiness-query";
 import {
   REQUIRED_DATABASE_MIGRATIONS,
   REQUIRED_DATABASE_RELATIONS,
 } from "./health-readiness-inventory";
-
 import type { CapabilitySchemaReadiness, SchemaCatalogRow } from "./health-readiness-inventory";
 import type { DatabasePingRow, QueryablePool } from "./health-readiness-query";
 
@@ -1352,35 +1351,7 @@ export class PostgresHealthReadinessRepository
                 AND attribute.attnum > 0
                 AND NOT attribute.attisdropped
             ) AS "commentMutationMessageNullable",
-            EXISTS (
-              SELECT 1
-              FROM pg_catalog.pg_attribute AS attribute
-              WHERE attribute.attrelid =
-                to_regclass('public.creator_work_team_comment_thread')
-                AND attribute.attname = 'visibility'
-                AND attribute.attnotnull = true
-                AND attribute.attnum > 0
-                AND NOT attribute.attisdropped
-            ) AND EXISTS (
-              SELECT 1
-              FROM pg_catalog.pg_attribute AS attribute
-              WHERE attribute.attrelid =
-                to_regclass('public.creator_work_team_comment_thread')
-                AND attribute.attname = 'target'
-                AND attribute.attnum > 0
-                AND NOT attribute.attisdropped
-            ) AND EXISTS (
-              SELECT 1
-              FROM pg_catalog.pg_constraint AS constraint_record
-              WHERE constraint_record.conrelid =
-                to_regclass('public.creator_work_team_comment_activity')
-                AND constraint_record.conname =
-                  'creator_work_team_comment_activity_action_check'
-                AND pg_catalog.pg_get_constraintdef(
-                  constraint_record.oid,
-                  true
-                ) LIKE '%visibility_changed%'
-            ) AS "commentVisibilityReady",
+            ${COMMENT_VISIBILITY_READY_SQL} AS "commentVisibilityReady",
             EXISTS (
               SELECT 1
               FROM pg_catalog.pg_extension

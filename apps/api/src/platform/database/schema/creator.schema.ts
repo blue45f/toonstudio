@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { users } from "./auth.schema";
-import { bytea } from "./common.schema";
+import { bytea } from "./common.schema"; import { teamCommentRegionAnchorCase, teamCommentTargetCheck } from "./creator-team-comment-checks";
 
 export const creatorProfiles = pgTable(
   "creator_profile",
@@ -897,14 +897,9 @@ export const creatorWorkTeamCommentThreads = pgTable(
       >()
       .notNull(),
     status: text("status").notNull().default("open"),
-    // 내부 댓글은 편집 권한자만, 외부 댓글은 게스트 검토자까지 본다(0169).
+    // 내부 댓글은 편집 권한자만 본다(0169). target은 고정한 버전·회차·컷이다.
     visibility: text("visibility").notNull().default("internal"),
-    // 댓글을 고정한 대상 버전·회차·컷. 없으면 null이다.
-    target: jsonb("target").$type<{
-      versionId?: string;
-      episodeId?: string;
-      cutId?: string;
-    }>(),
+    target: jsonb("target").$type<{ versionId?: string; episodeId?: string; cutId?: string }>(),
     createdBy: text("createdBy"),
     resolvedBy: text("resolvedBy"),
     resolvedAt: timestamp("resolvedAt", { mode: "date", withTimezone: true }),
@@ -939,12 +934,7 @@ export const creatorWorkTeamCommentThreads = pgTable(
       .on(t.workId, t.updatedAt.desc(), t.id.desc()),
     index("idx_creator_work_team_comment_thread_work_status_updated")
       .on(t.workId, t.status, t.updatedAt.desc(), t.id.desc()),
-    index("idx_creator_work_team_comment_thread_work_visibility").on(
-      t.workId,
-      t.visibility,
-      t.createdAt.desc(),
-      t.id.desc()
-    ),
+    index("idx_creator_work_team_comment_thread_work_visibility").on(t.workId, t.visibility, t.createdAt.desc(), t.id.desc()),
     index("idx_creator_work_team_comment_thread_created_by")
       .on(t.createdBy, t.createdAt.desc()),
     index("idx_creator_work_team_comment_thread_resolved_by")
@@ -988,49 +978,13 @@ export const creatorWorkTeamCommentThreads = pgTable(
             and (${t.anchor}->>'x')::numeric between 0 and 1
             and jsonb_typeof(${t.anchor}->'y') = 'number'
             and (${t.anchor}->>'y')::numeric between 0 and 1
-          when 'region' then
-            ${t.anchor} - array['type', 'pageId', 'x', 'y', 'width', 'height'] = '{}'::jsonb
-            and jsonb_typeof(${t.anchor}->'x') = 'number'
-            and jsonb_typeof(${t.anchor}->'y') = 'number'
-            and jsonb_typeof(${t.anchor}->'width') = 'number'
-            and jsonb_typeof(${t.anchor}->'height') = 'number'
-            and (${t.anchor}->>'x')::numeric between 0 and 1
-            and (${t.anchor}->>'y')::numeric between 0 and 1
-            and (${t.anchor}->>'width')::numeric between 0.01 and 1
-            and (${t.anchor}->>'height')::numeric between 0.01 and 1
-            and (${t.anchor}->>'x')::numeric + (${t.anchor}->>'width')::numeric <= 1
-            and (${t.anchor}->>'y')::numeric + (${t.anchor}->>'height')::numeric <= 1
+          ${teamCommentRegionAnchorCase(t.anchor)}
           else false
         end
       ) is true`
     ),
-    check(
-      "creator_work_team_comment_thread_visibility_check",
-      sql`${t.visibility} in ('internal', 'external')`
-    ),
-    check(
-      "creator_work_team_comment_thread_target_check",
-      sql`(
-        ${t.target} is null
-        or (
-          jsonb_typeof(${t.target}) = 'object'
-          and ${t.target} - array['versionId', 'episodeId', 'cutId'] = '{}'::jsonb
-          and (${t.target} ? 'versionId' or ${t.target} ? 'episodeId' or ${t.target} ? 'cutId')
-          and (not (${t.target} ? 'versionId') or (
-            jsonb_typeof(${t.target}->'versionId') = 'string'
-            and length(${t.target}->>'versionId') between 1 and 120
-            and ${t.target}->>'versionId' = btrim(${t.target}->>'versionId')))
-          and (not (${t.target} ? 'episodeId') or (
-            jsonb_typeof(${t.target}->'episodeId') = 'string'
-            and length(${t.target}->>'episodeId') between 1 and 120
-            and ${t.target}->>'episodeId' = btrim(${t.target}->>'episodeId')))
-          and (not (${t.target} ? 'cutId') or (
-            jsonb_typeof(${t.target}->'cutId') = 'string'
-            and length(${t.target}->>'cutId') between 1 and 120
-            and ${t.target}->>'cutId' = btrim(${t.target}->>'cutId')))
-        )
-      ) is true`
-    ),
+    check("creator_work_team_comment_thread_visibility_check", sql`${t.visibility} in ('internal', 'external')`),
+    check("creator_work_team_comment_thread_target_check", teamCommentTargetCheck(t.target)),
     check(
       "creator_work_team_comment_thread_status_check",
       sql`${t.status} in ('open', 'resolved')`
@@ -1163,10 +1117,7 @@ export const creatorWorkTeamCommentActivities = pgTable(
       "creator_work_team_comment_activity_id_check",
       sql`length(${t.id}) between 1 and 160`
     ),
-    check(
-      "creator_work_team_comment_activity_action_check",
-      sql`${t.action} in ('thread_created', 'reply_added', 'resolved', 'reopened', 'reanchored', 'visibility_changed')`
-    ),
+    check("creator_work_team_comment_activity_action_check", sql`${t.action} in ('thread_created', 'reply_added', 'resolved', 'reopened', 'reanchored', 'visibility_changed')`),
     check(
       "creator_work_team_comment_activity_message_state_check",
       sql`(
@@ -1275,10 +1226,7 @@ export const creatorWorkTeamCommentMutations = pgTable(
         and ${t.mutationId} = btrim(${t.mutationId})
         and ${t.mutationId} !~ '[[:cntrl:]]'`
     ),
-    check(
-      "creator_work_team_comment_mutation_operation_check",
-      sql`${t.operation} in ('thread_create', 'reply_add', 'thread_reanchor', 'thread_visibility')`
-    ),
+    check("creator_work_team_comment_mutation_operation_check", sql`${t.operation} in ('thread_create', 'reply_add', 'thread_reanchor', 'thread_visibility')`),
     check(
       "creator_work_team_comment_mutation_message_state_check",
       sql`(
