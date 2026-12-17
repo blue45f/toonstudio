@@ -4,7 +4,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { marketAuthorityErrorMessage } from "../models/market-authority";
 import { updateCustomPublishedResource } from "../models/market-custom-registry";
@@ -19,6 +19,7 @@ import type {
 import { publishCreatorMarketplaceResource } from "@/platform/creator-marketplace-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 interface MarketEditResourceModalProps {
   readonly open: boolean;
@@ -62,6 +63,8 @@ export function MarketEditResourceModal({
   const [releaseNotes, setReleaseNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, open, { onEscape: onClose });
 
   if (!open) return null;
 
@@ -174,6 +177,7 @@ export function MarketEditResourceModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="market-edit-title"

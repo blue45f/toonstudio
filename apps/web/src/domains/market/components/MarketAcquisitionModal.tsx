@@ -9,6 +9,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
+
 import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 
 import { getMarketplaceCommerceQuote } from "../commerce-api";
@@ -88,6 +90,7 @@ function MarketAcquisitionSessionModal({
   const navigate = useNavigate();
   const { acquireResource, acquireResourceWithOutcome, verifyResourceAcquisition } = useMarketLibrary();
   const pointEvents = useCurrentOwnerAssetPointEvents();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const acquisitionAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const [agreed, setAgreed] = useState(false);
@@ -149,6 +152,7 @@ function MarketAcquisitionSessionModal({
     acquisitionAbortRef.current = null;
     onClose();
   };
+  useModalFocus(dialogRef, true, { onEscape: closeModal });
 
   const handleAcquire = async () => {
     if (!agreed || submitting || acquisitionAbortRef.current || !active() || pointSpendRecorded) return;
@@ -406,6 +410,7 @@ function MarketAcquisitionSessionModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="market-acquire-title"

@@ -1,7 +1,8 @@
 import { AlertTriangle, CopyPlus, DownloadCloud, HardDrive, X } from "lucide-react";
-import { useEffect } from "react";
+import { useRef } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 export type SaveConflictResolutionChoice = "keep-local" | "use-remote" | "keep-both-copy";
 
@@ -37,16 +38,13 @@ export function StudioSaveConflictResolutionDialog({
   onClose,
   className,
 }: StudioSaveConflictResolutionDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !resolvingChoice) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, resolvingChoice, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, open, {
+    lockScroll: false,
+    onEscape: () => {
+      if (!resolvingChoice) onClose();
+    },
+  });
 
   if (!open) return null;
 
@@ -58,6 +56,7 @@ export function StudioSaveConflictResolutionDialog({
       data-testid="studio-save-conflict-dialog-backdrop"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="save-conflict-dialog-title"

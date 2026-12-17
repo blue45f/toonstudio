@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 
@@ -52,20 +53,14 @@ function AccountNudgeDialog({
   readonly onClose: () => void;
 }) {
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true, { onEscape: onClose });
   const titleId = "account-nudge-title";
   const copy = ACTION_COPY[detail.action] ?? ACTION_COPY.save;
 
   useEffect(() => {
     primaryRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    globalThis.addEventListener("keydown", handleKey);
-    return () => globalThis.removeEventListener("keydown", handleKey);
-  }, [onClose]);
 
   const title = translateBilingualPair(SCOPE, copy.ko, copy.en);
   const guestNote = translateBilingualPair(
@@ -96,10 +91,11 @@ function AccountNudgeDialog({
         className="absolute inset-0 bg-scrim/45"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-sm rounded-2xl border border-line bg-panel p-5 shadow-2xl"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
