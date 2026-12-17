@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -72,27 +72,53 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 const SAMPLE_BASE = "/production/projects/sample-project";
 
 const LazyAiCollabApprovalCompareStage = lazyRetry(
-  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
-  "AiCollabApprovalCompareStage",
-);
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })), "AiCollabApprovalCompareStage");
 
-const LazyProductionQualityGapsPanel = lazyRetry(
-  () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
-  "ProductionQualityGapsPanel",
-);
+function createLazyProductionQualityGapsPanel() {
+  return lazyRetry(
+    () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
+    "ProductionQualityGapsPanel",
+  );
+}
+
+function QualityToolsPanelLoadError({ onRetry }: { readonly onRetry: () => void }) {
+  const bt = useBilingual("ProductionLandingPage");
+  return (
+    <div role="alert" className="mt-3 rounded-xl border border-line bg-panel p-3">
+      <p className="text-xs leading-6 text-fg [word-break:keep-all]">
+        {bt("제작 품질 도구를 불러오지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 연결을 확인하고 다시 시도해 주세요.", "Production quality tools could not be loaded. The rest of this page still works. Check your connection and try again.")}
+      </p>
+      <button type="button" onClick={onRetry} className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
+        <RefreshCw className="size-4" aria-hidden="true" /> {bt("다시 시도", "Try again")}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 품질 도구 패널 자리에서만 오류를 잡는다. 지연 로드가 실패해도 랜딩 전체가
+ * 오류 화면으로 바뀌지 않고, 패널 안에만 안내와 다시 시도를 보여 준다.
+ * 경계가 패널 청크 안에 있으면 그 청크 로드 실패를 잡을 수 없어 여기 둔다.
+ */
+export class QualityToolsPanelErrorBoundary extends Component<
+  { readonly children: ReactNode; readonly onRetry: () => void },
+  { readonly failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <QualityToolsPanelLoadError onRetry={() => { this.setState({ failed: false }); this.props.onRetry(); }} />;
+  }
+}
 
 /** 품질 도구 패널 안 앵커. 이 해시로 들어오면 접힌 패널을 열고 그 자리로 이동한다. */
 const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
-  "production-quality-gaps-title",
-  "quality-comment-triage",
-  "quality-cut-alt-text",
-  "quality-tools-settings",
+  "production-quality-gaps-title", "quality-comment-triage", "quality-cut-alt-text", "quality-tools-settings",
 ]);
 
 const LazyTeamPilotDemandSection = lazyRetry(
-  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })),
-  "TeamPilotDemandSection",
-);
+  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })), "TeamPilotDemandSection");
 
 interface Copy {
   readonly ko: string;
@@ -339,6 +365,14 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   // 품질 도구 앵커 해시로 들어오면 처음부터 열고 마운트한다.
   const [qualityToolsOpen, setQualityToolsOpen] = useState(qualityToolAnchorId !== null);
   const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
+  // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를
+  // 캐시해, 같은 컴포넌트를 다시 렌더해도 청크를 다시 받지 않는다.
+  const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
+  const [qualityToolsLoadAttempt, setQualityToolsLoadAttempt] = useState(0);
+  const retryQualityToolsLoad = () => {
+    setLazyProductionQualityGapsPanel(createLazyProductionQualityGapsPanel());
+    setQualityToolsLoadAttempt((attempt) => attempt + 1);
+  };
   const scrolledQualityAnchorRef = useRef<string | null>(null);
   const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
   const reviewProjects = projectsLoading || projectsError || collabLoading ? []
@@ -391,7 +425,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       observer?.disconnect();
       window.clearTimeout(timeout);
     };
-  }, [hash, qualityToolAnchorId, qualityToolsMounted, qualityToolsOpen]);
+  }, [hash, qualityToolAnchorId, qualityToolsLoadAttempt, qualityToolsMounted, qualityToolsOpen]);
 
   useEffect(() => {
     if (!userId) {
@@ -749,15 +783,11 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             <ChevronDown className="size-4 shrink-0 transition-transform group-open/quality-tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           {qualityToolsMounted ? (
-            <Suspense
-              fallback={(
-                <p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">
-                  {bt("제작 품질 도구를 불러오는 중이에요.", "Loading production quality tools.")}
-                </p>
-              )}
-            >
-              <LazyProductionQualityGapsPanel userId={userId} />
-            </Suspense>
+            <QualityToolsPanelErrorBoundary onRetry={retryQualityToolsLoad}>
+              <Suspense fallback={<p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">{bt("제작 품질 도구를 불러오는 중이에요.", "Loading production quality tools.")}</p>}>
+                <LazyProductionQualityGapsPanel userId={userId} />
+              </Suspense>
+            </QualityToolsPanelErrorBoundary>
           ) : null}
         </details>
         <ProductionModuleVisualGrid />

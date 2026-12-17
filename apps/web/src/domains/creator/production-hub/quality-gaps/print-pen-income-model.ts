@@ -5,6 +5,7 @@
  * 이 모듈은 어떤 인쇄소 규격이나 플랫폼 수수료·세율도 기본값으로 지어내지 않는다.
  * 재료가 없으면 결과는 null/unknown으로 남고, 검사 항목은 skipped로 드러난다.
  */
+import type { BilingualLabel } from "../production-labels";
 
 /* ------------------------------------------------------------------ */
 /* 책등 두께                                                           */
@@ -85,13 +86,21 @@ export interface PrintSpecInput {
 export interface PrintCheckResult {
   readonly checkId: PrintCheckId;
   readonly status: PrintCheckStatus;
-  /** 사람이 읽을 근거. 수치는 입력에서 계산한 값만 담는다. */
-  readonly detail: string;
+  /**
+   * 사람이 읽을 근거 문구 템플릿. 수치는 넣지 않고 자리표시로 두며,
+   * 실제 값(입력에서 계산한 값만)은 detailValues로 따로 건넨다.
+   */
+  readonly detail: BilingualLabel;
+  readonly detailValues: Readonly<Record<string, string | number>>;
 }
 
 export interface PrintSpecReport {
-  /** fail이 하나라도 있으면 fail, 전부 skipped면 unknown, 그 외 pass. */
-  readonly overall: "pass" | "fail" | "unknown";
+  /**
+   * fail이 하나라도 있으면 fail, 전부 skipped면 unknown,
+   * 통과와 skipped가 섞이면 partial(일부만 검사됨), 전부 통과하면 pass.
+   * skipped가 있는데 pass로 말하지 않는다.
+   */
+  readonly overall: "pass" | "fail" | "partial" | "unknown";
   readonly checks: readonly PrintCheckResult[];
   /** 도련 포함 실제 인쇄 크기 mm. 도련을 모르면 null. */
   readonly printWidthMm: number | null;
@@ -129,40 +138,87 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
   const checks: PrintCheckResult[] = [];
 
   if (bleed === null || input.requiredBleedMm === undefined) {
-    checks.push({ checkId: "bleed", status: "skipped", detail: "도련 또는 요구 도련을 몰라 검사하지 않았어요." });
+    checks.push({
+      checkId: "bleed",
+      status: "skipped",
+      detail: {
+        ko: "도련 또는 요구 도련을 몰라 검사하지 않았어요.",
+        en: "Bleed or required bleed is unknown, so this check was skipped.",
+      },
+      detailValues: {},
+    });
   } else {
     const ok = bleed >= input.requiredBleedMm;
     checks.push({
       checkId: "bleed",
       status: ok ? "pass" : "fail",
-      detail: `도련 ${bleed}mm / 요구 ${input.requiredBleedMm}mm`,
+      detail: {
+        ko: "도련 {bleedMm}mm / 요구 {requiredBleedMm}mm",
+        en: "Bleed {bleedMm}mm / required {requiredBleedMm}mm",
+      },
+      detailValues: { bleedMm: bleed, requiredBleedMm: input.requiredBleedMm },
     });
   }
 
   if (input.requiredDpi === undefined || effectiveDpiX === null || effectiveDpiY === null) {
-    checks.push({ checkId: "resolution", status: "skipped", detail: "요구 해상도 또는 이미지 크기를 몰라 검사하지 않았어요." });
+    checks.push({
+      checkId: "resolution",
+      status: "skipped",
+      detail: {
+        ko: "요구 해상도 또는 이미지 크기를 몰라 검사하지 않았어요.",
+        en: "Required resolution or image size is unknown, so this check was skipped.",
+      },
+      detailValues: {},
+    });
   } else {
     const minDpi = Math.min(effectiveDpiX, effectiveDpiY);
-    const basis = bleed === null ? "재단 크기 기준" : "도련 포함 크기 기준";
     checks.push({
       checkId: "resolution",
       status: minDpi >= input.requiredDpi ? "pass" : "fail",
-      detail: `유효 해상도 ${Math.round(minDpi)}dpi(${basis}) / 요구 ${input.requiredDpi}dpi`,
+      detail: {
+        ko: "유효 해상도 {effectiveDpi}dpi({basisKo}) / 요구 {requiredDpi}dpi",
+        en: "Effective resolution {effectiveDpi}dpi ({basisEn}) / required {requiredDpi}dpi",
+      },
+      detailValues: {
+        effectiveDpi: Math.round(minDpi),
+        basisKo: bleed === null ? "재단 크기 기준" : "도련 포함 크기 기준",
+        basisEn: bleed === null ? "trim size basis" : "bleed-included size basis",
+        requiredDpi: input.requiredDpi,
+      },
     });
   }
 
   if (input.contentWithinSafeMargin === undefined) {
-    checks.push({ checkId: "safe-margin", status: "skipped", detail: "안전 여백 판정 재료가 없어 검사하지 않았어요." });
+    checks.push({
+      checkId: "safe-margin",
+      status: "skipped",
+      detail: {
+        ko: "안전 여백 판정 재료가 없어 검사하지 않았어요.",
+        en: "No safe-margin material, so this check was skipped.",
+      },
+      detailValues: {},
+    });
   } else {
     checks.push({
       checkId: "safe-margin",
       status: input.contentWithinSafeMargin ? "pass" : "fail",
-      detail: input.contentWithinSafeMargin ? "콘텐츠가 안전 여백 안에 있어요." : "콘텐츠가 안전 여백을 벗어났어요.",
+      detail: input.contentWithinSafeMargin
+        ? { ko: "콘텐츠가 안전 여백 안에 있어요.", en: "Content is within the safe margin." }
+        : { ko: "콘텐츠가 안전 여백을 벗어났어요.", en: "Content extends beyond the safe margin." },
+      detailValues: {},
     });
   }
 
   if (input.expectedTrimWidthMm === undefined || input.expectedTrimHeightMm === undefined) {
-    checks.push({ checkId: "page-size", status: "skipped", detail: "기대 페이지 크기를 몰라 검사하지 않았어요." });
+    checks.push({
+      checkId: "page-size",
+      status: "skipped",
+      detail: {
+        ko: "기대 페이지 크기를 몰라 검사하지 않았어요.",
+        en: "Expected page size is unknown, so this check was skipped.",
+      },
+      detailValues: {},
+    });
   } else {
     const tolerance = input.trimToleranceMm ?? 0;
     const ok =
@@ -171,7 +227,16 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
     checks.push({
       checkId: "page-size",
       status: ok ? "pass" : "fail",
-      detail: `페이지 ${input.trimWidthMm}×${input.trimHeightMm}mm / 기대 ${input.expectedTrimWidthMm}×${input.expectedTrimHeightMm}mm`,
+      detail: {
+        ko: "페이지 {trimWidthMm}×{trimHeightMm}mm / 기대 {expectedTrimWidthMm}×{expectedTrimHeightMm}mm",
+        en: "Page {trimWidthMm}×{trimHeightMm}mm / expected {expectedTrimWidthMm}×{expectedTrimHeightMm}mm",
+      },
+      detailValues: {
+        trimWidthMm: input.trimWidthMm,
+        trimHeightMm: input.trimHeightMm,
+        expectedTrimWidthMm: input.expectedTrimWidthMm,
+        expectedTrimHeightMm: input.expectedTrimHeightMm,
+      },
     });
   }
 
@@ -179,7 +244,9 @@ export function checkPrintSpec(input: PrintSpecInput): PrintSpecReport {
     ? "fail"
     : checks.every((check) => check.status === "skipped")
       ? "unknown"
-      : "pass";
+      : checks.some((check) => check.status === "skipped")
+        ? "partial"
+        : "pass";
   return { overall, checks, printWidthMm, printHeightMm, effectiveDpiX, effectiveDpiY };
 }
 
@@ -195,6 +262,7 @@ export interface PressureSample {
 
 export type PenIssueId =
   | "no-samples"
+  | "no-activation"
   | "no-variation"
   | "non-monotonic"
   | "large-dead-zone"
@@ -264,6 +332,8 @@ export function diagnosePen(
   const inputMin = sorted[0]?.input ?? null;
   const inputMax = sorted[sorted.length - 1]?.input ?? null;
   const issues: PenIssueId[] = [];
+  // 샘플은 있는데 출력이 한 번도 0을 벗어나지 않으면 펜이 활성화되지 않은 것이다.
+  if (activation === undefined) issues.push("no-activation");
   if (inputMin !== null && inputMax !== null && inputMax - inputMin < 0.05) issues.push("no-variation");
   if (monotonicViolations > 0) issues.push("non-monotonic");
   if (activation && activation.input > (options.deadZoneWarnInput ?? 0.15)) issues.push("large-dead-zone");

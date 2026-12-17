@@ -53,6 +53,43 @@ describe("폰트 라이선스 원장 판정", () => {
     expect(result.needsConfirmationFontIds).toEqual(["font-narration"]);
   });
 
+  it("권리 키가 빠져 있으면 allowed가 아니라 unknown으로 판정한다", () => {
+    const partialLedger: FontLicenseLedger = {
+      records: [
+        { fontId: "font-partial", familyName: "부분체(테스트)", rights: { commercial: "allowed" } },
+        { fontId: "font-empty", familyName: "빈기록체(테스트)", rights: {} },
+      ],
+    };
+    const result = evaluateFontUsages(partialLedger, [
+      { fontId: "font-partial", intendedUses: ["commercial", "embedding"] },
+      { fontId: "font-empty", intendedUses: ["commercial"] },
+    ]);
+    expect(result.results[0].status).toBe("needs-confirmation");
+    expect(result.results[0].unknownUses).toEqual(["embedding"]);
+    expect(result.results[0].detail.ko).toContain("{familyName}");
+    expect(result.results[0].detail.ko).not.toContain("부분체");
+    expect(result.results[0].detailValues).toEqual({
+      familyName: "부분체(테스트)",
+      usesKo: "임베딩",
+      usesEn: "embedding",
+    });
+    expect(result.results[1].status).toBe("needs-confirmation");
+    expect(result.results[1].unknownUses).toEqual(["commercial"]);
+    expect(result.canShip).toBe(false);
+
+    // 알 수 없는 값도 허용으로 치지 않는다.
+    const brokenLedger = {
+      records: [
+        { fontId: "font-broken", familyName: "깨진체(테스트)", rights: { commercial: "maybe" } },
+      ],
+    } as unknown as FontLicenseLedger;
+    const broken = evaluateFontUsages(brokenLedger, [
+      { fontId: "font-broken", intendedUses: ["commercial"] },
+    ]);
+    expect(broken.results[0].status).toBe("needs-confirmation");
+    expect(broken.results[0].unknownUses).toEqual(["commercial"]);
+  });
+
   it("기록이 없는 폰트는 허용으로 치지 않는다", () => {
     const result = evaluateFontUsages(ledger, [
       { fontId: "font-unknown", intendedUses: ["commercial"] },

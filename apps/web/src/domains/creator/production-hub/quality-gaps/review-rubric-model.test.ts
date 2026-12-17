@@ -46,6 +46,11 @@ describe("validateReviewRubric 루브릭 정의 검증", () => {
     expect(codes).toContain("non-positive-weight");
     expect(codes).toContain("non-positive-max-score");
     expect(codes).toContain("min-pass-out-of-range");
+    const duplicate = validateReviewRubric(broken).find(
+      (issue) => issue.code === "duplicate-criterion-id",
+    );
+    expect(duplicate?.detail.ko).toContain("{criterionId}");
+    expect(duplicate?.detailValues).toEqual({ criterionId: "a" });
     expect(evaluateReviewRubric(broken, {}).verdict).toBe("invalid-rubric");
   });
 

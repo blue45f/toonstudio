@@ -60,6 +60,7 @@ describe("알림 등급별 발송 판정", () => {
     expect(decideNotificationDelivery(event({ severity: "high" }), 12 * 60).action).toBe("send-now");
     expect(decideNotificationDelivery(event({ severity: "normal" }), 12 * 60).action).toBe("queue-digest");
     expect(decideNotificationDelivery(event({ severity: "low" }), 12 * 60).action).toBe("inbox-only");
+    expect(decideNotificationDelivery(event({ severity: "high" }), 12 * 60).detailValues).toEqual({});
   });
 
   it("조용한 시간대에는 즉시 등급을 보류하되 critical 예외는 보낸다", () => {
@@ -191,7 +192,10 @@ describe("묶음 발송 판정과 요약", () => {
       { kind: "review-request", count: 2 },
       { kind: "comment", count: 1 },
     ]);
-    expect(summary.headline.ko).toContain("급한 알림 1개");
+    expect(summary.headline.ko).toContain("{urgentCount}");
+    expect(summary.headlineValues).toEqual({ totalCount: 3, urgentCount: 1 });
     expect(summarizeDigest([]).headline.ko).toContain("없어요");
+    expect(summarizeDigest([]).headlineValues).toEqual({});
+    expect(summarizeDigest([event()]).headlineValues).toEqual({ totalCount: 1 });
   });
 });

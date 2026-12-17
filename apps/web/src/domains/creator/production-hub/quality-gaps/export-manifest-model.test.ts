@@ -92,6 +92,9 @@ describe("verifyExportManifest 대조 검증", () => {
     expect(result.intact).toBe(false);
     expect(result.checksumMismatchPaths).toEqual(["manuscript.json"]);
     expect(result.sizeMismatchPaths).toEqual(["pages/001.png"]);
+    const sizeMismatch = result.files.find((file) => file.path === "pages/001.png");
+    expect(sizeMismatch?.detail.ko).toContain("{recordedSizeBytes}");
+    expect(sizeMismatch?.detailValues).toEqual({ recordedSizeBytes: 150, actualSizeBytes: 999 });
     expect(result.missingPaths).toEqual(["pages/002.png"]);
     expect(result.okCount).toBe(0);
   });
@@ -165,7 +168,7 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(plan.restoreCount).toBe(0);
     expect(plan.blockedCount).toBe(0);
     expect(plan.plannedBytes).toBe(0);
-    expect(plan.blockers.map((blocker) => blocker.ko).join(" ")).toContain("비어 있어요");
+    expect(plan.blockers.map((blocker) => blocker.detail.ko).join(" ")).toContain("비어 있어요");
 
     // 여분 파일만 있어도 복원할 것이 없으므로 마찬가지다.
     const extraOnly = planRestoreDryRun(empty, [{ path: "memo.txt", sizeBytes: 3 }], {
@@ -205,7 +208,7 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(duplicated.steps.find((step) => step.path === "manuscript.json")?.action).toBe(
       "blocked",
     );
-    expect(duplicated.blockers.map((blocker) => blocker.ko).join(" ")).toContain(
+    expect(duplicated.blockers.map((blocker) => blocker.detail.ko).join(" ")).toContain(
       "같은 경로의 실제 파일이 여럿",
     );
 
@@ -218,18 +221,21 @@ describe("planRestoreDryRun 복원 드라이런", () => {
     expect(duplicatedExtra.canProceed).toBe(false);
     expect(duplicatedExtra.restoreCount).toBe(3);
     expect(duplicatedExtra.blockedCount).toBe(0);
-    expect(duplicatedExtra.blockers.map((blocker) => blocker.ko).join(" ")).toContain("memo.txt");
+    expect(duplicatedExtra.blockers.map((blocker) => blocker.detailValues.path)).toContain("memo.txt");
   });
 
   it("여유 공간을 모르면 용량 미확인으로 막고, 모자라면 그 사유가 남는다", () => {
     const unknown = planRestoreDryRun(manifest, actualOk);
     expect(unknown.fitsAvailableBytes).toBeNull();
     expect(unknown.canProceed).toBe(false);
-    expect(unknown.blockers.map((blocker) => blocker.ko).join(" ")).toContain("여유 공간");
+    expect(unknown.blockers.map((blocker) => blocker.detail.ko).join(" ")).toContain("여유 공간");
 
     const tight = planRestoreDryRun(manifest, actualOk, { availableBytes: 449 });
     expect(tight.fitsAvailableBytes).toBe(false);
     expect(tight.canProceed).toBe(false);
+    const spaceBlocker = tight.blockers.find((blocker) => blocker.detailValues.plannedBytes !== undefined);
+    expect(spaceBlocker?.detail.ko).toContain("{plannedBytes}");
+    expect(spaceBlocker?.detailValues).toEqual({ plannedBytes: 450, availableBytes: 449 });
   });
 
   it("대상 충돌은 방침대로 막기·건너뛰기·덮어쓰기 계획으로 갈린다", () => {

@@ -96,6 +96,23 @@ export interface LocalizationBoard {
   readonly duplicateCellKeys: readonly string[];
   /** 격자 밖 회차·언어를 가리켜 버린 기록 수. */
   readonly ignoredCellCount: number;
+  /** 회차 목록에 두 번 들어온 회차 id(중복 제거, 입력 순서). 해당 행 칸은 unknown으로 판정한다. */
+  readonly duplicateEpisodeIds: readonly string[];
+  /** 언어 목록에 두 번 들어온 언어 코드(중복 제거, 입력 순서). 해당 열 칸은 unknown으로 판정한다. */
+  readonly duplicateLanguageCodes: readonly string[];
+}
+
+function duplicatedIds(ids: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const duplicated: string[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) {
+      if (!duplicated.includes(id)) duplicated.push(id);
+    } else {
+      seen.add(id);
+    }
+  }
+  return duplicated;
 }
 
 function cellKey(episodeId: string, languageCode: string): string {
@@ -148,12 +165,18 @@ function aggregate(cells: readonly LocalizationCell[]): LocalizationAggregate {
 /**
  * 회차×언어 보드를 만든다. 입력 순서를 그대로 유지한다.
  * 격자에 없는 칸은 missing, 중복 기록은 첫 것만 쓰고 duplicateCellKeys에 남긴다.
+ * 회차·언어 목록 자체에 중복 id가 있으면 어느 행·열이 정본인지 정할 수 없어
+ * 해당 칸은 기록이 있어도 unknown으로 판정하고 중복 id를 결과에 명시한다.
  */
 export function buildLocalizationBoard(
   episodes: readonly LocalizationEpisodeRef[],
   languages: readonly LocalizationLanguageRef[],
   cells: readonly LocalizationCellInput[],
 ): LocalizationBoard {
+  const duplicateEpisodeIds = duplicatedIds(episodes.map((episode) => episode.episodeId));
+  const duplicateLanguageCodes = duplicatedIds(languages.map((language) => language.languageCode));
+  const duplicateEpisodeIdSet = new Set(duplicateEpisodeIds);
+  const duplicateLanguageCodeSet = new Set(duplicateLanguageCodes);
   const episodeIds = new Set(episodes.map((episode) => episode.episodeId));
   const languageCodes = new Set(languages.map((language) => language.languageCode));
   const byKey = new Map<string, LocalizationCellInput>();
@@ -176,6 +199,16 @@ export function buildLocalizationBoard(
   const rows = episodes.map((episode) =>
     languages.map((language): LocalizationCell => {
       const input = byKey.get(cellKey(episode.episodeId, language.languageCode));
+      // 중복 회차·언어의 칸은 어느 기록이 정본인지 알 수 없어 unknown이다.
+      if (duplicateEpisodeIdSet.has(episode.episodeId) || duplicateLanguageCodeSet.has(language.languageCode)) {
+        return {
+          episodeId: episode.episodeId,
+          languageCode: language.languageCode,
+          state: "unknown",
+          stages: input ? { ...input.stages } : {},
+          nextStage: null,
+        };
+      }
       if (!input) {
         return {
           episodeId: episode.episodeId,
@@ -217,6 +250,8 @@ export function buildLocalizationBoard(
     byLanguage,
     duplicateCellKeys,
     ignoredCellCount,
+    duplicateEpisodeIds,
+    duplicateLanguageCodes,
   };
 }
 
@@ -224,23 +259,36 @@ export function buildLocalizationBoard(
 /* 팽창률 사전 검사                                                    */
 /* ------------------------------------------------------------------ */
 
+interface GraphemeSegmenter {
+  segment(input: string): Iterable<unknown>;
+}
+
+// Segmenter 생성 비용을 줄이기 위해 인스턴스를 한 번만 만들어 재사용한다.
+// undefined=아직 시도 안 함, null=런타임에 Segmenter가 없음.
+let cachedSegmenter: GraphemeSegmenter | null | undefined;
+
+function graphemeSegmenter(): GraphemeSegmenter | null {
+  if (cachedSegmenter !== undefined) return cachedSegmenter;
+  const Segmenter = (
+    Intl as unknown as {
+      Segmenter?: new (locales: undefined, options: { granularity: string }) => GraphemeSegmenter;
+    }
+  ).Segmenter;
+  cachedSegmenter =
+    typeof Segmenter === "function" ? new Segmenter(undefined, { granularity: "grapheme" }) : null;
+  return cachedSegmenter;
+}
+
 /**
  * 글자 수 세기. 결합 문자·이모지를 한 글자로 세기 위해 grapheme 단위를 쓴다.
  * 런타임에 Intl.Segmenter가 없으면 코드 포인트 단위로 떨어진다.
  */
 export function countTextUnits(text: string, options: { readonly excludeWhitespace?: boolean } = {}): number {
   const target = options.excludeWhitespace ? text.replace(/\s/gu, "") : text;
-  interface GraphemeSegmenter {
-    segment(input: string): Iterable<unknown>;
-  }
-  const Segmenter = (
-    Intl as unknown as {
-      Segmenter?: new (locales: undefined, options: { granularity: string }) => GraphemeSegmenter;
-    }
-  ).Segmenter;
-  if (typeof Segmenter === "function") {
+  const segmenter = graphemeSegmenter();
+  if (segmenter !== null) {
     let count = 0;
-    for (const _segment of new Segmenter(undefined, { granularity: "grapheme" }).segment(target)) count += 1;
+    for (const _segment of segmenter.segment(target)) count += 1;
     return count;
   }
   return [...target].length;
@@ -347,6 +395,10 @@ export function summarizeBubbleFit(
   const ratios = results
     .map((result) => result.expansionRatio)
     .filter((ratio): ratio is number => ratio !== null);
+  let maxExpansionRatio: number | null = null;
+  for (const ratio of ratios) {
+    if (maxExpansionRatio === null || ratio > maxExpansionRatio) maxExpansionRatio = ratio;
+  }
   const riskiestFirst = [...results].sort((a, b) => {
     if (a.fillRatio === null && b.fillRatio === null) return 0;
     if (a.fillRatio === null) return 1;
@@ -363,7 +415,7 @@ export function summarizeBubbleFit(
     unknownCount: results.filter((result) => result.risk === "unknown").length,
     meanExpansionRatio:
       ratios.length === 0 ? null : ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length,
-    maxExpansionRatio: ratios.length === 0 ? null : Math.max(...ratios),
+    maxExpansionRatio,
     riskiestFirst,
   };
 }
