@@ -21,6 +21,8 @@ export interface CafePostAttachmentPayload {
 export interface PlazaLiveMessageItem {
   readonly id: string;
   readonly partyId: string | null;
+  /** 작성자 userId(서버가 인증 actor로 강제). 인증 도입 전 글에는 없을 수 있다. */
+  readonly senderId?: string;
   readonly senderName: string;
   readonly roleLabel: string;
   readonly text: string;
@@ -136,7 +138,8 @@ export interface AcademyClassroomView {
 
 export const studioEcosystemClient = {
   evaluatePermission(payload: {
-    readonly userId: string;
+    /** 평가 대상. 생략하면 본인이며, 타인은 rbac 관리 권한자만 평가할 수 있다. */
+    readonly userId?: string;
     readonly permission: SecurityPermissionId;
     readonly clientIp?: string;
   }) {
@@ -144,7 +147,8 @@ export const studioEcosystemClient = {
   },
 
   assignRole(payload: {
-    readonly actorUserId: string;
+    /** 서버가 무시한다. 권한 근거는 세션 actor의 실제 배정뿐이다. */
+    readonly actorUserId?: string;
     readonly targetUserId: string;
     readonly displayName: string;
     readonly roleId: SecurityRoleId;
@@ -174,7 +178,7 @@ export const studioEcosystemClient = {
     readonly urgent?: boolean;
     readonly collaborationPostId?: string;
   }) {
-    return api.post<{ partyId: string; collaborationPostId?: string }>("/studio-ecosystem/plaza/parties", payload);
+    return api.post<{ partyId: string; creatorUserId?: string; collaborationPostId?: string }>("/studio-ecosystem/plaza/parties", payload);
   },
 
   assignPlazaSlot(partyId: string, slotId: string, avatarId: string) {
@@ -214,7 +218,8 @@ export const studioEcosystemClient = {
   },
 
   upsertPlazaPresence(payload: {
-    readonly userId: string;
+    /** 서버가 무시하고 세션 actor로 강제한다. */
+    readonly userId?: string;
     readonly nickname: string;
     readonly roleCode: string;
     readonly availability: PlazaAvailabilityMode;
@@ -240,7 +245,8 @@ export const studioEcosystemClient = {
   },
 
   triggerPlazaEmote(payload: {
-    readonly senderId: string;
+    /** 서버가 무시하고 세션 actor로 강제한다. */
+    readonly senderId?: string;
     readonly senderName: string;
     readonly emoteId: string;
     readonly zoneId?: string | null;
