@@ -904,7 +904,7 @@ describe("importChunkedSqliteDocument: 브러시 설정 읽기의 실패", () =>
         const at = request.columns.findIndex((column) => column.name === "SizeEffector");
         const own = rows.find((row) => Number(row[1]) === FIXTURE_CANVAS_ID)!;
         const extra = [...own];
-        extra[0] = 99n;
+        extra[0] = BigInt(99);
         extra[at] = effectorBytes(0x11, f(0.5), u(32));
         return rows.map((row) => (row === own ? row : extra));
       },

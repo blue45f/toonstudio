@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * 테스트·검사 도구용 `ClipSqliteOpener`: 문서 DB 바이트를 임시 파일에 쓰고 `node:sqlite`로 읽기 전용(`trusted_schema = OFF`)으로 연다.
  * 앱 연결은 이 코덱의 범위 밖이다(연결할 때 앱에 맞는 다른 구현을 주입한다). 이 판독기는 `ClipSqliteDatabase`의 약속(가져오기가 만든 SELECT만 실행,
