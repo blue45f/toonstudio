@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { evaluateShrinkAndReferenceSelectionSummary, type ShrinkTargetBackgroundMode } from "./selection/studio-shrink-selection";
+import { StudioRegionToolsPanel } from "./selection/StudioRegionToolsPanel";
 import { COLOR_RANGE_FUZZINESS_DEFAULT, COLOR_RANGE_FUZZINESS_RANGE, type ColorRangeSample } from "./studio-color-range";
 import { SelectionFeatherEdgeIcon } from "./components/StudioDrawingConceptIcons";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
@@ -326,6 +327,10 @@ export type StudioSelectionToolsPanelProps = {
   onCopyToNewLayer?: () => void;
   /** 선택 픽셀을 새 레이어로 오려내기(원본에서 삭제) — 복사와 한 쌍으로만 노출한다. */
   onCutToNewLayer?: () => void;
+  /** 개체 분리 — 선택을 잘라 새 레이어로, 원본에는 배경이 남는다. 없으면 영역 분리 섹션을 숨긴다. */
+  onSeparateObject?: () => void;
+  /** 배경만 남기기 — 선택 밖만 복사해 배경 레이어로 만든다. */
+  onKeepBackgroundOnly?: () => void;
   // ── 색상 범위(Select > Color Range) — 전부 optional. onColorRangeApply 가 없으면 섹션 자체가
   //    렌더되지 않아 기존 렌더 사이트는 코드/마크업 변경 없이 그대로 컴파일·동작한다. ──
   /** 추출한 샘플 색 목록 — 페이지가 소유(캔버스 클릭 샘플링 결과). */
@@ -393,6 +398,8 @@ export function StudioSelectionToolsPanel({
   onContentAwareFill,
   onCopyToNewLayer,
   onCutToNewLayer,
+  onSeparateObject,
+  onKeepBackgroundOnly,
   colorRangeSamples = [],
   colorRangeFuzziness = COLOR_RANGE_FUZZINESS_DEFAULT,
   colorRangePickArmed = false,
@@ -1442,6 +1449,14 @@ export function StudioSelectionToolsPanel({
               </button>
             </StudioToolHintTarget>
           </div>
+        ) : null}
+        {onSeparateObject || onKeepBackgroundOnly ? (
+          <StudioRegionToolsPanel
+            hasSelection={canAdjust}
+            busy={busy}
+            onSeparateObject={onSeparateObject}
+            onKeepBackgroundOnly={onKeepBackgroundOnly}
+          />
         ) : null}
         <details className="rounded-lg border border-line/70 bg-card/45 px-2.5 py-1.5 text-xs [word-break:keep-all]">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
