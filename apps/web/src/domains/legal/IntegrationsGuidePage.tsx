@@ -604,7 +604,7 @@ export function IntegrationsGuidePage() {
                 </p>
               </div>
 
-              <div className="ig-scroll-table">
+              <div className="ig-scroll-table" tabIndex={0} role="region" aria-label={ko ? "파일 형식별 입출력 규격 표" : "Roundtrip format table"}>
                 <table className="ig-table">
                   <caption className="sr-only">
                     {ko ? "파일 형식별 입출력 규격 및 Rights BOM 검수 표" : "Roundtrip format fidelity and Rights BOM verification table"}

@@ -221,7 +221,7 @@ export function FortuneShareModal({
           />
         </div>
 
-        {error && <p className="text-center text-xs text-bad">{error}</p>}
+        {error && <p role="alert" className="text-center text-xs text-bad">{error}</p>}
 
         <div className="grid grid-cols-3 gap-2">
           <button

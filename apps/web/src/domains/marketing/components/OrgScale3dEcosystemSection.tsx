@@ -152,13 +152,14 @@ function MultiToolPipelineSvg(props: {
 
   return (
     <>
+      <div tabIndex={0} role="region" aria-label={svgAria} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <svg
         data-testid="org-scale-pipeline-svg"
         viewBox="0 0 720 304"
         role="img"
         aria-label={svgAria}
         aria-describedby={`${uid}-pipeline-sr`}
-        className="mx-auto block h-auto w-full max-w-[48rem]"
+        className="mx-auto block h-auto w-full min-w-[45rem] max-w-[48rem]"
       >
         <title>{svgAria}</title>
         <desc>{note}</desc>
@@ -314,6 +315,7 @@ function MultiToolPipelineSvg(props: {
           );
         })}
       </svg>
+      </div>
 
       <ol id={`${uid}-pipeline-sr`} className="sr-only">
         {MULTI_TOOL_PIPELINE_STAGES.map((stage) => (

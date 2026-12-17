@@ -207,13 +207,14 @@ export function DomainPeerRadarChart(props: DomainPeerRadarChartProps): ReactEle
         ))}
       </div>
 
+      <div tabIndex={0} role="region" aria-label={svgTitle} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <svg
         data-testid={`${testIdPrefix}-peer-radar-svg`}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={svgTitle}
         aria-describedby={`${uid}-radar-sr`}
-        className="mx-auto block h-auto w-full max-w-[34rem]"
+        className="mx-auto block h-auto w-full min-w-[35rem] max-w-[34rem]"
       >
         <title>{svgTitle}</title>
         <desc>{descText}</desc>
@@ -347,6 +348,7 @@ export function DomainPeerRadarChart(props: DomainPeerRadarChartProps): ReactEle
           );
         })}
       </svg>
+      </div>
 
       <div
         role="status"

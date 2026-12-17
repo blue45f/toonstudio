@@ -419,7 +419,7 @@ export function DeckPresenterPanel({
             {slide.evidence?.length ? (
               <ul className="grid gap-1.5">
                 {slide.evidence.map((path) => (
-                  <li key={path}><code className="block overflow-x-auto whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 font-mono text-xs text-fg-2">{path}</code></li>
+                  <li key={path}><code tabIndex={0} role="region" aria-label={path} className="block overflow-x-auto whitespace-nowrap rounded-lg bg-raised px-2.5 py-1.5 font-mono text-xs text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{path}</code></li>
                 ))}
               </ul>
             ) : null}
