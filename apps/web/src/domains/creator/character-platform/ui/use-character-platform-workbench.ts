@@ -16,7 +16,6 @@ import { characterPresetInkKeysForParts } from "../presets/character-part-preset
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
-import { characterSurfaceInkNotices } from "../surface-ink/character-surface-ink-notices";
 import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
 import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../sculpt-workspace/character-accessory-settings";
 import { projectCharacterShaperDocument } from "../sculpt-workspace/character-sculpt-document-projection";
@@ -547,7 +546,7 @@ export function useCharacterPlatformWorkbench(
       let committed: { readonly ok: boolean; readonly reason: string | null };
       const plan = inkChoice && characterPartPresetHasInk(preset) ? planCharacterPresetInkCommit({
         preset, choice: inkChoice, captureRef: h.captureRef, vrm: h.vrm, modelKey: modelId,
-        current: authoring.authority.getSnapshot().document.surfaceInk,
+        current: authoring.authority.getSnapshot().document.surfaceInk, layerId: surfaceInk.activeLayerId,
         write: (next) => {
           const current = authoring.authority.getSnapshot().document;
           const receipt = authoring.dispatch({
@@ -560,12 +559,6 @@ export function useCharacterPlatformWorkbench(
       }) : null;
       if (plan && !plan.ok) {
         setNotice(plan.reason);
-        return false;
-      }
-      // 넣을 레이어가 잠기거나 숨겨졌거나 안전 한도에 걸리면 병합은 문서를 그대로 돌려준다. 펜선이 그대로인데 요약이
-      // 있으면 다시 놓은 획을 하나도 넣지 못했다는 뜻이라(지운 획이 있으면 문서가 바뀐다) 성공처럼 알리지 않고 멈춘다.
-      if (plan && plan.ink.next === plan.ink.previous && plan.summary !== "") {
-        setNotice(characterSurfaceInkNotices.presetInkBlocked(plan.ink.previous));
         return false;
       }
       if (plan) {
@@ -584,7 +577,7 @@ export function useCharacterPlatformWorkbench(
       setNotice([`${preset.name} 프리셋을 적용했어요.`, summary].filter(Boolean).join(" "));
       return true;
     },
-    [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId],
+    [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId, surfaceInk.activeLayerId],
   );
 
   const exportPresets = useCallback(

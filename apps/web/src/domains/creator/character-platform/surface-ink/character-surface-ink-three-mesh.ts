@@ -231,12 +231,16 @@ export function disposeCharacterSurfaceInkGroup(group: Group): void {
  */
 const ribbonSurfaces = new WeakMap<Mesh, { readonly source: Mesh; readonly triangleIndex: number | null }>();
 
-/** 재질 불투명도 = 획 불투명도 × 레이어 불투명도. 획 불투명도는 재질에 기억해 PSD · 슬라이더가 다시 곱한다. */
+/**
+ * 재질 불투명도 = 획 불투명도 × 레이어 불투명도. 획 불투명도는 재질에 기억해 PSD · 슬라이더가 다시 곱한다.
+ * 불투명한 리본도 반투명 패스에 둔다. three.js 는 불투명 패스를 다 그린 뒤 반투명 패스를 그리므로, 패스가 갈리면
+ * 위 레이어의 불투명 리본이 아래 레이어의 반투명 리본보다 먼저 그려져 레이어 순서(`renderOrder`)가 뒤집힌다.
+ */
 function materialFor(stroke: CharacterSurfaceInkStroke, layerOpacity: number, color: string): MeshBasicMaterial {
   const opacity = stroke.style.opacity * layerOpacity;
   const material = new MeshBasicMaterial({
     color,
-    transparent: opacity < 1,
+    transparent: true,
     opacity,
     side: DoubleSide,
     depthWrite: false,
@@ -435,12 +439,9 @@ export function applyCharacterSurfaceInkLayerOpacity(group: Object3D, layerId: s
       const strokeOpacity: unknown = material?.userData.toonstudioSurfaceInkStrokeOpacity;
       if (!material || typeof strokeOpacity !== "number") return;
       const next = strokeOpacity * layerOpacity;
-      const transparent = next < 1;
-      if (material.opacity === next && material.transparent === transparent) return;
-      // 투명 여부가 바뀌면 셰이더 · 그리기 패스가 달라지므로 다시 컴파일하게 한다.
-      if (material.transparent !== transparent) material.needsUpdate = true;
+      if (material.opacity === next) return;
+      // 리본은 늘 반투명 패스라(`materialFor`) 불투명도만 바꾼다. 셰이더를 다시 만들지 않는다.
       material.opacity = next;
-      material.transparent = transparent;
       changed += 1;
     });
   }
