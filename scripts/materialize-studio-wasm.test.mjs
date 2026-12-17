@@ -391,3 +391,37 @@ test("일시적 504·429 응답은 재시도해 복구하고 404는 즉시 중�
   );
   assert.equal(calls404, 1);
 });
+
+test("전송 연결 시간 초과와 연결 끊김은 재시도하되 인증서 오류는 즉시 중단한다", async (t) => {
+  const f = fixture(t);
+  const errors = [
+    Object.assign(new Error("connect timed out"), { code: "UND_ERR_CONNECT_TIMEOUT" }),
+    new AggregateError([Object.assign(new Error("connection reset"), { code: "ECONNRESET" })]),
+  ];
+  let attempts = 0;
+  const result = await materializeStudioWasm({
+    root: f.root,
+    timeoutMs: 100,
+    fetchImpl: async (url, options) => {
+      const cause = errors[attempts++];
+      if (cause) throw new TypeError("fetch failed", { cause });
+      return f.fetchImpl(url, options);
+    },
+  });
+  assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
+  assert.equal(attempts, STUDIO_WASM_ARTIFACTS.length + errors.length);
+
+  const invalid = fixture(t);
+  let calls = 0;
+  await assert.rejects(materializeStudioWasm({
+    root: invalid.root,
+    timeoutMs: 100,
+    fetchImpl: async () => {
+      calls += 1;
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("bad certificate"), { code: "ERR_TLS_CERT_ALTNAME_INVALID" }),
+      });
+    },
+  }), /fetch failed/u);
+  assert.equal(calls, 1);
+});
