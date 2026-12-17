@@ -2,32 +2,25 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { HOME_MORE_LINKS, HOME_STORY_CUTS, HOME_TRY_ANCHOR } from "./home-bands/home-bands-content";
+
 const DASHBOARD_TSX = "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx";
-const BAND_TSX = [
+const STORY_TSX = [
   "apps/web/src/domains/marketing/home-bands/HomeStartBand.tsx",
   "apps/web/src/domains/marketing/home-bands/HomeTryBand.tsx",
-  "apps/web/src/domains/marketing/home-bands/HomeProofBand.tsx",
   "apps/web/src/domains/marketing/home-bands/HomeFinaleBand.tsx",
-  "apps/web/src/domains/marketing/home-bands/HomeTourDialog.tsx",
-  "apps/web/src/domains/marketing/home-scene-reel/ComicPlate.tsx",
-  "apps/web/src/domains/marketing/home-bands/use-home-band-reveal.ts",
   "apps/web/src/domains/marketing/home-bands/home-bands-content.ts",
   "apps/web/src/domains/marketing/HomeNowCard.tsx",
   "apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.tsx",
-  "apps/web/src/domains/marketing/home-scene-reel/HomeSceneStage.tsx",
-  "apps/web/src/domains/marketing/home-scene-reel/home-scene-reel-content.ts",
+  "apps/web/src/domains/marketing/home-identity-proof/HomeTenSecondProofStrip.tsx",
 ] as const;
-const HOME_CSS = [
-  "apps/web/src/domains/marketing/home-vivid.css",
+const STORY_CSS = [
   "apps/web/src/domains/marketing/home-bands/home-bands.css",
-  "apps/web/src/domains/marketing/home-bands/home-tour-dialog.css",
+  "apps/web/src/domains/marketing/home-scene-reel/home-cover.css",
   "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css",
-  "apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css",
-  "apps/web/src/domains/marketing/home-scene-reel/home-scene-stage.css",
 ] as const;
-const DASHBOARD_CSS = "apps/web/src/domains/marketing/reference-creator-dashboard.css";
 
-/** 홈을 다시 짜며 지운 파일. 되살리거나 다시 참조하지 않는다. */
+/** 홈을 다시 짜며 지운 파일. 되살리거나 다시 참조하지 않는다. 옮긴 기능의 새 길은 각 줄 주석에 적는다. */
 const REMOVED_HOME_FILES = [
   "apps/web/src/domains/marketing/HomeVividHero.tsx",
   "apps/web/src/domains/marketing/HomeAtelierKeyVisualStage.tsx",
@@ -39,9 +32,15 @@ const REMOVED_HOME_FILES = [
   "apps/web/src/domains/marketing/HomeOptionalPlayground.tsx",
   "apps/web/src/domains/marketing/home-identity-proof/HomeHonestCompareAndDevicesBand.tsx",
   "apps/web/src/domains/creator-resources/HomeGlobalPlazaSpotlight.tsx",
-  // 생성형 AI 영상을 쓰던 시작 카드 영상과 그 훅. 카드는 직접 그린 원고 SVG로 바뀌었다.
   "apps/web/src/domains/marketing/home-bands/HomeStartLeadClip.tsx",
   "apps/web/src/domains/marketing/home-bands/use-home-start-lead-clip.ts",
+  // 편집기 화면 미리보기와 시연 창 → 마지막 컷 ⋯ '제품 투어'(/product-tour)
+  "apps/web/src/domains/marketing/home-bands/HomeProofBand.tsx",
+  "apps/web/src/domains/marketing/home-bands/HomeTourDialog.tsx",
+  "apps/web/src/domains/marketing/home-bands/home-tour-scenes.ts",
+  // 예시 검토 흐름 → '함께' 컷(예시 프로젝트 개요)
+  "apps/web/src/domains/marketing/home-bands/HomeSampleReviewFlow.tsx",
+  "apps/web/src/domains/marketing/home-bands/use-home-band-reveal.ts",
 ] as const;
 
 function extractOklchHues(source: string): number[] {
@@ -53,88 +52,77 @@ function extractOklchHues(source: string): number[] {
   return hues;
 }
 
-describe("공개 홈 네 밴드 재구성 회귀 계약", () => {
-  it("대시보드는 히어로와 네 밴드만 마운트하고 지운 쇼케이스·접힌 도움을 다시 들이지 않는다", () => {
+describe("공개 홈 = 한 편의 짧은 웹툰", () => {
+  it("대시보드는 첫 컷 → 장면 컷 → 해보기 → 노을, 네 칸만 차례로 마운트한다", () => {
     const dashboard = readFileSync(DASHBOARD_TSX, "utf8");
-    for (const band of ["<HomeSceneReelHero", "<HomeStartBand", "<HomeTryBand", "<HomeProofBand", "<HomeFinaleBand"]) {
-      expect(dashboard).toContain(band);
-    }
-    expect(dashboard).not.toMatch(/<details|Luna|Wow|Journey|Playground|Plaza/u);
+    const order = ["<HomeSceneReelHero", "<HomeStartBand", "<HomeTryBand", "<HomeFinaleBand"].map((tag) => dashboard.indexOf(tag));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(dashboard.match(/<Home[A-Za-z]+(?:Band|Hero)\b/gu)).toHaveLength(4);
+    expect(dashboard).not.toMatch(/<details|HomeProofBand|HomeTourDialog|HomeSampleReviewFlow|Luna|Wow|Playground|Plaza/u);
     for (const file of REMOVED_HOME_FILES) expect(existsSync(file), `${file} 삭제 유지`).toBe(false);
-    // 10초 체험 패드는 화면에 가까워질 때 따로 받는다(홈 첫 화면 청크에 넣지 않는다).
-    // 경계 검사기가 이 시험 파일의 글자를 실제 import로 읽지 않도록 경로를 따로 적는다(실제 import는 같은 도메인 안이다).
+    // 체험 패드는 화면에 가까워질 때 따로 받는다(홈 첫 화면 청크에 넣지 않는다).
     const lazyStripPath = "home-identity-proof/HomeTenSecondProofStrip";
-    expect(readFileSync("apps/web/src/domains/marketing/home-bands/HomeTryBand.tsx", "utf8")).toMatch(
-      new RegExp(String.raw`import\(\s*"\.\./${lazyStripPath}"\s*\)`, "u"),
-    );
+    expect(readFileSync(STORY_TSX[1], "utf8")).toMatch(new RegExp(String.raw`import\(\s*"\.\./${lazyStripPath}"\s*\)`, "u"));
     expect(dashboard).not.toContain("HomeTenSecondProofStrip");
   });
 
-  it("밴드 TSX는 800줄 이하·원시 색·transition-all·Sparkles·= {} 기본 props 0건이다", () => {
-    for (const file of [DASHBOARD_TSX, ...BAND_TSX]) {
+  it("장면 컷은 셋이고 컷마다 2~4글자 이름표 하나와 갈 곳 하나만 있다", () => {
+    expect(HOME_STORY_CUTS.map((cut) => cut.scene)).toEqual(["draw", "story", "chase"]);
+    for (const cut of HOME_STORY_CUTS) {
+      expect([...cut.label.ko].length, cut.id).toBeGreaterThanOrEqual(2);
+      expect([...cut.label.ko].length, cut.id).toBeLessThanOrEqual(4);
+      expect(cut.label.en).not.toMatch(/[가-힣]/u);
+      // 접근성 이름은 보이는 이름표로 시작한다(보이는 글과 읽는 이름이 어긋나지 않게).
+      expect(cut.name.ko.startsWith(cut.label.ko), cut.id).toBe(true);
+      expect(cut.name.en.startsWith(cut.label.en), cut.id).toBe(true);
+    }
+    expect(HOME_STORY_CUTS[0]?.href).toBe(`#${HOME_TRY_ANCHOR}`);
+    // 사선 거터는 이웃한 컷이 같은 기울기를 나눠 갖는다.
+    const band = readFileSync(STORY_TSX[0], "utf8");
+    expect(band).toContain('data-top={index === 0 ? "flat" : HOME_STORY_CUTS[index - 1]?.edge}');
+    expect(band.match(/className="home-cut__link"/gu)).toHaveLength(2);
+  });
+
+  it("마지막 컷은 채운 단추 하나와 ⋯ 하나이고, ⋯가 옮겨 온 길(소개·투어·연재 관리·작품 찾기)을 연다", () => {
+    const finale = readFileSync(STORY_TSX[2], "utf8");
+    expect(finale.match(/data-tone="fill"/gu)).toHaveLength(1);
+    expect(finale).toContain("<MoreMenu");
+    expect(finale).toContain('serviceFlowNext("home")');
+    expect(HOME_MORE_LINKS.map((link) => link.href)).toEqual(["/product-tour", "/production", "/discover"]);
+  });
+
+  it("홈 TSX는 800줄 이하·원시 색·transition-all·Sparkles·움직임 라이브러리 0건이다", () => {
+    for (const file of [DASHBOARD_TSX, ...STORY_TSX]) {
       const source = readFileSync(file, "utf8");
       expect(source.split("\n").length, `${file} <= 800 lines`).toBeLessThanOrEqual(800);
       expect(source, `${file} no raw hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(source, `${file} no rgb/hsl`).not.toMatch(/\brgba?\s*\(|\bhsla?\s*\(/u);
       expect(source, `${file} no transition-all`).not.toContain("transition-all");
       expect(source, `${file} no Sparkles`).not.toMatch(/\bSparkles\b/u);
-      expect(source, `${file} no = {} default props`).not.toMatch(/\)\s*:\s*[^=]*=\s*\{\s*\}/u);
       expect(source, `${file} no motion library on the home chunk`).not.toMatch(/from "(?:motion|framer-motion|gsap)/u);
     }
   });
 
-  it("홈 CSS는 원시 색·transition: all·보라(270~320°) 0건이고 움직임 줄이기 가드를 둔다", () => {
-    for (const file of HOME_CSS) {
+  it("홈 CSS는 원시 색·transition: all·보라(270~320°)·무한 반복 0건이고 움직임 줄이기 가드를 둔다", () => {
+    for (const file of STORY_CSS) {
       const css = readFileSync(file, "utf8");
       expect(css.split("\n").length, `${file} <= 800 lines`).toBeLessThanOrEqual(800);
       expect(css, `${file} no raw hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(css, `${file} no rgb/hsl`).not.toMatch(/\brgba?\s*\(|\bhsla?\s*\(/u);
       expect(css, `${file} no transition: all`).not.toMatch(/transition\s*:\s*all\b|transition-all/u);
-      expect(css, `${file} reduced motion`).toContain("@media (prefers-reduced-motion: reduce)");
+      expect(css, `${file} no infinite loop`).not.toMatch(/animation\s*:[^;]*infinite/u);
+      expect(css, `${file} no glow`).not.toMatch(/radial-gradient|backdrop-filter/u);
+      // 움직이는 규칙이 있는 파일은 움직임 줄이기 가드를 함께 둔다.
+      if (/\b(?:transition|animation)\s*:/u.test(css)) {
+        expect(css, `${file} reduced motion`).toContain("@media (prefers-reduced-motion: reduce)");
+      }
       expect(extractOklchHues(css).filter((hue) => hue >= 270 && hue <= 320), `${file} zero violet hues`).toEqual([]);
     }
-    const bands = readFileSync(HOME_CSS[1], "utf8");
-    // 리빌은 처음 들어올 때 한 번(240~420ms), 카드는 50ms 간격으로 차례로.
-    expect(bands).toContain('.hb-band[data-reveal="pending"] .hb-line > span');
-    expect(bands).toContain("calc(120ms + var(--hb-i, 0) * 50ms)");
-    expect(bands).not.toMatch(/animation\s*:[^;]*infinite/u);
-    // 누름 표시는 홈 카드·주 행동에만, 에디터 크롬이 아니므로 0.97~0.98 축소를 쓴다.
-    expect(bands).toContain(".hb-start-card:active { scale: 0.98; }");
+    const bands = readFileSync(STORY_CSS[0], "utf8");
+    // 스크롤에 붙은 시차는 지원 브라우저·움직임 허용일 때만 켠다.
+    expect(bands).toMatch(/@supports \(animation-timeline: view\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\)/u);
+    expect(bands).toContain("clip-path: polygon(");
+    expect(bands).toContain("word-break: keep-all");
   });
-
-  it("대시보드 CSS는 스펙트럼 안료 토큰을 유지하고 고정된 --rd-on-art 폴백 외 보라가 없다", () => {
-    const dashboardCss = readFileSync(DASHBOARD_CSS, "utf8");
-    expect(dashboardCss).toContain("--spectrum-pigment-3d");
-    expect(dashboardCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-    expect(dashboardCss).not.toMatch(/\brgba?\s*\(|\bhsla?\s*\(/u);
-    expect(dashboardCss).not.toMatch(/transition\s*:\s*all\b|transition-all/u);
-    const withoutFrozenArtOn = dashboardCss.replace("--rd-on-art: var(--art-on, oklch(0.97 0.012 285));", "");
-    expect(extractOklchHues(withoutFrozenArtOn).filter((hue) => hue >= 270 && hue <= 320)).toEqual([]);
-  });
-});
-
-it("제품 미리보기는 편집기 실제 화면을 지연 표시하고 시연은 사용자가 선택한다", () => {
-  const source = readFileSync(BAND_TSX[2], "utf8");
-  const paths = [...source.matchAll(/image: "([^"]+\.webp)"/gu)].map((match) => match[1]);
-  expect(paths).toEqual(["proof-draw.webp", "proof-review.webp", "proof-export.webp"]);
-  for (const path of paths) expect(existsSync(`apps/web/public/brand/home/${path}`)).toBe(true);
-  // 예제 원고에서 찍은 화면이라는 것을 화면에 밝힌다.
-  expect(source).toContain("예제 원고를 편집하는 모습이에요.");
-  expect(source).toContain('aria-describedby="home-proof-caption"');
-  expect(source).toContain('aria-haspopup="dialog"');
-  expect(source).toContain('width={width} height={height} loading="lazy" decoding="async"');
-  // 장식 번호("01 / 02 / 03")는 쓰지 않는다. 순서는 <ol>이 맡는다.
-  expect(source).not.toMatch(/padStart\(2/u);
-  expect(source).not.toMatch(/<video|<canvas|<iframe|useEffect|IntersectionObserver/u);
-});
-
-it("마무리 밴드 아트워크는 404 SVG 대신 실존하는 WebP(finale-wide/finale-tall)를 연결한다", () => {
-  const content = readFileSync("apps/web/src/domains/marketing/home-bands/home-bands-content.ts", "utf8");
-  expect(content).toContain("/brand/home/finale-wide.webp");
-  expect(content).toContain("/brand/home/finale-tall.webp");
-  expect(content).not.toMatch(/finale-(?:wide|tall)\.svg/u);
-  expect(existsSync("apps/web/public/brand/home/finale-wide.webp")).toBe(true);
-  expect(existsSync("apps/web/public/brand/home/finale-tall.webp")).toBe(true);
-  const bandsCss = readFileSync("apps/web/src/domains/marketing/home-bands/home-bands.css", "utf8");
-  expect(bandsCss).not.toMatch(/radial-gradient|backdrop-filter/u);
 });

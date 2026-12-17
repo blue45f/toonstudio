@@ -16,7 +16,8 @@ export function SettingsAdvancedGroup({
 }: {
   readonly id: string;
   readonly title: string;
-  readonly description: string;
+  /** 꼭 알려야 할 때만. */
+  readonly description?: string;
   readonly open: boolean;
   readonly onToggle: () => void;
   readonly children: ReactNode;
@@ -33,7 +34,7 @@ export function SettingsAdvancedGroup({
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-fg">{title}</span>
-          <span className="mt-0.5 block text-xs leading-5 text-fg-3">{description}</span>
+          {description ? <span className="mt-0.5 block text-xs leading-5 text-fg-3">{description}</span> : null}
         </span>
         <ChevronDown
           size={16}

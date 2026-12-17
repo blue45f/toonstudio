@@ -28,11 +28,15 @@ async function sidebar() {
   render(<MemoryRouter><WorkspaceSidebar activeId="studio"><button type="button">원고 열기</button></WorkspaceSidebar></MemoryRouter>);
 }
 
+/** 레일 다섯 칸과, 레일 아래 '전체'(모든 기능·도움말·베타 안내로 가는 판)·설정이 그대로 있다. */
 function originalLinks() {
   const navigation = screen.getByRole("navigation", { name: "주 메뉴" });
   expect(within(navigation).getAllByRole("link").map(link => link.getAttribute("href")))
-    .toEqual(["/home", "/studio", "/production", "/discover", "/community", "/sitemap"]);
+    .toEqual(["/home", "/studio", "/production", "/discover", "/community"]);
   expect(navigation.hasAttribute("data-site-mobile-utilities")).toBe(false);
+  const support = screen.getByRole("navigation", { name: "전체와 설정" });
+  expect(within(support).getByRole("button", { name: "전체" })).toBeTruthy();
+  expect(within(support).getByRole("link", { name: "설정" }).getAttribute("href")).toBe("/settings");
 }
 
 describe("Workspace 메뉴 구현 지연 경계", () => {
@@ -47,7 +51,7 @@ describe("Workspace 메뉴 구현 지연 경계", () => {
     expect(chunk.attempts).toBe(1);
   });
 
-  it("선택 메뉴 청크 실패에도 기존 사이트맵과 음악 진입 표시를 보존한다", async () => {
+  it("선택 메뉴 청크 실패에도 레일·전체·설정 진입을 보존한다", async () => {
     await sidebar();
     originalLinks();
     await waitFor(() => expect(chunk.attempts).toBe(1));
@@ -58,17 +62,23 @@ describe("Workspace 메뉴 구현 지연 경계", () => {
     expect(document.querySelector('[data-site-mobile-utilities="available"]')).toBeNull();
   });
 
-  it("데스크톱 /settings 경로에서는 하단 설정 링크만 aria-current=page로 강조하고 주 메뉴 전체 메뉴는 비운다", async () => {
+  it.each([
+    ["/settings", "설정"],
+    ["/help", "전체"],
+    ["/sitemap", "전체"],
+  ])("데스크톱 %s에서는 레일 아래 %s만 현재 위치로 강조하고 주 메뉴 다섯 칸은 비운다", async (pathname, current) => {
     const { WorkspaceSidebar } = await import("./WorkspaceChrome");
     render(
-      <MemoryRouter initialEntries={["/settings"]}>
+      <MemoryRouter initialEntries={[pathname]}>
         <WorkspaceSidebar />
       </MemoryRouter>,
     );
-    const supportNav = screen.getByRole("navigation", { name: "도움과 환경 설정" });
-    expect(within(supportNav).getByRole("link", { name: "설정" }).getAttribute("aria-current")).toBe("page");
-    expect(within(supportNav).getByRole("link", { name: "도움말" }).getAttribute("aria-current")).toBeNull();
+    const supportNav = screen.getByRole("navigation", { name: "전체와 설정" });
+    const settings = within(supportNav).getByRole("link", { name: "설정" });
+    const all = within(supportNav).getByRole("button", { name: "전체" });
+    expect(settings.getAttribute("aria-current")).toBe(current === "설정" ? "page" : null);
+    expect(all.getAttribute("aria-current")).toBe(current === "전체" ? "page" : null);
     const primaryNav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(primaryNav).getByRole("link", { name: "전체 메뉴" }).getAttribute("aria-current")).toBeNull();
+    expect(primaryNav.querySelectorAll("[aria-current]")).toHaveLength(0);
   });
 });

@@ -272,3 +272,39 @@
 .series-release strong { display: block; font-size: .9375rem; color: var(--folio-action); }
 .series-release:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
 .series-release:focus-visible { outline: 2px solid var(--folio-action); outline-offset: 3px; }
+
+/* 연재 관리 첫 화면: 제목 하나, 할 일 하나, 더보기, 그리고 원고 벽. */
+.production-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+}
+.production-home > .production-home__wall,
+.production-home > .production-home__rest { grid-column: 1 / -1; }
+.production-home__wall { margin-top: 1rem; }
+.production-home__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.production-home__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.production-home__action > .space-y-2 > button { min-height: 3.25rem; }
+@media (max-width: 47.99rem) {
+  .production-home { grid-template-columns: minmax(0, 1fr); }
+  .production-home__head { order: 1; }
+  .production-home__wall { order: 2; }
+  .production-home__action { order: 3; margin-top: 1rem; }
+  .production-home__rest { order: 4; }
+  .production-home__action :is(button, .scene-action) { width: 100%; min-height: 3.5rem; }
+}

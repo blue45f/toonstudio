@@ -1,5 +1,6 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Archive, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { Archive, FileUp, MoreHorizontal, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -73,31 +74,13 @@ export function StudioProjectLibraryManagementHeader({
     >
       <header className="studio-library-heading">
         <div className="studio-library-heading-title flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            data-spectrum-domain={view === "active" ? "draw" : view === "archived" ? "collab" : "market"}
-            className="atelier-emblem-stage mt-0.5 size-11 p-1.5 sm:size-12"
-          >
-            <img
-              src={view === "active" ? "/assets/studio/vibrant-sprites/emblem-studio.webp" : "/brand/toonstudio-premium-icons/projects.webp"}
-              alt=""
-              width={40}
-              height={40}
-              loading="eager"
-              decoding="async"
-              className="size-full object-contain"
-            />
-          </span>
+          {/* 화면마다 다른 3D 그림표 대신 제목 하나만 둔다. */}
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-[-0.025em] text-fg [word-break:keep-all] sm:text-3xl">
               {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS[view]).en)}
             </h1>
-            {!recentProject && !recentOwnerWork && !firstVisit ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
-              {view === "active"
-                ? listedProjects.length > 0
-                  ? bi("작업을 이어 하거나 목록에서 원고를 찾으세요.", "Continue your work or find a manuscript below.")
-                  : bi("새 작업을 시작하거나 원고 파일을 가져오세요.", "Start new work or import a manuscript file.")
-                : bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
+            {view !== "active" ? <p className="mt-1.5 text-sm leading-5 text-fg-2 [word-break:keep-all]">
+              {bi((STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).ko, (STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS[view]).en)}
             </p> : null}
           </div>
         </div>
@@ -110,6 +93,16 @@ export function StudioProjectLibraryManagementHeader({
             <span>{bi("검색", "Search")}</span>
           </OpenSearchButton>
           {firstVisit ? null : entryActions}
+          <MoreMenu
+            label={String(bi("작업 관리", "Manage work"))}
+            icon={MoreHorizontal}
+            className="studio-library-header-more"
+            items={[
+              ...(firstVisit ? [] : [{ label: String(bi("파일 가져오기", "Import files")), icon: FileUp, to: "/studio/import" }]),
+              { label: String(bi("보관함", "Archive")), icon: Archive, to: studioProjectLibraryManagementViewHref("archived"), active: view === "archived" },
+              { label: String(bi("휴지통", "Trash")), icon: Trash2, to: studioProjectLibraryManagementViewHref("trash"), active: view === "trash" },
+            ]}
+          />
         </div>
       </header>
 

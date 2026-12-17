@@ -133,6 +133,7 @@ export function ProductionProjectHeader({
   onRoleLensChange,
   saveState,
   isDemo,
+  compact = false,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly access: ProductionProjectAccess;
@@ -140,6 +141,8 @@ export function ProductionProjectHeader({
   readonly onRoleLensChange: (value: CreatorRoleLens) => void;
   readonly saveState: ProductionSaveState;
   readonly isDemo: boolean;
+  /** 회차 방처럼 그림이 주인공인 쪽: 진행 띠·공정 요약을 빼고 한 줄로 줄인다(작품 개요에 그대로 있다). */
+  readonly compact?: boolean;
 }) {
   const bt = useBilingual("ProductionProjectHeader");
   const [processLens, setProcessLens] = usePreferredProcessLens(aggregate.projectId);
@@ -206,7 +209,7 @@ export function ProductionProjectHeader({
               </label>
             </div>
           </details>
-          <ProcessLensSummary aggregate={aggregate} lens={processLens} />
+          {compact ? null : <ProcessLensSummary aggregate={aggregate} lens={processLens} />}
           <SaveStatus saveState={saveState} revision={aggregate.revision} isDemo={isDemo} />
           {isDemo ? (
             <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/studio/new">
@@ -224,9 +227,11 @@ export function ProductionProjectHeader({
           )}
         </div>
       </div>
-      <div className={`mx-auto mt-3 ${LAYOUT_TOKENS.width.app} border-t border-line pt-3`}>
-        <ProductionProjectStatusStrip aggregate={aggregate} />
-      </div>
+      {compact ? null : (
+        <div className={`mx-auto mt-3 ${LAYOUT_TOKENS.width.app} border-t border-line pt-3`}>
+          <ProductionProjectStatusStrip aggregate={aggregate} />
+        </div>
+      )}
     </header>
   );
 }

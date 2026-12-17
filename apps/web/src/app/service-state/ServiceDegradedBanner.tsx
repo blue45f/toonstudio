@@ -14,6 +14,10 @@ import { cn } from "@/shared/lib/utils";
 import { usePathname } from "@/shared/navigation/navigation";
 import Link from "@/shared/navigation/router-link";
 
+import { ServiceStatusCloud } from "./ServiceStatusCloud";
+import { useServiceStatusAnchor } from "./service-status-anchor";
+import "./service-status-cloud.css";
+
 const COPY_SCOPE = "ServiceDegradedBanner";
 
 /** 서버가 보고한 기능 키 → 사용자에게 보이는 이름(한국어·영어). */
@@ -66,6 +70,8 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   // 브라우저 오프라인에서는 좌하단 PwaConnectionPulse가 단일 오프라인 알림을 맡아 중복 노출을 막는다.
   const yieldedToOfflinePulse = offline && !recoveryVisible && !pageInline && statusSlot === null;
   const visible = !dismissed && !yieldedToOfflinePulse && (state.status === "degraded" || recoveryVisible);
+  // 머리가 있는 화면에서는 떠 있는 알림 대신 머리의 구름 하나가 같은 내용을 맡는다.
+  const cloudAnchor = useServiceStatusAnchor(visible && !immersive && !pageInline && statusSlot === null, pathname);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -101,6 +107,17 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   );
   if (!visible) return null;
   if (state.warmingUp === true && state.status === "degraded") {
+    if (cloudAnchor) {
+      return (
+        <ServiceStatusCloud
+          anchor={cloudAnchor}
+          tone="warming"
+          label={bt("온라인 기능 연결 중", "Connecting online features")}
+          title={bt("온라인 기능을 연결하는 중이에요.", "Connecting online features.")}
+          description={bt("탐색과 로컬 작업은 지금 바로 할 수 있어요.", "You can browse and work locally right now.")}
+        />
+      );
+    }
     return statusSlot
       ? <ServiceStatusSlotNotice
           slot={statusSlot}
@@ -142,6 +159,20 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
         "일부 온라인 요청에 응답이 없어요. 서비스 전체 장애로 확인된 건 아니에요. 탐색과 로컬 편집은 계속할 수 있어요.",
         "Some online requests did not respond. This is not a confirmed full outage, and browsing and local editing keep working.",
       );
+
+  if (cloudAnchor && floating) {
+    return (
+      <ServiceStatusCloud
+        anchor={cloudAnchor}
+        tone={recovered ? "recovered" : "degraded"}
+        label={collapsedTitle}
+        title={title}
+        description={description}
+        checking={state.checking}
+        onRefresh={recovered ? undefined : requestServiceCapabilityRefresh}
+      />
+    );
+  }
 
   if (statusSlot) {
     return (

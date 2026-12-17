@@ -42,8 +42,11 @@ describe("HelpCenterPage CSV & URL sync", () => {
     const searchbox = screen.getByRole("searchbox") as HTMLInputElement;
     expect(searchbox.value).toBe("라이선스");
     expect(screen.getAllByRole("link", { name: /관련 화면 열기/ }).map((l) => l.getAttribute("href"))).toEqual(["/market"]);
-    expect(screen.getByTestId("help-center-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("help-center-export-csv").className).toContain("min-h-11");
+    // 주소 복사·CSV는 첫 화면에서 빠져 ⋯ 안으로 옮겨졌다.
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "검색 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "도움말 CSV" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "도움말 CSV" }), { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: "검색어 초기화" }));
     expect(searchbox.value).toBe("");

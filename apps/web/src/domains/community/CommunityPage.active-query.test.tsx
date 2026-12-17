@@ -29,7 +29,7 @@ afterEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
-describe("CommunityPage 활성 검색·출처 조건 칩 및 화면 링크 복사", () => {
+describe("CommunityPage 활성 검색·출처 조건 칩 및 더보기 속 화면 링크 복사", () => {
   it("?q=&provenance= 진입 시 개별 해제 가능한 44px(min-h-11) 칩을 표시하고 view·hash를 보존한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
@@ -46,12 +46,12 @@ describe("CommunityPage 활성 검색·출처 조건 칩 및 화면 링크 복�
 
     const clearQueryChip = screen.getByTestId("community-clear-query-chip");
     const clearProvChip = screen.getByTestId("community-clear-provenance-chip");
-    const copyLinkBtn = screen.getByTestId("community-copy-view-link");
     expect(clearQueryChip.className).toContain("min-h-11");
     expect(clearProvChip.className).toContain("min-h-11");
-    expect(copyLinkBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyLinkBtn);
+    // 보기 링크 복사는 칩 줄에서 빠져 더보기 안에 있다.
+    expect(screen.queryByTestId("community-copy-view-link")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "보기 링크 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });

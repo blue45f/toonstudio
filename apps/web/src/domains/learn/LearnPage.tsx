@@ -1,5 +1,5 @@
 import { Check, Copy, Download } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AccessibleWebtoonGuidePage } from "./AccessibleWebtoonGuidePage";
@@ -11,12 +11,11 @@ import { LearningContractChecklistPage } from "./LearningContractChecklistPage";
 import { LearningResourcesPage } from "./LearningResourcesPage";
 import { LearningRecordsPage } from "./LearningRecordsPage";
 import { LearnSectionShell } from "./LearnSectionShell";
-import { downloadLearnCurriculumRoutesCsv } from "./learn-routes-csv";
+import { isLearnLessonPath, isLearnSceneHome } from "./learn-home-mode";
+import { useLearnShareActions } from "./use-learn-share-actions";
 import { TracePracticePage } from "./TracePracticePage";
 import { WebtoonCareerPage } from "./WebtoonCareerPage";
 import { WebtoonProcessPage } from "./WebtoonProcessPage";
-import { copyText } from "@/shared/lib/copy-text";
-import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
@@ -36,18 +35,11 @@ const LazyDirectionLearningPage = lazy(() => import("./direction/DirectionLearni
  */
 export function LearnPage() {
   const bt = useBilingual("LearnPage");
-  const lang = useI18n((state) => state.lang);
-  const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const location = useLocation();
-  const [copyResult, setCopyResult] = useState<{ route: string; ok: boolean } | null>(null);
-  const route = `${location.pathname}${location.search}${location.hash}`;
-  const copied = copyResult?.route === route && copyResult.ok;
+  const share = useLearnShareActions();
   const normalizedPath = trimTrailingSlashes(location.pathname) || "/";
-
-  const copyCurrentLearnLink = async () => {
-    const ok = await copyText(`${window.location.origin}${route}`);
-    setCopyResult({ route, ok });
-  };
+  // 장면 홈과 강좌 한 편은 같은 두 단추를 ⋯ 안에 둔다.
+  const shareInMore = isLearnSceneHome(location.pathname, location.search, location.hash) || isLearnLessonPath(location.pathname);
 
   const isHome = normalizedPath === "/learn";
   const pathMatch = normalizedPath.match(/^\/learn\/paths\/([^/]+)$/u);
@@ -86,8 +78,8 @@ export function LearnPage() {
       ) : (
         academyPage ?? referencePage ?? (isHome ? <LearningHome /> : pathMatch ? <LearningPathPage pathId={pathMatch[1]} /> : <LearnContent />)
       )}
-      <div className="mt-8 flex flex-wrap items-center justify-end gap-2 border-t border-line/60 pt-4 print:hidden">
-        {copyResult?.route === route && !copyResult.ok ? (
+      {shareInMore ? null : <div className="mt-8 flex flex-wrap items-center justify-end gap-2 border-t border-line/60 pt-4 print:hidden">
+        {share.failed ? (
           <p role="status" className="text-sm text-fg-2">
             {bt("복사하지 못했어요. 주소 표시줄에서 학습 링크를 복사하세요.", "Couldn’t copy the link. Copy it from the address bar.")}
           </p>
@@ -97,23 +89,23 @@ export function LearnPage() {
           <button
             type="button"
             data-testid="learn-copy-route-link"
-            onClick={() => void copyCurrentLearnLink()}
+            onClick={() => void share.copy()}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            {copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
+            {share.copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {share.copied ? bt("학습 링크 복사됨", "Link copied") : bt("현재 학습 링크 복사", "Copy learning link")}
           </button>
         )}
         <button
           type="button"
           data-testid="learn-export-curriculum-csv"
-          onClick={() => downloadLearnCurriculumRoutesCsv(locale)}
+          onClick={share.downloadCsv}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Download size={14} aria-hidden="true" />
           {bt("전체 학습 목차 CSV", "Curriculum map CSV")}
         </button>
-      </div>
+      </div>}
     </LearnSectionShell>
   );
 }

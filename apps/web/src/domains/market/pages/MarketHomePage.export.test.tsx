@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -82,13 +82,31 @@ function marketPage(overrides: Partial<MarketResourcesPage> = {}): MarketResourc
 
 beforeEach(() => {
   window.localStorage.clear();
+  // 폰 폭: 더보기를 아래에서 올라오는 시트로 연다.
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width: 47.99rem"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 });
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+function moreAction(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "더보기" })).getByRole("button", { name }));
+}
+
+function marks() {
+  const list = screen.queryByTestId("market-active-marks");
+  return list ? within(list).getAllByRole("button").map((button) => button.getAttribute("aria-label")) : [];
+}
 
 function readCsvBlob(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -141,17 +159,16 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
     expect(screen.getByTestId("resource-bg-city-01")).toBeTruthy();
     expect(screen.queryByTestId("resource-brush-ai-02")).toBeNull();
 
-    const copyBtn = screen.getByTestId("market-home-copy-link");
-    const exportBtn = screen.getByTestId("market-home-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
+    // 주소 복사·CSV 받기는 첫 화면이 아니라 더보기에 있다.
+    expect(screen.queryByTestId("market-home-copy-link")).toBeNull();
+    expect(screen.queryByTestId("market-home-export-csv")).toBeNull();
 
-    fireEvent.click(copyBtn);
+    moreAction("주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("preset=bg-3d");
     expect(String(writeText.mock.calls[0]?.[0])).toContain("rights=no-ai");
 
-    fireEvent.click(exportBtn);
+    moreAction("CSV 받기");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
@@ -169,12 +186,13 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
         <MarketHomePage />
       </MemoryRouter>,
     );
-    fireEvent.change(screen.getByRole("combobox", { name: "이용 조건" }), { target: { value: "no-ai" } });
+    fireEvent.click(screen.getByRole("button", { name: "거르기" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "거르기" })).getByRole("button", { name: "No-AI" }));
     expect(screen.getByTestId("resource-bg-city-01")).toBeTruthy();
     expect(screen.queryByTestId("resource-brush-ai-02")).toBeNull();
     expect(screen.queryByTestId("resource-bg-noncommercial-03")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("market-home-copy-link"));
+    moreAction("주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copied = writeText.mock.calls[0]?.[0];
     if (!copied) throw new Error("현재 권리 조건의 공유 주소가 없습니다.");
@@ -186,7 +204,7 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
     expect(share.searchParams.getAll("tag")).toEqual(["a", "b"]);
     expect(share.hash).toBe("#materials");
 
-    fireEvent.click(screen.getByTestId("market-home-export-csv"));
+    moreAction("CSV 받기");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     const blob = createObjectURL.mock.calls[0]?.[0];
@@ -200,7 +218,7 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
     view.unmount();
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, "brush-line");
     render(<MemoryRouter initialEntries={[share.pathname + share.search + share.hash]}><MarketHomePage /></MemoryRouter>);
-    expect(screen.getByRole("combobox", { name: "이용 조건" })).toHaveProperty("value", "no-ai");
+    expect(marks()).toEqual(["No-AI 해제"]);
     expect(screen.getByTestId("resource-bg-city-01")).toBeTruthy();
     expect(screen.queryByTestId("resource-brush-ai-02")).toBeNull();
   });
@@ -210,7 +228,7 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
     Object.assign(navigator, { clipboard: { writeText } });
     useResources.mockReturnValue(marketPage());
     const view = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
-    fireEvent.click(screen.getByTestId("market-home-copy-link"));
+    moreAction("주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copied = writeText.mock.calls[0]?.[0];
     if (!copied) throw new Error("전체 목록 공유 주소가 없습니다.");
@@ -221,8 +239,7 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
     view.unmount();
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, "safe-free");
     render(<MemoryRouter initialEntries={[share.pathname + share.search]}><MarketHomePage /></MemoryRouter>);
-    expect(screen.getByRole("combobox", { name: "이용 조건" })).toHaveProperty("value", "all");
+    expect(marks()).toEqual([]);
     for (const item of sampleItems) expect(screen.getByTestId(`resource-${item.id}`)).toBeTruthy();
-    expect(screen.queryByTestId("market-beginner-starter-guide")).toBeNull();
   });
 });

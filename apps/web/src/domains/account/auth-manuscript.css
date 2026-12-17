@@ -1,8 +1,25 @@
 /* 로그인과 인증에서는 첫 입력의 위치가 그림을 읽는 속도에 따라 변하면 안 된다. */
-.auth-manuscript { display: none; }
+/* 좁은 화면: 높이가 고정된 한 컷 띠. */
+.auth-manuscript {
+  display: block;
+  block-size: min(30dvh, 15rem);
+  overflow: hidden;
+  border-block-end: 1px solid var(--folio-rule);
+  background-color: var(--color-panel);
+}
+.auth-manuscript__sheet { block-size: 100%; }
+.auth-manuscript__cut,
+.auth-manuscript__draft {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.auth-manuscript__cut + .auth-manuscript__cut { display: none; }
 
 @media (min-width: 64rem) {
   .auth-manuscript {
+    border-block-end: 0;
     position: sticky;
     inset-block-start: 0;
     align-self: start;
@@ -43,6 +60,7 @@
   }
 
   .auth-manuscript__draft { grid-row: 1 / -1; }
+  .auth-manuscript__cut + .auth-manuscript__cut { display: block; }
 }
 
 @media (forced-colors: active) {

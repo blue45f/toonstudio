@@ -174,7 +174,7 @@ export function ProductionCollaborationEvidence({ aggregate, isDemo, hasUnconfir
       <div className="flex flex-wrap items-center gap-1">
         {evidence.isExample ? (
           <Link
-            to="/production#ai-collab-compare"
+            to="/compare/studio#ai-collab-compare"
             className={buttonClass({ variant: "ghost", className: "min-h-11 shrink-0 justify-start whitespace-normal" })}
           >
             {bt("AI 도구와 협업·승인 비교", "Compare with AI tools")}

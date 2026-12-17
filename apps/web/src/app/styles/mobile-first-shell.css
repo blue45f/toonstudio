@@ -65,7 +65,7 @@
 
 /* 내 작업(/studio): 작품과 '이어서'가 주인공이다. 레일의 여정 허브·제작 바로가기는 주 메뉴·전체 메뉴·⌘K에도
  * 있는 같은 목적지라 이 화면에서는 두지 않는다(공간 지도도 같다). 제목 아래 무지개 밑줄은 뜻 없는 장식이라 뺀다. 폰 머리글은 로고와 로그인만(검색은 더보기 시트에 있다). */
-.workspace-library-shell :is([data-workspace-journey-hub="true"], .workspace-shortcut-group, .workspace-utilities .campus-controls, .studio-library-heading-ink) { display: none; }
+.workspace-library-shell :is([data-workspace-journey-hub="true"], .workspace-utilities .campus-controls, .studio-library-heading-ink) { display: none; }
 /* 이어 갈 작품이 없을 때(예제만 있을 때) 주 행동은 본문의 '바로 그리기' 하나다(강조 채움 1개).
  * 같은 /create로 가는 머리 '새 작업'·'파일 가져오기'(빠른 시작 줄의 '원고 파일 불러오기')와 예제 두 편뿐인 찾기·정렬은 그 상태에서만 접는다. */
 .workspace-library-shell:has([data-studio-first-work="true"]) :is([data-studio-project-search-row="true"], [data-studio-primary-entry-actions="true"]) { display: none; }
@@ -597,11 +597,6 @@ body,
   outline-offset: 2px;
 }
 
-/* 작업공간 레일의 '베타 안내' 줄: 넓은 화면에서 안내를 다시 여는 곳(폰은 더보기 판). 글자형 한 줄. */
-.workspace-beta-notice-entry { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-block-start: 8px; padding-inline: 16px 12px; border-radius: var(--site-control-radius); background: transparent; color: var(--color-fg-3); font-size: 0.8125rem; font-weight: 500; text-align: start; transition: background-color 150ms ease-out, color 150ms ease-out; }
-.workspace-beta-notice-entry:hover { background: var(--color-raised); color: var(--color-fg); }
-.workspace-beta-notice-entry:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-@media (max-width: 767px) { .workspace-beta-notice-entry { display: none; } }
 
 /* 베타 안내 말풍선(site-header-beta-notice.tsx): 머리 아래 불투명 면 하나와 칩을 가리키는 꼬리. */
 .site-beta-notice__tail {

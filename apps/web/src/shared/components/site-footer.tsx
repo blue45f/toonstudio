@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Languages } from "lucide-react";
 
 import {
   SITE_NAVIGATION_ITEMS,
@@ -39,16 +39,18 @@ function footerGroupItems<T extends { readonly id: string; readonly href: string
   return { shown, hasMore: shown.length < items.length };
 }
 
-const POLICY_LINKS = [
+/** 바닥 한 줄: 약관 · 개인정보 · 문의 · 언어. 나머지 정책·안내는 접힌 '서비스 정보' 안에 그대로 있다. */
+const LINE_LINKS = [
   { key: "footer.link.terms", href: "/terms" },
   { key: "footer.link.privacy", href: "/privacy" },
-  { key: "footer.link.copyright", href: "/copyright" },
 ] as const;
 
 /** 디렉터리 그룹은 단일 지도를 사용하고 푸터 바로가기는 도착 화면을 명시한다. */
 export function SiteFooter() {
   useBilingualI18nRevision();
   const language = useI18n((state) => state.lang);
+  const setLang = useI18n((state) => state.setLang);
+  const korean = language.startsWith("ko");
   const locale = siteNavigationLocale(language);
   const t = useT();
   const pathname = canonicalSitePath(usePathname());
@@ -61,76 +63,90 @@ export function SiteFooter() {
   return (
     <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
       <div className="site-footer__inner">
-        <div className="site-footer__story-band">
-          <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>
-            <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
-          </Link>
-          <p className="site-footer__story [word-break:keep-all]">
-            <span>{bi("브라우저에서 웹툰을 그리고, 팀과 검수해 연재하는 작업실.", "Draw, review with your team, and publish your webtoon in the browser.")}</span>
-          </p>
-          <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
-            {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
+        <div className="site-footer__line">
+          <nav aria-label={bi("이용 정책", "Policies")}>
+            {LINE_LINKS.map((link) => <Link key={link.href} href={link.href} aria-current={current(link.href)}>{t(link.key)}</Link>)}
+            <Link href="/contact" aria-current={current("/contact")}>{bi("문의", "Contact")}</Link>
+          </nav>
+          <button
+            type="button"
+            className="site-footer__language"
+            lang={korean ? "en" : "ko"}
+            onClick={() => setLang(korean ? "en" : "ko")}
+          >
+            <Languages size={16} strokeWidth={1.5} aria-hidden="true" />
+            {korean ? "English" : "Korean"}
+          </button>
         </div>
-
-        <nav className="site-footer__quick [word-break:keep-all]" aria-label={bi("도움말과 사이트맵", "Help and sitemap")}>
-          <Link href={help.href} aria-current={current(help.href)}>{siteNavigationText(help.label, locale)}</Link>
-          <Link href={sitemap.href} aria-current={current(sitemap.href)}>{t("footer.link.sitemap")}<ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" /></Link>
-        </nav>
         <details className="site-footer__more">
-          <summary className="min-h-11 [word-break:keep-all]">{bi("서비스 안내 더 보기", "More service information")}<ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" /></summary>
-        <div className="site-footer__navigation">
-          <div className="site-footer__introduction [word-break:keep-all]">
-            <nav className="site-footer__utilities" aria-label={bi("계정과 환경 설정", "Account and preferences")}>
-              {SITE_UTILITY_NAVIGATION.map((item) => {
-                const Icon = item.icon;
-                return <Link key={item.id} href={item.href}>
-                  <Icon size={16} strokeWidth={1.5} aria-hidden="true" />{siteNavigationText(item.label, locale)}
-                </Link>;
-              })}
-            </nav>
+          <summary className="min-h-11 [word-break:keep-all]">{bi("서비스 정보", "About this service")}<ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" /></summary>
+          <div className="site-footer__story-band">
+            <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>
+              <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
+            </Link>
+            <p className="site-footer__story [word-break:keep-all]">
+              <span>{bi("한 컷의 영감부터 3D 무대·작화·연재·독자 발견까지 잇는 웹툰 아틀리에.", "A webtoon atelier connecting a single panel's spark to 3D staging, drawing, serialization and reader discovery.")}</span>
+            </p>
+            <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
+              {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </div>
+          <nav className="site-footer__quick [word-break:keep-all]" aria-label={bi("도움말과 사이트맵", "Help and sitemap")}>
+            <Link href={help.href} aria-current={current(help.href)}>{siteNavigationText(help.label, locale)}</Link>
+            <Link href={sitemap.href} aria-current={current(sitemap.href)}>{t("footer.link.sitemap")}<ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" /></Link>
+          </nav>
+          <div className="site-footer__navigation">
+            <div className="site-footer__introduction [word-break:keep-all]">
+              <nav className="site-footer__utilities" aria-label={bi("계정과 환경 설정", "Account and preferences")}>
+                {SITE_UTILITY_NAVIGATION.map((item) => {
+                  const Icon = item.icon;
+                  return <Link key={item.id} href={item.href}>
+                    <Icon size={16} strokeWidth={1.5} aria-hidden="true" />{siteNavigationText(item.label, locale)}
+                  </Link>;
+                })}
+              </nav>
+            </div>
+
+            {navigationGroups.map((group) => {
+              const { shown, hasMore } = footerGroupItems(group.items);
+              const groupLabel = siteNavigationText(group.label, locale);
+              return <nav key={group.id} aria-labelledby={`footer-nav-${group.id}`} className="site-footer__group">
+                <h2 id={`footer-nav-${group.id}`}>{groupLabel}</h2>
+                <ul>
+                  {shown.map((item) => (
+                    <li key={item.id}>
+                      <Link href={item.href} title={siteNavigationText(item.description, locale)}>
+                        {siteNavigationText(item.label, locale)}
+                      </Link>
+                    </li>
+                  ))}
+                  {hasMore ? <li>
+                    <Link href={`/sitemap/${group.id}`} className="site-footer__group-more" aria-label={bi(`${groupLabel} 전체 보기`, `All in ${groupLabel}`)}>
+                      {bi("전체 보기", "See all")}
+                    </Link>
+                  </li> : null}
+                </ul>
+              </nav>;
+            })}
           </div>
 
-          {navigationGroups.map((group) => {
-            const { shown, hasMore } = footerGroupItems(group.items);
-            const groupLabel = siteNavigationText(group.label, locale);
-            return <nav key={group.id} aria-labelledby={`footer-nav-${group.id}`} className="site-footer__group">
-              <h2 id={`footer-nav-${group.id}`}>{groupLabel}</h2>
-              <ul>
-                {shown.map((item) => (
-                  <li key={item.id}>
-                    <Link href={item.href} title={siteNavigationText(item.description, locale)}>
-                      {siteNavigationText(item.label, locale)}
-                    </Link>
-                  </li>
-                ))}
-                {hasMore ? <li>
-                  <Link href={`/sitemap/${group.id}`} className="site-footer__group-more" aria-label={bi(`${groupLabel} 전체 보기`, `All in ${groupLabel}`)}>
-                    {bi("전체 보기", "See all")}
-                  </Link>
-                </li> : null}
-              </ul>
-            </nav>;
-          })}
-        </div>
-
-        <div className="site-footer__meta">
-          {/* 서비스 안내는 다섯 줄. 연동·기기·기술 비교·홍보 자료 같은 문서는 전체 메뉴(검색)와 사이트맵에서 닿는다. */}
-          <nav aria-label={bi("도움과 서비스 안내", "Help and service information")}>
-            {META_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
-            <Link href="/about/principles">{bi("제품 원칙", "Product principles")}</Link>
-            <Link href="/pricing">{bi("요금제", "Pricing")}</Link>
-            <Link href="/product-tour">{bi("제품 투어", "Product tour")}</Link>
-          </nav>
-        </div>
+          <div className="site-footer__meta">
+            {/* 서비스 안내 다섯 줄. 연동·기기·기술 비교·홍보 자료 같은 문서는 전체 메뉴(검색)와 사이트맵에서 닿는다. */}
+            <nav aria-label={bi("도움과 서비스 안내", "Help and service information")}>
+              {META_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
+              <Link href="/about/principles">{bi("제품 원칙", "Product principles")}</Link>
+              <Link href="/pricing">{bi("요금제", "Pricing")}</Link>
+              <Link href="/product-tour">{bi("제품 투어", "Product tour")}</Link>
+            </nav>
+          </div>
+          <div className="site-footer__meta">
+            <nav aria-label={bi("권리와 접근성", "Rights and accessibility")}>
+              <Link href="/copyright" aria-current={current("/copyright")}>{t("footer.link.copyright")}</Link>
+              <Link href="/accessibility" aria-current={current("/accessibility")}>{bi("접근성", "Accessibility")}</Link>
+            </nav>
+            <small>{t("footer.copyrightLine").replace("{year}", String(year))}</small>
+          </div>
         </details>
-        <div className="site-footer__meta">
-          <nav aria-label={bi("이용 정책", "Policies")}>
-            <Link href="/accessibility" aria-current={current("/accessibility")}>{bi("접근성", "Accessibility")}</Link>
-            {POLICY_LINKS.map((link) => <Link key={link.href} href={link.href} aria-current={current(link.href)}>{t(link.key)}</Link>)}
-          </nav>
-          <small>{t("footer.copyrightLine").replace("{year}", String(year))}</small>
-        </div>
       </div>
     </footer>
   );

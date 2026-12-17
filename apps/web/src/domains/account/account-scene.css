@@ -1,0 +1,248 @@
+/* 내 공간·설정·로그인: 장면 아래의 이름표와 그림 조작. 색은 의미 토큰만 쓴다. */
+.my-space { display: grid; gap: 1.75rem; min-inline-size: 0; }
+
+.my-space__recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  flex: 1 1 100%;
+  order: 2;
+  margin: 0;
+  color: var(--color-fg-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.my-space__recent strong { color: var(--color-fg); font-weight: 700; }
+
+@media (min-width: 48rem) {
+  .my-space__recent { flex: 0 1 auto; order: 0; }
+}
+
+/* 기록: 점 하나가 기록 하나. */
+.my-records {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.my-record { display: grid; gap: 0.35rem; min-inline-size: 0; }
+.my-record__label { color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 700; word-break: keep-all; }
+.my-record__count { color: var(--color-fg); font-size: 1.5rem; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.my-record__dots {
+  display: grid;
+  grid-template-columns: repeat(6, 0.5rem);
+  gap: 0.25rem;
+}
+.my-record__dots > i {
+  display: block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 999px;
+}
+.my-record__dots > i[data-on="true"] { border-color: var(--folio-signal, var(--color-accent)); background: var(--folio-signal, var(--color-accent)); }
+
+.my-record__bar { display: block; block-size: 0.5rem; border-radius: 999px; background: var(--color-raised); overflow: hidden; }
+.my-record__bar > i { display: block; block-size: 100%; border-radius: inherit; background: var(--folio-signal, var(--color-accent)); }
+
+.my-space__local {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: -0.75rem 0 0;
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  word-break: keep-all;
+}
+.my-space__local a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-fg);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* 찾기 */
+.my-finder { display: grid; gap: 0.75rem; padding-block: 0.25rem; }
+.my-finder__bar { display: flex; gap: 0.5rem; }
+.my-finder__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font: inherit;
+}
+.my-finder__input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.my-finder__close {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+.my-finder__close:focus-visible { outline: 3px solid var(--color-accent); }
+.my-finder__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.my-finder__chip {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-fg-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  word-break: keep-all;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.my-finder__chip[aria-pressed="true"] { border-color: var(--color-fg); background: var(--color-raised); color: var(--color-fg); }
+.my-finder__chip:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.my-finder__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.my-finder__item {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-fg);
+  font-weight: 650;
+  text-decoration: none;
+  word-break: keep-all;
+}
+.my-finder__item:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.my-finder__item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.my-finder__empty { display: flex; align-items: center; gap: 1rem; color: var(--color-fg-2); font-size: 1.5rem; font-weight: 850; }
+
+@media (prefers-reduced-motion: reduce) {
+  .my-finder__chip { transition: none; }
+}
+
+/* 설정: 영역 다섯 칸. 그림 타일 문법을 쓰되 의미는 탭이다. */
+.settings-scene { margin-block-end: 1rem; }
+.settings-page-body { display: grid; gap: 1.25rem; min-inline-size: 0; }
+.settings-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (max-width: 47.99rem) {
+  .settings-tiles {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: 6.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block-end: 0.25rem;
+  }
+  .settings-tiles::-webkit-scrollbar { display: none; }
+  .settings-tiles > * { scroll-snap-align: start; }
+}
+.settings-tile[aria-selected="true"] .picture-tile__art { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.settings-tile[aria-selected="true"] .picture-tile__label { color: var(--color-fg); }
+.settings-tile[aria-selected="false"] .picture-tile__label { color: var(--color-fg-2); }
+.settings-panel-title { margin: 0 0 0.75rem; color: var(--color-fg); font-size: 1.25rem; font-weight: 800; word-break: keep-all; }
+
+/* 화면 탭: 고르는 순간 바뀌는 그림. */
+.settings-look { display: grid; gap: 1rem; }
+@media (min-width: 48rem) {
+  .settings-look { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); align-items: start; gap: 1.5rem; max-inline-size: 60rem; }
+}
+.settings-look__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.settings-look__row--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-look__choice {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.settings-look__choice:focus-visible { outline: none; }
+.settings-look__choice:focus-visible > :first-child { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+.settings-look__choice[aria-checked="true"] { color: var(--color-fg); }
+.settings-look__choice[aria-checked="true"] > :first-child { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.settings-look__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 1.75rem;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  word-break: keep-all;
+}
+.settings-look__label svg { color: var(--color-accent); }
+
+/* 원고 한 장 = 그 테마의 바탕 위에 칸과 말풍선. */
+.settings-sheet {
+  --sheet-ink: color-mix(in srgb, black 78%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 8%;
+  aspect-ratio: 3 / 4;
+  padding: 10%;
+  border-radius: 0.375rem;
+  background: var(--sheet-paper);
+  box-shadow: 0 0 0 1px var(--color-line);
+  transition: transform 200ms var(--ease-out-expo, ease-out);
+}
+.settings-sheet[data-mode="dark"] { --sheet-ink: color-mix(in srgb, white 82%, transparent); }
+.settings-sheet[data-theme-sheet="contrast"] { --sheet-ink: white; }
+.settings-sheet__panel { border: 2px solid var(--sheet-ink); border-radius: 2px; }
+.settings-sheet[data-theme-sheet="contrast"] .settings-sheet__panel { border-width: 3px; }
+.settings-sheet__panel--wide { grid-column: 1 / -1; }
+.settings-sheet__panel--spot { background: color-mix(in srgb, var(--folio-signal, var(--color-accent)) 70%, transparent); }
+.settings-sheet__balloon {
+  position: absolute;
+  inset-block-start: 16%;
+  inset-inline-start: 18%;
+  inline-size: 34%;
+  aspect-ratio: 2 / 1;
+  border: 2px solid var(--sheet-ink);
+  border-radius: 50%;
+  background: var(--sheet-paper);
+}
+.settings-look__choice:hover .settings-sheet { transform: translateY(-3px); }
+
+/* 움직임 두 장: 화려하게는 천천히 흐르고, 차분하게는 멈춘다. */
+.settings-motion__art { display: block; overflow: hidden; border-radius: 0.375rem; aspect-ratio: 16 / 9; }
+.settings-motion__art .scene-panel { block-size: 100%; }
+.settings-motion[data-motion="vivid"] .scene-panel__still { animation: settings-drift 6s ease-in-out infinite alternate; }
+@keyframes settings-drift {
+  from { transform: scale(1.08) translateX(-3%); }
+  to { transform: scale(1.08) translateX(3%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-motion[data-motion="vivid"] .scene-panel__still { animation: none; }
+  .settings-sheet { transition: none; }
+}

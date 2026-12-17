@@ -177,7 +177,7 @@ html[data-theme="dark"] .creator-home.creator-experience.creator-flagship {
   }
 }
 
-.creator-home[data-creator-experience="all-in-one-studio-v3"] img {
+.creator-home[data-creator-experience="all-in-one-studio-v3"] img:not(.scene-panel__still) {
   display: block;
   block-size: auto;
   max-inline-size: 100%;

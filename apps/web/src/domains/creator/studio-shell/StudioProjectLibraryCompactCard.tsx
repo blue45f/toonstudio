@@ -81,7 +81,8 @@ export function StudioProjectLibraryCardActions(props: CardProps & {
     >
       <summary ref={menuTrigger as RefObject<HTMLElement> | undefined} aria-label={manageLabel} title={bt("작업 관리", "Manage work")}>
         <MoreHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
-        <span>{bt("관리", "Manage")}</span>
+        {/* 그림만 보이는 ⋯. 이름은 aria-label과 이름 풍선(title)이 맡는다. */}
+        <span className="sr-only">{bt("관리", "Manage")}</span>
       </summary>
       <div className="studio-library-card-menu-panel">
         {onStartRename ? (
@@ -175,7 +176,8 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
               className="studio-library-row-continue"
               aria-label={formatI18nTemplate(bt("이어서 작업: {value0}", "Continue: {value0}"), { value0: project.title })}
             >
-              <span>{bt("이어서 작업", "Continue")}</span>
+              {/* 카드 면 전체가 이 링크다. 글은 화면 읽기에만 두고 화살표만 보인다. */}
+              <span className="sr-only">{bt("이어서 작업", "Continue")}</span>
               <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" className="studio-library-row-arrow" />
             </Link>
             <div className="studio-library-project-row-actions">
