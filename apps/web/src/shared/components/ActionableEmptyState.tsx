@@ -74,7 +74,7 @@ export function ActionableEmptyState({
             loading="lazy"
             decoding="async"
             onError={() => setArtFailed(true)}
-            className={cn("shrink-0", scale.art)}
+            className={cn("shrink-0 rounded-2xl border border-line object-cover", scale.art)}
           />
         ) : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />
