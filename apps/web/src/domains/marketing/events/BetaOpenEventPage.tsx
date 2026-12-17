@@ -232,7 +232,7 @@ export function BetaOpenEventPage() {
                   <p className="mt-1 text-xl font-bold text-on-scrim">
                     {text({
                       ko: `${signupMonths}개월 대상 서비스 무료`,
-                      en: `${signupMonths} months of every service free`,
+                      en: `${signupMonths} months of eligible services free`,
                     })}
                   </p>
                 </div>
