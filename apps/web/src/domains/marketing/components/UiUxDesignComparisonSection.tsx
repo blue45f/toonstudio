@@ -288,7 +288,7 @@ export function UiUxDesignComparisonSection(
           className="mt-6 space-y-4"
         >
           {/* 데스크톱 접근성 비교표 */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block">
+          <div tabIndex={0} role="region" aria-label={copy.tablistAria} className="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table
               data-testid="uiux-six-axis-table"
               className="w-full min-w-[46rem] border-collapse text-left text-xs leading-5"

@@ -558,7 +558,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
       ) : (
         <>
           {/* 데스크톱 가로 스크롤 비교 테이블 */}
-          <div className="mt-5 hidden overflow-x-auto rounded-2xl border border-line/70 lg:block [scrollbar-width:thin]">
+          <div tabIndex={0} role="region" aria-label={locale === "ko" ? "작화 도구 비교표" : "Drawing tool comparison table"} className="mt-5 hidden overflow-x-auto rounded-2xl border border-line/70 lg:block [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-card/90">

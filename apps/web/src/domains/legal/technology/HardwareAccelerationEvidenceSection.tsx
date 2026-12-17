@@ -329,7 +329,7 @@ export function HardwareAccelerationEvidenceSection({
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-line/75 bg-card">
+          <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">
@@ -373,7 +373,7 @@ export function HardwareAccelerationEvidenceSection({
           </div>
         </div>
       ) : (
-        <div className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card">
+        <div tabIndex={0} role="region" aria-label={isEn ? "Hardware acceleration evidence table" : "하드웨어 가속 근거표"} className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <table className="w-full min-w-[660px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">
