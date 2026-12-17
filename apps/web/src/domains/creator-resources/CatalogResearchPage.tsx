@@ -188,7 +188,7 @@ export function CatalogResearchPage() {
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       ) : selected.length > 0 ? (
-      <aside className="sticky bottom-4 z-40 mx-auto max-w-5xl rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl backdrop-blur sm:p-4" aria-label={tx("내 비교 보드")}>
+      <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto max-w-5xl rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl backdrop-blur sm:p-4" aria-label={tx("내 비교 보드")}>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">

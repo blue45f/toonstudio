@@ -90,7 +90,7 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
                 padding: "3px 10px",
                 borderRadius: 999,
                 background: "oklch(0.12 0.01 60 / 0.6)",
-                border: `1px solid ${accent}55`,
+                border: `1px solid color-mix(in oklch, ${accent} 33%, transparent)`,
                 color: accent,
               }}
             >

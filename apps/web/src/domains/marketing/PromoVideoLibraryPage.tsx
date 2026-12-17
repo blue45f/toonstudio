@@ -259,7 +259,7 @@ function PromoVideoCard({
           {usage}
         </p>
         <div className="promo-library__card-actions flex flex-wrap items-center gap-2">
-          <a href={item.src} download className="mk-button min-h-11">
+          <a href={item.src} download aria-label={`${itemCopy.title} · ${copy.download} MP4`} className="mk-button min-h-11">
             <Download size={15} aria-hidden="true" />
             {copy.download}
           </a>
@@ -267,6 +267,7 @@ function PromoVideoCard({
             type="button"
             data-testid={`promo-copy-clip-${item.id}`}
             onClick={() => { void handleCopyClipLink(); }}
+            aria-label={`${itemCopy.title} · ${copy.copyClipLink}`}
             className="mk-button min-h-11"
           >
             {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}

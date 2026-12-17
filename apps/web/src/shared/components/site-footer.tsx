@@ -66,7 +66,7 @@ export function SiteFooter() {
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
           </Link>
           <p className="site-footer__story [word-break:keep-all]">
-            <span>{bi("한 컷의 영감부터 3D 무대·작화·연재·독자 발견까지 잇는 웹툰 아틀리에.", "A webtoon atelier connecting a single panel's spark to 3D staging, drawing, serialization and reader discovery.")}</span>
+            <span>{bi("브라우저에서 웹툰을 그리고, 팀과 검수해 연재하는 작업실.", "Draw, review with your team, and publish your webtoon in the browser.")}</span>
           </p>
           <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
             {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />

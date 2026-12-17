@@ -73,7 +73,7 @@ const PAGE_COPY = {
     eyebrow: "Features",
     title: "What you can do in ToonStudio",
     description:
-      "From planning through team review and approval to shipping — follow the making order or find the tool you need.",
+      "From planning and team review to publishing — browse in workflow order, or search for the tool you need.",
     start: "Start a new work",
     pageTitle: "Feature map · Create webtoons and manage your series",
     metaDescription:
@@ -312,7 +312,7 @@ export function FeaturesOverviewPage() {
             <button type="button" data-testid="features-overview-export-csv" disabled={!matches} onClick={handleExportFeaturesCsv}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg disabled:opacity-50">
               <Download size={15} aria-hidden="true" />
-              {filtering ? bi("검색 결과 CSV", "Export results CSV") : bi("기능 목록 CSV", "Export features CSV")}
+              {filtering ? bi("검색 결과 CSV 받기", "Export results CSV") : bi("기능 목록 CSV 받기", "Export features CSV")}
             </button>
           </div>
         </div>

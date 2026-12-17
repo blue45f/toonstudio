@@ -271,7 +271,7 @@ export function AdaptationGraph({
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-fg-2">
                       <span className="font-display font-semibold text-fg tabular-nums">
-                        ★ {title.stats.ratingAvg.toFixed(1)}
+                        <span aria-hidden="true">★</span> {title.stats.ratingAvg.toFixed(1)}
                       </span>
                       <span className="text-fg-3">{STATUS_LABEL[title.status]}</span>
                       {deltaLabel && (

@@ -89,7 +89,7 @@ function SupportComposer({ chat }: { chat: ChatController }) {
         <div className="customer-support__triage" aria-label={bi("AI 자가진단 가이드", "AI self-check guide")}>
           <p className="customer-support__triage-title">
             <Bot size={14} strokeWidth={1.5} aria-hidden="true" />
-            {bi("AI 즉시 안내 — 먼저 확인해 보세요", "Quick AI guidance — check these first")}
+            {bi("먼저 확인해 보세요", "Check these first")}
           </p>
           <ul>
             {triage.instantChecklistKo.map((tip) => (

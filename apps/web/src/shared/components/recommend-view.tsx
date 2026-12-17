@@ -323,7 +323,7 @@ export function RecommendView({
   return (
     <div className="flex flex-col gap-16 animate-fade-in">
       {error && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-[oklch(0.82_0.15_80/0.08)] p-5 text-sm text-fg-2">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn/10 p-5 text-sm text-fg-2">
           <AlertCircle size={18} className="shrink-0 text-warn" aria-hidden="true" />
           <p className="flex-1">
             {restStatusText("rest.status.recommend.loadFailed", "추천을 불러오지 못했어요. 장르 선택은 그대로 두고 다시 시도할 수 있어요.")}

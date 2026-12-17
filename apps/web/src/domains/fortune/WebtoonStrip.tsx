@@ -190,7 +190,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
             {/* 컷 번호 */}
             <span
               className="absolute right-3 top-3 z-20 select-none rounded-md px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
-              style={{ background: "oklch(0.12 0.01 60 / 0.7)", color: nameColor(hue), border: `1px solid ${frameColor(hue)}66` }}
+              style={{ background: "oklch(0.12 0.01 60 / 0.7)", color: nameColor(hue), border: `1px solid color-mix(in oklch, ${frameColor(hue)} 40%, transparent)` }}
             >
               CUT {panelIndex + 1}
             </span>

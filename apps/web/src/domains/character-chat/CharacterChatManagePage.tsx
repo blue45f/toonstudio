@@ -151,7 +151,7 @@ function ProfileCard({
               <div className="flex gap-1">
                 <dt>{t("마지막 대화", "Last chat")}</dt>
                 <dd className="font-bold text-fg-2">
-                  {new Date(summary.lastActiveAt).toLocaleDateString()}
+                  {new Date(summary.lastActiveAt).toLocaleDateString(document.documentElement.lang || undefined)}
                 </dd>
               </div>
             ) : null}

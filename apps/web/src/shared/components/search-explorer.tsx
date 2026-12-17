@@ -663,7 +663,7 @@ export function SearchExplorer({
                   {relativeTime(catalog.loadedAt, t)}
                 </span>
                 {catalog.titleCount === 0 && (
-                  <span className="inline-flex h-7 items-center rounded-lg border border-warn/40 bg-[oklch(0.82_0.15_80/0.12)] px-2.5 text-warn">
+                  <span className="inline-flex h-7 items-center rounded-lg border border-warn/40 bg-warn/10 px-2.5 text-warn">
                     {t("search.explorer.catalog.empty")}
                   </span>
                 )}

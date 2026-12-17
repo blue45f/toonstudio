@@ -190,7 +190,7 @@ export function SupporterTransparencyPanel() {
                   <p className="mt-2 text-sm leading-6 text-fg-2">{supporter.message}</p>
                 ) : null}
                 <p className="mt-2 text-xs text-fg-3">
-                  {new Date(supporter.supportedAt).toLocaleDateString()}
+                  {new Date(supporter.supportedAt).toLocaleDateString(document.documentElement.lang || undefined)}
                 </p>
               </article>
             ))}

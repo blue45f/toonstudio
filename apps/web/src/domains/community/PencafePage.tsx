@@ -16,6 +16,7 @@ import {
 import { useI18n, useT } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
+import { copyText } from "@/shared/lib/copy-text";
 
 const SharePageButton = lazy(async () => {
   const module = await import("@/shared/components/share-page-button");
@@ -246,12 +247,7 @@ export function PencafePage() {
   };
 
   const handleCopyDeepLink = async () => {
-    try {
-      await navigator.clipboard?.writeText(buildConfiguredUrl());
-    } catch {
-      // 클립보드 권한 제한 무시
-    }
-    setCopiedDeepLink(true);
+    setCopiedDeepLink(await copyText(buildConfiguredUrl()));
   };
 
   const handleCopyInvite = async () => {
@@ -260,12 +256,7 @@ export function PencafePage() {
       `[${shareTitle}] ${activeTier.ko} · ${activeLive.ko} 세션 초대: ${activeLive.detailKo} (${url})`,
       `[${shareTitle}] ${activeTier.en} · ${activeLive.en} Invite: ${activeLive.detailEn} (${url})`,
     );
-    try {
-      await navigator.clipboard?.writeText(inviteText);
-    } catch {
-      // 클립보드 권한 제한 무시
-    }
-    setCopiedInvite(true);
+    setCopiedInvite(await copyText(inviteText));
   };
 
   useDocumentTitle(shareTitle);
