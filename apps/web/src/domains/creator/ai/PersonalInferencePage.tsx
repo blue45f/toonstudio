@@ -191,7 +191,7 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
     href: "/production",
-    cta: { ko: "제작 운영 허브 열기", en: "Open Production Hub" },
+    cta: { ko: "연재 관리 열기", en: "Open series management" },
   },
 ];
 

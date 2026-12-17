@@ -75,7 +75,7 @@ const go = {
   devices: nextStep("/devices", "기기 연결", "Devices", "연결된 기기와 지원 기능을 확인해요.", "Check connected devices and supported features.", "support"),
   connect: nextStep("/integrations", "외부 도구 연결", "Connect tools", "MCP와 CLI 연결 방법을 살펴봐요.", "Read how to connect via MCP or CLI.", "support"),
   readerFeedback: nextStep("/studio/growth", "독자 반응", "Reader insights", "제목과 표지에 따른 반응을 비교해요.", "Compare reader response to different titles and covers.", "creation"),
-  showcase: nextStep("/showcase", "창작 갤러리", "Showcase", "완성한 작품과 제작 과정을 살펴봐요.", "Explore finished work and the process behind it.", "collab"),
+  showcase: nextStep("/showcase", "창작 쇼케이스", "Showcase", "완성한 작품과 제작 과정을 살펴봐요.", "Explore finished work and the process behind it.", "collab"),
   insights: nextStep("/insights", "장르 동향", "Genre trends", "기간과 연재처별로 흐름을 비교해요.", "Compare trends by date and platform.", "market"),
   share: nextStep("/studio/share", "공유 관리", "Sharing", "원고를 볼 사람과 링크 만료일을 확인해요.", "Review recipients and link expiration.", "collab"),
   opportunities: nextStep("/opportunities", "공모전·지원사업", "Opportunities", "마감일과 제출할 자료를 확인해요.", "Check deadlines and submission requirements.", "collab"),
@@ -188,7 +188,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     [go.newPage, go.discover, go.learn]),
 
   // ── ② 3D·소재·리서치 ──
-  pageRole("/studio/bg3d", 2, "three-d", ["배경 · 3D 스테이지", "Background · 3D stage"],
+  pageRole("/studio/bg3d", 2, "three-d", ["3D 배경", "Background · 3D stage"],
     ["인물의 눈높이에 맞춰 카메라와 배경을 놓아 보세요.", "Place the camera and background at your character’s eye level."],
     ["빛이 오는 방향을 맞추면 인물과 배경의 그림자가 자연스럽게 이어져요.", "Match the light direction so the shadows on the figure and setting agree."],
     [go.newCharacter, go.panels, go.materials]),
@@ -292,7 +292,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["마음에 든 인물에게 이야기 속 장면을 물어보세요.", "Ask a character about a scene from their story."],
     ["대화 속 설정은 원작과 다를 수 있어요.", "The conversation may differ from the original story."],
     [go.community, go.discover, go.newCharacter]),
-  pageRole("/showcase", 4, "collab", ["창작 갤러리", "Showcase"],
+  pageRole("/showcase", 4, "collab", ["창작 쇼케이스", "Showcase"],
     ["다른 작가의 완성작과 작업 과정을 함께 보세요.", "See finished work alongside the artist’s process."],
     ["한 장면을 어떻게 나누고 어떤 색을 썼는지 살펴보세요.", "Look at how a scene was divided into panels and colored."],
     [go.materials, go.community, go.discover]),

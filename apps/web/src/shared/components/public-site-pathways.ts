@@ -19,7 +19,7 @@ const DESTINATIONS = {
   learn: { href: "/learn", phase: "learn", ko: "배우기", en: "Learn" },
   resources: { href: "/market/browse", phase: "resources", ko: "소재 고르기", en: "Browse materials" },
   story: { href: "/story-lab", phase: "create", ko: "이야기 정리하기", en: "Plan a story" },
-  share: { href: "/showcase", phase: "share", ko: "창작 갤러리", en: "Creator gallery" },
+  share: { href: "/showcase", phase: "share", ko: "창작 쇼케이스", en: "Creator Showcase" },
 } as const;
 
 type DestinationKey = keyof typeof DESTINATIONS;

@@ -355,7 +355,7 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
           <h3 className="text-base font-bold">{bt("다른 곳에서도 찾기", "Look elsewhere")}</h3>
           <div className="flex flex-wrap items-center gap-2">
             <Link className={RESOURCE_BUTTON} to={hubMarketHref(shortcutPlan)}>{bt("마켓에서 찾기 →", "Open in the market →")}</Link>
-            <Link className={RESOURCE_BUTTON} to={HUB_LIBRARY_PATH}>{bt("내 소재장(3D 포함) 열기 →", "Open my materials (incl. 3D) →")}</Link>
+            <Link className={RESOURCE_BUTTON} to={HUB_LIBRARY_PATH}>{bt("작품 재료 열기 (3D 포함) →", "Open Project Assets (incl. 3D) →")}</Link>
             <button type="button" className={RESOURCE_BUTTON} disabled={!committed || briefItems.length === 0} aria-describedby={`${helpId}-brief`} onClick={exportBrief}>
               {bt(`브리프 내보내기 · 담은 자료 ${briefItems.length}개`, `Export brief · ${briefItems.length} on the board`)}
             </button>

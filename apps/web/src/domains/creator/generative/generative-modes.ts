@@ -51,7 +51,7 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
       ko: "깔끔한 웹툰 선화와 부드러운 셀 채색으로 표현해요.",
       en: "Clean webtoon line art with soft cel shading.",
     },
-    alternative: { href: "/studio/bg3d", label: { ko: "3D 배경 스튜디오에서 선화 렌더", en: "Render line art in 3D Background Studio" } },
+    alternative: { href: "/studio/bg3d", label: { ko: "3D 배경에서 선화 렌더", en: "Render line art in 3D backgrounds" } },
   },
 ] satisfies readonly GenerativeMode[]);
 

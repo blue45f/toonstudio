@@ -483,7 +483,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-studio",
     href: "/studio",
-    title: "웹툰 창작 스튜디오",
+    title: "내 작업",
     subtitle: "브라우저에서 2D와 3D를 함께 쓰는 만화 제작 작업실",
     icon: Paintbrush,
     shortcut: ["G", "S"],

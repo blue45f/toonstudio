@@ -41,7 +41,7 @@ const CHAPTERS = [
       ko: "기획부터 원고 제작, 3D, 검토와 게시, 연재 운영까지 하나의 작품 흐름으로 연결하는 브라우저 기반 웹툰 제작 공간입니다.",
       en: "A browser-based webtoon workspace connecting planning, art, 3D, review, publishing and series operations around one work.",
     },
-    feature: { href: "/studio", ko: "내 작업실", en: "My studio" },
+    feature: { href: "/studio", ko: "내 작업", en: "My work" },
     related: [
       { href: "/about", ko: "서비스 소개", en: "About ToonStudio" },
       { href: "/studio/new?kind=webtoon&template=webtoon-vertical", ko: "새 웹툰 시작", en: "Start a webtoon" },

@@ -138,7 +138,7 @@ export const SITE_NAVIGATION_ITEMS = {
   shaper: creationItem("shaper", "/studio/assets/characters/new", UserRoundPen, "3D 캐릭터 작업실", "3D Character Studio", "캐릭터의 표정과 포즈, 3D 참고 자료", "Build characters, expressions, poses and 3D reference"),
   virtualStudio: item("virtual-studio", "/studio/space", MapIcon, "가상 스튜디오", "Virtual studio", "내 캐릭터로 걷고 만나고 함께 작업하는 공간", "Walk, meet and work together as your character", false, "destination", "contextual", "signed-in"),
   market: item("market", "/market", Store, "소재 마켓", "Asset Market", "호환성과 사용 권리를 확인하고 새 소재 찾기", "Discover assets with compatibility and rights information", false, "discovery", "primary"),
-  gallery: item("gallery", "/showcase", Images, "창작 갤러리", "Showcase", "다른 창작자의 작품과 제작 흐름", "Meet creators and their work", false, "discovery"),
+  gallery: item("gallery", "/showcase", Images, "창작 쇼케이스", "Showcase", "다른 창작자의 작품과 제작 흐름", "Meet creators and their work", false, "discovery"),
   explore: item("explore", "/discover", Compass, "작품 찾기", "Discover", "검색이나 취향, 추천으로 원하는 작품 찾기", "Find stories through search, taste and recommendations", false, "discovery", "primary"),
   ranking: item("ranking", "/ranking", TrendingUp, "랭킹", "Rankings", "기간과 지표별 인기 흐름", "See trends across periods and signals", false, "discovery"),
   calendar: item("calendar", "/calendar", CalendarDays, "연재 캘린더", "Release calendar", "독자가 요일별 신작과 새 회차를 찾는 곳", "Find new releases to read by day of the week", false, "discovery"),

@@ -212,7 +212,7 @@ export function StudioWorkAssetsPage({
               {bt("작품 재료에서 가져오기", "Get from Project Assets")}
             </Link>
             <Link href="/showcase" data-studio-route-exit="site" className={SECONDARY_ACTION_CLASS}>
-              {bt("창작 게시판으로", "To creator board")}
+              {bt("창작 쇼케이스로", "To Creator Showcase")}
             </Link>
           </div>
         </header>
