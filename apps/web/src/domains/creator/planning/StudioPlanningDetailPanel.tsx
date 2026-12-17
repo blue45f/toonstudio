@@ -19,6 +19,7 @@ import type {
 } from "./studio-scene-tagging";
 import { StudioSketchStoryboardPanel } from "./StudioSketchStoryboardPanel";
 import { StudioCutVideoPanel } from "./StudioCutVideoPanel";
+import { StudioStyleColoringHelperPanel } from "./StudioStyleColoringHelperPanel";
 import { storyStructureMapStorageKey } from "./story-structure-map-storage";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
@@ -426,6 +427,12 @@ export function StudioPlanningDetailPanel(
 
       {/* 컷 영상 타임라인 골격: 장면 카드를 클립으로 이어 붙인다 */}
       <StudioCutVideoPanel sceneCards={sceneCards} />
+
+      {/* 커스텀 화풍·자동 채색 층·화면 맥락 도우미 */}
+      <StudioStyleColoringHelperPanel
+        sceneCards={sceneCards}
+        hasScript={script.trim().length > 0}
+      />
 
       {props.showFlowPanel ? (
         <StudioPlanningFlowPanel
