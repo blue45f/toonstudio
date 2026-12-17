@@ -761,12 +761,6 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
     const allowed = new Set(record.link.pageIds);
     const pages = projectExternalReviewPages(record.pages, record.doc)
       .filter((page) => allowed.size === 0 || allowed.has(page.id));
-    const feedbackRows = await db
-      .select()
-      .from(creatorWorkReviewFeedback)
-      .where(eq(creatorWorkReviewFeedback.reviewLinkId, record.link.id))
-      .orderBy(creatorWorkReviewFeedback.createdAt, creatorWorkReviewFeedback.id)
-      .limit(MAX_REVIEW_FEEDBACK);
     const summary = reviewLinkSummary(record.link);
     return {
       link: {
@@ -784,7 +778,8 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
         cover: record.cover,
         pages,
       },
-      feedback: feedbackRows.map(projectFeedback),
+      // 게스트에게는 다른 검수자의 의견을 노출하지 않는다. 소유자 화면에서만 본다.
+      feedback: [],
     };
   }
   async addExternalReviewFeedback(
@@ -834,7 +829,7 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
         id: this.createId(),
         reviewLinkId: link.id,
         kind: input.kind,
-        reviewerName: input.reviewerName,
+        reviewerName: reviewerUserId ? input.reviewerName : `(미인증) ${input.reviewerName}`,
         reviewerUserId: reviewerUserId ?? null,
         anchor: input.anchor,
         body: input.body,
