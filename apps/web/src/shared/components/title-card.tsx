@@ -172,7 +172,6 @@ export function TitleCard({
             <GenreSpectrum
               genres={title.genres}
               height={4}
-              interactive
               label={`${title.title} 장르`}
               className="mt-1"
             />
