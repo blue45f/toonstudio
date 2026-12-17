@@ -25,6 +25,10 @@ export class PinnedReviewShareService {
       if (code === "expired" || code === "revoked" || code === "superseded") throw new GoneException(body);
       if (code === "conflict") throw new ConflictException(body);
       if (code === "quota") throw new HttpException(body, 429);
+      if (code === "protected-preview-unsupported") throw new BadRequestException({
+        code: body.code,
+        message: "보호 검수 링크의 선택 페이지를 워터마크 이미지로 만들 수 없어요. 크기 제한에 맞는 PNG·JPEG 원고로 다시 내보내 주세요.",
+      });
       if (code === "invalid-source") throw new BadRequestException(body);
       throw new ServiceUnavailableException(body);
     }

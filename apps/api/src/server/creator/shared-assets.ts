@@ -1,5 +1,5 @@
 // 공유 에셋(회원이 사이트에 올려 모두가 재사용) — 목록/게시/신고/모더레이션/콘텐츠 제공.
-import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 
 import {
   assertCreatorAssetListResponseBudget,
@@ -11,7 +11,6 @@ import {
   isCreatorAssetLicenseId,
   isCreatorAssetReportReason,
   normalizeCreatorAssetTags,
-  parseCreatorAssetCatalogSort,
 } from "@toonstudio/contracts/creator-asset-contract";
 import { creatorAssetReports, creatorAssets, db, users } from "../../platform/database";
 import {
@@ -30,6 +29,8 @@ import {
   QA_USER_ID_PREFIX,
   safeDate,
 } from "../../modules/creator/shared";
+
+import { sharedAssetCatalogOrder } from "./shared-assets-query-order";
 
 import type { CreatorAuthor } from "../../modules/creator/works-contract";
 import type {
@@ -155,16 +156,7 @@ function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; o
   if (tag) wheres.push(sql`${creatorAssets.tags} @> ${JSON.stringify([tag])}::jsonb`);
   if (isCreatorAssetLicenseId(opts.license)) wheres.push(eq(creatorAssets.license, opts.license));
   if (ASSET_KINDS.has(opts.kind ?? "")) wheres.push(eq(creatorAssets.kind, opts.kind!));
-  const sort = parseCreatorAssetCatalogSort(opts.sort);
-  // 오프셋 페이지네이션에서 동률 행 순서가 흔들리면 페이지 경계에서 중복·누락이 생기므로
-  // 모든 정렬의 마지막 키를 유일한 id로 고정한다.
-  const order =
-    sort === "popular"
-      ? [desc(creatorAssets.downloads), desc(creatorAssets.createdAt), desc(creatorAssets.id)]
-      : sort === "name"
-        ? [asc(creatorAssets.name), desc(creatorAssets.createdAt), desc(creatorAssets.id)]
-        : [desc(creatorAssets.createdAt), desc(creatorAssets.id)];
-  return { wheres, order };
+  return { wheres, order: sharedAssetCatalogOrder(opts.sort) };
 }
 
 async function selectSharedAssets(

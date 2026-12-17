@@ -8,6 +8,7 @@ import type {
 
 import { requireStudioEcosystemActor } from "./studio-ecosystem-actor";
 import {
+  canReceiveStudioEcosystemEvent,
   STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT,
   StudioEcosystemEventsService,
   type StudioEcosystemRealtimeEvent,
@@ -57,20 +58,20 @@ export class StudioEcosystemController {
     @Headers("x-user-id") userId: string | undefined,
     @Headers("last-event-id") lastEventId?: string,
   ): Observable<MessageEvent> {
-    requireStudioEcosystemActor(userId);
+    const actor = requireStudioEcosystemActor(userId);
     return new Observable<MessageEvent>((subscriber) => {
       // 구독을 먼저 걸고 같은 동기 구간에서 replay하면 그 사이 발생한
       // 이벤트가 replay 뒤 라이브로 이어져 유실도 중복도 생기지 않는다.
       const unsubscribe = this.events.subscribe((event) => {
-        subscriber.next(toSseMessage(event));
+        if (canReceiveStudioEcosystemEvent(event, actor)) subscriber.next(toSseMessage(event));
       });
       const resumeFrom = lastEventId?.trim();
       if (resumeFrom) {
-        // 기준점이 보관 범위 밖이면 보관 중인 최근 이벤트 전체를 발생
+        // 기준점이 없거나 접근할 수 없으면 읽을 수 있는 최근 이벤트만 발생
         // 순서대로 다시 보낸다(클라이언트는 이벤트 id로 중복을 거른다).
         const missed =
-          this.events.listAfter(resumeFrom) ??
-          [...this.events.listRecent(STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT)].reverse();
+          this.events.listAfterForActor(actor, resumeFrom) ??
+          [...this.events.listRecentForActor(actor, STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT)].reverse();
         for (const event of missed) {
           subscriber.next(toSseMessage(event));
         }
@@ -89,8 +90,8 @@ export class StudioEcosystemController {
 
   @Get("events/recent")
   listRecentEvents(@Headers("x-user-id") userId: string | undefined) {
-    requireStudioEcosystemActor(userId);
-    return { items: this.events.listRecent(20) };
+    const actor = requireStudioEcosystemActor(userId);
+    return { items: this.events.listRecentForActor(actor) };
   }
 
   @Get("rbac/roles")

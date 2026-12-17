@@ -9,15 +9,19 @@ const source = readFileSync(new URL("./shared-assets.ts", import.meta.url), "utf
   " "
 );
 
+const catalogOrderSource = readFileSync(new URL("./shared-assets-query-order.ts", import.meta.url), "utf8")
+  .replace(/\s+/gu, " ");
+
 describe("shared asset offset pagination order", () => {
   it("ends every catalog sort with the unique asset id tiebreaker", () => {
-    expect(source).toContain(
+    expect(source).toContain("order: sharedAssetCatalogOrder(opts.sort)");
+    expect(catalogOrderSource).toContain(
       "[desc(creatorAssets.downloads), desc(creatorAssets.createdAt), desc(creatorAssets.id)]"
     );
-    expect(source).toContain(
+    expect(catalogOrderSource).toContain(
       "[asc(creatorAssets.name), desc(creatorAssets.createdAt), desc(creatorAssets.id)]"
     );
-    expect(source).toContain("[desc(creatorAssets.createdAt), desc(creatorAssets.id)]");
+    expect(catalogOrderSource).toContain("[desc(creatorAssets.createdAt), desc(creatorAssets.id)]");
   });
 
   it("ends the moderation report queue order with the unique report id tiebreaker", () => {

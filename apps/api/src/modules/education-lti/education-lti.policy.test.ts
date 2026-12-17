@@ -45,14 +45,17 @@ describe("validateLtiPlatformInput", () => {
     ).toBeNull();
   });
 
-  it("사설·루프백 주소는 거절한다", () => {
+  it("사설·루프백 주소와 사용자 정보가 있는 주소는 거절한다", () => {
+    const withUserInfo = new URL("https://canvas.example.edu/jwks");
+    withUserInfo.username = "fixture-user";
+    withUserInfo.password = "fixture-password";
     for (const keySetUrl of [
       "https://127.0.0.1/jwks",
       "https://10.0.0.5/jwks",
       "https://192.168.1.10/jwks",
       "https://169.254.169.254/latest/meta-data",
       "https://localhost/jwks",
-      "https://user:pass@canvas.example.edu/jwks",
+      withUserInfo.href,
     ]) {
       expect(
         validateLtiPlatformInput({

@@ -57,6 +57,6 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
     OrganizationRepository,
     StageGateRepository,
   ],
-  exports: [ProductionCollaborationService, ProductionDivisionOsService],
+  exports: [ProductionCollaborationService, ProductionDivisionOsService, TeamWorkspaceRepository],
 })
 export class ProductionCollaborationModule {}

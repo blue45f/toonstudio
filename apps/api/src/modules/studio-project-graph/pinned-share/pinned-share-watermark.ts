@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { inspectStrictJpegDimensions } from "@toonstudio/contracts/strict-raster-image-inspector";
 import { decode, encodePng } from "image-js";
 
 /**
@@ -9,8 +10,43 @@ import { decode, encodePng } from "image-js";
  */
 const MAX_WATERMARK_BYTES = 25 * 1024 * 1024;
 const MAX_WATERMARK_PIXELS = 40_000_000;
-const MAX_WATERMARK_CACHE = 16;
+const MAX_WATERMARK_CACHE_ENTRIES = 16;
+const MAX_WATERMARK_CACHE_BYTES = 16 * 1024 * 1024;
 const watermarkCache = new Map<string, Buffer>();
+let watermarkCacheBytes = 0;
+const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10] as const;
+type WatermarkInput = Parameters<typeof burnPinnedShareWatermark>[0];
+
+export function supportsPinnedShareWatermark(source: {
+  readonly mediaType: WatermarkInput["mediaType"];
+  readonly byteLength: number;
+  readonly width: number;
+  readonly height: number;
+}): boolean {
+  return source.mediaType !== "image/webp" && source.byteLength > 0 && source.byteLength <= MAX_WATERMARK_BYTES
+    && source.width > 0 && source.height > 0 && source.width * source.height <= MAX_WATERMARK_PIXELS;
+}
+
+export function inspectWatermarkRaster(input: WatermarkInput): { width: number; height: number } {
+  const { bytes, mediaType } = input;
+  if (mediaType === "image/webp" || bytes.byteLength === 0 || bytes.byteLength > MAX_WATERMARK_BYTES) {
+    throw new Error("unsupported watermark source");
+  }
+  let dimensions: { width: number; height: number };
+  if (mediaType === "image/png") {
+    if (bytes.byteLength < 33 || !PNG_SIGNATURE.every((value, index) => bytes[index] === value)
+      || bytes[12] !== 73 || bytes[13] !== 72 || bytes[14] !== 68 || bytes[15] !== 82) throw new Error("invalid PNG header");
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint32(8) !== 13) throw new Error("invalid PNG header length");
+    dimensions = { width: view.getUint32(16), height: view.getUint32(20) };
+  } else {
+    dimensions = inspectStrictJpegDimensions(bytes);
+  }
+  if (!supportsPinnedShareWatermark({ mediaType, byteLength: bytes.byteLength, ...dimensions })
+    || (input.width !== undefined && dimensions.width !== input.width)
+    || (input.height !== undefined && dimensions.height !== input.height)) throw new Error("watermark source dimensions are out of range");
+  return dimensions;
+}
 
 export function burnPinnedShareWatermark(input: {
   readonly bytes: Uint8Array;
@@ -18,12 +54,7 @@ export function burnPinnedShareWatermark(input: {
   readonly width?: number;
   readonly height?: number;
 }): Buffer {
-  if (input.mediaType === "image/webp") {
-    throw new Error("webp watermark derivative is not available");
-  }
-  if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_WATERMARK_BYTES) {
-    throw new Error("watermark source size is out of range");
-  }
+  const expected = inspectWatermarkRaster(input);
   // 같은 원본을 반복 요청해도 화소 순회를 다시 하지 않는다.
   const cacheKey = createHash("sha256")
     .update(input.bytes)
@@ -32,13 +63,7 @@ export function burnPinnedShareWatermark(input: {
   const cached = watermarkCache.get(cacheKey);
   if (cached) return Buffer.from(cached);
   const decoded = decode(input.bytes);
-  if (decoded.width * decoded.height > MAX_WATERMARK_PIXELS) {
-    throw new Error("watermark source pixel count is out of range");
-  }
-  if (
-    (input.width !== undefined && decoded.width !== input.width) ||
-    (input.height !== undefined && decoded.height !== input.height)
-  ) {
+  if (decoded.width !== expected.width || decoded.height !== expected.height) {
     throw new Error("decoded page size does not match the pinned page");
   }
   const rgba = decoded.convertColor("RGBA");
@@ -59,10 +84,14 @@ export function burnPinnedShareWatermark(input: {
     }
   }
   const derivative = Buffer.from(encodePng(rgba));
-  if (watermarkCache.size >= MAX_WATERMARK_CACHE) {
-    const oldest = watermarkCache.keys().next().value;
-    if (oldest !== undefined) watermarkCache.delete(oldest);
+  if (derivative.byteLength > MAX_WATERMARK_CACHE_BYTES) return derivative;
+  while (watermarkCache.size >= MAX_WATERMARK_CACHE_ENTRIES || watermarkCacheBytes + derivative.byteLength > MAX_WATERMARK_CACHE_BYTES) {
+    const oldest = watermarkCache.entries().next().value;
+    if (!oldest) break;
+    watermarkCache.delete(oldest[0]);
+    watermarkCacheBytes -= oldest[1].byteLength;
   }
   watermarkCache.set(cacheKey, derivative);
+  watermarkCacheBytes += derivative.byteLength;
   return Buffer.from(derivative);
 }

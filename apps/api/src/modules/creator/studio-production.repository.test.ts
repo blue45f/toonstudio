@@ -1,10 +1,10 @@
 import { encodePng, Image } from "image-js";
 import { describe, expect, it, vi } from "vitest";
+import { assertProtectedReviewPages, protectedExternalReviewSource } from "./studio-protected-review-source";
 import { validateStudioProductionReviewChanges } from "./studio-production-review-reference";
 
 import {
   hashStudioReviewToken,
-  protectedExternalReviewSource,
   studioProductionRepositoryTestHelpers as helpers,
 } from "./studio-production.repository";
 
@@ -131,6 +131,10 @@ describe("external review page projection", () => {
     expect(protectedExternalReviewSource("https://cdn.example.test/page.png")).toBe("");
     expect(protectedExternalReviewSource("data:image/webp;base64,AAAA")).toBe("");
     expect(protectedExternalReviewSource("data:image/png;base64,not-a-png")).toBe("");
+    const pages = [{ id: "supported", source }, { id: "unsupported", source: "https://cdn.example.test/page.png" }];
+    expect(() => assertProtectedReviewPages(pages, ["supported"])).not.toThrow();
+    expect(() => assertProtectedReviewPages(pages, [])).toThrow();
+    expect(() => assertProtectedReviewPages([], [])).toThrow();
   });
 
   it("hashes review capabilities without retaining their raw value", () => {

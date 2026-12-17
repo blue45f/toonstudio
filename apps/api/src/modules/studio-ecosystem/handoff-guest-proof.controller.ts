@@ -101,7 +101,7 @@ export class HandoffProofAndGuestController {
     },
   ) {
     return this.proofService.configureStudioByokPolicy(
-      { workspaceId, ...body },
+      { enabled: body?.enabled, provider: body?.provider, keyTailHint: body?.keyTailHint, workspaceId },
       userId,
     );
   }
