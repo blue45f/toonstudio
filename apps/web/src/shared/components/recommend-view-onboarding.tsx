@@ -88,8 +88,8 @@ export function RecommendOnboarding({
                   }}
                   style={{
                     borderColor: selected ? color : undefined,
-                    backgroundColor: selected ? `${color}18` : undefined,
-                    boxShadow: selected ? `0 0 12px -3px ${color}40` : undefined,
+                    backgroundColor: selected ? `color-mix(in oklch, ${color} 9%, transparent)` : undefined,
+                    boxShadow: selected ? `0 0 12px -3px color-mix(in oklch, ${color} 25%, transparent)` : undefined,
                   }}
                   className={cn(
                     "rounded-xl border border-line bg-card p-3 text-sm font-semibold transition-[background-color,border-color,color] duration-150 hover:bg-raised/85 motion-reduce:transition-none cursor-pointer flex items-center justify-center h-12",
