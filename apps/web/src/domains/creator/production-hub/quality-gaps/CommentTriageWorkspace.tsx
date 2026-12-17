@@ -85,7 +85,8 @@ type PendingFocus =
 
 export interface CommentTriageWorkspaceProps {
   readonly state: QualityToolsState;
-  readonly onStateChange: (next: QualityToolsState) => void;
+  /** 화면 반영 뒤 저장까지 됐으면 true, 저장하지 못했으면 false를 돌려준다. */
+  readonly onStateChange: (next: QualityToolsState) => boolean;
 }
 
 export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWorkspaceProps) {
@@ -162,6 +163,24 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
     setPendingFocus(null);
   }, [pendingFocus, items, visibleCount, visibleItems]);
 
+  /** 저장까지 됐을 때와 화면에만 반영됐을 때의 성공 문구를 나눈다. */
+  const showSuccess = (
+    saved: boolean,
+    successKo: string,
+    successEn: string,
+    values?: Readonly<Record<string, string | number>>,
+  ) => {
+    const message = formatI18nTemplate(bt(successKo, successEn), values ?? {});
+    setSuccess(
+      saved
+        ? message
+        : `${message} ${bt(
+            "화면에는 반영했지만 저장하지 못했어요.",
+            "It is shown on screen, but it could not be saved.",
+          )}`,
+    );
+  };
+
   /**
    * 전이 결과를 반영한다. 성공 문구는 자리표시 템플릿으로 받아 값과 분리하고,
    * 클릭한 버튼이 비활성화·제거되는 전이는 다음 행동 버튼으로 포커스를 넘긴다.
@@ -180,12 +199,12 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
       setNotice(bt(result.message.ko, result.message.en));
       return;
     }
+    const saved = onStateChange(replaceCommentTriageItem(state, result.item));
     setNotice(null);
-    setSuccess(formatI18nTemplate(bt(successKo, successEn), options?.values ?? {}));
+    showSuccess(saved, successKo, successEn, options?.values);
     if (options?.focusControl) {
       setPendingFocus({ kind: "control", itemId: result.item.id, control: options.focusControl });
     }
-    onStateChange(replaceCommentTriageItem(state, result.item));
   };
 
   const addComment = () => {
@@ -196,10 +215,10 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
       severity,
       createdAt: nowIso(),
     });
+    const saved = onStateChange(addCommentTriageItem(state, item));
     setTitle("");
     setNotice(null);
-    setSuccess(bt("댓글을 등록했어요.", "Comment added."));
-    onStateChange(addCommentTriageItem(state, item));
+    showSuccess(saved, "댓글을 등록했어요.", "Comment added.");
   };
 
   const cancelDelete = (item: CommentTriageItem) => {
@@ -210,15 +229,15 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
   const deleteComment = (item: CommentTriageItem, index: number) => {
     // 삭제 뒤에는 다음 댓글(없으면 이전 댓글, 그것도 없으면 등록 버튼)으로 복귀한다.
     const target = visibleItems[index + 1] ?? visibleItems[index - 1] ?? null;
+    const saved = onStateChange(removeCommentTriageItem(state, item.id));
     setConfirmDeleteId(null);
     setNotice(null);
-    setSuccess(bt("댓글을 삭제했어요.", "Comment deleted."));
+    showSuccess(saved, "댓글을 삭제했어요.", "Comment deleted.");
     setPendingFocus({
       kind: "after-delete",
       deletedId: item.id,
       targetId: target?.id ?? null,
     });
-    onStateChange(removeCommentTriageItem(state, item.id));
   };
 
   const showMore = () => {

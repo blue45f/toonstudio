@@ -160,6 +160,7 @@ export interface ActualExportFile {
 export type ManifestFileStatus =
   | "ok"
   | "missing"
+  | "duplicate"
   | "size-mismatch"
   | "checksum-mismatch"
   | "checksum-unverifiable"
@@ -179,6 +180,8 @@ export interface ExportManifestVerification {
   readonly files: readonly ManifestFileResult[];
   readonly okCount: number;
   readonly missingPaths: readonly string[];
+  /** 실제 파일 목록에서 같은 경로가 두 번 이상 나온 경로. 어느 파일인지 정할 수 없다. */
+  readonly duplicatePaths: readonly string[];
   readonly sizeMismatchPaths: readonly string[];
   readonly checksumMismatchPaths: readonly string[];
   /** 체크섬 재료가 없어 온전함을 확인할 수 없었던 경로. 통과로 세지 않는다. */
@@ -186,8 +189,9 @@ export interface ExportManifestVerification {
   /** 매니페스트에 없는데 실제로 있는 파일. */
   readonly extraPaths: readonly string[];
   /**
-   * 묶음이 온전하다고 말할 수 있는지: 매니페스트 오류 없음, 누락·불일치·
-   * 검증 불가 없음. 여분 파일은 온전함을 깨지 않지만 extraPaths에 남는다.
+   * 묶음이 온전하다고 말할 수 있는지: 매니페스트 오류 없음, 누락·실제 파일
+   * 중복·불일치·검증 불가 없음. 여분 파일 하나는 온전함을 깨지 않지만
+   * extraPaths에 남고, 여분 경로가 중복되면 duplicatePaths에도 남는다.
    */
   readonly intact: boolean;
 }
@@ -208,10 +212,17 @@ export function verifyExportManifest(
 ): ExportManifestVerification {
   const manifestIssues = validateExportManifest(manifest);
   const actualByPath = new Map<string, ActualExportFile>();
+  const duplicatePaths: string[] = [];
   for (const file of actualFiles) {
     const normalized = normalizeExportPath(file.path);
-    if (!actualByPath.has(normalized)) actualByPath.set(normalized, file);
+    if (actualByPath.has(normalized)) {
+      // 첫 파일만 조용히 쓰면 어느 파일이 진짜인지 알 수 없는 상태가 숨는다.
+      if (!duplicatePaths.includes(normalized)) duplicatePaths.push(normalized);
+      continue;
+    }
+    actualByPath.set(normalized, file);
   }
+  const duplicatePathSet = new Set(duplicatePaths);
 
   const files: ManifestFileResult[] = [];
   const seenExpected = new Set<string>();
@@ -226,6 +237,19 @@ export function verifyExportManifest(
         status: "missing",
         expectedSizeBytes: entry.sizeBytes,
         detail: { ko: "매니페스트에 있는데 파일이 없어요.", en: "Listed in the manifest but the file is missing." },
+      });
+      continue;
+    }
+    if (duplicatePathSet.has(path)) {
+      files.push({
+        path,
+        status: "duplicate",
+        expectedSizeBytes: entry.sizeBytes,
+        actualSizeBytes: actual.sizeBytes,
+        detail: {
+          ko: "같은 경로의 실제 파일이 여럿이라 어느 파일인지 정할 수 없어요.",
+          en: "Several actual files share this path, so it is unclear which one counts.",
+        },
       });
       continue;
     }
@@ -275,11 +299,17 @@ export function verifyExportManifest(
 
   const extraPaths = [...actualByPath.keys()].filter((path) => !seenExpected.has(path));
   for (const path of extraPaths) {
+    const duplicated = duplicatePathSet.has(path);
     files.push({
       path,
-      status: "extra",
+      status: duplicated ? "duplicate" : "extra",
       actualSizeBytes: actualByPath.get(path)?.sizeBytes,
-      detail: { ko: "매니페스트에 없는 파일이 있어요.", en: "A file exists that is not in the manifest." },
+      detail: duplicated
+        ? {
+            ko: "매니페스트에 없는 같은 경로의 실제 파일이 여럿 있어요.",
+            en: "Several actual files outside the manifest share this path.",
+          }
+        : { ko: "매니페스트에 없는 파일이 있어요.", en: "A file exists that is not in the manifest." },
     });
   }
 
@@ -295,6 +325,7 @@ export function verifyExportManifest(
     files,
     okCount: pathsWith("ok").length,
     missingPaths,
+    duplicatePaths,
     sizeMismatchPaths,
     checksumMismatchPaths,
     unverifiablePaths,
@@ -303,6 +334,7 @@ export function verifyExportManifest(
       manifestIssues.length === 0 &&
       manifest.entries.length > 0 &&
       missingPaths.length === 0 &&
+      duplicatePaths.length === 0 &&
       sizeMismatchPaths.length === 0 &&
       checksumMismatchPaths.length === 0 &&
       unverifiablePaths.length === 0,
@@ -368,6 +400,12 @@ export function planRestoreDryRun(
   const steps: RestorePlanStep[] = [];
   const blockers: BilingualLabel[] = [];
   for (const issue of verification.manifestIssues) blockers.push(issue.detail);
+  for (const path of verification.duplicatePaths) {
+    blockers.push({
+      ko: `같은 경로의 실제 파일이 여럿 있어요: ${path}`,
+      en: `Several actual files share the same path: ${path}`,
+    });
+  }
   if (manifest.entries.length === 0) {
     blockers.push({
       ko: "복원할 파일이 없어요. 매니페스트가 비어 있어요.",
@@ -377,8 +415,15 @@ export function planRestoreDryRun(
 
   for (const file of verification.files) {
     if (file.status === "extra") continue; // 여분 파일은 복원 대상이 아니다.
+    // 매니페스트 밖 중복은 단계로 만들지 않고 위 차단 사유로만 남긴다.
+    if (file.status === "duplicate" && !sizeByPath.has(file.path)) continue;
     const sizeBytes = sizeByPath.get(file.path) ?? 0;
-    if (file.status === "missing" || file.status === "size-mismatch" || file.status === "checksum-mismatch") {
+    if (
+      file.status === "missing" ||
+      file.status === "duplicate" ||
+      file.status === "size-mismatch" ||
+      file.status === "checksum-mismatch"
+    ) {
       steps.push({ path: file.path, action: "blocked", sizeBytes, reason: file.detail });
       continue;
     }
@@ -467,6 +512,7 @@ export function planRestoreDryRun(
     canProceed:
       manifest.entries.length > 0 &&
       blockedCount === 0 &&
+      verification.duplicatePaths.length === 0 &&
       verification.manifestIssues.length === 0 &&
       fitsAvailableBytes === true,
     blockers,

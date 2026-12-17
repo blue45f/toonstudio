@@ -564,6 +564,47 @@ describe("quality-tools-state-model 저장 어댑터", () => {
     expect(entries.get(key)).toBe("{깨진 json");
   });
 
+  it("지우기는 본키와 손상 원본 백업을 함께 지우고 다른 계정 백업은 남긴다", () => {
+    const storage = createMemoryStorage();
+    const key = qualityToolsStateStorageKey("user-1");
+    const otherKey = qualityToolsStateStorageKey("user-2");
+    storage.setItem(key, serializeQualityToolsState(fullState()));
+    storage.setItem(qualityToolsStateBackupStorageKey(key), "{깨진 원본");
+    storage.setItem(qualityToolsStateBackupStorageKey(otherKey), "{다른 계정 원본");
+
+    expect(clearQualityToolsState(storage, key)).toBe(true);
+    expect(storage.entries.has(key)).toBe(false);
+    expect(storage.entries.has(qualityToolsStateBackupStorageKey(key))).toBe(false);
+    expect(storage.entries.get(qualityToolsStateBackupStorageKey(otherKey))).toBe(
+      "{다른 계정 원본",
+    );
+  });
+
+  it("한쪽 지우기가 실패해도 다른 쪽은 지우고 실패를 돌려준다", () => {
+    const key = qualityToolsStateStorageKey("user-1");
+    const backupKey = qualityToolsStateBackupStorageKey(key);
+    for (const failingKey of [key, backupKey]) {
+      const entries = new Map<string, string>([
+        [key, serializeQualityToolsState(fullState())],
+        [backupKey, "{깨진 원본"],
+      ]);
+      const storage: QualityToolsStorage = {
+        getItem: (entryKey) => entries.get(entryKey) ?? null,
+        setItem: (entryKey, value) => {
+          entries.set(entryKey, value);
+        },
+        removeItem: (entryKey) => {
+          if (entryKey === failingKey) throw new Error("접근 불가");
+          entries.delete(entryKey);
+        },
+      };
+
+      expect(clearQualityToolsState(storage, key)).toBe(false);
+      // 실패한 쪽만 남고 다른 쪽은 지워진다.
+      expect([...entries.keys()]).toEqual([failingKey]);
+    }
+  });
+
   it("저장소 접근이 던져도 던지지 않고 실패를 돌려준다", () => {
     const throwing: QualityToolsStorage = {
       getItem: () => {

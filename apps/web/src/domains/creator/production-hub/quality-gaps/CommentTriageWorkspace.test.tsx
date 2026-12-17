@@ -14,11 +14,25 @@ afterEach(() => {
   cleanup();
 });
 
-function Harness({ initial }: { readonly initial?: QualityToolsState }) {
+function Harness({
+  initial,
+  saved = true,
+}: {
+  readonly initial?: QualityToolsState;
+  readonly saved?: boolean;
+}) {
   const [state, setState] = useState<QualityToolsState>(
     () => initial ?? createDefaultQualityToolsState(),
   );
-  return <CommentTriageWorkspace state={state} onStateChange={setState} />;
+  return (
+    <CommentTriageWorkspace
+      state={state}
+      onStateChange={(next) => {
+        setState(next);
+        return saved;
+      }}
+    />
+  );
 }
 
 function button(name: RegExp): HTMLButtonElement {
@@ -107,6 +121,31 @@ describe("CommentTriageWorkspace", () => {
     expect(screen.getByRole("status").textContent).toContain("댓글을 삭제했어요.");
     // 남은 댓글이 없으면 등록 버튼으로 포커스가 복귀한다.
     expect(document.activeElement).toBe(button(/댓글 등록/));
+  });
+
+  it("저장하지 못하면 성공 문구에 화면에만 반영됐다고 나눠 알린다", () => {
+    render(<Harness saved={false} />);
+
+    registerComment("저장 실패 댓글");
+    expect(screen.getByText("저장 실패 댓글")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("댓글을 등록했어요.");
+    expect(screen.getByRole("status").textContent).toContain(
+      "화면에는 반영했지만 저장하지 못했어요.",
+    );
+
+    fireEvent.click(button(/"저장 실패 댓글" 댓글 수락/));
+    expect(screen.getByRole("status").textContent).toContain("수락 상태로 바꿨어요.");
+    expect(screen.getByRole("status").textContent).toContain(
+      "화면에는 반영했지만 저장하지 못했어요.",
+    );
+
+    fireEvent.click(button(/"저장 실패 댓글" 댓글 삭제$/));
+    fireEvent.click(button(/삭제 확인/));
+    expect(screen.queryByText("저장 실패 댓글")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("댓글을 삭제했어요.");
+    expect(screen.getByRole("status").textContent).toContain(
+      "화면에는 반영했지만 저장하지 못했어요.",
+    );
   });
 
   it("심각도를 바꾸고 해결·검증을 되돌릴 수 있다", () => {

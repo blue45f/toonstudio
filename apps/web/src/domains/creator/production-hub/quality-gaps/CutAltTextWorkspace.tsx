@@ -164,6 +164,10 @@ export function CutAltTextWorkspace() {
     () => buildDialogueScript(cuts, { includeAltText, locale }),
     [cuts, includeAltText, locale],
   );
+  const hasAltText = cuts.some((cut) => (cut.altText?.trim().length ?? 0) > 0);
+  const hasScript = script.trim().length > 0;
+  // 대사가 없어도 대체텍스트가 있으면 포함 여부를 고를 수 있게 컨트롤을 보인다.
+  const showScriptControls = hasScript || hasAltText;
 
   const missingLabels = summary.results
     .filter((result) => result.status === "missing")
@@ -421,7 +425,7 @@ export function CutAltTextWorkspace() {
         )}
       </div>
 
-      {script.trim().length > 0 ? (
+      {showScriptControls ? (
         <div className="mt-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex min-h-11 items-center gap-2 text-xs text-fg">
@@ -436,7 +440,8 @@ export function CutAltTextWorkspace() {
             <button
               type="button"
               aria-label={bt("대사 스크립트 텍스트 파일 내려받기", "Download the dialogue script as a text file")}
-              className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              disabled={!hasScript}
+              className="min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               onClick={downloadScript}
             >
               {bt("대사 스크립트 내려받기", "Download dialogue script")}
@@ -446,7 +451,12 @@ export function CutAltTextWorkspace() {
             aria-label={bt("대사 스크립트 미리보기", "Dialogue script preview")}
             className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-card p-3 text-xs leading-6 text-fg [overflow-wrap:anywhere]"
           >
-            {script}
+            {hasScript
+              ? script
+              : bt(
+                  "스크립트에 넣을 내용이 아직 없어요. 대체텍스트를 넣으려면 위 체크박스를 켜 주세요.",
+                  "There is nothing for the script yet. Turn on the checkbox above to include the alt text.",
+                )}
           </pre>
         </div>
       ) : null}

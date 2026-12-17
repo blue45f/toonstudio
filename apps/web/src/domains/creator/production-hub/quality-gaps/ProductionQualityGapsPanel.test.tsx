@@ -29,6 +29,27 @@ function seedSoftLockOn(key: string) {
   );
 }
 
+function seedCommentState(key: string, softLockEnabled = false) {
+  const state = createDefaultQualityToolsState();
+  localStorage.setItem(
+    key,
+    serializeQualityToolsState({
+      ...state,
+      commentTriageItems: [
+        {
+          id: "c1",
+          title: "말풍선 위치",
+          authorId: "reviewer-1",
+          severity: "fix-required",
+          status: "untriaged",
+          createdAt: "2026-12-17T10:00:00+09:00",
+        },
+      ],
+      softLockPresenceSettings: { ...state.softLockPresenceSettings, softLockEnabled },
+    }),
+  );
+}
+
 describe("ProductionQualityGapsPanel", () => {
   it("품질 도구 열네 개와 베타 시범 서비스 안내를 보여 준다", () => {
     render(<ProductionQualityGapsPanel />);
@@ -353,6 +374,98 @@ describe("ProductionQualityGapsPanel", () => {
     expect(screen.getByText(/다른 탭에서 품질 도구 상태가 바뀌었어요/)).toBeTruthy();
     expect(screen.getByText(/덮어쓰지 않았어요/)).toBeTruthy();
     expect(screen.getByText(/이 기기에 저장하지 못했어요/)).toBeTruthy();
+  });
+
+  it("초기화하면 손상 원본 백업까지 지우고 다른 계정 백업은 남긴다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    const otherKey = qualityToolsStateStorageKey("user-b");
+    seedSoftLockOn(key);
+    localStorage.setItem(qualityToolsStateBackupStorageKey(key), "{깨진 원본");
+    localStorage.setItem(qualityToolsStateBackupStorageKey(otherKey), "{다른 계정 원본");
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    fireEvent.click(screen.getByRole("button", { name: "초기화하기" }));
+
+    expect(screen.getByText("초기화했어요.")).toBeTruthy();
+    expect(localStorage.getItem(key)).toContain('"softLockEnabled":false');
+    expect(localStorage.getItem(qualityToolsStateBackupStorageKey(key))).toBeNull();
+    expect(localStorage.getItem(qualityToolsStateBackupStorageKey(otherKey))).toBe(
+      "{다른 계정 원본",
+    );
+  });
+
+  it("읽을 수 없는 상태에서 초기화해도 백업이 다시 생기지 않는다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    localStorage.setItem(key, "{깨진 json");
+    localStorage.setItem(qualityToolsStateBackupStorageKey(key), "{옛 원본");
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    expect(screen.getByText(/저장된 품질 도구 상태를 읽을 수 없어요/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    fireEvent.click(screen.getByRole("button", { name: "초기화하기" }));
+
+    expect(screen.getByText("초기화했어요.")).toBeTruthy();
+    expect(localStorage.getItem(key)).toContain('"softLockEnabled":false');
+    expect(localStorage.getItem(qualityToolsStateBackupStorageKey(key))).toBeNull();
+    expect(screen.queryByText(/읽을 수 없어요/)).toBeNull();
+  });
+
+  it("다른 탭 값으로 교체되면 열어 둔 초기화 확인이 닫히고 포커스가 돌아온다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const resetButton = screen.getByRole("button", { name: "초기화" });
+    fireEvent.click(resetButton);
+    expect(screen.getByText(/초기화할까요/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "초기화하기" }));
+
+    seedSoftLockOn(key);
+    fireEvent(window, new StorageEvent("storage", { key }));
+
+    expect(screen.queryByText(/초기화할까요/)).toBeNull();
+    expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(document.activeElement).toBe(resetButton);
+  });
+
+  it("다른 탭 값으로 교체되면 열어 둔 가져오기 확인이 닫힌다", async () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const file = new File(
+      [serializeQualityToolsState(createDefaultQualityToolsState())],
+      "state.json",
+      { type: "application/json" },
+    );
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
+    expect(await screen.findByText(/덮어쓰고 가져오기/)).toBeTruthy();
+
+    seedSoftLockOn(key);
+    fireEvent(window, new StorageEvent("storage", { key }));
+
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+    expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "상태 가져오기" }));
+  });
+
+  it("다른 탭 값으로 교체되면 열어 둔 댓글 삭제 확인이 닫힌다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    seedCommentState(key);
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    fireEvent.click(screen.getByRole("button", { name: /"말풍선 위치" 댓글 삭제$/ }));
+    expect(screen.getByRole("button", { name: /삭제 확인/ })).toBeTruthy();
+
+    // 같은 댓글이 남아 있는 값으로 교체돼도 교체 전 확인은 닫혀야 한다.
+    seedCommentState(key, true);
+    fireEvent(window, new StorageEvent("storage", { key }));
+
+    expect(screen.queryByRole("button", { name: /삭제 확인/ })).toBeNull();
+    expect(screen.getByText("말풍선 위치")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("상태 내보내기는 앵커를 붙여 누르고 잠시 뒤에 URL을 해제한다", () => {

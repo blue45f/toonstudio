@@ -488,17 +488,24 @@ export function saveQualityToolsState(
   }
 }
 
-/** 저장된 상태를 지운다. 실패하면 false를 돌려주고 던지지 않는다. */
+/**
+ * 저장된 상태와 손상 원본 백업을 함께 지운다. 백업만 남으면 지운 줄 알았던
+ * 옛 댓글이나 설정이 기기에 계속 남기 때문이다. 한쪽 지우기가 실패해도
+ * 다른 쪽은 지우려 시도하고, 둘 다 지워졌을 때만 true를 돌려준다.
+ */
 export function clearQualityToolsState(
   storage: QualityToolsStorage,
   key: string,
 ): boolean {
-  try {
-    storage.removeItem(key);
-    return true;
-  } catch {
-    return false;
+  let cleared = true;
+  for (const targetKey of [key, qualityToolsStateBackupStorageKey(key)]) {
+    try {
+      storage.removeItem(targetKey);
+    } catch {
+      cleared = false;
+    }
   }
+  return cleared;
 }
 
 /**

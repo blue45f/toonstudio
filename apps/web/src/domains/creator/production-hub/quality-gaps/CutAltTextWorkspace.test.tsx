@@ -79,6 +79,33 @@ describe("CutAltTextWorkspace", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("대체텍스트만 있어도 스크립트 컨트롤이 보이고, 넣기 전에는 내려받기가 꺼져 있다", () => {
+    render(<CutAltTextWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/컷 목록/), {
+      target: { value: "1컷 | 비 오는 골목을 달리는 주인공" },
+    });
+
+    const includeAltText = screen.getByLabelText(
+      /스크립트에 대체텍스트도 넣기/,
+    ) as HTMLInputElement;
+    const download = screen.getByRole("button", {
+      name: /대사 스크립트.*내려받기/,
+    }) as HTMLButtonElement;
+    const preview = screen.getByLabelText("대사 스크립트 미리보기");
+    expect(includeAltText.checked).toBe(false);
+    expect(preview.textContent).toContain("넣을 내용이 아직 없어요");
+    expect(download.disabled).toBe(true);
+
+    fireEvent.click(includeAltText);
+    expect(preview.textContent).toContain("[1컷]");
+    expect(preview.textContent).toContain("(대체텍스트) 비 오는 골목을 달리는 주인공");
+    expect(download.disabled).toBe(false);
+
+    fireEvent.click(includeAltText);
+    expect(download.disabled).toBe(true);
+  });
+
   it("대사만 있는 컷도 누락 검사에 들어간다", () => {
     render(<CutAltTextWorkspace />);
 
