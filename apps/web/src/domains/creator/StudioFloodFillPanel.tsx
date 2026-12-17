@@ -546,7 +546,7 @@ export function StudioFloodFillPanel({
             )}
           >
             <Undo2 size={14} aria-hidden="true" />
-            <span>채우기 실행 취소</span>
+            <span>마지막 작업 실행 취소</span>
           </button>
         ) : null}
 
