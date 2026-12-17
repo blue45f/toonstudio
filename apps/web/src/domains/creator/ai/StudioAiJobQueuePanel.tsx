@@ -589,7 +589,7 @@ export function StudioAiJobQueuePanel({
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-raised px-3 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
                     >
                       <RefreshCw size={13} aria-hidden="true" />
-                      다시 생성
+                      같은 요청 다시 생성
                     </button>
                   )}
 
