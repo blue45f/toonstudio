@@ -52,9 +52,10 @@ describe("VerifyEmailPage 재시도·안전 복귀 경로·인증 확인서 CSV"
       </MemoryRouter>,
     );
 
-    const retryBtn = await screen.findByTestId("verify-email-retry");
-    expect(retryBtn.className).toContain("min-h-11");
-    fireEvent.click(retryBtn);
+    fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));
+    await waitFor(() => expect(screen.getByText(/인증 서버에 연결하지 못했어요/)).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));
 
     await waitFor(() => expect(screen.getByText(/이메일 인증이 완료됐어요/)).toBeTruthy());
     expect(screen.getByRole("link", { name: "로그인하러 가기" }).getAttribute("href")).toBe(

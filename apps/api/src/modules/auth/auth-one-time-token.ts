@@ -64,15 +64,21 @@ export async function issueAuthOneTimeToken(
   return rawToken;
 }
 
-export async function revokeAuthOneTimeTokens(
+export async function revokeAuthOneTimeToken(
   purpose: AuthOneTimeTokenPurpose,
   userId: string,
+  rawToken: string,
 ): Promise<void> {
+  // 발송에 실패한 토큰만 거둔다. 동시 재발송으로 새로 발급된 토큰까지
+  // 지우면 이미 도착한 링크가 죽는다.
   await db
     .delete(verificationTokens)
-    .where(eq(
-      verificationTokens.identifier,
-      authTokenIdentifier(purpose, userId),
+    .where(and(
+      eq(
+        verificationTokens.identifier,
+        authTokenIdentifier(purpose, userId),
+      ),
+      eq(verificationTokens.token, hashAuthToken(rawToken)),
     ));
 }
 export async function consumeAuthOneTimeToken<T>(

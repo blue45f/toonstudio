@@ -57,7 +57,7 @@ import {
 import {
   consumeAuthOneTimeToken,
   issueAuthOneTimeToken,
-  revokeAuthOneTimeTokens,
+  revokeAuthOneTimeToken,
 } from "./auth-one-time-token";
 import {
   oauthLinkSessionCookieName,
@@ -243,7 +243,7 @@ export class AuthController {
       await sendAuthEmail({ purpose, to: email, token: rawToken });
       this.logger.log({ event: "auth.email.sent", purpose });
     } catch (error: unknown) {
-      await revokeAuthOneTimeTokens(purpose, userId).catch(() => undefined);
+      await revokeAuthOneTimeToken(purpose, userId, rawToken).catch(() => undefined);
       this.logger.error({
         event: "auth.email.failed",
         purpose,
@@ -911,22 +911,35 @@ export class AuthController {
     @Req() req: Request,
   ) {
     const rawToken = typeof body.token === "string" ? body.token.trim() : "";
+    const password = String(body.password ?? "");
     await this.enforceRateLimit(
       "email-verify",
       req,
       rawToken || undefined,
       "token",
     );
+    // 가입 신청 때 적힌 비밀번호는 메일 주인이 정한 것인지 알 수 없다.
+    // 인증 링크를 연 사람이 비밀번호를 확정해야, 남의 메일로 미리 가입해 둔
+    // 비밀번호가 인증 뒤에도 살아남지 않는다.
+    const policyError = passwordPolicyError(password);
+    if (policyError) throw new BadRequestException({ error: policyError });
+    const passwordHash = await hashPassword(password);
     const verifiedUserId = await consumeAuthOneTimeToken(
       "verify-email",
       rawToken,
       async (transaction, userId) => {
         const [updated] = await transaction
           .update(users)
-          .set({ emailVerified: new Date() })
+          .set({
+            emailVerified: new Date(),
+            passwordHash,
+            sessionVersion: sql<number>`${users.sessionVersion} + 1`,
+          })
           .where(and(eq(users.id, userId), eq(users.status, "active")))
           .returning({ id: users.id });
-        return updated?.id ?? null;
+        if (!updated) return null;
+        await transaction.delete(sessions).where(eq(sessions.userId, userId));
+        return updated.id;
       },
     );
     if (!verifiedUserId) {

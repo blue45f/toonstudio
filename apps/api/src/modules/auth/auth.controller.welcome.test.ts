@@ -44,6 +44,7 @@ function response(): Response {
 }
 
 const verifiedTx = {
+  delete: () => ({ where: async () => undefined }),
   update: () => ({
     set: () => ({
       where: () => ({
@@ -71,7 +72,7 @@ describe("welcome milestone trigger", () => {
     );
 
     const result = await controller().verifyEmail(
-      { token: "valid-verify-token" },
+      { token: "valid-verify-token", password: "correct horse battery" },
       request(),
     );
 
@@ -88,7 +89,7 @@ describe("welcome milestone trigger", () => {
     consumeAuthOneTimeToken.mockResolvedValue(null);
 
     await expect(
-      controller().verifyEmail({ token: "expired-token" }, request()),
+      controller().verifyEmail({ token: "expired-token", password: "correct horse battery" }, request()),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(grantRewardMilestone).not.toHaveBeenCalled();
   });

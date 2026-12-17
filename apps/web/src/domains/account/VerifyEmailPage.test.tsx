@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,13 +32,15 @@ describe("VerifyEmailPage", () => {
       new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } })
     );
     render(page("/auth/verify-email?token=verify-token"));
+    fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("button", { name: "비밀번호 정하고 인증 마치기" }));
 
     await waitFor(() => {
       expect(screen.getByText(/이메일 인증이 완료됐어요/)).toBeTruthy();
     });
     expect(apiRaw).toHaveBeenCalledWith(
       "/api/auth/email/verify",
-      expect.objectContaining({ method: "POST", json: { token: "verify-token" } })
+      expect.objectContaining({ method: "POST", json: { token: "verify-token", password: "correct horse battery" } })
     );
     expect(screen.getByRole("link", { name: "로그인하러 가기" }).getAttribute("href")).toBe("/auth/login");
   });
