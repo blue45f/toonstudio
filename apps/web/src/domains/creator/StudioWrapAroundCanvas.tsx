@@ -182,7 +182,7 @@ export function StudioWrapAroundCanvas({
 
       <p className="text-xs text-fg-3">
         가운데 타일에 그리세요. 가장자리를 넘어 그으면 반대편에 이어진 획이 흐리게(고스트) 보이고,
-        손을 떼면 타일 안에 들어가는 조각으로 나뉘어 저장돼요.
+        손을 떼면 타일 안에 들어가는 조각으로 나뉘어 이 패널 안에만 남아요. 원고 패턴에는 아직 적용되지 않아요.
       </p>
 
       <canvas
@@ -202,10 +202,10 @@ export function StudioWrapAroundCanvas({
 
       <p className="text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
         {pieces.length === 0
-          ? r3c07StatusText("studio.panelStatus.r3c07.wrapAround.piecesEmpty", "아직 저장된 조각이 없어요.")
+          ? r3c07StatusText("studio.panelStatus.r3c07.wrapAround.piecesEmpty", "아직 그린 조각이 없어요.")
           : allInside
-            ? `저장된 조각 ${pieces.length}개가 모두 타일 안에 들어가서 반복해도 이음새가 이어져요.`
-            : `저장된 조각 ${pieces.length}개`}
+            ? `그린 조각 ${pieces.length}개가 모두 타일 안에 들어가서 반복해도 이음새가 이어져요. 패널을 닫으면 사라져요.`
+            : `그린 조각 ${pieces.length}개 · 패널을 닫으면 사라져요`}
       </p>
     </div>
   );
