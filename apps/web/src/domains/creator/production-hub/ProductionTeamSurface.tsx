@@ -4,6 +4,7 @@ import { Suspense, useRef, useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 
 import { ProductionIntegrationsPanel } from "./ProductionIntegrationsPanel";
+import { ProductionQualityToolLinks } from "./ProductionQualityToolLinks";
 import type { ProductionClientCommand } from "./production-api";
 import { ProductionProjectCoverSettings } from "./ProductionProjectCoverSettings";
 import { ProductionScopedWriteSection } from "./ProductionScopedWriteSection";
@@ -195,6 +196,7 @@ export function ProductionTeamSurface({
           </div>
         ) : null}
       </details>
+      <ProductionQualityToolLinks tools={["settings"]} />
       <ProductionIntegrationsPanel
         key={`${aggregate.projectId}:${isDemo && aggregate.projectId === "sample-project" ? "sample" : "real"}`}
         aggregate={aggregate}
