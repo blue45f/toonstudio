@@ -1,12 +1,15 @@
-import { Eye, Heart, MessageSquare, ShieldCheck, Store, ThumbsUp } from "lucide-react";
+import { Eye, Heart, MessageSquare, ShieldCheck, ThumbsUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { marketDetailLink } from "../models/market-result-navigation";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
-import { palettePreviewColors } from "../models/market-preview";
+import { marketKindArtForRecord } from "../models/market-kind-tiles";
 import { useMarketCardPrice } from "./use-market-card-price";
 import "./market-sheets.css";
+import "./market-card.css";
 
+import { MarketKindStroke } from "./MarketKindArt";
 import { MarketProductionFitBadge } from "./MarketProductionFitBadge";
 import { MarketResourceCover } from "./MarketResourceCover";
 
@@ -30,6 +33,9 @@ interface MarketResourceCardProps {
   readonly returnTo?: string;
 }
 
+/** 이만큼 누르고 있으면 그 소재로 그려지는 모습이 움직인다. */
+const LONG_PRESS_MS = 380;
+
 function licenseStatusDotClass(license: CreatorMarketplaceResourceRecord["license"]): string {
   if (license === "cc0-1.0" || license === "cc-by-4.0") return "bg-good";
   if (license === "cc-by-nc-4.0") return "bg-warn";
@@ -50,7 +56,6 @@ export function MarketResourceCard({
   useBilingualI18nRevision();
   const kind = marketKindMeta(record.kind);
   const license = marketLicenseMeta(record.license);
-  const paletteColors = palettePreviewColors(record);
   const { isWishlisted, toggleWishlist, storageError } = useMarketWishlist();
   const price = useMarketCardPrice(record);
   const detailLink = marketDetailLink(record.id, returnTo);
@@ -75,6 +80,13 @@ export function MarketResourceCard({
     </span>
   ) : null;
   const wishlisted = isWishlisted(record.id);
+  const [live, setLive] = useState(false);
+  const pressTimer = useRef<number | undefined>(undefined);
+  const endPress = () => {
+    window.clearTimeout(pressTimer.current);
+    setLive(false);
+  };
+  useEffect(() => () => window.clearTimeout(pressTimer.current), []);
   const licenseDot = licenseStatusDotClass(record.license);
 
   if (presentation === "row") {
@@ -189,21 +201,25 @@ export function MarketResourceCard({
   return (
     <article
       data-market-sheet="grid"
-      className={cn(
-        "ink-frame group relative flex flex-col overflow-hidden rounded-[14px] border border-line bg-card transition-colors duration-150 hover:border-line-strong",
-        className,
-      )}
+      data-kind-live={live || undefined}
+      className={cn("market-card", className)}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse") return;
+        window.clearTimeout(pressTimer.current);
+        pressTimer.current = window.setTimeout(() => setLive(true), LONG_PRESS_MS);
+      }}
+      onPointerUp={endPress}
+      onPointerCancel={endPress}
+      onPointerLeave={endPress}
+      onContextMenu={(event) => {
+        if (live) event.preventDefault();
+      }}
     >
-      <div
-        className={cn(
-          "ink-cover ink-sheen relative aspect-[16/10] overflow-hidden bg-panel",
-          !paletteColors && "text-fg",
-        )}
-      >
+      <div className="market-card__art">
         <Link
           {...detailLink}
           aria-label={bi(`${record.name} 상세 보기`, `View ${record.name} details`)}
-          className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70"
+          className="market-card__hit"
         >
           <span className="sr-only">
             {bi(`${record.name} 상세 보기`, `View ${record.name} details`)}
@@ -211,130 +227,82 @@ export function MarketResourceCard({
         </Link>
 
         <MarketResourceCover record={record} />
+        <MarketKindStroke kind={marketKindArtForRecord(record.kind, record.tags)} />
 
-        <div className="absolute left-2.5 top-2.5 z-10">
+        <button
+          type="button"
+          onClick={() => toggleWishlist(record)}
+          aria-label={
+            wishlisted
+              ? bi(`${record.name} 찜 해제`, `Remove ${record.name} from wishlist`)
+              : bi(`${record.name} 찜하기`, `Save ${record.name}`)
+          }
+          aria-pressed={wishlisted}
+          className="market-card__icon market-card__icon--start"
+        >
+          <Heart size={18} className={cn(wishlisted && "fill-current")} aria-hidden="true" />
+        </button>
+
+        {onQuickPreview ? (
           <button
             type="button"
-            onClick={() => toggleWishlist(record)}
-            aria-label={
-              wishlisted
-                ? bi(`${record.name} 찜 해제`, `Remove ${record.name} from wishlist`)
-                : bi(`${record.name} 찜하기`, `Save ${record.name}`)
-            }
-            aria-pressed={wishlisted}
-            className={cn(
-              "flex size-11 min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-line/70 bg-canvas/85 backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-colors duration-150 enabled:active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-              wishlisted ? "text-warn" : "text-fg-2 hover:border-line-strong hover:text-fg",
-            )}
+            onClick={() => onQuickPreview(record)}
+            aria-label={bi(`${record.name} 미리보기`, `Preview ${record.name}`)}
+            className="market-card__icon market-card__icon--end"
           >
-            <Heart
-              className={cn("size-3.5", wishlisted && "fill-warn text-warn")}
-              aria-hidden="true"
-            />
+            <Eye size={18} aria-hidden="true" />
           </button>
-        </div>
-
-        <span className="absolute bottom-2.5 left-2.5 z-[3] whitespace-nowrap rounded-[6px] border border-line/70 bg-canvas px-2 py-0.5 text-xs font-medium text-fg">
-          {bi(kind.label, kind.english)}
-        </span>
-      </div>
-
-      <div className="market-sheet-body flex min-w-0 flex-1 flex-col gap-2 border-t border-line p-3.5">
-        <div className="market-sheet-head flex items-start justify-between gap-2">
-          <Link
-            {...detailLink}
-            className="line-clamp-2 min-h-12 min-w-0 text-pretty text-sm font-semibold leading-snug text-fg transition-colors duration-150 [word-break:keep-all] hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          >
-            {record.name}
-          </Link>
-          {price.kind === "free" ? (
-            <span
-              data-market-price="free"
-              className="shrink-0 rounded-[6px] border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-medium text-good tabular-nums"
-            >
-              {price.label}
-            </span>
-          ) : price.kind === "paid" ? (
-            <span
-              data-market-price="paid"
-              className="flex shrink-0 flex-col items-end leading-none tabular-nums"
-            >
-              <span className="numeral tnum text-sm font-semibold text-fg tabular-nums">
-                {price.label}
-              </span>
-              {price.caption ? (
-                <span className="mt-1 text-xs font-normal text-fg-3">{price.caption}</span>
-              ) : null}
-            </span>
-          ) : (
-            <span
-              data-market-price={price.kind}
-              className="shrink-0 rounded-[6px] border border-warn/30 bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn tabular-nums"
-            >
-              {price.label}
-            </span>
-          )}
-        </div>
-
-        <div className="market-sheet-credit flex min-w-0 items-center justify-between gap-2 text-xs text-fg-2">
-          <Link
-            href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
-            className="inline-flex min-h-11 min-w-0 items-center gap-1.5 truncate font-medium text-fg-2 transition-colors hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          >
-            <Store className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
-            <span className="truncate">{record.publisher.name}</span>
-          </Link>
-          <span className="inline-flex max-w-[55%] shrink-0 items-center gap-1.5 rounded-[6px] border border-line bg-panel px-2 py-0.5 font-medium text-fg">
-            <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", licenseDot)} />
-            <span data-market-license-badge="true" className="truncate">
-              {license.label}
-            </span>
-          </span>
-        </div>
-
-        <div data-market-card-badges="" className="flex flex-wrap items-center gap-1.5">
-          {reviewCountBadge}
-          {helpfulCountBadge}
-          <MarketProductionFitBadge record={record} />
-          {!record.containsAi ? (
-            <span
-              data-market-no-ai-disclosed="true"
-              className="inline-flex items-center gap-1 rounded-[6px] border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-medium text-good"
-            >
-              <ShieldCheck className="size-3" aria-hidden="true" />
-              {bi("No-AI", "No-AI")}
-            </span>
-          ) : null}
-        </div>
-
-        {storageError ? (
-          <p role="alert" className="rounded-[8px] border border-bad/30 bg-bad/10 p-2 text-xs text-fg">
-            {storageError}
-          </p>
         ) : null}
 
-        <div className="market-sheet-actions mt-auto">
-          {onQuickPreview ? (
-            <button
-              type="button"
-              onClick={() => onQuickPreview(record)}
-              aria-label={bi(`${record.name} 미리보기`, `Preview ${record.name}`)}
-              className="inline-flex min-h-12 items-center justify-center gap-1.5 text-sm font-semibold"
-            >
-              <Eye className="size-4 shrink-0" aria-hidden="true" />
-              {bi("미리보기", "Preview")}
-            </button>
-          ) : null}
+        <span className="market-card__marks">
           <Link
             {...marketDetailLink(record.id, returnTo, true)}
             aria-label={bi(`${record.name} 이용 조건`, `Usage terms for ${record.name}`)}
-            className="inline-flex min-h-12 items-center justify-center gap-1.5 text-sm font-medium"
+            title={license.label}
+            className="market-card__mark market-card__mark--terms"
           >
-            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-            {bi("이용 조건", "Usage terms")}
+            <span aria-hidden="true" className={cn("market-card__dot", licenseDot)} />
+            <span data-market-license-badge="true" className="sr-only">{license.label}</span>
           </Link>
-        </div>
+          {!record.containsAi ? (
+            <span data-market-no-ai-disclosed="true" className="market-card__mark" title="No-AI">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span className="sr-only">No-AI</span>
+            </span>
+          ) : null}
+          {reviewCount !== undefined ? (
+            <span data-market-review-count={reviewCount} className="market-card__mark market-card__mark--count">
+              <MessageSquare size={13} aria-hidden="true" />
+              <span aria-hidden="true">{reviewCount.toLocaleString("ko-KR")}</span>
+              <span className="sr-only">{bi(`공개 리뷰 ${reviewCount.toLocaleString("ko-KR")}개`, `Public reviews: ${reviewCount.toLocaleString("en-US")}`)}</span>
+            </span>
+          ) : null}
+          {helpfulCount !== undefined ? (
+            <span data-market-helpful-count={helpfulCount} className="market-card__mark market-card__mark--count">
+              <ThumbsUp size={13} aria-hidden="true" />
+              <span aria-hidden="true">{helpfulCount.toLocaleString("ko-KR")}</span>
+              <span className="sr-only">{bi(`리뷰 도움 반응 ${helpfulCount.toLocaleString("ko-KR")}개`, `Helpful review reactions: ${helpfulCount.toLocaleString("en-US")}`)}</span>
+            </span>
+          ) : null}
+          <span className="sr-only">{bi(kind.label, kind.english)}</span>
+        </span>
       </div>
+
+      <div className="market-card__label">
+        <Link {...detailLink} className="market-card__name">
+          {record.name}
+        </Link>
+        <span data-market-price={price.kind} className="market-card__price">
+          {price.label}
+          {price.caption ? <span className="sr-only">{price.caption}</span> : null}
+        </span>
+      </div>
+
+      {storageError ? (
+        <p role="alert" className="market-card__alert">
+          {storageError}
+        </p>
+      ) : null}
     </article>
   );
 }

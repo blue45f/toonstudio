@@ -8,6 +8,7 @@ import {
   MessageCircle,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -88,6 +89,8 @@ type FanCafePanelProps = {
   emptyGuide?: FanCafeEmptyGuide;
   /** 글을 쓸 수 없는 통합 피드에서 "대화 공간 고르기" 안내를 숨긴다(페이지가 같은 입구를 이미 보여줄 때). */
   hideSpaceGuide?: boolean;
+  /** 정렬·종류·태그·자동 갱신을 거르기 단추 하나 안에 접는다. */
+  collapseFilters?: boolean;
   routeSearch?: FanCafeRouteSearch;
   onTopLevelReplyDelta?: (post: FanCafePost, delta: number) => void;
   onTopLevelPostCreated?: (post: FanCafePost) => void;
@@ -111,6 +114,7 @@ function FanCafePanelContent({
   composeLock = null,
   emptyGuide,
   hideSpaceGuide = false,
+  collapseFilters = false,
   routeSearch,
   onTopLevelReplyDelta,
   onTopLevelPostCreated,
@@ -144,6 +148,8 @@ function FanCafePanelContent({
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(() => collapseFilters && Boolean(routeSearch?.query));
+  const showFilters = !collapseFilters || filtersOpen;
   const [refreshTick, setRefreshTick] = useState(0);
   const [showMyPostsOnly, setShowMyPostsOnly] = useState(false);
   const [postPulse, setPostPulse] = useState(0);
@@ -484,7 +490,15 @@ function FanCafePanelContent({
       {/* 단일 통합 필터 툴바: 검색 + 8px 세그먼트 정렬(최신순 | 인기순) + 새로고침 + 평면 분류/태그 칩 */}
       <div className="conversation-controls space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
+          {collapseFilters ? (
+            <button type="button" aria-expanded={filtersOpen} aria-controls="fan-cafe-filters" onClick={() => setFiltersOpen((open) => !open)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg-2 aria-expanded:border-accent/55 aria-expanded:text-fg">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              {bi("거르기", "Filter")}
+              {queryText || filterKind !== "all" || selectedTag || sort !== "recent" ? <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> : null}
+            </button>
+          ) : null}
+          {showFilters ? <div id="fan-cafe-filters" className="relative min-w-0 flex-1 basis-full sm:basis-60">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
             <input
               ref={searchInputRef}
@@ -504,9 +518,9 @@ function FanCafePanelContent({
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
-          </div>
+          </div> : null}
 
-          <div
+          {showFilters ? <div
             role="group"
             aria-label={bi("정렬 기준", "Sort order")}
             className="inline-flex min-h-11 items-center gap-0.5 rounded-[10px] border border-line bg-panel p-1"
@@ -534,9 +548,9 @@ function FanCafePanelContent({
                 </button>
               );
             })}
-          </div>
+          </div> : null}
 
-          {userId ? (
+          {userId && showFilters ? (
             <FanCafeFilterToggle
               checked={showOnlyMine}
               onChange={(checked) => {
@@ -559,24 +573,24 @@ function FanCafePanelContent({
                 {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "개 반영")}
               </span>
             ) : null}
-            <FanCafeFilterToggle
+            {showFilters ? <FanCafeFilterToggle
               checked={autoRefreshEnabled}
               onChange={setAutoRefreshEnabled}
               label={bi("자동 갱신", "Auto sync")}
-              className="relative hidden min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-2.5 text-xs text-fg-3 hover:text-fg-2 sm:inline-flex"
-            />
-            <button
+              className={cn("relative min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-2.5 text-xs text-fg-3 hover:text-fg-2", collapseFilters ? "inline-flex" : "hidden sm:inline-flex")}
+            /> : null}
+            {showFilters ? <button
               type="button"
               onClick={refreshNow}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-transparent px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
             >
               <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
               {bi("새로고침", "Refresh")}
-            </button>
+            </button> : null}
           </div>
         </div>
 
-        <div
+        {showFilters ? <div
           className="conversation-topics flex flex-wrap items-center gap-1.5"
           role="group"
           aria-label={bi("글 종류와 태그", "Post types and tags")}
@@ -632,8 +646,8 @@ function FanCafePanelContent({
               })}
             </>
           ) : null}
-        </div>
-        {isUnifiedFlat && !loading && !loadError && posts.length > 0 && (
+        </div> : null}
+        {isUnifiedFlat && showFilters && !loading && !loadError && posts.length > 0 && (
           <p className="conversation-count" aria-live="polite">
             {bi(`불러온 글 ${posts.length}개`, `${posts.length} posts loaded`)}
             {postTagSuggests.length > 0 && bi(" · 태그 숫자는 이 목록의 글 수예요.", " · Tag counts refer to this list.")}

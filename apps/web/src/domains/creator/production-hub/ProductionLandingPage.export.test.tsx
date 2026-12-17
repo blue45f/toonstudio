@@ -166,9 +166,9 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
 
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
     expect(screen.queryByText("수정할 컷 1")).toBeNull();
-    const exportBtn = screen.getByRole("button", { name: "목록과 할 일 받기 (CSV)" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    // 주소 복사·CSV는 더보기 안에 있다.
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "목록과 할 일 받기 (CSV)" }));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

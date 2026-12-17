@@ -12,7 +12,6 @@ import { KonvaInputAdapter } from "../wasm64/worker-pipeline/konva-input-adapter
 import { STUDIO_OFFSCREEN_STROKE_EVENT, WorkerEngineClient, dispatchStudioOffscreenStrokeSample } from "../wasm64/worker-pipeline/worker-engine-client";
 import { StudioActionButton } from "./StudioActionButton";
 import { StudioStageLens } from "./StudioStageLens";
-import { StudioThumbArcDock } from "./StudioThumbArcDock";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { StudioDrawingClarityBar } from "./StudioDrawingClarityBar";
 import { StudioOffscreenPaintRasterLayer } from "../render/StudioOffscreenPaintRasterLayer";
@@ -22,7 +21,6 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 import { resolveCoreActionProjection, verifySevenMenuProjectionCoverage } from "./studio-core-action-spec";
 import { DeferredChromeTransitionQueue, resolveStudioChromeBudget } from "./studio-chrome-layout";
 import { deriveStudioSaveProof } from "./studio-save-proof";
-import { computeThumbArcDockPlan } from "./studio-thumb-arc-geometry";
 import { collectStylusActualSamples, shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
 import { useStudioProgressiveDisclosure } from "./useStudioProgressiveDisclosure";
 
@@ -205,35 +203,7 @@ describe("Stage-Lens 5-Stage Continuity & Honest SaveProof (UX-04)", () => {
   });
 });
 
-describe("Mobile Thumb-Arc Dock & Stylus Palm/Hover Guard (UX-05)", () => {
-  it("computes symmetric left/right thumb arc geometry preserving >= 88% viewport canvas", () => {
-    const rightPlan = computeThumbArcDockPlan({ side: "right", viewportWidth: 390, viewportHeight: 844 });
-    const leftPlan = computeThumbArcDockPlan({ side: "left", viewportWidth: 390, viewportHeight: 844 });
-    expect(rightPlan.canvasRatioWithDock).toBeGreaterThanOrEqual(0.88);
-    expect(rightPlan.slots[0]!.id).toBe("brush");
-    expect(rightPlan.slots[0]!.xOffsetPx).toBeLessThan(rightPlan.slots[4]!.xOffsetPx);
-    expect(leftPlan.slots[0]!.xOffsetPx).toBeGreaterThan(leftPlan.slots[4]!.xOffsetPx);
-
-    const onToggleSide = vi.fn();
-    render(
-      <StudioThumbArcDock
-        side="right"
-        activeTool="draw"
-        canUndo={true}
-        onSelectBrush={vi.fn()}
-        onSelectEraser={vi.fn()}
-        onToggleColor={vi.fn()}
-        onUndo={vi.fn()}
-        onOpenMore={vi.fn()}
-        onToggleSide={onToggleSide}
-      />,
-    );
-    const sw = screen.getByRole("switch", { name: "왼손잡이 배치 전환" });
-    expect(sw.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(sw);
-    expect(onToggleSide).toHaveBeenCalledWith("left");
-  });
-
+describe("Mobile Single Dock & Stylus Palm/Hover Guard (UX-05)", () => {
   it("preserves pressure === 0 in coalesced stylus samples, isolates palm touch & hover, and forwards via KonvaInputAdapter", () => {
     const samples = collectStylusActualSamples({
       pointerType: "pen",
@@ -373,7 +343,7 @@ describe("Mobile Thumb-Arc Dock & Stylus Palm/Hover Guard (UX-05)", () => {
     expect(f1Event.defaultPrevented).toBe(true);
   });
 
-  it("unifies 5-stage + SaveProof without duplicate switcher/save, propagates mobile eraser active state & mutual exclusion, and keeps offscreen canvas attached on resize", async () => {
+  it("unifies 5-stage + SaveProof without duplicate switcher/save, keeps one mobile dock with handedness in the More row, and keeps offscreen canvas attached on resize", async () => {
     const state = createStudioWorkspaceDefaultState(null);
     const fullSession = {
       currentWorkspaceOwnerScope: "guest",
@@ -436,7 +406,9 @@ describe("Mobile Thumb-Arc Dock & Stylus Palm/Hover Guard (UX-05)", () => {
     expect(normalizeStudioAppSettings({ general: { workspaceControlSide: "center" } }).general.workspaceControlSide).toBeUndefined();
 
     // Mobile eraser state & dock mutual exclusion
-    const mobileSession = { ...fullSession, isMobile: true, appSettings: persisted, uiDensityMode: "simple" as const };
+    const commitAppSettings = vi.fn();
+    const mobileSession = { ...fullSession, isMobile: true, appSettings: persisted, uiDensityMode: "simple" as const,
+      studioLeftToolRailHandlers: { commitAppSettings } };
     render(
       <div data-studio-editor="true">
         <StudioDrawingClarityProvider session={mobileSession}>
@@ -444,36 +416,17 @@ describe("Mobile Thumb-Arc Dock & Stylus Palm/Hover Guard (UX-05)", () => {
         </StudioDrawingClarityProvider>
       </div>,
     );
-    const eraserDockBtn = document.querySelector<HTMLButtonElement>('[data-thumb-arc-action="eraser"]')!;
-    expect(eraserDockBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')?.getAttribute("data-side")).toBe("left");
-    expect(chromeCss).toContain('[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"]) .studio-thumb-arc-dock');
-    expect(chromeCss).toContain('[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"][data-studio-mobile-sheet-open="true"]) .studio-thumb-arc-dock');
-
-    act(() => {
-      window.dispatchEvent(new CustomEvent("studio:mobile-dock-sheet-state", { detail: { open: true } }));
-    });
+    // 폰은 아래 도크 하나만 둔다: 같은 펜·지우개·색·되돌리기를 다시 띄우는 떠 있는 도크가 없다.
     expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).toBeNull();
-    act(() => {
-      window.dispatchEvent(new CustomEvent("studio:mobile-dock-sheet-state", { detail: { open: false } }));
-    });
-    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).not.toBeNull();
-
-    // DOM attribute observation from StudioMobileEditingDock also yields ThumbArcDock without touching StudioMobileEditingDock line count.
-    const dockProbe = document.createElement("nav");
-    dockProbe.setAttribute("data-studio-mobile-editing-dock", "true");
-    document.body.append(dockProbe);
-    await act(async () => {
-      dockProbe.setAttribute("data-studio-mobile-sheet-open", "true");
-      await Promise.resolve();
-    });
-    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).toBeNull();
-    await act(async () => {
-      dockProbe.removeAttribute("data-studio-mobile-sheet-open");
-      await Promise.resolve();
-    });
-    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).not.toBeNull();
-    dockProbe.remove();
+    expect(chromeCss).not.toContain("studio-thumb-arc-dock");
+    // 왼손 배치는 더보기 시트 맨 위 줄에서 바꾼다(눌린 상태 = 지금 왼손).
+    fireEvent.click(screen.getByLabelText("더보기 · 도구와 도움말"));
+    const handedness = await screen.findByRole("button", { name: "왼손 배치" });
+    expect(handedness.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(handedness);
+    expect(commitAppSettings).toHaveBeenCalledWith(expect.objectContaining({
+      general: expect.objectContaining({ workspaceControlSide: "right" }),
+    }));
 
     // Offscreen raster layer acquires client once and handles resize + stroke events without re-mounting.
     const onReady = vi.fn();

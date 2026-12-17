@@ -7,9 +7,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { PricingPage } from "./pricing-page";
 
-// 폴리시 컴포넌트(TiltCard/CountUp/PulseCta)의 reduced-motion 분기를
-// live 페이지 구조에서도 검증하기 위해 reduced-motion 환경을 강제한다.
-// 기존 계약 테스트는 모션과 무관한 단언만 하므로 영향을 받지 않는다.
+// 하위 카드(크레딧 계산기 등)의 모션 분기를 고정한다.
 vi.mock("motion/react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("motion/react")>();
   return { ...actual, useReducedMotion: () => true };
@@ -29,63 +27,86 @@ function renderPricing() {
 }
 
 describe("pricing page", () => {
-  it("presents all four plan cards with a full tier comparison", () => {
+  it("첫 화면은 지금 무료(베타)와 결제가 아직 없다는 사실, 그릇 넷으로 시작한다", () => {
     renderPricing();
-    expect(screen.getByRole("heading", { level: 1, name: "베타 기간에는 무료로 써요" })).toBeTruthy();
-    // 플랜 카드는 4개 등급(Free·Creator·Pro·Team)을 모두 카드 그리드로 노출한다.
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-    for (const plan of ["Free", "Creator", "Pro", "Team"]) {
-      expect(screen.getByRole("article", { name: plan })).toBeTruthy();
-    }
-    // 베타 혜택 등급 비교 표에서는 4개 등급을 모두 보여준다.
-    expect(screen.getByRole("heading", { name: "베타 혜택 등급" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "베타 혜택 등급 비교" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "요금제" })).toBeTruthy();
+    expect(screen.getByText("지금 무료", { exact: false })).toBeTruthy();
+    expect(screen.getByTestId("pricing-payments-closed").textContent).toContain("결제는 아직 열리지 않았어요");
+    const vessels = within(screen.getByTestId("pricing-vessels")).getAllByRole("listitem");
+    expect(vessels.map((vessel) => vessel.getAttribute("data-plan-id"))).toEqual(["free", "creator", "pro", "team"]);
+    expect(screen.getByRole("link", { name: "Free로 시작" }).getAttribute("href")).toBe("/create");
+  });
+
+  it("그릇의 물 높이는 실제 저장공간 비율 그대로이고 눈금을 늘이는 말은 없다", () => {
+    renderPricing();
+    const fill = (id: string) => document.querySelector(`[data-plan-id="${id}"]`)?.getAttribute("data-fill");
+    expect(fill("free")).toBe("0.010");
+    expect(fill("creator")).toBe("0.100");
+    expect(fill("pro")).toBe("0.500");
+    expect(fill("team")).toBe("1.000");
+    const vessels = screen.getByTestId("pricing-vessels");
+    for (const label of ["10GB", "100GB", "500GB", "1,000GB"]) expect(within(vessels).getByText(label)).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/로그|log scale/iu);
+  });
+
+  it("그릇마다 지금 가격을 적고 결제 단추는 없다", () => {
+    renderPricing();
+    const vessel = (id: string) => document.querySelector(`[data-plan-id="${id}"]`) as HTMLElement;
+    expect(within(vessel("free")).getByText("무료")).toBeTruthy();
+    for (const id of ["creator", "pro", "team"]) expect(within(vessel(id)).getByText("요금 미정")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /결제|구매하기/u })).toBeNull();
+  });
+
+  it("정식 요금은 접힌 비교 묶음에 따로 적고 과금 시작 시점을 밝힌다", () => {
+    renderPricing();
+    const compare = document.querySelector("details#compare") as HTMLDetailsElement;
+    expect(compare.open).toBe(false);
+    expect(within(compare).getByRole("heading", { name: "정식 요금 (사업계획서 기준)" })).toBeTruthy();
+    const text = compare.textContent ?? "";
+    for (const price of ["9,900원/월", "29,000원/월", "79,000원/월", "990,000원/월"]) expect(text).toContain(price);
+    expect(text).toContain("요금제가 아니에요");
+    expect(document.body.textContent ?? "").toContain("2027년 6월부터");
+    expect(document.body.textContent ?? "").not.toContain("절감");
+  });
+
+  it("비교 표에서 네 등급의 실제 한도를 보이고 표는 자기 이름을 가진다", () => {
+    renderPricing();
     const table = screen.getByRole("table", { name: "베타 혜택 등급 비교" });
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(within(table).getByRole("columnheader", { name: plan })).toBeTruthy();
     }
-    // Free 위 등급을 받는 방법은 코드가 하는 일(베타 혜택·운영 정책 부여)대로 적는다.
-    expect(screen.getByText("그 위 등급은 아직 결제로 열 수 없고", { exact: false })).toBeTruthy();
-    expect(document.body.textContent).not.toContain("특정 활동이나 역할에 맞춰 열려요");
-  });
-
-  it("keeps the beta free while showing the business-plan regular pricing separately", () => {
-    renderPricing();
-    const main = document.body.textContent ?? "";
-    expect(screen.getByRole("heading", { level: 1, name: "베타 기간에는 무료로 써요" })).toBeTruthy();
-    // 사업계획서 정식 요금은 베타 혜택 등급과 분리해 병기하고 과금 시작 시점을 적는다.
-    expect(screen.getByRole("heading", { name: "정식 요금 (사업계획서 기준)" })).toBeTruthy();
-    for (const price of ["9,900원/월", "29,000원/월", "79,000원/월", "990,000원/월"]) {
-      expect(main).toContain(price);
+    for (const value of ["10GB", "500", "3", "1,000GB", "50,000", "20,000"]) {
+      expect(within(table).getByText(value)).toBeTruthy();
     }
-    expect(main).toContain("2027년 6월부터");
-    expect(main).toContain("부가세 별도");
-    expect(main).not.toContain("정식 요금은 추후 안내");
-    expect(main).not.toContain("절감");
-    // 실결제는 연결하지 않는다.
-    expect(screen.queryByRole("button", { name: /결제|구매하기/u })).toBeNull();
+    const region = screen.getByRole("region", { name: "등급 비교 표" });
+    expect(region.getAttribute("tabindex")).toBe("0");
   });
 
-  it("drops the decorative kickers that repeat the headings", () => {
+  it("접힌 묶음은 다섯이고 이름표만 보인다", () => {
     renderPricing();
-    const text = document.body.textContent ?? "";
-    expect(text).not.toContain("질문과 답변");
-    expect(screen.queryByText("요금제", { exact: true, selector: "p" })).toBeNull();
-    expect(screen.queryByText("등급 비교", { exact: true })).toBeNull();
+    const folds = [...document.querySelectorAll(".pricing-folds > details")];
+    expect(folds.map((fold) => fold.id)).toEqual(["compare", "plans", "credit-synergy-section", "trust", "faq"]);
+    for (const fold of folds) expect((fold as HTMLDetailsElement).open).toBe(false);
   });
 
-  it("gives the scrollable comparison table its own landmark name", () => {
+  it("신뢰·회차 비용 칸을 열면 회차 단가 구획과 컷 수 고르기가 보인다", () => {
     renderPricing();
-    const compare = document.querySelector("section#compare");
-    expect(compare?.getAttribute("aria-labelledby")).toBe("compare-title");
-    const region = within(compare as HTMLElement).getByRole("region", { name: "등급 비교 표" });
-    expect(region.getAttribute("aria-label")).not.toBe(document.getElementById("compare-title")?.textContent);
+    const fold = document.getElementById("trust") as HTMLDetailsElement;
+    const summary = fold.querySelector("summary") as HTMLElement;
+    expect(summary.textContent).toBe("신뢰·회차 비용");
+    fireEvent.click(summary);
+    expect(fold.open).toBe(true);
+    const cost = within(fold).getByRole("region", { name: "회차 단가 모델" });
+    expect(within(cost).getByRole("group", { name: "컷 수 고르기" })).toBeTruthy();
   });
 
   it("keeps the English page free of Korean", () => {
     useI18n.setState({ lang: "en" });
     renderPricing();
-    expect(screen.getByRole("heading", { level: 1, name: "Free to use during the beta" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeTruthy();
+    expect(screen.getByText("Free now", { exact: false })).toBeTruthy();
+    expect(screen.getByTestId("pricing-vessels").textContent ?? "").not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("pricing-payments-closed").textContent ?? "").not.toMatch(/[가-힣]/u);
     const synergy = screen.getByTestId("credit-subscription-synergy-card");
     const names = [...synergy.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent ?? "");
     for (const name of names) expect(name).not.toMatch(/[가-힣]/u);
@@ -99,12 +120,11 @@ describe("pricing page", () => {
     expect(screen.getByText("요금은 언제부터 받나요?")).toBeTruthy();
   });
 
-  it("links the membership policy, support, and studio entry", () => {
+  it("멤버십 정책·도구 비교·응원하기는 더보기에서 한 번에 닿는다", () => {
     renderPricing();
-    const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/membership");
-    expect(hrefs).toContain("/support-us");
-    expect(hrefs).toContain("/create");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const hrefs = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"));
+    expect(hrefs).toEqual(["/membership", "/about/compare", "/support-us"]);
   });
 
   it("sets the pricing document title", () => {
@@ -113,78 +133,15 @@ describe("pricing page", () => {
   });
 });
 
-describe("pricing polish integration", () => {
-  it("renders all four plan cards as static tilt cards under reduced motion", () => {
-    renderPricing();
-    const cards = screen.getAllByRole("article");
-    expect(cards).toHaveLength(4);
-    for (const card of cards) {
-      expect(card.getAttribute("data-tilt")).toBe("static");
-    }
-    expect(screen.getByRole("article", { name: "Team" }).getAttribute("data-spectrum-domain")).toBe("collab");
-  });
-
-  it("does not push a fixed recommended tier — only the tier the finder picked is marked", () => {
+describe("pricing tier finder", () => {
+  it("고정 추천 등급은 없고 등급 찾기가 고른 그릇 하나만 표시한다", () => {
     renderPricing();
     expect(screen.queryByText("추천")).toBeNull();
-    for (const plan of ["Free", "Creator", "Pro", "Team"]) {
-      const card = screen.getByRole("article", { name: plan });
-      expect(card.getAttribute("data-emphasis")).toBeNull();
-      expect(card.className).not.toContain("border-accent");
-    }
-    expect(screen.getAllByText("내 작업에 맞음")).toHaveLength(1);
-    const free = screen.getByRole("article", { name: "Free" });
-    expect(within(free).getByText("내 작업에 맞음")).toBeTruthy();
+    expect(screen.getByTestId("pricing-plan-matched-badge-free")).toBeTruthy();
+    expect(document.querySelectorAll("[data-testid^='pricing-plan-matched-badge-']")).toHaveLength(1);
     fireEvent.click(screen.getByTestId("workstyle-preset-pro-market"));
-    expect(screen.getAllByText("내 작업에 맞음")).toHaveLength(1);
-    expect(within(screen.getByRole("article", { name: "Pro" })).getByText("내 작업에 맞음")).toBeTruthy();
-  });
-
-  it("counts plan feature numbers up to their final values", () => {
-    renderPricing();
-    const free = screen.getByRole("article", { name: "Free" });
-    expect(within(free).getByText("10GB")).toBeTruthy();
-    expect(within(free).getByText("500")).toBeTruthy();
-    const pro = screen.getByRole("article", { name: "Pro" });
-    expect(within(pro).getByText("500GB")).toBeTruthy();
-    expect(within(pro).getByText("10,000")).toBeTruthy();
-    const creator = screen.getByRole("article", { name: "Creator" });
-    expect(within(creator).getByText("100GB")).toBeTruthy();
-    const team = screen.getByRole("article", { name: "Team" });
-    expect(within(team).getByText("1,000GB")).toBeTruthy();
-  });
-
-  it("비교 표에서도 네 등급의 실제 한도를 표시한다", () => {
-    renderPricing();
-    const table = screen.getByRole("table", { name: "베타 혜택 등급 비교" });
-    expect(within(table).getByText("10GB")).toBeTruthy();
-    // "100"은 Free AI 토큰 100과 Team 협업 100 두 셀에 나온다.
-    expect(within(table).getAllByText("100")).toHaveLength(2);
-    expect(within(table).getByText("500")).toBeTruthy();
-    expect(within(table).getByText("3")).toBeTruthy();
-    expect(within(table).getByText("1,000GB")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("1000GB");
-    expect(within(table).getByText("50,000")).toBeTruthy();
-    expect(within(table).getByText("20,000")).toBeTruthy();
-  });
-
-  it("gives each plan card its own CTA", () => {
-    renderPricing();
-    const free = screen.getByRole("article", { name: "Free" });
-    const freeCta = within(free).getByRole("link", { name: "Free로 시작하기" });
-    expect(freeCta.getAttribute("href")).toBe("/create");
-    // 결제 CTA는 두지 않는다 — Free 외 등급 카드는 받는 방법을 설명하는 멤버십 정책 동선만 둔다.
-    for (const plan of ["Creator", "Pro", "Team"]) {
-      const card = screen.getByRole("article", { name: plan });
-      expect(within(card).getByText("요금 미정")).toBeTruthy();
-      const cta = within(card).getByRole("link", { name: `${plan} 받는 방법 보기` });
-      expect(cta.getAttribute("href")).toBe("/membership");
-    }
-  });
-
-  it("does not render the pulse ring under reduced motion", () => {
-    renderPricing();
-    expect(document.querySelectorAll('[data-testid="pulse-ring"]')).toHaveLength(0);
+    expect(screen.getByTestId("pricing-plan-matched-badge-pro")).toBeTruthy();
+    expect(screen.queryByTestId("pricing-plan-matched-badge-free")).toBeNull();
   });
 
   it("renders FAQ summaries with 44px touch target, focus-visible indicator, and accessible disclosure icon (GAP-R4-03)", () => {
@@ -204,7 +161,7 @@ describe("pricing polish integration", () => {
     }
   });
 
-  it("작업 스타일 진단기 선택에 따라 아래 4개 플랜 카드 그리드의 data-matched-plan을 실시간 하이라이트한다", () => {
+  it("작업 스타일 진단기 선택에 따라 네 그릇의 data-matched-plan을 실시간 하이라이트한다", () => {
     renderPricing();
 
     expect(document.querySelector('[data-plan-id="free"]')?.getAttribute("data-matched-plan")).toBe("true");
@@ -230,32 +187,11 @@ describe("pricing polish integration", () => {
     expect(document.querySelector('[data-plan-id="creator"]')?.getAttribute("data-matched-plan")).toBe("true");
   });
 
-  it("구독·크레딧 통합 계산기 카드(#credit-synergy)를 포함하면서도 4개 플랜 article 계약을 유지한다", () => {
+  it("구독·크레딧 통합 계산기 카드(#credit-synergy)는 크레딧 묶음 안에 있다", () => {
     renderPricing();
-    expect(screen.getAllByRole("article")).toHaveLength(4);
     const synergy = screen.getByTestId("credit-subscription-synergy-card");
     expect(synergy.getAttribute("id")).toBe("credit-synergy");
+    expect(synergy.closest("details")?.id).toBe("credit-synergy-section");
     expect(within(synergy).getByTestId("synergy-ranking-fairness-note")).toBeTruthy();
-  });
-
-  it("히어로 비주얼 스테이지와 4등급 용량 미니 스펙트럼 바를 렌더하면서도 article 4개와 EN 한글 0건 계약을 지킨다", () => {
-    renderPricing();
-    const heroStage = screen.getByTestId("pricing-visual-hero-stage");
-    expect(heroStage.querySelector("article")).toBeNull();
-    expect(heroStage.querySelector('img[src="/brand/pricing-hero-atelier.webp"]')).toBeTruthy();
-    expect(heroStage.querySelector('img[src="/assets/studio/vibrant-sprites/emblem-pricing.webp"]')).toBeTruthy();
-    expect(within(screen.getByTestId("pricing-hero-log-bars")).getAllByRole("listitem")).toHaveLength(4);
-    for (const planId of ["free", "creator", "pro", "team"]) {
-      expect(screen.getByTestId(`pricing-plan-capacity-bar-${planId}`)).toBeTruthy();
-    }
-    expect(screen.getAllByRole("article")).toHaveLength(4);
-
-    cleanup();
-    useI18n.setState({ lang: "en" });
-    renderPricing();
-    expect(screen.getByTestId("pricing-visual-hero-stage").textContent ?? "").not.toMatch(/[가-힣]/u);
-    for (const planId of ["free", "creator", "pro", "team"]) {
-      expect(screen.getByTestId(`pricing-plan-capacity-bar-${planId}`).textContent ?? "").not.toMatch(/[가-힣]/u);
-    }
   });
 });

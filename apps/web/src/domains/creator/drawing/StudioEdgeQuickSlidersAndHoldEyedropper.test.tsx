@@ -43,7 +43,7 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     vi.useRealTimers();
   });
 
-  it("adjusts brush size and opacity via edge quick sliders (pointer drag + keyboard)", () => {
+  it("adjusts size (vertical) and opacity (sideways) on one edge bar with a live paper preview", () => {
     const hostRef = createRef<HTMLDivElement>();
     const onStrokeWidthChange = vi.fn();
     const onOpacityChange = vi.fn();
@@ -63,21 +63,35 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
       </div>,
     );
 
-    const sizeSlider = screen.getByRole("slider", { name: "가장자리 브러시 굵기 슬라이더" });
-    fireEvent.pointerDown(sizeSlider, { pointerId: 1, clientY: 200 });
-    fireEvent.pointerMove(sizeSlider, { pointerId: 1, clientY: 130 }); // upward -> increase
-    fireEvent.pointerUp(sizeSlider, { pointerId: 1, clientY: 130 });
-    expect(onStrokeWidthChange).toHaveBeenCalled();
+    // 막대는 하나다. 세로로 끌면 굵기, 가로로 끌면 진하기.
+    expect(screen.getAllByRole("slider")).toHaveLength(1);
+    const bar = screen.getByRole("slider", { name: "브러시 굵기·진하기" });
+    expect(bar.getAttribute("aria-valuetext")).toBe("20px · 50%");
+    fireEvent.pointerDown(bar, { pointerId: 1, clientX: 20, clientY: 200 });
+    fireEvent.pointerMove(bar, { pointerId: 1, clientX: 21, clientY: 130 }); // upward -> thicker
+    // 끄는 동안 종이 가운데에 실제 굵기 점이 비친다.
+    expect(document.querySelector('[data-studio-edge-live-preview="brush-size"]')).not.toBeNull();
+    fireEvent.pointerUp(bar, { pointerId: 1, clientX: 21, clientY: 130 });
+    expect(document.querySelector("[data-studio-edge-live-preview]")).toBeNull();
     expect(onStrokeWidthChange.mock.calls.at(-1)?.[0]).toBeGreaterThan(20);
+    expect(onOpacityChange).not.toHaveBeenCalled();
 
-    const opacitySlider = screen.getByRole("slider", { name: "가장자리 브러시 불투명도 슬라이더" });
-    fireEvent.keyDown(opacitySlider, { key: "ArrowUp" });
-    expect(onOpacityChange).toHaveBeenCalled();
+    fireEvent.pointerDown(bar, { pointerId: 2, clientX: 20, clientY: 200 });
+    fireEvent.pointerMove(bar, { pointerId: 2, clientX: 80, clientY: 203 }); // toward paper -> stronger
+    expect(document.querySelector('[data-studio-edge-live-preview="brush-opacity"]')).not.toBeNull();
+    fireEvent.pointerUp(bar, { pointerId: 2, clientX: 80, clientY: 203 });
     expect(onOpacityChange.mock.calls.at(-1)?.[0]).toBeGreaterThan(0.5);
 
-    fireEvent.keyDown(sizeSlider, { key: "Home" });
+    const sizeCalls = onStrokeWidthChange.mock.calls.length;
+    fireEvent.keyDown(bar, { key: "ArrowRight" });
+    expect(onOpacityChange.mock.calls.at(-1)?.[0]).toBeGreaterThan(0.5);
+    expect(onStrokeWidthChange.mock.calls.length).toBe(sizeCalls);
+    fireEvent.keyDown(bar, { key: "ArrowUp" });
+    expect(onStrokeWidthChange.mock.calls.at(-1)?.[0]).toBeGreaterThan(20);
+
+    fireEvent.keyDown(bar, { key: "Home" });
     expect(onStrokeWidthChange).toHaveBeenLastCalledWith(1);
-    fireEvent.keyDown(opacitySlider, { key: "End" });
+    fireEvent.keyDown(bar, { key: "End", shiftKey: true });
     expect(onOpacityChange).toHaveBeenLastCalledWith(1);
   });
 

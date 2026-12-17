@@ -67,8 +67,8 @@
 .site-footer__meta nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .site-footer__meta small { margin-left: auto; font-size: .75rem; }
 
-/* 고정 음악·환경 설정 도크 위로 마지막 정책 링크를 끝까지 올릴 수 있어야 한다(접기 내부 .site-footer__meta 제외). */
-body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__meta:last-child {
+/* 떠 있는 음악 알약이 켜져 있으면 바닥의 마지막 줄(접힌 서비스 정보)을 그 위까지 올릴 수 있어야 한다. */
+body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__more:last-child {
   padding-bottom: max(4rem, var(--floating-stack-clearance, 0px));
 }
 
@@ -91,7 +91,7 @@ body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-foote
 }
 
 @media (max-width: 767px) {
-  body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__meta:last-child {
+  body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__more:last-child {
     padding-bottom: 4.5rem;
   }
 }
@@ -106,3 +106,33 @@ body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-foote
   .site-footer .site-footer__create { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
   .site-footer a:focus-visible { outline-color: Highlight; }
 }
+
+/* 바닥 한 줄: 약관·개인정보·문의와 언어 단추. 나머지는 아래 접힌 '서비스 정보'. */
+.site-footer__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding-block: .25rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: .8125rem;
+  color: var(--color-fg-2);
+}
+.site-footer__line > nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.site-footer__language {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: .5rem;
+  border-radius: .5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color .15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-footer__language:hover { background: var(--color-raised); color: var(--color-fg); }
+.site-footer__language:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }

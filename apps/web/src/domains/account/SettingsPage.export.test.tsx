@@ -58,7 +58,7 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
     expect(csv).toContain("\"'=HYPERLINK(\"\"/leak\"\")\"");
   });
 
-  it("내 데이터 탭에서 서재 요약 CSV 버튼을 클릭하면 CSV 다운로드를 실행한다", () => {
+  it("데이터 탭에서 서재 요약 CSV 버튼을 클릭하면 CSV 다운로드를 실행한다", () => {
     useApp.setState({
       ratings: { "wt-101": 5 },
       reads: { "wt-101": "done" },
@@ -87,7 +87,7 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
     expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
   });
 
-  it("현재 탭 주소 복사 버튼이 location.search를 변조하지 않고 클립보드에 주소를 복사한다", async () => {
+  it("더보기의 주소 복사가 location.search를 변조하지 않고 클립보드에 주소를 복사한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -101,13 +101,14 @@ describe("SettingsPage 서재 요약 CSV 및 탭 주소 복사", () => {
       </MemoryRouter>,
     );
 
-    const copyButton = screen.getByTestId("settings-copy-section-link");
-    expect(copyButton.className).toContain("min-h-11");
-    fireEvent.click(copyButton);
+    // 주소 복사는 더보기에 있다(넓은 화면: 단추 곁 목록).
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
 
     expect(screen.getByTestId("location").textContent).toBe("/settings?project=keep&view=region");
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/settings?project=keep&view=region");
-    await waitFor(() => expect(copyButton.textContent).toContain("탭 주소 복사됨"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "복사됨" })).toBeTruthy());
   });
 });

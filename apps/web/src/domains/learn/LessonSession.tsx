@@ -10,6 +10,7 @@ import { buildStudioPracticeUrl, getMissionStatus, getPracticeMission, suggestNe
 import { LessonDiagram, LessonLab } from "./LessonLab";
 import { LAB_CONFIGS } from "./learning-lab-state";
 import { LessonReference } from "./LessonReference";
+import { LessonMoreMenu } from "./lesson-visual/LessonMoreMenu";
 import { LessonStepProgress } from "./lesson-visual/LessonStepProgress";
 import { useLessonStep } from "./use-lesson-step";
 import { useLearningPractice } from "./use-learning-practice";
@@ -170,13 +171,15 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
 
   return (
     <article ref={rootRef} className="learn-stepped-lesson">
-      <header className="learn-lesson-header learn-guided-lesson-header">
-        <Link className="learn-back" to={navigation.backUrl}>← {navigation.path ? t(`${navigation.path.title} 경로로`, `Back to ${navigation.path.title} path`) : "전체 강좌"}</Link>
-        <p className="learn-eyebrow">
-          {navigation.path ? t(`${navigation.path.title} · ${navigation.index + 1}/${navigation.lessons.length} 수업`, `${navigation.path.title} · Lesson ${navigation.index + 1}/${navigation.lessons.length}`) : t(`강좌 · 약 ${lesson.minutes}분`, `Lesson · About ${lesson.minutes} min`)}
-        </p>
+      <header className="learn-lesson-header learn-guided-lesson-header learn-lesson-bar">
+        <Link className="learn-back" to={navigation.backUrl} aria-label={navigation.path ? t(`${navigation.path.title} 경로로 · ${navigation.index + 1}/${navigation.lessons.length} 수업`, `Back to ${navigation.path.title} path · Lesson ${navigation.index + 1}/${navigation.lessons.length}`) : t("전체 강좌", "All lessons")}>
+          ← <span className="learn-lesson-bar__count">{navigation.path ? `${navigation.index + 1}/${navigation.lessons.length}` : t(`약 ${lesson.minutes}분`, `${lesson.minutes} min`)}</span>
+        </Link>
         <h1 ref={headingRef} tabIndex={-1} className="learn-focus-heading">{lesson.title}</h1>
-        <p className="learn-intro">{lesson.summary}</p>
+        <LessonMoreMenu
+          onReference={() => goToStep("reference", rootRef.current ?? document.body)}
+          notesHash={`#${lesson.id}-notes`}
+        />
         <p className="learn-visually-hidden" role="status">{shortcutNotice}</p>
         {customDirectionLab && <DirectionReadingTools articleRef={rootRef} lessonId={lesson.id} title={lesson.title} contentKey={step} />}
       </header>
@@ -192,19 +195,11 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
 
       <div className="learn-step-content">
         <section hidden={step !== "goal"} aria-labelledby={`${id}-goal`}>
-          <div className="learn-goal-layout">
-            <div>
-              <h2 id={`${id}-goal`} ref={step === "goal" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading">{t("이번에 만들 결과", "What you will make")}</h2>
-              <div className="learn-step-outcome">
-                <strong>{meta.outcome}</strong>
-                <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("한 과제 시작", "Start the task")} →</button></div>
-              </div>
-              <h3>{t("오늘의 한 과제", "Today's one task")}</h3>
-              <p className="learn-step-task">{lesson.task}</p>
-            </div>
+          {/* 손으로 해 보는 그림이 먼저(넓은 화면 왼쪽, 폰 위쪽), 글은 과제 한 줄. */}
+          <div className="learn-goal-layout" data-hands-on="true">
             <figure className="learn-goal-diagram">
               <LessonDiagram kind={lesson.lab} value={LAB_CONFIGS[lesson.lab].initial} frame={100} />
-              <figcaption>{t("학습용 개념도 · 다음 단계에서 직접 조절할 수 있어요.", "Learning diagram · Adjust the example in the next step.")}</figcaption>
+              <figcaption>{meta.outcome}</figcaption>
               <button
                 className="learn-goal-lab"
                 type="button"
@@ -216,6 +211,13 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
                 {t("예제 조절하기", "Adjust the example")}
               </button>
             </figure>
+            <div className="learn-goal-line">
+              <h2 id={`${id}-goal`} ref={step === "goal" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading learn-visually-hidden">{t("이번에 만들 결과", "What you will make")}</h2>
+              <div className="learn-step-outcome">
+                <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("practice", event.currentTarget)}>{t("한 과제 시작", "Start the task")} →</button></div>
+                <strong className="learn-step-task">{lesson.task}</strong>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -381,6 +383,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
         </details>
         <details className="learn-lesson-disclosure">
           <summary>{t("강좌 정보와 이 기기 기록", "Lesson details and records on this device")}</summary>
+          <p>{lesson.summary}</p>
           <p>{LEVEL_LABELS[meta.level]} · {t(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`)} · {skillLabels.join(" · ")}</p>
           <progress value={progress} max={100} aria-label={`${lesson.title} 자가 점검 진행률`} />
           <p>{t("진도와 메모는 현재 브라우저에만 저장돼요. 작품 파일은 스튜디오에서 따로 저장하세요.", "Progress and notes stay in this browser. Save your artwork separately in Studio.")}</p>

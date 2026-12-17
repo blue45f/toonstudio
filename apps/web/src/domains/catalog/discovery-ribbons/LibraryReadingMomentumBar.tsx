@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiFetch } from "@/platform/api";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import type { ReadState, Title } from "@/shared/lib/types";
@@ -143,7 +144,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
         </div>
 
         {/* 완독률 진행 바 (GPU scaleX, tabular-nums) */}
-        <div
+        {summary.isEmpty ? null : <div
           role="progressbar"
           aria-label={bt("서재 완독 진행률", "Library completion progress")}
           aria-valuenow={summary.completionPercent}
@@ -155,40 +156,19 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
             className="catalog-w4-marathon-fill"
             style={{ transform: `scaleX(${progressScale})` }}
           />
-        </div>
+        </div>}
 
         {summary.isEmpty ? (
-          <div
-            data-testid="library-momentum-empty"
-            className="flex flex-col gap-3 rounded-xl bg-raised/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-fg [word-break:keep-all]">
-                {bt("아직 서재에 담은 작품이 없어요", "Your shelf is empty right now")}
-              </p>
-              <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
-                {bt(
-                  "작품을 담으면 완독률과 이어 볼 작품이 여기에 보여요.",
-                  "Save a story to see your completion rate and what to read next here.",
-                )}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              <Link
-                href="/discover"
-                data-testid="library-empty-discover-link"
-                className="catalog-w4-action inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
-              >
-                <Compass size={14} strokeWidth={1.6} aria-hidden="true" />
-                {bt("작품 찾기", "Find stories")}
+          <div data-testid="library-momentum-empty" className="library-momentum-empty">
+            <ScenePanel scene="shelf" ratio="wide" className="library-momentum-empty__scene" />
+            <div className="library-momentum-empty__actions">
+              <Link href="/discover" data-testid="library-empty-discover-link" className="scene-action" data-tone="fill">
+                <Compass size={20} aria-hidden="true" />
+                <span>{bt("작품 찾기", "Find stories")}</span>
               </Link>
-              <Link
-                href="/random"
-                data-testid="library-empty-random-link"
-                className="catalog-w4-action inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
-              >
-                <Shuffle size={14} strokeWidth={1.6} aria-hidden="true" />
-                {bt("아무 작품 보기", "Random pick")}
+              <Link href="/random" data-testid="library-empty-random-link" className="scene-action" data-tone="line"
+                aria-label={bt("아무 작품 보기", "Random pick")} title={bt("아무 작품 보기", "Random pick")}>
+                <Shuffle size={20} aria-hidden="true" />
               </Link>
             </div>
           </div>

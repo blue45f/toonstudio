@@ -1,0 +1,109 @@
+/* 회차 방 컷 줄. 종이와 먹은 테마와 무관하게 원고처럼 보인다. */
+.cut-strip {
+  --cut-paper: var(--color-on-scrim);
+  --cut-ink: var(--color-scrim);
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--color-fg) 12%, transparent) 1px, transparent 0) 0 0 / 14px 14px,
+    var(--color-raised);
+}
+
+.cut-strip__loose { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.cut-strip__row {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.9rem 0.25rem 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  list-style: none;
+}
+
+.cut-strip__cut {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.cut-strip__thumb { position: relative; display: block; inline-size: clamp(6.5rem, 28vw, 12rem); }
+
+.cut-strip__art { display: block; inline-size: 100%; block-size: auto; filter: drop-shadow(2px 3px 0 color-mix(in oklch, var(--cut-ink) 40%, transparent)); }
+.cut-strip__frame { fill: var(--cut-paper); stroke: var(--cut-ink); stroke-width: 1.6; }
+.cut-strip__art[data-status="draft"] .cut-strip__frame { stroke-dasharray: 3 2.5; }
+.cut-strip__art[data-status="review"] .cut-strip__frame { fill: color-mix(in oklch, var(--folio-signal) 22%, var(--cut-paper)); }
+.cut-strip__art:is([data-status="approved"], [data-status="locked"]) .cut-strip__frame { fill: color-mix(in oklch, var(--color-cool) 18%, var(--cut-paper)); }
+.cut-strip__ink { fill: none; stroke: var(--cut-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cut-strip__stamp circle { fill: none; stroke: var(--color-cool); stroke-width: 2; }
+.cut-strip__stamp path { fill: none; stroke: var(--color-cool); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 고칠 컷: 붉은 펜으로 친 동그라미. 모양(굵은 원)으로도 구분된다. */
+.cut-strip__ring {
+  position: absolute;
+  inset: -0.4rem;
+  border: 4px solid var(--color-bad);
+  border-radius: 50%;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.cut-strip__notes {
+  position: absolute;
+  inset-block-start: -0.7rem;
+  inset-inline-end: -0.35rem;
+  display: flex;
+  gap: 0.2rem;
+}
+
+.cut-strip__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0 0.7rem;
+  border-radius: 0.2rem 0.2rem 0.6rem 0.2rem;
+  background: color-mix(in oklch, var(--folio-signal) 30%, var(--cut-paper));
+  color: var(--cut-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  word-break: keep-all;
+  box-shadow: 1px 2px 0 color-mix(in oklch, var(--cut-ink) 30%, transparent);
+  transform: rotate(-1.5deg);
+  transition: transform 160ms var(--ease-out-expo);
+}
+
+.cut-strip__note > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 18rem; }
+.cut-strip__note[data-compact="true"] { inline-size: 2.75rem; justify-content: center; padding: 0; transform: rotate(8deg); }
+.cut-strip__note[data-blocking="true"] { outline: 2.5px solid var(--color-bad); outline-offset: -2.5px; }
+.cut-strip__note:hover { transform: rotate(0deg) translateY(-2px); }
+.cut-strip__note:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 2px; }
+
+.cut-strip__label {
+  min-inline-size: 1.75rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--cut-paper);
+  color: var(--cut-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cut-strip__cut[data-fix="true"] .cut-strip__label { background: var(--color-bad); color: var(--cut-paper); }
+
+[id^="episode-question-"]:focus-visible { outline: 3px solid var(--folio-signal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cut-strip__note { transition: none; }
+}

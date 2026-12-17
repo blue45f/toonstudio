@@ -76,7 +76,7 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     // 이름과 키캡을 따로 둔다(" · K" 중복 없음). 브라우저 기본 title 풍선은 쓰지 않는다.
     expect(pen.getAttribute("data-tooltip")).toBe("펜");
     expect(pen.getAttribute("data-tooltip-shortcut")).toBe("K");
-    expect(pen.getAttribute("data-tooltip-description")).toBeTruthy();
+    expect(pen.hasAttribute("data-tooltip-description")).toBe(false); // 풍선은 이름과 키캡만
     expect(pen.hasAttribute("title")).toBe(false);
     expect(pen.querySelector("kbd")?.textContent).toBe("K");
     const eraser = screen.getByRole("button", { name: "지우개" });
@@ -214,21 +214,45 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     }
     expect(root.hasAttribute("data-studio-icon-style")).toBe(false);
   });
-  it("간단히 7칸은 선택·펜·지우개·채우기·컷 분할·말풍선·모든 도구 순서로 서로 다른 선 아이콘을 쓴다", () => {
+  it("간단히 6칸은 선택·펜·지우개·색·채우기·컷·말풍선이고, 풍선은 이름과 단축키만 쓴다", () => {
     const actions = {
       onSelectTool: vi.fn(), onOpenFill: vi.fn(), onOpenCutSplit: vi.fn(), onOpenBubble: vi.fn(),
       onToggleBg3d: vi.fn(), onPlacePinComment: vi.fn(), onOpenAllTools: vi.fn(),
     };
     render(<StudioDrawingClarityCoreTools session={session()} v4Actions={actions} compact />);
     const toolbar = screen.getByRole("toolbar", { name: "그리기 도구" });
-    expect(toolbar.getAttribute("data-studio-rail-group-count")).toBe("7");
+    expect(toolbar.getAttribute("data-studio-rail-group-count")).toBe("6");
     const buttons = [...toolbar.querySelectorAll("button")];
     expect(buttons.map((b) => b.querySelector(".studio-drawing-rail-label")?.textContent)).toEqual(
-      ["선택", "펜", "지우개", "채우기", "컷 분할", "말풍선", "모든 도구"],
+      ["선택", "펜", "지우개", "색상", "채우기", "컷·말풍선"],
     );
     const glyphs = buttons.map((b) => b.querySelector(".studio-tool-art > svg")?.getAttribute("class") ?? "");
-    expect(new Set(glyphs).size).toBe(7);
-    for (const b of buttons) expect(b.getAttribute("data-tooltip-description")).toBeTruthy();
+    expect(new Set(glyphs).size).toBe(6);
+    // 모든 도구는 메뉴 서랍으로 옮겼다. 레일에는 없다.
+    expect(toolbar.querySelector("[data-studio-rail-all-tools]")).toBeNull();
+    for (const b of buttons) {
+      expect(b.getAttribute("data-tooltip")).toBeTruthy();
+      expect(b.hasAttribute("data-tooltip-description")).toBe(false);
+    }
+    // 컷·말풍선 칸은 눌러야 펴지고, 고르면 접힌다. Esc는 칸으로 초점을 돌려준다.
+    const panel = screen.getByRole("button", { name: "컷·말풍선" });
+    expect(panel.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(panel);
+    expect(panel.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "말풍선" }));
+    expect(actions.onOpenBubble).toHaveBeenCalledWith(panel);
+    expect(panel.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(panel);
+    const cut = screen.getByRole("button", { name: "컷" });
+    expect(document.activeElement).toBe(cut);
+    fireEvent.keyDown(cut, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "말풍선" }));
+    fireEvent.keyDown(document.activeElement ?? cut, { key: "Escape" });
+    expect(panel.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(panel);
+    fireEvent.click(panel);
+    fireEvent.click(screen.getByRole("button", { name: "컷" }));
+    expect(actions.onOpenCutSplit).toHaveBeenCalledWith(panel);
   });
   it("제한된 담당 획이 허용되는 경우에도 기존 tool 전환을 사용한다", () => {
     const value = { ...session(), canvasInteractionBlocked: true, scopedCanvasDrawingAvailable: true };

@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -47,7 +50,7 @@ afterEach(() => {
 });
 
 describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
-  it("첫 방문에 머리 아래 말풍선으로 보이고, 뒤의 화면 조작을 막지 않는다", () => {
+  it("첫 방문은 한 줄 띠(아이콘·'베타 · 원고는 파일로도 저장'·확인)로 보이고, 뒤의 화면 조작을 막지 않는다", () => {
     const onCanvasAction = vi.fn();
     render(
       <Shell pathname="/studio">
@@ -57,7 +60,11 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
 
     const region = notice();
     expect(region).toBeTruthy();
-    expect(region?.textContent).toContain("베타예요. 저장한 작업이 지워질 수 있으니 중요한 원고는 파일로 내보내 두세요.");
+    expect(region?.querySelector(".site-beta-strip__text")?.firstChild?.textContent).toBe("베타 · 원고는 파일로도 저장");
+    // 지워질 수 있다는 까닭은 화면 읽기로만 이어 읽는다.
+    expect(region?.querySelector(".site-beta-strip__text .sr-only")?.textContent?.trim()).toBe("저장한 작업이 지워질 수 있어요.");
+    expect(screen.getByRole("button", { name: "확인" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /자세히/u })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(region?.getAttribute("aria-modal")).toBeNull();
 
@@ -78,7 +85,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
 
   it("작품 선택지가 뒤늦게 나타나도 첫 안내만 본문으로 옮기고 다시 연 안내는 머리에 둔다", () => {
     const page = render(<Shell pathname="/create" />);
-    expect(notice()?.dataset.placement).toBe("floating");
+    expect(notice()?.dataset.placement).toBe("floating-strip");
     page.rerender(
       <Shell pathname="/create">
         <div ref={setCreateNoticeSlot} data-testid="inline-notice" />
@@ -87,51 +94,64 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     );
     const slot = screen.getByTestId("inline-notice");
     expect(slot.contains(notice())).toBe(true);
-    expect(notice()?.dataset.placement).toBe("inline");
+    expect(notice()?.dataset.placement).toBe("strip");
     expect(notice()?.style.top).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "자세히" }));
-    expect(slot.textContent).toContain("중요한 작업은 별도 백업");
+    expect(slot.textContent).toContain("베타 · 원고는 파일로도 저장");
+    // 다시 연 안내는 본문 띠가 아니라 머리에 뜨는 말풍선이고, 거기서 세 가지 주의사항을 본다.
     fireEvent.click(screen.getByRole("button", { name: "안내 다시 열기" }));
     expect(slot.childElementCount).toBe(0);
     expect(notice()?.dataset.placement).toBe("floating");
+    expect(notice()?.textContent).toContain("중요한 작업은 별도 백업");
     fireEvent.click(screen.getByRole("button", { name: "알겠어요" }));
     expect(window.localStorage.getItem(STUDIO_BETA_NOTICE_STORAGE_KEY)).toBe(STUDIO_BETA_NOTICE_REVISION);
   });
 
-  it("채움 강조 단추가 없다: '알겠어요'는 테두리형이고 말풍선 안에 강조색 채움이 없다", () => {
+  it("채움 강조 단추가 없다: 띠의 '확인'은 테두리형이고 띠 안에 강조색 채움이 없다", () => {
     render(<Shell pathname="/create" />);
 
     const region = notice();
-    const acknowledge = screen.getByRole("button", { name: "알겠어요" });
-    expect(acknowledge.className).toContain("border");
-    expect(acknowledge.className).not.toMatch(/(?:^|\s)bg-accent(?:\/|\s|$)/u);
+    const acknowledge = screen.getByRole("button", { name: "확인" });
+    expect(acknowledge.className).toBe("site-beta-strip__ok");
     expect(region?.innerHTML).not.toMatch(/(?:^|[\s"])bg-accent(?:[\s"/]|$)/u);
+    const css = readFileSync(path.resolve(process.cwd(), "apps/web/src/shared/components/site-beta-strip.css"), "utf8");
+    const okRule = /\.site-beta-strip__ok \{([^}]*)\}/u.exec(css)?.[1] ?? "";
+    expect(okRule).toContain("border: 1px solid");
+    expect(okRule).toContain("background: transparent");
+    expect(okRule).toContain("min-height: 2.75rem");
   });
 
-  it("세 가지 주의사항은 '자세히'를 누를 때 그 자리에서 펼친다", () => {
-    render(<Shell pathname="/studio" />);
+  it("세 가지 주의사항은 띠에 늘어놓지 않고, BETA로 연 안내에서 펼치고 접는다", () => {
+    render(
+      <Shell pathname="/studio">
+        <button type="button" data-site-beta-trigger="true" aria-label="베타 안내">BETA</button>
+      </Shell>,
+    );
 
+    expect(notice()?.dataset.placement).toBe("floating-strip");
     expect(screen.queryByText("저장 데이터 초기화 가능")).toBeNull();
-    const details = screen.getByRole("button", { name: /자세히/u });
-    expect(details.getAttribute("aria-expanded")).toBe("false");
-    expect(details.className).toContain("min-h-11");
 
-    fireEvent.click(details);
+    act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "베타 안내" })));
     expect(screen.getByText(/저장 정책과 기능이 바뀔 수 있어요/u)).toBeTruthy();
     expect(screen.getByText("저장 데이터 초기화 가능")).toBeTruthy();
     expect(screen.getByText("기능·정책 수시 변경")).toBeTruthy();
     expect(screen.getByText("중요한 작업은 별도 백업")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /접기/u }).getAttribute("aria-expanded")).toBe("true");
+    const collapse = screen.getByRole("button", { name: /접기/u });
+    expect(collapse.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(collapse);
+    expect(screen.queryByText("저장 데이터 초기화 가능")).toBeNull();
+    const details = screen.getByRole("button", { name: /자세히/u });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    expect(details.className).toContain("min-h-11");
   });
 
-  it("'알겠어요'를 눌러야 현재 판을 저장하고, 저장한 뒤에는 다시 뜨지 않는다", () => {
+  it("'확인'을 눌러야 현재 판을 저장하고, 저장한 뒤에는 다시 뜨지 않는다", () => {
     const { unmount } = render(<Shell pathname="/studio" />);
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(notice()).toBeTruthy();
     expect(window.localStorage.getItem(STUDIO_BETA_NOTICE_STORAGE_KEY)).toBeNull();
 
-    const acknowledge = screen.getByRole("button", { name: "알겠어요" });
+    const acknowledge = screen.getByRole("button", { name: "확인" });
     expect(acknowledge.getAttribute("data-site-beta-notice-acknowledge")).toBe("true");
     fireEvent.click(acknowledge);
 
@@ -197,11 +217,11 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     },
   );
 
-  it("만들기 화면 첫 진입에 한 번 열리고, '알겠어요' 뒤에는 다시 들어와도 열리지 않는다", () => {
+  it("만들기 화면 첫 진입에 한 번 열리고, '확인' 뒤에는 다시 들어와도 열리지 않는다", () => {
     const { unmount } = render(<Shell pathname="/create" />);
 
     expect(notice()?.getAttribute("data-site-beta-notice-reason")).toBe("first-visit");
-    fireEvent.click(screen.getByRole("button", { name: "알겠어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
     expect(notice()).toBeNull();
 
     unmount();
@@ -210,7 +230,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(notice()).toBeNull();
   });
 
-  it("머리가 없는 에디터에 처음 들어와도 한 번 열린다: 게이트가 말풍선 자리를 직접 둔다", async () => {
+  it("머리가 없는 에디터에 처음 들어와도 한 번 열린다: 게이트가 띠 자리를 직접 둔다", async () => {
     render(
       <MemoryRouter initialEntries={["/studio/p/project-1/d/doc-1"]}>
         <StudioBetaNoticeGate pathname="/studio/p/project-1/d/doc-1" />
@@ -220,7 +240,8 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     const region = await screen.findByRole("region", { name: "툰스튜디오는 현재 베타 테스트 중이에요" });
     expect(region.getAttribute("data-site-beta-notice-reason")).toBe("first-visit");
     // 칩이 없는 화면이라 다시 여는 곳을 지어내지 않고, 칩을 가리키는 꼬리도 없다.
-    fireEvent.click(screen.getByRole("button", { name: /자세히/u }));
+    expect(region.dataset.placement).toBe("floating-strip");
+    expect(screen.getByRole("button", { name: "확인" })).toBeTruthy();
     expect(region.textContent).not.toMatch(/머리의 BETA|더보기의/u);
     expect(region.querySelector(".site-beta-notice__tail")).toBeNull();
   });
@@ -263,10 +284,13 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
 
     render(<Shell pathname="/studio" />);
     const region = screen.getByRole("region", { name: "ToonStudio is currently in beta testing" });
+    expect(region.textContent).toContain("Beta · Save pages to a file too");
     expect(region.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByRole("button", { name: /Details/u }));
+    expect(screen.getByRole("button", { name: "OK" })).toBeTruthy();
+    act(() => requestSiteBetaNotice(null));
+    const details = screen.getByRole("region", { name: "ToonStudio is currently in beta testing" });
     expect(screen.getByText("Stored data may be reset")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Got it" })).toBeTruthy();
-    expect(region.textContent).not.toMatch(/[가-힣]/u);
+    expect(details.textContent).not.toMatch(/[가-힣]/u);
   });
 });

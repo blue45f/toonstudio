@@ -30,40 +30,54 @@ function topicLinks() {
   return screen.getAllByRole("link", { name: /관련 화면 열기/ });
 }
 
+function openMore() {
+  const trigger = screen.getByRole("button", { name: "더보기" });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+}
+
 describe("HelpCenterPage", () => {
-  it("lists every help topic, including a path to the full site directory", () => {
+  it("첫 화면은 제목·검색 하나·그림 타일 여덟 장이고, 문의 경로는 ⋯ 안에 있다", () => {
     renderHelp();
-    expect(screen.getByRole("heading", { level: 1, name: "막힌 곳을 풀고, 다음 컷으로." })).toBeTruthy();
-    expect(topicLinks()).toHaveLength(8);
-    expect(screen.getByRole("link", { name: /전체 기능 찾기/ }).getAttribute("href")).toBe("/sitemap");
-    expect(screen.getByRole("link", { name: /처음 시작하기/ }).getAttribute("href")).toBe("/studio/new");
+    expect(screen.getByRole("heading", { level: 1, name: "도움말" })).toBeTruthy();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    const tiles = within(screen.getByRole("group", { name: "도움말 주제" })).getAllByRole("button");
+    expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(["처음", "그리기", "저장", "말풍선", "소재", "팀", "계정", "오류"]);
+    openMore();
+    expect(screen.getByRole("menuitem", { name: /전체 기능 찾기/ }).getAttribute("href")).toBe("/sitemap");
+    expect(screen.getByRole("menuitem", { name: /이용 문의/ }).getAttribute("href")).toBe("/support");
+    expect(screen.getByRole("menuitem", { name: /제보/ }).getAttribute("href")).toBe("/feedback");
   });
 
-  it("filters topics by Korean or English keywords and from the popular chips", () => {
+  it("filters topics by Korean or English keywords and the tiles hide while searching", () => {
     renderHelp();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "라이선스" } });
     expect(topicLinks().map((link) => link.getAttribute("href"))).toEqual(["/market"]);
+    expect(screen.queryByRole("group", { name: "도움말 주제" })).toBeNull();
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "backup" } });
     expect(topicLinks().map((link) => link.getAttribute("href"))).toEqual(["/studio"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "말풍선" }));
-    expect(screen.getByRole("button", { name: "말풍선" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "말풍선" } });
     expect(topicLinks().map((link) => link.getAttribute("href"))).toEqual(["/studio/manual"]);
   });
 
   it.each([
-    ["저장이 안 돼요", "/studio"],
-    ["말풍선", "/studio/manual"],
-    ["소재 라이선스", "/market"],
-  ])("returns results for the search box example %j", (query, href) => {
+    ["처음", "새로 만들기에서", "/studio/new"],
+    ["그리기", "브러시를 고르고", "/studio/brushes"],
+    ["저장", "파일로 내보내 두세요", "/studio"],
+    ["말풍선", "대사를 넣고", "/studio/comic"],
+    ["소재", "라이선스", "/market"],
+    ["팀", "구인 광장", "/team"],
+    ["계정", "로그인 없이도", "/settings"],
+    ["오류", "서비스 상태를 확인", "/status"],
+  ])("그림 %j를 누르면 첫 줄이 해결 방법이고 그 자리로 가는 단추가 곁에 있다", (label, fix, href) => {
     renderHelp();
-    const searchbox = screen.getByRole("searchbox");
-    // 입력칸 예시 문구가 실제로 검색 결과를 낸다.
-    expect(searchbox.getAttribute("placeholder")).toContain(query);
-    fireEvent.change(searchbox, { target: { value: query } });
-    expect(topicLinks().map((link) => link.getAttribute("href"))).toContain(href);
-    expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
+    const tile = screen.getByRole("button", { name: label });
+    fireEvent.click(tile);
+    expect(tile.getAttribute("aria-pressed")).toBe("true");
+    const answer = screen.getByRole("region", { name: new RegExp(fix) });
+    expect(answer.firstElementChild?.textContent).toContain(fix);
+    expect(within(answer).getAllByRole("link")[0]?.getAttribute("href")).toBe(href);
   });
 
   it.each([
@@ -101,8 +115,9 @@ describe("HelpCenterPage", () => {
     renderHelp();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "존재하지않는주제" } });
     expect(screen.getByText("일치하는 주제를 찾지 못했어요.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /전체 기능 찾기/ }).getAttribute("href")).toBe("/sitemap");
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
-    expect(topicLinks()).toHaveLength(8);
+    expect(within(screen.getByRole("group", { name: "도움말 주제" })).getAllByRole("button")).toHaveLength(8);
   });
 
   it("includes manual articles in help search results (S2-9 arrival point)", () => {
@@ -146,65 +161,38 @@ describe("HelpCenterPage", () => {
     expect(screen.queryByText("일치하는 주제를 찾지 못했어요.")).toBeNull();
   });
 
-  it("shows the topics as icon-and-name tiles and keeps the self-diagnostics after the FAQ", () => {
+  it("오류 그림은 제보·문의와 자가 진단을 답 안에 둔다", () => {
     renderHelp();
-    const tiles = document.querySelectorAll('a[data-site-link-card="tile"]');
-    expect(tiles).toHaveLength(8);
-    const faq = screen.getByText("작업을 시작하기 전에");
-    const diagnostics = screen.getByTestId("diagnostics");
-    expect(faq.compareDocumentPosition(diagnostics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("diagnostics")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "오류" }));
+    expect(screen.getByTestId("diagnostics")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "제보" }).getAttribute("href")).toBe("/feedback");
+    expect(screen.getByRole("link", { name: "문의" }).getAttribute("href")).toBe("/support");
   });
 
-  it("enforces 44px touch targets on help filter chips, 320px single-column topic grid reflow, and FAQ reduced-motion classes (GAP-R4-05)", () => {
+  it("FAQ가 딸린 그림은 답 아래에 접힌 질문으로 보여 주고 같은 그림을 다시 누르면 답을 닫는다", () => {
     renderHelp();
-    const filterGroup = screen.getByRole("group", { name: "자주 찾는 도움말" });
-    const chips = filterGroup.querySelectorAll("button");
-    expect(chips.length).toBeGreaterThanOrEqual(4);
-    for (const chip of chips) {
-      expect(chip.className).toContain("min-h-11");
-      expect(chip.className).toContain("min-w-11");
-      expect(chip.className).toContain("motion-reduce:transition-none");
-    }
-
-    const firstTile = document.querySelector('a[data-site-link-card="tile"]');
-    const topicGrid = firstTile?.parentElement;
-    expect(topicGrid?.className).toContain("grid-cols-1");
-    expect(topicGrid?.className).toContain("min-[380px]:grid-cols-2");
-
-    const faqSummary = screen.getByText("웹툰 작업은 어디서 시작하나요?").closest("summary");
-    expect(faqSummary?.className).toContain("min-h-11");
-    const chevron = faqSummary?.querySelector('span[aria-hidden="true"]');
-    expect(chevron?.className).toContain("motion-reduce:transition-none");
-
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "존재하지않는주제" } });
-    const clearButton = screen.getByRole("button", { name: "검색어 지우기" });
-    expect(clearButton.className).toContain("min-h-11");
-    expect(clearButton.className).toContain("min-w-11");
+    const tile = screen.getByRole("button", { name: "저장" });
+    fireEvent.click(tile);
+    const question = screen.getByText("로컬 저장과 백업은 어떻게 다른가요?").closest("details");
+    expect(question?.hasAttribute("open")).toBe(false);
+    expect(question?.querySelector("summary")?.className).toBe("");
+    fireEvent.click(tile);
+    expect(tile.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("로컬 저장과 백업은 어떻게 다른가요?")).toBeNull();
   });
 
-  it("restores focus to searchbox when clearing 0-result search, provides an inline 44px clear button, and toggles active popular chips off on second tap (Round 6)", () => {
+  it("restores focus to searchbox when clearing 0-result search, provides an inline clear button and clears on Escape", () => {
     renderHelp();
     const searchbox = screen.getByRole("searchbox") as HTMLInputElement;
 
-    // 1) Active popular chip toggles on and off when tapped twice
-    const brushChip = screen.getByRole("button", { name: "브러시" });
-    expect(brushChip.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(brushChip);
-    expect(brushChip.getAttribute("aria-pressed")).toBe("true");
-    expect(searchbox.value).toBe("브러시");
-    fireEvent.click(brushChip);
-    expect(brushChip.getAttribute("aria-pressed")).toBe("false");
-    expect(searchbox.value).toBe("");
-
-    // 2) Long unbroken 0-result query renders inline 44px clear button and restores focus to searchbox on empty-state clear
     fireEvent.change(searchbox, {
       target: {
         value: "초장문검색어결과없음_LongUnbrokenQueryWithoutMatches_20261107",
       },
     });
     const inlineClear = screen.getByRole("button", { name: "검색어 초기화" });
-    expect(inlineClear.className).toContain("min-h-11");
-    expect(inlineClear.className).toContain("min-w-11");
+    expect(inlineClear.className).toContain("help-search__clear");
 
     const emptyClear = screen.getByRole("button", { name: "검색어 지우기" });
     fireEvent.click(emptyClear);
@@ -232,8 +220,7 @@ describe("HelpCenterPage", () => {
       const target = document.getElementById(button.getAttribute("aria-controls") ?? "");
       expect(target).toBeTruthy();
       expect(target?.getAttribute("tabindex")).toBe("-1");
-      expect(button.className).toContain("min-h-11");
-      expect(button.className).toContain("motion-reduce:transition-none");
+      expect(button.closest(".help-results__jump")).toBeTruthy();
     }
     fireEvent.click(screen.getByRole("button", { name: "검색어 초기화" }));
     expect(screen.queryByRole("navigation", { name: "검색 결과 바로가기" })).toBeNull();
@@ -281,8 +268,10 @@ describe("HelpCenterPage", () => {
     expect(navigation.textContent).not.toContain("legacyUi.");
   });
 
-  it("기본 화면에서 5단계 웹툰 완성 공정을 콘티 띠(번호·이름 칸 링크)로 표시하고 검색 중에는 숨긴다", () => {
+  it("'처음' 그림의 답에서 5단계 웹툰 완성 공정을 콘티 띠(번호·이름 칸 링크)로 표시하고 검색 중에는 숨긴다", () => {
     renderHelp();
+    expect(screen.queryByTestId("help-center-pipeline-roadmap")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "처음" }));
     const roadmap = screen.getByTestId("help-center-pipeline-roadmap");
     const strip = within(roadmap).getByRole("list", { name: "5단계 웹툰 완성 공정" });
     const links = within(strip).getAllByRole("link");
@@ -297,11 +286,19 @@ describe("HelpCenterPage", () => {
     expect(screen.queryByTestId("help-center-pipeline-roadmap")).toBeNull();
   });
 
-  it("머리말(eyebrow)로 제목·빵부스러기와 같은 '도움말'을 되풀이하지 않는다", () => {
+  it("머리말(eyebrow)·설명 문단 없이 제목 한 줄만 둔다", () => {
     renderHelp();
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.closest("header")?.querySelector("p.eyebrow")).toBeNull();
-    expect(heading.textContent).toBe("막힌 곳을 풀고, 다음 컷으로.");
+    expect(document.querySelector("p.eyebrow")).toBeNull();
+    expect(heading.textContent).toBe("도움말");
+    expect(document.querySelector(".help-page")?.querySelectorAll("p:not(.sr-only)")).toHaveLength(0);
+  });
+
+  it("영어 화면의 첫 화면에는 한국어가 없다", () => {
+    useI18n.getState().setLang("en");
+    renderHelp();
+    fireEvent.click(screen.getByRole("button", { name: "Saving" }));
+    expect(document.querySelector(".help-page")?.textContent).not.toMatch(/[가-힣]/);
   });
 });
 

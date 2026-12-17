@@ -1,12 +1,13 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { ArrowRight, ChevronDown, FileUp, MessageSquareText } from "lucide-react";
+import { ArrowRight, ChevronDown, FileUp, GraduationCap, LayoutGrid, ListTree, MessageSquareText, MoreHorizontal, Pencil } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 
 import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { STUDIO_START_GATEWAY_HREF } from "../workspace/start-entry";
@@ -30,8 +31,6 @@ import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBan
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
 import { StudioTeamTrashPanel } from "../team-trash/StudioTeamTrashPanel";
 import { StudioLargeFileUploadDialog } from "../chunked-upload/StudioLargeFileUploadDialog";
-import { StudioFirstActionStartSurface } from "./StudioFirstActionStartSurface";
-import type { RecentWorkResumeState } from "./studio-first-action-port";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -46,28 +45,6 @@ const LazyStudioPersonalStyleQuickHub = lazyRetry(
   () => import("../ai/StudioPersonalStyleQuickHub").then((module) => ({ default: module.StudioPersonalStyleQuickHub })),
   "StudioPersonalStyleQuickHub",
 );
-
-/** 첫 작품의 예시와 작가 본인의 저장 원고를 구분한다. */
-function SampleStrip() {
-  const [unavailable, setUnavailable] = useState(false);
-  const tilt = usePointerTilt<HTMLElement>({ maxTilt: 4, perspectivePx: 920, enableSpecularRim: true });
-  return (
-    <figure ref={tilt.ref} {...tilt.handlers} className="studio-library-first-preview atelier-stage-3d">
-      {unavailable ? (
-        <WorkflowIllustration kind="comic-preview" decorative priority className="studio-library-first-art" />
-      ) : (
-        <img
-          src="/brand/ink-tide/chase.jpg"
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          onError={() => setUnavailable(true)}
-        />
-      )}
-      <figcaption>{bi("예시 결과", "Example result")}</figcaption>
-    </figure>
-  );
-}
 
 const QUICK_VIEWS = [
   ["story", "script"],
@@ -89,21 +66,29 @@ function recentProjectLinks(projectId: string) {
 }
 
 // 서버 원고의 workId는 기기 프로젝트 ID와 다르므로 기기 원고에만 이 메뉴를 붙인다.
+// 단계 바로가기는 접어 두고 '단계' 그림 단추 하나만 보인다(펼치면 네 단계로 바로 간다).
 function RecentProjectShortcuts({ project }: { readonly project: StudioProjectLibraryEntry }) {
   const targets = recentProjectLinks(project.id);
   if (!targets.length) return null;
   return (
-    <nav
-      className="studio-library-shortcuts"
-      aria-label={`${project.title} · ${bi("작품 단계", "Project stages")}`}
-    >
-      {targets.map(({ href, label }) => (
-        <Link key={href} href={href}>
-          <span>{bi(label.ko, label.en)}</span>
-          <ArrowRight size={17} strokeWidth={1.65} aria-hidden="true" />
-        </Link>
-      ))}
-    </nav>
+    <details className="studio-library-shortcuts-fold">
+      <summary title={String(bi("작품 단계", "Project stages"))}>
+        <ListTree size={18} strokeWidth={1.7} aria-hidden="true" />
+        <span>{bi("단계", "Stages")}</span>
+        <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" />
+      </summary>
+      <nav
+        className="studio-library-shortcuts"
+        aria-label={`${project.title} · ${bi("작품 단계", "Project stages")}`}
+      >
+        {targets.map(({ href, label }) => (
+          <Link key={href} href={href}>
+            <span>{bi(label.ko, label.en)}</span>
+            <ArrowRight size={17} strokeWidth={1.65} aria-hidden="true" />
+          </Link>
+        ))}
+      </nav>
+    </details>
   );
 }
 
@@ -234,54 +219,42 @@ export function StudioProjectLibraryManagementContent({
   // 첫 작업은 바로 그리기와 파일 가져오기로 시작한다. 예제와 제작 도구는 원고 목록 뒤에서 안내한다.
   // 시딩된 예제는 개인 활동으로 올리지 않고 실제로 이어 갈 원고가 있을 때만 대표 카드로 보여 준다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
+  // 빈 작업실: 쫓는 장면 한 장과 '그리기' 하나. 파일 열기는 작게, 다른 시작은 ⋯ 안에 둔다.
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
     <section
       aria-labelledby="studio-library-first-work-title"
       data-studio-first-work="true"
-      data-spectrum-domain="draw"
-      className="atelier-chromatic-card studio-vivid-first-work studio-library-first-canvas"
+      className="studio-library-first-scene"
     >
-      <SampleStrip />
-      <div className="studio-library-first-copy">
-        <div className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="atelier-emblem-stage size-10 p-1.5">
-            <img
-              src="/brand/toonstudio-premium-icons/create.webp"
-              alt=""
-              width={32}
-              height={32}
-              loading="lazy"
-              decoding="async"
-              className="size-full object-contain"
-            />
-          </span>
-          <h2 id="studio-library-first-work-title" className="[word-break:keep-all]">{bi("첫 원고를 펼쳐요", "Your first manuscript")}</h2>
-        </div>
-        <p className="[word-break:keep-all]">{bi("이 기기에 저장되는 세로 웹툰", "A vertical webtoon saved on this device")}</p>
-        {quickDraw.state === "blocked" ? (
-          <p role="alert">
-            {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
-            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-accent underline underline-offset-4">{bi("저장 없이 그리기", "Draw without saving")}</Link>
-          </p>
-        ) : null}
-        <div className="studio-library-first-actions">
-          <Link href="/create" onClick={quickDraw.onClick} onMouseEnter={quickDraw.warm}
-            onFocus={quickDraw.warm} onTouchStart={quickDraw.warm}
-            aria-busy={quickDraw.state === "starting" ? true : undefined} data-studio-library-quick-draw="true"
-            className={buttonClass({ size: "lg", className: "min-h-12 gap-2 rounded-lg font-semibold" })}>
-            {bi("바로 그리기", "Start drawing")}<ArrowRight size={16} aria-hidden="true" />
-          </Link>
-          <Link href="/studio/import" data-studio-library-import="true" className={buttonClass({ variant: "outline", className: "min-h-12 gap-2 rounded-lg" })}>
-            <FileUp size={16} aria-hidden="true" />{bi("파일 가져오기", "Import files")}
-          </Link>
-        </div>
-        <details className="studio-library-first-options">
-          <summary>{bi("다른 방법으로 시작", "Other ways to start")}</summary>
-          <div>
-            <Link href={STUDIO_START_GATEWAY_HREF} data-studio-library-other-starts="true">{bi("시작 방법 모두 보기", "See every way to start")}</Link>
-            <Link href={STUDIO_PRACTICE_COURSE_HREF} data-studio-library-practice-course="true">{bi("실습 과정으로 배우기", "Learn with practice lessons")}</Link>
-          </div>
-        </details>
+      <h2 id="studio-library-first-work-title" className="sr-only">{bi("첫 원고", "First manuscript")}</h2>
+      <ScenePanel scene="chase" ratio="wide" priority decorative className="studio-library-first-scene__art">
+        <span className="studio-library-first-scene__tag">{bi("예시", "Example")}</span>
+      </ScenePanel>
+      {quickDraw.state === "blocked" ? (
+        <p role="alert" className="studio-library-first-scene__alert">
+          {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
+          <Link href={STUDIO_QUICK_START_UNSAVED_HREF}>{bi("저장 없이 그리기", "Draw without saving")}</Link>
+        </p>
+      ) : null}
+      <div className="studio-library-first-scene__bar">
+        <Link href="/create" onClick={quickDraw.onClick} onMouseEnter={quickDraw.warm}
+          onFocus={quickDraw.warm} onTouchStart={quickDraw.warm}
+          aria-busy={quickDraw.state === "starting" ? true : undefined} data-studio-library-quick-draw="true"
+          className="scene-action" data-tone="fill">
+          <Pencil size={20} aria-hidden="true" /><span>{bi("그리기", "Draw")}</span>
+        </Link>
+        <Link href="/studio/import" data-studio-library-import="true" className="studio-library-first-scene__open">
+          <FileUp size={16} aria-hidden="true" />{bi("파일 열기", "Open file")}
+        </Link>
+        <MoreMenu
+          label={bi("다른 시작", "Other starts")}
+          icon={MoreHorizontal}
+          className="studio-library-first-scene__more"
+          items={[
+            { label: bi("시작 방법 모두 보기", "Every way to start"), icon: LayoutGrid, to: STUDIO_START_GATEWAY_HREF },
+            { label: bi("실습 과정으로 배우기", "Practice lessons"), icon: GraduationCap, to: STUDIO_PRACTICE_COURSE_HREF },
+          ]}
+        />
       </div>
     </section>
   ) : null;
@@ -355,29 +328,12 @@ export function StudioProjectLibraryManagementContent({
     </details>
   );
 
-  const firstActionRecent: RecentWorkResumeState = showServerResume && recentOwnerWork
-    ? {
-        status: "ready",
-        title: String(bi("최근 서버 원고", "Recent server manuscript")),
-        href: studioCanvasHref({ workId: recentOwnerWork.workId }),
-        updatedLabel: studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale),
-      }
-    : recentProps
-      ? {
-          status: "ready",
-          title: recentProps.project.title,
-          href: recentProps.continueHref,
-          updatedLabel: studioProjectLibraryDateLabel(recentProps.project.lastOpenedAt, locale),
-        }
-      : { status: "empty" };
-
   const homeBento = view === "active" && !query.trim() ? (
     <div
       data-studio-home-bento="true"
       data-studio-has-resume={hasPersonalResume}
       className="studio-vivid-workbench"
     >
-      <StudioFirstActionStartSurface locale={locale} recent={firstActionRecent} />
       {firstWork}
       {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
         {showServerResume ? (

@@ -271,7 +271,7 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(current?.className).not.toMatch(/(?:bg|border|text)-(?:accent|info|warning|success)/u);
   });
 
-  it("WorkspaceTaskFrame 작업 화면에서 지연 마운트되고 집중 셸에서는 노출하지 않는다", async () => {
+  it("WorkspaceTaskFrame은 작업 화면·집중 셸 어디에도 여정 줄을 쌓지 않는다(다섯 단계는 레일·전체에서 닿는다)", async () => {
     const taskView = render(
       <MemoryRouter initialEntries={["/production"]}>
         <WorkspaceTaskFrame route={workspaceTaskRoute("/production")}>
@@ -280,12 +280,11 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      const bar = taskView.container.querySelector('[data-role-journey-bar="true"]');
-      expect(bar).not.toBeNull();
-      expect(bar?.getAttribute("data-journey-stage")).toBe("4");
-      expect(bar?.getAttribute("data-accent-tone")).toBe("collab");
-    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(taskView.container.querySelector('[data-role-journey-bar="true"]')).toBeNull();
+    expect(screen.queryByText("작업실 바로가기")).toBeNull();
+    // 같은 다섯 목적지는 레일(연재 등)에 남아 있다.
+    expect(within(taskView.container).getAllByRole("link").some((link) => link.getAttribute("href")?.startsWith("/production"))).toBe(true);
 
     taskView.unmount();
 
@@ -657,13 +656,13 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
       "utf8",
     );
     expect(navSource).not.toContain("lg:overflow-visible");
-    expect(frameCss).toMatch(/@media\(min-width:64rem\)\{\s*\.workspace-task-shell \[data-role-journey-bar\] ol\[data-journey-stage-list\]\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/u);
-    expect(frameCss).toContain("ol[data-journey-stage-list] a{width:100%;min-width:0");
-    expect(frameCss).toContain("width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)))");
+    // 작업 틀은 여정 줄을 그리지 않으므로, 틀 CSS에도 여정 줄 자리 규칙이 남지 않는다.
+    expect(frameCss).not.toContain("[data-role-journey-bar]");
+    expect(frameCss).not.toContain("data-journey-stage-list");
+    // 보이는 빵부스러기는 없앴으므로 틀 CSS에도 그 자리 규칙이 남지 않는다.
+    expect(frameCss).not.toContain("data-route-breadcrumb");
     // 작업 화면 안에서는 같은 다섯 곳을 두 번 나열하지 않는다.
     expect(frameCss).toContain('[data-workspace-surface="task"] [data-workspace-journey-hub]{display:none}');
-    // 작업 틀 빵부스러기도 위치 줄과 겹치므로 틀 안에서만 숨긴다.
-    expect(frameCss).toContain(':is([data-workspace-surface="task"],[data-workspace-surface="focused"]) [data-route-breadcrumb]{display:none}');
   });
 
   it("단계·다음 동선 칩의 안료 클래스는 Tailwind가 만들 수 있게 소스에 완성된 글자로 있다", () => {

@@ -115,13 +115,19 @@ function renderMarket(entries = ["/market?section=buy"]) {
   );
 }
 
-function termsSelect() {
-  return screen.getByRole<HTMLSelectElement>("combobox", { name: "이용 조건" });
+function openSheet(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  return within(screen.getByRole("dialog", { name }));
 }
 
-function presetButton(name: string) {
-  return within(screen.getByRole("group", { name: "소재 프리셋 선택" }))
-    .getByRole("button", { name });
+function choose(name: string) {
+  fireEvent.click(openSheet("거르기").getByRole("button", { name }));
+}
+
+/** 켜진 조건은 표식으로만 남는다. 표식의 읽기 이름이 곧 현재 상태다. */
+function marks() {
+  const list = screen.queryByTestId("market-active-marks");
+  return list ? within(list).getAllByRole("button").map((button) => button.getAttribute("aria-label")) : [];
 }
 
 function expectItems(ids: readonly string[]) {
@@ -129,61 +135,55 @@ function expectItems(ids: readonly string[]) {
     .toEqual(ids.map((id) => `resource-${id}`));
 }
 
-function chooseGoal(name: string) {
-  const starter = screen.getByTestId("market-beginner-starter-bar");
-  const details = starter.querySelector("details");
-  if (!details) throw new Error("작업 목표 선택 영역이 없습니다.");
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
-  fireEvent.click(within(starter).getByRole("button", { name }));
-  return starter;
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   useI18n.setState({ lang: "ko" });
   useResources.mockReturnValue(marketPage());
   useCommerce.mockReturnValue({ config: null, loading: false, isPaidMode: false });
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width: 47.99rem"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 });
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("마켓 권리 선택과 실제 목록", () => {
-  it("이름이 연결된 단일 선택에서 전체와 네 권리 조건을 제공한다", () => {
+  it("거르기 한 목록에서 전체와 네 권리 조건을 켜짐 상태와 함께 제공한다", () => {
     renderMarket();
-    const terms = termsSelect();
-    expect(terms.multiple).toBe(false);
-    expect(terms.value).toBe("all");
-    expect(within(terms).getAllByRole<HTMLOptionElement>("option")
-      .map((option) => [option.value, option.textContent])).toEqual([
-      ["all", "전체"],
-      ["free-cc0", "무료·CC0"],
-      ["commercial", "상업 허용"],
-      ["no-ai", "No-AI"],
-      ["team-ready", "팀 공유"],
+    const sheet = openSheet("거르기");
+    expect(["전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유"]
+      .map((name) => [name, sheet.getByRole("button", { name }).getAttribute("aria-pressed")])).toEqual([
+      ["전체", "true"],
+      ["무료·CC0", "false"],
+      ["상업 허용", "false"],
+      ["No-AI", "false"],
+      ["팀 공유", "false"],
     ]);
     expectItems(allIds);
   });
 
   it.each([
-    ["free-cc0", ["cc0-bg", "by-brush"]],
-    ["commercial", ["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]],
-    ["no-ai", ["cc0-bg", "nc-brush", "legacy-brush"]],
-    ["team-ready", ["cc0-bg", "by-brush"]],
-  ] as const)("%s 선택은 일치하는 소재만 표시하고 전체로 되돌릴 수 있다", (value, ids) => {
+    ["무료·CC0", ["cc0-bg", "by-brush"]],
+    ["상업 허용", ["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]],
+    ["No-AI", ["cc0-bg", "nc-brush", "legacy-brush"]],
+    ["팀 공유", ["cc0-bg", "by-brush"]],
+  ] as const)("%s 선택은 일치하는 소재만 표시하고 다시 고르면 전체로 되돌린다", (label, ids) => {
     renderMarket();
-    const terms = termsSelect();
-    fireEvent.change(terms, { target: { value } });
-    expect(terms.value).toBe(value);
-    expect(within(terms).getAllByRole("option", { selected: true })).toHaveLength(1);
+    choose(label);
+    expect(marks()).toEqual([`${label} 해제`]);
     expectItems(ids);
     expect(screen.getByLabelText("필터 검증 주소").textContent).toBe("?section=buy");
 
-    fireEvent.change(terms, { target: { value: "all" } });
+    choose(label);
+    expect(marks()).toEqual([]);
     expectItems(allIds);
   });
 
@@ -198,26 +198,25 @@ describe("마켓 권리 선택과 실제 목록", () => {
       resource("free-prefix", "brush", "toonstudio-standard", false, ["freebie"]),
     ]));
     renderMarket();
-    fireEvent.change(termsSelect(), { target: { value: "free-cc0" } });
+    choose("무료·CC0");
     expectItems(ids);
   });
 
-  it("소재 프리셋과 권리 조건을 교집합으로 적용하고 한쪽 변경으로 다른 쪽을 지우지 않는다", () => {
+  it("종류와 권리 조건을 교집합으로 적용하고 한쪽 변경으로 다른 쪽을 지우지 않는다", () => {
     renderMarket();
-    const terms = termsSelect();
-    fireEvent.change(terms, { target: { value: "commercial" } });
-    fireEvent.click(presetButton("2D 펜 · 브러시 · 선화"));
+    choose("상업 허용");
+    choose("브러시");
     expectItems(["by-brush", "legacy-brush"]);
-    expect(terms.value).toBe("commercial");
+    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
 
-    fireEvent.change(terms, { target: { value: "no-ai" } });
+    choose("No-AI");
     expectItems(["nc-brush", "legacy-brush"]);
-    expect(presetButton("2D 펜 · 브러시 · 선화").getAttribute("aria-pressed")).toBe("true");
+    expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
 
-    fireEvent.click(presetButton("3D 웹툰 배경 · 스테이지"));
+    choose("3D 배경");
     expectItems(["cc0-bg"]);
-    expect(terms.value).toBe("no-ai");
-    fireEvent.change(terms, { target: { value: "all" } });
+    expect(marks()).toEqual(["3D 배경 해제", "No-AI 해제"]);
+    fireEvent.click(screen.getByRole("button", { name: "No-AI 해제" }));
     expectItems(["cc0-bg", "standard-bg"]);
   });
 });
@@ -225,81 +224,74 @@ describe("마켓 권리 선택과 실제 목록", () => {
 describe("작업 목표와 권리 필터의 전환", () => {
   it("목표 선택은 두 조건을 적용하고 수동 권리 변경은 목표 표시만 해제한다", () => {
     renderMarket();
-    const starter = chooseGoal("선화·채색 브러시 찾기");
-    expect(starter.getAttribute("data-active")).toBe("true");
+    choose("선화·채색 브러시 찾기");
+    expect(marks()).toEqual(["선택 해제"]);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBe("brush-line");
     expectItems(["by-brush", "nc-brush", "legacy-brush"]);
 
-    fireEvent.change(termsSelect(), { target: { value: "no-ai" } });
-    expect(starter.getAttribute("data-active")).toBe("false");
-    expect(screen.queryByTestId("market-beginner-starter-guide")).toBeNull();
-    expect(presetButton("2D 펜 · 브러시 · 선화").getAttribute("aria-pressed")).toBe("true");
+    choose("No-AI");
+    expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
     expectItems(["nc-brush", "legacy-brush"]);
   });
 
-  it("목표 선택 뒤 수동 프리셋 변경은 현재 권리를 유지하고 선택 해제는 두 조건과 저장 목표를 지운다", () => {
+  it("목표 선택 뒤 수동 종류 변경은 현재 권리를 유지하고 선택 해제는 두 조건과 저장 목표를 지운다", () => {
     renderMarket();
-    const starter = chooseGoal("무료·상업용 안심 소재");
-    expect(termsSelect().value).toBe("free-cc0");
+    choose("무료·상업용 안심 소재");
     expectItems(["cc0-bg", "by-brush"]);
-    fireEvent.click(presetButton("2D 펜 · 브러시 · 선화"));
-    expect(starter.getAttribute("data-active")).toBe("false");
-    expect(termsSelect().value).toBe("free-cc0");
+    choose("브러시");
+    expect(marks()).toEqual(["브러시 해제", "무료·CC0 해제"]);
     expectItems(["by-brush"]);
 
-    chooseGoal("무료·상업용 안심 소재");
-    fireEvent.click(within(starter).getByRole("button", { name: "선택 해제" }));
-    expect(termsSelect().value).toBe("all");
-    expect(presetButton("전체 창작 소재").getAttribute("aria-pressed")).toBe("true");
+    choose("무료·상업용 안심 소재");
+    fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
+    expect(marks()).toEqual([]);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBeNull();
     expectItems(allIds);
   });
 
-  it("결과가 없는 복합 필터를 초기화하면 전체 목록과 프리셋 초점을 복원한다", () => {
+  it("결과가 없는 복합 필터를 지우면 전체 목록과 제목 초점, CSV 받기를 되돌린다", () => {
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, "safe-free");
     renderMarket(["/market?section=buy&preset=char-pose-3d&rights=team-ready"]);
     expectItems([]);
-    expect(screen.getByText("선택한 유형의 최근 소재가 없어요")).toBeTruthy();
-    expect(screen.getByTestId("market-home-export-csv")).toHaveProperty("disabled", true);
+    expect(screen.getByText("맞는 소재가 없어요")).toBeTruthy();
+    expect(openSheet("더보기").getByRole("button", { name: "CSV 받기" })).toHaveProperty("disabled", true);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
-    fireEvent.click(screen.getByRole("button", { name: "최근 소재 전체 보기" }));
-    expect(termsSelect().value).toBe("all");
+    fireEvent.click(screen.getByRole("button", { name: "조건 지우기" }));
+    expect(marks()).toEqual([]);
     expectItems(allIds);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBeNull();
-    expect(document.activeElement).toBe(presetButton("전체 창작 소재"));
-    expect(screen.getByTestId("market-home-export-csv")).toHaveProperty("disabled", false);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+    expect(openSheet("더보기").getByRole("button", { name: "CSV 받기" })).toHaveProperty("disabled", false);
   });
 });
 
 describe("필터 주소와 저장 목표의 우선순위", () => {
   it.each([
-    ["safe-free", "전체 창작 소재", "free-cc0", ["cc0-bg", "by-brush"]],
-    ["brush-line", "2D 펜 · 브러시 · 선화", "all", ["by-brush", "nc-brush", "legacy-brush"]],
-  ] as const)("필터 주소가 없을 때만 저장된 목표 %s의 프리셋과 권리를 함께 적용한다", (goal, preset, rights, ids) => {
+    ["safe-free", "무료 안심", ["cc0-bg", "by-brush"]],
+    ["brush-line", "펜·브러시", ["by-brush", "nc-brush", "legacy-brush"]],
+  ] as const)("필터 주소가 없을 때만 저장된 목표 %s의 종류와 권리를 함께 적용한다", (goal, short, ids) => {
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, goal);
     renderMarket(["/market?section=buy&context=kept#materials"]);
-    expect(termsSelect().value).toBe(rights);
-    expect(presetButton(preset).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("market-beginner-starter-bar").getAttribute("data-active")).toBe("true");
+    expect(marks()).toEqual(["선택 해제"]);
+    expect(within(screen.getByTestId("market-active-marks")).getByRole("button").textContent).toBe(short);
     expectItems(ids);
   });
 
   it.each([
-    ["brush-line", "rights=no-ai", "전체 창작 소재", "no-ai", ["cc0-bg", "nc-brush", "legacy-brush"]],
-    ["safe-free", "preset=bg-3d", "3D 웹툰 배경 · 스테이지", "all", ["cc0-bg", "standard-bg"]],
-    ["safe-free", "rights=invalid", "전체 창작 소재", "all", allIds],
-    ["brush-line", "preset=invalid", "전체 창작 소재", "all", allIds],
-    ["safe-free", "rights=", "전체 창작 소재", "all", allIds],
-    ["brush-line", "preset=", "전체 창작 소재", "all", allIds],
-    ["safe-free", "preset=bg-3d&rights=invalid", "3D 웹툰 배경 · 스테이지", "all", ["cc0-bg", "standard-bg"]],
-    ["brush-line", "preset=invalid&rights=no-ai", "전체 창작 소재", "no-ai", ["cc0-bg", "nc-brush", "legacy-brush"]],
-    ["brush-line", "preset=all&rights=all", "전체 창작 소재", "all", allIds],
-  ] as const)("저장 목표 %s보다 주소 %s를 우선하고 빠진 조건은 전체로 해석한다", (goal, query, preset, rights, ids) => {
+    ["brush-line", "rights=no-ai", ["No-AI 해제"], ["cc0-bg", "nc-brush", "legacy-brush"]],
+    ["safe-free", "preset=bg-3d", ["3D 배경 해제"], ["cc0-bg", "standard-bg"]],
+    ["safe-free", "rights=invalid", [], allIds],
+    ["brush-line", "preset=invalid", [], allIds],
+    ["safe-free", "rights=", [], allIds],
+    ["brush-line", "preset=", [], allIds],
+    ["safe-free", "preset=bg-3d&rights=invalid", ["3D 배경 해제"], ["cc0-bg", "standard-bg"]],
+    ["brush-line", "preset=invalid&rights=no-ai", ["No-AI 해제"], ["cc0-bg", "nc-brush", "legacy-brush"]],
+    ["brush-line", "preset=all&rights=all", [], allIds],
+  ] as const)("저장 목표 %s보다 주소 %s를 우선하고 빠진 조건은 전체로 해석한다", (goal, query, expectedMarks, ids) => {
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, goal);
     renderMarket([`/market?section=buy&${query}`]);
-    expect(termsSelect().value).toBe(rights);
-    expect(presetButton(preset).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("market-beginner-starter-bar").getAttribute("data-active")).toBe("false");
+    expect(marks()).toEqual(expectedMarks);
     expect(window.localStorage.getItem(MARKET_BEGINNER_GOAL_STORAGE_KEY)).toBe(goal);
     expectItems(ids);
   });
@@ -307,8 +299,7 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
   it("알 수 없는 저장 목표는 전체 목록으로 복구한다", () => {
     window.localStorage.setItem(MARKET_BEGINNER_GOAL_STORAGE_KEY, "unknown-goal");
     renderMarket();
-    expect(termsSelect().value).toBe("all");
-    expect(screen.getByTestId("market-beginner-starter-bar").getAttribute("data-active")).toBe("false");
+    expect(marks()).toEqual([]);
     expectItems(allIds);
   });
 
@@ -319,12 +310,10 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
     ]);
     expectItems(["cc0-bg", "standard-bg"]);
     fireEvent.click(screen.getByRole("button", { name: "다음 필터 주소" }));
-    expect(termsSelect().value).toBe("no-ai");
-    expect(presetButton("2D 펜 · 브러시 · 선화").getAttribute("aria-pressed")).toBe("true");
+    expect(marks()).toEqual(["브러시 해제", "No-AI 해제"]);
     expectItems(["nc-brush", "legacy-brush"]);
     fireEvent.click(screen.getByRole("button", { name: "이전 필터 주소" }));
-    expect(termsSelect().value).toBe("commercial");
-    expect(presetButton("3D 웹툰 배경 · 스테이지").getAttribute("aria-pressed")).toBe("true");
+    expect(marks()).toEqual(["3D 배경 해제", "상업 허용 해제"]);
     expectItems(["cc0-bg", "standard-bg"]);
   });
 
@@ -333,16 +322,15 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
       "/market?section=buy&rights=no-ai#start",
       "/market?section=buy&rights=no-ai&context=kept#materials",
     ]);
-    fireEvent.change(termsSelect(), { target: { value: "commercial" } });
-    fireEvent.click(presetButton("2D 펜 · 브러시 · 선화"));
+    choose("상업 허용");
+    choose("브러시");
     fireEvent.click(screen.getByRole("button", { name: "다음 필터 주소" }));
     expect(screen.getByLabelText("필터 검증 주소").textContent)
       .toBe("?section=buy&rights=no-ai&context=kept#materials");
-    expect(termsSelect().value).toBe("commercial");
-    expect(presetButton("2D 펜 · 브러시 · 선화").getAttribute("aria-pressed")).toBe("true");
+    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
     expectItems(["by-brush", "legacy-brush"]);
     fireEvent.click(screen.getByRole("button", { name: "이전 필터 주소" }));
-    expect(termsSelect().value).toBe("commercial");
+    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
     expectItems(["by-brush", "legacy-brush"]);
   });
 });

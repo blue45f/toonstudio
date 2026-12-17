@@ -34,7 +34,6 @@ import { isImmersiveMobileRoute } from "@/app/routes/immersive-mobile-route";
 import { usePathname } from "@/shared/navigation/navigation";
 import Link from "@/shared/navigation/router-link";
 import { useI18n, useT } from "@/shared/lib/i18n";
-import { keepInlineText } from "@/shared/lib/text";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 import { useUi } from "@/shared/lib/ui-store";
 
@@ -253,25 +252,24 @@ export function SiteHeader({
               onClick={openSearch}
               aria-keyshortcuts="Control+K Meta+K"
               aria-label={`${bi("검색", t("nav.search"))} ⌘K · ${t("nav.searchOpen")}`}
-              className="site-header__search group flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius)] border border-line bg-card/85 text-fg-3 outline-none transition-[border-color,background-color,color,transform] duration-150 hover:border-line-strong hover:bg-card hover:text-fg enabled:active:scale-[0.98] focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:justify-between sm:px-3"
+              data-tooltip={`${bi("검색", t("nav.search"))} · ⌘K`}
+              className="site-header__search group flex size-11 shrink-0 items-center justify-center rounded-full text-fg-3 outline-none transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg enabled:active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
             >
-              <span className="flex min-w-0 items-center gap-2">
-                <Search size={16} strokeWidth={1.5} className="shrink-0 text-fg-3 transition-colors duration-150 group-hover:text-fg" />
-                <span className="site-header__search-label truncate text-sm [word-break:keep-all]">{bi("검색", t("nav.search"))}</span>
-              </span>
-              <kbd aria-hidden="true" className="site-header__search-shortcut items-center gap-0.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">⌘K</kbd>
+              {/* 아이콘만 둔다. 단축키 ⌘K는 이름 풍선과 화면 읽기 이름에만 있다. */}
+              <Search size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-3 transition-colors duration-150 group-hover:text-fg" />
             </button>
 
             {canonicalSitePath(pathname) === CANONICAL_CREATE_HREF ? null : <Link
               href={CANONICAL_CREATE_HREF}
               aria-label={siteNavigationText(create.label, locale)}
-              title={siteNavigationText(create.description, locale)}
-              className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-line bg-card px-3.5 text-sm font-semibold text-fg [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-raised active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
+              data-tooltip={siteNavigationText(create.label, locale)}
+              className="site-header__create hidden size-11 shrink-0 items-center justify-center rounded-full text-fg-2 outline-none transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
-              <SquarePen size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-              <span className="hidden min-w-max whitespace-nowrap md:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
+              <SquarePen size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
             </Link>}
 
+            <span data-service-status-anchor="" className="contents" />
+            <span data-manuscript-return-anchor="" className="contents" />
             <div className="site-header__notifications">{notificationsSlot}</div>
 
             {authMenuSlot}
@@ -286,14 +284,13 @@ export function SiteHeader({
               type="button"
               onClick={(event) => { if (menuOpen) closeMenu(); else openMenu(event.currentTarget); }}
               aria-haspopup="dialog" data-site-mobile-menu-trigger="true" data-site-menu-entry="available"
+              data-tooltip={t("nav.allMenu")}
               aria-expanded={menuOpen}
               aria-controls={menuOpen ? menuId : undefined}
               className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[var(--site-control-radius)] border border-line bg-card/85 px-3 text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,transform] hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:h-11 sm:min-h-11 sm:min-w-11"
             >
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-              <span className="sr-only min-[1180px]:not-sr-only">
-                <span className="block">{t("nav.allMenu")}{menuOpen && <span className="sr-only"> {t("common.close")}</span>}</span>
-              </span>
+              <span className="sr-only">{t("nav.allMenu")}{menuOpen ? ` ${t("common.close")}` : ""}</span>
             </button>
           </div>
         </div>

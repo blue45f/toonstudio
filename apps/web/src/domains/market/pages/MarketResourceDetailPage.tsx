@@ -1,15 +1,14 @@
-import { ArrowLeft, Check, Copy, Download, SearchX } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
-import { MarketNavHeader } from "../components/MarketNavHeader";
+import { MarketDetailHead } from "../components/MarketDetailHead";
 import { MarketProductionFitWorkbench } from "../components/MarketProductionFitWorkbench";
 import { MarketResourceDetailArticle } from "../components/MarketResourceDetailArticle";
 import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletionJourney";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketResourceJsonLd } from "../models/market-jsonld";
-import { formatMarketPriceKrw } from "../models/market-price";
 import { resolveMarketReturn } from "../models/market-result-navigation";
 import "../components/market-sheets.css";
 import {
@@ -22,10 +21,8 @@ import {
 import { Container } from "@/shared/components/section";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
-import { FriendlyQuickGuide } from "@/shared/components/purpose-experience-stage";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
   useDocumentTitle,
@@ -54,7 +51,6 @@ export function MarketResourceDetailPage() {
   if (!showArticle) termsParams.set("focus", "detail");
   const termsQuery = termsParams.toString();
   const termsHref = `${termsQuery ? `?${termsQuery}` : ""}#market-trust-guarantee-heading`;
-  const listedPrice = record?.catalog?.priceKrw;
 
   useEffect(() => {
     if (loading || !record?.id || !showArticle || location.hash !== "#market-trust-guarantee-heading") return;
@@ -100,6 +96,10 @@ export function MarketResourceDetailPage() {
         record.compatibility?.engines?.includes("webgpu")),
   );
 
+  const returnLabel = returnTo.split("?")[0] === "/market"
+    ? t("선택한 소재 목록으로 돌아가기", "Back to selected materials")
+    : t("탐색 결과로 돌아가기", "Back to browse results");
+
   const focusOptions: readonly { id: MarketDetailFocusTab; label: string }[] = [
     { id: "all", label: t("전체 보기", "All sections") },
     { id: "fit", label: t("적합성 점검", "Production fit") },
@@ -142,16 +142,15 @@ export function MarketResourceDetailPage() {
 
   return (
     <Container size="wide" className="market-sheet-detail py-7 sm:py-10">
-      <MarketNavHeader />
-      <Link
-        href={returnTo}
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {returnTo.split("?")[0] === "/market"
-          ? t("선택한 소재 목록으로 돌아가기", "Back to selected materials")
-          : t("탐색 결과로 돌아가기", "Back to browse results")}
-      </Link>
+      {loading || notFound || error || !record ? (
+        <Link
+          href={returnTo}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {returnLabel}
+        </Link>
+      ) : null}
 
       {loading ? (
         <div className="mt-6">
@@ -184,124 +183,19 @@ export function MarketResourceDetailPage() {
           onRetry={reload}
         />
       ) : (
-        <div className="mt-6 space-y-6">
-          <div className="market-detail-heading">
-            <h1 id="market-detail-name">{record.name}</h1>
-            {typeof listedPrice === "number" && Number.isSafeInteger(listedPrice) && listedPrice >= 0 ? (
-              <span className="market-detail-list-price">
-                <span>{t("표시 가격", "Listed price")}</span>
-                <strong>{listedPrice === 0 ? t("무료", "Free")
-                  : t(formatMarketPriceKrw(listedPrice), `KRW ${listedPrice.toLocaleString("en-US")}`)}</strong>
-              </span>
-            ) : null}
-          </div>
-          <div
-            data-testid="market-detail-quick-actions"
-            role="group"
-            aria-label={t("리소스 빠른 실행 도구", "Resource quick actions")}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/60 px-4 py-3"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-fg-2">
-                {t("이 소재를 내 원고 환경에서 바로 점검하거나 비교해 보세요", "Test or compare this asset directly in your manuscript workflow")}
-              </span>
-              <Link
-                {...{ href: termsHref, state: location.state }}
-                className="inline-flex min-h-12 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg"
-              >
-                {t("이용 조건 확인", "Check usage terms")}
-              </Link>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/market/fit-lab?slug=${encodeURIComponent(record.id)}`}
-                className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent transition-opacity hover:opacity-90"
-              >
-                {t("원고 위 시험 (Fit Lab)", "Test in Fit Lab")}
-              </Link>
-              <Link
-                href="/studio/assets"
-                className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:border-accent"
-              >
-                {t("Studio 소재 허브 열기", "Open Studio Asset Hub")}
-              </Link>
-              <Link
-                href="/market/compare"
-                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50"
-              >
-                {t("비교함 열기", "Open Compare")}
-              </Link>
-              <Link
-                href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
-                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
-              >
-                {t("같은 종류 소재 더 보기", "More of this kind")}
-              </Link>
-            </div>
-          </div>
-
-          <div
-            data-testid="market-detail-focus-bar"
-            role="group"
-            aria-label={t("상세 섹션 보기 및 사양 공유", "Detail section focus and spec export")}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5"
-          >
-            <div className="flex flex-wrap items-center gap-1.5">
-              {focusOptions.map((option) => {
-                const active = focusTab === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={active}
-                    data-testid={`market-detail-focus-${option.id}`}
-                    onClick={() => handleSelectFocus(option.id)}
-                    className={cn(
-                      "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                      active
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="market-detail-copy-link"
-                onClick={() => void handleCopyDetailLink()}
-                className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                {copiedLink ? (
-                  <Check className="size-3.5 text-good" aria-hidden="true" />
-                ) : (
-                  <Copy className="size-3.5" aria-hidden="true" />
-                )}
-                {copiedLink ? t("주소 복사됨", "Link copied") : t("리소스 주소 복사", "Copy resource link")}
-              </button>
-              <button
-                type="button"
-                data-testid="market-detail-export-csv"
-                onClick={handleExportDetailCsv}
-                className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                <Download className="size-3.5" aria-hidden="true" />
-                {t("사양 요약 CSV", "Export spec CSV")}
-              </button>
-            </div>
-          </div>
-
-          <FriendlyQuickGuide
-            title={t("이 리소스를 쓰기 전에 3가지만 확인하세요", "Check these 3 things before using this resource")}
-            description={t("좋아 보이는 리소스라도 프로젝트 조건과 사용권이 맞아야 안전하게 사용할 수 있어요.", "Even a great-looking resource is only safe to use when it fits your project conditions and license.")}
-            steps={[
-              t("제작 적합성에서 현재 프로젝트와 Studio 버전이 맞는지 확인해요.", "Check in Production Fit that it matches your current project and Studio version."),
-              t("미리보기와 구성 파일을 보고 원하는 결과가 실제로 들어 있는지 확인해요.", "Look at the preview and included files to make sure the result you want is actually in there."),
-              t("사용권을 확인한 뒤 내 리소스에 추가하고 Studio에서 설치·시험해요.", "Check the license, add it to your resources, then install and test it in Studio."),
-            ]}
+        <div className="mt-2 space-y-6">
+          <MarketDetailHead
+            record={record}
+            returnTo={returnTo}
+            returnLabel={returnLabel}
+            termsHref={termsHref}
+            locationState={location.state as unknown}
+            focusTab={focusTab}
+            focusOptions={focusOptions}
+            onFocus={handleSelectFocus}
+            copied={copiedLink}
+            onCopy={() => void handleCopyDetailLink()}
+            onExport={handleExportDetailCsv}
           />
           {supports3dTurntable ? (
             <Suspense

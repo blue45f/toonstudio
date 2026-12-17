@@ -42,86 +42,42 @@ function renderAt(pathname: string) {
 }
 
 describe("WorkspaceNavigation 좌측 메뉴", () => {
-  it("일반 화면에서도 제작 바로가기를 기본 펼치고 중복 5단계 여정 블록은 그리지 않으며 직접 접을 수 있다", () => {
+  it("넓은 화면 레일은 다섯 칸뿐이고 제작 바로가기 묶음·여정 블록·베타 줄을 그리지 않는다", () => {
     const view = renderAt("/home");
-    const group = view.container.querySelector("details");
-    expect(group?.open).toBe(true);
-    expect(group?.querySelectorAll("a")).toHaveLength(5);
+    expect(view.container.querySelector("details")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "제작 바로가기" })).toBeNull();
     expect(view.container.querySelector('[data-workspace-journey-hub="true"]')).toBeNull();
-    const summary = group?.querySelector("summary");
-    if (!summary) throw new Error("제작 바로가기 펼치기가 없습니다.");
-    fireEvent.click(summary);
-    expect(group?.open).toBe(false);
-    fireEvent.click(summary);
-    expect(group?.open).toBe(true);
+    expect(view.container.querySelector("[data-site-beta-entry]")).toBeNull();
   });
 
-  it("제작 하위 작업에서는 현재 도구를 포함한 그룹을 자동으로 펼친다", () => {
-    const view = renderAt("/studio/bg3d");
-    expect(view.container.querySelector("details")?.open).toBe(true);
-    expect(view.container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
-  });
-
-  it("제작 바로가기를 접으면 보이는 주 메뉴로 현재 위치가 돌아간다", () => {
-    const { container } = renderAt("/production");
-    const summary = container.querySelector("summary");
-    if (!summary) throw new Error("제작 바로가기가 없습니다.");
-    const currentIds = () => Array.from(container.querySelectorAll('[aria-current="page"]'), (el) => el.getAttribute("data-navigation-entry"));
-    expect(currentIds()).toEqual(["shortcut-production"]);
-    fireEvent.click(summary);
-    expect(currentIds()).toEqual(["production"]);
-    expect(summary.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(summary);
-    expect(currentIds()).toEqual(["shortcut-production"]);
-  });
-
-  it("제작 바로가기는 활성 프로젝트 맥락(?project=)을 3D 배경·캐릭터·연재 관리로 보존 전달한다", () => {
-    renderAt("/studio/p/project%201/space?panel=details");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "배경 · 3D" }).getAttribute("href")).toBe("/studio/bg3d?project=project+1");
-    expect(within(shortcuts).getByRole("link", { name: "3D 캐릭터 작업실" }).getAttribute("href")).toBe("/studio/assets/characters/new?project=project+1");
-    expect(within(shortcuts).getByRole("link", { name: "연재 관리" }).getAttribute("href")).toBe("/production?project=project+1");
-  });
-
-  it("주 메뉴에서 내 작업과 연재 관리를 나란히 연다", () => {
+  it("다섯 칸은 짧은 이름(홈·내 작업·연재·작품·커뮤니티)이고 음성 이름은 보이는 이름으로 시작한다", () => {
     renderAt("/home");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(6);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/home",
-      "/studio",
-      "/production",
-      "/discover",
-      "/community",
-      "/sitemap",
-    ]);
-  });
-
-  it("제작 바로가기는 공정 순서의 다섯 목적지를 별도 묶음으로 제공한다", () => {
-    renderAt("/home");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    const links = within(shortcuts).getAllByRole("link");
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
-      ["작품 시작하기", "/create"],
-      ["배경 · 3D", "/studio/bg3d"],
-      ["3D 캐릭터 작업실", "/studio/assets/characters/new"],
-      ["연재 관리", "/production"],
-      ["가상 스튜디오", "/studio/space"],
+      ["홈", "/home"],
+      ["내 작업", "/studio"],
+      ["연재", "/production"],
+      ["작품", "/discover"],
+      ["커뮤니티", "/community"],
     ]);
+    for (const link of links) {
+      const visible = link.textContent?.trim() ?? "";
+      expect(link.getAttribute("aria-label") ?? "").toContain(visible);
+    }
   });
 
-  it("주 메뉴와 제작 바로가기 전원에 래스터 이미지 대신 단일 규격 선 아이콘(svg)을 렌더링한다", () => {
+  it("레일 칸은 프로젝트 맥락(?project=)을 홈·내 작업 쪽으로 넘긴다", () => {
+    renderAt("/studio/p/project%201/space?panel=details");
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("href")).toBe("/home?project=project+1");
+  });
+
+  it("레일 다섯 칸 전원에 래스터 이미지 대신 단일 규격 선 아이콘(svg)을 렌더링한다", () => {
     const view = renderAt("/home");
     expect(view.container.querySelectorAll("img")).toHaveLength(0);
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     for (const link of within(nav).getAllByRole("link")) {
-      const icons = link.querySelectorAll("svg");
-      expect(icons).toHaveLength(1);
-      expect(icons[0]?.getAttribute("width")).toBe("17");
-    }
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    for (const link of within(shortcuts).getAllByRole("link")) {
       const icons = link.querySelectorAll("svg");
       expect(icons).toHaveLength(1);
       expect(icons[0]?.getAttribute("width")).toBe("17");
@@ -135,55 +91,27 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(ink?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("배경·3D 경로에서는 바로가기가 현재 위치이고 주 메뉴 제작은 물러난다", () => {
-    renderAt("/studio/bg3d");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "배경 · 3D" }).getAttribute("aria-current")).toBe("page");
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
+  it.each([
+    ["/studio/bg3d", "studio"],
+    ["/studio/assets/characters/new", "studio"],
+    ["/create", "studio"],
+    ["/studio", "studio"],
+    ["/studio/space", "workspace-home"],
+    ["/production/projects/demo/overview", "production"],
+    ["/community", "community"],
+    ["/discover", "explore"],
+  ])("%s에서는 레일의 %s 한 칸만 현재 위치다", (pathname, id) => {
+    const { container } = renderAt(pathname);
+    const current = Array.from(container.querySelectorAll('[aria-current="page"]'), (el) => el.getAttribute("data-navigation-entry"));
+    expect(current).toEqual([id]);
   });
 
-  it("캐릭터 경로는 캐릭터 바로가기를 현재로 표시하고 주 메뉴 제작은 물러난다", () => {
-    renderAt("/studio/assets/characters/new");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "3D 캐릭터 작업실" }).getAttribute("aria-current")).toBe("page");
+  it("누르는 순간 현재 칸 표시가 옮겨 간다(화면 바뀜을 기다리지 않는다)", () => {
+    const { container } = renderAt("/home");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
-  });
-
-  it("시작 시트에서는 작품 시작하기 바로가기가 현재 위치이고 주 메뉴 제작은 물러난다", () => {
-    renderAt("/create");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "작품 시작하기" }).getAttribute("aria-current")).toBe("page");
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
-  });
-
-  it("제작 홈에서는 주 메뉴 제작만 현재 위치다", () => {
-    renderAt("/studio");
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    for (const link of within(shortcuts).getAllByRole("link")) {
-      expect(link.getAttribute("aria-current")).toBeNull();
-    }
-  });
-
-  it("가상 스튜디오에서는 작업 홈 대신 가상 스튜디오 바로가기가 현재 위치다", () => {
-    renderAt("/studio/space");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "가상 스튜디오" }).getAttribute("aria-current")).toBe("page");
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("aria-current")).toBeNull();
-  });
-
-  it("연재 관리 경로에서는 주 메뉴 대신 연재 관리 바로가기가 현재 위치다", () => {
-    renderAt("/production/projects/demo/overview");
-    const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "연재 관리" }).getAttribute("aria-current")).toBe("page");
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(within(nav).getByRole("link", { name: "연재 관리" }).getAttribute("aria-current")).toBeNull();
-    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
+    fireEvent.pointerDown(within(nav).getByRole("link", { name: "커뮤니티" }));
+    const current = Array.from(container.querySelectorAll('[aria-current="page"]'), (el) => el.getAttribute("data-navigation-entry"));
+    expect(current).toEqual(["community"]);
   });
 
   it("폰에서는 공개 셸과 같은 다섯 칸(홈·만들기·내 작업·연재 관리·더보기)을 같은 순서로 그린다", () => {
@@ -223,6 +151,19 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: selected }).getAttribute("aria-current")).toBe("page");
     expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(nav.style.getPropertyValue("--tab-count")).toBe("5");
+  });
+
+  it("폰에서 지금 탭을 다시 누르면 이동하지 않고 맨 위로 부드럽게 올라간다", () => {
+    stubPhoneViewport();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    renderAt("/studio/assets");
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    const current = within(nav).getByRole("link", { name: "내 작업" });
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    current.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 
   it("폰의 / 에서는 홈 칸 하나만 켜진다", () => {

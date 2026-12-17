@@ -55,7 +55,10 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
     pendingReturn.current = null;
     const frame = window.requestAnimationFrame(() => {
       if (key !== currentKey.current) return;
-      const target = navigation.current?.querySelector<HTMLElement>('[data-navigation-entry="all-menu"]');
+      // 폰은 아래 탭의 '더보기', 넓은 화면은 레일 아래 '전체'로 돌아간다(같은 레일 안에서만 찾는다).
+      const rail = navigation.current?.closest<HTMLElement>("[data-slot=\"workspace-sidebar\"]") ?? null;
+      const target = navigation.current?.querySelector<HTMLElement>('[data-navigation-entry="all-menu"]')
+        ?? rail?.querySelector<HTMLElement>("[data-workspace-all]");
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && focused !== document.body && focused.isConnected
         && focused !== target && !dialog?.contains(focused)) return;

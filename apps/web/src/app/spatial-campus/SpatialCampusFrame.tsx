@@ -9,7 +9,6 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { campusDistrict, type CampusBinding, type CampusMode } from "@/shared/lib/spatial-campus/campus-model";
 import { campusDocumentHref, campusSessionStorage, readCampusReturn, writeCampusReturn, CAMPUS_RETURN_TTL, type CampusReturnTarget } from "@/shared/lib/spatial-campus/campus-return";
 import { CampusContext } from "@/shared/components/spatial-campus/campus-context";
-import { CampusControls } from "@/shared/components/spatial-campus/CampusControls";
 import { CampusSceneBoundary } from "@/shared/components/spatial-campus/CampusSceneBoundary";
 import { CampusSceneRecovery } from "@/shared/components/spatial-campus/CampusSceneRecovery";
 import { CampusPrivacyCurtain } from "@/shared/components/spatial-campus/CampusPrivacyCurtain";
@@ -160,7 +159,6 @@ export function SpatialCampusFrame({ binding, route, children }: {
       </Suspense>
     </CampusSceneBoundary>
   ) : null;
-  const campusControls = useMemo(() => (ownsRoom && !readerFocus ? <CampusControls /> : undefined), [ownsRoom, readerFocus]);
   const domain = privacySensitive ? (
     <CampusPrivacyCurtain key={owner} active={privacyActive} onReveal={handleRevealPrivacy}>{children}</CampusPrivacyCurtain>
   ) : children;
@@ -170,7 +168,7 @@ export function SpatialCampusFrame({ binding, route, children }: {
     <CampusContext.Provider value={context}>
       <CampusPaletteContext.Provider value={paletteProviderValue}>
         <CampusObjectPublisherContext.Provider value={objectPublisherValue}>
-          <WorkspaceTaskFrame route={route} owner={owner} campusMode={ownsRoom ? mode : undefined} campusControls={campusControls} campusScene={scene}>
+          <WorkspaceTaskFrame route={route} owner={owner} campusMode={ownsRoom ? mode : undefined} campusScene={scene}>
             {domain}
           </WorkspaceTaskFrame>
         </CampusObjectPublisherContext.Provider>

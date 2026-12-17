@@ -90,13 +90,9 @@ function DeferredShowcase({ open, ...props }: DialogProps & { readonly open: boo
   );
 }
 
-const AUTO_OPEN_DELAY_MS = 1_800;
-
 /**
- * 설치 쇼케이스를 "적절한 순간"에 보여주는 호스트.
- * - 3번째 방문 이후 (스케줄러 규칙)
- * - 오프라인 감지 시 (별도 쿨다운)
- * - `toonstudio:open-install-showcase` 이벤트 (설정 메뉴 등에서 수동 호출)
+ * 설치 쇼케이스 호스트. 내용을 가리는 안내는 저절로 뜨지 않는다:
+ * `toonstudio:open-install-showcase` 이벤트(더보기의 '앱 설치', 설정 화면)로만 연다.
  *
  * 이미 설치된 상태(standalone)에서는 절대 열지 않는다.
  * 발표·영상 화면(supportsPwaInstallPrompts 제외 경로)에서는 AppShell 게이트와
@@ -129,33 +125,14 @@ export function PwaInstallShowcaseHost() {
     if (typeof window === "undefined") return;
     const snapshot = getPwaInstallSnapshot();
     if (snapshot.standalone || snapshot.status === "installed") return;
-
-    const visit = scheduler().recordVisit();
-    let timer: number | undefined;
-    if (visit.shouldPrompt) {
-      timer = window.setTimeout(() => {
-        setTrigger(visit.trigger);
-        setOpen(true);
-      }, AUTO_OPEN_DELAY_MS);
-    }
-
+    // 방문 횟수는 계속 센다. 다만 안내는 저절로 뜨지 않고 더보기의 '앱 설치'에서만 연다.
+    scheduler().recordVisit();
     const onManualOpen = () => {
       setTrigger("manual");
       setOpen(true);
     };
-    const onOffline = () => {
-      if (scheduler().recordOfflineDetected()) {
-        setTrigger("offline-detected");
-        setOpen(true);
-      }
-    };
     window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen);
-    window.addEventListener("offline", onOffline);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen);
-      window.removeEventListener("offline", onOffline);
-    };
+    return () => window.removeEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen);
   }, [scheduler, promptsBlocked]);
 
   if (promptsBlocked) return null;

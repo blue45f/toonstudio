@@ -75,15 +75,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("비필수 PWA 설치 안내의 로드 경계", () => {
-  it("최초 오프라인 안내는 청크를 요청하거나 편집 초안·저장·포커스를 가리지 않는다", async () => {
+  it("연결이 끊겨도 설치 안내를 스스로 띄우지 않고 편집 초안·저장·포커스를 건드리지 않는다", async () => {
     mocks.load.mockRejectedValue(new TypeError("Failed to fetch dynamically imported module"));
     const { input, save } = await renderEditor();
     fireEvent.change(input, { target: { value: "아직 전송하지 않은 원고" } });
     input.focus();
     connection(false);
-    expect(screen.getByRole("status").textContent).toContain("연결이 돌아오면");
-    expect(screen.getByRole("button", { name: "다시 시도" }).hasAttribute("disabled")).toBe(true);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.recordOfflineDetected).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "원고 초안" })).toBe(input);
     expect(input.value).toBe("아직 전송하지 않은 원고");
     expect(document.activeElement).toBe(input);
@@ -110,24 +111,30 @@ describe("비필수 PWA 설치 안내의 로드 경계", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("온라인 복귀는 안내만 준비하며 사용자가 열기 전에는 편집 화면 위에 모달을 띄우지 않는다", async () => {
+  it("오프라인→온라인 복귀도 안내를 준비하거나 띄우지 않고, '앱 설치'로 열 때만 연다", async () => {
     const { input } = await renderEditor();
     input.focus();
     connection(false);
     connection(true);
-    const open = await screen.findByRole("button", { name: "설치 안내 보기" });
-    expect(mocks.load).toHaveBeenCalledTimes(1);
+    await act(async () => { await Promise.resolve(); });
+    expect(mocks.load).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(input);
-    fireEvent.click(open);
-    expect(screen.getByRole("dialog", { name: "설치 쇼케이스" })).toBeTruthy();
+    openManually();
+    expect(await screen.findByRole("dialog", { name: "설치 쇼케이스" })).toBeTruthy();
+    expect(screen.getByText("manual")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "본문 닫기" }));
     expect(mocks.recordDismissed).toHaveBeenCalledTimes(1);
   });
 
-  it("오프라인 안내를 닫은 뒤 연결이 돌아와도 안내를 다시 요청하거나 열지 않는다", async () => {
-    await renderEditor();
+  it("오프라인에서 '앱 설치'로 열면 작은 상태 줄만 보이고, 닫은 뒤 연결이 돌아와도 다시 요청하거나 열지 않는다", async () => {
+    const { input } = await renderEditor();
     connection(false);
+    openManually();
+    expect(screen.getByRole("status").textContent).toContain("연결이 돌아오면");
+    expect(screen.getByRole("button", { name: "다시 시도" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("textbox", { name: "원고 초안" })).toBe(input);
     fireEvent.click(screen.getByRole("button", { name: "설치 안내 닫기" }));
     connection(true);
     await act(async () => { await Promise.resolve(); });
@@ -157,7 +164,7 @@ describe("비필수 PWA 설치 안내의 로드 경계", () => {
     await screen.findByRole("dialog", { name: "설치 쇼케이스" });
     fireEvent.click(screen.getByRole("button", { name: "본문 닫기" }));
     connection(false);
-    fireEvent.click(screen.getByRole("button", { name: "설치 안내 보기" }));
+    openManually();
     expect(screen.getByRole("dialog", { name: "설치 쇼케이스" })).toBeTruthy();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });

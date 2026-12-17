@@ -1,16 +1,19 @@
 import "./catalog-page-controls.css";
 import "./discover-hub-layout.css";
 import "./catalog-reading-room.css";
+import "./discover-cover-reel.css";
 
-import { ArrowRight, Compass, NotebookPen, Search, X } from "lucide-react";
+import {
+  CalendarDays, Compass, NotebookPen, PenLine, Search, SlidersHorizontal, TrendingUp, X,
+} from "lucide-react";
 import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
-import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
-import { Container, Section } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { Container } from "@/shared/components/section";
+import { catalogDiscoveryHref } from "@/shared/lib/catalog-discovery-state";
 import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { takePublicOpening } from "@/shared/lib/public-opening";
@@ -20,24 +23,19 @@ import { GENRES } from "@/shared/lib/taxonomy";
 import Link from "@/shared/navigation/router-link";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 import { DiscoverBelowFold } from "./DiscoverBelowFold";
-import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
+import { DiscoverCoverReel } from "./DiscoverCoverReel";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
-import { DiscoverSpotlight } from "./DiscoverSpotlight";
 import { NightMailExcerpt } from "./NightMailExcerpt";
-import {
-  DISCOVER_HOME_SNAPSHOT_URL,
-  pickDiscoverSpotlight,
-  type DiscoverHomeSnapshot,
-} from "./discover-home";
+import { DISCOVER_HOME_SNAPSHOT_URL, type DiscoverHomeSnapshot } from "./discover-home";
 import { collectDiscoverLocalMatches } from "./local-catalog-fallback";
 
-/** 헤더에서 바로 누를 수 있는 장르 수 — 나머지는 "전체 장르"(탐색)로 이어진다. */
+/** 장르 조각 수 — 나머지는 "전체"(탐색)로 이어진다. */
 const QUICK_GENRE_COUNT = 7;
+/** 장르마다 다른 모양을 돌려 쓴다. 색만으로 가르지 않는다. */
+const GENRE_SHAPES = ["pill", "tab", "notch", "square"] as const;
 
-// 아래 작품 레일은 라우트 본문과 분리해 첫 화면의 동기 모듈 그래프를 줄인다.
 const LazyDiscoverRecentShelf = lazyRetry(
   () => import("./DiscoverRecentShelf").then((module) => ({ default: module.DiscoverRecentShelf })),
   "DiscoverRecentShelf",
@@ -47,24 +45,18 @@ const LazyDiscoverShelves = lazyRetry(
   "DiscoverShelves",
 );
 const LazyDiscoverMoodTempoCurator = lazyRetry(
-  () =>
-    import("./DiscoverMoodTempoCurator").then((module) => ({
-      default: module.DiscoverMoodTempoCurator,
-    })),
+  () => import("./DiscoverMoodTempoCurator").then((module) => ({ default: module.DiscoverMoodTempoCurator })),
   "DiscoverMoodTempoCurator",
 );
-
 const LazyDiscoverTasteOnboardingBanner = lazyRetry(
   () => import("./DiscoverHubEnhancementCards").then((module) => ({ default: module.DiscoverTasteOnboardingBanner })),
   "DiscoverTasteOnboardingBanner",
 );
-// 접힌 탐색 도구의 카드와 연재 방식은 처음 펼칠 때만 내려받는다.
+// 접힌 탐색 도구와 기억으로 찾기는 처음 펼칠 때만 내려받는다.
 const LazyDiscoverMoreTools = lazyRetry(
   () => import("./DiscoverMoreTools").then((module) => ({ default: module.DiscoverMoreTools })),
   "DiscoverMoreTools",
 );
-
-// 기억으로 작품 찾기는 접힌 안내를 처음 펼칠 때만 내려받는다 — 탐색 허브의 첫 화면 번들에 넣지 않는다.
 const LazyMemoryFinderSection = lazyRetry(
   () => import("./memory-finder/MemoryFinderSection").then((module) => ({ default: module.MemoryFinderSection })),
   "MemoryFinderSection",
@@ -93,41 +85,14 @@ export function DiscoverHubPage() {
   const hydrated = useHydrated();
   const recentlyViewedIds = useApp((state) => state.recentlyViewed);
   const ratedTitleCount = useApp((state) => Object.keys(state.ratings).length);
-  // 대표 작품이 없는 상태에는 가짜 표지나 빈 카드를 만들지 않는다.
-  const showSpotlight = !query.trim() && (home.loading || (home.data != null && pickDiscoverSpotlight(home.data) != null));
-  // 추천이 비었을 때 같은 오류를 두 번 띄우거나 빈 목록에 취향 선택을 권하지 않는다.
+  const hasHistory = hydrated && recentlyViewedIds.length > 0;
+  // 추천이 비었을 때 빈 목록에 취향 선택을 권하지 않는다.
   const hasStories = Boolean(home.data && (
     home.data.spotlight?.id || [
       home.data.featured, home.data.todayReleases, home.data.topRated, home.data.waitFree, home.data.newest,
     ].some((titles) => titles?.some((title) => title.id?.trim()))
   ));
-  const quickReturnModel = useMemo(() => {
-    const hasHistory = hydrated && recentlyViewedIds.length > 0;
-    if (hasHistory) {
-      return { hasHistory: true, featuredPicks: [] };
-    }
-    const snap = home.data;
-    const pool = snap
-      ? [
-          ...(snap.spotlight ? [snap.spotlight] : []),
-          ...(snap.featured ?? []),
-          ...(snap.todayReleases ?? []),
-          ...(snap.topRated ?? []),
-          ...(snap.waitFree ?? []),
-          ...(snap.newest ?? []),
-        ]
-      : [];
-    const seen = new Set<string>();
-    const featuredPicks = pool
-      .filter((entry) => {
-        if (seen.has(entry.id)) return false;
-        seen.add(entry.id);
-        return true;
-      })
-      .slice(0, 3);
-    return { hasHistory: false, featuredPicks };
-  }, [home.data, hydrated, recentlyViewedIds]);
-  // 조합 중에도 자모를 인식하는 로컬 미리보기는 즉시 갱신하고, 주소만 조합 완료 후 갱신한다.
+  // 조합 중에도 자모를 인식하는 미리보기는 즉시 갱신하고, 주소만 조합 완료 후 갱신한다.
   const localMatches = useMemo(
     () => (query.trim().length > 0 ? collectDiscoverLocalMatches(home.data, query, 6) : null),
     [home.data, query],
@@ -163,144 +128,104 @@ export function DiscoverHubPage() {
   };
 
   const searchLabel = bt("작품명·작가·태그 검색", "Search stories, creators or tags");
+  const moreItems = [
+    { label: bt("장르·조건", "Explore"), icon: SlidersHorizontal, to: "/explore" },
+    { label: bt("인기", "Popular"), icon: TrendingUp, to: "/ranking" },
+    { label: bt("요일별", "By day"), icon: CalendarDays, to: "/calendar" },
+    { label: bt("검색", "Search"), icon: Search, to: catalogDiscoveryHref("search", searchParams) },
+    { label: bt("3컷 시작", "Start 3 panels"), icon: PenLine, to: "/create?intent=my-story" },
+  ];
 
   return (
     <PageEntrance variant="rise">
-    <Container size="wide" className="discover-hub-page min-w-0 py-5 sm:py-6 lg:py-8">
-      <VibrantPageIdentityBanner
-        pageId="discover"
-        density="compact"
-        ctaVariant="outline"
-        showQuickLinks={false}
-        headingLevel="p"
-        className="mb-5"
-      />
-      <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined} data-has-spotlight={showSpotlight ? "true" : "false"}>
-        <div className="discover-hub-intro">
-          <header className="discover-hub-header" aria-labelledby="discover-title">
-            <h1 id="discover-title" data-ink="line" className="discover-hub-title font-semibold tracking-tight text-fg">
-              {bt("다음 이야기를 찾아요", "Find your next story")}
-            </h1>
-            <div className="discover-hub-search">
-              <form onSubmit={submit} role="search" className="discover-hub-search-form grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
-                <label className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[10px] border border-line-strong bg-card px-3.5 transition-colors duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 motion-reduce:transition-none">
-                  <span className="sr-only">{searchLabel}</span>
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    aria-label={searchLabel}
-                    value={query}
-                    onCompositionStart={() => {
-                      isComposingRef.current = true;
-                    }}
-                    onCompositionEnd={(event) => {
-                      isComposingRef.current = false;
-                      updateDiscoverQuery(event.currentTarget.value);
-                    }}
-                    onChange={(event) => updateDiscoverQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Escape" || !query || isComposingRef.current ||
-                        event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      clearQuery();
-                    }}
-                    placeholder={searchLabel}
-                    enterKeyHint="search"
-                    autoComplete="off"
-                    className="min-h-[44px] min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={clearQuery}
-                      aria-label={bt("검색어 지우기", "Clear search query")}
-                      className="grid size-12 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                    >
-                      <X size={15} aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </label>
-                <button type="submit" aria-label={bt("작품 검색", "Search stories")} style={{ minInlineSize: 48, minBlockSize: 48 }} className={buttonClass({ size: "lg", className: "discover-hub-submit min-h-12 gap-2 rounded-[10px] text-sm font-medium" })}>
-                  <Search size={17} strokeWidth={1.5} aria-hidden="true" />
-                  <span className="hidden sm:inline">{bt("검색", "Search")}</span>
+    <Container size="wide" className="discover-hub-page min-w-0 py-3 sm:py-5 lg:py-6">
+      <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined}>
+        <header className="discover-hub-header discover-hub-bar" aria-labelledby="discover-title">
+          <h1 id="discover-title" className="discover-hub-title">{bt("작품 찾기", "Discover")}</h1>
+          <form onSubmit={submit} role="search" className="discover-hub-search-form"
+            data-open={query ? "true" : undefined}>
+            <label className="discover-hub-search-field">
+              <span className="sr-only">{searchLabel}</span>
+              <input
+                ref={searchInputRef}
+                type="search"
+                aria-label={searchLabel}
+                value={query}
+                onCompositionStart={() => {
+                  isComposingRef.current = true;
+                }}
+                onCompositionEnd={(event) => {
+                  isComposingRef.current = false;
+                  updateDiscoverQuery(event.currentTarget.value);
+                }}
+                onChange={(event) => updateDiscoverQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape" || !query || isComposingRef.current ||
+                    event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  clearQuery();
+                }}
+                enterKeyHint="search"
+                autoComplete="off"
+                className="discover-hub-search-input"
+              />
+              {query ? (
+                <button type="button" onClick={clearQuery} aria-label={bt("검색어 지우기", "Clear search query")}
+                  className="discover-hub-search-clear">
+                  <X size={15} aria-hidden="true" />
                 </button>
-              </form>
-            </div>
-            <DiscoverHubNavTabs current="discover" />
-            {!localMatches && (
-              <>
-                <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")}>
-                  <ul className="discover-hub-quick-genres">
-                    {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre) => {
-                      const pigment = genreColor(genre, 0.72);
-                      const tint = genreTint(genre, 0.14);
-                      const border = genreBorder(genre, 0.45);
-                      return (
-                        <li key={genre} className="discover-hub-quick-genre">
-                          <Link
-                            href={`/explore?genre=${encodeURIComponent(genre)}`}
-                            style={{
-                              "--spectrum-domain-pigment": pigment,
-                              "--spectrum-domain-pigment-soft": genreTint(genre, 0.22),
-                              "--spectrum-domain-pigment-border": border,
-                              backgroundColor: tint,
-                              borderColor: border,
-                            } as CSSProperties}
-                            className="atelier-kinetic-pill inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-fg [word-break:keep-all]"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: pigment }}
-                            />
-                            #{genre}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                    <li className="shrink-0">
+              ) : null}
+            </label>
+            <button type="submit" aria-label={bt("작품 검색", "Search stories")} title={bt("검색", "Search")}
+              className="discover-hub-submit">
+              <Search size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </form>
+          <MoreMenu label={bt("더보기", "More")} items={moreItems} />
+        </header>
+
+        {localMatches ? null : (
+          <>
+            <DiscoverCoverReel snapshot={home.data} loading={home.loading} />
+            <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="discover-hub-genre-row">
+              <ul className="discover-hub-quick-genres">
+                {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre, index) => {
+                  const pigment = genreColor(genre, 0.72);
+                  const border = genreBorder(genre, 0.45);
+                  return (
+                    <li key={genre} className="discover-hub-quick-genre">
                       <Link
-                        href="/explore"
-                        className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-panel px-3.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]"
+                        href={`/explore?genre=${encodeURIComponent(genre)}`}
+                        data-shape={GENRE_SHAPES[index % GENRE_SHAPES.length]}
+                        style={{
+                          "--genre-pigment": pigment,
+                          backgroundColor: genreTint(genre, 0.18),
+                          borderColor: border,
+                        } as CSSProperties}
+                        className="discover-hub-genre"
                       >
-                        {bt("전체 장르", "All genres")}
-                        <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span aria-hidden="true" className="discover-hub-genre__mark" />
+                        {genre}
                       </Link>
                     </li>
-                  </ul>
-                </nav>
-                <div
-                  data-testid="discover-top-create-bridge"
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/70 px-3.5 py-1.5 text-xs text-fg-2"
-                >
-                  <span className="[word-break:keep-all]">
-                    {bt("마음에 남은 연출이 보이면 바로 내 원고로 그려 봐요.", "Spotted a scene mood you like? Turn it straight into your own 3-panel draft.")}
-                  </span>
-                  <Link
-                    href="/create?intent=my-story"
-                    className="ink-arrow inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-accent underline-offset-4 hover:underline [word-break:keep-all]"
-                  >
-                    {bt("이 분위기로 3컷 시작", "Start a 3-panel draft")}
-                    <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                  );
+                })}
+                <li className="shrink-0">
+                  <Link href="/explore" className="discover-hub-genre" data-shape="all">
+                    <Compass size={15} aria-hidden="true" />
+                    {bt("전체", "All")}
                   </Link>
-                </div>
-              </>
-            )}
-          </header>
-        </div>
-        {!localMatches && <div className="discover-hub-stories">
-          {showSpotlight ? (
-            <div className="discover-hub-spotlight">
-              <DiscoverSpotlight snapshot={home.data} loading={home.loading} />
-            </div>
-          ) : null}
-          {quickReturnModel.hasHistory ? (
-            <Suspense fallback={null}>
-              <LazyDiscoverRecentShelf />
-            </Suspense>
-          ) : null}
-        </div>}
+                </li>
+              </ul>
+            </nav>
+            {hasHistory ? (
+              <Suspense fallback={null}>
+                <LazyDiscoverRecentShelf />
+              </Suspense>
+            ) : null}
+          </>
+        )}
       </div>
 
       <section aria-labelledby="discover-shelves-title" className="discover-hub-shelves min-w-0">
@@ -308,146 +233,61 @@ export function DiscoverHubPage() {
         {localMatches ? (
           <DiscoverQuickMatches matches={localMatches} query={query} loading={home.loading} unavailable={Boolean(home.error)} />
         ) : (
-          <>
-            {!quickReturnModel.hasHistory && quickReturnModel.featuredPicks.length > 0 ? (
-              <section
-                aria-label={bt("지금 바로 시작할 인기작", "Popular picks to start now")}
-                data-testid="discover-quick-return-bar"
-                className="discover-quick-return-bar mb-5 flex flex-col gap-2 border-b border-line pb-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4"
-              >
-                <span className="shrink-0 text-xs font-medium text-fg-3">
-                  {bt("지금 바로 시작할 인기작", "Popular picks to start now")}
-                </span>
-                <div data-scroll-chips className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
-                  {quickReturnModel.featuredPicks.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/title/${item.slug}`}
-                      className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-panel/75 px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
-                    >
-                      <span>{item.title}</span>
-                      <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                    </Link>
-                  ))}
-                  <Link
-                    href="/ranking"
-                    className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-soft/60 motion-reduce:transition-none"
-                  >
-                    {bt("인기 순위 보기", "View rankings")}
-                  </Link>
-                </div>
-              </section>
-            ) : null}
-            <div className="flex min-w-0 flex-col gap-8">
-              <Suspense fallback={<p className="h-[30rem]" role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
-                <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
-                {hasStories ? (
-                  <DiscoverBelowFold reserve="h-[30rem]">
-                    <div className="flex min-w-0 flex-col gap-8">
-                      <Suspense fallback={null}>
-                        <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
-                      </Suspense>
-                      <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
-                        <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
-                      </Suspense>
-                    </div>
-                  </DiscoverBelowFold>
-                ) : null}
-              </Suspense>
-            </div>
-          </>
+          <div className="flex min-w-0 flex-col gap-8">
+            <Suspense fallback={<div className="h-[30rem]" role="status" aria-label={bt("작품을 불러오는 중", "Loading stories")} />}>
+              <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
+              {hasStories ? (
+                <DiscoverBelowFold reserve="h-[30rem]">
+                  <div className="flex min-w-0 flex-col gap-8">
+                    <Suspense fallback={null}>
+                      <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
+                    </Suspense>
+                    <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
+                      <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
+                    </Suspense>
+                  </div>
+                </DiscoverBelowFold>
+              ) : null}
+            </Suspense>
+          </div>
         )}
       </section>
 
-      {!localMatches && <div className="mt-8 space-y-4">
-        <NightMailExcerpt />
-        <PageMotionExplainerBanner
-          id="discover-story-guide"
-          locale={bt("ko", "en") === "en" ? "en" : "ko"}
-          domain="character"
-          defaultCollapsed
-          kicker={bt("4초 영상", "4-second guide")}
-          heading={bt(
-            "어떤 컷에서 손이 멈췄나요?",
-            "Which panel made you stop scrolling?",
-          )}
-          summary={bt(
-            "정기 연재·자유 연재·숏폼 컷츠로 작품을 고른 뒤, 마음에 남은 장면을 내 원고 기획으로 바로 이어요.",
-            "Browse originals, indie picks, and short cuts, then turn memorable scenes directly into your story setup.",
-          )}
-          steps={[
-            {
-              id: "discover-search",
-              label: bt("한 장면 고르기", "Pick a scene"),
-              detail: bt("좋아하는 장르에서 한 작품을 골라 천천히 넘겨 보세요.", "Pick a story in a genre you love and scroll slowly."),
-              previewTimeSec: 0,
-            },
-            {
-              id: "discover-compare",
-              label: bt("앞뒤 컷 보기", "Look at the panels around it"),
-              detail: bt("바로 전 컷과 비교해 보세요. 표정이 바뀌었나요? 여백이 길어졌나요?", "Compare it with the panel before. Did the expression change? Was there a longer pause?"),
-              previewTimeSec: 1.4,
-            },
-            {
-              id: "discover-create",
-              label: bt("내 장면 쓰기", "Write your scene"),
-              detail: bt("내 주인공이라면 어떤 표정을 지을까요? 첫 장면을 한 문장으로 적어 보세요.", "How would your character react? Describe your own first scene in one sentence."),
-              previewTimeSec: 2.8,
-            },
-          ]}
-          cta={{ label: bt("내 이야기 시작하기", "Start my story"), href: "/create?intent=my-story" }}
-          videoSrc="/brand/page-guides/story-discover.mp4"
-          posterSrc="/brand/atelier-editorial/story-world-gallery.webp"
-          posterAlt={bt("이야기 메모와 콘티를 나란히 놓은 작업대", "A worktable with story notes beside a storyboard")}
-        />
-      </div>}
-
-      {/* 하단 보조 영역은 실용 도구 2개(기억으로 찾기 · 더 많은 탐색 도구)로 통합해 스크롤 피로를 줄인다. */}
-      <Section
-        className="mt-8 sm:mt-10"
-        title={bt("다른 방법으로 찾기", "More ways to find a story")}
-      >
-        <div data-testid="discover-bottom-tools" className="space-y-3">
+      <div className="mt-8 space-y-3">
+        {localMatches ? null : <NightMailExcerpt />}
+        <div className="space-y-3" data-testid="discover-bottom-tools">
           <SiteDisclosure
             id="memory-finder"
             icon={NotebookPen}
-            title={bt("제목이 기억나지 않나요?", "Can't remember the title?")}
-            summary={bt(
-              "기억나는 장면이나 줄거리만 적으면 후보를 찾아 드려요. 확인된 것과 짐작한 것을 나눠서 말해요.",
-              "Describe a scene or the plot and I'll look for candidates — separating what is confirmed from what is a guess.",
-            )}
+            title={bt("기억으로 찾기", "Find by memory")}
+            summary={bt("확인된 것과 짐작한 것을 나눠서 말해요.", "Confirmed and guessed matches are kept apart.")}
             onToggle={(open) => {
               if (open) setMemoryFinderOpened(true);
             }}
           >
             {memoryFinderOpened ? (
-              <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("불러오는 중…", "Loading…")}</p>}>
+              <Suspense fallback={<div role="status" aria-busy="true" className="skeleton h-40 rounded-xl" />}>
                 <LazyMemoryFinderSection />
               </Suspense>
             ) : null}
           </SiteDisclosure>
-
           <SiteDisclosure
             id="discover-more-tools"
             className="discover-hub-track-disclosure"
             icon={Compass}
-            title={bt("더 많은 탐색 도구", "More discovery tools")}
-            summary={bt(
-              "연재 방식 · 빠른 조건 · 카탈로그 출처 · 30초 안내를 한곳에 모았어요.",
-              "Release formats, discovery presets, catalog sources and a 30-second guide.",
-            )}
+            title={bt("탐색 도구", "Discovery tools")}
             onToggle={(open) => {
               if (open) setMoreToolsOpened(true);
             }}
           >
             {moreToolsOpened ? (
-              <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("탐색 도구를 여는 중…", "Loading discovery tools…")}</p>}>
+              <Suspense fallback={<div role="status" aria-busy="true" className="skeleton h-40 rounded-xl" />}>
                 <LazyDiscoverMoreTools snapshot={home.data} loading={home.loading} />
               </Suspense>
             ) : null}
           </SiteDisclosure>
         </div>
-      </Section>
+      </div>
     </Container>
     </PageEntrance>
   );
