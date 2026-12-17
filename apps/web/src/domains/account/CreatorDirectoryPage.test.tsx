@@ -338,7 +338,7 @@ describe("창작자 검색 조건의 단계적 표시", () => {
   it("프로필 링크마다 대상 창작자를 명시한다", async () => {
     searchCreatorDirectory.mockResolvedValue(result([entry("a", "창작자A"), entry("b", "창작자B")]));
     render(view());
-    expect((await screen.findByRole("link", { name: "창작자A · 프로필과 포트폴리오 보기" })).getAttribute("href")).toBe("/u/a");
-    expect(screen.getByRole("link", { name: "창작자B · 프로필과 포트폴리오 보기" }).getAttribute("href")).toBe("/u/b");
+    expect((await screen.findByRole("link", { name: "창작자A · 프로필과 포트폴리오 보기" })).getAttribute("href")).toBe("/u/a?tab=works");
+    expect(screen.getByRole("link", { name: "창작자B · 프로필과 포트폴리오 보기" }).getAttribute("href")).toBe("/u/b?tab=works");
   });
 });

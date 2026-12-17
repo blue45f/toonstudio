@@ -34,7 +34,7 @@ describe("ResetPasswordPage", () => {
     render(page("/auth/reset-password?token=reset-token"));
 
     expect(screen.getByRole("heading", { level: 1, name: "비밀번호 재설정" })).toBeTruthy();
-    expect(screen.getByText("15자 이상")).toBeTruthy();
+    expect(screen.getByText("15~128자")).toBeTruthy();
     expect(screen.getByText("두 비밀번호 일치")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("새 비밀번호"), { target: { value: "a-long-new-password" } });
