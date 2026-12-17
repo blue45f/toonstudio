@@ -2,6 +2,7 @@ import { RefreshCw } from "lucide-react";
 
 import { formatMarketDateTime } from "../models/market-kind";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface StaleNoticeBarProps {
   readonly savedAt?: string;
@@ -16,11 +17,15 @@ const DEFAULT_CLASS
 // 에러 블록이 아닌 status 안내 — role="alert"로 바꾸면 장애 시 방문자 경험이 퇴행한다.
 export function StaleNoticeBar({ savedAt, message, onRetry, className }: StaleNoticeBarProps) {
   const t = useT();
+  const bt = useBilingual("StaleNoticeBar");
   return (
     <div role="status" className={className ?? DEFAULT_CLASS}>
       <span>
         {message
-          ?? `연결이 불안정해 ${formatMarketDateTime(savedAt ?? new Date().toISOString())}에 저장된 사본을 보여드리고 있어요. 현재 공개 상태는 확인되지 않았어요`}
+          ?? bt(
+            `연결이 불안정해 ${formatMarketDateTime(savedAt ?? new Date().toISOString())}에 저장된 사본을 보여드리고 있어요. 현재 공개 상태는 확인되지 않았어요`,
+            `The connection is unstable, so this is a saved copy from ${formatMarketDateTime(savedAt ?? new Date().toISOString())}. Current availability is not confirmed.`,
+          )}
       </span>
       <button
         type="button"

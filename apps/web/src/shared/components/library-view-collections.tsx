@@ -13,6 +13,7 @@ import { MAX_COLLECTION_NAME_LENGTH } from "@/shared/lib/collection-contract";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { toast } from "@/shared/lib/toast-store";
+import { copyText } from "@/shared/lib/copy-text";
 import { encodePublicCollectionSnapshot, publicCollectionSlug } from "@/shared/lib/public-list-share";
 import Link from "@/shared/navigation/router-link";
 
@@ -44,19 +45,12 @@ async function shareCollection(collection: ReturnType<typeof useApp.getState>["c
       if ((cause as DOMException)?.name === "AbortError") return;
     }
   }
-  try {
-    await navigator.clipboard.writeText(url.toString());
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = url.toString();
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
+  const copied = await copyText(url.toString());
+  if (copied) {
+    toast(restStatusText("rest.status.libraryCollections.linkCopied", "공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정돼요."), { tone: "success" });
+  } else {
+    toast(restStatusText("rest.status.libraryCollections.linkCopyFailed", "링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요."), { tone: "error" });
   }
-  toast("공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정돼요.", { tone: "success" });
 }
 
 export function CollectionsTab({
