@@ -23,6 +23,8 @@ export function Picker({
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Title[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const query = q.trim();
@@ -34,16 +36,22 @@ export function Picker({
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("search failed"))))
-      .then((data: { items?: Title[] }) => setResults(data.items ?? []))
+      .then((data: { items?: Title[] }) => {
+        setResults(data.items ?? []);
+        setFailed(false);
+      })
       .catch((error) => {
-        if ((error as Error).name !== "AbortError") setResults([]);
+        if ((error as Error).name !== "AbortError") {
+          setResults([]);
+          setFailed(true);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [q]);
+  }, [q, attempt]);
 
   if (value) {
     return (
@@ -71,6 +79,7 @@ export function Picker({
           onChange={(e) => {
             const next = e.target.value;
             setQ(next);
+            setFailed(false);
             if (!next.trim()) {
               setResults([]);
               setLoading(false);
@@ -85,9 +94,28 @@ export function Picker({
       </div>
       <div className="max-h-72 overflow-y-auto p-1.5" aria-busy={loading}>
         {results.length === 0 ? (
-          <p className="px-2 py-8 text-center text-xs text-fg-3">
-            {loading ? restStatusText("rest.status.comparePicker.searching", "검색 중") : q.trim() ? restStatusText("rest.status.comparePicker.noResults", "결과 없음") : restStatusText("rest.status.comparePicker.searchPrompt", "비교할 작품을 검색하세요")}
-          </p>
+          failed && !loading ? (
+            <div role="alert" className="px-2 py-6 text-center">
+              <p className="text-xs text-fg-3">
+                {restStatusText("rest.status.comparePicker.searchFailed", "검색하지 못했어요")}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed(false);
+                  setLoading(true);
+                  setAttempt((n) => n + 1);
+                }}
+                className="mt-2 min-h-11 rounded-lg border border-line px-4 text-sm transition-colors hover:bg-raised motion-reduce:transition-none"
+              >
+                {restStatusText("rest.status.comparePicker.retry", "다시 시도")}
+              </button>
+            </div>
+          ) : (
+            <p className="px-2 py-8 text-center text-xs text-fg-3">
+              {loading ? restStatusText("rest.status.comparePicker.searching", "검색 중") : q.trim() ? restStatusText("rest.status.comparePicker.noResults", "결과 없음") : restStatusText("rest.status.comparePicker.searchPrompt", "비교할 작품을 검색하세요")}
+            </p>
+          )
         ) : (
           results.map((t) => (
             <button
