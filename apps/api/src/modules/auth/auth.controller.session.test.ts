@@ -11,6 +11,7 @@ import { AuthSessionResponseSchema } from "./auth.dto";
 import type { Request, Response } from "express";
 
 const revokeUserSessions = vi.hoisted(() => vi.fn());
+const isSessionAllowed = vi.hoisted(() => vi.fn());
 const revokeRealtimeSession = vi.fn();
 
 describe("signup email validation", () => {
@@ -26,6 +27,7 @@ describe("signup email validation", () => {
 vi.mock("../../server/user-lifecycle", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../server/user-lifecycle")>()),
   revokeUserSessions,
+  isSessionAllowed,
 }));
 
 vi.mock("./auth-session-profile", () => ({
@@ -61,6 +63,8 @@ describe("AuthController session truth source", () => {
     vi.mocked(resolveAuthSessionUser).mockReset();
     revokeUserSessions.mockReset();
     revokeUserSessions.mockResolvedValue({ ok: true, sessionVersion: 2 });
+    isSessionAllowed.mockReset();
+    isSessionAllowed.mockResolvedValue(true);
     revokeRealtimeSession.mockReset();
     revokeRealtimeSession.mockResolvedValue({
       enabled: true,
@@ -170,22 +174,16 @@ describe("AuthController session truth source", () => {
     expect(res.clearCookie).toHaveBeenCalledOnce();
   });
 
-  it("recovers the actor from the retained signed cookie after an edge 503 retry", async () => {
+  it("이미 회수된 쿠키로는 다시 로그아웃을 일으키지 못한다", async () => {
     const res = response();
     const token = signSession("retry-user", 1);
     const cookieRequest = request(
       `${AUTH_SESSION_COOKIE_NAME}=${token}`,
     );
-    revokeUserSessions
-      .mockResolvedValueOnce({ ok: true, sessionVersion: 2 })
-      .mockResolvedValueOnce({ ok: true, sessionVersion: 3 });
-    revokeRealtimeSession
-      .mockRejectedValueOnce(new Error("edge unavailable"))
-      .mockResolvedValueOnce({
-        enabled: true,
-        roomsRevoked: 2,
-        connectionsRevoked: 3,
-      });
+    revokeUserSessions.mockResolvedValueOnce({ ok: true, sessionVersion: 2 });
+    revokeRealtimeSession.mockRejectedValueOnce(new Error("edge unavailable"));
+    // 첫 로그아웃으로 세션 버전이 넘어가 같은 쿠키는 더 이상 현재 세션이 아니다.
+    isSessionAllowed.mockResolvedValue(false);
     const subject = controller();
 
     await expect(
@@ -196,18 +194,10 @@ describe("AuthController session truth source", () => {
     await expect(
       subject.logout(undefined, cookieRequest, res),
     ).resolves.toEqual({ ok: true });
-    expect(revokeUserSessions).toHaveBeenNthCalledWith(1, "retry-user");
-    expect(revokeUserSessions).toHaveBeenNthCalledWith(2, "retry-user");
-    expect(revokeRealtimeSession).toHaveBeenNthCalledWith(
-      1,
-      "retry-user",
-      2,
-    );
-    expect(revokeRealtimeSession).toHaveBeenNthCalledWith(
-      2,
-      "retry-user",
-      3,
-    );
+    // 옛 쿠키 재호출은 새 세션을 건드리지 않고 쿠키만 정리한다.
+    expect(revokeUserSessions).toHaveBeenCalledOnce();
+    expect(revokeUserSessions).toHaveBeenCalledWith("retry-user");
+    expect(revokeRealtimeSession).toHaveBeenCalledOnce();
     expect(res.clearCookie).toHaveBeenCalledOnce();
   });
 
