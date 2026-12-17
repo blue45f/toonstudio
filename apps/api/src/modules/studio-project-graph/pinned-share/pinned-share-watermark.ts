@@ -5,6 +5,9 @@ import { decode, encodePng } from "image-js";
  * 대각선 띠와 하단 띠를 화소에 직접 섞은 PNG 파생본만 돌려준다.
  * 디코딩할 수 없는 형식(WebP 등)은 원본으로 폴백하지 않고 실패한다.
  */
+const MAX_WATERMARK_BYTES = 25 * 1024 * 1024;
+const MAX_WATERMARK_PIXELS = 40_000_000;
+
 export function burnPinnedShareWatermark(input: {
   readonly bytes: Uint8Array;
   readonly mediaType: "image/png" | "image/jpeg" | "image/webp";
@@ -14,7 +17,13 @@ export function burnPinnedShareWatermark(input: {
   if (input.mediaType === "image/webp") {
     throw new Error("webp watermark derivative is not available");
   }
+  if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_WATERMARK_BYTES) {
+    throw new Error("watermark source size is out of range");
+  }
   const decoded = decode(input.bytes);
+  if (decoded.width * decoded.height > MAX_WATERMARK_PIXELS) {
+    throw new Error("watermark source pixel count is out of range");
+  }
   if (
     (input.width !== undefined && decoded.width !== input.width) ||
     (input.height !== undefined && decoded.height !== input.height)
