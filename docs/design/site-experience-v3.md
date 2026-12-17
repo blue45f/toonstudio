@@ -1,6 +1,8 @@
 # ToonStudio Site Experience v3
 
 작성일: 2026-09-09  
+상태: **retired** — 2026-09 설계 기록. 현행 규격은 [DESIGN.md](../../DESIGN.md)·[PRODUCT.md](../../PRODUCT.md)를 따른다.
+
 대상: `/`, 공통 헤더·모바일 내비게이션·푸터
 
 ## 1. 목표

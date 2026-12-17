@@ -141,7 +141,7 @@ const SUBWAY_STATIONS: readonly SubwayStation[] = [
     outputKo: "수밀 3D 구도 · 5패스 선화/명암 패스",
     outputEn: "Watertight 3D staging & 5-pass NPR layers",
     toolHref: "/studio/bg3d",
-    toolLabelKo: "3D 배경 스튜디오 열기",
+    toolLabelKo: "3D 배경 열기",
     toolLabelEn: "Open 3D Studio",
     previewSrc: BEFORE_IMG,
     previewAltKo: "서울 골목 자판기 수밀 3D 히어로 모델",
@@ -248,11 +248,11 @@ export function AtelierBeforeAfterSplitCurtain({
     <section
       data-testid="atelier-visual-diff-inspector"
       aria-labelledby="atelier-visual-diff-title"
-      className={`rounded-[2rem] border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`rounded-4xl border border-line/75 bg-panel/80 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" />
             {isEn ? "VISUAL VERSION DIFF & 1-CUT JOURNEY" : "시각 버전 비교 · 자동 검수 · 1컷 공정 노선도"}
           </p>
@@ -272,7 +272,7 @@ export function AtelierBeforeAfterSplitCurtain({
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label={isEn ? "Visual inspector mode" : "시각 비교 모드 선택"}
           className="flex flex-wrap gap-1.5"
         >
@@ -280,8 +280,7 @@ export function AtelierBeforeAfterSplitCurtain({
             <button
               key={item.id}
               type="button"
-              role="tab"
-              aria-selected={mode === item.id}
+              aria-pressed={mode === item.id}
               data-testid={`visual-diff-mode-${item.id}`}
               onClick={() => setMode(item.id)}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${

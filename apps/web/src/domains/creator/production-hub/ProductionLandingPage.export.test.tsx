@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -186,5 +186,48 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     expect(screen.getByText("수정할 컷 9")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "할 일 접기" }));
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
+  });
+});
+
+describe("ProductionLandingPage 제작 품질 도구 연결", () => {
+  it("해시가 없으면 품질 도구 패널을 마운트하지 않는다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionLandingPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("article", { name: "안정 프로젝트" });
+    const details = screen.getByText("제작 품질 도구 열기").closest("details");
+    expect(details?.open).toBe(false);
+    expect(details?.textContent).toContain("베타 시범 서비스");
+    expect(document.getElementById("production-quality-gaps-title")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "제작 품질 도구" })).toBeNull();
+  });
+
+  it("품질 도구 해시로 들어오면 패널을 열고 제목으로 포커스를 옮긴다", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+    try {
+      render(
+        <MemoryRouter initialEntries={["/production#production-quality-gaps-title"]}>
+          <ProductionLandingPage />
+        </MemoryRouter>,
+      );
+
+      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
+      const details = screen.getByText("제작 품질 도구 열기").closest("details");
+      expect(details?.open).toBe(true);
+      expect(details?.textContent).toContain("베타 시범 서비스");
+      const summary = details?.querySelector("summary");
+      expect(summary?.className).toContain("min-h-12");
+      expect(summary?.className).toContain("focus-visible:ring-2");
+      await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
+      expect(scrollIntoView.mock.contexts).toContain(title);
+    } finally {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", descriptor);
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
   });
 });

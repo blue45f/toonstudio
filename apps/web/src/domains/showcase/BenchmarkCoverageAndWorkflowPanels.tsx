@@ -58,7 +58,7 @@ const PANEL_COPY = {
       "추정 시간 절감률 대신 실제 공정 단계 수와 앱 전환 흐름을 나란히 대조해요.",
     workflowEnvAria: "작업 환경 선택",
     workflowLegacyHeading: "기존 멀티-툴 파이프라인",
-    workflowStudioHeading: "ToonStudio 올인원 브라우저 탭",
+    workflowStudioHeading: "ToonStudio 브라우저 탭",
     workflowCoexistenceLabel: "솔직한 공존 메모",
   },
   en: {

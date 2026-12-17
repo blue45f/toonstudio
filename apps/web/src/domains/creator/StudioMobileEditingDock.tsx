@@ -205,8 +205,7 @@ export interface StudioMobileEditingDockHandlers {
   fitCanvasToWidth: () => void;
   openBrushManager: (launcher: HTMLButtonElement) => void;
   openInspectorRoute: (
-    route: StudioInspectorRoute,
-    mobileSheetTarget?: StudioMobileSheet | null
+    route: StudioInspectorRoute, mobileSheetTarget?: StudioMobileSheet | null, options?: { readonly revealCompactClarity?: boolean },
   ) => void;
   openStudioFilter: (kind: StudioFilterKind) => void;
   queueBrushDelete: (deleted: DeletedBrushRecord) => void;

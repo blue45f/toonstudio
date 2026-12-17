@@ -14,7 +14,7 @@
     {
       "scene": 1,
       "title": "표지",
-      "markupSha256": "87127c24ecd0adfbc8be1e7de9e557733ef9dacbf1038ce1b00111a7e921133e"
+      "markupSha256": "caacfd2d60592cf31f7dee44a3fa9c3bd879705141da8522d8f373cadfa64c41"
     },
     {
       "scene": 2,
@@ -139,7 +139,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "2e445967202cb36f684b070687646168ecd58a2e5d80905de66c7f0859a7663f"
+      "sha256": "853199953c670ff37f83262aeaab38051ac6b8c078c6a5b8b2c3bd3b85b9b90b"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
@@ -162,7 +162,7 @@
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "be84431fdc4832b871e32c44b5c9f39df64e9c0db193a45da98020f4257b8cdd",
+  "sourceSha256": "49bed2e279e4e48468d8011d033fb541628d834bdb91e83e1fafa2776aacf90d",
   "scenes": [
     {
       "scene": 1,

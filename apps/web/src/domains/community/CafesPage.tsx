@@ -481,7 +481,7 @@ export function CafesPage() {
         </div>
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="order-2 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
+          <section className="order-1 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
             <h2 id="cafes-list-title" className="sr-only">{t(COPY.listTitle)}</h2>
 
             {loading ? (
@@ -560,7 +560,7 @@ export function CafesPage() {
             )}
           </section>
 
-          <aside className={cn("min-w-0 lg:order-2", hydrated && userId ? "order-1" : "order-3")}>
+          <aside className="order-2 min-w-0 lg:order-2">
             <div className="cafe-new-panel">
               <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>

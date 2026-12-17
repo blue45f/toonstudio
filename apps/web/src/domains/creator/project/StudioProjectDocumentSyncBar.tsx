@@ -83,7 +83,7 @@ export function StudioProjectDocumentSyncBar<
           <button
             type="button"
             aria-label="충돌 선택 닫기"
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-scrim/50"
             onClick={() => setDialogOpen(false)}
           />
           <div

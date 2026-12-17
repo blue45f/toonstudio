@@ -355,7 +355,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Box,
     studioCommandId: "insert.background-3d",
     actionPath: "/studio/bg3d",
-    tip: "웹툰 실내·도시 3D 배경을 원고 컷에 배치하고 구도·조명·선화 변환까지 원스톱 처리해요.",
+    tip: "웹툰 실내·도시 3D 배경을 원고 컷에 배치하고 구도·조명·선화 변환까지 이어서 처리해요.",
     keywords: ["3d 배경", "3d 씬", "배경 배치", "스케치업 배경", "3d background", "sketchup background"],
     competitorAliases: [
       { vendor: "sketchup", term: "3D 배경" },

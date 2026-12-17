@@ -262,7 +262,7 @@ export function TagsPage() {
           <ErrorState title={catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했어요.")} message={error} onRetry={reload} />
         </div>
       ) : loading ? (
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={catalogStatusText("catalog.status.tags.loadingAria", "태그 목록 불러오는 중")}>
+        <div role="status" aria-busy="true" className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={catalogStatusText("catalog.status.tags.loadingAria", "태그 목록 불러오는 중")}>
           {Array.from({ length: 24 }).map((_, index) => (
             <span key={index} className="skeleton h-12 rounded-xl" />
           ))}

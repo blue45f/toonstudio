@@ -83,7 +83,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
             {phone.screens.slice(0, 12).map((screen) => (
               <span
                 key={screen.index}
-                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-between rounded-md border border-line bg-panel py-1 text-[10px] font-bold text-fg-3"
+                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-between rounded-md border border-line bg-panel py-1 text-[11px] font-bold text-fg-3"
               >
                 <span>{screen.index + 1}</span>
                 <span>{screen.cutIds.length > 0 ? `컷 ${screen.cutIds.length}` : ""}</span>
@@ -119,7 +119,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
               <span
                 key={frame.index}
                 title={`${frame.heightPx}px · ${formatBytes(frame.bytes)}`}
-                className={`flex min-w-0 flex-1 items-end justify-center rounded-t-md border pb-1 text-[10px] font-bold ${
+                className={`flex min-w-0 flex-1 items-end justify-center rounded-t-md border pb-1 text-[11px] font-bold ${
                   frame.grade === "pass"
                     ? "border-line bg-panel text-fg-3"
                     : "border-bad/50 bg-bad/10 text-bad"
@@ -171,7 +171,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
                     inset: `${print.safeRatioY * 100}% ${print.safeRatioX * 100}%`,
                   }}
                 />
-                <span className="absolute inset-x-0 bottom-0.5 text-center text-[10px] font-bold text-fg-3">
+                <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold text-fg-3">
                   {page.index + 1}
                   {page.cutIds.length > 0 ? ` · 컷 ${page.cutIds.length}` : ""}
                 </span>

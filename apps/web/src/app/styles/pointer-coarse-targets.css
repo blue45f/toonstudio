@@ -270,6 +270,7 @@
     [role="switch"],
     [tabindex]:not([tabindex="-1"])
   ):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-width: 2.75rem;
     min-height: 2.75rem;
   }
 

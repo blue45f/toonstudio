@@ -4,7 +4,7 @@ import "./production-front-door.css";
 import {
   ArrowRight, ChevronDown, Columns2, Download, Info, LayoutDashboard, Link2, Plus, RefreshCw,
 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Component, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -29,7 +29,6 @@ import { ProductionPortfolioVisualBar } from "./ProductionPortfolioVisualBar";
 import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
-import { ProductionQualityGapsPanel } from "./quality-gaps/ProductionQualityGapsPanel";
 import {
   ProductionEmptyPipelinePreview,
   ProductionModuleVisualGrid,
@@ -63,8 +62,9 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { getApiErrorMessage } from "@/platform/api";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { announceStudioRenderFailure } from "@/shared/lib/render-failure-event";
 import { useApp } from "@/shared/lib/store";
 import { selectSeries } from "./series-status";
 import { useT } from "@/shared/lib/i18n";
@@ -73,14 +73,54 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 const SAMPLE_BASE = "/production/projects/sample-project";
 
 const LazyAiCollabApprovalCompareStage = lazyRetry(
-  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
-  "AiCollabApprovalCompareStage",
-);
+  () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })), "AiCollabApprovalCompareStage");
+
+function createLazyProductionQualityGapsPanel() {
+  return lazyRetry(
+    () => import("./quality-gaps/ProductionQualityGapsPanel").then((m) => ({ default: m.ProductionQualityGapsPanel })),
+    "ProductionQualityGapsPanel",
+  );
+}
+
+function QualityToolsPanelError({ onRetry }: { readonly onRetry: () => void }) {
+  const bt = useBilingual("ProductionLandingPage");
+  return (
+    <div role="alert" className="mt-3 rounded-xl border border-line bg-panel p-3">
+      <p className="text-xs leading-6 text-fg [word-break:keep-all]">
+        {bt("제작 품질 도구를 열지 못했어요. 다른 화면은 그대로 쓸 수 있어요. 다시 시도해 주세요.", "Production quality tools could not be opened. The rest of this page still works. Try again.")}
+      </p>
+      <button type="button" onClick={onRetry} className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
+        <RefreshCw className="size-4" aria-hidden="true" /> {bt("다시 시도", "Try again")}
+      </button>
+    </div>
+  );
+}
+
+/** 패널 자리에서만 로드·렌더 오류를 잡는다. 경계가 청크 안에 있으면 그 청크 로드
+ * 실패를 잡을 수 없어 랜딩에 둔다. 실패해도 랜딩의 다른 화면은 그대로 쓴다. */
+export class QualityToolsPanelErrorBoundary extends Component<
+  { readonly children: ReactNode; readonly onRetry: () => void },
+  { readonly failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    announceStudioRenderFailure({ surface: "production-quality-tools", error, componentStack: info.componentStack ?? null });
+    if (import.meta.env.DEV) console.error("제작 품질 도구 로드·렌더 오류:", error, info.componentStack);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <QualityToolsPanelError onRetry={() => { this.setState({ failed: false }); this.props.onRetry(); }} />;
+  }
+}
+
+/** 품질 도구 패널 안 앵커. 이 해시로 들어오면 접힌 패널을 열고 그 자리로 이동한다. */
+const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
+  "production-quality-gaps-title", "quality-comment-triage", "quality-cut-alt-text", "quality-tools-settings",
+]);
 
 const LazyTeamPilotDemandSection = lazyRetry(
-  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })),
-  "TeamPilotDemandSection",
-);
+  () => import("@/domains/community/public/team-collaboration-feedback").then((m) => ({ default: m.TeamPilotDemandSection })), "TeamPilotDemandSection");
 
 interface Copy {
   readonly ko: string;
@@ -217,7 +257,7 @@ function PortfolioSection({
             onSelect={selectHealthFilter}
           />
           <p className="text-xs leading-5 text-fg-2" role="status" aria-atomic="true">
-            {bt(`선택한 작품 ${visibleProjects.length}개 · 미배정 작업 ${unassigned}건`, `${visibleProjects.length} series selected · ${unassigned} unassigned tasks`)}
+            {formatI18nTemplate(bt("선택한 작품 {v0}개 · 미배정 작업 {v1}건", "{v0} series selected · {v1} unassigned tasks"), { v0: visibleProjects.length, v1: unassigned })}
           </p>
           {visibleProjects.length > 0 ? (
             <ProductionLandingOverview projects={visibleProjects} inboxItems={selectedTasks} />
@@ -231,9 +271,9 @@ function PortfolioSection({
               </div>
               <span className="flex flex-wrap items-center gap-2">
                 {reviewTaskCount > 0 ? (
-                  <ProductionPill tone="warning" className="tabular-nums">{bt(`승인 요청 ${reviewTaskCount}건`, `${reviewTaskCount} approvals for me`)}</ProductionPill>
+                  <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("승인 요청 {v0}건", "{v0} approvals for me"), { v0: reviewTaskCount })}</ProductionPill>
                 ) : null}
-                <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
+                <ProductionPill tone="accent" className="tabular-nums">{formatI18nTemplate(bt("전체 {v0}건", "{v0} items"), { v0: selectedTasks.length })}</ProductionPill>
               </span>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
@@ -270,7 +310,7 @@ function PortfolioSection({
               <button type="button" aria-expanded={expandedTasks} onClick={() => setExpandedTasks((open) => !open)}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
                 {expandedTasks ? bt("할 일 접기", "Show fewer tasks")
-                  : bt(`할 일 ${selectedTasks.length - 8}건 더 보기`, `Show ${selectedTasks.length - 8} more tasks`)}
+                  : formatI18nTemplate(bt("할 일 {v0}건 더 보기", "Show {v0} more tasks"), { v0: selectedTasks.length - 8 })}
               </button>
             ) : null}
           </div>
@@ -309,6 +349,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
+  const qualityToolAnchorId =
+    hash.startsWith("#") && QUALITY_TOOL_ANCHOR_IDS.has(hash.slice(1)) ? hash.slice(1) : null;
   const bt = useBilingual("ProductionLandingPage");
   const [projects, setProjects] = useState<readonly ProductionProjectSummary[]>([]);
   const [inboxItems, setInboxItems] = useState<readonly ProductionPersonalInboxItem[]>([]);
@@ -321,6 +363,19 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
   const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
   const [collabDemoOpen, setCollabDemoOpen] = useState(hasCollabDeepLink);
+  // 품질 도구는 처음 열 때만 마운트하고, 닫았다 열어도 입력이 남게 유지한다.
+  // 품질 도구 앵커 해시로 들어오면 처음부터 열고 마운트한다.
+  const [qualityToolsOpen, setQualityToolsOpen] = useState(qualityToolAnchorId !== null);
+  const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
+  // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를
+  // 캐시해, 같은 컴포넌트를 다시 렌더해도 청크를 다시 받지 않는다.
+  const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
+  const [qualityToolsLoadAttempt, setQualityToolsLoadAttempt] = useState(0);
+  const retryQualityToolsLoad = () => {
+    setLazyProductionQualityGapsPanel(createLazyProductionQualityGapsPanel());
+    setQualityToolsLoadAttempt((attempt) => attempt + 1);
+  };
+  const scrolledQualityAnchorRef = useRef<string | null>(null);
   const selection = selectSeries(projects, parsePortfolioHealthFilterParam(new URLSearchParams(search).get("health")));
   const reviewProjects = projectsLoading || projectsError || collabLoading ? []
     : loadedAggregates.filter((aggregate) => selection.projectIds.has(aggregate.projectId));
@@ -328,6 +383,49 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   useEffect(() => {
     if (hasCollabDeepLink) setCollabDemoOpen(true);
   }, [hasCollabDeepLink]);
+
+  // 해시가 품질 도구 앵커로 바뀌면 접힌 패널을 연다. 사용자가 직접 닫은
+  // 뒤에는 해시가 그대로라 다시 열리지 않는다.
+  useEffect(() => {
+    if (qualityToolAnchorId !== null) {
+      setQualityToolsOpen(true);
+      setQualityToolsMounted(true);
+    }
+  }, [hash, qualityToolAnchorId]);
+
+  // 지연 로드되는 패널이 마운트된 뒤 앵커 자리로 스크롤한다. 같은 해시로는
+  // 한 번만 이동해, 패널을 닫았다 다시 열 때 화면이 튀지 않게 한다.
+  useEffect(() => {
+    if (qualityToolAnchorId === null) {
+      scrolledQualityAnchorRef.current = null;
+      return;
+    }
+    if (!qualityToolsOpen || !qualityToolsMounted) return;
+    if (scrolledQualityAnchorRef.current === hash) return;
+    const scrollToAnchor = (): boolean => {
+      const target = document.getElementById(qualityToolAnchorId);
+      if (!target) return false;
+      scrolledQualityAnchorRef.current = hash;
+      target.scrollIntoView({ block: "start" });
+      // 스크롤만 옮기면 키보드 포커스는 위에 남는다. 대상은 tabIndex=-1이라
+      // 탭 순서에는 끼지 않고, preventScroll이라 방금 맞춘 위치가 유지된다.
+      target.focus({ preventScroll: true });
+      return true;
+    };
+    if (scrollToAnchor()) return;
+    const observer = new MutationObserver(() => {
+      if (scrollToAnchor()) {
+        observer.disconnect();
+        window.clearTimeout(timeout);
+      }
+    });
+    const timeout = window.setTimeout(() => observer.disconnect(), 5000);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    };
+  }, [hash, qualityToolAnchorId, qualityToolsLoadAttempt, qualityToolsMounted, qualityToolsOpen]);
 
   useEffect(() => {
     if (!userId) {
@@ -667,7 +765,31 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             className="mt-6"
           />
         </Suspense>
-        <ProductionQualityGapsPanel />
+        <details
+          open={qualityToolsOpen}
+          onToggle={(event) => {
+            if (event.target === event.currentTarget) {
+              setQualityToolsOpen(event.currentTarget.open);
+              if (event.currentTarget.open) setQualityToolsMounted(true);
+            }
+          }}
+          className="group/quality-tools mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4"
+        >
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
+              <span>{bt("제작 품질 도구 열기", "Open production quality tools")}</span>
+              <span className="text-xs font-normal text-fg-2">{bt("베타 시범 서비스", "Beta pilot")}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 transition-transform group-open/quality-tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          {qualityToolsMounted ? (
+            <QualityToolsPanelErrorBoundary onRetry={retryQualityToolsLoad}>
+              <Suspense fallback={<p role="status" className="flex min-h-11 items-center px-1 text-xs text-fg-2">{bt("제작 품질 도구를 불러오는 중이에요.", "Loading production quality tools.")}</p>}>
+                <LazyProductionQualityGapsPanel userId={userId} />
+              </Suspense>
+            </QualityToolsPanelErrorBoundary>
+          ) : null}
+        </details>
         <ProductionModuleVisualGrid />
       </div>
     </div>

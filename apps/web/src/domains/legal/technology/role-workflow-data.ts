@@ -102,7 +102,7 @@ export const PRODUCTION_WORKFLOW_STAGES: readonly ProductionStageSpec[] = [
     handoffInput: t("확정 콘티 · 3D 컷 구도 메모", "Locked storyboard & 3D shot notes"),
     handoffOutput: t("선화 · 5패스 3D 배경 · 채색 통합 레이어", "Lineart, 5-pass 3D sets & colored layers"),
     recommendedTools: [
-      { label: t("3D 배경 스튜디오", "3D Background Studio"), href: "/studio/bg3d" },
+      { label: t("3D 배경", "3D backgrounds"), href: "/studio/bg3d" },
       { label: t("3D 포즈 도구", "3D Poser"), href: "/studio/poser" },
     ],
     bottleneckHint: t(
@@ -138,7 +138,7 @@ export const PRODUCTION_WORKFLOW_STAGES: readonly ProductionStageSpec[] = [
       { label: t("라이선스·권리 기준", "Licenses & Rights"), href: "/about/technology/licenses" },
     ],
     bottleneckHint: t(
-      "상업 라이선스 미확인 폰트나 3D 에셋을 납품 직전에 발견하면 회차 전체가 밀립니다. Rights BOM 검수를 6단계에서 미리 통과시키세요.",
+      "상업 라이선스 미확인 폰트나 3D 소재를 납품 직전에 발견하면 회차 전체가 밀립니다. Rights BOM 검수를 검수·연재 협업 단계에서 미리 통과시키세요.",
       "Catching unlicensed fonts or 3D models at release delays the whole episode. Clear the Rights BOM gate at stage 6.",
     ),
   },
@@ -181,14 +181,14 @@ export const WORKFLOW_ROLES: readonly WorkflowRoleSpec[] = [
     id: "solo",
     label: t("1인 작가", "Solo Creator"),
     summary: t(
-      "기획부터 납품까지 8단계 전체를 혼자 이끌되, 반복 배경·권리 검수·일정 관리를 자동화 도구로 압축합니다.",
+      "기획부터 납품까지, 정본 5단계 안의 세부 공정 8개를 혼자 이끌되, 반복 배경·권리 검수·일정 관리를 자동화 도구로 압축합니다.",
       "Leads all 8 stages end-to-end while compressing repetitive 3D sets, Rights BOM checks, and scheduling.",
     ),
     activeStages: ["plan", "script", "storyboard", "art3d", "collab", "reviewBom", "lettering", "delivery"],
     handoffChecklist: [
       t("OPFS 로컬 우선 저장으로 오프라인에서도 1차 원고 유실 차단", "Local OPFS saves protect primary work offline"),
       t("수밀 3D 히어로 에셋·5패스 툰 셰이더로 배경 작화 시간 절감", "Watertight 3D hero sets & 5-pass NPR cut background time"),
-      t("출하 전 Rights BOM과 SHA-256 해시로 혼자서도 완벽한 납품 마감", "Pre-export Rights BOM & SHA-256 seal solo deliveries"),
+      t("출하 전 Rights BOM과 SHA-256 해시로 혼자서도 납품 전 점검 마감", "Pre-export Rights BOM & SHA-256 seal solo deliveries"),
     ],
   },
   {
@@ -251,8 +251,8 @@ export const WORKFLOW_ROLES: readonly WorkflowRoleSpec[] = [
     id: "pd",
     label: t("PD·운영", "PD · Ops"),
     summary: t(
-      "회차별 8단계 진척률과 D-14 마감 버퍼를 모니터링하고, 인력 소싱·권리 검수·SHA-256 납품까지 연재 리스크를 통제합니다.",
-      "Monitors 8-stage progress and the D-14 buffer, coordinating staffing, Rights BOM clearance, and SHA-256 delivery.",
+      "회차별 세부 공정 진척률과 D-14 마감 버퍼를 모니터링하고, 인력 소싱·권리 검수·SHA-256 납품까지 연재 리스크를 통제합니다.",
+      "Monitors sub-step progress and the D-14 buffer, coordinating staffing, Rights BOM clearance, and SHA-256 delivery.",
     ),
     activeStages: ["plan", "collab", "reviewBom", "delivery"],
     handoffChecklist: [

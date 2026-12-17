@@ -106,7 +106,7 @@ export function StudioWorldVisualEditor({ world, scope, disabled, onChange, onUn
       <label className="text-sm">{bt("지도 확대", "Map zoom")} <select className={control} value={zoom} onChange={(event) => { cancel(); setZoom(Number(event.target.value)); }}>{[1, 1.5, 2, 3].map((value) => <option key={value} value={value}>{value * 100}%</option>)}</select></label>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={showGeometry} onChange={(event) => setShowGeometry(event.target.checked)} />{bt("구조 표시", "Show structure")}</label>
     </div>
-    <div className="max-h-[65vh] min-w-0 overflow-auto rounded-lg border border-line bg-panel" aria-label={bt("배치 지도 스크롤", "Layout map scrolling")}>
+    <div className="max-h-[65dvh] min-w-0 overflow-auto rounded-lg border border-line bg-panel" aria-label={bt("배치 지도 스크롤", "Layout map scrolling")}>
       <svg ref={svg} onKeyDown={keyDown} role="group" aria-label={bt("공간 배치 지도", "World layout map")} aria-describedby={`${id}-help`} tabIndex={0}
         className="block outline-none focus:ring-2 focus:ring-accent" viewBox={`0 0 ${world.width} ${world.height}`} style={{ width: `${zoom * 100}%`, aspectRatio: `${world.width}/${world.height}`, touchAction: gestureActive ? "none" : "pan-x pan-y" }}
         onPointerMove={(event) => { const result = proposed(event); if (result) setPreview(result.ok ? result.world : null); }}

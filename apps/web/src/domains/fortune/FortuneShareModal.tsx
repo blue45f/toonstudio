@@ -195,7 +195,7 @@ export function FortuneShareModal({
         aria-modal="true"
         aria-label="운세 결과 공유"
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full max-w-[420px] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 outline-none"
+        className="relative flex max-h-[92dvh] w-full max-w-[420px] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 outline-none"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-fg">운세 결과 공유</h3>
@@ -211,7 +211,7 @@ export function FortuneShareModal({
         </div>
 
         {/* 카드 미리보기 (이 노드를 그대로 PNG로 캡처) */}
-        <div className="flex justify-center overflow-x-auto">
+        <div className="flex justify-start overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center" tabIndex={0} role="region" aria-label="공유 카드 미리보기">
           <FortuneShareCard
             ref={cardRef}
             result={result}
@@ -221,7 +221,7 @@ export function FortuneShareModal({
           />
         </div>
 
-        {error && <p className="text-center text-xs text-bad">{error}</p>}
+        {error && <p role="alert" className="text-center text-xs text-bad">{error}</p>}
 
         <div className="grid grid-cols-3 gap-2">
           <button

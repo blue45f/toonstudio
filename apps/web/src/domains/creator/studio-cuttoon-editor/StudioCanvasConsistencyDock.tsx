@@ -171,7 +171,7 @@ export function StudioCanvasConsistencyDock({
                 }`}
               >
                 <span className="block truncate">{preset.labelKo}</span>
-                <span className="block truncate text-[10px] opacity-80">{preset.coloringTone}</span>
+                <span className="block truncate text-[11px] opacity-80">{preset.coloringTone}</span>
               </button>
             );
           })}

@@ -234,7 +234,7 @@ export function StudioReferencePalettePanel({
                 >
                   <span className="size-5 shrink-0 rounded border border-line" style={{ backgroundColor: entry.color ?? "transparent" }} aria-hidden />
                   <span className="min-w-0 flex-1 truncate text-left">{regionLabel(entry.region)}</span>
-                  <span className="font-mono text-[10px] text-fg-2">{entry.color ?? "—"}</span>
+                  <span className="font-mono text-[11px] text-fg-2">{entry.color ?? "—"}</span>
                 </button>
                 <button
                   type="button"

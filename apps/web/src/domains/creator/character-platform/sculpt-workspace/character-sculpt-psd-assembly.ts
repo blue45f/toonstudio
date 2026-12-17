@@ -9,6 +9,7 @@ import { splitCharacterGarmentRegions, type CharacterGarmentRegionLegendEntry } 
 import { CHARACTER_PSD_EYE_HIGHLIGHT_LAYER_NAME, type CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
 
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-sculpt-contract";
+import type { CharacterPsdInkLayer } from "./character-psd-ink-layers";
 
 export type CharacterSemanticMaskId = Extract<CharacterSemanticPassId, `mask-${string}`>;
 export interface CharacterSemanticSkip {
@@ -33,6 +34,12 @@ export interface BuildCharacterSemanticPsdOptions {
    * 아래 색과 섞이지 않고 그 색으로 보인다. 선화는 그 위에 남는다.
    */
   readonly eyeHighlight?: CharacterPsdCroppedLayer;
+  /**
+   * G03: 3D 펜선 레이어마다 그 레이어의 획만 그린 픽셀(잘린 레이어, 펜선 패널처럼 위가 먼저). 있으면 「선화」의
+   * 「3D 펜선」이 레이어 이름을 단 자식들의 묶음이 되고, 펜선 레이어의 숨김·불투명도가 PSD 레이어에 그대로 실린다.
+   * 이때는 합친 `line-ink` 패스가 오지 않는다(같은 펜선이 두 번 들어가지 않게 검증한다). 없으면 한 장짜리 패스를 쓴다.
+   */
+  readonly inkLayers?: readonly CharacterPsdInkLayer[];
 }
 export interface CharacterSemanticPsdResult {
   readonly blob: Blob;
@@ -135,6 +142,15 @@ function rasterLayer(
   };
 }
 
+/** A layer that covers only its crop rectangle of the frame (eye highlight, 3D pen layers). */
+function croppedLayer(name: string, layer: CharacterPsdCroppedLayer, extra: Partial<Layer> = {}): Layer {
+  const { left, top, width, height, rgba } = layer;
+  return {
+    name, top, left, bottom: top + height, right: left + width, opacity: 1, blendMode: "normal",
+    imageData: { width, height, data: rgba }, ...extra,
+  };
+}
+
 function group(name: string, blendMode: BlendMode, children: Layer[]): Layer {
   return { name, opened: true, blendMode, opacity: 1, children };
 }
@@ -158,10 +174,12 @@ function stackOrder(layers: readonly Layer[]): Layer[] {
   return layers.map((layer) => layer.children ? { ...layer, children: stackOrder(layer.children) } : layer).reverse();
 }
 
-function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
+/** The first visible full-frame raster: a cropped layer (eye highlight, 3D pen layers) cannot stand in for the composite. */
+function firstVisibleRaster(layers: readonly Layer[], width: number, height: number): Layer["imageData"] {
   for (const layer of layers) {
     if (layer.hidden) continue;
-    const image = layer.imageData ?? (layer.children ? firstVisibleRaster(layer.children) : undefined);
+    const own = layer.imageData?.width === width && layer.imageData.height === height ? layer.imageData : undefined;
+    const image = own ?? (layer.children ? firstVisibleRaster(layer.children, width, height) : undefined);
     if (image) return image;
   }
   return undefined;
@@ -169,7 +187,7 @@ function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
 
 /**
  * Assemble the passes into one PSD in the order a colourist expects to find them:
- * line art (3D pen → inner lines → outer contour) → hidden extraction references → isolated
+ * line art (3D pen, one child per pen layer when they come split → inner lines → outer contour) → hidden extraction references → isolated
  * character (eye highlight → hair → highlight → shadow → flats) → hidden Beauty. The colour passes are captured
  * without any line draw, so the line layers sit on top of clean flats and can be switched off or
  * recoloured on their own. Colour layers are opaque within their owned regions; a parent raster
@@ -186,7 +204,7 @@ export function buildCharacterSemanticPsd(
   options: BuildCharacterSemanticPsdOptions,
 ): CharacterSemanticPsdResult {
   if (passes.length === 0) throw new Error("PSD로 저장할 렌더 패스가 없어요.");
-  validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight);
+  validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight, options.inkLayers);
   const { width, height } = passes[0];
   const byId = new Map<CharacterSemanticPassId, CharacterSemanticPass>();
   for (const pass of passes) {
@@ -286,7 +304,12 @@ export function buildCharacterSemanticPsd(
     ...group(base ? `${name} (추출 참고 · 기본 숨김)` : name, "normal", [child]), hidden: Boolean(base),
   });
   const lineChildren: Layer[] = [];
-  if (lineInk) lineChildren.push(rasterLayer(CHARACTER_PSD_CHILD_NAMES.lineInk, width, height, lineInk.rgba));
+  const inkLayers = options.inkLayers ?? [];
+  if (inkLayers.length > 0) {
+    // One child per 3D pen layer, top first like the pen panel; the layer's own visibility and opacity live on the PSD layer.
+    lineChildren.push(group(CHARACTER_PSD_CHILD_NAMES.lineInk, "normal", inkLayers.map((layer) =>
+      croppedLayer(layer.name, layer, { opacity: layer.opacity, hidden: layer.hidden }))));
+  } else if (lineInk) lineChildren.push(rasterLayer(CHARACTER_PSD_CHILD_NAMES.lineInk, width, height, lineInk.rgba));
   // An inner line that moved into the hair group leaves the line art, so the two copies never stack.
   const innerPixels = lineInner ? hair && hairLines ? withoutMovedLines(lineInner.rgba, hairLines, hair.ownership) : lineInner.rgba : null;
   const extractedFlag = extracted ? { hidden: true } : {};
@@ -326,11 +349,7 @@ export function buildCharacterSemanticPsd(
   if (flatChildren.length > 0) {
     colourGroups.push(group(CHARACTER_PSD_GROUP_NAMES.flats, "normal", flatChildren));
   }
-  const eye = options.eyeHighlight;
-  if (eye) {
-    colourGroups.unshift({ name: CHARACTER_PSD_EYE_HIGHLIGHT_LAYER_NAME, top: eye.top, left: eye.left, bottom: eye.top + eye.height,
-      right: eye.left + eye.width, opacity: 1, blendMode: "normal", imageData: { width: eye.width, height: eye.height, data: eye.rgba } });
-  }
+  if (options.eyeHighlight) colourGroups.unshift(croppedLayer(CHARACTER_PSD_EYE_HIGHLIGHT_LAYER_NAME, options.eyeHighlight));
   if (coverage) {
     children.push({ ...group(CHARACTER_PSD_GROUP_NAMES.character, "normal", colourGroups),
       mask: { top: 0, left: 0, bottom: height, right: width, defaultColor: 0,
@@ -354,7 +373,7 @@ export function buildCharacterSemanticPsd(
     // Store the captured appearance as the preview. Independent layer-composition tests verify
     // the default colour stack in byte/sRGB space; Photoshop/CSP colour preferences are separate.
     imageData: beauty ? { width, height, data: beauty.rgba }
-      : flat ? { width, height, data: flat.rgba } : firstVisibleRaster(children),
+      : flat ? { width, height, data: flat.rgba } : firstVisibleRaster(children, width, height),
     imageResources: { xmpMetadata: titleXmp(options.title) },
   };
 

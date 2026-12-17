@@ -61,7 +61,7 @@ export const PRODUCT_START_DESTINATIONS = [
   {
     id: "assets",
     href: "/studio/assets",
-    label: { ko: "소재", en: "Assets" },
+    label: { ko: "작품 재료", en: "Project assets" },
     description: { ko: "브러시, 배경, 캐릭터, 폰트와 사용 권리를 관리해요.", en: "Manage brushes, backgrounds, characters, fonts and rights." },
   },
   {

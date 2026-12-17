@@ -160,12 +160,12 @@ export function FeedbackPage() {
         <p className="fb-hero-description">{bi("버그를 제보하거나 필요한 기능을 제안하세요. 접수된 글에서 답변과 처리 상태를 확인할 수 있어요.", "Report a bug or suggest a feature. Open a post to see replies and track its progress.")}</p>
       </div>
       <div className="fb-hero-aside">
-        <div className="fb-process" aria-label={bi("제보 처리 과정", "Feedback handling process")}><span><b>01</b>{bi("접수", "Intake")}</span><span><b>02</b>{bi("검토·논의", "Review & discussion")}</span><span><b>03</b>{bi("반영 안내", "Resolution notes")}</span></div>
+        <div className="fb-process" role="group" aria-label={bi("제보 처리 과정", "Feedback handling process")}><span><b>01</b>{bi("접수", "Intake")}</span><span><b>02</b>{bi("검토·논의", "Review & discussion")}</span><span><b>03</b>{bi("반영 안내", "Resolution notes")}</span></div>
         <button className="fb-button fb-primary" type="button" onClick={() => chooseKind(kind)}><MessageSquarePlus size={17} aria-hidden="true" /> {bi("제보 작성", "Write feedback")} <ArrowDown size={15} aria-hidden="true" /></button>
         <p className="fb-caption">{bi("누구나 읽고, 로그인 후 참여할 수 있어요.", "Anyone can read; sign in to participate.")}</p>
       </div>
     </header>
-    <div className="fb-intakes" aria-label={bi("제보 유형 선택", "Choose a feedback type")}>{INTAKES.map((intake) => {
+    <div className="fb-intakes" role="group" aria-label={bi("제보 유형 선택", "Choose a feedback type")}>{INTAKES.map((intake) => {
       const [title, description, action] = bi(intake.ko, intake.en);
       return <button type="button" key={intake.kind} className="fb-intake" data-kind={intake.kind} onClick={() => chooseKind(intake.kind)}><span className="fb-intake-icon"><intake.icon size={21} aria-hidden="true" /></span><span className="fb-intake-copy"><strong>{title}</strong><span>{description}</span><small>{action} <ArrowUpRight size={13} aria-hidden="true" /></small></span></button>;
     })}</div>

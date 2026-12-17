@@ -346,7 +346,7 @@ export function ThreeDCompetitorChartSection(
       className="tdb-shell rounded-2xl p-5 sm:p-7 space-y-6"
     >
       <div className="space-y-2">
-        <p className="tdb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold uppercase">
+        <p className="tdb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold">
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>{copy.eyebrow}</span>
         </p>

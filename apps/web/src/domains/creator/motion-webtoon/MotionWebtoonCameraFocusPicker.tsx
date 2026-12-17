@@ -252,7 +252,7 @@ export function MotionWebtoonCameraFocusPicker(
         <span
           data-testid="mw-focus-pin-start"
           style={{ left: `${start.x * 100}%`, top: `${start.y * 100}%` }}
-          className="mw-safezone-pill pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold"
+          className="mw-safezone-pill pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold"
         >
           A
         </span>
@@ -261,7 +261,7 @@ export function MotionWebtoonCameraFocusPicker(
         <span
           data-testid="mw-focus-pin-end"
           style={{ left: `${end.x * 100}%`, top: `${end.y * 100}%` }}
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-on-accent bg-accent px-1.5 py-0.5 font-mono text-[10px] font-bold text-on-accent"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-on-accent bg-accent px-1.5 py-0.5 font-mono text-[11px] font-bold text-on-accent"
         >
           B
         </span>

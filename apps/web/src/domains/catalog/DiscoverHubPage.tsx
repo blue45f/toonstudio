@@ -8,6 +8,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
+import { LoadingState } from "@/shared/components/LoadingState";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container, Section } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -339,7 +340,7 @@ export function DiscoverHubPage() {
               </section>
             ) : null}
             <div className="flex min-w-0 flex-col gap-8">
-              <Suspense fallback={<p className="h-[30rem]" role="status">{bt("추천 작품을 불러오는 중", "Loading story picks")}</p>}>
+              <Suspense fallback={<div className="h-[30rem]"><LoadingState variant="cards" label={bt("추천 작품을 불러오는 중", "Loading story picks")} /></div>}>
                 <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
                 {hasStories ? (
                   <DiscoverBelowFold reserve="h-[30rem]">
@@ -347,7 +348,7 @@ export function DiscoverHubPage() {
                       <Suspense fallback={null}>
                         <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
                       </Suspense>
-                      <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
+                      <Suspense fallback={<div className="h-[30rem]"><LoadingState variant="cards" /></div>}>
                         <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
                       </Suspense>
                     </div>
@@ -421,7 +422,7 @@ export function DiscoverHubPage() {
             }}
           >
             {memoryFinderOpened ? (
-              <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("불러오는 중…", "Loading…")}</p>}>
+              <Suspense fallback={<LoadingState variant="rows" label={bt("불러오는 중…", "Loading…")} />}>
                 <LazyMemoryFinderSection />
               </Suspense>
             ) : null}
@@ -441,7 +442,7 @@ export function DiscoverHubPage() {
             }}
           >
             {moreToolsOpened ? (
-              <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("탐색 도구를 여는 중…", "Loading discovery tools…")}</p>}>
+              <Suspense fallback={<LoadingState variant="rows" label={bt("탐색 도구를 여는 중…", "Loading discovery tools…")} />}>
                 <LazyDiscoverMoreTools snapshot={home.data} loading={home.loading} />
               </Suspense>
             ) : null}

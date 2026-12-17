@@ -19,7 +19,7 @@ import {
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
-import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureEnablePatch, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
+import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureEnablePatch, studioBrushGrainTextureIsOn, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureProceduralSourcePatch, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
 import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
@@ -530,8 +530,8 @@ export function StudioBrushGrainControls({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
-  const grainActive = settings.grain.amount > 0;
-  // 질감 섹션이 있으면 샘플러가 쓰는 세기는 texture.depth 라, 진하기는 amount 와 함께 도우미로 읽고 쓴다.
+  // 질감 섹션이 있으면 샘플러가 쓰는 세기는 texture.depth 라, 진하기와 요약 칩의 켜짐은 도우미로 읽는다.
+  const grainActive = studioBrushGrainTextureIsOn(settings.grain);
   const strength = studioBrushGrainTextureStrength(settings.grain);
   // 소스 목록은 베이크 메모이즈를 공유한다 — 첫 렌더에서만 10종 타일을 굽는다.
   const grainSources = useMemo(() => listStudioBrushGrainSourcesV1(), []);
@@ -595,7 +595,11 @@ export function StudioBrushGrainControls({
               role="radio"
               aria-checked={selectedGrainSource === null}
               onClick={() => onSettingsChange(
-                updateStudioBrushDynamicsGrain(settings, { source: null })
+                updateStudioBrushDynamicsGrain(settings, {
+                  source: null,
+                  // 꺼진 종이 질감 브러시가 섹션에 숨어 있던 깊이로 켜지지 않게 꺼진 채로 옮긴다.
+                  ...studioBrushGrainTextureProceduralSourcePatch(settings.grain),
+                })
               )}
               className={cn(
                 "min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",

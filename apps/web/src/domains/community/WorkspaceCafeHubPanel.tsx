@@ -177,15 +177,14 @@ export function WorkspaceCafeHubPanel({
         </div>
         <div
           data-scroll-chips className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
-          role="tablist"
+          role="group"
           aria-label="카페 단위 선택"
         >
           {SCOPES.map((scope) => (
             <button
               key={scope}
               type="button"
-              role="tab"
-              aria-selected={activeScope === scope}
+              aria-pressed={activeScope === scope}
               onClick={() => handleScopeChange(scope)}
               className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
                 activeScope === scope
@@ -429,7 +428,7 @@ export function WorkspaceCafeHubPanel({
                     lightboxTriggerRef.current.focus({ preventScroll: true });
                   }
                 }}
-                className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4"
+                className="max-h-[90dvh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4"
               >
                 <Dialog.Title className="sr-only">{lightboxImage.fileName} 이미지 미리보기</Dialog.Title>
                 <div className="mb-2 flex items-center justify-between gap-4 text-xs">
@@ -447,7 +446,7 @@ export function WorkspaceCafeHubPanel({
                 <img
                   src={lightboxImage.dataUrl}
                   alt={lightboxImage.caption || lightboxImage.fileName}
-                  className="mx-auto max-h-[72vh] w-auto rounded-lg object-contain"
+                  className="mx-auto max-h-[72dvh] w-auto rounded-lg object-contain"
                 />
               </Dialog.Content>
             </Dialog.Overlay>

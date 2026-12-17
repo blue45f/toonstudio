@@ -665,15 +665,16 @@ export function RankingBoard({
                     : `스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`}
                 </span>
               </div>
-              <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm" aria-live="polite">
-                <span className="mr-1 text-fg">다음 갱신:</span>
-                <span className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
+              <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm">
+                <span className="sr-only">자동 갱신 예정</span>
+                <span aria-hidden="true" className="mr-1 text-fg">다음 갱신:</span>
+                <span aria-hidden="true" className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
                 {ranked.length > 0 ? (
-                  <>
-                    <span>·</span>
+                  <span aria-live="polite">
+                    <span aria-hidden="true">·</span>
                     <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>편
                     {clientFilterCount > 0 && <span className="ml-1 text-fg-3">/ {ranked.length}</span>}
-                  </>
+                  </span>
                 ) : null}
               </span>
             </div>

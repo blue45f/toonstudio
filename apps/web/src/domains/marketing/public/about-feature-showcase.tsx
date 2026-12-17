@@ -167,7 +167,7 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
         onChange={setValue}
         tabs={features.map((feature) => ({ id: feature.id, label: bi(feature.ko.tab, feature.en.tab), icon: FEATURE_ICONS[feature.id] }))}
       />
-      <SiteTabPanel idPrefix={ID_PREFIX} id={active.id} active className="mt-4 rounded-[1.75rem]">
+      <SiteTabPanel idPrefix={ID_PREFIX} id={active.id} active className="mt-4 rounded-section">
         <article className="afs-panel" data-about-feature={active.id}>
           <figure className="afs-figure" key={active.id}>
             <FeaturePreview feature={active} bi={bi} />

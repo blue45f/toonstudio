@@ -264,11 +264,11 @@ export function SitemapDirectoryPage() {
               {bi(`서비스 동선 구조 · ${COMPETITOR_PLATFORM_REA_LEDGER.length}개 플랫폼 비교 설계`, `Service flow map · ${COMPETITOR_PLATFORM_REA_LEDGER.length} platforms studied`)}
             </p>
             <h2 id="sitemap-rea-hub-title" className="mt-1 break-words text-lg font-semibold text-fg sm:text-xl">
-              {bi("6대 핵심 맥락 허브 & 6단계 창작·홍보 순환 동선", "6 Contextual Hubs & 6-Stage Creator-Promo Flow")}
+              {bi("6대 핵심 맥락 허브 & 제작 5단계·홍보 동선", "6 Contextual Hubs & the Five Production Stages plus Promotion")}
             </h2>
             <p className="mt-1 text-xs leading-5 text-fg-3 sm:text-sm">
               {bi(
-                "첫 화면을 가볍게 하려고 대표 허브만 먼저 펼쳤어요. 나머지 허브와 6단계 파이프라인은 제목을 누르면 펼쳐져요",
+                "첫 화면을 가볍게 하려고 대표 허브만 먼저 펼쳤어요. 나머지 허브와 제작·홍보 동선은 제목을 누르면 펼쳐져요",
                 "To keep the first screen focused, the primary hub opens first while remaining hubs and the 6-stage pipeline expand on demand",
               )}
             </p>
@@ -348,10 +348,10 @@ export function SitemapDirectoryPage() {
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 outline-none transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-xs font-medium text-fg-3">
-                {bi("창작 흐름 6단계", "6-step creation flow")}
+                {bi("제작 5단계와 홍보 동선", "Five production stages and promotion")}
               </span>
               <strong id="sitemap-pipeline-title" className="mt-0.5 block break-words text-sm font-semibold text-fg">
-                {bi("6단계 창작-홍보 파이프라인", "6-stage creator-promo pipeline")}
+                {bi("창작·홍보 동선 목록", "Creation and promotion flow")}
               </strong>
             </span>
             <span className="flex shrink-0 items-center gap-2">
@@ -365,7 +365,7 @@ export function SitemapDirectoryPage() {
           </summary>
           <div className="border-t border-line/70 px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
             <ol
-              aria-label={bi("6단계 창작-홍보 파이프라인", "6-stage creator-promo pipeline")}
+              aria-label={bi("창작·홍보 동선 목록", "Creation and promotion flow")}
               className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
             >
               {CREATOR_STUDIO_PIPELINE_STEPS.map((step) => (

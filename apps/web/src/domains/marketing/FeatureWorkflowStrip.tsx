@@ -31,13 +31,13 @@ export function FeatureWorkflowStrip() {
     <section className="mt-8 min-w-0" aria-labelledby="features-workflow-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
         <h2 className="break-keep text-xl font-bold text-fg sm:text-2xl" id="features-workflow-title">
-          {bi("기획에서 연재 운영까지 일곱 단계", "Seven stages from planning to release")}
+          {bi("기획부터 출고·독자 발견까지 다섯 단계", "Five stages from planning to reader discovery")}
         </h2>
         <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-fg-2 hover:text-fg">
           {bi("제작 과정 자세히 보기", "See the full production flow")}<ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid grid-cols-4 gap-1 sm:grid-cols-7" role="toolbar" aria-labelledby="features-workflow-title">
+      <div className="grid grid-cols-3 gap-1 sm:grid-cols-5" role="toolbar" aria-labelledby="features-workflow-title">
         {WORKFLOW_STAGES.map((item, i) => {
           const Icon = item.icon;
           return (

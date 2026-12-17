@@ -410,3 +410,54 @@ describe("runStudioSmudgeWorker — 가장자리 단단함·색 섞기 방식", 
     expect(directPixels({ hardness: 0.6 })).not.toEqual(directPixels({ mixModel: "pigment" }));
   });
 });
+
+describe("runStudioSmudgeWorker — 색 섞기 방식별 제한 시간", () => {
+  /**
+   * 응답하지 않는 Worker 로 기본(공유 Worker) 경로 요청을 보내고, stillRunningAt 시각까지는 기다리다가
+   * deadline 에 TimeoutError 로 끊고 Worker 를 끝내는지 본다. 시간이 다 되면 Worker 를 그 자리에서 끝내므로
+   * terminateCount 로 제한 시간이 지났는지 바로 알 수 있다.
+   */
+  async function expectTimeoutAt(
+    input: StudioSmudgeWorkerRunRequest,
+    stillRunningAt: readonly number[],
+    deadline: number,
+    options: { readonly operationTimeoutMilliseconds?: number } = {},
+  ): Promise<void> {
+    vi.useFakeTimers();
+    const workers: HangingWorker[] = [];
+    vi.stubGlobal("Worker", vi.fn(function MockWorker() {
+      const worker = new HangingWorker();
+      workers.push(worker);
+      return worker;
+    }));
+    const outcome = runStudioSmudgeWorker(input, options).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workers).toHaveLength(1);
+    expect(workers[0]!.postCount).toBe(1);
+    let elapsed = 0;
+    for (const at of stillRunningAt) {
+      await vi.advanceTimersByTimeAsync(at - elapsed);
+      elapsed = at;
+      expect(workers[0]!.terminateCount).toBe(0);
+    }
+    await vi.advanceTimersByTimeAsync(deadline - elapsed);
+    expect(workers[0]!.terminateCount).toBe(1);
+    await expect(outcome).resolves.toMatchObject({ name: "TimeoutError" });
+  }
+
+  it("물감 방식은 제한 시간을 따로 주지 않으면 30초를 넘겨도 기다리고 120초에 끊는다", async () => {
+    // 물감 혼색은 기본 방식보다 몇 배 느려 큰 그림의 긴 획이 30초를 넘길 수 있다(그대로 끊으면 획이 버려진다).
+    await expectTimeoutAt({ ...request(), mixModel: "pigment" }, [30_000, 119_999], 120_000);
+  });
+
+  it.each([undefined, "rgb"] as const)("색 섞기 방식 %s 는 예전처럼 30초에 끊는다", async (mixModel) => {
+    await expectTimeoutAt(mixModel === undefined ? request() : { ...request(), mixModel }, [29_999], 30_000);
+  });
+
+  it("호출부가 정한 제한 시간은 물감 방식에도 그대로 쓴다", async () => {
+    await expectTimeoutAt({ ...request(), mixModel: "pigment" }, [4], 5, { operationTimeoutMilliseconds: 5 });
+  });
+});

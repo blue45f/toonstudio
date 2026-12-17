@@ -162,7 +162,7 @@ export const COMPETITOR_IDS: readonly CompetitorToolId[] = [
 export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHeadProfile>> = {
   csp: {
     competitorId: "csp",
-    headline: bi("웹툰 표준 설치형 도구 vs 설치 0초 브라우저 올인원 OS", "Desktop Webtoon Standard vs. Zero-Install Browser OS"),
+    headline: bi("웹툰 표준 설치형 도구 vs 설치 없이 브라우저에서 쓰는 제작 환경", "Desktop Webtoon Standard vs. Browser-based production, no install"),
     summary: bi(
       "Clip Studio Paint는 웹툰 펜선·벡터 지우개·ASSETS 소재 생태계의 검증된 표준이에요. ToonStudio는 3D 배경 조립·비파괴 연출 코치·Rights BOM 출고·실시간 링크 협업을 한 탭으로 묶어 공정 전환 마찰을 줄여요.",
       "Clip Studio Paint is the proven standard for comic vector lineart and ASSETS libraries. ToonStudio unites 3D staging, non-destructive directing coaches, Rights BOM preflight and live browser collaboration in one tab.",

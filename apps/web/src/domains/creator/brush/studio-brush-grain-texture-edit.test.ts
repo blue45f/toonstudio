@@ -7,7 +7,10 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { planStudioDynamicBrushCoverageMarks } from "../studio-dynamic-brush-coverage-renderer";
+import {
+  planStudioDynamicBrushCoverageMarks,
+  type StudioDynamicBrushCoverageMark,
+} from "../studio-dynamic-brush-coverage-renderer";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {
@@ -23,7 +26,9 @@ import {
   STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH,
   studioBrushGrainTextureEditPatch,
   studioBrushGrainTextureEnablePatch,
+  studioBrushGrainTextureIsOn,
   studioBrushGrainTextureMinimumStrength,
+  studioBrushGrainTextureProceduralSourcePatch,
   studioBrushGrainTextureStrength,
   studioBrushGrainTextureView,
   type StudioBrushGrainTextureEdit,
@@ -37,11 +42,15 @@ import {
 import {
   StudioBrushR8GrainRegistry,
   composeStudioBrushR8TipPaperAlphaMap,
+  hydrateStudioBrushR8GrainAsset,
+  releaseStudioBrushR8GrainAsset,
+  resolveStudioBrushR8GrainSampler,
 } from "./studio-brush-r8-grain-runtime";
 import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
 } from "./studio-brush-texture-combine";
+import { bakeStudioPaperMediaR8GrainTileV1 } from "./studio-paper-media-r8-grain-assets";
 
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 
@@ -138,17 +147,83 @@ const HARD_TIP = normalizeStudioBrushDynamicsSettings({ tip: { shape: "hard" }, 
 const FOOTPRINT_TIPS = [PRESET, SOFT_TIP];
 const ALL_TIPS = [PRESET, SOFT_TIP, HARD_TIP];
 
-/** 실제 커버리지 렌더러가 세운 획 계획: 마크 수와 알파 합(묻은 색의 양). */
-function ink(dynamics: NormalizedStudioBrushDynamicsSettings): { marks: number; alpha: number } {
+/**
+ * 실제 커버리지 렌더러가 세운 획 계획의 마크. dynamicSeed 는 획 씨앗이다 — 렌더러는 도장 번호 없이 이 씨앗만
+ * 넘기므로 깊이 흔들림이 획마다 한 번 뽑힌다.
+ */
+function plan(dynamics: NormalizedStudioBrushDynamicsSettings, dynamicSeed = 42): readonly StudioDynamicBrushCoverageMark[] {
   const dabs: StudioDynamicBrushDab[] = Array.from({ length: 8 }, (_, index) => ({
     index, progress: index / 8, sourceX: 10 + index * 9, sourceY: 20 + index * 5, x: 10 + index * 9, y: 20 + index * 5,
     size: 32, opacity: 0.8, flow: 0.9, spacing: 4, scatter: 0, angle: 0, roundness: 1,
   }));
-  const plan = planStudioDynamicBrushCoverageMarks({
-    dabVariations: [dabs], dynamics, dynamicSeed: 42, stroke: "#336699", stampGrid: 7, markBudget: 100_000,
+  const result = planStudioDynamicBrushCoverageMarks({
+    dabVariations: [dabs], dynamics, dynamicSeed, stroke: "#336699", stampGrid: 7, markBudget: 100_000,
   });
-  if (!plan.ok) throw new Error(`커버리지 계획이 거부됐습니다: ${plan.reason}`);
-  return { marks: plan.marks.length, alpha: plan.marks.reduce((sum, mark) => sum + mark.alpha, 0) };
+  if (!result.ok) throw new Error(`커버리지 계획이 거부됐습니다: ${result.reason}`);
+  return result.marks;
+}
+
+/** 실제 커버리지 렌더러가 세운 획 계획: 마크 수와 알파 합(묻은 색의 양). */
+function ink(dynamics: NormalizedStudioBrushDynamicsSettings): { marks: number; alpha: number } {
+  const marks = plan(dynamics);
+  return { marks: marks.length, alpha: marks.reduce((sum, mark) => sum + mark.alpha, 0) };
+}
+
+/**
+ * 획 계획에 실제로 묻는 색의 양: 마크 알파 × 알파 맵 평균의 합. 종이 질감(R8) 경로는 색이 묻지 않는 마크를
+ * 지우지 않고 알파 맵을 0 으로 채우므로, 빈 획을 마크 수가 아니라 이 값으로 가린다.
+ */
+function depositedInk(marks: readonly StudioDynamicBrushCoverageMark[]): number {
+  return marks.reduce((sum, mark) => {
+    const alphas = mark.texture?.alphaMap.alphas;
+    if (!alphas) return sum + mark.alpha;
+    let total = 0;
+    for (const value of alphas) total += value;
+    return sum + mark.alpha * (total / alphas.length);
+  }, 0);
+}
+
+/**
+ * 두 획 계획이 같은 그림인가: 마크마다 자리·크기·각도가 같고 알파와 알파 맵 값의 차이가 1e-9 이하다. 끝자리
+ * 오차를 허용하는 까닭은 어둡게·선형 번이 곱하기와 같은 값을 다른 연산 순서로 내기 때문이다(곱하기는
+ * 1 − d·(1 − t), 어둡게는 1 − d + d·t, 선형 번은 1 + t − 1 을 거친다).
+ */
+function samePlan(left: readonly StudioDynamicBrushCoverageMark[], right: readonly StudioDynamicBrushCoverageMark[]): boolean {
+  const close = (a: number, b: number) => Math.abs(a - b) <= 1e-9;
+  return left.length === right.length && left.every((mark, index) => {
+    const other = right[index];
+    const leftMap = mark.texture?.alphaMap.alphas;
+    const rightMap = other.texture?.alphaMap.alphas;
+    const sameMap = leftMap === undefined || rightMap === undefined
+      ? leftMap === rightMap
+      : leftMap.length === rightMap.length && leftMap.every((value, pixel) => close(value, rightMap[pixel]));
+    return sameMap && mark.x === other.x && mark.y === other.y && mark.radiusX === other.radiusX
+      && mark.radiusY === other.radiusY && mark.angleRadians === other.angleRadians && close(mark.alpha, other.alpha);
+  });
+}
+
+/** 공유 레지스트리에 16×16 종이 질감(R8)을 올리고 그 소스를 돌려준다. 렌더러의 획 계획이 이 레지스트리를 쓴다. */
+function hydratePaperSource(): NonNullable<StudioBrushGrainSettings["source"]> {
+  const bytes = new Uint8Array(16 * 16);
+  for (let index = 0; index < bytes.length; index += 1) bytes[index] = (index * 37 + (index >> 4) * 11) % 256;
+  const raw = {
+    kind: "r8-texture-v1",
+    asset: {
+      assetId: "grain-texture-edit-planner-paper",
+      encodedSha256: `sha256:${"f".repeat(64)}`,
+      decodedSha256: `sha256:${sha256HexPortable(bytes)}`,
+      byteLength: Math.max(1, Math.ceil(bytes.byteLength / 2)),
+      mediaType: "image/png",
+      width: 16,
+      height: 16,
+      channel: "luminance",
+      encoding: "r8-unorm",
+    },
+  };
+  expect(hydrateStudioBrushR8GrainAsset(raw, bytes).status).toBe("ready");
+  const sampler = resolveStudioBrushR8GrainSampler(raw);
+  if (!sampler) throw new Error("종이 질감 샘플러를 찾지 못했습니다.");
+  return sampler.source;
 }
 
 describe("질감 진하기는 하나다", () => {
@@ -188,6 +263,142 @@ describe("질감 진하기는 하나다", () => {
     for (const broken of [Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(studioBrushGrainTextureEditPatch(settings.grain, { strength: broken }))
         .toMatchObject({ amount: 0.6, texture: { mode: "subtract", depth: 0.6 } });
+    }
+  });
+
+  it("요약 칩의 켜짐도 슬라이더와 같은 진하기를 읽는다", () => {
+    const isOn = (grain: StudioBrushGrainSettings) => studioBrushGrainTextureIsOn(brush(grain).grain);
+    expect(isOn({ amount: 0 })).toBe(false);
+    expect(isOn({ amount: 0.3 })).toBe(true);
+    // 예전 화면에서 amount 만 0 으로 내린 저장본: 슬라이더는 섹션 깊이 50% 를 보이므로 칩도 켜짐이다.
+    expect(isOn({ amount: 0, texture: { mode: "multiply", depth: 0.5, soft: true } })).toBe(true);
+    // amount 만 남고 깊이가 0 인 저장본: 슬라이더는 0% 이고 그림에도 질감이 없다.
+    expect(isOn({ amount: 0.4, texture: { mode: "subtract", depth: 0 } })).toBe(false);
+    // 높이 계열의 깊이 0 은 질감이 없는 것이 아니라 색이 묻지 않는 것이라 꺼짐으로 보이지 않는다.
+    for (const mode of HEIGHT_MODES) expect(isOn({ amount: 0.4, texture: { mode, depth: 0 } })).toBe(true);
+    // 부드러운 높이 계열의 깊이 0 은 질감 없이 그대로 칠해지므로 꺼짐이다 — 실제 획 계획이 그레인을 끈 것과 같다.
+    const off = plan(brush({ amount: 0 }));
+    for (const mode of HEIGHT_MODES) {
+      const softZero: StudioBrushGrainSettings = { amount: 0.4, texture: { mode, depth: 0, soft: true } };
+      expect(isOn(softZero)).toBe(false);
+      expect(samePlan(plan(brush(softZero)), off)).toBe(true);
+    }
+  });
+
+  it("종이 질감(R8) 브러시는 amount 가 0 이면 섹션에 깊이가 남아 있어도 꺼짐·진하기 0 이고, 진하기가 아닌 편집으로 켜지지 않는다", () => {
+    const source = hydratePaperSource();
+    try {
+      const staleSections = [
+        { mode: "multiply", depth: 0.6, soft: true },
+        { mode: "subtract", depth: 0.5 },
+        // 높이 계열은 깊이 0 이 "색이 묻지 않음"이지만, amount 0 이 종이 질감 경로를 끄므로 꺼진 채로 둬도 빈 획이 아니다.
+        { mode: "height", depth: 0.06 },
+        { mode: "linear-height", depth: 0.4, depthJitter: 0.5 },
+        { mode: "height", depth: 0.3, soft: true },
+      ] as const;
+      for (const tip of ALL_TIPS) {
+        const off = plan(brush({ amount: 0, source }, tip));
+        // 대조군: 같은 섹션이라도 amount 가 있으면 그려지고 켜짐이다.
+        const live = brush({ amount: 0.5, source, texture: { mode: "multiply", depth: 0.5, soft: true } }, tip);
+        expect(studioBrushGrainTextureIsOn(live.grain)).toBe(true);
+        expect(samePlan(plan(live), off)).toBe(false);
+        for (const texture of staleSections) {
+          // 예전 화면에서 종이 질감을 고르고 섹션을 만든 뒤 amount 만 0 으로 내린 저장본: 렌더러는 그레인을 쓰지 않는다.
+          const stale = brush({ amount: 0, source, texture }, tip);
+          expect(samePlan(plan(stale), off)).toBe(true);
+          expect(studioBrushGrainTextureIsOn(stale.grain)).toBe(false);
+          expect(studioBrushGrainTextureStrength(stale.grain)).toBe(0);
+          expect(studioBrushGrainTextureMinimumStrength(stale.grain)).toBe(LIMITS.depth.min);
+          // 진하기가 아닌 편집은 섹션에 숨어 있던 깊이로 그레인을 켜지 않는다.
+          const inverted = edit(stale, { invert: true });
+          expect(inverted.grain).toMatchObject({ amount: 0, texture: { mode: texture.mode, depth: 0, invert: true } });
+          expect(studioBrushGrainTextureIsOn(inverted.grain)).toBe(false);
+          expect(samePlan(plan(inverted), off)).toBe(true);
+          // 다른 체크박스·흔들림·최소 깊이와 같은 방식 다시 고르기도 마찬가지다 — 높이 계열도 기본 진하기로 켜지지 않는다.
+          const keepOff: readonly StudioBrushGrainTextureEdit[] = [
+            { soft: true }, { soft: false }, { invertForEraser: true }, { depthJitter: 0.4 }, { minimumDepth: 0.3 },
+            { mode: texture.mode },
+          ];
+          for (const change of keepOff) {
+            const changed = edit(stale, change);
+            expect(changed.grain.amount).toBe(0);
+            expect(changed.grain.texture?.depth ?? 0).toBe(0);
+            expect(changed.grain.texture?.mode ?? "multiply").toBe(changed.grain.texture ? texture.mode : "multiply");
+            expect(studioBrushGrainTextureIsOn(changed.grain)).toBe(false);
+            expect(studioBrushGrainTextureStrength(changed.grain)).toBe(0);
+            expect(samePlan(plan(changed), off)).toBe(true);
+          }
+          // 진하기를 고치면 그 진하기로 켠다.
+          const raised = edit(stale, { strength: 0.3 });
+          expect(raised.grain).toMatchObject({ amount: 0.3, texture: { mode: texture.mode, depth: 0.3 } });
+          expect(studioBrushGrainTextureIsOn(raised.grain)).toBe(true);
+          expect(samePlan(plan(raised), off)).toBe(false);
+          // 종이 질감을 다시 고르면 보이던 진하기(0)가 살아 있지 않으므로 기본 진하기로 켠다.
+          expect(studioBrushGrainTextureEnablePatch(stale.grain)).toMatchObject({
+            amount: STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH,
+            texture: { mode: texture.mode, depth: STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH },
+          });
+        }
+      }
+      const stale = brush({ amount: 0, source, texture: { mode: "multiply", depth: 0.6, soft: true } });
+      // 끈 뒤 남는 것이 없으면 섹션을 지우고 꺼진 채로 둔다.
+      expect(studioBrushGrainTextureEditPatch(stale.grain, { soft: false })).toEqual({ amount: 0, texture: null });
+      // 높이 계열을 고르면 다른 꺼진 브러시처럼 기본 진하기로 켠다.
+      expect(edit(stale, { mode: "height" }).grain).toMatchObject({
+        amount: STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH,
+        texture: { mode: "height", depth: STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH },
+      });
+    } finally {
+      releaseStudioBrushR8GrainAsset(source);
+    }
+  });
+
+  it("꺼진 종이 질감 브러시에서 절차적 노이즈를 고르면 꺼진 채로 옮긴다 — 섹션에 숨어 있던 깊이로 켜지지 않는다", () => {
+    const source = hydratePaperSource();
+    try {
+      const cases: readonly { readonly texture: NonNullable<StudioBrushGrainSettings["texture"]>; readonly kept: object | null }[] = [
+        { texture: { mode: "multiply", depth: 0.5, soft: true }, kept: { mode: "multiply", depth: 0, soft: true } },
+        { texture: { mode: "subtract", depth: 0.5 }, kept: { mode: "subtract", depth: 0 } },
+        // 가져온 레벨처럼 이 화면이 다루지 않는 값은 그대로 따라간다.
+        { texture: { mode: "hard-mix", depth: 0.5, brightness: -0.4 }, kept: { mode: "hard-mix", depth: 0, brightness: -0.4 } },
+        // 부드러운 높이 계열은 깊이 0 에서 질감 없이 그대로 칠해져 남겨도 된다.
+        { texture: { mode: "height", depth: 0.3, soft: true }, kept: { mode: "height", depth: 0, soft: true } },
+        // 부드럽지 않은 높이 계열은 절차적 노이즈에서 깊이 0 이면 빈 획이라 섹션을 지운다.
+        { texture: { mode: "height", depth: 0.06 }, kept: null },
+        { texture: { mode: "linear-height", depth: 0.4, depthJitter: 0.5 }, kept: null },
+        // 끈 뒤 남는 것이 기본 곱하기면 지운다.
+        { texture: { mode: "multiply", depth: 0.5 }, kept: null },
+      ];
+      for (const tip of ALL_TIPS) {
+        const proceduralOff = plan(brush({ amount: 0 }, tip));
+        for (const { texture, kept } of cases) {
+          const stale = brush({ amount: 0, source, texture }, tip);
+          expect(studioBrushGrainTextureIsOn(stale.grain)).toBe(false);
+          // 대조군: 소스만 바꾸던 예전 단추는 숨은 깊이를 드러냈다(부드럽지 않은 높이 계열은 깊이가 진하기로 보였다).
+          const sourceOnly = updateStudioBrushDynamicsGrain(stale, { source: null });
+          expect(studioBrushGrainTextureStrength(sourceOnly.grain)).toBe(texture.depth);
+          const patch = studioBrushGrainTextureProceduralSourcePatch(stale.grain);
+          expect(patch).not.toBeNull();
+          const switched = updateStudioBrushDynamicsGrain(stale, { source: null, ...patch });
+          expect(switched.grain.source).toBeUndefined();
+          expect(switched.grain.amount).toBe(0);
+          expect(studioBrushGrainTextureIsOn(switched.grain)).toBe(false);
+          expect(studioBrushGrainTextureStrength(switched.grain)).toBe(0);
+          expect(samePlan(plan(switched), proceduralOff)).toBe(true);
+          if (kept) expect(switched.grain.texture).toMatchObject(kept);
+          else expect(switched.grain).not.toHaveProperty("texture");
+        }
+      }
+      // 꺼진 종이 질감 브러시가 아니면 소스만 바꾼다: 켜진 종이 질감 브러시와 절차적 노이즈 브러시.
+      const nonStale: readonly StudioBrushGrainSettings[] = [
+        { amount: 0.4, source, texture: { mode: "height", depth: 0.4 } },
+        { amount: 0.4, source },
+        { amount: 0, texture: { mode: "multiply", depth: 0.5, soft: true } },
+        { amount: 0 },
+      ];
+      for (const grain of nonStale) expect(studioBrushGrainTextureProceduralSourcePatch(brush(grain).grain)).toBeNull();
+    } finally {
+      releaseStudioBrushR8GrainAsset(source);
     }
   });
 });
@@ -258,6 +469,40 @@ describe("진하기 0", () => {
     expect(edit(stuck, { mode: "subtract" }).grain).toMatchObject({ amount: 0, texture: { mode: "subtract", depth: 0 } });
     expect(studioBrushGrainTextureEditPatch(stuck.grain, { mode: "multiply" })).toEqual({ amount: 0, texture: null });
   });
+
+  it("높이 계열은 1% 밑의 깊이도 0 과 같이 다룬다 — 엔진이 깊이를 1/255 단위로 반올림해서다", () => {
+    const lowest = STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH;
+    const fallback = STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH;
+    // 1/510 밑은 깊이 0 으로 반올림되고, 그 위의 값도 높이 계열 슬라이더로는 만들 수 없다.
+    const subFloor = [0.0005, 0.001, 0.0015, 0.0019, 0.005, 0.0099];
+    const otherEdits: readonly StudioBrushGrainTextureEdit[] = [
+      {}, { invert: true }, { soft: true }, { depthJitter: 0.3 }, { invertForEraser: true }, { strength: Number.NaN },
+    ];
+    for (const mode of HEIGHT_MODES) {
+      const on = edit(brush({ amount: 0.6 }), { mode });
+      const healed = { amount: fallback, texture: { mode, depth: fallback } };
+      for (const strength of subFloor) {
+        // 진하기를 직접 내린 편집은 가장 낮은 칸에서 멈춘다.
+        expect(edit(on, { strength }).grain).toMatchObject({ amount: lowest, texture: { mode, depth: lowest } });
+        // 진하기가 그만큼 낮은 브러시에서 높이 계열을 고르면 기본 진하기로 켠다(섹션이 있든 없든).
+        expect(edit(brush({ amount: strength }), { mode }).grain).toMatchObject(healed);
+        expect(edit(brush({ amount: strength, texture: { mode: "subtract", depth: strength } }), { mode }).grain).toMatchObject(healed);
+        // 그렇게 저장된 높이 계열 브러시는 다음 편집에서 고쳐진다.
+        const stored = brush({ amount: strength, texture: { mode, depth: strength } });
+        for (const change of otherEdits) expect(edit(stored, change).grain).toMatchObject(healed);
+      }
+      // 하한 그 자체와 그 위는 그대로 쓴다.
+      for (const strength of [lowest, 0.011]) {
+        expect(edit(on, { strength }).grain).toMatchObject({ amount: strength, texture: { mode, depth: strength } });
+        expect(edit(brush({ amount: strength }), { mode }).grain).toMatchObject({ amount: strength, texture: { mode, depth: strength } });
+      }
+    }
+    // 높이 계열이 아닌 방식에서는 1% 밑도 살아 있는 진하기다.
+    for (const mode of FLAT_MODES) {
+      if (mode === "multiply") continue;
+      expect(edit(brush({ amount: 0.005 }), { mode }).grain).toMatchObject({ amount: 0.005, texture: { mode, depth: 0.005 } });
+    }
+  });
 });
 
 describe("꺼진 그레인 켜기(종이 질감을 고를 때)", () => {
@@ -290,6 +535,18 @@ describe("꺼진 그레인 켜기(종이 질감을 고를 때)", () => {
       .toMatchObject({ amount: 0.5, texture: { mode: "subtract", depth: 0.5 } });
     expect(enable({ amount: 0.4, texture: { mode: "height", depth: 0 } }))
       .toMatchObject({ amount: 0.5, texture: { mode: "height", depth: 0.5 } });
+  });
+
+  it("1% 밑으로 저장된 높이 계열은 amount 가 있어도 꺼진 것으로 보고 기본 진하기로 켠다", () => {
+    const fallback = STUDIO_BRUSH_GRAIN_TEXTURE_FALLBACK_STRENGTH;
+    const enable = (grain: StudioBrushGrainSettings) => studioBrushGrainTextureEnablePatch(brush(grain).grain);
+    for (const mode of HEIGHT_MODES) {
+      for (const [amount, depth] of [[0.001, 0.001], [0.4, 0.005], [0, 0.0099]] as const) {
+        expect(enable({ amount, texture: { mode, depth } })).toMatchObject({ amount: fallback, texture: { mode, depth: fallback } });
+      }
+      const lowest = STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH;
+      expect(enable({ amount: lowest, texture: { mode, depth: lowest } })).toBeNull();
+    }
   });
 });
 
@@ -360,6 +617,173 @@ describe("깊이 흔들림과 최소 깊이", () => {
       brush({ texture: { mode: "multiply", depth: 0.6, depthControl: { source: "pressure" } } }).grain,
     ).minimumDepthApplies).toBe(true);
   });
+
+  it("높이 계열은 한 획의 깊이가 1% 밑으로 내려가지 않게 최소 깊이를 필요한 만큼만 칸 단위로 올린다", () => {
+    const lowest = STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH;
+    for (const mode of HEIGHT_MODES) {
+      const base = edit(brush({ amount: 0.6 }), { mode });
+      for (const strength of [0.01, 0.011, 0.02, 0.03, 0.05, 0.07, 0.1, 0.3, 0.6, 1]) {
+        for (const depthJitter of [0.25, 0.5, 0.9, 0.99, 1]) {
+          // 진하기를 먼저 낮춘 뒤 흔들림을 올린다. 반대 순서는 아래에서 따로 본다.
+          const { amount, texture } = edit(edit(base, { strength }), { depthJitter }).grain;
+          if (!texture) throw new Error("섹션이 사라졌습니다.");
+          expect(amount).toBe(strength);
+          expect(texture).toMatchObject({ mode, depth: strength, depthJitter });
+          const { minimumDepth } = texture;
+          // 렌더러가 한 획에 쓸 수 있는 가장 낮은 깊이: 깊이 × max(최소 깊이, 1 − 흔들림).
+          expect(strength * Math.max(minimumDepth, 1 - depthJitter)).toBeGreaterThanOrEqual(lowest - 1e-9);
+          if (strength * (1 - depthJitter) >= lowest) {
+            expect(minimumDepth).toBe(0);
+          } else {
+            // 슬라이더 칸(1%)에 맞고, 한 칸 낮으면 하한을 지키지 못한다 — 필요한 만큼만 올렸다.
+            expect(Math.round(minimumDepth * 100) / 100).toBe(minimumDepth);
+            expect(strength * (minimumDepth - 0.01)).toBeLessThan(lowest - 1e-9);
+          }
+          expect(studioBrushGrainTextureView(edit(edit(base, { strength }), { depthJitter }).grain).minimumDepthFloor).toBe(minimumDepth);
+
+          // 흔들림을 먼저 올린 뒤 진하기를 낮춰도 하한을 지킨다.
+          const reversed = edit(edit(base, { depthJitter }), { strength }).grain.texture;
+          if (!reversed) throw new Error("섹션이 사라졌습니다.");
+          expect(strength * Math.max(reversed.minimumDepth, 1 - depthJitter)).toBeGreaterThanOrEqual(lowest - 1e-9);
+        }
+      }
+    }
+  });
+
+  it("하한에 붙은 최소 깊이는 하한을 따라 내려오고, 하한 위에 고른 값은 그대로이며, 직접 낮추면 하한에서 멈춘다", () => {
+    for (const mode of HEIGHT_MODES) {
+      const low = edit(edit(edit(brush({ amount: 0.6 }), { mode }), { strength: 0.02 }), { depthJitter: 1 });
+      expect(low.grain.texture).toMatchObject({ mode, depth: 0.02, depthJitter: 1, minimumDepth: 0.5 });
+      expect(studioBrushGrainTextureView(low.grain).minimumDepthFloor).toBe(0.5);
+      expect(edit(low, { minimumDepth: 0 }).grain.texture?.minimumDepth).toBe(0.5);
+      const chosen = edit(low, { minimumDepth: 0.8 });
+      expect(chosen.grain.texture?.minimumDepth).toBe(0.8);
+      // 하한 위에 고른 값은 진하기를 올려도 그대로다.
+      expect(edit(chosen, { strength: 0.6 }).grain.texture).toMatchObject({ depth: 0.6, minimumDepth: 0.8 });
+
+      // 하한에 붙은 값은 진하기를 올리면 새 하한으로 내려온다 — 한 번 올라간 값이 흔들림을 지우지 않는다.
+      const raised = edit(low, { strength: 0.6 });
+      expect(raised.grain.texture).toMatchObject({ depth: 0.6, minimumDepth: 0.02 });
+      expect(studioBrushGrainTextureView(raised.grain).minimumDepthFloor).toBe(0.02);
+      expect(edit(raised, { minimumDepth: 0 }).grain.texture?.minimumDepth).toBe(0.02);
+      // 흔들림이 0 이면 최소 깊이는 쓰이지 않으므로 하한도 없고, 하한에 붙어 있던 값도 0 으로 내려온다.
+      const calm = edit(raised, { depthJitter: 0 });
+      expect(studioBrushGrainTextureView(calm.grain).minimumDepthFloor).toBe(LIMITS.minimumDepth.min);
+      expect(calm.grain.texture?.minimumDepth).toBe(0);
+
+      // 하한이 사용자가 고른 값을 넘어서면 그때부터 하한에 붙는다. 가려진 값을 둘 곳이 섹션에 없어, 진하기를 다시
+      // 올리면 그 값이 아니라 새 하한으로 내려온다.
+      const user = edit(edit(edit(edit(brush({ amount: 0.6 }), { mode }), { depthJitter: 1 }), { minimumDepth: 0.3 }), { strength: 0.6 });
+      expect(user.grain.texture).toMatchObject({ depth: 0.6, depthJitter: 1, minimumDepth: 0.3 });
+      const covered = edit(user, { strength: 0.02 });
+      expect(covered.grain.texture?.minimumDepth).toBe(0.5);
+      expect(edit(covered, { strength: 0.6 }).grain.texture?.minimumDepth).toBe(0.02);
+
+      // 하한 밑으로 저장된 값(예전 저장본)은 사용자의 값으로 보아, 하한이 내려가도 그대로 둔다.
+      const stored = brush({ amount: 0.02, texture: { mode, depth: 0.02, depthJitter: 1, minimumDepth: 0.3 } });
+      expect(edit(stored, { strength: 0.6 }).grain.texture?.minimumDepth).toBe(0.3);
+    }
+  });
+
+  it("진하기를 한 칸씩 1% 까지 내렸다 올려도 최소 깊이가 제자리로 돌아와 흔들림이 그림을 바꾼다", () => {
+    // 슬라이더를 끄는 것처럼 10% → 1% → 10% 를 한 칸(1%)씩 지난다.
+    const percents = [9, 8, 7, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const seeds = Array.from({ length: 16 }, (_, index) => index + 1);
+    for (const mode of HEIGHT_MODES) {
+      for (const tip of ALL_TIPS) {
+        const start = edit(edit(edit(brush({ amount: 0.6 }, tip), { mode }), { strength: 0.1 }), { depthJitter: 1 });
+        expect(start.grain.texture).toMatchObject({ mode, depth: 0.1, depthJitter: 1, minimumDepth: 0.1 });
+        let dragged = start;
+        for (const percent of percents) {
+          dragged = edit(dragged, { strength: percent / 100 });
+          // 지나는 칸마다 최소 깊이는 그 칸의 하한이다(1% 에서는 100%).
+          expect(dragged.grain.texture?.minimumDepth).toBe(studioBrushGrainTextureView(dragged.grain).minimumDepthFloor);
+        }
+        expect(serialize(dragged)).toBe(serialize(start));
+        // 흔들림이 살아 있다: 흔들림만 0 인 같은 브러시와 대부분의 획 씨앗에서 다른 획이 나온다.
+        const calm = brush({ amount: 0.1, texture: { mode, depth: 0.1, minimumDepth: 0.1 } }, tip);
+        const varied = seeds.filter((seed) => !samePlan(plan(dragged, seed), plan(calm, seed))).length;
+        expect(varied).toBeGreaterThan(seeds.length / 2);
+      }
+    }
+  });
+
+  it("흔들림 50% 에서 진하기를 낮은 칸까지 훑었다 돌아오면 최소 깊이가 0 이고, 흔들림 0 과 곱하기로 예전 그레인 브러시가 된다", () => {
+    const seeds = Array.from({ length: 16 }, (_, index) => index + 1);
+    for (const tip of ALL_TIPS) {
+      const start = edit(edit(edit(brush({ amount: 0.6 }, tip), { mode: "height" }), { strength: 0.1 }), { depthJitter: 0.5 });
+      expect(start.grain.texture).toMatchObject({ mode: "height", depth: 0.1, depthJitter: 0.5, minimumDepth: 0 });
+      let scrubbed = start;
+      const trail: number[] = [];
+      for (const strength of [0.08, 0.06, 0.04, 0.02, 0.015, 0.01, 0.015, 0.02, 0.04, 0.06, 0.08, 0.1]) {
+        scrubbed = edit(scrubbed, { strength });
+        trail.push(scrubbed.grain.texture?.minimumDepth ?? Number.NaN);
+      }
+      // 한 획의 깊이가 1% 밑으로 내려갈 수 있는 칸(1.5%·1%)에서만 올라갔다가 다시 내려온다.
+      expect(trail).toEqual([0, 0, 0, 0, 0.67, 1, 0.67, 0, 0, 0, 0, 0]);
+      expect(serialize(scrubbed)).toBe(serialize(start));
+      const calm = edit(scrubbed, { depthJitter: 0 });
+      expect(calm.grain.texture).toMatchObject({ mode: "height", depthJitter: 0, minimumDepth: 0 });
+      expect(seeds.some((seed) => !samePlan(plan(scrubbed, seed), plan(calm, seed)))).toBe(true);
+      expect(serialize(edit(calm, { mode: "multiply" }))).toBe(serialize(brush({ amount: 0.1 }, tip)));
+    }
+  });
+
+  it("높이 계열을 지나쳐 방식을 골라도 그동안 올라간 최소 깊이가 남지 않는다", () => {
+    for (const mode of ["subtract", "multiply", "hard-mix"] as const) {
+      for (const tip of ALL_TIPS) {
+        const start = edit(edit(edit(brush({ amount: 0.6 }, tip), { mode }), { strength: 0.01 }), { depthJitter: 1 });
+        expect(start.grain.texture).toMatchObject({ mode, depth: 0.01, depthJitter: 1, minimumDepth: 0 });
+        let browsed = start;
+        // 방식 고르기를 화살표 키로 훑듯 높이 계열을 지나 돌아온다.
+        for (const next of ["height", "linear-height", "height"] as const) {
+          browsed = edit(browsed, { mode: next });
+          expect(browsed.grain.texture).toMatchObject({ mode: next, depth: 0.01, minimumDepth: 1 });
+        }
+        browsed = edit(browsed, { mode });
+        expect(serialize(browsed)).toBe(serialize(start));
+        expect(samePlan(plan(browsed), plan(start))).toBe(true);
+      }
+    }
+  });
+
+  it("흔들림이 부드럽지 않은 높이 방식 획의 깊이를 1/12 밑으로 내릴 수 있을 때만 획을 비울 수 있다고 읽는다(최소 깊이 안내의 조건)", () => {
+    const canEmpty = (grain: StudioBrushGrainSettings) => studioBrushGrainTextureView(brush(grain).grain).jitterCanEmptyStrokes;
+    // 하한이 엔진 하한 그대로인 설정에서도 그렇다 — 한 획의 깊이가 1.5% 까지 내려가면 매끄러운 질감에서는 획이 빌 수 있다.
+    expect(canEmpty({ amount: 0.1, texture: { mode: "height", depth: 0.1, depthJitter: 0.85 } })).toBe(true);
+    expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1 } })).toBe(true);
+    // 가장 얕은 획의 깊이가 1/12 이상이면 커버리지가 가득한 곳은 어떤 패턴 값에도 닿는다(50% × 최소 깊이 16% = 8%, 17% = 8.5%).
+    expect(canEmpty({ texture: { mode: "height", depth: 0.5, depthJitter: 1, minimumDepth: 0.16 } })).toBe(true);
+    expect(canEmpty({ texture: { mode: "height", depth: 0.5, depthJitter: 1, minimumDepth: 0.17 } })).toBe(false);
+    expect(canEmpty({ texture: { mode: "height", depth: 0.6, depthJitter: 0.5 } })).toBe(false);
+    // 흔들림이 깊이를 바꾸지 않으면(흔들림 0, 깊이 컨트롤만, 최소 깊이 100%) 그렇지 않다.
+    expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02 } })).toBe(false);
+    expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthControl: { source: "pressure" } } })).toBe(false);
+    expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1, minimumDepth: 1 } })).toBe(false);
+    // 부드러운 질감은 얕을수록 그대로 칠하고, 선형 높이는 닿는 높이가 낮아도 패턴만큼 옅게 칠할 뿐 비지 않는다.
+    expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1, soft: true } })).toBe(false);
+    for (const mode of [...FLAT_MODES, "linear-height"] as const) {
+      expect(canEmpty({ amount: 0.02, texture: { mode, depth: 0.02, depthJitter: 1 } })).toBe(false);
+    }
+  });
+
+  it("높이 계열이 아닌 방식은 최소 깊이를 올리지 않는다", () => {
+    for (const mode of FLAT_MODES) {
+      const settings = edit(edit(edit(brush({ amount: 0.6 }), { mode }), { strength: 0.01 }), { depthJitter: 1 });
+      expect(settings.grain.texture).toMatchObject({ mode, depth: 0.01, depthJitter: 1, minimumDepth: 0 });
+      expect(studioBrushGrainTextureView(settings.grain).minimumDepthFloor).toBe(LIMITS.minimumDepth.min);
+    }
+  });
+
+  it("부드러운 높이 계열은 깊이가 얕을수록 질감 없이 칠해져 획이 비지 않으므로 최소 깊이를 올리지 않는다", () => {
+    for (const mode of HEIGHT_MODES) {
+      const settings = edit(edit(edit(edit(brush({ amount: 0.6 }), { mode }), { soft: true }), { strength: 0.01 }), { depthJitter: 1 });
+      expect(settings.grain.texture).toMatchObject({ mode, soft: true, depth: 0.01, depthJitter: 1, minimumDepth: 0 });
+      expect(studioBrushGrainTextureView(settings.grain).minimumDepthFloor).toBe(LIMITS.minimumDepth.min);
+      // 부드러운 질감을 끄면 하한이 다시 걸린다.
+      expect(edit(settings, { soft: false }).grain.texture).toMatchObject({ mode, depth: 0.01, depthJitter: 1, minimumDepth: 1 });
+    }
+  });
 });
 
 describe("질감 뒤집기와 두 체크박스", () => {
@@ -373,6 +797,9 @@ describe("질감 뒤집기와 두 체크박스", () => {
       soft: false,
       invertForEraser: false,
       minimumDepthApplies: false,
+      minimumDepthFloor: LIMITS.minimumDepth.min,
+      jitterCanEmptyStrokes: false,
+      proceduralNote: null,
     });
   });
 
@@ -791,6 +1218,202 @@ describe("실제 렌더러의 획 계획에서", () => {
       const after = ink(edit(ticked, { strength: 0.2 })).alpha;
       // 부드러운 질감은 깊이의 제곱만큼 패턴을 섞으므로, 진하기를 낮추면 색이 더 많이 묻는다.
       expect(after).toBeGreaterThan(before * 1.02);
+    }
+  });
+
+  it("높이 계열에서 1% 밑의 깊이는 획을 통째로 지운다 — 도우미는 그 깊이를 남기지 않는다", () => {
+    for (const mode of HEIGHT_MODES) {
+      for (const tip of ALL_TIPS) {
+        // 엔진 사실: 1/510 밑의 깊이는 0 으로 반올림된다.
+        expect(ink(brush({ amount: 0.0015, texture: { mode, depth: 0.0015 } }, tip)).marks).toBe(0);
+        const picked = edit(brush({ amount: 0.0015 }, tip), { mode });
+        const healed = edit(brush({ amount: 0.001, texture: { mode, depth: 0.001 } }, tip), { invert: true });
+        const lowered = edit(edit(brush({ amount: 0.6 }, tip), { mode }), { strength: 0.001 });
+        for (const produced of [picked, healed, lowered]) {
+          expect(produced.grain.texture?.mode).toBe(mode);
+          expect(produced.grain.texture?.depth).toBeGreaterThanOrEqual(STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH);
+          expect(ink(produced).marks).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("렌더러는 깊이 흔들림을 획마다 뽑아 높이 계열의 낮은 진하기에서 획이 통째로 빈다 — 도우미가 만든 설정은 비지 않는다", () => {
+    const seeds = Array.from({ length: 160 }, (_, index) => index + 1);
+    const emptyStrokes = (dynamics: NormalizedStudioBrushDynamicsSettings) =>
+      seeds.filter((seed) => plan(dynamics, seed).length === 0).length;
+    for (const mode of HEIGHT_MODES) {
+      for (const strength of [0.01, 0.02, 0.05]) {
+        for (const tip of ALL_TIPS) {
+          // 최소 깊이 0 이면 깊이가 낮게 뽑힌 획이 빈다(진하기 1% 에서 대략 다섯 획에 하나).
+          expect(emptyStrokes(brush({ amount: strength, texture: { mode, depth: strength, depthJitter: 1 } }, tip))).toBeGreaterThan(0);
+          const produced = edit(edit(edit(brush({ amount: 0.6 }, tip), { mode }), { strength }), { depthJitter: 1 });
+          expect(produced.grain.texture).toMatchObject({ mode, depth: strength, depthJitter: 1 });
+          expect(emptyStrokes(produced)).toBe(0);
+          // 부드러운 질감은 깊이가 얕을수록 질감 없이 칠하므로 최소 깊이 0 이어도 비지 않는다(하한을 걸지 않는 근거).
+          expect(emptyStrokes(brush({ amount: strength, texture: { mode, depth: strength, depthJitter: 1, soft: true } }, tip))).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("가장 어두운 값도 밝은 종이 질감에서는 하한이 있어도 흔들림이 큰 높이 방식 획이 빌 수 있고 선형 높이는 비지 않는다 — 최소 깊이 안내의 근거", () => {
+    const bake = bakeStudioPaperMediaR8GrainTileV1("kent");
+    expect(hydrateStudioBrushR8GrainAsset(bake.source, bake.decodedBytes).status).toBe("ready");
+    const sampler = resolveStudioBrushR8GrainSampler(bake.source);
+    if (!sampler) throw new Error("종이 질감 샘플러를 찾지 못했습니다.");
+    const { source } = sampler;
+    try {
+      // 켄트지의 가장 어두운 텍셀은 104/255 다. 높이 방식은 12 × 깊이 × 팁 알파가 텍셀 값보다 커야 색이 묻으므로,
+      // 한 획의 깊이가 대략 3.4% 밑으로 뽑히면 그 획은 통째로 빈다 — 1% 하한으로는 막지 못한다.
+      expect(bake.decodedBytes.reduce((darkest, value) => Math.min(darkest, value), 255)).toBe(104);
+      const seeds = Array.from({ length: 60 }, (_, index) => Math.imul(index + 1, 2654435761) >>> 0);
+      const emptyStrokes = (dynamics: NormalizedStudioBrushDynamicsSettings) =>
+        seeds.filter((seed) => depositedInk(plan(dynamics, seed)) <= 1e-9).length;
+      for (const tip of [PRESET, HARD_TIP]) {
+        const steady = edit(edit(brush({ amount: 0.6, contrast: 0.35, source }, tip), { mode: "height" }), { strength: 0.05 });
+        const jittered = edit(steady, { depthJitter: 1 });
+        // 도우미는 한 획의 깊이를 1% 밑으로 내리지 않는다(5% × 최소 깊이 20%).
+        expect(jittered.grain.texture).toMatchObject({ mode: "height", depth: 0.05, depthJitter: 1, minimumDepth: 0.2 });
+        // 그래도 흔들림 없이는 모두 그려지던 획 가운데 일부가 빈다. 화면은 최소 깊이 안내로 이 한계를 알린다.
+        expect(emptyStrokes(steady)).toBe(0);
+        expect(emptyStrokes(jittered)).toBeGreaterThan(0);
+        expect(studioBrushGrainTextureView(jittered.grain).jitterCanEmptyStrokes).toBe(true);
+        // 하한이 엔진 하한 그대로여도(10% × (1 − 85%) = 1.5%) 빈다 — 그래서 안내는 하한이 올라갔는지와 상관없이 붙는다.
+        const unraised = edit(edit(steady, { strength: 0.1 }), { depthJitter: 0.85 });
+        expect(unraised.grain.texture).toMatchObject({ mode: "height", depth: 0.1, depthJitter: 0.85, minimumDepth: 0 });
+        expect(studioBrushGrainTextureView(unraised.grain).minimumDepthFloor).toBe(LIMITS.minimumDepth.min);
+        expect(emptyStrokes(edit(unraised, { depthJitter: 0 }))).toBe(0);
+        expect(emptyStrokes(unraised)).toBeGreaterThan(0);
+        expect(studioBrushGrainTextureView(unraised.grain).jitterCanEmptyStrokes).toBe(true);
+        // 선형 높이는 같은 설정에서 패턴만큼 옅게 칠할 뿐 비지 않는다.
+        for (const settings of [jittered, unraised]) {
+          const linear = edit(settings, { mode: "linear-height" });
+          expect(linear.grain.texture).toMatchObject({ mode: "linear-height", depthJitter: settings.grain.texture?.depthJitter });
+          expect(emptyStrokes(linear)).toBe(0);
+          expect(studioBrushGrainTextureView(linear.grain).jitterCanEmptyStrokes).toBe(false);
+        }
+        // 가장 얕은 획도 1/12 이상이면(60% × 50% = 30%) 비지 않는다.
+        const deep = edit(edit(steady, { strength: 0.6 }), { depthJitter: 0.5 });
+        expect(deep.grain.texture).toMatchObject({ mode: "height", depth: 0.6, depthJitter: 0.5, minimumDepth: 0 });
+        expect(emptyStrokes(deep)).toBe(0);
+        expect(studioBrushGrainTextureView(deep.grain).jitterCanEmptyStrokes).toBe(false);
+      }
+    } finally {
+      releaseStudioBrushR8GrainAsset(source);
+    }
+  });
+
+  it("절차적 노이즈에서 어둡게·선형 번은 곱하기와, 오버레이·색상 닷지·색상 번과 부드러운 높이 계열은 그레인을 끈 것과 같은 획이다 — 안내의 근거", () => {
+    for (const tip of ALL_TIPS) {
+      const off = plan(brush({ amount: 0 }, tip));
+      for (const strength of [0.12, 0.6]) {
+        for (const soft of [false, true]) {
+          // 비교 기준인 곱하기도 같은 부드러운 질감 설정으로 그린다.
+          const base = soft ? edit(brush({ amount: strength }, tip), { soft: true }) : brush({ amount: strength }, tip);
+          expect(base.grain.source).toBeUndefined();
+          const multiply = plan(base);
+          expect(samePlan(multiply, off)).toBe(false);
+          for (const mode of STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1) {
+            if (mode === "multiply") continue;
+            const settings = edit(base, { mode });
+            expect(settings.grain.texture?.soft === true).toBe(soft);
+            const marks = plan(settings);
+            const note = studioBrushGrainTextureView(settings.grain).proceduralNote;
+            expect(samePlan(marks, multiply)).toBe(note === "same-as-multiply");
+            if (!soft && (mode === "height" || mode === "linear-height")) {
+              // 높이 계열은 진하기가 높으면 전면에 닿아 질감이 사라진다. 높이 안내가 설명하는 일이라 따로 알리지 않는다.
+              expect(note).toBeNull();
+              continue;
+            }
+            expect(samePlan(marks, off)).toBe(note === "no-texture" || note === "soft-no-texture");
+            expect(note === "soft-no-texture").toBe(soft && (mode === "height" || mode === "linear-height"));
+          }
+        }
+      }
+    }
+  });
+
+  it("절차적 노이즈의 하드 믹스는 그레인 대비가 0 이면 그레인을 끈 것과 같은 획이고, 대비가 있으면 가장 어두운 점에만 질감이 남는다 — 안내의 근거", () => {
+    for (const tip of ALL_TIPS) {
+      for (const contrast of [0, 0.35]) {
+        const off = plan(brush({ amount: 0, contrast }, tip));
+        for (const strength of [0.12, 0.6, 1]) {
+          // 부드러운 질감·뒤집기를 켜도 마찬가지다: 대비 0 의 패턴은 0 에도 1 에도 닿지 않는다.
+          for (const change of [{}, { soft: true }, { invert: true }] as const) {
+            const mixed = edit(edit(brush({ amount: strength, contrast }, tip), { mode: "hard-mix" }), change);
+            expect(mixed.grain.texture).toMatchObject({ mode: "hard-mix", depth: strength });
+            expect(studioBrushGrainTextureView(mixed.grain).proceduralNote).toBe(contrast === 0 ? "no-texture" : "darkest-specks");
+            expect(samePlan(plan(mixed), off)).toBe(contrast === 0);
+          }
+        }
+      }
+    }
+    // 가져온 브러시처럼 섹션의 밝기가 중립이 아니면 대비가 0 이어도 0 으로 잘리는 값이 생겨 가장 어두운 점이 남는다.
+    const darkened = brush({ amount: 0.6, contrast: 0, texture: { mode: "hard-mix", depth: 0.6, brightness: -0.4 } });
+    expect(studioBrushGrainTextureView(darkened.grain).proceduralNote).toBe("darkest-specks");
+    expect(samePlan(plan(darkened), plan(brush({ amount: 0, contrast: 0 })))).toBe(false);
+  });
+
+  it("절차적 노이즈의 하드 믹스 안내는 레벨을 거친 패턴이 0 에 닿는지로 정한다 — 밝기를 올리거나 대비를 낮춘 가져온 레벨은 그레인 대비가 있어도 질감이 없다", () => {
+    // 밝기 b 는 b·150/255 만큼 옮기고, 대비 c ≥ 0 은 0.5 기준으로 1/(1−c)배, c < 0 은 (1 + c/2)배로 눕힌다. 뒤집기는 마지막.
+    const cases: readonly {
+      readonly levels: NonNullable<StudioBrushGrainSettings["texture"]>;
+      readonly contrast: number;
+      readonly note: "no-texture" | "darkest-specks";
+    }[] = [
+      // 패턴이 0 까지 내려가도 밝기가 0.18 올려 레벨 값은 0 에 닿지 않는다.
+      { levels: { brightness: 0.3 }, contrast: 0.35, note: "no-texture" },
+      // 대비를 낮추면 가장 어두운 값이 0.075 로 들린다.
+      { levels: { contrast: -0.3 }, contrast: 0.35, note: "no-texture" },
+      // 뒤집은 레벨이 0 이 되려면 밝기를 내린 값이 1 에 닿아야 하는데, 가장 밝은 값이 0.76 이다.
+      { levels: { invert: true, brightness: -0.4 }, contrast: 1, note: "no-texture" },
+      // 대비 0.5 는 0.25 밑을 0 으로 자르지만 밝기 0.29 가 그보다 크다.
+      { levels: { brightness: 0.5, contrast: 0.5 }, contrast: 0, note: "no-texture" },
+      // 같은 대비에 밝기 0.18 이면 0 으로 잘리는 값이 남는다.
+      { levels: { brightness: 0.3, contrast: 0.5 }, contrast: 0.35, note: "darkest-specks" },
+      // 그레인 대비가 0 이어도 섹션 대비가 0 으로 자르는 값을 만든다.
+      { levels: { contrast: 0.5 }, contrast: 0, note: "darkest-specks" },
+      // 뒤집은 레벨은 밝기를 올려 1 에 닿은 값이 0 이 된다.
+      { levels: { invert: true, brightness: 0.4 }, contrast: 0, note: "darkest-specks" },
+    ];
+    for (const tip of ALL_TIPS) {
+      for (const { levels, contrast, note } of cases) {
+        const off = plan(brush({ amount: 0, contrast }, tip));
+        const mixed = brush({ amount: 0.6, contrast, texture: { ...levels, mode: "hard-mix", depth: 0.6 } }, tip);
+        expect(studioBrushGrainTextureView(mixed.grain).proceduralNote).toBe(note);
+        // 안내가 맞다는 것은 "질감 없음"일 때 실제 획 계획이 그레인을 끈 것과 같고, 아닐 때 다르다는 것이다.
+        expect(samePlan(plan(mixed), off)).toBe(note === "no-texture");
+      }
+    }
+  });
+
+  it("종이 질감(R8) 소스에서는 열 가지 방식이 모두 다른 획이라 안내하지 않는다", () => {
+    const source = hydratePaperSource();
+    try {
+      for (const tip of ALL_TIPS) {
+        const base = brush({ amount: 0.6, source }, tip);
+        expect(base.grain.source).toBeDefined();
+        const off = plan(brush({ amount: 0, source }, tip));
+        const plans = STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1.map((mode) => {
+          const settings = edit(base, { mode });
+          expect(studioBrushGrainTextureView(settings.grain).proceduralNote).toBeNull();
+          return plan(settings);
+        });
+        plans.forEach((marks, index) => {
+          expect(samePlan(marks, off)).toBe(false);
+          for (const other of plans.slice(index + 1)) expect(samePlan(marks, other)).toBe(false);
+        });
+        // 부드러운 높이 계열도 종이 질감에서는 팁 알파가 커버리지로 들어가 질감이 남는다 — 높이 안내만 보인다.
+        for (const mode of HEIGHT_MODES) {
+          const soft = edit(edit(base, { mode }), { soft: true });
+          expect(soft.grain.texture).toMatchObject({ mode, soft: true });
+          expect(studioBrushGrainTextureView(soft.grain).proceduralNote).toBeNull();
+          expect(samePlan(plan(soft), off)).toBe(false);
+        }
+      }
+    } finally {
+      releaseStudioBrushR8GrainAsset(source);
     }
   });
 });

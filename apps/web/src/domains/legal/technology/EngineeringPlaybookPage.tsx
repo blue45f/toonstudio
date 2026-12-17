@@ -306,14 +306,14 @@ export function EngineeringPlaybookPage() {
                 <article
                   key={dossier.id}
                   id={`dossier-${dossier.id}`}
-                  className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
+                  className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="flex items-center gap-3">
                       <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
                         <Icon size={20} aria-hidden="true" />
                       </span>
-                      <span className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent-2">
+                      <span className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
                         {String(index + 1).padStart(2, "0")} · {dossier.eyebrow.split(" · ").slice(1).join(" · ")}
                       </span>
                     </span>
@@ -366,7 +366,7 @@ export function EngineeringPlaybookPage() {
             />
             <div className="grid gap-4 xl:grid-cols-2">
               {benchmarkGroups.map((group) => (
-                <article key={group.id} className="rounded-[2rem] border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
+                <article key={group.id} className="rounded-4xl border border-line/70 bg-card/65 p-5 shadow-sm sm:p-6">
                   <h3 className="text-lg font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("비교 제품", "Compared products")}>
                     {group.products.map((product) => (

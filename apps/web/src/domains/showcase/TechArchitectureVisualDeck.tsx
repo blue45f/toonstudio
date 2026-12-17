@@ -139,7 +139,8 @@ export function TechLayerArchitectureDiagram({ locale }: { readonly locale: "ko"
 
   return (
     <div data-testid="tech-layer-architecture-diagram" className="mt-5 space-y-4">
-      <div className="overflow-x-auto rounded-2xl border border-line/70 bg-canvas/70 px-3 py-3">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 아키텍처 도식의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+      <div tabIndex={0} role="region" aria-label={locale === "ko" ? "4계층 아키텍처 도식" : "Four-layer architecture diagram"} className="overflow-x-auto rounded-2xl border border-line/70 bg-canvas/70 px-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <svg
           viewBox="0 0 760 88"
           className="h-auto w-full min-w-[34rem]"

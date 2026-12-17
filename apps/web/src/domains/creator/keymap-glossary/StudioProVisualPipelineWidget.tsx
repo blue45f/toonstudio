@@ -115,7 +115,7 @@ export function StudioProVisualPipelineWidget({
             key={`${cap.key}-${cap.label}`}
             className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg"
           >
-            <kbd className="rounded bg-raised px-1 font-mono text-[10px] font-bold text-accent">{cap.key}</kbd>
+            <kbd className="rounded bg-raised px-1 font-mono text-[11px] font-bold text-accent">{cap.key}</kbd>
             <span>{cap.label}</span>
           </span>
         ))}

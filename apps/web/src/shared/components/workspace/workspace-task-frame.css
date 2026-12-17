@@ -38,7 +38,7 @@
 .workspace-task-shell details[data-role-journey-bar]>summary{padding-inline:0 8px;border-radius:var(--site-control-radius,.625rem)}
 .workspace-task-shell details[data-role-journey-bar]>summary:hover{color:var(--color-fg)}
 /* 펼친 공간 안내는 떠 있는 면 하나(불투명 면·선·그림자 하나)로 열려 아래 본문을 밀지 않는다. */
-.workspace-task-shell details[data-role-journey-bar]>[data-role-journey-body]{position:absolute;top:calc(100% + 4px);left:0;z-index:40;width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)));max-height:min(70vh,36rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--color-line);border-radius:12px;background:var(--color-panel);box-shadow:var(--elevation-2)}
+.workspace-task-shell details[data-role-journey-bar]>[data-role-journey-body]{position:absolute;top:calc(100% + 4px);left:0;z-index:40;width:min(60rem,var(--journey-panel-room,calc(100vw - 24px)));max-height:min(70dvh,36rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--color-line);border-radius:12px;background:var(--color-panel);box-shadow:var(--elevation-2)}
 /* 바로가기는 작업 순서와 무관하다. 좁은 화면도 다섯 곳을 스크롤 없이 읽는다. */
 @media(max-width:63.999rem){
   .workspace-task-shell [data-role-journey-bar] ol[data-journey-stage-list]{

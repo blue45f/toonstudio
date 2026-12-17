@@ -10,7 +10,7 @@ export function PublishedStoryBody({ story, cover, title }: {
   return <article aria-label={t("studio.story.reader.body", "스토리 본문")}
     className="mx-auto mb-8 max-w-3xl overflow-hidden rounded-2xl border border-line bg-panel text-fg [word-break:keep-all]">
     {cover ? <CoverImage src={cover} alt={story.coverAltText || title}
-      className="max-h-[60vh] w-full object-contain" sizes="(max-width: 768px) 100vw, 768px" priority /> : null}
+      className="max-h-[60dvh] w-full object-contain" sizes="(max-width: 768px) 100vw, 768px" priority /> : null}
     <div className="whitespace-pre-wrap break-words px-5 py-8 text-base leading-8 sm:px-10"
       style={{ fontFamily: `"${story.font}", sans-serif`, overflowWrap: "anywhere" }}>{story.body}</div>
   </article>;

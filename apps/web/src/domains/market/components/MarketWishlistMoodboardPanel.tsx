@@ -104,7 +104,7 @@ const bundlePlanner = new MarketAssetBundlePlanner();
 /**
  * 찜 목록 프로젝트 무드보드 컬렉션 & 회차 에피소드 키트 준비도 플래너.
  * 주의: `MarketWishlistPage.test.tsx`의 `getAllByRole("listitem")` 불변식을 보존하기 위해
- * 탭·체크 칩·요약 블록에는 `<ul>`/`<li>` 대신 시맨틱 `role="tablist"` 및 `<div>` 그리드를 사용한다.
+ * 탭·체크 칩·요약 블록에는 `<ul>`/`<li>` 대신 시맨틱 `role="group"` 및 `<div>` 그리드를 사용한다.
  */
 export function MarketWishlistMoodboardPanel({
   allWishlistCount,
@@ -229,14 +229,13 @@ export function MarketWishlistMoodboardPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
-          role="tablist"
+          role="group"
           aria-label={t("무드보드 컬렉션 탭", "Moodboard collection tabs")}
           className="flex flex-wrap items-center gap-1.5"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={activeCollectionId === null}
+            aria-pressed={activeCollectionId === null}
             onClick={() => onSelectCollection(null)}
             className={cn(
               "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
@@ -257,8 +256,7 @@ export function MarketWishlistMoodboardPanel({
               <button
                 key={collection.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
+                aria-pressed={selected}
                 onClick={() => onSelectCollection(collection.id)}
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",

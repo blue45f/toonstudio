@@ -48,6 +48,7 @@ ToonStudio의 방향은 다음과 같이 정리한다.
 - **SKP:** 공식 브라우저용 JS/WASM 파서가 확인되지 않았으므로 무허가 역공학 파서를 넣지 않는다.
   우선 SketchUp의 공식 GLB export를 안내하고, 필요하면 SDK·법무 승인을 거친 격리 native/server
   converter를 별도 도입한다.
+  2026-10-15 이후: OpenSKP(MIT, 현재 1.8.0)로 브라우저에서 읽는다. [SKP 가져오기](features/skp-import.md) 참조.
 - **Blender:** 전체 앱의 브라우저 이식 대상이 아니라 외부 DCC bridge, 품질 기준 corpus, 필요 시
   격리된 배치 변환·고급 렌더 specialist로 활용한다.
 
@@ -665,7 +666,7 @@ native/server decoder나 WASM parser에 넘기지 않는다.
 | 사용자가 SketchUp에서 GLB export | 공식·단순·클라이언트 비용 없음, 현재 validator 재사용 | scene/tag/component 일부 손실 | **P0/P1 기본** |
 | native desktop helper | 공식 C API 사용 가능, 로컬 대형 SKP 처리 | 설치·업데이트·서명·OS별 배포 | P2 수요 확인 후 |
 | 격리 server converter | web UX에서 `.skp` upload 가능, sidecar 생성 가능 | SDK 계약, 비용, 악성 파일, IP·개인정보 | P2 엄격한 gate 후 |
-| 비공식 browser parser/역공학 | 설치 없음 | 정확성·보안·저작권/계약·버전 호환 위험 | **채택하지 않음** |
+| 비공식 browser parser/역공학 | 설치 없음 | 정확성·보안·저작권/계약·버전 호환 위험 | **채택하지 않음**(2026-07-19 판단. 현행은 48행 덧붙임과 [SKP 가져오기](features/skp-import.md)를 따른다) |
 
 ### 8.2 server/native converter의 최소 계약
 

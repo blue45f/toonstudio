@@ -89,7 +89,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
       data-atlas-card=""
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id={categoryAnchor ? `category-${entry.category}` : undefined} className="font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
+        <p id={categoryAnchor ? `category-${entry.category}` : undefined} className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
           {category ? text(category.label) : entry.category}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +200,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <div className="grid gap-4 lg:grid-cols-2">
               {linkGroups.map(({ kind, links }) => (
                 <div key={kind} className="rounded-3xl border border-line/65 bg-card/65 p-4">
-                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{text(ENGINEERING_ATLAS_LINK_KIND_LABEL[kind])}</p>
+                  <p className="font-display text-xs font-bold tracking-[0.025em] text-fg-3">{text(ENGINEERING_ATLAS_LINK_KIND_LABEL[kind])}</p>
                   <ul className="mt-2 grid gap-2.5">
                     {links.map((link) => (
                       <li key={link.url}>

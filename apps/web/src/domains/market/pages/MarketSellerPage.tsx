@@ -63,7 +63,7 @@ export function MarketSellerPage() {
   const bt = useBilingual("MarketSellerPage");
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
-  useDocumentTitle(bt("포인트 판매 · 공동구매 · 창작 마켓", "Point sales & group buys · Creator Market"));
+  useDocumentTitle(bt("포인트 판매 · 공동구매 · 소재 마켓", "Point sales & group buys · Material Market"));
   useMetaDescription(
     bt(
       "창작자가 직접 등록한 소재를 활동 포인트로 구매하고, 공동구매로 함께 확정하는 공간이에요.",

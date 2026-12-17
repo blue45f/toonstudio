@@ -271,7 +271,7 @@ export function StudioInspectorCanvasControls({
                 onChange={(event) => requestStudioRectGridAxis(event.currentTarget.value as StudioRectGridAxis)}
                 disabled={controlsDisabled}
                 aria-label={localizeText(t, "격자 줄 방향", "studio.canvas.gridAxis")}
-                className="min-h-11 rounded border border-line bg-card px-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-11 rounded border border-line bg-card px-1 text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="both">{localizeText(t, "가로·세로", "studio.canvas.gridAxis.both")}</option>
                 <option value="horizontal">{localizeText(t, "가로줄만", "studio.canvas.gridAxis.horizontal")}</option>

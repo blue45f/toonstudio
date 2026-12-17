@@ -165,6 +165,7 @@ export function AvatarUploader({
         accept="image/png,image/jpeg,image/webp"
         aria-label={t("avatar.changeAria")}
         className="sr-only"
+        tabIndex={-1}
         onChange={(e) => {
           void handleFile(e.target.files?.[0]);
           e.target.value = "";

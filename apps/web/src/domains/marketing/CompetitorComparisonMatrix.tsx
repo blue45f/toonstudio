@@ -458,7 +458,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         </div>
 
         {/* 데스크톱: 구조화 비교 테이블 */}
-        <div className="mt-5 hidden overflow-x-auto lg:block">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로 스크롤 비교표의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
+        <div tabIndex={0} role="region" aria-label={locale === "ko" ? "도구 비교표" : "Tool comparison table"} className="mt-5 hidden overflow-x-auto rounded-2xl lg:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-card/80">

@@ -62,15 +62,15 @@ const OPTION_LOCK_REASON_PREFIX_KO: Readonly<Record<OptionLockFailureCode, strin
 };
 
 const FOCUS_STYLE =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4435] forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
 const INTERACTIVE_MOTION =
   "transition-[background-color,border-color,color,transform] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
 const TAB_FORCED_COLORS =
   "forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText] forced-colors:aria-selected:border-[Highlight] forced-colors:[forced-color-adjust:none]";
-const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-transparent bg-[#1F4435] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#173529] disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
-const BTN_SECONDARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#182920] hover:bg-[#F3F0E8] disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
-const FIELD_CLASS = `min-h-11 w-full rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3 py-2 text-xs text-[#182920] ${FOCUS_STYLE}`;
-const CARD_CLASS = "rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] p-4 shadow-[0_2px_10px_rgba(31,68,53,0.04)]";
+const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-transparent bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
+const BTN_SECONDARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-fg hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
+const FIELD_CLASS = `min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg ${FOCUS_STYLE}`;
+const CARD_CLASS = "rounded-2xl border border-line bg-card p-4 shadow-sm";
 
 export function StudioIpDealroomStoryFandomPanel({
   initialTab = "dealroom",
@@ -266,7 +266,7 @@ export function StudioIpDealroomStoryFandomPanel({
       setO2oRegistry((prev) => ({
         ...prev,
         authorizedEditionCodes: {
-          ...(prev.authorizedEditionCodes ?? {}),
+          ...prev.authorizedEditionCodes,
           [claimKey]: prev.authorizedEditionCodes?.[claimKey] ?? `SRV-RWD-${res.hmacTagHex.slice(0, 8).toUpperCase()}`,
         },
       }));
@@ -342,24 +342,24 @@ export function StudioIpDealroomStoryFandomPanel({
   return (
     <section
       aria-label="IP 딜룸 · 서사 세계관 게이트 · 비가시 O2O 인증 · 정산 배분 시뮬레이션 스튜디오"
-      className="flex flex-col gap-5 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-5 text-[#182920] [word-break:keep-all]"
+      className="flex flex-col gap-5 rounded-2xl border border-line bg-canvas p-5 text-fg [word-break:keep-all]"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-4">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-line bg-panel p-4">
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-[#182920] [text-wrap:balance]">
+          <h2 className="text-base font-bold text-fg [text-wrap:balance]">
             IP 사업화 딜룸 · 서사 세계관 게이트 · 비가시 O2O 인증 · 로열티 원장
           </h2>
-          <p className="text-xs text-[#425A4E]">
+          <p className="text-xs text-fg-2">
             권리 검증과 이중 독점 차단, 기기 로컬 서사 진단, 지각 해시 바인딩 비가시 인증, 1원 단위 정수 원장을 점검합니다.
           </p>
         </div>
-        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#1F4435] tabular-nums">
+        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-good tabular-nums">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           {hasSigningSession ? "도메인 분리 서명 세션 활성" : "서명 세션 미연결 (Fail-Closed)"}
         </span>
       </header>
 
-      <div role="tablist" aria-orientation="horizontal" aria-label="IP 보호·기획·수익화 작업 탭" className="flex flex-wrap gap-2 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-2">
+      <div role="tablist" aria-orientation="horizontal" aria-label="IP 보호·기획·수익화 작업 탭" className="flex flex-wrap gap-2 rounded-2xl border border-line bg-panel p-2">
         {TAB_ITEMS.map((tab, index) => {
           const isSelected = activeTab === tab.id;
           return (
@@ -386,13 +386,13 @@ export function StudioIpDealroomStoryFandomPanel({
         })}
       </div>
 
-      <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3.5 py-2.5 text-xs font-medium text-[#1F4435]">
+      <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs font-medium text-good">
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{politeStatus}</span>
       </div>
 
       {errorAlert ? (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-[rgba(153,27,27,0.22)] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B]">
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-xs font-semibold text-bad">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorAlert}</span>
         </div>
@@ -430,54 +430,54 @@ export function StudioIpDealroomStoryFandomPanel({
         <div className={CARD_CLASS}>
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-[#182920]">{storySeed.episodeTitle} · 5막 서사 비트 긴장도 곡선</h3>
-              <p className="text-xs text-[#425A4E] tabular-nums">
+              <h3 className="text-sm font-bold text-fg">{storySeed.episodeTitle} · 5막 서사 비트 긴장도 곡선</h3>
+              <p className="text-xs text-fg-2 tabular-nums">
                 평균 긴장도 {tensionDiagnosis.averageTension}점 · 진폭 {tensionDiagnosis.tensionRange}점 · 반전 신선도 {tensionDiagnosis.twistFreshnessScore}점 · 예상 {tensionDiagnosis.totalPanels}컷
               </p>
             </div>
-            <span className="rounded-full bg-[#E6F0EB] px-3 py-1 text-xs font-semibold text-[#1F4435]">기기 로컬 전용 · AI 비학습 잠금</span>
+            <span className="rounded-full bg-good/10 px-3 py-1 text-xs font-semibold text-good">기기 로컬 전용 · AI 비학습 잠금</span>
           </div>
-          <svg viewBox="0 0 360 110" role="img" aria-label="5막 에피소드 긴장도 곡선 차트" className="mb-3 h-28 w-full rounded-xl bg-[#F3F0E8] p-2 text-[#1F4435]">
+          <svg viewBox="0 0 360 110" role="img" aria-label="5막 에피소드 긴장도 곡선 차트" className="mb-3 h-28 w-full rounded-xl bg-panel p-2 text-good">
             <polyline fill="none" stroke="currentColor" strokeWidth="2.5" points={tensionDiagnosis.curvePoints.map((pt) => `${20 + pt.xPercent * 3.2},${98 - pt.tensionScore * 0.84}`).join(" ")} />
             {tensionDiagnosis.curvePoints.map((pt) => (
-              <circle key={pt.beatId} cx={20 + pt.xPercent * 3.2} cy={98 - pt.tensionScore * 0.84} r="4.5" fill="currentColor" className={pt.hasClicheAlert ? "text-[#92400E]" : "text-[#1F4435]"} />
+              <circle key={pt.beatId} cx={20 + pt.xPercent * 3.2} cy={98 - pt.tensionScore * 0.84} r="4.5" fill="currentColor" className={pt.hasClicheAlert ? "text-warn" : "text-good"} />
             ))}
           </svg>
           <div className="grid gap-2.5 md:grid-cols-5">
             {beats.map((beat) => (
-              <div key={beat.beatId} className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-2.5 text-xs">
-                <p className="font-semibold text-[#1F4435]">{STORY_ACT_LABELS_KO[beat.act]}</p>
-                <p className="mt-0.5 font-medium text-[#182920]">{beat.title}</p>
-                <label className="mt-2 block text-xs text-[#425A4E] tabular-nums">
+              <div key={beat.beatId} className="rounded-xl border border-line bg-canvas p-2.5 text-xs">
+                <p className="font-semibold text-good">{STORY_ACT_LABELS_KO[beat.act]}</p>
+                <p className="mt-0.5 font-medium text-fg">{beat.title}</p>
+                <label className="mt-2 block text-xs text-fg-2 tabular-nums">
                   긴장도 {beat.tensionScore}점
-                  <input type="range" min={0} max={100} value={beat.tensionScore} aria-label={`${beat.title} 긴장도`} onChange={(e) => handleAdjustBeatTension(beat.beatId, Number(e.target.value))} className="mt-1 min-h-11 w-full accent-[#1F4435]" />
+                  <input type="range" min={0} max={100} value={beat.tensionScore} aria-label={`${beat.title} 긴장도`} onChange={(e) => handleAdjustBeatTension(beat.beatId, Number(e.target.value))} className="mt-1 min-h-11 w-full accent-accent" />
                 </label>
               </div>
             ))}
           </div>
           {tensionDiagnosis.clicheAlerts.length > 0 ? (
-            <div className="mt-3 space-y-1.5 rounded-xl bg-[#FEF3C7] p-3 text-xs text-[#92400E]">
+            <div className="mt-3 space-y-1.5 rounded-xl bg-warn/10 p-3 text-xs text-warn">
               <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />클리셰 집중 구간 경고 ({tensionDiagnosis.clicheAlerts.length}건)</p>
               {tensionDiagnosis.clicheAlerts.map((alert) => <p key={alert.beatId}>{alert.reasonKo}</p>)}
             </div>
           ) : null}
-          <details className="mt-3 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-3 text-xs">
-            <summary className="min-h-11 cursor-pointer font-semibold text-[#182920] leading-10">5막 질문형 서사 설계 가이드 ({STORY_BEAT_GUIDING_QUESTIONS.length}문항)</summary>
-            <ul className="space-y-1.5 text-[#425A4E]">
-              {STORY_BEAT_GUIDING_QUESTIONS.map((q) => <li key={q.questionId}><strong className="text-[#182920]">{STORY_ACT_LABELS_KO[q.act]}:</strong> {q.promptKo}</li>)}
+          <details className="mt-3 rounded-xl border border-line bg-panel p-3 text-xs">
+            <summary className="min-h-11 cursor-pointer font-semibold text-fg leading-10">5막 질문형 서사 설계 가이드 ({STORY_BEAT_GUIDING_QUESTIONS.length}문항)</summary>
+            <ul className="space-y-1.5 text-fg-2">
+              {STORY_BEAT_GUIDING_QUESTIONS.map((q) => <li key={q.questionId}><strong className="text-fg">{STORY_ACT_LABELS_KO[q.act]}:</strong> {q.promptKo}</li>)}
             </ul>
           </details>
         </div>
 
         <div className={CARD_CLASS}>
-          <h3 className="text-sm font-bold text-[#182920]">크로스미디어 세계관 파급효과 시뮬레이터 & 창작자 승인 게이트</h3>
-          <p className="mt-1 text-xs text-[#425A4E]">{blastSimulation.warningSummaryKo}</p>
+          <h3 className="text-sm font-bold text-fg">크로스미디어 세계관 파급효과 시뮬레이터 & 창작자 승인 게이트</h3>
+          <p className="mt-1 text-xs text-fg-2">{blastSimulation.warningSummaryKo}</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {blastSimulation.impactedItems.map((item) => (
-              <div key={item.nodeId} className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-2.5 text-xs tabular-nums">
-                <span className="font-semibold text-[#1F4435]">{CROSS_MEDIA_DOMAIN_LABELS_KO[item.domain]}</span>
-                <p className="mt-0.5 font-medium text-[#182920]">{item.label}</p>
-                <p className="text-xs text-[#425A4E]">{item.referenceCode} · {item.hopDistance}단계 파급</p>
+              <div key={item.nodeId} className="rounded-xl border border-line bg-canvas p-2.5 text-xs tabular-nums">
+                <span className="font-semibold text-good">{CROSS_MEDIA_DOMAIN_LABELS_KO[item.domain]}</span>
+                <p className="mt-0.5 font-medium text-fg">{item.label}</p>
+                <p className="text-xs text-fg-2">{item.referenceCode} · {item.hopDistance}단계 파급</p>
               </div>
             ))}
           </div>
@@ -492,16 +492,16 @@ export function StudioIpDealroomStoryFandomPanel({
       {/* 탭 3: 비가시 O2O 원본 인증 */}
       <div id={`${uid}-panel-o2o-stego`} role="tabpanel" aria-labelledby={`${uid}-tab-o2o-stego`} hidden={activeTab !== "o2o-stego"} tabIndex={0} className="space-y-4">
         <div className={CARD_CLASS}>
-          <h3 className="text-sm font-bold text-[#182920]">지각 해시 바인딩 비가시 주파수 워터마크 & 서버 원장 O2O 정품 스캔</h3>
-          <p className="mt-1 text-xs text-[#425A4E]">
+          <h3 className="text-sm font-bold text-fg">지각 해시 바인딩 비가시 주파수 워터마크 & 서버 원장 O2O 정품 스캔</h3>
+          <p className="mt-1 text-xs text-fg-2">
             수정 블록 Blue 채널 PSNR {DEFAULT_MIN_PSNR_DB} dB 이상·키 기반 블록 순열·R/G 지각 해시 바인딩을 강제하며 1회성 리워드는 서버/원장 소비 상태로만 발급합니다.
           </p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-            <label className="space-y-1 text-xs font-medium text-[#425A4E]">
+            <label className="space-y-1 text-xs font-medium text-fg-2">
               에디션 일련번호
               <input type="text" value={stegoEditionId} onChange={(e) => setStegoEditionId(e.target.value)} className={FIELD_CLASS} />
             </label>
-            <label className="space-y-1 text-xs font-medium text-[#425A4E]">
+            <label className="space-y-1 text-xs font-medium text-fg-2">
               오프라인 유입 채널
               <select aria-label="오프라인 유입 채널" value={o2oChannel} onChange={(e) => setO2oChannel(e.target.value as O2oPhysicalChannel)} className={FIELD_CLASS}>
                 {(Object.keys(O2O_CHANNEL_LABELS_KO) as O2oPhysicalChannel[]).map((ch) => <option key={ch} value={ch}>{O2O_CHANNEL_LABELS_KO[ch]}</option>)}
@@ -514,33 +514,33 @@ export function StudioIpDealroomStoryFandomPanel({
             <button type="button" onClick={() => handleScanO2o(true)} className={BTN_SECONDARY}>위변조 이미지 스캔 차단 시험</button>
           </div>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-4 tabular-nums">
-            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">수정 블록 Blue PSNR</p><p className="mt-1 text-sm font-bold text-[#1F4435]">{lastPsnrDb !== null ? `${lastPsnrDb.toFixed(2)} dB` : "삽입 대기"}</p></div>
-            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">누적 정품 스캔</p><p className="mt-1 text-sm font-bold text-[#182920]">{o2oFunnel.authenticScans} / {o2oFunnel.totalScans}회</p></div>
-            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">리워드 발급 / 중복 차단</p><p className="mt-1 text-sm font-bold text-[#182920]">{o2oFunnel.rewardsIssued}건 / {o2oFunnel.replayBlocked}건</p></div>
-            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">위변조 차단 / 태그</p><p className="mt-1 truncate text-sm font-bold text-[#991B1B]">{o2oFunnel.counterfeitRejected}건 · {lastHmacTagHex ? lastHmacTagHex.slice(0, 8) : "-"}</p></div>
+            <div className="rounded-xl bg-panel p-3 text-xs"><p className="text-fg-2">수정 블록 Blue PSNR</p><p className="mt-1 text-sm font-bold text-good">{lastPsnrDb !== null ? `${lastPsnrDb.toFixed(2)} dB` : "삽입 대기"}</p></div>
+            <div className="rounded-xl bg-panel p-3 text-xs"><p className="text-fg-2">누적 정품 스캔</p><p className="mt-1 text-sm font-bold text-fg">{o2oFunnel.authenticScans} / {o2oFunnel.totalScans}회</p></div>
+            <div className="rounded-xl bg-panel p-3 text-xs"><p className="text-fg-2">리워드 발급 / 중복 차단</p><p className="mt-1 text-sm font-bold text-fg">{o2oFunnel.rewardsIssued}건 / {o2oFunnel.replayBlocked}건</p></div>
+            <div className="rounded-xl bg-panel p-3 text-xs"><p className="text-fg-2">위변조 차단 / 태그</p><p className="mt-1 truncate text-sm font-bold text-bad">{o2oFunnel.counterfeitRejected}건 · {lastHmacTagHex ? lastHmacTagHex.slice(0, 8) : "-"}</p></div>
           </div>
         </div>
       </div>
 
       {/* 탭 4: 캐릭터 분배 · 시즌 에스크로 원장 */}
       <div id={`${uid}-panel-royalty-escrow`} role="tabpanel" aria-labelledby={`${uid}-tab-royalty-escrow`} hidden={activeTab !== "royalty-escrow"} tabIndex={0} className="space-y-4">
-        <div className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-medium text-[#92400E]">
+        <div className="rounded-xl border border-line bg-warn/10 px-3.5 py-2.5 text-xs font-medium text-warn">
           {royaltyLedger.policy.adapterBoundaryNoticeKo}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div className={CARD_CLASS}>
-            <h3 className="text-sm font-bold text-[#182920]">캐릭터 페르소나 사용량 KRW 정수 자동 분배 원장</h3>
-            <p className="mt-1 text-xs text-[#425A4E] tabular-nums">
+            <h3 className="text-sm font-bold text-fg">캐릭터 페르소나 사용량 KRW 정수 자동 분배 원장</h3>
+            <p className="mt-1 text-xs text-fg-2 tabular-nums">
               시뮬레이션 누적 {royaltyLedger.simulatedTotalGrossKrw.toLocaleString("ko-KR")}원 · 실결제 누적 {royaltyLedger.liveTotalGrossKrw.toLocaleString("ko-KR")}원 · 보존 오차 {royaltyAudit.discrepancyKrw}원
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <label className="space-y-1 text-xs font-medium text-[#425A4E]">
+              <label className="space-y-1 text-xs font-medium text-fg-2">
                 사용 유형
                 <select aria-label="페르소나 사용 유형" value={usageType} onChange={(e) => setUsageType(e.target.value as PersonaUsageEventType)} className={FIELD_CLASS}>
                   {(Object.keys(PERSONA_USAGE_TYPE_LABELS_KO) as PersonaUsageEventType[]).map((type) => <option key={type} value={type}>{PERSONA_USAGE_TYPE_LABELS_KO[type]}</option>)}
                 </select>
               </label>
-              <label className="space-y-1 text-xs font-medium text-[#425A4E]">
+              <label className="space-y-1 text-xs font-medium text-fg-2">
                 발생 건수 (정수)
                 <input type="number" min={1} max={10000} value={usageUnits} onChange={(e) => setUsageUnits(Math.max(1, Number(e.target.value) || 1))} className={`${FIELD_CLASS} tabular-nums`} />
               </label>
@@ -548,27 +548,27 @@ export function StudioIpDealroomStoryFandomPanel({
             <button type="button" onClick={handleRecordRoyaltyUsage} className={`mt-3 ${BTN_PRIMARY}`}>사용량 원장 기록 및 1원 단위 분배</button>
             <ul className="mt-3 space-y-1.5 text-xs tabular-nums">
               {royaltyLedger.stakeholders.map((holder) => (
-                <li key={holder.stakeholderId} className="flex items-center justify-between rounded-lg bg-[#F3F0E8] px-3 py-2">
-                  <span className="font-medium text-[#182920]">{holder.displayName} ({(holder.shareBps / 100).toFixed(2)}%)</span>
-                  <strong className="text-[#1F4435]">{(royaltyLedger.simulatedCumulativeByStakeholderKrw[holder.stakeholderId] ?? 0).toLocaleString("ko-KR")}원</strong>
+                <li key={holder.stakeholderId} className="flex items-center justify-between rounded-lg bg-panel px-3 py-2">
+                  <span className="font-medium text-fg">{holder.displayName} ({(holder.shareBps / 100).toFixed(2)}%)</span>
+                  <strong className="text-good">{(royaltyLedger.simulatedCumulativeByStakeholderKrw[holder.stakeholderId] ?? 0).toLocaleString("ko-KR")}원</strong>
                 </li>
               ))}
             </ul>
           </div>
 
           <div className={CARD_CLASS}>
-            <h3 className="text-sm font-bold text-[#182920]">{escrowCampaign.seasonTitleKo} (시뮬레이션 · 실제 예치 아님)</h3>
-            <p className="mt-1 text-xs text-[#425A4E] tabular-nums">
+            <h3 className="text-sm font-bold text-fg">{escrowCampaign.seasonTitleKo} (시뮬레이션 · 실제 예치 아님)</h3>
+            <p className="mt-1 text-xs text-fg-2 tabular-nums">
               마일스톤 정산 배분 기록(시뮬레이션 · 실제 예치 아님) {escrowCampaign.totalEscrowKrw.toLocaleString("ko-KR")}원 · 확정 {escrowCampaign.totalReleasedKrw.toLocaleString("ko-KR")}원 · 미집행 환산 {escrowCampaign.totalRefundedKrw.toLocaleString("ko-KR")}원
             </p>
             <ul className="mt-3 space-y-2 text-xs tabular-nums">
               {escrowCampaign.milestones.map((ms) => (
-                <li key={ms.milestoneId} className="flex items-center justify-between rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] px-3 py-2">
+                <li key={ms.milestoneId} className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2">
                   <div>
-                    <p className="font-semibold text-[#182920]">{ms.episodeRangeLabel}</p>
-                    <p className="text-xs text-[#425A4E]">배정 {ms.plannedAmountKrw.toLocaleString("ko-KR")}원 ({ms.releaseBps / 100}%)</p>
+                    <p className="font-semibold text-fg">{ms.episodeRangeLabel}</p>
+                    <p className="text-xs text-fg-2">배정 {ms.plannedAmountKrw.toLocaleString("ko-KR")}원 ({ms.releaseBps / 100}%)</p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ms.status === "verified-released" ? "bg-[#E6F0EB] text-[#1F4435]" : ms.status === "cancelled-refunded" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F3F0E8] text-[#425A4E]"}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ms.status === "verified-released" ? "bg-good/10 text-good" : ms.status === "cancelled-refunded" ? "bg-bad/10 text-bad" : "bg-panel text-fg-2"}`}>
                     {ms.status === "verified-released" ? "배분 기록 확정" : ms.status === "cancelled-refunded" ? "취소 환산 기록" : "마일스톤 정산 대기(시뮬레이션)"}
                   </span>
                 </li>
@@ -579,7 +579,7 @@ export function StudioIpDealroomStoryFandomPanel({
               <button type="button" onClick={handleCancelAndRefundEscrow} disabled={escrowCampaign.status !== "active"} className={BTN_SECONDARY}>시즌 중단 · 미집행분 환산 배분 시뮬레이션</button>
             </div>
             {escrowCampaign.refunds.length > 0 ? (
-              <ul className="mt-3 space-y-1 rounded-xl bg-[#F3F0E8] p-2.5 text-xs tabular-nums">
+              <ul className="mt-3 space-y-1 rounded-xl bg-panel p-2.5 text-xs tabular-nums">
                 {escrowCampaign.refunds.map((rf) => (
                   <li key={rf.pledgeId} className="flex justify-between"><span>{rf.backerDisplayName}</span><strong>환불 {rf.refundAmountKrw.toLocaleString("ko-KR")}원</strong></li>
                 ))}

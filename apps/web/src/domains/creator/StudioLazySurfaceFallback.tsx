@@ -114,7 +114,7 @@ export function StudioRouteLoading({
           <div className="skeleton h-10 rounded-lg" />
         </div>
         <div className="grid place-items-center bg-bg p-4">
-          <div className="skeleton aspect-[3/4] h-[min(72vh,42rem)] max-w-full rounded-xl" />
+          <div className="skeleton aspect-[3/4] h-[min(72dvh,42rem)] max-w-full rounded-xl" />
         </div>
         <div className="hidden space-y-3 bg-panel p-3 lg:block">
           <div className="skeleton h-5 w-2/3 rounded-full" />

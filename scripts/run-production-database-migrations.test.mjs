@@ -1702,12 +1702,17 @@ test("pinned review shares preserve immutable metadata and permit only revocatio
   const acl = buildStudioProductionRuntimeAclSql("toonspectrum_runtime"), guard = buildStudioProductionRuntimeAclViolationSql("toonspectrum_runtime");
   expect(acl).toContain('GRANT UPDATE ("revokedAt")\n  ON TABLE public.studio_pinned_review_share');
   expect(acl).toContain("public.studio_pinned_review_feedback");
+  expect(acl).toContain("public.studio_pinned_review_decision");
   expect(guard).toContain("'studio_pinned_review_share'::text, ARRAY['revokedAt']::text[]");
   expect(guard).toContain("'studio_pinned_review_feedback'::text, ARRAY[]::text[]");
+  expect(guard).toContain("'studio_pinned_review_decision'::text, ARRAY[]::text[]");
   const migration = loadMigrationManifest().find((item) => item.id === "0087_studio_pinned_review_share");
   expect(migration.contents).toContain("studio_pinned_review_share_immutable_update");
   expect(migration.contents).toContain("studio_pinned_review_feedback_immutable_update");
   expect(migration.contents).not.toMatch(/ALTER TABLE|UPDATE creator_work|DROP TABLE/iu);
+  const decisionMigration = loadMigrationManifest().find((item) => item.id === "0168_studio_pinned_review_decision");
+  expect(decisionMigration.contents).toContain("studio_pinned_review_decision_immutable_update");
+  expect(decisionMigration.contents).not.toMatch(/ALTER TABLE|UPDATE creator_work|DROP TABLE/iu);
 });
 
 test("approved review delivery grants only bounded state and archive evidence updates", () => {

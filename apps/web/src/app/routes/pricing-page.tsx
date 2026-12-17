@@ -69,7 +69,7 @@ const COPY = {
     "Not a price plan. Regular pricing follows only the business-plan tiers below.",
   ),
   freePrice: defineBilingualText("pricingPage", "freePrice", "무료", "No cost"),
-  priceNotSet: defineBilingualText("pricingPage", "priceNotSet", "요금 미정", "Price not set"),
+  priceNotSet: defineBilingualText("pricingPage", "priceNotSet", "베타 혜택으로 제공", "Included as a beta benefit"),
   storage: defineBilingualText("pricingPage", "storage", "저장공간", "Storage"),
   aiTokens: defineBilingualText("pricingPage", "aiTokens", "AI 월 토큰", "Monthly AI tokens"),
   credits: defineBilingualText("pricingPage", "credits", "월 크레딧", "Monthly credits"),

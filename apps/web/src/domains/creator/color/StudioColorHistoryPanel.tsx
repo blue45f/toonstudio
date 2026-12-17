@@ -141,7 +141,7 @@ export function StudioColorHistoryPanel({
             aria-pressed={historyScope === "document"}
             aria-label="색 기록을 이 작품에만 남기기"
             onClick={() => setStudioColorHistoryScope(historyScope === "document" ? "global" : "document")}
-            className="min-h-11 rounded border border-line bg-card px-2 text-[10px] font-medium text-fg-2 hover:bg-raised hover:text-fg"
+            className="min-h-11 rounded border border-line bg-card px-2 text-[11px] font-medium text-fg-2 hover:bg-raised hover:text-fg"
           >
             {historyScope === "document" ? "이 작품" : "모든 작품"}
           </button>

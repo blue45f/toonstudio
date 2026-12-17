@@ -248,7 +248,7 @@ export function AutoBgCrowd3dExportSection({
 
         <pre
           data-testid="blender-geonodes-preview"
-          className="max-h-36 overflow-auto rounded-lg border border-line bg-card px-2.5 py-2 font-mono text-[10px] leading-relaxed text-fg-2"
+          className="max-h-36 overflow-auto rounded-lg border border-line bg-card px-2.5 py-2 font-mono text-[11px] leading-relaxed text-fg-2"
         >
           {previewSnippet}
         </pre>

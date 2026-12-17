@@ -149,7 +149,7 @@ export function StudioScene3dCutPanel({
           {state.phase === "error" && <span>· {t("확인 필요", "Needs attention")}</span>}
         </span>
       </summary>
-      <div className="max-h-[55vh] space-y-3 overflow-auto p-3">
+      <div className="max-h-[55dvh] space-y-3 overflow-auto p-3">
         <p className="text-xs text-fg-2">
           {t(
             "컷마다 장면·모델 포즈·카메라 원본을 보존해요. 승인한 다른 컷은 자동으로 변경되지 않아요.",

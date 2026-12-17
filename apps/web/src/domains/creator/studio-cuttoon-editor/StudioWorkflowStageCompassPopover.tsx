@@ -275,7 +275,7 @@ export function StudioWorkflowStageCompassPopover({
                 boxShadow:
                   "inset 0 2px 0 var(--spectrum-domain-pigment, var(--color-accent)), var(--atelier-elevation-floating, 0 20px 44px -16px color-mix(in oklch, var(--color-fg) 26%, transparent))",
               }}
-              className={`fixed ${STUDIO_Z_CLASS.toolPopover} max-h-[calc(100vh-4rem)] w-[min(24.5rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line-strong bg-panel p-3.5 text-fg [word-break:keep-all]`}
+              className={`fixed ${STUDIO_Z_CLASS.toolPopover} max-h-[calc(100dvh-4rem)] w-[min(24.5rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-line-strong bg-panel p-3.5 text-fg [word-break:keep-all]`}
             >
               <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
                 <div className="min-w-0">

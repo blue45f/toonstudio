@@ -64,7 +64,7 @@
 .creator-experience .clp-side > section {
   border: 1px solid var(--ce-line);
   background: color-mix(in srgb, var(--ce-paper-strong) 92%, transparent);
-  box-shadow: 0 18px 45px -38px rgba(20, 42, 32, 0.45);
+  box-shadow: 0 18px 45px -38px color-mix(in oklch, var(--ce-ink, var(--color-scrim)) 45%, transparent);
 }
 
 .creator-experience .clp-planner {

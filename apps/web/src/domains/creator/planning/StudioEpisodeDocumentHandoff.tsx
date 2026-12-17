@@ -80,7 +80,7 @@ export function StudioEpisodeDocumentHandoff({ projectId, documentId, search, ed
           {handoff ? bt(`${handoff.plan.episodeNumber}화 컷 계획 · ${handoff.document.title}`, `Episode ${handoff.plan.episodeNumber} shot plan · ${handoff.document.title}`)
             : bt("회차 연결 확인 필요", "Check the episode link")}
         </summary>
-        <div className="max-h-[45vh] space-y-3 overflow-y-auto border-t border-line p-3">
+        <div className="max-h-[45dvh] space-y-3 overflow-y-auto border-t border-line p-3">
           {handoff ? <>
             <p>{bt("저장된 회차 기획의 샷 초안이에요. 기존 원고의 페이지를 자동 생성하거나 교체하지 않아요.", "These shots are a draft from the saved episode plan. Existing manuscript pages are not created or replaced automatically.")}</p>
             <StudioStoryboardArtHandoffPanel

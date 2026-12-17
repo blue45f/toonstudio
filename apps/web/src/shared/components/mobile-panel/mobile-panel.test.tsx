@@ -113,6 +113,31 @@ describe("모바일 하단 시트", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("열리면 본문 스크롤을 잠그고 Tab을 시트 안에 가두며, 닫으면 포커스를 돌려준다", () => {
+    const opener = document.createElement("button");
+    opener.textContent = "열기";
+    document.body.append(opener);
+    opener.focus();
+    const view = render(
+      <MobileBottomSheet panelId="sheet-focus" title="필터" open onClose={() => {}}>
+        <button type="button">본문 버튼</button>
+      </MobileBottomSheet>,
+    );
+    expect(document.body.style.overflow).toBe("hidden");
+    const close = screen.getByRole("button", { name: "필터 닫기" });
+    const bodyButton = screen.getByRole("button", { name: "본문 버튼" });
+    bodyButton.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("slider", { name: /필터 크기 조절/ }));
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(bodyButton);
+    expect(close).toBeTruthy();
+    view.unmount();
+    expect(document.body.style.overflow).toBe("");
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it("닫혀 있으면 아무것도 그리지 않는다", () => {
     render(
       <MobileBottomSheet panelId="sheet-d" title="필터" open={false} onClose={() => {}}>

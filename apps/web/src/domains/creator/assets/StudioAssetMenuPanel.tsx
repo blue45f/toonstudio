@@ -936,7 +936,7 @@ function PublishAssetDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="publish-asset-title"
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-4 shadow-2xl"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-4 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

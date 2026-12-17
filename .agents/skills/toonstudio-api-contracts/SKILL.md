@@ -26,7 +26,7 @@ description: Nest Core API(apps/api), PostgreSQL 17 추가형 마이그레이션
 - **모델 분리**: 요청/응답 DTO, 검증 schema, 도메인 event, Drizzle persistence model을 한 타입으로 뭉개지 않는다.
 - **인증(AuthN)과 인가(AuthZ) 분리**: 세션·토큰 확인(인증)과 역할·리소스 소유권 검사(인가: 관리자·소유자·일반 사용자)를 명시적으로 분리한다. 브라우저 상태나 UI presence를 서버 권한의 대체 증거로 쓰지 않는다.
 - **안전 로깅 및 외부 호출 회복력**: 사용자 원문 입력·토큰·쿠키·개인정보는 로그에 남기지 않고 마스킹한다. 외부 HTTP/스토리지 호출에는 timeout, 명시적 오류 매핑, 재시도 안전성(idempotency)을 설계한다.
-- **하위 호환성**: 공개 API 계약을 변경할 때는 구버전 웹 클라이언트와 롤링 배포 구간에서도 깨지지 않도록 확장→이관→정리 순서를 따른다.
+- **계약 변경**: 정식 오픈 전 기준([AGENTS.md 6절](../../../AGENTS.md), [명명과 호환 정책](../../../docs/engineering/naming-and-compatibility.md))에 따라 현재 계약 하나로 생산자·소비자·검증 schema·테스트를 같은 변경에서 바꾼다.
 
 ## 3. PostgreSQL 17 추가형 마이그레이션 규칙
 

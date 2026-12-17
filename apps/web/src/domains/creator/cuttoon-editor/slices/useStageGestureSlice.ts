@@ -315,6 +315,8 @@ export function useStageGestureSlice({
       const pageId = activePage.id;
       const scale = effScale > 0 ? effScale : 1;
       const finish = (up: PointerEvent) => {
+        globalThis.removeEventListener("pointerup", finish);
+        globalThis.removeEventListener("pointercancel", finish);
         const anchor = studioCommentAnchorFromDrag({
           pageId,
           start,

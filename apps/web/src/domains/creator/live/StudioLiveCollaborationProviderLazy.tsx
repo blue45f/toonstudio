@@ -6,7 +6,7 @@
  * 남기고 런타임만 별도 형제로 마운트해 캔버스 DOM·입력 리스너를 교체하지 않는다.
  * 한 번 활성화한 런타임 인스턴스는 유지하여 기존 복구·철회 래치를 보존한다.
  */
-import { memo, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ContextType } from "react";
+import { memo, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useState, type ContextType } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
@@ -16,6 +16,18 @@ import {
   StudioLiveCollaborationContext,
   type StudioLiveCollaborationContextValue,
 } from "./studio-live-collaboration-context";
+import {
+  clearPendingStudioP2pHuddleOpen,
+  clearPendingStudioP2pHuddleOpenForOwner,
+  hasMountedStudioP2pHuddleLauncher,
+  normalizeStudioP2pHuddleOpenDetail,
+  queuePendingStudioP2pHuddleOpen,
+  STUDIO_P2P_HUDDLE_CLOSE_EVENT,
+  STUDIO_P2P_HUDDLE_OPEN_EVENT,
+  StudioP2pHuddleOwnerContext,
+  type StudioP2pHuddleCloseDetail,
+  type StudioP2pHuddleOpenDetail,
+} from "./huddle/studio-p2p-huddle-events";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
 
 import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollaborationProvider";
@@ -142,6 +154,19 @@ function shouldActivateStudioLiveRuntime(
   return hasJoinedOrInvitedCollaborationRoom(props.workId);
 }
 
+// scope 객체 정체성마다 고유한 소유자 토큰을 부여한다(render 중 ref 변경 없이 순수/StrictMode 안전).
+let nextRuntimeScopeOwnerSeq = 0;
+const runtimeScopeOwnerIds = new WeakMap<object, string>();
+function resolveRuntimeScopeOwnerId(baseOwnerId: string, scope: object): string {
+  let id = runtimeScopeOwnerIds.get(scope);
+  if (!id) {
+    nextRuntimeScopeOwnerSeq += 1;
+    id = `${baseOwnerId}:${nextRuntimeScopeOwnerSeq}`;
+    runtimeScopeOwnerIds.set(scope, id);
+  }
+  return id;
+}
+
 export function StudioLiveCollaborationProviderLazy({
   children, ...props
 }: StudioLiveCollaborationProviderProps) {
@@ -180,6 +205,8 @@ export function StudioLiveCollaborationProviderLazy({
   );
   const shouldActivate = shouldActivateStudioLiveRuntime(props, explicitActivation);
   const [activated, setActivated] = useState(shouldActivate);
+  const ownerId = useId();
+  const sessionOwnerId = resolveRuntimeScopeOwnerId(ownerId, scope);
 
   useEffect(() => {
     if (shouldActivate && !activated) {
@@ -193,10 +220,39 @@ export function StudioLiveCollaborationProviderLazy({
       setExplicitActivation(true);
     };
     window.addEventListener(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT, handleExplicitActivate);
-    return () => {
-      window.removeEventListener(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT, handleExplicitActivate);
-    };
+    return () => window.removeEventListener(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT, handleExplicitActivate);
   }, [activated, hasParticipantSession]);
+
+  // 대화 open 요청은 런처 청크가 뜨기 전에 사라지지 않도록 대기열에 넣고 런타임을 깨운다.
+  // 활성화 이후에도 이 공급자의 런처가 마운트되기 전까지는 계속 듣는다(마운트 후엔 런처가 직접 처리).
+  // 언마운트·workId/세션 변경 시 이 공급자가 쌓은 미소비 요청은 폐기한다.
+  useEffect(() => {
+    if (!hasParticipantSession || typeof window === "undefined") return;
+    const handleHuddleOpen = (event: Event) => {
+      if (hasMountedStudioP2pHuddleLauncher(sessionOwnerId)) return;
+      const detail = normalizeStudioP2pHuddleOpenDetail(
+        (event as CustomEvent<StudioP2pHuddleOpenDetail>).detail ?? {},
+      );
+      if (!detail) return;
+      queuePendingStudioP2pHuddleOpen(detail, sessionOwnerId);
+      setExplicitActivation(true);
+    };
+    window.addEventListener(STUDIO_P2P_HUDDLE_OPEN_EVENT, handleHuddleOpen);
+    return () => {
+      window.removeEventListener(STUDIO_P2P_HUDDLE_OPEN_EVENT, handleHuddleOpen);
+      clearPendingStudioP2pHuddleOpenForOwner(sessionOwnerId);
+    };
+  }, [hasParticipantSession, sessionOwnerId]);
+
+  // 런처가 마운트되기 전 close가 오면 대기 중인 open 요청을 폐기한다.
+  useEffect(() => {
+    if (!hasParticipantSession || typeof window === "undefined") return;
+    const handleHuddleClose = (event: Event) => {
+      clearPendingStudioP2pHuddleOpen((event as CustomEvent<StudioP2pHuddleCloseDetail>).detail?.conversationId, sessionOwnerId);
+    };
+    window.addEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleHuddleClose);
+    return () => window.removeEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleHuddleClose);
+  }, [hasParticipantSession, sessionOwnerId]);
 
   // runtime의 props에서 editor children을 제외한다. context 전달로 바깥이 렌더되어도
   // memo 형제는 다시 실행되지 않아 매 render 새 value를 만드는 본체와 피드백 루프가 없다.
@@ -204,7 +260,9 @@ export function StudioLiveCollaborationProviderLazy({
     <StudioLiveCollaborationContext.Provider value={snapshot?.scope === scope ? snapshot.value : idleValue}>
       {children}
       {activated || shouldActivate ? (
-        <StudioLiveRuntime {...props} scope={scope} publish={publish} idleValue={idleValue} />
+        <StudioP2pHuddleOwnerContext.Provider value={sessionOwnerId}>
+          <StudioLiveRuntime {...props} scope={scope} publish={publish} idleValue={idleValue} />
+        </StudioP2pHuddleOwnerContext.Provider>
       ) : <IdleStudioLiveNotifications {...props} value={idleValue} />}
     </StudioLiveCollaborationContext.Provider>
   );

@@ -324,7 +324,7 @@ export function StudioQuickMigrateWizard({
       data-studio-quick-migrate-wizard="true"
       data-step={step}
       className={cn(
-        "fixed bottom-5 right-5 z-[10050] flex w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100vh-2.5rem)] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg shadow-2xl focus:outline-none",
+        "fixed bottom-5 right-5 z-[10050] flex w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2.5rem)] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg shadow-2xl focus:outline-none",
         className,
       )}
     >
