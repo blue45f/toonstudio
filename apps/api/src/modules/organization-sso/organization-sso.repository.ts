@@ -679,6 +679,7 @@ export class OrganizationSsoRepository {
       )).rows[0];
       let userId = linked?.user_id ?? null;
       let isNewAccount = false;
+      let existingUserId: string | null = null;
       if (!userId) {
         const existing = (await client.query<{ id: string; status: string }>(
           `SELECT id,status FROM "user" WHERE email=$1`,
@@ -686,16 +687,29 @@ export class OrganizationSsoRepository {
         )).rows[0];
         if (existing) {
           if (existing.status !== "active") throw new OrganizationSsoLoginError("account_blocked", "사용할 수 없는 계정이에요.");
-          userId = existing.id;
+          existingUserId = existing.id;
         }
       }
       // 구성원 여부를 먼저 확정한다. 구성원이 아니면 행을 만들지 않고 거절한다.
       let role: string | null = null;
-      if (userId) {
+      const membershipUserId = userId ?? existingUserId;
+      if (membershipUserId) {
         role = (await client.query<{ role: string }>(
           `SELECT role FROM production_organization_member WHERE organization_id=$1 AND user_id=$2`,
-          [provider.organization_id, userId],
+          [provider.organization_id, membershipUserId],
         )).rows[0]?.role ?? null;
+      }
+      if (existingUserId) {
+        // 허용 도메인·초대·자동 가입은 조직 관리자가 임의로 만들 수 있어
+        // 기존 계정 연결의 근거가 되지 못한다. 이미 이 조직 구성원인
+        // 계정만 이메일 일치로 연결하고, 아니면 기존 로그인 뒤 연결을 요구한다.
+        if (!role) {
+          throw new OrganizationSsoLoginError(
+            "account_link_required",
+            "이미 가입된 이메일이에요. 기존 방식으로 로그인한 뒤 조직 초대를 수락해 주세요.",
+          );
+        }
+        userId = existingUserId;
       }
       if (!role) {
         const invite = (await client.query<{ id: string; role: string }>(

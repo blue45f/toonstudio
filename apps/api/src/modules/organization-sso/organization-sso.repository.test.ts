@@ -505,6 +505,20 @@ describe("organization-sso repository", () => {
     expect(state.audits.at(-1)?.action).toBe("organization.sso.login");
   });
 
+  it("구성원이 아닌 기존 계정은 자동 가입이 켜져 있어도 이메일만으로 연결하지 않는다", async () => {
+    const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "outsider@example.com", sub: "idp-sub-attacker" })));
+    const providerId = await seedProvider(state, {});
+    const row = state.providers.get(providerId);
+    if (row) row.auto_provision = true;
+    const loginState = issueSsoState(providerId);
+    await expect(repository.completeLogin(providerId, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "account_link_required" });
+    expect(state.accounts).toHaveLength(0);
+    expect(state.orgRoles.has(`${ORG}:${OUTSIDER}`)).toBe(false);
+  });
+
   it("자동 가입이 켜져 있으면 새 사용자를 구성원으로 만들어 로그인한다", async () => {
     const { repository, state } = fixture(initialState(), fakeIdpFetch(idTokenFor({ email: "newbie@example.com", sub: "idp-sub-9" })));
     const providerId = await seedProvider(state, {});
@@ -682,7 +696,7 @@ describe("organization-sso repository", () => {
       state: loginState,
       expectedState: loginState,
       redirectUri: SAML_REDIRECT_URI,
-    })).rejects.toMatchObject({ code: "membership_required" });
+    })).rejects.toMatchObject({ code: "account_link_required" });
     expect(state.accounts.length).toBe(0);
   });
 
