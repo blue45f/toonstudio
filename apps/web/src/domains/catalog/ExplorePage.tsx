@@ -587,7 +587,7 @@ export function ExplorePage() {
           </div>
         </div>
         {loading ? (
-          <div aria-label={bt("작품을 불러오는 중", "Loading titles")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div role="status" aria-busy="true" aria-label={bt("작품을 불러오는 중", "Loading titles")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {Array.from({ length: 10 }).map((_, index) => (
               <div key={index} className="space-y-3">
                 <span className="skeleton block aspect-[3/4] rounded-xl" />

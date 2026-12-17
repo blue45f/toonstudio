@@ -189,7 +189,7 @@ export function ProductTourPage() {
               {bi("챕터 목록 CSV", "Export chapters CSV")}
             </button>
           </div>
-          <p className="mk-body product-tour__facts" aria-label={copy.factsLabel}>{copy.facts.join(" · ")}</p>
+          <p className="mk-body product-tour__facts">{copy.facts.join(" · ")}</p>
         </div>
       </header>
 
@@ -251,7 +251,7 @@ export function ProductTourPage() {
                       {/* 실제 제품 화면 캡처만 그림으로 둔다. 개념 도해(생성형 그림)는 그리지 않고 시간만 적는다. */}
                       {chapter.visual === "capture" ? (
                         <figure data-visual={chapter.visual}>
-                          <img src={chapter.image} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
+                          <img src={chapter.image} alt={bi(`${title} 실제 제품 화면`, `${title} — actual product screen`)} width={1440} height={1000} loading="lazy" decoding="async" />
                           <figcaption>{formatProductTourTime(chapter.start)}</figcaption>
                           <span className="product-tour__visual-badge">
                             <ImageIcon size={13} aria-hidden="true" />

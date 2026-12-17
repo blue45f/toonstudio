@@ -115,12 +115,15 @@ function AdCarousel({
 }) {
   const t = useT();
   const multi = creatives.length > 1;
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const autoplay = useRef(
-    Autoplay({ delay: 5200, stopOnInteraction: false, stopOnMouseEnter: true })
+    Autoplay({ delay: 5200, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true })
   );
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: multi, align: "center", containScroll: "trimSnaps" },
-    multi ? [autoplay.current] : []
+    multi && !reduceMotion ? [autoplay.current] : []
   );
   const [snaps, setSnaps] = useState<number[]>([]);
   const [selected, setSelected] = useState(0);
@@ -158,8 +161,14 @@ function AdCarousel({
 
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
-          {creatives.map((creative) => (
-            <div key={creative.creativeId} className="min-w-0 flex-[0_0_100%] pr-3 last:pr-0">
+          {creatives.map((creative, index) => (
+            <div
+              key={creative.creativeId}
+              className="min-w-0 flex-[0_0_100%] pr-3 last:pr-0"
+              // 화면 밖 슬라이드 링크가 탭 순서에 남지 않게 한다.
+              inert={multi && index !== selected ? true : undefined}
+              aria-hidden={multi && index !== selected ? true : undefined}
+            >
               <AdCard creative={creative} client={client} />
             </div>
           ))}
@@ -167,18 +176,24 @@ function AdCarousel({
       </div>
 
       {multi && snaps.length > 1 && (
-        <div className="flex justify-center gap-1.5 pt-0.5" aria-hidden>
+        <div className="flex justify-center gap-1.5 pt-0.5" role="group" aria-label={t("ad.slotLabel")}>
           {snaps.map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => emblaApi?.scrollTo(i)}
-              className={cn(
-                "h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none",
-                i === selected ? "w-5 bg-accent" : "w-1.5 bg-line-strong hover:bg-fg-3"
-              )}
-              tabIndex={-1}
-            />
+              aria-label={`${i + 1} / ${snaps.length}`}
+              aria-current={i === selected ? "true" : undefined}
+              className="grid min-h-11 min-w-11 place-items-center"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "block h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none",
+                  i === selected ? "w-5 bg-accent" : "w-1.5 bg-line-strong"
+                )}
+              />
+            </button>
           ))}
         </div>
       )}

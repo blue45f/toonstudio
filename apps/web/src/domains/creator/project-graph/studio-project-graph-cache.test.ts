@@ -43,18 +43,22 @@ describe("Studio ProjectGraph metadata cache", () => {
     const storage = new MemoryStorage();
     expect(writeStudioProjectGraphCache({ storage, record: record(), now: NOW })).toBe(true);
     expect(readStudioProjectGraphCache({ storage, alias: "project-1", now: NOW }))
-      .toMatchObject({ record: { workId: "work-1" }, stale: false });
+      .toMatchObject({ record: { workId: "work-1" }, cachedAt: NOW });
     expect(readStudioProjectGraphCache({ storage, alias: "work-1", now: NOW }))
-      .toMatchObject({ record: { id: "project-1" }, stale: false });
+      .toMatchObject({ record: { id: "project-1" }, cachedAt: NOW });
   });
 
   it("expires metadata without touching the durable OPFS document authority", () => {
     const storage = new MemoryStorage();
     writeStudioProjectGraphCache({ storage, record: record(), now: NOW });
-    const later = NOW + STUDIO_PROJECT_GRAPH_CACHE_TTL_MS + 1;
+    const later = NOW + STUDIO_PROJECT_GRAPH_CACHE_TTL_MS;
     expect(readStudioProjectGraphCache({ storage, alias: "work-1", now: later }))
       .toBeNull();
     expect(storage.getItem(studioProjectGraphCacheKey("work-1")!)).toBeNull();
+    // 다른 별칭으로도 만료 스냅샷이 되살아나지 않는다.
+    expect(storage.getItem(studioProjectGraphCacheKey("project-1")!)).toBeNull();
+    expect(readStudioProjectGraphCache({ storage, alias: "project-1", now: later }))
+      .toBeNull();
   });
 
   it("rejects forged aliases and corrupt records fail-closed", () => {

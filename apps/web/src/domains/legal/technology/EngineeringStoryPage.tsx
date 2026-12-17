@@ -119,9 +119,9 @@ function StoryChapter({
   useBilingualI18nRevision();
   const marker = String(position).padStart(2, "0");
   return (
-    <article id={chapter.id} className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
+    <article id={chapter.id} className="scroll-mt-32 rounded-4xl border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
+        <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
           {marker} · {stripOrder(chapter.eyebrow)}
         </p>
         <EngineeringStatusBadge status={chapter.status} />
@@ -184,7 +184,7 @@ function StoryChapter({
             ["tradeoff", bi("대가와 한계", "Trade-off"), "text-warn", chapter.tradeoff],
           ] as const).map(([key, label, tone, text]) => (
             <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
-              <dt className={`font-display text-xs font-bold uppercase tracking-[0.15em] ${tone}`}>{label}</dt>
+              <dt className={`font-display text-xs font-bold tracking-[0.025em] ${tone}`}>{label}</dt>
               <dd className="mt-3 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
             </div>
           ))}

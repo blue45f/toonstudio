@@ -52,7 +52,7 @@ function primary(
 }
 
 const PROJECTS = nav("projects", "/studio", "작품", "Projects", "최근 작품과 회차를 확인해요.", "Open recent projects and episodes.");
-const PRODUCTION = nav("production", "/production", "제작 현황", "Production", "담당 업무와 인수인계를 확인해요.", "Review assigned work and handoffs.");
+const PRODUCTION = nav("production", "/production", "연재 관리", "Manage series", "담당 업무와 인수인계를 확인해요.", "Review assigned work and handoffs.");
 const ASSETS = nav("assets", "/studio/assets", "소재", "Assets", "프로젝트 자료와 반복 제작 자산을 열어요.", "Open project references and reusable assets.");
 const REVIEW = nav("review", "/production", "검수", "Review", "수정 요청과 승인 대기를 확인해요.", "Review change requests and approvals.");
 function studioRoleHref(role: CreatorRoleId): string {
@@ -176,7 +176,7 @@ const ROLE_EXPERIENCES: Readonly<Record<CreatorRoleId, CreatorRoleExperience>> =
   assistant: {
     role: "assistant",
     primaryAction: primary("next-task", "/production", "다음 작업 시작", "Start next task", "우선순위가 가장 높은 배정 업무부터 시작해요.", "Start with the highest-priority assigned task.", "lineart"),
-    navigation: [nav("tasks", "/production", "내 작업", "My work", "오늘 배정된 작업과 완료 기준을 봐요.", "See today's assignments and completion criteria."), nav("studio", studioRoleHref("assistant"), "작업실", "Studio", "배정 업무에 맞는 기본 작업공간을 열어요.", "Open the default assistant workspace."), nav("import", "/studio/import", "파일 가져오기", "Import", "원본 구조를 보존해 작업 파일을 열어요.", "Open source files without flattening their structure."), ASSETS, REVIEW],
+    navigation: [nav("tasks", "/production", "배정 작업", "Assigned work", "오늘 배정된 작업과 완료 기준을 봐요.", "See today's assignments and completion criteria."), nav("studio", studioRoleHref("assistant"), "작업실", "Studio", "배정 업무에 맞는 기본 작업공간을 열어요.", "Open the default assistant workspace."), nav("import", "/studio/import", "파일 가져오기", "Import", "원본 구조를 보존해 작업 파일을 열어요.", "Open source files without flattening their structure."), ASSETS, REVIEW],
     emptyStateKo: "현재 배정된 작업이 없어요. 새 작업이 배정되면 여기에 표시돼요.",
     emptyStateEn: "There is no assigned work. New assignments will appear here automatically.",
   },

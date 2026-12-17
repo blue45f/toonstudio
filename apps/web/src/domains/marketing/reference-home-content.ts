@@ -33,7 +33,7 @@ export type AboutJourneyHref = (typeof ABOUT_JOURNEY)[number]["href"];
 export const ABOUT_JOURNEY_DETAILS: Readonly<Record<AboutJourneyHref, { readonly ko: string; readonly en: string }>> = {
   "/about": { ko: "ToonStudio가 이어 주는 창작 흐름", en: "The connected creative flow at a glance" },
   "/about/studio": { ko: "작업실 화면 구성과 시작 동선", en: "How the studio screens fit together" },
-  "/about/workflow": { ko: "기획부터 연재까지 일곱 단계", en: "Seven stages from planning to release" },
+  "/about/workflow": { ko: "기획부터 출고·독자 발견까지 다섯 단계", en: "Five stages from planning to reader discovery" },
   "/about/technology": { ko: "브라우저 작업실이 작품을 지키는 방식", en: "How the browser studio protects the work" },
   "/about/principles": { ko: "창작 흐름과 권리, AI, 접근성 기준", en: "Creative flow, rights, AI and accessibility" },
 };

@@ -51,7 +51,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold tracking-[0.025em] text-accent">
             {showcaseBi("총소유비용(TCO) · 엔지니어링 대조표", "TCO & Engineering Comparison Matrix")}
           </p>
           <h3

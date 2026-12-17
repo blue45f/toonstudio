@@ -40,7 +40,7 @@ function assertCleanDocument(document: DownloadDocument): void {
 }
 
 describe("기능 지도 내려받기 문서", () => {
-  it("모든 기능 영역과 제작 7단계, 사업계획서 기준 절을 담는다", () => {
+  it("모든 기능 영역과 제작 5단계, 사업계획서 기준 절을 담는다", () => {
     const document = buildFeaturesOverviewDocument("ko");
     assertCleanDocument(document);
     const markdown = buildDocumentMarkdown(document);

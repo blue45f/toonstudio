@@ -73,7 +73,8 @@ export function ProductionTaskBriefEnergyVoiceBar(
   const [draftSample, setDraftSample] = useState("");
   const [appliedSample, setAppliedSample] = useState("");
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+  const showFeedback = (message: string, ok = true) => setFeedback({ message, ok });
 
   const report = useMemo(
     () =>
@@ -119,7 +120,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
       checked: false,
     };
     onChange([starterBlock, ...blocks]);
-    setFeedback(
+    showFeedback(
       bt("10분 첫 단계 체크 블록을 맨 위에 삽입했어요.", "Inserted 10m starter step at top."),
     );
   };
@@ -130,7 +131,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
       b.id.startsWith("brief-starter-") ? { ...b, id: createBriefBlockId() } : b,
     );
     onChange(nextBlocks);
-    setFeedback(
+    showFeedback(
       bt(
         "모호어 정돈 및 내 말투 윤문을 작업 지시 블록에 반영했어요.",
         "Applied clarity & voice polish to brief blocks.",
@@ -141,9 +142,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
   const handleCopyBrief = (): void => {
     void copyText(report.calibratedClipboardText)
       .then((ok) => {
-        if (ok) {
-          setFeedback(bt("윤문된 작업 지시서를 복사했어요.", "Copied polished task brief."));
-        }
+        showFeedback(ok ? bt("윤문된 작업 지시서를 복사했어요.", "Copied polished task brief.") : bt("복사하지 못했어요. 화면 내용을 직접 선택해 복사해 주세요.", "Could not copy. Select the content on screen and copy it manually."), ok);
       })
       .catch(() => undefined);
   };
@@ -353,9 +352,9 @@ export function ProductionTaskBriefEnergyVoiceBar(
             </div>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                <span>{feedback}</span>
+                <span>{feedback.message}</span>
               </p>
             ) : null}
           </div>

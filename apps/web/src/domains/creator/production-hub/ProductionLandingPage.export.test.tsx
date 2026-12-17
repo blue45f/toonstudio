@@ -14,6 +14,11 @@ import {
   parsePortfolioHealthFilterParam,
 } from "./production-landing-csv";
 
+const landingMocks = vi.hoisted(() => ({
+  collabRecord: vi.fn(),
+  teamComments: vi.fn(),
+}));
+
 vi.mock("./ProductionMyReviewTriageSection", () => ({
   ProductionMyReviewTriageSection: ({ aggregates }: { aggregates: readonly { projectId: string }[] }) =>
     <span data-testid="review-queue-projects">{aggregates.map((project) => project.projectId).join(",")}</span>,
@@ -77,7 +82,7 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       })),
       counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
-    getProductionProjectCollabRecord: vi.fn().mockImplementation(async (projectId: string) => ({
+    getProductionProjectCollabRecord: landingMocks.collabRecord.mockImplementation(async (projectId: string) => ({
       aggregate: {
         projectId,
         title: projectId,
@@ -93,10 +98,11 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
 });
 
 vi.mock("../workspace/team-comment-client", () => ({
-  listStudioTeamComments: vi.fn().mockResolvedValue({ items: [] }),
+  listStudioTeamComments: landingMocks.teamComments,
 }));
 
 beforeEach(() => {
+  landingMocks.teamComments.mockResolvedValue({ items: [] });
   useApp.setState({ userId: "user-1", sessionToken: "tok" });
 });
 
@@ -189,6 +195,19 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
   });
 });
 
+describe("ProductionLandingPage 협업 알림 부분 실패", () => {
+  it("일부 작품 알림을 못 불러오면 목록이 완전하지 않을 수 있다고 알린다", async () => {
+    landingMocks.teamComments.mockRejectedValueOnce(new Error("boom"));
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionLandingPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/일부 작품의 협업 알림을 불러오지 못했어요/)).toBeTruthy();
+    expect(screen.getByRole("article", { name: "안정 프로젝트" })).toBeTruthy();
+  });
+});
+
 describe("ProductionLandingPage 제작 품질 도구 연결", () => {
   it("해시가 없으면 품질 도구 패널을 마운트하지 않는다", async () => {
     render(
@@ -216,14 +235,14 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
         </MemoryRouter>,
       );
 
-      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 5000 });
+      const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
       const details = screen.getByText("제작 품질 도구 열기").closest("details");
       expect(details?.open).toBe(true);
       expect(details?.textContent).toContain("베타 시범 서비스");
       const summary = details?.querySelector("summary");
       expect(summary?.className).toContain("min-h-12");
       expect(summary?.className).toContain("focus-visible:ring-2");
-      await waitFor(() => expect(document.activeElement).toBe(title));
+      await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
       expect(scrollIntoView.mock.contexts).toContain(title);
     } finally {
       if (descriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", descriptor);

@@ -5,6 +5,7 @@ import { getStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-c
 import { scopedTaskOutputPurposes, type TaskOutputScopedPurpose } from "./production-task-output-scoped-purpose";
 import type { StudioScopedWritePolicy } from "@toonstudio/contracts/studio-scoped-write";
 import { useProductionReviewClock } from "./use-production-review-clock";
+import { productionErrorMessage } from "./production-error-message";
 
 export function useScopedTaskOutputPurposes(aggregate: ProductionProjectAggregate, task: ProductionTask | null | undefined, actorId: string | null, authRevision: number, canEdit: boolean) {
   const scope = JSON.stringify([aggregate.projectId, aggregate.workId, task?.id, actorId, authRevision]);
@@ -18,7 +19,7 @@ export function useScopedTaskOutputPurposes(aggregate: ProductionProjectAggregat
     setState({ scope, policy: null, error: null, loading: true });
     void getStudioScopedWritePolicy(aggregate.workId, controller.signal).then((policy) => {
       if (current()) setState({ scope, policy, error: null, loading: false });
-    }, (cause: unknown) => { if (current()) setState({ scope, policy: null, error: cause instanceof Error ? cause.message : "담당 원고 제출 배정을 확인하지 못했어요.", loading: false }); });
+    }, (cause: unknown) => { if (current()) setState({ scope, policy: null, error: productionErrorMessage(cause, "담당 원고 제출 배정을 확인하지 못했어요."), loading: false }); });
     return () => controller.abort();
   }, [canEdit, actorId, task, aggregate, authRevision, scope]);
   const choices: readonly TaskOutputScopedPurpose[] = policy && task && actorId ? scopedTaskOutputPurposes(policy, aggregate, task, actorId, at) : [];

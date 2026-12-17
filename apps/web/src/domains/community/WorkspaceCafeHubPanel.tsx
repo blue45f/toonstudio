@@ -177,15 +177,14 @@ export function WorkspaceCafeHubPanel({
         </div>
         <div
           data-scroll-chips className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
-          role="tablist"
+          role="group"
           aria-label="카페 단위 선택"
         >
           {SCOPES.map((scope) => (
             <button
               key={scope}
               type="button"
-              role="tab"
-              aria-selected={activeScope === scope}
+              aria-pressed={activeScope === scope}
               onClick={() => handleScopeChange(scope)}
               className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
                 activeScope === scope

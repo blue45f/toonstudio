@@ -112,8 +112,8 @@ export const COMPETITOR_PROFILES: readonly CompetitorProfile[] = [
     shortName: "ToonStudio",
     role: bi("브라우저 네이티브 웹툰 제작 OS", "Browser-native webtoon production OS"),
     pricingModel: bi(
-      "베타 전 기능 ₩0 (결제 비활성 · 정식 플랜 추후 고지)",
-      "KRW 0 during beta (billing off · future tiers announced later)",
+      "베타 전 기능 ₩0 (결제 비활성 · 정식 요금 개인 9,900원·팀 5석 29,000원·팀 15석 79,000원·제작사 990,000원(부가세 별도), 과금은 2027년 6월부터)",
+      "KRW 0 during beta (Billing off in beta; formal pricing ₩9,900 personal / ₩29,000 team 5 seats / ₩79,000 team 15 seats / ₩990,000 studio (VAT separate), billing from June 2027)",
     ),
     platform: bi("데스크톱·태블릿·모바일 웹 (설치 불필요)", "Desktop, tablet & mobile web (no install)"),
     primaryStrength: bi(
@@ -409,7 +409,7 @@ export const CURRENT_VS_TARGET_BOUNDARIES: readonly CurrentVsTargetItem[] = [
       "KRW 0 beta (billing off), 590-entry `audit:licenses` passing, 0 mixbox, KRW 0 cloud fixed cost (excluding domain).",
     ),
     targetState: bi(
-      "베타 창작자 30명·심층 인터뷰 10명+ 검증 후 개인/팀 정식 요금 확정, OCCT LGPL 법무 확인 및 팀 4인 이상 전환 시 Remotion 라이선스 대응.",
+      "베타 창작자 30명·심층 인터뷰 10명+ 검증, OCCT LGPL 법무 확인 및 팀 4인 이상 전환 시 Remotion 라이선스 대응.",
       "Finalize paid tiers after 30 beta creators & 10+ interviews; complete OCCT LGPL legal sign-off and handle Remotion licensing at 4+ seats.",
     ),
     repoPaths: [

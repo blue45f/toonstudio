@@ -20,6 +20,7 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -35,14 +36,14 @@ import { ConversationSkeleton, ThreadListSkeleton } from "./MessagingSkeletons";
 import { messageDayKey, messageDayLabel } from "./message-time";
 import { MESSAGES_INBOX_PANEL_ID, messagesInboxTabId } from "./messages-inbox-navigation";
 
-const REPORT_OPTIONS: ReadonlyArray<{ value: MessagingReportReason; label: string }> = [
-  { value: "harassment", label: "괴롭힘·모욕" },
-  { value: "spam", label: "스팸" },
-  { value: "scam", label: "사기·피싱" },
-  { value: "sexual", label: "성적인 콘텐츠" },
-  { value: "threat", label: "위협" },
-  { value: "copyright", label: "저작권 침해" },
-  { value: "other", label: "기타" },
+const REPORT_OPTIONS: ReadonlyArray<{ value: MessagingReportReason; label: string; labelEn: string }> = [
+  { value: "harassment", label: "괴롭힘·모욕", labelEn: "Harassment or abuse" },
+  { value: "spam", label: "스팸", labelEn: "Spam" },
+  { value: "scam", label: "사기·피싱", labelEn: "Scam or phishing" },
+  { value: "sexual", label: "성적인 콘텐츠", labelEn: "Sexual content" },
+  { value: "threat", label: "위협", labelEn: "Threats" },
+  { value: "copyright", label: "저작권 침해", labelEn: "Copyright infringement" },
+  { value: "other", label: "기타", labelEn: "Other" },
 ];
 
 function isInboxTab(value: string | null): value is InboxTab {
@@ -79,6 +80,8 @@ export function MessagesPage() {
   const [olderLoading, setOlderLoading] = useState(false);
   const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
   const messageViewportRef = useRef<HTMLDivElement>(null);
+  const blockDialogRef = useRef<HTMLDivElement>(null);
+  const reportDialogRef = useRef<HTMLFormElement>(null);
   const shouldScrollToLatestRef = useRef(true);
 
   const refreshThreads = useCallback(async (silent = false) => {
@@ -157,17 +160,16 @@ export function MessagesPage() {
     setBlockConfirmTarget(null);
   }, [threadId]);
 
-  useEffect(() => {
-    if (!blockConfirmTarget && !reportTarget) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) {
-        setBlockConfirmTarget(null);
-        setReportTarget(null);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [blockConfirmTarget, busy, reportTarget]);
+  useModalFocus(blockDialogRef, blockConfirmTarget !== null, {
+    onEscape: () => {
+      if (!busy) setBlockConfirmTarget(null);
+    },
+  });
+  useModalFocus(reportDialogRef, reportTarget !== null, {
+    onEscape: () => {
+      if (!busy) setReportTarget(null);
+    },
+  });
 
   const latestMessageId = detail?.messages.at(-1)?.id ?? null;
 
@@ -641,7 +643,7 @@ export function MessagesPage() {
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setBlockConfirmTarget(null); }}
         >
-          <div data-testid="messages-block-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="message-block-confirm-title" className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-2xl">
+          <div ref={blockDialogRef} data-testid="messages-block-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="message-block-confirm-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger"><CircleSlash2 size={18} aria-hidden="true" /></span>
@@ -675,26 +677,26 @@ export function MessagesPage() {
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setReportTarget(null); }}
         >
-          <form onSubmit={submitReport} className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
+          <form ref={reportDialogRef} onSubmit={submitReport} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
             <div className="flex items-center justify-between">
-              <h2 id="message-report-title" className="text-lg font-bold">메시지 신고</h2>
-              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} aria-hidden="true" /></button>
+              <h2 id="message-report-title" className="text-lg font-bold">{bt("메시지 신고", "Report message")}</h2>
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label={bt("신고 창 닫기", "Close report dialog")}><X size={17} aria-hidden="true" /></button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-fg-2">신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.</p>
+            <p className="mt-2 text-xs leading-relaxed text-fg-2">{bt("신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.", "The reported message and surrounding conversation are kept securely as evidence for review.")}</p>
             <label className="mt-4 block text-sm font-medium">
-              신고 사유
+              {bt("신고 사유", "Reason")}
               <select value={reportReason} onChange={(event) => setReportReason(event.target.value as MessagingReportReason)} className="mt-2 h-11 w-full rounded-xl border border-line bg-bg px-3 text-sm outline-none focus:border-accent">
-                {REPORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {REPORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{bt(option.label, option.labelEn)}</option>)}
               </select>
             </label>
             <label className="mt-4 block text-sm font-medium">
-              상세 내용 <span className="font-normal text-fg-3">(선택)</span>
+              {bt("상세 내용", "Details")} <span className="font-normal text-fg-3">{bt("(선택)", "(optional)")}</span>
               <textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value.slice(0, 1_000))} rows={4} className="mt-2 w-full resize-none rounded-xl border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent" />
             </label>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>취소</button>
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>{bt("취소", "Cancel")}</button>
               <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
-                {busy === "report" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Flag size={14} aria-hidden="true" />} 신고 접수
+                {busy === "report" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Flag size={14} aria-hidden="true" />} {bt("신고 접수", "Submit report")}
               </button>
             </div>
           </form>

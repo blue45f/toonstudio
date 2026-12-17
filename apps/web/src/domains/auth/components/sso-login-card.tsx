@@ -95,12 +95,14 @@ export function SsoLoginCard() {
               <button
                 type="button"
                 onClick={() => window.location.assign(apiPath(`/auth/sso/${encodeURIComponent(provider.providerId)}/start`))}
-                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3 text-sm font-bold text-fg outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-bold text-fg outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                {bt(
-                  `${provider.displayName}(${provider.issuerHost})로 계속하기`,
-                  `Continue with ${provider.displayName} (${provider.issuerHost})`,
-                )}
+                <span className="min-w-0 text-center [overflow-wrap:anywhere]">
+                  {bt(
+                    `${provider.displayName}(${provider.issuerHost})로 계속하기`,
+                    `Continue with ${provider.displayName} (${provider.issuerHost})`,
+                  )}
+                </span>
               </button>
             </li>
           ))}

@@ -116,6 +116,10 @@ export type DialogueBatchItem = {
   hidden: boolean;
   /** 유효 잠금(요소 자체 또는 소속 그룹). */
   locked: boolean;
+  /** 글자 색. 말풍선은 textFill, 자유 텍스트는 fill을 쓴다. */
+  textColor?: string;
+  /** 말풍선 배경 색. 자유 텍스트는 바탕을 알 수 없어 비운다. */
+  backgroundColor?: string;
 };
 
 export type DialogueNavigationDirection = "next" | "previous";
@@ -260,6 +264,9 @@ export function collectDialogueItems(pages: readonly DialoguePageLike[]): Dialog
           text: el.text,
           hidden: isEffectivelyHidden(el, groups),
           locked: isEffectivelyLocked(el, groups),
+          textColor: el.type === "text" ? el.fill : el.textFill ?? "#16100c",
+          backgroundColor:
+            el.type === "bubble" ? el.bgColor ?? el.fill ?? "#ffffff" : undefined,
         },
       });
     });

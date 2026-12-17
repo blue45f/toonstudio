@@ -60,6 +60,51 @@ describe("catalog API bounded pagination", () => {
     expect(result.pagination).toMatchObject({ page: 3, total: 200, nextPage: 4 });
     expect(result.typeCountScope).toBe("page");
   });
+  it("keeps explicit relevance search on the KMAS live path", async () => {
+    liveSearch.mockResolvedValue({ items: searchFixture(2), total: 200, typeCount: { webtoon: 1, webnovel: 1 }, topTags: [] });
+    const result = await new CatalogService().getSearchData({ q: "story", sort: "relevance" });
+    expect(liveSearch).toHaveBeenCalledWith({ q: "story", page: 1, limit: 24 });
+    expect(result.total).toBe(200);
+    expect(result.typeCountScope).toBe("page");
+  });
+  it("applies requested filters locally instead of returning unfiltered KMAS live results", async () => {
+    liveSearch.mockResolvedValue({ items: searchFixture(2), total: 200, typeCount: { webtoon: 1, webnovel: 1 }, topTags: [] });
+    const result = await new CatalogService().getSearchData({ q: "story", types: "webnovel" });
+    expect(liveSearch).not.toHaveBeenCalled();
+    expect(result.total).toBe(80);
+    expect(result.typeCount).toEqual({ webtoon: 0, webnovel: 80 });
+    expect(result.typeCountScope).toBe("all");
+    expect(result.items.every((item) => item.type === "webnovel")).toBe(true);
+  });
+  it.each([
+    [{ genres: "romance" }, 0],
+    [{ tags: "romance" }, 0],
+    [{ status: "completed" }, 0],
+    [{ platforms: "kakao-page" }, 0],
+    [{ ages: "19" }, 0],
+    [{ minRating: "4.5" }, 0],
+    [{ yearMin: "2026" }, 0],
+    [{ yearMax: "2024" }, 0],
+    [{ freeOnly: "true" }, 160],
+    [{ adaptedOnly: "true" }, 0],
+  ] as const)("bypasses KMAS live search when a filter is requested: %j", async (filter, total) => {
+    liveSearch.mockResolvedValue({ items: searchFixture(2), total: 200, typeCount: { webtoon: 1, webnovel: 1 }, topTags: [] });
+    const result = await new CatalogService().getSearchData({ q: "story", ...filter });
+    expect(liveSearch).not.toHaveBeenCalled();
+    expect(result.total).toBe(total);
+    expect(result.typeCountScope).toBe("all");
+  });
+  it("applies a requested non-relevance sort locally instead of KMAS live order", async () => {
+    liveSearch.mockResolvedValue({ items: searchFixture(2), total: 200, typeCount: { webtoon: 1, webnovel: 1 }, topTags: [] });
+    const service = new CatalogService();
+    const byTitle = await service.getSearchData({ q: "story", sort: "title" });
+    expect(liveSearch).not.toHaveBeenCalled();
+    expect(byTitle.total).toBe(160);
+    expect(byTitle.items.slice(0, 3).map((item) => item.id)).toEqual(["work-0", "work-1", "work-10"]);
+    const byPopularity = await service.getSearchData({ q: "story", sort: "popular" });
+    expect(liveSearch).not.toHaveBeenCalled();
+    expect(byPopularity.items.slice(0, 3).map((item) => item.id)).toEqual(["work-0", "work-1", "work-2"]);
+  });
   it("accepts bounded saved search bodies and rejects invalid body shapes", async () => {
     const controller = new CatalogController(new CatalogService());
     expect((await controller.postSearch({ ids: "work-159", page: "1", pageSize: "24" })).items.map((item) => item.id)).toEqual(["work-159"]);

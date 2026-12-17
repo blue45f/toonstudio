@@ -154,7 +154,7 @@ export function BenchmarkHubRoleExplorer(
         className="rounded-3xl border border-line/80 bg-card p-5 shadow-sm sm:p-6 space-y-4"
       >
         <div className="space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Users size={14} aria-hidden="true" />
             <span>{copy.roleEyebrow}</span>
           </p>
@@ -212,7 +212,7 @@ export function BenchmarkHubRoleExplorer(
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
               <Workflow size={14} aria-hidden="true" />
               <span>{copy.lifecycleEyebrow}</span>
             </p>
@@ -271,7 +271,7 @@ export function BenchmarkHubRoleExplorer(
       {/* 11대 영역별 서비스 상호 비교 도메인 그리드 */}
       <section aria-labelledby="benchmark-peer-domains-heading" className="space-y-4">
         <div className="space-y-1">
-          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Compass size={14} aria-hidden="true" />
             <span>{copy.peerEyebrow}</span>
           </p>

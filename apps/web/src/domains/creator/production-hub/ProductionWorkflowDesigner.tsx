@@ -29,6 +29,7 @@ import { ProductionWorkflowImpact } from "./ProductionWorkflowImpact";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { moveProductionItem } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
+import { productionErrorMessage } from "./production-error-message";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -148,7 +149,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
       );
       saved = true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : bt("공정 설정을 저장하지 못했어요.", "Could not save the workflow settings."));
+      setError(productionErrorMessage(cause, bt("공정 설정을 저장하지 못했어요.", "Could not save the workflow settings.")));
     } finally {
       saving.current = false;
       setBusy(false);

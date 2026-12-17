@@ -316,12 +316,11 @@ export function HomeTenSecondProofStrip() {
       <div className="hip-pad-frame">
         <canvas
           ref={canvasRef}
-          role="img"
           className="hip-pad-canvas"
           data-touch-draw={touchDrawArmed ? "armed" : undefined}
           width={PAD_WIDTH * 3}
           height={PAD_HEIGHT * 3}
-          aria-label={bi("10초 체험용 스케치 패드", "Sketch pad for a quick try")}
+          aria-label={bi("10초 체험용 스케치 패드. 마우스나 펜으로 그리는 영역이며, 키보드에서는 아래 예시 선 긋기 버튼으로 체험할 수 있어요.", "Sketch pad for a quick try. Draw with a mouse or pen; with a keyboard, use the sample-line button below.")}
           onPointerDown={handlePadPointerDown}
           onPointerMove={handlePadPointerMove}
           onPointerUp={handlePadPointerFinish}

@@ -144,7 +144,8 @@ export function CutsPlayer({
   const t = useBilingual("cuts");
   const narration = useCutsNarration();
   const [positionMs, setPositionMs] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // 모션 감소 사용자는 자동재생 없이 일시정지 상태로 시작한다.
+  const [paused, setPaused] = useState(() => prefersReducedMotion());
   const positionRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const lastTickRef = useRef(0);

@@ -23,6 +23,7 @@ import {
 } from "./production-submission-resubmit-model";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -333,6 +334,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
 }) {
   const bt = useBilingual("ProductionSubmissionResubmissionSummaryBanner");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   if (!summary.isResubmitted) return null;
 
   const pendingNextReviewers = summary.nextReviewers.filter((entry) => !entry.approvedInCurrentRevision);
@@ -344,12 +346,9 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       summary,
       bt,
     });
-    try {
-      await navigator.clipboard?.writeText(markdown);
-      setCopied(true);
-    } catch {
-      // 클립보드 미지원 환경에서도 화면 요약으로 동일 정보를 확인할 수 있다.
-    }
+    const ok = await copyText(markdown);
+    setCopied(ok);
+    setCopyFailed(!ok);
   };
 
   return (
@@ -376,6 +375,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
             {copied ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <ClipboardCopy className="size-3.5" aria-hidden="true" />}
             {copied ? bt("브리핑 복사됨", "Brief copied") : bt("브리핑 복사", "Copy brief")}
           </button>
+          {copyFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("복사하지 못했어요. 화면 요약을 직접 선택해 복사해 주세요.", "Could not copy. Select the summary on screen and copy it manually.")}</span> : null}
           <span
             data-resubmit-prior-approval-reset="true"
             className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2.5 py-0.5 text-xs font-bold text-warn"

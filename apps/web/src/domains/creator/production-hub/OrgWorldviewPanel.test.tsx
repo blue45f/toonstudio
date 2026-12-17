@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   commandWorldview: vi.fn(),
   listShared: vi.fn(),
   commandShared: vi.fn(),
+  listProjects: vi.fn(),
+  listWorkspaces: vi.fn(),
 }));
 vi.mock("./org-worldview-api", () => ({
   listOrgWorldviews: mocks.listWorldviews,
@@ -20,6 +22,8 @@ vi.mock("./org-worldview-api", () => ({
   listSharedLibrary: mocks.listShared,
   commandSharedLibrary: mocks.commandShared,
 }));
+vi.mock("./production-dashboard-api", () => ({ listProductionProjects: mocks.listProjects }));
+vi.mock("./team-workspace-api", () => ({ listTeamWorkspaces: mocks.listWorkspaces }));
 vi.mock("@/platform/api", () => ({ getApiErrorMessage: async (_error: unknown, fallback: string) => fallback }));
 
 function worldview(overrides: Record<string, unknown> = {}) {
@@ -57,6 +61,8 @@ beforeEach(() => {
   mocks.listShared.mockResolvedValue({ items: [], context: { userId: "owner", workId: null, workspaceId: null, teamRole: null, organizationRoles: {}, organizationLinkedWorkspaces: {} } });
   mocks.commandWorldview.mockResolvedValue({ organizationId: "org-1", worldviewId: "wv-1", revision: 3 });
   mocks.createWorldview.mockResolvedValue({ organizationId: "org-1", worldviewId: "wv-2", revision: 0 });
+  mocks.listProjects.mockResolvedValue({ projects: [] });
+  mocks.listWorkspaces.mockResolvedValue({ workspaces: [] });
 });
 afterEach(() => { cleanup(); });
 
@@ -81,6 +87,13 @@ describe("OrgWorldviewPanel", () => {
     mocks.listWorldviews.mockResolvedValue({ worldviews: [worldview()] });
     fireEvent.click(screen.getByText("다시 시도"));
     expect(await screen.findByText("공유 세계관")).toBeTruthy();
+  });
+
+  it("연결 선택지 목록을 못 불러오면 빈 선택지로 오인하지 않게 알린다", async () => {
+    mocks.listProjects.mockRejectedValue(new Error("boom"));
+    render(<OrgWorldviewPanel organizationId="org-1" myRole="owner" />);
+    expect(await screen.findByText(/연결할 작품·팀 목록을 일부 불러오지 못했어요/)).toBeTruthy();
+    expect(screen.getByText("공유 세계관")).toBeTruthy();
   });
 
   it("읽기 권한(member)은 만들기·편집 폼을 보지 못한다", async () => {

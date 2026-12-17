@@ -227,8 +227,8 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
     icon: Wrench,
     label: { ko: "Studio 시작·프로젝트", en: "Studio & projects" },
     description: {
-      ko: "제작 허브·새 작업, 프로젝트, 소재, 출판으로 이어지는 기본 진입점",
-      en: "Core entry points for production, projects, assets and publishing",
+      ko: "연재 관리·내 작업, 프로젝트, 작품 재료, 검수·내보내기로 이어지는 기본 진입점",
+      en: "Entry points for series management, your work, projects, project assets and review & export",
     },
     items: [
       destination("/create", "작품 시작하기", "Start a work", "새 작품, 템플릿, 이어가기를 한 화면에서 고르기", "Start new, begin from a template or continue — in one place"),

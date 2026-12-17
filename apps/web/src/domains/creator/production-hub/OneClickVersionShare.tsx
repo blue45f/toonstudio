@@ -20,6 +20,7 @@ import { toDataURL } from "qrcode";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -622,13 +623,15 @@ export function OneClickVersionShare({
 
   const handleCopy = useCallback(async () => {
     if (!freshLink) return;
-    try {
-      await navigator.clipboard.writeText(freshLink.url);
-    } catch {
-      // 클립보드 API 실패 시에도 토스트는 보여주고, input 포커스로 수동 복사를 유도한다.
-      document.getElementById("ocvs-share-url-input")?.focus();
+    const ok = await copyText(freshLink.url);
+    if (!ok) {
+      // 복사 실패를 성공 토스트로 알리지 않는다. 링크 칸을 골라 직접 복사하게 한다.
+      const input = document.getElementById("ocvs-share-url-input");
+      input?.focus();
+      if (input instanceof HTMLInputElement) input.select();
+      setError(bt("링크를 복사하지 못했어요. 선택된 링크를 직접 복사해 주세요.", "Could not copy the link. Copy the selected link manually.")); setErrorContext(null); return;
     }
-    setCopied(true);
+    setError(null); setCopied(true);
     setToastLeaving(false);
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => {

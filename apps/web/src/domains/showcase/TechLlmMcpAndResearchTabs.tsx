@@ -179,7 +179,10 @@ export function TechLlmMcpApiPanel({ locale, active = true, labelledBy = "tech-l
 
           <pre
             data-testid="llm-client-config-json"
-            className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg"
+            tabIndex={0}
+            role="region"
+            aria-label={locale === "ko" ? "클라이언트 설정 JSON" : "Client config JSON"}
+            className="overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <code>{configJson}</code>
           </pre>

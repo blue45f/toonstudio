@@ -188,8 +188,8 @@ export function LibraryView({
           {recentTitles.length > 0 && (
             <section className="flex flex-col gap-3">
               <div className="flex items-baseline gap-2">
-                <h3 className="text-sm font-semibold text-fg">최근 본 작품</h3>
-                <span className="text-xs text-fg-3">방문 순</span>
+                <h3 className="text-sm font-semibold text-fg">{bt("최근 본 작품", "Recently viewed")}</h3>
+                <span className="text-xs text-fg-3">{bt("방문 순", "By visit")}</span>
               </div>
               <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {recentTitles.map((t) => (
@@ -222,8 +222,8 @@ export function LibraryView({
               icon={BookHeart}
               domain="character"
               title={restStatusText("rest.status.library.emptyShelf", "아직 담은 작품이 없어요")}
-              desc="작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요."
-              cta={{ label: "작품 탐색하기", href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
+              desc={bt("작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요.", "Bookmark a title or set its status on the detail page to fill your library.")}
+              cta={{ label: bt("작품 탐색하기", "Explore titles"), href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
             />
           ) : shelfTitles.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
@@ -243,8 +243,8 @@ export function LibraryView({
               icon={Star}
               domain="collab"
               title={restStatusText("rest.status.library.emptyRated", "평가한 작품이 없어요")}
-              desc="별점을 남길수록 취향 분석과 추천이 정확해져요."
-              cta={{ label: "평가하러 가기", href: "/ranking", returnFocusKey: "library:rated:ranking" }}
+              desc={bt("별점을 남길수록 취향 분석과 추천이 정확해져요.", "The more you rate, the better taste analysis and recommendations get.")}
+              cta={{ label: bt("평가하러 가기", "Go rate titles"), href: "/ranking", returnFocusKey: "library:rated:ranking" }}
             />
           ) : (
             <div className="flex flex-col gap-4">

@@ -1,3 +1,4 @@
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { AlertTriangle, ChevronLeft, ChevronRight, LoaderCircle, MessageSquareText, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -404,7 +405,7 @@ export function StudioPinnedReviewSharePage() {
                 const pin = event.clientX === 0 && event.clientY === 0
                   ? { xRatio: 0.5, yRatio: 0.5 }
                   : pinFromPointer({ clientX: event.clientX, clientY: event.clientY, rect });
-                if (pin) { setReviewPin(pin); setPinArmed(false); document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: "smooth" }); }
+                if (pin) { setReviewPin(pin); setPinArmed(false); document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() }); }
               }} /> : null}
               {reviewPin ? <span aria-hidden="true" className="pointer-events-none absolute z-10 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-accent bg-accent-soft text-xs font-bold text-accent" style={{ left: `${reviewPin.xRatio * 100}%`, top: `${reviewPin.yRatio * 100}%` }}>핀</span> : null}
               {imageUrl ? <img src={imageUrl} alt={`${currentPage.ordinal + 1}페이지 고정 검수 이미지`} className="block h-auto w-full max-w-none"
@@ -517,8 +518,8 @@ export function StudioPinnedReviewSharePage() {
       onPrev={() => selectShareOrdinal(view.pages[currentIndex - 1]!.ordinal)}
       onNext={() => selectShareOrdinal(view.pages[currentIndex + 1]!.ordinal)}
       onTogglePin={() => setPinArmed((armed) => !armed)}
-      onGoComment={() => document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: "smooth" })}
-      onGoDecision={() => document.getElementById("pinned-review-decision")?.scrollIntoView({ behavior: "smooth" })}
+      onGoComment={() => document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() })}
+      onGoDecision={() => document.getElementById("pinned-review-decision")?.scrollIntoView({ behavior: preferredScrollBehavior() })}
     />
   </div>
   );

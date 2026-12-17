@@ -58,6 +58,8 @@ export interface StudioPublishReservation {
 export type PublishScheduleTimeErrorCode =
   | "INVALID_TIMEZONE"
   | "INVALID_DATETIME"
+  /** DST 전환으로 건너뛰어 그 타임존에 존재하지 않는 현지 시각. */
+  | "NONEXISTENT_LOCAL_TIME"
   | "PAST_TIME"
   | "TOO_SOON"
   | "TOO_FAR";
@@ -147,19 +149,23 @@ function parseLocalDateTime(date: string, time: string): ParsedLocalDateTime | n
   return { year, month, day, hour, minute };
 }
 
-/**
- * 타임존 기준 로컬 날짜·시각을 UTC ISO 문자열로 변환한다.
- * DST 전환 구간을 포함한 오프셋을 Intl로 계산하므로 서머타임 경계에서도
- * 정확한 UTC를 구한다. 입력이 유효하지 않으면 null.
- */
-export function convertLocalToUtc(
+type LocalToUtcResolution =
+  | { readonly ok: true; readonly scheduledAtUtc: string }
+  | {
+      readonly ok: false;
+      readonly code: "INVALID_DATETIME" | "NONEXISTENT_LOCAL_TIME";
+    };
+
+function resolveLocalToUtc(
   date: string,
   time: string,
   timeZone: string,
-): string | null {
-  if (!isValidIanaTimeZone(timeZone)) return null;
+): LocalToUtcResolution {
+  if (!isValidIanaTimeZone(timeZone)) {
+    return { ok: false, code: "INVALID_DATETIME" };
+  }
   const parsed = parseLocalDateTime(date, time);
-  if (!parsed) return null;
+  if (!parsed) return { ok: false, code: "INVALID_DATETIME" };
   const asUtcGuess = Date.UTC(
     parsed.year,
     parsed.month - 1,
@@ -174,7 +180,30 @@ export function convertLocalToUtc(
     const offset = getTimeZoneOffsetMs(timeZone, instant);
     instant = new Date(asUtcGuess - offset);
   }
-  return instant.toISOString();
+  // DST 시작일에 건너뛰는 간극 시각은 존재하지 않는다. 보정만으로는 간극
+  // 크기만큼(보통 ±1시간) 이동한 시각이 조용히 예약되므로, 결과를 현지
+  // 벽시계로 되돌려 입력과 같은지 대조하고 다르면 거부한다.
+  const roundTrippedWallMs =
+    instant.getTime() + getTimeZoneOffsetMs(timeZone, instant);
+  if (roundTrippedWallMs !== asUtcGuess) {
+    return { ok: false, code: "NONEXISTENT_LOCAL_TIME" };
+  }
+  return { ok: true, scheduledAtUtc: instant.toISOString() };
+}
+
+/**
+ * 타임존 기준 로컬 날짜·시각을 UTC ISO 문자열로 변환한다.
+ * DST 전환 구간을 포함한 오프셋을 Intl로 계산하므로 서머타임 경계에서도
+ * 정확한 UTC를 구한다. 입력이 유효하지 않거나 DST 간극에 걸려 존재하지
+ * 않는 현지 시각이면 null(조용히 이동시켜 반환하지 않는다).
+ */
+export function convertLocalToUtc(
+  date: string,
+  time: string,
+  timeZone: string,
+): string | null {
+  const resolved = resolveLocalToUtc(date, time, timeZone);
+  return resolved.ok ? resolved.scheduledAtUtc : null;
 }
 
 /**
@@ -217,10 +246,11 @@ export function validateReservationTime(
   if (!isValidIanaTimeZone(timeZone)) {
     return { ok: false, code: "INVALID_TIMEZONE" };
   }
-  const scheduledAtUtc = convertLocalToUtc(date, time, timeZone);
-  if (!scheduledAtUtc) {
-    return { ok: false, code: "INVALID_DATETIME" };
+  const resolved = resolveLocalToUtc(date, time, timeZone);
+  if (!resolved.ok) {
+    return { ok: false, code: resolved.code };
   }
+  const { scheduledAtUtc } = resolved;
   const nowMs = options.now instanceof Date ? options.now.getTime() : Number(options.now ?? Date.now());
   const scheduledMs = Date.parse(scheduledAtUtc);
   const minLeadMs = (options.minLeadMinutes ?? PUBLISH_SCHEDULE_MIN_LEAD_MINUTES) * 60_000;

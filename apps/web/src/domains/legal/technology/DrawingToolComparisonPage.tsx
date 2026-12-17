@@ -345,7 +345,7 @@ export function DrawingToolComparisonPage() {
       </section>
 
       <section
-        className="mt-12 rounded-[2rem] border border-line/80 bg-panel/75 p-5 shadow-sm sm:mt-16 sm:p-7"
+        className="mt-12 rounded-4xl border border-line/80 bg-panel/75 p-5 shadow-sm sm:mt-16 sm:p-7"
         aria-labelledby="drawing-honesty-heading"
         data-testid="drawing-honest-limits-section"
       >

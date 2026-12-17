@@ -153,6 +153,7 @@ export function CutAltTextWorkspace() {
   const [includeAltText, setIncludeAltText] = useState(false);
   const [visibleResultCount, setVisibleResultCount] = useState(RESULT_PAGE_SIZE);
   const [pendingResultFocusId, setPendingResultFocusId] = useState<string | null>(null);
+  const [downloadFailed, setDownloadFailed] = useState(false);
   const resultItemRefs = useRef(new Map<string, HTMLLIElement>());
 
   // 입력칸은 즉시 반영하고, 파싱·완성도·스크립트 같은 파생 계산은 한 박자 늦춘다.
@@ -228,12 +229,13 @@ export function CutAltTextWorkspace() {
     );
     const currentScript = buildDialogueScript(currentCuts, { includeAltText, locale });
     if (currentScript.trim().length === 0) return;
-    // 공용 헬퍼가 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다.
-    downloadTextFile(
+    // 공용 헬퍼가 앵커를 DOM에 붙여 클릭하고 URL 해제를 늦춘다. 시작 여부를
+    // boolean으로 돌려주므로, 실패를 조용히 넘기지 않고 바로 알린다.
+    setDownloadFailed(!downloadTextFile(
       bt("대사-스크립트.txt", "dialogue-script.txt"),
       currentScript,
       "text/plain;charset=utf-8",
-    );
+    ));
   };
 
   const inputClassName =
@@ -462,6 +464,7 @@ export function CutAltTextWorkspace() {
             >
               {bt("대사 스크립트 내려받기", "Download dialogue script")}
             </button>
+            {downloadFailed ? <span role="alert" className="text-xs font-semibold text-bad">{bt("파일을 내려받지 못했어요. 아래 미리보기를 직접 선택해 복사해 주세요.", "The file could not be downloaded. Select the preview below and copy it manually.")}</span> : null}
           </div>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 가능한 대사 스크립트 미리보기 영역의 키보드 접근성(WCAG 2.1.1 / scrollable-region-focusable) 보장 */}
           <pre tabIndex={0} role="region"

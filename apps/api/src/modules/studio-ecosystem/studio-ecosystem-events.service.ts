@@ -22,6 +22,9 @@ export interface StudioEcosystemRealtimeEvent {
   readonly createdAt: string;
 }
 
+/** 재연결 replay가 닿는 최근 이벤트 보관 상한. */
+export const STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT = 100;
+
 @Injectable()
 export class StudioEcosystemEventsService {
   private readonly emitter = new EventEmitter();
@@ -38,8 +41,8 @@ export class StudioEcosystemEventsService {
       createdAt: new Date().toISOString(),
     };
     this.recentEvents.unshift(event);
-    if (this.recentEvents.length > 100) {
-      this.recentEvents.length = 100;
+    if (this.recentEvents.length > STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT) {
+      this.recentEvents.length = STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT;
     }
     this.emitter.emit("event", event);
     return event;
@@ -53,6 +56,22 @@ export class StudioEcosystemEventsService {
   }
 
   listRecent(limit = 20): readonly StudioEcosystemRealtimeEvent[] {
-    return this.recentEvents.slice(0, Math.max(1, Math.min(100, limit)));
+    return this.recentEvents.slice(
+      0,
+      Math.max(1, Math.min(STUDIO_ECOSYSTEM_RECENT_EVENT_LIMIT, limit)),
+    );
+  }
+
+  /**
+   * SSE 재연결 replay용: `eventId` 뒤에 쌓인 이벤트를 발생 순서대로 돌려준다.
+   * 기준 이벤트가 보관 범위 밖(밀려남·서버 재시작)이면 null이라, 호출자가
+   * 보관 중인 최근 이벤트 전체를 다시 보내는 쪽으로 판단할 수 있다.
+   */
+  listAfter(eventId: string): readonly StudioEcosystemRealtimeEvent[] | null {
+    const index = this.recentEvents.findIndex((event) => event.id === eventId);
+    if (index < 0) {
+      return null;
+    }
+    return this.recentEvents.slice(0, index).reverse();
   }
 }

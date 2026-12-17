@@ -170,7 +170,7 @@ export function BetaOpenEventPage() {
 
         <section className="grid min-h-[72dvh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.86_0.14_75/0.32)] bg-[oklch(0.86_0.14_75/0.14)] px-3 py-1.5 text-xs font-bold tracking-wide text-[oklch(0.88_0.14_75)]">
+            <p className="inline-flex items-center gap-2 rounded-full border border-scrim-accent/30 bg-scrim-accent/15 px-3 py-1.5 text-xs font-bold tracking-wide text-scrim-accent">
               <Compass size={14} aria-hidden /> {text(BETA_OPEN_EVENT.eyebrow)}
             </p>
             <h1 className="mt-6 max-w-5xl font-display text-[clamp(3rem,7vw,6.8rem)] font-bold leading-[0.92] tracking-[-0.065em] text-on-scrim">
@@ -208,7 +208,7 @@ export function BetaOpenEventPage() {
 
           <div className="relative mx-auto w-full max-w-lg">
             <div aria-hidden className="absolute -inset-6 rounded-[3rem] bg-on-scrim/5 blur-2xl" />
-            <figure aria-hidden className="relative mb-5 overflow-hidden rounded-[2rem] border border-on-scrim/15">
+            <figure aria-hidden className="relative mb-5 overflow-hidden rounded-4xl border border-on-scrim/15">
               <img
                 src="/images/hero-studio.webp"
                 alt=""
@@ -236,14 +236,14 @@ export function BetaOpenEventPage() {
                     })}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[oklch(0.86_0.14_75/0.14)] p-4">
-                  <p className="text-xs font-bold text-[oklch(0.90_0.13_75)]">
+                <div className="rounded-2xl bg-scrim-accent/15 p-4">
+                  <p className="text-xs font-bold text-scrim-accent">
                     {text({
                       ko: `+ 공개 작품 ${publicContentCount}개 · ${publicDays}일 유지`,
                       en: `+ ${publicContentCount} public work · keep it public ${publicDays} days`,
                     })}
                   </p>
-                  <p className="mt-1 text-xl font-bold text-[oklch(0.88_0.14_75)]">{text({ ko: "최대 1년으로 확대", en: "Extended to up to 1 year" })}</p>
+                  <p className="mt-1 text-xl font-bold text-scrim-accent">{text({ ko: "최대 1년으로 확대", en: "Extended to up to 1 year" })}</p>
                 </div>
               </div>
               <p className="mt-4 text-xs leading-5 text-on-scrim/80">{text({ ko: "6개월 + 1년을 합산하지 않아요. 조건 충족 시 가입일 기준 최대 1년으로 확대돼요.", en: "Benefits do not stack. Meeting the creator condition extends access to a maximum of one year from signup." })}</p>
@@ -292,9 +292,9 @@ export function BetaOpenEventPage() {
               const originalIndex = BETA_OPEN_EVENT.benefits.findIndex((b) => b.id === benefit.id);
               const Icon = BENEFIT_ICONS[originalIndex] ?? BadgeCheck;
               return (
-                <article key={benefit.id} className="rounded-[2rem] border border-on-scrim/15 bg-on-scrim/[0.07] p-6 sm:p-7">
+                <article key={benefit.id} className="rounded-4xl border border-on-scrim/15 bg-on-scrim/[0.07] p-6 sm:p-7">
                   <span className="grid size-11 place-items-center rounded-2xl bg-on-scrim/12 text-on-scrim"><Icon size={20} aria-hidden /></span>
-                  <p className="mt-6 text-xs font-bold tracking-[0.08em] text-[oklch(0.88_0.14_75)]">{text(benefit.emphasis)}</p>
+                  <p className="mt-6 text-xs font-bold tracking-[0.08em] text-scrim-accent">{text(benefit.emphasis)}</p>
                   <h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.025em] text-on-scrim">{text(benefit.title)}</h3>
                   <p className="mt-3 text-sm leading-7 text-on-scrim/82">{text(benefit.body)}</p>
                 </article>
@@ -313,7 +313,7 @@ export function BetaOpenEventPage() {
           <ul className="grid gap-3">
             {BETA_OPEN_EVENT.notices.map((notice) => (
               <li key={notice.ko} className="flex gap-3 rounded-2xl border border-on-scrim/14 bg-on-scrim/[0.05] p-4 text-sm leading-7 text-on-scrim/85">
-                <BadgeCheck size={18} className="mt-1 shrink-0 text-[oklch(0.82_0.14_158)]" aria-hidden />
+                <BadgeCheck size={18} className="mt-1 shrink-0 text-scrim-good" aria-hidden />
                 <span>{text(notice)}</span>
               </li>
             ))}
@@ -321,7 +321,7 @@ export function BetaOpenEventPage() {
         </section>
 
         <section className="rounded-[2.5rem] border border-on-scrim/18 bg-on-scrim/[0.08] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
-          <p className="text-xs font-bold tracking-wide text-[oklch(0.88_0.14_75)]">{text({ ko: "베타 기간 무료 시작", en: "START DURING BETA" })}</p>
+          <p className="text-xs font-bold tracking-wide text-scrim-accent">{text({ ko: "베타 기간 무료 시작", en: "START DURING BETA" })}</p>
           <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-bold tracking-[-0.04em] text-on-scrim sm:text-5xl">
             {text({ ko: "지금은 무료. 시작하기 가장 좋은 때예요.", en: "It is free now. This is the best time to begin." })}
           </h2>

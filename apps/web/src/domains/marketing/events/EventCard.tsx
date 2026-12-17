@@ -40,7 +40,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-64px" }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="overflow-hidden rounded-[2rem] border border-line-strong bg-panel shadow-xl shadow-black/5"
+      className="overflow-hidden rounded-4xl border border-line-strong bg-panel shadow-xl shadow-black/5"
     >
       <motion.div
         initial="rest"
@@ -50,7 +50,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
       >
         <Link
           href={`/events/${event.slug}`}
-          className="block rounded-[2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+          className="block rounded-4xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
         >
           <div className="relative aspect-[16/9] overflow-hidden">
             <EventArtwork event={event} zoomOnHover />
