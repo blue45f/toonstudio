@@ -118,7 +118,7 @@ export async function getReviewsData(opts: {
   userId?: string;
   viewerId?: string | null;
   includeHidden?: boolean;
-  /** 페이지 크기 (1~100). 없으면 전체 반환 — 기존 호출 호환. */
+  /** 페이지 크기 (1~100). 없거나 비정상 값이면 기본값 30. */
   limit?: number;
   /** 페이지 시작 offset (0 이상). */
   offset?: number;
@@ -195,13 +195,13 @@ export async function getReviewsData(opts: {
       buildReviewFeedFromRows(feedRaw);
 
     // 페이지네이션 — 정렬된 전체 피드에서 페이지 구간만 잘라 반환한다.
-    // limit 미지정 시 전체 반환으로 기존 호출자(UserProfilePage 등)와 호환.
+    // limit 미지정·비정상 값이면 기본값 30, 상한 100 — 전체 반환 금지.
     const safeOffset = Number.isFinite(opts.offset)
       ? Math.max(0, Math.floor(opts.offset as number))
       : 0;
-    const pageSize = Number.isFinite(opts.limit)
-      ? Math.min(100, Math.max(1, Math.floor(opts.limit as number)))
-      : feed.length;
+    const pageSize = Number.isFinite(opts.limit) && (opts.limit as number) >= 1
+      ? Math.min(100, Math.floor(opts.limit as number))
+      : 30;
     const page = feed.slice(safeOffset, safeOffset + pageSize);
     const hasMore = safeOffset + page.length < feed.length;
 

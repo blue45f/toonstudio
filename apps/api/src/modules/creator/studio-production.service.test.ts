@@ -13,6 +13,7 @@ import {
   type StudioProductionRepository,
 } from "./studio-production.repository";
 import { StudioProductionService } from "./studio-production.service";
+import { UnsupportedProtectedReviewSourceError } from "./studio-external-review-source-protection";
 
 function repository(overrides: Partial<StudioProductionRepository>): StudioProductionRepository {
   return {
@@ -80,6 +81,19 @@ describe("StudioProductionService error boundary", () => {
       expect(JSON.stringify(response)).not.toContain("private-");
     }
   });
+  it("asks the owner to re-export a protected review without exposing the original locator", async () => {
+    const createReviewLink = vi.fn().mockRejectedValue(new UnsupportedProtectedReviewSourceError("private-fixture-locator"));
+    const service = new StudioProductionService(repository({ createReviewLink }));
+    const outcome = await service.createReviewLink("owner-1", "work-1", reviewLinkInput).catch((error: unknown) => error);
+    expect(outcome).toBeInstanceOf(BadRequestException);
+    if (!(outcome instanceof BadRequestException)) throw Error("발급 오류가 필요해요.");
+    expect(outcome.getResponse()).toMatchObject({
+      code: "studio_production_protected_review_source_unsupported",
+      message: expect.stringMatching(/다시 내보낸 뒤.*고정 검수본 공유.*워터마크/u),
+    });
+    expect(JSON.stringify(outcome.getResponse())).not.toContain("private-fixture-locator");
+  });
+
   it("maps invalid review pages to a stable client error without exposing identifiers", async () => {
     const service = new StudioProductionService(repository({
       createReviewLink: vi.fn().mockRejectedValue(new StudioProductionInvalidPageError("private-page")),

@@ -192,6 +192,43 @@ describe("트러스트 배지 HTTP 경로(/api/ip-governance/titles/:slug/*): �
     expect(requireAdminUser).toHaveBeenCalledWith("operator-01");
   });
 
+  it("정산 보류 알림은 비인증·일반 회원에게 사유 상세를 내주지 않고 관리자·운영자만 조회한다", async () => {
+    const slug = "alerts-guarded";
+    const reasonDetail = "공개되면 안 되는 철회 사유 상세";
+    const issued = await post(slug, "trust-seal", FULLY_VERIFIED_BODY, {
+      "x-user-id": signed("admin-01"),
+    });
+    expect(issued.status).toBe(201);
+    const revoked = await post(
+      slug,
+      "revoke",
+      { reasonCode: "font-license-expired", reasonDetail },
+      { "x-user-id": signed("operator-01") },
+    );
+    expect(revoked.status).toBe(201);
+
+    const alertsUrl = `${origin}/api/ip-governance/titles/${slug}/creator-alerts`;
+    const anonymous = await fetch(alertsUrl);
+    expect(anonymous.status).toBe(403);
+    expect(await anonymous.text()).not.toContain(reasonDetail);
+
+    const member = await fetch(alertsUrl, {
+      headers: { "x-user-id": signed("member-01"), "x-toonstudio-governance-role": "admin" },
+    });
+    expect(member.status).toBe(403);
+    expect(await member.text()).not.toContain(reasonDetail);
+
+    for (const userId of ["operator-01", "admin-01"]) {
+      const authorized = await fetch(alertsUrl, { headers: { "x-user-id": signed(userId) } });
+      expect(authorized.status).toBe(200);
+      expect(authorized.headers.get("cache-control")).toBe("private, no-store");
+      const alerts = (await authorized.json()) as Array<{ kind: string; title: string }>;
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toMatchObject({ kind: "revocation-hold" });
+      expect(alerts[0].title).toContain(reasonDetail);
+    }
+  });
+
   it("AI 학습 거부를 밝히지 않은 인증은 TDM 헤더 없이 조회되고, 사유 없이 보낸 철회는 400이다", async () => {
     const issued = await post("undeclared-tdm", "trust-seal", { seriesTitle: "학습 거부 미정작" }, {
       "x-user-id": signed("admin-01"),

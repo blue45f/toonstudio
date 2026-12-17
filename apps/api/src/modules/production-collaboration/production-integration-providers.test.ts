@@ -171,6 +171,45 @@ describe("production signature and notification providers", () => {
     expect(headers.get("x-toonstudio-delivery-id")).toMatch(/^sha256:[a-f0-9]{64}$/u);
     expect(headers.get("x-toonstudio-delivery-signature")).toBe(webhookSignature("server-only-secret", `${headers.get("x-toonstudio-delivery-timestamp")}\n${headers.get("x-toonstudio-delivery-id")}\n${body}`));
   });
+
+  it("RFC 2047 로 인코딩해 한글 제목도 ntfy 로 보낸다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: "msg-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const config = resolveProductionIntegrationConfig({
+      PRODUCTION_NTFY_BASE_URL: "https://ntfy.example.com",
+      PRODUCTION_NTFY_TOPIC: "toonstudio-production",
+    });
+    // 45바이트를 넘는 제목이라 encoded-word 가 여러 개로 나뉘는 경우까지 확인한다.
+    const title = "새 제출본 검수 요청이 도착했습니다. 확인해 주세요.";
+    const result = await sendProductionNotification({
+      config,
+      projectId: "project-1",
+      projectTitle: "샘플 프로젝트",
+      notification: {
+        mutationId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        channel: "ntfy",
+        title,
+        body: "새 제출본을 확인해 주세요.",
+      },
+      subscriptions: [],
+    });
+    expect(result.sent).toBe(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://ntfy.example.com/toonstudio-production");
+    expect(init.body).toBe("새 제출본을 확인해 주세요.");
+    // 원문 한글을 그대로 넣으면 Headers 생성이 ByteString 오류로 throw 한다.
+    const encoded = new Headers(init.headers).get("title") ?? "";
+    const words = encoded.split(" ");
+    expect(words.length).toBeGreaterThan(1);
+    for (const word of words) {
+      expect(word.length).toBeLessThanOrEqual(75);
+      expect(word).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/]+={0,2}\?=$/u);
+    }
+    const decoded = words
+      .map((word) => Buffer.from(word.slice(10, -2), "base64").toString("utf8"))
+      .join("");
+    expect(decoded).toBe(title);
+  });
 });
 
 describe("Google Workspace authorization", () => {

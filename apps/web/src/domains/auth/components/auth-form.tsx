@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { z } from "zod";
 
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 
@@ -33,6 +32,7 @@ import { DemoTag } from "./auth-demo-tag";
 import { AuthModeTabs } from "./auth-mode-tabs";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
+import { authSchema, type AuthFormValues } from "./auth-form-schema";
 import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy";
 
 import {
@@ -47,23 +47,6 @@ import { cn } from "@/shared/lib/utils";
 import { signIn } from "@/domains/auth/public/session/auth-session-store";
 import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
-
-const authSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "이메일을 입력해 주세요.")
-    .email("이메일 형식을 확인해 주세요."),
-  password: z
-    .string()
-    .min(1, "비밀번호를 입력해 주세요.")
-    .max(128, "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요."),
-  name: z.string(),
-  avatar: z.string(),
-  image: z.string().nullable(),
-});
-
-type AuthFormValues = z.infer<typeof authSchema>;
 
 export interface AuthFormProps {
   initialMode?: "login" | "signup";

@@ -22,7 +22,7 @@ import {
   users,
 } from "../../platform/database";
 import { resolveCreatorCollaborationAccess } from "./creator-collaboration.policy";
-import { protectedExternalReviewSource } from "./studio-external-review-source-protection";
+import { assertProtectedReviewPages, projectProtectedExternalReviewPage, protectedExternalReviewSource } from "./studio-external-review-source-protection";
 import {
   StudioPersonalKitDocumentSchema,
   StudioProductionWorkspaceDocumentSchema,
@@ -87,6 +87,7 @@ export interface StudioExternalReviewPage {
   readonly id: string;
   readonly index: number;
   readonly source: string;
+  readonly unavailable?: "owner-reexport-required";
 }
 
 export interface StudioExternalReviewFeedback {
@@ -668,11 +669,11 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
     return db.transaction(async (transaction) => {
       const context = await loadContext(transaction, actorUserId, workId, true);
       requireAccess(context.access, "manage-links");
-      const availablePageIds = new Set(
-        projectExternalReviewPages(context.pageSources, context.document).map((page) => page.id),
-      );
+      const pages = projectExternalReviewPages(context.pageSources, context.document);
+      const availablePageIds = new Set(pages.map((page) => page.id));
       const invalidPageId = input.pageIds.find((pageId) => !availablePageIds.has(pageId));
       if (invalidPageId) throw new StudioProductionInvalidPageError(invalidPageId);
+      if (input.watermark || !input.allowDownload) assertProtectedReviewPages(pages, input.pageIds);
       const now = this.now();
       const [{ value: activeCount = 0 } = { value: 0 }] = await transaction
         .select({ value: count() })
@@ -765,7 +766,7 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
     const protectSource = record.link.watermark || !record.link.allowDownload;
     const pages = projectExternalReviewPages(record.pages, record.doc)
       .filter((page) => allowed.size === 0 || allowed.has(page.id))
-      .map((page) => (protectSource ? { ...page, source: protectedExternalReviewSource(page.source) } : page));
+      .map((page) => protectSource ? projectProtectedExternalReviewPage(page) : page);
     const summary = reviewLinkSummary(record.link);
     return {
       link: {
@@ -809,19 +810,16 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
       if (link.role !== "commenter") {
         throw new StudioProductionForbiddenError("comment");
       }
-      if (input.anchor) {
-        const [work] = await transaction
-          .select({ pageSources: creatorWorks.pages, document: creatorWorks.doc })
-          .from(creatorWorks)
-          .where(eq(creatorWorks.id, link.workId))
-          .limit(1);
-        const availablePageIds = new Set(
-          work ? projectExternalReviewPages(work.pageSources, work.document).map((page) => page.id) : [],
-        );
-        const pageIsShared = link.pageIds.length === 0 || link.pageIds.includes(input.anchor.pageId);
-        if (!pageIsShared || !availablePageIds.has(input.anchor.pageId)) {
+      const protectSource = link.watermark || !link.allowDownload;
+      if (input.anchor || (protectSource && input.kind === "approve")) {
+        const [work] = await transaction.select({ pageSources: creatorWorks.pages, document: creatorWorks.doc })
+          .from(creatorWorks).where(eq(creatorWorks.id, link.workId)).limit(1).for("share");
+        const pages = work ? projectExternalReviewPages(work.pageSources, work.document) : [];
+        const anchorId = input.anchor?.pageId;
+        if (anchorId && (!(link.pageIds.length === 0 || link.pageIds.includes(anchorId)) || !pages.some((page) => page.id === anchorId))) {
           throw new StudioProductionForbiddenError("comment");
         }
+        if (protectSource) assertProtectedReviewPages(pages, anchorId ? [anchorId] : link.pageIds);
       }
       const [{ value: feedbackCount = 0 } = { value: 0 }] = await transaction
         .select({ value: count() })

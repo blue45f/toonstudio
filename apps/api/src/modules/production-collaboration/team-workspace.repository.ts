@@ -80,6 +80,16 @@ export class TeamWorkspaceRepository {
       return { workspaces };
     });
   }
+  async withWorkspaceOwner<T>(actor: string, workspaceId: string, action: () => T): Promise<T> {
+    return this.transaction(async (client) => {
+      await this.activeUser(client, actor);
+      const workspace = await this.access(client, actor, workspaceId);
+      if (workspace.role !== "owner" || workspace.owner_user_id !== actor) {
+        throw new ForbiddenException("작업방 소유자만 이 설정을 관리할 수 있어요.");
+      }
+      return action();
+    });
+  }
   async detail(actor: string, workspaceId: string): Promise<TeamWorkspaceDetail> {
     return this.transaction(async (client) => {
       await this.activeUser(client, actor);
