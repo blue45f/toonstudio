@@ -117,7 +117,7 @@ export async function mountStoryWorkspaceBrowserFixture(options: {
     mounted = { root, node, scope, current, accesses: observer.read, restore };
     const initialText = restoring ? RESTORE_INITIAL_TEXT : INITIAL_TEXT;
     flushSync(() => root.render(
-      <main className="mx-auto min-h-screen w-full max-w-5xl bg-panel px-3 py-4 text-fg [word-break:keep-all]">
+      <main className="mx-auto min-h-dvh w-full max-w-5xl bg-panel px-3 py-4 text-fg [word-break:keep-all]">
         <header className="mb-4 space-y-1">
           <h1 className="text-lg font-semibold">스토리 컴포넌트 저장 검증</h1>
           <p className="text-sm text-fg-2">guest 검증 원고 · 실제 SQLite 저장과 재로드 · 전체 원고 진입 경로는 별도 검증</p>

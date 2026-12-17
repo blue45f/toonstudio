@@ -105,7 +105,7 @@ function ShareDialogScope({ actor, messages, title: initialTitle, onClose, onSha
 
   return <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/60" />
+      <Dialog.Overlay className="fixed inset-0 z-[70] bg-scrim/60" />
       <Dialog.Content className="fixed left-1/2 top-1/2 z-[71] max-h-[90dvh] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-fg shadow-xl [word-break:keep-all]">
         <Dialog.Title className="text-lg font-semibold">{bt("선택한 대화를 교사에게 공유", "Share selected conversation with your teacher")}</Dialog.Title>
         <Dialog.Description className="my-2 text-sm text-fg-2">{bt("아래에서 고른 대화 사본만 해당 반의 교사·기관 관리자에게 제출해요. 공유한 사본의 검토 결과는 반 화면에서 확인하고 공유를 철회할 수 있어요.", "Only the selected copy below is sent to the class instructors and institution administrator. Review decisions and withdrawal are available in the classroom.")}</Dialog.Description>

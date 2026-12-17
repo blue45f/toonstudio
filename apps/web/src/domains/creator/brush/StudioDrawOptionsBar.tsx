@@ -703,7 +703,7 @@ export function StudioDrawOptionsBar({
             rootRef.current?.querySelector<HTMLButtonElement>('[data-studio-draw-advanced-toggle="true"]')?.focus({ preventScroll: true });
           }}
           className={cn(
-            "pointer-events-auto flex max-h-[55vh] flex-col gap-2 overflow-y-auto border-b border-line bg-canvas/95 px-2.5 py-2 [scrollbar-width:thin]",
+            "pointer-events-auto flex max-h-[55dvh] flex-col gap-2 overflow-y-auto border-b border-line bg-canvas/95 px-2.5 py-2 [scrollbar-width:thin]",
             docked && "mt-1 rounded-lg border shadow-[0_14px_36px_oklch(0.06_0.01_70/0.52)]"
           )}
         >

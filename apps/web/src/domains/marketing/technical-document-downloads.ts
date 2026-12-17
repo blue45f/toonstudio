@@ -57,7 +57,7 @@ function pickText(copy: { ko: string; en: string }, locale: TechnicalDocumentLoc
 /** 사업계획서 최종 제출본(2026-11-30 멘토 검토) 기준. 부가세 제외. */
 const BUSINESS_PLAN_FACTS = {
   ko: {
-    positioning: "포지셔닝: 클립스튜디오와 공존하며, 올인원으로 간다.",
+    positioning: "포지셔닝: 기존 작화 도구와 함께 쓰며, 제작팀 협업·승인 흐름을 맡는다.",
     pricing:
       "요금제(부가세 제외, 과금은 2027년 6월부터): 개인 9,900원/월(20GB), 팀 5석 29,000원/월(80GB), 팀 15석 79,000원/월(250GB), 제작사 990,000원/월(2년차).",
     product:

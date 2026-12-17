@@ -208,7 +208,7 @@ export function StudioDrawingInputProfileLibraryPanel({
     <aside
       id="studio-drawing-input-profile-library"
       aria-labelledby="studio-drawing-input-profile-library-title"
-      className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] flex max-h-[min(34rem,calc(100vh-9rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-card/[0.98] shadow-[0_24px_70px_oklch(0.06_0.01_70/0.48)] backdrop-blur-2xl"
+      className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] flex max-h-[min(34rem,calc(100dvh-9rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-card/[0.98] shadow-[0_24px_70px_oklch(0.06_0.01_70/0.48)] backdrop-blur-2xl"
       style={{ right }}
     >
       <header className="flex shrink-0 items-start gap-2.5 border-b border-line/70 px-3 py-3">

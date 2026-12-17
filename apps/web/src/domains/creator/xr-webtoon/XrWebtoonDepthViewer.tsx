@@ -138,7 +138,7 @@ export function XrWebtoonDepthViewer({
             ref={containerRef}
             style={{
               overflowY: "auto",
-              maxHeight: "70vh",
+              maxHeight: "70dvh",
               borderRadius: 14,
               border: "1px solid rgba(139,92,246,0.3)",
               background: "rgba(5,8,20,0.6)",
@@ -169,7 +169,7 @@ export function XrWebtoonDepthViewer({
                     if (node) cutRefs.current.set(cut.id, node);
                     else cutRefs.current.delete(cut.id);
                   }}
-                  style={{ position: "relative", minHeight: "60vh", opacity: fade }}
+                  style={{ position: "relative", minHeight: "60dvh", opacity: fade }}
                   aria-label={cut.title}
                 >
                   {cut.layers.map((layer) => {

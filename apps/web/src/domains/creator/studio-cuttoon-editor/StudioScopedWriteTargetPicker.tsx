@@ -37,7 +37,7 @@ export function StudioScopedWriteTargetPicker({ runtime, currentPageId, onPage, 
     }}>{bt("이 범위에서 그리기", "Draw in this scope")}</button>
     <button type="button" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })} disabled={runtime.loading} onClick={() => void runtime.refresh()}>{bt("배정 다시 확인", "Refresh assignments")}</button>
     <span>{runtime.policy?.fullEdit ? bt("연결한 원고는 현재 직군 배정과 인계·승인 잠금을 따라요. 다른 범위는 기존 편집 권한을 유지해요.", "Mapped manuscripts follow current role assignments and handoff or approval locks. Other scopes retain existing editing access.") : bt("공용 제목, 페이지, 커버는 읽기만 할 수 있어요.", "Shared title, pages and cover remain read-only.")}</span>
-    {runtime.policy?.rolePipelineAccess?.frozenTargetIds.length ? <p role="status" className="w-full text-warn">{bt("인계·승인되어 잠긴 원고 범위가 있어요. 제작 관리에서 새 작업으로 재개하세요.", "Some scopes are locked after handoff or approval. Start new rework tasks in production management.")}</p> : null}
+    {runtime.policy?.rolePipelineAccess?.frozenTargetIds.length ? <p role="status" className="w-full text-warn">{bt("인계·승인되어 잠긴 원고 범위가 있어요. 연재 관리에서 새 작업으로 재개하세요.", "Some scopes are locked after handoff or approval. Start new rework tasks in production management.")}</p> : null}
     {runtime.loading ? <span role="status">{bt("담당 편집 권한을 확인하고 있어요.", "Checking assigned editing access.")}</span> : null}
     {error || runtime.error ? <p role="alert" className="w-full text-bad">{error ?? runtime.error}</p> : null}
     {!runtime.loading && !options.length ? <p role="status">{bt("현재 유효한 편집 배정이 없어요. 입력한 초안은 유지돼요.", "There is no current editing assignment. Your draft is preserved.")}</p> : null}

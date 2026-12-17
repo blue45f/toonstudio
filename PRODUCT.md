@@ -3,7 +3,7 @@
 <!-- impeccable:product-schema 1 -->
 
 - 문서 상태: **current** (최종 개편 기준일: `2026-12-13`)
-- 수치 확인일: `2026-12-13` (아래 한눈에 보기 표 기준)
+- 수치 확인일: `2026-12-17` (아래 한눈에 보기 표 기준)
 - 정본 연계: 시각, 레이아웃, 토큰 규격은 [DESIGN.md](./DESIGN.md)를, 전체 화면 개편 설계와 마이그레이션 로드맵은 [UI/UX v2 전수 개편 설계서](./docs/architecture/ui-ux-v2-overhaul-blueprint-2026-11-11.md)를, 운영 배포 경계는 [DEPLOY.md](./DEPLOY.md)를 따른다.
 
 ## 한눈에 보기 (2026-12-13 기준 확인 수치)
@@ -17,8 +17,8 @@
 | 에디터 상단 메뉴 그룹 | 16종 | `apps/web/src/domains/creator/studio-main-menu-group-spec.ts` 실측 |
 | 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
-| DB 마이그레이션 원장 | 164개 (`0001`~`0164`) | `scripts/production-database-migrations.manifest` 164행 (2026-12-13 실측) |
-| 요금제 (`/pricing` 라이브) | `Free / Creator / Pro / Team` 4등급 (베타 기간 무료 · 유료 과금 시점 미정) | `@toonstudio/contracts/membership-wallet` 정본. Free는 바로 시작(`/create`), 상위 3등급은 현재 결제 비활성·베타 혜택/운영 정책 부여 전용 |
+| DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
+| 요금제 (`/pricing`) | 정식 요금은 개인 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원 · 제작사 990,000원(부가세 별도) | 제출 사업계획서안이 유일한 정본이다. 지금은 정식 서비스·상업화 이전의 베타·시범 기간이라 실결제가 없고, 과금은 2027년 6월부터 시작할 예정이다. 화면의 `Free / Creator / Pro / Team`은 요금제가 아니라 베타 혜택 등급이다 |
 | 운영 주체 | 1인 창업자 | 실제 팀이 있는 것처럼 적지 않는다 |
 
 > 배경 프리셋은 현재 등록된 것이 없다(`theme-packs.json` totals.presets 0개, 2026-12-10 실측). 과거 2026-10-22 스냅샷(42팩·14,928개·226개)은 현재 수치로 쓰지 않는다. 14,928개는 실제 제공·권리 허용 수가 아니었다(원장 기록 2026-10-28).

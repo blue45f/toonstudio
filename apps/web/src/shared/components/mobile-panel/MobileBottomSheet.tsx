@@ -21,6 +21,13 @@ const SNAP_LABEL_KO: Readonly<Record<MobilePanelSnap, string>> = {
   full: "크게",
 };
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** 시트가 겹쳐 열려도 본문 스크롤 잠금이 한 번만 걸리고 마지막에 풀리게 센다. */
+let scrollLockCount = 0;
+let previousBodyOverflow = "";
+
 /**
  * 모바일 하단 시트 표준 컴포넌트.
  * - 손잡이 탭: 크기 순환 / 위로 밀기: 확대 / 아래로 밀기: 축소, compact에서는 닫기
@@ -52,9 +59,12 @@ export function MobileBottomSheet({
   const [snap, setSnap] = useState<MobilePanelSnap>(initialSnap);
   const sheetRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
+      previouslyFocusedRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setSnap(initialSnap);
       sheetRef.current?.focus({ preventScroll: true });
     }
@@ -63,14 +73,42 @@ export function MobileBottomSheet({
 
   useEffect(() => {
     if (!open) return;
+    if (scrollLockCount === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    scrollLockCount += 1;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !sheetRef.current) return;
+      const focusable = [...sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+      if (focusable.length === 0) {
+        event.preventDefault();
+        sheetRef.current.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !sheetRef.current.contains(active))) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && (active === last || !sheetRef.current.contains(active))) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
       }
     };
     document.addEventListener("keydown", onKeyDown, true);
-    return () => document.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      scrollLockCount = Math.max(0, scrollLockCount - 1);
+      if (scrollLockCount === 0) document.body.style.overflow = previousBodyOverflow;
+      previouslyFocusedRef.current?.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   const swipe = useMobilePanelSwipe({

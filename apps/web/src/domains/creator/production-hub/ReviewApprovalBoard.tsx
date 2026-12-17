@@ -75,13 +75,13 @@ export function ReviewApprovalBoard({
     >
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
         <p className="flex items-baseline gap-1">
-          <span className="text-3xl font-black tabular-nums text-fg">
+          <span className="text-3xl font-extrabold tabular-nums text-fg">
             {summary.counts.approved}
           </span>
           <span className="text-sm font-bold tabular-nums text-fg-3">
             / {summary.total} {bt("컷 승인", "cuts approved")}
           </span>
-          <span className="ml-1 text-lg font-black tabular-nums text-accent">
+          <span className="ml-1 text-lg font-extrabold tabular-nums text-accent">
             {summary.approvedPercent}%
           </span>
         </p>

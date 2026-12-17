@@ -642,7 +642,7 @@ export function StudioProductionBiblePanelSurface({
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="flex max-h-[45vh] min-h-0 shrink-0 flex-col border-b border-line bg-card/35 md:max-h-none md:border-b-0 md:border-r">
+        <aside className="flex max-h-[45dvh] min-h-0 shrink-0 flex-col border-b border-line bg-card/35 md:max-h-none md:border-b-0 md:border-r">
           <div className="shrink-0 space-y-2 border-b border-line p-3">
             <label className="relative block">
               <Search

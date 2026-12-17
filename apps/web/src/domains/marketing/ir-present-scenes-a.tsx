@@ -12,7 +12,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <span className="hero-eyebrow rv"><span className="dot" />베타 — 정식 오픈 전이지만, 지금 브라우저에서 실제로 돌아가고 있어요</span>
           <h1 className="hero-title rv">Toon<span className="accent">Studio</span></h1>
           <p className="hero-slogan rv">웹툰의 기획부터 연재·운영까지,<br />흩어진 제작 도구와 협업 과정을<br />브라우저 하나로 연결합니다.</p>
-          <p className="hero-sub rv">대본·콘티·2D 작화·3D 캐릭터와 배경·소재·파일·일정·협업·검수·연재·운영까지 — 작품 하나가 완성되고 계속 연재되는 데 필요한 과정을 설치 없이, 한 흐름으로 이은 올인원 웹툰 제작 스튜디오예요.</p>
+          <p className="hero-sub rv">대본·콘티·2D 작화·3D 캐릭터와 배경·소재·파일·일정·협업·검수·연재·운영까지 — 작품 하나가 완성되고 계속 연재되는 데 필요한 과정을 설치 없이, 한 흐름으로 이은 웹툰 제작 스튜디오예요.</p>
           <div className="hero-actions rv">
             <button className="btn btn-primary js-start" type="button">발표 시작하기
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>

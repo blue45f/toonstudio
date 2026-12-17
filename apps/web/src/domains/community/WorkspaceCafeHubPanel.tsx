@@ -429,7 +429,7 @@ export function WorkspaceCafeHubPanel({
                     lightboxTriggerRef.current.focus({ preventScroll: true });
                   }
                 }}
-                className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4"
+                className="max-h-[90dvh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4"
               >
                 <Dialog.Title className="sr-only">{lightboxImage.fileName} 이미지 미리보기</Dialog.Title>
                 <div className="mb-2 flex items-center justify-between gap-4 text-xs">
@@ -447,7 +447,7 @@ export function WorkspaceCafeHubPanel({
                 <img
                   src={lightboxImage.dataUrl}
                   alt={lightboxImage.caption || lightboxImage.fileName}
-                  className="mx-auto max-h-[72vh] w-auto rounded-lg object-contain"
+                  className="mx-auto max-h-[72dvh] w-auto rounded-lg object-contain"
                 />
               </Dialog.Content>
             </Dialog.Overlay>

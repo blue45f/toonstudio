@@ -195,7 +195,7 @@ export function FortuneShareModal({
         aria-modal="true"
         aria-label="운세 결과 공유"
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full max-w-[420px] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 outline-none"
+        className="relative flex max-h-[92dvh] w-full max-w-[420px] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 outline-none"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-fg">운세 결과 공유</h3>

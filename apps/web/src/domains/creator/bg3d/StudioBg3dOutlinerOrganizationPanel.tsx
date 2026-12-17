@@ -100,7 +100,7 @@ export function StudioBg3dOutlinerOrganizationPanel({
         </span>
       </button>
       {open ? (
-        <div id={regionId} className="mt-2 max-h-[min(28rem,55vh)] space-y-4 overflow-y-auto overscroll-contain pr-1">
+        <div id={regionId} className="mt-2 max-h-[min(28rem,55dvh)] space-y-4 overflow-y-auto overscroll-contain pr-1">
           <StudioBg3dOutlinerTagSection organization={organization} selectedEntityIds={selectedEntityIds} />
           <StudioBg3dOutlinerComponentSection organization={organization} selectedEntityIds={selectedEntityIds} />
           <StudioBg3dOutlinerSkpSourceSection

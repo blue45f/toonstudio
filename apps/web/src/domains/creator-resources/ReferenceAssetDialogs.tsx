@@ -82,7 +82,7 @@ export function ReferenceDetailDialog({
         aria-modal="true"
         aria-labelledby="reference-detail-title"
         tabIndex={-1}
-        className="relative grid max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.8fr)]"
+        className="relative grid max-h-[92dvh] w-full max-w-6xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,0.8fr)]"
       >
         <button ref={closeRef} type="button" aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 z-10 grid size-11 place-items-center rounded-full border border-on-scrim/20 bg-scrim/70 text-on-scrim backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           <X size={19} aria-hidden="true" />
@@ -95,7 +95,7 @@ export function ReferenceDetailDialog({
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 onError={() => setImageFailed(true)}
-                className="max-h-[62vh] w-full object-contain"
+                className="max-h-[62dvh] w-full object-contain"
               />
             ) : (
               <div className="grid min-h-64 place-items-center text-fg-3">
@@ -228,7 +228,7 @@ export function ReferenceComparisonDialog({
         aria-modal="true"
         aria-labelledby="reference-compare-title"
         tabIndex={-1}
-        className="relative max-h-[92vh] w-full max-w-7xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none"
+        className="relative max-h-[92dvh] w-full max-w-7xl overflow-hidden rounded-3xl border border-line bg-canvas shadow-2xl outline-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-line bg-panel p-5 sm:p-6">
           <div>
@@ -240,7 +240,7 @@ export function ReferenceComparisonDialog({
             <X size={19} aria-hidden="true" />
           </button>
         </header>
-        <div className="max-h-[calc(92vh-8rem)] overflow-auto p-4 sm:p-6">
+        <div className="max-h-[calc(92dvh-8rem)] overflow-auto p-4 sm:p-6">
           <div
             className="grid min-w-[52rem] overflow-hidden rounded-2xl border border-line bg-panel"
             style={{ gridTemplateColumns: `minmax(8rem, 0.7fr) repeat(${items.length}, minmax(13rem, 1fr))` }}

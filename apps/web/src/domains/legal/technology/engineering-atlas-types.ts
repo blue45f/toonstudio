@@ -195,7 +195,7 @@ export const ENGINEERING_ATLAS_CATEGORIES = [
   },
   {
     id: "web-platform",
-    label: t("차세대 웹·한계 돌파", "Next-gen web · beyond limits"),
+    label: t("최신 웹 기능과 한계", "Newer web features and limits"),
     description: t("WebGPU, WASM, 워커, 격리 환경 등 브라우저의 한계를 넘는 표준 기능과 폴백", "WebGPU, WASM, Workers and isolation: standards that stretch the browser, with fallbacks"),
   },
   {

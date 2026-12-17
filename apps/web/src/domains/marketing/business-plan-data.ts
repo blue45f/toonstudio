@@ -23,7 +23,7 @@ export const WAVE_IMPLEMENTATION_MILESTONES = [
   },
   {
     id: "creator-assistants",
-    ko: { tag: "창작 보조 계산 예제", title: "창작 보조 제안·조합 계산 예제", detail: "표정·포즈, 3점 조명, 180° 카메라 앵글 리프레이밍, 말풍선·SFX, 15관절 손 자동 그립, 설정집 비교, 원스톱 연출 체인·화풍 가디언의 계산 예제입니다. 선택·되돌리기는 메모리 상태를 바꾸며 실제 장면 적용·저장·권한 검증은 별도입니다." },
+    ko: { tag: "창작 보조 계산 예제", title: "창작 보조 제안·조합 계산 예제", detail: "표정·포즈, 3점 조명, 180° 카메라 앵글 리프레이밍, 말풍선·SFX, 15관절 손 자동 그립, 설정집 비교, 연출 체인·화풍 점검의 계산 예제입니다. 선택·되돌리기는 메모리 상태를 바꾸며 실제 장면 적용·저장·권한 검증은 별도입니다." },
     en: { tag: "Creator calculation examples", title: "Creative proposals and composition calculation examples", detail: "Expression and pose, 3-point lighting, 180° camera reframing, balloon/SFX, 15-joint hand grip, model-sheet comparison, orchestration and style guardian calculation examples. Selection and revert change in-memory state; actual scene changes, storage and permission enforcement are unverified." },
   },
   {

@@ -493,7 +493,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
         </div>
       ) : (
         <>
-          <div className="mt-6 hidden overflow-x-auto rounded-3xl border border-line/75 bg-card/85 shadow-sm lg:block">
+          <div tabIndex={0} role="region" aria-label={copy.toolbarHeading} className="mt-6 hidden overflow-x-auto rounded-3xl border border-line/75 bg-card/85 shadow-sm lg:block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-panel/80">

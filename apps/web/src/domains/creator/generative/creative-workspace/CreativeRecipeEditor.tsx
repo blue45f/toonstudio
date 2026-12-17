@@ -421,7 +421,7 @@ export function CreativeRecipeEditor({ assets, onSave, scope }: CreativeRecipeEd
       ? bt(`예상 AI 요청: 최대 ${plannedRequests}회. 각 요청은 선택한 모델로 지시문과 입력 이미지를 보내며 비용이 발생할 수 있어요. 첫 실패·취소·설정 변경 이후 추가 AI 요청은 멈춰요.`, `Expected AI requests: up to ${plannedRequests}. Each sends your prompt and input image to the selected model and may incur a charge. Further AI requests stop after the first failure, cancellation or settings change.`)
       : bt("예상 AI 요청: 0회. 출력에 연결된 로컬 단계만 실행해요.", "Expected AI requests: 0. Only local steps connected to outputs run.")}</p>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={BUTTON + " bg-accent text-white"} disabled={busy || saving !== null || selected.length === 0 || Boolean(validation)} onClick={() => void start()}>{busy ? bt("작업 중", "Processing") : plannedRequests ? bt(`AI 포함 실행 · 최대 ${plannedRequests}회 요청`, `Run with AI · up to ${plannedRequests} requests`) : bt("선택 이미지 실행", "Run selected images")}</button>
+      <button type="button" className={BUTTON + " bg-accent text-on-accent"} disabled={busy || saving !== null || selected.length === 0 || Boolean(validation)} onClick={() => void start()}>{busy ? bt("작업 중", "Processing") : plannedRequests ? bt(`AI 포함 실행 · 최대 ${plannedRequests}회 요청`, `Run with AI · up to ${plannedRequests} requests`) : bt("선택 이미지 실행", "Run selected images")}</button>
       {busy ? <button type="button" className={BUTTON} onClick={() => active.current?.controller.abort()}>{bt("중단", "Stop")}</button> : null}
       {visibleSteps.length ? <button type="button" className={BUTTON} disabled={busy || saving !== null} onClick={() => {
         if (active.current || saving) return;

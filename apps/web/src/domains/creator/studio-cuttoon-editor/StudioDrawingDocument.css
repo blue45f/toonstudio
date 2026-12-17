@@ -86,7 +86,7 @@
 .studio-drawing-document-save-actions svg { flex-shrink: 0; }
 .studio-drawing-document-save-now { background: var(--color-accent-soft); }
 .studio-drawing-document-history { background: transparent; }
-.studio-drawing-document-save-actions kbd { font-family: var(--font-sans); font-size: 10px; font-weight: 400; white-space: nowrap; color: var(--color-fg-2); }
+.studio-drawing-document-save-actions kbd { font-family: var(--font-sans); font-size: 11px; font-weight: 400; white-space: nowrap; color: var(--color-fg-2); }
 .studio-drawing-document-save-actions button:disabled { color: var(--color-fg-2); background: var(--color-panel); cursor: not-allowed; }
 .studio-drawing-document-save .studio-drawing-row-popover-item { padding-inline: 6px; }
 

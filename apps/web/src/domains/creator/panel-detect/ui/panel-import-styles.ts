@@ -17,7 +17,7 @@ export const PANEL_INPUT =
 
 export const PANEL_LABEL = "block text-xs font-bold text-fg-2";
 export const PANEL_HINT = "text-xs leading-5 text-fg-3";
-export const PANEL_HEADING = "text-base font-black text-fg sm:text-lg";
+export const PANEL_HEADING = "text-base font-extrabold text-fg sm:text-lg";
 
 /**
  * 라벨 안에 숨긴(sr-only) 라디오 input 이 포커스를 받는 칩의 포커스 표시.

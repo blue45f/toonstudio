@@ -750,7 +750,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
             data-testid="office2d-pro-hud-drawer"
             data-space-interactive="true"
             role="presentation"
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4 pb-20 pt-24"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-scrim/45 p-4 pb-20 pt-24"
             onClick={(event) => { if (event.target === event.currentTarget) { setProHudOpen(false); bridge.focusWorld(); } }}
             onKeyDown={(event) => { if (event.key === "Escape") { setProHudOpen(false); bridge.focusWorld(); } }}
           >

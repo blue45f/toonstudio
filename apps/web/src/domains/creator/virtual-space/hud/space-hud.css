@@ -1098,7 +1098,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   padding-bottom: var(--space-safe-bottom);
 }
 .space-palette {
-  top: 12vh;
+  top: 12dvh;
   left: 50%;
   width: min(580px, calc(100vw - 24px));
   max-width: none;

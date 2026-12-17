@@ -200,7 +200,7 @@
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
   [data-bg3d-professional-workspace] > [data-testid="scene3d-cut-panel"] > div {
-    max-height: min(55vh, max(8rem, calc(var(--studio-3d-viewport-height, 100dvh) - 12rem)));
+    max-height: min(55dvh, max(8rem, calc(var(--studio-3d-viewport-height, 100dvh) - 12rem)));
   }
 }
 

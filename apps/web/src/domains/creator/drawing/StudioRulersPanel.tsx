@@ -399,7 +399,7 @@ export function StudioRulersPanel({
             type="button"
             onClick={() => addRuler(kind)}
             disabled={maxedOut}
-            className="rounded-xl border border-line bg-canvas p-2 text-left transition-colors hover:border-[#4f9cf9] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl border border-line bg-canvas p-2 text-left transition-colors hover:border-cool disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RulerPreview
               kind={kind}
@@ -416,7 +416,7 @@ export function StudioRulersPanel({
             <span className="mt-0.5 block text-xs leading-4 text-fg-3">
               {kindDesc(kind)}
             </span>
-            <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#4f9cf9]">
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-cool">
               <Plus size={12} aria-hidden="true" />
               {tx("올리기", "Add")}
             </span>
@@ -470,7 +470,7 @@ export function StudioRulersPanel({
                   title={ruler.snapEnabled ? tx("자 스냅 끄기", "Disable ruler snap") : tx("자 스냅 켜기", "Enable ruler snap")}
                   onClick={() => patchRuler(ruler.id, { snapEnabled: !ruler.snapEnabled })}
                   className={`grid size-8 place-items-center rounded-lg hover:bg-card ${
-                    ruler.snapEnabled ? "text-[#4f9cf9]" : "text-fg-3"
+                    ruler.snapEnabled ? "text-cool" : "text-fg-3"
                   }`}
                 >
                   <Magnet size={16} aria-hidden="true" />
@@ -538,7 +538,7 @@ export function StudioRulersPanel({
           }
           className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             perspectiveEnabled
-              ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+              ? "border-cool bg-cool/15 text-fg"
               : "border-line bg-canvas text-fg-2 hover:text-fg"
           }`}
         >
@@ -569,7 +569,7 @@ export function StudioRulersPanel({
                 onClick={() => applyPerspectiveKind(kind)}
                 className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   perspectiveGuide.kind === kind
-                    ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                    ? "border-cool bg-cool/15 text-fg"
                     : "border-line bg-card text-fg-2 hover:text-fg"
                 }`}
               >
@@ -598,7 +598,7 @@ export function StudioRulersPanel({
               }
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 perspectiveSnapEnabled
-                  ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                  ? "border-cool bg-cool/15 text-fg"
                   : "border-line bg-card text-fg-3 hover:text-fg"
               }`}
             >
@@ -619,7 +619,7 @@ export function StudioRulersPanel({
                 onClick={() => applyPerspectivePreset(preset.id)}
                 className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   perspectivePresetId === preset.id
-                    ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                    ? "border-cool bg-cool/15 text-fg"
                     : "border-line bg-card text-fg-2 hover:text-fg"
                 }`}
               >
@@ -656,7 +656,7 @@ export function StudioRulersPanel({
                   }
                   className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                     perspectiveGridDensity === density
-                      ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                      ? "border-cool bg-cool/15 text-fg"
                       : "border-line bg-card text-fg-2 hover:text-fg"
                   }`}
                 >
@@ -693,7 +693,7 @@ export function StudioRulersPanel({
               }
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 perspectiveDisplayMode === "fisheye"
-                  ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                  ? "border-cool bg-cool/15 text-fg"
                   : "border-line bg-card text-fg-2 hover:text-fg"
               }`}
             >
@@ -722,7 +722,7 @@ export function StudioRulersPanel({
                 }
                 className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   perspectiveAuxiliaryKind === kind
-                    ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                    ? "border-cool bg-cool/15 text-fg"
                     : "border-line bg-card text-fg-2 hover:text-fg"
                 }`}
               >
@@ -790,7 +790,7 @@ export function StudioRulersPanel({
                 ),
               );
             }}
-            className="min-h-11 w-full rounded-lg border border-[#4f9cf9] bg-[#4f9cf9]/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-[#4f9cf9]/20"
+            className="min-h-11 w-full rounded-lg border border-cool bg-cool/10 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-cool/20"
           >
             {tx(
               "ComfyUI 구도 가이드로 올리기",
@@ -801,7 +801,7 @@ export function StudioRulersPanel({
             <p
               role="status"
               data-testid="studio-rulers-staged-comfy-status"
-              className="text-xs font-semibold text-[#4f9cf9]"
+              className="text-xs font-semibold text-cool"
             >
               {stagedComfyGuideNotice}
             </p>
@@ -832,7 +832,7 @@ export function StudioRulersPanel({
             onClick={() => setSymmetryMode(mode)}
             className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               symmetry.mode === mode
-                ? "border-[#4f9cf9] bg-[#4f9cf9]/15 text-fg"
+                ? "border-cool bg-cool/15 text-fg"
                 : "border-line bg-canvas text-fg-2 hover:text-fg"
             }`}
           >

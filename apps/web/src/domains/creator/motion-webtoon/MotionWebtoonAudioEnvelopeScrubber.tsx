@@ -363,10 +363,10 @@ export function MotionWebtoonAudioEnvelopeScrubber(
           />
         </svg>
 
-        <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[10px] text-fg-3">
+        <span className="pointer-events-none absolute top-1 left-1.5 font-mono text-[11px] text-fg-3">
           0dB
         </span>
-        <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[10px] text-fg-3">
+        <span className="pointer-events-none absolute bottom-1 left-1.5 font-mono text-[11px] text-fg-3">
           -24dB
         </span>
 
@@ -386,7 +386,7 @@ export function MotionWebtoonAudioEnvelopeScrubber(
           }}
           className="absolute z-20 flex min-h-11! min-w-11! -translate-x-1/2 -translate-y-1/2 cursor-ns-resize items-center justify-center bg-transparent p-0"
         >
-          <span className="rounded-full border border-accent bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-accent shadow-sm">
+          <span className="rounded-full border border-accent bg-panel px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-accent shadow-sm">
             {geometry.duckingDb === 0 ? "0dB" : `${geometry.duckingDb}dB`}
           </span>
         </button>
@@ -414,7 +414,7 @@ export function MotionWebtoonAudioEnvelopeScrubber(
               }}
               className="absolute z-10 flex min-h-11! min-w-11! -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center bg-transparent p-0"
             >
-              <span className="inline-flex items-center gap-0.5 rounded border border-warn bg-panel px-1 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-warn">
+              <span className="inline-flex items-center gap-0.5 rounded border border-warn bg-panel px-1 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-warn">
                 <Sparkles size={10} aria-hidden="true" />
                 {cue.atSeconds.toFixed(1)}s
               </span>
@@ -446,7 +446,7 @@ export function MotionWebtoonAudioEnvelopeScrubber(
                 }}
                 className="absolute z-10 flex min-h-11! min-w-11! -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center bg-transparent p-0"
               >
-                <span className="inline-flex items-center gap-0.5 rounded border border-line bg-panel px-1 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-fg-2">
+                <span className="inline-flex items-center gap-0.5 rounded border border-line bg-panel px-1 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-fg-2">
                   <MessageSquare size={10} aria-hidden="true" />
                   {`D${index + 1} ${line.startOffsetSeconds.toFixed(1)}s`}
                 </span>

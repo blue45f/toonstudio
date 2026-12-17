@@ -60,9 +60,9 @@ const IMPLEMENTATION_LINKS = [
     href: "/production",
     icon: FolderKanban,
     ko: {
-      title: "작품·회차 중심 제작 관리",
+      title: "작품·회차 중심 연재 관리",
       body: "업무량 점수보다 담당 산출물, 마감, 의존 관계와 검수 상태를 연결합니다.",
-      action: "제작 관리 보기",
+      action: "연재 관리 보기",
     },
     en: {
       title: "Work- and episode-centred production",

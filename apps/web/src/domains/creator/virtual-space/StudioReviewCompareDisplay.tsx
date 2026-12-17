@@ -92,7 +92,7 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only image scroll regions require keyboard focus. */}
       <div tabIndex={0} ref={(node) => viewport.setNode("overlay", node)} data-review-compare-pane="overlay"
         onScroll={(event) => viewport.onScroll("overlay", event)} onLoadCapture={() => viewport.restore("overlay")}
-        style={{ backgroundColor: BACKGROUNDS[background] }} className="max-h-[65vh] overflow-auto rounded-lg border border-line" role="region" aria-label={bt("겹친 원고", "Overlay manuscripts")} aria-describedby={hint}>
+        style={{ backgroundColor: BACKGROUNDS[background] }} className="max-h-[65dvh] overflow-auto rounded-lg border border-line" role="region" aria-label={bt("겹친 원고", "Overlay manuscripts")} aria-describedby={hint}>
         <div className="grid" style={{ width: `${zoom}%` }}>
           <div className="col-start-1 row-start-1">{image("left")}</div>
           <div className="col-start-1 row-start-1" style={{ opacity: opacity / 100 }}>{image("right")}</div>
@@ -106,7 +106,7 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only image scroll regions require keyboard focus. */}
       <div tabIndex={0} ref={(node) => viewport.setNode("wipe", node)} data-review-compare-pane="wipe"
         onScroll={(event) => viewport.onScroll("wipe", event)} onLoadCapture={() => viewport.restore("wipe")}
-        style={{ backgroundColor: BACKGROUNDS[background] }} className="max-h-[65vh] overflow-auto rounded-lg border border-line" role="region" aria-label={bt("커튼 분할 비교", "Wipe comparison")} aria-describedby={hint}>
+        style={{ backgroundColor: BACKGROUNDS[background] }} className="max-h-[65dvh] overflow-auto rounded-lg border border-line" role="region" aria-label={bt("커튼 분할 비교", "Wipe comparison")} aria-describedby={hint}>
         <div className="relative grid" style={{ width: `${zoom}%` }}>
           <div className="col-start-1 row-start-1">{image("left")}</div>
           <div className="col-start-1 row-start-1" style={{ clipPath: `inset(0 ${100 - wipePosition}% 0 0)` }}>{image("right")}</div>
@@ -122,7 +122,7 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
             onScroll={(event) => viewport.onScroll(side, event)} onLoadCapture={() => viewport.restore(side)}
             style={{ backgroundColor: BACKGROUNDS[background] }}
             role="region" aria-label={labels[side]} aria-describedby={hint}
-            className="max-h-[65vh] min-w-0 overflow-auto overscroll-contain rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            className="max-h-[65dvh] min-w-0 overflow-auto overscroll-contain rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <div style={{ width: `${zoom}%` }}>{image(side)}</div>
           </div>
         </div>)}

@@ -13,7 +13,7 @@ export const BC_SUBSURFACE = "rounded-xl border border-line bg-panel/55 p-3";
 
 export const BC_LABEL = "block text-xs font-bold text-fg-2";
 export const BC_HINT = "text-xs leading-5 text-fg-3";
-export const BC_HEADING = "text-base font-black text-fg sm:text-lg";
+export const BC_HEADING = "text-base font-extrabold text-fg sm:text-lg";
 
 export const BC_INPUT = cn(
   "min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg disabled:cursor-not-allowed disabled:opacity-45",
@@ -33,7 +33,7 @@ export const BC_SMALL_BUTTON = cn(
 
 /** 주요 행동 단추(강조 면). */
 export const BC_PRIMARY_BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-black text-on-accent transition-colors duration-150 hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-extrabold text-on-accent transition-colors duration-150 hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
   BC_FOCUS_RING,
 );
 

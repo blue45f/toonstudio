@@ -632,7 +632,7 @@ export function StudioGuidedHelpDialog({
   return createPortal(
     <div
       ref={overlayRef}
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/50 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-[4vh]`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/50 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-[4dvh]`}
       onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -643,7 +643,7 @@ export function StudioGuidedHelpDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="flex max-h-[96dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[90vh]"
+        className="flex max-h-[96dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[90dvh]"
       >
         <header className="flex min-h-14 items-center gap-3 border-b border-line px-3 sm:px-4">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">

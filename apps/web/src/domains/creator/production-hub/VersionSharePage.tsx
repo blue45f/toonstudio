@@ -258,7 +258,7 @@ export function VersionSharePage() {
             {bt("다시 시도", "Try again")}
           </button> : null}
           <Link to="/production" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
-            {bt("제작 허브로 가기", "Go to production hub")}
+            {bt("연재 관리로 가기", "Go to production")}
           </Link>
         </div>
       </div>
@@ -373,7 +373,7 @@ export function VersionSharePage() {
               {bt("스튜디오에서 이 작품 열기", "Open this work in the studio")}
             </Link>
             <Link to="/production" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
-              {bt("제작 허브로 가기", "Go to production hub")}
+              {bt("연재 관리로 가기", "Go to production")}
             </Link>
           </div>
         </section>

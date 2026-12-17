@@ -158,7 +158,7 @@ function BlendIfRangeSection({
             className="h-2 w-full rounded-full border border-line/70 [forced-color-adjust:none]"
             style={{ backgroundImage: "linear-gradient(90deg, #09090b 0%, #71717a 50%, #fafafa 100%)" }}
           />
-          <div className="flex items-center justify-between text-[10px] text-fg-3">
+          <div className="flex items-center justify-between text-[11px] text-fg-3">
             <span>0% (어두운 영역 투명)</span>
             <span>보이는 구간</span>
             <span>100% (밝은 영역 투명)</span>

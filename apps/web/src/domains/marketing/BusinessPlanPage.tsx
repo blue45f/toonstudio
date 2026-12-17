@@ -28,7 +28,7 @@ import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-
 
 function PlanTableBlock({ table }: { table: PlanTable }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-card">
+    <div tabIndex={0} role="region" aria-label="사업계획서 표" className="overflow-x-auto rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm text-fg">
         <caption className="border-b border-line bg-panel px-4 py-3 text-left font-bold text-fg">
           {table.caption}
