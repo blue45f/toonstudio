@@ -153,11 +153,15 @@ export function smudgeBrushWeight(
 }
 
 const SMUDGE_PIGMENT_SCRATCH = new Float64Array(3);
+const SMUDGE_PIGMENT_EDGE_START = 1 / 64;
+const SMUDGE_PIGMENT_EDGE_FULL = 1 / 16;
 
 /**
  * 물감 혼색 한 픽셀. 두 색이 모두 보이고(알파 > 엡실론) 한 채널이라도 8(0..255) 넘게 다르면 dest 색을
  * 7밴드 KM 혼색으로 바꾸고 true 를 돌려준다. 아니면 그대로 두고 false 를 돌려줘 기존 보간을 쓰게 한다.
  * 소스 물감 비율 f = srcA·amount / (destA·(1 − amount) + srcA·amount) 는 기존 식이 색에 주는 가중치와 같다.
+ * KM7 코어는 t 가 0·1 바로 안쪽이면 반사율 바닥 탓에 검정을 7 안팎으로 들뜨게 하므로, f 가 끝에서 EDGE_START
+ * 안쪽이면 false, EDGE_FULL 까지는 같은 f 의 보간과 부드럽게 섞어 붓 가장자리에 계단이 생기지 않게 한다.
  */
 function mixSmudgePigment(
   data: Uint8ClampedArray,
@@ -177,14 +181,24 @@ function mixSmudgePigment(
   const srcB = snapshot[srcIdx + 2]!;
   if (Math.abs(destR - srcR) <= 8 && Math.abs(destG - srcG) <= 8 && Math.abs(destB - srcB) <= 8) return false;
   const paint = srcAlpha * amount;
-  mixKm7SpectralSrgb8Into(
-    destR, destG, destB, srcR, srcG, srcB,
-    paint / (destAlpha * (1 - amount) + paint),
-    SMUDGE_PIGMENT_SCRATCH,
-  );
-  data[destIdx] = SMUDGE_PIGMENT_SCRATCH[0]!;
-  data[destIdx + 1] = SMUDGE_PIGMENT_SCRATCH[1]!;
-  data[destIdx + 2] = SMUDGE_PIGMENT_SCRATCH[2]!;
+  const f = paint / (destAlpha * (1 - amount) + paint);
+  const edge = f < 0.5 ? f : 1 - f;
+  if (edge <= SMUDGE_PIGMENT_EDGE_START) return false;
+  mixKm7SpectralSrgb8Into(destR, destG, destB, srcR, srcG, srcB, f, SMUDGE_PIGMENT_SCRATCH);
+  if (edge >= SMUDGE_PIGMENT_EDGE_FULL) {
+    data[destIdx] = SMUDGE_PIGMENT_SCRATCH[0]!;
+    data[destIdx + 1] = SMUDGE_PIGMENT_SCRATCH[1]!;
+    data[destIdx + 2] = SMUDGE_PIGMENT_SCRATCH[2]!;
+    return true;
+  }
+  const x = (edge - SMUDGE_PIGMENT_EDGE_START) / (SMUDGE_PIGMENT_EDGE_FULL - SMUDGE_PIGMENT_EDGE_START);
+  const k = x * x * (3 - 2 * x);
+  const lerpR = destR + (srcR - destR) * f;
+  const lerpG = destG + (srcG - destG) * f;
+  const lerpB = destB + (srcB - destB) * f;
+  data[destIdx] = lerpR + (SMUDGE_PIGMENT_SCRATCH[0]! - lerpR) * k;
+  data[destIdx + 1] = lerpG + (SMUDGE_PIGMENT_SCRATCH[1]! - lerpG) * k;
+  data[destIdx + 2] = lerpB + (SMUDGE_PIGMENT_SCRATCH[2]! - lerpB) * k;
   return true;
 }
 
