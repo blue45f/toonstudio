@@ -402,8 +402,9 @@ describe("filter island persistence bootstrap", () => {
       new URL("./studio-filter-island-plan.ts", import.meta.url),
       "utf8",
     );
-    expect(source).not.toMatch(/^import .*studio-tournament-sqlite-persistence/mu);
-    expect(source).toMatch(/import\("\.\.\/studio-tournament-sqlite-persistence"\)/u);
+    expect(source).not.toMatch(/^import\s+(?!type\b)[^;]*?from\s+["'][^"']*tournament-sqlite-persistence["']/mu);
+    expect(source).not.toMatch(/^import\s+["'][^"']*tournament-sqlite-persistence["']/mu);
+    expect(source).toContain('loadPersistence: () => import("../workspace/tournament-sqlite-persistence")');
   });
 });
 

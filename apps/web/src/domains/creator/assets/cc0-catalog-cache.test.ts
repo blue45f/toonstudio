@@ -36,12 +36,19 @@ describe("mutable CC0 catalog cache recovery", () => {
       headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
     };
     const general = config.headers.findIndex(rule => rule.source === "/assets/(.*)");
-    const catalog = config.headers.findIndex(rule => rule.source === `${STUDIO_CC0_DELIVERY_ROOT}manifest.json`);
+    const catalog = config.headers.findIndex(rule => rule.source === "/assets/(.*)/manifest.json");
+    const catalogRule = /^\/assets\/(.*)\/manifest\.json$/u;
+    expect(`${STUDIO_CC0_DELIVERY_ROOT}manifest.json`).toMatch(catalogRule);
+    expect(`${STUDIO_CC0_DELIVERY_ROOT}sample.glb`).not.toMatch(catalogRule);
     expect(general).toBeGreaterThanOrEqual(0);
     expect(catalog).toBeGreaterThan(general);
     const headers = Object.fromEntries(config.headers[catalog]!.headers.map(item => [item.key, item.value]));
     expect(headers["Cache-Control"]).toBe("public, max-age=0, must-revalidate");
     expect(headers["CDN-Cache-Control"]).toBe("no-cache");
+    const deployed = readFileSync(new URL("../../../../public/_headers", import.meta.url), "utf8");
+    expect(deployed).toContain(
+      "/assets/*/manifest.json\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n  CDN-Cache-Control: no-cache",
+    );
     expect(config.headers[general]!.headers.find(item => item.key === "Cache-Control")?.value)
       .toContain("immutable");
   });
