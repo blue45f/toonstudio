@@ -111,6 +111,25 @@ function requestId(request: RequestWithId): string {
 }
 
 /**
+ * 본문 파서 같은 프레임워크가 던지는 4xx는 HttpException이 아니라
+ * status/statusCode 숫자만 실려 온다. 이를 500으로 바꾸면 깨진 JSON·
+ * 과대 본문이 서버 장애로 보이므로, 알려진 파서 오류 형태만 상태를 보존한다.
+ */
+function frameworkClientErrorStatus(exception: unknown): number | null {
+  if (!exception || typeof exception !== "object") return null;
+  const record = exception as Record<string, unknown>;
+  const status = typeof record.status === "number"
+    ? record.status
+    : typeof record.statusCode === "number" ? record.statusCode : null;
+  if (status === null || status < 400 || status > 499) return null;
+  const type = typeof record.type === "string" ? record.type : "";
+  if (type.startsWith("entity.") || type === "charset.unsupported" || type === "encoding.unsupported") {
+    return status;
+  }
+  return null;
+}
+
+/**
  * 전역 HTTP 예외 경계.
  *
  * - 4xx는 기존 controller envelope를 보존한다.
@@ -135,7 +154,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         });
     const status = normalizedException instanceof HttpException
       ? normalizedException.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+      : frameworkClientErrorStatus(normalizedException)
+        ?? HttpStatus.INTERNAL_SERVER_ERROR;
     const pathname = safeHttpRequestPathname(request);
     const correlationId = requestId(request);
     const metadata = status >= HttpStatus.INTERNAL_SERVER_ERROR
@@ -177,6 +197,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   private toBaseBody(exception: unknown, status: number): Record<string, unknown> {
+    if (frameworkClientErrorStatus(exception) !== null) {
+      // 본문 파서 원문(깨진 JSON 위치 등)은 내보내지 않고 상태만 보존한다.
+      return {
+        statusCode: status,
+        message: status === HttpStatus.PAYLOAD_TOO_LARGE
+          ? "요청 본문이 너무 커요."
+          : "요청 형식을 확인해 주세요.",
+      };
+    }
     if (exception instanceof HttpException) {
       const value = exception.getResponse();
       if (typeof value === "object" && value !== null) {
