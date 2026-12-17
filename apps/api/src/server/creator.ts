@@ -73,6 +73,7 @@ export {
   CreatorPublicationValidationError,
   bumpViews,
   cancelScheduledCreatorPublication,
+  deleteTrashedWork,
   deleteWork,
   getChallenge,
   getSeries,

@@ -140,6 +140,10 @@ export class StudioTeamTrashService {
       workId,
       false,
     );
+    const current = await this.store.findWorkById(workId);
+    if (!current?.deletedAt) {
+      throw new ConflictException("복원된 작품은 완전히 삭제할 수 없어요.");
+    }
     const result = await this.deleteWorkPermanently(ownerUserId, workId, false);
     return { workId, deleted: result.deleted };
   }
@@ -158,8 +162,10 @@ export class StudioTeamTrashService {
           work.id,
           true,
         );
-        await this.deleteWorkPermanently(adminUserId, work.id, true);
-        purgedWorkIds.push(work.id);
+        const current = await this.store.findWorkById(work.id);
+        if (!current?.deletedAt) continue;
+        const result = await this.deleteWorkPermanently(adminUserId, work.id, true);
+        if (result.deleted) purgedWorkIds.push(work.id);
       } catch {
         failedWorkIds.push(work.id);
       }
