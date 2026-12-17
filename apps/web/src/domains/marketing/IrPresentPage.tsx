@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import "./ir-present-page.css";
 import "./ir-interactive-moat.css";
@@ -54,6 +55,11 @@ export function IrPresentPage() {
   const [backward, setBackward] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const chaptersRef = useRef<HTMLDivElement>(null);
+  useModalFocus(chaptersRef, chaptersOpen, {
+    lockScroll: false,
+    onEscape: () => setChaptersOpen(false),
+  });
   const narrRef = useRef<HTMLAudioElement>(null);
   const bgmRef = useRef<HTMLAudioElement>(null);
   const idxRef = useRef(idx);
@@ -337,7 +343,7 @@ export function IrPresentPage() {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (
       target !== null &&
-      (target.matches("input, select, textarea") ||
+      (target.matches("input, select, textarea, button, a") ||
         (target.closest('[data-ir-interactive-control="true"]') !== null &&
           (event.key === " " ||
             event.key === "Spacebar" ||
@@ -429,7 +435,7 @@ export function IrPresentPage() {
   return (
     <div className="ir-present">
       <div className="stage" ref={stageRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <div className="progress-top" aria-hidden="true">
+        <div className="progress-top">
           <div className="segments">
             {SCENE_META.map((sceneMeta, i) => (
               <button
@@ -437,7 +443,7 @@ export function IrPresentPage() {
                 type="button"
                 aria-label={`${i + 1}번 씬 — ${sceneMeta.title}`}
                 className={i < idx ? "done" : i === idx ? "now" : undefined}
-                onClick={(event) => { unlockAudio(); goTo(i); event.currentTarget.blur(); }}
+                onClick={() => { unlockAudio(); goTo(i); }}
               />
             ))}
           </div>
@@ -462,38 +468,38 @@ export function IrPresentPage() {
 
         <footer className="hud">
           <span className="brand">Toon<b>Studio</b></span>
-          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" onClick={(event) => { setChaptersOpen((open) => !open); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-haspopup="dialog" aria-expanded={chaptersOpen} onClick={() => { setChaptersOpen((open) => !open); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
             목차
           </button>
           <span className="hud-counter"><b>{idx + 1}</b> / <span>{TOTAL}</span></span>
           <span className="hud-scene">{meta.title}</span>
           <div className="hud-center">
-            <button className="hud-btn min-h-11" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={(event) => { unlockAudio(); step(-1); event.currentTarget.blur(); }}>
+            <button className="hud-btn min-h-11" type="button" aria-label="이전 씬" disabled={idx === 0} onClick={() => { unlockAudio(); step(-1); }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               이전
             </button>
-            <button className="hud-btn primary min-h-11" type="button" aria-pressed={playing} onClick={(event) => { applyPlaying(!playingRef.current); event.currentTarget.blur(); }}>
+            <button className="hud-btn primary min-h-11" type="button" aria-pressed={playing} onClick={() => { applyPlaying(!playingRef.current); }}>
               <svg viewBox="0 0 24 24" fill="currentColor">
                 {playing ? <path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
               </svg>
               <span>{playing ? "정지" : "재생"}</span>
             </button>
-            <button className="hud-btn min-h-11" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={(event) => { unlockAudio(); step(1); event.currentTarget.blur(); }}>
+            <button className="hud-btn min-h-11" type="button" aria-label="다음 씬" disabled={idx === TOTAL - 1} onClick={() => { unlockAudio(); step(1); }}>
               다음
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
           <span className={`sound-state ${soundMode}`} title={narrationAvailable ? undefined : "내레이션은 화면 문안과의 일치 확인 후 제공됩니다."}><span className="led" /><span className="txt">{soundMode === "off" ? "소리 꺼짐" : !narrationAvailable ? "화면 문안으로 진행" : soundMode === "narr" ? "내레이션 재생 중" : "소리 켜짐"}</span></span>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label="소리 켜기/끄기 (M)" onClick={(event) => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)"); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={soundOn} aria-label="소리 켜기/끄기 (M)" onClick={() => { unlockAudio(); const next = !soundOnRef.current; applySound(next); showToast(next ? "소리를 켰습니다" : "소리를 껐습니다 (M)"); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M15.5 8.5a5 5 0 0 1 0 7" /><path className="sw" style={{ display: soundOn ? undefined : "none" }} d="M18 6a8.5 8.5 0 0 1 0 12" /></svg>
             소리
           </button>
-          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label="배경음 켜기/끄기 (B)" onClick={(event) => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)"); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-pressed={bgmOn} aria-label="배경음 켜기/끄기 (B)" onClick={() => { unlockAudio(); const next = !bgmOnRef.current; applyBgm(next); showToast(next ? "배경음을 켰습니다" : "배경음을 껐습니다 (B)"); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18.5v-13L19 3.5v13" /><circle cx="6.5" cy="18.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /><path style={{ display: bgmOn ? "none" : undefined }} d="M4 4l16 16" /></svg>
             배경음
           </button>
-          <button className="hud-btn min-h-11" type="button" aria-label="전체화면 (F)" onClick={(event) => { toggleFullscreen(); event.currentTarget.blur(); }}>
+          <button className="hud-btn min-h-11" type="button" aria-label="전체화면 (F)" onClick={() => { toggleFullscreen(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
             전체화면
           </button>
@@ -501,6 +507,8 @@ export function IrPresentPage() {
         </footer>
 
         <div
+          ref={chaptersRef}
+          hidden={!chaptersOpen}
           className={chaptersOpen ? "chapters-overlay open" : "chapters-overlay"}
           role="dialog"
           aria-modal="true"
@@ -546,7 +554,7 @@ export function IrPresentPage() {
                   key={sceneRow.title}
                   type="button"
                   className={sceneRow.index === idx ? "chapter-item now min-h-11" : "chapter-item min-h-11"}
-                  onClick={(event) => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); event.currentTarget.blur(); }}
+                  onClick={() => { unlockAudio(); setChaptersOpen(false); goTo(sceneRow.index); }}
                 >
                   <span className="n">{String(sceneRow.index + 1).padStart(2, "0")}</span>
                   <span className="t">{sceneRow.title}{sceneRow.kicker ? <small>{sceneRow.kicker}</small> : null}</span>

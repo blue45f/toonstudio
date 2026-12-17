@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { COMIC_INTRO_ART_URL } from "./comic-intro-art";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import "./comic-intro.css";
 
 const COMIC_INTRO_NIB_EMBLEM_URL = "/assets/atelier/jewels/jewel-drawing-nib.webp";
@@ -40,15 +41,15 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
   const [leaving, setLeaving] = useState(false);
   const doneRef = useRef(false);
   const skipButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    skipButtonRef.current?.focus({ preventScroll: true });
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true, {
+    onEscape: () => {
+      if (!doneRef.current) {
+        doneRef.current = true;
+        onDone();
+      }
+    },
+  });
 
   useEffect(() => {
     const finish = () => {
@@ -80,6 +81,7 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
 
   return (
     <div
+      ref={dialogRef}
       className="comic-intro"
       data-comic-intro={variant}
       data-leaving={leaving ? "true" : undefined}

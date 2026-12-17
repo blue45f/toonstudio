@@ -548,6 +548,7 @@ export function AuthForm({
                               type="file"
                               accept="image/png,image/jpeg,image/webp"
                               className="sr-only"
+                              tabIndex={-1}
                               onChange={onAvatarImageChange}
                             />
                             <button
