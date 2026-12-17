@@ -1,7 +1,7 @@
 import { restStatusText } from "../rest-status-i18n";
 import { apiFetch } from "@/platform/api";
 import { Swords, ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 
 import { ActionableEmptyState } from "./ActionableEmptyState";
@@ -16,7 +16,11 @@ import { computeCompareVerdict } from "@/shared/lib/compare-verdict";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("compare-view", ko, en);
 import Link from "@/shared/navigation/router-link";
 
 // 정적 모드의 목록 응답(/api/titles)은 경량 카드(보러가기 URL·시놉시스 원문·평점분포 생략)라,
@@ -88,6 +92,7 @@ export function CompareView({
   focusCohort?: CompareFocusCohort;
   radarPreset?: CompareRadarPreset;
 }) {
+  const reduceMotion = useReducedMotion();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -198,7 +203,7 @@ export function CompareView({
       data-compare-focus-cohort={focusCohort}
       className="flex flex-col gap-8"
     >
-      <section aria-label="비교할 작품 선택" className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
+      <section aria-label={bi("비교할 작품 선택", "Choose works to compare")} className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
         <Picker value={a} onPick={pickA} onClear={() => setA(null)} />
         <div className="group mx-auto grid size-11 shrink-0 rotate-90 place-items-center rounded-full border border-accent/40 bg-accent-soft text-accent shadow-[0_0_12px_var(--color-accent-soft)] transition-[background-color,border-color,color,transform] duration-200 hover:scale-105 hover:bg-accent hover:text-on-accent motion-reduce:transition-none motion-reduce:transform-none sm:mx-0 sm:mt-16 sm:rotate-0 sm:hover:rotate-6">
           <Swords size={18} aria-hidden="true" />
@@ -222,9 +227,9 @@ export function CompareView({
         <ActionableEmptyState
           icon={Swords}
           art="search"
-          title="두 작품을 골라 나란히 비교해 보세요"
-          description="위에서 작품 두 개를 선택하면 별점·조회·관심·완독률과 볼 수 있는 플랫폼까지 한 화면에서 맞대볼 수 있어요."
-          primary={{ href: "/discover", label: "작품 찾으러 가기" }}
+          title={bi("두 작품을 골라 나란히 비교해 보세요", "Pick two titles to compare side by side")}
+          description={bi("위에서 작품 두 개를 선택하면 별점·조회·관심·완독률과 볼 수 있는 플랫폼까지 한 화면에서 맞대볼 수 있어요.", "Choose two titles above to compare ratings, views, interest, completion and where to read them on one screen.")}
+          primary={{ href: "/discover", label: bi("작품 찾으러 가기", "Find titles") }}
         >
           {popularPair.length >= 2 ? (
             <button
@@ -232,7 +237,7 @@ export function CompareView({
               onClick={fillExamplePair}
               className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:border-accent/50 hover:text-accent"
             >
-              인기 작품으로 예시 비교 채우기
+              {bi("인기 작품으로 예시 비교 채우기", "Fill with popular titles")}
             </button>
           ) : null}
         </ActionableEmptyState>
@@ -240,12 +245,12 @@ export function CompareView({
 
       {a && b && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3 }}
           className="space-y-6"
         >
-          <h2 className="sr-only">비교 결과</h2>
+          <h2 className="sr-only">{bi("비교 결과", "Comparison result")}</h2>
           {/* 종합 우세 판정 — 추정값이 끼면 우열을 가리지 않는다(별점·조회 보정값 보호) */}
           {!eitherEstimated && <VerdictBanner a={a} b={b} />}
 

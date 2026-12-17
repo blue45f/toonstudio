@@ -583,8 +583,8 @@ function InfraAndUnitEconomicsPanel({
 
         <p className="break-keep text-xs leading-5" style={{ color: "var(--irm-fg-3)" }}>
           {ko
-            ? "산출식: LTV = (월 단가 − 변동비) ÷ 월 이탈률 · Payback = CAC ÷ 인당 공헌이익 · BEP = 고정비 ÷ 인당 공헌이익(고정비 ₩0 구간은 1명부터 공헌이익 흑자). 개인 Pro 월 19,900원은 미확정 예시 가격이며 팀 가격은 미결정입니다."
-            : "Formulas: LTV = (ARPU − Variable Cost) ÷ Monthly Churn · Payback = CAC ÷ Unit Contribution · BEP = Fixed Cost ÷ Unit Contribution. KRW 19,900/mo is an unconfirmed example price; team pricing is undecided."}
+            ? "산출식: LTV = (월 단가 − 변동비) ÷ 월 이탈률 · Payback = CAC ÷ 인당 공헌이익 · BEP = 고정비 ÷ 인당 공헌이익(고정비 ₩0 구간은 1명부터 공헌이익 흑자). 슬라이더 단가는 가정값입니다. 확정 요금은 개인 월 9,900원, 팀 5석 29,000원, 팀 15석 79,000원(부가세 별도, 2027년 6월 과금)입니다."
+            : "Formulas: LTV = (ARPU − Variable Cost) ÷ Monthly Churn · Payback = CAC ÷ Unit Contribution · BEP = Fixed Cost ÷ Unit Contribution. The slider unit price is an assumption. Confirmed pricing is KRW 9,900/mo personal, 29,000 for a 5-seat team and 79,000 for 15 seats (VAT excluded, billing from June 2027)."}
         </p>
       </div>
     </article>

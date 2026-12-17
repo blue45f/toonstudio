@@ -22,6 +22,7 @@ import {
   users,
 } from "../../platform/database";
 import { resolveCreatorCollaborationAccess } from "./creator-collaboration.policy";
+import { burnPinnedShareWatermark } from "../studio-project-graph/pinned-share/pinned-share-watermark";
 import {
   StudioPersonalKitDocumentSchema,
   StudioProductionWorkspaceDocumentSchema,
@@ -394,6 +395,41 @@ function projectExternalReviewPages(
   });
 }
 
+/**
+ * 워터마크·다운로드 차단 링크에는 원본 페이지 소스를 내지 않는다.
+ * 데이터 URL(PNG·JPEG)은 화소에 띠를 섞은 파생본으로 바꾸고,
+ * 파생본을 만들 수 없는 소스(외부 URL·WebP 등)는 빈 값으로 막는다.
+ * 외부 URL을 서버가 가져오면 SSRF 경계가 되므로 가져오지 않는다.
+ */
+const MAX_PROTECTED_SOURCE_CHARS = 36 * 1024 * 1024;
+const protectedSourceCache = new Map<string, string>();
+const MAX_PROTECTED_SOURCE_CACHE = 32;
+
+export function protectedExternalReviewSource(source: string): string {
+  if (source.length > MAX_PROTECTED_SOURCE_CHARS) return "";
+  const match = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=\s]+)$/u.exec(source);
+  if (!match?.[1] || !match[2]) return "";
+  const cacheKey = createHash("sha256").update(source).digest("hex");
+  const cached = protectedSourceCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  let result: string;
+  try {
+    const derivative = burnPinnedShareWatermark({
+      bytes: Buffer.from(match[2], "base64"),
+      mediaType: match[1] as "image/png" | "image/jpeg",
+    });
+    result = `data:image/png;base64,${derivative.toString("base64")}`;
+  } catch {
+    result = "";
+  }
+  if (protectedSourceCache.size >= MAX_PROTECTED_SOURCE_CACHE) {
+    const oldest = protectedSourceCache.keys().next().value;
+    if (oldest !== undefined) protectedSourceCache.delete(oldest);
+  }
+  protectedSourceCache.set(cacheKey, result);
+  return result;
+}
+
 interface StudioProductionRepositoryOptions {
   readonly now?: () => Date;
   readonly createId?: () => string;
@@ -759,14 +795,12 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
       throw new StudioReviewLinkUnavailableError("expired");
     }
     const allowed = new Set(record.link.pageIds);
+    const protectSource = record.link.watermark || !record.link.allowDownload;
     const pages = projectExternalReviewPages(record.pages, record.doc)
-      .filter((page) => allowed.size === 0 || allowed.has(page.id));
-    const feedbackRows = await db
-      .select()
-      .from(creatorWorkReviewFeedback)
-      .where(eq(creatorWorkReviewFeedback.reviewLinkId, record.link.id))
-      .orderBy(creatorWorkReviewFeedback.createdAt, creatorWorkReviewFeedback.id)
-      .limit(MAX_REVIEW_FEEDBACK);
+      .filter((page) => allowed.size === 0 || allowed.has(page.id))
+      .map((page) => protectSource
+        ? { ...page, source: protectedExternalReviewSource(page.source) }
+        : page);
     const summary = reviewLinkSummary(record.link);
     return {
       link: {
@@ -781,10 +815,11 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
         id: record.workId,
         title: record.title,
         description: record.description,
-        cover: record.cover,
+        cover: protectSource ? protectedExternalReviewSource(record.cover) : record.cover,
         pages,
       },
-      feedback: feedbackRows.map(projectFeedback),
+      // 게스트에게는 다른 검수자의 의견을 노출하지 않는다. 소유자 화면에서만 본다.
+      feedback: [],
     };
   }
   async addExternalReviewFeedback(
@@ -834,7 +869,7 @@ export class DrizzleStudioProductionRepository implements StudioProductionReposi
         id: this.createId(),
         reviewLinkId: link.id,
         kind: input.kind,
-        reviewerName: input.reviewerName,
+        reviewerName: reviewerUserId ? input.reviewerName : `(미인증) ${input.reviewerName}`,
         reviewerUserId: reviewerUserId ?? null,
         anchor: input.anchor,
         body: input.body,

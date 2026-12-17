@@ -24,6 +24,8 @@ import {
   createStudioLivePostgresIoAdapter,
   type StudioLivePostgresIoAdapter,
 } from "./realtime/studio-postgres-io.adapter";
+import { resolveRequestClientIp } from "./modules/auth/auth-client-ip";
+import { createApiRateLimitMiddleware } from "./platform/http/api-rate-limit";
 import { sessionAuth } from "./session-middleware";
 
 async function bootstrap() {
@@ -52,6 +54,9 @@ async function bootstrap() {
     configureApiBodyParserBoundary(app, capabilityWorkerPolicy);
   } else {
     app.use(sessionAuth); // x-user-id 서명 토큰 검증 → 실제 userId로 치환(미인증이면 제거)
+    app.use(createApiRateLimitMiddleware({
+      resolveClientIp: (request) => resolveRequestClientIp(request as never),
+    }));
     app.use(createCsrfProtectionMiddleware(process.env));
     configureApiBodyParserBoundary(app, null);
   }

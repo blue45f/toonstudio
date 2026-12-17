@@ -45,7 +45,7 @@
 apps/
   web/                 사용자·창작자용 Vite/React 애플리케이션
   admin-web/           독립 관리자 UI, 기능 이전 중
-  api/                 NestJS API (PostgreSQL 마이그레이션 0001~0164)
+  api/                 NestJS API (PostgreSQL 마이그레이션 원장 `scripts/production-database-migrations.manifest` 참조)
   mobile/              Capacitor Android/iOS wrapper
   desktop-sync/        로컬·클라우드 양방향 동기화
   brush-lab/           브러시 엔진 실험 앱, 배포 대상 아님
@@ -97,7 +97,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 
 - **공개 홈** `/` & **작품 시작하기** `/create`: 4장면 원고 릴 히어로, 3갈래 즉시 시작 카드(바로 그리기·이야기부터 만들기·연재 관리), 10초 그리기 체험과 무설치·로컬 저장·PSD 레이어 가져오기 증거 밴드
 - **내 작업** `/studio`: 원고 작업과 협업을 하는 곳입니다. 모바일에서도 쓸 수 있고, 컷툰과 업로드 작품 형식을 그대로 둔 채 팀 작업 목록에서 전환합니다.
-  - 원고: 멀티페이지 컷과 말풍선, 벡터·래스터 소재, 기본 G펜과 영속 즐겨찾기를 포함한 226종 브러시 카탈로그
+  - 원고: 멀티페이지 컷과 말풍선, 벡터·래스터 소재, 기본 G펜과 영속 즐겨찾기를 포함한 선택 가능한 브러시 226종 카탈로그
   - 3D: 표준 3D 파일과 VRM, 최대 64개 샷 보드와 컷별 LT Worker 합성 PNG 일괄 렌더, 시간대 무드 리그, 가림 관계를 인지하는 선화, 의미 재질 분석, 로컬 사진 포즈 스캔, 시각적 관절·손목 IK와 분석적 IK, 결정론적 물리 배치, VRM `baseColor` 표면 직접 페인팅, UV 아일랜드 Worker precompute
   - 저장과 복구: SQLite WASM + OPFS 로컬 내구성, 권한 검증 IndexedDB 원자 복구, SHA-256 PNG 무결성 저장, 기기 간 portable archive, 공개 manifest v3 Worker ZIP 패키징
   - 렌더링: WebGPU dirty-rect 부분 업로드 준비 계층과 Studio 전용 COOP/COEP 격리
@@ -334,7 +334,7 @@ export STUDIO_LIVE_POSTGRES_URL="$DATABASE_URL"
 
 **C. 완전한 빈 로컬 DB 최초 provision (`db:bootstrap:production-empty`)**
 
-`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020`~`0164` 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
+`drizzle-kit push`는 public table이 없는 빈 DB에 처음 한 번만 사용하며, 이미 provision된 DB의 upgrade나 운영 rolling migration에는 사용하지 않습니다. 수동 DDL 대신 fail-closed bootstrap 명령으로 `--plan` 읽기 전용 점검 후 `--execute`를 실행하면 `pg_trgm`, 현재 Drizzle base, reviewed `0001`~`0019` 구조, checksum adoption, `0020` 이후 전체 forward migration, runtime 최소 권한, idempotent 재실행과 capability 검증까지 순서대로 진행합니다.
 
 ```bash
 release_sha="$(git rev-parse HEAD)"

@@ -303,7 +303,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
 const STUDIO_PROJECT_SECTIONS: Readonly<Record<string, readonly [string, string]>> = {
   overview: ["프로젝트 홈", "Project home"],
   story: ["기획·스토리", "Story"],
-  production: ["제작 보드", "Production"],
+  production: ["연재 관리", "Manage series"],
   assets: ["작품 재료", "Assets"],
   review: ["검수", "Review"],
   export: ["출고", "Export"],
@@ -315,7 +315,7 @@ const PRODUCTION_PROJECT_SECTIONS: Readonly<Record<string, readonly [string, str
   overview: ["프로젝트 홈", "Project overview"],
   planning: ["기획", "Planning"],
   episodes: ["회차 관리", "Episodes"],
-  production: ["제작 보드", "Production"],
+  production: ["연재 관리", "Manage series"],
   schedule: ["일정", "Schedule"],
   control: ["운영 현황", "Control"],
   risks: ["리스크", "Risks"],

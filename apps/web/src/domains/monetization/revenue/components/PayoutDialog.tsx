@@ -49,7 +49,7 @@ export function PayoutDialog({ open, netKrw, onClose }: PayoutDialogProps) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/65" />
         <Dialog.Content
           ref={contentRef}
-          className="fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-bg p-6 shadow-2xl"
+          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-bg p-6 shadow-2xl"
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => event.preventDefault()}
         >

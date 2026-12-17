@@ -123,8 +123,8 @@ export function buildFeaturesOverviewDocument(
     },
     {
       id: "workflow",
-      eyebrow: locale === "ko" ? "제작 7단계" : "SEVEN PRODUCTION STAGES",
-      title: locale === "ko" ? "기획에서 연재 운영까지 일곱 단계" : "Seven stages from planning to release",
+      eyebrow: locale === "ko" ? "제작 5단계" : "FIVE PRODUCTION STAGES",
+      title: locale === "ko" ? "기획부터 출고·독자 발견까지 다섯 단계" : "Five stages from planning to reader discovery",
       lead:
         locale === "ko"
           ? "각 단계는 실제 작업공간 한 곳으로 이어지고, 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 된다."

@@ -271,7 +271,7 @@ export function FortuneResultPanel({
 
           {/* 독서 가이드 / 연출 문구 */}
           <div className="space-y-2">
-            <span className="text-xs font-bold text-warn/60 uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
+            <span className="text-xs font-bold text-warn uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
             <p className="text-xs leading-relaxed text-fg-3 italic">
               * 아래 추천한 책(웹툰)을 하루 한 번, 3화 이상 읽으며 마음에 평온을 채우세요. 너무 몰입하면 잠이 모자랄 수 있으니 조심하세요.
             </p>

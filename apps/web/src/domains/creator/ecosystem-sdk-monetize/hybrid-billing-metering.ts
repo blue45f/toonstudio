@@ -3,7 +3,7 @@
  * 여기 숫자는 실제 요금이 아니다. 정식 요금 정본은 사업계획서 티어
  * (개인 9,900원/팀 5석 29,000원/팀 15석 79,000원/제작사 990,000원, 부가세 별도, 과금 2027년 6월부터)이며
  * 크레딧 단가는 예정 단가 10원/C로 맞춘다.
- * free-starter(₩0 영구 무료) 및 로컬·무료 AI 경로는 항상 0 크레딧 소비 불변식을 강제한다.
+ * free-starter(베타 기간 무료) 및 로컬·무료 AI 경로는 항상 0 크레딧 소비 불변식을 강제한다.
  */
 
 import { canonicalJson, sha256Hex } from "./deterministic-sha256";
@@ -34,7 +34,7 @@ export interface SubscriptionPlanSpec {
 export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanSpec[] = Object.freeze([
   {
     id: "free-starter",
-    nameKo: "무료 스타터 (₩0 영구 무료)",
+    nameKo: "무료 스타터 (베타 기간 무료)",
     monthlyPriceKrw: 0,
     annualMonthlyEquivalentKrw: 0,
     includedMonthlyCredits: 0,
@@ -45,22 +45,22 @@ export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanSpec[] = Object.freeze
   {
     id: "creator-pro",
     nameKo: "크리에이터 프로",
-    monthlyPriceKrw: 14900,
-    annualMonthlyEquivalentKrw: 11900,
+    monthlyPriceKrw: 9900,
+    annualMonthlyEquivalentKrw: 7920,
     includedMonthlyCredits: 300,
-    cloudStorageGb: 100,
+    cloudStorageGb: 20,
     includedSeats: 1,
-    summaryKo: "개인 연재 작가에게 고속 클라우드 배치 크레딧 300과 100GB 클라우드 보관 공간을 줘요.",
+    summaryKo: "개인 연재 작가에게 고속 클라우드 배치 크레딧 300과 20GB 클라우드 보관 공간을 줘요. 요금은 사업계획서 정본 기준 시뮬레이션이에요.",
   },
   {
     id: "studio-team",
     nameKo: "스튜디오 팀",
-    monthlyPriceKrw: 49000,
-    annualMonthlyEquivalentKrw: 39200,
+    monthlyPriceKrw: 29000,
+    annualMonthlyEquivalentKrw: 23200,
     includedMonthlyCredits: 1500,
-    cloudStorageGb: 1000,
+    cloudStorageGb: 80,
     includedSeats: 5,
-    summaryKo: "5인 분업 스튜디오 기준 월 1,500 크레딧과 1TB 아카이브, 우선 배치 큐를 제공해요.",
+    summaryKo: "5인 분업 스튜디오 기준 월 1,500 크레딧과 80GB 아카이브, 우선 배치 큐를 제공해요. 요금은 사업계획서 정본 기준 시뮬레이션이에요.",
   },
 ]);
 
@@ -272,7 +272,7 @@ export function simulateHybridBillingLedger(input: HybridBillingSimulationInput)
         creditsCharged: 0,
         fundingSource: "free-invariant",
         blocked: false,
-        noteKo: "₩0 영구 무료 경로 보장 (0 크레딧 소비)",
+        noteKo: "0크레딧 경로 보장 (크레딧 소비 없음)",
       });
       continue;
     }

@@ -82,7 +82,7 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
       "apps/web/src/domains/creator/assets/asset-rights-manifest.ts",
     ],
     experienceHref: "/studio/assets",
-    experienceLabel: { ko: "권리 BOM · 소재 허브", en: "Open Rights BOM & Assets" },
+    experienceLabel: { ko: "권리 BOM · 작품 재료", en: "Open Rights BOM & project assets" },
   },
   {
     id: "live-palette",

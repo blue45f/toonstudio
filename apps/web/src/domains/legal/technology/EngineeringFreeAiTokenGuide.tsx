@@ -68,7 +68,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-accent uppercase">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.025em] text-accent">
               <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
               {tr("실전 정리 · 발표 자료", "Field guide · Seminar material")}
             </p>

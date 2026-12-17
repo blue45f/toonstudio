@@ -518,7 +518,10 @@ export function ToonStudioTechShowcasePage() {
                   <p className="mt-0.5 font-mono text-xs text-fg-3">ref: {activeRecipe.sourceRef}</p>
                   <pre
                     data-testid="remotion-recipe-code"
-                    className="mt-3 overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg"
+                    tabIndex={0}
+                    role="region"
+                    aria-label={locale === "ko" ? "레시피 코드" : "Recipe code"}
+                    className="mt-3 overflow-x-auto rounded-2xl border border-line bg-canvas p-4 font-mono text-xs leading-6 text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <code>{activeRecipe.code}</code>
                   </pre>

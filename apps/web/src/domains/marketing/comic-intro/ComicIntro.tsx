@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { COMIC_INTRO_ART_URL } from "./comic-intro-art";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("comic-intro", ko, en);
 import "./comic-intro.css";
 
 const COMIC_INTRO_NIB_EMBLEM_URL = "/assets/atelier/jewels/jewel-drawing-nib.webp";
@@ -40,15 +45,15 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
   const [leaving, setLeaving] = useState(false);
   const doneRef = useRef(false);
   const skipButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    skipButtonRef.current?.focus({ preventScroll: true });
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true, {
+    onEscape: () => {
+      if (!doneRef.current) {
+        doneRef.current = true;
+        onDone();
+      }
+    },
+  });
 
   useEffect(() => {
     const finish = () => {
@@ -80,12 +85,13 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
 
   return (
     <div
+      ref={dialogRef}
       className="comic-intro"
       data-comic-intro={variant}
       data-leaving={leaving ? "true" : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label="인트로"
+      aria-label={bi("인트로", "Intro")}
       style={{ "--ci-leave-delay": `${INTRO_TIMING[variant].leaveAt}ms` } as CSSProperties}
     >
       <div className="comic-intro-stage" aria-hidden="true">
@@ -100,7 +106,7 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
               draggable={false}
             />
           </span>
-          <p className="comic-panel-caption">오늘은 어떤 이야기를</p>
+          <p className="comic-panel-caption">{bi("오늘은 어떤 이야기를", "What story shall we")}</p>
           <svg className="comic-panel-doodle" viewBox="0 0 120 60" focusable="false" aria-hidden="true">
             <path d="M8 48 C 30 20, 52 44, 74 22 S 104 30, 112 14" fill="none" strokeWidth="3" strokeLinecap="round" />
             <circle cx="104" cy="12" r="4" />
@@ -109,7 +115,7 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
         <div className="comic-panel comic-panel--two">
           <img className="comic-panel-art" src={COMIC_INTRO_ART_URL} alt="" draggable={false} />
           <div className="comic-intro-bubble">
-            <p>만들까요?</p>
+            <p>{bi("만들까요?", "make today?")}</p>
           </div>
         </div>
         <div className="comic-panel comic-panel--three">
@@ -153,13 +159,13 @@ export function ComicIntro({ variant, onDone }: ComicIntroProps) {
             </g>
           </svg>
           <p className="comic-panel-logo">
-            툰스튜디오
-            <span>에서 시작해요</span>
+            {bi("툰스튜디오", "ToonStudio")}
+            <span>{bi("에서 시작해요", " starts here")}</span>
           </p>
         </div>
       </div>
       <button ref={skipButtonRef} type="button" className="comic-intro-skip" onClick={skip}>
-        건너뛰기
+        {bi("건너뛰기", "Skip")}
       </button>
     </div>
   );

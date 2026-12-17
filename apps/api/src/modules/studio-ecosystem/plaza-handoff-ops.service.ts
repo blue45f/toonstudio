@@ -3,7 +3,21 @@
  * `.clip/.psd` 규격·레이어 사전 점검(PSD 8BPS 헤더 파싱 포함), 교육기관 무상 합평 보드.
  */
 
-import { BadRequestException, Injectable, Optional } from "@nestjs/common";
+import { randomBytes } from "node:crypto";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+
+import {
+  boundedInteger,
+  boundedText,
+  requireStudioEcosystemActor,
+} from "./studio-ecosystem-actor";
 
 import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service";
 
@@ -24,6 +38,10 @@ export interface ObjectiveTrustBadgeRecord {
   readonly medianResponseMinutes: number;
   readonly badgeTier: ObjectiveTrustBadgeTier;
   readonly badgeLabelKo: string;
+  /** 기록을 남긴 서로 다른 기록자 수. 한 사람이 부풀린 기록과 구분한다. */
+  readonly distinctReporterCount: number;
+  /** 서버가 인계 실물을 검증한 것이 아니라 기록자 신고를 모은 값이다. */
+  readonly basis: "reporter-declared";
   readonly updatedAt: string;
 }
 
@@ -48,6 +66,9 @@ export interface PartyStarterKitPack {
 
 export interface PlazaPreflightIssue {
   readonly code:
+    | "missing_width"
+    | "missing_dpi"
+    | "missing_color_profile"
     | "width_mismatch"
     | "dpi_mismatch"
     | "color_profile_mismatch"
@@ -81,6 +102,7 @@ export interface AcademySubmissionItem {
   readonly unresolvedPinCount: number;
   readonly passedSpecPreflight: boolean;
   readonly approvalLocked: boolean;
+  readonly submittedByUserId: string;
   readonly submittedAt: string;
 }
 
@@ -90,7 +112,7 @@ export interface AcademyCritiqueClassroomRecord {
   readonly courseTitle: string;
   readonly instructorName: string;
   readonly cohortSize: number;
-  readonly inviteCode: string;
+  readonly inviteCode?: string;
   readonly feeKrw: 0;
   readonly targetWidthPx: number;
   readonly targetDpi: number;
@@ -102,23 +124,27 @@ export function computeObjectiveBadgeTier(input: {
   readonly verifiedHandoffCount: number;
   readonly onTimeDeliveryRatePct: number;
   readonly cleanPassRatePct: number;
+  readonly distinctReporterCount?: number;
 }): { readonly tier: ObjectiveTrustBadgeTier; readonly labelKo: string } {
+  const reporters = input.distinctReporterCount ?? input.verifiedHandoffCount;
   if (
-    input.verifiedHandoffCount >= 25
+    reporters >= 5
+    && input.verifiedHandoffCount >= 25
     && input.onTimeDeliveryRatePct >= 95
     && input.cleanPassRatePct >= 85
   ) {
     return { tier: "studio-anchor", labelKo: "안정 마감 마스터" };
   }
   if (
-    input.verifiedHandoffCount >= 10
+    reporters >= 3
+    && input.verifiedHandoffCount >= 10
     && input.onTimeDeliveryRatePct >= 90
     && input.cleanPassRatePct >= 80
   ) {
     return { tier: "clean-finisher", labelKo: "1회 승인 우수" };
   }
-  if (input.verifiedHandoffCount >= 3) {
-    return { tier: "verified-handoff", labelKo: "검증 인계 완료" };
+  if (reporters >= 2 && input.verifiedHandoffCount >= 3) {
+    return { tier: "verified-handoff", labelKo: "인계 기록 확인" };
   }
   return { tier: "unverified", labelKo: "신규 참여" };
 }
@@ -166,92 +192,20 @@ export class PlazaHandoffOpsService {
     onTimeHandoffCount: number;
     firstLockPassCount: number;
     responseSamples: number[];
+    reporters: Set<string>;
     updatedAt: string;
-  }>([
-    [
-      "av-1",
-      {
-        avatarId: "av-1",
-        nickname: "펜선장인_루나",
-        verifiedHandoffCount: 112,
-        onTimeHandoffCount: 110,
-        firstLockPassCount: 102,
-        responseSamples: [5, 6, 7],
-        updatedAt: "2026-11-26T06:00:00.000Z",
-      },
-    ],
-    [
-      "av-2",
-      {
-        avatarId: "av-2",
-        nickname: "아케인VFX_카이",
-        verifiedHandoffCount: 54,
-        onTimeHandoffCount: 50,
-        firstLockPassCount: 45,
-        responseSamples: [9, 10, 11],
-        updatedAt: "2026-11-26T06:00:00.000Z",
-      },
-    ],
-    [
-      "av-3",
-      {
-        avatarId: "av-3",
-        nickname: "블렌더건축_하율",
-        verifiedHandoffCount: 140,
-        onTimeHandoffCount: 136,
-        firstLockPassCount: 126,
-        responseSamples: [10, 12, 14],
-        updatedAt: "2026-11-26T06:00:00.000Z",
-      },
-    ],
-  ]);
+  }>();
 
-  private readonly starterKits = new Map<string, PartyStarterKitPack>([
-    [
-      "party-gate-01",
-      {
-        partyId: "party-gate-01",
-        workTitle: "헌터 액션 주간연재 · 게이트 브레이커",
-        canvasWidthPx: 1440,
-        dpi: 300,
-        colorProfile: "sRGB",
-        brushSpecKo: "주선 G펜 7px · 필압 최소 35% · 안티에일리어싱 중간 고정",
-        perspectiveGuideKo: "실내 2점 투시 기준 · 아이레벨 캔버스 세로 42% 지점 유지",
-        colorChips: [
-          { roleKo: "주인공 눈동자", hex: "#2B5B84" },
-          { roleKo: "기본 피부 베이스", hex: "#F6DFD0" },
-          { roleKo: "마력 각성 이펙트", hex: "#38BDF8" },
-        ],
-        updatedAt: "2026-11-26T06:00:00.000Z",
-      },
-    ],
-  ]);
+  /** 같은 인계를 여러 번 적어 배지를 부풀리지 못하게 기록자+인계 참조를 한 번만 받는다. */
+  private readonly recordedHandoffs = new Set<string>();
+  /** 기록자 한 명이 같은 상대에게 남길 수 있는 기록 수 상한. */
+  private readonly handoffCountByPair = new Map<string, number>();
+  private readonly starterKitOwners = new Map<string, string>();
+  private readonly classroomOwners = new Map<string, string>();
 
-  private readonly classrooms: AcademyCritiqueClassroomRecord[] = [
-    {
-      classroomId: "acad-seed-01",
-      institutionName: "서울 웹툰창작 아카데미",
-      courseTitle: "주간연재 콘티·선화 실전 합평반",
-      instructorName: "강현우 지도강사",
-      cohortSize: 24,
-      inviteCode: "ACAD-SEOUL26",
-      feeKrw: 0,
-      targetWidthPx: 1440,
-      targetDpi: 300,
-      submissions: [
-        {
-          submissionId: "sub-seed-1",
-          studentName: "수강생_정하린",
-          episodeCutLabel: "3주차 과제 · 1화 08~12컷",
-          unresolvedPinCount: 0,
-          passedSpecPreflight: true,
-          approvalLocked: false,
-          submittedAt: "2026-11-26T05:30:00.000Z",
-        },
-      ],
-      createdAt: "2026-11-26T05:00:00.000Z",
-    },
-  ];
+  private readonly starterKits = new Map<string, PartyStarterKitPack>();
+
+  private classrooms: AcademyCritiqueClassroomRecord[] = [];
 
   constructor(
     @Optional() private readonly events?: StudioEcosystemEventsService,
@@ -264,6 +218,7 @@ export class PlazaHandoffOpsService {
     onTimeHandoffCount: number;
     firstLockPassCount: number;
     responseSamples: number[];
+    reporters?: ReadonlySet<string>;
     updatedAt: string;
   }): ObjectiveTrustBadgeRecord {
     const total = Math.max(1, raw.verifiedHandoffCount);
@@ -276,10 +231,12 @@ export class PlazaHandoffOpsService {
     const sorted = [...raw.responseSamples].sort((a, b) => a - b);
     const medianResponseMinutes =
       sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)]! : 15;
+    const distinctReporterCount = raw.reporters?.size ?? 0;
     const badge = computeObjectiveBadgeTier({
       verifiedHandoffCount: raw.verifiedHandoffCount,
       onTimeDeliveryRatePct,
       cleanPassRatePct,
+      distinctReporterCount,
     });
     return {
       avatarId: raw.avatarId,
@@ -292,6 +249,8 @@ export class PlazaHandoffOpsService {
       medianResponseMinutes,
       badgeTier: badge.tier,
       badgeLabelKo: badge.labelKo,
+      distinctReporterCount,
+      basis: "reporter-declared",
       updatedAt: raw.updatedAt,
     };
   }
@@ -302,41 +261,63 @@ export class PlazaHandoffOpsService {
     };
   }
 
-  recordVerifiedHandoff(input: {
-    readonly avatarId: string;
-    readonly nickname?: string;
-    readonly deliveredOnTime: boolean;
-    readonly passedFirstLock: boolean;
-    readonly responseMinutes?: number;
-  }): ObjectiveTrustBadgeRecord {
-    const avatarId = (input.avatarId ?? "").trim();
-    if (!avatarId) {
-      throw new BadRequestException("어시스턴트 식별자가 필요해요.");
+  recordVerifiedHandoff(
+    input: {
+      readonly avatarId: string;
+      readonly nickname?: string;
+      readonly handoffReference: string;
+      readonly deliveredOnTime: boolean;
+      readonly passedFirstLock: boolean;
+      readonly responseMinutes?: number;
+    },
+    actorUserId: string | undefined,
+  ): ObjectiveTrustBadgeRecord {
+    const actor = requireStudioEcosystemActor(actorUserId);
+    const avatarId = boundedText(input?.avatarId, "어시스턴트 식별자", 128);
+    if (avatarId === actor) {
+      throw new ForbiddenException("자기 인계 기록은 직접 적을 수 없어요.");
     }
+    const handoffReference = boundedText(input?.handoffReference, "인계 참조", 128);
+    const dedupeKey = `${actor}\u0000${avatarId}\u0000${handoffReference}`;
+    if (this.recordedHandoffs.has(dedupeKey)) {
+      throw new ConflictException("이미 기록한 인계예요.");
+    }
+    const pairKey = `${actor}\u0000${avatarId}`;
+    if ((this.handoffCountByPair.get(pairKey) ?? 0) >= 10) {
+      throw new ConflictException("같은 상대에게는 인계 기록을 열 번까지만 남길 수 있어요.");
+    }
+    if (typeof input?.deliveredOnTime !== "boolean" || typeof input?.passedFirstLock !== "boolean") {
+      throw new BadRequestException("인계 결과를 확인해 주세요.");
+    }
+    if (!this.trustMap.has(avatarId) && this.trustMap.size >= 5_000) {
+      throw new ServiceUnavailableException("신뢰 배지 저장 공간이 가득 찼어요.");
+    }
+    const responseMinutes = input.responseMinutes === undefined
+      ? 10
+      : boundedInteger(input.responseMinutes, "응답 시간(분)", 1, 10_080);
+    const nickname = boundedText(input?.nickname, "닉네임", 60, false);
     const prev = this.trustMap.get(avatarId) ?? {
       avatarId,
-      nickname: (input.nickname ?? "").trim() || avatarId,
+      nickname: nickname || avatarId,
       verifiedHandoffCount: 0,
       onTimeHandoffCount: 0,
       firstLockPassCount: 0,
       responseSamples: [],
+      reporters: new Set<string>(),
       updatedAt: new Date().toISOString(),
     };
-    const nextSamples = [
-      ...prev.responseSamples.slice(-19),
-      Math.max(1, Math.round(input.responseMinutes ?? 10)),
-    ];
     const updated = {
       avatarId,
-      nickname: (input.nickname ?? "").trim() || prev.nickname,
+      nickname: nickname || prev.nickname,
       verifiedHandoffCount: prev.verifiedHandoffCount + 1,
-      onTimeHandoffCount:
-        prev.onTimeHandoffCount + (input.deliveredOnTime ? 1 : 0),
-      firstLockPassCount:
-        prev.firstLockPassCount + (input.passedFirstLock ? 1 : 0),
-      responseSamples: nextSamples,
+      onTimeHandoffCount: prev.onTimeHandoffCount + (input.deliveredOnTime ? 1 : 0),
+      firstLockPassCount: prev.firstLockPassCount + (input.passedFirstLock ? 1 : 0),
+      responseSamples: [...prev.responseSamples.slice(-19), responseMinutes],
+      reporters: new Set([...prev.reporters, actor]),
       updatedAt: new Date().toISOString(),
     };
+    this.recordedHandoffs.add(dedupeKey);
+    this.handoffCountByPair.set(pairKey, (this.handoffCountByPair.get(pairKey) ?? 0) + 1);
     this.trustMap.set(avatarId, updated);
     const badgeRecord = this.toBadgeRecord(updated);
     this.events?.emit("plaza.trust_updated", {
@@ -347,8 +328,9 @@ export class PlazaHandoffOpsService {
     return badgeRecord;
   }
 
-  getStarterKit(partyId: string): PartyStarterKitPack {
-    const cleanId = (partyId ?? "").trim() || "party-gate-01";
+  getStarterKit(partyId: string, actorUserId?: string): PartyStarterKitPack {
+    requireStudioEcosystemActor(actorUserId);
+    const cleanId = boundedText(partyId, "파티 식별자", 128);
     return (
       this.starterKits.get(cleanId) ?? {
         partyId: cleanId,
@@ -378,23 +360,25 @@ export class PlazaHandoffOpsService {
       readonly perspectiveGuideKo: string;
       readonly colorChips: readonly StarterKitColorChip[];
     },
+    actorUserId: string | undefined,
   ): PartyStarterKitPack {
-    const cleanId = (partyId ?? "").trim();
-    if (!cleanId) {
-      throw new BadRequestException("파티 식별자가 필요해요.");
+    const actor = requireStudioEcosystemActor(actorUserId);
+    const cleanId = boundedText(partyId, "파티 식별자", 128);
+    const owner = this.starterKitOwners.get(cleanId);
+    if (owner && owner !== actor) {
+      throw new ForbiddenException("이 인계 팩을 바꿀 권한이 없어요.");
     }
-    const width = Math.round(Number(input.canvasWidthPx) || 1440);
-    const dpi = Math.round(Number(input.dpi) || 300);
-    if (width < 400 || width > 10_000) {
-      throw new BadRequestException("원고 가로 폭은 400px~10,000px 범위여야 해요.");
+    if (!owner && this.starterKits.size >= 5_000) {
+      throw new ServiceUnavailableException("인계 팩 저장 공간이 가득 찼어요.");
     }
-    if (dpi < 72 || dpi > 1200) {
-      throw new BadRequestException("원고 해상도는 72~1,200 DPI 범위여야 해요.");
+    const width = boundedInteger(input?.canvasWidthPx, "원고 가로 폭", 400, 10_000);
+    const dpi = boundedInteger(input?.dpi, "원고 해상도", 72, 1200);
+    if (!Array.isArray(input?.colorChips) || input.colorChips.length > 12) {
+      throw new BadRequestException("컬러칩은 12개 이내로 입력해 주세요.");
     }
-    const chips = (input.colorChips ?? [])
-      .filter((c) => c?.roleKo?.trim() && HEX_COLOR_RE.test(c.hex ?? ""))
-      .slice(0, 12)
-      .map((c) => ({ roleKo: c.roleKo.trim(), hex: c.hex.toUpperCase() }));
+    const chips = input.colorChips
+      .filter((c) => typeof c?.roleKo === "string" && c.roleKo.trim() && HEX_COLOR_RE.test(c.hex ?? ""))
+      .map((c) => ({ roleKo: boundedText(c.roleKo, "컬러칩 이름", 40), hex: c.hex.toUpperCase() }));
 
     const allowedProfiles: readonly ManuscriptColorProfile[] = [
       "sRGB",
@@ -402,26 +386,26 @@ export class PlazaHandoffOpsService {
       "CMYK",
       "Grayscale",
     ];
-    const profile = allowedProfiles.includes(input.colorProfile)
-      ? input.colorProfile
-      : "sRGB";
+    if (!allowedProfiles.includes(input.colorProfile)) {
+      throw new BadRequestException("컬러 프로필을 확인해 주세요.");
+    }
+    const profile = input.colorProfile;
 
     const pack: PartyStarterKitPack = {
       partyId: cleanId,
-      workTitle: (input.workTitle ?? "").trim() || "작품 스타일시트 인계 팩",
+      workTitle: boundedText(input.workTitle, "작품명", 120, false) || "작품 스타일시트 인계 팩",
       canvasWidthPx: width,
       dpi,
       colorProfile: profile,
-      brushSpecKo:
-        (input.brushSpecKo ?? "").trim() || "주선 G펜 7px · 필압 기준 유지",
-      perspectiveGuideKo:
-        (input.perspectiveGuideKo ?? "").trim() || "배경 투시 가이드 레이어 준수",
+      brushSpecKo: boundedText(input.brushSpecKo, "브러시 규격", 300, false) || "주선 G펜 7px · 필압 기준 유지",
+      perspectiveGuideKo: boundedText(input.perspectiveGuideKo, "투시 가이드", 300, false) || "배경 투시 가이드 레이어 준수",
       colorChips:
         chips.length > 0
           ? chips
           : [{ roleKo: "기본 주선", hex: "#1C1917" }],
       updatedAt: new Date().toISOString(),
     };
+    this.starterKitOwners.set(cleanId, actor);
     this.starterKits.set(cleanId, pack);
     this.events?.emit("plaza.starter_kit_updated", {
       partyId: cleanId,
@@ -441,29 +425,63 @@ export class PlazaHandoffOpsService {
     readonly reportedColorProfile?: ManuscriptColorProfile;
     readonly changedLayerNames?: readonly string[];
     readonly unresolvedMandatoryPinCount?: number;
-  }): PlazaPreflightResult {
-    const fileName = (input.fileName ?? "").trim() || "manuscript.clip";
-    const kit = this.getStarterKit(input.partyId ?? "party-gate-01");
+  }, actorUserId?: string): PlazaPreflightResult {
+    const actor = requireStudioEcosystemActor(actorUserId);
+    const fileName = boundedText(input?.fileName, "파일명", 200, false) || "manuscript.clip";
+    if (typeof input?.headerBase64 === "string" && input.headerBase64.length > 65_536) {
+      throw new BadRequestException("파일 헤더가 너무 커요.");
+    }
+    const kit = this.getStarterKit(
+      boundedText(input?.partyId, "파티 식별자", 128, false) || "default-party",
+      actor,
+    );
     const binaryParsed = input.headerBase64
       ? parsePsdHeaderBase64(input.headerBase64)
       : null;
 
-    const detectedWidthPx =
-      binaryParsed?.widthPx ?? (input.reportedWidthPx ? Math.round(input.reportedWidthPx) : null);
-    const detectedHeightPx =
-      binaryParsed?.heightPx ?? (input.reportedHeightPx ? Math.round(input.reportedHeightPx) : null);
-    const detectedDpi = input.reportedDpi ? Math.round(input.reportedDpi) : null;
-    const detectedColorProfile =
-      binaryParsed?.colorProfile ?? input.reportedColorProfile ?? null;
-    const changedLayers = (input.changedLayerNames ?? []).filter((n) =>
-      Boolean(n?.trim()),
+    const optionalBounded = (value: number | undefined, label: string, max: number) =>
+      value === undefined ? null : boundedInteger(value, label, 1, max);
+    const detectedWidthPx = binaryParsed?.widthPx ?? optionalBounded(input.reportedWidthPx, "가로 폭", 100_000);
+    const detectedHeightPx = binaryParsed?.heightPx ?? optionalBounded(input.reportedHeightPx, "세로 폭", 500_000);
+    const detectedDpi = optionalBounded(input.reportedDpi, "해상도", 2400);
+    const allowedProfiles: readonly ManuscriptColorProfile[] = ["sRGB", "Display-P3", "CMYK", "Grayscale"];
+    if (input.reportedColorProfile !== undefined && !allowedProfiles.includes(input.reportedColorProfile)) {
+      throw new BadRequestException("컬러 프로필을 확인해 주세요.");
+    }
+    const detectedColorProfile = binaryParsed?.colorProfile ?? input.reportedColorProfile ?? null;
+    if (input.changedLayerNames !== undefined && (!Array.isArray(input.changedLayerNames) || input.changedLayerNames.length > 500)) {
+      throw new BadRequestException("변경 레이어 목록은 500개 이내로 입력해 주세요.");
+    }
+    const changedLayers = (input.changedLayerNames ?? []).filter(
+      (n) => typeof n === "string" && Boolean(n.trim()),
     );
-    const unresolvedPins = Math.max(
-      0,
-      Math.trunc(input.unresolvedMandatoryPinCount ?? 0),
-    );
+    const unresolvedPins = input.unresolvedMandatoryPinCount === undefined
+      ? 0
+      : boundedInteger(input.unresolvedMandatoryPinCount, "미해결 필수 핀 수", 0, 100_000);
 
     const issues: PlazaPreflightIssue[] = [];
+    // 확인할 값이 없으면 통과가 아니라 확인 불가로 막는다.
+    if (detectedWidthPx === null) {
+      issues.push({
+        code: "missing_width",
+        severity: "blocker",
+        messageKo: "가로 폭을 확인할 수 없어요. 파일 헤더나 가로 폭을 함께 보내 주세요.",
+      });
+    }
+    if (detectedDpi === null) {
+      issues.push({
+        code: "missing_dpi",
+        severity: "blocker",
+        messageKo: "해상도(DPI)를 확인할 수 없어요.",
+      });
+    }
+    if (detectedColorProfile === null) {
+      issues.push({
+        code: "missing_color_profile",
+        severity: "blocker",
+        messageKo: "컬러 프로필을 확인할 수 없어요.",
+      });
+    }
     if (detectedWidthPx !== null && detectedWidthPx !== kit.canvasWidthPx) {
       issues.push({
         code: "width_mismatch",
@@ -535,8 +553,15 @@ export class PlazaHandoffOpsService {
     };
   }
 
-  listAcademyClassrooms() {
-    return { items: this.classrooms };
+  listAcademyClassrooms(actorUserId?: string) {
+    const actor = requireStudioEcosystemActor(actorUserId);
+    return {
+      items: this.classrooms.map((room) =>
+        this.classroomOwners.get(room.classroomId) === actor
+          ? room
+          : { ...room, inviteCode: undefined, submissions: [] },
+      ),
+    };
   }
 
   createAcademyClassroom(input: {
@@ -546,31 +571,34 @@ export class PlazaHandoffOpsService {
     readonly cohortSize?: number;
     readonly targetWidthPx?: number;
     readonly targetDpi?: number;
-  }): AcademyCritiqueClassroomRecord {
-    const inst = (input.institutionName ?? "").trim();
-    const course = (input.courseTitle ?? "").trim();
+  }, actorUserId?: string): AcademyCritiqueClassroomRecord {
+    const actor = requireStudioEcosystemActor(actorUserId);
+    if (this.classrooms.length >= 1_000) {
+      throw new ServiceUnavailableException("합평 클래스룸 저장 공간이 가득 찼어요.");
+    }
+    const inst = boundedText(input?.institutionName, "교육기관명", 60);
+    const course = boundedText(input?.courseTitle, "수업명", 80);
     if (inst.length < 2 || course.length < 2) {
       throw new BadRequestException("교육기관명과 수업명을 모두 2자 이상 입력해 주세요.");
     }
-    const suffix = (this.classrooms.length + 1).toString().padStart(2, "0");
     const record: AcademyCritiqueClassroomRecord = {
-      classroomId: `acad-${suffix}-${Date.now().toString(36)}`,
-      institutionName: inst.slice(0, 60),
-      courseTitle: course.slice(0, 80),
-      instructorName: (input.instructorName ?? "").trim().slice(0, 40) || "담당 교수·강사",
-      cohortSize: Math.max(1, Math.min(200, Math.round(input.cohortSize || 25))),
-      inviteCode: `ACAD-${Date.now().toString(36).slice(-5).toUpperCase()}${suffix}`,
+      classroomId: `acad-${randomBytes(9).toString("hex")}`,
+      institutionName: inst,
+      courseTitle: course,
+      instructorName: boundedText(input.instructorName, "강사명", 40, false) || "담당 교수·강사",
+      cohortSize: input.cohortSize === undefined ? 25 : boundedInteger(input.cohortSize, "수강 인원", 1, 200),
+      inviteCode: `ACAD-${randomBytes(6).toString("hex").toUpperCase()}`,
       feeKrw: 0,
-      targetWidthPx: Math.max(600, Math.round(input.targetWidthPx || 1440)),
-      targetDpi: Math.max(72, Math.round(input.targetDpi || 300)),
+      targetWidthPx: input.targetWidthPx === undefined ? 1440 : boundedInteger(input.targetWidthPx, "목표 가로 폭", 600, 10_000),
+      targetDpi: input.targetDpi === undefined ? 300 : boundedInteger(input.targetDpi, "목표 해상도", 72, 1200),
       submissions: [],
       createdAt: new Date().toISOString(),
     };
+    this.classroomOwners.set(record.classroomId, actor);
     this.classrooms.unshift(record);
     this.events?.emit("academy.classroom_created", {
       classroomId: record.classroomId,
       institutionName: record.institutionName,
-      inviteCode: record.inviteCode,
     });
     return record;
   }
@@ -580,25 +608,33 @@ export class PlazaHandoffOpsService {
     input: {
       readonly studentName: string;
       readonly episodeCutLabel: string;
+      readonly inviteCode?: string;
       readonly unresolvedPinCount?: number;
       readonly passedSpecPreflight?: boolean;
     },
+    actorUserId?: string,
   ): AcademySubmissionItem {
+    const actor = requireStudioEcosystemActor(actorUserId);
     const idx = this.classrooms.findIndex((c) => c.classroomId === classroomId);
     if (idx < 0) {
       throw new BadRequestException("존재하지 않는 합평 클래스룸이에요.");
     }
     const target = this.classrooms[idx]!;
-    const unresolvedPinCount = Math.max(
-      0,
-      Math.trunc(input.unresolvedPinCount ?? 0),
-    );
-    const passedSpecPreflight = input.passedSpecPreflight !== false;
+    if (
+      this.classroomOwners.get(target.classroomId) !== actor
+      && boundedText(input?.inviteCode, "초대 코드", 40, false) !== target.inviteCode
+    ) {
+      throw new ForbiddenException("합평 클래스룸 초대 코드가 필요해요.");
+    }
+    const unresolvedPinCount = input.unresolvedPinCount === undefined
+      ? 0
+      : boundedInteger(input.unresolvedPinCount, "미해결 핀 수", 0, 100_000);
+    const passedSpecPreflight = input.passedSpecPreflight === true;
     const item: AcademySubmissionItem = {
-      submissionId: `sub-${Date.now().toString(36)}`,
-      studentName: (input.studentName ?? "").trim().slice(0, 40) || "수강생",
-      episodeCutLabel:
-        (input.episodeCutLabel ?? "").trim().slice(0, 60) || "주차 실습 원고",
+      submissionId: `sub-${randomBytes(9).toString("hex")}`,
+      studentName: boundedText(input.studentName, "수강생 이름", 40, false) || "수강생",
+      episodeCutLabel: boundedText(input.episodeCutLabel, "과제 구간", 60, false) || "주차 실습 원고",
+      submittedByUserId: actor,
       unresolvedPinCount,
       passedSpecPreflight,
       approvalLocked: unresolvedPinCount > 0 || !passedSpecPreflight,

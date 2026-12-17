@@ -12,6 +12,23 @@ import {
 import { isFeedbackEntry, isFeedbackVote } from "./feedback-response";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { legalStatusText } from "../legal-status-i18n";
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("feedback", ko, en);
+
+const AREA_EN: Record<string, string> = {
+  studio: "Studio", drawing: "Brush & filters", "3d": "3D & characters",
+  assets: "Templates & materials", ai: "AI creation", account: "Account & sign-in", other: "Other",
+};
+const PROGRESS_EN: Record<string, string> = {
+  received: "Received", reviewing: "Reviewing", planned: "Planned",
+  in_progress: "In progress", completed: "Done", not_planned: "On hold",
+};
+const KIND_EN: Record<string, string> = {
+  bug: "Bug report", idea: "Idea", request: "Feature request", question: "Question",
+};
+
 
 function ProgressEditor({ post, readOnly, onUpdated }: { post: FeedbackEntry; readOnly: boolean; onUpdated: (patch: Partial<FeedbackEntry>) => void }) {
   const id = useId();
@@ -39,12 +56,12 @@ function ProgressEditor({ post, readOnly, onUpdated }: { post: FeedbackEntry; re
     finally { busy.current = false; setSaving(false); }
   };
   return <details className="fb-management">
-    <summary><ShieldCheck size={16} aria-hidden="true" /> 운영자 처리 상태 관리</summary>
+    <summary><ShieldCheck size={16} aria-hidden="true" /> {bi("운영자 처리 상태 관리", "Operator status management")}</summary>
     <form onSubmit={save} className="fb-form" aria-busy={saving}>
-      <label htmlFor={`${id}-progress`}>변경할 처리 상태</label><select id={`${id}-progress`} value={progress} onChange={(event) => setProgress(event.target.value as FeedbackProgress)} disabled={saving}>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{FEEDBACK_PROGRESS_LABELS[value]}</option>)}</select>
-      <label htmlFor={`${id}-note`}>공개 처리 안내</label><textarea id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={1000} disabled={saving} placeholder="검토 결과, 반영 범위 또는 보류 이유를 알려주세요." />
-      <p className="fb-caption">상태와 안내는 공개 운영자 댓글로 함께 기록돼요. 답변만으로 ‘반영 완료’가 되지는 않아요.</p>
-      <button type="submit" disabled={saving || readOnly || progress === post.progress || note.trim().length < 2} className="fb-button">{saving ? legalStatusText("legal.status.feedbackPostCard.saving", "저장 중…") : "처리 상태 저장"}</button>
+      <label htmlFor={`${id}-progress`}>{bi("변경할 처리 상태", "New status")}</label><select id={`${id}-progress`} value={progress} onChange={(event) => setProgress(event.target.value as FeedbackProgress)} disabled={saving}>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{bi(FEEDBACK_PROGRESS_LABELS[value], PROGRESS_EN[value] ?? FEEDBACK_PROGRESS_LABELS[value])}</option>)}</select>
+      <label htmlFor={`${id}-note`}>{bi("공개 처리 안내", "Public status note")}</label><textarea id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={1000} disabled={saving} placeholder={bi("검토 결과, 반영 범위 또는 보류 이유를 알려주세요.", "Share the review result, scope, or reason for holding.")} />
+      <p className="fb-caption">{bi("상태와 안내는 공개 운영자 댓글로 함께 기록돼요. 답변만으로 ‘반영 완료’가 되지는 않아요.", "The status and note are recorded as a public operator comment. A reply alone does not mark it done.")}</p>
+      <button type="submit" disabled={saving || readOnly || progress === post.progress || note.trim().length < 2} className="fb-button">{saving ? legalStatusText("legal.status.feedbackPostCard.saving", "저장 중…") : bi("처리 상태 저장", "Save status")}</button>
       {error && <p className="fb-error" role="alert">{error}</p>}
     </form>
   </details>;
@@ -79,23 +96,23 @@ export function FeedbackPostCard({ post, expanded, onToggle, userId, canManage, 
   return <li className="fb-post" data-expanded={expanded || undefined}>
     <article>
       <div className="fb-post-top">
-        <span className="fb-kind" data-kind={post.category}>{FEEDBACK_KIND_LABELS[post.category]}</span>
-        <span className="fb-progress" data-progress={post.progress}>{FEEDBACK_PROGRESS_LABELS[post.progress]}</span>
+        <span className="fb-kind" data-kind={post.category}>{bi(FEEDBACK_KIND_LABELS[post.category], KIND_EN[post.category] ?? FEEDBACK_KIND_LABELS[post.category])}</span>
+        <span className="fb-progress" data-progress={post.progress}>{bi(FEEDBACK_PROGRESS_LABELS[post.progress], PROGRESS_EN[post.progress] ?? FEEDBACK_PROGRESS_LABELS[post.progress])}</span>
         <time dateTime={post.createdAt}>{feedbackTimeLabel(post.createdAt)}</time>
       </div>
       <h3><button type="button" className="fb-post-title" aria-expanded={expanded} aria-controls={detailId} onClick={onToggle}><span>{post.title}</span>{expanded ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}</button></h3>
       {!expanded && <p className="fb-post-excerpt">{post.text}</p>}
       <div className="fb-post-bottom">
-        <div className="fb-meta"><span>{post.author.name}</span><span className="fb-comment-count"><MessageSquare size={13} aria-hidden="true" />댓글 {post.replyCount}</span>{post.status === "answered" && <span className="fb-official"><ShieldCheck size={13} aria-hidden="true" />운영자 답변</span>}</div>
-        <button type="button" className="fb-vote" onClick={vote} aria-pressed={post.viewerVoted} aria-label={`${post.title} 공감 ${post.voteCount}개${post.viewerVoted ? " 취소" : ""}`} disabled={!userId || voting || readOnly} title={!userId ? "로그인 후 공감할 수 있어요" : undefined}><ThumbsUp size={15} aria-hidden="true" /><span>{voting ? "…" : post.voteCount}</span><span>공감</span></button>
+        <div className="fb-meta"><span>{post.author.name}</span><span className="fb-comment-count"><MessageSquare size={13} aria-hidden="true" />{bi("댓글", "Comments")} {post.replyCount}</span>{post.status === "answered" && <span className="fb-official"><ShieldCheck size={13} aria-hidden="true" />{bi("운영자 답변", "Operator reply")}</span>}</div>
+        <button type="button" className="fb-vote" onClick={vote} aria-pressed={post.viewerVoted} aria-label={bi(`${post.title} 공감 ${post.voteCount}개${post.viewerVoted ? " 취소" : ""}`, `${post.title}, ${post.voteCount} upvotes${post.viewerVoted ? ", remove yours" : ""}`)} disabled={!userId || voting || readOnly} title={!userId ? bi("로그인 후 공감할 수 있어요", "Sign in to upvote") : undefined}><ThumbsUp size={15} aria-hidden="true" /><span>{voting ? "…" : post.voteCount}</span><span>{bi("공감", "Upvote")}</span></button>
       </div>
       {!!post.tags?.length && <div className="fb-tags">{post.tags.map((tag) => <button key={tag} type="button" onClick={() => onTag(tag)}>#{tag}</button>)}</div>}
       {error && <p className="fb-error" role="alert">{error}</p>}
       <div id={detailId} hidden={!expanded}>
         {expanded && <>
           <p className="fb-post-body">{post.text}</p>
-          {post.metadata?.area && <p className="fb-caption">관련 기능: {FEEDBACK_AREA_LABELS[post.metadata.area]}</p>}
-          <dl className="fb-reproduction-detail">{([['steps', '재현 순서'], ['expected', '기대했던 동작'], ['actual', '실제로 발생한 동작']] as const).map(([key, label]) => post.metadata?.[key] ? <div key={key}><dt>{label}</dt><dd>{post.metadata[key]}</dd></div> : null)}</dl>
+          {post.metadata?.area && <p className="fb-caption">{bi("관련 기능:", "Related feature:")} {bi(FEEDBACK_AREA_LABELS[post.metadata.area], AREA_EN[post.metadata.area] ?? FEEDBACK_AREA_LABELS[post.metadata.area])}</p>}
+          <dl className="fb-reproduction-detail">{([['steps', bi('재현 순서', 'Steps to reproduce')], ['expected', bi('기대했던 동작', 'Expected')], ['actual', bi('실제로 발생한 동작', 'Actual')]] as const).map(([key, label]) => post.metadata?.[key] ? <div key={key}><dt>{label}</dt><dd>{post.metadata[key]}</dd></div> : null)}</dl>
           {canManage && <ProgressEditor post={post} readOnly={readOnly} onUpdated={onUpdated} />}
           <FeedbackThread key={`${post.id}:${userId ?? "guest"}`} postId={post.id} userId={userId} readOnly={readOnly} revision={post.replyCount} onDraftChange={onDraftChange} onAdded={(reply) => onUpdated({ replyCount: post.replyCount + 1, ...(reply.isOfficial ? { status: "answered", answeredAt: reply.createdAt } : {}) })} />
         </>}

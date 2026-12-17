@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 
@@ -52,20 +53,14 @@ function AccountNudgeDialog({
   readonly onClose: () => void;
 }) {
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, true, { onEscape: onClose });
   const titleId = "account-nudge-title";
   const copy = ACTION_COPY[detail.action] ?? ACTION_COPY.save;
 
   useEffect(() => {
     primaryRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    globalThis.addEventListener("keydown", handleKey);
-    return () => globalThis.removeEventListener("keydown", handleKey);
-  }, [onClose]);
 
   const title = translateBilingualPair(SCOPE, copy.ko, copy.en);
   const guestNote = translateBilingualPair(
@@ -75,8 +70,8 @@ function AccountNudgeDialog({
   );
   const visitorNote = translateBilingualPair(
     SCOPE,
-    "둘러보기는 계속 무료예요. 계정이 있으면 저장과 발행, 결제를 이어서 할 수 있어요.",
-    "Exploring stays free. With an account you can save, publish, and check out.",
+    "둘러보기는 로그인 없이 할 수 있어요. 계정이 있으면 저장과 발행을 이어서 할 수 있고, 베타 기간에는 결제가 이뤄지지 않아요.",
+    "You can explore without signing in. With an account you can save and publish; no payment is taken during the beta.",
   );
   const signInLabel = translateBilingualPair(SCOPE, "로그인하기", "Sign in");
   const laterLabel = translateBilingualPair(SCOPE, "나중에", "Later");
@@ -96,10 +91,11 @@ function AccountNudgeDialog({
         className="absolute inset-0 bg-scrim/45"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-sm rounded-2xl border border-line bg-panel p-5 shadow-2xl"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">

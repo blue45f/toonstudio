@@ -203,7 +203,7 @@ export function StudioCustomFontsPanel({
         setNotice(
           tText(
             t,
-            "SQLite/OPFS를 열지 못해 현재 탭 메모리만 사용해요. 새로고침하면 사라져요.",
+            "글꼴 저장소를 열지 못해 현재 탭에서만 사용해요. 새로고침하면 사라져요.",
             "studio.customFonts.storageMemoryOnlyNotice",
           ),
         );
@@ -377,7 +377,7 @@ export function StudioCustomFontsPanel({
           storageState === "loading"
             ? tText(
               t,
-              "사용자 글꼴 SQLite/OPFS 저장소를 확인하는 중이에요. 잠시 후 다시 시도해 주세요.",
+              "내 글꼴을 확인하는 중이에요. 잠시 후 다시 시도해 주세요.",
               "studio.customFonts.storageCheckingImport",
             )
             : tText(
@@ -444,7 +444,7 @@ export function StudioCustomFontsPanel({
                 )
                 : tText(
                   t,
-                  "SQLite/OPFS 저장을 완료하지 못해 글꼴을 담지 않았어요. 기존 저장소는 그대로 유지돼요. 잠시 후 다시 시도해 주세요.",
+                  "글꼴을 저장하지 못했어요. 기존 글꼴은 그대로 유지돼요. 잠시 후 다시 시도해 주세요.",
                   "studio.customFonts.durableSaveFailed",
                 ),
             );
@@ -523,7 +523,7 @@ export function StudioCustomFontsPanel({
       setError(
         tText(
           t,
-          "사용자 글꼴 SQLite/OPFS 저장소를 사용할 수 없어 삭제하지 않았어요.",
+          "내 글꼴 저장소를 사용할 수 없어 삭제하지 않았어요.",
           "studio.customFonts.deleteStorageUnavailable",
         ),
       );
@@ -545,7 +545,7 @@ export function StudioCustomFontsPanel({
       setNotice(
         tText(
           t,
-          `“${font.family}” 글꼴을 SQLite/OPFS 저장소에서 삭제했어요.`,
+          `“${font.family}” 글꼴을 삭제했어요.`,
           "studio.customFonts.deleteSuccess",
           { fontName: font.family },
         ),
@@ -608,7 +608,7 @@ export function StudioCustomFontsPanel({
 
       <p className="mb-2 text-xs font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
-          ? tText(t, "SQLite/OPFS 사용자 글꼴 확인 중", "studio.customFonts.storageCheckingBadge")
+          ? tText(t, "내 글꼴 확인 중", "studio.customFonts.storageCheckingBadge")
           : storageState === "sqlite-opfs"
             ? "이 기기 SQLite manifest · OPFS SHA-256 원본 저장"
             : storageState === "memory-only"

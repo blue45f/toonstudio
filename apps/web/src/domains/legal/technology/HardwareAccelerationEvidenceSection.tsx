@@ -216,11 +216,11 @@ export function HardwareAccelerationEvidenceSection({
     <section
       data-testid="hardware-acceleration-evidence-section"
       aria-labelledby="hardware-acceleration-evidence-title"
-      className={`rounded-[2rem] border border-line/75 bg-panel/75 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
+      className={`rounded-4xl border border-line/75 bg-panel/75 p-5 text-fg shadow-sm [word-break:keep-all] sm:p-7 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.025em] text-accent">
             <Cpu className="size-4 shrink-0" aria-hidden="true" />
             {isEn
               ? "IR & TECHNICAL DUE-DILIGENCE EVIDENCE"
@@ -260,14 +260,13 @@ export function HardwareAccelerationEvidenceSection({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label={isEn ? "Evidence views" : "기술 실사 근거 보기 전환"}
         className="mt-5 flex flex-wrap gap-2"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "hardware"}
+          aria-pressed={activeTab === "hardware"}
           onClick={() => setActiveTab("hardware")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "hardware"
@@ -280,8 +279,7 @@ export function HardwareAccelerationEvidenceSection({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "lifecycle"}
+          aria-pressed={activeTab === "lifecycle"}
           onClick={() => setActiveTab("lifecycle")}
           className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
             activeTab === "lifecycle"

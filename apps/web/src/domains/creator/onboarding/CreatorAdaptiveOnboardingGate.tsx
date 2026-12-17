@@ -129,19 +129,19 @@ const MODE_COPY: Readonly<Record<CreatorWorkspaceMode, {
   descriptionEn: string;
 }>> = {
   guided: {
-    ko: "Guided",
+    ko: "안내 중심",
     en: "Guided",
     descriptionKo: "큰 동선과 설명, 학습 도움을 더 많이 보여줘요.",
     descriptionEn: "Shows clearer actions, explanations and learning help.",
   },
   creator: {
-    ko: "Creator",
+    ko: "창작 중심",
     en: "Creator",
     descriptionKo: "창작 도구와 안내의 균형을 맞춘 기본 작업 환경이에요.",
     descriptionEn: "Balances creation tools with lightweight guidance.",
   },
   production: {
-    ko: "Production",
+    ko: "제작 중심",
     en: "Production",
     descriptionKo: "현업 제작에 맞춰 한 화면에 정보를 더 보여 주고 작업 동선을 줄여요.",
     descriptionEn: "Increases information density and fast production paths.",
@@ -170,7 +170,7 @@ function completionActionForGoals(
     return { href: "/story-lab", labelKo: "스토리 쓰러 가기", labelEn: "Start writing your story" };
   }
   if (goals.includes("team-production") || goals.includes("studio-management") || goals.includes("outsourcing")) {
-    return { href: "/production", labelKo: "제작 현황 보러 가기", labelEn: "Open production" };
+    return { href: "/production", labelKo: "연재 관리 보러 가기", labelEn: "Open series management" };
   }
   return { href: "/create", labelKo: "작품 시작하기", labelEn: "Start a work" };
 }
@@ -262,9 +262,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
       })
       .catch((cause: unknown) => {
         if (!alive || controller.signal.aborted) return;
-        setProfileError(cause instanceof Error
-          ? cause.message
-          : localized(locale, "개인화 설정을 불러오지 못했어요.", "Could not load personalization settings."));
+        console.error(cause);
+        setProfileError(localized(locale,
+          "개인화 설정을 불러오지 못했어요. 연결을 확인한 뒤 화면을 다시 열어 주세요. 고른 내용은 이 화면에 남아 있어요.",
+          "Could not load personalization settings. Check your connection and reopen this screen. Your choices stay on this screen."));
       })
       .finally(() => {
         if (alive) setProfileLoading(false);
@@ -425,9 +426,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
       navigate(completionAction.href);
     } catch (cause) {
       if (!mountedRef.current) return;
-      setProfileError(cause instanceof Error
-        ? cause.message
-        : localized(locale, "작업 환경을 저장하지 못했어요.", "Could not save your workspace."));
+      console.error(cause);
+      setProfileError(localized(locale,
+        "작업 환경을 저장하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요. 고른 내용은 이 화면에 남아 있어요.",
+        "Could not save your workspace. Check your connection and try again. Your choices stay on this screen."));
     } finally {
       savingRef.current = false;
       if (mountedRef.current) setSaving(false);
@@ -850,7 +852,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 creatorRole={primaryRole}
                 roleLabel={primaryRole ? selectedRoleLabel(primaryRole, locale) : null}
                 goals={goals}
-                goalLabels={goals.map((goal) => GOAL_LABELS[goal].ko)}
+                goalLabels={goals.map((goal) => bi(GOAL_LABELS[goal].ko, GOAL_LABELS[goal].en))}
                 experienceLevel={experienceLevel}
                 collaborationMode={collaborationMode}
                 accountContext={accountContext}

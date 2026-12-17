@@ -5,6 +5,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useModalFocus } from "@/shared/lib/use-modal-focus";
 
 import {
   getBrowserPwaOfflineOutbox,
@@ -186,24 +187,17 @@ export function PwaOutboxConflictPanel({ open, onClose }: PwaOutboxConflictPanel
     );
   }, []);
 
+  useModalFocus(dialogRef, open, { onEscape: onClose });
+
   useEffect(() => {
     if (!open) return;
     setResolvedNotice(null);
     refresh();
     const unsubscribe = getBrowserPwaOfflineOutbox().subscribe(refresh);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => {
       unsubscribe();
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, refresh]);
+  }, [open, refresh]);
 
   const handleResolve = useCallback(
     (id: string, strategy: PwaOutboxConflictStrategy) => {

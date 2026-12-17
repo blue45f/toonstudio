@@ -181,6 +181,11 @@ export function PublishScheduleDialog({
           "날짜·시각 형식을 확인해 주세요. (YYYY-MM-DD HH:mm)",
           "studio.publish.schedule.errorInvalidDatetime",
         );
+      case "NONEXISTENT_LOCAL_TIME":
+        return lt(
+          "그날은 서머타임 전환으로 없는 시각이에요. 다른 시각을 골라 주세요.",
+          "studio.publish.schedule.errorNonexistentLocalTime",
+        );
       case "PAST_TIME":
         return lt("이미 지난 시각에는 예약할 수 없어요.", "studio.publish.schedule.errorPastTime");
       case "TOO_SOON":

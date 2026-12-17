@@ -87,7 +87,7 @@ export function PriceTransitionTimeline({
           )}
         </div>
       ) : loading ? (
-        <div aria-busy="true" aria-label="변동 기록 불러오는 중" className="mt-3 space-y-2.5">
+        <div role="status" aria-busy="true" aria-label="변동 기록 불러오는 중" className="mt-3 space-y-2.5">
           {[0, 1].map((idx) => (
             <div key={idx} className="h-12 rounded-xl bg-raised/70 motion-safe:animate-pulse" />
           ))}

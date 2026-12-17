@@ -494,8 +494,8 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
         toonStudioEvidence: {
           maturity: "current",
           summary: bi(
-            "베타 전 기능 ₩0(결제 모듈 비활성) · Cloudflare Static+R2+Durable Objects+서울 onpod 무료 티어로 인프라 고정비 ₩0(도메인 갱신비 제외) 달성 · 정식 요금은 검증 후 사전 고지",
-            "KRW 0 across all tiers in beta (billing disabled); KRW 0 cloud infrastructure fixed cost via Cloudflare Static/R2/DO + Seoul onpod free tier (domain renewal only)",
+            "베타 전 기능 ₩0(결제 모듈 비활성) · Cloudflare Static+R2+Durable Objects+서울 onpod 무료 티어로 인프라 고정비 ₩0(도메인 갱신비 제외) 달성 · 정식 요금 개인 9,900원·팀 5석 29,000원·팀 15석 79,000원·제작사 990,000원(부가세 별도), 과금은 2027년 6월부터",
+            "KRW 0 across all tiers in beta (billing disabled); KRW 0 cloud infrastructure fixed cost via Cloudflare Static/R2/DO + Seoul onpod free tier (domain renewal only); Billing off in beta; formal pricing ₩9,900 personal / ₩29,000 team 5 seats / ₩79,000 team 15 seats / ₩990,000 studio (VAT separate), billing from June 2027",
           ),
           repoPaths: [
             "apps/web/src/app/routes/pricing-page.tsx",
@@ -506,7 +506,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
           toonstudio: {
             status: "current",
             label: bi("베타 전 기능 ₩0", "KRW 0 in beta"),
-            detail: bi("결제 비활성 · 향후 개인/팀 유료화는 사전 공지 후 단계 도입", "Billing off in beta; future paid tiers announced in advance"),
+            detail: bi("결제 비활성 · 정식 요금 개인 9,900원·팀 5석 29,000원·팀 15석 79,000원·제작사 990,000원(부가세 별도), 과금은 2027년 6월부터", "Billing off in beta; formal pricing ₩9,900 personal / ₩29,000 team 5 seats / ₩79,000 team 15 seats / ₩990,000 studio (VAT separate), billing from June 2027"),
           },
           csp: {
             status: "limited",
