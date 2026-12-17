@@ -45,7 +45,7 @@
   "paywall.preview.supporter": "후원자",
   "paywall.preview.supporterOpen": "지금 볼 수 있어요",
   "paywall.preview.title": "독자 뷰 미리보기",
-  "paywall.titleNotice.body": "이 작품은 후원자에게 {days}일 먼저 공개돼요. 기다리면 무료로 볼 수 있어요.",
+  "paywall.titleNotice.body": "이 작품은 후원자에게 {days}일 먼저 공개돼요. 베타 기간에는 아직 후원·가입을 받지 않으며, 기다리면 무료로 볼 수 있어요.",
   "paywall.titleNotice.label": "선공개 안내",
   "paywall.titleNotice.title": "후원자 선공개 운영 중"
 }

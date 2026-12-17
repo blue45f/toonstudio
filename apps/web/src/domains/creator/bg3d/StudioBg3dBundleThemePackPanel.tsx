@@ -205,7 +205,7 @@ export function StudioBg3dBundleThemePackPanel({
         ) : null}
       </h4>
       <p className="mt-1 text-xs leading-relaxed text-fg-3">
-        구매한 Creator Bundle의 배경 소재를 테마별로 골라 장면에 배치해요. 원본 모델 파일은
+        베타 기간에 제공되는 Creator Bundle의 배경 소재를 테마별로 골라 장면에 배치해요. 원본 모델 파일은
         제공하지 않으며, 소재는 서비스 안에서만 쓰는 참조로 들어가고 밖으로 나가는 것은 렌더된
         이미지뿐이에요.
       </p>

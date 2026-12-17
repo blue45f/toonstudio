@@ -22,8 +22,8 @@ const IOS_GUIDE: PwaInstallPlatformGuide = {
   platform: "ios",
   tabKo: "iPhone·iPad",
   tabEn: "iPhone & iPad",
-  headlineKo: "Safari에서 10초면 설치돼요",
-  headlineEn: "Install in 10 seconds from Safari",
+  headlineKo: "Safari에서 홈 화면에 추가해요",
+  headlineEn: "Add to Home Screen from Safari",
   steps: [
     {
       ko: "Safari로 툰스튜디오 열기",

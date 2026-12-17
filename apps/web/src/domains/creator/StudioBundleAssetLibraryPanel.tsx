@@ -188,7 +188,7 @@ export function StudioBundleAssetLibraryPanel({onUseAsset, onSavedAsset}: {
     <details ref={rootRef} className="mb-3 rounded-xl border border-line bg-card/70 p-3" data-studio-bundle-library="true" onToggle={event => {setOpen(event.currentTarget.open); if (!event.currentTarget.open) dismissPreview();}}>
       <summary className="min-h-11 cursor-pointer rounded-md text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">번들 렌더 소품 {catalog === null ? "" : `· ${eligible.length}종`}</summary>
       {open && <div className="mt-2 space-y-3">
-        <p className="text-xs leading-relaxed text-fg-3">구매한 Creator Bundle의 3D 모델을 미리 렌더해 둔 투명 소품과 배경이에요. 원본 모델과 텍스처 파일은 주지 않고, 렌더 이미지를 검증한 뒤 캔버스에 삽입하거나 개인 라이브러리에 저장해요.</p>
+        <p className="text-xs leading-relaxed text-fg-3">베타 기간에 제공되는 Creator Bundle의 3D 모델을 미리 렌더해 둔 투명 소품과 배경이에요. 원본 모델과 텍스처 파일은 주지 않고, 렌더 이미지를 검증한 뒤 캔버스에 삽입하거나 개인 라이브러리에 저장해요.</p>
         <label htmlFor={searchId} className="block text-xs font-semibold text-fg-2">소재 검색</label>
         <input id={searchId} type="search" value={query} placeholder="음식, 주방, 나무, 마을, food…" className={`${CONTROL} w-full`} onChange={event => {setQuery(event.target.value); setPage(0);}} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="소재 종류">{KINDS.map(item => <button key={item.id} type="button" className={`${CONTROL} ${kind === item.id ? "border-accent font-bold text-accent" : ""}`} aria-pressed={kind === item.id} onClick={() => {setKind(item.id); setPage(0);}}>{item.label}</button>)}</div>
