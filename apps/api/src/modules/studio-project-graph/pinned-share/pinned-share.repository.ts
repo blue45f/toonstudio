@@ -134,7 +134,8 @@ export class PinnedReviewShareRepository {
       const { row, snapshot } = await accessShare(client, access);
       return pinnedShareViewSchema.parse({ id: row.id, title: snapshot.input.title, instructions: snapshot.input.instructions,
         purpose: snapshot.input.purpose, role: snapshot.input.role, watermark: snapshot.input.watermark,
-        downloadPolicy: snapshot.input.downloadPolicy ?? "allowed", rightsStatement: snapshot.input.rightsStatement,
+        ...(pinnedShareDownloadBlocked(snapshot.input) ? { downloadPolicy: "blocked" } : {}),
+        rightsStatement: snapshot.input.rightsStatement,
         revisionFingerprint: snapshot.input.subject.rootGraphHash, expiresAt: snapshot.expiresAt,
         leaseExpiresAt: new Date(Math.min(row.expiresAt.getTime(), Date.now() + 15_000)).toISOString(),
         pages: snapshot.pages, feedback: snapshot.input.purpose === "showcase" ? [] : await feedback(client, row.id) });

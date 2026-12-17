@@ -55,7 +55,7 @@ export const pinnedShareFeedbackSchema = pinnedShareFeedbackInputSchema.extend({
 /** No source work IDs, internal people, manuscript metadata, storage locators or tokens. */
 export const pinnedShareViewSchema = z.object({ id: pinnedShareId, title: z.string().max(160), instructions: z.string().max(2000),
   purpose: z.enum(["external-review", "mentoring", "showcase"]), role: z.enum(["viewer", "commenter"]), watermark: z.boolean(),
-  downloadPolicy: z.enum(["blocked", "allowed"]).default("allowed"),
+  downloadPolicy: z.enum(["blocked", "allowed"]).optional(),
   rightsStatement: z.string().max(2000), revisionFingerprint: sha256, expiresAt: timestamp, leaseExpiresAt: timestamp,
   pages: z.array(pinnedSharePageSchema).min(1).max(100), feedback: z.array(pinnedShareFeedbackSchema).max(100),
 }).strict();

@@ -322,7 +322,7 @@ export function StudioPinnedReviewSharePage() {
           <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
             <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />현재 원고가 아닌 고정 검수 이미지</p>
             <p className="mt-2 tabular-nums">만료 · {formatDate(view.expiresAt)}</p>
-            {view.downloadPolicy === "blocked" ? <p className="mt-1">다운로드가 차단된 링크예요. 화면으로만 확인해 주세요.</p> : null}
+            {view.downloadPolicy === "blocked" ? <p className="mt-1">{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
           </div>
         </div>
       </div>
