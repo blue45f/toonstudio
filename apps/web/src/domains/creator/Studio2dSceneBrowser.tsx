@@ -4,11 +4,14 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   filterStudio2dScenes,
+  findVerifiedStudio2dReplacement,
   getStudio2dAssetMetadata,
+  isFeaturedStudio2dScene,
   isLargeStudio2dAsset,
-  isRecommendedStudio2dScene,
+  isRightsUnverifiedStudio2dScene,
   studio2dDisplayName,
   studio2dResolutionLabel,
+  studio2dRightsLabelKo,
 } from "./workspace/studio-2d-asset-quality";
 import { currentStudio2dPreview, studio2dImageSource, studio2dSceneIdentity } from "./workspace/studio-2d-image-source";
 import { Studio2dContentFilters } from "./workspace/Studio2dContentFilters";
@@ -32,8 +35,9 @@ export interface Studio2dSceneBrowserProps {
   readonly onPick: (scene: Studio2dScene) => void;
 }
 
-function SceneCard({ scene, disabled, onPick, onPreview }: {
+function SceneCard({ scene, replacement, disabled, onPick, onPreview }: {
   readonly scene: Studio2dScene;
+  readonly replacement: Studio2dScene | null;
   readonly disabled: boolean;
   readonly onPick: (scene: Studio2dScene) => void;
   readonly onPreview: (scene: Studio2dScene) => void;
@@ -48,12 +52,14 @@ function SceneCard({ scene, disabled, onPick, onPreview }: {
       className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
       <img key={imageKey} ref={imageRef} src={source} alt={title} loading="lazy" decoding="async"
         className="h-full w-full object-contain" />
-      {isRecommendedStudio2dScene(scene) && <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-accent">검수 추천</span>}
+      {isFeaturedStudio2dScene(scene) && <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-accent">검수 추천</span>}
+      {isRightsUnverifiedStudio2dScene(scene) && <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-warn">권리 미확인</span>}
     </button>
     <div className="space-y-1.5 p-2">
       <p className="line-clamp-2 min-h-8 text-xs font-semibold leading-4 text-fg" title={title}>{title}</p>
       <p className="text-xs text-fg-3">{studio2dResolutionLabel(scene)}</p>
-      {asset && <p className="text-xs text-fg-3">{asset.environment} · {asset.timeOfDay}{asset.provenance.licenseStatus === "cc0-verified" ? " · CC0" : asset.provenance.licenseStatus === "first-party-generated" ? " · Studio 생성" : ""}</p>}
+      {asset && <p className="text-xs text-fg-3">{asset.environment} · {asset.timeOfDay}{studio2dRightsLabelKo(scene) ? ` · ${studio2dRightsLabelKo(scene)}` : ""}</p>}
+      {isRightsUnverifiedStudio2dScene(scene) && <p className="text-xs leading-relaxed text-warn">권리 확인 전이에요. 상업 이용 전 확인이 필요해요.</p>}
       {asset && (asset.containsPeople || asset.containsText) && <p className="text-xs leading-relaxed text-fg-3">
         {[asset.containsPeople ? "인물 포함" : null, asset.containsText ? "문자 형태 포함" : null].filter(Boolean).join(" · ")}
       </p>}
@@ -64,7 +70,10 @@ function SceneCard({ scene, disabled, onPick, onPreview }: {
         onClick={retry}>{panelStatusText("studio.panelStatus.sceneBrowser.imageReload", "이미지 다시 불러오기")}</button>
         : <button type="button" aria-label={`${title} 삽입`} disabled={disabled || status !== "ready"}
           onClick={() => { if (!disabled && status === "ready") onPick(scene); }}
-          className="w-full rounded-lg border border-line px-2 py-1.5 text-xs font-medium hover:border-accent disabled:cursor-not-allowed disabled:opacity-40">삽입</button>}
+          className="min-h-11 w-full rounded-lg border border-line px-2 py-1.5 text-xs font-medium hover:border-accent disabled:cursor-not-allowed disabled:opacity-40">삽입</button>}
+      {replacement && <button type="button" aria-label={`${title} 대신 권리 확인된 배경 ${studio2dDisplayName(replacement)} 삽입`} disabled={disabled}
+        onClick={() => { if (!disabled) onPick(replacement); }}
+        className="min-h-11 w-full rounded-lg border border-accent/50 px-2 py-1.5 text-xs font-semibold text-accent hover:border-accent disabled:cursor-not-allowed disabled:opacity-40">확인된 배경으로 교체</button>}
     </div>
   </article>;
 }
@@ -122,7 +131,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
       </div>
       <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-quality`}>소재 구분</label>
         <select id={`${id}-quality`} className={field} value={quality} onChange={(event) => setQuality(event.target.value as Studio2dQualityFilter)}>
-          <option value="all">모든 소재</option><option value="recommended">검수 추천</option><option value="large">큰 원본만</option><option value="raster">이미지</option><option value="vector">벡터</option>
+          <option value="all">모든 소재</option><option value="recommended">검수 추천</option><option value="rights-verified">권리 확인된 배경만</option><option value="large">큰 원본만</option><option value="raster">이미지</option><option value="vector">벡터</option>
         </select>
       </div>
       <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-orientation`}>원본 비율</label>
@@ -166,7 +175,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
       action={<button type="button" className="rounded-lg border border-current/25 bg-card/80 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-raised" onClick={reset}>모든 장면 보기</button>}
     /> : null}
     <div ref={gridRef} data-studio-2d-grid="true" className={cn("grid max-h-[min(52dvh,32rem)] grid-cols-2 gap-2 overflow-y-auto pr-1", loading && "opacity-70")}>
-      {results.slice(0, visibleCount).map((scene) => <SceneCard key={studio2dSceneIdentity(scene)} scene={scene} disabled={disabled} onPick={onPick} onPreview={setPreview} />)}
+      {results.slice(0, visibleCount).map((scene) => <SceneCard key={studio2dSceneIdentity(scene)} scene={scene} replacement={findVerifiedStudio2dReplacement(scene, groups.flatMap((group) => group.scenes))} disabled={disabled} onPick={onPick} onPreview={setPreview} />)}
       {visibleCount < results.length && <button type="button" onClick={() => setVisibleCount((count) => count + 48)}
         className="col-span-2 rounded-lg border border-line p-3 text-xs">장면 더 보기 ({results.length - visibleCount}개 남음)</button>}
     </div>

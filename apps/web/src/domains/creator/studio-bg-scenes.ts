@@ -1,6 +1,6 @@
 import { STUDIO_BUNDLE_BG_SCENES } from "./catalog/studio-bundle-backgrounds";
 import type { StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
-import { isRecommendedStudio2dScene } from "./workspace/studio-2d-asset-quality";
+import { isFeaturedStudio2dScene, isRecommendedStudio2dScene } from "./workspace/studio-2d-asset-quality";
 import cc0SceneManifest from "./workspace/studio-2d-cc0-scene-manifest.json";
 import { GENERATED_GPT25_BG_SCENES } from "./workspace/studio-2d-generated-backgrounds";
 import { STUDIO_ILLUSTRATION_BG_SCENES } from "./catalog/studio-illustration-pack";
@@ -814,7 +814,7 @@ export function groupBgScenes(scenes: BgScene[]): { genre: string; scenes: BgSce
 // 추천은 원본 픽셀 크기와 개별 시각 검수 원장이 뒷받침하는 경우만 노출한다.
 // 소형 원본/미확인 소재는 삭제하지 않고 장르별 목록에 보존한다.
 export function bgSceneSections(scenes: BgScene[]): { genre: string; scenes: BgScene[] }[] {
-  const featured = scenes.filter(isRecommendedStudio2dScene);
-  const rest = scenes.filter((s) => !isRecommendedStudio2dScene(s));
+  const featured = scenes.filter(isFeaturedStudio2dScene);
+  const rest = scenes.filter((s) => !isFeaturedStudio2dScene(s));
   return [...(featured.length ? [{ genre: "추천", scenes: featured }] : []), ...groupBgScenes(rest)];
 }
