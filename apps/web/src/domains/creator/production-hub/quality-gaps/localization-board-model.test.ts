@@ -260,3 +260,45 @@ describe("팽창률·말풍선 넘침 사전 검사", () => {
     expect(summary.riskiestFirst.map((result) => result.lineId)).toEqual(["b", "a", "c"]);
   });
 });
+
+describe("localization-board-model 중복 칸 집계와 위험 순서", () => {
+  it("정본을 모르는 중복 칸의 공정 기록은 완료율에 넣지 않는다", () => {
+    const board = buildLocalizationBoard(
+      [
+        { episodeId: "ep1", label: "1화" },
+        { episodeId: "ep1", label: "1화 중복" },
+        { episodeId: "ep2", label: "2화" },
+      ],
+      [{ languageCode: "en", label: "영어" }],
+      [
+        {
+          episodeId: "ep1",
+          languageCode: "en",
+          stages: {
+            translation: "done",
+            review: "done",
+            lettering: "done",
+            proofread: "done",
+            "publish-ready": "done",
+          },
+        },
+      ],
+    );
+    expect(board.overall.unknownCells).toBe(2);
+    expect(board.overall.knownStageSlots).toBe(0);
+    expect(board.overall.completionRatio).toBeNull();
+  });
+
+  it("수용량을 모르는 줄은 위험 순서 뒤에 입력 순서대로 남는다", () => {
+    const summary = summarizeBubbleFit([
+      { lineId: "unknown-1", sourceText: "가", translatedText: "abcd" },
+      { lineId: "fits", sourceText: "가", translatedText: "ab", capacityUnits: 10 },
+      { lineId: "unknown-2", sourceText: "가", translatedText: "abcdef" },
+    ]);
+    expect(summary.riskiestFirst.map((result) => result.lineId)).toEqual([
+      "fits",
+      "unknown-1",
+      "unknown-2",
+    ]);
+  });
+});

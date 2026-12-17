@@ -117,7 +117,7 @@ export interface BuiltExportManifest {
   readonly issues: readonly ManifestIssue[];
   readonly totalBytes: number;
   readonly fileCount: number;
-  /** 체크섬이 기록된 항목 수. 전체와 다르면 그만큼 검증이 약하다. */
+  /** 알고리즘·값이 모두 기록된 체크섬 항목 수. 전체와 다르면 그만큼 검증이 약하다. */
   readonly checksummedCount: number;
   readonly bytesByKind: Readonly<Record<string, number>>;
 }
@@ -149,7 +149,7 @@ export function buildExportManifest(
       const kind = entry.kind ?? "unspecified";
       bytesByKind[kind] = (bytesByKind[kind] ?? 0) + entry.sizeBytes;
     }
-    if (entry.checksum?.value.trim()) checksummedCount += 1;
+    if (entry.checksum?.algorithm.trim() && entry.checksum.value.trim()) checksummedCount += 1;
   }
   return {
     manifest,
@@ -202,8 +202,8 @@ export interface ExportManifestVerification {
   /** 매니페스트에 없는데 실제로 있는 파일. */
   readonly extraPaths: readonly string[];
   /**
-   * 묶음이 온전하다고 말할 수 있는지: 매니페스트 오류 없음, 누락·실제 파일
-   * 중복·불일치·검증 불가 없음. 여분 파일 하나는 온전함을 깨지 않지만
+   * 묶음이 온전하다고 말할 수 있는지: 매니페스트가 비어 있지 않고 오류가
+   * 없으며, 누락·실제 파일 중복·불일치·검증 불가 없음. 여분 파일 하나는 온전함을 깨지 않지만
    * extraPaths에 남고, 여분 경로가 중복되면 duplicatePaths에도 남는다.
    */
   readonly intact: boolean;

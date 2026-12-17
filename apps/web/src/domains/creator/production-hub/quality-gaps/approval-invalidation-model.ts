@@ -55,7 +55,10 @@ export interface CutApprovalEvaluation {
   readonly cutId: string;
   readonly validity: ApprovalValidity;
   readonly badge: ChangedCutBadgeKind;
-  /** 실제로 비교에 쓴 재료. 둘 다 false면 unknown이다. */
+  /**
+   * 비교할 수 있는 재료가 있었는지. 해시가 있으면 해시가 판정을 정하고
+   * 리비전은 참고로만 남는다. 둘 다 false면 unknown이다.
+   */
   readonly comparedByHash: boolean;
   readonly comparedByRevision: boolean;
   /** 표시 문구 템플릿. 동적 값은 detailValues로 따로 건넨다. */

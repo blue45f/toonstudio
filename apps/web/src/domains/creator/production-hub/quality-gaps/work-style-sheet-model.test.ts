@@ -212,3 +212,36 @@ describe("스타일 시트 전체 요약", () => {
     expect(duplicated.issues.map((issue) => issue.code)).toContain("voice-card-duplicate-character");
   });
 });
+
+describe("work-style-sheet-model 요약 경계", () => {
+  it("장르가 없으면 경고로 올리고, 비어 있는 말투 카드는 이름으로 드러낸다", () => {
+    expect(
+      validateWorkMetadata({ ...metadata, genres: [" ", ""] }).map((issue) => issue.code),
+    ).toContain("metadata-no-genre");
+
+    const incomplete: CharacterVoiceCard = {
+      characterId: "c2",
+      characterName: "미완성 캐릭터",
+      endingExamples: [],
+      catchphrases: [],
+      forbiddenExpressions: [],
+      addressTerms: [],
+    };
+    const summary = summarizeWorkStyleSheet({
+      metadata,
+      glossary,
+      voiceCards: [voiceCard, incomplete],
+    });
+    expect(summary.incompleteVoiceCardNames).toEqual(["미완성 캐릭터"]);
+  });
+
+  it("겹치는 표준 표기 구간 안의 금지 표기는 세지 않고 빈 금지 표기는 무시한다", () => {
+    const findings = checkGlossaryText("마법검술과 검", [
+      { id: "g1", standardForm: "마법검", forbiddenForms: ["", "검"] },
+      { id: "g2", standardForm: "검술", forbiddenForms: ["술"] },
+    ]);
+    // "마법검술" 안의 검·술은 겹친 표준 구간(마법검+검술) 안이라 제외되고,
+    // 뒤의 홀로 선 "검"만 금지 표기로 남는다.
+    expect(findings.map((finding) => [finding.foundForm, finding.index])).toEqual([["검", 6]]);
+  });
+});

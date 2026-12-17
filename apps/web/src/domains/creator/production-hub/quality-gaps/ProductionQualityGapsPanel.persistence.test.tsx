@@ -141,3 +141,112 @@ describe("ProductionQualityGapsPanel 영속성 경계", () => {
     expect(screen.queryByText(/초기화한 상태를 이 기기에 저장하지 못했어요/)).toBeNull();
   });
 });
+
+describe("ProductionQualityGapsPanel 가져오기 오류와 설정 토글", () => {
+  it("2MB를 넘는 가져오기 파일은 읽지 않고 오류로 알린다", () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const big = new File(["x".repeat(2 * 1024 * 1024 + 1)], "big.json", {
+      type: "application/json",
+    });
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [big] } });
+
+    expect(screen.getByText(/파일이 너무 커요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+  });
+
+  it("읽을 수 없는 가져오기 파일은 확인을 열지 않고 오류로 알린다", async () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const broken = new File(["{깨진 파일"], "broken.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [broken] } });
+
+    expect(await screen.findByText(/읽을 수 없는 파일이에요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+  });
+
+  it("편집 중 표시 토글을 켜고 끄면 저장값에 그대로 남는다", () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const presence = screen.getByRole("switch", { name: /편집 중 표시/ });
+    expect(presence.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(presence);
+    expect(presence.getAttribute("aria-checked")).toBe("true");
+    expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).toContain(
+      '"presenceEnabled":true',
+    );
+
+    fireEvent.click(presence);
+    expect(presence.getAttribute("aria-checked")).toBe("false");
+    expect(localStorage.getItem(qualityToolsStateStorageKey("user-a"))).toContain(
+      '"presenceEnabled":false',
+    );
+  });
+
+  it("백업 삭제가 다시 저장에서도 실패하면 성공으로 치지 않고 다음 저장에서 마친다", () => {
+    const key = qualityToolsStateStorageKey("user-a");
+    const backupKey = qualityToolsStateBackupStorageKey(key);
+    localStorage.setItem(key, serializeQualityToolsState(createDefaultQualityToolsState()));
+    localStorage.setItem(backupKey, "{옛 원본");
+
+    const originalRemove = Storage.prototype.removeItem;
+    let failBackupRemove = true;
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (
+      this: Storage,
+      targetKey: string,
+    ) {
+      if (failBackupRemove && targetKey === backupKey) throw new Error("접근 불가");
+      return originalRemove.call(this, targetKey);
+    });
+
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    fireEvent.click(screen.getByRole("button", { name: "초기화하기" }));
+    expect(screen.getByText(/브라우저 저장 공간을 확인한 뒤 다시 저장/)).toBeTruthy();
+
+    // 백업을 여전히 지울 수 없으면 다시 저장도 실패로 남고 기본값이 저장되지 않는다.
+    fireEvent.click(screen.getByRole("button", { name: "다시 저장" }));
+    expect(localStorage.getItem(backupKey)).toBe("{옛 원본");
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(screen.getByText(/브라우저 저장 공간을 확인한 뒤 다시 저장/)).toBeTruthy();
+
+    failBackupRemove = false;
+    fireEvent.click(screen.getByRole("button", { name: "다시 저장" }));
+    expect(localStorage.getItem(backupKey)).toBeNull();
+    expect(localStorage.getItem(key)).toContain('"softLockEnabled":false');
+    expect(screen.queryByText(/브라우저 저장 공간을 확인한 뒤 다시 저장/)).toBeNull();
+  });
+});
+
+describe("ProductionQualityGapsPanel 가져오기 읽기 실패·교체 경합", () => {
+  it("파일 읽기가 실패하면 확인을 열지 않고 오류로 알린다", async () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const file = new File([""], "unreadable.json", { type: "application/json" });
+    Object.defineProperty(file, "text", {
+      value: () => Promise.reject(new Error("읽기 실패")),
+    });
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
+
+    expect(await screen.findByText(/읽을 수 없는 파일이에요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+  });
+
+  it("파일을 읽는 사이 다른 탭 값으로 교체되면 가져오기 확인을 열지 않는다", async () => {
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const slow = deferredStateFile("slow.json");
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), {
+      target: { files: [slow.file] },
+    });
+
+    // 읽는 도중 같은 계정 키가 다른 탭에서 바뀌어 상태가 교체된다.
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: qualityToolsStateStorageKey("user-a") }),
+      );
+    });
+    await act(async () => {
+      slow.resolve(serializeQualityToolsState(createDefaultQualityToolsState()));
+    });
+
+    expect(screen.getByText(/다른 탭에서 상태가 바뀌어 가져오기를 멈췄어요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+  });
+});

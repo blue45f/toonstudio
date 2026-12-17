@@ -227,7 +227,8 @@ export function verifyCommentResolution(
 
 /**
  * 검증을 되돌린다(검증자가 "아직 안 고쳐졌다"고 판단한 경우). 해결 표시와 검증을
- * 함께 지워 수락 상태의 열린 댓글로 돌아간다.
+ * 함께 지우고 트리아지 상태는 그대로 둔다(정상 흐름에서는 수락 상태의 열린
+ * 댓글이 된다).
  */
 export function rejectCommentVerification(item: CommentTriageItem): CommentTriageResult {
   if (!item.resolution && !item.verification) {

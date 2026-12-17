@@ -111,7 +111,7 @@ export function validateNotificationPolicy(
       });
     }
   }
-  if (!(policy.digestIntervalMs > 0)) {
+  if (!Number.isFinite(policy.digestIntervalMs) || policy.digestIntervalMs <= 0) {
     issues.push({
       code: "digest-interval-invalid",
       detail: { ko: "묶음 발송 간격은 0보다 커야 해요.", en: "Digest interval must be greater than zero." },

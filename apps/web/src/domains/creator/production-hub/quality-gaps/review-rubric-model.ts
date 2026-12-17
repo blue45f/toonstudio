@@ -277,7 +277,10 @@ export function evaluateReviewRubric(rubric: ReviewRubric, input: ReviewRubricIn
       criterionId: criterion.id,
       label: criterion.label,
       required: criterion.required ?? true,
-      normalizedWeight: totalWeight > 0 && isFiniteNumber(criterion.weight) ? criterion.weight / totalWeight : 0,
+      normalizedWeight:
+        totalWeight > 0 && isFiniteNumber(criterion.weight) && criterion.weight > 0
+          ? criterion.weight / totalWeight
+          : 0,
       maxScore: criterion.maxScore,
       minPassScore,
       selfChecked: selfCheck ? selfCheck.checked : null,

@@ -169,3 +169,41 @@ describe("quality-tools-state-model 영속성 경계", () => {
     expect(report?.discardedCommentItemCount).toBe(10_000);
   });
 });
+
+describe("quality-tools-state-model 깨진 검증 표시", () => {
+  it("검증 표시 모양이 깨지면 표시만 버리고 해결 표시는 살린다", () => {
+    const report = parseQualityToolsStateWithReport(
+      JSON.stringify({
+        version: QUALITY_TOOLS_STATE_VERSION,
+        commentTriageItems: [
+          {
+            id: "c1",
+            authorId: "reviewer",
+            severity: "blocker",
+            status: "accepted",
+            createdAt: "t0",
+            resolution: { resolvedBy: "creator", resolvedAt: "t1" },
+            verification: "검증됨",
+          },
+          {
+            id: "c2",
+            authorId: "reviewer",
+            severity: "suggestion",
+            status: "accepted",
+            createdAt: "t0",
+            resolution: { resolvedBy: "creator", resolvedAt: "t1" },
+            verification: { verifiedBy: "  ", verifiedAt: "t2" },
+          },
+        ],
+      }),
+    );
+
+    expect(report?.discardedVerificationCount).toBe(2);
+    expect(report?.discardedResolutionCount).toBe(0);
+    expect(report?.state.commentTriageItems).toHaveLength(2);
+    for (const entry of report?.state.commentTriageItems ?? []) {
+      expect(entry.resolution).toEqual({ resolvedBy: "creator", resolvedAt: "t1" });
+      expect(entry.verification).toBeUndefined();
+    }
+  });
+});

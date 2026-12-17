@@ -176,3 +176,11 @@ describe("evaluateAssetManifestGate 누락·중복 탐지", () => {
     expect(assetGateIssuesFor(result, "b")).toHaveLength(0);
   });
 });
+
+describe("asset-manifest-gate-model 공백뿐인 재료", () => {
+  it("공백뿐인 해시·형식은 없는 재료로 판정한다", () => {
+    const result = evaluateAssetManifestGate([entry({ id: "a", hash: "  ", format: " ." })]);
+    expect(result.issues.map((issue) => issue.code)).toEqual(["missing-hash", "missing-format"]);
+    expect(result.verdict).toBe("block");
+  });
+});

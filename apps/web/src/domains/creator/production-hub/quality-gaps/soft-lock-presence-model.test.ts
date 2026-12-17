@@ -247,3 +247,26 @@ describe("프레즌스와 충돌 경고", () => {
     expect(disabled.level).toBe("none");
   });
 });
+
+describe("soft-lock-presence-model 강제 해제 거부", () => {
+  it("사유가 없거나 열람 역할이면 타인 락 강제 해제를 거부한다", () => {
+    expect(
+      evaluateSoftLockRelease(lock(), {
+        userId: "user-b",
+        nowMs: now,
+        force: true,
+        forceReason: "  ",
+        actorRole: "owner",
+      }).outcome,
+    ).toBe("force-rejected");
+    expect(
+      evaluateSoftLockRelease(lock(), {
+        userId: "user-b",
+        nowMs: now,
+        force: true,
+        forceReason: "자리 비움",
+        actorRole: "viewer",
+      }).outcome,
+    ).toBe("force-rejected");
+  });
+});

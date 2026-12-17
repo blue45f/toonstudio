@@ -247,3 +247,19 @@ describe("목소리별 식자 프리셋", () => {
     expect(audit.ready).toBe(false);
   });
 });
+
+describe("font-license-ledger-model 빈 식별자", () => {
+  it("fontId가 빈 기록은 그 문제만 올리고 다른 검사를 겹치지 않는다", () => {
+    const issues = validateFontLicenseLedger({
+      records: [{ fontId: "  ", familyName: "", rights: {} }],
+    });
+    expect(issues.map((issue) => issue.code)).toEqual(["empty-font-id"]);
+  });
+
+  it("speakerId가 빈 프리셋은 그 문제만 올리고 다른 검사를 겹치지 않는다", () => {
+    const issues = validateSpeakerLetteringPresets([
+      { speakerId: " ", fontId: "", fontSizePx: 0, colorHex: "red" },
+    ]);
+    expect(issues.map((issue) => issue.code)).toEqual(["empty-speaker-id"]);
+  });
+});

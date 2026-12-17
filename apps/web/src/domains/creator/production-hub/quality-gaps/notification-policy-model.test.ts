@@ -199,3 +199,31 @@ describe("묶음 발송 판정과 요약", () => {
     expect(summarizeDigest([event()]).headlineValues).toEqual({ totalCount: 1 });
   });
 });
+
+describe("notification-policy-model 잘못된 시각·정책 값", () => {
+  it("정수가 아닌 시·분은 분으로 바꾸지 않는다", () => {
+    expect(minuteOfDayFromClock(22.5, 0)).toBeNull();
+    expect(minuteOfDayFromClock(22, 30.5)).toBeNull();
+    expect(minuteOfDayFromClock(Number.NaN, 0)).toBeNull();
+  });
+
+  it("조용한 시간 경계값 자체가 잘못되면 구간 안으로 판정하지 않는다", () => {
+    expect(isInQuietHours(60, { startMinuteOfDay: -1, endMinuteOfDay: 120 })).toBe(false);
+    expect(isInQuietHours(60, { startMinuteOfDay: 0, endMinuteOfDay: 1440 })).toBe(false);
+    expect(
+      validateNotificationPolicy({
+        ...DEFAULT_NOTIFICATION_POLICY,
+        quietHours: { startMinuteOfDay: 0, endMinuteOfDay: 1440 },
+      }).map((issue) => issue.code),
+    ).toContain("quiet-hours-invalid-minute");
+  });
+
+  it("무한한 묶음 간격은 정책 오류로 드러낸다", () => {
+    expect(
+      validateNotificationPolicy({
+        ...DEFAULT_NOTIFICATION_POLICY,
+        digestIntervalMs: Number.POSITIVE_INFINITY,
+      }).map((issue) => issue.code),
+    ).toContain("digest-interval-invalid");
+  });
+});
