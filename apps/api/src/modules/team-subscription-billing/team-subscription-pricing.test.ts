@@ -4,6 +4,7 @@ import {
   getSubscriptionTier,
   isSubscriptionTierId,
   nextDunningRetryDate,
+  nextMonthlyBillingDate,
   SUBSCRIPTION_TIERS,
   validateStudioSeatCount,
 } from "./team-subscription-pricing";
@@ -66,6 +67,38 @@ describe("사업계획서 요금제(티어)", () => {
     expect(validateStudioSeatCount(101)).toBeNull();
     expect(validateStudioSeatCount(2.5)).toBeNull();
     expect(validateStudioSeatCount("10")).toBeNull();
+  });
+});
+
+describe("다음 정기 정산일(월 단위)", () => {
+  it("일반 날짜는 다음 달 같은 날짜로 넘어가고 시각을 유지한다", () => {
+    expect(nextMonthlyBillingDate(new Date("2027-01-15T09:30:00.000Z")).toISOString()).toBe(
+      "2027-02-15T09:30:00.000Z",
+    );
+  });
+
+  it("말일은 다음 달 말일로 클램프되어 그다음 달로 넘치지 않는다", () => {
+    expect(nextMonthlyBillingDate(new Date("2027-01-31T00:00:00.000Z")).toISOString()).toBe(
+      "2027-02-28T00:00:00.000Z",
+    );
+    expect(nextMonthlyBillingDate(new Date("2027-03-31T00:00:00.000Z")).toISOString()).toBe(
+      "2027-04-30T00:00:00.000Z",
+    );
+    expect(nextMonthlyBillingDate(new Date("2027-10-31T00:00:00.000Z")).toISOString()).toBe(
+      "2027-11-30T00:00:00.000Z",
+    );
+  });
+
+  it("윤년 1월 말일은 2월 29일로 클램프된다", () => {
+    expect(nextMonthlyBillingDate(new Date("2028-01-31T00:00:00.000Z")).toISOString()).toBe(
+      "2028-02-29T00:00:00.000Z",
+    );
+  });
+
+  it("연말은 다음 해 1월 같은 날짜로 넘어간다", () => {
+    expect(nextMonthlyBillingDate(new Date("2027-12-31T00:00:00.000Z")).toISOString()).toBe(
+      "2028-01-31T00:00:00.000Z",
+    );
   });
 });
 

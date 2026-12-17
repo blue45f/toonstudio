@@ -11,6 +11,7 @@ import { pinnedShareAccessSchema, pinnedShareCreateSchema, pinnedShareCreatedSch
   type PinnedShareSnapshot } from "@toonstudio/studio-project-model/pinned-review-share";
 
 import { dbPool } from "../../../platform/database";
+import { supportsPinnedShareWatermark } from "./pinned-share-watermark";
 import { PinnedShareError, failShare, pinnedShareCapture, pinnedShareImages, requireShareManager, shareHash, tokenHash } from "./pinned-share-storage";
 
 async function transact<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -114,6 +115,9 @@ export class PinnedReviewShareRepository {
       const capture = await pinnedShareCapture(client, input.subject);
       if (input.purpose === "showcase" && !capture.approvalDigest) return failShare("invalid-source");
       const { pages } = await pinnedShareImages(client, input.subject, capture, input.pageOrdinals);
+      if ((input.watermark || pinnedShareDownloadBlocked(input)) && pages.some((page) => !supportsPinnedShareWatermark(page))) {
+        return failShare("protected-preview-unsupported");
+      }
       const createdAt = new Date(), expiresAt = new Date(createdAt.getTime() + input.expiresInHours * 3600_000);
       const snapshot = pinnedShareSnapshotSchema.parse({ contract: "studio-pinned-review-share-v1", input, pages, createdBy: actor,
         managerDigest, createdAt: createdAt.toISOString(), expiresAt: expiresAt.toISOString(), approvalDigest: input.purpose === "showcase" ? capture.approvalDigest : null });

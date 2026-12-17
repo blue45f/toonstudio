@@ -624,7 +624,8 @@ export class CommunityService {
 
   /**
    * 리뷰 피드 페이지네이션 입력 검증 — controller 경계에서 넘어온
-   * 문자열 쿼리를 안전한 숫자로 변환한다. 비정상 값은 무시(undefined).
+   * 문자열 쿼리를 안전한 숫자로 변환한다. limit 미지정·비정상 값은
+   * 기본값으로, 상한 초과는 상한으로 제한해 전체 반환을 막는다.
    */
   async getReviewsData(query: ReviewPayload, viewerId: string | null = null) {    return withDatabaseCapability("community.reviews.read", () =>
       getReviewsData({
@@ -642,12 +643,18 @@ export class CommunityService {
 
 /**
  * 리뷰 피드 페이지네이션 입력 검증 — controller 경계에서 넘어온 문자열
- * 쿼리를 안전한 숫자로 변환한다. 비정상 값은 undefined(미지정 취급).
+ * 쿼리를 안전한 숫자로 변환한다. 미지정·비정상 값(비숫자, 0 이하,
+ * 비유한수)은 기본값 30, 상한은 100이다. 공개 피드가 limit 없이
+ * 전체를 반환하지 않도록 항상 숫자를 돌려준다.
  */
-function parseReviewsLimit(value: string | null | undefined): number | undefined {
-  if (value == null || value === "") return undefined;
+const REVIEWS_DEFAULT_LIMIT = 30;
+const REVIEWS_MAX_LIMIT = 100;
+
+function parseReviewsLimit(value: string | null | undefined): number {
+  if (typeof value !== "string" || value.trim() === "") return REVIEWS_DEFAULT_LIMIT;
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.min(100, Math.max(1, Math.floor(parsed))) : undefined;
+  if (!Number.isFinite(parsed) || parsed < 1) return REVIEWS_DEFAULT_LIMIT;
+  return Math.min(REVIEWS_MAX_LIMIT, Math.floor(parsed));
 }
 
 function parseReviewsOffset(value: string | null | undefined): number | undefined {

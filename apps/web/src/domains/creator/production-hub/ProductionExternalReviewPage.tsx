@@ -18,6 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useParams, useSearchParams } from "react-router-dom";
 
 import "./extreview-i18n";
+import { EvidenceImage } from "./ExternalReviewEvidenceImage";
 import {
   getProductionExternalReview,
   submitProductionExternalReview,
@@ -127,27 +128,6 @@ function isWebUrl(value: string): boolean {
 
 function isImageUrl(value: string): boolean {
   return isWebUrl(value) && /\.(png|jpe?g|gif|webp|avif|svg)(\?[^#]*)?(#.*)?$/iu.test(value);
-}
-
-function EvidenceImage({ reference, index }: { reference: string; index: number }) {
-  const t = useT();
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <span className="grid aspect-video w-full place-items-center p-3 text-center text-xs leading-4 text-fg-3">
-        {t("extreview.evidence.failed", { n: index + 1 })}
-      </span>
-    );
-  }
-  return (
-    <img
-      src={reference}
-      alt={t("extreview.evidence.alt", { n: index + 1 })}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-video w-full object-cover transition-opacity group-hover:opacity-95"
-    />
-  );
 }
 
 function permissionSummary(t: T, permissions: readonly ("view" | "comment" | "approve" | "download")[]): string {

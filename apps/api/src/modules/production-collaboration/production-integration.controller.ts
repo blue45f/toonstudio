@@ -38,13 +38,24 @@ import {
 import { ProductionIntegrationService } from "./production-integration.service";
 import type { ProductionPdfUpload } from "./production-documenso-provider";
 
+export const PRODUCTION_DOCUMENSO_METADATA_MAX_CHARS = 50_000;
+
+export const PRODUCTION_DOCUMENSO_ENVELOPE_UPLOAD_LIMITS = {
+  fileSize: 20 * 1_024 * 1_024,
+  files: 1,
+  fields: 1,
+  fieldSize: PRODUCTION_DOCUMENSO_METADATA_MAX_CHARS,
+  fieldNameSize: 64,
+  parts: 3,
+} as const;
+
 function authenticatedUserId(userId: string | undefined): string {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
   return userId;
 }
 
 function parseDocumensoMetadata(raw: unknown) {
-  if (typeof raw !== "string" || raw.length > 50_000) {
+  if (typeof raw !== "string" || raw.length > PRODUCTION_DOCUMENSO_METADATA_MAX_CHARS) {
     throw new BadRequestException("서명 요청 metadata가 필요해요.");
   }
   try {
@@ -314,7 +325,7 @@ export class ProductionIntegrationController {
   @Post("/projects/:projectId/integrations/documenso/envelopes")
   @UseGuards(AuthenticatedUploadGuard)
   @UseInterceptors(FileInterceptor("file", {
-    limits: { fileSize: 20 * 1_024 * 1_024, files: 1 },
+    limits: PRODUCTION_DOCUMENSO_ENVELOPE_UPLOAD_LIMITS,
   }))
   createDocumensoEnvelope(
     @Param(new ZodValidationPipe(ProductionIntegrationProjectParamsDto))

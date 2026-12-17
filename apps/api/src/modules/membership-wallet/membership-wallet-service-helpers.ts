@@ -109,7 +109,12 @@ export function boundedText(value: unknown, max: number): string {
 
 export function addUtcMonths(date: Date, months: number): Date {
   const next = new Date(date);
+  const day = next.getUTCDate();
+  next.setUTCDate(1);
   next.setUTCMonth(next.getUTCMonth() + months);
+  const monthEnd = new Date(next);
+  monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
+  next.setUTCDate(Math.min(day, monthEnd.getUTCDate()));
   return next;
 }
 

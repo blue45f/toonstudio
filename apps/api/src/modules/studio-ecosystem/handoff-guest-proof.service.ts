@@ -3,10 +3,13 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+
+import { TeamWorkspaceRepository } from "../production-collaboration/team-workspace.repository";
 
 import {
   boundedInteger,
@@ -127,6 +130,11 @@ export class HandoffProofAndGuestService {
   private readonly certificates = new Map<string, DeliveryRightsCertificateRecord>();
   private readonly guestLinks = new Map<string, StoredGuestReviewLink>();
   private readonly byokPolicies = new Map<string, StoredByokPolicy>();
+
+  constructor(
+    @Inject(TeamWorkspaceRepository)
+    private readonly workspaces: Pick<TeamWorkspaceRepository, "withWorkspaceOwner">,
+  ) {}
 
   issueDeliveryRightsCertificate(
     input: {
@@ -310,7 +318,7 @@ export class HandoffProofAndGuestService {
     return toGuestView(revoked);
   }
 
-  configureStudioByokPolicy(
+  async configureStudioByokPolicy(
     input: {
       readonly workspaceId: string;
       readonly enabled: boolean;
@@ -318,49 +326,46 @@ export class HandoffProofAndGuestService {
       readonly keyTailHint?: string;
     },
     actorUserId: string | undefined,
-  ): StudioByokPolicyRecord {
+  ): Promise<StudioByokPolicyRecord> {
     const ownerUserId = requireStudioEcosystemActor(actorUserId);
     const workspaceId = boundedText(input?.workspaceId, "작업방 ID", 128);
     if (typeof input?.enabled !== "boolean" || !BYOK_PROVIDERS.has(input.provider)) {
       throw new BadRequestException("자체 AI 키 설정을 확인해 주세요.");
     }
-    const existing = this.byokPolicies.get(workspaceId);
-    if (existing && existing.ownerUserId !== ownerUserId) {
-      throw new ForbiddenException("이 작업방의 설정을 바꿀 권한이 없어요.");
-    }
-    assertStoreCapacity(this.byokPolicies.size, Boolean(existing), "자체 AI 키 정책");
-    const stored: StoredByokPolicy = {
-      workspaceId,
-      ownerUserId,
-      enabled: input.enabled,
-      provider: input.provider,
-      maskedKeyHint: input.enabled ? maskKeyHint(input.keyTailHint) : null,
-      platformTokenChargeKrw: 0,
-      updatedAt: new Date().toISOString(),
-    };
-    this.byokPolicies.set(workspaceId, stored);
-    const { ownerUserId: _owner, ...view } = stored;
-    return view;
+    return this.workspaces.withWorkspaceOwner(ownerUserId, workspaceId, () => {
+      assertStoreCapacity(this.byokPolicies.size, this.byokPolicies.has(workspaceId), "자체 AI 키 정책");
+      const stored: StoredByokPolicy = {
+        workspaceId,
+        ownerUserId,
+        enabled: input.enabled,
+        provider: input.provider,
+        maskedKeyHint: input.enabled ? maskKeyHint(input.keyTailHint) : null,
+        platformTokenChargeKrw: 0,
+        updatedAt: new Date().toISOString(),
+      };
+      this.byokPolicies.set(workspaceId, stored);
+      const { ownerUserId: _owner, ...view } = stored;
+      return view;
+    });
   }
 
-  getStudioByokPolicy(workspaceId: string, actorUserId: string | undefined): StudioByokPolicyRecord {
+  async getStudioByokPolicy(workspaceId: string, actorUserId: string | undefined): Promise<StudioByokPolicyRecord> {
     const actor = requireStudioEcosystemActor(actorUserId);
     const cleanId = boundedText(workspaceId, "작업방 ID", 128);
-    const existing = this.byokPolicies.get(cleanId);
-    if (!existing) {
-      return {
-        workspaceId: cleanId,
-        enabled: false,
-        provider: "local",
-        maskedKeyHint: null,
-        platformTokenChargeKrw: 0,
-        updatedAt: "2026-11-26T00:00:00.000Z",
-      };
-    }
-    if (existing.ownerUserId !== actor) {
-      throw new ForbiddenException("이 작업방의 설정을 볼 권한이 없어요.");
-    }
-    const { ownerUserId: _owner, ...view } = existing;
-    return view;
+    return this.workspaces.withWorkspaceOwner(actor, cleanId, () => {
+      const existing = this.byokPolicies.get(cleanId);
+      if (!existing || existing.ownerUserId !== actor) {
+        return {
+          workspaceId: cleanId,
+          enabled: false,
+          provider: "local",
+          maskedKeyHint: null,
+          platformTokenChargeKrw: 0,
+          updatedAt: "2026-11-26T00:00:00.000Z",
+        };
+      }
+      const { ownerUserId: _owner, ...view } = existing;
+      return view;
+    });
   }
 }

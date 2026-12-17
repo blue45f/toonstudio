@@ -50,7 +50,7 @@ describe("IR 피치 데이터의 현재 운영·제품 목표 구분", () => {
     expect(pro?.ko.body).toContain("2027년 6월");
     expect(pro?.en.body).toContain("KRW 9,900");
     expect(pro?.en.body).toContain("Personal subscription");
-    const team = BUSINESS_MODEL.find((m) => m.ko.tier === "Team · Education");
+    const team = BUSINESS_MODEL.find((m) => m.ko.tier === "Team");
     expect(team?.ko.body).toContain("팀 5석 월 29,000원");
     expect(team?.ko.body).toContain("팀 15석 월 79,000원");
     expect(team?.ko.body).toContain("2027년 6월");

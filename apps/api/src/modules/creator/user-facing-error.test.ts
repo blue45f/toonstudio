@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
 
@@ -70,6 +70,41 @@ describe("userFacingException", () => {
       (message) => new NotFoundException(message),
     );
     expect(exception).toBeInstanceOf(NotFoundException);
+  });
+
+  it("숫자와 영문 용어가 섞인 한글 도메인 문구는 그대로 전달한다", () => {
+    const exception = userFacingException(
+      new Error("이미지는 2.25MB 이하의 PNG만 사용할 수 있어요."),
+      "저장할 수 없습니다.",
+    );
+    expect(exception).toBeInstanceOf(BadRequestException);
+    expect((exception as BadRequestException).message).toBe(
+      "이미지는 2.25MB 이하의 PNG만 사용할 수 있어요.",
+    );
+  });
+
+  it.each([
+    new TypeError("Cannot read properties of undefined (reading 'secret-field')"),
+    new Error("fetch failed: https://storage.example/object?signature=secret-value"),
+    new Error("ENOENT: no such file or directory, open '/srv/app/private/config.json'"),
+    new Error("업로드에 실패했어요: https://storage.example/object?signature=secret-value"),
+    new Error("STORAGE_BUCKET_NAME 환경변수가 설정되지 않았어요."),
+    new Error("처리 중 오류가 발생했어요. token=secret-value"),
+    new Error("파일을 열 수 없어요: '/srv/app/private/config.json'"),
+  ])("비-DB 내부 오류는 400 으로 승격하지 않고 원래 예외를 그대로 돌려준다", (original) => {
+    const exception = userFacingException(original, "저장할 수 없습니다.");
+    expect(exception).toBe(original);
+    expect(exception).not.toBeInstanceOf(BadRequestException);
+  });
+
+  it("안전하지 않은 HTTP 예외 메시지는 호출자가 고른 상태와 기본 문구로 바꾼다", () => {
+    const exception = userFacingException(
+      new ForbiddenException("private work owned by another user"),
+      "작품 릴리스를 찾을 수 없어요.",
+      (message) => new NotFoundException(message),
+    );
+    expect(exception).toBeInstanceOf(NotFoundException);
+    expect((exception as NotFoundException).message).toBe("작품 릴리스를 찾을 수 없어요.");
   });
 
   it("DB 오류는 메시지를 노출하지 않고 원래 예외를 그대로 돌려준다", () => {

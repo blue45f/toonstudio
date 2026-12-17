@@ -1,3 +1,4 @@
+import { ForbiddenException } from "@nestjs/common";
 import { MODULE_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it } from "vitest";
 
@@ -8,6 +9,15 @@ import {
 } from "./handoff-guest-proof.service";
 import { PlazaHandoffOpsController } from "./plaza-handoff-ops.controller";
 import { StudioEcosystemModule } from "./studio-ecosystem.module";
+
+function makeService(isOwner: (actor: string, workspaceId: string) => boolean = (actor) => actor === "owner-1") {
+  return new HandoffProofAndGuestService({
+    async withWorkspaceOwner<T>(actor: string, workspaceId: string, action: () => T): Promise<T> {
+      if (!isOwner(actor, workspaceId)) throw new ForbiddenException("작업방 소유자만 접근할 수 있어요.");
+      return action();
+    },
+  });
+}
 
 describe("StudioEcosystemModule", () => {
   it("registers HandoffProofAndGuestController and HandoffProofAndGuestService on the public module", () => {
@@ -23,7 +33,7 @@ describe("StudioEcosystemModule", () => {
 
 describe("HandoffProofAndGuestService", () => {
   it("issues and verifies SHA-256 Rights BOM delivery certificate and blocks unverified assets", () => {
-    const svc = new HandoffProofAndGuestService();
+    const svc = makeService();
 
     expect(() =>
       svc.issueDeliveryRightsCertificate({
@@ -82,7 +92,7 @@ describe("HandoffProofAndGuestService", () => {
   });
 
   it("mints zero-signup guest review link, accepts mandatory pin, and blocks access immediately on revoke", () => {
-    const svc = new HandoffProofAndGuestService();
+    const svc = makeService();
     const link = svc.createGuestReviewLink({
       workspaceId: "ws-ep48",
       episodeCutLabel: "48화 08~12컷 비교 검수",
@@ -108,9 +118,9 @@ describe("HandoffProofAndGuestService", () => {
     );
   });
 
-  it("stores studio BYOK routing mode with masked 4-char hint only and zero raw secret retention", () => {
-    const svc = new HandoffProofAndGuestService();
-    const policy = svc.configureStudioByokPolicy({
+  it("stores studio BYOK routing mode with masked 4-char hint only and zero raw secret retention", async () => {
+    const svc = makeService();
+    const policy = await svc.configureStudioByokPolicy({
       workspaceId: "ws-ep48",
       enabled: true,
       provider: "openai",
@@ -123,8 +133,34 @@ describe("HandoffProofAndGuestService", () => {
     expect(policy.platformTokenChargeKrw).toBe(0);
   });
 
+  it("팀 소유자가 아닌 사람은 설정이 비어 있어도 읽거나 설정할 수 없다", async () => {
+    const svc = makeService();
+    const input = { workspaceId: "team-owned", enabled: true, provider: "gemini" as const };
+    await expect(Promise.resolve().then(() => svc.getStudioByokPolicy(input.workspaceId, "member-1"))).rejects.toMatchObject({ status: 403 });
+    await expect(Promise.resolve().then(() => svc.configureStudioByokPolicy(input, "member-1"))).rejects.toMatchObject({ status: 403 });
+    await expect(svc.configureStudioByokPolicy(input, "owner-1")).resolves.toMatchObject({ enabled: true });
+  });
+
+  it("작업방 소유권 이전 뒤 이전 키 힌트를 숨기고 새 소유자만 변경할 수 있다", async () => {
+    let owner = "owner-1";
+    const svc = makeService((actor) => actor === owner);
+    const input = { workspaceId: "team-owned", enabled: true, provider: "gemini" as const, keyTailHint: "A1B2" };
+    await svc.configureStudioByokPolicy(input, owner);
+    owner = "owner-2";
+    await expect(Promise.resolve().then(() => svc.getStudioByokPolicy(input.workspaceId, "owner-1"))).rejects.toMatchObject({ status: 403 });
+    await expect(svc.getStudioByokPolicy(input.workspaceId, owner)).resolves.toMatchObject({ enabled: false, maskedKeyHint: null });
+    await expect(svc.configureStudioByokPolicy({ ...input, keyTailHint: "C3D4" }, owner)).resolves.toMatchObject({ maskedKeyHint: "****-C3D4" });
+  });
+
+  it("정책 쓰기는 요청 본문의 작업방 대신 검증된 경로 작업방을 사용한다", async () => {
+    const ctrl = new HandoffProofAndGuestController(makeService((actor, id) => actor === "owner-1" && id === "team-owned"));
+    const body = { workspaceId: "other-team", enabled: true, provider: "gemini" as const };
+    await expect(Promise.resolve().then(() => ctrl.configureByokPolicy("owner-1", "team-owned", body)))
+      .resolves.toMatchObject({ workspaceId: "team-owned" });
+  });
+
   it("가득 차면 남의 기록을 밀어내지 않고 새 발급을 거절한다", () => {
-    const svc = new HandoffProofAndGuestService();
+    const svc = makeService();
     const firstLink = svc.createGuestReviewLink(
       { workspaceId: "ws-oldest", episodeCutLabel: "1화" },
       "pd-0",
