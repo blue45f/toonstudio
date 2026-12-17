@@ -416,7 +416,7 @@ export function AuthForm({
                   {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "닉네임"
+                    "닉네임 (선택)"
                   )}
                   <span className="relative mt-1.5 block">
                     <UserRound
@@ -672,6 +672,7 @@ export function AuthForm({
                   type="email"
                   autoComplete="email"
                   inputMode="email"
+                  enterKeyHint="next"
                   placeholder={authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
@@ -732,6 +733,7 @@ export function AuthForm({
                   autoComplete={
                     mode === "signup" ? "new-password" : "current-password"
                   }
+                  enterKeyHint="go"
                   placeholder={
                     mode === "signup"
                       ? authFormCopy(
