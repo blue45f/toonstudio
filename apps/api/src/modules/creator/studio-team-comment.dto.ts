@@ -120,6 +120,22 @@ export const StudioTeamCommentAnchorSchema = z.discriminatedUnion("type", [
     }),
 ]);
 
+/** 내부 댓글은 편집 권한자만, 외부 댓글은 게스트 검토자까지 본다. */
+export const StudioTeamCommentVisibilitySchema = z.enum(["internal", "external"]);
+
+/** 댓글을 고정한 대상 버전·회차·컷. 하나는 있어야 한다. */
+export const StudioTeamCommentTargetSchema = z
+  .object({
+    versionId: StudioTeamCommentAnchorIdSchema.optional(),
+    episodeId: StudioTeamCommentAnchorIdSchema.optional(),
+    cutId: StudioTeamCommentAnchorIdSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (target) => Boolean(target.versionId || target.episodeId || target.cutId),
+    "댓글 대상은 버전·회차·컷 중 하나는 있어야 해요."
+  );
+
 export const StudioTeamCommentWorkParamsSchema = z
   .object({ id: StudioTeamCommentWorkIdSchema })
   .strict();
@@ -197,6 +213,9 @@ export const CreateStudioTeamCommentThreadSchema = z
     // Optional for the same rolling-deploy reason: legacy clients omit mentions entirely and
     // the message is stored with none. New clients fix the mentions at creation time.
     mentions: StudioTeamCommentMentionsSchema.default([]),
+    // 공개 범위와 대상은 생성 시점에 고정한다. 생략하면 내부 댓글이다.
+    visibility: StudioTeamCommentVisibilitySchema.default("internal"),
+    target: StudioTeamCommentTargetSchema.nullable().default(null),
   })
   .strict();
 
@@ -235,6 +254,9 @@ export const StudioTeamCommentThreadSchema = z
     workId: StudioTeamCommentWorkIdSchema,
     anchor: StudioTeamCommentAnchorSchema,
     status: z.enum(["open", "resolved"]),
+    // 저장된 옛 멱등 영수증에는 없을 수 있어 기본값을 내부로 둔다.
+    visibility: StudioTeamCommentVisibilitySchema.default("internal"),
+    target: StudioTeamCommentTargetSchema.nullable().optional(),
     createdBy: StudioTeamCommentUserSchema,
     resolvedBy: StudioTeamCommentUserSchema.nullable(),
     resolvedAt: StudioTeamCommentDateTimeSchema.nullable(),
@@ -294,6 +316,8 @@ export const StudioTeamCommentCapabilitiesSchema = z
     // Optional only for a rolling deployment with an older API. New repository responses always
     // include it. `true` means the actor may move any thread; authors may still move their own.
     reanchor: z.boolean().optional(),
+    // 내부 댓글을 볼 수 있는가. 거짓이면 게스트 레인이라 외부 댓글만 온다.
+    internal: z.boolean().optional(),
   })
   .strict();
 
@@ -329,6 +353,28 @@ export const ReanchorStudioTeamCommentResponseSchema = z
   .object({
     threadId: StudioTeamCommentOpaqueIdSchema,
     anchor: StudioTeamCommentAnchorSchema,
+    updatedAt: StudioTeamCommentDateTimeSchema,
+    latestActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
+  })
+  .strict();
+
+export const SetStudioTeamCommentVisibilitySchema = z
+  .object({
+    mutationId: StudioTeamCommentMutationIdSchema.optional(),
+    visibility: StudioTeamCommentVisibilitySchema,
+    expectedActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
+  })
+  .strict();
+
+export const SetStudioTeamCommentVisibilityCommandSchema =
+  SetStudioTeamCommentVisibilitySchema.extend({
+    mutationId: StudioTeamCommentMutationIdSchema,
+  }).strict();
+
+export const StudioTeamCommentVisibilityResponseSchema = z
+  .object({
+    threadId: StudioTeamCommentOpaqueIdSchema,
+    visibility: StudioTeamCommentVisibilitySchema,
     updatedAt: StudioTeamCommentDateTimeSchema,
     latestActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
   })
@@ -371,8 +417,21 @@ export class AddStudioTeamCommentReplyDto extends createZodDto(
 export class ReanchorStudioTeamCommentThreadDto extends createZodDto(
   ReanchorStudioTeamCommentThreadSchema
 ) {}
+export class SetStudioTeamCommentVisibilityDto extends createZodDto(
+  SetStudioTeamCommentVisibilitySchema
+) {}
 
 export type StudioTeamCommentAnchor = z.infer<typeof StudioTeamCommentAnchorSchema>;
+export type StudioTeamCommentVisibility = z.infer<
+  typeof StudioTeamCommentVisibilitySchema
+>;
+export type StudioTeamCommentTarget = z.infer<typeof StudioTeamCommentTargetSchema>;
+export type SetStudioTeamCommentVisibilityCommand = z.infer<
+  typeof SetStudioTeamCommentVisibilityCommandSchema
+>;
+export type StudioTeamCommentVisibilityResponse = z.infer<
+  typeof StudioTeamCommentVisibilityResponseSchema
+>;
 export type StudioTeamCommentUser = z.infer<typeof StudioTeamCommentUserSchema>;
 /** One mention entry: the same wire shape as a comment user (account id when resolvable). */
 export type StudioTeamCommentMention = StudioTeamCommentUser;

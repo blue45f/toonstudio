@@ -40,8 +40,11 @@ import type {
   StudioTeamCommentReadResponse,
   StudioTeamCommentReanchorResponse,
   StudioTeamCommentReplyResponse,
+  StudioTeamCommentTarget,
   StudioTeamCommentThread,
   StudioTeamCommentTransitionResponse,
+  StudioTeamCommentVisibility,
+  StudioTeamCommentVisibilityResponse,
 } from "./studio-team-comment.dto";
 
 export const STUDIO_TEAM_COMMENT_REPOSITORY = Symbol("STUDIO_TEAM_COMMENT_REPOSITORY");
@@ -62,11 +65,13 @@ type StudioTeamCommentActivityAction =
   | "reply_added"
   | "resolved"
   | "reopened"
-  | "reanchored";
+  | "reanchored"
+  | "visibility_changed";
 type StudioTeamCommentMutationOperation =
   | "thread_create"
   | "reply_add"
-  | "thread_reanchor";
+  | "thread_reanchor"
+  | "thread_visibility";
 
 export interface StudioTeamCommentAccess {
   view: boolean;
@@ -74,6 +79,8 @@ export interface StudioTeamCommentAccess {
   resolve: boolean;
   /** May move any thread. A thread author is additionally allowed by the row-level contract. */
   reanchor: boolean;
+  /** 내부 댓글 열람·작성·공개 범위 변경. 거짓이면 게스트 레인(외부 댓글만)이다. */
+  internal: boolean;
 }
 
 export interface ListStudioTeamCommentsInput {
@@ -88,6 +95,14 @@ export interface CreateStudioTeamCommentThreadInput {
   anchor: StudioTeamCommentAnchor;
   body: string;
   mentions: readonly StudioTeamCommentMention[];
+  visibility: StudioTeamCommentVisibility;
+  target: StudioTeamCommentTarget | null;
+}
+
+export interface SetStudioTeamCommentVisibilityInput {
+  mutationId: string;
+  visibility: StudioTeamCommentVisibility;
+  expectedActivitySequence: string;
 }
 
 export interface AddStudioTeamCommentReplyInput {
@@ -141,6 +156,12 @@ export interface StudioTeamCommentRepository {
     threadId: string,
     input: ReanchorStudioTeamCommentThreadInput
   ): Promise<StudioTeamCommentReanchorResponse>;
+  setVisibility(
+    actorUserId: string,
+    workId: string,
+    threadId: string,
+    input: SetStudioTeamCommentVisibilityInput
+  ): Promise<StudioTeamCommentVisibilityResponse>;
   markRead(
     actorUserId: string,
     workId: string,
@@ -160,7 +181,9 @@ export class StudioTeamCommentNotFoundError extends Error {
 }
 
 export class StudioTeamCommentForbiddenError extends Error {
-  constructor(readonly operation: "view" | "comment" | "resolve" | "reanchor") {
+  constructor(
+    readonly operation: "view" | "comment" | "resolve" | "reanchor" | "internal"
+  ) {
     super(`studio_team_comment_${operation}_forbidden`);
     this.name = "StudioTeamCommentForbiddenError";
   }
@@ -252,6 +275,8 @@ export function hashStudioTeamCommentMutation(
         anchor: StudioTeamCommentAnchor;
         body: string;
         mentions: readonly StudioTeamCommentMention[];
+        visibility?: StudioTeamCommentVisibility;
+        target?: StudioTeamCommentTarget | null;
       }
     | {
         operation: "reply_add";
@@ -263,6 +288,12 @@ export function hashStudioTeamCommentMutation(
         operation: "thread_reanchor";
         threadId: string;
         anchor: StudioTeamCommentAnchor;
+        expectedActivitySequence: string;
+      }
+    | {
+        operation: "thread_visibility";
+        threadId: string;
+        visibility: StudioTeamCommentVisibility;
         expectedActivitySequence: string;
       }
 ): string {
@@ -280,6 +311,20 @@ export function hashStudioTeamCommentMutation(
         ...(input.mentions.length > 0
           ? [canonicalStudioTeamCommentMentions(input.mentions)]
           : []),
+        // 기본값(내부·대상 없음)은 옛 영수증 해시와 같게 유지하고,
+        // 달라질 때만 덧붙여 같은 mutationId의 다른 내용을 구분한다.
+        ...((input.visibility ?? "internal") !== "internal" || input.target
+          ? [[
+              input.visibility ?? "internal",
+              input.target
+                ? [
+                    input.target.versionId ?? null,
+                    input.target.episodeId ?? null,
+                    input.target.cutId ?? null,
+                  ]
+                : null,
+            ]]
+          : []),
       ]
     : input.operation === "reply_add"
       ? [
@@ -290,12 +335,19 @@ export function hashStudioTeamCommentMutation(
             ? [canonicalStudioTeamCommentMentions(input.mentions)]
             : []),
         ]
-      : [
-          input.operation,
-          input.threadId,
-          canonicalStudioTeamCommentAnchor(input.anchor),
-          input.expectedActivitySequence,
-        ];
+      : input.operation === "thread_reanchor"
+        ? [
+            input.operation,
+            input.threadId,
+            canonicalStudioTeamCommentAnchor(input.anchor),
+            input.expectedActivitySequence,
+          ]
+        : [
+            input.operation,
+            input.threadId,
+            input.visibility,
+            input.expectedActivitySequence,
+          ];
   return createHash("sha256").update(JSON.stringify(canonical), "utf8").digest("hex");
 }
 
@@ -312,6 +364,9 @@ export function resolveStudioTeamCommentAccess(input: {
     // owner/admin/editor retain the final review-decision capability through the existing edit bit.
     resolve: access.edit,
     reanchor: access.edit,
+    // 내부 댓글은 편집 권한자(소유자·관리자·편집자)만 본다.
+    // 댓글·열람 역할은 게스트 레인으로 외부 댓글만 본다.
+    internal: access.edit,
   };
 }
 
@@ -391,6 +446,25 @@ function requireStudioTeamCommentAccess(
   if (!access[operation]) throw new StudioTeamCommentForbiddenError(operation);
 }
 
+/**
+ * 게스트 레인에서는 내부 댓글의 존재 자체를 드러내지 않는다.
+ * 목록은 쿼리에서 거르고, 단건 경로는 찾지 못한 것으로 답한다.
+ */
+function requireStudioTeamCommentThreadVisible(
+  access: StudioTeamCommentAccess,
+  visibility: string
+): void {
+  if (visibility === "internal" && !access.internal) {
+    throw new StudioTeamCommentNotFoundError("thread");
+  }
+}
+
+function projectStudioTeamCommentVisibility(
+  value: string
+): StudioTeamCommentVisibility {
+  return value === "external" ? "external" : "internal";
+}
+
 async function loadStudioTeamCommentContext(
   transaction: StudioTeamCommentTransaction,
   actorUserId: string,
@@ -412,7 +486,9 @@ async function loadStudioTeamCommentContext(
 
   if (work.ownerStatus !== "active") {
     return {
-      access: { view: false, comment: false, resolve: false, reanchor: false },
+      access: {
+        view: false, comment: false, resolve: false, reanchor: false, internal: false,
+      },
     };
   }
 
@@ -651,6 +727,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
           workId: creatorWorkTeamCommentThreads.workId,
           anchor: creatorWorkTeamCommentThreads.anchor,
           status: creatorWorkTeamCommentThreads.status,
+          visibility: creatorWorkTeamCommentThreads.visibility,
+          target: creatorWorkTeamCommentThreads.target,
           createdByUserId: creatorWorkTeamCommentThreads.createdBy,
           createdByName: threadCreators.name,
           createdByStatus: threadCreators.status,
@@ -684,6 +762,9 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
             input.status === "all"
               ? undefined
               : eq(creatorWorkTeamCommentThreads.status, input.status),
+            context.access.internal
+              ? undefined
+              : eq(creatorWorkTeamCommentThreads.visibility, "external"),
             afterCursor
           )
         )
@@ -763,6 +844,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
           workId: thread.workId,
           anchor: thread.anchor,
           status: thread.status as "open" | "resolved",
+          visibility: projectStudioTeamCommentVisibility(thread.visibility),
+          target: thread.target ?? null,
           createdBy: projectStudioTeamCommentUser(
             thread.createdByUserId,
             thread.createdByName,
@@ -793,6 +876,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
           comment: context.access.comment,
           resolve: context.access.resolve,
           reanchor: context.access.reanchor,
+          internal: context.access.internal,
         },
         items,
         nextCursor: hasNextPage && last
@@ -817,6 +901,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
           workId: creatorWorkTeamCommentThreads.workId,
           anchor: creatorWorkTeamCommentThreads.anchor,
           status: creatorWorkTeamCommentThreads.status,
+          visibility: creatorWorkTeamCommentThreads.visibility,
+          target: creatorWorkTeamCommentThreads.target,
           createdByUserId: creatorWorkTeamCommentThreads.createdBy,
           createdByName: threadCreators.name,
           createdByStatus: threadCreators.status,
@@ -850,6 +936,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         ))
         .limit(1);
       if (!thread) throw new StudioTeamCommentNotFoundError("thread");
+      requireStudioTeamCommentThreadVisible(context.access, thread.visibility);
 
       const newestMessages = await transaction
         .select({
@@ -886,6 +973,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         workId: thread.workId,
         anchor: thread.anchor,
         status: thread.status as "open" | "resolved",
+        visibility: projectStudioTeamCommentVisibility(thread.visibility),
+        target: thread.target ?? null,
         createdBy: projectStudioTeamCommentUser(
           thread.createdByUserId,
           thread.createdByName,
@@ -920,6 +1009,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
       anchor: input.anchor,
       body: input.body,
       mentions: input.mentions,
+      visibility: input.visibility,
+      target: input.target,
     });
     return db.transaction(async (transaction) => {
       const context = await loadStudioTeamCommentContext(
@@ -929,6 +1020,9 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         "update"
       );
       requireStudioTeamCommentAccess(context.access, "comment");
+      if (input.visibility === "internal" && !context.access.internal) {
+        throw new StudioTeamCommentForbiddenError("internal");
+      }
       const replay = replayStudioTeamCommentMutation<StudioTeamCommentThread>(
         await loadStudioTeamCommentMutationReceipt(
           transaction,
@@ -967,6 +1061,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         workId,
         anchor: input.anchor,
         status: "open",
+        visibility: input.visibility,
+        target: input.target,
         createdBy: actorUserId,
         lastActivitySequence: BigInt(0),
         createdAt: now,
@@ -1000,6 +1096,8 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         workId,
         anchor: input.anchor,
         status: "open",
+        visibility: input.visibility,
+        target: input.target,
         createdBy: actor,
         resolvedBy: null,
         resolvedAt: null,
@@ -1064,6 +1162,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
       );
       if (replay) return replay;
       const thread = await this.lockThread(transaction, workId, threadId);
+      requireStudioTeamCommentThreadVisible(context.access, thread.visibility);
       if (thread.status === "resolved") {
         throw new StudioTeamCommentStateConflictError("resolved");
       }
@@ -1169,6 +1268,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
       const context = await loadStudioTeamCommentContext(transaction, actorUserId, workId);
       requireStudioTeamCommentAccess(context.access, "view");
       const thread = await this.lockThread(transaction, workId, threadId);
+      requireStudioTeamCommentThreadVisible(context.access, thread.visibility);
       if (thread.createdBy !== actorUserId && !context.access.reanchor) {
         throw new StudioTeamCommentForbiddenError("reanchor");
       }
@@ -1274,6 +1374,116 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
     });
   }
 
+  async setVisibility(
+    actorUserId: string,
+    workId: string,
+    threadId: string,
+    input: SetStudioTeamCommentVisibilityInput
+  ): Promise<StudioTeamCommentVisibilityResponse> {
+    const requestHash = hashStudioTeamCommentMutation({
+      operation: "thread_visibility",
+      threadId,
+      visibility: input.visibility,
+      expectedActivitySequence: input.expectedActivitySequence,
+    });
+    return db.transaction(async (transaction) => {
+      const context = await loadStudioTeamCommentContext(transaction, actorUserId, workId);
+      requireStudioTeamCommentAccess(context.access, "view");
+      const thread = await this.lockThread(transaction, workId, threadId);
+      requireStudioTeamCommentThreadVisible(context.access, thread.visibility);
+      // 공개 범위 변경은 내부 댓글을 다룰 수 있는 편집 권한자만 한다.
+      if (!context.access.internal) {
+        throw new StudioTeamCommentForbiddenError("internal");
+      }
+      const replay = replayStudioTeamCommentMutation<StudioTeamCommentVisibilityResponse>(
+        await loadStudioTeamCommentMutationReceipt(
+          transaction,
+          workId,
+          actorUserId,
+          input.mutationId
+        ),
+        "thread_visibility",
+        requestHash
+      );
+      if (replay) return replay;
+      const expectedSequence = BigInt(input.expectedActivitySequence);
+      if (thread.lastActivitySequence !== expectedSequence) {
+        throw new StudioTeamCommentActivityConflictError(
+          input.expectedActivitySequence,
+          thread.lastActivitySequence.toString()
+        );
+      }
+      const now = this.now();
+      if (projectStudioTeamCommentVisibility(thread.visibility) === input.visibility) {
+        const response: StudioTeamCommentVisibilityResponse = {
+          threadId,
+          visibility: input.visibility,
+          updatedAt: thread.updatedAt.toISOString(),
+          latestActivitySequence: thread.lastActivitySequence.toString(),
+        };
+        await recordStudioTeamCommentMutation(transaction, {
+          workId,
+          actorUserId,
+          mutationId: input.mutationId,
+          operation: "thread_visibility",
+          requestHash,
+          threadId,
+          messageId: null,
+          response,
+          createdAt: now,
+        });
+        return response;
+      }
+      const sequence = await appendStudioTeamCommentActivity(transaction, {
+        id: this.createActivityId(),
+        workId,
+        threadId,
+        actorUserId,
+        messageId: null,
+        action: "visibility_changed",
+        createdAt: now,
+      });
+      const [updated] = await transaction
+        .update(creatorWorkTeamCommentThreads)
+        .set({
+          visibility: input.visibility,
+          updatedAt: now,
+          lastActivitySequence: sequence,
+        })
+        .where(and(
+          eq(creatorWorkTeamCommentThreads.id, threadId),
+          eq(creatorWorkTeamCommentThreads.workId, workId),
+          eq(creatorWorkTeamCommentThreads.lastActivitySequence, expectedSequence)
+        ))
+        .returning({ id: creatorWorkTeamCommentThreads.id });
+      if (!updated) {
+        throw new StudioTeamCommentActivityConflictError(
+          input.expectedActivitySequence,
+          thread.lastActivitySequence.toString()
+        );
+      }
+      await recordStudioTeamCommentRead(transaction, threadId, actorUserId, sequence, now);
+      const response: StudioTeamCommentVisibilityResponse = {
+        threadId,
+        visibility: input.visibility,
+        updatedAt: now.toISOString(),
+        latestActivitySequence: sequence.toString(),
+      };
+      await recordStudioTeamCommentMutation(transaction, {
+        workId,
+        actorUserId,
+        mutationId: input.mutationId,
+        operation: "thread_visibility",
+        requestHash,
+        threadId,
+        messageId: null,
+        response,
+        createdAt: now,
+      });
+      return response;
+    });
+  }
+
   async markRead(
     actorUserId: string,
     workId: string,
@@ -1283,6 +1493,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
       const context = await loadStudioTeamCommentContext(transaction, actorUserId, workId);
       requireStudioTeamCommentAccess(context.access, "view");
       const thread = await this.lockThread(transaction, workId, threadId);
+      requireStudioTeamCommentThreadVisible(context.access, thread.visibility);
       const readAt = this.now();
       await recordStudioTeamCommentRead(
         transaction,
@@ -1316,7 +1527,12 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
           latestActivitySequence: creatorWorkTeamCommentThreads.lastActivitySequence,
         })
         .from(creatorWorkTeamCommentThreads)
-        .where(eq(creatorWorkTeamCommentThreads.workId, workId))
+        .where(and(
+          eq(creatorWorkTeamCommentThreads.workId, workId),
+          context.access.internal
+            ? undefined
+            : eq(creatorWorkTeamCommentThreads.visibility, "external")
+        ))
         .orderBy(asc(creatorWorkTeamCommentThreads.id))
         .for("update");
       const readAt = this.now();
@@ -1466,6 +1682,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
     anchor: StudioTeamCommentAnchor;
     createdBy: string | null;
     status: string;
+    visibility: string;
     resolvedBy: string | null;
     resolvedAt: Date | null;
     updatedAt: Date;
@@ -1477,6 +1694,7 @@ export class DrizzleStudioTeamCommentRepository implements StudioTeamCommentRepo
         anchor: creatorWorkTeamCommentThreads.anchor,
         createdBy: creatorWorkTeamCommentThreads.createdBy,
         status: creatorWorkTeamCommentThreads.status,
+        visibility: creatorWorkTeamCommentThreads.visibility,
         resolvedBy: creatorWorkTeamCommentThreads.resolvedBy,
         resolvedAt: creatorWorkTeamCommentThreads.resolvedAt,
         updatedAt: creatorWorkTeamCommentThreads.updatedAt,

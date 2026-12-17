@@ -68,6 +68,7 @@ function completeSchemaCatalog() {
     commentActivityReanchorReady: true,
     commentMutationReanchorReady: true,
     commentMutationMessageNullable: true,
+    commentVisibilityReady: true,
     trigramExtensionReady: true,
   };
 }
@@ -156,6 +157,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "marketplaceSearchGenerated",
       "marketplaceSearchIndexReady",
       "commentMutationMessageNullable",
+    "commentVisibilityReady",
+      "commentVisibilityReady",
       "trigramExtensionReady",
     ])("single-owner 라도 %s 가 false 이면 준비되지 않은 것으로 본다", async (flag) => {
       const query = vi.fn().mockResolvedValue(withFlags({ ...allSixFalse, [flag]: false }));
@@ -536,6 +539,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "../../platform/database/migrations/0163_classroom_conversations.sql",
       "../../platform/database/migrations/0164_community_post_attachments.sql",
       "../../platform/database/migrations/0165_studio_project_persistence.sql",
+      "../../platform/database/migrations/0167_studio_project_member.sql",
+      "../../platform/database/migrations/0168_studio_pinned_review_decision.sql",
     ].flatMap((path) => [
       ...readFileSync(new URL(path, import.meta.url), "utf8").matchAll(
         /\bCREATE TABLE(?: IF NOT EXISTS)? public\.([a-z_]+)/gu,
@@ -585,6 +590,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "studio_godot_space_layout",
       "studio_identity_anchor_bible",
       "studio_layered_stage_job",
+      "studio_pinned_review_decision",
+      "studio_project_member",
       "studio_scene_card_document",
       "studio_scenario_dispatch",
       "studio_scenario_project",

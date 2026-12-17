@@ -1354,6 +1354,35 @@ export class PostgresHealthReadinessRepository
             ) AS "commentMutationMessageNullable",
             EXISTS (
               SELECT 1
+              FROM pg_catalog.pg_attribute AS attribute
+              WHERE attribute.attrelid =
+                to_regclass('public.creator_work_team_comment_thread')
+                AND attribute.attname = 'visibility'
+                AND attribute.attnotnull = true
+                AND attribute.attnum > 0
+                AND NOT attribute.attisdropped
+            ) AND EXISTS (
+              SELECT 1
+              FROM pg_catalog.pg_attribute AS attribute
+              WHERE attribute.attrelid =
+                to_regclass('public.creator_work_team_comment_thread')
+                AND attribute.attname = 'target'
+                AND attribute.attnum > 0
+                AND NOT attribute.attisdropped
+            ) AND EXISTS (
+              SELECT 1
+              FROM pg_catalog.pg_constraint AS constraint_record
+              WHERE constraint_record.conrelid =
+                to_regclass('public.creator_work_team_comment_activity')
+                AND constraint_record.conname =
+                  'creator_work_team_comment_activity_action_check'
+                AND pg_catalog.pg_get_constraintdef(
+                  constraint_record.oid,
+                  true
+                ) LIKE '%visibility_changed%'
+            ) AS "commentVisibilityReady",
+            EXISTS (
+              SELECT 1
               FROM pg_catalog.pg_extension
               WHERE extname = 'pg_trgm'
             ) AS "trigramExtensionReady"

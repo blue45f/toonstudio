@@ -634,7 +634,7 @@ export function StudioCommentsPanel({
     const payloadSignature = JSON.stringify([
       canonicalStudioCommentAnchorKey(composerAnchor),
       newComment.trim(),
-      composerVisibility,
+      viewerLane === "guest" ? "external" : composerVisibility,
       commentTarget ?? null,
     ]);
     const pendingComment = pendingNewCommentIdRef.current?.payloadSignature === payloadSignature
@@ -648,7 +648,7 @@ export function StudioCommentsPanel({
           anchor: composerAnchor,
           author: currentActor,
           body: newComment,
-          visibility: composerVisibility,
+          visibility: viewerLane === "guest" ? "external" : composerVisibility,
           ...(commentTarget ? { target: commentTarget } : {}),
         }),
         readOnlyThreads
@@ -1096,11 +1096,11 @@ export function StudioCommentsPanel({
                     </select>
                   </div>
                 ) : null}
-              {storageMode !== "team" ? <label className="mt-2 block text-xs font-semibold text-fg-2">
+              <label className="mt-2 block text-xs font-semibold text-fg-2">
                 공개 범위
                 <select
                   aria-label="댓글 공개 범위"
-                  value={composerVisibility}
+                  value={viewerLane === "guest" ? "external" : composerVisibility} disabled={viewerLane === "guest"}
                   onChange={(event) =>
                     setComposerVisibility(event.target.value as StudioCommentVisibility)
                   }
@@ -1109,7 +1109,7 @@ export function StudioCommentsPanel({
                   <option value="internal">내부 — 팀만 봐요</option>
                   <option value="external">외부 — 게스트 검토자도 봐요</option>
                 </select>
-              </label> : null}
+              </label>
               {commentTarget ? <p className="mt-1 text-xs text-fg-3">대상 고정 · {studioCommentTargetLabel(commentTarget)}</p> : null}
               <label htmlFor={`${titleId}-body`} className="sr-only">댓글 내용</label>
               <textarea
@@ -1328,7 +1328,7 @@ export function StudioCommentsPanel({
             </div>
             <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               <span className="mr-1 shrink-0 text-xs font-semibold text-fg-3">필터</span>
-              {FILTERS.filter((item) => (storageMode === "team" || item.value !== "unread") && (storageMode !== "team" || (item.value !== "internal" && item.value !== "external"))).map((item) => {
+              {FILTERS.filter((item) => (storageMode === "team" || item.value !== "unread") && (viewerLane !== "guest" || item.value !== "internal")).map((item) => {
                 const active = filter === item.value;
                 return (
                   <button
@@ -1815,7 +1815,7 @@ export function StudioCommentsPanel({
                             : <CheckCircle2 size={13} aria-hidden />}
                           {thread.resolved ? "다시 열기" : "해결"}
                         </button> : null}
-                        {!isReadOnlyArchive && storageMode !== "team" && viewerLane === "team" && capabilities.resolve ? (
+                        {!isReadOnlyArchive && viewerLane === "team" && capabilities.resolve ? (
                           <button type="button" disabled={saving} className={QUIET_BUTTON_CLASS}
                             aria-label={`${thread.author.displayName}의 댓글을 ${studioCommentThreadVisibility(thread) === "internal" ? "외부" : "내부"} 댓글로 바꾸기`}
                             onClick={() => void applyChange(

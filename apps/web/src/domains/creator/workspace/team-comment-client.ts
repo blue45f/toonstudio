@@ -5,12 +5,16 @@ import {
   StudioCommentActorSchema,
   StudioCommentAnchorSchema,
   StudioCommentReplySchema,
+  StudioCommentTargetSchema,
   StudioCommentThreadSchema,
+  StudioCommentVisibilitySchema,
   StudioCommentsDocumentSchema,
   type StudioCommentActor,
   type StudioCommentAnchor,
   type StudioCommentReply,
+  type StudioCommentTarget,
   type StudioCommentThread,
+  type StudioCommentVisibility,
   type StudioCommentsDocument,
 } from "../review/comments";
 
@@ -117,6 +121,8 @@ const StudioTeamCommentThreadSchema = z
     workId: StudioTeamCommentWorkIdSchema,
     anchor: StudioCommentAnchorSchema,
     status: z.enum(["open", "resolved"]),
+    visibility: StudioCommentVisibilitySchema.default("internal"),
+    target: StudioCommentTargetSchema.nullable().optional(),
     createdBy: StudioTeamCommentUserSchema,
     resolvedBy: StudioTeamCommentUserSchema.nullable(),
     resolvedAt: StudioTeamCommentDateTimeSchema.nullable(),
@@ -196,6 +202,7 @@ const StudioTeamCommentCapabilitiesSchema = z
     comment: z.boolean(),
     resolve: z.boolean(),
     reanchor: z.boolean().optional(),
+    internal: z.boolean().optional(),
   })
   .strict();
 
@@ -325,6 +332,25 @@ const CreateStudioTeamCommentThreadInputSchema = z
     anchor: StudioCommentAnchorSchema,
     body: StudioTeamCommentBodySchema,
     mentions: z.array(StudioCommentActorSchema).max(STUDIO_COMMENTS_MAX_MENTIONS).optional(),
+    visibility: StudioCommentVisibilitySchema.optional(),
+    target: StudioCommentTargetSchema.nullable().optional(),
+  })
+  .strict();
+
+const SetStudioTeamCommentVisibilityInputSchema = z
+  .object({
+    mutationId: StudioTeamCommentMutationIdSchema.optional(),
+    visibility: StudioCommentVisibilitySchema,
+    expectedActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
+  })
+  .strict();
+
+const StudioTeamCommentVisibilityResponseSchema = z
+  .object({
+    threadId: StudioTeamCommentOpaqueIdSchema,
+    visibility: StudioCommentVisibilitySchema,
+    updatedAt: StudioTeamCommentDateTimeSchema,
+    latestActivitySequence: StudioTeamCommentExpectedActivitySequenceSchema,
   })
   .strict();
 
@@ -397,6 +423,13 @@ export type AddStudioTeamCommentReplyInput = Omit<
 export type ReanchorStudioTeamCommentThreadInput = z.input<
   typeof ReanchorStudioTeamCommentThreadInputSchema
 >;
+export type SetStudioTeamCommentVisibilityInput = z.input<
+  typeof SetStudioTeamCommentVisibilityInputSchema
+>;
+export type StudioTeamCommentVisibilityResponse = z.infer<
+  typeof StudioTeamCommentVisibilityResponseSchema
+>;
+export type { StudioCommentTarget, StudioCommentVisibility };
 
 export function createStudioTeamCommentMutationId(): string {
   const generated = globalThis.crypto?.randomUUID?.();
@@ -558,7 +591,8 @@ export async function listAllStudioTeamComments(
       capabilities
       && (capabilities.comment !== page.capabilities.comment
         || capabilities.resolve !== page.capabilities.resolve
-        || (capabilities.reanchor ?? false) !== (page.capabilities.reanchor ?? false))
+        || (capabilities.reanchor ?? false) !== (page.capabilities.reanchor ?? false)
+        || (capabilities.internal ?? false) !== (page.capabilities.internal ?? false))
     ) {
       throw new StudioTeamCommentResponseContractError("contractCapabilitiesChanged");
     }
@@ -615,6 +649,8 @@ export async function createStudioTeamCommentThread(
   const request = {
     anchor: input.anchor,
     body: input.body,
+    visibility: input.visibility ?? "internal",
+    target: input.target ?? null,
     // Sent only when non-empty: an older API still rejects unknown body fields, and an absent
     // field already means "no mentions" in the server contract.
     ...(mentions.length > 0 ? { mentions } : {}),
@@ -685,6 +721,37 @@ export async function reanchorStudioTeamCommentThread(
     validateScope: (response) => response.threadId === threadId,
     fallback: "팀 댓글 위치를 바꾸지 못했어요.",
     contractCode: "contractReanchorResponse",
+    signal,
+  });
+}
+
+export async function setStudioTeamCommentVisibility(
+  workIdValue: string,
+  threadIdValue: string,
+  inputValue: SetStudioTeamCommentVisibilityInput,
+  signal?: AbortSignal
+): Promise<StudioTeamCommentVisibilityResponse> {
+  const workId = canonicalWorkId(workIdValue);
+  const threadId = canonicalThreadId(threadIdValue);
+  const input = parseInput(
+    SetStudioTeamCommentVisibilityInputSchema,
+    inputValue,
+    "invalidCreateInput"
+  );
+  const mutationId = input.mutationId ?? createStudioTeamCommentMutationId();
+  return requestStudioTeamComment({
+    run: () => api.post<unknown>(`${commentThreadPath(workId, threadId)}/visibility`, {
+      visibility: input.visibility,
+      expectedActivitySequence: input.expectedActivitySequence,
+    }, {
+      signal,
+      headers: { "Idempotency-Key": mutationId },
+    }),
+    schema: StudioTeamCommentVisibilityResponseSchema,
+    validateScope: (response) =>
+      response.threadId === threadId && response.visibility === input.visibility,
+    fallback: "팀 댓글 공개 범위를 바꾸지 못했어요.",
+    contractCode: "contractTransitionResponse",
     signal,
   });
 }
@@ -893,6 +960,8 @@ export function studioTeamCommentThreadToLocalThread(
     createdAt: canonicalLocalTimestamp(thread.createdAt),
     updatedAt: canonicalLocalTimestamp(thread.updatedAt),
     replies,
+    visibility: thread.visibility,
+    ...(thread.target ? { target: thread.target } : {}),
     resolved: thread.status === "resolved",
     ...(thread.resolvedAt
       ? { resolvedAt: canonicalLocalTimestamp(thread.resolvedAt) }

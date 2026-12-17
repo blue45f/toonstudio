@@ -367,6 +367,7 @@ export interface SchemaCatalogRow {
   commentActivityReanchorReady: boolean;
   commentMutationReanchorReady: boolean;
   commentMutationMessageNullable: boolean;
+  commentVisibilityReady: boolean;
   trigramExtensionReady: boolean;
 }
 

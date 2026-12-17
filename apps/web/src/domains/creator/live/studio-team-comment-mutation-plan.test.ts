@@ -35,6 +35,8 @@ describe("planStudioTeamCommentMutation", () => {
       anchor: { type: "point", pageId: "page-1", x: 0.2, y: 0.3 },
       body: "검수",
       mentions: [],
+      visibility: "internal",
+      target: null,
     });
 
     const replied = addStudioCommentReply(created, "thread-1", {
@@ -113,6 +115,8 @@ describe("planStudioTeamCommentMutation", () => {
       anchor: { type: "page", pageId: "page-1" },
       body: "확인 부탁드려요.",
       mentions: [{ id: "user-2", displayName: "민호" }],
+      visibility: "internal",
+      target: null,
     });
 
     const created = addStudioCommentThread(empty, {

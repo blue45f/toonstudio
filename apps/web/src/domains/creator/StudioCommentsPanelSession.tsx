@@ -132,6 +132,7 @@ export function StudioCommentsPanelSession({
       syncing={studioTeamCommentsSyncing}
       onRefresh={studioTeamCommentsWorkId ? refreshStudioTeamComments : undefined}
       storageMode={workId ? "team" : "document"}
+      viewerLane={workId && studioTeamCommentCapabilities && studioTeamCommentCapabilities.internal !== true ? "guest" : "team"}
       unreadThreadIds={studioTeamUnreadCommentIdSet}
       readOnlyThreadIds={studioLegacyCommentThreadIdSet}
       pinsHidden={studioCommentPinsHidden}

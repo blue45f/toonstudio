@@ -36,6 +36,7 @@ export function isFullSchemaCatalogReady(
     state.commentActivityReanchorReady === true &&
     state.commentMutationReanchorReady === true &&
     state.commentMutationMessageNullable === true &&
+    state.commentVisibilityReady === true &&
     state.trigramExtensionReady === true
   );
 }
@@ -71,7 +72,8 @@ export function evaluateCapabilitySchemaReadiness(
   const communityCommentInvariantsReady =
     state.commentActivityReanchorReady === true &&
     state.commentMutationReanchorReady === true &&
-    state.commentMutationMessageNullable === true;
+    state.commentMutationMessageNullable === true &&
+    state.commentVisibilityReady === true;
   const marketplaceInvariantsReady =
     roleSeparationAclReady(state, roleMode) &&
     state.marketplaceResourceLifecycleTriggerReady === true &&

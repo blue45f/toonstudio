@@ -54,6 +54,7 @@ const EXPECTED_SPECIAL_CAPABILITIES = Object.freeze([
   "authUserStatusIndexReady",
   "commentActivityReanchorReady",
   "commentMutationMessageNullable",
+  "commentVisibilityReady",
   "commentMutationReanchorReady",
   "customerSupportAclReady",
   "marketplaceCloudLibraryAclReady",

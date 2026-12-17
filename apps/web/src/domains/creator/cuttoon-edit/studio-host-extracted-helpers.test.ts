@@ -190,6 +190,8 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
           anchor: { type: "point", pageId: "page-1", x: 0.25, y: 0.5 },
           body: "선 정리 필요",
           mentions: [],
+          visibility: "internal",
+          target: null,
         },
         actor,
         new Date("2026-11-22T00:00:00Z"),
