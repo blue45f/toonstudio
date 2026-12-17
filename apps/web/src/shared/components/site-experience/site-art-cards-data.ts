@@ -264,7 +264,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
         label: { ko: "캔버스 브리지", en: "Canvas Bridge" },
         headline: { ko: "3D 스테이지 스냅샷을 한 번에 2D 원고 레이어로 보내 작화를 이어 가요", en: "Send 3D stage snapshots straight into 2D manuscript layers with one click" },
         detail: { ko: "추출한 깊이감과 외곽선 가이드를 밑그림으로 깔고 작가 고유의 선화와 조명을 덧입힐 수 있어요.", en: "Place extracted depth and contour guides as underdrawings, then layer your signature ink and lighting." },
-        promptSeed: { ko: "AI 보조: 3D 배경 스테이지를 원고 펜선 굵기와 툰 셰이더 톤에 맞춰 2D 배경 레이어로 바꿔요", en: "AI Assist: Converts 3D stages into natural 2D lineart and toon-shaded background layers" },
+        promptSeed: { ko: "AI 보조: 3D 배경를 원고 펜선 굵기와 툰 셰이더 톤에 맞춰 2D 배경 레이어로 바꿔요", en: "AI Assist: Converts 3D stages into natural 2D lineart and toon-shaded background layers" },
       },
       {
         ...SITE_ART_LINKS["nb-spatial-stage"][2],
@@ -489,7 +489,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
         previewCardId: "nb-workflow-bridge",
         label: { ko: "통합 워크플로", en: "Unified Workflow" },
         headline: { ko: "여러 도구를 오갈 필요 없이 기획부터 원고 완성, 독자 연재까지 한곳에서 끝내요", en: "Go from initial concept to finished manuscript and live serialization without switching tools" },
-        detail: { ko: "스토리 랩의 콘티가 2D/3D 스튜디오 레이어로 이어지고, 검수를 마친 원고는 바로 쇼케이스와 발견 허브에 공개돼요.", en: "Story Lab beats flow into 2D/3D Studio layers, and approved episodes publish straight to Discovery." },
+        detail: { ko: "스토리 랩의 콘티가 2D/3D 스튜디오 레이어로 이어지고, 검수를 마친 원고는 바로 쇼케이스와 작품 발견에 공개돼요.", en: "Story Lab beats flow into 2D/3D Studio layers, and approved episodes publish straight to Discovery." },
         promptSeed: { ko: "AI 보조: 기획부터 대본, 콘티, 작화, 검수, 발행까지 다음 단계로 넘길 작업물을 자동으로 정리해요", en: "AI Assist: Organizes handoff deliverables across planning, script, storyboard, art, and launch" },
       },
       {
@@ -497,7 +497,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
         previewCardId: "nb-discover-spotlight",
         label: { ko: "양방향 생태계", en: "Dual Ecosystem" },
         headline: { ko: "독자의 열독 데이터와 팬 응원이 창작자의 다음 회차 연출로 이어져요", en: "Reader engagement and fan cheers cycle directly back into your next episode's momentum" },
-        detail: { ko: "발견 허브에서 트렌드를 읽고 내 작업실에서 바로 새 작품을 구상해 봐요.", en: "Spot trends in Discovery Hub and start shaping your next series in Studio." },
+        detail: { ko: "작품 발견에서 트렌드를 읽고 내 작업에서 바로 새 작품을 구상해 봐요.", en: "Spot trends in Discover and start shaping your next series in Studio." },
         promptSeed: { ko: "AI 보조: 작품을 둘러보며 얻은 영감을 스토리 랩 기획과 스튜디오 첫 컷 스케치로 바로 이어요", en: "AI Assist: Bridges reading inspiration directly into Story Lab outlines and first-panel sketches" },
       },
       {

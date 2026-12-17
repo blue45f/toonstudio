@@ -352,7 +352,7 @@ export function AccountMergeSettings({ userId }: { userId: string | null }) {
                         value={preference}
                         checked={selected}
                         onChange={() => setProfilePreference(preference)}
-                        className="accent-[var(--accent)]"
+                        className="accent-[var(--color-accent)]"
                       />
                       <span className="text-xs font-semibold text-fg">
                         {preference === "target" ? bi("현재 계정 프로필 유지", "Keep current profile") : bi("보조 계정 프로필 사용", "Use secondary profile")}

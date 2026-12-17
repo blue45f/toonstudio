@@ -188,6 +188,9 @@ export function StudioRulersSnapTab({
 
   return (
     <div className="space-y-2">
+      <p className="rounded-md border border-line/60 bg-card/45 px-2.5 py-1.5 text-xs leading-relaxed text-fg-2">
+        미리보기 전용이에요. 여기서 켠 투시·대칭·분할 스냅은 원고 캔버스에 적용되지 않아요.
+      </p>
       <div className="space-y-1">
         <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-3">
           <PerspectiveVanishingIcon points={perspectiveMode === "1p" ? 1 : perspectiveMode === "3p" ? 3 : 2} />

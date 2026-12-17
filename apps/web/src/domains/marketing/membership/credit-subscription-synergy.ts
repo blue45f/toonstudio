@@ -184,8 +184,8 @@ export const WALLET_DEDUCTION_AND_EXPIRY_RULES: readonly WalletRolloverRuleSpec[
     bucketEn: "Monthly tier credits",
     cadenceKo: `매달 ${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MIN)}~${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MAX)} 크레딧`,
     cadenceEn: `${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MIN)}–${CREDIT_COUNT_FORMATTER.format(MONTHLY_CREDIT_MAX)} credits each month`,
-    rolloverKo: "그달이 끝나면 사라지고 다음 달로 넘어가지 않아요. 달 중간에 등급이 오르면 차이만큼 바로 더해져요.",
-    rolloverEn: "They expire at month end and don't carry over. Moving up mid-month adds the difference right away.",
+    rolloverKo: "베타 월 포함분은 그달이 끝나면 사라지고 이월되지 않아요. 정식 구독 포함분은 90일 이월 후 만료돼요. 달 중간에 등급이 오르면 차이만큼 바로 더해져요.",
+    rolloverEn: "Beta monthly grants expire at month end without rollover. Paid-plan grants roll over for 90 days. Moving up mid-month adds the difference right away.",
   }),
   Object.freeze({
     id: "activity-reward-bonus",

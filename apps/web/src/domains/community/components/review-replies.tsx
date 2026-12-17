@@ -226,7 +226,7 @@ function ReviewRepliesContent({ reviewId }: { reviewId: string }) {
           </button>
           {loading && <div role="status" aria-label={communityStatusText("community.status.reviewReplies.loading", "답글 불러오는 중")} className="skeleton h-10 w-full" />}
           {error && (
-            <p role="alert" className="rounded-lg border border-bad/40 bg-[oklch(0.66_0.2_25/0.12)] px-3 py-2 text-xs text-bad">
+            <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">
               {error}
             </p>
           )}

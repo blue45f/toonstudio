@@ -74,7 +74,7 @@ describe("P1-12 채색 보조 (참조 레이어 · 틈 닫기 · 번짐 범위 �
     fireEvent.click(screen.getByRole("button", { name: /선택 레이어를 참조로 설정/ }));
     expect(onToggleReference).toHaveBeenCalledTimes(1);
 
-    const undoBtn = screen.getByRole("button", { name: "채우기 실행 취소" });
+    const undoBtn = screen.getByRole("button", { name: "마지막 작업 실행 취소" });
     expect(undoBtn.hasAttribute("disabled")).toBe(false);
     fireEvent.click(undoBtn);
     expect(onUndoFill).toHaveBeenCalledTimes(1);

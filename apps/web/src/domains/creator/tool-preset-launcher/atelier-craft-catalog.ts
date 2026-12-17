@@ -218,7 +218,7 @@ export const CRAFT_STATION_CATALOG: readonly CraftStationSpec[] = [
     subtitleKo: "메모리 CRDT·패리티 복구·정산 산식 예제",
     subtitleEn: "In-memory CRDT, parity-repair and payout calculations",
     stageId: "delivery", stageLabelKo: "출고", stageLabelEn: "Delivery", secondaryStageIds: ["collab"],
-    href: "/production", routeMeaningKo: "프로젝트 제작 허브", routeMeaningEn: "Project production hub",
+    href: "/production", routeMeaningKo: "연재 관리", routeMeaningEn: "Series management",
     thumbnailSrc: "/assets/atelier/cinema-ergo/ergo-local-vault.webp",
     secondaryPreviewSrc: "/assets/atelier/cinema-ergo/ergo-120hz-chronometer.webp",
     thumbnailAltKo: "로컬 OPFS 패리티 금고와 오프라인 원고 보호 구조",

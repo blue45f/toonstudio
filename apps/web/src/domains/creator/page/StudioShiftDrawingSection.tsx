@@ -69,6 +69,9 @@ export function StudioShiftDrawingSection({
     useState<StraddlingElementHandlingMode>("stretch");
 
   const hasMutationTarget = Boolean(onApplyShiftPlan || onCanvasHeightChange);
+  // 요소 이동이 연결되지 않은 호스트에서는 캔버스 높이만 바뀐다.
+  // 미리보기 수치를 실제 이동처럼 보여주지 않는다.
+  const heightOnly = !onApplyShiftPlan;
 
   const previewPlan = useMemo(() => {
     const input = {
@@ -108,6 +111,11 @@ export function StudioShiftDrawingSection({
       </summary>
 
       <div className="mt-2.5 flex flex-col gap-3 px-1">
+        {heightOnly ? (
+          <p className="rounded-md border border-line/60 bg-card/45 px-2.5 py-1.5 text-xs leading-relaxed text-fg-2">
+            지금은 캔버스 높이만 바꿔요. 기준선 아래 요소는 함께 밀리거나 당겨지지 않으니, 높이를 줄이면 하단 요소가 캔버스 밖으로 나갈 수 있어요.
+          </p>
+        ) : null}
         <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="여백 편집 방식">
           <button
             type="button"
@@ -200,7 +208,9 @@ export function StudioShiftDrawingSection({
           >
             <span>걸침 요소 처리 및 영향 미리보기</span>
             <span className="tabular-nums text-xs text-fg-3">
-              이동 {previewPlan.shiftedElementCount}개 · 걸침 {previewPlan.straddlingSplits.length}개
+              {heightOnly
+                ? "높이만 변경"
+                : `이동 ${previewPlan.shiftedElementCount}개 · 걸침 ${previewPlan.straddlingSplits.length}개`}
             </span>
           </summary>
 
@@ -253,7 +263,9 @@ export function StudioShiftDrawingSection({
               </ul>
             ) : (
               <p className="text-xs text-fg-3">
-                현재 기준선에 걸친 레이어나 컷이 없어 깔끔하게 이동돼요.
+                {heightOnly
+                  ? "요소 이동은 아직 연결되지 않았어요. 높이 변경만 적용돼요."
+                  : "현재 기준선에 걸친 레이어나 컷이 없어 깔끔하게 이동돼요."}
               </p>
             )}
           </div>
@@ -276,7 +288,7 @@ export function StudioShiftDrawingSection({
             "border-accent bg-accent text-on-accent hover:brightness-105",
           )}
         >
-          {operation === "insertion" ? "여백 추가 적용" : "여백 삭제 적용"}
+          {heightOnly ? "캔버스 높이만 변경" : operation === "insertion" ? "여백 추가 적용" : "여백 삭제 적용"}
         </button>
       </div>
     </details>

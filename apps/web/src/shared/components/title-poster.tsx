@@ -127,7 +127,7 @@ export function TitlePoster({
       {hasRenderableCover && title.coverImage && (
         <CoverImage
           src={title.coverImage}
-          alt={`${title.title} 표지`}
+          alt=""
           fallback={showCleanArt ? cleanArtFallback : glyphNode}
           priority={priority}
           sizes={sizes ?? (size === "hero" ? COVER_HERO_SIZES : COVER_GRID_SIZES)}

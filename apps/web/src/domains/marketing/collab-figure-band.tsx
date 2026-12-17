@@ -27,11 +27,15 @@ const DIAGRAM_FIGURES = [
     src: "/brand/collab/deck-diagram-5stage-flow.webp",
     ko: "제작 다섯 단계",
     en: "Five production stages",
+    altKo: "기획·콘티에서 출고·독자 발견까지 다섯 단계가 순서대로 이어지는 다이어그램",
+    altEn: "Diagram of the five stages from planning and storyboards to delivery and reader discovery",
   },
   {
     src: "/brand/collab/deck-diagram-review-approval-flow.webp",
     ko: "검토·승인 흐름",
     en: "Review and approval flow",
+    altKo: "검토 의견이 승인 상태로 이어지는 흐름 다이어그램",
+    altEn: "Diagram of review notes flowing into approval status",
   },
 ] as const;
 
@@ -79,7 +83,7 @@ export function CollabFigureBand() {
             <figure className="overflow-hidden rounded-xl border border-line bg-card">
               <img
                 src={figure.src}
-                alt=""
+                alt={bi(figure.altKo, figure.altEn)}
                 width={2560}
                 height={1440}
                 loading="lazy"

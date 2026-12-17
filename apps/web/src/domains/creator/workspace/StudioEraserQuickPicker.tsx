@@ -304,6 +304,7 @@ export function StudioEraserQuickPicker({
         <StudioEraserAdvancedSection
           advancedSettings={resolvedAdvanced}
           onAdvancedSettingsChange={handleAdvancedChange}
+          previewOnly={onAdvancedSettingsChange === undefined}
         />
       </Suspense>
     </div>

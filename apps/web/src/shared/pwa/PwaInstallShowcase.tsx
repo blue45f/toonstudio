@@ -65,15 +65,15 @@ const FEATURES: readonly FeatureCard[] = [
     icon: "offline",
     ko: "오프라인에서도 그리기",
     en: "Draw even offline",
-    koDescription: "인터넷이 끊겨도 캔버스는 멈추지 않아요. 작업은 기기에 안전하게 저장돼요.",
-    enDescription: "The canvas never stops, even without internet. Your work is saved safely on-device.",
+    koDescription: "기기에 저장된 화면과 작업은 인터넷이 끊겨도 열 수 있어요. 중요한 작업은 파일로도 백업해 주세요.",
+    enDescription: "Screens and work saved on this device stay available offline. Keep a file backup of important work.",
   },
   {
     icon: "fast",
-    ko: "1초 만에 실행",
-    en: "Launches in a second",
-    koDescription: "홈 화면 아이콘 하나로 스튜디오가 바로 열려요. 브라우저를 켤 필요가 없어요.",
-    enDescription: "One home-screen icon opens the studio instantly — no browser needed.",
+    ko: "홈 화면에서 바로 열기",
+    en: "Open from your home screen",
+    koDescription: "홈 화면 아이콘 하나로 스튜디오를 열 수 있어요.",
+    enDescription: "One home-screen icon opens the studio.",
   },
   {
     icon: "fullscreen",
@@ -84,10 +84,10 @@ const FEATURES: readonly FeatureCard[] = [
   },
   {
     icon: "sync",
-    ko: "자동 저장·동기화",
-    en: "Auto-save & sync",
-    koDescription: "온라인이 되면 오프라인 작업이 자동으로 클라우드에 동기화돼요.",
-    enDescription: "Offline work syncs to the cloud automatically once you're back online.",
+    ko: "연결 후 동기화 확인",
+    en: "Sync check after reconnecting",
+    koDescription: "연결이 돌아오면 저장 상태와 필요한 동기화를 확인해 주세요.",
+    enDescription: "When the connection returns, check the save status and any required sync.",
   },
 ];
 
@@ -418,8 +418,8 @@ export function PwaInstallShowcase({
         </TitleTag>
         <p id={descriptionId} className="pwa-showcase__subtitle">
           {bi(
-            "홈 화면에서 바로 열고, 인터넷이 끊겨도 작업을 이어 갈 수 있어요.",
-            "Open it from your home screen and keep working when you go offline.",
+            "베타 기간의 웹앱(PWA)이에요. 별도 설치 파일 없이 브라우저에서 홈 화면에 추가해요.",
+            "A web app (PWA) during the beta. Add it to your home screen from the browser — no separate installer file.",
           )}
         </p>
         <div className="pwa-showcase__cta-row">
@@ -546,8 +546,8 @@ export function PwaInstallShowcase({
         <Zap size={14} aria-hidden="true" />
         <span>
           {bi(
-            "설치는 무료이고, 기존 계정과 작업은 그대로 유지돼요.",
-            "Installation is free, and your account and work stay exactly as they are.",
+            "설치 자체는 무료예요. 베타 기간에는 결제가 없고, 기존 계정과 작업은 그대로 유지돼요.",
+            "Installing is free. There are no payments during the beta, and your account and work stay as they are.",
           )}
         </span>
       </p>

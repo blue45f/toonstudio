@@ -193,7 +193,9 @@ export function ContactPage() {
             onChange={(event) => updateQuery(event.target.value)}
             placeholder={bi("문의 경로·주제 검색 (버그, 제휴, 교육…)", "Filter contact paths & topics")}
             aria-label={bi("문의 경로 및 주제 검색", "Filter contact paths and topics")}
-            className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            enterKeyHint="search"
+            autoComplete="off"
+            className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-base sm:text-sm text-fg outline-none transition-colors focus:border-accent"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">

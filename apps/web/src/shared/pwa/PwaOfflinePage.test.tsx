@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
@@ -33,6 +33,7 @@ vi.mock("./pwa-install-showcase-schedule", () => ({
 beforeEach(() => {
   cleanup();
   locale.language = "ko";
+  Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
 });
 
 afterEach(() => {
@@ -49,9 +50,9 @@ describe("PwaOfflinePage", () => {
     });
   });
 
-  it("오프라인 안내와 긴급 드로잉 보드 링크를 보여준다", () => {
+  it("연결된 상태에서는 오프라인이라고 말하지 않고 긴급 드로잉 보드 링크를 보여준다", () => {
     render(<PwaOfflinePage />);
-    expect(screen.getByRole("heading", { name: "오프라인이에요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "연결이 돌아왔어요" })).toBeTruthy();
     const drawLink = screen.getByRole("link", { name: "긴급 드로잉 보드 열기" });
     expect(drawLink.getAttribute("href")).toBe("/offline-draw/");
   });
@@ -68,11 +69,17 @@ describe("PwaOfflinePage", () => {
     ).toBeTruthy();
   });
 
-  it("오프라인 팩 준비가 동작하지 않으면 성공처럼 끝내지 않고 안내한다", async () => {
+  it("오프라인 팩 준비는 이 화면에서 실패하는 버튼이 아니라 스튜디오로 안내한다", () => {
     render(<PwaOfflinePage />);
-    fireEvent.click(screen.getByRole("button", { name: /오프라인 팩 준비/ }));
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByRole("alert").textContent).toContain("준비할 수 없어요");
+    const prepare = screen.getByRole("link", { name: /오프라인 팩 준비/ });
+    expect(prepare.getAttribute("href")).toBe("/studio");
+  });
+
+  it("오프라인 상태에서는 오프라인 안내와 비활성 준비 버튼을 보여준다", () => {
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    render(<PwaOfflinePage />);
+    expect(screen.getByRole("heading", { name: "오프라인이에요" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: /오프라인 팩 준비는 연결 후/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("기기에 저장된 콘텐츠가 없으면 확인 중과 구분되는 빈 상태를 보여준다", async () => {
@@ -91,7 +98,7 @@ describe("PwaOfflinePage", () => {
     const dock = document.getElementById("workspace-audio-dock");
     expect(document.querySelectorAll("#workspace-audio-dock")).toHaveLength(1);
     expect(dock && music.contains(dock)).toBe(true);
-    const prepare = screen.getByRole("button", { name: "오프라인 팩 준비" });
+    const prepare = screen.getByRole("link", { name: /오프라인 팩 준비/ });
     expect(prepare.compareDocumentPosition(music) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

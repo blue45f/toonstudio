@@ -106,7 +106,7 @@ export function StudioAiColorizePanel({
             disabled={busy}
             onClick={() => changeBasePrompt(preset.prompt)}
             className={cn(
-              "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
+              "rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
               STUDIO_FOCUS_RING,
               "hover:border-accent/40 hover:text-fg disabled:opacity-50"
             )}
@@ -130,7 +130,7 @@ export function StudioAiColorizePanel({
                 disabled={busy}
                 onClick={() => changeBasePrompt(compileColorizeHintPrompt(basePrompt, { [group.id]: option.id }))}
                 className={cn(
-                  "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
+                  "rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
                   STUDIO_FOCUS_RING,
                   "hover:border-accent/40 hover:text-fg disabled:opacity-50"
                 )}
@@ -151,7 +151,7 @@ export function StudioAiColorizePanel({
               disabled={busy}
               onClick={() => changeBasePrompt(applyColorizePalettePrompt(basePrompt, palette.id))}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
+                "inline-flex items-center gap-1 rounded-full border border-line bg-card inline-flex min-h-11 items-center px-2.5 py-1 text-xs font-semibold text-fg-3",
                 STUDIO_FOCUS_RING,
                 "hover:border-accent/40 hover:text-fg disabled:opacity-50"
               )}

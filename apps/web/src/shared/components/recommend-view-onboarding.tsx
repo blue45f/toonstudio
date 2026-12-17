@@ -49,7 +49,7 @@ export function RecommendOnboarding({
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-panel p-4 sm:p-8 max-w-2xl mx-auto my-6 space-y-6 shadow-xl relative overflow-hidden animate-fade-in">
+    <div className="rounded-2xl border border-line bg-panel p-4 sm:p-8 max-w-2xl mx-auto my-6 space-y-6 shadow-xl relative overflow-hidden animate-fade-in motion-reduce:animate-none">
       {/* Progress Bar */}
       <div className="flex items-center justify-between text-xs text-fg-3">
         <span className="font-semibold text-accent flex items-center gap-1">
@@ -58,7 +58,7 @@ export function RecommendOnboarding({
         </span>
         <span className="tabular-nums">{bi(`${onboardingStep}/3단계`, `Step ${onboardingStep} of 3`)}</span>
       </div>
-      <div className="h-1.5 w-full bg-line/40 rounded-full overflow-hidden">
+      <div className="h-1.5 w-full bg-line/40 rounded-full overflow-hidden" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={onboardingStep} aria-label={bi(`${onboardingStep}/3단계`, `Step ${onboardingStep} of 3`)}>
         <div
           className="h-full bg-accent transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${(onboardingStep / 3) * 100}%` }}
@@ -88,8 +88,8 @@ export function RecommendOnboarding({
                   }}
                   style={{
                     borderColor: selected ? color : undefined,
-                    backgroundColor: selected ? `${color}18` : undefined,
-                    boxShadow: selected ? `0 0 12px -3px ${color}40` : undefined,
+                    backgroundColor: selected ? `color-mix(in oklch, ${color} 9%, transparent)` : undefined,
+                    boxShadow: selected ? `0 0 12px -3px color-mix(in oklch, ${color} 25%, transparent)` : undefined,
                   }}
                   className={cn(
                     "rounded-xl border border-line bg-card p-3 text-sm font-semibold transition-[background-color,border-color,color] duration-150 hover:bg-raised/85 motion-reduce:transition-none cursor-pointer flex items-center justify-center h-12",

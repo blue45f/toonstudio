@@ -13,6 +13,7 @@ import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-se
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { genreTint, genreBorder, genreTextColor } from "@/shared/lib/genre-color";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { copyText } from "@/shared/lib/copy-text";
 import { formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
@@ -110,12 +111,7 @@ export function AuthorsPage() {
   const handleCopyDirectoryLink = async () => {
     const queryStr = searchParams.toString();
     const shareUrl = `${window.location.origin}/authors${queryStr ? `?${queryStr}` : ""}`;
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-    } catch {
-      // 클립보드 권한 제한 환경 안전 무시
-    }
-    setCopiedLink(true);
+    setCopiedLink(await copyText(shareUrl));
   };
 
   const rawAuthors = data?.authors;
@@ -284,7 +280,7 @@ export function AuthorsPage() {
                   );
                 })}
                 {hasActiveFilter ? (
-                  <span data-testid="authors-filtered-count" className="ml-1 font-mono text-xs tabular-nums text-fg-3">
+                  <span role="status" data-testid="authors-filtered-count" className="ml-1 font-mono text-xs tabular-nums text-fg-3">
                     {pickLang(`${formatNumber(filteredCount)}명 일치`, `${formatNumber(filteredCount)} matched`)}
                   </span>
                 ) : null}

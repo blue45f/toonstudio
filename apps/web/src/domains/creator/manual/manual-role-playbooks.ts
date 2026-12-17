@@ -138,8 +138,8 @@ export const MANUAL_ROLE_PLAYBOOKS: readonly ManualRolePlaybook[] = Object.freez
     summaryKo: "블렌더·3D 생성 도구와 연결해 배경과 캐릭터 포즈 세트를 팀에 공유하는 순서예요.",
     summaryEn: "Bridge Blender and 3D generators, then share clean background & pose sets.",
     primaryWorkspaceHref: "/studio/bg3d",
-    primaryWorkspaceKo: "3D 배경 스튜디오 열기",
-    primaryWorkspaceEn: "Open 3D Background Studio",
+    primaryWorkspaceKo: "3D 배경 열기",
+    primaryWorkspaceEn: "Open 3D backgrounds",
     cliHint: "toonstudio mcp --client cursor --print-config",
     steps: [
       { stepNumber: "01", labelKo: "외부 3D 도구 연결", labelEn: "Connect 3D tools", detailKo: "연동 허브에서 블렌더·3D 도구 설정 복사", detailEn: "Copy Blender & 3D tool bridge config", articleId: "production-tools" },
@@ -156,7 +156,7 @@ export const MANUAL_ROLE_PLAYBOOKS: readonly ManualRolePlaybook[] = Object.freez
     summaryEn: "Review episode cuts, verify commercial clearance, and keep deadlines on track.",
     primaryWorkspaceHref: "/studio/publish",
     primaryWorkspaceKo: "발행·검수 화면 열기",
-    primaryWorkspaceEn: "Open publishing & review",
+    primaryWorkspaceEn: "Open review & export",
     cliHint: "toonstudio rights-check . --json",
     steps: [
       { stepNumber: "01", labelKo: "회차 흐름·컷 검수", labelEn: "Cut review", detailKo: "휴대폰 화면 크기로 오타·잘림 먼저 확인", detailEn: "Check crops and typos at phone size", articleId: "episode-flow" },

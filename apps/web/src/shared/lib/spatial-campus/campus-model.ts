@@ -29,7 +29,7 @@ export const CAMPUS_DISTRICTS: readonly CampusDistrict[] = [
     destination("explore", "둘러보기", "Explore", "/hub"), destination("events", "행사 안내판", "Events", "/events"), destination("opportunities", "창작 기회", "Opportunities", "/opportunities"),
   ] },
   { id: "atelier", artworkUrl: "/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-research-lab-vertical-depth/background.png", label: text("내 아틀리에", "My atelier"), description: text("내 작품과 원고를 이어가는 작업실", "Your work, materials and manuscripts"), href: "/home", zone: "drawing", destinations: [
-    destination("works", "작품 선반", "My works", "/studio"), destination("new", "새 작품", "New work", "/studio/new"), destination("assets", "내 소재장", "My materials", "/studio/assets"), destination("import", "파일 가져오기", "Import", "/studio/import"),
+    destination("works", "작품 선반", "My works", "/studio"), destination("new", "새 작품", "New work", "/studio/new"), destination("assets", "작품 재료", "My materials", "/studio/assets"), destination("import", "파일 가져오기", "Import", "/studio/import"),
   ] },
   { id: "production", artworkUrl: "/assets/studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png", label: text("제작관·팀 작업실", "Production & team"), description: text("기획부터 검수와 전달까지 같은 작품으로", "Plan, review and deliver the same work"), href: "/production", zone: "writers", destinations: [
     destination("team", "팀 작업실", "Team room", "/team"), destination("production", "연재 관리", "Manage series", "/production"), destination("collaborate", "모집 게시판", "Collaboration", "/collaborate"), destination("organizations", "팀 조직", "Workspaces", "/team/people"),

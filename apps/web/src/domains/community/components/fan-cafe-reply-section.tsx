@@ -322,7 +322,7 @@ function FanPostReplySectionContent({
             rows={2}
             aria-label="댓글 작성"
             placeholder="댓글 남기기"
-            className="min-h-16 w-full resize-none bg-transparent text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3"
+            className="min-h-16 w-full resize-none bg-transparent text-base sm:text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3"
           />
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-3">
             <span>{rootDraft.length}/{FAN_CAFE_REPLY_MAX_LENGTH}</span>
@@ -505,7 +505,7 @@ export function FanPostReplyItem({
                 autoFocus
                 aria-label={`${reply.author.name}에게 대댓글 작성`}
                 placeholder={`${reply.author.name}에게 대댓글`}
-                className="min-h-14 w-full resize-none bg-transparent text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3"
+                className="min-h-14 w-full resize-none bg-transparent text-base sm:text-sm leading-relaxed text-fg outline-none placeholder:text-fg-3"
               />
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
                 <span>{draft.length}/{FAN_CAFE_REPLY_MAX_LENGTH}</span>

@@ -161,6 +161,14 @@
   --radius-section: 1.75rem;
   --radius-4xl: 2rem;
 
+  /* 그림자 — Tailwind 기본 검정 그림자 대신 테마 elevation 토큰을 따른다.
+     고대비·강제 색상에서 elevation이 꺼지면 shadow 유틸리티도 함께 꺼진다. */
+  --shadow-sm: var(--elevation-1, 0 1px 2px color-mix(in oklch, var(--color-fg) 8%, transparent));
+  --shadow-md: var(--elevation-1, 0 4px 12px color-mix(in oklch, var(--color-fg) 10%, transparent));
+  --shadow-lg: var(--elevation-2, 0 10px 24px color-mix(in oklch, var(--color-fg) 12%, transparent));
+  --shadow-xl: var(--elevation-2, 0 16px 36px color-mix(in oklch, var(--color-fg) 13%, transparent));
+  --shadow-2xl: var(--elevation-3, 0 24px 56px color-mix(in oklch, var(--color-fg) 16%, transparent));
+
   /* 애니메이션 */
   --animate-shimmer: shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   --animate-fade-up: fade-up 0.5s var(--ease-out-expo) both;
@@ -984,4 +992,29 @@ dialog::backdrop {
  */
 :focus-visible {
   --tw-outline-style: solid;
+}
+
+/* 인쇄 — 어두운 테마의 밝은 글자가 종이에 남지 않도록 핵심 토큰을 종이 팔레트로 되돌린다.
+   원고·이미지처럼 색을 그대로 찍어야 하는 영역은 print-color-adjust: exact로 따로 표시한다. */
+@media print {
+  :root {
+    color-scheme: light;
+    --color-canvas: oklch(1 0 0) !important;
+    --color-panel: oklch(1 0 0) !important;
+    --color-card: oklch(1 0 0) !important;
+    --color-raised: oklch(0.97 0.004 88) !important;
+    --color-line: oklch(0.82 0.01 88) !important;
+    --color-line-strong: oklch(0.55 0.012 256) !important;
+    --color-fg: oklch(0.18 0.02 261) !important;
+    --color-fg-2: oklch(0.34 0.02 260) !important;
+    --color-fg-3: oklch(0.44 0.018 260) !important;
+    --color-accent: oklch(0.42 0.19 263) !important;
+    --color-good: oklch(0.42 0.14 150) !important;
+    --color-warn: oklch(0.43 0.14 80) !important;
+    --color-bad: oklch(0.43 0.2 25) !important;
+  }
+  body {
+    background: #fff;
+    color: oklch(0.18 0.02 261);
+  }
 }

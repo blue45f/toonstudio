@@ -59,7 +59,6 @@ export function ToastHost() {
   const bt = useBilingual("ToastHost");
   const leaving = useLeavingToasts(toasts);
 
-  if (toasts.length === 0 && leaving.length === 0) return null;
 
   return (
     <div

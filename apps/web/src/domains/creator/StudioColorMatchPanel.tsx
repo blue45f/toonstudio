@@ -357,20 +357,20 @@ export function StudioColorMatchPanel({
         <button
           type="button"
           onClick={handleApplyCommit}
-          disabled={!matchResult}
+          disabled={!matchResult || strengthPercent === 0}
           className={buttonClass({
             size: "sm",
             variant: "solid",
             className: cn(
               "h-7 px-3 text-xs font-medium gap-1.5",
-              matchResult
+              matchResult && strengthPercent > 0
                 ? "bg-accent text-on-accent hover:bg-accent-2"
                 : "cursor-not-allowed bg-raised text-fg-3",
             ),
           })}
         >
           <Check size={13} />
-          <span>색감 적용</span>
+          <span>{strengthPercent === 0 ? "강도를 올리면 적용할 수 있어요" : "색감 적용"}</span>
         </button>
       </div>
 

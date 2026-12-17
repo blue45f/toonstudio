@@ -17,7 +17,7 @@ export const SCENE_NODES_A: ReactNode[] = [
             <button className="btn btn-primary js-start" type="button">발표 시작하기
               <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
             </button>
-            <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 열기
+            <a className="btn btn-ghost" href="/" target="_blank" rel="noopener">실제 서비스 열기 (새 탭)
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M9 7h8v8" /></svg>
             </a>
           </div>

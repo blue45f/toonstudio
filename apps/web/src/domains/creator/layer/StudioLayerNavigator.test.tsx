@@ -196,8 +196,8 @@ describe("StudioLayerNavigator", () => {
       { selectedIds: ["mid", "top"] }
     );
     expect(html).toContain('aria-label="선택 레이어 일괄 작업"');
-    expect(html).toContain('aria-label="선택 레이어 병합"');
-    expect(html).toContain('aria-label="표시 레이어 병합"');
+    expect(html).toContain('aria-label="선택 레이어 2개 묶기 (병합 보류)"');
+    expect(html).toContain('aria-label="표시 레이어 묶기 (병합 보류)"');
     expect(html.match(/data-studio-tool-hint-target="true"/g)?.length).toBeGreaterThanOrEqual(7);
     expect(html).not.toContain('title="선택한 레이어를 하나로 병합합니다');
     expect(html).not.toContain('title="표시 중인 레이어를 하나로 병합합니다');
@@ -269,7 +269,7 @@ describe("StudioLayerNavigator", () => {
       { selectedIds: ["bottom", "top"] }
     );
     expect(rasterOnly).not.toContain("한 장으로 굽지 못해요");
-    expect(rasterOnly).toContain('aria-label="선택 레이어 병합"');
+    expect(rasterOnly).toContain('aria-label="선택 레이어 2개 병합"');
   });
 
   it("keeps a 500-layer professional document complete while mounting only the safe window", () => {

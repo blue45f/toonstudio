@@ -16,10 +16,12 @@ export function charHue(id: string | null | undefined): number {
 }
 
 export function charAccent(hue: number): string {
-  return `oklch(0.74 0.16 ${hue})`;
+  // 고정 명도 0.74는 라이트 테마에서 텍스트 대비가 2.2:1 안팎이라
+  // 테마별로 명도를 나눈다 (color-scheme은 디자인 테마가 선언한다).
+  return `light-dark(oklch(0.47 0.14 ${hue}), oklch(0.74 0.16 ${hue}))`;
 }
 export function charAccentSoft(hue: number): string {
-  return `oklch(0.74 0.16 ${hue} / 0.16)`;
+  return `light-dark(oklch(0.47 0.14 ${hue} / 0.14), oklch(0.74 0.16 ${hue} / 0.16))`;
 }
 
 // 결과 컨테이너에 주입할 CSS 변수 묶음

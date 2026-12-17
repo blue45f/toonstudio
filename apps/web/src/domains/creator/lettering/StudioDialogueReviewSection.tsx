@@ -129,10 +129,18 @@ export function StudioDialogueReviewSection({
     return map;
   }, [rows, glossaryRules, reviewLocale]);
   const conflictRowCount = conflictsById.size;
-  const koMtpeAudit = useMemo(
-    () => (reviewLocale ? auditDialogueReviewKoreanMtpe(rows, editDrafts, reviewLocale) : null),
-    [reviewLocale, rows, editDrafts],
-  );
+  // 초안은 검수 언어별로 분리한다. 언어를 바꿨을 때 다른 언어 초안이
+  // 이 언어 행에 표시·저장되면 번역이 섞인다.
+  const draftKey = (elId: string) => `${reviewLocale ?? ""}:${elId}`;
+  const koMtpeAudit = useMemo(() => {
+    if (!reviewLocale) return null;
+    const prefix = `${reviewLocale}:`;
+    const currentDrafts = new Map<string, string>();
+    for (const [key, text] of editDrafts) {
+      if (key.startsWith(prefix)) currentDrafts.set(key.slice(prefix.length), text);
+    }
+    return auditDialogueReviewKoreanMtpe(rows, currentDrafts, reviewLocale);
+  }, [reviewLocale, rows, editDrafts]);
   const groups = groupDialogueReviewRows(rows);
 
   if (reviewLocale === null) {
@@ -232,7 +240,7 @@ export function StudioDialogueReviewSection({
                 <ul className="space-y-1.5">
                   {group.rows.map((row) => {
                     const untranslated = row.translation === null;
-                    const draftText = editDrafts.get(row.id);
+                    const draftText = editDrafts.get(draftKey(row.id));
                     const shownText = draftText ?? row.translation ?? "";
                     const dirty = draftText !== undefined && draftText !== (row.translation ?? "");
                     const conflicts = conflictsById.get(row.id) ?? [];
@@ -272,7 +280,7 @@ export function StudioDialogueReviewSection({
                         </div>
                         <textarea
                           value={shownText}
-                          onChange={(e) => setDraft(row.id, e.target.value)}
+                          onChange={(e) => setDraft(draftKey(row.id), e.target.value)}
                           disabled={row.locked}
                           rows={Math.min(4, Math.max(1, shownText.split("\n").length))}
                           placeholder={untranslated ? t("studio.brushCanvasStatus.lettering.reviewNoTranslationPlaceholder", "번역이 없어요. 직접 입력해 저장할 수 있어요") : undefined}
@@ -308,7 +316,7 @@ export function StudioDialogueReviewSection({
                                 type="button"
                                 onClick={() => {
                                   onTextChange(row.pageId, row.id, reviewLocale, draftText);
-                                  setDraft(row.id, null);
+                                  setDraft(draftKey(row.id), null);
                                 }}
                                 className="inline-flex items-center gap-0.5 rounded-lg bg-accent px-1.5 py-1 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
                               >
@@ -316,7 +324,7 @@ export function StudioDialogueReviewSection({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setDraft(row.id, null)}
+                                onClick={() => setDraft(draftKey(row.id), null)}
                                 className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-card px-1.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
                               >
                                 <X size={10} aria-hidden /> 편집 취소
@@ -326,7 +334,7 @@ export function StudioDialogueReviewSection({
                           <span className="flex-1" />
                           <button
                             type="button"
-                            disabled={untranslated || row.locked}
+                            disabled={untranslated || row.locked || dirty}
                             aria-pressed={row.status === "approved"}
                             onClick={() =>
                               onStatusChange(
@@ -342,7 +350,7 @@ export function StudioDialogueReviewSection({
                           </button>
                           <button
                             type="button"
-                            disabled={untranslated || row.locked}
+                            disabled={untranslated || row.locked || dirty}
                             aria-pressed={row.status === "needs-edit"}
                             onClick={() =>
                               onStatusChange(

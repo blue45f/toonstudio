@@ -201,7 +201,7 @@ export function StoryThreeDBlockingStrip({
         <div className="flex flex-wrap items-center gap-1.5">
           <StageHandoffLink inRouter={inRouter} href={bg3dHref} testId="story-handoff-bg3d-link">
             <ExternalLink className="size-3.5 text-accent" aria-hidden="true" />
-            <span>3D 배경 스튜디오</span>
+            <span>3D 배경</span>
           </StageHandoffLink>
           <StageHandoffLink inRouter={inRouter} href={poserHref} testId="story-handoff-poser-link">
             <PersonStanding className="size-3.5 text-accent" aria-hidden="true" />

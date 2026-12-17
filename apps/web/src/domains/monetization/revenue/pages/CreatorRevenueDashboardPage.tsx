@@ -273,7 +273,7 @@ export function CreatorRevenueDashboardPage() {
             className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
           >
             <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
-            {pickLang("정산 내역 CSV 저장", "Export CSV")}
+            {pickLang("기록 CSV 저장 (참고 수치)", "Export records CSV (reference)")}
           </button>
         </div>
       </header>

@@ -496,11 +496,11 @@ export function LibraryView({
         </span>
         {(readIds.length > 0 || ratedIds.length > 0) && (
           <button
-            onClick={() => confirm("내 서재 데이터를 모두 초기화할까요?") && resetAll()}
+            onClick={() => confirm(bt("별점·리뷰·읽음·좋아요·구독·컬렉션·최근 기록을 모두 지울까요? 되돌릴 수 없어요.", "Delete all ratings, reviews, read marks, likes, subscriptions, collections and recent history? This cannot be undone.")) && resetAll()}
             className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 py-1 transition-colors hover:text-bad pointer-coarse:min-h-11"
           >
             <Trash2 size={13} aria-hidden="true" />
-            서재 데이터 초기화
+            {bt("서재 데이터 초기화", "Reset library data")}
           </button>
         )}
       </div>

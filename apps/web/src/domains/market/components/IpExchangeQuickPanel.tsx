@@ -84,7 +84,7 @@ export function IpExchangeQuickPanel() {
             B2B IP 사업화 · 조립형 3D 셀러 Fit 보드
           </h2>
           <p className="mt-1 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2">
-            상업 Rights BOM이 검증된 원천 IP 2차 판권 패키지와 1m 조립형 3D 배경 리소스를 함께 검토해요.
+            아래 판권 카드는 예시 매물이에요. 실제 등록·검증된 매물이 아니며, MG·로열티·준비도 점수는 예시 입력값이에요.
           </p>
         </div>
         <div role="tablist" aria-label="마켓 확장 보기" className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto">
@@ -198,7 +198,7 @@ export function IpExchangeQuickPanel() {
       )}
 
       <footer className="flex flex-col gap-2.5 border-t border-line pt-3 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <span>계약·결제는 자동 실행되지 않으며 권리 BOM 확인 후 별도 협의로 진행돼요.</span>
+        <span>계약·결제는 자동 실행되지 않아요. 협의 신청은 아직 받지 않으며, 권리 확인 뒤 별도 협의가 열리면 안내해요.</span>
         <Link
           to="/studio/growth-ip#rights"
           className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-raised px-3.5 font-medium text-fg transition-colors duration-150 hover:bg-accent-soft hover:text-accent sm:w-auto"

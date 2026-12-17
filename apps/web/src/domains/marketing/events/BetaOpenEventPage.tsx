@@ -231,8 +231,8 @@ export function BetaOpenEventPage() {
                   <p className="text-xs font-bold text-on-scrim/80">{text({ ko: "회원가입", en: "Create an account" })}</p>
                   <p className="mt-1 text-xl font-bold text-on-scrim">
                     {text({
-                      ko: `${signupMonths}개월 전 서비스 무료`,
-                      en: `${signupMonths} months of every service free`,
+                      ko: `${signupMonths}개월 대상 서비스 무료`,
+                      en: `${signupMonths} months of eligible services free`,
                     })}
                   </p>
                 </div>
@@ -323,7 +323,7 @@ export function BetaOpenEventPage() {
         <section className="rounded-[2.5rem] border border-on-scrim/18 bg-on-scrim/[0.08] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
           <p className="text-xs font-bold tracking-wide text-scrim-accent">{text({ ko: "베타 기간 무료 시작", en: "START DURING BETA" })}</p>
           <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-bold tracking-[-0.04em] text-on-scrim sm:text-5xl">
-            {text({ ko: "지금은 무료. 시작하기 가장 좋은 때예요.", en: "It is free now. This is the best time to begin." })}
+            {text({ ko: "베타 기간에는 주요 기능을 무료로 쓸 수 있어요.", en: "Core features are free during the beta." })}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-on-scrim/82">{description}</p>
           <div className="mt-7 flex justify-center">

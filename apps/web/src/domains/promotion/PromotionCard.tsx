@@ -67,7 +67,11 @@ export function PromotionCard({ post, index, interactive = true }: {
           {interactive
             ? <Link to={`/u/${encodeURIComponent(post.author.id)}`}>{post.author.name}</Link>
             : <span>{post.author.name}</span>}
-          <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleDateString("ko-KR")}</time>
+          {Number.isNaN(Date.parse(post.createdAt)) ? null : (
+            <time dateTime={post.createdAt}>
+              {new Date(post.createdAt).toLocaleDateString(bt("ko-KR", "en-US"))}
+            </time>
+          )}
         </div>
       </div>
     </article>

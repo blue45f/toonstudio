@@ -416,7 +416,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
         kind: "external",
       },
       {
-        name: { ko: "제작 허브", en: "Production Hub" },
+        name: { ko: "연재 관리", en: "Manage series" },
         role: {
           ko: "프로젝트·회차·공정·검수·일정을 한곳에서 관리하는 제작 본진",
           en: "Production headquarters managing projects, episodes, processes, reviews, and schedules",
@@ -427,8 +427,8 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
       {
         name: { ko: "공정별 칸반", en: "Process Kanban Board" },
         role: {
-          ko: "콘티·선화·배경·채색·식자·검수 공정을 열로 둔 작업 카드 보드 (제작 허브 안)",
-          en: "Work card board with boards, line art, backgrounds, coloring, lettering, and review columns (inside the Production Hub)",
+          ko: "콘티·선화·배경·채색·식자·검수 공정을 열로 둔 작업 카드 보드 (연재 관리 안)",
+          en: "Work card board with boards, line art, backgrounds, coloring, lettering, and review columns (inside series management)",
         },
         kind: "builtin",
         href: "/production",
@@ -436,16 +436,16 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
       {
         name: { ko: "원클릭 버전 스냅샷", en: "One-Click Version Snapshot" },
         role: {
-          ko: "현재 작업본을 스냅샷으로 저장하고 공유 링크를 발급하는 기능 (제작 허브 안)",
-          en: "Saves the current draft as a version snapshot with a share link (inside the Production Hub)",
+          ko: "현재 작업본을 스냅샷으로 저장하고 공유 링크를 발급하는 기능 (연재 관리 안)",
+          en: "Saves the current draft as a version snapshot with a share link (inside series management)",
         },
         kind: "builtin",
       },
       {
         name: { ko: "활동 로그", en: "Activity Log" },
         role: {
-          ko: "프로젝트의 제작 활동 기록을 모아 보는 워크스페이스 (제작 허브 안)",
-          en: "Workspace collecting the project's production activity records (inside the Production Hub)",
+          ko: "프로젝트의 제작 활동 기록을 모아 보는 워크스페이스 (연재 관리 안)",
+          en: "Workspace collecting the project's production activity records (inside series management)",
         },
         kind: "builtin",
       },

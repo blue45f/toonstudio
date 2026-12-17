@@ -43,6 +43,11 @@ export function filterMarketingEvents(
   });
 }
 
+function statusLabel(status: string, isKo: boolean): string {
+  if (!isKo) return status;
+  return status === "active" ? "진행 중" : status === "upcoming" ? "예정" : status === "ended" ? "종료" : status;
+}
+
 export function buildEventsHubCsv(
   events: readonly MarketingEvent[],
   isKo: boolean,
@@ -64,9 +69,9 @@ export function buildEventsHubCsv(
   const rows = events.map((event) => [
     event.id,
     isKo ? event.title.ko : event.title.en,
-    resolveMarketingEventStatus(event, now),
+    statusLabel(resolveMarketingEventStatus(event, now), isKo),
     event.startsAt,
-    event.endsAt ?? (isKo ? "상시진행" : "Ongoing"),
+    event.endsAt ?? (isKo ? "종료일 추후 안내" : "End date to be announced"),
     String(event.signupFreeMonths),
     String(event.publicCreatorFreeMonths),
     `/events/${event.slug}`,

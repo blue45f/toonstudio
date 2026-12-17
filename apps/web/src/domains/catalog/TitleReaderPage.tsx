@@ -438,7 +438,7 @@ function ReaderShell({
               </div>
             </div>
             <p className="reader-ink-subtle mt-3 leading-6 [word-break:keep-all]">
-              {bi("화면을 탭하면 메뉴가 사라져요 — Esc로 나가기 · M 메뉴 토글", "Tap the screen to hide menus — Esc to exit · M toggle menu")}
+              {bi("빈 곳을 탭하면 메뉴를 켜고 끌 수 있어요", "Tap an empty area to show or hide the menus")}
             </p>
           </section>
         )}

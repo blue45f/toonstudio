@@ -315,8 +315,8 @@ b(
             title={b("웹툰 vs 웹소설", "Webtoon vs webnovel")}
             insight={
 b(
-                `평균 평점은 ${wn.rating >= wt.rating ? "웹소설" : "웹툰"}이 근소하게 앞서고, 누적 조회는 웹소설이 더 높아요.`,
-                `${wn.rating >= wt.rating ? "Webnovels" : "Webtoons"} lead slightly on average rating; webnovels have more total views.`,
+                `평균 평점은 ${wn.rating >= wt.rating ? "웹소설" : "웹툰"}이, 평균 조회는 ${wn.views >= wt.views ? "웹소설" : "웹툰"}이 더 높아요.`,
+                `${wn.rating >= wt.rating ? "Webnovels" : "Webtoons"} lead on average rating; ${wn.views >= wt.views ? "webnovels" : "webtoons"} have more average views.`,
               )
             }
             action={
@@ -452,8 +452,8 @@ b(
             title={b("가격 모델 분포", "Pricing models")}
             insight={
 b(
-                `연재 채널 ${pricingTotal}곳 중 무료·기다무 진입로가 ${freeShare.toFixed(0)}%. 시작 비용을 낮출 경로가 절반 이상 열려 있어요.`,
-                `Free or wait-free entry covers ${freeShare.toFixed(0)}% of ${pricingTotal} channels — over half offer a low-cost way in.`,
+                `작품-채널 조합 ${pricingTotal}건 중 무료·기다무 진입로가 ${freeShare.toFixed(0)}%예요.`,
+                `Free or wait-free entry covers ${freeShare.toFixed(0)}% of ${pricingTotal} title-channel combinations.`,
               )
             }
             action={
@@ -465,7 +465,7 @@ b(
               center={
                 <>
                   <span className="numeral text-2xl text-fg tabular-nums">{pricingTotal}</span>
-                  <span className="text-xs text-fg-3">{b("연재 채널", "Channels")}</span>
+                  <span className="text-xs text-fg-3">{b("작품-채널 조합", "Title-channel pairs")}</span>
                 </>
               }
             />

@@ -105,6 +105,10 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
       setError(t("새 비밀번호는 15자 이상이어야 해요.", "Your new password must be at least 15 characters."));
       return;
     }
+    if (Array.from(password).length > 128) {
+      setError(t("새 비밀번호는 128자 이하여야 해요.", "Your new password must be 128 characters or fewer."));
+      return;
+    }
     if (password !== confirmPassword) {
       setError(t("새 비밀번호가 서로 일치하지 않아요.", "The new passwords do not match."));
       return;
@@ -208,7 +212,7 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
           </Link>
         </div>
       ) : (
-        <form className="mt-4 space-y-3" onSubmit={submit}>
+        <form className="mt-4 space-y-3" noValidate onSubmit={submit}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm leading-relaxed text-fg-2">
               {t("다른 곳에서 사용하지 않는 15자 이상의 긴 문구를 권장해요.", "We recommend a long phrase of 15+ characters that you don't use anywhere else.")}
@@ -238,11 +242,12 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
               onKeyDown={handleCapsLockCheck}
               onKeyUp={handleCapsLockCheck}
               minLength={15}
-              maxLength={128}
+              enterKeyHint="next"
+              name="new-password"
               disabled={!token || submitting}
               aria-describedby={error ? "reset-password-rules reset-password-error" : "reset-password-rules"}
               aria-invalid={Boolean(error) || undefined}
-              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
             />
           </div>
           <div>
@@ -258,11 +263,12 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
               onKeyDown={handleCapsLockCheck}
               onKeyUp={handleCapsLockCheck}
               minLength={15}
-              maxLength={128}
+              enterKeyHint="go"
+              name="confirm-password"
               disabled={!token || submitting}
               aria-describedby={error ? "reset-password-rules reset-password-error" : "reset-password-rules"}
               aria-invalid={Boolean(error) || undefined}
-              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
+              className="h-12 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg outline-none transition-[border-color,box-shadow] focus:border-accent/70 focus:ring-2 focus:ring-accent/15"
             />
           </div>
           {strength.level !== "empty" ? (
@@ -284,7 +290,7 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
           <ul id="reset-password-rules" className="space-y-1.5 text-xs leading-relaxed">
             <li className={`flex items-center gap-1.5 ${lengthOk ? "font-semibold text-good" : "text-fg-3"}`}>
               {lengthOk ? <Check size={14} aria-hidden /> : <Circle size={14} aria-hidden />}
-              {t("15자 이상", "At least 15 characters")}
+              {t("15~128자", "15–128 characters")}
             </li>
             <li className={`flex items-center gap-1.5 ${matchOk ? "font-semibold text-good" : "text-fg-3"}`}>
               {matchOk ? <Check size={14} aria-hidden /> : <Circle size={14} aria-hidden />}

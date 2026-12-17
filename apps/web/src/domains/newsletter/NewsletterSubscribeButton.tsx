@@ -11,9 +11,9 @@ import { Mail, MailCheck } from "lucide-react";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { formatCount, cn } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
-import { countNewsletterSubscribers, findNewsletterSubscription } from "./newsletter-model";
+import { findNewsletterSubscription } from "./newsletter-model";
 import { useNewsletterHydrated, useNewsletterStore } from "./newsletter-store";
 
 export function NewsletterSubscribeButton({
@@ -32,7 +32,6 @@ export function NewsletterSubscribeButton({
   const subscribed = actorId
     ? Boolean(findNewsletterSubscription(subscriptions, actorId, authorName))
     : false;
-  const subscriberCount = countNewsletterSubscribers(subscriptions, authorName);
 
   const handleClick = () => {
     if (!hydrated) return;
@@ -78,10 +77,7 @@ export function NewsletterSubscribeButton({
         ? t("뉴스레터 구독 중", "Subscribed to newsletter")
         : t("작가 뉴스레터 구독", "Subscribe to the newsletter")}
       <span className="text-xs font-normal opacity-80">
-        {t(
-          `구독자 ${formatCount(subscriberCount)}명 · 주 1회 묶음 발송`,
-          `${formatCount(subscriberCount)} subscribers · weekly digest`,
-        )}
+        {t("주 1회 묶음 발송", "Weekly digest")}
       </span>
     </button>
   );

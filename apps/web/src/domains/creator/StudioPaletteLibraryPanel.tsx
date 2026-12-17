@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
+import { StudioPaletteLibraryPlaceholder, StudioPaletteLibrarySearchEmpty } from "./color/StudioPaletteLibraryStatus";
 import { downloadBlob } from "./export/studio-export";
 import {
   createPalette,
@@ -695,9 +696,9 @@ export function StudioPaletteLibraryPanel({
 
       <p className="mb-2 text-xs font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
-          ? frozenStatusText("studio.frozenStatus.palette.storageChecking", "SQLite/OPFS 팔레트 확인 중")
+          ? frozenStatusText("studio.frozenStatus.palette.storageChecking", "저장된 팔레트를 불러오는 중이에요")
           : storageState === "sqlite"
-            ? frozenStatusText("studio.frozenStatus.palette.storageSqlite", "이 기기 SQLite/OPFS 저장")
+            ? frozenStatusText("studio.frozenStatus.palette.storageSqlite", "이 기기에만 저장돼요 · 팀과 공유되지 않아요")
             : storageState === "memory"
               ? frozenStatusText("studio.frozenStatus.palette.storageMemory", "현재 탭 메모리 임시 · 새로고침 시 사라짐")
               : storageState === "unavailable"
@@ -842,7 +843,7 @@ export function StudioPaletteLibraryPanel({
             activeTab === "all" ? "bg-card text-accent shadow-sm" : "text-fg-3 hover:text-fg-2"
           }`}
         >
-          내 팔레트 ({palettes.length})
+          내 팔레트{storageState === "loading" ? "" : ` (${palettes.length})`}
         </button>
         <button
           type="button"
@@ -908,12 +909,9 @@ export function StudioPaletteLibraryPanel({
             </div>
           )}
 
-          {palettes.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-              {frozenStatusText("studio.frozenStatus.palette.emptyTitle", "아직 저장된 팔레트가 없어요.")}<br />{frozenStatusText("studio.frozenStatus.palette.emptyDesc", "GPL, Adobe, JASC, CSS, JSON 파일을 가져오거나 최근 색으로 시작하세요.")}
-            </p>
-          ) : (
+          {storageState === "loading" || palettes.length === 0 ? <StudioPaletteLibraryPlaceholder loading={storageState === "loading"} /> : (
             <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1" aria-label={`저장된 팔레트 ${palettes.length}개`}>
+              {filteredPalettes.length === 0 ? <StudioPaletteLibrarySearchEmpty onReset={() => setSearchQuery("")} /> : null}
               {filteredPalettes.map((palette) => {
                 const isExpanded = expandedPaletteIds.has(palette.id);
                 const colorsToShow = isExpanded ? palette.colors : palette.colors.slice(0, SWATCH_PREVIEW_COUNT);

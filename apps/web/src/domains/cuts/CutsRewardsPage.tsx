@@ -208,7 +208,7 @@ export function CutsRewardsPage() {
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = objectUrl;
-    anchor.download = `toonstudio-cuts-rewards-${selectedPeriod.id}.csv`;
+    anchor.download = `toonstudio-cuts-rewards-demo-${selectedPeriod.id}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -217,7 +217,7 @@ export function CutsRewardsPage() {
 
   const handleCopySummary = async () => {
     if (!selectedPeriod || !mySettlement) return;
-    const summaryText = `[Cuts Rewards ${selectedPeriod.id}] ${mySettlement.displayName} · ${formatKrw(mySettlement.amountKrw)} (${formatCutsCount(mySettlement.qualifiedViews)} views)`;
+    const summaryText = `[Cuts Rewards demo · no actual payout ${selectedPeriod.id}] ${mySettlement.displayName} · ${formatKrw(mySettlement.amountKrw)} (${formatCutsCount(mySettlement.qualifiedViews)} views)`;
     try {
       await navigator.clipboard.writeText(summaryText);
       setCopiedSummary(true);
@@ -251,6 +251,15 @@ export function CutsRewardsPage() {
           "Monthly fund payouts follow qualified views on your Cuts. Only views past the halfway mark count, and fan remix views split 70% to the fan and 30% to the original creator.",
         )}
       </p>
+
+      <div className="cuts-studio__notice cuts-rewards__guest" role="note">
+        <p>
+          {t(
+            "베타 파일럿 중이라 아래 금액은 데모 원장으로 계산한 예시예요. 실제 지급은 아직 없어요.",
+            "During the beta pilot, amounts below are examples computed from a demo ledger. No actual payouts yet.",
+          )}
+        </p>
+      </div>
 
       {!actorId ? (
         <div className="cuts-studio__notice cuts-rewards__guest" role="note">
@@ -390,8 +399,8 @@ export function CutsRewardsPage() {
             <div className="cuts-rewards__card">
               <span>
                 {selectedPeriod.status === "open"
-                  ? t("예상 정산액", "Estimated payout")
-                  : t("확정 정산액", "Final payout")}
+                  ? t("예상 정산액 (데모)", "Estimated payout (demo)")
+                   : t("예시 정산액 (데모)", "Example payout (demo)")}
               </span>
               <strong>{mySettlement ? formatKrw(mySettlement.amountKrw) : "—"}</strong>
               <span>
@@ -413,7 +422,7 @@ export function CutsRewardsPage() {
               </span>
             </div>
             <div className="cuts-rewards__card">
-              <span>{t("이 기간 펀드 총액", "Fund pool this period")}</span>
+              <span>{t("이 기간 펀드 총액 (예시)", "Fund pool this period (example)")}</span>
               <strong>{formatKrw(selectedPeriod.poolKrw)}</strong>
               <span>
                 {selectedSettlement.unallocatedKrw > 0
@@ -421,7 +430,7 @@ export function CutsRewardsPage() {
                       "{{amount}}",
                       formatKrw(selectedSettlement.unallocatedKrw),
                     )
-                  : t("전액 배분됨", "Fully allocated")}
+                   : t("예시 원장 기준 전액 배분", "Fully allocated in the demo ledger")}
               </span>
             </div>
           </section>
@@ -558,7 +567,7 @@ export function CutsRewardsPage() {
       <details className="mt-6 rounded-2xl border border-line bg-panel p-4">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
           <span>{t("정산 방식·유지율 가중치 미리 계산해 보기", "Preview payout split & retention weights")}</span>
-          <span className="text-xs font-medium text-fg-3">{t("참고용 시뮬레이터", "Reference simulator")}</span>
+          <span className="text-xs font-medium text-fg-3">{t("정책 미확정 · 예시 수치", "Policy undecided · example figures")}</span>
         </summary>
         <section
           aria-label={t("숏폼 분배 기준 및 시청 유지율 시뮬레이터", "Short-form payout split and retention simulator")}

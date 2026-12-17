@@ -181,7 +181,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <span className="grid size-11 place-items-center rounded-xl bg-good/10 text-good">
             <CheckCircle2 size={22} aria-hidden="true" />
           </span>
-          <h1 className="mt-4 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
+          <h1 className="mt-4 font-sans text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
             {bt("이미 로그인되어 있어요", "You're already signed in")}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">

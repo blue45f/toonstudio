@@ -453,10 +453,9 @@ export function StudioProductionBiblePanelSurface({
           id,
           kind,
           name: `${kindLabel(kind)} ${bible.entries.filter((entry) => entry.kind === kind).length + 1}`,
-        }),
-        id
-      );
+        }), id);
       setFilter(kind);
+      setQuery("");
     } catch (cause) {
       setError(resolveStudioProductionBibleErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : frozenStatus3Text("studio.frozenStatus3.bible.addFailed", { kind: kindLabel(kind) }, "{kind}을(를) 추가하지 못했어요.")));
     }

@@ -208,7 +208,7 @@ export function StudioSpecialistSuiteBar({
           {bt("전문 도구 전체", "All specialist tools")}
           <ChevronDown size={18} aria-hidden className={expanded ? "rotate-180" : ""} />
         </button>
-        <div id={listId} className={`gap-1 px-3 pb-2 sm:flex sm:items-center sm:overflow-x-auto sm:px-5 sm:pt-2 [scrollbar-width:thin] ${expanded ? "grid grid-cols-2" : "flex items-center overflow-x-auto overscroll-x-contain"}`}>
+        <div id={listId} className={`gap-1 px-3 pb-2 sm:flex sm:items-center sm:overflow-x-auto sm:px-5 sm:pt-2 [scrollbar-width:thin] ${expanded ? "grid grid-cols-2" : "hidden"}`}>
           <span className="hidden shrink-0 border-r border-line pr-3 sm:inline text-xs font-semibold text-fg-2">
             {bt("3D · 전문 작업실", "3D & Specialist tools")}
           </span>

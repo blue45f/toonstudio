@@ -79,7 +79,7 @@ export const BETA_OPEN_EVENT: MarketingEvent = {
         ko: "베타가 열려 있는 동안 웹툰·일러스트·드로잉·프로젝트 도구와 주요 신규 기능을 이용료 없이 사용할 수 있어요. 저장공간·파일 크기·동시 처리량 등에는 공정 사용 및 기술 안전 한도가 적용돼요.",
         en: "Use webtoon, illustration, drawing, project tools, and major new beta features at no charge while beta is open. Fair-use and technical safety limits apply to storage, file sizes, and concurrent processing.",
       },
-      emphasis: { ko: "지금은 전 기능 무료", en: "Everything is free during beta" },
+      emphasis: { ko: "지금은 주요 기능 무료", en: "Core features are free during beta" },
     },
     {
       id: "signup-six-months",

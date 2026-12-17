@@ -503,8 +503,8 @@ export function MembershipCreditGatePanel({
           </p>
           <p className="text-fg-2">
             {bi(
-              `차감 순서: 0원 로컬·BYOK → 구독 월 포함분(월 리셋) → ${state.activityRewardExpiryDays}일 활동 적립 → 무만료 단건 충전 · 유료 등급은 랭킹·검색 순위와 무관해요.`,
-              `Spend order: ₩0 Local/BYOK → Monthly grant → ${state.activityRewardExpiryDays}d activity bonus → Non-expiring top-up · Plans never affect rankings.`,
+              `차감 순서: 0원 로컬·BYOK → 베타 월 포함분(월 리셋·정식 구독은 90일 이월) → ${state.activityRewardExpiryDays}일 활동 적립 → 무만료 단건 충전 · 유료 등급은 랭킹·검색 순위와 무관해요.`,
+              `Spend order: ₩0 Local/BYOK → Monthly grant (beta resets monthly; paid plans roll over 90 days) → ${state.activityRewardExpiryDays}d activity bonus → Non-expiring top-up · Plans never affect rankings.`,
             )}
           </p>
         </div>

@@ -66,8 +66,10 @@ export const AuthMenuTrigger = forwardRef<
           {unreadMessageCount > 0 ? (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-canvas bg-danger shadow-sm"
-            />
+              className="absolute -right-1.5 -top-1.5 grid min-h-4 min-w-4 place-items-center rounded-full border-2 border-canvas bg-accent px-0.5 text-[11px] font-bold leading-none text-on-accent shadow-sm"
+            >
+              {unreadMessageCount > 99 ? "99+" : unreadMessageCount}
+            </span>
           ) : null}
         </>
       ) : (

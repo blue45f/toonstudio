@@ -71,7 +71,7 @@ export function DiscoverTasteOnboardingBanner({
 
   return (
     <aside
-      aria-label={bt("5문항 취향 테스트 안내", "5-question taste onboarding")}
+      aria-label={bt("4단계 취향 테스트 안내", "4-step taste onboarding")}
       data-testid="discover-taste-onboarding-prompt"
       className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4 text-fg"
     >
@@ -84,8 +84,8 @@ export function DiscoverTasteOnboardingBanner({
         </p>
         <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
           {bt(
-            "장르와 분위기 등 다섯 가지 질문에 답하면 어울리는 작품을 추천해요.",
-            "Answer five questions about genre, mood and pacing to get recommendations.",
+            "장르와 분위기 등 네 단계 질문에 답하면 어울리는 작품을 추천해요.",
+            "Answer four steps of questions about genre, mood and pacing to get recommendations.",
           )}
         </p>
       </div>

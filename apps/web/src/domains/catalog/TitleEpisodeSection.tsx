@@ -34,7 +34,7 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
-import { cn, formatCount } from "@/shared/lib/utils";
+import { cn, formatCount, formatFull } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { runSameDocumentViewTransition } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
@@ -280,7 +280,7 @@ export function TitleEpisodeSection({
             {bi("회차", "Episodes")}
             {total != null && (
               <span className="numeral text-sm font-medium tabular-nums text-fg-3">
-                {formatI18nTemplate(bi("총 {v0}화", "{v0} episodes"), { v0: formatCount(total) })}
+                {formatI18nTemplate(bi("총 {v0}화", "{v0} episodes"), { v0: formatFull(total) })}
               </span>
             )}
           </h2>
@@ -425,7 +425,7 @@ export function TitleEpisodeSection({
             }}
             className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
-            {formatI18nTemplate(bi("회차 더 보기 · {v0}개 남음", "Show more episodes · {v0} left"), { v0: formatCount(remainingEpisodes) })}
+            {formatI18nTemplate(bi("회차 더 보기 · {v0}개 남음", "Show more episodes · {v0} left"), { v0: formatFull(remainingEpisodes) })}
             <ChevronDown size={16} aria-hidden="true" />
           </button>
         ) : null}

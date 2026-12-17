@@ -93,6 +93,7 @@ export function SiteFooter() {
           </div>
           <nav className="site-footer__quick [word-break:keep-all]" aria-label={bi("도움말과 사이트맵", "Help and sitemap")}>
             <Link href={help.href} aria-current={current(help.href)}>{siteNavigationText(help.label, locale)}</Link>
+            <Link href="/install" aria-current={current("/install")}>{bi("앱 설치", "Install the app")}</Link>
             <Link href={sitemap.href} aria-current={current(sitemap.href)}>{t("footer.link.sitemap")}<ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" /></Link>
           </nav>
           <div className="site-footer__navigation">

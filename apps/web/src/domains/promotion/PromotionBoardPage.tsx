@@ -543,9 +543,19 @@ export function PromotionBoardPage() {
         {!feed.loading && !feed.error && feed.page?.items.length === 0 && (
           <div className="pc-empty">
             <PenLine size={38} aria-hidden="true" />
-            <h3>{bt("첫 이야기를 기다리고 있어요", "Waiting for the first story")}</h3>
-            <p>{bt("조건에 맞는 공개 게시물이 아직 없어요.", "No public posts match these filters yet.")}<br />{bt("직접 만든 작품과 작업 과정을 소개해 주세요.", "Introduce your own work and process.")}</p>
-            <Link className="pc-button pc-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" to="/community/promote/new">{bt("첫 소개 작성하기", "Write your first introduction")}</Link>
+            {filters.size > 0 ? (
+              <>
+                <h3>{bt("조건에 맞는 게시물이 없어요", "No posts match these conditions")}</h3>
+                <p>{bt("필터를 초기화하면 전체 게시물을 다시 볼 수 있어요.", "Clear the filters to see all posts again.")}</p>
+                <button className="pc-button pc-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" type="button" onClick={() => { setParams({}); setSearch(""); }}>{bt("필터 초기화", "Clear filters")}</button>
+              </>
+            ) : (
+              <>
+                <h3>{bt("첫 이야기를 기다리고 있어요", "Waiting for the first story")}</h3>
+                <p>{bt("직접 만든 작품과 작업 과정을 소개해 주세요.", "Introduce your own work and process.")}</p>
+                <Link className="pc-button pc-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" to="/community/promote/new">{bt("첫 소개 작성하기", "Write your first introduction")}</Link>
+              </>
+            )}
           </div>
         )}
         <div className="pc-grid">

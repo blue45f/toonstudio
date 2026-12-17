@@ -1,5 +1,4 @@
 import {
-  Search,
   SlidersHorizontal,
   X,
   LayoutGrid,
@@ -28,6 +27,7 @@ import {
 } from "./search-explorer-constants";
 import { SearchFacetPanel } from "./search-explorer-facets";
 import { installSearchFilterFocusTrap } from "./search-filter-focus-trap";
+import { SearchExplorerQueryField } from "./search-explorer-query-field";
 import { SearchResultSummary } from "./search-result-summary";
 // search.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./search-i18n";
@@ -482,45 +482,13 @@ export function SearchExplorer({
     />
   );
 
-  const queryField = <div data-search-query-field="">
-          <label htmlFor="search-explorer-query" className="sr-only">
-            {t("search.explorer.search.label")}
-          </label>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2 transition-colors focus-within:border-accent/50 focus-within:bg-panel/90">
-            <Search size={18} className="text-fg-3" />
-            <input
-              id="search-explorer-query"
-              type="search"
-              value={q}
-              onChange={(event) => {
-                setQ(event.target.value);
-                if (event.target.value && sort === "popular") {
-                  setSort("relevance");
-                }
-              }}
-              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
-              placeholder={t("search.explorer.search.placeholder")}
-            />
-            {q && (
-              <button
-                type="button"
-                onClick={() => setQ("")}
-                className="grid min-h-11 min-w-11 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg"
-                aria-label={t("search.explorer.search.clear")}
-              >
-                <X size={16} />
-              </button>
-            )}
-            <button
-              type="button"
-              className={buttonClass({ size: "icon", variant: "quiet" })} style={{ minInlineSize: "2.75rem" }}
-              onClick={() => setRetryKey((value) => value + 1)}
-              aria-label={t("search.explorer.search.reload")}
-            >
-              <Search size={14} />
-            </button>
-          </div>
-  </div>;
+  const queryField = <SearchExplorerQueryField query={q} onQueryChange={setQ}
+    onInputChange={(value) => {
+      setQ(value);
+      if (value && sort === "popular") setSort("relevance");
+    }}
+    onReload={() => setRetryKey((value) => value + 1)}
+  />;
   return (
     <section className="grid gap-6 lg:grid-cols-[16rem_1fr]">
       {fullWidthQuery && queryField}
@@ -695,7 +663,7 @@ export function SearchExplorer({
                   {relativeTime(catalog.loadedAt, t)}
                 </span>
                 {catalog.titleCount === 0 && (
-                  <span className="inline-flex h-7 items-center rounded-lg border border-warn/40 bg-[oklch(0.82_0.15_80/0.12)] px-2.5 text-warn">
+                  <span className="inline-flex h-7 items-center rounded-lg border border-warn/40 bg-warn/10 px-2.5 text-warn">
                     {t("search.explorer.catalog.empty")}
                   </span>
                 )}
@@ -752,7 +720,7 @@ export function SearchExplorer({
           <div ref={filterPortalRef} data-search-filter-portal="true" className="lg:hidden">
             <button
               type="button"
-              aria-label="필터 닫기"
+              aria-label={t("search.explorer.filterClose")}
               className="fixed inset-0 z-[70] bg-canvas/75 backdrop-blur-sm"
               onClick={() => setShowFilters(false)}
             />
@@ -771,7 +739,7 @@ export function SearchExplorer({
                     {t("search.explorer.filter")}
                   </h2>
                   <p className="mt-0.5 text-xs text-fg-3">
-                    {activeCount > 0 ? `${activeCount}개 조건 적용 중` : "원하는 조건을 골라 결과를 좁히세요."}
+                    {activeCount > 0 ? t("search.explorer.filterActiveCount").replace("{count}", String(activeCount)) : t("search.explorer.filterPickHint")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
@@ -812,8 +780,8 @@ export function SearchExplorer({
                   className="min-h-12 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
                 >
                   {search.total > 0
-                    ? `${compactNumber(search.total)}개 결과 보기`
-                    : "결과 보기"}
+                    ? t("search.explorer.filterShowResults").replace("{count}", compactNumber(search.total))
+                    : t("search.explorer.filterShow")}
                 </button>
               </footer>
             </section>

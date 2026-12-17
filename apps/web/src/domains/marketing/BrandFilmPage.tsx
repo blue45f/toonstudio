@@ -300,7 +300,7 @@ export function BrandFilmPage() {
               className="mk-button min-h-11"
             >
               <Download size={15} aria-hidden="true" />
-              {bi("제작 사양 CSV", "Export specs CSV")}
+              {bi("제작 사양 CSV 받기", "Export specs CSV")}
             </button>
           </div>
         </div>

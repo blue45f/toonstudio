@@ -12,6 +12,7 @@ import {
   Terminal,
   Watch,
 } from "lucide-react";
+import { copyText } from "@/shared/lib/copy-text";
 import { useCallback, useId, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -159,10 +160,13 @@ export function IntegrationsGuidePage() {
   );
 
   const handleCopy = useCallback((id: string, text: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text).catch(() => {});
-    }
-    setCopiedId(id);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 2000);
+    });
   }, []);
 
   const handleCopyGuideLink = async () => {

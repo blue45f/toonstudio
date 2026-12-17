@@ -1,4 +1,4 @@
-// 창작 갤러리 첫 화면 — 한 문장 가치 + 주요 행동 1개(+보조 1개)와 예시 아트 띠.
+// 창작 쇼케이스 첫 화면 — 한 문장 가치 + 주요 행동 1개(+보조 1개)와 예시 아트 띠.
 // 예시 아트는 브랜드 일러스트이므로 실제 게시 작품과 구분된다는 안내를 함께 둔다.
 import { ArrowRight, PenLine, ShieldCheck, Trophy, Upload } from "lucide-react";
 
@@ -29,9 +29,9 @@ export function ShowcaseHero() {
       className="relative isolate mb-6 overflow-hidden rounded-3xl border border-line bg-panel/60 p-5 sm:p-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-8"
     >
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-accent">{bt("작품 둘러보기", "Creator gallery")}</p>
+        <p className="text-xs font-semibold text-accent">{bt("작품 둘러보기", "Creator Showcase")}</p>
         <h1 id="showcase-hero-title" className="mt-2 text-balance break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-          {bt("창작 갤러리", "Creator gallery")}
+          {bt("창작 쇼케이스", "Creator Showcase")}
         </h1>
         <p className="mt-2 max-w-xl text-pretty break-keep text-base leading-7 text-fg-2">
           {bt(
@@ -88,7 +88,7 @@ export function ShowcaseHero() {
           ))}
         </ul>
         <figcaption className="mt-4 text-xs leading-5 text-fg-3 sm:mt-5">
-          {bt("창작 갤러리 예시 일러스트", "Creator gallery showcase illustration")}
+          {bt("창작 쇼케이스 예시 일러스트", "Creator Showcase illustration")}
         </figcaption>
       </figure>
     </section>

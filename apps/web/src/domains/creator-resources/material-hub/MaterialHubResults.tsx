@@ -269,7 +269,7 @@ function LibraryGroup({ plan, saved, saveDisabled, onToggleSaved, onSendToStudio
           ))}
         </ul>
       ) : <p className="text-sm text-fg-2">{bt("저장 보드에 겹치는 자료가 아직 없어요.", "Nothing on the saved board matches yet.")}</p>}
-      <Link className={RESOURCE_BUTTON} to={HUB_LIBRARY_PATH}>{bt("내 소재장(3D 포함) 열기 →", "Open my materials (incl. 3D) →")}</Link>
+      <Link className={RESOURCE_BUTTON} to={HUB_LIBRARY_PATH}>{bt("작품 재료 열기 (3D 포함) →", "Open Project Assets (incl. 3D) →")}</Link>
     </div>
   );
 }

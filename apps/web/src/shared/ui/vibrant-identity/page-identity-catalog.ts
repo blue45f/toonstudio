@@ -117,7 +117,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     id: "discover",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-discover.webp",
     emblemAlt: bi("펼쳐진 웹툰 페이지와 별빛이 어우러진 탐색 엠블럼", "Isometric emblem of open comic pages with golden stars"),
-    roleBadge: bi("작품 발견 허브", "Story Discovery Hub"),
+    roleBadge: bi("작품 발견", "Discover"),
     headline: bi("취향에 맞는 다음 작품을 바로 찾아요", "Find your next favorite story in seconds"),
     summary: bi("검색과 장르 필터, 실시간 랭킹, 공식 연재처까지 한 화면에서 좁혀 봐요.", "Narrow down genres, live rankings, and official reading links in one view."),
     steps: [
@@ -139,7 +139,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     steps: [
       flowStep(1, "포맷 선택", "Pick canvas", "세로 웹툰·4컷·콘티", "Scroll, 4-panel, rough", "/studio/new"),
       flowStep(2, "선화·채색", "Ink & color", "펜·말풍선·레이어 작화", "Pens, balloons & layers", "/studio/comic"),
-      flowStep(3, "검수·출고", "Review & export", "세로 분할·이미지 패키지", "Vertical slice & image pack", "/studio/publish"),
+      flowStep(3, "검수·내보내기", "Review & export", "세로 분할·이미지 패키지", "Vertical slice & image pack", "/studio/publish"),
     ],
     primaryCta: { label: bi("새 원고 바로 열기", "Start New Manuscript"), href: "/studio/new" },
     mood: moodSpec("studio", 28, 72, "버밀리온 인주", "Atelier Vermilion"),
@@ -165,7 +165,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     id: "bg3d-stage",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-bg3d-stage.webp",
     emblemAlt: bi("벚꽃 거리 카페 미니어처 3D 배경 엠블럼", "Isometric miniature cafe street 3D background stage emblem"),
-    roleBadge: bi("3D 배경 스테이지", "3D Background Stage"),
+    roleBadge: bi("3D 배경", "3D Background Stage"),
     headline: bi("3D 공간을 배치하고 카메라 컷 선화를 바로 추출해요", "Stage 3D rooms and extract crisp panel line art"),
     summary: bi("소품 배치와 조명, 카메라 화각을 저장해 같은 장소를 회차마다 다시 써요.", "Save props, lighting, and camera lenses to reuse recurring sets."),
     steps: [
@@ -173,7 +173,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
       flowStep(2, "카메라 구도", "Frame shot", "화각·소실점·시간대 조명", "Lens, horizon & daylight", "/studio/3d/dcc/shot"),
       flowStep(3, "선화 굽기", "Bake line art", "2D 원고 레이어로 전송", "Send directly to 2D cut", "/studio/comic"),
     ],
-    primaryCta: { label: bi("3D 배경 스테이지 열기", "Open 3D Stage"), href: "/studio/bg3d" },
+    primaryCta: { label: bi("3D 배경 열기", "Open 3D Stage"), href: "/studio/bg3d" },
     mood: moodSpec("bg3d-stage", 245, 198, "코발트 스테이지", "Cobalt Stage"),
   },
 
@@ -181,7 +181,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     id: "market",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-market.webp",
     emblemAlt: bi("브러시·스크린톤·인증 배지가 담긴 나무 소재 정리함 엠블럼", "Isometric wooden material chest with brushes, tones, and license badges"),
-    roleBadge: bi("소재 마켓", "Creator Asset Market"),
+    roleBadge: bi("소재 마켓", "Asset Market"),
     headline: bi("상업용 검증 브러시·3D 배경을 원고에 바로 꽂아요", "Plug verified brushes and 3D sets straight into your pages"),
     summary: bi("설치하기 전에 라이선스 조건과 원고 호환성(Fit Lab)을 확인해요.", "Inspect commercial licenses and manuscript fit before downloading."),
     steps: [
@@ -212,8 +212,8 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
   production: {
     id: "production",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-production.webp",
-    emblemAlt: bi("공정 핀 보드와 달력·시계·진척 그래프가 놓인 제작 허브 엠블럼", "Isometric production pinboard with calendar, clock, and progress bars"),
-    roleBadge: bi("연재 관리 · 협업", "Series Production Hub"),
+    emblemAlt: bi("공정 핀 보드와 달력·시계·진척 그래프가 놓인 연재 관리 엠블럼", "Isometric production pinboard with calendar, clock, and progress bars"),
+    roleBadge: bi("연재 관리 · 협업", "Series Manage series"),
     headline: bi("회차 일정·원고 핀 피드백·최종 승인을 한 흐름으로 묶어요", "Run schedules, pinned feedback, and approvals in one flow"),
     summary: bi("담당자별 작업함과 지연 위험 회차를 실시간으로 점검하고 출고해요.", "Track team assignees, at-risk deadlines, and episode sign-offs."),
     steps: [

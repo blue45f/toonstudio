@@ -73,7 +73,7 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
       {/* 상단: 로마 숫자 + 영문명 */}
       <div
         className="relative z-10 border-b pb-2"
-        style={{ borderColor: `${accent}40`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
+        style={{ borderColor: `color-mix(in oklch, ${accent} 25%, transparent)`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
       >
         <span className="font-display text-sm font-extrabold tracking-widest" style={{ color: accent }}>
           {visual.roman}
@@ -100,7 +100,7 @@ export function TarotCardFace({ card, className }: TarotCardFaceProps) {
       {/* 하단: 한글명 + 정/역 배지 + 키워드 */}
       <div
         className="relative z-10 border-t pt-2"
-        style={{ borderColor: `${accent}40`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
+        style={{ borderColor: `color-mix(in oklch, ${accent} 25%, transparent)`, background: showArt ? "rgba(0,0,0,0.38)" : undefined }}
       >
         <span className="block font-serif text-lg font-extrabold text-on-scrim drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
           {card.name}

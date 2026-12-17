@@ -95,7 +95,7 @@ function NoticeArticle({
         )}
         {notice.publishedAt && (
           <time dateTime={notice.publishedAt} className="ml-auto text-xs text-fg-3">
-            {new Date(notice.publishedAt).toLocaleDateString()}
+            {new Date(notice.publishedAt).toLocaleDateString(document.documentElement.lang || undefined)}
           </time>
         )}
       </div>

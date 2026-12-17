@@ -65,7 +65,7 @@ export function TeamInviteWizard({
   const emailValid = EMAIL_RE.test(email.trim());
 
   const invite = async () => {
-    if (!emailValid) return;
+    if (!emailValid || busy) return;
     setBusy(true);
     setError("");
     try {

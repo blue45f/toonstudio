@@ -266,7 +266,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
     primaryArticleId: "background-3d",
     companionArticleIds: ["character-3d", "assets"],
     primaryWorkspacePath: "/studio/bg3d",
-    primaryWorkspaceLabel: { ko: "3D 배경 스튜디오 열기", en: "Open 3D Background Studio" },
+    primaryWorkspaceLabel: { ko: "3D 배경 열기", en: "Open 3D backgrounds" },
     checks: [
       { id: "3d-ground-scale", label: { ko: "가구·건물이 바닥에 제대로 닿아 있고 인물과 실제 크기 비율이 맞아요", en: "Props rest cleanly on the floor at accurate human scale" } },
       { id: "3d-pose-silhouette", label: { ko: "캐릭터 포즈의 손·발 접지와 의상·머리카락 겹침을 여러 방향에서 확인했어요", en: "Checked hand/foot contact and outfit/hair overlap from multiple angles" } },
@@ -274,7 +274,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
     ],
     ecosystemLinks: [
       { id: "character-studio", href: "/studio/character", label: { ko: "3D 캐릭터 작업실", en: "3D Character Studio" }, detail: { ko: "체형·표정·포즈 프리셋과 VRM 생성", en: "Body, expression, pose & VRM tools" } },
-      { id: "market-3d", href: "/market", label: { ko: "창작 마켓 · Rights BOM 확인", en: "Creator Market & Rights BOM" }, detail: { ko: "이용 조건이 명시된 3D·브러시 소재", en: "3D & brush assets with clear licenses" } },
+      { id: "market-3d", href: "/market", label: { ko: "소재 마켓 · Rights BOM 확인", en: "Asset Market & Rights BOM" }, detail: { ko: "이용 조건이 명시된 3D·브러시 소재", en: "3D & brush assets with clear licenses" } },
       { id: "research-pinboard", href: "/research", label: { ko: "리서치 고증 · CC0 자료", en: "Research & CC0 archive" }, detail: { ko: "시대·건축·복식 참고 자료 검색", en: "Find era, architecture & costume refs" } },
     ],
   },
@@ -350,7 +350,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       { id: "review-approved-version", label: { ko: "승인된 버전을 따로 보관했어요", en: "Kept the approved version separately" } },
     ],
     ecosystemLinks: [
-      { id: "production-collab", href: "/production", label: { ko: "팀 프로덕션 · 분업 보드", en: "Team Production Hub" }, detail: { ko: "초대·역할·일정과 검토 요청 관리", en: "Invites, roles, schedule, and review requests" } },
+      { id: "production-collab", href: "/production", label: { ko: "팀 프로덕션 · 분업 보드", en: "Team series management" }, detail: { ko: "초대·역할·일정과 검토 요청 관리", en: "Invites, roles, schedule, and review requests" } },
       { id: "ost-studio", href: "/studio/assets/audio", label: { ko: "애니 OST · 장면 BGM 만들기", en: "OST & Scene BGM Maker" }, detail: { ko: "대사를 방해하지 않는 회차 배경음악 연결", en: "Create or import episode soundtracks" } },
     ],
   },

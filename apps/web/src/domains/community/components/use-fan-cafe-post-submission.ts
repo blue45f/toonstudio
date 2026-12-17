@@ -62,7 +62,7 @@ export function useFanCafePostSubmission(options: SubmissionOptions) {
       options.onCreated?.(created, draft);
       if (options.canApplyList()) {
         if (!options.matchesFilter(created)) {
-          options.setError("현재 필터/검색 조건과 달라 목록에 바로 반영되지 않아요.");
+          options.setError("글을 등록했어요. 현재 필터/검색 조건과 달라 목록에는 바로 보이지 않아요.");
         } else {
           options.setPosts((posts) => {
             const next = [created, ...posts.filter((post) => post.id !== created.id)];

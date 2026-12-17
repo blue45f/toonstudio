@@ -31,7 +31,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     const quick = screen.getByRole("navigation", { name: "도움말과 사이트맵" });
     expect(quick.closest("details")).toBe(disclosure);
     expect(within(quick).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]))
-      .toEqual([["도움말", "/help"], ["사이트맵", "/sitemap"]]);
+      .toEqual([["도움말", "/help"], ["앱 설치", "/install"], ["사이트맵", "/sitemap"]]);
     const summary = disclosure?.querySelector("summary");
     if (!summary) throw new Error("서비스 정보 펼치기가 없습니다.");
     expect(summary.textContent).toBe("서비스 정보");

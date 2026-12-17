@@ -271,7 +271,7 @@
 }
 @media (max-width: 38rem) {
   .account-tabs > button { flex-direction: column; gap: .2rem; padding: .5rem .3rem; min-height: 3.7rem; }
-  .account-tab-number { font-size: .68rem; }
+  .account-tab-number { font-size: .6875rem; }
   .account-header-actions, .account-profile-jumps, .account-ai-tools, .account-profile-save {
     display: grid;
     width: 100%;

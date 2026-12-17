@@ -106,6 +106,16 @@ export function StudioInteractionSfxSettingsSection() {
           />
           효과음 켜기 (마스터)
         </label>
+        <fieldset
+          disabled={!audio.sfxEnabled}
+          className="space-y-4 disabled:opacity-50"
+          aria-describedby={!audio.sfxEnabled ? "sfx-master-off-hint" : undefined}
+        >
+        {!audio.sfxEnabled ? (
+          <p id="sfx-master-off-hint" className="text-xs text-fg-3">
+            마스터를 켜면 볼륨과 종류를 조절할 수 있어요.
+          </p>
+        ) : null}
         <label className="block space-y-1 text-sm">
           <span>
             마스터 볼륨 — {Math.round(audio.volume * 100)}%
@@ -138,7 +148,7 @@ export function StudioInteractionSfxSettingsSection() {
           />
         </label>
         <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={category.click}
@@ -146,7 +156,7 @@ export function StudioInteractionSfxSettingsSection() {
             />
             클릭음
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={category.draw}
@@ -154,7 +164,7 @@ export function StudioInteractionSfxSettingsSection() {
             />
             드로잉음
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={category.drag}
@@ -162,7 +172,7 @@ export function StudioInteractionSfxSettingsSection() {
             />
             드래그음
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               checked={category.visual}
@@ -176,8 +186,9 @@ export function StudioInteractionSfxSettingsSection() {
           className="rounded-xl border border-line px-3 py-2 text-sm font-semibold text-fg hover:border-accent"
           onClick={resetCategory}
         >
-          기본값으로 되돌리기
+          카테고리 기본값으로 되돌리기
         </button>
+        </fieldset>
       </div>
     </section>
   );

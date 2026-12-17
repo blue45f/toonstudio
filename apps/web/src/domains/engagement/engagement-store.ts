@@ -143,7 +143,7 @@ export interface EngagementState {
   readonly upsertNotifications: (items: readonly EngagementNotification[]) => void;
   readonly replaceNotificationsBySourcePrefix: (prefix: string, items: readonly EngagementNotification[]) => void;
   readonly markNotificationRead: (id: string, read?: boolean) => void;
-  readonly markAllNotificationsRead: () => void;
+  readonly markAllNotificationsRead: (ids?: readonly string[]) => void;
   readonly archiveNotification: (id: string) => void;
   readonly snoozeNotification: (id: string, until: string | null) => void;
   readonly deleteArchivedNotifications: () => void;
@@ -258,10 +258,11 @@ export const useEngagement = create<EngagementState>()(
           ? { ...item, readAt: read ? nowIso() : null }
           : item),
       })),
-      markAllNotificationsRead: () => {
+      markAllNotificationsRead: (ids) => {
         const at = nowIso();
+        const only = ids ? new Set(ids) : null;
         set((state) => ({
-          notifications: state.notifications.map((item) => item.archivedAt || item.readAt
+          notifications: state.notifications.map((item) => item.archivedAt || item.readAt || (only && !only.has(item.id))
             ? item
             : { ...item, readAt: at }),
         }));

@@ -420,7 +420,7 @@ export function CreatorRoleProfileEditor({
           checked={value.roleVisibility}
           disabled={disabled}
           onChange={(event) => onChange(withProfilePatch(value, { roleVisibility: event.target.checked }))}
-          className="mt-0.5 size-4 rounded border-line accent-[var(--accent)]"
+          className="mt-0.5 size-4 rounded border-line accent-[var(--color-accent)]"
         />
         {value.roleVisibility ? <Eye size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" /> : <EyeOff size={16} className="mt-0.5 shrink-0 text-fg-3" aria-hidden="true" />}
         <span>

@@ -401,7 +401,7 @@ export function CreateChallengesPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-accent">
-              {bt("주간 창작 공모", "Weekly challenge")}
+              {bt("주간 창작 주제", "Weekly theme")}
             </p>
             <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bt("창작 챌린지", "Creator challenges")}
@@ -409,8 +409,8 @@ export function CreateChallengesPage() {
             <StudioPageIntro motif="cards" className="mt-1" />
             <p className="mt-2 max-w-2xl text-pretty break-keep text-base leading-relaxed text-fg-2 sm:text-sm">
               {bt(
-                "매주 새 주제로 함께 그리는 창작 이벤트예요. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
-                "A weekly drawing event with a fresh theme. Pick a theme and join straight from the Studio.",
+                "매주 새 주제로 함께 그리는 창작 이벤트예요. 선정·상금 없이 주제만 함께 그려요. 주제를 고르고 스튜디오에서 바로 참여해 보세요.",
+                "A weekly drawing event with a fresh theme — no judging or prizes, just drawing together. Pick a theme and join straight from the Studio.",
               )}
             </p>
           </div>
@@ -501,9 +501,14 @@ export function CreateChallengesPage() {
             </div>
           ) : (
             <>
+              {ongoing.length === 0 ? (
+                <p className="rounded-2xl border border-line bg-panel/50 p-5 text-sm text-fg-2 [word-break:keep-all]">
+                  {bt("지금 진행 중인 챌린지가 없어요. 아래 지난 챌린지를 둘러보세요.", "No challenge is running right now. Browse past challenges below.")}
+                </p>
+              ) : (
               <ShowcaseRail
                 label={bt("진행 중인 챌린지", "Ongoing challenges")}
-                items={ongoing.length > 0 ? ongoing : filteredChallenges.slice(0, ONGOING_CARD_LIMIT)}
+                items={ongoing}
                 itemKey={(challenge) => challenge.id}
                 itemClassName={CHALLENGE_RAIL_ITEM}
                 gridClassName={CHALLENGE_RAIL_GRID}
@@ -515,6 +520,7 @@ export function CreateChallengesPage() {
                   />
                 )}
               />
+              )}
 
               {selected ? (
                 <section className="mt-8" aria-labelledby="challenge-entries-title">

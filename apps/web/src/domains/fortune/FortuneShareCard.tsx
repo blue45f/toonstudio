@@ -90,7 +90,7 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
                 padding: "3px 10px",
                 borderRadius: 999,
                 background: "oklch(0.12 0.01 60 / 0.6)",
-                border: `1px solid ${accent}55`,
+                border: `1px solid color-mix(in oklch, ${accent} 33%, transparent)`,
                 color: accent,
               }}
             >
@@ -177,6 +177,9 @@ export const FortuneShareCard = forwardRef<HTMLDivElement, FortuneShareCardProps
           >
             <span>{dateLabel}</span>
             <span style={{ fontWeight: 700, color: accent }}>www.toonstudio.cloud/fortune</span>
+          </div>
+          <div style={{ marginTop: 6, fontSize: 11, color: sub }}>
+            재미·자기성찰 콘텐츠예요. 점수는 확률이 아니에요.
           </div>
         </div>
       </div>

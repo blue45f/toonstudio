@@ -41,11 +41,12 @@ export function Donut({
 
   return (
     <div ref={ref} className={cn("flex flex-col items-center gap-4 sm:flex-row sm:gap-5", className)}>
-      <div className="relative shrink-0" style={{ width: size, height: size }} role="img">
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
         {/* 컬러 링 — 시계방향 reveal: --donut-sweep 각도까지만 보이도록 conic 마스크.
             reveal 전엔 0deg(가려짐), reveal 시 360deg 로 애니메이션 → 그려짐.
             마스크는 링에만 적용하고, 가운데 구멍·센터는 별도 레이어로 분리. */}
         <div
+          aria-hidden
           className="absolute inset-0 rounded-full"
           style={{
             background: `conic-gradient(${stops})`,
@@ -59,7 +60,7 @@ export function Donut({
           }}
         />
         {/* 가운데 구멍 */}
-        <div className="absolute rounded-full bg-card" style={{ inset: thickness }} />
+        <div aria-hidden className="absolute rounded-full bg-card" style={{ inset: thickness }} />
         {center != null && (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             {center}
@@ -77,7 +78,7 @@ export function Donut({
                 aria-hidden
               />
               <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{s.label}</span>
-              <span className="numeral text-sm text-fg tabular-nums">{pct.toFixed(0)}%</span>
+              <span className="numeral text-sm text-fg tabular-nums">{pct < 10 ? pct.toFixed(1) : pct.toFixed(0)}%</span>
               <span className="tnum w-7 text-right text-xs text-fg-3">{s.value}</span>
             </li>
           );
