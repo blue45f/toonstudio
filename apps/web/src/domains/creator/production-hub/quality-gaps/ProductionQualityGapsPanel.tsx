@@ -11,6 +11,8 @@ import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { CommentTriageWorkspace } from "./CommentTriageWorkspace";
+
 interface QualityTool {
   readonly id: string;
   readonly titleKo: string;
@@ -77,6 +79,7 @@ export function ProductionQualityGapsPanel() {
           );
         })}
       </ul>
+      <CommentTriageWorkspace />
     </section>
   );
 }

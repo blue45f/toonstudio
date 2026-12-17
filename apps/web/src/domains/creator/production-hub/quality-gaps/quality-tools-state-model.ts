@@ -1,0 +1,420 @@
+/**
+ * 품질 도구 상태 — 로컬 저장 모델.
+ *
+ * 댓글 트리아지 항목, 알림 정책, 소프트 락 설정을 한 덩어리로 묶어 브라우저
+ * 로컬 저장소에 보관하기 위한 순수 모델이다. 각 조각의 판정 규칙은 원래
+ * 모델(comment-triage-model, notification-policy-model,
+ * soft-lock-presence-model)이 소유하고, 이 파일은 상태의 모양·직렬화·
+ * 방어적 파싱·순수 전이만 책임진다.
+ *
+ * 방어적 파싱 정책은 하나로 일관되게 간다: 봉투(깨진 JSON, 객체가 아닌
+ * 최상위, 알 수 없는 버전)가 깨지면 전체를 null로 돌려 호출자가 기본값으로
+ * 시작하게 하고, 봉투 안의 개별 항목·필드가 깨지면 그 항목·필드만 버리고
+ * 나머지는 살린다. 근거는 두 가지다. 버전이 다르면 필드의 의미를 신뢰할 수
+ * 없어 부분 복원이 오히려 잘못된 상태(예: 꺼져 있어야 할 소프트 락이 켜진
+ * 것으로 읽힘)를 만들 수 있고, 반대로 댓글 하나가 깨졌다고 트리아지 기록
+ * 전체를 잃는 것은 더 큰 손실이기 때문이다. 설정 블록이 깨졌을 때 되돌리는
+ * 기본값은 안전측(소프트 락·프레즌스 꺼짐, 조용한 시간대 없음)이라 부분
+ * 복원이 위험을 만들지 않는다.
+ */
+import {
+  COMMENT_SEVERITIES,
+  COMMENT_TRIAGE_STATUSES,
+  type CommentResolution,
+  type CommentSeverity,
+  type CommentTriageItem,
+  type CommentTriageStatus,
+  type CommentVerification,
+} from "./comment-triage-model";
+import {
+  DEFAULT_NOTIFICATION_POLICY,
+  isValidMinuteOfDay,
+  type NotificationPolicy,
+  type NotificationSeverity,
+  type NotificationTier,
+  type QuietHours,
+} from "./notification-policy-model";
+import {
+  DEFAULT_SOFT_LOCK_PRESENCE_SETTINGS,
+  type SoftLockPresenceSettings,
+} from "./soft-lock-presence-model";
+
+export interface QualityToolsState {
+  readonly commentTriageItems: readonly CommentTriageItem[];
+  readonly notificationPolicy: NotificationPolicy;
+  readonly softLockPresenceSettings: SoftLockPresenceSettings;
+}
+
+/** 저장 봉투의 형식 버전. 필드 의미가 바뀌면 올리고, 옛 버전은 읽지 않는다. */
+export const QUALITY_TOOLS_STATE_VERSION = 1;
+
+export const QUALITY_TOOLS_STATE_STORAGE_KEY =
+  "toonstudio:production-hub:quality-tools-state:v1";
+
+/**
+ * 기본 상태: 댓글 없음, 기본 알림 정책, 소프트 락·프레즌스 모두 꺼짐.
+ * 켜는 것은 작가의 명시적 선택이므로 기본값에서 절대 켜지지 않는다.
+ * 공유 상수를 그대로 돌려주지 않고 복사해, 호출자가 바꿔도 기본값이 오염되지 않는다.
+ */
+export function createDefaultQualityToolsState(): QualityToolsState {
+  return {
+    commentTriageItems: [],
+    notificationPolicy: copyNotificationPolicy(DEFAULT_NOTIFICATION_POLICY),
+    softLockPresenceSettings: { ...DEFAULT_SOFT_LOCK_PRESENCE_SETTINGS },
+  };
+}
+
+function copyNotificationPolicy(policy: NotificationPolicy): NotificationPolicy {
+  return {
+    tierBySeverity: { ...policy.tierBySeverity },
+    quietHours: policy.quietHours === null ? null : { ...policy.quietHours },
+    quietHoursBypassSeverities: [...policy.quietHoursBypassSeverities],
+    digestIntervalMs: policy.digestIntervalMs,
+    digestMaxBatch: policy.digestMaxBatch,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 직렬화 / 역직렬화
+// ---------------------------------------------------------------------------
+
+/** 상태를 버전 봉투 JSON 문자열로 만든다. 모르는 필드는 저장하지 않는다. */
+export function serializeQualityToolsState(state: QualityToolsState): string {
+  return JSON.stringify({
+    version: QUALITY_TOOLS_STATE_VERSION,
+    commentTriageItems: state.commentTriageItems,
+    notificationPolicy: state.notificationPolicy,
+    softLockPresenceSettings: state.softLockPresenceSettings,
+  });
+}
+
+/**
+ * 저장 문자열을 상태로 되돌린다. null·빈 문자열·깨진 JSON·객체가 아닌
+ * 최상위·알 수 없는 버전은 전체 null이다(파일 머리말의 정책 참고).
+ * 알려진 버전 안에서는 깨진 댓글 항목만 버리고, 깨진 설정 필드는 기본값으로
+ * 되돌리며, 모르는 추가 필드는 무시한다.
+ */
+export function parseQualityToolsState(raw: string | null): QualityToolsState | null {
+  if (raw === null || raw.trim() === "") return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed)) return null;
+  if (parsed.version !== QUALITY_TOOLS_STATE_VERSION) return null;
+  return {
+    commentTriageItems: parseCommentTriageItems(parsed.commentTriageItems),
+    notificationPolicy: parseNotificationPolicy(parsed.notificationPolicy),
+    softLockPresenceSettings: parseSoftLockPresenceSettings(parsed.softLockPresenceSettings),
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function isPositiveFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+// --- 댓글 트리아지 항목 -----------------------------------------------------
+
+function parseCommentTriageItems(value: unknown): readonly CommentTriageItem[] {
+  if (!Array.isArray(value)) return [];
+  const items: CommentTriageItem[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of value) {
+    const item = parseCommentTriageItem(entry);
+    // id가 겹치면 먼저 온 항목만 살린다. 전이 함수가 id 하나로 항목을
+    // 특정하므로 중복 id는 상태의 불변 조건을 깬다.
+    if (item === null || seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    items.push(item);
+  }
+  return items;
+}
+
+function parseCommentTriageItem(value: unknown): CommentTriageItem | null {
+  if (!isRecord(value)) return null;
+  const { id, authorId, severity, status, createdAt } = value;
+  if (!isNonEmptyString(id) || !isNonEmptyString(authorId) || !isNonEmptyString(createdAt)) {
+    return null;
+  }
+  if (!isCommentSeverity(severity) || !isCommentTriageStatus(status)) return null;
+
+  // 해결·검증 표시는 comment-triage-model의 불변 조건을 지킬 때만 살린다:
+  // 해결 표시는 수락 상태에서만, 검증은 해결 표시가 있고 검증자가 해결
+  // 표시자와 다를 때만(자기 검증 금지). 어긋난 표시는 항목째 버리지 않고
+  // 표시만 버려 열린 댓글로 되돌린다.
+  const resolution = status === "accepted" ? parseCommentResolution(value.resolution) : null;
+  const verification =
+    resolution === null ? null : parseCommentVerification(value.verification, resolution);
+
+  return {
+    id,
+    ...(isNonEmptyString(value.cutId) ? { cutId: value.cutId } : {}),
+    authorId,
+    severity,
+    status,
+    createdAt,
+    ...(isNonEmptyString(value.triagedBy) ? { triagedBy: value.triagedBy } : {}),
+    ...(isNonEmptyString(value.triagedAt) ? { triagedAt: value.triagedAt } : {}),
+    ...(resolution !== null ? { resolution } : {}),
+    ...(verification !== null ? { verification } : {}),
+  };
+}
+
+function isCommentSeverity(value: unknown): value is CommentSeverity {
+  return typeof value === "string" && (COMMENT_SEVERITIES as readonly string[]).includes(value);
+}
+
+function isCommentTriageStatus(value: unknown): value is CommentTriageStatus {
+  return (
+    typeof value === "string" && (COMMENT_TRIAGE_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+function parseCommentResolution(value: unknown): CommentResolution | null {
+  if (!isRecord(value)) return null;
+  if (!isNonEmptyString(value.resolvedBy) || !isNonEmptyString(value.resolvedAt)) return null;
+  return {
+    resolvedBy: value.resolvedBy,
+    resolvedAt: value.resolvedAt,
+    ...(typeof value.note === "string" ? { note: value.note } : {}),
+  };
+}
+
+function parseCommentVerification(
+  value: unknown,
+  resolution: CommentResolution,
+): CommentVerification | null {
+  if (!isRecord(value)) return null;
+  if (!isNonEmptyString(value.verifiedBy) || !isNonEmptyString(value.verifiedAt)) return null;
+  if (value.verifiedBy === resolution.resolvedBy) return null;
+  return {
+    verifiedBy: value.verifiedBy,
+    verifiedAt: value.verifiedAt,
+    ...(typeof value.note === "string" ? { note: value.note } : {}),
+  };
+}
+
+// --- 알림 정책 --------------------------------------------------------------
+
+const NOTIFICATION_SEVERITIES: readonly NotificationSeverity[] = [
+  "critical",
+  "high",
+  "normal",
+  "low",
+];
+
+const NOTIFICATION_TIERS: readonly NotificationTier[] = ["immediate", "digest", "quiet"];
+
+function parseNotificationPolicy(value: unknown): NotificationPolicy {
+  const fallback = DEFAULT_NOTIFICATION_POLICY;
+  if (!isRecord(value)) return copyNotificationPolicy(fallback);
+
+  const storedTiers = isRecord(value.tierBySeverity) ? value.tierBySeverity : {};
+  const tierBySeverity = Object.fromEntries(
+    NOTIFICATION_SEVERITIES.map((severity) => {
+      const tier = storedTiers[severity];
+      return [severity, isNotificationTier(tier) ? tier : fallback.tierBySeverity[severity]];
+    }),
+  ) as Record<NotificationSeverity, NotificationTier>;
+
+  return {
+    tierBySeverity,
+    quietHours: parseQuietHours(value.quietHours),
+    quietHoursBypassSeverities: parseBypassSeverities(value.quietHoursBypassSeverities),
+    digestIntervalMs: isPositiveFiniteNumber(value.digestIntervalMs)
+      ? value.digestIntervalMs
+      : fallback.digestIntervalMs,
+    digestMaxBatch:
+      typeof value.digestMaxBatch === "number" &&
+      Number.isInteger(value.digestMaxBatch) &&
+      value.digestMaxBatch >= 1
+        ? value.digestMaxBatch
+        : fallback.digestMaxBatch,
+  };
+}
+
+function isNotificationTier(value: unknown): value is NotificationTier {
+  return typeof value === "string" && (NOTIFICATION_TIERS as readonly string[]).includes(value);
+}
+
+function isNotificationSeverity(value: unknown): value is NotificationSeverity {
+  return (
+    typeof value === "string" && (NOTIFICATION_SEVERITIES as readonly string[]).includes(value)
+  );
+}
+
+function parseQuietHours(value: unknown): QuietHours | null {
+  if (!isRecord(value)) return null;
+  const { startMinuteOfDay, endMinuteOfDay } = value;
+  if (
+    typeof startMinuteOfDay !== "number" ||
+    typeof endMinuteOfDay !== "number" ||
+    !isValidMinuteOfDay(startMinuteOfDay) ||
+    !isValidMinuteOfDay(endMinuteOfDay)
+  ) {
+    return null;
+  }
+  // 시작과 끝이 같은 빈 구간은 "사용 안 함"으로 정규화한다.
+  if (startMinuteOfDay === endMinuteOfDay) return null;
+  return { startMinuteOfDay, endMinuteOfDay };
+}
+
+function parseBypassSeverities(value: unknown): readonly NotificationSeverity[] {
+  if (!Array.isArray(value)) return [...DEFAULT_NOTIFICATION_POLICY.quietHoursBypassSeverities];
+  return [...new Set(value.filter(isNotificationSeverity))];
+}
+
+// --- 소프트 락 설정 ----------------------------------------------------------
+
+function parseSoftLockPresenceSettings(value: unknown): SoftLockPresenceSettings {
+  const fallback = DEFAULT_SOFT_LOCK_PRESENCE_SETTINGS;
+  if (!isRecord(value)) return { ...fallback };
+  return {
+    // boolean이 아닌 값은 켜진 것으로 읽지 않는다. 기본 꺼짐 유지가 원칙이다.
+    presenceEnabled: value.presenceEnabled === true,
+    softLockEnabled: value.softLockEnabled === true,
+    lockTtlMs: isPositiveFiniteNumber(value.lockTtlMs) ? value.lockTtlMs : fallback.lockTtlMs,
+    presenceStaleAfterMs: isPositiveFiniteNumber(value.presenceStaleAfterMs)
+      ? value.presenceStaleAfterMs
+      : fallback.presenceStaleAfterMs,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 순수 전이
+// ---------------------------------------------------------------------------
+
+/**
+ * 댓글 항목을 끝에 추가한다. 같은 id가 이미 있으면 아무것도 바꾸지 않고
+ * 입력 상태를 그대로 돌려준다(교체는 replaceCommentTriageItem 몫이다).
+ * 참조가 같으면 호출자가 "변경 없음"을 알 수 있다.
+ */
+export function addCommentTriageItem(
+  state: QualityToolsState,
+  item: CommentTriageItem,
+): QualityToolsState {
+  if (state.commentTriageItems.some((entry) => entry.id === item.id)) return state;
+  return { ...state, commentTriageItems: [...state.commentTriageItems, item] };
+}
+
+/** 같은 id의 댓글 항목을 교체한다. 없는 id면 입력 상태를 그대로 돌려준다. */
+export function replaceCommentTriageItem(
+  state: QualityToolsState,
+  item: CommentTriageItem,
+): QualityToolsState {
+  if (!state.commentTriageItems.some((entry) => entry.id === item.id)) return state;
+  return {
+    ...state,
+    commentTriageItems: state.commentTriageItems.map((entry) =>
+      entry.id === item.id ? item : entry,
+    ),
+  };
+}
+
+/** id로 댓글 항목을 지운다. 없는 id면 입력 상태를 그대로 돌려준다. */
+export function removeCommentTriageItem(
+  state: QualityToolsState,
+  itemId: string,
+): QualityToolsState {
+  if (!state.commentTriageItems.some((entry) => entry.id === itemId)) return state;
+  return {
+    ...state,
+    commentTriageItems: state.commentTriageItems.filter((entry) => entry.id !== itemId),
+  };
+}
+
+/** 알림 정책을 통째로 바꾼다. 정책 값의 타당성 검사는 notification-policy-model 몫이다. */
+export function setNotificationPolicy(
+  state: QualityToolsState,
+  notificationPolicy: NotificationPolicy,
+): QualityToolsState {
+  return { ...state, notificationPolicy };
+}
+
+/** 소프트 락 설정을 통째로 바꾼다. 켜고 끄는 결정은 호출자(작가)가 한다. */
+export function setSoftLockPresenceSettings(
+  state: QualityToolsState,
+  softLockPresenceSettings: SoftLockPresenceSettings,
+): QualityToolsState {
+  return { ...state, softLockPresenceSettings };
+}
+
+// ---------------------------------------------------------------------------
+// 저장 어댑터
+// ---------------------------------------------------------------------------
+
+/**
+ * 저장소 인터페이스. 웹 Storage의 부분집합이라 localStorage를 그대로 넘길 수
+ * 있고, 테스트에서는 메모리 구현으로 바꿔 끼울 수 있다.
+ */
+export interface QualityToolsStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/**
+ * 저장소에서 상태를 읽는다. 저장된 값이 없거나 깨졌거나 접근 자체가
+ * 실패하면(사생활 모드 등) null이다. 호출자는 null이면 기본값으로 시작한다.
+ */
+export function loadQualityToolsState(
+  storage: QualityToolsStorage,
+  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+): QualityToolsState | null {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(key);
+  } catch {
+    return null;
+  }
+  return parseQualityToolsState(raw);
+}
+
+/** 상태를 저장한다. 용량 초과 등으로 실패하면 false를 돌려주고 던지지 않는다. */
+export function saveQualityToolsState(
+  storage: QualityToolsStorage,
+  state: QualityToolsState,
+  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+): boolean {
+  try {
+    storage.setItem(key, serializeQualityToolsState(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 저장된 상태를 지운다. 실패하면 false를 돌려주고 던지지 않는다. */
+export function clearQualityToolsState(
+  storage: QualityToolsStorage,
+  key: string = QUALITY_TOOLS_STATE_STORAGE_KEY,
+): boolean {
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 실제 localStorage를 어댑터로 돌려주는 얇은 함수. 서버 렌더링처럼
+ * localStorage가 없거나 접근이 막힌 환경에서는 null이다.
+ */
+export function createLocalStorageQualityToolsStorage(): QualityToolsStorage | null {
+  try {
+    return typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
