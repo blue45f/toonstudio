@@ -345,7 +345,7 @@ export function ProductionPmsCastingQuotaViewSection({
                 max={60}
                 value={targetDailyCuts}
                 onChange={(e) => setTargetDailyCuts(Number(e.target.value) || 10)}
-                className="w-14 rounded border border-line bg-card px-2 py-0.5 text-xs"
+                className="min-h-11 w-14 rounded border border-line bg-card px-2 py-0.5 text-xs"
               />
             </label>
           </div>
@@ -428,7 +428,7 @@ export function ProductionPmsCastingQuotaViewSection({
                 </option>
               ))}
             </select>
-            <label className="flex items-center gap-1 text-xs">
+            <label className="min-h-11 flex items-center gap-1 text-xs">
               <input
                 type="checkbox"
                 data-testid="notion-lead-permission-toggle"

@@ -476,7 +476,7 @@ export function ProductionReviewClarificationCards({
           placeholder="수정 이유나 확인할 의도를 입력하세요."
           className="mt-3 w-full resize-y rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg outline-none focus:border-accent/50 disabled:opacity-60"
         />
-        <label className="mt-2 flex items-center gap-2 text-xs text-fg-2">
+        <label className="min-h-11 mt-2 flex items-center gap-2 text-xs text-fg-2">
           <input
             type="checkbox"
             checked={blocking}

@@ -351,7 +351,7 @@ export function ProductionConsensusMediationEnergyCard(
 
             <pre
               data-testid="consensus-memo-preview"
-              className="whitespace-pre-wrap rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
             >
               {report.calibratedConsensusMemo}
             </pre>

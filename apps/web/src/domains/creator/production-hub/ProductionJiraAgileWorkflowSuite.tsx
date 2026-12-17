@@ -364,7 +364,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="이슈 키(TOON-402), 컷 설명, 담당자 검색..."
-            className="min-w-44 flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg"
+            className="min-h-11 min-w-44 flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg"
           />
           <select
             aria-label="공정 스텝 필터"
@@ -394,7 +394,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             <option value="blocked">차단됨(Blocked)</option>
             <option value="done">완료(Done)</option>
           </select>
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium text-fg-2">
+          <label className="min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium text-fg-2">
             <input
               type="checkbox"
               data-testid="jira-only-risk-checkbox"
@@ -412,7 +412,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             data-testid="jira-new-issue-summary-input"
             value={newSummary}
             onChange={(e) => setNewSummary(e.target.value)}
-            className="min-w-36 flex-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
+            className="min-h-11 min-w-36 flex-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
           />
           <select
             aria-label="신규 일감 난이도"
@@ -543,7 +543,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             {rules.map((rule) => (
               <label
                 key={rule.ruleId}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs"
+                className="min-h-11 flex items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs"
               >
                 <span className="font-medium text-fg">{rule.name}</span>
                 <input

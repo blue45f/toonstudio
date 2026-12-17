@@ -237,7 +237,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
             {rules.map((rule) => (
               <label
                 key={rule.id}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-fg-2"
+                className="min-h-11 inline-flex cursor-pointer items-center gap-1.5 text-fg-2"
               >
                 <input
                   type="radio"
@@ -267,7 +267,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                 autoCapitalize="off"
                 spellCheck={false}
                 placeholder="rev_99f1a04"
-                className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg"
+                className="min-h-11 mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg"
               />
               <span id={revisionHelpId} className="mt-0.5 block text-xs text-fg-3">
                 {bt(

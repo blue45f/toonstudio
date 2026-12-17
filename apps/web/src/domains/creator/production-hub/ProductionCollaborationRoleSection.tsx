@@ -31,7 +31,7 @@ export function ProductionCollaborationRoleSection(props: Props) {
   return <details className="rounded-2xl border border-line bg-card p-4" onToggle={(event) => {
     setOpen(event.currentTarget.open); if (event.currentTarget.open) void load();
   }}>
-    <summary className="cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+    <summary className="min-h-11 content-center cursor-pointer rounded-lg text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
       {bt("참여 계정과 공정 역할 관리", "Manage participant accounts and production roles")}
     </summary>
     {open ? <div className="mt-4 space-y-3">

@@ -713,7 +713,7 @@ export function CompareReviewViewer({
 
         {session.mode === "blink" ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5">
+            <label className="min-h-11 inline-flex items-center gap-1.5">
               <input type="checkbox" checked={blinkOn} onChange={(e) => setBlinkOn(e.target.checked)} />
               {bt("자동 전환", "Auto toggle")}
             </label>
@@ -754,7 +754,7 @@ export function CompareReviewViewer({
 
       {/* ── 고급: 정렬 오프셋·상하 반전·깜빡 주기 ── */}
       <details className="rounded-xl border border-line bg-panel px-3 py-2">
-        <summary className="cursor-pointer text-xs font-bold text-fg-2">{bt("고급 설정", "Advanced settings")}</summary>
+        <summary className="min-h-11 content-center cursor-pointer text-xs font-bold text-fg-2">{bt("고급 설정", "Advanced settings")}</summary>
         <div className="mt-2 flex flex-wrap items-start gap-4 pb-1">
           <fieldset className="min-w-64">
             <legend className="text-xs font-bold text-fg-3">

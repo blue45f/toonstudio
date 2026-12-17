@@ -376,7 +376,7 @@ export function ProductionStudioErpBottleneckSuite() {
             data-testid="erp-stage-filter-select"
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value as KenazSevenStageKey | "all")}
-            style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px" }}
+            className="min-h-11 text-base lg:text-xs" style={{ padding: "0.25rem 0.5rem", borderRadius: "6px" }}
           >
             <option value="all">전 공정 (01 콘티 ~ 07 현지화)</option>
             {KENAZ_SEVEN_STAGE_ORDER.map((key) => (
@@ -540,7 +540,7 @@ export function ProductionStudioErpBottleneckSuite() {
           </p>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "0.6rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(230px, 100%), 1fr))", gap: "0.6rem" }}>
           {bottleneckDiagnoses.map((diag) => (
             <div
               key={diag.assistantId}
@@ -629,7 +629,7 @@ export function ProductionStudioErpBottleneckSuite() {
                   data-testid="atoon-pitch-title-input"
                   value={pitchTitle}
                   onChange={(e) => setPitchTitle(e.target.value)}
-                  style={{ padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}
+                  className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}
                 />
               </label>
               <label>
@@ -640,7 +640,7 @@ export function ProductionStudioErpBottleneckSuite() {
                   data-testid="atoon-banner-width-input"
                   value={pitchBannerWidth}
                   onChange={(e) => setPitchBannerWidth(Number(e.target.value) || 0)}
-                  style={{ width: "5rem", padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}
+                  className="min-h-11 text-base lg:text-xs" style={{ width: "5rem", padding: "0.2rem 0.4rem" }}
                 />
               </label>
             </div>
@@ -661,7 +661,7 @@ export function ProductionStudioErpBottleneckSuite() {
                 data-testid="studio-gross-revenue-input"
                 value={grossRevenueKrw}
                 onChange={(e) => setGrossRevenueKrw(Number(e.target.value) || 0)}
-                style={{ width: "8rem", padding: "0.2rem 0.4rem", fontSize: "0.75rem" }}
+                className="min-h-11 text-base lg:text-xs" style={{ width: "8rem", padding: "0.2rem 0.4rem" }}
               />
             </label>
             <div data-testid="studio-settlement-summary">

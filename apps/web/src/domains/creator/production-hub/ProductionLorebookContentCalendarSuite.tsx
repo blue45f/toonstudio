@@ -449,15 +449,15 @@ export function ProductionNotionContentCalendarSuite() {
       {viewMode === "timeline" ? (
         <div className="space-y-3" data-testid="notion-timeline-view">
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-raised px-3.5 py-2 text-xs">
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.showTableAlongside} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, showTableAlongside: e.target.checked }))} />
               좌측 속성 표 함께 표시 (`timeline_toggle_show_table`)
             </label>
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.separateStartAndEndDates} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, separateStartAndEndDates: e.target.checked }))} />
               시작일·마감일 구간 분리 (`toggle_timeline_separate_dates`)
             </label>
-            <label className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <label className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-fg">
               <input type="checkbox" checked={timelineConfig.avoidWeekendsOnShift} onChange={(e) => setTimelineConfig((prev) => ({ ...prev, avoidWeekendsOnShift: e.target.checked }))} />
               의존 회차 일정 이동 시 주말 회피 (`avoid_weekends`)
             </label>

@@ -383,7 +383,7 @@ export function ProductionIntegrationsPanel({
 
         <Card title="알림" icon={Bell} description="브라우저 알림은 별도 유료 중계 없이 바로 동작하며, Discord·외부 웹훅 연동도 선택할 수 있어요.">
           <details className="mb-3 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">알림 연동 방식 상세</summary>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">알림 연동 방식 상세</summary>
             <p className="mt-1 leading-relaxed">Web Push(VAPID) 표준과 Discord, ntfy, 서명 검증(HMAC) 웹훅을 지원해요.</p>
           </details>
           <div className="flex flex-wrap gap-2">
@@ -456,7 +456,7 @@ export function ProductionIntegrationsPanel({
               <input type="email" value={signerEmail} onChange={(event) => setSignerEmail(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
             </label>
           </div>
-          <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
+          <label className="min-h-11 mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
             <input type="checkbox" checked={distribute} onChange={(event) => setDistribute(event.target.checked)} />
             생성 직후 서명 요청 배포
           </label>
@@ -529,7 +529,7 @@ export function ProductionIntegrationsPanel({
             <li className="rounded-xl border border-line bg-panel px-3 py-2">• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않아요.</li>
           </ul>
           <details className="mt-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3">
-            <summary className="cursor-pointer select-none font-semibold text-fg-2 hover:underline">증명 기술 방식 상세</summary>
+            <summary className="min-h-11 content-center cursor-pointer select-none font-semibold text-fg-2 hover:underline">증명 기술 방식 상세</summary>
             <p className="mt-1 leading-relaxed">SHA-256 해시 기반 manifest 포맷으로 내보내며, 외부 신뢰 인증서가 붙은 공개 C2PA 서명과는 구분돼요.</p>
           </details>
         </Card>
