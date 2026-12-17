@@ -651,7 +651,7 @@ export function StudioFileControlCenter(): ReactElement {
               <Upload size={14} aria-hidden /> 파일 선택 또는 놓기
             </label>
             <p className="mt-2 text-xs text-fg-3">
-              .toonproject.zip · JSON · PSD · ORA · CBZ · WILL 및 변환 필요 형식
+              .toonstudio · .toonproject.zip · JSON · PSD · ORA · CLIP · CBZ · WILL 및 변환 필요 형식
             </p>
           </div>
           {report ? <FileReport report={report} onOpenImporter={invokeAction} /> : null}
