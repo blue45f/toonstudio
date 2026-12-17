@@ -67,7 +67,7 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
 
   it("renders symptom resolver, stage blueprint, 3D 4-substage strip, and live checklist sync on /studio/manual", () => {
     render(
-      <MemoryRouter initialEntries={["/studio/manual"]}>
+      <MemoryRouter initialEntries={["/studio/manual?view=guide"]}>
         <Routes>
           <Route path="/studio/manual" element={<StudioManualPage />} />
           <Route path="/studio/manual/:articleId" element={<StudioManualPage />} />

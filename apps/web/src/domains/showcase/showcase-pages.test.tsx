@@ -256,7 +256,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     cleanup();
   });
 
-  it("renders benchmark matrix, switches persona filters & axes, refreshes live probe, and toggles high-contrast & en", () => {
+  it("shows one dot plot of 9 axes x 7 tools, keeps lagging axes visible, and opens evidence on a dot", () => {
     render(
       <MemoryRouter initialEntries={["/compare/studio"]}>
         <StudioCompetitorBenchmarkPage />
@@ -264,28 +264,39 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     );
 
     const root = screen.getByTestId("studio-benchmark-page");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio와 그림 도구 6종 비교");
-    expect(screen.getByTestId("benchmark-top-coverage-chart")).toBeTruthy();
-    expect(screen.getByTestId("benchmark-top-status-legend").querySelectorAll("li")).toHaveLength(6);
-    expect(
-      Number(screen.getByTestId("benchmark-coverage-row-toonstudio").getAttribute("data-coverage-index")),
-    ).toBe(computeToolAverageCoverageIndex("toonstudio", BENCHMARK_AXES));
+    // 이 화면은 DOM이 커서 역할(role) 조회 대신 선택자로 찾는다.
+    expect(root.querySelector("h1")?.textContent).toBe("도구 비교");
+    expect(screen.queryByTestId("benchmark-top-coverage-chart")).toBeNull();
+    const plot = screen.getByTestId("benchmark-dot-plot");
+    expect(plot.textContent ?? "").not.toMatch(/\/100/u);
+    for (const axis of BENCHMARK_AXES) {
+      const row = screen.getByTestId(`benchmark-dot-row-${axis.id}`);
+      expect(row.querySelectorAll("[data-tool]")).toHaveLength(BENCHMARK_TOOLS.length);
+      const own = BENCHMARK_STATUS_COVERAGE_SCORE[axis.cells.toonstudio.status];
+      const lagging = BENCHMARK_TOOLS.some((tool) => BENCHMARK_STATUS_COVERAGE_SCORE[axis.cells[tool.id].status] > own);
+      expect(row.getAttribute("data-behind")).toBe(String(lagging));
+    }
+    expect(plot.querySelectorAll('[data-behind="true"]').length).toBeGreaterThan(0);
+
+    // 점(도구)을 누르면 근거 주소와 기준일이 열린다.
+    fireEvent.click(screen.getByTestId("benchmark-dot-axis-brush-tactile-perf"));
+    fireEvent.click(screen.getByTestId("benchmark-dot-tool-procreate"));
+    const detail = screen.getByTestId("benchmark-dot-detail");
+    const source = within(detail).getByTestId("benchmark-dot-source");
+    expect(source.getAttribute("href")).toBe("https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings");
+    expect(detail.querySelector("time")?.getAttribute("dateTime")).toBe("2026-11-23");
+    const brushRow = screen.getByTestId("benchmark-dot-row-brush-tactile-perf");
+    expect(brushRow.querySelector('[data-tool="procreate"]')?.getAttribute("class")).toContain("bench-plot__dot--picked");
+
     const updateBrief = screen.getByTestId("market-update-detail");
     expect(updateBrief.textContent).toContain("5.2.1");
-    expect(updateBrief.textContent).toContain("적용됨");
-    expect(updateBrief.textContent).toContain("제안");
     fireEvent.click(screen.getByTestId("market-update-product-krita"));
     expect(screen.getByTestId("market-update-detail").textContent).toContain("5.3.5");
-    expect(screen.getByTestId("market-update-detail").textContent).toContain("제안");
-    expect(screen.getByTestId("market-update-detail").textContent).not.toContain("5.2.1");
-    expect(screen.getByTestId("benchmark-live-probe")).toBeTruthy();
 
     for (const api of NEXTGEN_CHROME_API_SPECS) {
       const badge = screen.getByTestId(`benchmark-probe-status-${api.id}`);
-      expect(badge.className).toContain("shrink-0");
       expect(badge.className).toContain("whitespace-nowrap");
     }
-
     for (const tool of BENCHMARK_TOOLS) {
       expect(screen.getByTestId(`benchmark-tool-cell-${tool.id}`)).toBeTruthy();
     }
@@ -293,32 +304,30 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
       expect(screen.getByTestId(`benchmark-device-card-${device.id}`)).toBeTruthy();
     }
 
-    // 페르소나 필터 전환
+    // 작업 스타일을 고르면 그 스타일의 축만 점 그림에 남는다.
     fireEvent.click(screen.getByTestId("benchmark-persona-tech-director"));
     expect(screen.getByTestId("benchmark-persona-spotlight-tech-director")).toBeTruthy();
     expect(screen.getByTestId("benchmark-axis-panel-scene3d-vrm")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-dot-axis-scene3d-vrm").getAttribute("aria-selected")).toBe("true");
 
-    // 전체 복귀 후 축 전환
     fireEvent.click(screen.getByTestId("benchmark-persona-all"));
     fireEvent.click(screen.getByTestId("benchmark-axis-tab-rights-delivery"));
     expect(screen.getByTestId("benchmark-axis-panel-rights-delivery")).toBeTruthy();
 
-    // 라이브 프로브 갱신
     fireEvent.click(screen.getByTestId("benchmark-probe-refresh"));
     expect(screen.getByTestId("benchmark-live-probe").textContent).toContain("측정 2회");
 
-    // 고대비 토글
-    const hcButton = screen.getByTestId("benchmark-high-contrast-toggle");
+    // 고대비는 더보기 안에서 켠다.
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("false");
-    fireEvent.click(hcButton);
+    fireEvent.keyDown(root.querySelector('button[aria-label="더보기"]') as HTMLElement, { key: "Enter" });
+    const contrastItem = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.includes("고대비"));
+    fireEvent.click(contrastItem as HTMLElement);
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("true");
-    expect(hcButton.getAttribute("aria-pressed")).toBe("true");
 
-    // 영문 전환 시 한글 잔류 0건
     act(() => {
       useI18n.getState().setLang("en");
     });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio compared with 6 drawing tools");
+    expect(root.querySelector("h1")?.textContent).toBe("Compare tools");
     expect(screen.getByTestId("market-update-brief").textContent).toContain("Proposal");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
   });

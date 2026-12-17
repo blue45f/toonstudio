@@ -74,7 +74,7 @@ describe("단일 창작 헤더", () => {
       expect(trigger.getAttribute("data-site-menu-entry")).toBe("available");
       fireEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" }, { timeout: 5000 });
-      expect((await within(dialog).findByRole("link", { name: /화면·언어 설정/u })).getAttribute("href")).toBe("/settings");
+      expect((await within(dialog).findByRole("link", { name: /^화면·언어$/u })).getAttribute("href")).toBe("/settings");
       fireEvent.click(within(dialog).getByRole("button", { name: /배경 음악/u }));
       await waitFor(() => expect(listener).toHaveBeenCalledOnce());
       expect(trigger.isConnected).toBe(true);
@@ -87,7 +87,7 @@ describe("단일 창작 헤더", () => {
     const trigger = screen.getByRole("button", { name: /^전체 메뉴/u });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
-    const settings = await within(dialog).findByRole("link", { name: /화면·언어 설정/u });
+    const settings = await within(dialog).findByRole("link", { name: /^화면·언어$/u });
     settings.focus();
     expect(document.activeElement).toBe(settings);
     fireEvent.click(settings);

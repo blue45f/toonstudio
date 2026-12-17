@@ -96,154 +96,85 @@ function expectBefore(earlier: Element | null, later: Element | null) {
   expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 }
 
-describe("공개 홈 — 히어로 아래 네 밴드", () => {
-  it("히어로 하나 아래에 시작·체험·증거·마지막 밴드 넷만 이 순서로 둔다", async () => {
+describe("공개 홈 — 한 편의 짧은 웹툰", () => {
+  it("첫 컷 아래로 장면 컷·해보기·노을이 이어지고 그 밖의 칸은 없다", async () => {
     const root = await dashboard();
-    expect(root?.getAttribute("data-home-editorial")).toBe("cinema-bands");
+    expect(root?.getAttribute("data-home-editorial")).toBe("webtoon-story");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(HERO_NAME);
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band"));
-    expect(bands).toEqual(["hero", "start", "try", "proof", "finale"]);
-    // 예전 홈의 접힌 도움·도구 둘러보기·쇼케이스는 남지 않는다.
-    expect(root?.querySelectorAll("details")).toHaveLength(0);
-    expect(document.querySelector(".home-wow-showcase, .rd-clarity-helpers, .home-playground")).toBeNull();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "어떻게 시작할까요?",
-      "10초만 그려 보세요.",
-      "웹툰은 이렇게 완성돼요",
-      "첫 컷에 무얼 담을까요?",
-    ]);
+    expect(bands).toEqual(["hero", "start", "try", "finale"]);
+    expect(root?.querySelectorAll("details, p")).toHaveLength(0);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["해보기", "연재"]);
+    // 예전 장면 탭·재생 단추·증거 밴드는 남지 않는다.
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.queryByRole("button", { name: /재생/u })).toBeNull();
+    expect(root?.querySelector('[data-home-band="proof"]')).toBeNull();
   });
 
-  it("시작 밴드는 팀 협업·승인을 주인공으로 바로 그리기·이야기 세 갈래를 44px 이상 링크로 연다", async () => {
-    await dashboard();
-    const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
-    const links = within(band).getAllByRole("link");
-    expect(links.slice(0, 3).map((link) => link.getAttribute("href"))).toEqual(["/production", "/create", "/create?intent=my-story"]);
-    expect(links.slice(0, 3).map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["검토·승인 인박스", "새 캔버스", "콘티·대사"]);
-    expect(links.slice(0, 3).map((link) => link.querySelector("strong")?.textContent)).toEqual(["팀 협업·승인", "바로 그리기", "이야기부터 만들기"]);
-    for (const link of links) expect(link.className).toContain("min-h-11");
-    expect(band.querySelector('[data-start-path="together"]')?.getAttribute("data-lead")).toBe("true");
-  });
-
-  it("시작 밴드와 마지막 밴드의 바로 그리기는 히어로와 같은 원탭 시작(새 웹툰)을 쓴다", async () => {
-    await dashboard();
-    // 히어로·시작 밴드·마지막 밴드가 모두 새 웹툰 원탭 시작을 쓴다.
-    expect(new Set(quickStart.ids)).toEqual(new Set(["webtoon"]));
-    const start = within(screen.getByRole("region", { name: "어떻게 시작할까요?" })).getByRole("link", { name: /바로 그리기/u });
-    fireEvent.click(start);
+  it("채운 단추는 첫 컷의 '그리기'와 노을의 '새 작품' 둘뿐이고, '그리기'는 원탭으로 새 웹툰을 만든다", async () => {
+    const root = await dashboard();
+    const filled = [...(root?.querySelectorAll('[data-tone="fill"]') ?? [])];
+    expect(filled.map((node) => node.textContent?.trim())).toEqual(["그리기", "새 작품"]);
+    expect(quickStart.ids).toEqual(["webtoon"]);
+    const hero = screen.getByRole("region", { name: HERO_NAME });
+    fireEvent.click(within(hero).getByRole("link", { name: "그리기" }));
     expect(quickStart.onClick).toHaveBeenCalledTimes(1);
-    const finale = screen.getByRole("region", { name: "첫 컷에 무얼 담을까요?" });
-    fireEvent.click(within(finale).getByRole("link", { name: /바로 그리기/u }));
-    expect(quickStart.onClick).toHaveBeenCalledTimes(2);
-    expect(within(finale).getByRole("link", { name: "처음이라면 서비스 소개부터" }).getAttribute("href")).toBe("/about");
+    const finale = screen.getByRole("region", { name: "연재" });
+    expect(within(finale).getByRole("link", { name: "새 작품" }).getAttribute("href")).toBe("/create");
   });
 
-  it("증거 밴드는 실제 화면과 코드로 확인한 사실 세 줄을 구분한다", async () => {
-    const root = await dashboard();
-    const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
-    const examples = screen.getByRole("list", { name: "웹툰은 이렇게 완성돼요" });
-    expect(examples.hasAttribute("tabindex")).toBe(false);
-    const caption = document.getElementById(examples.getAttribute("aria-describedby") ?? "");
-    expect(caption?.textContent).toContain("예제 원고를 편집하는 모습이에요.");
-    const scenes = within(examples).getAllByRole("button", { name: /^\d+초 .+ 시연$/u });
-    expect(scenes).toHaveLength(3);
-    for (const scene of scenes) expect(scene.tabIndex).toBe(0);
-    const [draw, review, done] = scenes;
-    expect(within(examples).getByRole("button", { name: /^\d+초 원고 그리기 시연$/u })).toBe(draw);
-    expect(within(examples).getByRole("button", { name: /^\d+초 팀과 검수하기 시연$/u })).toBe(review);
-    expect(within(examples).getByRole("button", { name: /^\d+초 완성본 내보내기 시연$/u })).toBe(done);
-    draw!.focus();
-    fireEvent.keyDown(draw!, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(review);
-    fireEvent.keyDown(review!, { key: "ArrowLeft", altKey: true });
-    expect(document.activeElement).toBe(review);
-    fireEvent.keyDown(review!, { key: "End" });
-    expect(document.activeElement).toBe(done);
-    fireEvent.keyDown(done!, { key: "Home" });
-    expect(document.activeElement).toBe(draw);
-    expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([
-      "설치 없이 브라우저에서",
-      "이 브라우저에 먼저 저장",
-      "PSD 레이어째 불러오기",
-    ]);
-    expect(root?.textContent).not.toMatch(/수수료|0%|MCP|LLM|경쟁|\d+종|비교표/u);
-  });
-
-  it("홈은 현재 원화 한 컷과 원고 카드, 실제 편집 화면만 받고 영상은 요청할 때까지 읽지 않는다", async () => {
-    const root = await dashboard();
-    const images = [...(root?.querySelectorAll("img") ?? [])];
-    const cover = images.filter((image) => image.closest(".home-reel__stage"));
-    expect(cover.map((image) => image.getAttribute("src"))).toEqual(["/brand/ink-tide/courier.jpg"]);
-    expect(cover[0]?.getAttribute("srcset")).toContain("courier-small.jpg 768w");
-    expect(cover[0]?.getAttribute("width")).toBe("1536");
-    expect(cover[0]?.getAttribute("height")).toBe("1024");
-    const tourImages = images.filter((image) => image.closest("[data-home-product-steps]"));
-    // 증거 밴드는 편집기 실제 화면을 크게 잘라 낸 조각(폰 폭에서도 글자가 읽힌다)이다.
-    expect(tourImages.map((image) => image.getAttribute("src"))).toEqual([
-      "/brand/home/proof-draw.webp",
-      "/brand/home/proof-review.webp",
-      "/brand/home/proof-export.webp",
-    ]);
-    const finaleImages = images.filter((image) => image.closest(".hb-finale-art"));
-    // 마무리 밴드는 리마스터 2x WebP(1600×900 / 모바일 900×1200)를 쓴다.
-    expect(finaleImages.map((image) => image.getAttribute("src"))).toEqual(["/brand/home/finale-wide.webp"]);
-    expect(finaleImages[0]?.getAttribute("width")).toBe("1600");
-    expect(finaleImages[0]?.getAttribute("height")).toBe("900");
-    for (const image of images.filter((item) => !cover.includes(item) && !tourImages.includes(item) && !finaleImages.includes(item))) {
-      expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
-    }
-    expect(images).toHaveLength(8);
-    for (const image of images) expect(image.getAttribute("alt")).toBe("");
-    const small = root?.querySelectorAll(".home-reel__stage picture > source");
-    expect(small).toHaveLength(1);
-    expect(small?.[0]?.getAttribute("media")).toBe("(max-width: 480px)");
-    expect(small?.[0]?.getAttribute("srcset")).toBe("/brand/ink-tide/courier-small.jpg");
-    for (const source of root?.querySelectorAll("source") ?? []) {
-      if (source === small?.[0]) continue;
-      expect(source.getAttribute("srcset")).toMatch(
-        /^\/brand\/(?:manuscript-cards\/(?:start|story|together)-tall\.svg|home\/finale-tall\.webp)$/u,
-      );
-    }
-    // 영상과 포스터는 시연을 열기 전까지 불러오지 않는다.
-    expect(root?.querySelectorAll("video")).toHaveLength(0);
-    expect(root?.innerHTML).not.toContain("/brand/home-scene-reel/");
-    expect(root?.textContent).not.toMatch(/생성형 AI|AI-generated/u);
-  });
-
-  it("움직임을 허용하면 밴드가 화면에 들어올 때 한 번만 등장하고, 줄이면 끝 상태로 그린다", async () => {
-    const observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = [];
-    vi.stubGlobal("IntersectionObserver", class {
-      readonly targets: Element[] = [];
-      constructor(readonly callback: IntersectionObserverCallback) { observers.push(this); }
-      observe(target: Element) { this.targets.push(target); }
-      disconnect() { this.targets.length = 0; }
-      unobserve() { return undefined; }
-      takeRecords() { return []; }
-    });
+  it("장면 컷은 컷 전체가 누르는 자리 하나이고, 옛 시작 세 갈래와 예시 검토로 간다", async () => {
     await dashboard();
-    const start = document.querySelector<HTMLElement>('[data-home-band="start"]');
-    expect(start?.getAttribute("data-reveal")).toBe("pending");
-    const observer = observers.find((item) => start && item.targets.includes(start));
-    if (!observer || !start) throw new Error("시작 밴드를 지켜보는 관찰자가 필요합니다.");
-    await act(async () => {
-      observer.callback([{ isIntersecting: true, target: start } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
-    });
-    expect(start.getAttribute("data-reveal")).toBe("shown");
-    expect(observer.targets).toHaveLength(0);
+    const cuts = screen.getByRole("region", { name: "장면" });
+    const links = within(cuts).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "#home-try",
+      "/create?intent=my-story",
+      "/production/projects/sample-project/overview",
+    ]);
+    expect(links.map((link) => link.querySelector(".home-cut__tag")?.textContent)).toEqual(["그리기", "이야기", "함께"]);
+    for (const item of cuts.querySelectorAll("li")) expect(item.querySelectorAll("a")).toHaveLength(1);
+    // 그림은 장식이라 낭독하지 않는다.
+    for (const image of cuts.querySelectorAll("img")) expect(image.getAttribute("alt")).toBe("");
+  });
 
+  it("'그리기' 컷은 주소를 바꾸지 않고 해보기 칸으로 내려간다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await dashboard();
+    const cuts = screen.getByRole("region", { name: "장면" });
+    const draw = within(cuts).getAllByRole("link")[0];
+    if (!draw) throw new Error("그리기 컷이 필요합니다.");
+    const notPrevented = fireEvent.click(draw);
+    expect(notPrevented).toBe(false);
+    expect(scroll).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+
+  it("홈은 원화 장면만 받고 영상은 읽지 않는다", async () => {
+    const root = await dashboard();
+    expect(root?.querySelectorAll("video, iframe")).toHaveLength(0);
+    const sources = [...(root?.querySelectorAll("img") ?? [])].map((image) => image.getAttribute("src") ?? "");
+    expect(sources.length).toBeGreaterThanOrEqual(5);
+    for (const src of sources) expect(src).toMatch(/^\/brand\//u);
+  });
+
+  it("움직임을 허용하면 장면 컷과 유령 선이 움직이고, 줄이면 멈춘다", async () => {
+    let root = await dashboard();
+    expect(root?.querySelector('[data-home-band="start"]')?.getAttribute("data-home-motion")).toBe("on");
+    expect(root?.querySelector('[data-home-band="try"]')?.getAttribute("data-home-motion")).toBe("on");
     cleanup();
     motion.allowed = false;
-    const root = await dashboard();
-    for (const band of root?.querySelectorAll("[data-reveal]") ?? []) {
-      expect(band.getAttribute("data-reveal")).toBe("static");
-    }
+    root = await dashboard();
+    expect(root?.querySelector('[data-home-band="start"]')?.getAttribute("data-home-motion")).toBe("off");
+    expect(root?.querySelector('[data-home-band="try"]')?.getAttribute("data-home-motion")).toBe("off");
   });
 
   it("영어 선택 시 홈 전체 글자와 접근성 이름에 한글이 없다", async () => {
     const root = await dashboard("en");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From sketch to series.");
-    expect(screen.getByRole("region", { name: "How do you want to start?" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Scenes" })).toBeTruthy();
     expect(root?.textContent).not.toMatch(/[가-힣]/u);
     for (const element of root?.querySelectorAll("[aria-label], [alt]") ?? []) {
       expect(`${element.getAttribute("aria-label") ?? ""}${element.getAttribute("alt") ?? ""}`).not.toMatch(/[가-힣]/u);
@@ -261,8 +192,7 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     expect(listProjects).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[data-now-card]")).toBeNull();
     const hero = screen.getByRole("region", { name: HERO_NAME });
-    expect(within(hero).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
-    expect(within(hero).getByRole("link", { name: "팀 협업·승인 보기" }).getAttribute("href")).toBe("/production");
+    expect(within(hero).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create"]);
   });
 
   it("이어 할 회차가 있으면 첫 화면에서 새 원고보다 먼저 이어 갈 회차를 지목한다", async () => {
@@ -278,8 +208,7 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     expect(document.getElementById(line.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/별빛 항해자/u);
     const hero = screen.getByRole("region", { name: HERO_NAME });
     expect(hero.contains(card)).toBe(true);
-    expectBefore(line, within(hero).getByRole("link", { name: "바로 그리기" }));
-    expect(within(hero).getByRole("link", { name: "팀 협업·승인 보기" }).getAttribute("href")).toBe("/production");
+    expectBefore(line, within(hero).getByRole("link", { name: "그리기" }));
     expect(listProjects).toHaveBeenCalledTimes(1);
   });
 

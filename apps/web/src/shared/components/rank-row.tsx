@@ -5,7 +5,7 @@ import { AdultOverlay } from "./adult-overlay";
 import { PlatformTags } from "./availability";
 import { CountUp } from "./count-up";
 import { CoverImage } from "./cover-image";
-import { EditorialCoverMotif } from "./editorial-cover-motif";
+import { SceneCoverArt } from "./scene-cover-art";
 import { ScoreBreakdown } from "./score-breakdown";
 import { GenreChip } from "./ui/chip";
 import { RatingInline } from "./ui/stars";
@@ -25,16 +25,14 @@ export function MiniPoster({
   className,
   priority = false,
 }: {
-  title: { title: string; cover: [string, string]; type: string; genres?: readonly string[]; coverImage?: string; ageRating?: string };
+  title: { id?: string; slug?: string; title: string; cover: [string, string]; type: string; genres?: readonly string[]; coverImage?: string; ageRating?: string };
   className?: string;
   priority?: boolean;
 }) {
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
-  const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || title.title.charAt(0) || "W";
   const miniFallback = (
-    <span aria-hidden="true" data-cover-fallback="true" className="relative grid size-full place-items-center overflow-hidden">
-      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.012_85/0.28)]" />
-      <span className="relative font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_6px_oklch(0.1_0.02_70/0.68)]">{glyph}</span>
+    <span aria-hidden="true" data-cover-fallback="true" className="relative block size-full overflow-hidden">
+      <SceneCoverArt seed={title.id || title.slug || title.title} />
     </span>
   );
 

@@ -25,6 +25,13 @@ vi.mock("@/platform/service-capability-state", () => ({
 
 afterEach(cleanup);
 
+async function openMoreItem(name: string | RegExp) {
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(more);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("TechnologyPage CSV & URL status sync", () => {
   it("parses status param and builds formula-safe UTF-8 BOM CSV", () => {
     expect(parseTechHubStatusParam("live")).toBe("live");
@@ -41,7 +48,7 @@ describe("TechnologyPage CSV & URL status sync", () => {
     expect(csv).toContain("'=CHAPTER()");
   });
 
-  it("hydrates ?status=live and provides 44px controls", () => {
+  it("hydrates ?status=live and keeps copy·CSV in the more menu", async () => {
     render(
       <MemoryRouter initialEntries={["/about/technology?status=live"]}>
         <TechnologyPage />
@@ -50,8 +57,9 @@ describe("TechnologyPage CSV & URL status sync", () => {
 
     const liveBtn = screen.getByTestId("tech-hub-status-live");
     expect(liveBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("technology-hub-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("technology-hub-export-csv").className).toContain("min-h-11");
+    expect(liveBtn.className).toContain("min-h-11");
+    expect(await openMoreItem("기술 허브 주소 복사")).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "기술 챕터·동선 CSV" })).toBeTruthy();
 
     fireEvent.click(liveBtn);
     expect(liveBtn.getAttribute("aria-pressed")).toBe("false");

@@ -39,7 +39,8 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { api, getApiErrorMessage } from "@/platform/api";
-import { PublicStoryHero } from "@/shared/components/public-story-hero";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
 import { formatNumber } from "@/shared/lib/format";
 
@@ -228,31 +229,14 @@ export function BusinessPage() {
   return (
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
-        <PublicStoryHero
-          purpose="collaborate"
-          eyebrow={bi("비즈니스 · 제휴 · 스폰서십", "BUSINESS · IR · SPONSORSHIP")}
-          title={bi("함께 성장할 대화를 비공개로 시작합니다.", "Start a private conversation about growing together.")}
-          description={bi(
-            "투자·IR, 사업 제휴, 콘텐츠/IP 협업, 광고·스폰서십 문의를 한곳에서 접수합니다. 공개 피드백 게시판과 분리되어 문의 내용과 연락처가 커뮤니티에 노출되지 않습니다.",
-            "One intake for investment/IR, business partnerships, content/IP collaboration and ads/sponsorships. Kept separate from the public feedback board so your inquiry and contact details never appear in the community.",
-          )}
-          image="materials"
-          imageAlt={bi("웹툰 제작 재료와 협업 아이디어를 표현한 작업실 콘셉트 아트", "Atelier concept art expressing webtoon production materials and collaboration ideas")}
-          caption={bi("비공개 비즈니스 문의", "PRIVATE BUSINESS INQUIRY")}
-        >
-          <a
-            href="#business-inquiry-form"
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2"
-          >
-            {bi("문의 작성하기", "Write an inquiry")} <Send size={16} aria-hidden="true" />
-          </a>
-          <Link
-            href="/contact"
-            className="ml-4 inline-flex min-h-12 items-center text-sm font-semibold text-fg-2 hover:text-accent"
-          >
-            {bi("일반 문의 경로 보기", "See general inquiry paths")}
-          </Link>
-        </PublicStoryHero>
+        <SceneHead
+          scene="baton"
+          title={bi("함께하기", "Partner")}
+          titleId="business-title"
+          action={{ label: bi("문의", "Inquire"), href: "#business-inquiry-form", icon: Send }}
+          more={[{ label: bi("일반 문의 경로 보기", "See general inquiry paths"), to: "/contact" }] satisfies MoreItem[]}
+          moreLabel={bi("더보기", "More")}
+        />
 
         <section className="mt-8" aria-labelledby="business-types-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

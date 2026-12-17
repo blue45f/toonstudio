@@ -146,10 +146,11 @@ describe("현재 작품 메뉴의 정보 밀도와 선택", () => {
     expect(screen.getByRole("link", { name: /이 작품의 리서치로 저장/u }).getAttribute("href")).toBe("/research?project=project-a");
   });
 
-  it.each([[EXAMPLE_PROJECT_ID, "예제"], [SAMPLE_PROJECT_ID, "샘플"]])("고정 예제 ID %s만 %s로 표시한다", (id, label) => {
+  it.each([[EXAMPLE_PROJECT_ID, "예제"], [SAMPLE_PROJECT_ID, "샘플"]])("고정 예제 ID %s(%s) 원고에는 돌아가기 표지를 두지 않는다", (id) => {
     fixtures.projects = [project(id, "선택한 연습 원고", "2026-09-26T02:00:00.000Z")];
     show("/learn");
-    expect(document.querySelector("[data-active-project-sample]")?.textContent).toBe(label);
+    expect(document.querySelector("[data-active-project-context]")).toBeNull();
+    expect(document.querySelector("[data-active-manuscript-return]")).toBeNull();
   });
 
   it("이름에 샘플이 들어가는 개인 작품을 예제로 분류하지 않는다", () => {
@@ -164,7 +165,8 @@ describe("현재 작품 메뉴의 정보 밀도와 선택", () => {
     fixtures.projects = [project("long-work", title, "2026-09-26T03:00:00.000Z"), ...fixtures.projects];
     show();
     expect(selectedTitle()?.textContent).toBe(title);
-    expect(selectedTitle()?.getAttribute("title")).toBe(title);
+    // 머리에는 동그란 단추만 두므로 전체 이름은 이름 풍선(data-tooltip)이 맡는다.
+    expect(selectedTitle()?.closest("summary")?.getAttribute("data-tooltip")).toBe(title);
     openMenu();
     expect(screen.getByRole("option", { name: title }).getAttribute("value")).toBe("long-work");
   });

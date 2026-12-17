@@ -68,8 +68,10 @@ describe("FeedbackPage CSV & URL filter sync", () => {
     render(<FeedbackPage />);
 
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("단축키");
-    expect(screen.getByTestId("feedback-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("feedback-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /필터 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /목록 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: /필터 초기화/ }));
     expect(window.location.search).toBe("");

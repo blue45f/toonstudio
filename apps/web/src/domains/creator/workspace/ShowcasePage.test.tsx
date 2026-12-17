@@ -100,14 +100,15 @@ describe("ShowcasePage", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     const { container } = renderShowcase();
     expect(container.querySelectorAll("[data-contextual-subnav]")).toHaveLength(1);
-    expect(container.querySelector('[data-contextual-subnav] [aria-current="page"] > span:not([aria-hidden="true"])')?.textContent).toBe("창작 갤러리");
+    // 공유 페이지 메뉴는 장면 머리 모서리에 선다.
+    expect(container.querySelector("[data-contextual-subnav]")?.closest("header")?.querySelector("h1")?.textContent).toBe("전시");
     expect(container.querySelectorAll('a[href="/studio/publish"]')).toHaveLength(1);
     expect(container.querySelector('a[href="/studio/publish"]')?.closest("details")?.open).toBe(false);
   });
 
   it("머리말은 작품 탐색을 먼저 안내하고 창작 바로가기는 접힌 참여 영역에서 찾는다", () => {
     renderShowcase();
-    expect(screen.getByRole("heading", { level: 1, name: "마음에 드는 작품을 찾아보세요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "전시" })).toBeTruthy();
     const shortcuts = screen.getByRole("navigation", { name: "쇼케이스 바로가기" });
     expect(within(shortcuts).getByRole("link", { name: "창작 챌린지" }).getAttribute("href")).toBe("/showcase/challenges");
     expect(within(shortcuts).getByRole("link", { name: "승인본 전시" }).getAttribute("href")).toBe("/showcase/reviews");

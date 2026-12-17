@@ -212,9 +212,17 @@ describe("MarketResourceDetailPage", () => {
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "이용 조건 확인" : "Check usage terms" }).getAttribute("href"))
       .toBe("/market/resource/brush-ink-pro#market-trust-guarantee-heading");
     expect(actions.textContent).not.toContain("Rights BOM");
+    // 행동은 하나, 채운 단추도 하나다.
     expect(within(actions).getByRole("link", { name: locale === "ko" ? "원고 위 시험 (Fit Lab)" : "Test in Fit Lab" }).getAttribute("href"))
       .toBe("/market/fit-lab?slug=brush-ink-pro");
-    expect(within(actions).getByRole("link", { name: locale === "ko" ? "Studio 소재 허브 열기" : "Open Studio Asset Hub" }).getAttribute("href"))
+    // 출처는 아이콘과 배급자 이름으로 바로 보인다.
+    expect(within(actions).getByRole("link", { name: "스튜디오 랩" }).getAttribute("href")).toBe("/market/creator/pub-1");
+    // Studio 소재 허브는 더보기에 있다.
+    expect(within(actions).queryByRole("link", { name: locale === "ko" ? "Studio 소재 허브" : "Studio asset hub" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: locale === "ko" ? "더보기" : "More" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: locale === "ko" ? "Studio 소재 허브" : "Studio asset hub" }).getAttribute("href"))
       .toBe("/studio/assets");
+    // 쓰기 전 3단계 안내 같은 안내 줄은 두지 않는다.
+    expect(screen.queryByText(locale === "ko" ? "이 리소스를 쓰기 전에 3가지만 확인하세요" : "Check these 3 things before using this resource")).toBeNull();
   });
 });

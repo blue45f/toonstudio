@@ -13,33 +13,33 @@ vi.mock("@/shared/components/site-experience/WorkflowIllustration", () => ({
 afterEach(cleanup);
 
 describe("ContactPage", () => {
-  it("puts the dedicated contact paths first as links, before informational topics", () => {
+  it("문의 경로를 그림 타일 링크로 먼저 보이고, 안내 주제는 펼침 안에 둔다", () => {
     render(
       <MemoryRouter>
         <ContactPage />
       </MemoryRouter>,
     );
 
-    const pathsHeading = screen.getByRole("heading", { name: "문의 성격에 맞는 전용 경로" });
-    const topicsHeading = screen.getByRole("heading", { name: "이런 문의를 받아요" });
-    expect(pathsHeading.compareDocumentPosition(topicsHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    expect(screen.getByRole("link", { name: /사이트 문의/ }).getAttribute("href")).toBe("/support");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("문의");
+    expect(screen.getByRole("link", { name: /이용 문의/ }).getAttribute("href")).toBe("/support");
     expect(screen.getByRole("link", { name: /버그 제보/ }).getAttribute("href")).toBe("/feedback?type=bug");
-    // 안내용 주제 카드는 링크가 아니다(클릭할 수 있는 것처럼 보이지 않게).
+    expect(screen.getByRole("link", { name: /사업 제휴/ }).getAttribute("href")).toBe("/business");
+    expect(screen.getByRole("link", { name: /응원하기/ }).getAttribute("href")).toBe("/support-us");
+    // 안내용 주제는 링크가 아니다(클릭할 수 있는 것처럼 보이지 않게).
     expect(screen.queryByRole("link", { name: /창작 도구·교육/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /비즈니스 문의/ }).getAttribute("href")).toBe("/business");
+    expect(screen.getByText("창작 도구·교육").closest("details")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "문의 쓰기" }).getAttribute("href")).toBe("/support");
   });
 
-  it("보낸 뒤의 진행 방식(보드 답변·이메일 회신·상태 페이지)을 첫 화면에서 안내한다", () => {
+  it("보낸 뒤의 진행 방식(보드 답변·이메일 회신·상태 페이지)을 펼침 안에서 안내한다", () => {
     render(
       <MemoryRouter>
         <ContactPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "보낸 뒤에는 이렇게 진행돼요" })).toBeTruthy();
-    expect(screen.getByText(/운영자 답변과 처리 상태가 붙어요/)).toBeTruthy();
+    expect(screen.getByText("보낸 뒤").closest("details")).toBeTruthy();
+    expect(screen.getByText(/답변과 처리 상태를 확인해요/)).toBeTruthy();
     expect(screen.getByText(/입력한 이메일로 회신드려요/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "상태 페이지" }).getAttribute("href")).toBe("/status");
   });

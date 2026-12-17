@@ -169,59 +169,9 @@
   color: var(--color-warn);
 }
 
-/* Keep the durability action visible without covering the thumb-arc controls. */
+/* Keep the durability action above the bottom dock. */
 [data-studio-operation-sync-bottom="true"] {
   --studio-sync-bottom: calc(max(var(--studio-canvas-bottom-inset, 4rem), var(--studio-mobile-dock-measured-height, 0px)) + 0.5rem);
-}
-
-[data-studio-editor="true"]:has(.studio-thumb-arc-dock) [data-studio-operation-sync-bottom="true"] {
-  --studio-sync-bottom: calc(max(
-    var(--studio-canvas-bottom-inset, 4.5rem),
-    var(--studio-mobile-dock-measured-height, 4rem),
-    calc(env(safe-area-inset-bottom, 0px) + 4rem)
-  ) + 4.5rem);
-}
-
-/* Mobile Thumb-Arc Dock — ergonomic lower-corner arc preserving >= 88% canvas */
-[data-studio-editor="true"] .studio-thumb-arc-dock {
-  position: fixed;
-  bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
-  z-index: var(--studio-z-tool-belt, 30);
-  pointer-events: auto;
-  background-color: var(--color-panel);
-  border: 1px solid var(--color-line);
-  border-radius: 1rem;
-  padding: 0.375rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"]) .studio-thumb-arc-dock {
-  bottom: max(
-    calc(var(--studio-canvas-bottom-inset, 4.5rem) + 0.5rem),
-    calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.5rem),
-    calc(env(safe-area-inset-bottom, 0px) + 4.5rem)
-  );
-}
-
-[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"][data-studio-mobile-sheet-open="true"]) .studio-thumb-arc-dock {
-  display: none;
-}
-
-[data-studio-editor="true"] .studio-thumb-arc-dock[data-side="right"] {
-  right: 0.5rem;
-  flex-direction: row;
-}
-
-[data-studio-editor="true"] .studio-thumb-arc-dock[data-side="left"] {
-  left: 0.5rem;
-  flex-direction: row-reverse;
-}
-
-[data-studio-editor="true"] .studio-thumb-arc-dock button {
-  min-width: 44px;
-  min-height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -237,8 +187,7 @@
 @media (prefers-contrast: more), (forced-colors: active) {
   [data-studio-editor="true"] .studio-action-btn,
   [data-studio-editor="true"] .studio-stage-lens,
-  [data-studio-editor="true"] .studio-save-proof-chip,
-  [data-studio-editor="true"] .studio-thumb-arc-dock {
+  [data-studio-editor="true"] .studio-save-proof-chip {
     border-width: 2px;
   }
 }

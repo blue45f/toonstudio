@@ -14,15 +14,11 @@ function renderPage() {
 }
 
 describe("서비스 소개의 반응형 안내 동선", () => {
-  it("바로가기 네 개가 초점을 받을 수 있는 실제 섹션 제목을 가리킨다", () => {
+  it("네 장면 칸이 그리기·이어 만들기·연재·배우기 작업 화면으로 바로 이어진다", () => {
     renderPage();
-    const jumps = within(screen.getByRole("navigation", { name: "이 페이지 바로가기" })).getAllByRole("link");
-    expect(jumps).toHaveLength(4);
-    for (const link of jumps) {
-      const target = document.querySelector(link.getAttribute("href") ?? "");
-      expect(target?.tagName).toBe("H2");
-      expect(target?.getAttribute("tabindex")).toBe("-1");
-    }
+    expect(screen.getByRole("heading", { level: 1, name: "툰스튜디오" })).toBeTruthy();
+    const scenes = within(screen.getByRole("group", { name: "네 장면" })).getAllByRole("link");
+    expect(scenes.map((link) => link.getAttribute("href"))).toEqual(["/studio/canvas", "/production", "/studio/publish", "/learn"]);
   });
 
   it("연재 예시에서 회차별로 그림과 할 일을 바꾸고 원고를 보낼 곳은 바꾸지 않는다", () => {
@@ -60,19 +56,17 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(roleLinks.map((link) => link.getAttribute("href"))).toContain("/discover");
     const pillarLinks = within(screen.getByRole("list", { name: "툰스튜디오 5대 기둥" })).getAllByRole("link");
     expect(pillarLinks.map((link) => link.getAttribute("href"))).toEqual(["/studio", "/studio/bg3d", "/market", "/production", "/discover"]);
-    expect(within(screen.getByRole("list", { name: "소개 영상" })).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
+    const films = document.querySelector('[aria-label="소개 영상"]');
+    expect([...(films?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"))).toEqual(["/product-tour", "/brand-film"]);
   });
 
-  it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
+  it("다섯 핵심 기능 칸과 이어 열기 링크가 작업공간 연결과 해요체 어투를 보존한다", () => {
     renderPage();
-    const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["가상 스튜디오", "가상 스튜디오 입장", "/studio/space"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
-    for (const [tab, label, href] of expected) {
-      fireEvent.click(tabs.getByRole("tab", { name: tab }));
-      expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
-      expect(tabs.getByRole("tab", { name: tab }).getAttribute("aria-selected")).toBe("true");
-      expect(document.body.textContent ?? "").not.toMatch(/다룹니다|연결합니다|작업합니다|결정합니다/u);
-    }
+    const features = document.querySelector('[aria-label="핵심 기능"]');
+    expect([...(features?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"))).toEqual(["/studio/canvas", "/studio/assets/characters/new", "/production", "/studio/space", "/studio/ai-lab"]);
+    const followUps = within(screen.getByRole("list", { name: "기능 이어서 열기" })).getAllByRole("link");
+    expect(followUps.map((link) => link.getAttribute("href"))).toEqual(["/studio/comic", "/studio/bg3d", "/production/projects/sample-project/overview", "/collaborate", "/about/principles"]);
+    expect(document.body.textContent ?? "").not.toMatch(/다룹니다|연결합니다|작업합니다|결정합니다/u);
   });
 
   it("보조 자료는 기본 닫힌 네이티브 펼침 안에 기존 링크 열한 개를 보존한다", () => {
@@ -85,23 +79,11 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(details?.querySelector('a[href="/ir"]')).toBeTruthy();
   });
 
-  it("창작 세계 쇼케이스(srcSet)·3D 탭 아트워크·5단계 컬러 파이프라인·3D 역할 아이콘을 연결한다", () => {
+  it("3D 기능 아트워크와 협업 비교·파일럿 연결을 자세히 펼침 안에 둔다", () => {
     renderPage();
-    const worldStage = screen.getByTestId("about-creation-world-stage");
-    const worldImg = worldStage.querySelector('img[src="/brand/atelier-20260927/creation-world.webp"]');
-    expect(worldImg).toBeTruthy();
-    expect(worldImg?.getAttribute("srcset")).toContain("creation-world-960.webp");
-
-    const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    fireEvent.click(tabs.getByRole("tab", { name: "3D" }));
     expect(document.querySelector('img[src="/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp"]')).toBeTruthy();
-
-    const pipeline = screen.getByTestId("about-workflow-pipeline");
-    expect(pipeline.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
-    const roles = screen.getByTestId("about-audience-role-grid");
-    expect(roles.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
-
     const bridge = screen.getByTestId("about-collab-proof-bridge");
+    expect(bridge.closest("details")?.querySelector("summary")?.textContent).toContain("자세히");
     expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
     expect(bridge.querySelector('a[href="/production#team-pilot-demand"]')).toBeTruthy();
   });

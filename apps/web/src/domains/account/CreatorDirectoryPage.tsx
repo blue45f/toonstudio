@@ -7,7 +7,6 @@ import {
   Search,
   SlidersHorizontal,
   Compass,
-  UsersRound,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +21,6 @@ import {
   type WorkSummary,
 } from "@/platform/creator-client";
 import { buildCreatorProfileShowcase } from "./creator-profile-showcase";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -46,6 +44,8 @@ import {
   normalizeCreatorRoleId,
   normalizeCreatorSpecialtyId,
 } from "@/shared/lib/creator-role-contract";
+
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const PAGE_SIZE = 24;
 
@@ -410,14 +410,9 @@ export function CreatorDirectoryPage() {
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-bg">
       <Container size="wide" className="py-8 sm:py-12">
-        <SiteContextualSubNav pathnameOverride="/creators" className="mb-5" />
-        <SitePageHeader
-          surface="plain"
-          icon={UsersRound}
-          eyebrow={t("창작자 디렉터리", "CREATOR DIRECTORY")}
-          title={t("함께 만들 창작자 찾기", "Find creators to build with")}
-          description={t("창작자가 공개하기로 선택한 직무, 전문 분야와 협업 상태만 검색해요. 작업 모드와 프로젝트 내부 정보는 노출하지 않아요.", "Searches only the roles, specialties, and collaboration status creators chose to make public. Work modes and internal project information are never exposed.")}
-        />
+        <SceneHead scene="crew" title={t("작가", "Creators")} titleId="creators-title" className="mb-5"
+          corner={<SiteContextualSubNav />}
+          action={{ label: t("찾기", "Search"), icon: Search, onSelect: () => document.getElementById("creator-search-input")?.focus() }} />
 
         <section aria-label={t("창작자 찾기 조건", "Creator search filters")} className="mt-6">
           <form
@@ -434,6 +429,7 @@ export function CreatorDirectoryPage() {
               <span className="mt-1.5 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 focus-within:border-accent">
                 <Search size={14} className="text-fg-3" aria-hidden="true" />
                 <input
+                  id="creator-search-input"
                   value={draft.q ?? ""}
                   onChange={(event) => {
                     const value = event.currentTarget.value;

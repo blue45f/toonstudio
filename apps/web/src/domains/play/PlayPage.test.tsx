@@ -137,14 +137,15 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(searchBox.value).toBe("");
   });
 
-  it("놀이터 첫 화면은 채움 단추가 '오늘의 드로잉 시작' 하나이고, 카드 장식 번호·중복 배지·운세 문구가 없다", () => {
+  it("놀이터 첫 화면은 채움 단추가 '시작' 하나이고, 카드 장식 번호·중복 배지·운세 문구가 없다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
-    const filled = Array.from(container.querySelectorAll(".play-button.primary"));
-    expect(filled.map((element) => element.textContent?.trim())).toEqual(["오늘의 드로잉 시작"]);
+    // 첫 화면의 채움 단추는 머리의 '시작' 하나뿐이다.
+    const filled = Array.from(container.querySelectorAll('[data-tone="fill"], .play-button.primary'));
+    expect(filled.map((element) => element.textContent?.trim())).toEqual(["시작"]);
     expect(container.querySelector(".play-card-index")).toBeNull();
     expect(container.querySelector(".play-local-badge")).toBeNull();
     expect(container.querySelector("#play-title em")).toBeNull();

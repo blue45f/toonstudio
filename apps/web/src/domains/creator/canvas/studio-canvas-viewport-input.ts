@@ -8,6 +8,9 @@ import { shouldStartStudioSpacePan } from "../workspace/space-pan-shortcut";
 import { stepStudioViewWheelZoom } from "../studio-view-controls";
 
 import { resolveStudioCanvasGestureDisposition } from "./studio-canvas-gesture-arbitration";
+import { signalStudioZoomPreview } from "./studio-canvas-feedback-events";
+import { sampleStudioHandPanVelocity } from "./studio-hand-navigation-engine";
+import { startStudioScrollInertia } from "./studio-scroll-inertia";
 import { applyStudioCanvasWheelNavigation } from "./studio-canvas-wheel-navigation";
 
 import type { StudioBrushSnapshot } from "../brush/studio-brush-library";
@@ -140,6 +143,30 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
     lastX: number;
     lastY: number;
   } | null = null;
+  // 손을 뗄 때 이어받을 속도(스크롤 방향, px/s). 새 손이 닿으면 미끄러짐은 그 즉시 멈춘다.
+  let flick = { vx: 0, vy: 0, at: 0, x: 0, y: 0 };
+  let pinchLastRatio = 1;
+  let stopInertia: () => void = () => {};
+  const resetFlick = (x: number, y: number, at: number) => {
+    flick = { vx: 0, vy: 0, at, x, y };
+  };
+  const sampleFlick = (x: number, y: number, at: number) => {
+    const elapsedMs = at - flick.at;
+    flick = {
+      vx: sampleStudioHandPanVelocity({ deltaPx: flick.x - x, elapsedMs, currentVelocity: flick.vx }),
+      vy: sampleStudioHandPanVelocity({ deltaPx: flick.y - y, elapsedMs, currentVelocity: flick.vy }),
+      at, x, y,
+    };
+  };
+  const releaseFlick = (delayFrames: number) => {
+    // 손가락을 멈췄다 뗀 경우(마지막 표본이 오래됨)는 미끄러지지 않는다.
+    if (globalThis.performance.now() - flick.at > 80) return;
+    const { vx, vy } = flick;
+    const begin = () => { stopInertia = startStudioScrollInertia(node, vx, vy, () => updateScrollPosRef.current()); };
+    if (delayFrames <= 0 || typeof globalThis.requestAnimationFrame !== "function") { begin(); return; }
+    // 두 손가락 끌기는 보기 변환이 정착한 뒤 스크롤로 이어 받는다.
+    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(begin));
+  };
   const clearOneFingerPan = () => {
     oneFingerPan = null;
     touchViewPanActiveRef.current = false;
@@ -152,6 +179,7 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
   // 정확히 두 손가락일 때만 기준선을 잡는다. 손가락 수가 바뀌면(예: 2→3→2) 기준선을 버려
   // 다음 두-손가락 프레임에서 새로 잡게 해 줌이 튀지 않도록 한다.
   const arm = (e: TouchEvent) => {
+    stopInertia();
     if (e.touches.length !== 1) clearOneFingerPan();
     if (viewTransformSuppressedRef.current) {
       pinchStartDist = 0;
@@ -172,6 +200,7 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
         lastX: touch.clientX,
         lastY: touch.clientY,
       };
+      resetFlick(touch.clientX, touch.clientY, globalThis.performance.now());
       touchViewPanActiveRef.current = true;
       pinchStartDist = 0;
       return;
@@ -216,6 +245,7 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
         oneFingerPan.lastY = touch.clientY;
         node.scrollLeft -= deltaX;
         node.scrollTop -= deltaY;
+        sampleFlick(touch.clientX, touch.clientY, globalThis.performance.now());
         updateScrollPosRef.current();
         return;
       }
@@ -250,6 +280,7 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
       pinchStartZoom = zoomGestureRef.current?.targetZoom ?? zoomRef.current;
       pinchStartCenter = center(e.touches);
       pinchEngaged = false;
+      resetFlick(pinchStartCenter.x, pinchStartCenter.y, globalThis.performance.now());
       return;
     }
     e.preventDefault(); // 브라우저 페이지 줌 차단
@@ -280,6 +311,9 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
       : clampZoom(pinchStartZoom * (currentDist / pinchStartDist));
     // 프레임마다 리렌더하지 않는다. 거리 변화는 줌, 중심점 이동은 두 손가락 팬으로 같은
     // transform에 합쳐 실제 pan-zoom 설정과 경쟁 드로잉 앱의 제스처를 일치시킨다.
+    pinchLastRatio = currentDist / pinchStartDist;
+    sampleFlick(currentCenter.x, currentCenter.y, globalThis.performance.now());
+    signalStudioZoomPreview(node, target);
     stepZoomGestureRef.current(() => target, currentCenter.x, currentCenter.y, {
       followClient: true,
       originClientX: pinchStartCenter.x,
@@ -288,16 +322,22 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
     pinchGestureActive = true;
   };
   const onTouchEnd = (e: TouchEvent) => {
-    if (e.touches.length === 0) clearOneFingerPan();
+    if (e.touches.length === 0) {
+      if (oneFingerPan) releaseFlick(0);
+      clearOneFingerPan();
+    }
     if (e.touches.length !== 2) {
       pinchStartDist = 0;
       if (pinchGestureActive) {
         pinchGestureActive = false;
         // 손가락이 떨어지면 바로 정착시켜 흐릿한 transform 프리뷰를 즉시 크리스프하게 만든다.
         settleZoomGestureRef.current();
+        // 배율이 거의 그대로인 두 손가락 끌기만 손을 뗀 속도로 미끄러진다.
+        if (e.touches.length === 0 && Math.abs(pinchLastRatio - 1) < 0.04) releaseFlick(2);
       }
     }
   };
+  const onPointerDownCapture = () => stopInertia();
   const onTouchCancel = () => {
     clearOneFingerPan();
     pinchStartDist = 0;
@@ -305,12 +345,15 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
     pinchGestureActive = false;
     settleZoomGestureRef.current();
   };
+  node.addEventListener("pointerdown", onPointerDownCapture, { capture: true, passive: true });
   node.addEventListener("touchstart", onTouchStart, { passive: true });
   node.addEventListener("touchmove", onTouchMove, { passive: false });
   node.addEventListener("touchend", onTouchEnd, { passive: true });
   node.addEventListener("touchcancel", onTouchCancel, { passive: true });
   return () => {
+    stopInertia();
     clearOneFingerPan();
+    node.removeEventListener("pointerdown", onPointerDownCapture, { capture: true });
     node.removeEventListener("touchstart", onTouchStart);
     node.removeEventListener("touchmove", onTouchMove);
     node.removeEventListener("touchend", onTouchEnd);

@@ -109,6 +109,8 @@ describe("MarketBrowsePage", () => {
     render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush&layout=list&displaySort=nameAsc"]}>
       <MarketBrowsePage /><LocationProbe />
     </MemoryRouter>);
+    // 빠른 조건은 거르개 판 안에 있다.
+    openFilters();
     const group = screen.getByRole("group", { name: "이용 조건 빠른 선택" });
     const commercial = within(group).getByRole("button", { name: "상업 연재 가능" });
     fireEvent.click(commercial);

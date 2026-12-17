@@ -1,4 +1,4 @@
-import { Droplet, Pipette, SlidersVertical } from "lucide-react";
+import { Pipette } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -51,11 +51,21 @@ export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
 }
 
 interface ActiveEdgeDrag {
-  readonly kind: "brush-size" | "brush-opacity";
   readonly pointerId: number;
+  readonly startX: number;
   readonly startY: number;
-  readonly baseValue: number;
+  readonly baseSize: number;
+  readonly baseOpacity: number;
+  /** 처음 크게 움직인 축으로 고정한다: 세로 = 굵기, 가로 = 진하기. */
+  axis: "brush-size" | "brush-opacity" | null;
 }
+
+/** 막대 안의 미리보기 점이 넘지 않는 지름. */
+const PREVIEW_DOT_MAX_PX = 30;
+/** 이만큼 움직여야 끌기 축이 정해진다. */
+const AXIS_LOCK_PX = 6;
+/** 가로로 이만큼 끌면 진하기가 끝에서 끝까지 바뀐다. */
+const OPACITY_TRACK_PX = 160;
 
 interface SamplingOverlayState {
   readonly x: number;
@@ -393,19 +403,17 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   const opacityPercent = Math.round(Math.max(0.05, Math.min(1, brushOpacity)) * 100);
   const sizeRatio = Math.sqrt(Math.max(0, strokeWidth - 1) / 199);
 
-  const beginEdgeDrag = (
-    kind: "brush-size" | "brush-opacity",
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const beginEdgeDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
     dragRef.current = {
-      kind,
       pointerId: event.pointerId,
+      startX: event.clientX,
       startY: event.clientY,
-      baseValue: kind === "brush-size" ? strokeWidth : brushOpacity,
+      baseSize: strokeWidth,
+      baseOpacity: brushOpacity,
+      axis: null,
     };
-    setDraggingKind(kind);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -417,16 +425,19 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     const active = dragRef.current;
     if (!active || active.pointerId !== event.pointerId) return;
     event.preventDefault();
-    const next = evaluateEdgeQuickSlider({
-      kind: active.kind,
-      baseValue: active.baseValue,
-      dragDeltaY: event.clientY - active.startY,
-      trackHeightPx: 140,
-    });
-    if (active.kind === "brush-size") {
-      onStrokeWidthChange(next);
+    const dx = event.clientX - active.startX;
+    const dy = event.clientY - active.startY;
+    if (active.axis === null) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) return;
+      active.axis = Math.abs(dy) >= Math.abs(dx) ? "brush-size" : "brush-opacity";
+      setDraggingKind(active.axis);
+    }
+    if (active.axis === "brush-size") {
+      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: active.baseSize, dragDeltaY: dy, trackHeightPx: 140 }));
     } else {
-      onOpacityChange(next);
+      // 오른쪽(왼손 배치면 왼쪽, 막대에서 종이 쪽)으로 끌면 진해진다.
+      const towardPaper = handedness === "left" ? -dx : dx;
+      onOpacityChange(evaluateEdgeQuickSlider({ kind: "brush-opacity", baseValue: active.baseOpacity, dragDeltaY: -towardPaper, trackHeightPx: OPACITY_TRACK_PX }));
     }
   };
 
@@ -443,113 +454,101 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     }
   };
 
-  const handleSliderKeyDown = (
-    kind: "brush-size" | "brush-opacity",
-    event: ReactKeyboardEvent<HTMLDivElement>,
-  ) => {
-    const stepDelta = event.shiftKey ? 28 : 12;
-    let deltaY: number;
-    if (event.key === "ArrowUp" || event.key === "ArrowRight") deltaY = -stepDelta;
-    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") deltaY = stepDelta;
-    else if (event.key === "Home") {
+  /** 위·아래 = 굵기, 왼쪽·오른쪽 = 진하기. Home/End는 굵기, Shift+Home/End는 진하기의 끝. */
+  const handleSliderKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 28 : 12;
+    const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+    const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+    if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
-      if (kind === "brush-size") onStrokeWidthChange(1);
-      else onOpacityChange(0.05);
-      return;
-    } else if (event.key === "End") {
-      event.preventDefault();
-      if (kind === "brush-size") onStrokeWidthChange(200);
-      else onOpacityChange(1);
-      return;
-    } else {
+      const toMax = event.key === "End";
+      if (event.shiftKey) onOpacityChange(toMax ? 1 : 0.05);
+      else onStrokeWidthChange(toMax ? 200 : 1);
       return;
     }
+    if (!vertical && !horizontal) return;
     event.preventDefault();
-    const next = evaluateEdgeQuickSlider({
-      kind,
-      baseValue: kind === "brush-size" ? strokeWidth : brushOpacity,
-      dragDeltaY: deltaY,
-      trackHeightPx: 140,
-    });
-    if (kind === "brush-size") onStrokeWidthChange(next);
-    else onOpacityChange(next);
+    const increase = event.key === "ArrowUp" || event.key === "ArrowRight";
+    if (vertical) {
+      onStrokeWidthChange(evaluateEdgeQuickSlider({ kind: "brush-size", baseValue: strokeWidth, dragDeltaY: increase ? -step : step, trackHeightPx: 140 }));
+    } else {
+      onOpacityChange(evaluateEdgeQuickSlider({ kind: "brush-opacity", baseValue: brushOpacity, dragDeltaY: increase ? -step : step, trackHeightPx: 140 }));
+    }
   };
+
+  const previewDot = Math.max(3, Math.min(PREVIEW_DOT_MAX_PX, strokeWidth));
+  const valueText = `${Math.round(strokeWidth)}px · ${opacityPercent}%`;
 
   return (
     <>
-      {/* T12: 화면 가장자리 굵기 · 불투명도 퀵 슬라이더 */}
+      {/* T12: 가장자리 막대 하나 — 세로로 끌면 굵기, 가로로 끌면 진하기. 끄는 동안 종이 위에 실제 굵기가 비친다. */}
       <aside
-        aria-label={bt("가장자리 브러시 슬라이더", "Edge brush sliders")}
+        aria-label={bt("가장자리 브러시 막대", "Edge brush bar")}
         data-studio-edge-quick-sliders="true"
         className={cn(
-          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-lg border border-line bg-panel p-1",
+          "pointer-events-auto absolute top-1/2 z-[32] -translate-y-1/2 rounded-lg border border-line bg-panel p-1",
           handedness === "left" ? "right-2" : "left-2",
         )}
       >
         <div
           role="slider"
           tabIndex={0}
-          aria-label={bt("가장자리 브러시 굵기 슬라이더", "Edge brush size slider")}
+          aria-label={bt("브러시 굵기·진하기", "Brush size and opacity")}
+          aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
           aria-orientation="vertical"
           aria-valuemin={1}
           aria-valuemax={200}
           aria-valuenow={Math.round(strokeWidth)}
-          aria-valuetext={`${Math.round(strokeWidth)}px`}
-          data-studio-edge-slider="brush-size"
-          onPointerDown={(event) => beginEdgeDrag("brush-size", event)}
+          aria-valuetext={valueText}
+          data-studio-edge-slider="brush"
+          data-dragging={draggingKind ?? undefined}
+          data-tooltip={bt("굵기·진하기", "Size · opacity")}
+          data-tooltip-shortcut="↕ ↔"
+          onPointerDown={beginEdgeDrag}
           onPointerMove={moveEdgeDrag}
           onPointerUp={endEdgeDrag}
           onPointerCancel={endEdgeDrag}
-          onKeyDown={(event) => handleSliderKeyDown("brush-size", event)}
+          onKeyDown={handleSliderKeyDown}
           className={cn(
-            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-md border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            draggingKind === "brush-size"
+            "relative flex h-40 w-11 cursor-move touch-none flex-col items-center justify-between rounded-md border px-1 py-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            draggingKind
               ? "border-accent bg-panel text-fg"
               : "border-transparent bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
           )}
         >
-          <SlidersVertical size={12} aria-hidden="true" />
-          <div className="relative h-14 w-1 overflow-hidden rounded-full bg-line">
-            <div
-              className="absolute inset-x-0 bottom-0 rounded-full bg-accent"
-              style={{ height: `${Math.round(sizeRatio * 100)}%` }}
+          <span className="flex size-8 items-center justify-center" aria-hidden="true">
+            <span
+              data-studio-edge-preview-dot="true"
+              className="block rounded-full ring-1 ring-line-strong"
+              style={{ width: previewDot, height: previewDot, backgroundColor: currentColor, opacity: opacityPercent / 100 }}
             />
-          </div>
-          <span className="text-xs font-medium leading-none tabular-nums">{Math.round(strokeWidth)}px</span>
-        </div>
-
-        <div
-          role="slider"
-          tabIndex={0}
-          aria-label={bt("가장자리 브러시 불투명도 슬라이더", "Edge brush opacity slider")}
-          aria-orientation="vertical"
-          aria-valuemin={5}
-          aria-valuemax={100}
-          aria-valuenow={opacityPercent}
-          aria-valuetext={`${opacityPercent}%`}
-          data-studio-edge-slider="brush-opacity"
-          onPointerDown={(event) => beginEdgeDrag("brush-opacity", event)}
-          onPointerMove={moveEdgeDrag}
-          onPointerUp={endEdgeDrag}
-          onPointerCancel={endEdgeDrag}
-          onKeyDown={(event) => handleSliderKeyDown("brush-opacity", event)}
-          className={cn(
-            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-md border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            draggingKind === "brush-opacity"
-              ? "border-accent bg-panel text-fg"
-              : "border-transparent bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-          )}
-        >
-          <Droplet size={12} aria-hidden="true" />
-          <div className="relative h-14 w-1 overflow-hidden rounded-full bg-line">
-            <div
+          </span>
+          <span className="relative h-16 w-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <span
               className="absolute inset-x-0 bottom-0 rounded-full bg-accent"
-              style={{ height: `${opacityPercent}%` }}
+              style={{ height: `${Math.round(sizeRatio * 100)}%`, opacity: Math.max(0.35, opacityPercent / 100) }}
             />
-          </div>
-          <span className="text-xs font-medium leading-none tabular-nums">{opacityPercent}%</span>
+          </span>
+          <span className="text-xs font-medium leading-none tabular-nums" aria-hidden="true">{Math.round(strokeWidth)}</span>
         </div>
       </aside>
+
+      {/* 끄는 동안 종이 가운데에 실제 굵기·진하기 점을 비춘다. */}
+      {draggingKind ? (
+        <div
+          aria-hidden="true"
+          data-studio-edge-live-preview={draggingKind}
+          className="pointer-events-none fixed left-1/2 top-1/2 z-[60] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
+        >
+          <span
+            className="block rounded-full ring-1 ring-line-strong"
+            style={{ width: Math.max(2, strokeWidth), height: Math.max(2, strokeWidth), backgroundColor: currentColor, opacity: opacityPercent / 100 }}
+          />
+          <span className="rounded-full bg-panel/95 px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
+            {draggingKind === "brush-size" ? `${Math.round(strokeWidth)}px` : `${opacityPercent}%`}
+          </span>
+        </div>
+      ) : null}
 
       {/* T12: 400ms 터치-홀드 스포이드 루페 오버레이 */}
       {sampling ? (

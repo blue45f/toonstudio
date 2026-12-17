@@ -169,7 +169,7 @@ export function BenchmarkHubPage() {
 
   return (
     <PageShell surfaceKind="explanation">
-      <AboutSectionNav variant="compact" />
+      <AboutSectionNav />
 
       <header className="mt-5 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
         <div className="flex flex-wrap items-center justify-between gap-3">

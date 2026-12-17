@@ -121,6 +121,10 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-clarity-tools>.studio-drawing-clarity-button,.studio-drawing-clarity-tools summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;width:44px;min-width:44px;margin-inline:auto;padding:2px;font-size:12px;border-color:transparent}
 .studio-drawing-rail-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .studio-drawing-rail-divider{display:block;width:28px;height:1px;margin:4px auto;background:var(--color-line)}
+/* 컷·말풍선 칸: 레일 안에서 바로 아래로 펴진다(레일이 스크롤돼도 잘리지 않게). */
+.studio-drawing-rail-panel-tools{display:flex;flex-direction:column;align-items:center;gap:4px}
+.studio-drawing-rail-flyout{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-block:1px solid var(--color-line);animation:studio-rail-flyout-in 140ms cubic-bezier(.2,.8,.2,1)}
+@keyframes studio-rail-flyout-in{from{opacity:0}to{opacity:1}}
 .studio-drawing-clarity-rail .studio-drawing-clarity-more-slot{margin-top:6px;padding-top:6px;border-top:1px solid var(--color-line)}
 .studio-drawing-clarity-more{position:relative;flex-shrink:0}
 .studio-drawing-clarity-more summary{display:grid;place-items:center;gap:2px;list-style:none;min-width:44px;min-height:44px;border-radius:10px;cursor:pointer;font-size:12px;color:var(--color-fg-2)}
@@ -367,7 +371,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 }
 .studio-drawing-clarity-tools{--studio-tool-art-size:22px}
 /* 키캡은 간단히·집중(7칸)에서 숨기고 전체(9칸)에서만 늘 보인다. 키는 툴팁 키캡과 aria-keyshortcuts로 닿는다. */
-.studio-drawing-clarity-tools[data-studio-rail-group-count="7"] .studio-drawing-rail-kbd{display:none}
+.studio-drawing-clarity-tools[data-studio-rail-group-count="6"] .studio-drawing-rail-kbd{display:none}
 #studio-app-shell .studio-drawing-clarity-context-row :is(button,.studio-drawing-ergonomics-chip,.studio-drawing-stage-pill,.studio-drawing-stepper-btn,.studio-drawing-stepper-readout,.studio-drawing-page-position){
   flex-shrink:0;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;line-height:1.25;
 }
@@ -1017,6 +1021,14 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-menu-trigger{gap:6px}
 @media (min-width:1180px) and (max-width:1279px),(min-width:1600px){.studio-drawing-clarity-header [data-studio-menu-narrow-only="true"]{display:none}}
 .studio-drawing-row-popover.studio-drawing-menu-popover{min-width:200px;padding:4px}
+/* `⋯` 서랍 맨 위 줄: 그림이 먼저, 이름은 한 줄. */
+.studio-drawing-menu-quick-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:2px 2px 6px;margin-bottom:4px;border-bottom:1px solid var(--color-line)}
+#studio-app-shell .studio-drawing-menu-quick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;min-width:44px;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:var(--color-raised);color:var(--color-fg);font-size:.75rem;font-weight:600;line-height:1.2;word-break:keep-all;text-align:center;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
+#studio-app-shell .studio-drawing-menu-quick .studio-tool-art{width:22px;height:22px}
+@media (hover:hover) and (pointer:fine){#studio-app-shell .studio-drawing-menu-quick:hover{background:var(--color-control-fill);border-color:var(--color-line-strong)}}
+#studio-app-shell .studio-drawing-menu-quick[aria-pressed="true"]{border-color:var(--color-accent);box-shadow:inset 0 0 0 1px var(--color-accent)}
+#studio-app-shell .studio-drawing-menu-quick:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){#studio-app-shell .studio-drawing-menu-quick{transition:none}}
 .studio-drawing-menu-popover [role="menubar"]{flex-direction:column;align-items:stretch;gap:2px;min-width:0}
 .studio-drawing-menu-popover [role="menubar"]>*,.studio-drawing-menu-popover [role="menubar"]>*>*{display:flex;width:100%}
 #studio-app-shell .studio-drawing-menu-popover .studio-drawing-classic-menu-item{justify-content:flex-start;width:100%;height:auto;min-height:44px;padding:0 12px;border-radius:8px;background:transparent;color:var(--color-fg);font-size:13px;font-weight:500;letter-spacing:0;box-shadow:none}

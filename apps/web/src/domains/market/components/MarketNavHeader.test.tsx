@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MarketComparePage } from "../pages/MarketComparePage";
+import { MARKET_CART_STORAGE_KEY } from "../hooks/use-market-cart";
 
 import { MarketCompareToggle } from "./MarketCompareToggle";
 import { MarketNavHeader } from "./MarketNavHeader";
@@ -14,68 +15,58 @@ import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-market
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
+/** 마켓 이름표를 키보드로 열고 나온 항목을 돌려준다. */
+function openMarketSwitch() {
+  const nav = screen.getByRole("navigation", { name: "마켓" });
+  const trigger = within(nav).getByRole("button");
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  return { trigger, items: screen.getAllByRole("menuitem") };
+}
+
 describe("MarketNavHeader", () => {
-  it("keeps comparison as a secondary selection tool and marks the exact destination current", () => {
-    render(
-      <MemoryRouter initialEntries={["/market/browse"]}>
-        <MarketNavHeader />
-        <Routes>
-          <Route path="/market/browse" element={<p>탐색 결과</p>} />
-          <Route path="/market/compare" element={<h1>비교 목록</h1>} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const compare = screen.getByRole("link", { name: "후보 리소스 비교하기" });
-    expect(compare.getAttribute("href")).toBe("/market/compare");
-    expect(compare.getAttribute("aria-current")).toBeNull();
-    fireEvent.click(compare);
-    expect(screen.getByRole("heading", { name: "비교 목록" })).toBeTruthy();
-    expect(compare.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "찾아보기" }).getAttribute("aria-current"))
-      .toBeNull();
+  it("shows one name tag that opens all nine market destinations in a fixed order", () => {
+    render(<MemoryRouter initialEntries={["/market/browse"]}><MarketNavHeader /></MemoryRouter>);
+    const nav = screen.getByRole("navigation", { name: "마켓" });
+    // 열기 전에는 단추 하나뿐이고, 옛 위쪽 띠(작업실 이름·레퍼런스·강좌·Studio)는 없다.
+    expect(within(nav).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(nav.textContent).not.toMatch(/소재 작업실|장면 레퍼런스|제작 강좌|Studio/u);
+    const { items } = openMarketSwitch();
+    expect(items.map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
+      ["마켓 홈", "/market"],
+      ["찾아보기", "/market/browse"],
+      ["내 소재", "/market/library"],
+      ["찜", "/market/wishlist"],
+      ["장바구니", "/market/cart"],
+      ["주문", "/market/orders"],
+      ["판매", "/market/seller"],
+      ["맞춤", "/market/fit"],
+      ["비교", "/market/compare"],
+    ]);
   });
-
-  it("keeps production-fit as an optional selection tool instead of a permanent primary tab", () => {
-    render(
-      <MemoryRouter initialEntries={["/market/browse"]}>
-        <MarketNavHeader />
-        <Routes>
-          <Route path="/market/browse" element={<p>탐색 결과</p>} />
-          <Route path="/market/fit" element={<h1>제작 적합성 랩</h1>} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const fit = screen.getByRole("link", { name: "제작 조건으로 맞는 리소스 찾기" });
-    expect(fit.getAttribute("href")).toBe("/market/fit");
-    fireEvent.click(fit);
-    expect(screen.getByRole("heading", { name: "제작 적합성 랩" })).toBeTruthy();
-    expect(fit.getAttribute("aria-current")).toBe("page");
-  });
-
-  it.each(["/market/fit", "/market/compare"])(
-    "keeps the selection tools panel closed on entry to %s (F-B09-2)",
-    (route) => {
-      render(<MemoryRouter initialEntries={[route]}><MarketNavHeader /></MemoryRouter>);
-      const details = screen.getByText("선택 도구").closest("details");
-      expect(details).not.toBeNull();
-      expect(details?.hasAttribute("open")).toBe(false);
-    },
-  );
 
   it.each([
+    ["/market", "마켓 홈"],
     ["/market/browse", "찾아보기"],
+    ["/market/resource/abc", "찾아보기"],
+    ["/market/creator/abc", "찾아보기"],
     ["/market/library", "내 소재"],
-    ["/market/wishlist", "찜한 소재"],
-    // 판매 진입은 판매자 센터 하나만 노출한다 (S1-5). 등록·관리 URL에서도 같은 탭이 현재 위치다.
-    ["/market/seller", "판매자 센터"],
-    ["/market/manage", "판매자 센터"],
-    ["/market/publish", "판매자 센터"],
-  ])("marks the current top-level market place for %s", (route, label) => {
+    ["/market/wishlist", "찜"],
+    ["/market/cart", "장바구니"],
+    ["/market/checkout/abc", "장바구니"],
+    ["/market/orders", "주문"],
+    // 판매 진입은 판매자 센터 하나만 둔다 (S1-5). 등록·관리 URL에서도 같은 항목이 현재 위치다.
+    ["/market/seller", "판매"],
+    ["/market/manage", "판매"],
+    ["/market/publish", "판매"],
+    ["/market/fit", "맞춤"],
+    ["/market/compare", "비교"],
+  ])("marks exactly one current place for %s: %s", (route, label) => {
     render(<MemoryRouter initialEntries={[route]}><MarketNavHeader /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: label }).getAttribute("aria-current"))
-      .toBe("page");
+    const { trigger, items } = openMarketSwitch();
+    expect(trigger.textContent).toBe(label);
+    const current = items.filter((item) => item.getAttribute("aria-current") === "page");
+    expect(current.map((item) => item.textContent)).toEqual([label]);
   });
 
   it("sends 찾아보기 to the browse list at /market/browse, not the market home (P-10)", () => {
@@ -83,40 +74,34 @@ describe("MarketNavHeader", () => {
       <MemoryRouter initialEntries={["/market"]}>
         <MarketNavHeader />
         <Routes>
-          <Route path="/market" element={<p>마켓 홈</p>} />
+          <Route path="/market" element={<p>마켓 홈 화면</p>} />
           <Route path="/market/browse" element={<p>탐색 결과</p>} />
         </Routes>
       </MemoryRouter>,
     );
-
-    const browse = screen.getByRole("link", { name: "찾아보기" });
-    expect(browse.getAttribute("href")).toBe("/market/browse");
-    // 마켓 홈에서는 탐색 계열이라 강조(active)만 되고 현재 위치(current)는 아니다 — 도착지는 목록이다.
-    expect(browse.getAttribute("aria-current")).toBeNull();
-    expect(browse.className).toContain("bg-accent");
-    fireEvent.click(browse);
+    const { items } = openMarketSwitch();
+    const browse = items.find((item) => item.textContent === "찾아보기");
+    expect(browse?.getAttribute("href")).toBe("/market/browse");
+    // 마켓 홈에서는 홈 항목이 현재 위치고 찾아보기는 아니다.
+    expect(browse?.getAttribute("aria-current")).toBeNull();
+    if (browse) fireEvent.click(browse);
     expect(screen.getByText("탐색 결과")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "찾아보기" }).getAttribute("aria-current"))
-      .toBe("page");
+    expect(screen.getByRole("button", { name: "찾아보기, 마켓" }).textContent).toBe("찾아보기");
   });
 
-  it("keeps the store navigation to four places that all stay visible on narrow screens", () => {
-    render(<MemoryRouter initialEntries={["/market/browse"]}><MarketNavHeader /></MemoryRouter>);
-    const navigation = screen.getByRole("navigation", { name: "마켓 주요 내비게이션" });
-    const places = ["찾아보기", "내 소재", "찜한 소재", "판매자 센터"].map((label) => screen.getByRole("link", { name: label }));
-    expect(places[3]?.getAttribute("href")).toBe("/market/seller");
-    // 네 장소는 좁은 화면에서 4열 격자로 모두 보인다(가로 스크롤 뒤로 숨지 않는다).
-    const row = places[0]?.parentElement;
-    expect(row?.className).toContain("grid-cols-4");
-    expect(row?.className).not.toContain("overflow-x-auto");
-    for (const place of places) expect(place.className).toContain("whitespace-nowrap");
-    // 작업군 바로가기는 페이지 본문(공용 선택기)이 맡고 내비게이션에는 두지 않는다.
-    expect(navigation.textContent).not.toContain("2D 소재");
-    expect(screen.queryByRole("link", { name: "상세 탐색" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "소재 비교" })).toBeNull();
+  it("appends a count after the name only when something is saved", () => {
+    const first = "11111111-1111-4111-8111-111111111111";
+    const second = "22222222-2222-4222-8222-222222222222";
+    localStorage.setItem(`${MARKET_CART_STORAGE_KEY}:guest`, JSON.stringify([first, second]));
+    render(<MemoryRouter initialEntries={["/market/cart"]}><MarketNavHeader /></MemoryRouter>);
+    const { trigger, items } = openMarketSwitch();
+    expect(trigger.textContent).toBe("장바구니 2");
+    expect(items.map((item) => item.textContent)).toContain("장바구니 2");
+    expect(items.map((item) => item.textContent)).toContain("찜");
+    expect(items.map((item) => item.textContent)).toContain("비교");
   });
 
-  it("carries a real comparison selection through the secondary tool into the manifest table", () => {
+  it("carries a real comparison selection through the 비교 item into the manifest table", () => {
     const record = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
     render(
       <MemoryRouter initialEntries={["/market/browse"]}>
@@ -129,10 +114,13 @@ describe("MarketNavHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: `${record.name} 비교 목록에 추가` }));
     expect(screen.getByRole("button", { name: `${record.name} 비교 목록에서 제거` })
       .getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("link", { name: "후보 리소스 비교하기" }));
+    const { items } = openMarketSwitch();
+    const compare = items.find((item) => item.textContent === "비교 1");
+    expect(compare?.getAttribute("href")).toBe("/market/compare");
+    if (compare) fireEvent.click(compare);
     expect(screen.getByRole("heading", { name: "소재 비교" })).toBeTruthy();
     expect(screen.getByRole("table").textContent).toContain(record.name);
-    expect(screen.getByRole("link", { name: "후보 리소스 비교하기" }).getAttribute("aria-current"))
-      .toBe("page");
+    expect(screen.getAllByRole("navigation", { name: "마켓" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "비교 1, 마켓" })).toBeTruthy();
   });
 });

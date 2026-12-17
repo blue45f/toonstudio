@@ -103,15 +103,15 @@ describe("CreatorSupportPage 내 지원 정보", () => {
       </MemoryRouter>,
     );
 
-    // useT 목은 키를 그대로 돌려주므로, 두 갈래 제목과 앵커 목적지가 조립되는지 확인한다.
-    expect(screen.getByRole("heading", { name: "creatorSupport.paths.receiveTitle" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "creatorSupport.paths.giveTitle" })).toBeTruthy();
-    const applyLinks = screen.getAllByRole("link", { name: "creatorSupport.hero.apply" });
-    expect(applyLinks.length).toBeGreaterThanOrEqual(2);
-    expect(applyLinks.every((link) => link.getAttribute("href") === "#creator-support-apply")).toBe(true);
-    const browseLinks = screen.getAllByRole("link", { name: "creatorSupport.hero.browse" });
-    expect(browseLinks.length).toBeGreaterThanOrEqual(2);
-    expect(browseLinks.every((link) => link.getAttribute("href") === "#creator-support-projects")).toBe(true);
+    // useT 목은 키를 그대로 돌려주므로, 두 갈래 타일이 앵커 목적지로 조립되는지 확인한다.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("작가 지원");
+    const receive = screen.getByRole("link", { name: /지원받기.*creatorSupport\.paths\.receiveTitle/ });
+    expect(receive.getAttribute("href")).toBe("#creator-support-apply");
+    const give = screen.getByRole("link", { name: /지원하기.*creatorSupport\.paths\.giveTitle/ });
+    expect(give.getAttribute("href")).toBe("#creator-support-projects");
+    expect(screen.getByRole("link", { name: "신청" }).getAttribute("href")).toBe("#creator-support-apply");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "creatorSupport.hero.browse" }).getAttribute("href")).toBe("#creator-support-projects");
   });
 
   it("조회가 비어 있으면 실패 없이 빈 상태만 보여준다", async () => {

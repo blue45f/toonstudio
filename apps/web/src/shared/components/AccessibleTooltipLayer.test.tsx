@@ -68,7 +68,7 @@ function renderLayer(children: ReactNode) {
 
 function revealByHover(target: HTMLElement): HTMLElement {
   fireEvent.pointerOver(target, { pointerType: "mouse" });
-  act(() => vi.advanceTimersByTime(360));
+  act(() => vi.advanceTimersByTime(400));
   return screen.getByRole("tooltip");
 }
 
@@ -141,7 +141,7 @@ describe("AccessibleTooltipLayer", () => {
     const redo = screen.getByRole("button", { name: "다시실행" });
     fireEvent.pointerOver(redo, { pointerType: "mouse" });
     if (alreadyOpen) {
-      act(() => vi.advanceTimersByTime(360));
+      act(() => vi.advanceTimersByTime(400));
       expect(screen.getByRole("tooltip").textContent).toContain("다시");
     }
     const canvas = screen.getByRole("button", { name: "캔버스" });

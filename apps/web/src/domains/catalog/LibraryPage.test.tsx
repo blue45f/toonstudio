@@ -62,48 +62,50 @@ beforeEach(() => { vi.clearAllMocks(); mocks.userId = null; mocks.locale = "ko";
 afterEach(cleanup);
 
 describe("콘텐츠 우선 개인 서재", () => {
-  it("한 개의 짧은 제목과 저장 범위 다음에 기존 콘텐츠를 놓고 안내는 기본 닫는다", () => {
+  it("한 개의 짧은 제목과 작은 저장 표식 다음에 기존 콘텐츠를 놓는다", () => {
     renderPage();
     const heading = screen.getByRole("heading", { level: 1, name: "내 서재" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const content = screen.getByRole("region", { name: "기존 서재 콘텐츠" });
-    const summary = screen.getByText("서재 사용법");
-    const details = summary.closest("details");
-    expect(details?.open).toBe(false);
     expect(content.closest("details")).toBeNull();
     expect(heading.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(content.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/).closest("details")).toBeNull();
-
+    // 로그인 전 저장 경고는 문단 대신 표식 하나에 담고, 이름·툴팁으로 전문을 들려준다.
+    const mark = screen.getByTestId("library-device-mark");
+    expect(mark.getAttribute("aria-label")).toMatch(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/);
+    expect(mark.getAttribute("title")).toBe(mark.getAttribute("aria-label"));
+    expect(mark.textContent).toBe("이 기기");
+    expect(heading.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 안내 접기·3단계 여정 줄은 두지 않는다.
+    expect(screen.queryByText("서재 사용법")).toBeNull();
+    expect(screen.queryByRole("list", { name: "서재에서 추천까지 3단계" })).toBeNull();
   });
 
-  it("사용법을 반복해서 펼쳐도 탐색·추천과 기존 콘텐츠 인스턴스를 유지한다", () => {
+  it("탐색·추천 길은 더보기에 모으고 내 공간·관련 탐색은 콘텐츠 뒤에 그대로 둔다", () => {
     renderPage("taste");
     const content = screen.getByRole("region", { name: "기존 서재 콘텐츠" });
-    const summary = screen.getByText("서재 사용법");
-    const details = summary.closest("details");
-    fireEvent.click(summary);
-    expect(details?.open).toBe(true);
-    expect(screen.getByRole("navigation", { name: "내 공간 복귀" }).closest("details")).toBe(details);
+    const mySpace = screen.getByRole("navigation", { name: "내 공간 복귀" });
+    expect(content.compareDocumentPosition(mySpace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "관련 탐색" }).getAttribute("data-path")).toBe("/library");
-    const journey = screen.getByRole("list", { name: "서재에서 추천까지 3단계" });
-    expect(journey.closest("details")).toBe(details);
-    expect(within(journey).getByRole("link", { name: /취향 분석/ }).getAttribute("aria-current")).toBe("step");
-    expect(within(journey).getByRole("link", { name: /맞춤 추천/ }).getAttribute("href")).toBe("/recommend");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /취향 분석/ }).getAttribute("href")).toBe("/library?tab=taste");
+    expect(screen.getByRole("menuitem", { name: /맞춤 추천/ }).getAttribute("href")).toBe("/recommend");
+    expect(screen.getByRole("menuitem", { name: /내 컬렉션/ }).getAttribute("href")).toBe("/library?tab=collections");
     // 장식 그림 카드와 서재 탭을 되풀이하던 4칸 카드는 두지 않는다(탭은 LibraryView가 그대로 제공).
     expect(screen.queryByTestId("spotlight")).toBeNull();
     expect(screen.queryByTestId("library-rea-pillar-cards")).toBeNull();
-    for (const open of [false, true, false]) {
-      fireEvent.click(summary);
-      expect(details?.open).toBe(open);
-      expect(screen.getByRole("region", { name: "기존 서재 콘텐츠" })).toBe(content);
-    }
+    // 메뉴를 열어도 기존 콘텐츠 인스턴스를 다시 만들지 않는다.
+    expect(content.isConnected).toBe(true);
     expect(mocks.library).toHaveBeenCalledTimes(1);
   });
 
   it("로그인·로그아웃 뒤에도 저장 위치 도식(판 + 이름표)과 경고 한 줄로 계정·브라우저 몫을 구분한다", () => {
     mocks.userId = "member";
     const view = renderPage();
+    // 도식은 더보기의 저장 위치에서 연다.
+    expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
+    expect(screen.queryByTestId("library-device-mark")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "저장 위치" }));
     let diagram = screen.getByRole("figure", { name: "저장 위치" });
     expect(diagram.closest("header")).not.toBeNull();
     expect(within(diagram).getByText("로그인됨")).toBeTruthy();
@@ -119,8 +121,11 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(diagram.querySelector("g[data-lit]")).toBeNull();
     // 로그인 전에는 계정 몫도 이 브라우저 칸에 있다.
     expect(within(diagram).getByText("서재 · 평가 · 컬렉션 · 감상 일기 · 기기 기록")).toBeTruthy();
-    expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/)).toBeTruthy();
+    expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/, { selector: "p" })).toBeTruthy();
     expect(screen.queryByText(/^감상 일기와 이 기기 관찰 이력은/)).toBeNull();
+    // 표식을 누르면 같은 도식을 접는다.
+    fireEvent.click(screen.getByTestId("library-device-mark"));
+    expect(screen.queryByRole("figure", { name: "저장 위치" })).toBeNull();
   });
 
   it.each(["shelf", "rated", "diary", "alerts", "taste", "collections"])("%s 쿼리와 감상 일기 연결을 기존 LibraryView에 그대로 전달한다", (tab) => {
@@ -141,8 +146,8 @@ describe("콘텐츠 우선 개인 서재", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "My library" });
     // 머리말(제목·저장 범위 안내)에 한글이 남지 않는다.
     expect(heading.closest("header")?.textContent ?? "").not.toMatch(/[가-힣]/u);
-    expect(screen.getByText("Library guide")).toBeTruthy();
-    fireEvent.click(screen.getByText("Library guide"));
-    expect(screen.getByText("Saved stories and ratings feed your taste analysis and recommendations.")).toBeTruthy();
+    expect(screen.getByTestId("library-device-mark").getAttribute("aria-label")).toBe("Signed out, your shelf and notes are saved in this browser.");
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

@@ -215,3 +215,25 @@
     display: none;
   }
 }
+
+/* 빈 서재: 선반 장면 한 장과 찾기 단추 하나. 무작위는 아이콘 단추로 곁에 둔다. */
+.library-momentum-empty {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.library-momentum-empty__actions {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0.875rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.library-momentum-empty__actions .scene-action[data-tone="line"] {
+  background: var(--color-canvas);
+  min-inline-size: 2.75rem;
+  padding-inline: 0.75rem;
+}

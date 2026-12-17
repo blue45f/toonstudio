@@ -91,7 +91,8 @@ describe("brand film copy matches the film that is rendered", () => {
 
   it("says in the folded Remotion section that this film is a pre-rendered MP4 and only the tour is composed live", () => {
     const source = readFileSync(PAGE_SOURCE, "utf8");
-    const fold = source.slice(source.indexOf('<details className="mk-fold brand-film-page__production">'), source.indexOf("</details>"));
+    const foldStart = source.indexOf('<details className="mk-fold brand-film-page__production">');
+    const fold = source.slice(foldStart, source.indexOf("</details>", foldStart));
     expect(fold).toContain("{copy.productionNote}");
     expect(fold).toContain('href="/about/technology/videos"');
     expect(fold).toContain('href="/about/technology/atlas#remotion-composition-player"');

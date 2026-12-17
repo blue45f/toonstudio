@@ -1,6 +1,5 @@
 import { defineAppRoutes } from "../app-route-definition";
 
-import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const CutsFeedPage = lazyRetry(
@@ -21,11 +20,11 @@ export const cutsRoutes = defineAppRoutes([
   {
     id: "cuts-studio",
     path: "/cuts/studio",
-    element: withPageBreadcrumb("/cuts/studio", <CutsStudioPage />),
+    element: <CutsStudioPage />,
   },
   {
     id: "cuts-rewards",
     path: "/cuts/rewards",
-    element: withPageBreadcrumb("/cuts/rewards", <CutsRewardsPage />),
+    element: <CutsRewardsPage />,
   },
 ]);

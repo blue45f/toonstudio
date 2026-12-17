@@ -93,7 +93,7 @@ function renderPage() {
 }
 
 async function openDiscoveryTools() {
-  const tools = screen.getByText("더 많은 탐색 도구").closest("details");
+  const tools = screen.getByText("탐색 도구").closest("details");
   const summary = tools?.querySelector("summary");
   if (!tools || !summary) throw new Error("탐색 도구 접기가 없습니다.");
   expect(tools.open).toBe(false);
@@ -120,7 +120,7 @@ describe("DiscoverHubPage", () => {
     await act(() => vi.dynamicImportSettled());
 
     expect(resource.read).toHaveBeenCalledWith("/data/home.json", expect.any(String));
-    expect(screen.getByRole("heading", { level: 1, name: "다음 이야기를 찾아요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "작품 찾기" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "오늘 업데이트되는 웹툰" }, { timeout: 4000 })).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "평점 랭킹 상위 작품" })).getByRole("link", { name: "작품-rated" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /무료 작품 더 보기/ }).getAttribute("href")).toBe("/search?pricing=free,wait-free");
@@ -148,20 +148,48 @@ describe("DiscoverHubPage", () => {
     expect(preview.querySelector("img")).toBeNull();
   });
 
-  it("features a spotlight story in the hero with a link to its detail page", async () => {
+  it("오늘의 작품 표지를 첫 화면에 크게 두고 옆으로 넘기면 다음 작품이 온다", async () => {
     mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: { ...title("lead"), title: "스포트라이트 작품" }, featured: [title("f1")] } });
     renderPage();
 
-    const spotlight = screen.getByRole("article", { name: "스포트라이트 작품" });
-    expect(within(spotlight).getByRole("link", { name: "스포트라이트 작품 작품 보기" }).getAttribute("href")).toBe("/title/lead");
-    expect(within(spotlight).getByRole("link", { name: "판타지 스포트라이트 작품 작가 표지로 작품 열기" }).getAttribute("href")).toBe("/title/lead");
-    fireEvent.click(within(spotlight).getByText("함께 추천하는 작품"));
-    expect(within(spotlight).getByRole("link", { name: /작품-f1/ }).getAttribute("href")).toBe("/title/f1");
-    // 대표 작품 카드는 히어로 제목 뒤, 첫 레일보다 앞에 온다.
+    const reel = screen.getByRole("region", { name: "오늘의 작품" });
+    const slides = within(reel).getAllByRole("link");
+    // 오늘의 작품이 맨 앞, 편집 추천과 오늘 연재가 뒤를 잇는다. 같은 작품은 한 번만 나온다.
+    expect(slides.map((link) => link.getAttribute("href"))).toEqual(["/title/lead", "/title/f1", "/title/today", "/title/rated"]);
+    expect(slides[0].getAttribute("aria-label")).toBe("스포트라이트 작품");
+    // 표지를 누르면 상세의 표지로 이어지는 공유 요소 전환 표식을 남긴다.
+    expect(slides[0].getAttribute("data-route-return-focus")).toBe("catalog-title:lead");
+    const next = within(reel).getByRole("button", { name: "다음 작품" });
+    expect(within(reel).getByRole("button", { name: "이전 작품" }).hasAttribute("disabled")).toBe(true);
+    expect(next.hasAttribute("disabled")).toBe(false);
+    // 키보드로도 넘긴다.
+    const track = reel.querySelector("ol");
+    if (!track) throw new Error("표지 줄이 없습니다.");
+    const scrollTo = vi.fn();
+    track.scrollTo = scrollTo;
+    fireEvent.keyDown(slides[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(slides[1]);
+    fireEvent.click(next);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    // 표지는 머리 다음, 첫 선반보다 앞에 온다.
     const heading = screen.getByRole("heading", { level: 1 });
     const firstShelf = await screen.findByRole("heading", { name: "오늘 업데이트되는 웹툰" });
-    expect(heading.compareDocumentPosition(spotlight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(spotlight.compareDocumentPosition(firstShelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.compareDocumentPosition(reel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reel.compareDocumentPosition(firstShelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("작품이 없으면 가짜 표지 대신 장면 한 장을 두고, 불러오는 동안에는 자리 모양을 먼저 그린다", () => {
+    mockResource({ loading: true });
+    const view = renderPage();
+    expect(screen.getByRole("status", { name: "작품을 불러오는 중" }).getAttribute("aria-busy")).toBe("true");
+    mockResource({ data: { ...snapshot(currentKstWeekDay()), topRated: [], todayReleases: [] } });
+    view.rerender(
+      <MemoryRouter initialEntries={["/discover"]}>
+        <Routes><Route path="/discover" element={<DiscoverHubPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("region", { name: "오늘의 작품" })).toBeNull();
+    expect(screen.getByRole("img", { name: "하늘을 나는 원고들" })).toBeTruthy();
   });
 
   it("does not call a stale snapshot weekday 'today'", async () => {
@@ -191,22 +219,22 @@ describe("DiscoverHubPage", () => {
     renderPage();
     const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
     expect(genres.closest("details")).toBeNull();
-    expect(within(genres).getByRole("link", { name: "전체 장르" }).getAttribute("href")).toBe("/explore");
+    expect(within(genres).getByRole("link", { name: "전체" }).getAttribute("href")).toBe("/explore");
+    // 장르마다 모양이 달라 색만으로 가르지 않는다.
+    const shapes = within(genres).getAllByRole("link").map((link) => link.getAttribute("data-shape"));
+    expect(new Set(shapes.slice(0, 4)).size).toBe(4);
     const input = screen.getByRole("searchbox");
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: "판타지" } });
     fireEvent.keyDown(input, { key: "Escape", isComposing: true });
     expect(screen.getByTestId("discover-local-matches")).toBeTruthy();
-    const nav = within(screen.getByTestId("catalog-hub-nav"));
-    expect(nav.getByRole("link", { name: "발견 홈" }).getAttribute("href")).toBe("/discover");
+    // 찾는 동안에는 표지 줄을 거두고 결과가 그 자리를 쓴다.
+    expect(screen.queryByTestId("discover-cover-reel")).toBeNull();
     fireEvent.compositionEnd(input);
-    expect(nav.getByRole("link", { name: "발견 홈" }).getAttribute("href"))
-      .toBe(`/discover?q=${encodeURIComponent("판타지")}`);
     const matches = within(screen.getByTestId("discover-local-matches"));
     expect(matches.getByRole("link", { name: "전체 검색 결과 보기" }).getAttribute("href"))
       .toBe(`/search?q=${encodeURIComponent("판타지")}`);
     expect((await matches.findByRole("link", { name: "작품-lead" })).getAttribute("href")).toBe("/title/lead");
-    expect(screen.queryByTestId("discover-quick-return-bar")).toBeNull();
     const related = within(matches.getByRole("navigation", { name: "관련 장르와 태그" }));
     expect(related.getAllByRole("link")).toHaveLength(2);
     expect(related.getByRole("link", { name: "장르 판타지" }).getAttribute("href"))
@@ -216,7 +244,23 @@ describe("DiscoverHubPage", () => {
     fireEvent.keyDown(input, { key: "Escape" });
     expect(screen.queryByTestId("discover-local-matches")).toBeNull();
     expect(document.activeElement).toBe(input);
-    expect(screen.getByTestId("discover-quick-return-bar")).toBeTruthy();
+    expect(screen.getByTestId("discover-cover-reel")).toBeTruthy();
+  });
+
+  it("둘째 줄 목적지는 더보기 한곳에 모이고 검색어를 이어 간다", () => {
+    mockResource({ data: snapshot(currentKstWeekDay()) });
+    render(
+      <MemoryRouter initialEntries={[`/discover?q=${encodeURIComponent("달")}`]}>
+        <Routes><Route path="/discover" element={<DiscoverHubPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId("catalog-hub-nav")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const destinations = screen.getAllByRole("menuitem").map((item) => [item.textContent, item.getAttribute("href")]);
+    expect(destinations).toEqual([
+      ["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"],
+      ["검색", `/search?q=${encodeURIComponent("달")}`], ["3컷 시작", "/create?intent=my-story"],
+    ]);
   });
 
   it("추천 목록에서 찾지 못해도 전체 검색으로 바로 이어진다", () => {
@@ -249,7 +293,7 @@ describe("DiscoverHubPage", () => {
     expect(resource.reload).toHaveBeenCalledTimes(1);
     await openDiscoveryTools();
     expect(screen.getByRole("link", { name: /두 작품 비교/ }).getAttribute("href")).toBe("/compare");
-    expect(screen.getByRole("link", { name: "#로맨스" }).getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent("로맨스")}`);
+    expect(screen.getByRole("link", { name: "로맨스" }).getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent("로맨스")}`);
   });
 
   it("continues from discovery into the community and the research desk, and folds bottom tools into two disclosures", async () => {
@@ -287,9 +331,8 @@ describe("DiscoverHubPage", () => {
     renderPage();
     await openDiscoveryTools();
     const destinations = [
-      ["정확히 검색", "/search"], ["장르·조건", "/explore"],
-      ["맞춤 추천", "/recommend"], ["인기", "/ranking"],
-      ["요일별", "/calendar"], ["무작위 작품", "/random"],
+      ["정확히 검색", "/search"],
+      ["맞춤 추천", "/recommend"], ["무작위 작품", "/random"],
       ["두 작품 비교", "/compare"], ["내 서재", "/library"],
       ["숏폼 컷츠", "/cuts"], ["캐릭터 토크", "/character-chat"],
       ["작품 이야기 나누기", "/community"], ["참고자료 찾기", "/research"],
@@ -308,13 +351,18 @@ describe("DiscoverHubPage", () => {
       expect(presets.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     }
     expect(screen.getByRole("link", { name: "데이터 출처" }).getAttribute("href")).toBe("/about/data");
+    // 장르·조건·인기·요일별은 머리의 더보기에서 두 번 안에 닿는다.
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    for (const [label, href] of [["장르·조건", "/explore"], ["인기", "/ranking"], ["요일별", "/calendar"]]) {
+      expect(screen.getByRole("menuitem", { name: label }).getAttribute("href")).toBe(href);
+    }
   });
 
   it("folds the memory finder and only loads it once the reader opens it", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    const finder = screen.getByText("제목이 기억나지 않나요?").closest("details") as HTMLDetailsElement;
+    const finder = screen.getByText("기억으로 찾기").closest("details") as HTMLDetailsElement;
     // 접혀 있는 동안에는 폼도, 그것을 담은 지연 청크도 없다(탐색 허브 첫 화면을 가볍게 둔다).
     expect(finder.open).toBe(false);
     expect(document.querySelector("[data-memory-finder]")).toBeNull();
@@ -373,16 +421,13 @@ describe("DiscoverHubPage", () => {
     expect(screen.getByTestId("explore-rea-directory-bar").textContent).not.toMatch(/빌리빌리|콰이칸|메챠코믹|DIRECTORY/u);
   });
 
-  it("열람 기록이 없을 때 인기작 시작 바와 추천 선반 더보기 점진적 노출을 지원한다", async () => {
+  it("열람 기록이 없을 때 표지 줄이 인기작으로 시작하고 추천 선반은 점진적으로 펼친다", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    const quickReturnBar = screen.getByTestId("discover-quick-return-bar");
-    expect(within(quickReturnBar).getByText("지금 바로 시작할 인기작")).toBeTruthy();
-    expect(
-      within(quickReturnBar).getByRole("link", { name: "인기 순위 보기" }).getAttribute("href"),
-    ).toBe("/ranking");
-    expect(within(quickReturnBar).getByRole("link", { name: "작품-today" }).getAttribute("href")).toBe("/title/today");
+    const reel = screen.getByTestId("discover-cover-reel");
+    expect(within(reel).getByRole("link", { name: "작품-today" }).getAttribute("href")).toBe("/title/today");
+    expect(screen.queryByText("지금 바로 시작할 인기작")).toBeNull();
 
     const moreToggle = await screen.findByTestId("discover-shelves-more-toggle");
     expect(moreToggle.getAttribute("aria-expanded")).toBe("false");

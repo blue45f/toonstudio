@@ -179,34 +179,28 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
     expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
   });
 
-  it("MarketHomePage는 전체를 포함한 이용 조건 선택과 기본 접힘 스타터 바(목표별 추천 4종)를 제공한다", async () => {
+  it("MarketHomePage는 거르기 단추 하나 안에 전체·네 이용 조건·목표별 추천 4종을 담고, 기본은 접혀 있다", async () => {
     const brushRec = await makeRecord("brush", "r-brush");
     const bg3dRec = await makeRecord("3d-asset", "r-3d");
     useResources.mockReturnValue(emptyPage([brushRec, bg3dRec]));
-
+    // 이 파일은 넓은 화면(useMediaQuery=false)으로 고정돼 있어 거르기가 단추 곁 목록으로 열린다.
     render(
       <MemoryRouter initialEntries={["/market"]}>
         <MarketHomePage />
       </MemoryRouter>,
     );
 
-    const rightsGroup = screen.getByTestId("market-quick-license-filters");
-    const rightsSelect = within(rightsGroup).getByRole<HTMLSelectElement>("combobox", { name: "이용 조건" });
-    expect(rightsSelect.multiple).toBe(false);
-    expect(rightsSelect.value).toBe("all");
-    expect(within(rightsSelect).getAllByRole<HTMLOptionElement>("option").map((option) => [option.value, option.textContent])).toEqual([
-      ["all", "전체"],
-      ["free-cc0", "무료·CC0"],
-      ["commercial", "상업 허용"],
-      ["no-ai", "No-AI"],
-      ["team-ready", "팀 공유"],
-    ]);
+    // 접힌 상태: 첫 화면에는 선택 상자·칩 줄·스타터 바가 없다.
+    expect(screen.queryByRole("combobox", { name: "이용 조건" })).toBeNull();
+    expect(screen.queryByTestId("market-beginner-starter-bar")).toBeNull();
+    expect(screen.queryByTestId("market-active-marks")).toBeNull();
 
-    const starterDetails = screen
-      .getByTestId("market-beginner-starter-bar")
-      .querySelector("details") as HTMLDetailsElement;
-    expect(starterDetails.open).toBe(false);
-    expect(starterDetails.querySelector("summary")?.textContent).toContain("목표별 추천 4종");
+    fireEvent.keyDown(screen.getByRole("button", { name: "거르기" }), { key: "Enter" });
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items.slice(0, 5)).toEqual(["전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유"]);
+    expect(items.slice(-4)).toEqual(["배경 3D 빨리 채우기", "선화·채색 브러시 찾기", "무료·상업용 안심 소재", "원고 위에서 먼저 시험"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "No-AI" }));
+    expect(within(screen.getByTestId("market-active-marks")).getByRole("button", { name: "No-AI 해제" })).toBeTruthy();
 
     const starterSource = readFileSync(
       resolve(process.cwd(), "apps/web/src/domains/market/components/MarketBeginnerStarterBar.tsx"),
@@ -240,8 +234,9 @@ describe("소재 마켓 Zero-Violet · 절차적 커버 · 직관적 필터 · �
         <MarketResourceCard record={record} onQuickPreview={previewFn} />
       </MemoryRouter>,
     );
-    const badgeRow = cardView.container.querySelector("[data-market-card-badges]");
-    expect(badgeRow?.children.length).toBeLessThanOrEqual(2);
+    // 카드 위 표식은 사용권과 No-AI 둘뿐이다. 제작 적합도는 미리보기(한 번)에서 읽는다.
+    expect(cardView.container.querySelector("[data-market-card-badges]")).toBeNull();
+    expect(cardView.container.querySelector(".market-card__marks")?.querySelectorAll(".market-card__mark").length).toBeLessThanOrEqual(2);
     expect(cardView.container.textContent).not.toMatch(/manifest/iu);
     expect(cardView.queryByRole("link", { name: /자세히/u })).toBeNull();
     fireEvent.click(cardView.getByRole("button", { name: `${record.name} 미리보기` }));

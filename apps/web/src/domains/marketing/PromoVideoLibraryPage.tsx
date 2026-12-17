@@ -18,6 +18,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -426,19 +428,15 @@ export function PromoVideoLibraryPage() {
       data-view-mode={filter.viewMode}
     >
       <header className="mk-shell promo-library__hero">
-        <div className="promo-library__heading">
-          <h1 className="mk-title">{copy.pageTitle}</h1>
-          <details className="promo-library__related" data-promo-disclosure="true">
-            <summary>{copy.relatedMenu}</summary>
-            <div className="promo-library__related-panel"><SiteContextualSubNav pathnameOverride="/promo-library" /></div>
-          </details>
-        </div>
-        <p className="promo-library__concept">{copy.conceptNotice}</p>
-        <div className="promo-library__facts" role="group" aria-label={copy.factsLabel}>
-          <strong>{bi(`전체 ${PROMO_VIDEO_ITEMS.length}편`, `${PROMO_VIDEO_ITEMS.length} clips total`)}</strong>
-          <span>{bi(`세로 쇼츠 ${promoVideosByCategory("shorts").length}편 포함`, `${promoVideosByCategory("shorts").length} vertical shorts included`)}</span>
-          <span>{bi("원본 MP4 제공", "Original MP4 files")}</span>
-        </div>
+        <SceneHead
+          scene="screens"
+          title={bi("영상 모음", "Clips")}
+          titleId="promo-library-title"
+          corner={<SiteContextualSubNav />}
+          action={{ label: bi("재생", "Play"), icon: Film, onSelect: () => rootRef.current?.querySelector("[data-testid^='promo-copy-clip-']")?.closest("article, li")?.scrollIntoView({ block: "start" }) }}
+          more={[{ label: copy.closingPromoStudio, to: "/showcase/promo", icon: ArrowRight }] satisfies MoreItem[]}
+          moreLabel={bi("더보기", "More")}
+        />
         <form className="promo-library__controls" aria-label={bi("홍보 영상 찾기", "Find promo clips")} onSubmit={(event) => {
           event.preventDefault();
           if (!composing.current) patchFilter({ searchQuery: searchInput.current?.value ?? filterRef.current.searchQuery });
@@ -538,6 +536,12 @@ export function PromoVideoLibraryPage() {
             <details className="promo-library__guidance" data-promo-disclosure="true">
               <summary>{copy.helpLabel}</summary>
               <div className="promo-library__guidance-panel">
+        <p className="promo-library__concept">{copy.conceptNotice}</p>
+        <div className="promo-library__facts" role="group" aria-label={copy.factsLabel}>
+          <strong>{bi(`전체 ${PROMO_VIDEO_ITEMS.length}편`, `${PROMO_VIDEO_ITEMS.length} clips total`)}</strong>
+          <span>{bi(`세로 쇼츠 ${promoVideosByCategory("shorts").length}편 포함`, `${promoVideosByCategory("shorts").length} vertical shorts included`)}</span>
+          <span>{bi("원본 MP4 제공", "Original MP4 files")}</span>
+        </div>
                 <p className="mk-body">{copy.lead}</p><p className="mk-body promo-library__notice">{copy.notice}</p><p className="mk-body">{copy.howto}</p>
                 <nav className="mk-actions" aria-label={copy.wayfindingLabel}>
                   <Link href="/showcase/promo" className="mk-button min-h-11">{copy.closingPromoStudio}<ArrowRight size={17} aria-hidden="true" /></Link>

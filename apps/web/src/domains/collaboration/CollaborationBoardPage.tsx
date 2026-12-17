@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Bookmark, BriefcaseBusiness, Check, ChevronDown, CloudOff, Compass, FileText, LayoutList, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowUp, Bookmark, BriefcaseBusiness, Check, ChevronDown, CloudOff, Compass, FileText, LayoutList, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, SlidersHorizontal, Table2, UsersRound, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { CSSProperties } from "react";
@@ -20,7 +20,7 @@ import {
   type CollaborationAdvancedSuiteId,
   type CollaborationQuickMatchScenario,
 } from "./collaboration-quick-match";
-import { CollaborationCard, CollaborationRow, CollaborationSafety, CollabLogin, CollabNotice, collabButton, collabInput, collabPrimary } from "./collaboration-ui";
+import { CollaborationCard, CollaborationRow, CollaborationSafety, CollabLogin, CollabNotice, collabButton, collabInput } from "./collaboration-ui";
 import { collaborationRoleBilingualLabel } from "../creator/public/production-labels";
 
 import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
@@ -37,6 +37,10 @@ import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+
 const SCOPE = "domains.collaboration.CollaborationBoardPage";
 
 const categories = [
@@ -44,6 +48,7 @@ const categories = [
   { type: "commission", label: "작업 의뢰", enLabel: "Commission work", description: "이번 회차에 필요한 전문 작업", enDescription: "Specialist help for this episode", icon: BriefcaseBusiness },
   { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", description: "나의 작업 스타일과 가능 일정", enDescription: "Your style and availability", icon: Paintbrush },
 ] as const;
+const CATEGORY_SCENE = { team: "crew", commission: "baton", available: "brushes" } as const;
 const templates = [
   { kind: "ink", label: "선화 보조 의뢰", enLabel: "Line-art help" },
   { kind: "background", label: "배경 작업 의뢰", enLabel: "Background work" },
@@ -265,31 +270,23 @@ export function CollaborationBoardPage() {
     </button>
   );
   return <Container size="wide" className="gig-board py-6 sm:py-8">
-    <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-5" />
-    <header className="gig-masthead">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{bt("구인·의뢰", "Gigs & commissions")}</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{isPlazaView
-          ? bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")
-          : bt("함께할 작가를 찾거나 내 작업을 소개하세요. 등록과 지원은 무료예요.", "Find a collaborator or share your work. Posting and applying are free.")}</p>
-      </div>
-      <div className="gig-masthead-actions">
-        <Link href="/collaborate/new" data-testid="collab-hero-post-btn" className={isPlazaView ? collabButton : collabPrimary}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link>
-        {isPlazaView ? (
-          <button type="button" onClick={handleBrowsePosts} className={collabButton}><Search size={17} aria-hidden="true" />{bt("공고 둘러보기", "Browse posts")}</button>
-        ) : (
-          <button type="button" data-testid="collab-hero-plaza-btn" onClick={handleOpenPlazaView} className={collabButton}><Compass size={17} aria-hidden="true" />{bt("구인 광장 보기", "Open recruiting plaza")}</button>
-        )}
-      </div>
-      <nav aria-label={bt("구인·의뢰 보조 메뉴", "Gigs auxiliary menu")} className="gig-links">
-        <Link href="/collaborate/positions" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("조건 상세 검색", "Advanced search")}</Link>
-        <Link href="/team/recruiting" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
-        {isPlazaView ? <Link href="/studio" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
-        <Link href="/collaborate/gallery" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
-        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("창작 갤러리", "Creator gallery")}<ArrowRight size={16} aria-hidden="true" /></Link>
-      </nav>
-      <p className="gig-privacy"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
-    </header>
+    <SceneHead scene="pinboard" title={bt("구인", "Gigs")} titleId="collaboration-title" className="mb-5"
+      corner={<SiteContextualSubNav />}
+      action={isPlazaView ? undefined : { label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" }}
+      more={[
+        ...(isPlazaView
+          ? [{ label: bt("공고 둘러보기", "Browse posts"), icon: Search, onSelect: handleBrowsePosts }, { label: bt("올리기", "Post"), icon: Plus, to: "/collaborate/new" }]
+          : [{ label: bt("구인 광장", "Plaza"), icon: Compass, onSelect: handleOpenPlazaView }]),
+        { label: bt("조건 검색", "Advanced search"), icon: SlidersHorizontal, to: "/collaborate/positions" },
+        { label: bt("구인 관리", "Recruiting"), icon: UsersRound, to: "/team/recruiting" },
+        { label: bt("작가 찾기", "Portfolios"), icon: Paintbrush, to: "/collaborate/gallery" },
+        { label: bt("창작 갤러리", "Creator gallery"), icon: ArrowRight, to: "/showcase" },
+        ...(isPlazaView ? [{ label: bt("작업실 찾기", "Find a studio"), icon: Compass, to: "/studio" }] : []),
+      ]} moreLabel={bt("더보기", "More")} />
+    <details className="gig-privacy-note mb-4">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold text-fg-2"><ShieldCheck size={15} aria-hidden="true" />{bt("안전 약속", "Safety")}</summary>
+      <p className="gig-privacy">{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
+    </details>
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       {visibleViews.length > 1 ? (
         <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-line ${VIEW_SWITCH_SCROLL_MARGIN}`} role="group" aria-label={bt("협업 보기 전환", "Switch collaboration view")}>
@@ -311,20 +308,12 @@ export function CollaborationBoardPage() {
         <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3" style={PLAZA_VIEW_STYLE}><div id="plaza"><MmorpgRecruitmentPlazaPanel /></div></div>
       ) : (
         <>
-          <div className="gig-types overflow-x-auto" role="group" aria-label={bt("공고 종류", "Post type")}>
-            {categories.map(({ type: category, label, enLabel, description, enDescription, icon: Icon }) => (
-              <button
-                key={category}
-                type="button"
-                className={type === category ? "border-accent" : "border-line"}
-                aria-pressed={type === category}
-                onClick={() => change("type", type === category ? "all" : category)}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span>{bt(label, enLabel)}<small>{bt(description, enDescription)}</small></span>
-              </button>
+          <PictureGrid flow="row" min="7rem" label={bt("공고 종류", "Post type")} className="gig-types-tiles">
+            {categories.map(({ type: category, label, enLabel }) => (
+              <PictureTile key={category} scene={CATEGORY_SCENE[category]} ratio="wide" label={bt(label, enLabel)} selected={type === category}
+                onSelect={() => change("type", type === category ? "all" : category)} />
             ))}
-          </div>
+          </PictureGrid>
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <label className="relative min-w-0 flex-1"><span className="sr-only">{bt("공고 검색어", "Post search keyword")}</span><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "mt-0 pl-9")} /></label>
             <button className={cn(collabButton, "w-11 shrink-0 px-0")} type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button>

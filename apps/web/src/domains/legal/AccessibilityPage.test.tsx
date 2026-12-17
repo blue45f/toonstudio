@@ -12,20 +12,20 @@ afterEach(cleanup);
 describe("accessibility page", () => {
   it("offers a local-only display preview and transparent support boundaries", () => {
     render(<MemoryRouter><AccessibilityPage /></MemoryRouter>);
+    // 제목은 장면 머리 하나가 맡는다(10자 이하 한 줄).
     const title = screen.getByRole("heading", { level: 1 });
-    // 제목은 다른 문서 머리(site-page-header)와 같은 본문 글꼴·크기 단계다. 장식용 표시 글꼴로 키우지 않는다.
-    expect(title.className).toContain("font-sans");
-    expect(title.className).toContain("text-[clamp(2rem,6vw,3.25rem)]");
-    expect(title.className).not.toContain("font-display");
-    expect(screen.getByRole("heading", { name: /표시 방식 직접 확인하기|Test display choices/u })).toBeTruthy();
+    expect(title.textContent).toBe("접근성");
+    expect(title.closest("header")?.className).toContain("scene-head");
+    expect(screen.getByRole("heading", { name: /직접 써보기|Try it/u })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /현재 알려진 지원 범위|Known support boundaries/u })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /접근성 문제 제보|Report an accessibility issue/u }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: /문제 제보|Report/u }).getAttribute("href"))
       .toBe("/feedback?type=bug&tag=accessibility");
   });
 
   it("links to the learning guide for accessible webtoon-making", () => {
     render(<MemoryRouter><AccessibilityPage /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: /접근성 있는 웹툰 만들기|Making webtoons accessible/u }).getAttribute("href"))
+    fireEvent.keyDown(screen.getByRole("button", { name: /더보기|More/u }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /접근성 있는 웹툰 만들기|Making webtoons accessible/u }).getAttribute("href"))
       .toBe("/learn/accessibility");
   });
 

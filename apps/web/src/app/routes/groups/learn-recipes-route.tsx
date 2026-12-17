@@ -1,8 +1,6 @@
 import { LearnSectionShell } from "@/domains/learn/public/learn-section-shell";
 import { RecipesPage } from "@/domains/creator-resources/RecipesPage";
 
-import { LearnRouteBreadcrumb } from "./LearnRouteBreadcrumb";
-
 /**
  * 제작 레시피(/learn/recipes) 라우트 요소.
  *
@@ -14,10 +12,8 @@ import { LearnRouteBreadcrumb } from "./LearnRouteBreadcrumb";
  */
 export function LearnRecipesRoute() {
   return (
-    <LearnRouteBreadcrumb>
-      <LearnSectionShell>
-        <RecipesPage />
-      </LearnSectionShell>
-    </LearnRouteBreadcrumb>
+    <LearnSectionShell>
+      <RecipesPage />
+    </LearnSectionShell>
   );
 }

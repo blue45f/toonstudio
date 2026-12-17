@@ -102,17 +102,12 @@ export function CommunityFanPulseStrip() {
             <HeartHandshake size={16} strokeWidth={1.5} className="shrink-0 text-pigment-collab" aria-hidden="true" />
             {t("작가 응원하기", "Cheer creators")}
           </h2>
-          <p className="mt-0.5 text-xs text-fg-2">
-            {t("응원 단추를 누르면 바로 기록돼요.", "Tap a cheer to record it.")}
-          </p>
         </div>
         <span
           data-testid="community-fan-pulse-total"
           className="text-xs font-medium tabular-nums text-fg-2"
         >
-          {totalVotes > 0
-            ? t(`응원 ${totalVotes}회`, `${totalVotes} cheers`)
-            : t("첫 응원을 눌러 보세요", "Send first cheer")}
+          {t(`응원 ${totalVotes}회`, `${totalVotes} cheers`)}
         </span>
       </div>
 

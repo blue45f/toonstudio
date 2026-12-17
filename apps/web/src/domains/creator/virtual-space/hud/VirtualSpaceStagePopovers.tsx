@@ -51,6 +51,8 @@ export interface VirtualSpaceStagePopoversProps {
   readonly projectId: string;
   readonly personal: boolean;
   readonly touch: boolean;
+  /** 단순 HUD면 닫힌 대화 버튼을 숨긴다(말하기는 아래 도구 줄에 있다). */
+  readonly calmHud?: boolean;
   readonly worldReady: boolean;
   readonly authoringMode: boolean;
   readonly builtinKind: string | null;
@@ -123,7 +125,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
   const bt = useBilingual("VirtualSpaceStagePopovers");
   const en = typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
   const {
-    projectId, personal, touch, worldReady, authoringMode, builtinKind, stageKind, artStyle,
+    projectId, personal, touch, calmHud = false, worldReady, authoringMode, builtinKind, stageKind, artStyle,
     worldManifest, roomById, locationZoneRoomId, snapshot, chatSnapshot, chatOpen, setChatOpen,
     chatTypingNames, sendSpaceChat, sendSpaceChatTyping, onChatInputChange, engineBridge, overlays,
     minimapPeople, highlightRoomIds, queuePathTo, quickTravelTo, selectPlace, activateAction,
@@ -159,7 +161,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
           messages={chatSnapshot.chatMessages}
           typingNames={chatTypingNames}
           open={chatOpen}
-          hideClosedTrigger={!touch}
+          hideClosedTrigger={!touch || calmHud}
           onOpenChange={setChatOpen}
           onSend={sendSpaceChat}
           onTyping={(scope, typing) => { sendSpaceChatTyping(scope, typing); onChatInputChange(typing); }}

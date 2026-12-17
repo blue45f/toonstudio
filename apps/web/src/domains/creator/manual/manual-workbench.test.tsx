@@ -115,7 +115,8 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
   });
 
   it("filters familiar workflow concepts and connects them to manual search", () => {
-    renderManual("/studio/manual");
+    // 예전 첫 화면(시작 안내)은 ⋯ → 시작 안내(?view=guide)로 옮겨졌다.
+    renderManual("/studio/manual?view=guide");
 
     const disclosure = screen.getByTestId("manual-translator-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
@@ -162,7 +163,8 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
     expect(MANUAL_FIVE_STAGE_FLOW).toHaveLength(5);
     expect(new Set(MANUAL_FIVE_STAGE_FLOW.map((stage) => stage.id)).size).toBe(5);
 
-    renderManual("/studio/manual");
+    // 예전 첫 화면(시작 안내)은 ⋯ → 시작 안내(?view=guide)로 옮겨졌다.
+    renderManual("/studio/manual?view=guide");
     const compass = screen.getByTestId("manual-serial-compass");
     expect(within(compass).getAllByRole("tab")).toHaveLength(5);
     expect(within(compass).getByRole("img", { name: /5단계 웹툰 제작 공정 도식/u })).toBeTruthy();

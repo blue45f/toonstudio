@@ -7,12 +7,12 @@
  */
 import { isStudioCrewKey } from "../studio-virtual-space-crew-characters";
 import { studioCharacterSkinForAvatarIndex } from "../studio-virtual-space-character-skins";
-import { OFFICE2D_CHARACTERS, office2dCharacterForRoleText, office2dHashIndex, type Office2dCharacterKey } from "./office2d-sprite-catalog";
+import { OFFICE2D_STAGE_CAST, office2dCharacterForRoleText, office2dHashIndex, type Office2dCharacterKey } from "./office2d-sprite-catalog";
 
 export function office2dCharacterForAvatarSkin(avatarIndex: number, identity: string): Office2dCharacterKey {
   const skin = studioCharacterSkinForAvatarIndex(avatarIndex, identity);
   if (isStudioCrewKey(skin.key)) return skin.key;
   return office2dCharacterForRoleText(`${skin.labelKo} ${skin.labelEn}`)
-    ?? OFFICE2D_CHARACTERS[office2dHashIndex(skin.key, OFFICE2D_CHARACTERS.length)]
-    ?? "artist";
+    ?? OFFICE2D_STAGE_CAST[office2dHashIndex(skin.key, OFFICE2D_STAGE_CAST.length)]
+    ?? "pado";
 }

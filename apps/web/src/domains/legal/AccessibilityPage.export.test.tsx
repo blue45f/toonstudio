@@ -24,7 +24,7 @@ describe("AccessibilityPage CSV & URL filter", () => {
     expect(csv).toContain("'-DANGER");
   });
 
-  it("hydrates principle search from ?q= and provides 44px controls", () => {
+  it("hydrates principle search from ?q= and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/accessibility?q=44"]}>
         <AccessibilityPage />
@@ -33,8 +33,10 @@ describe("AccessibilityPage CSV & URL filter", () => {
 
     expect(screen.getByRole("heading", { name: "터치와 펜" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "모션 감소" })).toBeNull();
-    expect(screen.getByTestId("accessibility-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("accessibility-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /접근성 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /지원 원칙 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("accessibility-principle-search"), {
       target: { value: "없는키워드" },

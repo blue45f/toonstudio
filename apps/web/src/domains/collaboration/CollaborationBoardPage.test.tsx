@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COLLABORATION_LIST_TIMEOUT_MS, CollaborationBoardPage } from "./CollaborationBoardPage";
-import { collabButton, collabPrimary } from "./collaboration-ui";
+import { collabButton } from "./collaboration-ui";
 
 import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
 
@@ -88,12 +88,14 @@ function expectPlazaViewOnly() {
   expect(screen.queryByText("상세 조건")).toBeNull();
   expect(screen.queryByRole("region", { name: "공고 목록" })).toBeNull();
   // 화면의 채움 단추는 광장 안의 주 단추 하나뿐이라, 머리 카드 단추는 테두리형이다.
-  const postLink = screen.getByTestId("collab-hero-post-btn");
-  expect(postLink.textContent).toBe("공고 올리기");
-  expect(postLink.className).toBe(collabButton);
+  // 광장 보기에서는 광장 안의 주 단추가 채움 단추라, 머리의 [올리기]는 더보기로 물러난다.
+  expect(screen.queryByRole("link", { name: "올리기" })).toBeNull();
   expect(screen.getAllByTestId("plaza-spatial-floor-canvas")).toHaveLength(1);
   // 이미 광장 보기다: 머리 카드의 [구인 광장 보기]는 없고, 협업 도구의 광장 줄은 "지금 보는 곳"이다.
-  expect(screen.queryByTestId("collab-hero-plaza-btn")).toBeNull();
+  openMore();
+  expect(screen.queryByRole("menuitem", { name: "구인 광장" })).toBeNull();
+  expect(menuItem("올리기").getAttribute("href")).toBe("/collaborate/new");
+  fireEvent.keyDown(menuItem("올리기"), { key: "Escape" });
   expect(screen.getByTestId("collab-suite-jump-recruitment-plaza").getAttribute("aria-current")).toBe("true");
   // 광장 작업대 높이 식이 쓰는 위쪽 거리(보기 전환 줄 + 간격)를 진입 쪽이 준다.
   expect(plazaView.style.getPropertyValue("--plaza-top-offset")).toBe("calc(4.25rem + 1px)");
@@ -113,6 +115,9 @@ function listing(id: string, deadline: string, overrides: Partial<CollaborationP
     ...overrides,
   };
 }
+
+function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
+function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
 
 describe("구인·의뢰 게시판 상태", () => {
   it("불러온 공고만 마감순으로 비교하고 비공개·마감·상시 접수를 구별한다", async () => {
@@ -157,7 +162,8 @@ describe("구인·의뢰 게시판 상태", () => {
     renderBoard();
 
     expect(screen.queryByRole("link", { name: "프로젝트 작업실 찾기" })).toBeNull();
-    fireEvent.click(screen.getByTestId("collab-hero-plaza-btn"));
+    openMore();
+    fireEvent.click(menuItem("구인 광장"));
 
     expect(await screen.findByText(/대화는 광장 전체 또는 공고에 공개돼요/)).toBeTruthy();
     const workspaceLink = screen.getByRole("link", { name: "프로젝트 작업실 찾기" });
@@ -224,11 +230,12 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(within(sheet).getByRole("combobox", { name: "보수 방식" })).toBeTruthy();
     expect(within(sheet).getByRole("combobox", { name: "작업 방식" })).toBeTruthy();
     expect(within(sheet).getByRole("combobox", { name: "모집 상태" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "구인·의뢰" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "구인" })).toBeTruthy();
     // 실제 권한·잠금과 연결되지 않던 "구성 미리보기" 버튼 묶음은 두지 않는다.
     expect(screen.queryByTestId("collaborate-rea-interactive-vcs-sla-bar")).toBeNull();
     // 히어로에 장식용 배경 그림을 깔지 않는다.
-    expect(document.querySelector("header img")).toBeNull();
+    // 머리 그림은 장면 하나뿐이다.
+    expect(document.querySelectorAll("header img").length).toBeLessThanOrEqual(1);
 
     fireEvent.click(within(chipGroup).getByRole("button", { name: "선화·펜선" }));
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ role: "ink" }, expect.any(AbortSignal)));
@@ -266,12 +273,10 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(allTab.parentElement?.className).not.toContain("flex-wrap");
     // 공고 종류도 한 줄이고, 고른 종류는 같은 방식으로 표시된다.
     const typeGroup = screen.getByRole("group", { name: "공고 종류" });
-    expect(typeGroup.className).toContain("overflow-x-auto");
+    expect(typeGroup.getAttribute("data-flow")).toBe("row");
     fireEvent.click(within(typeGroup).getByRole("button", { name: /작업 의뢰/u }));
     const selectedType = within(screen.getByRole("group", { name: "공고 종류" })).getByRole("button", { name: /작업 의뢰/u });
     expect(selectedType.getAttribute("aria-pressed")).toBe("true");
-    expect(selectedType.className).toContain("border-accent");
-    expect(selectedType.className).not.toMatch(/\bborder-line\b/u);
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ type: "commission" }, expect.any(AbortSignal)));
   });
 
@@ -353,9 +358,7 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(document.getElementById("collab-suite-plaza")).toBeNull();
     expect(plazaApi.listPlazaParties).not.toHaveBeenCalled();
     expect(scrolledIds).toEqual([]);
-    const postLink = screen.getByTestId("collab-hero-post-btn");
-    expect(postLink.textContent).toBe("공고 올리기");
-    expect(postLink.className).toBe(collabPrimary);
+    expect(screen.getByRole("link", { name: "올리기" }).getAttribute("href")).toBe("/collaborate/new");
     expect(screen.queryByText("모집 글 올리기")).toBeNull();
   });
 
@@ -380,7 +383,9 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
     expect(screen.getByTestId("collab-filter-toggle")).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "공고 검색어" })).toBeTruthy();
-    expect(screen.getByTestId("collab-hero-plaza-btn")).toBeTruthy();
+    openMore();
+    expect(menuItem("구인 광장")).toBeTruthy();
+    fireEvent.keyDown(menuItem("구인 광장"), { key: "Escape" });
     expect(screen.getByTestId("collab-suite-jump-recruitment-plaza").getAttribute("aria-current")).toBeNull();
     expect(screen.getByTestId("collaboration-quick-match-strip")).toBeTruthy();
     await waitFor(() => expect(list).toHaveBeenCalledWith({}, expect.any(AbortSignal)), { timeout: 5000 });
@@ -390,7 +395,8 @@ describe("구인·의뢰 게시판 상태", () => {
     list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
     renderBoard("/collaborate?view=plaza");
 
-    fireEvent.click(screen.getByRole("button", { name: "공고 둘러보기" }));
+    openMore();
+    fireEvent.click(menuItem("공고 둘러보기"));
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate");
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
   });

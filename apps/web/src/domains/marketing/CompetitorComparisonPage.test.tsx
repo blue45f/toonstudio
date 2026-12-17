@@ -43,7 +43,7 @@ describe("CompetitorComparisonPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /ToonStudio vs 주요 제작 도구 7종/u }),
+      screen.getByRole("heading", { level: 1, name: "비교" }),
     ).toBeTruthy();
     expect(document.title).toContain("ToonStudio vs 경쟁 도구 7종 비교");
     expect(screen.getAllByText(new RegExp(COMPARISON_SNAPSHOT_DATE, "u")).length).toBeGreaterThan(0);
@@ -140,7 +140,7 @@ describe("CompetitorComparisonPage", () => {
     });
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /ToonStudio vs\. 7 leading creative tools/u }),
+      screen.getByRole("heading", { level: 1, name: "Compare" }),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { name: /When should you pick which tool\?/u })).toBeTruthy();
     expect(document.title).toContain("ToonStudio vs. 7 Creative Tools");

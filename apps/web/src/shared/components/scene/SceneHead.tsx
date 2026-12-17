@@ -1,0 +1,50 @@
+import { MoreHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { cn } from "@/shared/lib/utils";
+
+import { MoreMenu } from "./MoreMenu";
+import type { MoreItem } from "./MoreMenu";
+import { SceneAction } from "./SceneAction";
+import type { SceneActionSpec } from "./SceneAction";
+import { ScenePanel } from "./ScenePanel";
+import type { SceneId } from "./scene-media";
+import "./scene.css";
+
+export interface SceneHeadProps {
+  readonly scene: SceneId;
+  /** 10자 이하 한 줄. */
+  readonly title: string;
+  readonly action?: SceneActionSpec;
+  readonly more?: readonly MoreItem[];
+  readonly moreLabel?: string;
+  /** hero: 그림이 주인공인 화면. strip: 목록이 주인공이라 그림을 낮게 까는 화면. */
+  readonly size?: "hero" | "strip";
+  readonly priority?: boolean;
+  readonly titleId?: string;
+  /** 단추 곁에 둘 작은 것 하나(검색, 진행 고리). */
+  readonly children?: ReactNode;
+  /** 그림 왼쪽 위에 얹는 이웃 화면 이름표(SceneSwitch) 하나. */
+  readonly corner?: ReactNode;
+  readonly className?: string;
+}
+
+/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지는 더보기에 있다. */
+export function SceneHead({
+  scene, title, action, more, moreLabel = "⋯", size = "hero", priority = true, titleId, children, corner, className,
+}: SceneHeadProps) {
+  return (
+    <header className={cn("scene-head", className)} data-size={size}>
+      <ScenePanel scene={scene} ratio="fill" priority={priority} className="scene-head__scene" />
+      {corner ? <div className="scene-head__corner">{corner}</div> : null}
+      <div className="scene-head__bar">
+        <h1 id={titleId} className="scene-head__title">{title}</h1>
+        {children}
+        {action ? <SceneAction {...action} /> : null}
+        {more && more.length > 0 ? (
+          <MoreMenu label={moreLabel} items={more} icon={MoreHorizontal} className="scene-head__more" />
+        ) : null}
+      </div>
+    </header>
+  );
+}

@@ -1,4 +1,4 @@
-import { BellOff, Check, CircleSlash2, Flag, LoaderCircle, Mail, MessageSquareText, RefreshCw, Search, Send, Settings2, ShieldAlert, X } from "lucide-react";
+import { BellOff, Check, CircleSlash2, Flag, LoaderCircle, LogIn, Mail, MessageSquareText, RefreshCw, Search, Send, Settings2, ShieldAlert, X } from "lucide-react";
 import { Fragment, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -16,6 +16,7 @@ import {
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
@@ -407,19 +408,12 @@ export function MessagesPage() {
 
   if (!authenticated) {
     return (
-      <Container size="prose" className="py-16 sm:py-24">
-        <div className="rounded-3xl border border-line bg-card p-8 text-center shadow-sm sm:p-12">
-          <Mail size={36} className="mx-auto text-accent" aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-bold [word-break:keep-all]">로그인 후 메시지를 확인할 수 있어요.</h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">로그인하면 작품 피드백과 협업 제안을 안전하게 주고받을 수 있어요.</p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" })}
-            className={buttonClass({ size: "md", variant: "solid", className: "mt-6 min-h-11" })}
-          >
-            로그인하기
-          </button>
-        </div>
+      <Container size="wide" className="py-4 sm:py-8">
+        {/* 손님: 바다를 건너는 원고 한 장, 이유 한 줄, 단추 하나. */}
+        <SceneHead scene="post" title={bt("메시지", "Messages")}
+          action={{ label: bt("로그인하기", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" }) }}>
+          <p className="text-sm font-semibold [word-break:keep-all]">{bt("로그인 후 메시지를 확인할 수 있어요.", "Log in to read your messages.")}</p>
+        </SceneHead>
       </Container>
     );
   }

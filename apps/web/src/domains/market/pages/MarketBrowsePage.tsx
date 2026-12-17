@@ -35,8 +35,8 @@ import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
 
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { useMarketResources } from "../hooks/use-market-resources";
@@ -67,7 +67,7 @@ import {
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
-import { MarketBrowseGuideSection, MarketCatalogEyebrowBadge } from "../components/MarketBrowseGuideSection";
+import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
@@ -367,33 +367,11 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     patchParams({ kind: family ? family.subcategories[0].kind : null, tag: null });
   };
 
-  return (
-    <div ref={supplementaryMenus} className="market-browse-page market-browse-search [--site-control-size:48px]">
-      <CampusObjectSource objects={hasInvalidQuery ? [] : visibleItems.map((record) => ({
-        id: record.id, title: record.name, href: `/market/resource/${encodeURIComponent(record.id)}`,
-      }))} />
-      <section>
-        <div className="market-shop-heading">
-          <Container size="wide" className="py-5 sm:py-8">
-          <ModuleOnboardingFor moduleId="market" className="mb-4" />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-8">
-            <div data-ink-enter="rise">
-              <MarketCatalogEyebrowBadge label={t("소재 카탈로그", "Asset catalog")} />
-              <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
-                {pageTitle}
-              </h1>
-              <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
-                {t(
-                  "목록에서 소재를 미리 보고, 화살표 키로 앞뒤 소재를 비교하세요.",
-                  "Open a preview and use the arrow keys to compare adjacent materials.",
-                )}
-              </p>
-            </div>
-
+  const searchForm = (
             <form
               role="search"
               aria-label={t("소재 검색", "Material search")}
-              className="grid w-full gap-1.5"
+              className="market-browse-head-search grid min-w-0 flex-1 gap-1.5"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (composingRef.current) return;
@@ -414,7 +392,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 }
               }}
             >
-              <label htmlFor={searchInputId} className="text-xs font-medium text-fg-2 max-sm:sr-only">
+              <label htmlFor={searchInputId} className="sr-only">
                 {t("어떤 소재가 필요한가요?", "What material do you need?")}
               </label>
               <div className="flex min-w-0 items-center gap-2">
@@ -470,20 +448,46 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 </div>
                 <button
                   type="submit"
+                  aria-label={t("검색", "Search")}
+                  title={t("검색", "Search")}
                   className={buttonClass({
-                    variant: "solid",
+                    variant: "outline",
                     size: "md",
-                    className: "min-h-12 shrink-0 rounded-[9px] px-5 font-medium",
+                    className: "size-12 shrink-0 rounded-[9px] p-0",
                   })}
                 >
-                  {t("검색", "Search")}
+                  <Search className="size-5" aria-hidden="true" />
                 </button>
               </div>
             </form>
-          </div>
-          </Container>
-        </div>
-      </section>
+  );
+
+  return (
+    <div ref={supplementaryMenus} className="market-browse-page market-browse-search [--site-control-size:48px]">
+      <CampusObjectSource objects={hasInvalidQuery ? [] : visibleItems.map((record) => ({
+        id: record.id, title: record.name, href: `/market/resource/${encodeURIComponent(record.id)}`,
+      }))} />
+      {embedded ? null : (
+        <Container size="wide" className="pt-3 sm:pt-5">
+        <SceneHead
+          scene="stall"
+          size="strip"
+          title={pageTitle}
+          moreLabel={t("더보기", "More")}
+          more={[
+            { id: "copy-link", label: copiedBrowseLink ? t("복사됨", "Copied") : t("주소 복사", "Copy link"), icon: copiedBrowseLink ? Check : Link2, onSelect: () => void handleCopyBrowseLink() },
+            { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: Download, onSelect: handleExportBrowseCsv, disabled: visibleItems.length === 0 },
+          ]}
+        >
+          {searchForm}
+        </SceneHead>
+        </Container>
+      )}
+      {embedded ? (
+        <Container size="wide" className="pt-4">
+          {searchForm}
+        </Container>
+      ) : null}
 
       <Container size="wide" className="py-3 sm:py-6">
         {compareCount > 0 ? (
@@ -569,30 +573,10 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{visibleItems.length}</span>{t("개 표시", " items")}
                     </p>
                   ) : null}
-                  <button
-                    type="button"
-                    data-testid="market-browse-copy-link"
-                    onClick={() => void handleCopyBrowseLink()}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-[9px] text-xs" })}
-                  >
-                    {copiedBrowseLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                    {copiedBrowseLink ? t("주소 복사됨", "Copied") : t("탐색 주소 복사", "Copy link")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="market-browse-export-csv"
-                    disabled={visibleItems.length === 0}
-                    onClick={handleExportBrowseCsv}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-[9px] text-xs" })}
-                  >
-                    <Download size={14} aria-hidden="true" />
-                    {t("결과 CSV", "Export CSV")}
-                  </button>
                   <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
                 </div>
               </div>
 
-              {!filtersOpen && <MarketBrowseQuickFilters query={parsedUrlQuery.values} displaySort={displaySort} onChange={patchParams} />}
               {activeFamily?.id === "3d" ? <Market3dCreationLinks /> : null}
 
               <section
@@ -622,6 +606,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   ) : null}
                 </div>
 
+                <MarketBrowseQuickFilters query={parsedUrlQuery.values} displaySort={displaySort} onChange={patchParams} />
                 <div className="max-w-xs">
                   <label className="grid gap-1.5 text-sm font-medium text-fg">
                     <span>{t("라이선스", "License")}</span>

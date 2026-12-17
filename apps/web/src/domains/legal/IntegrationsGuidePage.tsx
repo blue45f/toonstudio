@@ -8,15 +8,17 @@ import {
   Download,
   FileCheck2,
   Link2,
-  ShieldCheck,
+  Plug,
+  Settings2,
   Terminal,
   Watch,
 } from "lucide-react";
-import { useCallback, useId, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { PageShell } from "@/shared/components/layout/PageShell";
-import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -46,6 +48,7 @@ import {
 } from "./integrations-guide-data";
 import { IntegrationsTopologyDiagram } from "./IntegrationsTopologyDiagram";
 import "./integrations-guide.css";
+import "./legal-scene.css";
 
 function MaturityBadge({ maturity, ko }: { readonly maturity: IntegrationMaturity; readonly ko: boolean }) {
   const label = maturity === "current"
@@ -55,6 +58,16 @@ function MaturityBadge({ maturity, ko }: { readonly maturity: IntegrationMaturit
     <span className="ig-badge" data-maturity={maturity}>
       {label}
     </span>
+  );
+}
+
+/** 설명 문단은 접어 둔다. 꼭 알아야 할 사실만 펼침 안에 남긴다. */
+function Note({ ko, children }: { readonly ko: boolean; readonly children: ReactNode }) {
+  return (
+    <details className="ig-note">
+      <summary>{ko ? "설명" : "Note"}</summary>
+      <div>{children}</div>
+    </details>
   );
 }
 
@@ -205,120 +218,34 @@ export function IntegrationsGuidePage() {
   const activeSnippet =
     MCP_CLIENT_SNIPPETS.find((item) => item.clientId === activeMcpClient) ?? MCP_CLIENT_SNIPPETS[0];
 
+  const more: MoreItem[] = [
+    { id: "flow", label: ko ? "Google Flow · AI Studio 무료 범위 확인" : "Check Google Flow and AI Studio benefits", to: "/settings/integrations?view=guide", icon: Settings2 },
+    { id: "copy", label: ko ? (copiedGuideLink ? "연동 주소 복사됨" : "연동 주소 복사") : (copiedGuideLink ? "Link copied" : "Copy guide link"), icon: copiedGuideLink ? Check : Link2, onSelect: () => void handleCopyGuideLink() },
+    { id: "csv", label: ko ? "파일 왕복 규격 CSV" : "Export roundtrip CSV", icon: Download, onSelect: handleExportCsv },
+    ...INTEGRATION_RELATED_LINKS.map((item) => ({ id: item.href, label: pick(item.label), to: item.href })),
+  ];
+
   return (
-    <PageShell surfaceKind="explanation" className="ig-page space-y-8 pb-16">
-      <header className="ig-hero space-y-4">
-        <div className="max-w-3xl space-y-3">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
-            {ko ? "외부 도구 연결" : "Connect other tools"}
-          </h1>
-          <p className="text-sm leading-7 text-fg-2 sm:text-base">
-            {ko
-              ? "작업에 맞는 도구를 고르고 설정 방법과 주고받을 파일을 확인하세요."
-              : "Choose a tool, check its setup, and see which files you can exchange."}
-          </p>
-        </div>
-        <dl className="grid max-w-3xl gap-1 text-sm leading-6 text-fg-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-3">
+    <PageShell surfaceKind="explanation" className="ig-page space-y-6 pb-16">
+      <SceneHead
+        scene="engine"
+        size="hero"
+        title={ko ? "연동" : "Connect"}
+        titleId="integrations-title"
+        action={{ label: ko ? "연결" : "Connect", href: "#integrations-tabs-heading", icon: Plug }}
+        more={more}
+        moreLabel={ko ? "더보기" : "More"}
+      />
+
+      <details className="ig-note ig-note--status">
+        <summary>{ko ? "지금 쓸 수 있는 것" : "Available now"}</summary>
+        <dl className="grid gap-1 text-sm leading-6 text-fg-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-3">
           <dt className="font-bold text-fg">{ko ? "지금 쓸 수 있어요" : "Available now"}</dt>
           <dd>{ko ? "로컬 MCP 서버, 에이전트 스킬, CLI, Ollama, 파일 주고받기" : "Local MCP server, agent skill, CLI, Ollama, file round trips"}</dd>
           <dt className="font-bold text-fg">{ko ? "준비 중이에요" : "In progress"}</dt>
           <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
         </dl>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/settings/integrations?view=guide" className="ig-benefits-link">
-            {ko ? "Google Flow · AI Studio 무료 범위 확인" : "Check Google Flow and AI Studio benefits"}
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            data-testid="integrations-copy-link"
-            onClick={() => void handleCopyGuideLink()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-          >
-            {copiedGuideLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {ko ? (copiedGuideLink ? "연동 주소 복사됨" : "연동 주소 복사") : (copiedGuideLink ? "Link copied" : "Copy guide link")}
-          </button>
-          <button
-            type="button"
-            data-testid="integrations-export-csv"
-            onClick={handleExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-          >
-            <Download size={14} aria-hidden="true" />
-            {ko ? "파일 왕복 규격 CSV" : "Export roundtrip CSV"}
-          </button>
-        </div>
-      </header>
-
-      <PageMotionExplainerBanner
-        id="integrations-motion-guide"
-        locale={ko ? "ko" : "en"}
-        domain="3d"
-        heading={
-          ko
-            ? "작업에 맞는 연결 방법"
-            : "Find the right connection"
-        }
-        summary={
-          ko
-            ? "AI 도구에 설정을 복사하거나, 내 PC에서 실행하거나, 편집할 파일을 주고받을 수 있어요."
-            : "Copy a setup for your assistant, run it on your computer, or move editable files between tools."
-        }
-        steps={
-          ko
-            ? [
-                {
-                  id: "mcp-copy",
-                  label: "MCP 스니펫 복사",
-                  detail: "Claude Desktop·Cursor·Antigravity용 격리 MCP 설정을 한 번에 복사합니다.",
-                  previewTimeSec: 0,
-                },
-                {
-                  id: "local-gpu",
-                  label: "로컬 GPU·스킬",
-                  detail: "내 PC 유휴 GPU와 Ollama로 추가 과금 없이 보조 작업을 돌립니다.",
-                  previewTimeSec: 1.4,
-                },
-                {
-                  id: "roundtrip",
-                  label: "PSD·GLB 왕복",
-                  detail: "원본 레이어와 라이선스 출처(Rights BOM)를 지킨 채 외부 툴과 주고받습니다.",
-                  previewTimeSec: 2.8,
-                },
-              ]
-            : [
-                {
-                  id: "mcp-copy",
-                  label: "Copy MCP config",
-                  detail: "Copy isolated STDIO MCP snippets for Claude Desktop, Cursor, or Antigravity.",
-                  previewTimeSec: 0,
-                },
-                {
-                  id: "local-gpu",
-                  label: "Local GPU & skill",
-                  detail: "Run local Ollama inference and official Agent Skills on your idle PC GPU.",
-                  previewTimeSec: 1.4,
-                },
-                {
-                  id: "roundtrip",
-                  label: "PSD & GLB roundtrip",
-                  detail: "Exchange layered PSD, CLIP, GLB, and VRM files while preserving Rights BOM.",
-                  previewTimeSec: 2.8,
-                },
-              ]
-        }
-        cta={{
-          label: ko ? "연동 설정 탭으로 내려가기" : "Jump to integration tabs",
-          href: "#integrations-tabs-heading",
-        }}
-        videoSrc="/brand/page-guides/integrations-mcp.mp4"
-        posterSrc="/brand/atelier-editorial/guide-integrations-mcp.webp"
-        posterAlt={
-          ko
-            ? "MCP·CLI·로컬 GPU 연동 흐름을 보여 주는 4초 안내 영상"
-            : "4-second visual guide showing MCP, CLI, and local GPU setup flow"
-        }
-      />
+      </details>
 
       <div
         role="status"
@@ -372,6 +299,7 @@ export function IntegrationsGuidePage() {
                 aria-controls={`${tabBaseId}-panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
                 className="ig-tab min-h-11"
+                title={pick(tab.caption)}
                 onClick={() => selectTab(tab.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
@@ -379,7 +307,6 @@ export function IntegrationsGuidePage() {
                   <Icon size={16} strokeWidth={1.75} className="shrink-0 text-accent" aria-hidden="true" />
                   {pick(tab.label)}
                 </span>
-                <span className="text-xs text-fg-3">{pick(tab.caption)}</span>
               </button>
             );
           })}
@@ -398,11 +325,11 @@ export function IntegrationsGuidePage() {
                   <h3 className="text-lg font-bold text-fg">
                     {ko ? "1. AI 클라이언트별 MCP 설정 붙여넣기" : "1. Paste MCP config for your AI client"}
                   </h3>
-                  <p className="text-sm text-fg-2">
+                  <Note ko={ko}><p className="text-sm text-fg-2">
                     {ko
                       ? "사용 중인 클라이언트를 고른 뒤 설정을 복사하세요. 원고 원본(OPFS)을 건드리지 않는 격리 상태 파일로 실행됩니다."
                       : "Pick your client and copy the config snippet. It runs against an isolated state file without overwriting browser OPFS manuscripts."}
-                  </p>
+                  </p></Note>
                 </div>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={ko ? "MCP 클라이언트 선택" : "Select MCP client"}>
                   {MCP_CLIENT_SNIPPETS.map((item) => {
@@ -435,11 +362,11 @@ export function IntegrationsGuidePage() {
                 <h3 className="text-lg font-bold text-fg">
                   {ko ? "2. Blender 5.3 · Tripo · Meshy 3D 에셋 브리지 흐름" : "2. Blender 5.3, Tripo & Meshy 3D asset bridge"}
                 </h3>
-                <p className="text-sm text-fg-2">
+                <Note ko={ko}><p className="text-sm text-fg-2">
                   {ko
                     ? "생성형 3D 초안을 Blender 5.3으로 실측 정리하고 매니폴드 검수를 통과한 GLB·VRM만 스튜디오로 반입하는 표준 경로입니다."
                     : "The standard pipeline for cleaning AI 3D blockouts in Blender 5.3 and passing manifold checks before studio intake."}
-                </p>
+                </p></Note>
               </div>
 
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -452,10 +379,10 @@ export function IntegrationsGuidePage() {
                       <MaturityBadge maturity={step.maturity} ko={ko} />
                     </div>
                     <h4 className="text-sm font-bold text-fg">{pick(step.title)}</h4>
-                    <p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
+                    <Note ko={ko}><p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
                     <span className="mt-auto border-t border-line/60 pt-2 text-xs font-semibold text-fg-3">
                       {pick(step.detail)}
-                    </span>
+                    </span></Note>
                   </li>
                 ))}
               </ol>
@@ -477,11 +404,11 @@ export function IntegrationsGuidePage() {
                 </h3>
                 <MaturityBadge maturity="current" ko={ko} />
               </div>
-              <p className="text-sm leading-6 text-fg-2">
+              <Note ko={ko}><p className="text-sm leading-6 text-fg-2">
                 {ko
                   ? "Claude Code, Cursor, Codex, Antigravity에 `init-skill` 한 줄로 웹툰 5단계 공정 규칙과 Rights BOM 검증 가이드를 설치합니다."
                   : "Install the 5-stage webtoon production playbook and Rights BOM guardrails into Claude Code, Cursor, Codex or Antigravity with one `init-skill` command."}
-              </p>
+              </p></Note>
               <CopyableSnippetCard
                 snippet={AGENT_SKILL_SNIPPET}
                 ko={ko}
@@ -497,11 +424,11 @@ export function IntegrationsGuidePage() {
                 </h3>
                 <MaturityBadge maturity="current" ko={ko} />
               </div>
-              <p className="text-sm leading-6 text-fg-2">
+              <Note ko={ko}><p className="text-sm leading-6 text-fg-2">
                 {ko
                   ? "현재 로컬 저장소에서 `pnpm run studio:cli`로 드로잉·VFX·SVG 배치 작업을 즉시 실행합니다. 글로벌 `npx toonstudio` 패키지는 베타 배포를 준비 중입니다."
                   : "Run batch canvas, VFX and SVG export locally today with `pnpm run studio:cli`. Standalone global `npx toonstudio` distribution is queued for public beta."}
-              </p>
+              </p></Note>
               <CopyableSnippetCard
                 snippet={CLI_QUICKSTART_SNIPPET}
                 ko={ko}
@@ -525,11 +452,11 @@ export function IntegrationsGuidePage() {
                   <h3 className="text-lg font-bold text-fg">
                     {ko ? "내 PC 남는 GPU · 로컬 AI · 보조 기기 4단계 구성" : "4-stage local GPU, Ollama AI & companion device stack"}
                   </h3>
-                  <p className="text-sm text-fg-2">
+                  <Note ko={ko}><p className="text-sm text-fg-2">
                     {ko
                       ? "서버 과금과 원고 외부 유출 걱정 없이, 지금 당장 쓸 수 있는 로컬 기능(1~3단계)과 베타 로드맵(4단계)을 구분했습니다."
                       : "Keep zero cloud inference bills and protect confidential scripts—separating live local flows (steps 1–3) from the upcoming home P2P GPU roadmap (step 4)."}
-                  </p>
+                  </p></Note>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link
@@ -559,10 +486,10 @@ export function IntegrationsGuidePage() {
                       <MaturityBadge maturity={step.maturity} ko={ko} />
                     </div>
                     <h4 className="text-sm font-bold text-fg">{pick(step.title)}</h4>
-                    <p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
+                    <Note ko={ko}><p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
                     <span className="mt-auto border-t border-line/60 pt-2 text-xs font-semibold text-fg-3">
                       {pick(step.detail)}
-                    </span>
+                    </span></Note>
                   </li>
                 ))}
               </ol>
@@ -597,11 +524,11 @@ export function IntegrationsGuidePage() {
                 <h3 className="text-lg font-bold text-fg">
                   {ko ? "PSD · CLIP · GLB · VRM · SKP 파일 왕복 규격" : "PSD, CLIP, GLB, VRM & SKP roundtrip matrix"}
                 </h3>
-                <p className="mt-1 text-sm text-fg-2">
+                <Note ko={ko}><p className="mt-1 text-sm text-fg-2">
                   {ko
                     ? "기존 작업 도구의 파일을 가져오고 다시 내보낼 때 보존되는 요소와 출하 전 권리 검수 범위를 정리했습니다."
                     : "Supported fidelity when importing and exporting standard production files, paired with Rights BOM verification."}
-                </p>
+                </p></Note>
               </div>
 
               <div className="ig-scroll-table">
@@ -656,32 +583,6 @@ export function IntegrationsGuidePage() {
         ) : null}
       </section>
 
-      <section aria-labelledby="integrations-links-heading" className="space-y-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck size={18} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
-          <h2 id="integrations-links-heading" className="text-lg font-bold text-fg">
-            {ko ? "바로 이어서 설정 · 확인하기" : "Continue directly in ToonStudio"}
-          </h2>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {INTEGRATION_RELATED_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="ig-card ig-card--lift flex min-h-11 flex-col justify-between gap-3 p-4"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-fg">{pick(item.label)}</span>
-                  <ArrowRight size={15} className="shrink-0 text-accent" aria-hidden="true" />
-                </div>
-                <p className="text-xs leading-5 text-fg-2">{pick(item.caption)}</p>
-              </div>
-              <MaturityBadge maturity={item.maturity} ko={ko} />
-            </Link>
-          ))}
-        </div>
-      </section>
     </PageShell>
   );
 }

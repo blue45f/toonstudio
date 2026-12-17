@@ -14,6 +14,13 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 
 afterEach(cleanup);
 
+async function openMoreItem(name: string | RegExp) {
+  const more = screen.getByRole("button", { name: "더보기" });
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(more);
+  return screen.findByRole("menuitem", { name });
+}
+
 describe("AboutPage CSV & URL filter", () => {
   it("parses query and role params safely", () => {
     expect(parseAboutQueryParam("  아키텍처  ")).toBe("아키텍처");
@@ -39,7 +46,7 @@ describe("AboutPage CSV & URL filter", () => {
     expect(csv).toContain("'@CMD()");
   });
 
-  it("filters explore resources via ?q= while keeping 44px controls", () => {
+  it("filters explore resources via ?q= and keeps copy·CSV in the more menu", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about?q=아키텍처"]}>
         <AboutPage />
@@ -49,8 +56,8 @@ describe("AboutPage CSV & URL filter", () => {
     const details = container.querySelector("details.about-overview__resources");
     expect(details?.hasAttribute("open")).toBe(true);
     expect(details?.querySelectorAll("a")).toHaveLength(1);
-    expect(screen.getByTestId("about-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("about-export-csv").className).toContain("min-h-11");
+    expect(await openMoreItem("소개 주소 복사")).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "서비스 구성 CSV" })).toBeTruthy();
 
     fireEvent.change(screen.getByTestId("about-resource-search"), { target: { value: "" } });
     expect(details?.hasAttribute("open")).toBe(false);

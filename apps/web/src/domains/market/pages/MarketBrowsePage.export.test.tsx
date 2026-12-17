@@ -97,16 +97,15 @@ describe("MarketBrowsePage ?displaySort deep-link init & results CSV export", ()
       </MemoryRouter>,
     );
 
-    const copyBtn = screen.getByTestId("market-browse-copy-link");
-    const exportBtn = screen.getByTestId("market-browse-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    // 주소 복사와 CSV 받기는 머리의 더보기 안에 있다.
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("displaySort=nameAsc");
 
-    fireEvent.click(exportBtn);
+    openMore();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "CSV 받기" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

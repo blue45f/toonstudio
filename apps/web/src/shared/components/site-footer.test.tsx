@@ -19,19 +19,35 @@ afterEach(() => {
 });
 
 describe("공통 브랜드 푸터의 이동 계약", () => {
-  it("긴 서비스 목록은 접어 두고 도움말·사이트맵·정책은 바로 제공한다", () => {
+  it("바닥은 한 줄(약관·개인정보·문의·언어)이고 나머지 안내는 접힌 서비스 정보 안에 있다", () => {
     const view = render(<MemoryRouter><SiteFooter /></MemoryRouter>);
     const disclosure = view.container.querySelector("details");
     expect(disclosure?.open).toBe(false);
+    const line = screen.getByRole("navigation", { name: "이용 정책" });
+    expect(line.closest("details")).toBeNull();
+    expect(within(line).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]))
+      .toEqual([["이용약관", "/terms"], ["개인정보처리방침", "/privacy"], ["문의", "/contact"]]);
+    expect(screen.getByRole("button", { name: "English" }).closest("details")).toBeNull();
     const quick = screen.getByRole("navigation", { name: "도움말과 사이트맵" });
+    expect(quick.closest("details")).toBe(disclosure);
     expect(within(quick).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]))
       .toEqual([["도움말", "/help"], ["사이트맵", "/sitemap"]]);
-    expect(screen.getByRole("navigation", { name: "이용 정책" }).closest("details")).toBeNull();
     const summary = disclosure?.querySelector("summary");
-    if (!summary) throw new Error("서비스 안내 펼치기가 없습니다.");
+    if (!summary) throw new Error("서비스 정보 펼치기가 없습니다.");
+    expect(summary.textContent).toBe("서비스 정보");
     fireEvent.click(summary);
     expect(disclosure?.open).toBe(true);
     expect(within(screen.getByRole("navigation", { name: "소재 · 리서치 · 배움" })).getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
+  });
+
+  it("언어 단추 하나로 한국어와 영어를 오간다", () => {
+    render(<MemoryRouter><SiteFooter /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(useI18n.getState().lang).toBe("en");
+    const back = screen.getByRole("button", { name: "Korean" });
+    expect(back.textContent ?? "").not.toMatch(/[가-힣]/u);
+    fireEvent.click(back);
+    expect(useI18n.getState().lang).toBe("ko");
   });
 
   it.each(["ko", "en"] as const)("%s에서도 기존 목적별 메뉴·계정·정책 목적지를 보존한다", (locale) => {
@@ -44,7 +60,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     const links = within(footer).getAllByRole("link");
     const hrefs = new Set(links.map((link) => link.getAttribute("href")));
     const expectedDestinations = [
-      "/", "/about/principles", "/about", "/features", "/sitemap", "/help", "/pricing", "/product-tour", "/accessibility", "/terms", "/privacy", "/copyright",
+      "/", "/about/principles", "/about", "/features", "/sitemap", "/help", "/pricing", "/product-tour", "/accessibility", "/terms", "/privacy", "/copyright", "/contact",
       SITE_NAVIGATION_ITEMS.make.href,
       SITE_NAVIGATION_ITEMS.research.href,
       SITE_NAVIGATION_ITEMS.technology.href,
@@ -74,14 +90,22 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     for (const link of links) expect(link.textContent?.trim()).not.toBe("");
   });
 
-  it("접근성과 이용 정책 링크는 접기를 열지 않아도 찾을 수 있고 현재 화면을 표시한다", () => {
-    render(<MemoryRouter initialEntries={["/accessibility?from=help#contact"]}><SiteFooter /></MemoryRouter>);
+  it("약관 화면에서는 바닥 줄의 약관 링크 하나만 현재 화면으로 표시한다", () => {
+    render(<MemoryRouter initialEntries={["/terms"]}><SiteFooter /></MemoryRouter>);
     const policy = screen.getByRole("navigation", { name: "이용 정책" });
     expect(policy.closest("details")).toBeNull();
-    const accessibility = within(policy).getByRole("link", { name: "접근성" });
+    expect(within(policy).getByRole("link", { name: "이용약관" }).getAttribute("aria-current")).toBe("page");
+    expect(policy.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("접근성·저작권 정책은 접힌 서비스 정보 안에서 현재 화면을 표시한다", () => {
+    render(<MemoryRouter initialEntries={["/accessibility?from=help#contact"]}><SiteFooter /></MemoryRouter>);
+    const rights = screen.getByRole("navigation", { name: "권리와 접근성" });
+    expect(rights.closest("details")).not.toBeNull();
+    const accessibility = within(rights).getByRole("link", { name: "접근성" });
     expect(accessibility.getAttribute("href")).toBe("/accessibility");
     expect(accessibility.getAttribute("aria-current")).toBe("page");
-    expect(policy.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(within(rights).getByRole("link", { name: "저작권·콘텐츠 안내" }).getAttribute("href")).toBe("/copyright");
   });
 
   it("사이트맵의 현재 위치는 사이트맵 링크에 표시한다", () => {

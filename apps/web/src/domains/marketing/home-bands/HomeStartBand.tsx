@@ -1,92 +1,67 @@
-import { ArrowRight } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useId } from "react";
+import { ArrowRight, ArrowDown } from "lucide-react";
+import type { MouseEvent } from "react";
 
-import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
-import { HOME_START_PATHS, MANUSCRIPT_CARD_TALL_QUERY, manuscriptCardArt } from "./home-bands-content";
-import { HomeSampleReviewFlow } from "./HomeSampleReviewFlow";
-import { useHomeBandReveal } from "./use-home-band-reveal";
+import { HOME_STORY_CUTS, HOME_TRY_ANCHOR } from "./home-bands-content";
+import type { HomeStoryCut } from "./home-bands-content";
 
-function staggerStyle(index: number): CSSProperties {
-  return { "--hb-i": String(index) } as CSSProperties;
+/** 같은 쪽 안의 칸으로 내려갈 때는 주소를 바꾸지 않고 부드럽게(모션 줄이기면 바로) 옮긴다. */
+function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  target.querySelector<HTMLElement>("canvas, button")?.focus({ preventScroll: true });
+}
+
+function CutBody({ cut }: { readonly cut: HomeStoryCut }) {
+  const bi = useBilingualLocalizer("domains.marketing.HomeBands");
+  const Arrow = cut.href.startsWith("#") ? ArrowDown : ArrowRight;
+  return (
+    <>
+      <span className="home-cut__scene" aria-hidden="true">
+        <ScenePanel scene={cut.scene} ratio="fill" decorative />
+      </span>
+      <span className="home-cut__tag">
+        <span>{bi(cut.label.ko, cut.label.en)}</span>
+        <Arrow size={20} strokeWidth={2.6} aria-hidden="true" />
+      </span>
+    </>
+  );
 }
 
 /**
- * A 밴드 — 어떻게 시작할까요. 주 이야기인 제작팀 협업·승인(2026-12-16 결정 1-A)을
- * 첫 카드이자 주인공으로 두고, 바로 그리기·이야기 만들기가 뒤를 잇는다.
- * 폰은 가로 목록, 넓은 화면은 세 컷으로 나란히 배치한다.
+ * 첫 컷 아래로 이어지는 장면들. 스크롤이 곧 이야기 진행이다.
+ * 컷마다 이름표 하나와 누르는 자리 하나(컷 전체)만 있고, 컷 사이는 사선 거터로 잘린다.
  */
 export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
-  // 히어로와 같은 방식으로 탭 한 번에 새 웹툰 원고를 만들어 캔버스로 간다.
-  const quickDraw = useStudioQuickStartLink("webtoon");
-  const noticeId = useId();
-  const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
-
   return (
-    <section
-      ref={ref}
-      className="hb-band hb-start"
-      data-home-band="start"
-      data-reveal={state}
-      aria-labelledby="home-start-title"
-    >
-      <div className="hb-head">
-        <h2 id="home-start-title" className="hb-title">
-          <span className="hb-line"><span>{bi("어떻게 시작할까요?", "How do you want to start?")}</span></span>
-        </h2>
-      </div>
-      <ul className="hb-start-grid">
-        {HOME_START_PATHS.map((path, index) => {
-          const art = manuscriptCardArt(path.art);
-          const lead = path.id === "together";
-          const quick = path.id === "draw";
-          return (
-            <li
-              key={path.id}
-              className="hb-start-item hb-rise"
-              data-start-path={path.id}
-              data-spectrum-domain={path.pigment}
-              data-lead={lead ? "true" : undefined}
-              style={staggerStyle(index)}
-            >
-              <Link
-                href={path.href}
-                prefetch={false}
-                className="hb-start-card min-h-11"
-                aria-busy={quick && quickDraw.state === "starting" ? true : undefined}
-                aria-describedby={quick && quickDraw.state === "blocked" ? noticeId : undefined}
-                onClick={quick ? quickDraw.onClick : undefined}
-                onMouseEnter={quick ? quickDraw.warm : undefined}
-                onFocus={quick ? quickDraw.warm : undefined}
-                onTouchStart={quick ? quickDraw.warm : undefined}
+    <section className="home-cuts" data-home-band="start" data-home-motion={motionAllowed ? "on" : "off"} aria-label={bi("장면", "Scenes")}>
+      <ol className="home-cuts__list">
+        {HOME_STORY_CUTS.map((cut, index) => (
+          <li key={cut.id} className="home-cut" data-cut={cut.id} data-top={index === 0 ? "flat" : HOME_STORY_CUTS[index - 1]?.edge} data-bottom={cut.edge}>
+            {cut.href.startsWith("#") ? (
+              <a
+                className="home-cut__link"
+                href={cut.href}
+                aria-label={bi(cut.name.ko, cut.name.en)}
+                onClick={(event) => scrollToAnchor(event, HOME_TRY_ANCHOR)}
               >
-                <span className="hb-start-art" aria-hidden="true">
-                  <picture>
-                    <source media={MANUSCRIPT_CARD_TALL_QUERY} srcSet={art.tall} />
-                    <img src={art.wide} alt="" loading="lazy" decoding="async" />
-                  </picture>
-                </span>
-                <span className="hb-start-copy">
-                  <span className="hb-start-meta">
-                    <span className="hb-start-destination">{bi(path.destination.ko, path.destination.en)}</span>
-                    <span className="hb-start-badge">{bi(path.badge.ko, path.badge.en)}</span>
-                  </span>
-                  <strong>{bi(path.title.ko, path.title.en)}</strong>
-                  <span>{bi(path.line.ko, path.line.en)}</span>
-                </span>
-                <span className="hb-start-arrow" aria-hidden="true"><ArrowRight size={22} strokeWidth={2.2} /></span>
+                <CutBody cut={cut} />
+              </a>
+            ) : (
+              <Link className="home-cut__link" href={cut.href} prefetch={false} aria-label={bi(cut.name.ko, cut.name.en)}>
+                <CutBody cut={cut} />
               </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <HomeSampleReviewFlow />
-      {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="hb-notice" />}
+            )}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

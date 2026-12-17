@@ -1,17 +1,21 @@
-import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Link2, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Link2, BookOpen, Info, Search, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PlatformId } from "@/shared/lib/types";
 
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { VisualStepGuide, type VisualStepGuideStep } from "@/shared/components/VisualStepGuide";
 import { GuideUxComplexityScorecardCard } from "./GuideUxComplexityScorecardCard";
+import Link from "@/shared/navigation/router-link";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { RANK_AXES, PLATFORM_REACH_WEIGHT } from "@/shared/lib/ranking";
 import { useI18n, useT } from "@/shared/lib/i18n";
-import Link from "@/shared/navigation/router-link";
 
+import "./guide-page.css";
 import "./guide-i18n";
 
 type TranslationResolver = ReturnType<typeof useT>;
@@ -223,6 +227,17 @@ export function GuidePage() {
   const [simRawRating, setSimRawRating] = useState<number>(4.8);
   const [simProvenance, setSimProvenance] = useState<"real" | "estimated">("real");
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const methodRef = useRef<HTMLDetailsElement>(null);
+
+  // 목차 앵커나 주소의 #guide-* 로 들어오면 접힌 계산법을 먼저 펼친다.
+  useEffect(() => {
+    const open = () => {
+      if (window.location.hash.startsWith("#guide-") && methodRef.current) methodRef.current.open = true;
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
 
   const activeReachWeight = PLATFORM_REACH_WEIGHT[simPlatformId] ?? 1.0;
   const trustFactor = simProvenance === "real" ? 1.05 : 0.79;
@@ -238,28 +253,42 @@ export function GuidePage() {
     setCopiedUrl(true);
   };
 
+  const guideMore: MoreItem[] = [
+    {
+      id: "copy",
+      label: copiedUrl ? pickLang("안내 링크 복사됨", "Guide link copied") : pickLang("안내 링크 복사", "Copy guide link"),
+      icon: copiedUrl ? Check : Link2,
+      onSelect: () => void handleCopyGuideUrl(),
+    },
+    { id: "manual", label: pickLang("창작 스튜디오 제작 매뉴얼", "Creator Studio Manual"), to: "/studio/manual", icon: BookOpen },
+    { id: "about", label: t("guide.cta.about"), to: "/about", icon: Info },
+  ];
+
   return (
-    <Container size="prose" className="py-10 sm:py-14 [word-break:keep-all]">
-      <SiteContextualSubNav pathnameOverride="/guide" className="mb-5" />
-      <header>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="text-pretty font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-            {t("guide.title")}
-          </h1>
-          <button
-            type="button"
-            data-testid="guide-copy-url-btn"
-            onClick={() => void handleCopyGuideUrl()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
-          >
-            {copiedUrl ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
-            <span>{copiedUrl ? pickLang("안내 링크 복사됨", "Guide link copied") : pickLang("안내 링크 복사", "Copy guide link")}</span>
-          </button>
-        </div>
-        <p className="mt-3 text-base leading-relaxed text-fg-2">
-          {t("guide.lede")}
-        </p>
-        <div className="mt-6 rounded-2xl border border-line bg-panel/40 p-5">
+    <Container size="prose" className="py-4 sm:py-6 [word-break:keep-all]">
+      <SceneHead
+        scene="signpost"
+        size="hero"
+        title={pickLang("길잡이", "Guide")}
+        titleId="guide-title"
+        action={{ label: pickLang("찾기", "Find"), to: "/search", icon: Search }}
+        more={guideMore}
+        moreLabel={pickLang("더보기", "More")}
+        corner={<SiteContextualSubNav pathnameOverride="/guide" />}
+      />
+
+      <PictureGrid label={pickLang("하고 싶은 일", "What to do")} min="8rem" className="mt-4">
+        <PictureTile label={pickLang("랭킹", "Ranking")} scene="weigh" ratio="wide" to="/ranking" />
+        <PictureTile label={pickLang("둘러보기", "Browse")} scene="map" ratio="wide" to="/discover" />
+        <PictureTile label={pickLang("그리기", "Draw")} scene="draw" ratio="wide" to="/studio" />
+        <PictureTile label={pickLang("도움말", "Help")} scene="story" ratio="wide" to="/help" />
+      </PictureGrid>
+
+      <details id="guide-method" ref={methodRef} className="guide-fold mt-4">
+        <summary>{t("guide.title")}</summary>
+        <div className="px-4 pb-5">
+        <p className="mt-3 text-base leading-relaxed text-fg-2">{t("guide.lede")}</p>
+        <div className="mt-4 rounded-lg border border-line bg-panel/40 p-4">
           <p className="text-xs font-medium text-fg-3">{t("guide.toc.label")}</p>
           <nav aria-label={t("guide.toc.label")} className="mt-3 flex flex-wrap gap-2">
             {[
@@ -278,30 +307,21 @@ export function GuidePage() {
               </a>
             ))}
           </nav>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-line/60 pt-4">
-            <dl className="flex flex-wrap gap-x-8 gap-y-3">
-              <div>
-                <dt className="text-xs text-fg-3">{t("guide.summary.pillars")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{pillars.length}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-fg-3">{t("guide.summary.axes")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{RANK_AXES.length}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-fg-3">{t("guide.summary.platforms")}</dt>
-                <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{reachRows.length}</dd>
-              </div>
-            </dl>
-            <Link
-              href="/ranking"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-2"
-            >
-              {t("guide.cta.ranking")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-line/60 pt-4">
+            <div>
+              <dt className="text-xs text-fg-3">{t("guide.summary.pillars")}</dt>
+              <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{pillars.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-fg-3">{t("guide.summary.axes")}</dt>
+              <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{RANK_AXES.length}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-fg-3">{t("guide.summary.platforms")}</dt>
+              <dd className="numeral mt-0.5 text-2xl font-bold tabular-nums text-fg">{reachRows.length}</dd>
+            </div>
+          </dl>
         </div>
-      </header>
 
       <section id="guide-honesty" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
         <h2 className="text-lg font-bold text-fg">
@@ -661,26 +681,8 @@ export function GuidePage() {
         </div>
       </details>
 
-      <div className="mt-10 flex flex-wrap gap-3">
-        <Link
-          href="/ranking"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
-        >
-          {t("guide.cta.ranking")} <ArrowRight size={15} />
-        </Link>
-        <Link
-          href="/studio/manual"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-accent/50 hover:bg-raised"
-        >
-          {pickLang("창작 스튜디오 제작 매뉴얼", "Creator Studio Manual")} <ArrowRight size={15} />
-        </Link>
-        <Link
-          href="/about"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised"
-        >
-          {t("guide.cta.about")}
-        </Link>
-      </div>
+        </div>
+      </details>
     </Container>
   );
 }

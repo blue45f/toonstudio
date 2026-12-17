@@ -14,19 +14,15 @@ beforeEach(() => useI18n.getState().setLang("ko"));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 // 실제 CSS의 줄바꿈이 없는 jsdom에서는 공백만 정규화하고 이름의 전체 문자·순서·목적은 같게 검증한다.
 describe("common task frame", () => {
-  it("작업 홈 복귀가 실제 목적지 이름과 프로젝트 맥락을 함께 유지하고 중복 안내 크롬을 쌓지 않는다", async () => {
+  it("본문 위에 안내 줄·바로가기 줄을 쌓지 않고, 프로젝트 맥락은 머리의 홈 링크에 남는다", () => {
     const { container } = render(<MemoryRouter initialEntries={["/studio/assets?project=alpha"]}>
       <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div>Assets</div></WorkspaceTaskFrame>
     </MemoryRouter>);
     expect(container.querySelector(".workspace-task-guide")).toBeNull();
-    const summary = await screen.findByText("작업실 바로가기");
-    const details = summary.closest("details") as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    expect(details.getAttribute("data-role-journey-bar")).toBe("true");
-    fireEvent.click(summary);
-    const home = details.querySelectorAll('a[href="/home?project=alpha"]');
-    expect(home).toHaveLength(1);
-    expect(home[0]?.getAttribute("aria-label")).toBe("작업 홈");
+    expect(container.querySelector("[data-role-journey-bar]")).toBeNull();
+    expect(container.querySelector(".campus-toolbar")).toBeNull();
+    expect(screen.queryByText("작업실 바로가기")).toBeNull();
+    expect(screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === "ToonStudio홈" }).getAttribute("href")).toBe("/home?project=alpha");
   });
 
   it.each([
@@ -52,17 +48,19 @@ describe("common task frame", () => {
   });
 
   it.each([
-    ["ko", "작품·도구·메뉴 검색", "홈"],
-    ["en", "Search works, tools, menus", "home"],
-  ])("%s에서도 보이는 브랜드·검색·단축키를 음성 이름에 담는다", (locale, caption, destination) => {
+    ["ko", "검색", "홈", "더보기"],
+    ["en", "Search", "home", "More"],
+  ])("%s 머리는 한 줄: 브랜드·BETA, 아이콘 검색(⌘K는 이름 풍선), ⋯", (locale, searchName, destination, moreName) => {
     useI18n.getState().setLang(locale);
     render(<MemoryRouter initialEntries={["/studio/assets"]}><WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><input aria-label="kept draft" /></WorkspaceTaskFrame></MemoryRouter>);
     const brand = screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === `ToonStudio${destination.replace(/\s/gu, "")}` });
     expect(brand.hasAttribute("aria-label")).toBe(false);
     expect(brand.textContent).not.toContain("STORY COMES TO LIFE");
-    const search = screen.getByRole("button", { name: `${caption} ⌘ K` });
-    expect(search.getAttribute("aria-label")).toContain(within(search).getByText(caption).textContent);
-    expect(search.getAttribute("aria-label")).toContain(within(search).getByText("⌘ K").textContent);
+    const search = screen.getByRole("button", { name: searchName });
+    expect(search.textContent).toBe("");
+    expect(search.getAttribute("data-tooltip")).toBe(`${searchName} · ⌘K`);
+    expect(screen.getByRole("button", { name: moreName })).toBeTruthy();
+    expect(document.querySelector("[data-site-beta-trigger]")?.textContent).toBe("BETA");
   });
 
   it("does not remount or lose the router child when chrome changes", () => {
@@ -93,12 +91,13 @@ describe("common task frame", () => {
     ["en", "/studio/new", "/create", "Start options", "Start options — Back to start options"],
     ["ko", "/studio/import", "/studio", "프로젝트", "프로젝트 목록으로 돌아가기"],
     ["en", "/studio/import", "/studio", "Projects", "Projects — Back to projects"],
-  ] as const)("%s %s 집중 머리 ←는 %s로 가고 보이는 이름으로 시작하는 음성 이름을 쓴다", (locale, path, href, visible, name) => {
+  ] as const)("%s %s 집중 머리 ‹는 %s로 가고, 이름 풍선의 이름으로 시작하는 음성 이름을 쓴다", (locale, path, href, visible, name) => {
     useI18n.getState().setLang(locale);
     render(<MemoryRouter initialEntries={[path]}><WorkspaceTaskFrame route={workspaceTaskRoute(path)}><div /></WorkspaceTaskFrame></MemoryRouter>);
     const back = screen.getByRole("link", { name });
     expect(back.getAttribute("href")).toBe(href);
-    expect(back.textContent).toBe(visible);
+    expect(back.textContent).toBe("");
+    expect(back.getAttribute("data-tooltip")).toBe(visible);
     expect(name.startsWith(visible)).toBe(true);
   });
 
@@ -116,17 +115,14 @@ describe("common task frame", () => {
     expect(screen.getAllByRole("navigation", { name: "주 메뉴" })).toHaveLength(1);
   });
 
-  it("위치 줄이 도구 줄보다 DOM에서 앞서 Tab 순서가 화면 순서(왼쪽 위치 → 오른쪽 도구)와 같다", async () => {
+  it("위치 줄은 화면 읽기 전용으로 남고(현재 쪽 표시), 본문 위에 공간 도구 줄을 그리지 않는다", () => {
     const { container } = render(<MemoryRouter initialEntries={["/studio/assets"]}>
-      <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")} campusControls={<button type="button">도구</button>}><div>Assets</div></WorkspaceTaskFrame>
+      <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div>Assets</div></WorkspaceTaskFrame>
     </MemoryRouter>);
-    await screen.findByText("작업실 바로가기");
-    const journey = container.querySelector("[data-role-journey-bar]") as HTMLElement;
-    const toolbar = container.querySelector(".campus-toolbar") as HTMLElement;
-    expect(journey).toBeTruthy();
-    expect(toolbar).toBeTruthy();
-    // 자리는 CSS grid 가 정하므로 DOM 순서만 화면 순서와 맞으면 된다.
-    expect(journey.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const location = container.querySelector('nav[data-slot="breadcrumb"]') as HTMLElement;
+    expect(location.className).toContain("sr-only");
+    expect(location.querySelector('[aria-current="page"]')?.textContent).toBeTruthy();
+    expect(container.querySelector(".campus-toolbar")).toBeNull();
   });
 });
 

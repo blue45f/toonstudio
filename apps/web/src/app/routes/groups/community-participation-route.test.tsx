@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense, type ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -45,10 +45,10 @@ afterEach(() => {
 
 describe("참여 화면의 지연 로딩 경계", () => {
   it.each([
-    { path: "/community/participate", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
-    { path: "/community/participate/", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오", breadcrumb: "현재 위치", leaf: "독자·작가 참여" },
-    { path: "/community/participate", lang: "en", heading: "Tell us about your experience", title: "Participation · ToonStudio", breadcrumb: "Breadcrumb", leaf: "Reader & creator participation" },
-  ] as const)("$path ($lang) 진입 후 현재 위치와 페이지 소유 제목을 유지한다", async ({ path, lang, heading, title, breadcrumb, leaf }) => {
+    { path: "/community/participate", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오" },
+    { path: "/community/participate/", lang: "ko", heading: "당신의 경험을 들려주세요", title: "참여 제안 · 툰스튜디오" },
+    { path: "/community/participate", lang: "en", heading: "Tell us about your experience", title: "Participation · ToonStudio" },
+  ] as const)("$path ($lang) 진입 후 빵부스러기 없이 페이지 소유 제목을 유지한다", async ({ path, lang, heading, title }) => {
     useI18n.setState({ lang });
     const route = communityRoutes.find((item) => item.id === "community-participate");
     if (!route) throw new Error("참여 라우트가 등록되어야 해요.");
@@ -61,10 +61,7 @@ describe("참여 화면의 지연 로딩 경계", () => {
     );
 
     await screen.findByRole("heading", { level: 1, name: heading }, { timeout: 15_000 });
-    const navigation = screen.getByRole("navigation", { name: breadcrumb });
-    expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
-      .toEqual(["/", "/community"]);
-    expect(within(navigation).getByText(leaf).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("navigation", { name: /현재 위치|Breadcrumb/u })).toBeNull();
     expect(document.title).toBe(title);
   });
 });

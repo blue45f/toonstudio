@@ -253,3 +253,17 @@
 @media (prefers-reduced-motion: no-preference) {
   .gig-types button, .job-listing h2 a, .job-bookmark { transition: color .15s var(--folio-ease, ease-out), background-color .15s var(--folio-ease, ease-out); }
 }
+
+/* 공고 쪽지: 핀, 역할 그림, 보수, 마감 고리. 한 장씩 살짝 다르게 기운다. */
+.pin-note { position: relative; padding-top: 0.75rem; transform: rotate(-0.6deg); transition: transform 140ms ease; }
+.pin-note:nth-child(2n) { transform: rotate(0.7deg); }
+.pin-note:hover { transform: rotate(0) translateY(-2px); }
+.pin-note__pin { position: absolute; top: -0.4rem; left: 50%; width: 0.9rem; height: 0.9rem; margin-left: -0.45rem; border-radius: 999px; background: var(--color-accent); box-shadow: 0 2px 0 rgb(0 0 0 / 0.35); z-index: 1; }
+.pin-note__art { display: block; overflow: hidden; border-radius: 6px; margin-bottom: 0.5rem; }
+.pin-note__facts { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pin-note__facts .job-budget { font-size: 1.25rem; font-weight: 800; }
+.pin-note__ring { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; font-size: 0.625rem; font-weight: 800; }
+.pin-note__ring svg { position: absolute; inset: 0; }
+.pin-note__ring-track { fill: none; stroke: var(--color-line); stroke-width: 4; }
+.pin-note__ring-fill { fill: none; stroke: var(--color-accent); stroke-width: 4; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .pin-note, .pin-note:hover { transition: none; transform: none; } }

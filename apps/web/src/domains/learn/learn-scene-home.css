@@ -1,0 +1,114 @@
+/* /learn 첫 화면: 장면 한 장, 시작 하나, 강의 그림 타일. */
+.learn-scene-home {
+  display: grid;
+  gap: 2.5rem;
+  min-inline-size: 0;
+  max-inline-size: var(--site-content-max, 82.5rem);
+  margin-inline: auto;
+  padding: 0.5rem var(--site-page-gutter, 1.5rem) 0;
+  word-break: keep-all;
+}
+
+.learn-scene-next {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  min-inline-size: 0;
+}
+
+.learn-scene-next__title {
+  color: var(--color-fg-2);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+/* 추천 경로의 컷. 끝낸 컷은 먹으로 채우고, 하는 중인 컷은 절반만 칠한다.
+   다음에 할 컷은 주황 테두리로 짚어 "여기서부터"를 그림으로 말한다. 폭이 다른 컷이라 원고 한 줄로 읽힌다. */
+.learn-scene-cuts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.learn-scene-cuts__strip {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--color-fg);
+  background: var(--color-canvas);
+}
+
+.learn-scene-cuts__strip > span {
+  inline-size: 1.25rem;
+  block-size: 1.5rem;
+  border: 1.5px dashed var(--color-line-strong);
+  background: transparent;
+  transition: background-color 220ms var(--ease-out-expo), border-color 220ms var(--ease-out-expo);
+}
+
+.learn-scene-cuts__strip > span:nth-child(3n + 2) { inline-size: 2rem; }
+.learn-scene-cuts__strip > span[data-next] { border: 2px solid var(--color-accent); }
+.learn-scene-cuts__strip > span[data-state="in-progress"] { background: linear-gradient(to top, var(--color-accent) 50%, transparent 50%); border-style: solid; border-color: var(--color-accent); }
+.learn-scene-cuts__strip > span[data-state="completed"] { background: var(--color-fg); border-style: solid; border-color: var(--color-fg); }
+
+.learn-scene-cuts__count {
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-scene-tiles { display: grid; gap: 1rem; min-inline-size: 0; }
+
+.learn-scene-tiles__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3rem;
+}
+
+.learn-scene-tiles__bar h2 {
+  margin: 0;
+  color: var(--color-fg);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.learn-scene-tiles__filter {
+  padding: 0.125rem 0.625rem;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 999px;
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.learn-scene-tiles__bar .more-menu__trigger { margin-inline-start: auto; }
+.learn-scene-tiles__more { justify-self: center; }
+
+/* 걸리는 시간 점(5분에 한 점) */
+.learn-scene-dots { display: inline-flex; gap: 3px; padding-block-start: 0.375rem; }
+.learn-scene-dots > span { inline-size: 6px; block-size: 6px; border-radius: 999px; background: var(--color-fg-2); }
+
+.learn-scene-empty {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  border: 2px dashed var(--color-line-strong);
+  color: var(--color-fg-2);
+  font-weight: 700;
+}
+
+.learn-scene-empty p { margin: 0; }
+
+@media (min-width: 48rem) {
+  .learn-scene-home { gap: 3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-scene-cuts__strip > span { transition: none; }
+}
+
+.learn-scene-empty__art { max-inline-size: 18rem; }

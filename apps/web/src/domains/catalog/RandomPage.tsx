@@ -1,7 +1,9 @@
 import { catalogStatusText } from "./catalog-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { ArrowRight, History, RefreshCw, Shuffle, SlidersHorizontal, Swords } from "lucide-react";
-import { useEffect, useState } from "react";
+import "./random-die.css";
+
+import { ArrowRight, Dices, History, RefreshCw, Shuffle, SlidersHorizontal, Swords } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -12,6 +14,8 @@ import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { TitleCard } from "@/shared/components/title-card";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { RandomDie } from "./RandomDie";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSearchParams } from "@/shared/navigation/navigation";
 
@@ -80,7 +84,15 @@ export function RandomPage() {
     };
   }, [query, reloadKey]);
 
-  const reroll = () => setReloadKey((value) => value + 1);
+  const [face, setFace] = useState(5);
+  const lastFace = useRef(5);
+  const reroll = () => {
+    // 같은 면이 두 번 나오지 않게 굴린다(그림만 바뀐다, 고르는 일은 서버가 한다).
+    const next = 1 + ((lastFace.current + 1 + Math.floor(Math.random() * 4)) % 6);
+    lastFace.current = next;
+    setFace(next);
+    setReloadKey((value) => value + 1);
+  };
   const restorePick = (picked: Title) => {
     setTitle(picked);
     setPhase("ready");
@@ -92,27 +104,22 @@ export function RandomPage() {
       : null;
 
   return (
-    <Container size="wide" className="py-10 sm:py-14">
-      <SiteContextualSubNav pathnameOverride="/random" className="mb-6" />
-      <header className="mx-auto max-w-2xl text-center">
-        <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-accent/30 bg-accent-soft text-accent">
-          <Shuffle size={26} className={phase === "loading" ? "text-accent transition-transform duration-200 motion-reduce:transition-none" : ""} aria-hidden="true" />
-        </span>
-        <p className="eyebrow mt-4 text-accent">RANDOM DISCOVERY</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-          {bt("한 편 골라드릴게요", "Here is one story pick")}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-fg-3">
-          {bt(
-            "바로 이동하지 않고 먼저 보여드려요. 마음에 들면 열고, 아니면 다시 뽑으면 돼요.",
-            "Preview the pick right here before leaving. Open it if it clicks, or roll again.",
-          )}
-        </p>
-      </header>
-
-      <section aria-label={bt("랜덤 작품 미리보기", "Random title preview")}>
+    <Container size="wide" className="py-4 sm:py-6">
+      <SceneHead
+        scene="dice"
+        title={bt("뽑기", "Roll")}
+        titleId="random-title"
+        corner={<SiteContextualSubNav pathnameOverride="/random" />}
+        action={{ label: bt("굴리기", "Roll"), icon: Dices, onSelect: reroll, disabled: phase === "loading" }}
+        moreLabel={bt("더보기", "More")}
+        more={[{ label: bt("조건 바꾸기", "Change filters"), icon: SlidersHorizontal, to: exploreHref }]}
+      />
+      <div className="mt-6">
+        <RandomDie face={face} rolling={phase === "loading"} label={bt("주사위 굴리기", "Roll the die")} onRoll={reroll} />
+      </div>
+      <section aria-label={bt("뽑은 작품", "Rolled story")} aria-live="polite">
       {phase === "loading" ? (
-        <div className="mx-auto mt-8 max-w-sm" role="status" aria-label={bt("랜덤 작품을 고르는 중", "Picking a random story")}>
+        <div className="mx-auto mt-6 max-w-sm" role="status" aria-label={bt("랜덤 작품을 고르는 중", "Picking a random story")}>
           <div className="skeleton aspect-[3/4] rounded-2xl" />
           <div className="mt-3 space-y-2"><div className="skeleton h-4 w-3/4" /><div className="skeleton h-3 w-1/2" /></div>
         </div>
@@ -126,7 +133,7 @@ export function RandomPage() {
             primary={{ href: exploreHref, label: bt("탐색에서 조건 바꾸기", "Change filters in Explore") }}
           >
             <button type="button" onClick={reroll} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-              <RefreshCw size={14} aria-hidden="true" />{bt("다시 뽑기", "Roll again")}
+              <RefreshCw size={14} aria-hidden="true" />{bt("다시 굴리기", "Roll again")}
             </button>
           </ActionableEmptyState>
         </div>
@@ -142,18 +149,10 @@ export function RandomPage() {
           </Link>
         </div>
       ) : title ? (
-        <div className="mx-auto mt-8 max-w-sm">
+        <div key={title.slug} className="random-pick mx-auto mt-6 max-w-sm">
           <TitleCard title={title} size="md" />
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            <Link href={`/title/${title.slug}`} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 justify-center gap-1.5" })}>
-              {bt("이 작품 보기", "Open story")}<ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <button type="button" onClick={reroll} className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 justify-center gap-1.5" })}>
-              <RefreshCw size={15} aria-hidden="true" />{bt("다시 뽑기", "Roll again")}
-            </button>
-          </div>
-          <Link href={exploreHref} className="mt-3 flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-fg-3 hover:text-accent">
-            <SlidersHorizontal size={14} aria-hidden="true" />{bt("조건 바꾸기", "Change filters")}
+          <Link href={`/title/${title.slug}`} className={buttonClass({ variant: "outline", size: "md", className: "mt-4 min-h-11 w-full justify-center gap-1.5" })}>
+            {bt("열기", "Open")}<ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       ) : null}
@@ -168,7 +167,7 @@ export function RandomPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
               <History size={14} aria-hidden="true" className="text-accent" />
-              {bt("방금 스쳐간 작품 다시 보기", "Revisit recent rolls")}
+              {bt("방금 뽑은 것", "Recent rolls")}
             </span>
             {compareRecentHref ? (
               <Link
@@ -177,7 +176,7 @@ export function RandomPage() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-accent transition-colors hover:border-accent/50"
               >
                 <Swords size={13} aria-hidden="true" />
-                {bt("최근 2편 맞비교", "Compare last 2 picks")}
+                {bt("둘 비교", "Compare 2")}
               </Link>
             ) : null}
           </div>

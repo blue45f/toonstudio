@@ -1,0 +1,46 @@
+/* 길 잃음 장면: 그림 한 장 아래 제목·한 줄·단추. */
+.lost-scene {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 72rem);
+  margin-inline: auto;
+  padding: 1rem;
+  word-break: keep-all;
+}
+
+.lost-scene__art {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+/* 폰에서는 세로 그림(4:5)으로 화면 절반 가까이를 그림이 맡고, 넓은 화면에서는 가로로 눕힌다. */
+@media (min-width: 48rem) {
+  .lost-scene__art.scene-panel[data-ratio="tall"] .scene-panel__frame {
+    aspect-ratio: 16 / 9;
+    max-block-size: calc(100dvh - 12rem);
+  }
+}
+
+.lost-scene__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+}
+
+.lost-scene__title {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lost-scene__detail {
+  flex-basis: 100%;
+  order: 3;
+  margin: 0;
+  color: var(--color-fg-2);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}

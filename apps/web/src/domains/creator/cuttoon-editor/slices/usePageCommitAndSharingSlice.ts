@@ -110,7 +110,7 @@ export function usePageCommitAndSharingSlice({
   const {
     navigate, location, t, params, tracePracticeRequested, ecosystemSampleImportRef, workId, setError,
     studioAuthUserId, studioHasAuthenticatedSession, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef,
-    publishStudioCrdtSceneTransitionRef, uiDensityMode, studioMarketplaceCloudSyncRetry,
+    publishStudioCrdtSceneTransitionRef, studioMarketplaceCloudSyncRetry,
     setStudioMarketplaceCloudSyncRetry, studioMarketplaceCloudSyncRetryPending,
     setStudioMarketplaceCloudSyncRetryPending, studioMarketplaceCloudSyncRetryControllerRef,
     studioRevisionProjectGenerationRef, canApplyStudioMutation, captureStudioMutationTicket, workHydrated,
@@ -127,7 +127,7 @@ export function usePageCommitAndSharingSlice({
     coalesceKeyRef, setWriterRoomOpen, writerRoomCanvasPlan, buildAndInsertWriterRoomPages,
     setSharedDocumentNotice
   } = artboardMacroSlice;
-  const { isMobile, openInspectorRoute, menu, setMenu } = workspacePanelsSlice;
+  const { menu, setMenu } = workspacePanelsSlice;
   const {
     hasAutosave, autosaveChecked, pendingStrokeRealtimeHistory, setTool, tool, primaryToolActivatedRef,
     setSelectedId, selectedId, setMarqueeIds, marqueeIds, groupResizeRef, currentCanvasResizeSelectionIds
@@ -605,7 +605,6 @@ export function usePageCommitAndSharingSlice({
     rememberedPrimaryTool: initialToolDecision.rememberedPrimaryTool, requestedPrimaryTool: initialToolDecision.requestedPrimaryTool,
     startDrawing: () => {
       activatePrimaryCanvasTool("draw", "pen", false, initialToolDecision.requestedPrimaryTool ? "launch" : "command");
-      if (!isMobile && uiDensityMode !== "focus") openInspectorRoute({ primary: "properties" }, null);
     },
     uiBooleanPreferencesReady, workHydrated: workHydrated || workHydrationFailed || initialToolDecision.requestedPrimaryTool !== null,
   });

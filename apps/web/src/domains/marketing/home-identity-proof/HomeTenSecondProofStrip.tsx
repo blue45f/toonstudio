@@ -1,8 +1,7 @@
-import { ChevronDown, Download, Eraser, Hand, PenLine, Undo2 } from "lucide-react";
+import { Check, Download, Eraser, PenLine, Undo2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -37,36 +36,37 @@ import "./home-identity-proof.css";
 
 type PersistenceState = "pending" | "yes" | "no";
 
+/** 먹과 두 별색(주황·군청). 예전에 저장한 에메랄드 선도 그대로 그린다. */
 const PIGMENT_SWATCHES: readonly {
   readonly id: SketchPigmentId;
   readonly ko: string;
   readonly en: string;
 }[] = [
-  { id: "vermilion", ko: "주홍", en: "Coral" },
-  { id: "cobalt", ko: "코발트", en: "Cobalt" },
-  { id: "emerald", ko: "에메랄드", en: "Emerald" },
-  { id: "ink", ko: "먹색", en: "Ink" },
+  { id: "ink", ko: "먹", en: "Ink" },
+  { id: "vermilion", ko: "주황", en: "Orange" },
+  { id: "cobalt", ko: "군청", en: "Ultramarine" },
 ] as const;
 
+/** 유령 선: 처음 온 사람에게 글 대신 첫 획을 한 번 그어 보인다(viewBox는 패드와 같은 비율). */
+const GHOST_PATH = "M52 168C92 98 128 74 162 104S226 170 268 72";
+
 /**
- * 공개 홈(/) "10초 직접 해 보기" 컬러 잉크 스케치 패드.
- * 마우스·펜은 바로 그린다. 손가락은 "여기서 그려 보기"를 누른 뒤에만 그려,
- * 스크롤하던 엄지가 패드에 갇히지 않는다.
+ * 공개 홈(/)의 바로 그려 보는 칸. 손·펜·마우스 어느 것이든 닿는 순간 먹선이 나온다.
+ * 선 굵기는 긋는 빠르기를 따라 변하고(천천히 = 굵게), 색 셋·지우기·PNG 받기만 둔다.
  */
-export function HomeTenSecondProofStrip() {
+export function HomeTenSecondProofStrip({ ghost = true }: { readonly ghost?: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeTenSecondProofStrip");
   const [persistenceState, setPersistenceState] = useState<PersistenceState>("pending");
   const [strokes, setStrokes] = useState<readonly SketchStroke[]>([]);
-  const [activePigment, setActivePigment] = useState<SketchPigmentId>("vermilion");
+  const [activePigment, setActivePigment] = useState<SketchPigmentId>("ink");
   const [savedFlag, setSavedFlag] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
-  const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
+  const [drawing, setDrawing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const paletteId = useId();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const paletteTrigger = useRef<HTMLButtonElement>(null);
   const swatchRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const clearRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  const focusAfterSwap = useRef<"clear" | "restore" | null>(null);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
   const operation = useRef({ write: 0, download: 0 });
@@ -121,6 +121,13 @@ export function HomeTenSecondProofStrip() {
     renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current, activePigment);
   }, [activePigment, strokes]);
 
+  // 지우기와 되돌리기는 같은 자리를 번갈아 쓴다. 누른 단추가 사라져도 초점은 그 자리에 남긴다.
+  useEffect(() => {
+    const target = focusAfterSwap.current === "restore" ? restoreRef.current : focusAfterSwap.current === "clear" ? clearRef.current : null;
+    focusAfterSwap.current = null;
+    target?.focus({ preventScroll: true });
+  }, [cleared]);
+
   const applyStrokes = (next: readonly SketchStroke[]) => {
     operation.current.download++;
     setExportState("idle");
@@ -171,30 +178,20 @@ export function HomeTenSecondProofStrip() {
 
   const finishActivePointer = () => {
     pointerIdRef.current = null;
+    setDrawing(false);
     const finished = activePointsRef.current;
     activePointsRef.current = [];
     commitNewStroke(finished);
   };
 
   const handleSwatchKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setPaletteOpen(false);
-      paletteTrigger.current?.focus({ preventScroll: true });
-      return;
-    }
     const currentIndex = PIGMENT_SWATCHES.findIndex((item) => item.id === activePigment);
     const count = PIGMENT_SWATCHES.length;
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      nextIndex = (currentIndex + 1) % count;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      nextIndex = (currentIndex - 1 + count) % count;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = count - 1;
-    }
+    const nextIndex = event.key === "ArrowRight" || event.key === "ArrowDown" ? (currentIndex + 1) % count
+      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (currentIndex - 1 + count) % count
+        : event.key === "Home" ? 0
+          : event.key === "End" ? count - 1
+            : null;
     if (nextIndex === null) return;
     event.preventDefault();
     const target = PIGMENT_SWATCHES[nextIndex];
@@ -204,9 +201,10 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (event.pointerType === "touch" && !touchDrawArmed) return;
     if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
+    event.preventDefault();
     pointerIdRef.current = event.pointerId;
+    setDrawing(true);
     capturePointerSafely(event.currentTarget, event.pointerId);
     activePointsRef.current = [resolveRelativeCanvasPoint(event)];
     renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current, activePigment);
@@ -238,27 +236,27 @@ export function HomeTenSecondProofStrip() {
     pointerIdRef.current = null;
     activePointsRef.current = [];
     setSavedFlag(false);
-    if (strokes.length) setCleared(strokes);
+    if (strokes.length) {
+      focusAfterSwap.current = "restore";
+      setCleared(strokes);
+    }
     applyStrokes([]);
   };
 
   const restore = () => {
     if (!cleared) return;
+    focusAfterSwap.current = "clear";
     applyStrokes(mergeStrokesById(cleared, strokes));
-    clearRef.current?.focus({ preventScroll: true });
   };
 
-  const statusText = saveFailed
+  // 글은 문제가 있을 때만 보인다(데이터가 남지 않음·저장 실패). 잘 남았다는 소식은 화면 읽기에만 알린다.
+  const problem = saveFailed
     ? bi("이 브라우저에 저장하지 못했어요", "Couldn't save in this browser")
-    : persistenceState === "pending"
-      ? bi("저장 공간을 확인하고 있어요. 지금 그려도 돼요.", "Checking storage. You can start drawing.")
     : persistenceState === "no"
-      ? bi("이 브라우저에는 남지 않아요. 가볍게 그려 보세요.", "This browser won't keep it. Just give it a try.")
-      : savedFlag
-        ? bi("이 브라우저에 남았어요. 새로고침해도 그대로예요.", "Kept in this browser, even after a reload.")
-        : strokes.length > 0
-          ? bi("그린 선을 저장하는 중이에요.", "Saving your sketch.")
-          : bi("이 연습장은 지금 쓰는 브라우저에 저장돼요.", "This sketch pad saves in your browser.");
+      ? bi("이 브라우저엔 남지 않아요", "This browser won't keep it")
+      : null;
+  const quiet = savedFlag ? bi("이 브라우저에 남았어요", "Kept in this browser") : "";
+  const empty = strokes.length === 0 && !drawing;
 
   return (
     <div
@@ -267,128 +265,101 @@ export function HomeTenSecondProofStrip() {
       data-persistence={persistenceState}
       data-stroke-count={strokes.length}
       data-active-pigment={activePigment}
-      data-touch-draw={touchDrawArmed ? "armed" : "idle"}
+      data-drawing={drawing ? "true" : "false"}
     >
-      <button
-        ref={paletteTrigger}
-        type="button"
-        className="hip-swatch hip-palette min-h-11"
-        aria-expanded={paletteOpen}
-        aria-controls={paletteId}
-        onClick={() => setPaletteOpen((open) => !open)}
-      >
-        <span aria-hidden="true" className="hip-palette__inks">
-          {PIGMENT_SWATCHES.map(({ id }) => (
-            <span key={id} className="hip-swatch-dot" data-pigment={id} data-selected={activePigment === id} />
-          ))}
-        </span>
-        <span>{bi("잉크 색", "Ink color")}</span>
-        {PIGMENT_SWATCHES.map(({ id, ko, en }) => activePigment === id && <strong key={id}>{bi(ko, en)}</strong>)}
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-      <div
-        id={paletteId}
-        hidden={!paletteOpen}
-        className="hip-swatches"
-        role="group"
-        aria-label={bi("브러시 잉크 색상", "Brush ink color")}
-      >
-        {PIGMENT_SWATCHES.map((swatch, index) => (
-          <button
-            key={swatch.id}
-            ref={(el) => {
-              swatchRefs.current[index] = el;
-            }}
-            type="button"
-            className="hip-swatch min-h-11"
-            data-pigment={swatch.id}
-            aria-pressed={activePigment === swatch.id}
-            tabIndex={activePigment === swatch.id ? 0 : -1}
-            onKeyDown={handleSwatchKeyDown}
-            onClick={() => setActivePigment(swatch.id)}
-          >
-            <span className="hip-swatch-dot" aria-hidden="true" />
-            <span>{bi(swatch.ko, swatch.en)}</span>
-          </button>
-        ))}
-      </div>
-
       <div className="hip-pad-frame">
         <canvas
           ref={canvasRef}
           role="img"
           className="hip-pad-canvas"
-          data-touch-draw={touchDrawArmed ? "armed" : undefined}
           width={PAD_WIDTH * 3}
           height={PAD_HEIGHT * 3}
-          aria-label={bi("10초 체험용 스케치 패드", "Sketch pad for a quick try")}
+          aria-label={bi("스케치 종이", "Sketch paper")}
           onPointerDown={handlePadPointerDown}
           onPointerMove={handlePadPointerMove}
           onPointerUp={handlePadPointerFinish}
           onPointerCancel={handlePadPointerFinish}
           onLostPointerCapture={handlePadPointerFinish}
         />
-        {strokes.length === 0 && (
-          <span className="hip-pad-hint" aria-hidden="true">
-            {bi("마우스나 펜으로 여기에 그려 보세요", "Draw here with a mouse or pen")}
-          </span>
-        )}
-        {!touchDrawArmed && (
-          <button type="button" className="hip-pad-arm min-h-11" onClick={() => setTouchDrawArmed(true)}>
-            <Hand size={18} aria-hidden="true" />
-            <span className="hip-pad-arm__label">{bi("여기서 그려 보기", "Draw here")}</span>
-          </button>
+        {empty && (
+          <svg className="hip-pad-ghost" data-ghost={ghost ? "draw" : "still"} viewBox={`0 0 ${PAD_WIDTH} ${PAD_HEIGHT}`} aria-hidden="true" focusable="false">
+            <path d={GHOST_PATH} pathLength={1} />
+            <circle className="hip-pad-ghost__nib" r="7" cx="268" cy="72" />
+          </svg>
         )}
       </div>
 
-      <p className="hip-pad-meta" aria-live="polite">
-        <span className={saveFailed ? "hip-pad-error" : undefined}>{statusText}</span>
-      </p>
-
-      <div className="hip-pad-actions">
-        {touchDrawArmed && (
-          <button type="button" className="hip-pad-action hip-pad-action--touch min-h-11" onClick={() => setTouchDrawArmed(false)}>
-            <Hand size={16} aria-hidden="true" />
-            {bi("그리기 끝내기", "Done drawing")}
-          </button>
-        )}
-        {cleared && (
-          <button type="button" className="hip-pad-action min-h-11" onClick={restore}>
-            <Undo2 size={16} aria-hidden="true" />
-            {bi("지우기 취소", "Undo clear")}
-          </button>
-        )}
-        <button type="button" className="hip-pad-action hip-pad-action--sample min-h-11" onClick={handleAddSampleStroke}>
-          <PenLine size={16} aria-hidden="true" />
-          {bi("예시 선 긋기", "Add a sample line")}
-        </button>
-        {(strokes.length > 0 || cleared || saveFailed) && (
-          <button ref={clearRef} type="button" className="hip-pad-action min-h-11" aria-disabled={strokes.length === 0 && !saveFailed} onClick={handleClearPad}>
-            <Eraser size={16} aria-hidden="true" />
-            {bi("지우기", "Clear")}
-          </button>
-        )}
-        {strokes.length > 0 && (
+      <div className="hip-pad-tools">
+        <div className="hip-swatches" role="radiogroup" aria-label={bi("잉크 색", "Ink color")}>
+          {PIGMENT_SWATCHES.map((swatch, index) => (
+            <button
+              key={swatch.id}
+              ref={(el) => {
+                swatchRefs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              className="hip-swatch"
+              data-pigment={swatch.id}
+              aria-checked={activePigment === swatch.id}
+              aria-label={bi(swatch.ko, swatch.en)}
+              title={bi(swatch.ko, swatch.en)}
+              tabIndex={activePigment === swatch.id ? 0 : -1}
+              onKeyDown={handleSwatchKeyDown}
+              onClick={() => setActivePigment(swatch.id)}
+            >
+              <span className="hip-swatch-dot" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <div className="hip-pad-actions">
           <button
             type="button"
-            className="hip-pad-action hip-pad-action--save min-h-11"
+            className="hip-pad-action hip-pad-action--icon"
+            aria-label={bi("예시 선 긋기", "Add a sample line")}
+            title={bi("예시 선 긋기", "Add a sample line")}
+            onClick={handleAddSampleStroke}
+          >
+            <PenLine size={20} aria-hidden="true" />
+          </button>
+          {cleared ? (
+            <button ref={restoreRef} type="button" className="hip-pad-action" onClick={restore}>
+              <Undo2 size={20} aria-hidden="true" />
+              <span>{bi("되돌리기", "Undo")}</span>
+            </button>
+          ) : (
+            <button
+              ref={clearRef}
+              type="button"
+              className="hip-pad-action"
+              aria-disabled={strokes.length === 0 && !saveFailed}
+              onClick={handleClearPad}
+            >
+              <Eraser size={20} aria-hidden="true" />
+              <span>{bi("지우기", "Clear")}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="hip-pad-action hip-pad-action--save"
             aria-busy={exportState === "saving"}
-            aria-disabled={exportState === "saving"}
+            aria-disabled={strokes.length === 0 || exportState === "saving"}
+            aria-label={bi("투명 PNG 받기", "Download PNG")}
+            title={bi("투명 PNG 받기", "Download PNG")}
             onClick={() => { void downloadInk(); }}
           >
-            <Download size={16} aria-hidden="true" />
-            {bi("투명 PNG 받기", "Download PNG")}
+            {exportState === "saved" ? <Check size={20} aria-hidden="true" /> : <Download size={20} aria-hidden="true" />}
+            <span aria-hidden="true">PNG</span>
           </button>
-        )}
+        </div>
       </div>
-      {exportState === "saved" && (
-        <p className="hip-pad-meta" role="status">
-          {bi("종이 없이 선만 담았어요. 원고에 PNG를 불러와 겹쳐 보세요.", "Just your lines, no paper. Import the PNG as an overlay on your page.")}
-        </p>
-      )}
+
+      {problem && <p className="hip-pad-meta hip-pad-error">{problem}</p>}
+      <p className="sr-only" aria-live="polite">{quiet}</p>
+      {exportState === "saved" && <p className="sr-only" role="status">{bi("PNG를 받았어요", "PNG downloaded")}</p>}
       {exportState === "error" && (
         <p className="hip-pad-meta hip-pad-error" role="alert">
-          {bi("파일을 만들지 못했어요. 그린 선은 그대로예요.", "The PNG couldn't be created. Your drawing is still here.")}
+          {bi("PNG를 만들지 못했어요. 그린 선은 그대로예요.", "The PNG couldn't be created. Your drawing is still here.")}
         </p>
       )}
     </div>

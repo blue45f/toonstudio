@@ -3,7 +3,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { useHomeBandReveal } from "./use-home-band-reveal";
+import { HOME_TRY_ANCHOR } from "./home-bands-content";
 
 const LazyHomeTenSecondProofStrip = lazyRetry(
   () => import("../home-identity-proof/HomeTenSecondProofStrip").then((module) => ({ default: module.HomeTenSecondProofStrip })),
@@ -29,27 +29,27 @@ function useMountWhenNear<T extends HTMLElement>() {
   return { ref, near };
 }
 
-/** B 밴드 — 10초 직접 해 보기. 스케치 패드 하나가 주인공이다. */
+/** 바로 그려 보는 칸. 큰 종이 한 장이 주인공이고, 안내 글 대신 유령 선이 첫 획을 한 번 그어 보인다. */
 export function HomeTryBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
-  const { ref, state } = useHomeBandReveal<HTMLElement>(motionAllowed);
   const mount = useMountWhenNear<HTMLDivElement>();
 
   return (
-    <section ref={ref} className="hb-band hb-try" data-home-band="try" data-reveal={state} aria-labelledby="home-try-title">
-      <div className="hb-head">
-        <h2 id="home-try-title" className="hb-title">
-          <span className="hb-line"><span>{bi("10초만 그려 보세요.", "Try it for ten seconds.")}</span></span>
-        </h2>
-        <p className="hb-lede hb-rise">{bi("로그인도 설치도 없이, 여기서 바로.", "No sign-up, no install. Right here.")}</p>
-      </div>
-      <div ref={mount.ref} className="hb-try-stage hb-rise" data-home-try-pad={mount.near ? "mounted" : "waiting"}>
+    <section
+      id={HOME_TRY_ANCHOR}
+      className="home-try"
+      data-home-band="try"
+      data-home-motion={motionAllowed ? "on" : "off"}
+      aria-labelledby="home-try-title"
+    >
+      <h2 id="home-try-title" className="home-try__tag">{bi("해보기", "Try it")}</h2>
+      <div ref={mount.ref} className="home-try__stage" data-home-try-pad={mount.near ? "mounted" : "waiting"}>
         {mount.near ? (
-          <Suspense fallback={<div className="hb-try-placeholder" aria-hidden="true" />}>
-            <LazyHomeTenSecondProofStrip />
+          <Suspense fallback={<div className="home-try__placeholder" aria-hidden="true" />}>
+            <LazyHomeTenSecondProofStrip ghost={motionAllowed} />
           </Suspense>
         ) : (
-          <div className="hb-try-placeholder" aria-hidden="true" />
+          <div className="home-try__placeholder" aria-hidden="true" />
         )}
       </div>
     </section>

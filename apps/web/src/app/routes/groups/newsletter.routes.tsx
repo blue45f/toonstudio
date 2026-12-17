@@ -1,6 +1,5 @@
 import { defineAppRoutes } from "../app-route-definition";
 
-import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const MyNewslettersPage = lazyRetry(
@@ -20,6 +19,6 @@ export const newsletterRoutes = defineAppRoutes([
   {
     id: "newsletter-compose",
     path: "/newsletter/compose",
-    element: withPageBreadcrumb("/newsletter/compose", <NewsletterComposePage />),
+    element: <NewsletterComposePage />,
   },
 ]);

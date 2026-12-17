@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, ExternalLink, FileSpreadsheet, RotateCcw, Search } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { CareerGalleryHero } from "./CareerGalleryHero";
 import { CareerCoverArt } from "./career-cover-art";
 import { CareerPublicConfirmation } from "./career-confirmation-public";
 import { useCareerPublicConfirmations } from "./use-career-public-confirmations";
@@ -13,7 +12,6 @@ import type { CreatorCareerPublic, CreatorHiringRole } from "../../../../../../p
 
 import { CollabNotice, collabButton } from "../collaboration-ui";
 
-import Link from "@/shared/navigation/router-link";
 import { api, getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
@@ -23,6 +21,11 @@ import { translateNow, useT } from "@/shared/lib/i18n";
 
 import "../collaboration-account-status-i18n";
 import { buildCareerGalleryCsv } from "./career-gallery-csv";
+
+import { CareerGalleryHero } from "./CareerGalleryHero";
+
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+
 
 const root = "/collaborations/career";
 const SCOPE = "domains.collaboration.hiring.CreatorCareerGalleryPage";
@@ -48,6 +51,7 @@ function parseRoleFilter(raw: string | null): RoleFilter {
 }
 
 export function CreatorCareerGalleryPage() {
+  const gt = useBilingual("domains.collaboration.hiring.CreatorCareerGalleryPage");
   const t = useT();
   const bt = useBilingual(SCOPE);
   const [searchParams] = useSearchParams();
@@ -208,7 +212,9 @@ export function CreatorCareerGalleryPage() {
 
   return (
     <Container size="wide" className="career-exhibit space-y-5 py-6">
-      <Link className={`${collabButton} min-h-11`} href="/collaborate">구인·의뢰로 돌아가기</Link>
+      <SceneHead scene="relay" title={gt("작가 찾기", "Find artists")} titleId="career-gallery-title"
+        action={{ label: gt("제안", "Offer"), to: "/collaborate/new" }}
+        more={[{ label: gt("구인·의뢰", "Gigs"), to: "/collaborate" }]} moreLabel={gt("더보기", "More")} />
       <CareerGalleryHero items={items ? visibleItems : null} failed={error !== ""} />
       <details className="rounded-xl border border-line bg-panel px-4 py-2.5">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2 marker:text-accent">

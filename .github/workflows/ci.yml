@@ -862,6 +862,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-cast-v2/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-themes-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/toon-office-v1/characters/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-cast-harbor/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/illustration-20260926/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-renders-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-scenes-v1/' || '' }}

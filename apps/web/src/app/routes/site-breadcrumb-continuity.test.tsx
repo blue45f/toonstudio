@@ -3,9 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { AppBreadcrumb } from "@/app/components/breadcrumb";
 import { appRoutes } from "@/app/routes/groups/app-routes";
-import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { DiscoverHubNavTabs, type CatalogHubKey } from "@/domains/catalog/DiscoverHubNavTabs";
 import { TitleDetailBreadcrumb } from "@/domains/catalog/TitleDetailBreadcrumb";
 import { useI18n } from "@/shared/lib/i18n-core";
@@ -30,52 +28,7 @@ function LocationEcho({ testId }: { readonly testId: string }) {
   return <output data-testid={testId}>{`${location.pathname}${location.search}`}</output>;
 }
 
-describe("전역 브레드크럼 및 작품 상세 필터 복귀 연속성", () => {
-  it.each([
-    ["/", 0, null],
-    ["/discover", 2, "작품 찾기"],
-    ["/explore", 3, "조건 탐색"],
-    ["/ranking", 3, "통합 랭킹"],
-    ["/calendar", 3, "연재 캘린더"],
-    ["/search", 3, "작품 검색"],
-    ["/library", 3, "내 서재"],
-    ["/market", 2, "마켓"],
-    ["/learn", 2, "웹툰 배우기"],
-    ["/learn/recipes", 3, "제작 레시피"],
-    ["/learn/paths/foundation", 3, "학습 경로"],
-    ["/learn/lessons/ep-1", 3, "강좌 레슨"],
-    ["/pricing", 2, "요금제"],
-    ["/help", 2, "도움말"],
-  ] as const)(
-    "%s 경로에서 누락 없이 일관된 브레드크럼과 등록된 부모 링크를 제공한다",
-    (pathname, expectedLength, expectedLeaf) => {
-      const trail = resolveBreadcrumbTrail(pathname);
-      expect(trail).toHaveLength(expectedLength);
-
-      const view = render(
-        <MemoryRouter initialEntries={[pathname]}>
-          <AppBreadcrumb items={trail} />
-        </MemoryRouter>,
-      );
-
-      if (expectedLength === 0) {
-        expect(view.container.querySelector("nav")).toBeNull();
-        return;
-      }
-
-      const nav = screen.getByRole("navigation", { name: "현재 위치" });
-      const registeredPaths = new Set(appRoutes.map((route) => route.path));
-      const links = within(nav).getAllByRole("link");
-      expect(links.length).toBeGreaterThanOrEqual(1);
-      for (const link of links) {
-        const href = link.getAttribute("href") ?? "";
-        expect(registeredPaths.has(href), `unregistered breadcrumb parent href: ${href}`).toBe(true);
-      }
-      const current = nav.querySelector('[aria-current="page"]');
-      expect(current?.textContent).toBe(expectedLeaf);
-    },
-  );
-
+describe("작품 상세 필터 복귀 연속성", () => {
   it.each([
     ["/explore?genres=%EB%A1%9C%EB%A7%A8%EC%8A%A4&sort=rating", "조건 탐색"],
     ["/ranking?axis=trending&platform=naver-webtoon", "통합 랭킹"],
@@ -130,7 +83,7 @@ describe("전역 브레드크럼 및 작품 상세 필터 복귀 연속성", () 
     ["calendar", "/calendar"],
     ["search", "/search"],
   ])(
-    "작품 찾기 5대 허브 레일(%s)이 등록된 다섯 허브를 빠짐없이 연결하고 현재 허브를 표시한다",
+    "작품 찾기 이름표(%s)가 등록된 다섯 허브를 빠짐없이 연결하고 현재 허브 하나만 표시한다",
     (currentHub, expectedPath) => {
       const registeredPaths = new Set(appRoutes.map((route) => route.path));
       render(
@@ -140,12 +93,12 @@ describe("전역 브레드크럼 및 작품 상세 필터 복귀 연속성", () 
       );
 
       const nav = screen.getByTestId("catalog-hub-nav");
-      const links = within(nav).getAllByRole("link");
+      fireEvent.keyDown(within(nav).getByRole("button"), { key: "Enter" });
+      const links = screen.getAllByRole("menuitem");
       expect(links).toHaveLength(5);
       for (const link of links) {
         const href = link.getAttribute("href") ?? "";
         expect(registeredPaths.has(href), `unregistered hub href: ${href}`).toBe(true);
-        expect(link.className).toContain("min-h-11");
       }
       const activeLinks = links.filter((link) => link.getAttribute("aria-current") === "page");
       expect(activeLinks).toHaveLength(1);

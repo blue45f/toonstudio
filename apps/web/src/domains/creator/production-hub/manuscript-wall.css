@@ -1,0 +1,303 @@
+/* 한 주짜리 원고 벽. 항구 그림 위에 빨랫줄을 걸고 회차 원고를 집게로 건다. */
+.manuscript-wall {
+  --wall-paper: var(--color-on-scrim);
+  --wall-ink: var(--color-scrim);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-raised);
+}
+
+/* 그림은 벽 전체를 덮는다. 칸은 클릭을 받지 않는다. */
+.manuscript-wall__scene {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+}
+
+.manuscript-wall__scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in oklch, var(--color-canvas) 22%, transparent), color-mix(in oklch, var(--color-canvas) 70%, transparent));
+}
+
+.manuscript-wall__example {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  border-radius: 0.4rem;
+  background: var(--wall-paper);
+  color: var(--wall-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.manuscript-wall__example b {
+  padding: 0.1rem 0.45rem;
+  border: 2px solid var(--color-bad);
+  border-radius: 0.3rem;
+  color: var(--color-bad);
+  font-size: 0.8125rem;
+  font-weight: 850;
+  transform: rotate(-4deg);
+}
+
+.manuscript-wall__scroller { position: relative; }
+
+.manuscript-wall__line {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 3.6rem;
+  inline-size: 100%;
+  min-inline-size: 38rem;
+  block-size: 1.5rem;
+  pointer-events: none;
+}
+
+.manuscript-wall__line path { fill: none; stroke: var(--wall-ink); stroke-width: 0.35; vector-effect: non-scaling-stroke; stroke-width: 2px; opacity: 0.7; }
+
+/* 폰: 한 주를 두 줄(월~목 / 금~일)로 건다. 옆으로 밀지 않아도 일곱 날이 다 보인다. */
+.manuscript-wall__days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem 0;
+  position: relative;
+  margin: 0;
+  padding: 0.6rem 0.4rem 4.75rem;
+  list-style: none;
+  pointer-events: none;
+}
+
+.manuscript-wall__days :is(.wall-page, .manuscript-wall__flag) { pointer-events: auto; }
+
+.manuscript-wall__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding-block-end: 0.75rem;
+  border-radius: 0.5rem;
+  transition: background-color 160ms ease, box-shadow 160ms var(--ease-out-expo);
+}
+
+/* 폰의 빨랫줄은 칸마다 이어 그려 한 줄로 보이게 한다. */
+.manuscript-wall__day::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 3.15rem;
+  border-block-start: 2px solid color-mix(in oklch, var(--wall-ink) 70%, transparent);
+  pointer-events: none;
+}
+
+.manuscript-wall__day[data-over="true"] {
+  background: color-mix(in oklch, var(--wall-paper) 28%, transparent);
+  box-shadow: inset 0 0 0 3px var(--folio-signal);
+}
+
+.manuscript-wall__date {
+  display: grid;
+  justify-items: center;
+  min-inline-size: 2.75rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.45rem;
+  background: var(--wall-paper);
+  color: var(--wall-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.manuscript-wall__date b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+
+/* 오늘: 색과 함께 모양(굵은 테·큰 칸)으로도 구분한다. */
+.manuscript-wall__day[data-today="true"] .manuscript-wall__date {
+  background: var(--folio-signal);
+  color: var(--wall-ink);
+  outline: 3px solid var(--wall-ink);
+  transform: scale(1.08);
+}
+
+.manuscript-wall__flag {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-block: -0.5rem;
+  border-radius: 999px;
+  background: var(--color-cool);
+  color: var(--wall-paper);
+}
+
+.manuscript-wall__flag:focus-visible,
+.wall-page:focus-visible,
+.manuscript-wall__undo:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+
+/* 원고 한 장. 집게로 줄에 걸려 있다. */
+.wall-page {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  inline-size: 4rem;
+  color: var(--wall-ink);
+  text-decoration: none;
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  transform-origin: 50% 0;
+  transition: transform 200ms var(--ease-out-expo), filter 200ms ease;
+}
+
+.wall-page::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.45rem;
+  z-index: 1;
+  inline-size: 0.5rem;
+  block-size: 1rem;
+  border-radius: 0.15rem;
+  background: var(--folio-signal);
+  box-shadow: 0 0 0 1.5px var(--wall-ink);
+}
+
+.wall-page__art {
+  inline-size: 100%;
+  block-size: auto;
+  filter: drop-shadow(2px 3px 0 color-mix(in oklch, var(--wall-ink) 45%, transparent));
+}
+
+.wall-page__label {
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.3rem;
+  background: var(--wall-paper);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 늦은 원고는 칸 밖으로 삐져나와 기울어 있다. */
+.wall-page[data-late="true"] { transform: translate(0.85rem, 0.4rem) rotate(7deg); }
+.wall-page[data-late="true"] .wall-page__art { filter: drop-shadow(3px 3px 0 var(--color-bad)); }
+
+.wall-page__late {
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-end: -0.55rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border: 2px solid var(--wall-paper);
+  border-radius: 0.3rem;
+  background: var(--color-bad);
+  color: var(--wall-paper);
+  transform: rotate(12deg);
+}
+
+.wall-page[data-lifted="true"] {
+  z-index: 5;
+  cursor: grabbing;
+  pointer-events: none;
+  transition: none;
+  filter: drop-shadow(6px 10px 0 color-mix(in oklch, var(--wall-ink) 35%, transparent));
+}
+
+.wall-page[data-settled="true"] { animation: wall-page-settle 260ms var(--ease-out-expo); }
+
+@keyframes wall-page-settle {
+  0% { transform: translateY(-0.6rem) scale(1.06); }
+  60% { transform: translateY(0.15rem) scale(0.98); }
+  100% { transform: none; }
+}
+
+.manuscript-wall[data-dragging="true"] { cursor: grabbing; }
+
+/* 그림 속 원고. 종이와 먹은 화면 테마와 무관하다. */
+.wall-art__paper { fill: var(--wall-paper); stroke: var(--wall-ink); stroke-width: 1.5; }
+.wall-art__cut { fill: var(--wall-paper); stroke: var(--wall-ink); stroke-width: 1.4; }
+.wall-art__cut--empty { stroke-dasharray: 2.5 2; stroke-width: 1; opacity: 0.7; }
+.wall-art__cut[data-fill="orange"] { fill: color-mix(in oklch, var(--folio-signal) 78%, var(--wall-paper)); }
+.wall-art__cut[data-fill="blue"] { fill: color-mix(in oklch, var(--color-cool) 55%, var(--wall-ink)); }
+.wall-art__ink { fill: none; stroke: var(--wall-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wall-art__stamp circle { fill: none; stroke: var(--color-bad); stroke-width: 2.4; }
+.wall-art__stamp path { fill: none; stroke: var(--color-bad); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 이름표와 되돌리기는 그림 아래쪽에 얹는다. 그림은 벽 끝까지 이어진다. */
+.manuscript-wall__foot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.6rem 0.6rem;
+  pointer-events: none;
+}
+
+.manuscript-wall__foot > * { pointer-events: auto; }
+
+.manuscript-wall__legend {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--wall-paper);
+  color: var(--wall-ink);
+  list-style: none;
+}
+
+.manuscript-wall__legend li { display: flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; font-weight: 700; }
+.manuscript-wall__legend-art { inline-size: 0.8rem; block-size: auto; }
+
+.manuscript-wall__undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--wall-ink);
+  border-radius: 0.5rem;
+  background: var(--wall-paper);
+  color: var(--wall-ink);
+  font-weight: 750;
+  cursor: pointer;
+  animation: wall-page-settle 220ms var(--ease-out-expo);
+}
+
+.manuscript-wall__undo:active { transform: scale(0.97); }
+
+@media (min-width: 48rem) {
+  .manuscript-wall__days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+    min-block-size: clamp(22rem, 64svh, 38rem);
+    padding: 0.9rem 1rem 3.5rem;
+  }
+  .manuscript-wall__day::before { display: none; }
+  .manuscript-wall__line { display: block; inset-block-start: 3.9rem; }
+  .wall-page { inline-size: 6.25rem; }
+}
+
+@media (min-width: 64rem) {
+  .wall-page { inline-size: min(8rem, 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-page, .manuscript-wall__day { transition: none; }
+  .wall-page[data-settled="true"], .manuscript-wall__undo { animation: none; }
+}

@@ -1,4 +1,4 @@
-import { Check, FileSpreadsheet, FileUser, Link2, RotateCcw, Search } from "lucide-react";
+import { Check, FileSpreadsheet, FileUser, Link2, Megaphone, RotateCcw, Search } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -21,13 +21,15 @@ import "./hiring.css";
 
 import type { HiringResume, HiringResumeInput, HiringResumeVersion } from "../../../../../../packages/contracts/src/creator-hiring";
 
-import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
+import { SCENE_NARROW } from "@/shared/components/scene/ScenePanel";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { useApp } from "@/shared/lib/store";
 
@@ -72,19 +74,14 @@ const PANEL_GROUPS: readonly { readonly label: [string, string]; readonly panels
 export function HiringWorkspacePage() {
   const bt = useBilingual(SCOPE);
   const actor = useApp((state) => state.userId);
+  // 폰은 아래 메뉴·팀 탭과 함께 한 화면에 들도록 낮은 띠, 넓은 화면은 큰 장면.
+  const narrow = useMediaQuery(SCENE_NARROW);
   return (
     <Container size="wide" className="py-8 sm:py-10">
       <TeamAreaNavigation />
-      <header className="my-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-pigment-collab">{bt("팀 · 인재 채용", "Team · Recruiting")}</p>
-          <h1 className="mt-2 text-3xl font-bold text-fg">{bt("인재·지원 관리", "Talent & application management")}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-3">
-            {bt("이력서와 작업 가능 일정부터 지원, 제안, 면접과 합류 준비까지 한 흐름에서 관리해요.", "Manage resumes, availability, applications, offers, interviews, and onboarding in one flow.")}
-          </p>
-        </div>
-        <Link href="/collaborate" className={collabButton}>{bt("공개 구인·의뢰 보기", "Browse open gigs")}</Link>
-      </header>
+      {/* 쪽 머리: 원고를 사이에 둔 작가와 갈매기, 제목, 할 일 하나(공개 구인). */}
+      <SceneHead scene="crew" size={narrow ? "strip" : "hero"} className="my-5" title={bt("인재·지원", "Talent")}
+        action={{ label: bt("공개 구인", "Open gigs"), icon: Megaphone, to: "/collaborate" }} />
       {actor ? <WorkspaceContent key={actor} actor={actor} /> : <CollabLogin />}
     </Container>
   );

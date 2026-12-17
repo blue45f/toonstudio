@@ -8,6 +8,7 @@ import { MobileHeaderNavigation } from "./site-header-mobile-nav";
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 
 import { SITE_OST_PANEL_OPEN_EVENT } from "@/shared/lib/site-background-music";
+import { PWA_INSTALL_SHOWCASE_OPEN_EVENT } from "@/shared/pwa/pwa-install-showcase-schedule";
 
 vi.mock("@/shared/lib/i18n", () => ({
   useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: "ko" }),
@@ -28,16 +29,28 @@ function MenuOwner({ activeHref }: { readonly activeHref?: string }) {
 }
 
 describe("전체 메뉴의 설정과 음악", () => {
-  it("메뉴에 설정을 한 번만 두고 음악 버튼에 보이는 목적 이름을 제공한다", async () => {
+  it("메뉴에 설정을 한 번만 두고 음악·앱 설치 단추에 보이는 목적 이름을 제공한다", async () => {
     render(<MemoryRouter><MenuOwner /></MemoryRouter>);
-    expect((await screen.findByRole("link", { name: /화면·언어 설정/u })).getAttribute("href")).toBe("/settings");
+    expect((await screen.findByRole("link", { name: /^화면·언어$/u })).getAttribute("href")).toBe("/settings");
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1);
     expect(screen.getByRole("button", { name: /배경 음악/u })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /앱 설치/u })).toBeTruthy();
+  });
+
+  it("떠 있던 설치 안내 대신 '앱 설치'를 누르면 메뉴를 닫고 설치 안내를 한 번 연다", async () => {
+    const opened = vi.fn();
+    window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, opened);
+    try {
+      render(<MemoryRouter><MenuOwner /></MemoryRouter>);
+      fireEvent.click(await screen.findByRole("button", { name: /앱 설치/u }));
+      expect(opened).toHaveBeenCalledOnce();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally { window.removeEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, opened); }
   });
 
   it("설정 화면에서는 새 설정 진입점에도 현재 위치를 유지한다", async () => {
     render(<MemoryRouter initialEntries={["/settings"]}><MenuOwner activeHref="/settings" /></MemoryRouter>);
-    expect((await screen.findByRole("link", { name: /화면·언어 설정/u })).getAttribute("aria-current")).toBe("page");
+    expect((await screen.findByRole("link", { name: /^화면·언어$/u })).getAttribute("aria-current")).toBe("page");
   });
 
   it("배경 차단과 메뉴를 먼저 해제한 뒤 음악 패널 열기 요청을 한 번 보낸다", async () => {

@@ -47,13 +47,7 @@ const ROUTE_MAP: Record<SiteRouteVisualKind, SiteArtCardId> = {
   trust: "nb-trust-sanctuary", play: "nb-play-fortune",
 };
 
-const SUBNAV_MAP: Record<string, SiteArtCardId> = {
-  discover: "nb-discover-spotlight", create: "nb-create-canvas", production: "nb-production-control",
-  ecosystem: "nb-market-atelier", academy: "nb-learn-academy", personal: "nb-manage-vault",
-};
-
 export const resolveIllustratedCardMetaForRouteVisual = (k: SiteRouteVisualKind) => meta(ROUTE_MAP[k] ?? "nb-workflow-bridge");
-export const resolveSiteArtCardMetaForSubNavGroup = (g: string) => meta(SUBNAV_MAP[g] ?? "nb-workflow-bridge");
 
 export function resolveIllustratedCardMetaForPath(pathname: string): IllustratedCardMeta {
   return meta(siteArtCardIdForPath(pathname));

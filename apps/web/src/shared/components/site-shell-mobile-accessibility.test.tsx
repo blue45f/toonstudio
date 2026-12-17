@@ -14,8 +14,8 @@ import { SiteHeader } from "./site-header";
 
 import { NORMALIZED_LOCALE_OPTIONS, useI18n } from "@/shared/lib/i18n";
 
-const contextualSubnavCss = readFileSync(
-  resolve(__dirname, "./site-contextual-subnav.css"),
+const sceneCss = readFileSync(
+  resolve(__dirname, "./scene/scene.css"),
   "utf8"
 );
 
@@ -398,12 +398,15 @@ describe("mobile site shell accessibility", () => {
     const subnav = container.querySelector<HTMLElement>('[data-contextual-subnav="discover-hub"]');
     if (!subnav) throw new Error("작품 찾기 화면별 메뉴가 없습니다.");
     expect(subnav).not.toBeNull();
-    const subnavLinks = within(subnav).getAllByRole("link");
-    expect(subnavLinks.length).toBeGreaterThan(0);
-    for (const link of subnavLinks) {
-      expect(link.classList.contains("site-contextual-subnav__link")).toBe(true);
-    }
-    expect(contextualSubnavCss).toContain("min-height: var(--site-control-size, 44px);");
-    expect(contextualSubnavCss).toContain("flex-wrap: wrap;");
+    // 이웃 화면은 이름표 단추 하나로 접혀 있고, 단추와 항목 모두 44px 이상이다.
+    const switchButton = within(subnav).getByRole("button", { name: "실시간 랭킹, 작품 탐색" });
+    expect(within(subnav).queryAllByRole("link")).toHaveLength(0);
+    expect(switchButton.classList.contains("more-menu__trigger")).toBe(true);
+    expect(sceneCss).toMatch(/\.more-menu__trigger\[data-named="true"\]\s*\{[^}]*min-block-size:\s*2\.75rem;/u);
+    expect(sceneCss).toMatch(/\.more-menu__item\s*\{[^}]*min-block-size:\s*2\.75rem;/u);
+    fireEvent.keyDown(switchButton, { key: "Enter" });
+    const ranking = screen.getByRole("menuitem", { name: "실시간 랭킹" });
+    expect(ranking.getAttribute("aria-current")).toBe("page");
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(1);
   });
 });

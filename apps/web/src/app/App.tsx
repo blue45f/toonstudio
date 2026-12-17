@@ -23,7 +23,6 @@ import { useUi } from "@/shared/lib/ui-store";
 
 // 공개 첫 화면에서는 원화·검색과 경쟁하지 않게 한다. 입력하면 대기 중인 요청도 바로 시작한다.
 const EngagementHeaderNotifications = lazy(() => afterPublicFirstPaint(() => import("@/domains/engagement/EngagementHeaderNotifications").then((m) => ({ default: m.EngagementHeaderNotifications }))));
-const BackToTop = lazy(() => import("@/shared/components/back-to-top").then((m) => ({ default: m.BackToTop })));
 const DeskCloudMounts = lazy(() => import("@/platform/integrations/deskcloud/DeskCloudMounts").then((m) => ({ default: m.DeskCloudMounts })));
 const SiteFooter = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-footer").then((m) => ({ default: m.SiteFooter }))));
 const SiteBackgroundMusicPlayer = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((m) => ({ default: m.SiteBackgroundMusicPlayer }))));
@@ -75,12 +74,6 @@ function DeferredFooter({ immediate = false }: { immediate?: boolean }) {
   const ready = useDeferredByScroll();
   if (!ready && !immediate) return null;
   return <Suspense fallback={null}><SiteFooter /></Suspense>;
-}
-
-function DeferredBackToTop() {
-  const ready = useDeferredByScroll();
-  if (!ready) return null;
-  return <Suspense fallback={null}><BackToTop /></Suspense>;
 }
 
 function useKmasEntryMerge(enabled: boolean) {
@@ -225,7 +218,6 @@ const AppChromeOverlay = memo(function AppChromeOverlay({ adminChrome, inStudio,
       {!isolatedChrome ? (
         <>
           <Suspense fallback={null}><PublicTactileRuntime /></Suspense>
-          <DeferredBackToTop />
           <DeskCloudHost />
           {publicExperience && !isHomePage ? <Suspense fallback={null}><BetaOpenEventGate pathname={pathname} /></Suspense> : null}
         </>

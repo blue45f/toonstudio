@@ -119,7 +119,8 @@ describe("선택한 학습 경로의 연속성", () => {
     fireEvent.click(screen.getByRole("link", { name: /경로 시작하기/ }));
     for (const [index, id] of ["story-board", "scroll-rhythm", "lettering", "studio-first-page"].entries()) {
       expect(currentUrl()).toBe(pathLesson(id));
-      expect(screen.getByText(`첫 3컷 완성 · ${index + 1}/4 수업`)).toBeTruthy();
+      // 경로 이름과 n/m은 머리의 뒤로 단추가 말한다(보이는 글은 n/m 숫자만).
+      expect(screen.getByRole("link", { name: `첫 3컷 완성 경로로 · ${index + 1}/4 수업` }).textContent).toContain(`${index + 1}/4`);
       expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
       if (index < 3) fireEvent.click(lessonNav().getByRole("link", { name: /다음 수업/ }));
     }
@@ -145,7 +146,7 @@ describe("선택한 학습 경로의 연속성", () => {
     fireEvent.click(screen.getByText("실습 메모", { selector: "summary" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "나의 실습 메모" }), { key: "]" });
     expect(currentUrl()).toBe(pathLesson("story-board"));
-    fireEvent.click(screen.getByRole("link", { name: "← 첫 3컷 완성 경로로" }));
+    fireEvent.click(screen.getByRole("link", { name: /^첫 3컷 완성 경로로/ }));
     expect(currentUrl()).toBe("/learn/paths/first-three-panels");
   });
 
@@ -181,7 +182,7 @@ describe("선택한 학습 경로의 연속성", () => {
 
   it("유효하지 않은 from은 클릭과 키보드로 다음 강좌에 전파하지 않는다", () => {
     renderLearning("/learn/lessons/scroll-rhythm?from=visual-finish");
-    expect(screen.getByRole("link", { name: "← 전체 강좌" }).getAttribute("href")).toBe("/learn#learn-library");
+    expect(screen.getByRole("link", { name: "전체 강좌" }).getAttribute("href")).toBe("/learn#learn-library");
     expect(lessonNav().getByRole("link", { name: /다음 수업/ }).getAttribute("href")).toBe("/learn/lessons/camera-perspective");
     fireEvent.keyDown(window, { key: "ArrowRight", altKey: true });
     expect(currentUrl()).toBe("/learn/lessons/camera-perspective");

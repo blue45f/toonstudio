@@ -25,7 +25,7 @@ function AuthManuscript() {
             className="auth-manuscript__cut"
             src={`/brand/ink-tide/${scene}-small.jpg`}
             srcSet={`/brand/ink-tide/${scene}-small.jpg 768w, /brand/ink-tide/${scene}.jpg 1536w`}
-            sizes="(min-width: 64rem) min(44vw, 65dvh), 1px"
+            sizes="(min-width: 64rem) min(44vw, 65dvh), 100vw"
             loading="lazy"
             width={768}
             height={512}
@@ -44,7 +44,7 @@ function AuthManuscript() {
  * 인증 화면 공용 분할 레이아웃.
  *
  * 넓은 화면에서는 홈의 추격과 결말을 두 줄의 원고로 이어 보여 준다. 데이터 절약 때는 가벼운 선화만 불러온다.
- * 좁은 화면에서는 그림 없이 폼만 보여 첫 입력이 화면 위쪽에 온다.
+ * 좁은 화면에서는 추격 한 컷을 높이가 고정된 띠로 위에 두어, 그림이 늦게 와도 폼 위치가 흔들리지 않는다.
  * 로그인·회원가입·비밀번호 재설정·이메일 인증이 이 배치를 함께 쓴다.
  * 폼이 상표를 직접 그리는 화면은 `showBrand={false}`로 홈 링크 줄을 끈다.
  */

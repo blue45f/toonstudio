@@ -1,0 +1,82 @@
+/* /studio/manual 첫 화면: 제목·검색 하나·그림 지도. 영역을 눌러야 그 부분 설명이 열린다. */
+.manual-header-actions { display: flex; align-items: center; gap: 8px; }
+.manual-layout[data-scene="true"] { grid-template-columns: minmax(0, 1fr); max-width: 1120px; padding-top: 16px; }
+
+.manual-scene { display: grid; gap: 20px; min-width: 0; word-break: keep-all; }
+.manual-scene__title { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.manual-scene .manual-search-bar { margin: 0; }
+
+.manual-map { display: grid; gap: 12px; min-width: 0; }
+.manual-map__bar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.manual-map__surface {
+  padding: 2px 12px; border: 1.5px solid var(--color-line-strong); border-radius: 999px;
+  font-size: 14px; font-weight: 750; color: var(--color-fg);
+}
+.manual-map__bar .more-menu__trigger { margin-inline-start: auto; }
+
+.manual-map__frame {
+  border: 2px solid var(--color-fg); border-radius: 16px; overflow: hidden;
+  background: var(--color-raised); box-shadow: 6px 6px 0 0 var(--color-line-strong);
+}
+.manual-map__chrome { display: flex; gap: 6px; padding: 10px 14px; border-bottom: 1.5px solid var(--color-line-strong); }
+.manual-map__chrome > span { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line-strong); }
+.manual-map__grid {
+  display: grid; gap: 8px; padding: 10px; background: var(--color-canvas);
+  min-height: clamp(240px, 46svh, 460px);
+}
+.manual-map__region {
+  position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  border: 1.5px dashed var(--color-line-strong); border-radius: 10px; background: var(--color-card);
+  color: var(--color-fg-2); font: inherit;
+  transition: background-color 180ms var(--ease-out-expo), border-color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
+}
+.manual-map__region:hover { border-color: var(--manual-accent); }
+.manual-map__region:active { transform: scale(0.985); }
+.manual-map__region[aria-pressed="true"] {
+  border: 2.5px solid var(--manual-accent);
+  background: color-mix(in oklch, var(--manual-accent) 16%, var(--color-card));
+  color: var(--color-fg);
+}
+.manual-map__region .manual-screen-icons svg { width: 18px; height: 18px; }
+.manual-map__region .manual-screen-thumbs span { width: 20px; height: 26px; }
+.manual-map__region .manual-screen-lines { width: 70%; }
+
+.manual-map__answer:empty { display: none; }
+.manual-map__answer {
+  display: grid; gap: 8px; padding: 16px 18px; border: 2px solid var(--color-fg); border-radius: 12px;
+  background: var(--color-card); animation: manual-map-in 200ms var(--ease-out-expo);
+}
+.manual-map__name { margin: 0; font-size: 20px; font-weight: 800; }
+.manual-map__hint { color: var(--color-fg-2); font-weight: 600; }
+.manual-map__links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.manual-map__links a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 1.5px solid var(--color-line-strong); border-radius: 999px; font-weight: 700; color: var(--color-fg);
+}
+.manual-map__links a:hover { border-color: var(--manual-accent); }
+
+@keyframes manual-map-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .manual-map__answer { animation: none; }
+  .manual-map__region { transition: none; }
+}
+.manual-scene__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.manual-scene__bar .manual-scene__title { flex: 1 1 auto; }
+.manual-scene__bar { flex-wrap: nowrap; }
+.manual-scene__bar .scene-action { flex: 0 0 auto; }
+.manual-map__sketch { position: absolute; inset: 0; width: 100%; height: 100%; fill: color-mix(in oklch, currentColor 34%, transparent); }
+.manual-map__sketch .manual-map__balloon { fill: var(--color-canvas); stroke: currentColor; stroke-width: 1.2; }
+.manual-map__region > .manual-screen-icons { position: relative; z-index: 1; pointer-events: none; }
+.manual-map__frame { position: relative; isolation: isolate; }
+.manual-map__backdrop { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: var(--color-raised); }
+.manual-map__chrome, .manual-map__grid { position: relative; background: transparent; }
+.manual-map__grid { background: color-mix(in oklch, var(--color-canvas) 60%, transparent); }
+@media (max-width: 47.99rem) {
+  .manual-map__grid { min-height: clamp(300px, 52svh, 460px); }
+}
+/* 그림의 틈(격자 간격·창 머리)은 누를 것이 없다 — 그림 바탕이 그대로 받는다. */
+.manual-map__chrome, .manual-map__grid { pointer-events: none; }
+.manual-map__region { pointer-events: auto; }
+@media (min-width: 48rem) {
+  .manual-map__grid { min-height: clamp(280px, 54svh, 540px); }
+}

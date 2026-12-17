@@ -1,8 +1,9 @@
-import { Check, Copy, Monitor, PenTool, RefreshCw, WifiOff } from "lucide-react";
+import { Check, Copy, PenTool } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { ErrorAnalysis } from "@/platform/browser/runtime-error-classification";
 import { copyText } from "@/shared/lib/copy-text";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { restStatusText } from "@/shared/rest-status-i18n-core";
 
@@ -30,7 +31,10 @@ function buildErrorSummary(analysis: ErrorAnalysis, studio: boolean): string {
   return lines.join("\n");
 }
 
-/** 오류가 나도 현재 작업의 맥락과 다음 행동을 같은 위치에서 안내한다. */
+/**
+ * 오류가 나도 현재 작업의 맥락과 다음 행동을 같은 위치에서 안내한다.
+ * 그림은 길 잃음 장면(lost) 한 장, 채움 단추는 하나(다시 시도·새로고침 또는 브라우저 안내)이고 나머지는 테두리형이다.
+ */
 export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onBrowserHelp }: RuntimeRecoveryPanelProps) {
   const bt = useBilingual("RuntimeRecoveryPanel");
   const titleId = useId();
@@ -38,7 +42,6 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
   const compatibility = analysis.type === "compatibility";
   const network = analysis.type === "network";
   const chunk = analysis.type === "chunk_load";
-  const Icon = network ? WifiOff : compatibility ? Monitor : RefreshCw;
   const title = reloading
     ? bt("최신 버전으로 새로고침하는 중이에요…", "Refreshing to the latest version…")
     : compatibility
@@ -66,12 +69,8 @@ export function RuntimeRecoveryPanel({ analysis, reloading, studio, onRetry, onB
   return (
     <section className="mx-auto flex min-h-[min(65dvh,36rem)] w-full max-w-3xl items-center px-4 py-10 sm:px-6" aria-labelledby={titleId}>
       <div className="w-full min-w-0 rounded-2xl border border-line bg-panel p-6 sm:p-9" role={reloading ? "status" : "alert"} aria-busy={reloading || undefined}>
-        <div className="mb-6 flex items-center gap-3 border-b border-line pb-5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <Icon size={21} strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <p className="text-sm font-medium text-fg-2 [word-break:keep-all]">{studio ? bt("툰스튜디오 작업실", "ToonStudio workspace") : bt("툰스튜디오", "ToonStudio")}</p>
-        </div>
+        <ScenePanel scene="lost" ratio="wide" className="mb-5 overflow-hidden rounded-xl" />
+        <p className="mb-2 text-xs font-medium text-fg-3 [word-break:keep-all]">{studio ? bt("툰스튜디오 작업실", "ToonStudio workspace") : bt("툰스튜디오", "ToonStudio")}</p>
         <h2 id={titleId} className="text-xl font-semibold leading-snug tracking-tight text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:text-2xl">{title}</h2>
         <p className="mt-3 max-w-prose text-sm leading-7 text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">{description}</p>
         {reloading ? (

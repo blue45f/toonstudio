@@ -97,6 +97,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function openMore() {
+  const trigger = screen.getByRole("button", { name: "더보기" });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+}
+
+function todayLede() {
+  return screen.getByText(/오늘은/u).closest("p");
+}
+
 describe("연재 캘린더 오늘 표시", () => {
   it("데이터를 불러오지 못해도(오류) 오늘 요일은 실제 날짜를 표시한다", () => {
     mockResource({ error: "연결 실패" });
@@ -115,12 +124,16 @@ describe("연재 캘린더 오늘 표시", () => {
 
   it("응답에 박제된 요일을 따라가지 않고 실제 오늘 칸을 오늘로 표시한다", () => {
     renderPage();
-    const lede = screen.getByText("수요일").closest("p");
-    expect(lede?.textContent).toContain("오늘은");
+    const lede = todayLede();
+    expect(lede?.textContent).toContain("수요일");
     // 오늘 편수는 응답의 todayCount(월요일 기준 1편)가 아니라 수요일 칸(2편) 기준이다.
-    expect(lede?.textContent).toContain("2편");
+    expect(lede?.textContent).toMatch(/·\s*2$/u);
+    // 요일 벽의 오늘 칸은 수요일이고 처음부터 열려 있다.
+    const wallToday = document.querySelector(".week-wall__col.is-today");
+    expect(wallToday?.textContent).toContain("수요일");
+    expect(wallToday?.getAttribute("aria-selected")).toBe("true");
     // 데스크톱 그리드의 "오늘" 마커는 수요일 열에 붙는다.
-    const todayColumn = screen.getByText("오늘").closest("section");
+    const todayColumn = screen.getAllByText("오늘").map((node) => node.closest("section")).find(Boolean);
     expect(todayColumn?.textContent).toContain("수요 연재작 1");
     expect(todayColumn?.textContent).toContain("수요 연재작 2");
     expect(todayColumn?.textContent).not.toContain("월요 연재작");
@@ -214,7 +227,7 @@ describe("캘린더 상세 방문 후 선택한 요일 복원", () => {
     expect(screen.getAllByRole("tab")[0].getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("calendar-location").textContent).toBe(entry);
     // 오늘 표시와 선택한 요일은 별개다. 응답의 옛 월요일을 오늘로 만들지 않는다.
-    expect(screen.getByText("수요일").closest("p")?.textContent).toContain("오늘은");
+    expect(todayLede()?.textContent).toContain("수요일");
   });
 
   it("요일 선택과 상세에서 뒤로 가기는 URL·기존 query·fragment와 원카드 복귀 키를 유지한다", () => {
@@ -252,7 +265,7 @@ describe("캘린더 상세 방문 후 선택한 요일 복원", () => {
     Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
     try {
       renderPage("/calendar?day=mon&utm_source=reading&x=1&x=2#weekly");
-      fireEvent.click(screen.getByRole("button", { name: "오늘 보기" }));
+      fireEvent.click(screen.getByRole("button", { name: "오늘" }));
       const parsed = new URL(screen.getByTestId("calendar-location").textContent ?? "", "http://localhost");
       expect(parsed.searchParams.has("day")).toBe(false);
       expect(parsed.searchParams.get("utm_source")).toBe("reading");
@@ -289,11 +302,13 @@ it("상단 중복 펄스·하이라이트 배너 없이 필터 바로 아래에 
   const filterBar = screen.getByTestId("calendar-bm-filter-bar");
   const tablist = screen.getByRole("tablist", { name: "요일 선택" });
   expect(filterBar.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  const savedOnlyButton = screen.getByRole("button", { name: /내 서재만/u });
-  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("false");
-  expect(savedOnlyButton.className).toContain("min-h-11");
-  fireEvent.click(savedOnlyButton);
-  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("true");
+  // 내 서재만 보기는 머리의 더보기 안에서 켜고 끈다.
+  openMore();
+  const savedOnly = () => screen.getByText(/내 서재만/u).closest("[role^=\"menuitem\"]") as HTMLElement;
+  expect(savedOnly().getAttribute("data-active")).toBe("false");
+  fireEvent.click(savedOnly());
+  openMore();
+  expect(savedOnly().getAttribute("data-active")).toBe("true");
   expect(container.querySelector("details[data-site-disclosure]")).toBeNull();
   expect(container.querySelector("[data-contextual-subnav]")).toBeNull();
 });

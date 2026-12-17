@@ -28,7 +28,7 @@ describe("ContactPage CSV & URL filter", () => {
     expect(csv).toContain("'+TOPIC()");
   });
 
-  it("filters dedicated contact paths via ?q= and keeps 44px buttons", () => {
+  it("filters dedicated contact paths via ?q= and keeps copy/CSV inside the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/contact?q=버그"]}>
         <ContactPage />
@@ -36,11 +36,14 @@ describe("ContactPage CSV & URL filter", () => {
     );
 
     expect(screen.getByRole("link", { name: /버그 제보/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /사이트 문의/ })).toBeNull();
-    expect(screen.getByTestId("contact-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("contact-export-csv").className).toContain("min-h-11");
+    expect(screen.queryByRole("link", { name: /이용 문의/ })).toBeNull();
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /문의 안내 주소 복사/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /문의 경로 CSV/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("contact-path-search"), { target: { value: "" } });
-    expect(screen.getByRole("link", { name: /사이트 문의/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /이용 문의/ })).toBeTruthy();
   });
 });

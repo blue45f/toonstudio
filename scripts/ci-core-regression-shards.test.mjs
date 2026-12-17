@@ -700,9 +700,10 @@ test("가상 오피스 원본·런타임·기존 시트 검증 입력은 소유 
     "/apps/web/public/assets/virtual-studio/office-cast-v2/",
     "/apps/web/public/assets/virtual-studio/office-themes-v1/",
     "/apps/web/public/assets/virtual-studio/toon-office-v1/characters/",
+    "/apps/web/public/assets/virtual-studio/office-cast-harbor/",
   ];
   const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == 'studio-foundation' && '([^']+)' \|\| '' \}\}/gu)]
-    .map((match) => match[1]).filter((path) => /\/(?:office-cast-v2|office-themes-v1|toon-office-v1\/characters)\/$/u.test(path));
+    .map((match) => match[1]).filter((path) => /\/(?:office-cast-v2|office-themes-v1|toon-office-v1\/characters|office-cast-harbor)\/$/u.test(path));
   assert.deepEqual(declarations.sort(), expected);
   for (const path of expected) {
     assert.equal(workflow.split(path).length - 1, 1, `${path}: 초기 조건 경로는 한 번만 선언해야 합니다.`);

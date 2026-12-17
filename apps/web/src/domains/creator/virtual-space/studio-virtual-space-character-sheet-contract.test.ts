@@ -1,4 +1,5 @@
-import { closeSync, existsSync, openSync, readSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -147,13 +148,30 @@ describe("제작진 원화와 미리보기", () => {
       const { width, height } = sizeOf(clip.textureUrl);
       expect(studioCharacterActionSheetMatches(clip, width, height)).toBe(true);
     }
-    for (const name of ["sit", "wave"] as const) {
-      const pose = skin.poses?.[name];
-      if (!pose) throw new Error("작업 자세 시트 누락");
-      expect(pose.textureUrl).toBe(office2dWorkSheetUrl(key));
-      const { width, height } = sizeOf(pose.textureUrl);
-      expect(studioCharacterPoseSheetMatches(pose, width, height)).toBe(true);
+    // 작업 자세(4×3) 원화가 생기기 전에는 자세를 선언하지 않는다(렌더러가 의자 곁에 세운다).
+    // <키>/work.webp 를 넣으면 같은 경로를 렌더러가 그대로 집어 간다.
+    expect(skin.poses).toBeUndefined();
+    expect(office2dWorkSheetUrl(key)).toBe(`/assets/virtual-studio/office-cast-harbor/${key}/work.webp`);
+    const workPath = resolve(PUBLIC_ROOT, office2dWorkSheetUrl(key).slice(1));
+    if (existsSync(workPath)) expect(sizeOf(office2dWorkSheetUrl(key))).toEqual({ width: 512, height: 576 });
+  });
+
+  it("항구 출연진 원화는 128×192 칸·발 기준선 188·600KB 이하이고 얼굴이 겹치지 않는다", () => {
+    const manifest = JSON.parse(readFileSync(resolve(PUBLIC_ROOT, "assets/virtual-studio/office-cast-harbor/manifest.json"), "utf8")) as {
+      cell: { width: number; height: number; footY: number };
+      people: Record<string, { source: { sha256: string }; walk: { path: string; sha256: string; bytes: number; width: number; height: number }; preview: { path: string; bytes: number } }>;
+    };
+    expect(manifest.cell).toEqual({ width: 128, height: 192, footY: 188 });
+    expect(Object.keys(manifest.people)).toEqual([...STUDIO_CREW_KEYS]);
+    for (const key of STUDIO_CREW_KEYS) {
+      const person = manifest.people[key]!;
+      expect(sizeOf(office2dCharacterUrl(key))).toEqual({ width: 1152, height: 768 });
+      expect(person.walk.bytes + person.preview.bytes, key).toBeLessThanOrEqual(600 * 1024);
+      const bytes = readFileSync(resolve(PUBLIC_ROOT, "assets/virtual-studio/office-cast-harbor", person.walk.path));
+      expect(createHash("sha256").update(bytes).digest("hex"), key).toBe(person.walk.sha256);
     }
+    const faces = STUDIO_CREW_KEYS.map((key) => manifest.people[key]!.source.sha256);
+    expect(new Set(faces).size).toBe(faces.length);
   });
 
   it("원격 제작진은 화면에 보인 자세만 한 번 요청한다", async () => {

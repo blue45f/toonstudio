@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { isStudioCrewKey, STUDIO_CREW_KEYS } from "../studio-virtual-space-crew-characters";
 import { acquireStudioHuddleAudioFocus } from "../../live/huddle/studio-p2p-huddle-audio-focus";
 
 import { studioVirtualToonHqManifest } from "./hq/toon-hq-manifest";
@@ -16,7 +17,7 @@ import {
   OFFICE2D_COWORKER_MAX,
   office2dCoworkerBudget,
   planOffice2dCoworkers,
-  stepOffice2dCoworkerPresence,
+  stepOffice2dCoworkerPresence, OFFICE2D_ROOM_STAFF
 } from "./office2d-coworkers";
 import { layoutOffice2dLabels, office2dBoxesOverlap, office2dSignAlpha } from "./office2d-label-layout";
 import { Office2dParticles } from "./office2d-particles";
@@ -32,7 +33,7 @@ import {
   office2dCharacterForNpc,
   office2dCharacterForRoleText,
   office2dGestureForEmote,
-  office2dWorkSheetUrl,
+  office2dWorkSheetUrl, OFFICE2D_NPC_CHARACTER
 } from "./office2d-sprite-catalog";
 import {
   findOffice2dQuickEmote,
@@ -147,21 +148,21 @@ describe("배우 자세 프레임", () => {
 
 describe("직군 시트·제스처 매핑", () => {
   it("직함 문구로 직군을 고른다(더 구체적인 직군 우선)", () => {
-    expect(office2dCharacterForRoleText("누르 · 식자 담당")).toBe("letterer");
-    expect(office2dCharacterForRoleText("테오 · 3D 아티스트")).toBe("modeler");
-    expect(office2dCharacterForRoleText("민재 · 편집 PD")).toBe("editor");
-    expect(office2dCharacterForRoleText("하나 · 스토리 PD")).toBe("pd");
-    expect(office2dCharacterForRoleText("루카 · 채색 어시스턴트")).toBe("colorist");
-    expect(office2dCharacterForRoleText("아마라 · 배경 작가")).toBe("bgartist");
-    expect(office2dCharacterForRoleText("도윤 · 콘티 작가")).toBe("writer");
-    expect(office2dCharacterForRoleText("서하 · 웹툰 작가")).toBe("artist");
+    expect(office2dCharacterForRoleText("누르 · 식자 담당")).toBe("hoek");
+    expect(office2dCharacterForRoleText("테오 · 3D 아티스트")).toBe("gak");
+    expect(office2dCharacterForRoleText("민재 · 편집 PD")).toBe("dan");
+    expect(office2dCharacterForRoleText("하나 · 스토리 PD")).toBe("pan");
+    expect(office2dCharacterForRoleText("루카 · 채색 어시스턴트")).toBe("byeot");
+    expect(office2dCharacterForRoleText("아마라 · 배경 작가")).toBe("teo");
+    expect(office2dCharacterForRoleText("도윤 · 콘티 작가")).toBe("meok");
+    expect(office2dCharacterForRoleText("서하 · 웹툰 작가")).toBe("pado");
     expect(office2dCharacterForRoleText("하늘 Haneul")).toBeNull();
   });
 
   it("8개 직군 시트와 작업 자세 시트 경로를 갖고, 대화형 NPC도 직군에 맞는다", () => {
     expect(OFFICE2D_CHARACTERS).toHaveLength(8);
     expect(office2dWorkSheetUrl("editor")).toBe("/assets/virtual-studio/office-cast-v2/editor-work.webp");
-    expect(office2dCharacterForNpc("npc-editor")).toBe("editor");
+    expect(office2dCharacterForNpc("npc-editor")).toBe("dan");
     expect(office2dGestureForEmote("wave")).toBe("wave");
     expect(office2dGestureForEmote("party")).toBe("cheer");
     expect(office2dGestureForEmote("coffee")).toBe("thumbs");
@@ -177,8 +178,18 @@ describe("상주 동료", () => {
     expect(plans).toHaveLength(OFFICE2D_COWORKER_MAX);
     expect(new Set(plans.map((plan) => plan.seat.id)).size).toBe(plans.length);
     expect(plans.every((plan) => plan.seat.facing === "up" && plan.seat.chair === "chair-back")).toBe(true);
-    expect(plans.find((plan) => plan.roomId === "hq-lettering-desk")?.character).toBe("letterer");
+    expect(plans.find((plan) => plan.roomId === "hq-lettering-desk")?.character).toBe("hoek");
     expect(planOffice2dCoworkers(scene).map((plan) => plan.id)).toEqual(plans.map((plan) => plan.id));
+  });
+
+  it("방마다 다른 얼굴만 세우고, 대화형 NPC와도 겹치지 않는다", () => {
+    const staff = Object.values(OFFICE2D_ROOM_STAFF).flatMap((room) => room.characters);
+    const npcs = Object.values(OFFICE2D_NPC_CHARACTER);
+    expect(new Set(staff).size).toBe(staff.length);
+    expect(new Set(npcs).size).toBe(npcs.length);
+    expect(staff.filter((key) => npcs.includes(key))).toEqual([]);
+    expect([...staff, ...npcs].every((key) => (STUDIO_CREW_KEYS as readonly string[]).includes(key))).toBe(true);
+    expect(planOffice2dCoworkers(office2dSceneFor(studioVirtualToonHqManifest(false))).every((plan) => isStudioCrewKey(plan.character))).toBe(true);
   });
 
   it("팀원이 늘면 그만큼 줄인다", () => {

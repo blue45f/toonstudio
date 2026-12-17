@@ -2,11 +2,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SiteContextualSubNav, MAX_PRIMARY_RIBBON_ITEMS } from "@/shared/components/site-contextual-subnav";
+import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteMenuDestinations } from "@/shared/components/SiteMenuDestinations";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -21,14 +21,6 @@ function readRepo(relativePath: string): string {
 
 function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//gu, "");
-}
-
-/** 넓은 화면(1024px 이상) 홈 제목의 clamp(최소rem, 기울기vw + 절편rem, 최대rem)를 폭 하나에서 px로 푼다. */
-function desktopHomeTitlePx(css: string, viewportWidth: number): number {
-  const match = css.match(/@media \(min-width: 1024px\) \{[^@]*?\.home-reel__title \{ font-size: clamp\(([0-9.]+)rem, ([0-9.]+)vw \+ ([0-9.]+)rem, ([0-9.]+)rem\); \}/u);
-  if (!match) throw new Error("넓은 화면 홈 제목 크기 규칙을 찾지 못했다");
-  const [min, slope, base, max] = match.slice(1).map(Number) as [number, number, number, number];
-  return Math.min(max * 16, Math.max(min * 16, (slope * viewportWidth) / 100 + base * 16));
 }
 
 function extractOklchHues(css: string): number[] {
@@ -47,7 +39,6 @@ const OWNED_CSS_FILES = [
   "apps/web/src/app/styles/mobile-first-shell.css",
   "apps/web/src/shared/components/public-site-shell.css",
   "apps/web/src/shared/components/site-menu-progressive.css",
-  "apps/web/src/shared/components/site-contextual-subnav.css",
   "apps/web/src/domains/creator/studio-shell/create-start-mobile-first.css",
   "apps/web/src/domains/marketing/product-tour-page.css",
   "apps/web/src/domains/marketing/product-tour-player.css",
@@ -64,22 +55,21 @@ afterEach(() => {
 });
 
 describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 & 초직관 UX 계약", () => {
-  it("맥락 서브내비 1차 노출 상한은 5개이며, 현재 경로가 5개 밖이면 자동 승격되고 허브 액센트와 스크롤 마스크를 연결한다", () => {
-    expect(MAX_PRIMARY_RIBBON_ITEMS).toBe(5);
+  it("맥락 서브내비는 묶음마다 이름표 단추 하나이고, 현재 경로가 어느 항목이든 열면 그 항목 하나만 현재 위치다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio/publish"]}>
         <SiteContextualSubNav />
       </MemoryRouter>,
     );
-    const primaryLinks = container.querySelectorAll(".site-contextual-subnav__list--primary a");
-    expect(primaryLinks).toHaveLength(5);
-    const current = container.querySelector('.site-contextual-subnav__list--primary a[aria-current="page"]');
-    expect(current?.getAttribute("href")).toBe("/studio/publish");
-
-    const subnavCss = stripComments(readRepo("apps/web/src/shared/components/site-contextual-subnav.css"));
-    expect(subnavCss).toContain("background: var(--subnav-accent);");
-    expect(subnavCss).toContain("mask-image:");
-    expect(subnavCss).toContain("-webkit-mask-image:");
+    expect(container.querySelectorAll("button")).toHaveLength(1);
+    expect(container.querySelectorAll("a")).toHaveLength(0);
+    const button = screen.getByRole("button", { name: "회차 게시, 창작 스튜디오" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(9);
+    const current = items.filter((item) => item.getAttribute("aria-current") === "page");
+    expect(current.map((item) => item.getAttribute("href"))).toEqual(["/studio/publish"]);
+    expect(readRepo("apps/web/src/shared/components/site-contextual-subnav.tsx")).not.toMatch(/MAX_PRIMARY_RIBBON_ITEMS|site-contextual-subnav\.css/u);
   });
 
   it("전역 헤더는 불투명 면·한 색 밑줄이고 전체 메뉴 2열 그리드와 data-current-journey 일치가 유지된다", () => {
@@ -120,29 +110,20 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
   });
 
-  it("공개 홈 CSS는 원고의 입체감과 제목 여백을 지키고 모션 감소에서는 원고를 고정한다", () => {
-    const reelCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css"));
-    const stageCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-scene-stage.css"));
+  it("공개 홈 CSS는 첫 컷을 끝까지 채우고 제목은 한 줄, 장면 컷은 사선 거터로 자르며 모션 감소에서는 장면을 고정한다", () => {
+    const coverCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-cover.css"));
     const bandsCss = stripComments(readRepo("apps/web/src/domains/marketing/home-bands/home-bands.css"));
 
-    expect(reelCss).toContain("align-self: center;");
-    expect(reelCss).toContain("white-space: nowrap;");
-    expect(stageCss).not.toContain("clip-path: inset(6.75rem");
-    expect(stageCss).toMatch(/\.comic-plate \{[^}]*transform-style: preserve-3d;[^}]*rotateX\(var\(--tilt-rx/u);
-    expect(stageCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{\s*\.comic-plate, \.comic-plate__paper \{[^}]*transform: none;/u);
-    expect(stageCss).toContain("object-fit: cover;");
-    expect(bandsCss).toContain(".hb-start-card:active { scale: 0.98; }");
-    // 실제 화면 조각 위의 색 머리선(::before)과 번호 알약은 장식이라 걷었다. 경계는 선 하나만.
-    expect(bandsCss).not.toContain(".hb-product-step::before");
-    // 화면 조각의 그림은 상자를 덮는다(흐름에서 빠진 그림). 그리드가 늘린 큰 조각 아래에 빈 띠가 생기던 회귀를 막는다.
-    expect(bandsCss).toMatch(/^\.hb-product-shot \{[^}]*position: relative;/mu);
-    expect(bandsCss).toMatch(/^\.reference-dashboard \.hb-product-step \.hb-product-shot > img \{[^}]*position: absolute;[^}]*inset: 0;[^}]*block-size: 100%;/mu);
-    // 넓은 화면 제목은 첫 화면의 주인공이다. 1280에서 5rem, 1440에서 5.35rem 안팎을 지킨다(원고와 겹치지 않는지는 브라우저 계약이 잰다).
-    expect(desktopHomeTitlePx(reelCss, 1280)).toBeGreaterThanOrEqual(80);
-    expect(desktopHomeTitlePx(reelCss, 1440)).toBeGreaterThanOrEqual(85);
-    expect(desktopHomeTitlePx(reelCss, 1440)).toBeLessThanOrEqual(5.35 * 16);
-    // 무대·밴드 바탕은 한 색: 빛 번짐(원형 그라디언트)과 조작 요소의 유리 효과가 없다.
-    for (const css of [reelCss, stageCss, bandsCss]) {
+    expect(coverCss).toMatch(/\.home-cover__title \{[^}]*white-space: nowrap;/u);
+    expect(coverCss).toMatch(/\.home-cover \{[^}]*block-size: calc\(100svh - var\(--home-cover-header\) - var\(--home-cover-tabbar\)\);/u);
+    // 넓은 화면에는 하단 탭 막대가 없으니 첫 컷이 화면 끝까지 내려간다.
+    expect(coverCss).toMatch(/@media \(min-width: 48rem\)[^{]*\{\s*\.home-cover \{[^}]*--home-cover-tabbar: 0px;/u);
+    expect(bandsCss).toMatch(/\.home-cut \{[^}]*clip-path: polygon\(/u);
+    // 홈 장면 컷은 컷 전체가 단추다. 누르면 이름표가 그림 쪽으로 눌려 들어간다.
+    expect(bandsCss).toMatch(/\.home-cut__link:active \.home-cut__tag \{[^}]*transform: translate\(3px, 3px\)/u);
+    expect(bandsCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{\s*\.home-cut__scene,\s*\.home-cut__tag \{[^}]*animation: none;/u);
+    // 바탕은 한 색: 빛 번짐(원형 그라디언트)과 조작 요소의 유리 효과가 없다.
+    for (const css of [coverCss, bandsCss]) {
       expect(css).not.toMatch(/radial-gradient\(/u);
       expect(css).not.toMatch(/backdrop-filter\s*:/u);
     }

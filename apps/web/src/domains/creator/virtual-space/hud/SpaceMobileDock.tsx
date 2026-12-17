@@ -8,7 +8,7 @@ import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import { SpaceEmotePicker } from "./SpaceEmotePicker";
 import type { SpaceDockMenuItem, SpaceDockPopover } from "./space-dock-model";
 
-const MENU_GROUPS = {
+export const SPACE_DOCK_MENU_GROUPS = {
   work: ["작업", "Work"],
   space: ["공간", "Space"],
   help: ["도움", "Help"],
@@ -72,7 +72,7 @@ export const SpaceMobileDock = memo(function SpaceMobileDock({
         return {
           id: item.id, icon: <Icon size={18} aria-hidden />, labelKo: item.labelKo, labelEn: item.labelEn,
           descriptionKo: item.descriptionKo, descriptionEn: item.descriptionEn, active: item.active,
-          groupKo: MENU_GROUPS[item.group][0], groupEn: MENU_GROUPS[item.group][1],
+          groupKo: SPACE_DOCK_MENU_GROUPS[item.group][0], groupEn: SPACE_DOCK_MENU_GROUPS[item.group][1],
           disabledReasonKo: item.disabledReasonKo, disabledReasonEn: item.disabledReasonEn,
         };
       })}

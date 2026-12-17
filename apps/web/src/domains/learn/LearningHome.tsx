@@ -36,6 +36,8 @@ import { LearningLibrarySection, LearningPlanDisclosure } from "./LearningHomePa
 import { LearningProcessStudy } from "./LearningProcessStudy";
 import { LearningRoadmapVisualGrid, LearningVisualProgressHeader } from "./LearningVisualProgressHeader";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
+import { LearnSceneHome } from "./LearnSceneHome";
+import { isLearnSceneHome, LEARN_LIBRARY_FILTER_KEYS } from "./learn-home-mode";
 import { learnStatusText } from "./learn-status-i18n";
 import { matchesSearch } from "./learning-model";
 import { learningPathTintStyle } from "./learning-path-tints";
@@ -95,7 +97,7 @@ type LearnHubTab = "today" | "paths" | "library" | "skills";
 const LEARN_HUB_TABS: readonly LearnHubTab[] = ["today", "paths", "library", "skills"];
 const LEARN_TAB_PREFIX = "learn-hub";
 const LIBRARY_PAGE_SIZE = 6;
-const LIBRARY_FILTER_KEYS = ["q", "track", "level", "duration", "status", "skill", "sort"] as const;
+const LIBRARY_FILTER_KEYS = LEARN_LIBRARY_FILTER_KEYS;
 const LEARN_HASH_TABS: Readonly<Record<string, LearnHubTab>> = {
   "#learn-plan": "today",
   "#learning-paths": "paths",
@@ -140,12 +142,12 @@ export function LearningHome() {
   const t = useT();
   const store = useLearningProgress();
   const [params, setParams] = useSearchParams();
-  const { hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const [profile, setProfile] = useState<LearningProfile>(() => loadLearningProfile(browserStorage()));
   const [profileWarning, setProfileWarning] = useState("");
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [mentorChatOpen, setMentorChatOpen] = useState(false);
-  const [practiceMounted, setPracticeMounted] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(hash === "#learn-reset");
+  const [mentorChatOpen, setMentorChatOpen] = useState(hash === "#learn-mentor");
+  const [practiceMounted, setPracticeMounted] = useState(hash === "#learn-practice");
   const [planOpen, setPlanOpen] = useState(hash === "#learn-plan");
 
   useEffect(() => { document.title = "배우기 · 툰스튜디오"; }, []);
@@ -155,6 +157,8 @@ export function LearningHome() {
     ids: LEARN_HUB_TABS,
     fallback: hasLibraryFilters ? "library" : "today",
     param: "view",
+    // 맨 /learn 은 장면 첫 화면이라, 허브 안에서 기본 탭을 골라도 ?view=를 남겨 허브에 머문다.
+    serializeFallback: true,
   });
 
   const recommendedPath = recommendLearningPath(profile.goal, profile.level);
@@ -229,6 +233,19 @@ export function LearningHome() {
   function editPlan() {
     setPlanOpen(true);
     openAnchor("#learn-plan");
+  }
+
+  if (isLearnSceneHome(pathname, search, hash)) {
+    return (
+      <LearnSceneHome
+        store={store}
+        nextLesson={nextLesson}
+        nextState={nextLessonState}
+        nextHref={lessonUrlInPath(nextLesson.id, recommendedPath.id)}
+        pathLessons={getPathLessons(recommendedPath)}
+        lessonHref={(lesson) => lessonUrlInPath(lesson.id, recommendedPath.id)}
+      />
+    );
   }
 
   const hubTabs: readonly LearnUnderlineTabItem<LearnHubTab>[] = [
@@ -381,7 +398,7 @@ export function LearningHome() {
         </SiteTabPanel>
       </section>
 
-      <details className="learn-classroom-roadmap" data-learn-disclosure="roadmap">
+      <details id="learn-roadmap" className="learn-classroom-roadmap" data-learn-disclosure="roadmap" open={hash === "#learn-roadmap" || undefined}>
         <summary className="learn-roadmap-summary">
           <span>학습 경로 · 강좌·자료</span>
           <span className="learn-disclosure-badge tabular-nums" data-learn-disclosure-badge="roadmap">
@@ -402,7 +419,9 @@ export function LearningHome() {
       </details>
 
       <details
+        id="learn-practice"
         className="learn-classroom-roadmap"
+        open={hash === "#learn-practice" || undefined}
         onToggle={(event) => { if (event.currentTarget.open) setPracticeMounted(true); }}
       >
         <summary className="learn-roadmap-summary min-h-11 [word-break:keep-all]" onClick={() => setPracticeMounted(true)}>
@@ -416,8 +435,10 @@ export function LearningHome() {
       </details>
 
       <details
+        id="learn-mentor"
         data-testid="learning-home-mentor-chat-disclosure"
         className="learn-classroom-roadmap"
+        open={hash === "#learn-mentor" || undefined}
         onToggle={(event) => {
           if (event.currentTarget.open) setMentorChatOpen(true);
         }}
@@ -455,7 +476,7 @@ export function LearningHome() {
         </RevealOnScroll>
       </details>
 
-      <footer className="learn-local-footer">
+      <footer id="learn-reset" className="learn-local-footer">
         <div className="flex flex-wrap items-center gap-1.5" aria-label="학습 기록 보관 안내">
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">무로그인 · 브라우저 로컬 저장</span>
           <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">자기주도 점검 기록(비공인)</span>

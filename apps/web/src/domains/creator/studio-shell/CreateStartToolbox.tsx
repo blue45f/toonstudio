@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, FileUp, LayoutTemplate, Shapes } from "lucide-react";
+import { ChevronDown, FileUp, LayoutTemplate, MoreHorizontal, Shapes } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -64,45 +64,48 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
   useEffect(() => {
     if (composerAnchorRequested) { setOpen(true); setActivated(true); }
   }, [composerAnchorRequested]);
-  return <details className="create-start-toolbox" data-testid="create-start-toolbox" open={open} onToggle={(event) => {
-    if (event.target !== event.currentTarget) return;
-    setOpen(event.currentTarget.open);
-    if (event.currentTarget.open) setActivated(true);
-  }}>
-    <summary>
-      <Shapes size={20} aria-hidden="true" />
-      <span>{bt("다른 도구로 시작", "Start with other tools")}</span>
-      <ChevronDown size={18} aria-hidden="true" />
-    </summary>
-    {activated ? <div className="create-start-toolbox-body">
-      <nav className="create-start-secondary" aria-label={bt("자료로 시작하기", "Start with materials")}>
-        <Link href="/studio/templates" className="ink-arrow min-h-11 [word-break:keep-all]">
-          <span className="create-start-secondary-label"><LayoutTemplate size={18} aria-hidden="true" />{bt("템플릿", "Templates")}</span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <Link href="/studio/import" className="ink-arrow min-h-11 [word-break:keep-all]">
-          <span className="create-start-secondary-label"><FileUp size={18} aria-hidden="true" />{bt("가져오기", "Import")}</span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </nav>
-      <CreateStartDestinations />
-      <div className="create-start-tool-pickers">
-      <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="create" testId="create-atelier-disclosure">
-        <CreateStartGrandAtelierSection storyHref={storyHref} />
-      </ToolSection>
-      <ToolSection title={bt("AI 콘티", "AI storyboard")} kind="storyboard-preview" testId="create-ai-blueprint-disclosure" requested={requestComposer} anchorRequested={composerAnchorRequested}>
-        <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 도구 불러오는 중", "Loading storyboard tools")} />}>
-          <AiComposer initialIdea={initialIdea} className="mt-0 border-0 bg-transparent p-0 shadow-none sm:p-0" />
-        </Suspense>
-      </ToolSection>
-      <ToolSection title={bt("나만의 화풍", "My art style")} kind="brushes" testId="create-personal-style-disclosure">
-        <Suspense fallback={<LoadingState variant="skeleton" label={bt("화풍 도구 불러오는 중", "Loading style tools")} />}>
-          <PersonalStyle locale={locale} />
-        </Suspense>
-      </ToolSection>
-      </div>
-      <CloudCreditHubDisclosure dataTestId="create-cloud-credit-hub" defaultPrompt={initialIdea} className="mt-2" />
-      {typeof children === "function" ? children(open) : children}
-    </div> : null}
-  </details>;
+  // 나머지 시작 도구는 그림 단추 한 줄. 그 밖의 도구는 줄 끝 ⋯ 안에 접어 둔다(연 뒤에만 불러온다).
+  return <div className="create-start-tools" data-open={open ? "true" : undefined}>
+    <div className="create-start-iconrow" role="group" aria-label={bt("바로 시작", "Quick starts")}>
+      <Link href="/studio/new" className="create-start-icon">
+        <span aria-hidden="true"><Shapes size={22} /></span>{bt("모양", "Shapes")}
+      </Link>
+      <Link href="/studio/templates" className="create-start-icon">
+        <span aria-hidden="true"><LayoutTemplate size={22} /></span>{bt("템플릿", "Templates")}
+      </Link>
+      <Link href="/studio/import" className="create-start-icon">
+        <span aria-hidden="true"><FileUp size={22} /></span>{bt("가져오기", "Import")}
+      </Link>
+    </div>
+    <details className="create-start-toolbox" data-testid="create-start-toolbox" open={open} onToggle={(event) => {
+      if (event.target !== event.currentTarget) return;
+      setOpen(event.currentTarget.open);
+      if (event.currentTarget.open) setActivated(true);
+    }}>
+      <summary className="create-start-icon" aria-label={bt("다른 도구로 시작", "Start with other tools")}>
+        <span aria-hidden="true"><MoreHorizontal size={22} /></span>
+        <span aria-hidden="true">{bt("더보기", "More")}</span>
+      </summary>
+      {activated ? <div className="create-start-toolbox-body">
+        <CreateStartDestinations />
+        <div className="create-start-tool-pickers">
+        <ToolSection title={bt("규격·제작 도구", "Formats & tools")} kind="create" testId="create-atelier-disclosure">
+          <CreateStartGrandAtelierSection storyHref={storyHref} />
+        </ToolSection>
+        <ToolSection title={bt("AI 콘티", "AI storyboard")} kind="storyboard-preview" testId="create-ai-blueprint-disclosure" requested={requestComposer} anchorRequested={composerAnchorRequested}>
+          <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 도구 불러오는 중", "Loading storyboard tools")} />}>
+            <AiComposer initialIdea={initialIdea} className="mt-0 border-0 bg-transparent p-0 shadow-none sm:p-0" />
+          </Suspense>
+        </ToolSection>
+        <ToolSection title={bt("나만의 화풍", "My art style")} kind="brushes" testId="create-personal-style-disclosure">
+          <Suspense fallback={<LoadingState variant="skeleton" label={bt("화풍 도구 불러오는 중", "Loading style tools")} />}>
+            <PersonalStyle locale={locale} />
+          </Suspense>
+        </ToolSection>
+        </div>
+        <CloudCreditHubDisclosure dataTestId="create-cloud-credit-hub" defaultPrompt={initialIdea} className="mt-2" />
+        {typeof children === "function" ? children(open) : children}
+      </div> : null}
+    </details>
+  </div>;
 }

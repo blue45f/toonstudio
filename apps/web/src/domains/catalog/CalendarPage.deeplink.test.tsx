@@ -112,14 +112,17 @@ describe("CalendarPage 요일·BM 딥링크 동기화 및 일정 링크 복사",
     Object.assign(navigator, { clipboard: { writeText } });
 
     renderCalendar("/calendar?day=mon&bm=wait-free");
-    const copyBtn = screen.getByTestId("calendar-copy-share-link");
-    expect(copyBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMore = () => {
+      const trigger = screen.getByRole("button", { name: "더보기" });
+      fireEvent.keyDown(trigger, { key: "Enter" });
+    };
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "일정 링크 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(writeText.mock.calls[0]?.[0]).toContain("/calendar?day=mon&bm=wait-free");
-    expect(copyBtn.textContent).toContain("일정 링크 복사됨");
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "일정 링크 복사됨" })).toBeTruthy();
   });
 });
