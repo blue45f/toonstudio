@@ -8,6 +8,11 @@ import {
 
 import { DEFAULT_SAMPLE_SCENARIO_TEXT } from "./scenario-node-sample";
 import {
+  ScenarioStorageUserError,
+  rethrowScenarioStorageOwnershipBusyError,
+  scenarioStorageFailureMessage,
+} from "./scenario-storage-error";
+import {
   captureScenarioDeviceGuard,
   commitScenarioDeviceRecord,
   readScenarioDeviceRecord,
@@ -73,9 +78,9 @@ export async function loadSavedScenarioDraft(actorId: string | null, current?: S
     let draft = defaultScenarioDraft();
     try { draft = parseDraft(parseLedger(record.raw).draftRaw) ?? draft; }
     catch { /* 손상된 원장은 복구 목록에서 원문 그대로 내려받는다. */ }
-    return { draft, blocked: true, receipt: scenarioStorageReceipt(record, actorId), warning: cause instanceof Error
-      ? `기기 원고를 보존하고 저장을 멈췄어요. ${cause.message}`
-      : "이 계정의 기기 복구본을 읽지 못했어요. 기존 원문은 보존했어요." };
+    return { draft, blocked: true, receipt: scenarioStorageReceipt(record, actorId),
+      warning: scenarioStorageFailureMessage(cause, "draft",
+        "기기 원고를 보존하고 저장을 멈췄어요. 기존 원문은 보존했으며 다시 확인할 수 있어요.") };
   }
 }
 
@@ -104,7 +109,7 @@ export async function saveScenarioDraft(actorId: string | null, draft: SavedScen
   expectedReceipt?: ScenarioDraftStorageReceipt | null): Promise<boolean> {
   if (!actorId || !scenarioReceiptScopeCurrent(actorId, expectedReceipt)) return false;
   const serialized = JSON.stringify(draftSchema.parse(draft));
-  if (serialized.length > MAX_DRAFT_CHARS) throw new Error("저장 원고 크기 제한");
+  if (serialized.length > MAX_DRAFT_CHARS) throw new ScenarioStorageUserError("저장 원고가 너무 커서 기기에 저장하지 못했어요.");
   try {
     const record = await draftRecord(actorId, () => (current?.() ?? true) && scenarioReceiptScopeCurrent(actorId, expectedReceipt));
     let ledger: DraftLedger;
@@ -142,7 +147,11 @@ export async function saveScenarioDraft(actorId: string | null, draft: SavedScen
       storageRevision: nextScenarioStorageRevision(ledger) }));
     if (saved && ledger.sourceReceipt) await assertScenarioSourcesUnchanged(record, actorId, ledger.sourceReceipt);
     return saved;
-  } catch { return false; }
+  } catch (cause) {
+    // 소유권 경합만 호출자에게 알려 사용자 안내로 바꾼다. 그 외 실패는 저장 실패로 처리한다.
+    rethrowScenarioStorageOwnershipBusyError(cause);
+    return false;
+  }
 }
 
 function toneRecord(actorId: string, current?: ScenarioDeviceGuard, importLegacy = false) {
@@ -174,14 +183,20 @@ export async function saveCustomToneProfile(profile: ToneStyleProfile, actorId: 
     ...profiles.filter((item) => item.id !== clean.id && !DEFAULT_TONE_STYLE_PROFILES.some((preset) => preset.id === item.id)), clean,
   ]);
   if (!actorId) return withPresets(merge(inMemoryProfiles));
+  try {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const record = await toneRecord(actorId, guard);
     const compatible = await readCompatibleScenarioTones(record, actorId);
     const next = merge(record.raw === null && compatible.sourceRaw === null ? inMemoryProfiles : compatible.profiles);
     const raw = compatible.sourceRaw === null && record.raw === null ? JSON.stringify(next)
       : await serializeCompatibleScenarioTones(record, actorId, next, compatible);
-    if (raw.length > MAX_TONE_CHARS) throw new Error("문체 프로필 크기가 저장 한도를 넘어요.");
+    if (raw.length > MAX_TONE_CHARS) throw new ScenarioStorageUserError("문체 프로필 크기가 저장 한도를 넘어요.");
     if (await commitScenarioDeviceRecord(record, raw)) return withPresets(next);
   }
-  throw new Error("다른 탭에서 문체가 바뀌어 저장하지 못했어요. 현재 문체 파일은 보존해 주세요.");
+  throw new ScenarioStorageUserError("다른 탭에서 문체가 바뀌어 저장하지 못했어요. 현재 문체 파일은 보존해 주세요.");
+  } catch (cause) {
+    // 호출부가 오류 문구를 그대로 보여주므로 내부 저장소 텍스트는 여기서 사용자 안내로 바꾼다.
+    if (cause instanceof ScenarioStorageUserError) throw cause;
+    throw new ScenarioStorageUserError(scenarioStorageFailureMessage(cause, "tone"), cause);
+  }
 }
