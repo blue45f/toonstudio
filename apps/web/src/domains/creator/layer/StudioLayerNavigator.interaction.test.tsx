@@ -560,7 +560,7 @@ describe("StudioLayerNavigator selection interaction", () => {
     const helpDetails = screen.getByTestId("layer-navigator-help-details") as HTMLDetailsElement;
     expect(helpDetails.open).toBe(false);
 
-    const quickCreateBtn = screen.getByRole("button", { name: "새 레이어" });
+    const quickCreateBtn = screen.getByRole("button", { name: "새 그리기 그룹" });
     expect(quickCreateBtn.className).toContain("min-h-11");
     expect(quickCreateBtn.getAttribute("data-studio-layer-quick-create")).toBe("true");
     fireEvent.click(quickCreateBtn);
