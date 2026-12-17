@@ -492,7 +492,7 @@ function FanCafePanelContent({
               maxLength={FAN_CAFE_SEARCH_LIMIT}
               aria-label={bi("팬카페 글 검색 (제목·본문 키워드)", "Search fan cafe posts (title and body)")}
               placeholder={bi("제목·본문 검색", "Search title and body")}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-8 text-sm text-fg outline-none transition-colors duration-150 placeholder:text-fg-3 focus:border-accent motion-reduce:transition-none"
+              className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-8 text-base sm:text-sm text-fg outline-none transition-colors duration-150 placeholder:text-fg-3 focus:border-accent motion-reduce:transition-none"
             />
             {searchField.value ? (
               <button
