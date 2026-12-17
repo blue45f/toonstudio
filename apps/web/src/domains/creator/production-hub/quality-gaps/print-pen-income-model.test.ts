@@ -70,11 +70,17 @@ describe("인쇄 규격 사전 검사", () => {
       imageHeightPx: 750,
       requiredDpi: 300,
     });
+    // skipped 항목이 있어도 fail이 있으면 overall은 fail이다.
     expect(report.overall).toBe("fail");
-    expect(report.checks.find((check) => check.checkId === "bleed")?.status).toBe("fail");
+    const bleed = report.checks.find((check) => check.checkId === "bleed");
+    expect(bleed?.status).toBe("fail");
+    expect(bleed?.detail.ko).toContain("{bleedMm}");
+    expect(bleed?.detailValues).toEqual({ bleedMm: 1, requiredBleedMm: 3 });
     const resolution = report.checks.find((check) => check.checkId === "resolution");
     expect(resolution?.status).toBe("fail");
-    expect(resolution?.detail).toContain("요구 300dpi");
+    expect(resolution?.detail.ko).toContain("요구 {requiredDpi}dpi");
+    expect(resolution?.detail.en).toContain("{requiredDpi}dpi");
+    expect(resolution?.detailValues.requiredDpi).toBe(300);
   });
 
   it("요구값을 모르는 항목은 skipped이고 전부 skipped면 unknown이다(규격을 지어내지 않음)", () => {
@@ -83,6 +89,21 @@ describe("인쇄 규격 사전 검사", () => {
     expect(report.checks.every((check) => check.status === "skipped")).toBe(true);
     expect(report.printWidthMm).toBeNull();
     expect(report.effectiveDpiX).toBeNull();
+  });
+
+  it("통과와 skipped가 섞이면 pass가 아니라 partial이다", () => {
+    const report = checkPrintSpec({
+      trimWidthMm: 100,
+      trimHeightMm: 150,
+      expectedTrimWidthMm: 100,
+      expectedTrimHeightMm: 150,
+    });
+    expect(report.checks.find((check) => check.checkId === "page-size")?.status).toBe("pass");
+    expect(report.checks.some((check) => check.status === "skipped")).toBe(true);
+    expect(report.overall).toBe("partial");
+    const skipped = report.checks.find((check) => check.status === "skipped");
+    expect(skipped?.detail.en.length).toBeGreaterThan(0);
+    expect(skipped?.detailValues).toEqual({});
   });
 
   it("페이지 크기 허용 오차를 적용한다", () => {
@@ -102,6 +123,14 @@ describe("인쇄 규격 사전 검사", () => {
       trimToleranceMm: 0.5,
     });
     expect(outside.overall).toBe("fail");
+    expect(
+      outside.checks.find((check) => check.checkId === "page-size")?.detailValues,
+    ).toEqual({
+      trimWidthMm: 101,
+      trimHeightMm: 150,
+      expectedTrimWidthMm: 100,
+      expectedTrimHeightMm: 150,
+    });
   });
 });
 
@@ -121,6 +150,21 @@ describe("펜 진단·필압 곡선", () => {
     expect(diagnosis.issues).toContain("non-monotonic");
     expect(diagnosis.issues).toContain("large-dead-zone");
     expect(diagnosis.issues).toContain("early-saturation");
+  });
+
+  it("샘플은 있는데 출력이 한 번도 활성화되지 않으면 no-activation이다", () => {
+    const diagnosis = diagnosePen([
+      { input: 0, output: 0 },
+      { input: 0.5, output: 0 },
+      { input: 1, output: 0 },
+    ]);
+    expect(diagnosis.activationInput).toBeNull();
+    expect(diagnosis.issues).toContain("no-activation");
+    expect(diagnosis.issues).not.toContain("no-samples");
+    expect(calibratePressureCurve([
+      { input: 0, output: 0 },
+      { input: 1, output: 0 },
+    ]).curve).toBeNull();
   });
 
   it("샘플이 없으면 no-samples, 변화가 없으면 no-variation이다", () => {
@@ -290,6 +334,72 @@ describe("수입 달력·실수령 역산", () => {
     ).toThrow(RangeError);
     expect(() =>
       requiredGrossForNet({ targetNetAmount: 100, feeRate: 0, taxRate: Number.NaN }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("print-pen-income-model RangeError 계약과 쓸 수 없는 요구값", () => {
+  it("종이 두께·제본 여유가 잘못되면 RangeError다", () => {
+    expect(() =>
+      calculateSpineThickness({ pageCount: 100, paperThicknessMmPerSheet: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      calculateSpineThickness({
+        pageCount: 100,
+        paperThicknessMmPerSheet: 0.1,
+        bindingAllowanceMm: -1,
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it("쓸 수 없는 선택 요구값은 fail이 아니라 skipped다", () => {
+    const report = checkPrintSpec({
+      trimWidthMm: 100,
+      trimHeightMm: 100,
+      bleedMm: 3,
+      requiredBleedMm: Number.NaN,
+      imageWidthPx: 1000,
+      imageHeightPx: 1000,
+      requiredDpi: 0,
+      expectedTrimWidthMm: Number.POSITIVE_INFINITY,
+      expectedTrimHeightMm: 100,
+      trimToleranceMm: -1,
+    });
+    expect(report.checks.map((check) => [check.checkId, check.status])).toEqual([
+      ["bleed", "skipped"],
+      ["resolution", "skipped"],
+      ["safe-margin", "skipped"],
+      ["page-size", "skipped"],
+    ]);
+    expect(report.overall).toBe("unknown");
+  });
+
+  it("필압 곡선과 원시 필압이 계약을 어기면 RangeError다", () => {
+    expect(() => applyPressureCurve(Number.NaN, IDENTITY_PRESSURE_CURVE)).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, gamma: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, minOutput: 0.8, maxOutput: 0.2 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      applyPressureCurve(0.5, { ...IDENTITY_PRESSURE_CURVE, deadZone: Number.NaN }),
+    ).toThrow(RangeError);
+  });
+
+  it("연월 형식과 금액·올림 단위가 잘못되면 RangeError다", () => {
+    expect(() => buildIncomeCalendar([], "2026-3")).toThrow(RangeError);
+    expect(() => calculateNetIncome({ grossAmount: -1, feeRate: 0, taxRate: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      calculateNetIncome({ grossAmount: 100, feeRate: 0, taxRate: 0, fixedFeeAmount: -1 }),
+    ).toThrow(RangeError);
+    expect(() => requiredGrossForNet({ targetNetAmount: -1, feeRate: 0, taxRate: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      requiredGrossForNet({ targetNetAmount: 100, feeRate: 0, taxRate: 0, roundingUnit: 0 }),
     ).toThrow(RangeError);
   });
 });

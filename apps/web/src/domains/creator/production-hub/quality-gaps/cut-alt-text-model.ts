@@ -185,7 +185,8 @@ export interface DialogueScriptOptions {
   readonly includeCutLabels?: boolean;
   /**
    * 대사가 없는 컷도 남길지. 기본 false(건너뜀). 남길 때 장식 컷은
-   * "(장식 컷)", 그 밖의 컷은 "(대사 없음)"으로 적는다.
+   * "(장식 컷)", 그 밖의 컷은 "(대사 없음)"으로 적는다. 단,
+   * includeAltText가 켜져 있으면 대체텍스트 줄이 있어 이 옵션과 무관하게 남는다.
    */
   readonly includeEmptyCuts?: boolean;
   /** 컷마다 대체텍스트를 지문처럼 함께 내보낼지. 기본 false. */

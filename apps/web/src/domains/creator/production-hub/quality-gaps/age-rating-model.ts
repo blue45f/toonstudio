@@ -300,21 +300,33 @@ export function prioritizeReviewQueue(
     highScore: policy.highScore ?? 50,
     urgentReportCount: policy.urgentReportCount ?? 10,
   };
+  // 제출 시각은 동점 비교에 실제로 닿은 항목만 한 번씩 파싱해 캐시한다.
+  // 비교 함수 안에서 매번 Date.parse를 부르면 동점이 많은 큐에서 비교
+  // 횟수만큼 같은 문자열을 다시 파싱하고, 전부 미리 파싱하면 동점이
+  // 없는 큐에서도 쓰지 않을 파싱 비용을 치른다.
+  const submittedOf = (entry: { item: ReviewQueueItem; submitted: number | null }): number => {
+    if (entry.submitted === null) entry.submitted = submittedTime(entry.item);
+    return entry.submitted;
+  };
   return items
     .filter((item) => item.status === "pending" || item.status === "in-review")
-    .map((item): ReviewQueueItem => ({ ...item, tier: tierOf(item, resolved) }))
+    .map((item) => ({
+      item: { ...item, tier: tierOf(item, resolved) } as ReviewQueueItem,
+      submitted: null as number | null,
+    }))
     .sort((a, b) => {
-      const byTier = TIER_RANK[a.tier] - TIER_RANK[b.tier];
+      const byTier = TIER_RANK[a.item.tier] - TIER_RANK[b.item.tier];
       if (byTier !== 0) return byTier;
-      const bandA = a.suggestedBand === null ? -1 : SUGGESTED_AGE_BAND_RANK[a.suggestedBand];
-      const bandB = b.suggestedBand === null ? -1 : SUGGESTED_AGE_BAND_RANK[b.suggestedBand];
+      const bandA = a.item.suggestedBand === null ? -1 : SUGGESTED_AGE_BAND_RANK[a.item.suggestedBand];
+      const bandB = b.item.suggestedBand === null ? -1 : SUGGESTED_AGE_BAND_RANK[b.item.suggestedBand];
       if (bandA !== bandB) return bandB - bandA;
-      const scoreA = a.reviewScore ?? -1;
-      const scoreB = b.reviewScore ?? -1;
+      const scoreA = a.item.reviewScore ?? -1;
+      const scoreB = b.item.reviewScore ?? -1;
       if (scoreA !== scoreB) return scoreB - scoreA;
-      const reportsA = a.reportCount ?? -1;
-      const reportsB = b.reportCount ?? -1;
+      const reportsA = a.item.reportCount ?? -1;
+      const reportsB = b.item.reportCount ?? -1;
       if (reportsA !== reportsB) return reportsB - reportsA;
-      return submittedTime(a) - submittedTime(b);
-    });
+      return submittedOf(a) - submittedOf(b);
+    })
+    .map((entry) => entry.item);
 }

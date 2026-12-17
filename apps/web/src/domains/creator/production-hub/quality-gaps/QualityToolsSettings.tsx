@@ -8,11 +8,22 @@
  * 원본 백업까지 지운다. 다른 탭 값으로 교체되거나 충돌하면 열어 둔
  * 가져오기·초기화 확인을 닫는다. 보지 못한 새 값을 덮지 않기 위해서다.
  * 마지막으로 고른 조용한 시간 구간은 상태에 함께 저장해, 꺼 둔 채
- * 새로고침해도 다시 켤 때 같은 구간을 쓴다.
+ * 새로고침해도 다시 켤 때 같은 구간을 쓴다. 가져오기 확인에는 버려지는
+ * 댓글·해결·검증 표시 수와 기본값으로 되돌리는 설정 블록을 함께 보여
+ * 주고, 내보낸 파일이 가져오기 한도인 2MB를 넘으면 다시 가져올 수
+ * 없다고 경고한다. 내보내기가 시작되면 그 사실을 안내하고, 조용한 시간
+ * 시작·종료가 같다는 오류는 두 시간 입력의 설명으로 연결한다. 가져오기
+ * 파일 읽기는 가장 최근 선택만 반영한다. 먼저 고른 파일을 늦게 읽어
+ * 나중에 고른 파일이나 초기화 확인을 덮으면, 보던 확인과 다른 동작을
+ * 확정할 수 있기 때문이다. 저장 실패가 회복되면 지난 실패 안내는 닫는다.
  */
 import { useEffect, useRef, useState } from "react";
 
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  formatI18nTemplate,
+  getCurrentUiLocale,
+  useBilingual,
+} from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   parseQualityToolsStateWithReport,
@@ -20,6 +31,7 @@ import {
   setNotificationPolicy,
   setRememberedQuietHours,
   setSoftLockPresenceSettings,
+  type QualityToolsSettingsBlock,
   type QualityToolsState,
 } from "./quality-tools-state-model";
 
@@ -36,9 +48,12 @@ export interface QualityToolsSettingsProps {
    * 주지 않으면 교체 신호를 그대로 쓴다.
    */
   readonly confirmationInvalidationSignal?: number;
+  /** 패널 저장이 실패한 상태인지. 실패에서 회복되면 지난 실패 안내를 닫는다. */
+  readonly saveFailed: boolean;
 }
 
-const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+/** 가져오기 한도. 내보낸 파일이 이 크기를 넘으면 다시 가져올 수 없어 경고한다. */
+const MAX_STATE_FILE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_QUIET_HOURS = { startMinuteOfDay: 22 * 60, endMinuteOfDay: 8 * 60 } as const;
 const BUTTON_CLASS =
   "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -51,12 +66,17 @@ type PendingAction =
       readonly fileName: string;
       readonly next: QualityToolsState;
       readonly discardedCommentItemCount: number;
+      readonly discardedResolutionCount: number;
+      readonly discardedVerificationCount: number;
+      readonly defaultedSettingsBlocks: readonly QualityToolsSettingsBlock[];
     }
   | { readonly kind: "reset" };
 
 interface Notice {
   readonly kind: "success" | "error";
   readonly text: string;
+  /** 조용한 시간 입력 오류면 입력칸 설명으로 연결한다. */
+  readonly fieldError?: boolean;
 }
 
 function parseTimeInputValue(value: string): number | null {
@@ -68,10 +88,25 @@ function parseTimeInputValue(value: string): number | null {
   return hour * 60 + minute;
 }
 
+/** time 입력값용 HH:MM. 입력칸 표시는 브라우저가 로케일대로 바꾼다. */
 function formatMinuteOfDay(minuteOfDay: number): string {
   const hour = Math.floor(minuteOfDay / 60) % 24;
   const minute = minuteOfDay % 60;
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** 로케일별 시각 포맷터. 렌더마다 새로 만들지 않게 한 번만 만들어 재사용한다. */
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** 토글 이름표용 시각. 화면 언어의 12/24시간 표기를 따른다. */
+function formatMinuteOfDayLabel(minuteOfDay: number, locale: string): string {
+  let formatter = timeFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+    timeFormatters.set(locale, formatter);
+  }
+  const hour = Math.floor(minuteOfDay / 60) % 24;
+  return formatter.format(new Date(2026, 0, 1, hour, minuteOfDay % 60));
 }
 
 function ToggleRow({
@@ -105,6 +140,7 @@ export function QualityToolsSettings({
   onResetState,
   externalReplacementSignal,
   confirmationInvalidationSignal,
+  saveFailed,
 }: QualityToolsSettingsProps) {
   const confirmationSignal = confirmationInvalidationSignal ?? externalReplacementSignal;
   const bt = useBilingual("QualityToolsSettings");
@@ -113,6 +149,8 @@ export function QualityToolsSettings({
   const resetButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const pendingBoxRef = useRef<HTMLDivElement | null>(null);
+  const importReadGenerationRef = useRef(0);
+  const seenSaveFailedRef = useRef(saveFailed);
   const seenExternalReplacementSignalRef = useRef(externalReplacementSignal);
   const seenConfirmationSignalRef = useRef(confirmationSignal);
   const latestConfirmationSignalRef = useRef(confirmationSignal);
@@ -142,6 +180,14 @@ export function QualityToolsSettings({
     setPending(null);
   }, [confirmationSignal, pending]);
 
+  // 저장 실패에서 회복되면 가져오기·초기화 실패 안내는 더 이상 사실이
+  // 아니므로 닫는다. 다시 저장 버튼이나 다음 변경으로 회복한 경우 모두다.
+  useEffect(() => {
+    const wasSaveFailed = seenSaveFailedRef.current;
+    seenSaveFailedRef.current = saveFailed;
+    if (wasSaveFailed && !saveFailed) setNotice(null);
+  }, [saveFailed]);
+
   // 실제로 교체될 때만 지난 안내를 닫는다. 기억 구간은 교체된 상태가 들고 온다.
   useEffect(() => {
     if (seenExternalReplacementSignalRef.current === externalReplacementSignal) return;
@@ -150,16 +196,36 @@ export function QualityToolsSettings({
   }, [externalReplacementSignal]);
 
   const shownQuietHours = quietHours ?? rememberedQuietHours ?? DEFAULT_QUIET_HOURS;
+  const locale = getCurrentUiLocale();
   const quietHoursLabel = formatI18nTemplate(
     bt("조용한 시간 {v0}–{v1}", "Quiet hours {v0}–{v1}"),
     {
-      v0: formatMinuteOfDay(shownQuietHours.startMinuteOfDay),
-      v1: formatMinuteOfDay(shownQuietHours.endMinuteOfDay),
+      v0: formatMinuteOfDayLabel(shownQuietHours.startMinuteOfDay, locale),
+      v1: formatMinuteOfDayLabel(shownQuietHours.endMinuteOfDay, locale),
     },
   );
 
   const exportState = () => {
     const blob = new Blob([serializeQualityToolsState(state)], { type: "application/json" });
+    // 가져오기 한도를 넘은 파일은 내려받아도 다시 가져올 수 없다. 백업으로는
+    // 남기되, 그 사실을 바로 알린다.
+    setNotice(
+      blob.size > MAX_STATE_FILE_BYTES
+        ? {
+            kind: "error",
+            text: bt(
+              "내보낸 파일이 2MB를 넘어요. 이 파일은 다시 가져올 수 없어요. 댓글을 줄이고 다시 내보내 주세요.",
+              "The exported file is over 2MB, so it cannot be imported back. Trim the comments and export again.",
+            ),
+          }
+        : {
+            kind: "success",
+            text: bt(
+              "상태 파일을 내려받기 시작했어요.",
+              "Started downloading the state file.",
+            ),
+          },
+    );
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -175,8 +241,11 @@ export function QualityToolsSettings({
   };
 
   const readImportFile = async (file: File) => {
+    // 가장 최근 선택만 확인을 연다. 앞선 파일 읽기가 늦게 끝나도 뒤의
+    // 선택이나 초기화 확인을 덮지 않는다.
+    const generation = ++importReadGenerationRef.current;
     const signalAtStart = confirmationSignal;
-    if (file.size > MAX_IMPORT_BYTES) {
+    if (file.size > MAX_STATE_FILE_BYTES) {
       setPending(null);
       setNotice({ kind: "error", text: bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported.") });
       return;
@@ -187,6 +256,7 @@ export function QualityToolsSettings({
     } catch {
       report = null;
     }
+    if (generation !== importReadGenerationRef.current) return;
     if (!report) {
       setPending(null);
       setNotice({ kind: "error", text: bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file.") });
@@ -211,6 +281,9 @@ export function QualityToolsSettings({
       fileName: file.name,
       next: report.state,
       discardedCommentItemCount: report.discardedCommentItemCount,
+      discardedResolutionCount: report.discardedResolutionCount,
+      discardedVerificationCount: report.discardedVerificationCount,
+      defaultedSettingsBlocks: report.defaultedSettingsBlocks,
     });
   };
 
@@ -284,6 +357,7 @@ export function QualityToolsSettings({
     if (next.startMinuteOfDay === next.endMinuteOfDay) {
       setNotice({
         kind: "error",
+        fieldError: true,
         text: bt(
           "시작과 종료가 같으면 조용한 시간이 적용되지 않아요. 다른 시간을 골라 주세요.",
           "Quiet hours do not apply when start and end are the same. Pick a different time.",
@@ -357,6 +431,8 @@ export function QualityToolsSettings({
             id="quality-quiet-hours-start"
             type="time"
             className={TIME_INPUT_CLASS}
+            aria-invalid={notice?.fieldError ? true : undefined}
+            aria-describedby={notice?.fieldError ? "quality-tools-notice" : undefined}
             value={formatMinuteOfDay(shownQuietHours.startMinuteOfDay)}
             onChange={(event) => changeQuietHours("startMinuteOfDay", event.target.value)}
           />
@@ -372,6 +448,8 @@ export function QualityToolsSettings({
             id="quality-quiet-hours-end"
             type="time"
             className={TIME_INPUT_CLASS}
+            aria-invalid={notice?.fieldError ? true : undefined}
+            aria-describedby={notice?.fieldError ? "quality-tools-notice" : undefined}
             value={formatMinuteOfDay(shownQuietHours.endMinuteOfDay)}
             onChange={(event) => changeQuietHours("endMinuteOfDay", event.target.value)}
           />
@@ -417,6 +495,8 @@ export function QualityToolsSettings({
           type="button"
           className={BUTTON_CLASS}
           onClick={() => {
+            // 읽고 있던 가져오기 파일이 초기화 확인을 덮지 않게 무효화한다.
+            importReadGenerationRef.current += 1;
             setNotice(null);
             setPending({ kind: "reset" });
           }}
@@ -445,17 +525,53 @@ export function QualityToolsSettings({
           </p>
           {pending.kind === "import" ? (
             <>
-              <p className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]">
-                {formatI18nTemplate(
-                  bt(
-                    "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
-                    "This imports {v0} comments. {v1} items could not be read and will be discarded.",
-                  ),
-                  {
-                    v0: pending.next.commentTriageItems.length,
-                    v1: pending.discardedCommentItemCount,
-                  },
-                )}
+              <p
+                id="quality-tools-pending-counts"
+                className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]"
+              >
+                <span className="block">
+                  {formatI18nTemplate(
+                    bt(
+                      "댓글 {v0}개를 가져와요. 읽지 못해 버려지는 항목은 {v1}개예요.",
+                      "This imports {v0} comment(s). {v1} item(s) could not be read and will be discarded.",
+                    ),
+                    {
+                      v0: pending.next.commentTriageItems.length,
+                      v1: pending.discardedCommentItemCount,
+                    },
+                  )}
+                </span>
+                <span className="block">
+                  {formatI18nTemplate(
+                    bt(
+                      "버려지는 해결 표시는 {v0}개, 검증 표시는 {v1}개예요.",
+                      "Discarded resolution marks: {v0}. Discarded verification marks: {v1}.",
+                    ),
+                    {
+                      v0: pending.discardedResolutionCount,
+                      v1: pending.discardedVerificationCount,
+                    },
+                  )}
+                </span>
+                {pending.defaultedSettingsBlocks.length > 0 ? (
+                  <span className="block">
+                    {formatI18nTemplate(
+                      bt(
+                        "읽지 못해 기본값으로 되돌려요: {v0}.",
+                        "Could not be read, so these return to their defaults: {v0}.",
+                      ),
+                      {
+                        v0: pending.defaultedSettingsBlocks
+                          .map((block) =>
+                            block === "notificationPolicy"
+                              ? bt("알림 정책", "notification policy")
+                              : bt("소프트 락·프레즌스", "soft lock and presence"),
+                          )
+                          .join(", "),
+                      },
+                    )}
+                  </span>
+                ) : null}
               </p>
               {pending.next.commentTriageItems.length === 0 ? (
                 <p className="mt-1 text-xs font-semibold leading-6 text-fg [word-break:keep-all]">
@@ -472,7 +588,11 @@ export function QualityToolsSettings({
               ref={confirmButtonRef}
               type="button"
               className={BUTTON_CLASS}
-              aria-describedby="quality-tools-pending-description"
+              aria-describedby={
+                pending.kind === "import"
+                  ? "quality-tools-pending-description quality-tools-pending-counts"
+                  : "quality-tools-pending-description"
+              }
               onClick={confirmPending}
             >
               {pending.kind === "import"
@@ -487,6 +607,7 @@ export function QualityToolsSettings({
       ) : null}
       {notice ? (
         <p
+          id="quality-tools-notice"
           role={notice.kind === "success" ? "status" : "alert"}
           className="mt-2 text-xs text-fg-2 [word-break:keep-all]"
         >

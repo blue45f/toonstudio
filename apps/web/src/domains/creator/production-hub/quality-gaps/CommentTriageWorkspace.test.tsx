@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { CommentTriageWorkspace } from "./CommentTriageWorkspace";
 import { createCommentTriageItem } from "./comment-triage-model";
@@ -10,8 +12,15 @@ import {
   type QualityToolsState,
 } from "./quality-tools-state-model";
 
+const originalLanguage = useI18n.getState().lang;
+
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+});
+
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: originalLanguage });
 });
 
 function Harness({
@@ -43,7 +52,7 @@ function button(name: RegExp): HTMLButtonElement {
 }
 
 function registerComment(title: string) {
-  fireEvent.change(screen.getByRole("textbox", { name: /제목/ }), { target: { value: title } });
+  fireEvent.change(screen.getByLabelText("제목 (선택)"), { target: { value: title } });
   fireEvent.click(button(/댓글 등록/));
 }
 
@@ -51,8 +60,17 @@ describe("CommentTriageWorkspace", () => {
   it("등록→수락→해결→자기 검증 차단→다른 역할 검증→삭제 확인까지 이어진다", () => {
     render(<Harness />);
 
-    // 저장 범위는 헤더 아래에 늘 보인다.
-    expect(screen.getByText("이 기기에만 저장돼요. 팀원에게는 보이지 않아요.")).toBeTruthy();
+    // 저장 범위는 헤더 아래에 늘 보인다. 계정·게스트 범위와 자동 이전 없음을 함께 적는다.
+    expect(
+      screen.getByText(
+        "이 기기의 현재 범위(로그인 계정 또는 게스트)에만 저장돼요. 팀원에게는 보이지 않아요. 로그인해도 게스트로 남긴 기록은 계정으로 자동 이전되지 않아요.",
+      ),
+    ).toBeTruthy();
+    // 역할은 직접 고르는 값이라는 안내가 역할 선택 설명으로 연결된다.
+    const roleSelect = screen.getByLabelText(/역할/) as HTMLSelectElement;
+    const roleGuidance = document.getElementById(roleSelect.getAttribute("aria-describedby") ?? "");
+    expect(roleGuidance?.textContent).toContain("로그인 계정이 아니라 여기서 직접 고르는 값이에요");
+    expect(roleGuidance?.textContent).toContain("작성·해결·검증 역할이 기록되고");
     // 성공 피드백 라이브 리전은 비어 있어도 자리가 있다.
     const live = screen.getByRole("status");
     expect(live.getAttribute("aria-live")).toBe("polite");
@@ -60,6 +78,8 @@ describe("CommentTriageWorkspace", () => {
 
     registerComment("말풍선 위치");
     expect(screen.getByText("말풍선 위치")).toBeTruthy();
+    // 댓글마다 작성·해결·검증 역할이 보인다.
+    expect(screen.getByText("작성 역할 제작자 · 해결 역할 아직 없음 · 검증 역할 아직 없음")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("댓글을 등록했어요.");
     expect(screen.getByText(/전체 1 · 차단 중 0 · 검증 대기 0 · 검증 완료 0/)).toBeTruthy();
 
@@ -82,20 +102,32 @@ describe("CommentTriageWorkspace", () => {
     expect(document.activeElement).toBe(button(/"말풍선 위치" 댓글 해결 표시/));
 
     fireEvent.click(button(/해결 표시/));
-    expect(document.activeElement).toBe(button(/"말풍선 위치" 댓글 검증$/));
+    // 같은 역할로는 검증할 수 없어 검증 버튼이 비활성이고, 포커스는 역할 선택으로 간다.
+    expect(document.activeElement).toBe(screen.getByLabelText(/역할/));
     expect(screen.getByText(/검증 대기 1/)).toBeTruthy();
     expect(button(/해결 표시/).disabled).toBe(true);
-    expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(false);
+    expect(screen.getByText("작성 역할 제작자 · 해결 역할 제작자 · 검증 역할 아직 없음")).toBeTruthy();
+    const verifyButton = button(/"말풍선 위치" 댓글 검증$/);
+    expect(verifyButton.disabled).toBe(true);
+    const verifyReason = screen.getByText(/제작자 역할로 해결 표시했어요\. 같은 역할로는 검증할 수 없어요/);
+    expect(verifyButton.getAttribute("aria-describedby")).toBe(verifyReason.id);
+    expect(verifyReason.textContent).toContain("다른 역할로 바꿔 주세요");
     expect(button(/해결 되돌리기/)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
 
-    // 해결을 표시한 제작자가 스스로 검증하면 막힌다.
-    fireEvent.click(button(/"말풍선 위치" 댓글 검증$/));
-    expect(screen.getByRole("alert").textContent).toContain("스스로 검증할 수 없어요");
-    expect(screen.getByText(/검증 대기 1 · 검증 완료 0/)).toBeTruthy();
+    // 다른 역할(검수자)로 바꾸면 이유가 사라지고 검증이 열린다.
+    fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
+    expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(false);
+    expect(screen.queryByText(/역할로 해결 표시했어요\. 같은 역할로는 검증할 수 없어요/)).toBeNull();
 
-    // 다른 역할(검수자)로 바꾸면 검증이 끝난다.
+    // 해결한 역할로 되돌리면 다시 막힌다.
+    fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "creator" } });
+    expect(button(/"말풍선 위치" 댓글 검증$/).disabled).toBe(true);
+    expect(screen.getByText(/역할로 해결 표시했어요\. 같은 역할로는 검증할 수 없어요/)).toBeTruthy();
+
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
     fireEvent.click(button(/"말풍선 위치" 댓글 검증$/));
+    expect(screen.getByText("작성 역할 제작자 · 해결 역할 제작자 · 검증 역할 검수자")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("검증을 마쳤어요.");
     expect(screen.getByText(/검증 대기 0 · 검증 완료 1/)).toBeTruthy();
     // 검증이 끝난 댓글은 상태·심각도·검증을 다시 바꿀 수 없다.
@@ -183,11 +215,18 @@ describe("CommentTriageWorkspace", () => {
     expect(button(/해결 표시/).disabled).toBe(false);
   });
 
-  it("같은 제목을 잇달아 등록해도 id가 겹쳐 사라지지 않는다", () => {
+  it("같은 제목을 잇달아 등록해도 id가 겹쳐 사라지지 않고 같은 성공 문구를 다시 안내한다", () => {
     render(<Harness />);
     registerComment("같은 제목");
+    const firstAnnouncement = screen.getByRole("status").firstElementChild;
+    expect(firstAnnouncement?.textContent).toBe("댓글을 등록했어요.");
+
     registerComment("같은 제목");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // 문구가 같아도 라이브 리전 안 노드를 바꿔 다시 읽히게 한다.
+    const secondAnnouncement = screen.getByRole("status").firstElementChild;
+    expect(secondAnnouncement?.textContent).toBe("댓글을 등록했어요.");
+    expect(secondAnnouncement).not.toBe(firstAnnouncement);
   });
 
   it("같은 제목 댓글은 접근성 이름에 순번이 붙어 서로 구분된다", () => {
@@ -240,6 +279,34 @@ describe("CommentTriageWorkspace", () => {
     expect(document.activeElement).toBe(button(/"같은 제목" 2번째 댓글 삭제 확인/));
   });
 
+  it("날짜는 화면 언어로 적고 모르는 역할 id는 저장된 값 그대로 보여 준다", () => {
+    const initial: QualityToolsState = {
+      ...createDefaultQualityToolsState(),
+      commentTriageItems: [
+        {
+          ...createCommentTriageItem({
+            id: "locale-1",
+            title: "Locale check",
+            authorId: "editor-7",
+            severity: "suggestion",
+            createdAt: "2026-12-17T12:00:00.000Z",
+          }),
+          status: "accepted" as const,
+          resolution: { resolvedBy: "creator", resolvedAt: "2026-12-17T13:00:00.000Z" },
+        },
+      ],
+    };
+    act(() => useI18n.setState({ lang: "en" }));
+    const { container } = render(<Harness initial={initial} />);
+
+    // getCurrentUiLocale(en) 기준 날짜라 한국어 연도 표기가 아니다.
+    expect(container.querySelector("time")?.textContent).toMatch(/Dec 1[78], 2026/);
+    expect(container.querySelector("time")?.textContent).not.toContain("년");
+    expect(
+      screen.getByText("Author role editor-7 · Resolution role Creator · Verification role Not yet"),
+    ).toBeTruthy();
+  });
+
   it("목록은 앞 50건만 그리고 더보기로 펼친다", () => {
     const initial: QualityToolsState = {
       ...createDefaultQualityToolsState(),
@@ -270,7 +337,7 @@ describe("CommentTriageWorkspace", () => {
     const { rerender } = render(<Harness externalReplacementSignal={0} />);
     registerComment("말풍선 위치");
     fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
-    const titleInput = screen.getByLabelText(/제목/) as HTMLInputElement;
+    const titleInput = screen.getByLabelText("제목 (선택)") as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: "입력 중인 제목" } });
 
     fireEvent.click(button(/"말풍선 위치" 댓글 삭제$/));
@@ -296,6 +363,23 @@ describe("CommentTriageWorkspace", () => {
   });
 });
 
+describe("CommentTriageWorkspace 제목 입력 Enter", () => {
+  it("Enter로 등록하고 한글 조합 중 Enter로는 등록하지 않는다", () => {
+    render(<Harness />);
+    const titleInput = screen.getByLabelText("제목 (선택)") as HTMLInputElement;
+
+    fireEvent.change(titleInput, { target: { value: "조합 중인 제목" } });
+    fireEvent.keyDown(titleInput, { key: "Enter", isComposing: true });
+    expect(screen.queryByText("조합 중인 제목")).toBeNull();
+    expect(titleInput.value).toBe("조합 중인 제목");
+
+    fireEvent.keyDown(titleInput, { key: "Enter" });
+    expect(screen.getByText("조합 중인 제목")).toBeTruthy();
+    expect(titleInput.value).toBe("");
+    expect(screen.getByRole("status").textContent).toContain("댓글을 등록했어요.");
+  });
+});
+
 describe("CommentTriageWorkspace 해결 표시가 지워지는 전이", () => {
   it("수락 후 보류하면 해결 표시가 지워졌다고 알리고 포커스를 수락으로 넘긴다", () => {
     render(<Harness />);
@@ -315,5 +399,19 @@ describe("CommentTriageWorkspace 해결 표시가 지워지는 전이", () => {
     fireEvent.click(button(/"말풍선 겹침" 댓글 수락/));
     expect(button(/"말풍선 겹침" 댓글 해결 표시/).disabled).toBe(false);
     expect(document.activeElement).toBe(button(/"말풍선 겹침" 댓글 해결 표시/));
+  });
+});
+
+describe("CommentTriageWorkspace 등록 심각도", () => {
+  it("등록 폼에서 고른 심각도가 새 댓글에 적용된다", () => {
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText(/심각도/), { target: { value: "blocker" } });
+    registerComment("차단 댓글");
+
+    expect(screen.getByText(/차단 중 1/)).toBeTruthy();
+    const severitySelect = screen.getByLabelText(
+      /"차단 댓글" 댓글 심각도 변경/,
+    ) as HTMLSelectElement;
+    expect(severitySelect.value).toBe("blocker");
   });
 });

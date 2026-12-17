@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CommentTriageItem } from "./comment-triage-model";
 import { DEFAULT_NOTIFICATION_POLICY } from "./notification-policy-model";
@@ -362,6 +362,43 @@ describe("quality-tools-state-model 파싱 보고", () => {
     ).toBe(1);
   });
 
+  it("버려진 해결·검증 표시 수와 기본값으로 되돌린 설정 블록을 함께 돌려준다", () => {
+    const report = parseQualityToolsStateWithReport(
+      envelope({
+        commentTriageItems: [
+          // 수락이 아닌데 해결·검증 표시가 모두 있음: 둘 다 버려진다.
+          item({ id: "held", status: "on-hold", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } }),
+          // 해결 표시가 깨져 검증 표시까지 버려진다.
+          { ...item({ id: "broken-resolution", status: "accepted" }), resolution: { resolvedBy: "", resolvedAt: "t2" }, verification: { verifiedBy: "reviewer-1", verifiedAt: "t3" } },
+          // 자기 검증만 버려진다.
+          item({ id: "self-verified", status: "accepted", resolution: { resolvedBy: "creator", resolvedAt: "t2" }, verification: { verifiedBy: "creator", verifiedAt: "t3" } }),
+          // 표시가 아예 없으면 버린 것으로 세지 않는다.
+          item({ id: "plain", status: "accepted" }),
+          // 항목째 버린 중복 항목의 표시는 표시 수에 겹쳐 세지 않는다.
+          item({ id: "plain", status: "on-hold", resolution: { resolvedBy: "creator", resolvedAt: "t2" } }),
+        ],
+        // 알림 정책은 일부만 있어 기본값으로 되돌리고, 소프트 락은 파일 값 그대로다.
+        notificationPolicy: { tierBySeverity: { critical: "immediate" } },
+        softLockPresenceSettings: { presenceEnabled: true, softLockEnabled: false, lockTtlMs: 1000, presenceStaleAfterMs: 2000 },
+      }),
+    );
+    expect(report?.discardedCommentItemCount).toBe(1);
+    expect(report?.discardedResolutionCount).toBe(2);
+    expect(report?.discardedVerificationCount).toBe(3);
+    expect(report?.defaultedSettingsBlocks).toEqual(["notificationPolicy"]);
+  });
+
+  it("설정 블록이 없으면 둘 다, 파일 값 그대로면 하나도 보고하지 않는다", () => {
+    expect(parseQualityToolsStateWithReport(envelope({}))?.defaultedSettingsBlocks).toEqual(["notificationPolicy", "softLockPresenceSettings"]);
+    const clean = parseQualityToolsStateWithReport(serializeQualityToolsState(fullState()));
+    expect(clean?.discardedResolutionCount).toBe(0);
+    expect(clean?.discardedVerificationCount).toBe(0);
+    expect(clean?.defaultedSettingsBlocks).toEqual([]);
+    // 꺼짐(false·null)은 유효한 값이라 기본값으로 되돌린 것이 아니다.
+    const off = parseQualityToolsStateWithReport(serializeQualityToolsState(createDefaultQualityToolsState()));
+    expect(off?.defaultedSettingsBlocks).toEqual([]);
+  });
+
   it("봉투가 깨지면 보고도 전체 null이다", () => {
     expect(parseQualityToolsStateWithReport(null)).toBeNull();
     expect(parseQualityToolsStateWithReport("{깨진 json")).toBeNull();
@@ -699,6 +736,44 @@ describe("quality-tools-state-model 저장 어댑터", () => {
     expect(loadQualityToolsStateResult(throwing, key)).toEqual({ kind: "unreadable" });
     expect(saveQualityToolsState(throwing, createDefaultQualityToolsState(), key)).toBe(false);
     expect(clearQualityToolsState(throwing, key)).toBe(false);
+  });
+
+  it("마지막으로 확인한 원본과 같으면 저장할 때 전체 파싱을 건너뛴다", () => {
+    const storage = createMemoryStorage();
+    const key = qualityToolsStateStorageKey("cache-user");
+    const seeded: QualityToolsState = {
+      ...fullState(),
+      commentTriageItems: [item({ id: "cache-seed", title: "캐시 확인용" })],
+    };
+    storage.setItem(key, serializeQualityToolsState(seeded));
+    // 로드하면서 확인한 원본이 캐시에 남는다.
+    expect(loadQualityToolsState(storage, key)).toEqual(seeded);
+
+    const parseSpy = vi.spyOn(JSON, "parse");
+    try {
+      // 기존 값이 캐시와 같아 파싱 없이 저장하고, 방금 쓴 값도 캐시에 남는다.
+      expect(saveQualityToolsState(storage, createDefaultQualityToolsState(), key)).toBe(true);
+      expect(saveQualityToolsState(storage, fullState(), key)).toBe(true);
+      expect(parseSpy).not.toHaveBeenCalled();
+      expect(storage.entries.has(qualityToolsStateBackupStorageKey(key))).toBe(false);
+
+      // 다른 탭이 값을 바꾸면 원본이 달라져 다시 파싱해 판정한다.
+      storage.setItem(key, "{다른 탭이 남긴 깨진 값");
+      expect(saveQualityToolsState(storage, createDefaultQualityToolsState(), key)).toBe(true);
+      expect(parseSpy).toHaveBeenCalledTimes(1);
+      expect(storage.entries.get(qualityToolsStateBackupStorageKey(key))).toBe(
+        "{다른 탭이 남긴 깨진 값",
+      );
+
+      // 지우면 캐시도 비워, 지우기 전 마지막 원본과 같은 값이 다시 들어와도 파싱한다.
+      expect(clearQualityToolsState(storage, key)).toBe(true);
+      storage.setItem(key, serializeQualityToolsState(createDefaultQualityToolsState()));
+      parseSpy.mockClear();
+      expect(saveQualityToolsState(storage, createDefaultQualityToolsState(), key)).toBe(true);
+      expect(parseSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      parseSpy.mockRestore();
+    }
   });
 
   it("실제 localStorage 어댑터는 있으면 왕복하고 없으면 null이다", () => {

@@ -212,3 +212,25 @@ describe("prioritizeReviewQueue 검수 큐", () => {
     expect(items[0]?.itemId).toBe("broken-date");
   });
 });
+
+describe("prioritizeReviewQueue 동점 순서", () => {
+  it("같은 tier에서는 등급→점수→신고 수→오래된 제출 순이고 미산정·없음은 뒤로 간다", () => {
+    const base = { suggestedBand: "teen" as const, status: "pending" as const };
+    const queue = prioritizeReviewQueue([
+      { ...base, itemId: "score20-reports1-late", reviewScore: 20, reportCount: 1, submittedAt: "2026-01-02T00:00:00Z" },
+      { ...base, itemId: "score30", reviewScore: 30, reportCount: 0, submittedAt: "2026-01-03T00:00:00Z" },
+      { ...base, itemId: "score20-reports9", reviewScore: 20, reportCount: 9, submittedAt: "2026-01-04T00:00:00Z" },
+      { ...base, itemId: "score20-reports1-early", reviewScore: 20, reportCount: 1, submittedAt: "2026-01-01T00:00:00Z" },
+      { ...base, itemId: "no-score", reviewScore: null, reportCount: 9, submittedAt: "2025-12-31T00:00:00Z" },
+      { itemId: "no-band", suggestedBand: null, reviewScore: 40, reportCount: 9, submittedAt: "2025-12-30T00:00:00Z", status: "pending" as const },
+    ]);
+    expect(queue.map((item) => item.itemId)).toEqual([
+      "score30",
+      "score20-reports9",
+      "score20-reports1-early",
+      "score20-reports1-late",
+      "no-score",
+      "no-band",
+    ]);
+  });
+});
