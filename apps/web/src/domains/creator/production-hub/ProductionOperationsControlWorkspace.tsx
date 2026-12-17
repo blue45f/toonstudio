@@ -11,7 +11,7 @@ import { ProductionNotificationPolicyEditor } from "./ProductionNotificationPoli
 import { ProductionAutomationExecutionControl } from "./ProductionAutomationExecutionControl";
 
 import { downloadBlob } from "../export/studio-export";
-
+import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
@@ -1155,7 +1155,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               <div className="mt-4 rounded-xl border border-good/35 bg-good/10 p-3">
                 <p className="text-xs font-semibold text-fg">이번 한 번만 표시되는 링크</p>
                 <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-xs text-fg-2">{generatedReviewLink}</p>
-                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void globalThis.navigator?.clipboard?.writeText(generatedReviewLink)}><Copy className="size-3.5" aria-hidden="true" />복사</button>
+                <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void copyText(generatedReviewLink).then((ok) => { if (ok) { setError(null); setNotice("검수 링크를 복사했어요. 원문 토큰은 다시 표시되지 않으니 지금 전달해 주세요."); } else setError("링크를 복사하지 못했어요. 화면의 링크를 직접 선택해 복사해 주세요. 다시 표시되지 않는 링크예요."); })}><Copy className="size-3.5" aria-hidden="true" />복사</button>
               </div>
             ) : null}
           </Section>

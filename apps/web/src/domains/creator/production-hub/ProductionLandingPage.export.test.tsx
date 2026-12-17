@@ -14,6 +14,11 @@ import {
   parsePortfolioHealthFilterParam,
 } from "./production-landing-csv";
 
+const landingMocks = vi.hoisted(() => ({
+  collabRecord: vi.fn(),
+  teamComments: vi.fn(),
+}));
+
 vi.mock("./ProductionMyReviewTriageSection", () => ({
   ProductionMyReviewTriageSection: ({ aggregates }: { aggregates: readonly { projectId: string }[] }) =>
     <span data-testid="review-queue-projects">{aggregates.map((project) => project.projectId).join(",")}</span>,
@@ -77,7 +82,7 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
       })),
       counts: { dueToday: 0, inProgress: 9, review: 0, ready: 0, waitingInput: 0, blockingOthers: 0 },
     }),
-    getProductionProjectCollabRecord: vi.fn().mockImplementation(async (projectId: string) => ({
+    getProductionProjectCollabRecord: landingMocks.collabRecord.mockImplementation(async (projectId: string) => ({
       aggregate: {
         projectId,
         title: projectId,
@@ -93,10 +98,11 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
 });
 
 vi.mock("../workspace/team-comment-client", () => ({
-  listStudioTeamComments: vi.fn().mockResolvedValue({ items: [] }),
+  listStudioTeamComments: landingMocks.teamComments,
 }));
 
 beforeEach(() => {
+  landingMocks.teamComments.mockResolvedValue({ items: [] });
   useApp.setState({ userId: "user-1", sessionToken: "tok" });
 });
 
@@ -186,6 +192,19 @@ describe("ProductionLandingPage health filter & portfolio CSV", () => {
     expect(screen.getByText("수정할 컷 9")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "할 일 접기" }));
     expect(screen.queryByText("수정할 컷 9")).toBeNull();
+  });
+});
+
+describe("ProductionLandingPage 협업 알림 부분 실패", () => {
+  it("일부 작품 알림을 못 불러오면 목록이 완전하지 않을 수 있다고 알린다", async () => {
+    landingMocks.teamComments.mockRejectedValueOnce(new Error("boom"));
+    render(
+      <MemoryRouter initialEntries={["/production"]}>
+        <ProductionLandingPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/일부 작품의 협업 알림을 불러오지 못했어요/)).toBeTruthy();
+    expect(screen.getByRole("article", { name: "안정 프로젝트" })).toBeTruthy();
   });
 });
 

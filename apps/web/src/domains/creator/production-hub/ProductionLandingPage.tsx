@@ -145,7 +145,7 @@ function PortfolioSection({
   error,
   onRetry,
   collabItems,
-  collabLoading,
+  collabLoading, collabError,
   onOpenCollabItem,
   onMarkAllCollabRead,
 }: {
@@ -157,7 +157,7 @@ function PortfolioSection({
   readonly error: string | null;
   readonly onRetry: () => void;
   readonly collabItems: readonly CollabInboxItem[];
-  readonly collabLoading: boolean;
+  readonly collabLoading: boolean; readonly collabError: string | null;
   readonly onOpenCollabItem: (item: CollabInboxItem) => void;
   readonly onMarkAllCollabRead: (visible: readonly CollabInboxItem[]) => void;
 }) {
@@ -165,11 +165,11 @@ function PortfolioSection({
   const { pathname } = useLocation();
   const [, setSearchParams] = useSearchParams();
   const { filter: healthFilter, visible: visibleProjects, attentionCount, projectIds, unassigned } = selection;
-  const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState(false);
+  const [copiedPortfolioUrl, setCopiedPortfolioUrl] = useState<"idle" | "copied" | "failed">("idle");
   const [expandedTasks, setExpandedTasks] = useState(false);
 
   const selectHealthFilter = (nextHealth: PortfolioHealthFilter) => {
-    setCopiedPortfolioUrl(false);
+    setCopiedPortfolioUrl("idle");
     setExpandedTasks(false);
     setSearchParams(
       (prev) => {
@@ -191,7 +191,7 @@ function PortfolioSection({
   const handleCopyPortfolioUrl = async () => {
     const query = healthFilter === "all" ? "" : new URLSearchParams({ health: healthFilter }).toString();
     const ok = await copyText(`${window.location.origin}${pathname}${query ? `?${query}` : ""}`);
-    setCopiedPortfolioUrl(ok);
+    setCopiedPortfolioUrl(ok ? "copied" : "failed");
   };
 
   const handleExportPortfolioCsv = () => {
@@ -227,7 +227,7 @@ function PortfolioSection({
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyPortfolioUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Link2 className="size-4" aria-hidden="true" />
-            {copiedPortfolioUrl ? bt("목록 주소 복사됨", "Link copied") : bt("목록 주소 복사", "Copy list link")}
+            {copiedPortfolioUrl === "copied" ? bt("목록 주소 복사됨", "Link copied") : copiedPortfolioUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("목록 주소 복사", "Copy list link")}
           </button>
           <button type="button" disabled={loading || Boolean(error) || visibleProjects.length === 0} onClick={handleExportPortfolioCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <Download className="size-4" aria-hidden="true" />
@@ -317,7 +317,7 @@ function PortfolioSection({
           <div className="border-t border-line pt-4">
             <CollabNotificationInbox
               items={selectedNotices}
-              loading={collabLoading}
+              loading={collabLoading} error={collabError}
               onOpenItem={onOpenCollabItem}
               onMarkAllRead={() => onMarkAllCollabRead(selectedNotices)}
             />
@@ -357,7 +357,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [projectsLoading, setProjectsLoading] = useState(Boolean(userId));
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [collabItems, setCollabItems] = useState<readonly CollabInboxItem[]>([]);
-  const [collabLoading, setCollabLoading] = useState(false);
+  const [collabLoading, setCollabLoading] = useState(false); const [collabError, setCollabError] = useState<string | null>(null);
   const [loadedAggregates, setLoadedAggregates] = useState<readonly ProductionProjectAggregate[]>([]);
   const [demoAggregate] = useState(() => openProductionDemoSession());
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
@@ -459,7 +459,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     if (!userId) {
       setCollabItems([]);
       setLoadedAggregates([]);
-      setCollabLoading(false);
+      setCollabLoading(false); setCollabError(null);
       return;
     }
     if (projectsLoading) {
@@ -499,11 +499,13 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           );
         }),
       ]),
-    ).then(() => {
+    ).then((results) => {
       if (!active) return;
       setLoadedAggregates(fetchedAggregates);
       setCollabItems(projectCollabInbox(events, readIds));
       setCollabLoading(false);
+      // 일부 작품만 실패해도 목록은 보여 주되, 완전한 목록으로 오인하지 않게 알린다.
+      setCollabError(results.some((result) => result.status === "rejected") ? bt("일부 작품의 협업 알림을 불러오지 못했어요. 아래 목록이 완전하지 않을 수 있어요. 페이지를 새로고침해 다시 확인해 주세요.", "Some series' collaboration notices could not be loaded, so the list below may be incomplete. Refresh the page to check again.") : null);
     });
     return () => {
       active = false;
@@ -654,7 +656,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
             error={projectsError}
             onRetry={() => setProjectsReloadToken((token) => token + 1)}
             collabItems={collabItems}
-            collabLoading={collabLoading}
+            collabLoading={collabLoading} collabError={collabError}
             onOpenCollabItem={handleOpenCollabItem}
             onMarkAllCollabRead={handleMarkAllCollabRead}
           />

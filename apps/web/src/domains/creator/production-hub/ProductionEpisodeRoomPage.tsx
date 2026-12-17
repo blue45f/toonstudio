@@ -118,7 +118,7 @@ export function ProductionEpisodeRoomPage() {
   const [planningOpen, setPlanningOpen] = useState(false);
   const [teamVoteOpen, setTeamVoteOpen] = useState(false);
   const [convertedThreadIds, setConvertedThreadIds] = useState<readonly string[]>([]);
-  const [copiedRoomUrl, setCopiedRoomUrl] = useState(false);
+  const [copiedRoomUrl, setCopiedRoomUrl] = useState<"idle" | "copied" | "failed">("idle");
   const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>(() =>
     parseRedlineLayerParam(searchParams.get("redline")),
   );
@@ -129,7 +129,7 @@ export function ProductionEpisodeRoomPage() {
 
   const selectRedlineLayer = (nextLayer: RedlineLayerId) => {
     setRedlineLayer(nextLayer);
-    setCopiedRoomUrl(false);
+    setCopiedRoomUrl("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -143,7 +143,7 @@ export function ProductionEpisodeRoomPage() {
 
   const selectHandoffGate = (nextGate: HandoffGateId) => {
     setHandoffGate(nextGate);
-    setCopiedRoomUrl(false);
+    setCopiedRoomUrl("idle");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -299,7 +299,7 @@ export function ProductionEpisodeRoomPage() {
     const query = searchParams.toString();
     const path = `/production/projects/${encodeURIComponent(aggregate.projectId)}/episodes/${encodeURIComponent(episode.episodeId)}`;
     const ok = await copyText(`${window.location.origin}${path}${query ? `?${query}` : ""}`);
-    setCopiedRoomUrl(ok);
+    setCopiedRoomUrl(ok ? "copied" : "failed");
   };
 
   const handleExportEpisodeCsv = () => {
@@ -401,7 +401,7 @@ export function ProductionEpisodeRoomPage() {
                 className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
               >
                 <Link2 className="size-4" aria-hidden="true" />
-                {copiedRoomUrl ? bt("회차 룸 링크 복사됨", "Copied link") : bt("회차 룸 링크 복사", "Copy episode link")}
+                {copiedRoomUrl === "copied" ? bt("회차 룸 링크 복사됨", "Copied link") : copiedRoomUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("회차 룸 링크 복사", "Copy episode link")}
               </button>
               <button
                 type="button"

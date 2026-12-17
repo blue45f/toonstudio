@@ -66,6 +66,7 @@ import { useProductionReviewClock } from "./use-production-review-clock";
 import type { ProductionClientCommand } from "./production-api";
 import { reviewLaneLabel, roleTypeLabel, submissionStatusLabel } from "./production-labels";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -608,10 +609,10 @@ function ProductionReviewWorkspaceForProject({
     const fullUrl = `${origin}${currentReviewDeepLinkPath}`;
     setCopiedLinkUrl(fullUrl);
     syncDeepLinkCoordinates();
-    try {
-      await navigator.clipboard?.writeText(fullUrl);
-    } catch {
-      // 클립보드 권한이 제한된 환경에서도 URL 동기화 및 복사 주소 속성을 제공한다.
+    const ok = await copyText(fullUrl);
+    if (!ok) {
+      setRequestError(bt("검수 링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.", "Could not copy the review link. Copy it from the address bar."));
+      return;
     }
     setRequestNotice(
       bt(
