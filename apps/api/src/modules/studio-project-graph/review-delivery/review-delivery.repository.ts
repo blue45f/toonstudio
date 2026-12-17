@@ -83,6 +83,33 @@ async function recipientBinding(client: PoolClient, workId: string, userId: stri
     digest: shareHash({ workId, userId, sessionVersion: user.sessionVersion, invitationId: membership.invitationId,
       role: membership.role, status: membership.status, updatedAt: membership.updatedAt }) };
 }
+async function recipientBindings(client: PoolClient, workId: string, userIds: readonly string[]): Promise<Map<string, RecipientBinding>> {
+  const bindings = new Map<string, RecipientBinding>();
+  if (userIds.length === 0) return bindings;
+  const work = (await client.query<{ ownerId: string }>('SELECT "userId" AS "ownerId" FROM creator_work WHERE id=$1 FOR SHARE', [workId])).rows[0];
+  if (!work) return bindings;
+  const users = (await client.query<{ id: string; name: string | null; status: string; sessionVersion: number }>(
+    'SELECT id,name,status,"sessionVersion" FROM "user" WHERE id = ANY($1::text[]) FOR SHARE', [[...userIds]])).rows;
+  const memberships = (await client.query<{ userId: string; role: string; status: string; invitationId: string; updatedAt: string }>(
+    'SELECT "userId",role,status,"invitationId","updatedAt"::text AS "updatedAt" FROM creator_work_collaborator WHERE "workId"=$1 AND "userId" = ANY($2::text[]) FOR SHARE',
+    [workId, [...userIds]])).rows;
+  const membershipByUser = new Map(memberships.map((membership) => [membership.userId, membership]));
+  for (const user of users) {
+    if (user.status !== "active") continue;
+    if (work.ownerId === user.id) {
+      bindings.set(user.id, { userId: user.id, displayName: user.name?.trim() || "Owner", canReceiveSource: true,
+        digest: shareHash({ workId, userId: user.id, owner: true, sessionVersion: user.sessionVersion }) });
+      continue;
+    }
+    const membership = membershipByUser.get(user.id);
+    const access = resolveCreatorCollaborationAccess({ actorUserId: user.id, ownerUserId: work.ownerId, membership });
+    if (!membership || membership.status !== "active" || !access.view) continue;
+    bindings.set(user.id, { userId: user.id, displayName: user.name?.trim() || user.id, canReceiveSource: access.edit,
+      digest: shareHash({ workId, userId: user.id, sessionVersion: user.sessionVersion, invitationId: membership.invitationId,
+        role: membership.role, status: membership.status, updatedAt: membership.updatedAt }) });
+  }
+  return bindings;
+}
 async function accessFor(client: PoolClient, actor: string, row: DeliveryRow): Promise<DeliveryAccess> {
   const manager = await isManager(client, actor, row.workId);
   const recipient = actor === row.recipientUserId;
@@ -138,7 +165,8 @@ export class StudioReviewDeliveryRepository {
       if (manager) {
         const ids = (await client.query<{ id: string }>(`SELECT "userId" AS id FROM creator_work WHERE id=$1 UNION SELECT "userId" AS id FROM creator_work_collaborator WHERE "workId"=$1 AND status='active' ORDER BY id LIMIT 1001`, [workId])).rows;
         if (ids.length > 1000) throw new ConflictException({ code: "studio_review_delivery_recipient_limit" });
-        for (const candidate of ids) { const binding = await recipientBinding(client, workId, candidate.id); if (binding && candidate.id !== actor) recipients.push({ userId: binding.userId, displayName: binding.displayName, ...(editableSource ? { canReceiveSource: binding.canReceiveSource } : {}) }); }
+        const bindings = await recipientBindings(client, workId, ids.map((candidate) => candidate.id));
+        for (const candidate of ids) { const binding = bindings.get(candidate.id); if (binding && candidate.id !== actor) recipients.push({ userId: binding.userId, displayName: binding.displayName, ...(editableSource ? { canReceiveSource: binding.canReceiveSource } : {}) }); }
       }
       const policy = resolveOperationPolicy(await loadOperationPolicy(client), runtimeLicenseFingerprint(), new Date());
       return { items: await Promise.all(rows.map((row) => view(client, actor, row))), recipients, canPrepare: manager, mode: policy.mode };
