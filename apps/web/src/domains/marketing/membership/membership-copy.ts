@@ -26,7 +26,7 @@ export const COPY = {
   heroLede: defineBilingualText(
     "membershipPolicy",
     "heroLede",
-    "현재는 실제 결제를 받지 않아요. 활동 보상은 Reward Point로, 향후 ToonStudio이 비용을 부담하는 AI·서버 렌더에는 Studio Credit을 사용해요. 개인 API 키·Creator Runtime·브라우저 로컬 작업에는 Credit을 차감하지 않아요.",
+    "현재는 실제 결제를 받지 않아요. 활동 보상은 Reward Point로, 향후 툰스튜디오가 비용을 부담하는 AI·서버 렌더에는 Studio Credit을 사용해요. 개인 API 키·Creator Runtime·브라우저 로컬 작업에는 Credit을 차감하지 않아요.",
     "We do not accept payments yet. Activity rewards are paid in Reward Points, and Studio Credits will cover platform-funded AI and server rendering in the future. Your own API keys, Creator Runtime, and browser-local work never consume Credits.",
   ),
   chipNoPayment: defineBilingualText("membershipPolicy", "chipNoPayment", "결제 비활성", "No payments active"),

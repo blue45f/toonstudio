@@ -544,13 +544,13 @@ export const FEATURE_ATLAS_DOMAINS: readonly AtlasDomainGroup[] = [
   {
     id: "byot-export",
     code: "05",
-    title: { ko: "개방형 BYOT · C2PA · 7대 출고", en: "Open BYOT · C2PA · 7-Platform Export" },
+    title: { ko: "개방형 BYOT · C2PA · 4대 출고", en: "Open BYOT · C2PA · 4-Platform Export" },
     summary: { ko: "외부 툴 왕복·진위 증명·플랫폼 패키징", en: "External tool bridges, provenance & delivery" },
     items: [
       { id: "atlas-byot-art", domainId: "byot-export", title: { ko: "CSP · Photoshop 왕복 호환", en: "CSP & Photoshop Round-Trip" }, summary: { ko: "기존 .psd·.clip 레이어 작업물을 불러와 이어 작업", en: "Exchange layered manuscripts with Clip Studio and Photoshop" }, keywords: ["BYOT", "CSP", "Clip Studio", "Photoshop", "PSD", "호환"], href: "/compare/studio" },
       { id: "atlas-byot-ops", domainId: "byot-export", title: { ko: "Jira · Slack · Sheets 운영 연동", en: "Jira · Slack · Sheets Sync" }, summary: { ko: "사내 이슈 트래커와 메신저·일정표에 제작 상태 연결", en: "Connect episode status directly to Jira, Slack, and Sheets" }, keywords: ["Jira", "Slack", "Sheets", "연동", "BYOT", "webhook"], href: "/compare/studio" },
       { id: "atlas-c2pa-bom", domainId: "byot-export", title: { ko: "C2PA 창작 진위 · 권리 BOM", en: "C2PA Provenance & Rights BOM" }, summary: { ko: "사용 소재 라이선스 자동 검사와 C2PA 진위 서명 첨부", en: "Verify asset licenses and sign final exports with C2PA" }, keywords: ["C2PA", "권리", "BOM", "라이선스", "provenance", "rights"], href: "/compare/studio" },
-      { id: "atlas-7platform", domainId: "byot-export", title: { ko: "7대 웹툰 플랫폼 규격 출고", en: "7-Platform Spec Packaging" }, summary: { ko: "네이버·카카오·글로벌 규격에 맞춘 자동 세로 슬라이스", en: "Auto-slice and validate bundles for 7 major webtoon platforms" }, keywords: ["7대 플랫폼", "출고", "슬라이스", "연재", "publish", "export"], href: "/studio/publish" },
+      { id: "atlas-7platform", domainId: "byot-export", title: { ko: "4대 웹툰 플랫폼 규격 출고", en: "4-Platform Spec Packaging" }, summary: { ko: "네이버·카카오·레진·글로벌 규격에 맞춘 자동 세로 슬라이스", en: "Auto-slice and validate bundles for Naver, Kakao, Lezhin and global platforms" }, keywords: ["4대 플랫폼", "출고", "슬라이스", "연재", "publish", "export"], href: "/studio/publish" },
     ],
   },
   {
