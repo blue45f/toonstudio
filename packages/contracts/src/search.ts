@@ -228,7 +228,7 @@ export function searchTitles(
         if (s > 0) scored.push({ t, s });
       }
     }
-    scored.sort((a, b) => b.s - a.s);
+    scored.sort((a, b) => b.s - a.s || compareTitleId(a.t, b.t));
     for (let i = 0; i < scored.length; i++) {
       results.push(scored[i].t);
     }
@@ -244,29 +244,37 @@ export function searchTitles(
   return q && sort === "relevance" ? results : sortTitles(results, sort, q);
 }
 
+function compareTitleId(a: Title, b: Title): number {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export function sortTitles(list: Title[], sort: SortKey, q = ""): Title[] {
   const arr = [...list];
+  // 동률은 유일한 id로 고정한다. 페이지 경계에서 순서가 흔들리면
+  // 같은 작품이 두 페이지에 나오거나 빠질 수 있다.
   switch (sort) {
     case "rating":
       return arr.sort(
         (a, b) =>
-          b.stats.ratingAvg - a.stats.ratingAvg || b.stats.ratingCount - a.stats.ratingCount
+          b.stats.ratingAvg - a.stats.ratingAvg
+          || b.stats.ratingCount - a.stats.ratingCount
+          || compareTitleId(a, b)
       );
     case "popular":
-      return arr.sort((a, b) => b.stats.views - a.stats.views);
+      return arr.sort((a, b) => b.stats.views - a.stats.views || compareTitleId(a, b));
     case "trending":
-      return arr.sort((a, b) => b.stats.trendingScore - a.stats.trendingScore);
+      return arr.sort((a, b) => b.stats.trendingScore - a.stats.trendingScore || compareTitleId(a, b));
     case "bookmarks":
-      return arr.sort((a, b) => b.stats.bookmarks - a.stats.bookmarks);
+      return arr.sort((a, b) => b.stats.bookmarks - a.stats.bookmarks || compareTitleId(a, b));
     case "completion":
-      return arr.sort((a, b) => b.stats.completionRate - a.stats.completionRate);
+      return arr.sort((a, b) => b.stats.completionRate - a.stats.completionRate || compareTitleId(a, b));
     case "newest":
-      return arr.sort((a, b) => b.releaseYear - a.releaseYear);
+      return arr.sort((a, b) => b.releaseYear - a.releaseYear || compareTitleId(a, b));
     case "title":
-      return arr.sort((a, b) => a.title.localeCompare(b.title, "ko"));
+      return arr.sort((a, b) => a.title.localeCompare(b.title, "ko") || compareTitleId(a, b));
     case "relevance":
     default:
-      return q ? arr : arr.sort((a, b) => b.stats.trendingScore - a.stats.trendingScore);
+      return q ? arr : arr.sort((a, b) => b.stats.trendingScore - a.stats.trendingScore || compareTitleId(a, b));
   }
 }
 
