@@ -283,14 +283,14 @@ export function ProductionJiraAgileWorkflowSuite() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-cool/15 px-2 py-0.5 text-xs font-bold text-cool">
-              Atlassian Jira 내재화
+              {hubText("Atlassian Jira 내재화")}
             </span>
             <span className="text-xs text-fg-3">
-              컷 가중치 스프린트 용량 밸런서 · 선후행 블로커 그래프 · WHEN-IF-THEN 자동화
+              {hubText("컷 가중치 스프린트 용량 밸런서 · 선후행 블로커 그래프 · WHEN-IF-THEN 자동화")}
             </span>
           </div>
           <h3 className="mt-1 text-base font-bold text-fg">
-            웹툰 애자일 일감 배정 · 마감 블로커 추적 & 워크플로 자동화 엔진
+            {hubText("웹툰 애자일 일감 배정 · 마감 블로커 추적 & 워크플로 자동화 엔진")}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -298,13 +298,13 @@ export function ProductionJiraAgileWorkflowSuite() {
             data-testid="jira-blocker-count-badge"
             className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-1.5 font-bold text-bad"
           >
-            미해결 선행 블로커: {blockerReport.unresolvedBlockerIssueKeys.length}건
+            {formatI18nTemplate(hubText("미해결 선행 블로커: {v0}건"), { v0: blockerReport.unresolvedBlockerIssueKeys.length })}
           </span>
           <span
             data-testid="jira-critical-risk-badge"
             className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-1.5 font-bold text-warn"
           >
-            마감 리스크(D-1/차단): {blockerReport.criticalPathAtRiskKeys.length}건
+            {formatI18nTemplate(hubText("마감 리스크(D-1/차단): {v0}건"), { v0: blockerReport.criticalPathAtRiskKeys.length })}
           </span>
         </div>
       </header>
@@ -312,7 +312,7 @@ export function ProductionJiraAgileWorkflowSuite() {
       {/* 1. 작가별 컷 가중치 용량(Sprint Capacity) & WIP 병목 모니터 */}
       <div className="space-y-2">
         <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-          작가별 스프린트 컷 가중치 용량(Cut Effort Point Capacity) & WIP 밸런서
+          {hubText("작가별 스프린트 컷 가중치 용량(Cut Effort Point Capacity) & WIP 밸런서")}
         </h4>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {workloadSummaries.map((summary) => (
@@ -334,13 +334,13 @@ export function ProductionJiraAgileWorkflowSuite() {
                       : "bg-good/15 text-good"
                   }`}
                 >
-                  {summary.utilizationPercent}% 가동
+                  {formatI18nTemplate(hubText("{v0}% 가동"), { v0: summary.utilizationPercent })}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-fg-3">{summary.roleLabel}</p>
               <div className="mt-2 flex items-center justify-between text-xs text-fg-2">
                 <span>
-                  할당: <strong>{summary.assignedActivePoints}pt</strong> / 상한 {summary.sprintCapacityPoints}pt
+                  {hubText("할당:")}{" "}<strong>{summary.assignedActivePoints}pt</strong>{" "}{formatI18nTemplate(hubText("/ 상한 {v0}pt"), { v0: summary.sprintCapacityPoints })}
                 </span>
                 <span>
                   WIP: {summary.inProgressIssueCount}/{summary.wipLimitCount}
@@ -348,7 +348,7 @@ export function ProductionJiraAgileWorkflowSuite() {
               </div>
               {summary.isOverCapacity ? (
                 <p className="mt-1.5 text-xs font-semibold text-bad">
-                  용량 초과 +{summary.overloadPoints}pt · 하위 일감 분산 권고
+                  {formatI18nTemplate(hubText("용량 초과 +{v0}pt · 하위 일감 분산 권고"), { v0: summary.overloadPoints })}
                 </p>
               ) : null}
             </div>
@@ -375,12 +375,12 @@ export function ProductionJiraAgileWorkflowSuite() {
             onChange={(e) => setProcessFilter(e.target.value as JiraProcessStep | "all")}
             className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
           >
-            <option value="all">전체 공정</option>
-            <option value="storyboard">콘티</option>
-            <option value="bg3d">3D 배경</option>
-            <option value="lineart">선화</option>
-            <option value="coloring">채색·명암</option>
-            <option value="typesetting">식자·후보정</option>
+            <option value="all">{hubText("전체 공정")}</option>
+            <option value="storyboard">{hubText("콘티")}</option>
+            <option value="bg3d">{hubText("3D 배경")}</option>
+            <option value="lineart">{hubText("선화")}</option>
+            <option value="coloring">{hubText("채색·명암")}</option>
+            <option value="typesetting">{hubText("식자·후보정")}</option>
           </select>
           <select
             aria-label={hubText("이슈 상태 필터")}
@@ -389,12 +389,12 @@ export function ProductionJiraAgileWorkflowSuite() {
             onChange={(e) => setStatusFilter(e.target.value as JiraStatusCategory | "all")}
             className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
           >
-            <option value="all">전체 상태</option>
-            <option value="todo">할 일(To Do)</option>
-            <option value="in_progress">진행 중(In Progress)</option>
-            <option value="in_review">검수 중(In Review)</option>
-            <option value="blocked">차단됨(Blocked)</option>
-            <option value="done">완료(Done)</option>
+            <option value="all">{hubText("전체 상태")}</option>
+            <option value="todo">{hubText("할 일(To Do)")}</option>
+            <option value="in_progress">{hubText("진행 중(In Progress)")}</option>
+            <option value="in_review">{hubText("검수 중(In Review)")}</option>
+            <option value="blocked">{hubText("차단됨(Blocked)")}</option>
+            <option value="done">{hubText("완료(Done)")}</option>
           </select>
           <label className="min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium text-fg-2">
             <input
@@ -403,7 +403,7 @@ export function ProductionJiraAgileWorkflowSuite() {
               checked={onlyBlockedOrAtRisk}
               onChange={(e) => setOnlyBlockedOrAtRisk(e.target.checked)}
             />
-            <span>블로커·마감 위험만</span>
+            <span>{hubText("블로커·마감 위험만")}</span>
           </label>
         </div>
 
@@ -423,9 +423,9 @@ export function ProductionJiraAgileWorkflowSuite() {
             onChange={(e) => setNewDifficulty(e.target.value as CutDifficultyTier)}
             className="rounded-lg border border-line bg-card px-2 py-1.5 text-xs text-fg"
           >
-            <option value="dialogue_1pt">일상(1pt/컷)</option>
-            <option value="directed_2pt">연출(2pt/컷)</option>
-            <option value="high_action_4pt">액션/3D(4pt/컷)</option>
+            <option value="dialogue_1pt">{hubText("일상(1pt/컷)")}</option>
+            <option value="directed_2pt">{hubText("연출(2pt/컷)")}</option>
+            <option value="high_action_4pt">{hubText("액션/3D(4pt/컷)")}</option>
           </select>
           <button
             type="button"
@@ -433,7 +433,7 @@ export function ProductionJiraAgileWorkflowSuite() {
             onClick={handleCreateQuickIssue}
             className="rounded-lg bg-accent px-3 py-1.5 font-bold text-on-accent hover:opacity-90"
           >
-            +일감 배정 ({computeCutEffortPoints(defaultNewCutCount, newDifficulty)}pt)
+            {formatI18nTemplate(hubText("+일감 배정 ({v0}pt)"), { v0: computeCutEffortPoints(defaultNewCutCount, newDifficulty) })}
           </button>
         </div>
       </div>
@@ -475,7 +475,7 @@ export function ProductionJiraAgileWorkflowSuite() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-bold text-fg">
-                    {issue.cutCount}컷 · {issue.effortPoints}pt
+                    {formatI18nTemplate(hubText("{v0}컷 · {v1}pt"), { v0: issue.cutCount, v1: issue.effortPoints })}
                   </span>
                   <select
                     aria-label={formatI18nTemplate(hubText("{v0} 상태 변경"), { v0: issue.issueKey })}
@@ -486,11 +486,11 @@ export function ProductionJiraAgileWorkflowSuite() {
                     }
                     className="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg"
                   >
-                    <option value="todo">할 일(To Do)</option>
-                    <option value="in_progress">진행 중(In Progress)</option>
-                    <option value="in_review">검수 중(In Review)</option>
-                    <option value="blocked">차단됨(Blocked)</option>
-                    <option value="done">완료(Done)</option>
+                    <option value="todo">{hubText("할 일(To Do)")}</option>
+                    <option value="in_progress">{hubText("진행 중(In Progress)")}</option>
+                    <option value="in_review">{hubText("검수 중(In Review)")}</option>
+                    <option value="blocked">{hubText("차단됨(Blocked)")}</option>
+                    <option value="done">{hubText("완료(Done)")}</option>
                   </select>
                 </div>
               </div>
@@ -498,13 +498,13 @@ export function ProductionJiraAgileWorkflowSuite() {
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <span>
-                    담당자: <strong className="text-fg">{issue.assigneeName}</strong>
+                    {hubText("담당자:")}{" "}<strong className="text-fg">{issue.assigneeName}</strong>
                   </span>
-                  <span>마감: {issue.dueDateIso}</span>
-                  <span>우선순위: {issue.priority.toUpperCase()}</span>
+                  <span>{formatI18nTemplate(hubText("마감: {v0}"), { v0: issue.dueDateIso })}</span>
+                  <span>{formatI18nTemplate(hubText("우선순위: {v0}"), { v0: issue.priority.toUpperCase() })}</span>
                   {issue.blockedByIssueKeys.length > 0 ? (
                     <span className="font-mono text-fg-3">
-                      선행 의존(is-blocked-by): {issue.blockedByIssueKeys.join(", ")}
+                      {formatI18nTemplate(hubText("선행 의존(is-blocked-by): {v0}"), { v0: issue.blockedByIssueKeys.join(", ") })}
                     </span>
                   ) : null}
                 </div>
@@ -525,7 +525,7 @@ export function ProductionJiraAgileWorkflowSuite() {
                       onClick={() => handleRebalanceOverloadedIssue(issue.issueKey)}
                       className="rounded-md bg-bad px-2.5 py-1 font-bold text-canvas hover:opacity-90"
                     >
-                      과부하 분산 → {recommendation.recommendedAssigneeName}에게 재배정
+                      {formatI18nTemplate(hubText("과부하 분산 → {v0}에게 재배정"), { v0: recommendation.recommendedAssigneeName })}
                     </button>
                   ) : null}
                 </div>
@@ -539,7 +539,7 @@ export function ProductionJiraAgileWorkflowSuite() {
       <div className="grid gap-4 lg:grid-cols-12 rounded-xl border border-line bg-panel p-4">
         <div className="lg:col-span-6 space-y-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            워크플로 자동화 규칙 (WHEN 상태 변경 → IF 공정 조건 → THEN 자동 실행)
+            {hubText("워크플로 자동화 규칙 (WHEN 상태 변경 → IF 공정 조건 → THEN 자동 실행)")}
           </h4>
           <div className="space-y-1.5">
             {rules.map((rule) => (
@@ -561,7 +561,7 @@ export function ProductionJiraAgileWorkflowSuite() {
 
         <div className="lg:col-span-6 space-y-2">
           <h4 className="text-xs font-bold uppercase tracking-wider text-fg-2">
-            자동화 트리거 & 배정 감사 로그 (Audit Trail)
+            {hubText("자동화 트리거 & 배정 감사 로그 (Audit Trail)")}
           </h4>
           <ul
             data-testid="jira-automation-audit-log"

@@ -86,13 +86,12 @@ export function TeamInviteWizard({
         <p className="mx-auto grid size-12 place-items-center rounded-full bg-good/10 text-good">
           <Check size={24} aria-hidden="true" />
         </p>
-        <h3 className="mt-3 text-lg font-bold">초대 링크를 만들었어요</h3>
+        <h3 className="mt-3 text-lg font-bold">{hubText("초대 링크를 만들었어요")}</h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-fg-2">
-          <strong>{email.trim()}</strong> 님에게 <strong>{tier?.label ?? tierId}</strong> 역할로 초대해요.
-          링크는 7일간 유효하며, 이메일은 자동 발송하지 않으니 직접 전달해 주세요.
+          <strong>{email.trim()}</strong>{" "}{hubText("님에게")}{" "}<strong>{tier?.label ?? tierId}</strong>{" "}{hubText("역할로 초대해요. 링크는 7일간 유효하며, 이메일은 자동 발송하지 않으니 직접 전달해 주세요.")}
         </p>
         <button type="button" className={cn(buttonClass(), "mt-4")} onClick={() => onCancel?.()}>
-          닫기
+          {hubText("닫기")}
         </button>
       </div>
     );
@@ -117,7 +116,7 @@ export function TeamInviteWizard({
           return (
             <label className="block text-sm font-semibold">
               <span className="flex items-center gap-2">
-                <Mail size={16} aria-hidden="true" /> 초대받을 이메일
+                <Mail size={16} aria-hidden="true" />{" "}{hubText("초대받을 이메일")}
               </span>
               <input
                 type="email"
@@ -130,7 +129,7 @@ export function TeamInviteWizard({
               />
               {!emailValid && email.length > 0 ? (
                 <span role="alert" className="mt-1 block text-xs font-normal text-bad">
-                  이메일 형식을 확인해 주세요.
+                  {hubText("이메일 형식을 확인해 주세요.")}
                 </span>
               ) : null}
             </label>
@@ -167,10 +166,9 @@ export function TeamInviteWizard({
           <div className="space-y-4">
             <div className="block text-sm font-semibold">
               <span className="flex items-center gap-1">
-                함께 참여할 작품
+                {hubText("함께 참여할 작품")}
                 <InlineHelp label="작품 배정">
-                  작품을 고르면 워크스페이스 초대와 함께 작품 권한 초대도 만들어져요.
-                  건너뛰면 나중에 작품 설정에서 권한을 줄 수 있어요.
+                  {hubText("작품을 고르면 워크스페이스 초대와 함께 작품 권한 초대도 만들어져요. 건너뛰면 나중에 작품 설정에서 권한을 줄 수 있어요.")}
                 </InlineHelp>
               </span>
               <select
@@ -179,7 +177,7 @@ export function TeamInviteWizard({
                 onChange={(event) => setProjectWorkId(event.target.value)}
                 className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
               >
-                <option value="">나중에 정하기</option>
+                <option value="">{hubText("나중에 정하기")}</option>
                 {projects.map((project) => (
                   <option key={project.workId} value={project.workId}>
                     {project.title}
@@ -189,16 +187,16 @@ export function TeamInviteWizard({
             </div>
             {projectWorkId ? (
               <label className="block text-sm font-semibold">
-                작품에서의 역할
+                {hubText("작품에서의 역할")}
                 <select
                   value={projectRole}
                   onChange={(event) => setProjectRole(event.target.value)}
                   className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm"
                 >
-                  <option value="editor">편집자</option>
-                  <option value="commenter">검토자</option>
-                  <option value="viewer">열람자</option>
-                  <option value="admin">관리자</option>
+                  <option value="editor">{hubText("편집자")}</option>
+                  <option value="commenter">{hubText("검토자")}</option>
+                  <option value="viewer">{hubText("열람자")}</option>
+                  <option value="admin">{hubText("관리자")}</option>
                 </select>
               </label>
             ) : null}
@@ -209,7 +207,7 @@ export function TeamInviteWizard({
             ) : null}
             {busy ? (
               <p className="flex items-center gap-2 text-sm text-fg-2" role="status">
-                <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> 초대 링크를 만드는 중…
+                <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />{" "}{hubText("초대 링크를 만드는 중…")}
               </p>
             ) : null}
           </div>

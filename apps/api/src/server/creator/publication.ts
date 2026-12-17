@@ -314,6 +314,7 @@ export interface CreatorPublicationListOptions {
   portfolio?: boolean;
   provenance?: CreatorCommunityProvenance;
   bookmarkedBy?: string;
+  limit?: number;
 }
 
 async function documentsByWorkId(
@@ -746,3 +747,5 @@ export async function promoteDueCreatorPublications(
 
 export const bumpViews = rawBumpViews;
 export const deleteWork = rawDeleteWork;
+export const deleteTrashedWork = (userId: string, id: string, isAdmin: boolean) =>
+  rawDeleteWork(userId, id, isAdmin, { requireTrashed: true });

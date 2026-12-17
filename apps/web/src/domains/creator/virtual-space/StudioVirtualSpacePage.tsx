@@ -124,6 +124,7 @@ import { useStudioWorldDraftLifetime } from "./use-studio-world-draft-lifetime";
 import "./studio-virtual-space.css";
 import "./studio-workspace-live.css";
 import "./hud/space-hud.css";
+
 const CURSOR_COLORS = [
   "oklch(0.62 0.19 266)",
   "oklch(0.65 0.21 352)",

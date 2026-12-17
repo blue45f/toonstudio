@@ -105,7 +105,7 @@ export function CollabNotificationInbox({
   if (loading) {
     return (
       <div role="status" className="flex items-center justify-center p-8 text-sm text-fg-3">
-        협업 알림을 모으고 있어요…
+        {hubText("협업 알림을 모으고 있어요…")}
       </div>
     );
   }
@@ -120,16 +120,16 @@ export function CollabNotificationInbox({
 
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold text-fg">
-          <Bell size={15} aria-hidden /> 협업 알림
+          <Bell size={15} aria-hidden />{" "}{hubText("협업 알림")}
         </h3>
         {summary.unread > 0 ? (
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold tabular-nums text-on-accent">
-            안 읽음 {summary.unread}개
+            {formatI18nTemplate(hubText("안 읽음 {v0}개"), { v0: summary.unread })}
           </span>
         ) : null}
         {summary.urgentUnread > 0 ? (
           <span className="rounded-full bg-bad/15 px-2 py-0.5 text-xs font-bold tabular-nums text-bad">
-            긴급 {summary.urgentUnread}개
+            {formatI18nTemplate(hubText("긴급 {v0}개"), { v0: summary.urgentUnread })}
           </span>
         ) : null}
         {onMarkAllRead && summary.unread > 0 ? (
@@ -138,7 +138,7 @@ export function CollabNotificationInbox({
             onClick={onMarkAllRead}
             className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CheckCheck size={13} aria-hidden /> 모두 읽음
+            <CheckCheck size={13} aria-hidden />{" "}{hubText("모두 읽음")}
           </button>
         ) : null}
       </div>
@@ -178,7 +178,7 @@ export function CollabNotificationInbox({
         })}
       </div>
 
-      <p role="status" className="sr-only">{shown.length}건 표시 중</p>
+      <p role="status" className="sr-only">{formatI18nTemplate(hubText("{v0}건 표시 중"), { v0: shown.length })}</p>
       {visible.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-line p-6 text-center text-xs leading-relaxed text-fg-3">
           {t(EMPTY_COPY_KEYS[tab] ?? "productionHub.status.inboxEmptyAll", EMPTY_COPY[tab] ?? "")}
@@ -209,10 +209,10 @@ export function CollabNotificationInbox({
                       {CATEGORY_LABELS[item.category]}
                     </span>
                     {item.urgent && !item.closed ? (
-                      <span className="rounded bg-bad/15 px-1.5 py-0.5 text-xs font-bold text-bad">긴급</span>
+                      <span className="rounded bg-bad/15 px-1.5 py-0.5 text-xs font-bold text-bad">{hubText("긴급")}</span>
                     ) : null}
                     {item.closed ? (
-                      <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">조치 완료</span>
+                      <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">{hubText("조치 완료")}</span>
                     ) : null}
                     <span className="text-xs font-semibold text-fg">{item.title}</span>
                   </span>

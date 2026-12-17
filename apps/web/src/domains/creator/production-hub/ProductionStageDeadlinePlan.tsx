@@ -15,7 +15,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { hubText } from "./production-hub-text";
-import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 
 const LazyStudioRoleAiRescuePanel = lazyRetry(
   () =>
@@ -99,7 +99,7 @@ export function ProductionStageDeadlinePlan({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <CalendarClock className="size-3.5 text-fg-3" aria-hidden="true" />
-          게시 역산 일정
+          {hubText("게시 역산 일정")}
           <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
             {RELEASE_SOURCE_LABELS[plan.releaseSource]}
           </span>
@@ -107,11 +107,11 @@ export function ProductionStageDeadlinePlan({
         <div className="flex items-center gap-2">
           {plan.bufferDays !== null ? (
             <span className={cn("text-xs font-bold", warning ? "text-warn" : "text-fg")}>
-              버퍼 {plan.bufferDays}일
+              {formatI18nTemplate(hubText("버퍼 {v0}일"), { v0: plan.bufferDays })}
             </span>
           ) : null}
           <Link className={buttonClass({ variant: "outline", size: "sm" })} to={scheduleHref}>
-            제작 캘린더에서 보기 <ChevronRight className="size-3.5" aria-hidden="true" />
+            {hubText("제작 캘린더에서 보기")}{" "}<ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -141,11 +141,9 @@ export function ProductionStageDeadlinePlan({
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-fg">{stage.label}</p>
               <p className="mt-0.5 text-xs text-fg-3">
-                권장 {formatDate(stage.recommendedDueAt)}
-                {stage.daysUntilRecommended !== null && !stage.done ? ` · ${relativeDays(stage.daysUntilRecommended)}` : ""}
-                {stage.driftDays !== null && stage.driftDays !== 0
-                  ? ` · 계획 ${formatDate(stage.plannedDueAt)}`
-                  : ""}
+                {formatI18nTemplate(hubText("권장 {v0}{v1}{v2}"), { v0: formatDate(stage.recommendedDueAt), v1: stage.daysUntilRecommended !== null && !stage.done ? ` · ${relativeDays(stage.daysUntilRecommended)}` : "", v2: stage.driftDays !== null && stage.driftDays !== 0
+                  ? formatI18nTemplate(hubText(" · 계획 {v0}"), { v0: formatDate(stage.plannedDueAt) })
+                  : "" })}
               </p>
             </div>
             <span className={cn(
@@ -168,7 +166,7 @@ export function ProductionStageDeadlinePlan({
           <span className="flex min-w-0 items-center gap-2">
             <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
-              7대 직군별 AI 특화 자동화 · 6대 작가 노가다 박멸 보정 스위트
+              {hubText("7대 직군별 AI 특화 자동화 · 6대 작가 노가다 박멸 보정 스위트")}
             </span>
           </span>
           <ChevronDown
@@ -181,7 +179,7 @@ export function ProductionStageDeadlinePlan({
             <Suspense
               fallback={
                 <div role="status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">
-                  7대 직군별 AI 자동화 · 6대 노가다 박멸 보정 스위트를 불러오는 중이에요.
+                  {hubText("7대 직군별 AI 자동화 · 6대 노가다 박멸 보정 스위트를 불러오는 중이에요.")}
                 </div>
               }
             >

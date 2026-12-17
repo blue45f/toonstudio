@@ -1,5 +1,6 @@
 import { Building, Globe, KeyRound, ShieldCheck } from "lucide-react";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface RoleMatrixRow {
   readonly label: string;
@@ -22,8 +23,8 @@ export function RolePermissionMatrixVisual({ rows }: { readonly rows: readonly R
           className="h-14 w-24 shrink-0 rounded-lg border border-line object-cover"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-fg">역할별 권한 매트릭스 (조회 · 편집 · 검수 · 배포)</p>
-          <p className="mt-0.5 text-xs text-fg-2">배정된 역할의 허용 권한 범위를 한눈에 대조해요.</p>
+          <p className="text-xs font-semibold text-fg">{hubText("역할별 권한 매트릭스 (조회 · 편집 · 검수 · 배포)")}</p>
+          <p className="mt-0.5 text-xs text-fg-2">{hubText("배정된 역할의 허용 권한 범위를 한눈에 대조해요.")}</p>
         </div>
       </div>
       {visible.length > 0 ? (
@@ -57,7 +58,7 @@ export function WorldviewHierarchyDiagram({
   return (
     <div className="rounded-xl border border-line bg-panel p-3">
       <p className="mb-2 text-xs font-semibold text-fg">
-        조직 세계관 → 공유 자료집 → 팀 작업실 · 작품 연결{activeTitle ? ` (${activeTitle})` : ""}
+        {formatI18nTemplate(hubText("조직 세계관 → 공유 자료집 → 팀 작업실 · 작품 연결{v0}"), { v0: activeTitle ? ` (${activeTitle})` : "" })}
       </p>
       <svg viewBox="0 0 420 58" className="h-14 w-full" aria-hidden="true">
         {nodes.map((node, idx) => (
@@ -84,11 +85,11 @@ export function SsoAuthFlowDiagram({
     <div className="space-y-2 rounded-xl border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-          <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />통합 인증(SSO) 연동 흐름 ({protocol.toUpperCase()})
+          <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />{formatI18nTemplate(hubText("통합 인증(SSO) 연동 흐름 ({v0})"), { v0: protocol.toUpperCase() })}
         </span>
         <span className="inline-flex items-center gap-2 text-fg-2 tabular-nums">
-          <span className="inline-flex items-center gap-1"><Globe className="size-3 text-cool" aria-hidden="true" />제공자 {providerCount}</span>
-          <span className="inline-flex items-center gap-1"><Building className="size-3 text-accent" aria-hidden="true" />연결 구성원 {linkedMemberCount}명</span>
+          <span className="inline-flex items-center gap-1"><Globe className="size-3 text-cool" aria-hidden="true" />{formatI18nTemplate(hubText("제공자 {v0}"), { v0: providerCount })}</span>
+          <span className="inline-flex items-center gap-1"><Building className="size-3 text-accent" aria-hidden="true" />{formatI18nTemplate(hubText("연결 구성원 {v0}명"), { v0: linkedMemberCount })}</span>
         </span>
       </div>
       <svg viewBox="0 0 420 48" className="h-12 w-full" aria-hidden="true">
@@ -122,7 +123,7 @@ export function CorporateSpendBreakdownBar({
   return (
     <div className="mb-3 space-y-1.5 rounded-xl border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex items-center gap-1 font-semibold text-fg"><KeyRound className="size-3.5 text-accent" aria-hidden="true" />정산 구성 비중</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-fg"><KeyRound className="size-3.5 text-accent" aria-hidden="true" />{hubText("정산 구성 비중")}</span>
         <div className="flex flex-wrap gap-2 text-fg-2">
           {segs.map((s) => <span key={s.label}>{s.label} {Math.round((s.val / total) * 100)}%</span>)}
         </div>
@@ -167,7 +168,7 @@ export function RiskSeverityHeatmapSvg({ risks }: { readonly risks: readonly { r
       {quads.map((q) => (
         <g key={q.label}>
           <rect x={q.x} y={q.y} width={104} height={36} rx={6} fill={q.color} fillOpacity={q.count > 0 ? 0.2 : 0.06} stroke={q.color} strokeOpacity={0.55} />
-          <text x={q.x + 10} y={q.y + 22} fontSize={10.5} fontWeight={600} fill="var(--color-fg)">{q.label} {q.count}건</text>
+          <text x={q.x + 10} y={q.y + 22} fontSize={10.5} fontWeight={600} fill="var(--color-fg)">{formatI18nTemplate(hubText("{v0}  {v1}건"), { v0: q.label, v1: q.count })}</text>
         </g>
       ))}
     </svg>

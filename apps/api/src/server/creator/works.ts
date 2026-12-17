@@ -891,17 +891,25 @@ export async function updateWork(
 }
 
 // ── 삭제(작성자 또는 관리자) ─────────────────────────────────────────
-export async function deleteWork(userId: string, id: string, isAdmin: boolean): Promise<{ deleted: boolean }> {
+export async function deleteWork(
+  userId: string,
+  id: string,
+  isAdmin: boolean,
+  options: { requireTrashed?: boolean } = {},
+): Promise<{ deleted: boolean }> {
   return withDatabaseCapability("creator.works.write", async () => {
     await requireCreatorCommunitySchema("creator.works.write");
     return db.transaction(async (transaction) => {
     const [existing] = await transaction
-      .select({ id: creatorWorks.id, ownerId: creatorWorks.userId })
+      .select({ id: creatorWorks.id, ownerId: creatorWorks.userId, deletedAt: creatorWorks.deletedAt })
       .from(creatorWorks)
       .where(eq(creatorWorks.id, id))
       .limit(1)
       .for("update");
     if (!existing) return { deleted: false };
+    // 휴지통 완전삭제는 행 잠금 안에서 다시 확인한다. 정리 도중 복원된
+    // 작품이 그대로 지워지지 않게 한다.
+    if (options.requireTrashed && !existing.deletedAt) return { deleted: false };
     if (existing.ownerId !== userId && !isAdmin) {
       throw new Error("작성자만 삭제할 수 있어요.");
     }

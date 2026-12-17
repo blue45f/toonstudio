@@ -111,7 +111,7 @@ export function ProductionWizard({
         <div>
           {onCancel ? (
             <button type="button" className={buttonClass({ variant: "ghost" })} onClick={onCancel}>
-              취소
+              {hubText("취소")}
             </button>
           ) : null}
         </div>
@@ -122,7 +122,7 @@ export function ProductionWizard({
             disabled={!canGoPrevWizardStep(stepCount, current)}
             onClick={() => onIndexChange(current - 1)}
           >
-            <ChevronLeft size={16} aria-hidden="true" /> 이전
+            <ChevronLeft size={16} aria-hidden="true" />{" "}{hubText("이전")}
           </button>
           {canGoNextWizardStep(stepCount, current) ? (
             hideNextOnSteps.includes(current) ? null : (
@@ -132,7 +132,7 @@ export function ProductionWizard({
                 disabled={isNextDisabled?.(current) ?? false}
                 onClick={() => onIndexChange(current + 1)}
               >
-                다음 <ChevronRight size={16} aria-hidden="true" />
+                {hubText("다음")}{" "}<ChevronRight size={16} aria-hidden="true" />
               </button>
             )
           ) : hideNextOnSteps.includes(current) ? null : (
@@ -214,7 +214,7 @@ export function ProductionSpotlightTour({
       <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-bold tracking-widest text-accent">
-            처음이신가요 · {index + 1}/{PRODUCTION_HUB_TOUR_STEPS.length}
+            {formatI18nTemplate(hubText("처음이신가요 · {v0}/{v1}"), { v0: index + 1, v1: PRODUCTION_HUB_TOUR_STEPS.length })}
           </p>
           <button
             type="button"
@@ -234,15 +234,15 @@ export function ProductionSpotlightTour({
         </div>
         <div className="mt-5 flex items-center justify-between gap-3">
           <button type="button" className={buttonClass({ variant: "ghost" })} onClick={() => close(true)}>
-            건너뛰기
+            {hubText("건너뛰기")}
           </button>
           {index < PRODUCTION_HUB_TOUR_STEPS.length - 1 ? (
             <button type="button" className={buttonClass()} onClick={() => setIndex(index + 1)}>
-              다음 <ChevronRight size={16} aria-hidden="true" />
+              {hubText("다음")}{" "}<ChevronRight size={16} aria-hidden="true" />
             </button>
           ) : (
             <button type="button" className={buttonClass()} onClick={() => close(true)}>
-              <Check size={16} aria-hidden="true" /> 시작하기
+              <Check size={16} aria-hidden="true" />{" "}{hubText("시작하기")}
             </button>
           )}
         </div>

@@ -131,18 +131,18 @@ function WorkbenchPane({
                 ? "border-bad/35 bg-bad/10 text-bad"
                 : "border-warn/35 bg-warn/10 text-warn",
           )}>
-            {candidate.review.status === "approved" ? "승인" : candidate.review.status === "changes-requested" ? "수정 요청" : "검수 중"}
+            {candidate.review.status === "approved" ? hubText("승인") : candidate.review.status === "changes-requested" ? hubText("수정 요청") : hubText("검수 중")}
           </span>
         </div>
       </header>
 
       {!preview.result ? (
         <div className="grid min-h-72 place-items-center p-6 text-center" role="status">
-          <div><LoaderCircle className="mx-auto size-6 animate-spin text-accent" aria-hidden="true" /><p className="mt-2 text-xs text-fg-2">고정 원고 페이지를 확인하는 중…</p></div>
+          <div><LoaderCircle className="mx-auto size-6 animate-spin text-accent" aria-hidden="true" /><p className="mt-2 text-xs text-fg-2">{hubText("고정 원고 페이지를 확인하는 중…")}</p></div>
         </div>
       ) : !preview.result.ok ? (
         <div className="grid min-h-72 place-items-center p-6 text-center" role="alert">
-          <div><LockKeyhole className="mx-auto size-6 text-warn" aria-hidden="true" /><p className="mt-2 text-xs font-bold text-fg">{t("productionHub.workbench.paneCannotShow", "이 고정 검수본을 표시할 수 없어요")}</p><button type="button" onClick={preview.refresh} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}><RefreshCcw className="size-4" aria-hidden="true" /> 다시 확인</button></div>
+          <div><LockKeyhole className="mx-auto size-6 text-warn" aria-hidden="true" /><p className="mt-2 text-xs font-bold text-fg">{t("productionHub.workbench.paneCannotShow", "이 고정 검수본을 표시할 수 없어요")}</p><button type="button" onClick={preview.refresh} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}><RefreshCcw className="size-4" aria-hidden="true" />{" "}{hubText("다시 확인")}</button></div>
         </div>
       ) : layout === "overview" ? (
         <div className="overflow-x-auto overscroll-x-contain p-3" role="region" aria-label={formatI18nTemplate(hubText("{v0} 가로 페이지 개요"), { v0: candidate.artifactTitle })}>
@@ -158,7 +158,7 @@ function WorkbenchPane({
                 )}
               >
                 <StudioReviewImage preview={page} label={`${page.ordinal + 1}페이지`} className="block h-auto max-h-64 w-full rounded-lg object-contain" figureClassName="" />
-                <span className="mt-2 block text-xs font-bold text-fg">{page.ordinal + 1}페이지</span>
+                <span className="mt-2 block text-xs font-bold text-fg">{formatI18nTemplate(hubText("{v0}페이지"), { v0: page.ordinal + 1 })}</span>
               </button>
             ))}
           </div>
@@ -181,8 +181,8 @@ function WorkbenchPane({
                   {page.ordinal + 1}P
                 </button>
               ))}
-              {preview.cursor ? <button type="button" onClick={() => preview.setCursor(null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">처음</button> : null}
-              {preview.result.nextCursor ? <button type="button" onClick={() => preview.setCursor(preview.result?.ok ? preview.result.nextCursor : null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">다음</button> : null}
+              {preview.cursor ? <button type="button" onClick={() => preview.setCursor(null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">{hubText("처음")}</button> : null}
+              {preview.result.nextCursor ? <button type="button" onClick={() => preview.setCursor(preview.result?.ok ? preview.result.nextCursor : null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">{hubText("다음")}</button> : null}
             </div>
           </nav>
           <div
@@ -328,11 +328,11 @@ export function ProductionMultiManuscriptWorkbench({
   }, []);
 
   if (candidates.length === 0) {
-    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없어요")}</h2><p className="mt-1 text-sm text-fg-2">편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있어요.</p></section>;
+    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없어요")}</h2><p className="mt-1 text-sm text-fg-2">{hubText("편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있어요.")}</p></section>;
   }
 
   if (parsed.invalidReviewIds.length > 0) {
-    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">다른 검수본으로 자동 대체하지 않았어요. 잘못된 좌표: {parsed.invalidReviewIds.join(", ")}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>안전한 기본 비교로 초기화</button></section>;
+    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">{formatI18nTemplate(hubText("다른 검수본으로 자동 대체하지 않았어요. 잘못된 좌표: {v0}"), { v0: parsed.invalidReviewIds.join(", ") })}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>{hubText("안전한 기본 비교로 초기화")}</button></section>;
   }
 
   const visibleCandidates = state.reviewIds.map((id) => candidateById.get(id)).filter((candidate): candidate is ProductionReviewCandidate => Boolean(candidate));
@@ -343,20 +343,20 @@ export function ProductionMultiManuscriptWorkbench({
   return <div className="space-y-4" data-production-multi-workbench="">
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="multi-workbench-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-bold text-fg">여러 공정·회차 원고를 한 작업대에서 비교해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-bold text-fg">{hubText("여러 공정·회차 원고를 한 작업대에서 비교해요")}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{hubText("고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.")}</p></div>
         <div className="flex flex-wrap gap-2" aria-label={hubText("비교 작업대 설정")}>
-          {([2, 3, 4] as const).map((count) => <button key={count} type="button" aria-pressed={state.paneCount === count} onClick={() => setPaneCount(count)} className={buttonClass({ variant: state.paneCount === count ? "solid" : "outline", size: "sm" })}>{count}분할</button>)}
-          <button type="button" aria-pressed={state.layout === "columns"} onClick={() => update((current) => ({ ...current, layout: "columns" }))} className={buttonClass({ variant: state.layout === "columns" ? "solid" : "outline", size: "sm" })}><Columns3 className="size-4" aria-hidden="true" /> 세로 비교</button>
-          <button type="button" aria-pressed={state.layout === "overview"} onClick={() => update((current) => ({ ...current, layout: "overview" }))} className={buttonClass({ variant: state.layout === "overview" ? "solid" : "outline", size: "sm" })}><GalleryHorizontalEnd className="size-4" aria-hidden="true" /> 가로 개요</button>
-          <button type="button" aria-pressed={state.linked} onClick={() => update((current) => ({ ...current, linked: !current.linked }))} className={buttonClass({ variant: state.linked ? "solid" : "outline", size: "sm" })}>{state.linked ? <Link2 className="size-4" aria-hidden="true" /> : <Unlink2 className="size-4" aria-hidden="true" />}{state.linked ? "페이지·스크롤 연결" : "독립 이동"}</button>
+          {([2, 3, 4] as const).map((count) => <button key={count} type="button" aria-pressed={state.paneCount === count} onClick={() => setPaneCount(count)} className={buttonClass({ variant: state.paneCount === count ? "solid" : "outline", size: "sm" })}>{formatI18nTemplate(hubText("{v0}분할"), { v0: count })}</button>)}
+          <button type="button" aria-pressed={state.layout === "columns"} onClick={() => update((current) => ({ ...current, layout: "columns" }))} className={buttonClass({ variant: state.layout === "columns" ? "solid" : "outline", size: "sm" })}><Columns3 className="size-4" aria-hidden="true" />{" "}{hubText("세로 비교")}</button>
+          <button type="button" aria-pressed={state.layout === "overview"} onClick={() => update((current) => ({ ...current, layout: "overview" }))} className={buttonClass({ variant: state.layout === "overview" ? "solid" : "outline", size: "sm" })}><GalleryHorizontalEnd className="size-4" aria-hidden="true" />{" "}{hubText("가로 개요")}</button>
+          <button type="button" aria-pressed={state.linked} onClick={() => update((current) => ({ ...current, linked: !current.linked }))} className={buttonClass({ variant: state.linked ? "solid" : "outline", size: "sm" })}>{state.linked ? <Link2 className="size-4" aria-hidden="true" /> : <Unlink2 className="size-4" aria-hidden="true" />}{state.linked ? hubText("페이지·스크롤 연결") : hubText("독립 이동")}</button>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: state.paneCount }, (_, index) => (
-          <label key={index} className="text-xs font-bold text-fg-2">{index + 1}번 원고
+          <label key={index} className="text-xs font-bold text-fg-2">{formatI18nTemplate(hubText("{v0}번 원고"), { v0: index + 1 })}
             <select value={state.reviewIds[index] ?? ""} onChange={(event) => chooseCandidate(index, event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">
-              <option value="" disabled>검수본 선택</option>
+              <option value="" disabled>{hubText("검수본 선택")}</option>
               {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.episodeLabel} · {candidate.processLabel} · {candidate.review.title}</option>)}
             </select>
           </label>
@@ -364,13 +364,13 @@ export function ProductionMultiManuscriptWorkbench({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel p-3">
-        <label className="flex items-center gap-2 text-xs font-bold text-fg-2"><Maximize2 className="size-4" aria-hidden="true" /> 확대
+        <label className="flex items-center gap-2 text-xs font-bold text-fg-2"><Maximize2 className="size-4" aria-hidden="true" />{" "}{hubText("확대")}
           <select value={state.zoom} onChange={(event) => update((current) => ({ ...current, zoom: Number(event.target.value) as ProductionWorkbenchState["zoom"] }))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg">{[75, 100, 125, 150, 200].map((zoom) => <option key={zoom} value={zoom}>{zoom}%</option>)}</select>
         </label>
-        <label className="flex items-center gap-2 text-xs font-bold text-fg-2">원고 배경
-          <select value={state.background} onChange={(event) => update((current) => ({ ...current, background: event.target.value as ProductionWorkbenchBackground }))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg"><option value="neutral">중립 회색</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
+        <label className="flex items-center gap-2 text-xs font-bold text-fg-2">{hubText("원고 배경")}
+          <select value={state.background} onChange={(event) => update((current) => ({ ...current, background: event.target.value as ProductionWorkbenchBackground }))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg"><option value="neutral">{hubText("중립 회색")}</option><option value="light">{hubText("밝게")}</option><option value="dark">{hubText("어둡게")}</option></select>
         </label>
-        <span className="text-xs text-fg-3">설정과 선택 페이지는 URL에 보존돼요.</span>
+        <span className="text-xs text-fg-3">{hubText("설정과 선택 페이지는 URL에 보존돼요.")}</span>
       </div>
     </section>
 
@@ -386,8 +386,8 @@ export function ProductionMultiManuscriptWorkbench({
 
       <aside className="min-w-0" aria-label={hubText("활성 원고 피드백 레일")}>
         <section className="mb-3 rounded-2xl border border-line bg-card p-4">
-          <div className="flex items-center gap-2"><MessageSquare className="size-4 text-accent" aria-hidden="true" /><h2 className="text-sm font-bold text-fg">활성 검수본 피드백</h2></div>
-          {activeCandidate ? <><p className="mt-2 text-sm font-bold text-fg">{activeCandidate.episodeLabel} · {activeCandidate.processLabel}</p><p className="mt-1 text-xs text-fg-2">{activeCandidate.review.title} · 필수 {activeCandidate.review.openRequiredCommentCount}개</p></> : <p className="mt-2 text-xs text-fg-2">원고 pane을 선택하세요.</p>}
+          <div className="flex items-center gap-2"><MessageSquare className="size-4 text-accent" aria-hidden="true" /><h2 className="text-sm font-bold text-fg">{hubText("활성 검수본 피드백")}</h2></div>
+          {activeCandidate ? <><p className="mt-2 text-sm font-bold text-fg">{activeCandidate.episodeLabel} · {activeCandidate.processLabel}</p><p className="mt-1 text-xs text-fg-2">{formatI18nTemplate(hubText("{v0} · 필수 {v1}개"), { v0: activeCandidate.review.title, v1: activeCandidate.review.openRequiredCommentCount })}</p></> : <p className="mt-2 text-xs text-fg-2">{hubText("원고 pane을 선택하세요.")}</p>}
         </section>
         <StudioPinnedReviewPanel subject={activeCandidate?.subject ?? null} showShareTools={false} showExportTools={false} />
       </aside>

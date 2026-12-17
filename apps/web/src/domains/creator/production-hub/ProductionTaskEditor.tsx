@@ -34,6 +34,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { productionScopeEpisodeId } from "./production-scope-episode";
+import { hubText } from "./production-hub-text";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -361,7 +362,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
             {(["assignmentIds", "reviewerAssignmentIds"] as const).map((field) => (
               <fieldset key={field} className="rounded-2xl border border-line p-3">
                 <legend className="px-2 text-sm font-semibold">
-                  {field === "assignmentIds" ? "담당자" : "검수자"}
+                  {field === "assignmentIds" ? hubText("담당자") : hubText("검수자")}
                 </legend>
                 <div className="max-h-44 overflow-y-auto">
                   {assignments.map((assignment) => (
@@ -549,7 +550,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
               className={cn(buttonClass(), "min-h-11")}
             >
               <Save size={16} />
-              {busy ? bt("저장 중…", "Saving…") : isNew ? "작업 만들기" : "작업 저장"}
+              {busy ? bt("저장 중…", "Saving…") : isNew ? hubText("작업 만들기") : hubText("작업 저장")}
             </button>
           ) : null}
         </div>

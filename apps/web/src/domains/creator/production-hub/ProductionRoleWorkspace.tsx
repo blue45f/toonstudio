@@ -210,7 +210,7 @@ function AssignmentAvatars({
   readonly aggregate: ProductionProjectAggregate;
   readonly assignmentIds: readonly string[];
 }) {
-  if (assignmentIds.length === 0) return <span className="text-xs text-bad">미배정</span>;
+  if (assignmentIds.length === 0) return <span className="text-xs text-bad">{hubText("미배정")}</span>;
   return (
     <div className="flex items-center">
       {assignmentIds.slice(0, 3).map((assignmentId, index) => {
@@ -284,11 +284,11 @@ function TaskCard({
         </span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {gate.blockers.length > 0 ? <Pill tone="danger">차단 {gate.blockers.length}</Pill> : null}
-        {gate.warnings.length > 0 ? <Pill tone="warning">주의 {gate.warnings.length}</Pill> : null}
+        {gate.blockers.length > 0 ? <Pill tone="danger">{formatI18nTemplate(hubText("차단 {v0}"), { v0: gate.blockers.length })}</Pill> : null}
+        {gate.warnings.length > 0 ? <Pill tone="warning">{formatI18nTemplate(hubText("주의 {v0}"), { v0: gate.warnings.length })}</Pill> : null}
         {task.dependencyTaskIds.length > 0 ? (
           <span className="inline-flex items-center gap-1 text-xs text-fg-3">
-            <GitBranch className="size-3" aria-hidden="true" /> 선행 {task.dependencyTaskIds.length}
+            <GitBranch className="size-3" aria-hidden="true" />{" "}{formatI18nTemplate(hubText("선행 {v0}"), { v0: task.dependencyTaskIds.length })}
           </span>
         ) : null}
       </div>
@@ -315,17 +315,17 @@ export function ProductionCrewCoverage({
             <Users className="size-4" aria-hidden="true" />
             <p className="text-xs font-semibold uppercase tracking-[0.12em]">Crew map</p>
           </div>
-          <h2 className="mt-2 text-lg font-semibold text-fg">담당 역할별 팀 커버리지</h2>
+          <h2 className="mt-2 text-lg font-semibold text-fg">{hubText("담당 역할별 팀 커버리지")}</h2>
           <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">
-            담당 역할 배정은 실제 기여, 권리, 보상과 분리하면서, 작업 범위별 책임자와 검수 공백을 빠르게 확인해요.
+            {hubText("담당 역할 배정은 실제 기여, 권리, 보상과 분리하면서, 작업 범위별 책임자와 검수 공백을 빠르게 확인해요.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Pill tone={covered === PRODUCTION_DEPARTMENTS.length ? "success" : "warning"}>
-            {covered}/{PRODUCTION_DEPARTMENTS.length} 현재 커버
+            {formatI18nTemplate(hubText("{v0}/{v1} 현재 커버"), { v0: covered, v1: PRODUCTION_DEPARTMENTS.length })}
           </Pill>
-          {scheduled > 0 ? <Pill tone="accent">충원 예정 {scheduled}</Pill> : null}
-          <Pill tone="accent">활성 셀 {activeCells}</Pill>
+          {scheduled > 0 ? <Pill tone="accent">{formatI18nTemplate(hubText("충원 예정 {v0}"), { v0: scheduled })}</Pill> : null}
+          <Pill tone="accent">{formatI18nTemplate(hubText("활성 셀 {v0}"), { v0: activeCells })}</Pill>
         </div>
       </header>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -373,10 +373,10 @@ export function ProductionCrewCoverage({
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-fg">{person}</p>
                         <p className="truncate text-xs text-fg-3">
-                          {PRODUCTION_ROLE_LABELS[assignment.roleType]}{assignment.lead ? " · 리드" : ""}
+                          {PRODUCTION_ROLE_LABELS[assignment.roleType]}{assignment.lead ? hubText(" · 리드") : ""}
                         </p>
                       </div>
-                      {scheduled ? <Pill tone="neutral">예정</Pill> : null}
+                      {scheduled ? <Pill tone="neutral">{hubText("예정")}</Pill> : null}
                     </div>
                   );
                 })}
@@ -387,8 +387,8 @@ export function ProductionCrewCoverage({
                 ) : null}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
-                <div className="rounded-lg bg-raised p-2"><p className="text-fg-3">열린 작업</p><p className="mt-1 font-semibold text-fg">{workcell.openTaskCount}</p></div>
-                <div className="rounded-lg bg-raised p-2"><p className="text-fg-3">예상 공수</p><p className="mt-1 font-semibold text-fg">{workcell.likelyHours}h</p></div>
+                <div className="rounded-lg bg-raised p-2"><p className="text-fg-3">{hubText("열린 작업")}</p><p className="mt-1 font-semibold text-fg">{workcell.openTaskCount}</p></div>
+                <div className="rounded-lg bg-raised p-2"><p className="text-fg-3">{hubText("예상 공수")}</p><p className="mt-1 font-semibold text-fg">{workcell.likelyHours}h</p></div>
               </div>
             </article>
           );
@@ -432,7 +432,7 @@ function DepartmentSidebar({
         )}
       >
         <Workflow className="size-4" aria-hidden="true" />
-        <span className="min-w-0 flex-1">전체 직군</span>
+        <span className="min-w-0 flex-1">{hubText("전체 직군")}</span>
         <span>{board.workcells.reduce((sum, entry) => sum + entry.openTaskCount, 0)}</span>
       </button>
       <div className="my-2 h-px bg-line" />
@@ -487,12 +487,12 @@ function PipelineView({
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-fg">웹툰 표준 공정</h2>
+            <h2 className="text-sm font-semibold text-fg">{hubText("웹툰 표준 공정")}</h2>
             <p className="mt-1 text-xs leading-6 text-fg-2">
-              선화와 배경은 콘티 뒤에 병렬로 진행하고, 채색부터 다시 하나의 통합 정본으로 합류해요.
+              {hubText("선화와 배경은 콘티 뒤에 병렬로 진행하고, 채색부터 다시 하나의 통합 정본으로 합류해요.")}
             </p>
           </div>
-          <Pill tone="accent">직군 간 인수인계 {WEBTOON_PRODUCTION_PIPELINE.length - 1}단계</Pill>
+          <Pill tone="accent">{formatI18nTemplate(hubText("직군 간 인수인계 {v0}단계"), { v0: WEBTOON_PRODUCTION_PIPELINE.length - 1 })}</Pill>
         </div>
         <div className="mt-4 overflow-x-auto pb-2">
           <div className="grid min-w-[72rem] grid-cols-8 gap-2">
@@ -524,14 +524,14 @@ function PipelineView({
                     <span className="text-xs font-semibold text-fg-3">{String(index + 1).padStart(2, "0")}</span>
                   </div>
                   <p className="mt-3 text-xs font-semibold text-fg">{stage.label}</p>
-                  <p className="mt-1 text-xs text-fg-3">{stageTasks.length}작업 · 차단 {blocked}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatI18nTemplate(hubText("{v0}작업 · 차단 {v1}"), { v0: stageTasks.length, v1: blocked })}</p>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${progress}%` }} />
                   </div>
                   <p className="mt-2 line-clamp-2 text-xs leading-4 text-fg-3">
                     {stage.dependsOnDepartmentKeys.length > 0
-                      ? `입력: ${stage.dependsOnDepartmentKeys.map((key) => productionDepartment(key).shortLabel).join(" + ")}`
-                      : "프로젝트·회차 기획 정본"}
+                      ? formatI18nTemplate(hubText("입력: {v0}"), { v0: stage.dependsOnDepartmentKeys.map((key) => productionDepartment(key).shortLabel).join(" + ") })
+                      : hubText("프로젝트·회차 기획 정본")}
                   </p>
                 </button>
               );
@@ -542,10 +542,10 @@ function PipelineView({
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-fg">공정별 작업 목록</h2>
-            <p className="mt-1 text-xs text-fg-2">카드를 선택하면 오른쪽 상세에서 담당, 검수, 상태를 변경해요.</p>
+            <h2 className="text-sm font-semibold text-fg">{hubText("공정별 작업 목록")}</h2>
+            <p className="mt-1 text-xs text-fg-2">{hubText("카드를 선택하면 오른쪽 상세에서 담당, 검수, 상태를 변경해요.")}</p>
           </div>
-          <Pill>{tasks.length}작업</Pill>
+          <Pill>{formatI18nTemplate(hubText("{v0}작업"), { v0: tasks.length })}</Pill>
         </div>
         <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {tasks.map((task) => (
@@ -561,7 +561,7 @@ function PipelineView({
           {tasks.length === 0 ? (
             <div className="col-span-full rounded-xl border border-dashed border-line p-8 text-center">
               <p className="text-sm font-bold text-fg">{t("productionHub.role.emptyProcessTasks", "표시할 공정 작업이 없어요.")}</p>
-              <p className="mt-1 text-xs text-fg-3">회차 필터를 바꾸거나 직군 작업을 추가해 주세요.</p>
+              <p className="mt-1 text-xs text-fg-3">{hubText("회차 필터를 바꾸거나 직군 작업을 추가해 주세요.")}</p>
             </div>
           ) : null}
         </div>
@@ -573,9 +573,9 @@ function EmptyInspector() {
   return (
     <aside className="rounded-2xl border border-dashed border-line bg-card p-6 text-center">
       <Layers3 className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <p className="mt-3 text-sm font-semibold text-fg">작업을 선택해 주세요</p>
+      <p className="mt-3 text-sm font-semibold text-fg">{hubText("작업을 선택해 주세요")}</p>
       <p className="mt-1 text-xs leading-5 text-fg-3">
-        담당자, 입력 정본, 선행 작업, 검수자와 다음 단계 조건을 확인할 수 있어요.
+        {hubText("담당자, 입력 정본, 선행 작업, 검수자와 다음 단계 조건을 확인할 수 있어요.")}
       </p>
     </aside>
   );
@@ -703,11 +703,10 @@ export function ProductionRoleWorkspace({
                 <p className="text-xs font-semibold uppercase tracking-[0.14em]">Role-based production</p>
               </div>
               <h1 className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-                직군별 제작 셀과 인수인계를 한 화면에서
+                {hubText("직군별 제작 셀과 인수인계를 한 화면에서")}
               </h1>
               <p className="mt-2 text-sm leading-7 text-fg-2">
-                스토리, 콘티, 선화, 배경, 채색, 식자, 편집 직군이 각자의 작업 queue를 가지면서,
-                승인된 산출물이 다음 직군의 고정 입력으로 이어져요.
+                {hubText("스토리, 콘티, 선화, 배경, 채색, 식자, 편집 직군이 각자의 작업 queue를 가지면서, 승인된 산출물이 다음 직군의 고정 입력으로 이어져요.")}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -723,8 +722,8 @@ export function ProductionRoleWorkspace({
               ) : null}
               <Pill tone={board.coverageGapDepartmentKeys.length > 0 ? "warning" : "success"}>
                 {board.coverageGapDepartmentKeys.length > 0
-                  ? `인력 공백 ${board.coverageGapDepartmentKeys.length}`
-                  : "핵심 직군 배치 완료"}
+                  ? formatI18nTemplate(hubText("인력 공백 {v0}"), { v0: board.coverageGapDepartmentKeys.length })
+                  : hubText("핵심 직군 배치 완료")}
               </Pill>
             </div>
           </div>
@@ -753,14 +752,14 @@ export function ProductionRoleWorkspace({
             </div>
             <label className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2">
               <PanelTopOpen className="size-4" aria-hidden="true" />
-              <span className="sr-only">회차 필터</span>
+              <span className="sr-only">{hubText("회차 필터")}</span>
               <select
                 aria-label={hubText("제작 회차 필터")}
                 value={episodeFilter}
                 onChange={(event) => setEpisodeFilter(event.target.value)}
                 className="bg-transparent font-semibold text-fg outline-none"
               >
-                <option value="all">전체 회차</option>
+                <option value="all">{hubText("전체 회차")}</option>
                 {episodeIds.map((episodeId) => (
                   <option key={episodeId} value={episodeId}>{episodeId}</option>
                 ))}
@@ -768,7 +767,7 @@ export function ProductionRoleWorkspace({
             </label>
             <label className="relative ml-auto min-w-[13rem] flex-1 sm:max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-              <span className="sr-only">제작 작업 검색</span>
+              <span className="sr-only">{hubText("제작 작업 검색")}</span>
               <input
                 type="search"
                 aria-label={hubText("제작 작업 검색")}
@@ -831,17 +830,17 @@ export function ProductionRoleWorkspace({
               <div>
                 <h2 className="text-sm font-semibold text-fg">
                   {departmentFilter === "all"
-                    ? "전체 직군 작업"
+                    ? hubText("전체 직군 작업")
                     : departmentFilter === "lens"
                       ? LENS_LABELS[roleLens]
                       : productionDepartment(departmentFilter).label}
                 </h2>
                 <p className="mt-1 text-xs text-fg-3">
-                  {visibleTasks.length}개 작업 · 카드를 선택해 담당과 단계 게이트를 편집해요.
+                  {formatI18nTemplate(hubText("{v0}개 작업 · 카드를 선택해 담당과 단계 게이트를 편집해요."), { v0: visibleTasks.length })}
                 </p>
               </div>
               <Pill tone={blockedCount > 0 ? "warning" : "success"}>
-                {blockedCount > 0 ? `프로젝트 차단 ${blockedCount}` : "공정 흐름 정상"}
+                {blockedCount > 0 ? formatI18nTemplate(hubText("프로젝트 차단 {v0}"), { v0: blockedCount }) : hubText("공정 흐름 정상")}
               </Pill>
             </header>
             <div className="overflow-x-auto pb-1">
@@ -869,7 +868,7 @@ export function ProductionRoleWorkspace({
                         ))}
                         {tasks.length === 0 ? (
                           <div className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-                            작업 없음
+                            {hubText("작업 없음")}
                           </div>
                         ) : null}
                       </div>

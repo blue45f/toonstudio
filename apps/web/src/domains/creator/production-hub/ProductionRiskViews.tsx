@@ -144,10 +144,10 @@ export function ProductionRiskEpisodeView({
           <header className="flex items-center justify-between gap-3 border-b border-line pb-2">
             <div>
               <h3 className="text-xs font-bold text-fg">{group.label}</h3>
-              <p className="mt-0.5 text-xs text-fg-3">영향 위험 {group.risks.length}건</p>
+              <p className="mt-0.5 text-xs text-fg-3">{formatI18nTemplate(hubText("영향 위험 {v0}건"), { v0: group.risks.length })}</p>
             </div>
             <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2">
-              최고 {Math.max(...group.risks.map((risk) => Math.round(risk.priorityScore)))}점
+              {formatI18nTemplate(hubText("최고 {v0}점"), { v0: Math.max(...group.risks.map((risk) => Math.round(risk.priorityScore))) })}
             </span>
           </header>
           <div className="mt-2 space-y-2">
@@ -252,24 +252,24 @@ export function ProductionRiskMatrixView({
       <div className="min-w-[46rem]">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-fg">확률 × 영향도 매트릭스</h3>
+            <h3 className="text-sm font-bold text-fg">{hubText("확률 × 영향도 매트릭스")}</h3>
             <p className="mt-1 text-xs leading-5 text-fg-3">
-              셀을 선택하면 해당 조합만 상세 목록에 반영돼요. 방향키로 셀을 이동할 수 있어요.
+              {hubText("셀을 선택하면 해당 조합만 상세 목록에 반영돼요. 방향키로 셀을 이동할 수 있어요.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
             {selectedCell ? (
               <>
-                <span>P{selectedCell.probability} × I{selectedCell.impact} · {selectedCellRisks.length}건 선택</span>
+                <span>{formatI18nTemplate(hubText("P{v0} × I{v1} · {v2}건 선택"), { v0: selectedCell.probability, v1: selectedCell.impact, v2: selectedCellRisks.length })}</span>
                 <button
                   type="button"
                   className="min-h-8 rounded-lg border border-line bg-panel px-2 text-fg-2 hover:border-accent/35 hover:text-fg"
                   onClick={() => onSelectCell(null)}
                 >
-                  셀 선택 해제
+                  {hubText("셀 선택 해제")}
                 </button>
               </>
-            ) : <span>영향도 ↓ · 발생 가능성 →</span>}
+            ) : <span>{hubText("영향도 ↓ · 발생 가능성 →")}</span>}
           </div>
         </div>
         <div
@@ -285,7 +285,7 @@ export function ProductionRiskMatrixView({
             aria-colindex={1}
             className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-xs font-bold text-fg-2"
           >
-            영향 / 가능성
+            {hubText("영향 / 가능성")}
           </div>
           {PROBABILITY_LEVELS.map((probability) => (
             <div
@@ -308,7 +308,7 @@ export function ProductionRiskMatrixView({
                 aria-colindex={1}
                 className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-xs font-bold text-fg-2"
               >
-                I{impact}<span className="ml-1 font-medium text-fg-3">영향</span>
+                I{impact}<span className="ml-1 font-medium text-fg-3">{hubText("영향")}</span>
               </div>
             );
             const cells = PROBABILITY_LEVELS.map((probability, column) => {
@@ -367,7 +367,7 @@ export function ProductionRiskMatrixView({
                     ))}
                     {cellRisks.length > 3 ? (
                       <p className="text-center text-xs font-bold text-fg-3">
-                        외 {cellRisks.length - 3}건
+                        {formatI18nTemplate(hubText("외 {v0}건"), { v0: cellRisks.length - 3 })}
                       </p>
                     ) : null}
                   </div>

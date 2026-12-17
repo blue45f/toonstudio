@@ -433,10 +433,10 @@ export function ProductionReviewClarificationCards({
       <section className="rounded-2xl border border-line bg-card p-3">
         <div className="flex items-center gap-2">
           <MessageCirclePlus className="size-4 text-accent" aria-hidden="true" />
-          <h3 className="text-xs font-semibold text-fg">컷 위치 질문</h3>
+          <h3 className="text-xs font-semibold text-fg">{hubText("컷 위치 질문")}</h3>
         </div>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {selectedCut ? `${selectedCut.cutId}에 고정돼요.` : "먼저 컷을 선택하세요."}
+          {selectedCut ? formatI18nTemplate(hubText("{v0}에 고정돼요."), { v0: selectedCut.cutId }) : hubText("먼저 컷을 선택하세요.")}
         </p>
         <textarea
           aria-label={hubText("검수 질문")}
@@ -455,7 +455,7 @@ export function ProductionReviewClarificationCards({
             onChange={(event) => onChangeBlocking(event.target.checked)}
             className="size-4 rounded border-line accent-[rgb(var(--accent))]"
           />
-          답변 전 다음 공정 차단
+          {hubText("답변 전 다음 공정 차단")}
         </label>
         <button
           type="button"
@@ -464,7 +464,7 @@ export function ProductionReviewClarificationCards({
           onClick={onSubmitClarification}
         >
           <Send className="size-4" />
-          {pending ? bt("전송 중…", "Sending…") : "질문 추가"}
+          {pending ? bt("전송 중…", "Sending…") : hubText("질문 추가")}
         </button>
         {retryAvailable && !pending && comment.trim() ? (
           <div className="mt-2 rounded-xl border border-warn/35 bg-warn/10 p-2.5 text-xs text-fg-2">
@@ -491,7 +491,7 @@ export function ProductionReviewClarificationCards({
       <section className="rounded-2xl border border-line bg-card p-3">
         <div className="flex items-center gap-2">
           <MessagesSquare className="size-4 text-accent" aria-hidden="true" />
-          <h3 className="text-xs font-semibold text-fg">열린 이슈</h3>
+          <h3 className="text-xs font-semibold text-fg">{hubText("열린 이슈")}</h3>
         </div>
         <div className="mt-3 space-y-2">
           {openOrAnswered.map((entry) => (

@@ -16,6 +16,7 @@ import { useProductionReviewClock } from "./use-production-review-clock";
 import { ProductionRolePipelinePanel } from "./ProductionRolePipelinePanel";
 import { roleTypeLabel } from "./production-labels";
 import { productionErrorMessage } from "./production-error-message";
+import { hubText } from "./production-hub-text";
 
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const subscribe = (notify: () => void) => { const listener = () => notify(); listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -37,7 +38,7 @@ function ScopedAssignmentSelect({ label, placeholder, value, options, onSelect }
 
 export function ProductionScopedWritePanel({ aggregate }: { readonly aggregate: ProductionProjectAggregate }) {
   const revision = useSyncExternalStore(subscribe, getAuthSessionRevision, () => 0), actorId = getAuthUserId();
-  if (!actorId) return <p role="alert">편집 범위를 관리하려면 로그인하세요.</p>;
+  if (!actorId) return <p role="alert">{hubText("편집 범위를 관리하려면 로그인하세요.")}</p>;
   return <ScopedWritePanel key={JSON.stringify([aggregate.workId, aggregate.projectId, actorId, revision])}
     aggregate={aggregate} actorId={actorId} authRevision={revision} />;
 }

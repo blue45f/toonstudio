@@ -10,6 +10,7 @@ import {
   type MonitoringTableRow,
 } from "./production-monitoring-suite-model";
 import { hubText } from "./production-hub-text";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
 const INITIAL_MONITORING_ROWS: readonly MonitoringTableRow[] = [
   {
@@ -238,10 +239,10 @@ export function ProductionMonitoringSuite() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
           <h3 id="production-monitoring-suite-heading" style={{ margin: 0, fontSize: "0.95rem" }}>
-            프로젝트 통합 모니터링 (피드백 · 버전 · 활동 감사 &amp; CSV 내보내기)
+            {hubText("프로젝트 통합 모니터링 (피드백 · 버전 · 활동 감사 & CSV 내보내기)")}
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            전체 회차·공정을 아우르는 피드백 전수 조사, 버전별 작업 시간·기여도 집계, 활동 로그 및 컬럼 맞춤 CSV 추출을 제공해요.
+            {hubText("전체 회차·공정을 아우르는 피드백 전수 조사, 버전별 작업 시간·기여도 집계, 활동 로그 및 컬럼 맞춤 CSV 추출을 제공해요.")}
           </p>
         </div>
 
@@ -258,7 +259,7 @@ export function ProductionMonitoringSuite() {
               background: "#f8fafc",
             }}
           >
-            테이블 편집 (표시 컬럼 {visibleColumns.length}개)
+            {formatI18nTemplate(hubText("테이블 편집 (표시 컬럼 {v0}개)"), { v0: visibleColumns.length })}
           </button>
 
           <button
@@ -275,7 +276,7 @@ export function ProductionMonitoringSuite() {
               fontWeight: 600,
             }}
           >
-            CSV 다운로드 생성
+            {hubText("CSV 다운로드 생성")}
           </button>
         </div>
       </div>
@@ -328,7 +329,7 @@ export function ProductionMonitoringSuite() {
               checked={includeDepartedMembers}
               onChange={(e) => setIncludeDepartedMembers(e.target.checked)}
             />
-            탈퇴한 멤버 포함 조회
+            {hubText("탈퇴한 멤버 포함 조회")}
           </label>
         </div>
       </div>
@@ -385,7 +386,7 @@ export function ProductionMonitoringSuite() {
             fontSize: "0.75rem",
           }}
         >
-          <strong>CSV 내보내기 미리보기 ({filteredRows.length}행 · {visibleColumns.length}컬럼):</strong>
+          <strong>{formatI18nTemplate(hubText("CSV 내보내기 미리보기 ({v0}행 · {v1}컬럼):"), { v0: filteredRows.length, v1: visibleColumns.length })}</strong>
           <pre style={{ margin: "0.35rem 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "monospace" }}>
             {csvPreview}
           </pre>
@@ -408,14 +409,14 @@ export function ProductionMonitoringSuite() {
         <div style={{ display: "grid", gap: "0.65rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h4 id="monitoring-column-dialog-title" style={{ margin: 0, fontSize: "0.92rem" }}>
-              테이블 컬럼 표시 설정 (CSV 출력 연동)
+              {hubText("테이블 컬럼 표시 설정 (CSV 출력 연동)")}
             </h4>
             <button
               type="button"
               onClick={() => columnDialogRef.current?.close()}
               style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
             >
-              닫기
+              {hubText("닫기")}
             </button>
           </div>
 

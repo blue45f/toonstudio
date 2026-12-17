@@ -207,10 +207,10 @@ export function ProductionWebtoonNowPmsSuite() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "0.95rem" }}>
-            웹툰나우(Webtoon Now) 4단계 핵심 공정 대시보드 (콘티 ➡️ 선화 ➡️ 채색 ➡️ 후가공)
+            {hubText("웹툰나우(Webtoon Now) 4단계 핵심 공정 대시보드 (콘티 ➡️ 선화 ➡️ 채색 ➡️ 후가공)")}
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            레이어 분리 파일(PSD/CLIP) 상태, 대용량 이미지 델타 수정, 칸별 빨간 펜 피드백을 한곳에서 확인해요.
+            {hubText("레이어 분리 파일(PSD/CLIP) 상태, 대용량 이미지 델타 수정, 칸별 빨간 펜 피드백을 한곳에서 확인해요.")}
           </p>
         </div>
 
@@ -222,7 +222,7 @@ export function ProductionWebtoonNowPmsSuite() {
             onClick={() => setSelectedCoreStage("all")}
             style={{ padding: "0.28rem 0.6rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1", background: selectedCoreStage === "all" ? "#0f172a" : "#ffffff", color: selectedCoreStage === "all" ? "#ffffff" : "#0f172a" }}
           >
-            전체 공정 ({cuts.length}컷)
+            {formatI18nTemplate(hubText("전체 공정 ({v0}컷)"), { v0: cuts.length })}
           </button>
           {WEBTOON_NOW_CORE_STAGES.map((stage) => (
             <button
@@ -252,10 +252,10 @@ export function ProductionWebtoonNowPmsSuite() {
               <span>{summary.completionPercent}%</span>
             </div>
             <div style={{ fontSize: "0.75rem", color: "#334155", marginTop: "0.35rem" }}>
-              승인 {summary.approvedCuts}컷 · 진행 {summary.inProgressCuts}컷 · 빨간펜 {summary.redlineRequestedCuts}컷
+              {formatI18nTemplate(hubText("승인 {v0}컷 · 진행 {v1}컷 · 빨간펜 {v2}컷"), { v0: summary.approvedCuts, v1: summary.inProgressCuts, v2: summary.redlineRequestedCuts })}
             </div>
             <p style={{ margin: "0.35rem 0 0", fontSize: "0.75rem", color: summary.blockReasonKo ? "#b91c1c" : "#15803d", fontWeight: 600 }}>
-              {summary.blockReasonKo ? `인계 보류: ${summary.blockReasonKo}` : "다음 공정 인계 가능"}
+              {summary.blockReasonKo ? formatI18nTemplate(hubText("인계 보류: {v0}"), { v0: summary.blockReasonKo }) : hubText("다음 공정 인계 가능")}
             </p>
           </div>
         ))}
@@ -265,17 +265,17 @@ export function ProductionWebtoonNowPmsSuite() {
       <div role="region" aria-labelledby={captionId} className="webtoon-now-table-wrapper" data-testid="webtoon-now-cut-table-region">
         <table>
           <caption id={captionId} style={{ textAlign: "left", padding: "0.45rem 0.65rem", fontWeight: 700, fontSize: "0.78rem" }}>
-            12화 칸별(컷별) 콘티 ➡️ 선화 ➡️ 채색 ➡️ 후가공 진행 매트릭스
+            {hubText("12화 칸별(컷별) 콘티 ➡️ 선화 ➡️ 채색 ➡️ 후가공 진행 매트릭스")}
           </caption>
           <thead>
             <tr>
-              <th scope="col">칸(컷) 번호</th>
-              <th scope="col">공정 단계</th>
-              <th scope="col">세부 파트</th>
-              <th scope="col">담당 작업자</th>
-              <th scope="col">PSD/CLIP 레이어</th>
-              <th scope="col">빨간펜 피드백</th>
-              <th scope="col">진행 상태</th>
+              <th scope="col">{hubText("칸(컷) 번호")}</th>
+              <th scope="col">{hubText("공정 단계")}</th>
+              <th scope="col">{hubText("세부 파트")}</th>
+              <th scope="col">{hubText("담당 작업자")}</th>
+              <th scope="col">{hubText("PSD/CLIP 레이어")}</th>
+              <th scope="col">{hubText("빨간펜 피드백")}</th>
+              <th scope="col">{hubText("진행 상태")}</th>
             </tr>
           </thead>
           <tbody>
@@ -283,12 +283,12 @@ export function ProductionWebtoonNowPmsSuite() {
               const coreLabel = WEBTOON_NOW_CORE_STAGES.find((s) => s.coreStage === cut.coreStage)?.labelKo ?? cut.coreStage;
               return (
                 <tr key={cut.id} data-testid={`cut-pipeline-row-${cut.cutNumber}`}>
-                  <th scope="row">{cut.episodeNumber}화 · {cut.cutNumber}컷</th>
+                  <th scope="row">{formatI18nTemplate(hubText("{v0}화 · {v1}컷"), { v0: cut.episodeNumber, v1: cut.cutNumber })}</th>
                   <td>{coreLabel}</td>
                   <td>{WEBTOON_SUB_STAGE_LABELS_KO[cut.subStage]}</td>
                   <td>{cut.assigneeName}</td>
-                  <td>{cut.layerSeparatedValid ? "분리 정상" : "병합 오류 감지"}</td>
-                  <td>{cut.openRedPenCount > 0 ? `미해결 ${cut.openRedPenCount}건` : "해결 완료"}</td>
+                  <td>{cut.layerSeparatedValid ? hubText("분리 정상") : hubText("병합 오류 감지")}</td>
+                  <td>{cut.openRedPenCount > 0 ? formatI18nTemplate(hubText("미해결 {v0}건"), { v0: cut.openRedPenCount }) : hubText("해결 완료")}</td>
                   <td>{cut.status}</td>
                 </tr>
               );
@@ -302,10 +302,10 @@ export function ProductionWebtoonNowPmsSuite() {
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
           <div>
             <strong style={{ fontSize: "0.85rem" }}>
-              레이어 분리 파일({manifest.format}: {manifest.fileName}) 검수 &amp; 대용량 이미지({manifest.totalSizeMb}MB) 델타 수정
+              {formatI18nTemplate(hubText("레이어 분리 파일({v0}: {v1}) 검수 & 대용량 이미지({v2}MB) 델타 수정"), { v0: manifest.format, v1: manifest.fileName, v2: manifest.totalSizeMb })}
             </strong>
             <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-              전체 {deltaRevision.fullFileSizeMb}MB 중 변경된 타일({deltaRevision.changedTileIndices.join(", ")}번 · 대상 {deltaRevision.affectedCutNumbers.length}개 컷)만 부분 동기화하여 전송량 {deltaRevision.deltaTransferMb}MB ({deltaRevision.bandwidthSavedPercent}% 절감)
+              {formatI18nTemplate(hubText("전체 {v0}MB 중 변경된 타일({v1}번 · 대상 {v2}개 컷)만 부분 동기화하여 전송량 {v3}MB ({v4}% 절감)"), { v0: deltaRevision.fullFileSizeMb, v1: deltaRevision.changedTileIndices.join(", "), v2: deltaRevision.affectedCutNumbers.length, v3: deltaRevision.deltaTransferMb, v4: deltaRevision.bandwidthSavedPercent })}
             </p>
           </div>
 
@@ -318,7 +318,7 @@ export function ProductionWebtoonNowPmsSuite() {
               className="min-h-11 text-base lg:text-xs" style={{ padding: "0.25rem 0.5rem", borderRadius: "6px" }}
             >
               {WEBTOON_NOW_CORE_STAGES.map((st) => (
-                <option key={st.coreStage} value={st.coreStage}>{st.labelKo} 공정 기준 검수</option>
+                <option key={st.coreStage} value={st.coreStage}>{formatI18nTemplate(hubText("{v0} 공정 기준 검수"), { v0: st.labelKo })}</option>
               ))}
             </select>
 
@@ -328,7 +328,7 @@ export function ProductionWebtoonNowPmsSuite() {
               onClick={handleUnmergeBaseColorLayer}
               style={{ padding: "0.25rem 0.6rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #0284c7", background: "#e0f2fe", color: "#0369a1" }}
             >
-              병합된 밑색 레이어 분리 복구
+              {hubText("병합된 밑색 레이어 분리 복구")}
             </button>
 
             <button
@@ -337,13 +337,13 @@ export function ProductionWebtoonNowPmsSuite() {
               onClick={() => layerDialogRef.current?.showModal()}
               style={{ padding: "0.25rem 0.6rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #334155", background: "#ffffff" }}
             >
-              레이어 트리 상세 검수 열기
+              {hubText("레이어 트리 상세 검수 열기")}
             </button>
           </div>
         </div>
 
         <div data-testid="psd-clip-inspection-summary" style={{ fontSize: "0.76rem" }}>
-          <span>검수 점수: <strong>{layerInspection.score}점</strong> ({layerInspection.valid ? "통과" : "분리 오류 존재"})</span>
+          <span>{hubText("검수 점수:")}{" "}<strong>{formatI18nTemplate(hubText("{v0}점"), { v0: layerInspection.score })}</strong> ({layerInspection.valid ? hubText("통과") : hubText("분리 오류 존재")})</span>
           {layerInspection.issues.length > 0 && (
             <ul style={{ margin: "0.3rem 0 0", paddingLeft: "1.1rem", color: "#b91c1c" }}>
               {layerInspection.issues.map((issue, idx) => <li key={`${issue.code}-${idx}`}>{issue.messageKo}</li>)}
@@ -362,12 +362,12 @@ export function ProductionWebtoonNowPmsSuite() {
       >
         <div style={{ display: "grid", gap: "0.65rem" }}>
           <h4 id={layerDialogTitleId} style={{ margin: 0, fontSize: "0.9rem" }}>
-            {manifest.fileName} 레이어 분리 트리 ({manifest.canvasWidthPx}×{manifest.canvasHeightPx}px · {manifest.dpi}DPI)
+            {formatI18nTemplate(hubText("{v0} 레이어 분리 트리 ({v1}×{v2}px · {v3}DPI)"), { v0: manifest.fileName, v1: manifest.canvasWidthPx, v2: manifest.canvasHeightPx, v3: manifest.dpi })}
           </h4>
           <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.76rem", display: "grid", gap: "0.25rem" }}>
             {manifest.layers.map((lyr) => (
               <li key={lyr.id}>
-                <strong>{lyr.name}</strong> ({lyr.blendMode} · {lyr.byteSizeMb}MB) — {lyr.isMergedOrFlattened ? "병합 오류" : "독립 분리됨"}
+                <strong>{lyr.name}</strong> ({lyr.blendMode} · {lyr.byteSizeMb}MB) — {lyr.isMergedOrFlattened ? hubText("병합 오류") : hubText("독립 분리됨")}
               </li>
             ))}
           </ul>
@@ -378,7 +378,7 @@ export function ProductionWebtoonNowPmsSuite() {
               onClick={() => layerDialogRef.current?.close()}
               style={{ padding: "0.28rem 0.65rem", fontSize: "0.76rem", borderRadius: "6px", border: "1px solid #94a3b8" }}
             >
-              닫기
+              {hubText("닫기")}
             </button>
           </div>
         </div>
@@ -389,45 +389,45 @@ export function ProductionWebtoonNowPmsSuite() {
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
           <div>
             <strong style={{ fontSize: "0.86rem", color: "#991b1b" }}>
-              원고 이미지 위 마우스 빨간 펜 치기 (Red-Pen Markup) &amp; 칸별 피드백
+              {hubText("원고 이미지 위 마우스 빨간 펜 치기 (Red-Pen Markup) & 칸별 피드백")}
             </strong>
             <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#7f1d1d" }}>
-              전체 피드백 {redPenSummary.totalCount}건 (미해결 {redPenSummary.openCount} · 수정본 업로드 {redPenSummary.revisedUploadedCount} · 검수 완료 {redPenSummary.resolvedCount})
+              {formatI18nTemplate(hubText("전체 피드백 {v0}건 (미해결 {v1} · 수정본 업로드 {v2} · 검수 완료 {v3})"), { v0: redPenSummary.totalCount, v1: redPenSummary.openCount, v2: redPenSummary.revisedUploadedCount, v3: redPenSummary.resolvedCount })}
             </p>
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", fontSize: "0.75rem" }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              대상 컷:
+              {hubText("대상 컷:")}
               <select aria-label={hubText("빨간 펜 피드백 대상 칸 번호")} data-testid="redpen-cut-select" value={activeCutNumber} onChange={(e) => setActiveCutNumber(Number(e.target.value))} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
-                <option value={4}>12화 · 4컷 (콘티)</option>
-                <option value={12}>12화 · 12컷 (선화)</option>
-                <option value={18}>12화 · 18컷 (채색)</option>
-                <option value={24}>12화 · 24컷 (후가공)</option>
+                <option value={4}>{hubText("12화 · 4컷 (콘티)")}</option>
+                <option value={12}>{hubText("12화 · 12컷 (선화)")}</option>
+                <option value={18}>{hubText("12화 · 18컷 (채색)")}</option>
+                <option value={24}>{hubText("12화 · 24컷 (후가공)")}</option>
               </select>
             </label>
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              펜 도구:
+              {hubText("펜 도구:")}
               <select aria-label={hubText("빨간 펜 마킹 도구")} data-testid="redpen-tool-select" value={activeTool} onChange={(e) => setActiveTool(e.target.value as RedPenToolKind)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
-                <option value="freehand-pen">빨간 펜 자유곡선</option>
-                <option value="arrow">지시 화살표</option>
-                <option value="rect-box">수정 영역 박스</option>
-                <option value="highlight">형광펜 강조</option>
+                <option value="freehand-pen">{hubText("빨간 펜 자유곡선")}</option>
+                <option value="arrow">{hubText("지시 화살표")}</option>
+                <option value="rect-box">{hubText("수정 영역 박스")}</option>
+                <option value="highlight">{hubText("형광펜 강조")}</option>
               </select>
             </label>
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              잉크 색상:
+              {hubText("잉크 색상:")}
               <select aria-label={hubText("빨간 펜 잉크 색상")} data-testid="redpen-color-select" value={activeColor} onChange={(e) => setActiveColor(e.target.value as RedPenInkColor)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
-                <option value="#ef4444">빨간 펜 (필수 작화/채색 교정)</option>
-                <option value="#3b82f6">파란 펜 (구도/투시 가이드)</option>
-                <option value="#eab308">노란 펜 (조명/이펙트 체크)</option>
+                <option value="#ef4444">{hubText("빨간 펜 (필수 작화/채색 교정)")}</option>
+                <option value="#3b82f6">{hubText("파란 펜 (구도/투시 가이드)")}</option>
+                <option value="#eab308">{hubText("노란 펜 (조명/이펙트 체크)")}</option>
               </select>
             </label>
 
             <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-              대상 레이어:
+              {hubText("대상 레이어:")}
               <select aria-label={hubText("빨간 펜 타깃 레이어")} data-testid="redpen-layer-select" value={targetLayer} onChange={(e) => setTargetLayer(e.target.value as StandardWebtoonLayerRole)} className="min-h-11 text-base lg:text-xs" style={{ padding: "0.2rem 0.4rem" }}>
                 {(Object.keys(STANDARD_LAYER_ROLE_LABELS_KO) as StandardWebtoonLayerRole[]).map((role) => (
                   <option key={role} value={role}>{STANDARD_LAYER_ROLE_LABELS_KO[role]}</option>
@@ -441,7 +441,7 @@ export function ProductionWebtoonNowPmsSuite() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: "0.75rem", alignItems: "start" }}>
           <div style={{ border: "1px solid #f87171", borderRadius: "8px", background: "#1e293b", padding: "0.5rem" }}>
             <div style={{ fontSize: "0.75rem", color: "#f8fafc", marginBottom: "0.3rem" }}>
-              12화 {activeCutNumber}컷 원고 캔버스 (클릭하여 마우스로 빨간 펜 마킹 좌표 추가)
+              {formatI18nTemplate(hubText("12화 {v0}컷 원고 캔버스 (클릭하여 마우스로 빨간 펜 마킹 좌표 추가)"), { v0: activeCutNumber })}
             </div>
             <svg
               viewBox="0 0 360 180"
@@ -463,7 +463,7 @@ export function ProductionWebtoonNowPmsSuite() {
 
           <div style={{ display: "grid", gap: "0.45rem" }}>
             <label style={{ fontSize: "0.75rem", fontWeight: 600, color: "#7f1d1d" }}>
-              칸별 수정 요청 코멘트 ({activeCutNumber}컷 · {STANDARD_LAYER_ROLE_LABELS_KO[targetLayer]}):
+              {formatI18nTemplate(hubText("칸별 수정 요청 코멘트 ({v0}컷 · {v1}):"), { v0: activeCutNumber, v1: STANDARD_LAYER_ROLE_LABELS_KO[targetLayer] })}
               <input
                 type="text"
                 aria-label={hubText("칸별 빨간 펜 피드백 코멘트 입력")}
@@ -491,7 +491,7 @@ export function ProductionWebtoonNowPmsSuite() {
                 onClick={handleSubmitRedPenFeedback}
                 style={{ padding: "0.32rem 0.75rem", fontSize: "0.76rem", fontWeight: 700, borderRadius: "6px", border: "1px solid #dc2626", background: "#dc2626", color: "#ffffff" }}
               >
-                빨간 펜 피드백 등록
+                {hubText("빨간 펜 피드백 등록")}
               </button>
               <button
                 type="button"
@@ -499,7 +499,7 @@ export function ProductionWebtoonNowPmsSuite() {
                 onClick={() => setDraftPoints([{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }])}
                 style={{ padding: "0.32rem 0.65rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#ffffff" }}
               >
-                마킹 초기화
+                {hubText("마킹 초기화")}
               </button>
             </div>
           </div>
@@ -514,9 +514,9 @@ export function ProductionWebtoonNowPmsSuite() {
               style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", padding: "0.5rem 0.65rem", borderRadius: "8px", border: "1px solid #fecaca", background: "#ffffff", fontSize: "0.75rem" }}
             >
               <div>
-                <strong>[{item.episodeNumber}화 {item.cutNumber}컷 · {STANDARD_LAYER_ROLE_LABELS_KO[item.targetLayerRole]}]</strong>{" "}
+                <strong>{formatI18nTemplate(hubText("[{v0}화 {v1}컷 · {v2}]"), { v0: item.episodeNumber, v1: item.cutNumber, v2: STANDARD_LAYER_ROLE_LABELS_KO[item.targetLayerRole] })}</strong>{" "}
                 <span>{item.instruction}</span>{" "}
-                <span style={{ color: "#64748b" }}>(마킹 획 {item.strokes.length}개 · 상태: {item.status})</span>
+                <span style={{ color: "#64748b" }}>{formatI18nTemplate(hubText("(마킹 획 {v0}개 · 상태: {v1})"), { v0: item.strokes.length, v1: item.status })}</span>
               </div>
 
               <div style={{ display: "flex", gap: "0.35rem" }}>
@@ -527,7 +527,7 @@ export function ProductionWebtoonNowPmsSuite() {
                     onClick={() => setRedPenFeedbacks((prev) => transitionCutRedPenStatus(prev, item.id, "resolved", "2026-10-26T16:00:00.000Z"))}
                     style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #16a34a", background: "#dcfce7", color: "#166534" }}
                   >
-                    검수 완료 처리
+                    {hubText("검수 완료 처리")}
                   </button>
                 ) : (
                   <button
@@ -536,7 +536,7 @@ export function ProductionWebtoonNowPmsSuite() {
                     onClick={() => setRedPenFeedbacks((prev) => transitionCutRedPenStatus(prev, item.id, "open", "2026-10-26T16:05:00.000Z"))}
                     style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #dc2626", background: "#fee2e2", color: "#991b1b" }}
                   >
-                    재요청 전환
+                    {hubText("재요청 전환")}
                   </button>
                 )}
               </div>

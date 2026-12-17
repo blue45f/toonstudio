@@ -19,6 +19,7 @@ import {
   type TeamSubscriptionTierId,
 } from "@/domains/monetization/public/team-subscription";
 import { formatProductionSeoulDate } from "./production-format";
+import { hubText } from "./production-hub-text";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
@@ -221,7 +222,7 @@ export function TeamSubscriptionPanel({ organizationId, myRole }: { organization
                     <span className="font-bold">{tier.name}</span>
                     <span>{formatKrw(tier.monthlyPriceKrw)}{bt("/월", "/month")}</span>
                     <span className="text-fg-2">{bt("저장용량", "Storage")} {formatLimit(tier.storageGb, "GB")}</span>
-                    <span className="text-fg-2">{bt("좌석", "Seats")} {formatLimit(tier.seatCap, "개")}</span>
+                    <span className="text-fg-2">{bt("좌석", "Seats")} {formatLimit(tier.seatCap, hubText("개"))}</span>
                     {status?.tierId === tier.id && <span className="rounded-full border px-2 py-0.5 text-xs font-bold">{bt("현재 요금제", "Current plan")}</span>}
                   </label>
                 ))}
