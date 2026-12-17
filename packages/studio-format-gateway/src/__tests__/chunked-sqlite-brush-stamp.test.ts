@@ -297,6 +297,9 @@ describe("clipBrushStamp: 크기", () => {
 
   it("SizeEffector의 비트가 0x1뿐이면 그대로, 아니면 효과를 건다(찍는 계산은 0x1을 보지 않는다)", () => {
     expect(stampOf(styleOf({}, {}, { SizeEffector: effect(0x1, { pressureMin: 0.25 }) }), HALF)).toEqual(PLAIN);
+    // 비트가 0x1뿐이면 점의 폭 배율은 한 번만 곱한다. directSize여도 같다.
+    expect(stampOf(styleOf({}, {}, { SizeEffector: effect(0x1, { pressureMin: 0.25 }) }), { ...HALF, width: 0.5 })).toEqual(plain({ size: 5 }));
+    expect(stampOf(styleOf({}, {}, { SizeEffector: effect(0x1, { pressureMin: 0.25 }) }), { ...HALF, directSize: true, width: 0.5 })).toEqual(plain({ size: 5 }));
     expect(stampOf(styleOf({}, {}, { SizeEffector: PRESSURE }), HALF)).toEqual(plain({ size: 6.25 }));
     expect(stampOf(styleOf({}, {}, { SizeEffector: effect(0x10, { pressureMin: 0.25 }) }), HALF)).toEqual(plain({ size: 6.25 }));
     expect(stampOf(styleOf({}, {}, { SizeEffector: PRESSURE }), { ...HALF, width: 0.5 })).toEqual(plain({ size: 3.125 }));
@@ -845,6 +848,118 @@ describe("clipBrushStamp: 난수를 쓰는 차례", () => {
 
   it("난수를 쓰지 않는 설정은 상태를 바꾸지 않는다", () => {
     expect(stampOf(styleOf({ ...integers, RotationEffector: 0x1 }, {}, { SizeEffector: PRESSURE }), HALF, 10, { chooseTip: noFlip }, 0xdeadbeef).state).toBe(0xdeadbeef);
+  });
+});
+
+describe("clipBrushLineDirection: 라디안을 도로 바꾸는 상수", () => {
+  it("CSP의 상수 57.29577951308232를 곱한 값이 비트까지 같다", () => {
+    // atan(1)은 π/4를 반올림한 0.7853981633974483이고, 상수를 곱하면 정확히 45가 된다.
+    expect(clipBrushLineDirection(1, 1)).toBe(45);
+    expect(clipBrushLineDirection(-1, 1)).toBe(135);
+    expect(clipBrushLineDirection(-1, -1)).toBe(225);
+    expect(clipBrushLineDirection(1, -1)).toBe(315);
+    expect(clipBrushLineDirection(2, 1)).toBe(26.56505117707799);
+    expect(clipBrushLineDirection(4, 3)).toBe(36.86989764584402);
+  });
+});
+
+describe("clipBrushStamp: 점의 배율을 바로 쓰는 구간의 난수 항", () => {
+  // 상태 1의 첫 난수는 16857 ÷ 32768이다.
+  const first = 16857 / 32768;
+
+  it("directSize의 난수 항은 (1 − 최소) × 난수 + 최소이고 최소는 f32로 읽은 값이다", () => {
+    // 최소 0.25: 0.75 × 난수 + 0.25
+    const quarter = effect(0x91, { pressureMin: 0.25, randomMin: 0.25 });
+    expect(stampOf(styleOf({}, {}, { SizeEffector: quarter }), { ...HALF, directSize: true })).toEqual(plain({ size: 10 * (0.75 * first + 0.25), state: draws(1, 1).state }));
+    // 최소 0.1은 f32로 0.10000000149011612다.
+    const tenth = effect(0x81, { randomMin: 0.1 });
+    expect(stampOf(styleOf({}, {}, { SizeEffector: tenth }), { directSize: true })).toEqual(
+      plain({ size: 10 * ((1 - 0.10000000149011612) * first + 0.10000000149011612), state: draws(1, 1).state }),
+    );
+    // 계산 차례도 CSP와 같다. (1 − 최소) × 난수 + 최소와 (1 − 난수) × 최소 + 난수는 수학으로는 같아 대개 마지막 자리까지 같지만,
+    // 최소가 아주 작으면 갈리는 값이 있다(이 난수에서 최소가 f32 1e-12 = 9.999999960041972e-13이면 갈린다).
+    const tiny = effect(0x81, { randomMin: 1e-12 });
+    expect(stampOf(styleOf({}, {}, { SizeEffector: tiny }), { directSize: true })).toEqual(
+      plain({ size: 10 * ((1 - 9.999999960041972e-13) * first + 9.999999960041972e-13), state: draws(1, 1).state }),
+    );
+    expect(10 * ((1 - 9.999999960041972e-13) * first + 9.999999960041972e-13)).not.toBe(10 * ((1 - first) * 9.999999960041972e-13 + first));
+  });
+
+  it("directFlow의 난수 항도 같은 식이다", () => {
+    const tenth = effect(0x81, { randomMin: 0.1 });
+    const result = stampOf(styleOf({}, { FlowBase: 0.8 }, { FlowEffector: tenth }), { directFlow: true });
+    expect(result).toEqual(plain({ flow: 0.8 * ((1 - 0.10000000149011612) * first + 0.10000000149011612), state: draws(1, 1).state }));
+  });
+});
+
+describe("clipBrushStamp: 부드러운 끝의 안티에일리어싱 판정", () => {
+  it("판정은 점의 폭 배율을 곱한 크기로 한다", () => {
+    // 크기 100 × 폭 0.5 = 50: (1 − 0.5) × 50 = 25는 25보다 크지 않으므로 끄지 않는다.
+    expect(stampOf(styleOf({}, { Hardness: 0.5 }), { width: 0.5 }, 100)).toEqual(plain({ size: 62.5, step: 6.25 }));
+    // 크기 20 × 폭 3 = 60: (1 − 0.5) × 60 = 30은 25보다 크므로 끈다.
+    expect(stampOf(styleOf({}, { Hardness: 0.5 }), { width: 3 }, 20)).toEqual(plain({ size: 75, step: 7.5, antiAlias: 0 }));
+  });
+
+  it("크기가 NaN이면 두 비교가 모두 거짓이라 끄지 않는다", () => {
+    expect(stampOf(styleOf({}, { Hardness: 0.5 }), {}, Number.NaN)).toEqual(plain({ size: Number.NaN }));
+  });
+});
+
+describe("clipBrushStamp: 두께와 간격의 경계", () => {
+  const on = effect(0x1);
+  const spacedB = (AutoIntervalType: number, values: Values = {}, size = 10, effectors: Effectors = {}, options: ClipBrushStampOptions = {}, integers: Integers = {}): Stamped =>
+    stampOf(styleOf({ AutoIntervalType, ...integers }, values, effectors), HALF, size, options);
+
+  it("0x1뿐인지는 비트 칸이 1과 같은지로 본다: 1보다 작은 수는 0x1뿐이 아니라 효과를 건다", () => {
+    // −(2^32 − 0x11)은 1보다 작고, 비트를 볼 때 쓰는 낮은 32비트는 0x11(필압)이다. 필압 0.5에서 0.4 × 0.625 = 0.25.
+    const signed = effect(-(2 ** 32 - 0x11), { pressureMin: 0.25 });
+    expect(stampOf(styleOf({}, { ThicknessBase: 0.4 }, { ThicknessEffector: signed }), HALF)).toEqual(plain({ thickness: 0.25 }));
+  });
+
+  it("두께 하한은 크기 × 두께가 1보다 작을 때만 건다(곱이 반올림으로 정확히 1이면 두께는 그대로다)", () => {
+    // 3 × 0.33333333333333337은 배정밀도로 정확히 1이다. 1 ÷ 3(0.3333333333333333)로 바꾸지 않는다.
+    expect(stampOf(styleOf({}, { ThicknessBase: 0.33333333333333337 }, { ThicknessEffector: on }), {}, 3)).toEqual(plain({ size: 3, thickness: 0.33333333333333337 }));
+  });
+
+  it("종류 4·5: (1 − 굳기) × 크기가 정확히 4면 거리 1이다(5의 IntervalBase 제한도 걸지 않는다)", () => {
+    expect(spacedB(4, { Hardness: 0.5 }, 8)).toEqual(plain({ size: 10 }));
+    expect(spacedB(5, { Hardness: 0.5, IntervalBase: 0.5 }, 8)).toEqual(plain({ size: 10 }));
+  });
+
+  it("종류 4·5: 굳은 끝의 무한대 크기는 (1 − 1) × ∞가 NaN이라 거리 1이고, 종류 5의 IntervalBase가 NaN이면 제한하지 않는다", () => {
+    expect(spacedB(4, {}, Number.POSITIVE_INFINITY)).toEqual(plain({ size: Number.POSITIVE_INFINITY }));
+    expect(spacedB(5, {}, Number.POSITIVE_INFINITY)).toEqual(plain({ size: Number.POSITIVE_INFINITY }));
+    // (1 − 0.5) × 10 = 5 > 4: 거리 5 × 0.25 = 1.25. NaN과의 비교는 거짓이라 그대로다.
+    expect(spacedB(5, { Hardness: 0.5, IntervalBase: Number.NaN })).toEqual(plain({ size: 12.5, step: 1.25 }));
+  });
+
+  it("굳기 반영은 굳기가 0.2보다 크면 그 굳기를 쓴다(0.22)", () => {
+    expect(spacedB(2, { Hardness: 0.22 })).toEqual(plain({ size: 10 * (0.22 * -0.5 + 1.5), step: 2 * (10 * ((0.22 * -2.5 + 3.5) * 0.08)) }));
+  });
+
+  it("두께가 NaN이면 계수에 두께를 반영하지 않고 거리 하한은 1이다", () => {
+    const nan = { ThicknessEffector: on };
+    // 계수 0.08, 거리 2 × 10 × 0.08 = 1.6.
+    expect(spacedB(2, { ThicknessBase: Number.NaN }, 10, nan)).toEqual(plain({ thickness: Number.NaN, step: 2 * (10 * 0.08) }));
+    // 거리 2 × 2 × 0.08 = 0.32는 하한 1로 올라간다(두께 NaN은 1보다 작지 않다).
+    expect(spacedB(2, { ThicknessBase: Number.NaN }, 2, nan)).toEqual(plain({ size: 2, thickness: Number.NaN, step: 1 }));
+  });
+
+  it("간격 계수나 크기가 NaN이면 거리도 NaN이다(0.25 누르기·바탕 0.1·하한 1을 모두 그대로 지나간다)", () => {
+    expect(spacedB(0, { IntervalBase: Number.NaN })).toEqual(plain({ step: Number.NaN }));
+    expect(spacedB(0, { IntervalBase: Number.NaN }, 10, {}, { advance: false }, { StyleFlag: 0x8000 })).toEqual(plain({ step: Number.NaN }));
+    expect(spacedB(2, {}, Number.NaN)).toEqual(plain({ size: Number.NaN, step: Number.NaN }));
+  });
+
+  it("거리가 반올림으로 정확히 하한과 같으면 계수를 다시 쓰지 않는다", () => {
+    // 2 × (9 × 0.05555555555555556)은 정확히 1이다. 계수는 0.5 ÷ 9(0.05555555555555555)로 바뀌지 않고 흐름 보정에 그대로 쓰인다.
+    const style = styleOf({ StyleFlag: 0x4, AutoIntervalType: 0 }, { IntervalBase: 0.05555555555555556 });
+    expect(stampOf(style, {}, 9)).toEqual(plain({ size: 9, flow: 3 * 0.05555555555555556, step: 1 }));
+  });
+
+  it("계수를 다시 쓸 때는 크기가 아니라 바탕 max(크기, 0.1)로 나눈다(음수 크기)", () => {
+    // 크기 −2: 바탕 0.1, 거리 2 × 0.1 × 0.08 = 0.016 → 1, 계수 1 × 0.5 ÷ 0.1 = 5라 보정이 없다. 흐름은 크기 하한에서 −2가 된다.
+    expect(stampOf(styleOf({ StyleFlag: 0x4, AutoIntervalType: 2 }), {}, -2)).toEqual(plain({ size: 1, flow: -2, step: 1 }));
   });
 });
 
