@@ -1,4 +1,4 @@
-import { ArrowRight, LogIn } from "lucide-react";
+import { FolderOpen, House, LogIn, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import { STUDIO_QUICK_START_UNSAVED_HREF, useStudioQuickStartLink } from "@/doma
 import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 import { AuthModalRequestHost } from "@/domains/auth/public/auth-menu-shell";
 import { GuestEntryButton } from "@/domains/auth/public/guest-entry-button";
@@ -89,9 +90,9 @@ function GuestModeBanner() {
  *   explaining that their work stays in this browser until they sign in.
  * - Everyone else meets a friendly gate — sign in or continue as a guest —
  *   instead of being silently bounced to the front door.
- * 관문은 사이트 머리줄·하단 탭이 없는 화면이라, 카드 안에 '홈으로'·'내 작업 열기' 출구를 둔다.
- * 그림·장식 머리말·빛 번짐 없이 제목·설명·단추만 둔다. 주 행동은 로그인이 아니라 그리기다 —
- * 이 기기에 그리던 작품이 있으면 '이어서 그리기', 없으면 '바로 그리기'. 로그인은 테두리 단추로 둔다.
+ * 관문은 사이트 머리줄·하단 탭이 없는 화면이라, 아래 줄에 '홈'·'내 작업' 출구를 둔다.
+ * 장면 한 장과 짧은 제목, 그리기 하나만 크게 둔다. 이 기기에 그리던 작품이 있으면 '이어서 그리기',
+ * 없으면 '그리기'. 로그인은 테두리 단추로 작게 둔다. 안내 문장은 두지 않는다.
  */
 export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode }) {
   const { ready, status } = useSession();
@@ -141,87 +142,77 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
   }
 
   const next = `${pathname}${search}${hash}`;
-  const primaryClass = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-accent bg-accent px-5 text-sm font-bold text-on-accent outline-none transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+  const primaryClass = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-5 text-base font-bold text-on-accent outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-accent-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+  const quietClass = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-fg-2 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]";
+  // 관문: 장면 한 장, 짧은 제목, 그리기 하나. 로그인·게스트·출구는 아래 한 줄에 작게 둔다.
   return (
     <section
       aria-labelledby="workspace-gate-title"
-      // 폰에서는 카드를 화면 아래에 붙여 주 행동이 엄지 닿는 곳(화면 아래 절반)에 오게 하고, 넓은 화면에서는 가운데에 둔다.
-      className="grid min-h-dvh items-end justify-items-center bg-canvas px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-16 sm:items-center sm:px-5 sm:py-16"
+      // 폰에서는 단추가 엄지 닿는 화면 아래에 오고, 넓은 화면에서는 장면을 왼쪽에 크게, 할 일을 오른쪽 아래에 둔다.
+      className="grid min-h-dvh items-end justify-items-center bg-canvas px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:items-center sm:px-5 sm:py-12 lg:px-10"
     >
       <AuthModalRequestHost />
-      <div className="w-full max-w-md rounded-2xl border border-line bg-panel p-6 sm:p-8">
+      <div className="grid w-full max-w-xl content-end gap-4 lg:max-w-7xl lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] lg:gap-x-10">
+        <ScenePanel scene={resume ? "desk" : "draw"} ratio="tall" priority decorative className="overflow-hidden rounded-2xl sm:[&>div]:aspect-[3/2]! lg:row-span-4 lg:self-center" />
         <h1
           id="workspace-gate-title"
-          className="font-display text-2xl font-bold text-fg [word-break:keep-all]"
+          className="font-display text-3xl font-bold text-fg [word-break:keep-all] lg:self-end lg:text-5xl"
         >
           {resume
-            ? translateBilingualPair(SCOPE, "이 기기에 그리던 작품이 있어요", "You have work in progress on this device")
-            : translateBilingualPair(SCOPE, "지금 바로 그릴 수 있어요", "You can start drawing right now")}
+            ? translateBilingualPair(SCOPE, "그리던 작품", "Your work")
+            : translateBilingualPair(SCOPE, "지금 그려요", "Draw now")}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-          {resume ? <><span className="font-semibold text-fg">{resume.title}</span>{" · "}</> : null}
-          {translateBilingualPair(
-            SCOPE,
-            "로그인하면 다른 기기에서도 작업이 이어져요.",
-            "Sign in to pick up your work on other devices.",
-          )}
-        </p>
         {quickDraw.state === "blocked" && !resume ? (
-          <p role="alert" className="mt-3 text-sm leading-relaxed text-fg [word-break:keep-all]">
+          <p role="alert" className="text-sm text-fg [word-break:keep-all]">
             {translateBilingualPair(SCOPE, "이 브라우저에 새 작품을 저장하지 못했어요.", "This browser could not save a new work.")}{" "}
-            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-fg underline underline-offset-4">
+            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="inline-flex min-h-11 items-center font-semibold text-fg underline underline-offset-4">
               {translateBilingualPair(SCOPE, "저장 없이 그리기", "Draw without saving")}
             </Link>
           </p>
         ) : null}
-        <div className="mt-6 grid gap-2.5">
-          {resume ? (
-            <Link href={resume.href} data-workspace-gate-primary="resume" className={primaryClass}>
-              {translateBilingualPair(SCOPE, "이어서 그리기", "Continue drawing")}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          ) : (
-            <Link
-              href="/create"
-              data-workspace-gate-primary="quick-draw"
-              onClick={quickDraw.onClick}
-              onMouseEnter={quickDraw.warm}
-              onFocus={quickDraw.warm}
-              onTouchStart={quickDraw.warm}
-              aria-busy={quickDraw.state === "starting" ? true : undefined}
-              className={primaryClass}
-            >
-              {translateBilingualPair(SCOPE, "바로 그리기", "Start drawing")}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          )}
+        {resume ? (
+          <Link href={resume.href} data-workspace-gate-primary="resume" className={primaryClass}>
+            <Pencil size={18} aria-hidden="true" />
+            {translateBilingualPair(SCOPE, "이어서 그리기", "Continue drawing")}
+            <span className="sr-only">: </span>
+            <span className="min-w-0 truncate font-semibold opacity-90">{resume.title}</span>
+          </Link>
+        ) : (
+          <Link
+            href="/create"
+            data-workspace-gate-primary="quick-draw"
+            onClick={quickDraw.onClick}
+            onMouseEnter={quickDraw.warm}
+            onFocus={quickDraw.warm}
+            onTouchStart={quickDraw.warm}
+            aria-busy={quickDraw.state === "starting" ? true : undefined}
+            className={primaryClass}
+          >
+            <Pencil size={18} aria-hidden="true" />
+            {translateBilingualPair(SCOPE, "그리기", "Draw")}
+          </Link>
+        )}
+        <nav
+          aria-label={translateBilingualPair(SCOPE, "다른 곳으로 가기", "Go elsewhere")}
+          className="flex flex-wrap items-center gap-2 lg:self-start"
+        >
           <button
             type="button"
             onClick={() => requestAuthModalOpen({ mode: "login" })}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong bg-transparent px-5 text-sm font-semibold text-fg outline-none transition-colors hover:border-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 text-sm font-semibold text-fg outline-none transition-colors hover:border-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <LogIn size={17} aria-hidden="true" />
-            {translateBilingualPair(SCOPE, "로그인하기", "Sign in")}
+            <LogIn size={16} aria-hidden="true" />
+            {translateBilingualPair(SCOPE, "로그인", "Sign in")}
           </button>
-          <GuestEntryButton next={next} />
-        </div>
-        <p className="mt-4 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-          {translateBilingualPair(
-            SCOPE,
-            "게스트 작업물은 이 브라우저에만 저장돼요. 나중에 가입하면 그대로 가져올 수 있어요.",
-            "Guest work stays in this browser. Sign up later to bring it along.",
-          )}
-        </p>
-        <nav
-          aria-label={translateBilingualPair(SCOPE, "다른 곳으로 가기", "Go elsewhere")}
-          className="mt-5 flex flex-wrap gap-x-5 border-t border-line pt-3"
-        >
-          <Link href="/" className="inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">
-            {translateBilingualPair(SCOPE, "홈으로", "Go to home")}
-          </Link>
-          <Link href="/studio" className="inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">
-            {translateBilingualPair(SCOPE, "내 작업 열기", "Open My work")}
-          </Link>
+          <GuestEntryButton next={next} className="min-h-11 w-auto px-3 text-sm" />
+          <span className="ms-auto flex items-center">
+            <Link href="/" className={quietClass}>
+              <House size={16} aria-hidden="true" />{translateBilingualPair(SCOPE, "홈", "Home")}
+            </Link>
+            <Link href="/studio" className={quietClass}>
+              <FolderOpen size={16} aria-hidden="true" />{translateBilingualPair(SCOPE, "내 작업", "My work")}
+            </Link>
+          </span>
         </nav>
       </div>
     </section>

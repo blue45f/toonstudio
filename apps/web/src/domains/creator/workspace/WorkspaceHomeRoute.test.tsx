@@ -73,19 +73,19 @@ describe("WorkspaceHomeRoute", () => {
     expect(screen.queryByText("Workspace dashboard")).toBeNull();
     expect(screen.queryByText("Front door")).toBeNull();
     expect(
-      screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }),
+      screen.getByRole("heading", { name: "지금 그려요" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "로그인하기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "로그인 없이 둘러보기" })).toBeTruthy();
   });
 
   it("makes drawing the one filled primary action and keeps sign-in as an outline button", () => {
     renderWithSession(visitorSession, "/home");
-    const gate = screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }).closest("section");
-    const draw = screen.getByRole("link", { name: "바로 그리기" });
+    const gate = screen.getByRole("heading", { name: "지금 그려요" }).closest("section");
+    const draw = screen.getByRole("link", { name: "그리기" });
     expect(draw.getAttribute("href")).toBe("/create");
     expect(draw.className).toContain("bg-accent");
-    const signIn = screen.getByRole("button", { name: "로그인하기" });
+    const signIn = screen.getByRole("button", { name: "로그인" });
     expect(signIn.className).not.toContain("bg-accent");
     expect(signIn.className).toContain("border-line-strong");
     // 채움 강조는 그리기 하나뿐이다.
@@ -98,24 +98,29 @@ describe("WorkspaceHomeRoute", () => {
     const { createStudioProject } = await import("../project/project-library-store");
     createStudioProject(window.localStorage, { id: "local-work", title: "골목의 고양이", kind: "webtoon" });
     renderWithSession(visitorSession, "/home");
-    const resume = await screen.findByRole("link", { name: "이어서 그리기" });
+    // 작품 목록 코드는 관문을 볼 때만 늦게 받으므로 넉넉히 기다린다.
+    const resume = await screen.findByRole("link", { name: /^이어서 그리기/u }, { timeout: 10_000 });
     expect(resume.getAttribute("href")).toContain("/studio/p/local-work/");
-    expect(screen.getByRole("heading", { name: "이 기기에 그리던 작품이 있어요" })).toBeTruthy();
-    expect(screen.getByText("골목의 고양이")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "바로 그리기" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "그리던 작품" })).toBeTruthy();
+    // 이어 그릴 작품 이름은 단추 안에 있다. 새로 그리기 단추는 따로 두지 않는다.
+    expect(resume.textContent).toContain("골목의 고양이");
+    expect(screen.queryByRole("link", { name: "그리기" })).toBeNull();
   });
 
-  it("gives the header-less gate its own exits and no decorative art or kicker", () => {
+  it("gives the header-less gate its own exits, one decorative scene and no guidance paragraphs", () => {
     renderWithSession(visitorSession, "/home");
     const exits = screen.getByRole("navigation", { name: "다른 곳으로 가기" });
-    expect(within(exits).getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
-    expect(within(exits).getByRole("link", { name: "내 작업 열기" }).getAttribute("href")).toBe("/studio");
-    // 짧은 글자 링크('홈으로')도 누르는 면이 44×44px 아래로 줄지 않아야 한다.
+    expect(within(exits).getByRole("link", { name: "홈" }).getAttribute("href")).toBe("/");
+    expect(within(exits).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
+    // 짧은 글자 링크('홈')도 누르는 면이 44×44px 아래로 줄지 않아야 한다.
     for (const link of within(exits).getAllByRole("link")) {
       expect(link.className.split(/\s+/u)).toEqual(expect.arrayContaining(["min-h-11", "min-w-11"]));
     }
-    const gate = screen.getByRole("heading", { name: "지금 바로 그릴 수 있어요" }).closest("section");
-    expect(gate?.querySelector("img, picture")).toBeNull();
+    const gate = screen.getByRole("heading", { name: "지금 그려요" }).closest("section");
+    // 그림은 장면 한 장이고 화면 읽기에서 건너뛴다. 안내 문단·머리말은 없다.
+    expect(gate?.querySelectorAll(".scene-panel")).toHaveLength(1);
+    expect(gate?.querySelector(".scene-panel__frame")?.getAttribute("aria-hidden")).toBe("true");
+    expect(gate?.querySelectorAll("p")).toHaveLength(0);
     expect(gate?.textContent).not.toContain("TOONSTUDIO");
   });
 
@@ -145,7 +150,7 @@ describe("WorkspaceHomeRoute", () => {
     renderWithSession(visitorSession, "/home");
     // 첫 인증 요청은 실제 모달 청크를 지연 로드하므로 모듈 준비 후 열린 상태를 검증한다.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "로그인하기" }));
+      fireEvent.click(screen.getByRole("button", { name: "로그인" }));
       await vi.dynamicImportSettled();
     });
     expect(await screen.findByRole("dialog")).toBeTruthy();

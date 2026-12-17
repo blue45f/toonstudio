@@ -270,11 +270,9 @@ export function TitleDetailHero({
             </div>
           )}
 
-          {showAvailability && (
+          {showAvailability && !official && (
             <p className="title-detail-reading-note">
-              {official
-                ? bi("공식 플랫폼을 새 탭으로 열어요.", "Opens the official platform in a new tab.")
-                : bi("공식 감상 링크가 아직 연결되지 않았어요. 아래 감상 플랫폼 안내를 확인해 주세요.", "An official reading link is not connected yet. Check the platform information below.")}
+              {bi("공식 감상 링크가 아직 연결되지 않았어요. 아래 감상 플랫폼 안내를 확인해 주세요.", "An official reading link is not connected yet. Check the platform information below.")}
             </p>
           )}
         </div>

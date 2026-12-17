@@ -65,9 +65,13 @@ describe("ProductionEpisodeRoomPage deep-link & CSV export", () => {
     expect(lightingBtn.getAttribute("aria-pressed")).toBe("true");
     expect(dualBtn.getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "회차 점검·질문 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    // 링크 복사·CSV는 회차 제목 옆 더보기(⋯) 안에 있다. 두 번 안에 닿는다.
+    expect(screen.queryByRole("button", { name: "회차 점검·질문 CSV" })).toBeNull();
+    const roomMore = screen.getAllByRole("button", { name: "더보기" }).at(-1);
+    if (!roomMore) throw new Error("회차 더보기 단추가 없어요");
+    fireEvent.keyDown(roomMore, { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "회차 룸 링크 복사" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "회차 점검·질문 CSV" }));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

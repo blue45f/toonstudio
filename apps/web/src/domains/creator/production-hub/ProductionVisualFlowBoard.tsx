@@ -1,5 +1,5 @@
 import {
-  ArrowRight, BadgeCheck, BriefcaseBusiness, ChevronDown, ClipboardCheck, Columns2,
+  ArrowRight, BriefcaseBusiness, ChevronDown, ClipboardCheck, Columns2,
   GalleryVerticalEnd, Kanban, Layers3, LayoutDashboard, MessageSquareMore, Users, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -213,43 +213,5 @@ export function ProductionModuleVisualGrid() {
       </details>
       <p className="mt-2 px-1 text-xs text-fg-3 [word-break:keep-all]">{bt("원고·버전, 사람·권한, 구인·의뢰는 더 보기에서 찾으세요.", "Find manuscripts, people, access and hiring in More tools.")}</p>
     </section>
-  );
-}
-
-const SAMPLE_PIPELINE_EPISODES = [
-  { epKo: "11화", epEn: "Ep. 11", stageKo: "최종 승인", stageEn: "Approved", ownerKo: "검수 완료", ownerEn: "Ready", domain: "market" as const },
-  { epKo: "12화", epEn: "Ep. 12", stageKo: "컷 핀 검수", stageEn: "Pin review", ownerKo: "채색 수정 1건", ownerEn: "1 fix pinned", domain: "draw" as const },
-  { epKo: "13화", epEn: "Ep. 13", stageKo: "마감 배정", stageEn: "Scheduled", ownerKo: "콘티 진행", ownerEn: "Storyboarding", domain: "3d" as const },
-] as const;
-
-/** 연결된 프로젝트가 없을 때 보여 주는 샘플 3화 파이프라인 비주얼 프리뷰. */
-export function ProductionEmptyPipelinePreview() {
-  const bt = useBilingual("ProductionLandingPage");
-  return (
-    <div className="mb-4 space-y-2.5" data-testid="production-empty-pipeline-preview">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="atelier-emblem-stage size-8 p-1" data-spectrum-domain="collab">
-            <img src="/assets/studio/vibrant-sprites/emblem-production.webp" alt="" width={24} height={24} loading="lazy" decoding="async" className="size-full object-contain" />
-          </span>
-          <p className="text-xs font-semibold text-fg [word-break:keep-all]">{bt("3화 연재 파이프라인 예시", "Sample 3-episode pipeline")}</p>
-        </div>
-        <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
-      </div>
-      <ol className="atelier-visual-strip" data-spectrum-domain="collab" aria-label={bt("샘플 3화 진행 흐름", "Sample 3-episode pipeline flow")}>
-        {SAMPLE_PIPELINE_EPISODES.map((ep, index) => (
-          <li key={ep.epKo} className="atelier-visual-strip__step" data-spectrum-domain={ep.domain}>
-            <span className="atelier-visual-strip__index" aria-hidden="true">0{index + 1}</span>
-            <span className="min-w-0 flex-1">
-              <strong className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
-                <span className="tabular-nums">{bt(ep.epKo, ep.epEn)}</span><span>· {bt(ep.stageKo, ep.stageEn)}</span>
-              </strong>
-              <span className="block truncate text-xs text-fg-3 [word-break:keep-all]">{bt(ep.ownerKo, ep.ownerEn)}</span>
-            </span>
-            {ep.domain === "market" ? <BadgeCheck size={15} className="shrink-0 text-good" aria-hidden="true" /> : null}
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }

@@ -57,8 +57,8 @@ describe("LearnPage Curriculum CSV & Share", () => {
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
-    render(
-      <MemoryRouter initialEntries={["/learn"]}>
+    const view = render(
+      <MemoryRouter initialEntries={["/learn?view=today"]}>
         <LearnPage />
       </MemoryRouter>,
     );
@@ -68,5 +68,17 @@ describe("LearnPage Curriculum CSV & Share", () => {
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    // /learn 장면 첫 화면에서는 같은 CSV가 ⋯ 안에 있다.
+    render(
+      <MemoryRouter initialEntries={["/learn"]}>
+        <LearnPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId("learn-export-curriculum-csv")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "학습 목차 CSV" }));
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
   });
 });

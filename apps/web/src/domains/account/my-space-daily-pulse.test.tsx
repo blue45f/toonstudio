@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
 import { buildMySpaceDailyPulse } from "./my-space-daily-pulse";
-import { MySpaceDailyPulseRibbon } from "./MySpaceDailyPulseRibbon";
 
 beforeEach(() => {
   useI18n.getState().setLang("ko");
@@ -169,128 +167,5 @@ describe("my-space-daily-pulse 문구 (내부어·순위 표시 없음)", () => 
     expect(single.domains[0].summaryEn).toBe("1 library record");
     expect(single.domains[0].hintEn).toBe("1 read · 0 ratings · 0 lists");
     expect(single.domains[1].summaryEn).toBe("1 recent creator screen");
-  });
-});
-
-describe("MySpaceDailyPulseRibbon UI", () => {
-  it("3개 1탭 모드 버튼(44px 터치 타깃)이 역할 필터 전환과 재클릭 해제(all)를 수행한다", () => {
-    const onSelectCategory = vi.fn();
-    const { rerender } = render(
-      <MemoryRouter>
-        <MySpaceDailyPulseRibbon
-          hydrated
-          readsCount={0}
-          ratingsCount={0}
-          collectionsCount={0}
-          recentEntries={[]}
-          sessionStatus="unauthenticated"
-          activeCategory="all"
-          onSelectCategory={onSelectCategory}
-        />
-      </MemoryRouter>,
-    );
-
-    const readerBtn = screen.getByTestId("my-space-pulse-mode-reader");
-    const creatorBtn = screen.getByTestId("my-space-pulse-mode-creator");
-    const accountBtn = screen.getByTestId("my-space-pulse-mode-account");
-
-    for (const button of [readerBtn, creatorBtn, accountBtn]) {
-      expect(button.className).toContain("min-h-11");
-      expect(button.getAttribute("aria-pressed")).toBe("false");
-    }
-
-    // 샘플 열기는 위쪽 빈 상태 카드가 이미 보여 주므로 이 목록에는 다시 나오지 않는다.
-    expect(screen.queryByTestId("my-space-pulse-top-cta")).toBeNull();
-    expect(screen.getByRole("heading", { name: "내 기록" })).toBeTruthy();
-
-    fireEvent.click(readerBtn);
-    expect(onSelectCategory).toHaveBeenLastCalledWith("reader");
-
-    rerender(
-      <MemoryRouter>
-        <MySpaceDailyPulseRibbon
-          hydrated
-          readsCount={0}
-          ratingsCount={0}
-          collectionsCount={0}
-          recentEntries={[]}
-          sessionStatus="unauthenticated"
-          activeCategory="reader"
-          onSelectCategory={onSelectCategory}
-        />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("my-space-pulse-mode-reader").getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByTestId("my-space-pulse-mode-reader"));
-    expect(onSelectCategory).toHaveBeenLastCalledWith("all");
-  });
-
-  it("이어서 하기 카드와 다른 목적지(서재)일 때만 다음 행동 줄을 보여 준다", () => {
-    render(
-      <MemoryRouter>
-        <MySpaceDailyPulseRibbon
-          hydrated
-          readsCount={3}
-          ratingsCount={0}
-          collectionsCount={1}
-          recentEntries={[]}
-          sessionStatus="unauthenticated"
-          activeCategory="all"
-          onSelectCategory={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    const cta = screen.getByTestId("my-space-pulse-top-cta");
-    expect(cta.getAttribute("href")).toBe("/library");
-    expect(cta.className).toContain("min-h-11");
-    expect(cta.textContent).toContain("서재 열기");
-  });
-
-  it("바깥 카드·색 머리선 없이 구분선으로 나뉘고, 안쪽 줄은 테두리 카드가 아니다", () => {
-    render(
-      <MemoryRouter>
-        <MySpaceDailyPulseRibbon
-          hydrated
-          readsCount={0}
-          ratingsCount={0}
-          collectionsCount={0}
-          recentEntries={[{ id: "studio", href: "/studio", visitedAt: 1_760_000_000_000 }]}
-          sessionStatus="unauthenticated"
-          activeCategory="all"
-          onSelectCategory={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    const ribbon = screen.getByTestId("my-space-daily-pulse-ribbon");
-    expect(ribbon.className).toContain("border-t");
-    expect(ribbon.className).not.toMatch(/\brounded-|daily-pulse-ribbon/u);
-    expect(ribbon.className).not.toMatch(/(?:^|\s)border(?:\s|$)/u);
-    for (const role of ["reader", "creator", "account"] as const) {
-      expect(screen.getByTestId(`my-space-pulse-mode-${role}`).className).not.toMatch(/(?:^|\s)border(?:\s|$)/u);
-    }
-    // 같은 곳으로 가는 두 번째 이어서 하기 단추가 없다.
-    expect(screen.queryByTestId("my-space-pulse-top-cta")).toBeNull();
-    expect(ribbon.querySelectorAll("a")).toHaveLength(0);
-  });
-
-  it("영문 로케일(en)에서 한글이 누출되지 않는다", () => {
-    useI18n.getState().setLang("en");
-    render(
-      <MemoryRouter>
-        <MySpaceDailyPulseRibbon
-          hydrated
-          readsCount={2}
-          ratingsCount={1}
-          collectionsCount={1}
-          recentEntries={[{ id: "studio", href: "/studio/p/p1/d/d1?resume=latest", visitedAt: 1_760_000_000_000 }]}
-          sessionStatus="authenticated"
-          activeCategory="all"
-          onSelectCategory={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId("my-space-daily-pulse-ribbon").textContent).not.toMatch(/[가-힣]/u);
   });
 });

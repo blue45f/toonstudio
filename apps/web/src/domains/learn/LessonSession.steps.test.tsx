@@ -161,4 +161,22 @@ describe("한 과제 중심 강좌 단계", () => {
     expect(screen.queryByRole("button", { name: "기록 저장 다시 시도" })).toBeNull();
     expect((screen.getByRole("textbox", { name: "나의 실습 메모" }) as HTMLTextAreaElement).value).toBe("실패해도 보존할 실습 메모");
   });
+
+  it("수업 머리는 뒤로·제목·⋯ 한 줄이고, 그림이 과제 한 줄보다 먼저 온다", () => {
+    openLesson("/learn/lessons/story-board?from=first-three-panels");
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    if (!header) throw new Error("수업 머리 없음");
+    expect(header.querySelector(".learn-eyebrow, .learn-intro")).toBeNull();
+    expect(within(header).getByRole("link", { name: /경로로/ }).textContent).toMatch(/\d+\/\d+/);
+    const goal = screen.getByRole("region", { name: "이번에 만들 결과" });
+    const figure = goal.querySelector("figure");
+    const start = within(goal).getByRole("button", { name: "한 과제 시작 →" });
+    expect(figure && (figure.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    fireEvent.keyDown(within(header).getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "학습 목차 CSV" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "실습 메모" }).getAttribute("href")).toBe("/learn/lessons/story-board?from=first-three-panels#story-board-notes");
+    fireEvent.click(screen.getByRole("menuitem", { name: "개념·용어·출처" }));
+    expect(stepButton("참고 자료").getAttribute("aria-current")).toBe("step");
+  });
 });
