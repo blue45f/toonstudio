@@ -56,12 +56,17 @@ function StudioThumbImage({ node, pixelScale, nativeBlend }: { readonly node: St
     return (
       <g
         data-raster-source-placeholder="true"
+        data-raster-source-error={presentation.error ? "true" : undefined}
         data-raster-blend-unsupported={unsupportedBlend ? nativeBlend?.mode : undefined}
         data-work-asset-placeholder={parseStudioWorkAssetSourceUri(node.src) ? "true" : undefined}
         transform={transform}
         opacity={node.opacity}
       >
-        <title>{unsupportedBlend ? "이 레이어의 합성은 원고 캔버스에서 확인해 주세요." : r3c07StatusText("studio.panelStatus.r3c07.pageThumbnails.loadingImageBytes", "검증된 이미지 바이트를 안전하게 불러오는 중")}</title>
+        <title>{unsupportedBlend
+          ? "이 레이어의 합성은 원고 캔버스에서 확인해 주세요."
+          : presentation.error
+            ? "이미지를 불러오지 못했어요. 원고 캔버스에서 확인해 주세요."
+            : r3c07StatusText("studio.panelStatus.r3c07.pageThumbnails.loadingImageBytes", "이미지를 불러오는 중이에요")}</title>
         <rect
           x={node.x}
           y={node.y}

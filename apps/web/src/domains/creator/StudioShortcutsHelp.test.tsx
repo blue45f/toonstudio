@@ -95,7 +95,7 @@ describe("StudioShortcutsHelp", () => {
     expect(html).toContain("1–6");
   });
 
-  it("입문자 필수 단축키 Top 8 치트시트와 클립스튜디오·프로크리에이트·포토샵 이주 팁을 표시한다", () => {
+  it("입문자 필수 단축키 Top 8 치트시트와 다른 그림 도구 이주 팁을 표시한다", () => {
     const html = renderToStaticMarkup(<StudioShortcutsHelp open onClose={() => undefined} />);
     expect(html).toContain("입문자 필수 단축키 Top 8 치트시트");
     for (const label of [
@@ -106,13 +106,12 @@ describe("StudioShortcutsHelp", () => {
       "캔버스 이동",
       "스포이트",
       "브러시 크기",
-      "입문/프로 화면 전환",
+      "여러 창 작업공간",
     ]) {
       expect(html).toContain(label);
     }
     expect(html).toContain("Ctrl+Shift+M");
-    expect(html).toContain("클립스튜디오·프로크리에이트·포토샵 사용자 이주 팁");
-    expect(html).toContain("QuickShape");
+    expect(html).toContain("다른 그림 도구에서 옮겨 오셨나요");
     expect(html).toContain("클리핑 마스크");
     expect(html).toContain("손떨림 보정");
     expect(html).toContain("⌘K");

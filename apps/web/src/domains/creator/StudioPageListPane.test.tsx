@@ -66,7 +66,7 @@ const PAGES: PageState[] = [
   {
     id: "page-2",
     name: "두 번째",
-    elements: [],
+    elements: [{ id: "el-1" } as PageState["elements"][number]],
     bg: "#ffffff",
     bgGrad: null,
     canvasH: 2_000,
@@ -192,8 +192,13 @@ describe("StudioPageListPane", () => {
     expect(props.stableHandlers.insertPageBefore).toHaveBeenCalledWith("page-2");
     expect(props.stableHandlers.insertPageAfter).toHaveBeenCalledWith("page-2");
     expect(props.stableHandlers.clearPageFor).toHaveBeenCalledWith("page-2");
-    expect(approvals).toHaveLength(1);
+    expect(approvals).toHaveLength(2);
     expect(approvals[0]).toMatchObject({
+      id: "studio.page.clear",
+      title: "2페이지 내용 비우기",
+      reversibility: "undoable",
+    });
+    expect(approvals[1]).toMatchObject({
       id: "studio.page.delete",
       title: "2페이지 삭제",
       reversibility: "undoable",
@@ -452,8 +457,8 @@ describe("StudioPageListPane", () => {
       losses: [
         {
           label: "선택한 페이지",
-          count: 3,
-          note: "각 페이지의 요소가 함께 사라져요",
+          count: 2,
+          note: "각 페이지의 요소가 함께 사라져요. 1페이지는 문서에 남습니다",
         },
       ],
     });

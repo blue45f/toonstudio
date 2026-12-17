@@ -67,7 +67,15 @@ export function StudioColorHarmoniesPanel({
 
   const harmonies = getAllHarmonies(baseColor);
   const selectedHarmony = harmonies.find((h) => h.mode === activeMode) ?? harmonies[0];
-  const selectedIndex = selectedHarmony.colors.findIndex((hex) => hex.toLowerCase() === currentColor);
+  /** 후보를 누르면 실제로 적용되는 색(색역·명도 조정 반영). 표시·선택 판정 모두 이 값을 쓴다. */
+  const adjustPick = (hex: string): string =>
+    applyGamutSelection(currentColor, hex, {
+      mask: activeGamutMask,
+      luminosityLocked,
+    }).hex;
+  const selectedIndex = selectedHarmony.colors.findIndex(
+    (hex) => adjustPick(hex).toLowerCase() === currentColor,
+  );
   const baseIndex = selectedHarmony.colors.findIndex((hex) => hex.toLowerCase() === baseColor);
   const focusIndex = Math.min(swatchIndex ?? Math.max(0, selectedIndex), selectedHarmony.colors.length - 1);
 
@@ -88,17 +96,6 @@ export function StudioColorHarmoniesPanel({
     setActiveMode(mode);
     setSwatchIndex(null);
   };
-
-  /**
-   * Selection-time filter (combination rule): harmony schemes only propose
-   * colors; the gamut mask and the luminosity lock adjust the pick exactly
-   * once, here, before it is applied. With both off this is a pass-through.
-   */
-  const adjustPick = (hex: string): string =>
-    applyGamutSelection(currentColor, hex, {
-      mask: activeGamutMask,
-      luminosityLocked,
-    }).hex;
 
   const selectSwatch = (index: number) => {
     setSwatchIndex(index);
@@ -293,13 +290,15 @@ export function StudioColorHarmoniesPanel({
         {selectedHarmony.colors.map((hex, idx) => {
           const isSelected = idx === selectedIndex;
           const isBase = idx === baseIndex;
+          const appliedHex = adjustPick(hex);
+          const adjusted = appliedHex.toLowerCase() !== hex.toLowerCase();
           return (
             <div key={`${activeMode}-slot-${idx}`} className="flex flex-col items-center gap-1">
               <button
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                aria-label={`조화 색상 ${hex} 선택`}
+                aria-label={adjusted ? `조화 색상 ${hex} 선택, 실제로는 ${appliedHex} 적용` : `조화 색상 ${hex} 선택`}
                 tabIndex={idx === focusIndex ? 0 : -1}
                 ref={(node) => { swatchRefs.current[idx] = node; }}
                 onFocus={() => setSwatchIndex(idx)}
@@ -335,6 +334,9 @@ export function StudioColorHarmoniesPanel({
               </button>
               <div className="flex flex-col items-center">
                 <span className="font-mono text-xs font-medium text-fg-2 tracking-tight">{hex}</span>
+                {adjusted ? (
+                  <span className="font-mono text-xs text-accent">적용 {appliedHex}</span>
+                ) : null}
                 <span className="text-xs text-fg-3">{isBase ? "기준색" : `조화 ${idx + 1}`}</span>
               </div>
             </div>
