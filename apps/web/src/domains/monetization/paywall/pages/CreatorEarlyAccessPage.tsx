@@ -60,6 +60,7 @@ export function CreatorEarlyAccessPage() {
   const [days, setDays] = useState("14");
   const [previewCuts, setPreviewCuts] = useState(String(DEFAULT_PREVIEW_CUT_COUNT));
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [policyFilter, setPolicyFilter] = useState<EarlyAccessListFilter>(() => {
     if (typeof window === "undefined") return "all";
     const raw = new URLSearchParams(window.location.search).get("eapFilter");
@@ -148,14 +149,20 @@ export function CreatorEarlyAccessPage() {
       return;
     }
     setErrorKey(null);
-    upsertEarlyAccessPolicy({
-      creatorId,
-      titleId,
-      titleName,
-      enabled: true,
-      earlyAccessDays,
-      previewCutCount,
-    });
+    setSaveFailed(false);
+    try {
+      upsertEarlyAccessPolicy({
+        creatorId,
+        titleId,
+        titleName,
+        enabled: true,
+        earlyAccessDays,
+        previewCutCount,
+      });
+    } catch {
+      setSaveFailed(true);
+      return;
+    }
     setTitleId("");
     setTitleName("");
     setDays("14");
@@ -164,14 +171,20 @@ export function CreatorEarlyAccessPage() {
   };
 
   const toggleEnabled = (policy: EarlyAccessPolicy) => {
-    upsertEarlyAccessPolicy({
-      creatorId: policy.creatorId,
-      titleId: policy.titleId,
-      titleName: policy.titleName,
-      enabled: !policy.enabled,
-      earlyAccessDays: policy.earlyAccessDays,
-      previewCutCount: resolvePreviewCutCount(policy),
-    });
+    setSaveFailed(false);
+    try {
+      upsertEarlyAccessPolicy({
+        creatorId: policy.creatorId,
+        titleId: policy.titleId,
+        titleName: policy.titleName,
+        enabled: !policy.enabled,
+        earlyAccessDays: policy.earlyAccessDays,
+        previewCutCount: resolvePreviewCutCount(policy),
+      });
+    } catch {
+      setSaveFailed(true);
+      return;
+    }
     refresh();
   };
 
@@ -337,6 +350,11 @@ export function CreatorEarlyAccessPage() {
               </div>
             </div>
 
+            {saveFailed && (
+              <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
+                {isKo ? "저장하지 못했어요. 브라우저 저장 공간을 확인하고 다시 시도해 주세요." : "Could not save. Check browser storage and try again."}
+              </p>
+            )}
             {errorKey && (
               <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
                 {errorKey === "previewCutsOutOfRange"
@@ -459,7 +477,7 @@ export function CreatorEarlyAccessPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => { if (creatorId) { deleteEarlyAccessPolicy(policy.id, creatorId); refresh(); } }}
+                        onClick={() => { if (creatorId) { setSaveFailed(!deleteEarlyAccessPolicy(policy.id, creatorId)); refresh(); } }}
                         className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-11 gap-1 text-bad")}
                         aria-label={t("paywall.creatorPage.delete", { name: policy.titleName })}
                       >
