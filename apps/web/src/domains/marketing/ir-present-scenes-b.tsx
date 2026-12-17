@@ -245,7 +245,7 @@ export const SCENE_NODES_B: ReactNode[] = [
   (
     <div className="scene-inner top" key="s21">
       <p className="kicker rv">Business Model · Unit Economics</p>
-      <h2 className="headline rv">무료로 시작해, 팀으로 확장하고,<br />에셋 마켓까지 <em>이어지는</em> 구조</h2>
+      <h2 className="headline rv">무료로 시작해, 팀으로 확장하고,<br />소재 마켓까지 <em>이어지는</em> 구조</h2>
       <p className="lede rv">가격 정책은 심플하게, <strong>기본 무료 + AI 크레딧 중심</strong>입니다. 개인 구독 월 9,900원(20GB), 팀 5석 월 29,000원(80GB), 팀 15석 월 79,000원(250GB), 부가세 별도이며, 과금은 2027년 6월부터 시작합니다. 제작사 요금은 월 99만 원으로 2년차에 엽니다. 서비스도 아직 베타라, 쓰면서 다듬어 가는 중이에요.</p>
       <div className="tiers rv">
         <div className="tier">
@@ -265,7 +265,7 @@ export const SCENE_NODES_B: ReactNode[] = [
         </div>
         <div className="tier">
           <div className="t-name">Asset Marketplace<small>소재 마켓</small></div>
-          <p>브러시·팔레트·템플릿·3D 에셋을 창작자끼리 나누고 거래하는 마켓이에요. 아직 연 게 아니라 향후 계획으로, 리소스마다 라이선스·출처·AI 사용 여부를 명시하는 구조로 준비하고 있습니다.</p>
+          <p>브러시·팔레트·템플릿·3D 소재를 창작자끼리 나누고 거래하는 마켓이에요. 아직 연 게 아니라 향후 계획으로, 리소스마다 라이선스·출처·AI 사용 여부를 명시하는 구조로 준비하고 있습니다.</p>
           <div className="price">향후 계획</div>
         </div>
       </div>
