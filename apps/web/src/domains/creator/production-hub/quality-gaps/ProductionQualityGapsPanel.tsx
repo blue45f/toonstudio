@@ -7,11 +7,19 @@
  *
  * 현재 ToonStudio는 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이다.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CommentTriageWorkspace } from "./CommentTriageWorkspace";
+import { QualityToolsSettings } from "./QualityToolsSettings";
+import {
+  createDefaultQualityToolsState,
+  createLocalStorageQualityToolsStorage,
+  loadQualityToolsState,
+  saveQualityToolsState,
+  type QualityToolsState,
+} from "./quality-tools-state-model";
 
 interface QualityTool {
   readonly id: string;
@@ -41,6 +49,20 @@ const QUALITY_TOOLS: readonly QualityTool[] = [
 export function ProductionQualityGapsPanel() {
   const bt = useBilingual("ProductionQualityGapsPanel");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [state, setState] = useState<QualityToolsState>(() => createDefaultQualityToolsState());
+
+  useEffect(() => {
+    const storage = createLocalStorageQualityToolsStorage();
+    if (!storage) return;
+    const loaded = loadQualityToolsState(storage);
+    if (loaded) setState(loaded);
+  }, []);
+
+  const handleStateChange = (next: QualityToolsState) => {
+    setState(next);
+    const storage = createLocalStorageQualityToolsStorage();
+    if (storage) saveQualityToolsState(storage, next);
+  };
 
   return (
     <section
@@ -79,7 +101,8 @@ export function ProductionQualityGapsPanel() {
           );
         })}
       </ul>
-      <CommentTriageWorkspace />
+      <CommentTriageWorkspace state={state} onStateChange={handleStateChange} />
+      <QualityToolsSettings state={state} onStateChange={handleStateChange} />
     </section>
   );
 }

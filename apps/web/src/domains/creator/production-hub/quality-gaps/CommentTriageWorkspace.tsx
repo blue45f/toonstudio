@@ -5,7 +5,7 @@
  * 검증까지 한 화면에서 처리한다. 상태는 이 기기에 저장되며(베타 시범 서비스),
  * 서버 동기화는 후속 작업이다.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -28,11 +28,7 @@ import {
 } from "./comment-triage-model";
 import {
   addCommentTriageItem,
-  createDefaultQualityToolsState,
-  createLocalStorageQualityToolsStorage,
-  loadQualityToolsState,
   replaceCommentTriageItem,
-  saveQualityToolsState,
   type QualityToolsState,
 } from "./quality-tools-state-model";
 
@@ -45,25 +41,18 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-export function CommentTriageWorkspace() {
+export interface CommentTriageWorkspaceProps {
+  readonly state: QualityToolsState;
+  readonly onStateChange: (next: QualityToolsState) => void;
+}
+
+export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWorkspaceProps) {
   const bt = useBilingual("CommentTriageWorkspace");
-  const [state, setState] = useState<QualityToolsState>(() => createDefaultQualityToolsState());
   const [actorId, setActorId] = useState<string>("creator");
   const [severity, setSeverity] = useState<CommentSeverity>("fix-required");
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    const storage = createLocalStorageQualityToolsStorage();
-    if (!storage) return;
-    const loaded = loadQualityToolsState(storage);
-    if (loaded) setState(loaded);
-  }, []);
-
-  const persist = (next: QualityToolsState) => {
-    setState(next);
-    const storage = createLocalStorageQualityToolsStorage();
-    if (storage) saveQualityToolsState(storage, next);
-  };
+  const persist = onStateChange;
 
   const apply = (result: CommentTriageResult) => {
     if (!result.ok) {

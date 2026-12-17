@@ -12,7 +12,11 @@ describe("ProductionQualityGapsPanel", () => {
 
     expect(screen.getByRole("heading", { name: "제작 품질 도구" })).toBeTruthy();
     expect(screen.getByText(/베타 시범 서비스/)).toBeTruthy();
-    expect(screen.getAllByRole("button")).toHaveLength(14);
+    expect(
+      screen.getAllByRole("button").filter((button) => button.hasAttribute("aria-expanded")),
+    ).toHaveLength(14);
+    expect(screen.getByRole("heading", { name: "댓글 트리아지" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /소프트 락/ })).toBeTruthy();
   });
 
   it("도구를 누르면 설명이 펼쳐진다", () => {
