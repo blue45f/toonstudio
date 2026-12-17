@@ -17,6 +17,8 @@ const WORKFLOW_FILES = readdirSync(WORKFLOWS_DIR)
 const RELEASE_RETENTION_ALLOWLIST = new Map([
   ["cloud-production-deploy.yml", 14],
   ["desktop-sync-release.yml", 30],
+  // build 잡은 desktop-v* 태그·수동 실행에서만 돌아 서명·공증한 설치 프로그램만 올린다.
+  ["desktop-installer.yml", 30],
 ]);
 
 /** 배포·마이그레이션·자산 업로드처럼 중간 취소를 금지해야 하는 워크플로 */

@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -15,6 +14,8 @@ import {
   inspectGlbBinary,
   runCli,
 } from "./audit-legacy-3d-optimization-plan.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const SCRIPT_PATH = fileURLToPath(
   new URL("./audit-legacy-3d-optimization-plan.mjs", import.meta.url),

@@ -13,7 +13,7 @@
   "unavailableRows": [
     {
       "name": "3D 표면 브러시",
-      "missing": "Only the concrete Three.js hit/UV adapter is unavailable inside packages/. executeSurfaceBrushStroke now provides deterministic UV operations and real RGBA8 output through SurfaceProjectionProvider; the app-owned adapter remains at src/domains/creator/studio-vrm-texture-uv.ts (computeStudioVrmBarycentric, resolveStudioVrmTriangleUv, resolveStudioVrmTextureHit) and studio-vrm-texture-paint-ops.ts (applyStudioVrmTexturePaintOp, the 2D dab engine reused on the UV atlas). packages/* must not import src/*; hosts adapt that picker to the stable package-facing provider contract."
+      "missing": "Only the concrete Three.js hit/UV adapter is unavailable inside packages/. executeSurfaceBrushStroke now provides deterministic UV operations and real RGBA8 output through SurfaceProjectionProvider; the app-owned adapter remains at apps/web/src/domains/creator/studio-vrm-texture-uv.ts (computeStudioVrmBarycentric, resolveStudioVrmTriangleUv, resolveStudioVrmTextureHit) and studio-vrm-texture-paint-ops.ts (applyStudioVrmTexturePaintOp, the 2D dab engine reused on the UV atlas). packages/* must not import src/*; hosts adapt that picker to the stable package-facing provider contract."
     }
   ],
   "presets": [
@@ -108,7 +108,7 @@
       "lane": "studio-max",
       "chain": "ema → [base: raster-dab → hokusai → multiply@0.9 | grain: raster-dab → hokusai → src-over@0.85]",
       "outSamples": 96,
-      "sha256": "7c16d78a2b8bd4a5ac268226205df7e69620edb0a8491f3c03f6239695639970",
+      "sha256": "4d232a6213e1335afcf40d441ccfbf50f3015a2878922d6c3eab02c271100a8b",
       "inkedPixels": 1023,
       "layers": [
         {
@@ -168,7 +168,7 @@
       "lane": "studio-max",
       "chain": "ema → [base: raster-dab → hokusai → src-over@1 | mix: raster-dab → libmypaint → src-over@0.9]",
       "outSamples": 96,
-      "sha256": "2a4d9ca5cfe3d23b64e1c25c0c8ab1485c69b5cd5135860aead6ed0e63a92433",
+      "sha256": "424f89004d32c2d869db80f990cf0cb2aa31071a09dc235c1470de2f5bd4cc2b",
       "inkedPixels": 1429,
       "layers": [
         {

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
 
 import {
   auditWaveLiveWiring,
@@ -10,6 +9,8 @@ import {
   main,
   parseArguments,
 } from "./audit-wave-live-wiring.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("parseArguments: 정상 옵션과 잘못된 인자를 정확히 파싱·차단한다", () => {
   const parsed = parseArguments(["--json", "--min-tier-a", "5", "--verbose"]);

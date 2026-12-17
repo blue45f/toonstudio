@@ -1,4 +1,3 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
@@ -8,6 +7,8 @@ import {
   parseArgs,
   runSmokeCheck,
 } from "../deploy-smoke-check.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("parseArgs: 기본값과 옵션을 읽는다", () => {
   assert.deepEqual(parseArgs([]), {

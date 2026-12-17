@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-08T03:07:25.294Z",
+  "generatedAt": "2026-12-03T08:34:38.039Z",
   "pin": {
     "libmypaint": "v1.6.1 (2768251dacce3939136c839aeca413f4aa4241d0)",
     "emcc": "6.0.6",
@@ -16,8 +16,8 @@
     "throughputStat": "median ms of full render (program brush + stroke + RGBA8 readback)"
   },
   "wasmBytes": {
-    "mjs": 12702,
-    "wasm": 82503
+    "mjs": 13190,
+    "wasm": 83484
   },
   "brushes": {
     "wash-soft": {
@@ -28,7 +28,7 @@
         "meanInkedAlpha": 0.1653191561352755
       },
       "hokusai": {
-        "sha256": "65f6e511d33fe7cdd0db778b059710d007fa88128e107ebe5320dab87c26682e",
+        "sha256": "d3a4742329997835d5bf0f8a0dfc3d912a9efac0f528a82d48404e13601f9af9",
         "totalAlpha": 197636,
         "inkedPixels": 4610,
         "meanInkedAlpha": 0.16812215558674662
@@ -39,17 +39,17 @@
         "inkedPixelRatio": 1.005639913232104
       },
       "throughput": {
-        "libmypaintMsMedian": 0.9275205000000142,
-        "hokusaiMsMedian": 1.755416500000024,
-        "libmypaintPxPerMs": 19872.33705346644,
-        "hokusaiPxPerMs": 10500.072205086228,
-        "hokusaiOverLibmypaint": 0.5283763141112103
+        "libmypaintMsMedian": 2.076353499999982,
+        "hokusaiMsMedian": 2.1175134999999727,
+        "libmypaintPxPerMs": 8877.101129456116,
+        "hokusaiPxPerMs": 8704.548991069118,
+        "hokusaiOverLibmypaint": 0.9805621073962497
       },
       "largeBrushThroughput": {
         "dabDiameterPx": 180,
-        "libmypaintMsMedian": 8.74060449999996,
-        "hokusaiMsMedian": 25.20112449999999,
-        "hokusaiOverLibmypaint": 0.346833908145645
+        "libmypaintMsMedian": 17.31073749999996,
+        "hokusaiMsMedian": 19.455059000000006,
+        "hokusaiOverLibmypaint": 0.8897807763009074
       }
     },
     "ink-crisp": {
@@ -60,7 +60,7 @@
         "meanInkedAlpha": 0.5167144737753758
       },
       "hokusai": {
-        "sha256": "e301162afcf5469e773627ced145204e510d941e7400ed8de77775947a4af0e2",
+        "sha256": "648f96fe1ea9fa46803e3951b24460f67ba988fddc26ad1ac873e4b9e055b27a",
         "totalAlpha": 372896,
         "inkedPixels": 2837,
         "meanInkedAlpha": 0.5154519756439763
@@ -71,23 +71,23 @@
         "inkedPixelRatio": 0.9975326048642933
       },
       "throughput": {
-        "libmypaintMsMedian": 0.7328954999999269,
-        "hokusaiMsMedian": 1.4742914999999357,
-        "libmypaintPxPerMs": 25149.560885558498,
-        "hokusaiPxPerMs": 12502.27651722933,
-        "hokusaiOverLibmypaint": 0.49711708980209063
+        "libmypaintMsMedian": 1.4064464999999018,
+        "hokusaiMsMedian": 1.9085529999997561,
+        "libmypaintPxPerMs": 13105.368743141873,
+        "hokusaiPxPerMs": 9657.57828051008,
+        "hokusaiOverLibmypaint": 0.7369177067653252
       },
       "largeBrushThroughput": {
         "dabDiameterPx": 180,
-        "libmypaintMsMedian": 9.79972900000007,
-        "hokusaiMsMedian": 30.83266649999996,
-        "hokusaiOverLibmypaint": 0.3178359224947373
+        "libmypaintMsMedian": 19.958462000000054,
+        "hokusaiMsMedian": 23.9328059999998,
+        "hokusaiOverLibmypaint": 0.8339373995677825
       }
     }
   },
   "gate": {
     "rule": "matrix E11↔E12: Hokusai may demote libmypaint to reference-only when quality is at parity AND Hokusai throughput ≥ 1.2× libmypaint",
-    "hokusaiThroughputAdvantageMin": 0.3178359224947373,
+    "hokusaiThroughputAdvantageMin": 0.7369177067653252,
     "hokusaiPasses20pctGate": false,
     "notes": [
       "alpha channel is the cross-engine parity axis; RGB stays in each engine's native channel space (libmypaint v1 non-linear fix15 vs hokusai linear→sRGB readout)",

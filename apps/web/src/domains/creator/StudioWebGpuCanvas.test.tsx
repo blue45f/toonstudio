@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { resolveStudioWebGpuCanvasStrokes } from "./render/studio-webgpu-canvas-authority";
+import { resumedPinnedFeedCommand } from "./render/studio-webgpu-canvas-viewport";
 import { isStudioWebGpuCanvasActive } from "./render/studio-webgpu-dab-planner";
 import { StudioWebGpuCanvas } from "./StudioWebGpuCanvas";
 
@@ -189,8 +190,15 @@ describe("StudioWebGpuCanvas", () => {
       "if (receipt.requestId !== desiredRequestIdRef.current) return",
     );
     expect(webGpuCanvasSource).toContain("pinnedJournalActiveRef.current");
-    expect(webGpuCanvasSource).toContain("function resumedPinnedFeedCommand(");
-    expect(webGpuCanvasSource).toContain('if (journalActive) return { mode: "retain" }');
+    // 엔진을 다시 붙일 때의 재개 명령은 뷰포트 도우미로 옮겨졌다. 캔버스가 그 도우미에 고정 저널 상태를 넘기고,
+    // 저널이 살아 있으면 전체 프레임을 다시 보내지 않고 유지하는지 동작으로 확인한다.
+    expect(webGpuCanvasSource).toMatch(
+      /pendingEngineCommandRef\.current = resumedPinnedFeedCommand\(\s*pinnedStrokesRef\.current,\s*pinnedJournalActiveRef\.current,/u,
+    );
+    expect(resumedPinnedFeedCommand([supportedStroke], true, [supportedStroke])).toEqual({ mode: "retain" });
+    expect(resumedPinnedFeedCommand([supportedStroke], false, [supportedStroke])).toEqual({ mode: "replace" });
+    expect(resumedPinnedFeedCommand([supportedStroke], false, [])).toEqual({ mode: "reset" });
+    expect(resumedPinnedFeedCommand(null, true, [supportedStroke])).toEqual({ mode: "full" });
   });
 
   it("separates temporary compositor hiding from pinned-journal authority release", () => {

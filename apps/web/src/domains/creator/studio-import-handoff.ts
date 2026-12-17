@@ -47,7 +47,9 @@ export function studioImportHandoffTargetForFormat(
 ): StudioImportHandoffTarget | null {
   if (format === "json") return "project-json";
   if (format === "psd") return "psd";
-  if (format === "ora" || format === "cbz") return "interchange";
+  // .clip도 편집기의 교환 문서 가져오기(#3090)가 편집 가능한 요소로 바꾼다. 빠지면 가져오기 화면이
+  // "변환 내용 확인 필요"라고 안내하면서도 [편집기에서 가져오기]를 막아 버린다.
+  if (format === "ora" || format === "cbz" || format === "clip") return "interchange";
   if (format === "abr" || format === "myb" || format === "kpp") return "brush-pack";
   if (
     format === "png"

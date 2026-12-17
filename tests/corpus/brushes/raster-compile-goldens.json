@@ -12,7 +12,7 @@
       "id": "wash-soft",
       "seed": 5,
       "mybSha256": "8d9eb55914f0ce7a86e6e988f4366869dad96c09e5590ef0018f09c0940f4f08",
-      "frameSha256": "65f6e511d33fe7cdd0db778b059710d007fa88128e107ebe5320dab87c26682e",
+      "frameSha256": "d3a4742329997835d5bf0f8a0dfc3d912a9efac0f528a82d48404e13601f9af9",
       "inkedPixels": 4610,
       "unmapped": [],
       "warnings": []
@@ -21,7 +21,7 @@
       "id": "ink-crisp",
       "seed": 11,
       "mybSha256": "8d0fcea0f4e5610e6b4695008a3a4f91093e82437be4f37a6ca272f8434ef305",
-      "frameSha256": "e301162afcf5469e773627ced145204e510d941e7400ed8de77775947a4af0e2",
+      "frameSha256": "648f96fe1ea9fa46803e3951b24460f67ba988fddc26ad1ac873e4b9e055b27a",
       "inkedPixels": 2837,
       "unmapped": [],
       "warnings": []

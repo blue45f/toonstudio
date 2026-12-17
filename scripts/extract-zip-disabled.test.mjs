@@ -50,6 +50,9 @@ describe("개발 전용 전이 의존성 취약점 완화", () => {
     expect(lock.overrides["basic-ftp@<6.2.4"]).toBe("6.2.4");
     expect(overrides["argparse@<2"]).toBe("2.0.1");
     expect(lock.overrides["argparse@<2"]).toBe("2.0.1");
+    // electron-builder 의 선택적 프록시 global-agent 3 → roarr 2 → sprintf-js 경로도 끊는다.
+    expect(overrides["global-agent@<4"]).toBe("4.1.6");
+    expect(lock.overrides["global-agent@<4"]).toBe("4.1.6");
     expect(overrides["extract-zip@<=2.0.1"]).toBe("file:patches/extract-zip-disabled");
     expect(lock.overrides["extract-zip@<=2.0.1"]).toBe("file:patches/extract-zip-disabled");
   });

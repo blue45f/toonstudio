@@ -1,10 +1,10 @@
 {
   "harness": "tests/benchmarks/harness/brush-texture-lab.ts",
-  "generatedAt": "2026-08-08T05:58:42.565Z",
+  "generatedAt": "2026-12-03T08:36:38.788Z",
   "host": {
-    "platform": "darwin",
-    "arch": "arm64",
-    "cpu": "Apple M2 Max",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "node": "v24.16.0"
   },
   "pin": {
@@ -203,10 +203,10 @@
       },
       "hokusai": {
         "frameSha256": {
-          "texture": "80f43a6971420f026cd6f7dca0a98d621106afdf907702cd769af3b9773c6f89",
-          "pressure": "0475cae5cca27bcdbb7b59160bdf471702bcc843dc644e2c7350222a3c7f9e91",
-          "mixing": "5d17fe0c7cef120f8818d18d3fd5a8e8ea0ee03536291ecbdb56ea993f9729eb",
-          "mixingLinear": "c9067dd047e4366953f6bb7d6f585fc829a88b6443d4ac9294b777727dc2bce6"
+          "texture": "f2099d64da0c45133a58a6eed9301e93c6afd3849170a991c6c2aee90b0ad681",
+          "pressure": "678797ad88397370dad4e6c4081710e467bb6dcc550d023ad59ae31f3e4a7b99",
+          "mixing": "1b44a76e5dd466dba058462ec12fcad6aef338dc9c666383a621684f31285cda",
+          "mixingLinear": "8071fe290b84c3028a15b0ee773a8993c69c0b7b5c818774839afb55c31ee44c"
         },
         "grain": {
           "windowSize": 64,
@@ -311,7 +311,7 @@
         "mixing": {
           "smudgeBaseValue": 0.22,
           "intersectionMeanAlpha": 198.5938,
-          "deltaE00VsLinearMean": 4.454886,
+          "deltaE00VsLinearMean": 4.453237,
           "deltaE00VsLinearMax": 5.222426,
           "identicalToLinear": false
         }
@@ -323,7 +323,7 @@
         "aliasingIndexDelta": -0.000719,
         "rippleCvDelta": 0.000103,
         "r2LogLinearDelta": -0.003827,
-        "mixingCrossEngineDeltaE00Mean": 18.174328,
+        "mixingCrossEngineDeltaE00Mean": 18.175871,
         "mixingCrossEngineDeltaE00Max": 20.943397
       }
     },
@@ -448,8 +448,8 @@
       },
       "hokusai": {
         "frameSha256": {
-          "texture": "5f82ac56a9ffbe7ba319ed02f5d6a40173e57e2914d162c411e634e91f084973",
-          "pressure": "f1e2d749c5249302d00c21f4ce0b85d36b4036b549cc488e43f85aeaebc66523",
+          "texture": "637f4686c275620fe4856d9d5a94e173bc4f90a9409f6719a371b36f2c993f06",
+          "pressure": "9e7997d3a9c24a0585c495ee0396afe2ae2a622fb2792a0792433dbb3e4a8a8b",
           "mixing": "0591721cb927d2f82ad14ce800ff2f9a49f542932c9ebb684bfe35bca95f76c3",
           "mixingLinear": "0591721cb927d2f82ad14ce800ff2f9a49f542932c9ebb684bfe35bca95f76c3"
         },
@@ -618,7 +618,7 @@
           "hi": 0.808226
         },
         "mixingDeltaE00VsLinearMean": {
-          "lo": 2.227443,
+          "lo": 2.226619,
           "hi": 14.752768
         }
       },

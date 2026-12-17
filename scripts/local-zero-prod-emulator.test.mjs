@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -15,6 +14,8 @@ import {
   runOfflineGuardSelfTest,
   validateLocalEmulatorEnv,
 } from "./local-zero-prod-emulator.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT_PATH = path.join(REPO_ROOT, "scripts/local-zero-prod-emulator.mjs");

@@ -19,7 +19,7 @@
         "radiusLog2": 1.5,
         "pressureScale": 1
       },
-      "sha256": "0335d4dd9c1cfe1c37255541977f6d8ee97ff025a8803824bb9664c5459c7acb",
+      "sha256": "e76a9a0907b2bd01623447b5515b4fe1d6042c051ad117565725c1db190ada97",
       "inkedPixels": 786
     },
     {
@@ -35,7 +35,7 @@
         "radiusLog2": 0.5,
         "pressureScale": 1
       },
-      "sha256": "e0ea2f199b44c3d5d6f9dbc3b317c011c580c14e13b0df0e6c92a0605736f1db",
+      "sha256": "251d260b5627b851076b59e974388545220f1953fdfb320494e8c5a31620b085",
       "inkedPixels": 541
     },
     {
@@ -51,7 +51,7 @@
         "radiusLog2": 2.5,
         "pressureScale": 1
       },
-      "sha256": "52ecd2e5eeda40b450a497202ca0ed7d66d5f9c147f7226b1db7bfb871e31c53",
+      "sha256": "1c5f7d83e389f0a51336e54c62cf38f1774347bd93a781339d837d98a4b6dc03",
       "inkedPixels": 1520
     },
     {
@@ -67,7 +67,7 @@
         "radiusLog2": 1.8,
         "pressureScale": 0.55
       },
-      "sha256": "790bdfff0304556a579d7239f562f87ddfb82cc003101071eeed3e318cb480a6",
+      "sha256": "24937dc0c165dfa14d3a86f833951b414ad13f515fd417c9bcb202d81ac49ae1",
       "inkedPixels": 771
     },
     {
@@ -83,7 +83,7 @@
         "radiusLog2": 2,
         "pressureScale": 1
       },
-      "sha256": "d5c46e328a252ed9b305b07e93db2440b50384e43faeab12b4abfd61b3099f1f",
+      "sha256": "dac80e4047b04f5e67d56a79cc730a22530e011e4a6f68bf723026a09d726464",
       "inkedPixels": 1058
     },
     {
@@ -99,7 +99,7 @@
         "radiusLog2": 1.8,
         "pressureScale": 0.8
       },
-      "sha256": "a5261d1ecc912dd7a2ec6395a1a5100e12504c2b7049f223999b92fa04cdc357",
+      "sha256": "501bcaac41b59d4ed9d136fb6abf3174213beb4a9256f06be86ac00279839ff6",
       "inkedPixels": 836
     }
   ]

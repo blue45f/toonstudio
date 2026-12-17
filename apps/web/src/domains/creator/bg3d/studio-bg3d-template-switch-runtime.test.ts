@@ -66,10 +66,19 @@ describe("BG3D built-in template switch runtime boundary", () => {
     expect(templateSwitchHostSource).toContain("live.document,\n      before,");
   });
 
-  it("selects the replacement hierarchy and clears stale errors only after success", () => {
-    expect(templateSwitchHostSource).toContain(
-      "setSelectedIds(new Set(orderStudioBg3dHierarchySelectionRootsFirst(parts)))",
+  it("selects the replacement hierarchy's first root and clears stale errors only after success", () => {
+    // #3136부터 교체 계층 전체가 아니라 첫 번째 루트 하나만 고른다. 교실 템플릿처럼 111개가 한꺼번에
+    // 선택돼 변환 핸들과 선택 배지가 방 전체를 덮지 않게 하기 위해서다.
+    const roots = templateSwitchHostSource.indexOf(
+      "const selectedRoots = orderStudioBg3dHierarchySelectionRootsFirst(parts);",
     );
-    expect(templateSwitchHostSource).toContain("setError(null)");
+    const select = templateSwitchHostSource.indexOf("setSelectedIds(new Set(selectedRoots.slice(0, 1)))");
+    const clearError = templateSwitchHostSource.indexOf("setError(null)", select);
+    const canonicalCommit = templateSwitchHostSource.indexOf("replaceCanonicalDocumentState({");
+
+    expect(roots).toBeGreaterThan(canonicalCommit);
+    expect(select).toBeGreaterThan(roots);
+    expect(clearError).toBeGreaterThan(select);
+    expect(templateSwitchHostSource.match(/setSelectedIds\(/gu)).toHaveLength(1);
   });
 });

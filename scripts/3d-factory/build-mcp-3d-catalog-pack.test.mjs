@@ -4,7 +4,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -30,6 +29,8 @@ import {
   runCli,
   verifyPackDirectory,
 } from "./build-mcp-3d-catalog-pack.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const SCRIPT_PATH = fileURLToPath(new URL("./build-mcp-3d-catalog-pack.mjs", import.meta.url));
 const sha256Of = (buf) => `sha256:${crypto.createHash("sha256").update(buf).digest("hex")}`;

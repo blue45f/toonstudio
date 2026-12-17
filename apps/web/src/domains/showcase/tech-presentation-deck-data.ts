@@ -112,7 +112,7 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
     sectionTag: bi("02 · 연산 코어 & 메모리 안전", "02 · Compute Core & Safety"),
     brandSystem: "ToonCore",
     title: bi("ToonCore: Rust 연산 코어와 WebAssembly 연결부", "ToonCore: Rust Kernels and the WebAssembly Boundary"),
-    summary: bi("외부 크레이트를 쓰지 않는 Rust 연산 코어예요. 저장소의 기본 wasm32 바이너리는 49,063바이트이며 `extended-3d`·`virtual-3d-physics`는 별도 빌드 옵션이에요.", "The Rust compute crate has no external crate dependencies. The checked-in wasm32 binary is 49,063 bytes. Extended 3D and virtual physics are opt-in build features."),
+    summary: bi("외부 크레이트를 쓰지 않는 Rust 연산 코어예요. 저장소의 기본 wasm32 바이너리는 48,972바이트이며 `extended-3d`·`virtual-3d-physics`는 별도 빌드 옵션이에요.", "The Rust compute crate has no external crate dependencies. The checked-in wasm32 binary is 48,972 bytes. Extended 3D and virtual physics are opt-in build features."),
     spritePath: "/assets/studio/vibrant-sprites/emblem-tech-lab.webp",
     spriteAlt: bi("ToonCore Rust WASM64 기술 연구실 엠블럼", "ToonCore Rust WASM64 engineering emblem"),
     diagramTitle: bi("연산 커널 → C-ABI 포인터 경계 → 기능별 빌드", "Compute Kernels -> C-ABI Pointer Boundary -> Build Features"),

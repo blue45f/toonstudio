@@ -341,7 +341,12 @@ describe("5. StudioDependencyWasm64AuditPanel UI 인터랙션 및 순수 시맨�
     render(<StudioDependencyWasm64AuditPanel />);
     expect(screen.getByTestId("dependency-wasm64-audit-panel")).toBeTruthy();
     expect(screen.getByTestId("dep-audit-scope-badge").textContent).toBe("repo-static-import-audit-2026-11-25");
-    expect(screen.getByTestId("dep-audit-wasm-size-badge").textContent).toContain("47.91 KiB");
+    // 실측 바이트(위 1번 시험이 저장소 파일과 맞춘 값)를 KiB 소수 둘째 자리로 보여 준다. wasm을 다시 빌드해도
+    // 상수 한 곳만 바꾸면 된다.
+    expect(screen.getByTestId("dep-audit-wasm-size-badge").textContent).toContain(
+      `${(RUST_CORE_WASM_MEASURED_BYTES / 1024).toFixed(2)} KiB`,
+    );
+    expect(screen.getByTestId("dep-audit-wasm-size-badge").textContent).toMatch(/^Rust Core \d+\.\d{2} KiB$/u);
     expect(screen.getByTestId("dep-audit-convergence-svg").getAttribute("role")).toBe("img");
     expect(screen.getAllByTestId(/^dep-audit-row-/u)).toHaveLength(24);
   });

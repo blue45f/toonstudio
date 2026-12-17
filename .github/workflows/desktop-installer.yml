@@ -148,7 +148,7 @@ jobs:
           --version "$DESKTOP_VERSION"
           --output-dir "$RELEASE_DIR/updates"
       - name: Upload installer artifacts
-        uses: actions/upload-artifact@834a144ee995460fba1d37a861c32aefe6a686f8ee
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: desktop-installer-${{ matrix.platform }}
           path: |

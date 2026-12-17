@@ -59,17 +59,17 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
     ]);
   });
 
-  it(`monorepo-layout: 앱 7개·공유 패키지 13개·래칫 규칙 17개가 저장소와 같다 — ${hint}`, () => {
+  it(`monorepo-layout: 앱 7개·공유 패키지 14개·래칫 규칙 17개가 저장소와 같다 — ${hint}`, () => {
     const apps = directoriesIn("apps");
     const packages = directoriesIn("packages");
     const ratchetKeys = Object.keys(JSON.parse(read("config/architecture-boundary-ratchet.json")) as Record<string, number>);
     expect(apps).toHaveLength(7);
-    expect(packages).toHaveLength(13);
+    expect(packages).toHaveLength(14);
     expect(ratchetKeys).toHaveLength(17);
-    expect(factValues("monorepo-layout")).toEqual(expect.arrayContaining(["7", "13", "17"]));
+    expect(factValues("monorepo-layout")).toEqual(expect.arrayContaining(["7", "14", "17"]));
     const text = diagramText("monorepo-layout");
     expect(text).toContain("앱 7개");
-    expect(text).toContain("공유 패키지 13개");
+    expect(text).toContain("공유 패키지 14개");
     expect(text).toContain("경계 래칫 17개 규칙");
     // 작업공간이 앱·패키지·교차 앱 시험을 한 곳에 묶는다.
     const workspace = read("pnpm-workspace.yaml");

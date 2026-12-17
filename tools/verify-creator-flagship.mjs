@@ -56,7 +56,9 @@ await check('Rejected browser promises settle safely', async () => { const api =
 await check('Stalled browser promise has a deadline', async () => { const api = load(offlinePath); assert.equal(await api.boundedStorageRead(new Promise(() => {}), null), null); });
 await check('Actual root has one coherent public experience', () => {
   const rootSource = readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/CreatorHomePage.tsx'), 'utf8');
-  assert.match(rootSource, /return <CreatorHomeExperience \/>;/u);
+  // 첫 화면은 CreatorHomeExperience 로 시작한다. 그 아래에는 h1 없는 광장 소개 칸만 덧붙일 수 있다.
+  assert.match(rootSource, /return (?:<CreatorHomeExperience \/>;|\(\s*<>\s*<CreatorHomeExperience \/>)/u);
+  assert.doesNotMatch(readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/HomeGlobalPlazaSpotlight.tsx'), 'utf8'), /<h1\b/u);
   assert.match(rootSource, /pathname: "\/about\/studio"/u);
   assert.doesNotMatch(rootSource, /<StudioWorkspacePage/u);
   assert.doesNotMatch(rootSource, /<ProductIntentStart/u);

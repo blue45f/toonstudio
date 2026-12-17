@@ -91,8 +91,8 @@ const GATE_BANDS: Record<TextureLabBrushId, Record<string, GateBand>> = {
     pressureR2LogLinear: { lo: 0.485329, hi: 1 },
     // measured taperAsymmetry 0.404113 / 0.402687 (slow_tracking 1.8)
     pressureTaperAsymmetry: { lo: 0.201344, hi: 0.808226 },
-    // measured deltaE00VsLinearMean 7.376384 / 4.454886
-    mixingDeltaE00VsLinearMean: { lo: 2.227443, hi: 14.752768 },
+    // measured deltaE00VsLinearMean 7.376384 / 4.453237
+    mixingDeltaE00VsLinearMean: { lo: 2.226619, hi: 14.752768 },
   },
   // ink-crisp — hardness 0.92, dabs_per_actual_radius 5.5, smudge 0.
   "ink-crisp": {
@@ -338,7 +338,7 @@ describe("texture separation between the corpus brushes", () => {
 
   it("engages a colour mixing model only on the smudge brush", () => {
     // wash-soft smudge 0.22 → ΔE00 vs the linear source-over reference is
-    // 7.376384 (libmypaint) / 4.454886 (hokusai); ink-crisp smudge 0 → the
+    // 7.376384 (libmypaint) / 4.453237 (hokusai); ink-crisp smudge 0 → the
     // smudge and no-smudge frames are byte-identical.
     const wash = measured.get("wash-soft");
     const ink = measured.get("ink-crisp");
@@ -380,7 +380,7 @@ describe("libmypaint reference ↔ hokusai challenger texture agreement", () => 
   it("records the RGB-domain cross-engine delta as evidence only", () => {
     // The engines read back RGB in different channel spaces (libmypaint v1
     // non-linear fix15 vs hokusai linear→sRGB), so this ΔE00 is confounded by
-    // construction — 18.174328 (wash-soft) / 21.384322 (ink-crisp), including
+    // construction — 18.175871 (wash-soft) / 21.384322 (ink-crisp), including
     // on ink-crisp whose ALPHA is bit-identical. It is asserted to be present
     // and non-zero, never to be small.
     for (const id of TEXTURE_LAB_BRUSHES) {
