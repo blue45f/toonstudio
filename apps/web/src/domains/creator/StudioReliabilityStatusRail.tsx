@@ -28,11 +28,12 @@
 
 import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
-import { StudioDrawingClarityTaskDialog } from "./studio-cuttoon-editor/StudioDrawingClarityTaskDialog";
+import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
 import { subscribeStudioDrawingReliability } from "./studio-cuttoon-editor/studio-drawing-assistance-channel";
 import {
   formatStudioDrawingStabilitySummary,
@@ -63,6 +64,15 @@ import {
 } from "./workspace/use-studio-reliability-status";
 
 import type { StudioReliabilityLevel, StudioReliabilitySignal } from "./studio-reliability-status-store";
+
+/** 문제 해결 대화상자는 사용자가 칩·'더 보기'로 열 때만 받는다. */
+const StudioDrawingClarityTaskDialog = lazyRetry(
+  () =>
+    import("./studio-cuttoon-editor/StudioDrawingClarityTaskDialog").then((module) => ({
+      default: module.StudioDrawingClarityTaskDialog,
+    })),
+  "StudioDrawingClarityTaskDialog",
+);
 
 /** 되돌릴 수 있는 파괴가 성공했을 때 실행 취소 버튼을 띄워 두는 시간. */
 export const STUDIO_DESTRUCTIVE_UNDO_WINDOW_MS = 12_000;
@@ -548,9 +558,9 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
         </div>
       </div>
     )}
-    {drawing && detailOpen && typeof document !== "undefined" ? createPortal(<StudioDrawingClarityTaskDialog id="studio-drawing-reliability-task" title={bt("저장·화면 문제 해결", "Save and display troubleshooting")} kind="reliability"
+    {drawing && detailOpen && typeof document !== "undefined" ? createPortal(<StudioSurfaceErrorBoundary surfaceLabel={bt("저장·화면 문제 해결", "Save and display troubleshooting")} resetKey={detailOpen} onExit={() => setDetailOpen(false)}><Suspense fallback={null}><StudioDrawingClarityTaskDialog id="studio-drawing-reliability-task" title={bt("저장·화면 문제 해결", "Save and display troubleshooting")} kind="reliability"
       returnFocus={() => returnTrigger.current?.isConnected ? returnTrigger.current
         : rootRef.current?.closest('[data-studio-editor="true"]')?.querySelector<HTMLElement>('[data-studio-clarity-more-trigger="true"]') ?? null}
-      onClose={() => setDetailOpen(false)}>{() => detail}</StudioDrawingClarityTaskDialog>, document.body) : null}
+      onClose={() => setDetailOpen(false)}>{() => detail}</StudioDrawingClarityTaskDialog></Suspense></StudioSurfaceErrorBoundary>, document.body) : null}
   </>);
 }
