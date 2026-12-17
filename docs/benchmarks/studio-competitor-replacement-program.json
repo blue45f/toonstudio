@@ -468,7 +468,7 @@
         "scripts/sign-desktop-sync-release.mjs",
         "scripts/verify-desktop-sync-release.mjs",
         "scripts/desktop-sync-release.test.mjs",
-        ".github/workflows/desktop-sync-release.yml"
+        ".github/workflows/desktop-installer.yml"
       ]
     },
     {
