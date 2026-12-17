@@ -28,6 +28,7 @@ import {
 import { useEngineeringLocale } from "./use-engineering-locale";
 
 import Link from "@/shared/navigation/router-link";
+import { copyText } from "@/shared/lib/copy-text";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { cx } from "@/shared/lib/cx";
 import {
@@ -145,9 +146,12 @@ export function EngineeringGuidesPage() {
     setSearchParams(next, { replace: true });
   };
 
+  const [copyFailed, setCopyFailed] = useState(false);
   const copyFilterLink = async () => {
-    await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-    setCopied(true);
+    const ok = await copyText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setCopied(ok);
+    setCopyFailed(!ok);
+    window.setTimeout(() => { setCopied(false); setCopyFailed(false); }, 2500);
   };
 
   const allGuides = usePublishedEngineeringGuides();
@@ -197,7 +201,7 @@ export function EngineeringGuidesPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-              {copied ? bi("링크 복사됨", "Link copied") : bi("상태 링크 복사", "Copy status link")}
+              {copied ? bi("링크 복사됨", "Link copied") : copyFailed ? bi("복사 실패 · 주소창에서 복사해 주세요", "Copy failed · copy from the address bar") : bi("상태 링크 복사", "Copy status link")}
             </button>
             <button
               type="button"
