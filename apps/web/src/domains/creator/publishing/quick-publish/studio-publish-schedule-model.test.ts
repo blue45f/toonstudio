@@ -74,6 +74,34 @@ describe("convertLocalToUtc", () => {
     );
   });
 
+  it("DST 간극에 걸려 존재하지 않는 현지 시각은 이동시키지 않고 null을 반환한다", () => {
+    // 2026-03-08 New York: 02:00 EST → 03:00 EDT로 건너뛰어 02:30은 없다.
+    // 보정만 하면 01:30 EST(06:30Z)로 조용히 한 시간 앞당겨진다.
+    expect(
+      convertLocalToUtc("2026-03-08", "02:30", "America/New_York"),
+    ).toBeNull();
+    // 2026-03-29 London: 01:00 GMT → 02:00 BST로 건너뛰어 01:30은 없다.
+    expect(
+      convertLocalToUtc("2026-03-29", "01:30", "Europe/London"),
+    ).toBeNull();
+    // 2026-10-04 Lord Howe: 30분만 건너뛰어(02:00 → 02:30) 02:15는 없다.
+    expect(
+      convertLocalToUtc("2026-10-04", "02:15", "Australia/Lord_Howe"),
+    ).toBeNull();
+  });
+
+  it("DST 간극 양쪽 경계 시각은 그대로 변환한다", () => {
+    expect(convertLocalToUtc("2026-03-08", "01:59", "America/New_York")).toBe(
+      "2026-03-08T06:59:00.000Z",
+    );
+    expect(convertLocalToUtc("2026-03-08", "03:00", "America/New_York")).toBe(
+      "2026-03-08T07:00:00.000Z",
+    );
+    expect(
+      convertLocalToUtc("2026-10-04", "02:30", "Australia/Lord_Howe"),
+    ).toBe("2026-10-03T15:30:00.000Z");
+  });
+
   it("잘못된 입력에는 null을 반환한다", () => {
     expect(convertLocalToUtc("2026-02-30", "18:00", "Asia/Seoul")).toBeNull();
     expect(convertLocalToUtc("2026-10-01", "25:00", "Asia/Seoul")).toBeNull();
@@ -137,6 +165,16 @@ describe("validateReservationTime", () => {
     expect(
       validateReservationTime("2026-13-40", "18:00", "Asia/Seoul", { now }),
     ).toEqual({ ok: false, code: "INVALID_DATETIME" });
+  });
+
+  it("DST 간극 시각은 NONEXISTENT_LOCAL_TIME으로 거부한다", () => {
+    // 형식은 맞지만 2026-03-08 02:30은 New York에 존재하지 않는다.
+    // 한 시간 이동한 시각으로 예약하지 않고 사유를 구분해 알린다.
+    expect(
+      validateReservationTime("2026-03-08", "02:30", "America/New_York", {
+        now: new Date("2026-03-01T00:00:00.000Z"),
+      }),
+    ).toEqual({ ok: false, code: "NONEXISTENT_LOCAL_TIME" });
   });
 });
 
