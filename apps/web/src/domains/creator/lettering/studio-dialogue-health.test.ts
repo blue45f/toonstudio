@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyzeDialogueHealth } from "./studio-dialogue-health";
+import { analyzeDialogueHealth, dialogueContrastRatio } from "./studio-dialogue-health";
 
 describe("analyzeDialogueHealth", () => {
   it("페이지 대사량 예산 비율과 총량을 계산한다", () => {
@@ -27,6 +27,22 @@ describe("analyzeDialogueHealth", () => {
     expect(kinds).toContain("double-space");
     expect(kinds).toContain("trailing-space");
     expect(kinds).toContain("empty");
+  });
+
+  it("말풍선 글자 대비가 낮으면 짚고, 바탕을 모르면 건너뛴다", () => {
+    expect(dialogueContrastRatio("#000000", "#ffffff")).toBeCloseTo(21);
+    const report = analyzeDialogueHealth([
+      {
+        id: "a",
+        pageId: "p1",
+        pageIndex: 0,
+        text: "연한 글자",
+        textColor: "#bbbbbb",
+        backgroundColor: "#ffffff",
+      },
+      { id: "b", pageId: "p1", pageIndex: 0, text: "자유 텍스트", textColor: "#bbbbbb" },
+    ]);
+    expect(report.issues.filter((issue) => issue.kind === "low-contrast")).toHaveLength(1);
   });
 
   it("긴 대사 하나를 짚는다", () => {

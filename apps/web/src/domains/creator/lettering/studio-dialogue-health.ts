@@ -11,6 +11,8 @@ export interface DialogueHealthItem {
   readonly pageId: string;
   readonly pageIndex: number;
   readonly text: string;
+  readonly textColor?: string;
+  readonly backgroundColor?: string;
 }
 
 export type DialogueHealthIssueKind =
@@ -19,7 +21,8 @@ export type DialogueHealthIssueKind =
   | "page-over-budget"
   | "unwanted-character"
   | "double-space"
-  | "trailing-space";
+  | "trailing-space"
+  | "low-contrast";
 
 export interface DialogueHealthIssue {
   readonly kind: DialogueHealthIssueKind;
@@ -60,6 +63,41 @@ function hasUnwantedCharacter(text: string): boolean {
     }
   }
   return false;
+}
+
+function parseHexColor(value: string | undefined): [number, number, number] | null {
+  if (!value) return null;
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(value.trim());
+  if (!match?.[1]) return null;
+  const hex = match[1].length === 3
+    ? [...match[1]].map((digit) => digit + digit).join("")
+    : match[1];
+  return [
+    Number.parseInt(hex.slice(0, 2), 16),
+    Number.parseInt(hex.slice(2, 4), 16),
+    Number.parseInt(hex.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance([red, green, blue]: [number, number, number]): number {
+  const channel = (value: number) => {
+    const ratio = value / 255;
+    return ratio <= 0.03928 ? ratio / 12.92 : ((ratio + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+}
+
+/** 글자색과 말풍선 배경색의 대비 비율. 색을 읽을 수 없으면 null이다. */
+export function dialogueContrastRatio(
+  textColor: string | undefined,
+  backgroundColor: string | undefined,
+): number | null {
+  const text = parseHexColor(textColor);
+  const background = parseHexColor(backgroundColor);
+  if (!text || !background) return null;
+  const lighter = Math.max(relativeLuminance(text), relativeLuminance(background));
+  const darker = Math.min(relativeLuminance(text), relativeLuminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 export function analyzeDialogueHealth(
@@ -118,6 +156,15 @@ export function analyzeDialogueHealth(
         itemId: item.id,
         pageIndex: item.pageIndex,
         messageKo: `${item.pageIndex + 1}페이지 대사에 띄어쓰기가 겹친 곳이 있어요.`,
+      });
+    }
+    const contrast = dialogueContrastRatio(item.textColor, item.backgroundColor);
+    if (contrast !== null && contrast < 4.5) {
+      issues.push({
+        kind: "low-contrast",
+        itemId: item.id,
+        pageIndex: item.pageIndex,
+        messageKo: `${item.pageIndex + 1}페이지 말풍선 글자 대비가 ${contrast.toFixed(1)}:1로 낮아요. 4.5:1 이상이면 읽기 편해요.`,
       });
     }
     if (/[ \t]+\n|\n[ \t]+|[ \t]+$/mu.test(text)) {
