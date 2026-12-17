@@ -15,6 +15,7 @@ import {
 } from "@toonstudio/contracts/layered-stage-pipeline";
 import { decode, encodePng } from "image-js";
 
+import { PNG_SIGNATURE, guardPng } from "../../platform/images/guard-png";
 import { inspectStudioRemoteReferenceImage } from "../creator/studio-remote-reference-image-format";
 import { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
 import { parseStudioAiIdempotencyKey } from "./studio-ai-idempotency";
@@ -204,7 +205,14 @@ export class StudioLayeredStageLedgerService {
 
   private referenceFromAsset(asset: LayeredStageGeneratedAsset): LayeredStageImageReference {
     try {
-      const decoded = decode(Buffer.from(asset.base64, "base64"));
+      const raw = Buffer.from(asset.base64, "base64");
+      let decodeSource: Buffer = raw;
+      if (raw.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+        const guarded = guardPng(raw, 16_777_216, 67_108_864);
+        if (!guarded) throw new Error("reference-png-invalid");
+        decodeSource = guarded.sanitized;
+      }
+      const decoded = decode(decodeSource);
       const scale = Math.min(1, 504 / Math.max(decoded.width, decoded.height));
       const resized = scale < 1 ? decoded.resize({ width: Math.max(1, Math.round(decoded.width * scale)), height: Math.max(1, Math.round(decoded.height * scale)), interpolationType: "bilinear" }) : decoded;
       const bytes = encodePng(resized);

@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 
 import { inspectStrictJpegDimensions } from "@toonstudio/contracts/strict-raster-image-inspector";
-import { decode, encodePng, type Image } from "image-js";
+import { decode, encodePng, Image } from "image-js";
+import { decode as decodeJpegPixels } from "jpeg-js";
+
+import { guardPng } from "../../../platform/images/guard-png";
 
 import { decodePinnedStaticWebp, inspectPinnedStaticWebp, PINNED_STATIC_WEBP_MAX_PIXELS } from "./pinned-share-webp";
 
@@ -60,7 +63,7 @@ export function burnPinnedShareWatermark(input: {
   const expected = inspectWatermarkRaster(input);
   const key = watermarkCacheKey(input);
   const cached = watermarkCache.get(key);
-  return cached ? Buffer.from(cached) : watermarkDecodedAndCache(decode(input.bytes), expected, key);
+  return cached ? Buffer.from(cached) : watermarkDecodedAndCache(decodeWatermarkSource(input), expected, key);
 }
 
 /** 고정 링크에 검증되어 있던 정적 WebP도 같은 워터마크 이미지로 본다. */
@@ -110,4 +113,21 @@ function watermarkDecodedAndCache(decoded: Image, expected: { width: number; hei
   watermarkCache.set(cacheKey, derivative);
   watermarkCacheBytes += derivative.byteLength;
   return Buffer.from(derivative);
+}
+
+/** 원본을 그대로 디코더에 넣지 않는다. PNG는 검사한 청크만, JPEG는 한도를 건 디코더를 쓴다. */
+function decodeWatermarkSource(input: WatermarkInput): Image {
+  const bytes = Buffer.from(input.bytes);
+  if (input.mediaType === "image/png") {
+    const guarded = guardPng(bytes, MAX_WATERMARK_PIXELS, MAX_WATERMARK_PIXELS * 8);
+    if (!guarded) throw new Error("invalid PNG structure");
+    return decode(guarded.sanitized);
+  }
+  const pixels = decodeJpegPixels(bytes, {
+    useTArray: true,
+    maxResolutionInMP: MAX_WATERMARK_PIXELS / 1_000_000,
+    maxMemoryUsageInMB: 1024,
+    tolerantDecoding: false,
+  });
+  return new Image(pixels.width, pixels.height, { data: pixels.data, colorModel: "RGBA" });
 }
