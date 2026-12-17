@@ -46,13 +46,17 @@ describe("validateLtiPlatformInput", () => {
   });
 
   it("사설·루프백 주소는 거절한다", () => {
+    const credentialedJwksUrl = new URL("https://canvas.example.edu/jwks");
+    credentialedJwksUrl.username = "demo-user";
+    credentialedJwksUrl.password = "demo-pass";
+
     for (const keySetUrl of [
       "https://127.0.0.1/jwks",
       "https://10.0.0.5/jwks",
       "https://192.168.1.10/jwks",
       "https://169.254.169.254/latest/meta-data",
       "https://localhost/jwks",
-      "https://user:pass@canvas.example.edu/jwks",
+      credentialedJwksUrl.toString(),
     ]) {
       expect(
         validateLtiPlatformInput({

@@ -62,7 +62,7 @@ describe("account-required-nudge", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("shows a gentle dialog for signed-out visitors", () => {
+  it("shows a gentle dialog for signed-out visitors", async () => {
     render(
       <SessionContext.Provider value={signedOut}>
         <AccountNudgeHost />
@@ -70,12 +70,12 @@ describe("account-required-nudge", () => {
       </SessionContext.Provider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "probe" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeTruthy();
     expect(dialog.textContent).toContain("저장하려면 로그인이 필요해요");
   });
 
-  it("mentions guest work preservation for guests", () => {
+  it("mentions guest work preservation for guests", async () => {
     startGuestSession();
     render(
       <SessionContext.Provider value={signedOut}>
@@ -84,11 +84,11 @@ describe("account-required-nudge", () => {
       </SessionContext.Provider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "probe" }));
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("게스트로 만든 작업물은 이 브라우저에 그대로 있어요");
   });
 
-  it("dismisses with Escape and the later button", () => {
+  it("dismisses with Escape and the later button", async () => {
     render(
       <SessionContext.Provider value={signedOut}>
         <AccountNudgeHost />
@@ -96,16 +96,17 @@ describe("account-required-nudge", () => {
       </SessionContext.Provider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "probe" }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "probe" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "나중에" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("requestAccountNudge opens the dialog directly", () => {
+  it("requestAccountNudge opens the dialog directly", async () => {
     render(
       <SessionContext.Provider value={signedOut}>
         <AccountNudgeHost />
@@ -114,10 +115,10 @@ describe("account-required-nudge", () => {
     act(() => {
       requestAccountNudge({ action: "payment", isGuest: false });
     });
-    expect(screen.getByRole("dialog").textContent).toContain("결제는 로그인 후 이용할 수 있어요");
+    expect((await screen.findByRole("dialog")).textContent).toContain("결제는 로그인 후 이용할 수 있어요");
   });
 
-  it("like action shows the like-specific copy", () => {
+  it("like action shows the like-specific copy", async () => {
     render(
       <SessionContext.Provider value={signedOut}>
         <AccountNudgeHost />
@@ -125,6 +126,6 @@ describe("account-required-nudge", () => {
       </SessionContext.Provider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "probe" }));
-    expect(screen.getByRole("dialog").textContent).toContain("좋아요를 누르려면 로그인이 필요해요");
+    expect((await screen.findByRole("dialog")).textContent).toContain("좋아요를 누르려면 로그인이 필요해요");
   });
 });
