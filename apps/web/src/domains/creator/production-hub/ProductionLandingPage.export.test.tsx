@@ -217,9 +217,8 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
     );
 
     await screen.findByRole("article", { name: "안정 프로젝트" });
-    const details = screen.getByText("제작 품질 도구 열기").closest("details");
-    expect(details?.open).toBe(false);
-    expect(details?.textContent).toContain("베타 시범 서비스");
+    const toggle = screen.getByRole("button", { name: "품질 도구" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.getElementById("production-quality-gaps-title")).toBeNull();
     expect(screen.queryByRole("heading", { name: "제작 품질 도구" })).toBeNull();
   });
@@ -236,12 +235,11 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
       );
 
       const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
-      const details = screen.getByText("제작 품질 도구 열기").closest("details");
-      expect(details?.open).toBe(true);
-      expect(details?.textContent).toContain("베타 시범 서비스");
-      const summary = details?.querySelector("summary");
-      expect(summary?.className).toContain("min-h-12");
-      expect(summary?.className).toContain("focus-visible:ring-2");
+      const toggle = screen.getByRole("button", { name: "품질 도구" });
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(toggle.className).toContain("min-h-11");
+      expect(toggle.className).toContain("focus-visible:ring-2");
+      expect(screen.getByText(/베타 시범 서비스/u)).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
       expect(scrollIntoView.mock.contexts).toContain(title);
     } finally {
