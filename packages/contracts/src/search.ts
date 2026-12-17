@@ -301,7 +301,7 @@ export function suggest(all: Title[], q: string, limit = 6): Title[] {
   }
 
   return scored
-    .sort((a, b) => b.s - a.s)
+    .sort((a, b) => b.s - a.s || compareTitleId(a.t, b.t))
     .slice(0, limit)
     .map((x) => x.t);
 }
