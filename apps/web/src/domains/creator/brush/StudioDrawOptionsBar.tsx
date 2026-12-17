@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
-  Droplets,
   FlipHorizontal2,
   Grid3X3,
   LayoutGrid,
@@ -937,7 +936,9 @@ export function StudioDrawOptionsBar({
                     opacityLocked ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised"
                   )}
                 >
-                  <Droplets size={14} strokeWidth={1.75} aria-hidden />
+                  {opacityLocked
+                    ? <Lock size={14} strokeWidth={1.75} aria-hidden />
+                    : <LockOpen size={14} strokeWidth={1.75} aria-hidden />}
                 </button>
               </StudioToolHintTarget>
             ) : null}

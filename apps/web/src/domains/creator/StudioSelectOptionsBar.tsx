@@ -95,8 +95,8 @@ function Action({
         aria-label={label}
         className={cn(
           showLabel
-            ? "inline-flex h-9 w-full items-center gap-2 rounded-lg border px-2.5"
-            : "grid size-9 place-items-center rounded-lg border",
+            ? "inline-flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 pointer-coarse:min-h-11"
+            : "grid size-9 place-items-center rounded-lg border pointer-coarse:size-11",
           STUDIO_EASE,
           STUDIO_FOCUS_RING,
           danger
@@ -233,7 +233,7 @@ export function StudioSelectOptionsBar({
         <summary
           aria-label="선택 더보기"
           className={cn(
-            "grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-card text-fg-3 marker:hidden hover:bg-raised hover:text-fg",
+            "grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-line bg-card text-fg-3 marker:hidden hover:bg-raised hover:text-fg pointer-coarse:size-11",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             "[&::-webkit-details-marker]:hidden"

@@ -223,15 +223,15 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
   const rotateViewToolOpen = viewTool === "rotate";
   const zoomViewToolLabel = zoomViewToolOpen
     ? zoomShortcut
-      ? `확대·축소 HUD 닫기 (${formatStudioShortcutChord(zoomShortcut)})`
-      : "확대·축소 HUD 닫기"
+      ? `확대·축소 조절 패널 닫기 (${formatStudioShortcutChord(zoomShortcut)})`
+      : "확대·축소 조절 패널 닫기"
     : zoomShortcut
       ? `보기 확대·축소 (${formatStudioShortcutChord(zoomShortcut)})`
       : "보기 확대·축소";
   const rotateViewToolLabel = rotateViewToolOpen
     ? rotateViewShortcut
-      ? `회전 HUD 닫기 (${formatStudioShortcutChord(rotateViewShortcut)})`
-      : "회전 HUD 닫기"
+      ? `회전 조절 패널 닫기 (${formatStudioShortcutChord(rotateViewShortcut)})`
+      : "회전 조절 패널 닫기"
     : rotateViewShortcut
       ? `보기 회전 (${formatStudioShortcutChord(rotateViewShortcut)})`
       : "보기 회전";
@@ -691,7 +691,7 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "data-studio-rail-tool-id": "fill", "hintPreview": "fill", "icon": PaintBucket,
 "label": "채우기 (G)",
 "description": advancedFillUnsupportedReason
-                ? `선 안을 탭해 색을 채워요. ${advancedFillUnsupportedReason} 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 확인할 수 있어요.`
+                ? `선 안을 탭해 색을 채워요. ${advancedFillUnsupportedReason} 누르면 채울 수 있는 이미지 레이어 하나를 찾거나, 필요한 조건을 확인할 수 있어요.`
                 : "선 안을 탭해 색을 채워요. 경계를 어떻게 볼지와 참조 레이어는 속성 패널에서 조정해요.",
 "active": advancedFillActive,
 "onPointerEnter": preloadRasterRetouchIntent,
@@ -940,9 +940,9 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 },
 
 image: { icon: ImagePlus, label: "이미지 추가", hintPreview: "image", description: "이미지 파일을 지금 원고에 넣어요.", disabled: activeSurfaceReviewLocked, unavailableReason: reviewLockReason(), onClick: () => imageFileInputRef.current?.click() },
-zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? "확대·축소 HUD를 닫아요. 바꾼 보기 배율은 그대로 남아요." : "확대·축소 HUD를 열어 배율, 화면 맞춤, 100% 보기를 빠르게 조절해요.", active: zoomViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...zoomViewToolHintProps, "aria-expanded": zoomViewToolOpen, "aria-controls": "studio-view-tools-hud-zoom", "data-studio-view-tool-trigger": "zoom", onClick: () => setViewTool((current) => current === "zoom" ? null : "zoom") },
+zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? "확대·축소 조절 패널을 닫아요. 바꾼 보기 배율은 그대로 남아요." : "확대·축소 조절 패널을 열어 배율, 화면 맞춤, 100% 보기를 빠르게 조절해요.", active: zoomViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...zoomViewToolHintProps, "aria-expanded": zoomViewToolOpen, "aria-controls": "studio-view-tools-hud-zoom", "data-studio-view-tool-trigger": "zoom", onClick: () => setViewTool((current) => current === "zoom" ? null : "zoom") },
 "zoom-fit": { icon: ScanLine, label: "너비에 맞춤 (Home)", description: "캔버스 폭에 맞춰 배율을 바꿔요.", disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", hintPreview: "zoom-view", hintPreviewVariant: "fit-width", onClick: fitCanvasToWidthWithWorkspace },
-"rotate-view": { icon: RotateCw, label: rotateViewToolLabel, description: rotateViewToolOpen ? "회전 HUD를 닫아요. 바꾼 보기 회전과 반전은 그대로 남아요." : "회전 HUD를 열어 캔버스를 왼쪽이나 오른쪽으로 90° 돌리거나 좌우로 뒤집어요. 문서와 내보내기는 바뀌지 않아요.", active: rotateViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...rotateViewToolHintProps, "aria-expanded": rotateViewToolOpen, "aria-controls": "studio-view-tools-hud-rotate", "data-studio-view-tool-trigger": "rotate", onClick: () => setViewTool((current) => current === "rotate" ? null : "rotate") }
+"rotate-view": { icon: RotateCw, label: rotateViewToolLabel, description: rotateViewToolOpen ? "회전 조절 패널을 닫아요. 바꾼 보기 회전과 반전은 그대로 남아요." : "회전 조절 패널을 열어 캔버스를 왼쪽이나 오른쪽으로 90° 돌리거나 좌우로 뒤집어요. 문서와 내보내기는 바뀌지 않아요.", active: rotateViewToolOpen, disabled: viewTransformSuppressed, unavailableReason: "내보내기·저장이 끝난 뒤 보기를 조절하세요.", ...rotateViewToolHintProps, "aria-expanded": rotateViewToolOpen, "aria-controls": "studio-view-tools-hud-rotate", "data-studio-view-tool-trigger": "rotate", onClick: () => setViewTool((current) => current === "rotate" ? null : "rotate") }
 
 };
 
