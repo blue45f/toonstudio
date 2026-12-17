@@ -208,7 +208,12 @@ export async function resolveFromLocalStaticCatalog<T>(apiUrl: string): Promise<
       filters.sort,
     );
     const rawQ = (searchParams.get("q") ?? "").trim();
-    const matched = rawQ ? filterTitlesByLocalQuery(facetMatched, rawQ) : facetMatched;
+    let matched = rawQ ? filterTitlesByLocalQuery(facetMatched, rawQ) : facetMatched;
+    if (rawQ && filters.sort === "relevance") {
+      const scored = searchTitles(matched, { q: rawQ }, "relevance");
+      const scoredIds = new Set(scored.map((item) => item.id));
+      matched = [...scored, ...matched.filter((item) => !scoredIds.has(item.id))];
+    }
     const showCount = Math.min(
       Math.max(Number(sp.show) || EXPLORE_PAGE_SIZE, EXPLORE_PAGE_SIZE),
       Math.max(matched.length, EXPLORE_PAGE_SIZE),
@@ -299,7 +304,7 @@ export async function resolveFromLocalStaticCatalog<T>(apiUrl: string): Promise<
     const facetMatched = searchTitles(
       titles,
       {
-        ids: idsFilter.length ? new Set(idsFilter) : undefined,
+        ids: searchParams.has("ids") ? new Set(idsFilter) : undefined,
         types: types.length ? types : undefined,
         genres: genres.length ? genres : undefined,
         tags: tagFilter.length ? tagFilter : undefined,
@@ -314,7 +319,12 @@ export async function resolveFromLocalStaticCatalog<T>(apiUrl: string): Promise<
       },
       sort,
     );
-    const matched = rawQ ? filterTitlesByLocalQuery(facetMatched, rawQ) : facetMatched;
+    let matched = rawQ ? filterTitlesByLocalQuery(facetMatched, rawQ) : facetMatched;
+    if (rawQ && sort === "relevance") {
+      const scored = searchTitles(matched, { q: rawQ }, "relevance");
+      const scoredIds = new Set(scored.map((item) => item.id));
+      matched = [...scored, ...matched.filter((item) => !scoredIds.has(item.id))];
+    }
     const pageSize = Math.min(
       Math.max(Math.floor(Number(searchParams.get("pageSize") ?? searchParams.get("limit")) || 24), 1),
       80,

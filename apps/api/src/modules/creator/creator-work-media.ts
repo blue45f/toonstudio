@@ -32,6 +32,32 @@ function canonicalBase64(value: string): string | null {
   return compact;
 }
 
+function matchesMediaMagic(mediaType: CreatorWorkMediaType, bytes: Buffer): boolean {
+  switch (mediaType) {
+    case "image/png":
+      return bytes.length >= 8
+        && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+        && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+    case "image/jpeg":
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    case "image/gif":
+      return bytes.length >= 6
+        && bytes.subarray(0, 4).toString("ascii") === "GIF8"
+        && (bytes.subarray(4, 6).toString("ascii") === "7a"
+          || bytes.subarray(4, 6).toString("ascii") === "9a");
+    case "image/webp":
+      return bytes.length >= 12
+        && bytes.subarray(0, 4).toString("ascii") === "RIFF"
+        && bytes.subarray(8, 12).toString("ascii") === "WEBP";
+    case "image/avif":
+      return bytes.length >= 12
+        && bytes.subarray(4, 8).toString("ascii") === "ftyp"
+        && ["avif", "avis", "mif1", "mif2", "msf1"].includes(
+          bytes.subarray(8, 12).toString("ascii"),
+        );
+  }
+}
+
 export function decodeCreatorWorkDataImage(
   value: unknown,
   maximumBytes = CREATOR_WORK_MEDIA_MAX_BYTES,
@@ -47,6 +73,8 @@ export function decodeCreatorWorkDataImage(
   if (bytes.byteLength === 0 || bytes.byteLength > maximumBytes) return null;
   const roundTrip = bytes.toString("base64").replace(/=+$/u, "");
   if (roundTrip !== encoded.replace(/=+$/u, "")) return null;
+  // 선언한 형식과 실제 바이트가 다르면 공개 서빙하지 않는다.
+  if (!matchesMediaMagic(mediaType, bytes)) return null;
 
   return {
     bytes,

@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 
 import {
   creatorWorkCollaborators,
@@ -62,6 +62,8 @@ export interface StudioVirtualSpaceBookingRepository {
   listBookings(scopeKey: string): Promise<readonly StudioVirtualSpaceBookingRow[]>;
   findBookingById(id: string): Promise<StudioVirtualSpaceBookingRow | null>;
   insertBooking(row: StudioVirtualSpaceBookingRow): Promise<void>;
+  /** 겹치는 확정 예약이 없을 때만 넣는다. 넣었으면 true. */
+  insertBookingIfNoConflict(row: StudioVirtualSpaceBookingRow): Promise<boolean>;
   updateBookingStatus(id: string, status: "confirmed" | "cancelled"): Promise<void>;
   listWaitlist(scopeKey: string): Promise<readonly StudioVirtualSpaceWaitlistRow[]>;
   findWaitlistById(id: string): Promise<StudioVirtualSpaceWaitlistRow | null>;
@@ -185,6 +187,44 @@ export class DrizzleStudioVirtualSpaceBookingRepository
       note: row.note,
       status: row.status,
       createdByUserId: row.createdByUserId,
+    });
+  }
+
+  async insertBookingIfNoConflict(row: StudioVirtualSpaceBookingRow): Promise<boolean> {
+    return db.transaction(async (transaction) => {
+      // 같은 공간의 동시 예약이 서로의 검사를 통과하지 못하게 잠근다.
+      await transaction.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`virtual-space-booking:${row.scopeKey}:${row.spaceId}`}, 0))`,
+      );
+      const [conflict] = await transaction
+        .select({ id: studioVirtualSpaceBookings.id })
+        .from(studioVirtualSpaceBookings)
+        .where(
+          and(
+            eq(studioVirtualSpaceBookings.scopeKey, row.scopeKey),
+            eq(studioVirtualSpaceBookings.spaceId, row.spaceId),
+            eq(studioVirtualSpaceBookings.status, "confirmed"),
+            lt(studioVirtualSpaceBookings.startsAt, row.endsAt),
+            gt(studioVirtualSpaceBookings.endsAt, row.startsAt),
+          ),
+        )
+        .limit(1);
+      if (conflict) return false;
+      await transaction.insert(studioVirtualSpaceBookings).values({
+        id: row.id,
+        scopeKey: row.scopeKey,
+        spaceId: row.spaceId,
+        spaceName: row.spaceName,
+        capacity: row.capacity,
+        equipmentTags: [...row.equipmentTags],
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+        bookerNames: [...row.bookerNames],
+        note: row.note,
+        status: row.status,
+        createdByUserId: row.createdByUserId,
+      });
+      return true;
     });
   }
 

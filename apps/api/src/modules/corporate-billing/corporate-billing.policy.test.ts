@@ -13,6 +13,7 @@ import {
   maskBusinessNumber,
   normalizeBusinessNumber,
   splitTaxInvoiceAmount,
+  taxInvoiceFromSupplyAmount,
 } from "./corporate-billing.policy";
 
 describe("사업자등록번호 체크섬", () => {
@@ -74,6 +75,14 @@ describe("세금계산서 부가세 분할", () => {
     expect(split.supplyAmountKrw + split.vatAmountKrw).toBe(100_000);
     expect(split.supplyAmountKrw).toBe(90_909);
     expect(split.vatAmountKrw).toBe(9_091);
+  });
+
+  it("부가세 별도 공급가액은 부가세를 더해 총액을 만든다", () => {
+    expect(taxInvoiceFromSupplyAmount(29_000)).toEqual({
+      supplyAmountKrw: 29_000,
+      vatAmountKrw: 2_900,
+      totalAmountKrw: 31_900,
+    });
   });
 
   it("0원 이하는 0원으로 다룬다", () => {

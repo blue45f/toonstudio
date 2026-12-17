@@ -58,6 +58,19 @@ class FakeRepository implements StudioVirtualSpaceBookingRepository {
   async insertBooking(row: StudioVirtualSpaceBookingRow) {
     this.bookings.push(row);
   }
+  async insertBookingIfNoConflict(row: StudioVirtualSpaceBookingRow) {
+    const conflict = this.bookings.some(
+      (booking) =>
+        booking.scopeKey === row.scopeKey &&
+        booking.spaceId === row.spaceId &&
+        booking.status === "confirmed" &&
+        booking.startsAt < row.endsAt &&
+        booking.endsAt > row.startsAt,
+    );
+    if (conflict) return false;
+    this.bookings.push(row);
+    return true;
+  }
   async updateBookingStatus(id: string, status: "confirmed" | "cancelled") {
     const index = this.bookings.findIndex((row) => row.id === id);
     if (index >= 0) this.bookings[index] = { ...this.bookings[index], status };
