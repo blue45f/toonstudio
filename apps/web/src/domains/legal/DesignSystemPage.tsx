@@ -223,7 +223,7 @@ export function DesignSystemPage() {
         <nav
           data-own-control-size=""
           aria-label={bi("디자인 시스템 섹션", "Design system sections")}
-          className="sticky top-2 z-30 mt-6 flex gap-1 overflow-x-auto rounded-full border border-line bg-panel/85 p-1 backdrop-blur rail"
+          className="sticky top-[var(--site-header-sticky-offset,5rem)] z-30 mt-6 flex gap-1 overflow-x-auto rounded-full border border-line bg-panel/85 p-1 backdrop-blur rail"
         >
           {NAV.map((n) => (
             <a
