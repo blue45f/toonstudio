@@ -131,6 +131,18 @@ export class StudioVirtualSpaceAccessRepository {
       if (project && project.ownerUserId !== actor && !(await this.isSpaceManager(client, actor, input.spaceId))) {
         throw new ForbiddenException("이 공간의 입장코드를 만들 권한이 없어요.");
       }
+      if (!project) {
+        // 제작 프로젝트가 아닌 공간은 서버 소유권 등록이 없어 첫 발급자가 그
+        // 식별자를 사실상 차지한다. 이미 다른 사람이 코드를 발급한 공간에
+        // 제3자가 자기 코드를 끼워 넣으면 그 공간 게스트 입장이 갈라지므로 막는다.
+        const claimed = await client.query(
+          `SELECT 1 FROM "studio_virtual_space_entry_code"
+           WHERE "spaceId" = $1 AND "createdByUserId" <> $2 LIMIT 1`,
+          [input.spaceId, actor]);
+        if (claimed.rowCount) {
+          throw new ForbiddenException("이 공간의 입장코드를 만들 권한이 없어요.");
+        }
+      }
       const spaceName = (input.spaceName ?? "").slice(0, 40);
       const ttlDays = input.ttlDays ?? ENTRY_CODE_DEFAULT_TTL_DAYS;
       const expiresAt = new Date(Date.now() + ttlDays * 86_400_000);
