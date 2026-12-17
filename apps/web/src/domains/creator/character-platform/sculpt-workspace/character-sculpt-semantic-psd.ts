@@ -20,8 +20,8 @@
  *    inner line where one part passes over another. Without toon outlines, a Sobel over flat, each
  *    pixel sent to the silhouette or the colour edge, whichever is stronger; the viewport never drew
  *    those lines, so the PSD keeps them hidden (`lineSource: "extracted"`).
- *  - **line-ink** — the 3D pen strokes alone, hidden by whatever covers them in the viewport: the
- *    body, a contour in front, or a translucent part by its alpha.
+ *  - **line-ink** — the 3D pen strokes alone (one cropped layer per pen layer when they split by layer), hidden
+ *    by whatever covers them in the viewport: the body, a contour in front, or a translucent part by its alpha.
  *  - **surface-paint** — only when the paint runtime hands over its paint-only textures. It is
  *    retained as a hidden extraction reference because flat already carries it.
  *  - **line-hair** — when the PSD splits the hair into its own group: the hair's outline alone, the
@@ -63,6 +63,7 @@ import type { CharacterLineSources } from "./character-sculpt-line-scope";
 import { CHARACTER_SEMANTIC_MASK_LABELS, CHARACTER_SEMANTIC_MASK_ORDER } from "./character-sculpt-psd-assembly";
 import { holdOutCharacterDrawsExcept } from "./character-sculpt-holdout";
 import { cropCharacterPsdLayer, type CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
+import { captureCharacterInkLayers, type CharacterInkLayerCapture } from "./character-psd-ink-layer-capture";
 import { collectCharacterEyeHighlightOverlays, hideCharacterEyeHighlightOverlays } from "../runtime/character-eye-highlight-runtime";
 import { isCharacterEyeHighlightOverlay } from "../runtime/character-eye-highlight-surfaces";
 import { assembleCharacterPsdInWorker } from "./character-sculpt-psd-worker-client";
@@ -142,10 +143,12 @@ export interface CharacterSemanticCaptureResult {
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
   /** G10: the eye highlight overlay alone, cropped to its pixels (absent when the overlay is off or hidden). */
   readonly eyeHighlight?: CharacterPsdCroppedLayer;
+  /** G03: one cropped layer per 3D pen layer, top first (absent when the strokes went into one `line-ink` pass or none). */
+  readonly inkLayers?: CharacterInkLayerCapture["layers"];
 }
 
 export interface ExportCharacterSemanticPsdInput
-  extends CaptureCharacterSemanticPassesInput, Omit<BuildCharacterSemanticPsdOptions, "extractedLines"> {
+  extends CaptureCharacterSemanticPassesInput, Omit<BuildCharacterSemanticPsdOptions, "extractedLines" | "inkLayers"> {
   /** All GPU/material scopes are restored and validated; release helper visibility before encoding. */
   readonly onCaptured?: () => void;
   readonly timeoutMs?: number;
@@ -668,16 +671,22 @@ export async function captureCharacterSemanticPasses(
     }
   }
 
-  if (lines.inkRoots.length === 0) {
-    skipped.push({ pass: "line-ink", reason: "모델 위에 그린 3D 펜선이 없어 펜선 레이어를 만들지 않았어요." });
-  } else {
+  // G10: 오버레이만 그린다. 캐릭터의 다른 그리기는 모두 홀드아웃이라 눈꺼풀 · 앞머리가 화면처럼 가리고, 선은 숨긴다
+  // (선화 레이어가 그 위에 있다). 잘린 레이어로 보내 패스 수를 늘리지 않고, 펜선 레이어보다 먼저 그려 그 바이트를 펜선 몫에서 뺀다.
+  let eyeHighlight: CharacterPsdCroppedLayer | null = null;
+  if (overlays.some((overlay) => overlay.visible)) {
     await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
-    record(
-      "line-ink",
-      await render("line-ink", () => isolateCharacterLines(index.meshes, lines, "ink")),
-      "그린 3D 펜선이 지금 시점에서는 보이지 않아요.",
-    );
+    const drawn = await render("eye-highlight", () => stackRestores(() => hideCharacterLines(lines),
+      () => holdOutCharacterDrawsExcept(index.meshes, () => false)));
+    // 이 시점에서 보이지 않으면(뒤 모습 등) 레이어를 만들지 않는다.
+    eyeHighlight = cropCharacterPsdLayer(drawn, width, height);
   }
+
+  const ink = await captureCharacterInkLayers(index.meshes, lines, dimensions, async (scope) => {
+    await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+    return render("line-ink", scope);
+  }, eyeHighlight?.rgba.byteLength ?? 0);
+  passes.push(...ink.passes); skipped.push(...ink.skipped);
 
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
   const paint = input.paintTextureProvider ? input.paintTextureProvider() : null;
@@ -745,20 +754,10 @@ export async function captureCharacterSemanticPasses(
   });
   if (regions) passes.push({ id: "garment-regions", width, height, rgba: regions.rgba });
 
-  // G10: 오버레이만 그린다. 캐릭터의 다른 그리기는 모두 홀드아웃이라 눈꺼풀 · 앞머리가 화면처럼 가리고, 선은 숨긴다
-  // (선화 레이어가 그 위에 있다). 잘린 레이어로 보내 패스 수를 늘리지 않는다.
-  let eyeHighlight: CharacterPsdCroppedLayer | null = null;
-  if (overlays.some((overlay) => overlay.visible)) {
-    await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
-    const drawn = await render("eye-highlight", () => stackRestores(() => hideCharacterLines(lines),
-      () => holdOutCharacterDrawsExcept(index.meshes, () => false)));
-    // 이 시점에서 보이지 않으면(뒤 모습 등) 레이어를 만들지 않는다.
-    eyeHighlight = cropCharacterPsdLayer(drawn, width, height);
-  }
-
   assertCurrent();
   return { passes, skipped, lineSource: lines.outlines.length > 0 ? "outline" : "extracted",
-    ...(regions ? { garmentRegions: regions.legend } : {}), ...(eyeHighlight ? { eyeHighlight } : {}) };
+    ...(regions ? { garmentRegions: regions.legend } : {}), ...(eyeHighlight ? { eyeHighlight } : {}),
+    ...(ink.layers.length > 0 ? { inkLayers: ink.layers } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -770,10 +769,10 @@ export async function exportCharacterSemanticPsd(
   input: ExportCharacterSemanticPsdInput,
   dependencies: CharacterSemanticCaptureDependencies & { readonly assemblePsd?: typeof assembleCharacterPsdInWorker } = DEFAULT_DEPENDENCIES,
 ): Promise<CharacterSemanticPsdResult> {
-  const { passes, skipped, lineSource, garmentRegions, eyeHighlight } = await captureCharacterSemanticPasses(input, dependencies);
+  const { passes, skipped, lineSource, garmentRegions, eyeHighlight, inkLayers } = await captureCharacterSemanticPasses(input, dependencies);
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
-  validateCharacterPsdPasses(passes, skipped, input.title, eyeHighlight);
+  validateCharacterPsdPasses(passes, skipped, input.title, eyeHighlight, inkLayers);
   input.onCaptured?.();
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
@@ -783,6 +782,7 @@ export async function exportCharacterSemanticPsd(
     extractedLines: lineSource === "extracted",
     ...(garmentRegions ? { garmentRegions } : {}),
     ...(eyeHighlight ? { eyeHighlight } : {}),
+    ...(inkLayers ? { inkLayers } : {}),
     // Only the native capture dependency creates storage owned exclusively by this export.
     ownership: dependencies === DEFAULT_DEPENDENCIES ? "transfer" : "copy",
   });

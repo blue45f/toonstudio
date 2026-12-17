@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { buildCharacterSemanticPsd } from "./character-sculpt-psd-assembly";
-import { isCharacterPsdWorkerRequest } from "./character-sculpt-psd-worker-protocol";
+import { CHARACTER_PSD_WORKER_VERSION, isCharacterPsdWorkerRequest } from "./character-sculpt-psd-worker-protocol";
 import {
   buildStudioGen3dPoseControlSuffix,
   buildStudioGen3dSlotGenerationPlan,
@@ -113,7 +113,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
       0, 0, 0, 0,
     ]);
     const validRequest = {
-      version: 3 as const,
+      version: CHARACTER_PSD_WORKER_VERSION,
       kind: "assemble" as const,
       requestId: 7,
       title: "shaper-psd",
