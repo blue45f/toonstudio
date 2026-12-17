@@ -79,8 +79,6 @@ export const characterSurfaceInkNotices = Object.freeze({
   topologyPreserved: () => translateNow(`${P}.topologyPreserved`, "표면 구조가 바뀐 펜선은 원본을 보존하고 표시를 중지했어요. 원래 모델을 복원하면 다시 표시돼요."),
   imported: () => translateNow(`${P}.imported`, "3D 펜선 문서를 불러왔어요."),
   importFailed: () => translateNow(`${P}.importFailed`, "3D 펜선 문서를 불러오지 못했어요. 다시 열어 주세요."),
-  activePen: () => translateNow(`${P}.activePen`, "뷰포트의 캐릭터 표면에 직접 그리세요."),
-  activeEraser: () => translateNow(`${P}.activeEraser`, "뷰포트의 캐릭터 표면을 문질러 펜선을 지우세요."),
   blocked: (block: CharacterSurfaceInkLayerEditBlock, action: CharacterSurfaceInkBlockedAction) =>
     translateNow(`${P}.blocked.${action}.${block}`, BLOCKED_TEXT[action][block]),
   strokeBlocked: (block: CharacterSurfaceInkStrokeAddBlock) => block === "locked" || block === "hidden"

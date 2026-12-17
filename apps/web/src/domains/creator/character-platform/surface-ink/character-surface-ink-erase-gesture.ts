@@ -82,12 +82,15 @@ export function beginCharacterSurfaceInkErase(
   });
   if (!session) return null;
   const targetOptions: CharacterSurfaceInkEraseTargetOptions = { editableLayer, mirrorPairs: options.mirrorPairs };
-  let restore: (() => void) | null = null;
-  const clearPreview = (): boolean => {
-    if (!restore) return false;
-    restore();
-    restore = null;
-    return true;
+  /**
+   * 미리보기로 숨긴 리본. 한 번 누르는 동안 맞은 구간은 늘기만 하므로 지울 대상 획도 늘기만 한다 — 새로 대상이 된
+   * 획의 리본만 더 숨기고, 이미 숨긴 획 위를 계속 문지르면 아무것도 바꾸지 않는다(움직일 때마다 다시 그리지 않는다).
+   */
+  let preview: { readonly group: Object3D; readonly hidden: Set<string>; readonly restores: (() => void)[] } | null = null;
+  const clearPreview = (): void => {
+    if (!preview) return;
+    for (const restore of preview.restores) restore();
+    preview = null;
   };
   return {
     pointerId,
@@ -96,11 +99,18 @@ export function beginCharacterSurfaceInkErase(
       const touched = result.point !== null;
       const group = options.group();
       if (result.added === 0 || !group) return { touched, previewChanged: false };
-      // 지울 대상(대칭 짝 포함)을 모두 숨긴다. 「지나간 부분만」도 떼기 전에는 맞은 획 전체를 숨겼다가, 떼면 남는
-      // 조각이 새 리본으로 다시 그려진다.
-      const targets = characterSurfaceInkEraseTargets(options.document, session.hits(), targetOptions);
-      clearPreview();
-      restore = hideCharacterSurfaceInkStrokes(group, new Set(targets.keys()));
+      // 지울 대상(대칭 짝 포함)을 숨긴다. 「지나간 부분만」도 떼기 전에는 맞은 획 전체를 숨겼다가, 떼면 남는 조각이 새
+      // 리본으로 다시 그려진다. 그사이 펜선 그룹을 다시 지었으면(실행 취소 등) 새 그룹에서 처음부터 숨긴다.
+      if (preview && preview.group !== group) clearPreview();
+      const shown = preview ?? { group, hidden: new Set<string>(), restores: [] };
+      preview = shown;
+      const fresh = new Set<string>();
+      for (const strokeId of characterSurfaceInkEraseTargets(options.document, session.hits(), targetOptions).keys()) {
+        if (!shown.hidden.has(strokeId)) fresh.add(strokeId);
+      }
+      if (fresh.size === 0) return { touched, previewChanged: false };
+      shown.restores.push(hideCharacterSurfaceInkStrokes(group, fresh));
+      for (const strokeId of fresh) shown.hidden.add(strokeId);
       return { touched, previewChanged: true };
     },
     finish(document, mode, nextId) {
