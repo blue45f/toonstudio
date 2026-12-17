@@ -606,7 +606,7 @@ export function StudioProjectLibraryManagementContent({
                 {bi("게시", "Publishing")}
               </Link>
               <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>
-                {bi("제작 관리", "Production management")}
+                {bi("연재 관리", "Production")}
               </Link>
             </nav>
             <Link href="/production" className={buttonClass({ variant: "quiet", className: "min-h-11 whitespace-normal rounded-lg text-xs" })}>

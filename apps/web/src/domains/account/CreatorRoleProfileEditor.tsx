@@ -409,7 +409,7 @@ export function CreatorRoleProfileEditor({
             ))}
           </select>
           <span id="creator-active-role-description" className="mt-1 block text-xs font-normal leading-5 text-fg-3">
-            {localized(locale, "스튜디오 홈과 제작 관리의 기본 화면에 적용돼요.", "Used as the default view for Studio Home and production management.")}
+            {localized(locale, "내 작업과 연재 관리의 기본 화면에 적용돼요.", "Used as the default view for Studio Home and production management.")}
           </span>
         </div>
       ) : null}

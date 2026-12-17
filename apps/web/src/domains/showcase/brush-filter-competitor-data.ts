@@ -252,7 +252,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "Assigns Z-depth (mm) to 5 comic layers for real-time off-axis frustum projection, WebXR side-by-side stereo with <=2.5 deg eye-comfort clamping, anaglyph 3D, and 32-view Looking Glass Quilt export.",
     ),
     competitorEdge: bi(
-      "기존 2D 컷 제작 도구를 넘어 `.toon-holo.json` 표준 매니페스트로 차세대 공간 웹툰·AR/XR 전시용 입체 컷을 바로 출고해요.",
+      "기존 2D 컷 제작 도구를 넘어 `.toon-holo.json` 표준 매니페스트로 공간 웹툰·AR/XR 전시용 입체 컷을 출고해요.",
       "Extends traditional 2D comic pages directly into spatial WebXR and lightfield exhibition cuts via the portable `.toon-holo.json` manifest.",
     ),
     repoAnchor: "apps/web/src/domains/creator/hologram-webtoon/",

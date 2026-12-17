@@ -476,7 +476,7 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
     boardId: "board-04-personal-trust-play", domain: "workflow", routeVisual: "workflow",
     accentHex: "#ff7849",
     secondaryHex: "#f6c453",
-    title: { ko: "올인원 창작-연재 골든 브리지", en: "All-in-One Creation-to-Serial Golden Bridge" },
+    title: { ko: "창작에서 연재까지의 연결", en: "From creation to serialization" },
     subtitle: { ko: "아이디어 스케치북에서 3D 공간 연출, 원고 캔버스, 연재 송출까지 끊김 없이 이어지는 웹툰 플랫폼이에요.", en: "A seamless golden bridge linking idea sketchbooks, 3D staging, manuscript canvas, and global serialization." },
     quickChips: [
       { ko: "기획부터 작화, 검수, 연재까지 한곳에서", en: "Plan → Draw → QA → Publish" },

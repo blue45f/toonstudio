@@ -82,7 +82,7 @@ function CanvasSizePreview({ width, height, testId }: {
 const PRO_STUDIO_LANES = [
   { id: "shaper", href: "/studio/assets/characters/new", kind: "character-preview", ko: "3D 캐릭터", en: "3D character" },
   { id: "brush-lab", href: "/studio/assets/brushes/new", kind: "brushes", ko: "브러시 만들기", en: "Make a brush" },
-  { id: "collab", href: "/production", kind: "collaborate", ko: "팀 제작", en: "Team production" },
+  { id: "collab", href: "/production", kind: "collaborate", ko: "연재 관리", en: "Production" },
 ] as const;
 
 export function CreateStartGrandAtelierSection({
