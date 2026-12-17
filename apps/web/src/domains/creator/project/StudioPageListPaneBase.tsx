@@ -969,7 +969,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     }}
                     onKeyDown={(event) => handlePageSelectionKeyDown(event, p.id)}
                     aria-label={`${displayName} 선택`}
-                    aria-pressed={isActive || isMultiSelected}
+                    aria-pressed={isMultiSelected}
                     aria-current={isActive ? "page" : undefined}
                     aria-describedby={navigationHelpId}
                     className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -993,6 +993,16 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     <span className="shrink-0 text-xs tabular-nums text-fg-3">
                       {idx + 1}/{pages.length}
                     </span>
+                    {isActive ? (
+                      <span className="shrink-0 rounded bg-accent px-1 py-0.5 text-xs font-semibold text-on-accent">
+                        현재
+                      </span>
+                    ) : null}
+                    {isMultiSelected ? (
+                      <span className="shrink-0 rounded border border-accent px-1 py-0.5 text-xs font-semibold text-accent">
+                        ✓ 선택됨
+                      </span>
+                    ) : null}
                     {shotTagBadgeText(p) ? (
                       <span
                         className="shrink-0 rounded bg-accent-soft px-1 py-0.5 text-xs font-semibold text-accent lg:text-xs"

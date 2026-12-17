@@ -291,7 +291,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
       {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지돼요.</p> : null}
       {error && session.valid ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
     </div>
-    {swatches("최근 선택 색", recent)}
+    {historyStatus === "loading" && recent.length === 0 ? null : swatches("최근 선택 색", recent)}
     {historyStatus === "loading" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentLoading", "최근 색을 불러오는 중…")}</p>
       : historyStatus === "saving" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentSaving", "최근 색 저장 중…")}</p>
         : historyStatus === "session-only" ? <div className="space-y-2 rounded-lg border border-line p-2">

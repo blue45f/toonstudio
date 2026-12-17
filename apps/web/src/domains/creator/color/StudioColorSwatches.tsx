@@ -60,9 +60,9 @@ export function StudioColorSwatches({ title, colors, value, onChoose, softProofM
         })}
       </div>
       {contrastAudit ? <p className="text-xs leading-snug text-fg-2 tabular-nums" role="status">
-        명도 대비 최소 {contrastAudit.minWcagRatio}:1 · ΔL {contrastAudit.minOklchDeltaL}
+        명도 대비 최소 {contrastAudit.minWcagRatio}:1 · 밝기 차이 {contrastAudit.minOklchDeltaL}
         {contrastAudit.warningKo ? ` — ${contrastAudit.warningKo}` : " · 색약 3종 변별 양호"}
       </p> : null}
-    </> : <p className="text-xs leading-relaxed text-fg-2">{title === "최근 선택 색" ? t("studio.brushCanvasStatus.color.swatchesRecentEmpty", "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요.") : t("studio.brushCanvasStatus.color.swatchesAuthoredEmpty", "이 원고에 지정된 색상이 없어요. 이미지의 색상 추출 결과는 별도로 표시돼요.")}</p>}
+    </> : <p className="text-xs leading-relaxed text-fg-2">{title === "최근 선택 색" ? t("studio.brushCanvasStatus.color.swatchesRecentEmpty", "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요.") : `${title}에 표시할 색상이 아직 없어요.`}</p>}
   </section>;
 }
