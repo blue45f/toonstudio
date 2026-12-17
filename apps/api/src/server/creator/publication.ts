@@ -314,6 +314,7 @@ export interface CreatorPublicationListOptions {
   portfolio?: boolean;
   provenance?: CreatorCommunityProvenance;
   bookmarkedBy?: string;
+  limit?: number;
 }
 
 async function documentsByWorkId(
