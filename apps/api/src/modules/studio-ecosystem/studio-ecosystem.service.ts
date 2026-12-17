@@ -653,12 +653,23 @@ export class StudioEcosystemService {
   listCafePosts(scope?: string) {
     const cleanScope = scope === undefined
       ? undefined : enumValue<SecurityScopeType>(scope, "카페 범위", SCOPE_TYPES);
-    const items = cleanScope
+    const filtered = cleanScope
       ? this.cafePosts.filter((post) => post.scope === cleanScope)
       : this.cafePosts;
-    return { items: items.map((post) => ({
-      ...post, attachments: post.attachments.map((attachment) => ({ ...attachment })),
-    })) };
+    // 목록 응답이 첨부 data URL로 무한히 커지지 않게 건수와 총량을 함께 제한한다.
+    const items: EcosystemCafePostRecord[] = [];
+    let attachmentChars = 0;
+    for (const post of filtered.slice(0, 50)) {
+      const attachments = post.attachments.map((attachment) => {
+        if (attachmentChars + attachment.dataUrl.length > 20_000_000) {
+          return { ...attachment, dataUrl: "" };
+        }
+        attachmentChars += attachment.dataUrl.length;
+        return { ...attachment };
+      });
+      items.push({ ...post, attachments });
+    }
+    return { items };
   }
 
   createCafePost(

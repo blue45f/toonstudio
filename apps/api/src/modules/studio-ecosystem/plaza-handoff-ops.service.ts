@@ -559,7 +559,7 @@ export class PlazaHandoffOpsService {
       items: this.classrooms.map((room) =>
         this.classroomOwners.get(room.classroomId) === actor
           ? room
-          : { ...room, inviteCode: undefined },
+          : { ...room, inviteCode: undefined, submissions: [] },
       ),
     };
   }
