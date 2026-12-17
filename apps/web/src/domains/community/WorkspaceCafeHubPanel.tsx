@@ -46,6 +46,7 @@ export function WorkspaceCafeHubPanel({
   const lightboxTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [posts, setPosts] = useState<WorkspaceCafePost[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, readonly { id: string; author: string; text: string }[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const stream = useStudioEcosystemStream(true);
@@ -59,7 +60,9 @@ export function WorkspaceCafeHubPanel({
     void studioEcosystemClient
       .listCafePosts(activeScope)
       .then((res) => {
-        if (!active || !Array.isArray(res?.items) || res.items.length === 0) return;
+        if (!active) return;
+        setLoadFailed(false);
+        if (!Array.isArray(res?.items) || res.items.length === 0) return;
         const remotePosts = (res.items as Partial<WorkspaceCafePost>[])
           .filter((item): item is WorkspaceCafePost => Boolean(item?.id && item?.title && item?.cafeId))
           .map((item) => ({
@@ -74,7 +77,7 @@ export function WorkspaceCafeHubPanel({
         });
       })
       .catch(() => {
-        // 오프라인/로컬 미리보기 환경에서는 낙관적 게시글 목록을 유지한다.
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
@@ -339,6 +342,18 @@ export function WorkspaceCafeHubPanel({
             </button>
           ))}
         </div>
+      )}
+
+      {loadFailed && (
+        <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs leading-5 text-fg">
+          게시글을 불러오지 못했어요. 연결을 확인해 주세요.
+        </p>
+      )}
+
+      {visiblePosts.length === 0 && !loadFailed && (
+        <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs leading-5 text-fg-3">
+          아직 게시글이 없어요. 첫 글을 올려 보세요.
+        </p>
       )}
 
       {visiblePosts.length > 0 && (
