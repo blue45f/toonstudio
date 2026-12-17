@@ -24,6 +24,7 @@ import {
   PAGE_REVIEW_ASSIGNEE_MAX_LENGTH,
   PAGE_REVIEW_NOTE_MAX_LENGTH,
   PAGE_REVIEW_STATUS_LABELS,
+  PAGE_REVIEW_STATUS_TONES,
   PAGE_REVIEW_STATUSES,
   type PageReviewBulkOperation,
   type PageReviewBulkPatchPlanItem,
@@ -261,6 +262,8 @@ export function StudioPageReviewPanel({
   if (!open || typeof document === "undefined") return null;
 
   const approvedCount = reviewRows.filter(({ review }) => review.status === "approved").length;
+  const changesRequestedCount = reviewRows.filter(({ review }) => review.status === "changes-requested").length;
+  const needsReviewCount = reviewRows.filter(({ review }) => review.status === "needs-review").length;
   const lockedCount = reviewRows.filter(({ review }) => review.locked).length;
   const visibleSelectedCount = visiblePageIds.filter((pageId) => selectedPageIds.has(pageId)).length;
   const hiddenSelectedCount = selectedPageIds.size - visibleSelectedCount;
@@ -311,10 +314,16 @@ export function StudioPageReviewPanel({
   const statusSummary = (
     <div
       className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3"
-      aria-label={`승인 ${approvedCount}/${pages.length}, 편집 제한 ${lockedCount}`}
+      aria-label={`승인 ${approvedCount}/${pages.length}, 수정 요청 ${changesRequestedCount}, 검토 요청 ${needsReviewCount}, 편집 제한 ${lockedCount}`}
     >
       <span className="rounded-full border border-line bg-card px-2 py-1">
         승인 {approvedCount}/{pages.length}
+      </span>
+      <span className="rounded-full border border-bad/40 bg-bad/10 px-2 py-1 text-bad">
+        수정 요청 {changesRequestedCount}
+      </span>
+      <span className="rounded-full border border-line bg-card px-2 py-1">
+        검토 요청 {needsReviewCount}
       </span>
       <span className="rounded-full border border-line bg-card px-2 py-1">
         편집 제한 {lockedCount}
@@ -509,7 +518,7 @@ export function StudioPageReviewPanel({
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-panel hover:bg-raised">
+                  <label className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-panel hover:bg-raised pointer-coarse:size-11">
                     <span className="sr-only">{page.label} 일괄 편집 선택</span>
                     <input
                       type="checkbox"
@@ -531,17 +540,16 @@ export function StudioPageReviewPanel({
                       </span>
                     ) : null}
                   </button>
-                  {review.status === "approved" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-semibold text-good">
-                      <CheckCircle2 size={11} aria-hidden /> 승인
-                    </span>
-                  ) : null}
+                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold ${PAGE_REVIEW_STATUS_TONES[review.status]}`}>
+                    {review.status === "approved" ? <CheckCircle2 size={11} aria-hidden /> : null}
+                    {PAGE_REVIEW_STATUS_LABELS[review.status]}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onPatchReview(page.id, { locked: !review.locked })}
                     disabled={batchBusy}
                     aria-pressed={review.locked}
-                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold pointer-coarse:min-h-11 ${
                       review.locked
                         ? "border-warning/40 bg-warning-soft/20 text-warning"
                         : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg"
