@@ -158,6 +158,12 @@ export function StudioHistoryPanel({
         </div>
       </div>
 
+      {currentIndex < history.length - 1 ? (
+        <p role="status" className="border-b border-line/60 bg-accent-soft/40 px-3 py-1.5 text-xs leading-snug text-fg-2">
+          지금은 과거 시점이에요. 여기서 편집을 시작하면 이후 {history.length - 1 - currentIndex}단계는 사라져요. 남기려면 먼저 최신 단계로 돌아가 체크포인트를 만들어 주세요.
+        </p>
+      ) : null}
+
       {replayOpen ? (
         <div className="border-b border-line/60 p-2">
           <Suspense fallback={<p className="px-2 py-1 text-xs text-fg-3">과정 리플레이를 준비하고 있어요.</p>}>
