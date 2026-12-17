@@ -263,48 +263,6 @@ export const DEFAULT_DIVISION_HANDOFF_PACKETS: readonly DivisionHandoffPacket[] 
   },
 ];
 
-export const DEFAULT_DIVISION_TRIAGE_ASKS: readonly DivisionTriageAskItem[] = [
-  {
-    id: "ask-101",
-    code: "ASK-LINE-41",
-    fromStage: "flat_color",
-    toStage: "line_art",
-    cutNumbers: [41, 42],
-    titleKo: "C041~C042 여주인공 머리카락 끝단 폐곡선 미마감으로 밑색 버킷 누수 발생",
-    titleEn: "C041-C042 heroine hair tips have open line gaps causing flat-color bucket leak",
-    priority: "urgent",
-    state: "intake-triage",
-    slaHoursLeft: 2,
-    assigneeName: "김선화 메인어시",
-  },
-  {
-    id: "ask-102",
-    code: "ASK-BG3D-24",
-    fromStage: "line_art",
-    toStage: "bg_3d_layout",
-    cutNumbers: [24, 25, 28],
-    titleKo: "C024 마차 내부 로우앵글 카메라 FOV 35→28도 재추출 요청 (인물 투시 정합)",
-    titleEn: "Re-export C024 carriage interior low-angle camera FOV 35->28 deg for character perspective match",
-    priority: "high",
-    state: "accepted-in-cycle",
-    slaHoursLeft: 5,
-    assigneeName: "박배경 3D실장",
-  },
-  {
-    id: "ask-103",
-    code: "ASK-COMP-58",
-    fromStage: "lettering_qc",
-    toStage: "compositing_vfx",
-    cutNumbers: [58],
-    titleKo: "C058 각성 이펙트 광원 레이어가 말풍선 텍스트 가독성을 침범하여 마스크 분리 요청",
-    titleEn: "C058 awakening glow overlaps dialogue balloon; isolate glow below balloon folder",
-    priority: "normal",
-    state: "resolved-merged",
-    slaHoursLeft: 9,
-    assigneeName: "최보정 VFX팀장",
-  },
-];
-
 export const DEFAULT_CANVAS_STAGE_BRANCHES: readonly CanvasStageBranch[] = [
   {
     id: "br-line-main",

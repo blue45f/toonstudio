@@ -8,7 +8,8 @@ import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/con
 
 import type { BilingualLabel } from "../production-labels";
 import { roleTypeLabel } from "../production-labels";
-import { productionTaskEpisodeId, type ProductionBoardGroup } from "../production-workboard-model";
+import { type ProductionBoardGroup } from "../production-workboard-model";
+import { productionScopeEpisodeId } from "../production-scope-episode";
 
 export interface ProductionBoardLane {
   readonly id: string;
@@ -28,7 +29,7 @@ function episodeLanes(
   const byEpisode = new Map<string, ProductionTask[]>();
   const common: ProductionTask[] = [];
   for (const task of tasks) {
-    const episodeId = productionTaskEpisodeId(task);
+    const episodeId = productionScopeEpisodeId(task.scope);
     if (!episodeId) {
       common.push(task);
       continue;
@@ -103,7 +104,7 @@ export function groupBoardLanes(
 
 /** 카드가 속한 줄 id. 줄 묶음이 꺼져 있으면 항상 같은 값이다. */
 export function laneIdForTask(task: ProductionTask, group: ProductionBoardGroup): string {
-  if (group === "episode") return `episode:${productionTaskEpisodeId(task) ?? "none"}`;
+  if (group === "episode") return `episode:${productionScopeEpisodeId(task.scope) ?? "none"}`;
   if (group === "assignee") return task.assignmentIds[0] ? `assignee:${task.assignmentIds[0]}` : UNASSIGNED_LANE;
   return LANE_NONE;
 }

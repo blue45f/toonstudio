@@ -38,7 +38,8 @@ import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { reviewInboxItemHref } from "./review-request-model";
-import { ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";
+import { ProductionPill, ProductionSampleBadge } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 import { CollabNotificationInbox } from "./CollabNotificationInbox";
 import {
   collabInboxReadIds,

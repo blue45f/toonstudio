@@ -5,7 +5,8 @@ import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./pr
 import { formatProductionDay } from "./production-format";
 import { useNextProductionRelease } from "./use-next-production-release";
 import { productionSurfacePath } from "./production-project-surfaces";
-import { ProductionPill, type ProductionTone } from "./production-ui";
+import { ProductionPill } from "./production-ui";
+import type { ProductionTone } from "./production-tone";
 import { reviewInboxItemHref } from "./review-request-model";
 import { needsSeriesAttention } from "./series-status";
 

@@ -9,6 +9,7 @@ import { Scene } from "three";
 import { characterPartPresetHasInk, type CharacterPartPreset } from "../presets/character-part-preset";
 import { mergeCharacterPresetInk, type CharacterPartPresetInk, type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import { captureCharacterPresetInk, reprojectCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
+import { characterSurfaceInkNotices } from "../surface-ink/character-surface-ink-notices";
 
 import type { CharacterPresetCommitInk } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
@@ -48,14 +49,16 @@ function describeInkResult(result: { exact: number; canonical: number; failed: n
 
 /**
  * 프리셋 펜선을 지금 모델에 다시 놓고 선택지대로 합친 펜선 변경을 만든다. `keep` 이거나 펜선이 없으면 null
- * (펜선을 바꾸지 않는다). 장면이 준비되지 않았으면 이유를 돌려준다.
+ * (펜선을 바꾸지 않는다). 장면이 준비되지 않았거나 넣을 레이어에 획을 더할 수 없으면 이유를 돌려준다.
  */
 /** 뷰포트 캡처 핸들 ref(`h.captureRef`). 적용하는 순간의 값을 읽는다. */
 type CaptureRef = { readonly current?: unknown } | null | undefined;
 
 export function planCharacterPresetInkCommit(input: {
-  readonly preset: CharacterPartPreset;
+  readonly preset: Pick<CharacterPartPreset, "payload">;
   readonly choice: CharacterPresetInkChoice;
+  /** 그리기의 활성 레이어. 새 획을 이 레이어에 넣는다(없으면 그리기와 같은 기본 레이어). */
+  readonly layerId?: string;
   readonly captureRef: CaptureRef;
   readonly vrm: StudioVrmHeadMeasureTarget | null | undefined;
   readonly modelKey: string;
@@ -69,7 +72,11 @@ export function planCharacterPresetInkCommit(input: {
   const projected = reprojectCharacterPresetInk({
     ink, scene, vrm: input.vrm, modelKey: input.modelKey, idPrefix: `preset-ink:${applyId()}`,
   });
-  const merged = mergeCharacterPresetInk(input.current, projected.strokes, ink.parts, input.choice);
+  const merged = mergeCharacterPresetInk(input.current, projected.strokes, ink.parts, input.choice, { layerId: input.layerId });
+  // 넣을 레이어가 잠기거나 숨겨졌거나 안전 한도에 걸리면 병합은 아무것도 바꾸지 않는다. 성공처럼 알리지 않고 멈춘다.
+  if (merged.blocked !== null) {
+    return { ok: false, reason: characterSurfaceInkNotices.presetInkBlocked(input.current, input.layerId, merged.blocked) };
+  }
   return {
     ok: true,
     ink: Object.freeze({ previous: input.current, next: merged.document, write: input.write }),

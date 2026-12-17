@@ -33,12 +33,6 @@ export interface PresenceLocation {
   readonly stageId: string | null;
 }
 
-export const EMPTY_PRESENCE_LOCATION: PresenceLocation = Object.freeze({
-  episodeId: null,
-  pageId: null,
-  stageId: null,
-});
-
 /** 공정 라벨표에 없는 위치 맥락 라벨. 검수 룸에 머무는 상태. */
 const EXTRA_STAGE_LABELS: Readonly<Record<string, BilingualLabel>> = Object.freeze({
   review: { ko: "검수", en: "Review" },

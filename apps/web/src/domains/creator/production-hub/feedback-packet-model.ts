@@ -18,7 +18,6 @@ import {
   STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD,
   type StudioCommentReference,
 } from "../review/comments";
-import { clampPinCoordinate } from "./manuscript-pin-feedback-model";
 
 /** 피드백 패킷의 세 요소 */
 export type FeedbackPacketElement = "description" | "area" | "reference";
@@ -230,6 +229,3 @@ export function evaluateFeedbackPacketForPin(pin: {
 }
 
 /** 핀 좌표 → 패킷 영역 (클램프해서 항상 유효 범위로) */
-export function feedbackPacketAreaFromPin(pin: FeedbackPacketArea): FeedbackPacketArea {
-  return { x: clampPinCoordinate(pin.x), y: clampPinCoordinate(pin.y) };
-}

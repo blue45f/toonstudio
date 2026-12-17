@@ -16,7 +16,6 @@
  * 수용량이 없거나 쓸 수 없으면 risk는 unknown이고, 번역문이 비면 길이와
  * 위험을 판정하지 않는다. 보드의 중복·누락 기록도 던지지 않고 결과에 드러낸다.
  */
-import type { BilingualLabel } from "../production-labels";
 
 /** 현지화 공정 단계. 순서가 곧 진행 순서다. */
 export type LocalizationStageId = "translation" | "review" | "lettering" | "proofread" | "publish-ready";
@@ -28,14 +27,6 @@ export const LOCALIZATION_STAGES: readonly LocalizationStageId[] = Object.freeze
   "proofread",
   "publish-ready",
 ]);
-
-export const LOCALIZATION_STAGE_LABELS: Readonly<Record<LocalizationStageId, BilingualLabel>> = Object.freeze({
-  translation: { ko: "번역", en: "Translation" },
-  review: { ko: "검수", en: "Review" },
-  lettering: { ko: "식자", en: "Lettering" },
-  proofread: { ko: "교정", en: "Proofread" },
-  "publish-ready": { ko: "공개 준비", en: "Ready to publish" },
-});
 
 /** 공정 하나의 상태. 기록이 없으면 입력에서 빼면 되고, 그때는 unknown으로 집계한다. */
 export type LocalizationStageStatus = "not-started" | "in-progress" | "blocked" | "done";

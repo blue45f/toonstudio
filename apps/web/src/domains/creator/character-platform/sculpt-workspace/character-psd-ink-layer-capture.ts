@@ -118,7 +118,7 @@ function soloInkLayer(
         seen.add(material);
         const opacity = material.opacity;
         undo.push(() => { material.opacity = opacity; });
-        // Only the uniform changes: `transparent` stays as the viewport has it (it is already on wherever this is below 1).
+        // Only the uniform changes: ribbons always draw in the transparent pass, so `transparent` stays as it is.
         material.opacity = unitOpacity(stroke);
       }
     }

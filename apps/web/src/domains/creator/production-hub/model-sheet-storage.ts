@@ -31,6 +31,7 @@ import type {
   ModelSheetChange,
   ModelSheetRevision,
 } from "./model-sheet-freeze-model";
+import { isRecord } from "./production-model-primitives";
 
 /* ------------------------------------------------------------------ */
 /* 읽기 — 부재는 빈 목록이다                                            */
@@ -170,10 +171,6 @@ export interface ModelSheetStorageIssue {
 export interface ModelSheetStorageParseResult {
   readonly sheets: readonly CharacterModelSheet[];
   readonly issues: readonly ModelSheetStorageIssue[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isStringOrNull(value: unknown): value is string | null {
