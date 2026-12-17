@@ -66,6 +66,8 @@ export function MessagesPage() {
   const unreadOnly = searchParams.get("unread") === "1";
 
   const [threads, setThreads] = useState<MessagingThreadSummary[]>([]);
+  const [threadsHasMore, setThreadsHasMore] = useState(false);
+  const [threadsLoadingMore, setThreadsLoadingMore] = useState(false);
   const [detail, setDetail] = useState<MessagingThreadDetail | null>(null);
   const [listLoading, setListLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -91,13 +93,39 @@ export function MessagesPage() {
     setListError(null);
     try {
       const result = await messagingClient.listThreads(tab);
-      setThreads(result.items);
+      if (silent) {
+        // 조용한 새로고침은 첫 페이지만 다시 읽는다. 더 불러온 대화는 지우지 않는다.
+        setThreads((current) => {
+          const freshIds = new Set(result.items.map((item) => item.id));
+          return [...result.items, ...current.filter((item) => !freshIds.has(item.id))];
+        });
+      } else {
+        setThreads(result.items);
+        setThreadsHasMore(result.items.length >= 30);
+      }
     } catch (error) {
       if (!silent) setListError(await getApiErrorMessage(error, t("messages.status.page.listLoadFailed", "메시지 목록을 불러오지 못했어요.")));
     } finally {
       if (!silent) setListLoading(false);
     }
   }, [authenticated, tab, t]);
+
+  const loadMoreThreads = useCallback(async () => {
+    if (!authenticated || threadsLoadingMore) return;
+    setThreadsLoadingMore(true);
+    try {
+      const result = await messagingClient.listThreads(tab, 30, threads.length);
+      setThreads((current) => {
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...result.items.filter((item) => !known.has(item.id))];
+      });
+      setThreadsHasMore(result.items.length >= 30);
+    } catch (error) {
+      setListError(await getApiErrorMessage(error, t("messages.status.page.listLoadFailed", "메시지 목록을 불러오지 못했어요.")));
+    } finally {
+      setThreadsLoadingMore(false);
+    }
+  }, [authenticated, tab, t, threads.length, threadsLoadingMore]);
 
   const refreshDetail = useCallback(async (silent = false) => {
     if (!authenticated || !threadId) {
@@ -519,6 +547,11 @@ export function MessagesPage() {
                 {filteredThreads.map((thread) => (
                   <ThreadListItem key={thread.id} thread={thread} selected={thread.id === threadId} tab={tab} />
                 ))}
+                {threadsHasMore && (
+                  <button type="button" disabled={threadsLoadingMore} onClick={() => void loadMoreThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mx-auto my-3 flex min-h-11" })}>
+                    {threadsLoadingMore ? bt("불러오는 중…", "Loading…") : bt("대화 더 보기", "Show more conversations")}
+                  </button>
+                )}
               </div>
             )}
           </div>

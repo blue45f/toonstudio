@@ -97,9 +97,9 @@ export interface SendMessagingMessageInput {
 }
 
 export const messagingClient = {
-  listThreads(tab: "active" | "requests" | "archived" | "all" = "active", limit = 30) {
+  listThreads(tab: "active" | "requests" | "archived" | "all" = "active", limit = 30, offset = 0) {
     return api.get<{ items: MessagingThreadSummary[] }>("/messages/threads", {
-      params: { tab, limit },
+      params: { tab, limit, offset },
     });
   },
   getThread(threadId: string, before?: string, limit = 50) {
