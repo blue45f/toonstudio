@@ -410,6 +410,11 @@ describe("ProductionIntegrationService 웹 푸시 상한 연결", () => {
     const test = fixture();
     const kept = [record()];
     test.repository.listPushSubscriptions.mockResolvedValueOnce({ subscriptions: kept, omitted: 3 });
+    doubles.send.mockResolvedValueOnce({
+      sent: kept.length,
+      removedEndpointHashes: [],
+      providerResponse: {},
+    });
     await test.service.sendNotification("user-1", "project-1", {
       mutationId: "22222222-2222-4222-8222-222222222222",
       channel: "web-push",
