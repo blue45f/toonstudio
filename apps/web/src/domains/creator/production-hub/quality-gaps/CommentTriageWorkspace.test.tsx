@@ -17,9 +17,11 @@ afterEach(() => {
 function Harness({
   initial,
   saved = true,
+  externalReplacementSignal = 0,
 }: {
   readonly initial?: QualityToolsState;
   readonly saved?: boolean;
+  readonly externalReplacementSignal?: number;
 }) {
   const [state, setState] = useState<QualityToolsState>(
     () => initial ?? createDefaultQualityToolsState(),
@@ -27,6 +29,7 @@ function Harness({
   return (
     <CommentTriageWorkspace
       state={state}
+      externalReplacementSignal={externalReplacementSignal}
       onStateChange={(next) => {
         setState(next);
         return saved;
@@ -211,6 +214,35 @@ describe("CommentTriageWorkspace", () => {
     expect(screen.queryByRole("button", { name: /더보기/ })).toBeNull();
     // 더보기 버튼이 사라지므로 새로 펼친 첫 댓글로 포커스를 옮긴다.
     expect(document.activeElement).toBe(button(/"댓글 51" 댓글 삭제$/));
+  });
+
+  it("외부 신호는 삭제 확인만 닫고 입력·역할·포커스를 유지한다", () => {
+    const { rerender } = render(<Harness externalReplacementSignal={0} />);
+    registerComment("말풍선 위치");
+    fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
+    const titleInput = screen.getByLabelText(/제목/) as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: "입력 중인 제목" } });
+
+    fireEvent.click(button(/"말풍선 위치" 댓글 삭제$/));
+    expect(document.activeElement).toBe(button(/삭제 확인/));
+
+    rerender(<Harness externalReplacementSignal={1} />);
+
+    expect(screen.queryByRole("button", { name: /삭제 확인/ })).toBeNull();
+    expect(screen.getByText("말풍선 위치")).toBeTruthy();
+    expect(titleInput.value).toBe("입력 중인 제목");
+    expect((screen.getByLabelText(/역할/) as HTMLSelectElement).value).toBe("reviewer");
+    // 확인 박스에 있던 포커스는 삭제 버튼으로 돌아온다.
+    expect(document.activeElement).toBe(button(/"말풍선 위치" 댓글 삭제$/));
+
+    // 포커스가 제목 입력에 있으면 신호가 와도 빼앗지 않는다.
+    fireEvent.click(button(/"말풍선 위치" 댓글 삭제$/));
+    titleInput.focus();
+    rerender(<Harness externalReplacementSignal={2} />);
+
+    expect(screen.queryByRole("button", { name: /삭제 확인/ })).toBeNull();
+    expect(titleInput.value).toBe("입력 중인 제목");
+    expect(document.activeElement).toBe(titleInput);
   });
 });
 

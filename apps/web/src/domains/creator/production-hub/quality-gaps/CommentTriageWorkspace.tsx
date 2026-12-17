@@ -3,7 +3,8 @@
  *
  * 댓글을 심각도와 함께 등록하고, 수락·보류·반려, 해결 표시, 다른 사람의
  * 검증까지 한 화면에서 처리한다. 상태는 이 기기에만 저장되며 팀원에게는
- * 보이지 않는다. 그 범위를 헤더 아래에 상시 표기한다.
+ * 보이지 않는다. 그 범위를 헤더 아래에 상시 표기한다. 다른 탭 교체·충돌
+ * 신호가 오면 열어 둔 삭제 확인만 닫고, 입력 중인 제목과 역할은 그대로 둔다.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -87,9 +88,18 @@ export interface CommentTriageWorkspaceProps {
   readonly state: QualityToolsState;
   /** 화면 반영 뒤 저장까지 됐으면 true, 저장하지 못했으면 false를 돌려준다. */
   readonly onStateChange: (next: QualityToolsState) => boolean;
+  /**
+   * 다른 탭 값으로 교체되거나 충돌해 확인을 무효화할 때마다 늘어나는 신호.
+   * 열어 둔 삭제 확인만 닫는다. 입력·역할·포커스는 건드리지 않는다.
+   */
+  readonly externalReplacementSignal?: number;
 }
 
-export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWorkspaceProps) {
+export function CommentTriageWorkspace({
+  state,
+  onStateChange,
+  externalReplacementSignal = 0,
+}: CommentTriageWorkspaceProps) {
   const bt = useBilingual("CommentTriageWorkspace");
   const [actorId, setActorId] = useState<string>("creator");
   const [severity, setSeverity] = useState<CommentSeverity>("fix-required");
@@ -102,6 +112,8 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
 
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const confirmDeleteRef = useRef<HTMLButtonElement | null>(null);
+  const confirmDeleteBoxRef = useRef<HTMLDivElement | null>(null);
+  const seenExternalReplacementSignalRef = useRef(externalReplacementSignal);
   const deleteButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const actionButtonRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -126,6 +138,24 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
   useEffect(() => {
     if (confirmDeleteId !== null) confirmDeleteRef.current?.focus();
   }, [confirmDeleteId]);
+
+  // 다른 탭 교체·충돌 신호가 오면 삭제 확인만 닫는다. 제목 입력과 역할은
+  // 그대로 두고, 포커스가 확인 박스 안에 있었을 때만 삭제 버튼으로 돌린다.
+  // 교체로 댓글 자체가 사라졌으면 등록 버튼으로 돌려 포커스를 잃지 않는다.
+  useEffect(() => {
+    if (seenExternalReplacementSignalRef.current === externalReplacementSignal) return;
+    seenExternalReplacementSignalRef.current = externalReplacementSignal;
+    if (confirmDeleteId === null) return;
+    const focusInsideConfirm =
+      confirmDeleteBoxRef.current?.contains(document.activeElement) ?? false;
+    const focusLost = document.activeElement === document.body;
+    const targetId = confirmDeleteId;
+    setConfirmDeleteId(null);
+    if (focusInsideConfirm || focusLost) {
+      const target = deleteButtonRefs.current.get(targetId) ?? addButtonRef.current;
+      target?.focus();
+    }
+  }, [externalReplacementSignal, confirmDeleteId]);
 
   // 삭제·더보기·전이 뒤 포커스 복귀. 삭제는 목록에서 실제로 빠진 뒤에 옮긴다.
   useEffect(() => {
@@ -561,7 +591,10 @@ export function CommentTriageWorkspace({ state, onStateChange }: CommentTriageWo
                     </button>
                   </div>
                   {confirmDeleteId === item.id ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line p-2">
+                    <div
+                      ref={confirmDeleteBoxRef}
+                      className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-line p-2"
+                    >
                       <p className="min-w-0 flex-1 basis-48 text-xs text-fg [word-break:keep-all]">
                         {bt(
                           "이 댓글을 삭제할까요? 되돌릴 수 없어요.",

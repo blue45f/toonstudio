@@ -454,8 +454,12 @@ describe("ProductionQualityGapsPanel", () => {
     const key = qualityToolsStateStorageKey("user-a");
     seedCommentState(key);
     render(<ProductionQualityGapsPanel userId="user-a" />);
+    fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
+    const titleInput = screen.getByLabelText(/제목/) as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: "입력 중인 제목" } });
     fireEvent.click(screen.getByRole("button", { name: /"말풍선 위치" 댓글 삭제$/ }));
     expect(screen.getByRole("button", { name: /삭제 확인/ })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /삭제 확인/ }));
 
     // 같은 댓글이 남아 있는 값으로 교체돼도 교체 전 확인은 닫혀야 한다.
     seedCommentState(key, true);
@@ -466,6 +470,82 @@ describe("ProductionQualityGapsPanel", () => {
     expect(screen.getByRole("switch", { name: /소프트 락/ }).getAttribute("aria-checked")).toBe(
       "true",
     );
+    // 다시 마운트하지 않으므로 입력 중인 제목과 역할이 남고,
+    // 확인 박스에 있던 포커스는 삭제 버튼으로 돌아온다.
+    expect(titleInput.value).toBe("입력 중인 제목");
+    expect((screen.getByLabelText(/역할/) as HTMLSelectElement).value).toBe("reviewer");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /"말풍선 위치" 댓글 삭제$/ }),
+    );
+  });
+
+  it("충돌로 덮지 않아도 열어 둔 댓글 삭제·초기화 확인이 닫힌다", () => {
+    vi.stubGlobal("localStorage", undefined);
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const titleInput = screen.getByLabelText(/제목/) as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: "말풍선 위치" } });
+    fireEvent.click(screen.getByRole("button", { name: /댓글 등록/ }));
+    // 저장에 실패한 변경이 있어 다음 storage 이벤트는 충돌 경로로 간다.
+    expect(screen.getByText(/이 기기에 저장하지 못했어요/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/역할/), { target: { value: "reviewer" } });
+    fireEvent.change(titleInput, { target: { value: "입력 중인 제목" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /"말풍선 위치" 댓글 삭제$/ }));
+    expect(screen.getByRole("button", { name: /삭제 확인/ })).toBeTruthy();
+    const resetButton = screen.getByRole("button", { name: "초기화" });
+    fireEvent.click(resetButton);
+    expect(screen.getByText(/초기화할까요/)).toBeTruthy();
+
+    fireEvent(
+      window,
+      new StorageEvent("storage", { key: qualityToolsStateStorageKey("user-a") }),
+    );
+
+    // 상태는 덮이지 않지만 두 확인은 모두 닫힌다.
+    expect(screen.getByText(/다른 탭에서 품질 도구 상태가 바뀌었어요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /삭제 확인/ })).toBeNull();
+    expect(screen.queryByText(/초기화할까요/)).toBeNull();
+    expect(screen.getByText("말풍선 위치")).toBeTruthy();
+    expect(titleInput.value).toBe("입력 중인 제목");
+    expect((screen.getByLabelText(/역할/) as HTMLSelectElement).value).toBe("reviewer");
+    expect(document.activeElement).toBe(resetButton);
+
+    // 충돌이 이어지는 동안 다시 연 확인도 다음 이벤트에서 닫힌다.
+    fireEvent.click(resetButton);
+    expect(screen.getByText(/초기화할까요/)).toBeTruthy();
+    fireEvent(
+      window,
+      new StorageEvent("storage", { key: qualityToolsStateStorageKey("user-a") }),
+    );
+    expect(screen.queryByText(/초기화할까요/)).toBeNull();
+    expect(document.activeElement).toBe(resetButton);
+  });
+
+  it("충돌로 덮지 않아도 열어 둔 가져오기 확인이 닫힌다", async () => {
+    vi.stubGlobal("localStorage", undefined);
+    render(<ProductionQualityGapsPanel userId="user-a" />);
+    const softLock = screen.getByRole("switch", { name: /소프트 락/ });
+    fireEvent.click(softLock);
+    expect(softLock.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/이 기기에 저장하지 못했어요/)).toBeTruthy();
+
+    const file = new File(
+      [serializeQualityToolsState(createDefaultQualityToolsState())],
+      "state.json",
+      { type: "application/json" },
+    );
+    fireEvent.change(screen.getByLabelText("상태 파일 선택"), { target: { files: [file] } });
+    expect(await screen.findByText(/덮어쓰고 가져오기/)).toBeTruthy();
+
+    fireEvent(
+      window,
+      new StorageEvent("storage", { key: qualityToolsStateStorageKey("user-a") }),
+    );
+
+    expect(screen.queryByRole("button", { name: "덮어쓰고 가져오기" })).toBeNull();
+    // 저장하지 못한 이 탭 변경은 그대로 남는다.
+    expect(softLock.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "상태 가져오기" }));
   });
 
   it("상태 내보내기는 앵커를 붙여 누르고 잠시 뒤에 URL을 해제한다", () => {

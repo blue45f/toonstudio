@@ -4,7 +4,8 @@
  * 컷마다 대체텍스트가 있는지 검사하고, 대사를 화자·지문이 구분되는
  * 스크립트 텍스트로 내보낸다. 화자를 모르면 "화자 미상"으로 적어
  * 지어내지 않고, 장식 컷은 대체텍스트가 비어 있어도 누락으로 세지 않는다
- * (단, 장식 컷임이 명시된 경우에만).
+ * (단, 장식 컷임이 명시된 경우에만). 스크립트에 장식 컷이 남을 때는
+ * "(대체텍스트 없음)"이나 "(대사 없음)" 대신 늘 "(장식 컷)"으로 적는다.
  */
 import type { BilingualLabel } from "../production-labels";
 
@@ -182,7 +183,10 @@ export interface DialogueScriptOptions {
   readonly title?: string;
   /** 컷 이름 머리글을 붙일지. 기본 true. */
   readonly includeCutLabels?: boolean;
-  /** 대사가 없는 컷도 "(대사 없음)"으로 남길지. 기본 false(건너뜀). */
+  /**
+   * 대사가 없는 컷도 남길지. 기본 false(건너뜀). 남길 때 장식 컷은
+   * "(장식 컷)", 그 밖의 컷은 "(대사 없음)"으로 적는다.
+   */
   readonly includeEmptyCuts?: boolean;
   /** 컷마다 대체텍스트를 지문처럼 함께 내보낼지. 기본 false. */
   readonly includeAltText?: boolean;
@@ -195,6 +199,7 @@ interface DialogueScriptLabels {
   readonly altText: string;
   readonly noAltText: string;
   readonly noDialogue: string;
+  readonly decorativeCut: string;
 }
 
 function dialogueScriptLabels(locale: string | undefined): DialogueScriptLabels {
@@ -206,6 +211,7 @@ function dialogueScriptLabels(locale: string | undefined): DialogueScriptLabels 
       altText: "(대체텍스트)",
       noAltText: "(대체텍스트 없음)",
       noDialogue: "(대사 없음)",
+      decorativeCut: "(장식 컷)",
     };
   }
   return {
@@ -215,6 +221,7 @@ function dialogueScriptLabels(locale: string | undefined): DialogueScriptLabels 
     altText: "(Alt text)",
     noAltText: "(No alt text)",
     noDialogue: "(No dialogue)",
+    decorativeCut: "(Decorative cut)",
   };
 }
 
@@ -254,16 +261,25 @@ export function buildDialogueScriptLines(
 
   for (const cut of cuts) {
     const lines: string[] = [];
+    const altText = cut.altText?.trim() ?? "";
+    // 대체텍스트를 비운 장식 컷은 누락이 아니다. 스크립트에 남을 때는
+    // 옵션과 관계없이 "(장식 컷)" 한 가지로만 적는다.
+    const decorativeWithoutAlt = cut.decorative === true && altText.length === 0;
     if (includeCutLabels) lines.push(`[${cut.label}]`);
     if (includeAltText) {
-      const altText = cut.altText?.trim() ?? "";
-      lines.push(altText.length > 0 ? `${labels.altText} ${altText}` : labels.noAltText);
+      lines.push(
+        altText.length > 0
+          ? `${labels.altText} ${altText}`
+          : decorativeWithoutAlt
+            ? labels.decorativeCut
+            : labels.noAltText,
+      );
     }
     const spoken = cut.dialogueLines.filter((line) => line.text.trim().length > 0);
     for (const line of spoken) lines.push(formatDialogueLine(line, labels));
     if (spoken.length === 0 && !includeAltText) {
       if (!includeEmptyCuts) continue;
-      lines.push(labels.noDialogue);
+      lines.push(decorativeWithoutAlt ? labels.decorativeCut : labels.noDialogue);
     }
     blocks.push(lines);
   }

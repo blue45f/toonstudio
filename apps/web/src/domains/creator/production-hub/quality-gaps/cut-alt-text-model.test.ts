@@ -104,6 +104,7 @@ describe("대사 스크립트 내보내기", () => {
     expect(buildDialogueScriptLines(cuts)).not.toContain("[3컷]");
     const withEmpty = buildDialogueScriptLines(cuts, { includeEmptyCuts: true });
     expect(withEmpty).toContain("[3컷]");
+    expect(withEmpty).toContain("(장식 컷)");
     expect(withEmpty).toContain("(대사 없음)");
   });
 
@@ -111,6 +112,45 @@ describe("대사 스크립트 내보내기", () => {
     const lines = buildDialogueScriptLines(cuts.slice(0, 2), { includeAltText: true });
     expect(lines).toContain("(대체텍스트) 달빛 아래 기사단이 성문 앞에 서 있다.");
     expect(lines).toContain("(대체텍스트 없음)");
+  });
+
+  it("장식 컷은 스크립트에 남을 때 늘 (장식 컷)으로 적는다", () => {
+    const decorative = cut({ cutId: "d1", label: "장식", decorative: true });
+    const decorativeWithDialogue = cut({
+      cutId: "d2",
+      label: "장식 대사",
+      decorative: true,
+      dialogueLines: [{ kind: "sound-effect", text: "반짝" }],
+    });
+
+    // 기본값에서는 대사 없는 컷과 함께 건너뛴다.
+    expect(buildDialogueScriptLines([decorative])).toEqual([]);
+    // 빈 컷을 남기면 (대사 없음)이 아니라 (장식 컷)이다.
+    expect(buildDialogueScriptLines([decorative], { includeEmptyCuts: true })).toEqual([
+      "[장식]",
+      "(장식 컷)",
+    ]);
+    // 대체텍스트를 함께 내보내도 (대체텍스트 없음)이 아니라 (장식 컷)이다.
+    expect(buildDialogueScriptLines([decorative], { includeAltText: true })).toEqual([
+      "[장식]",
+      "(장식 컷)",
+    ]);
+    expect(
+      buildDialogueScriptLines([decorative], { includeAltText: true, includeEmptyCuts: true }),
+    ).toEqual(["[장식]", "(장식 컷)"]);
+    // 대사가 있는 장식 컷도 대체텍스트 줄은 (장식 컷)이다.
+    expect(buildDialogueScriptLines([decorativeWithDialogue], { includeAltText: true })).toEqual([
+      "[장식 대사]",
+      "(장식 컷)",
+      "효과음: 반짝",
+    ]);
+    // 영어 스크립트도 같은 자리에서 장식 컷임을 적는다.
+    expect(
+      buildDialogueScriptLines([decorative], { locale: "en", includeEmptyCuts: true }),
+    ).toEqual(["[장식]", "(Decorative cut)"]);
+    expect(
+      buildDialogueScriptLines([decorative], { locale: "en", includeAltText: true }),
+    ).toEqual(["[장식]", "(Decorative cut)"]);
   });
 
   it("컷 머리글을 끄고 빈 대사 줄을 건너뛴다", () => {

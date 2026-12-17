@@ -11,8 +11,9 @@
  * 손상됐거나 버전이 다르면 기본값으로 시작하되 그 사실을 알리고, 덮어쓸 때
  * 원본을 백업 키에 남긴다. 다른 탭에서 같은 계정 키가 바뀌면 storage
  * 이벤트로 상태를 다시 읽지만, 이 탭에 저장하지 못한 변경이 있으면 그
- * 변경을 덮지 않고 충돌만 알린다. 외부 값으로 교체될 때는 교체 신호를
- * 올려, 교체 전 상태를 보고 열어 둔 삭제·가져오기·초기화 확인을 닫는다.
+ * 변경을 덮지 않고 충돌만 알린다. 교체와 충돌 모두 확인 무효화 신호를
+ * 올려, 다른 탭 값을 보지 못한 채 열어 둔 삭제·가져오기·초기화 확인을
+ * 닫는다. 댓글 작업 공간은 다시 마운트하지 않아 입력·역할이 남는다.
  * 초기화는 손상 원본 백업까지 지운 뒤 기본값을 저장한다.
  *
  * 현재 ToonStudio는 베타 시범 서비스 중이며 정식 서비스와 상업화 이전이다.
@@ -110,9 +111,11 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
   const [loadUnreadable, setLoadUnreadable] = useState(initialLoad?.kind === "unreadable");
   const [saveFailed, setSaveFailed] = useState(false);
   const [tabConflict, setTabConflict] = useState(false);
-  // 다른 탭 값으로 실제로 교체한 횟수. 자식 확인 대화 무효화 신호로 쓴다.
-  // 충돌로 덮지 않은 경우는 교체가 아니므로 올리지 않는다.
+  // 다른 탭 값으로 실제로 교체한 횟수. 설정의 기억 구간을 다시 맞출 때 쓴다.
   const [externalReplacementCount, setExternalReplacementCount] = useState(0);
+  // 확인 무효화 횟수. 교체뿐 아니라 충돌로 덮지 않은 경우에도 올린다.
+  // 다른 탭의 새 값을 보지 못한 확인으로 그 값을 덮지 않기 위해서다.
+  const [confirmationInvalidationCount, setConfirmationInvalidationCount] = useState(0);
 
   // 다른 탭에서 같은 계정 상태가 바뀌면 다시 읽어 두 탭이 어긋나지 않게 한다.
   // key가 null인 이벤트는 저장소 전체 비우기라 이 계정 키도 지워진 것이다.
@@ -122,12 +125,14 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
       if (event.key !== null && event.key !== storageKey) return;
       if (saveFailed) {
         setTabConflict(true);
+        setConfirmationInvalidationCount((count) => count + 1);
         return;
       }
       const storage = createLocalStorageQualityToolsStorage();
       const loaded = storage ? loadQualityToolsStateResult(storage, storageKey) : null;
       setState(loaded?.kind === "loaded" ? loaded.state : createDefaultQualityToolsState());
       setExternalReplacementCount((count) => count + 1);
+      setConfirmationInvalidationCount((count) => count + 1);
       setLoadUnreadable(loaded?.kind === "unreadable");
       setSaveFailed(false);
       setTabConflict(false);
@@ -282,13 +287,11 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
         <ul className="grid gap-2 px-2 pb-2 sm:grid-cols-2">{preparingTools.map(renderTool)}</ul>
       </details>
       <div id="quality-comment-triage" className="scroll-mt-24">
-        {/* 외부 교체 때 새로 마운트해 교체 전 댓글을 보고 연 삭제 확인을 닫는다.
-            입력 중 제목 같은 로컬 상태도 함께 초기화되는 점은 신호 prop으로
-            바꿀 때 없앨 수 있다(댓글 작업 공간 쪽 적용이 필요하다). */}
+        {/* 신호로 삭제 확인만 닫는다. 다시 마운트하지 않아 입력·역할이 남는다. */}
         <CommentTriageWorkspace
-          key={externalReplacementCount}
           state={state}
           onStateChange={handleStateChange}
+          externalReplacementSignal={confirmationInvalidationCount}
         />
       </div>
       <div id="quality-cut-alt-text" className="scroll-mt-24">
@@ -300,6 +303,7 @@ function QualityGapsPanelBody({ userId }: { readonly userId: string | null }) {
           onStateChange={handleStateChange}
           onResetState={handleResetState}
           externalReplacementSignal={externalReplacementCount}
+          confirmationInvalidationSignal={confirmationInvalidationCount}
         />
       </div>
     </section>

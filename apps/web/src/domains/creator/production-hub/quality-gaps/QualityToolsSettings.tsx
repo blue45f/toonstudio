@@ -5,8 +5,9 @@
  * 저장된다(베타 시범 서비스). 지금은 저장만 되고 실제 알림 발송이나 편집 중
  * 표시에는 쓰이지 않으므로, 그 사실을 화면 문구에 그대로 적는다. 상태
  * 내보내기·가져오기·초기화는 댓글 트리아지도 함께 다룬다. 초기화는 손상
- * 원본 백업까지 지우고, 다른 탭 값으로 교체되면 열어 둔 가져오기·초기화
- * 확인을 닫는다. 교체 전 상태를 보고 내린 결정으로 새 값을 덮지 않기 위해서다.
+ * 원본 백업까지 지운다. 다른 탭 값으로 교체되거나 충돌하면 열어 둔
+ * 가져오기·초기화 확인을 닫는다. 보지 못한 새 값을 덮지 않기 위해서다.
+ * 기억해 둔 조용한 시간 구간은 실제로 교체될 때만 다시 맞춘다.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -26,8 +27,13 @@ export interface QualityToolsSettingsProps {
   readonly onStateChange: (next: QualityToolsState) => boolean;
   /** 기본값으로 되돌리고 손상 원본 백업까지 지운다. 저장 성공 여부를 돌려준다. */
   readonly onResetState: () => boolean;
-  /** 다른 탭 값으로 교체될 때마다 늘어나는 신호. 열어 둔 확인을 닫는 데 쓴다. */
+  /** 다른 탭 값으로 실제로 교체될 때마다 늘어나는 신호. 기억 구간을 다시 맞춘다. */
   readonly externalReplacementSignal: number;
+  /**
+   * 교체와 충돌 모두에서 늘어나는 확인 무효화 신호. 열어 둔 확인을 닫는다.
+   * 주지 않으면 교체 신호를 그대로 쓴다.
+   */
+  readonly confirmationInvalidationSignal?: number;
 }
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -98,7 +104,9 @@ export function QualityToolsSettings({
   onStateChange,
   onResetState,
   externalReplacementSignal,
+  confirmationInvalidationSignal,
 }: QualityToolsSettingsProps) {
+  const confirmationSignal = confirmationInvalidationSignal ?? externalReplacementSignal;
   const bt = useBilingual("QualityToolsSettings");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -106,6 +114,9 @@ export function QualityToolsSettings({
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const pendingBoxRef = useRef<HTMLDivElement | null>(null);
   const seenExternalReplacementSignalRef = useRef(externalReplacementSignal);
+  const seenConfirmationSignalRef = useRef(confirmationSignal);
+  const latestConfirmationSignalRef = useRef(confirmationSignal);
+  latestConfirmationSignalRef.current = confirmationSignal;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
@@ -123,19 +134,25 @@ export function QualityToolsSettings({
     if (quietHours) setRememberedQuietHours(quietHours);
   }, [quietHours]);
 
-  // 다른 탭 값으로 교체되면 교체 전 상태를 보고 연 확인과 안내를 닫는다.
+  // 교체·충돌 신호가 오면 보지 못한 새 값을 덮을 수 있는 확인을 닫는다.
   // 포커스가 확인 박스 안에 있었으면 원래 버튼으로 돌려 포커스를 잃지 않는다.
-  // 기억해 둔 조용한 시간 구간도 교체된 값 기준으로 다시 맞춘다.
+  // 충돌에서는 상태가 그대로이므로 안내와 기억 구간은 건드리지 않는다.
   useEffect(() => {
-    if (seenExternalReplacementSignalRef.current === externalReplacementSignal) return;
-    seenExternalReplacementSignalRef.current = externalReplacementSignal;
+    if (seenConfirmationSignalRef.current === confirmationSignal) return;
+    seenConfirmationSignalRef.current = confirmationSignal;
     if (pending && pendingBoxRef.current?.contains(document.activeElement)) {
       (pending.kind === "import" ? importButtonRef : resetButtonRef).current?.focus();
     }
     setPending(null);
+  }, [confirmationSignal, pending]);
+
+  // 실제로 교체될 때만 안내를 닫고 기억해 둔 조용한 시간 구간을 다시 맞춘다.
+  useEffect(() => {
+    if (seenExternalReplacementSignalRef.current === externalReplacementSignal) return;
+    seenExternalReplacementSignalRef.current = externalReplacementSignal;
     setNotice(null);
     setRememberedQuietHours(quietHours ? { ...quietHours } : null);
-  }, [externalReplacementSignal, pending, quietHours]);
+  }, [externalReplacementSignal, quietHours]);
 
   const shownQuietHours = quietHours ?? rememberedQuietHours ?? DEFAULT_QUIET_HOURS;
   const quietHoursLabel = formatI18nTemplate(
@@ -163,7 +180,7 @@ export function QualityToolsSettings({
   };
 
   const readImportFile = async (file: File) => {
-    const signalAtStart = externalReplacementSignal;
+    const signalAtStart = confirmationSignal;
     if (file.size > MAX_IMPORT_BYTES) {
       setPending(null);
       setNotice({ kind: "error", text: bt("파일이 너무 커요. 2MB 이하의 상태 파일만 가져올 수 있어요.", "That file is too large. Only state files up to 2MB can be imported.") });
@@ -180,9 +197,9 @@ export function QualityToolsSettings({
       setNotice({ kind: "error", text: bt("읽을 수 없는 파일이에요. 내보낸 상태 파일인지 확인해 주세요.", "That file could not be read. Check it is an exported state file.") });
       return;
     }
-    // 파일을 읽는 사이 다른 탭 값으로 교체됐으면 확인을 열지 않는다.
-    // 교체된 상태를 보지 못한 채 덮어쓰기 결정을 내리게 되기 때문이다.
-    if (seenExternalReplacementSignalRef.current !== signalAtStart) {
+    // 파일을 읽는 사이 다른 탭 교체·충돌이 있었으면 확인을 열지 않는다.
+    // 새 상태를 보지 못한 채 덮어쓰기 결정을 내리게 되기 때문이다.
+    if (latestConfirmationSignalRef.current !== signalAtStart) {
       setPending(null);
       setNotice({
         kind: "error",
