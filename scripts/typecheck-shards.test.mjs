@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
+import { parse as parseYaml } from "yaml";
 
 import {
   assertCompleteCoverage,
@@ -1132,17 +1133,11 @@ test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheck
     }
 
     const mergedPath = join(context.root, "merged-report.json");
-    const mergeCli = spawnSync(
-      process.execPath,
-      [
-        scriptPath,
-        "--project", context.project,
-        "--merge-runner-shards", shardsDir,
-        "--shard-count", "3",
-        "--report", mergedPath,
-      ],
-      { encoding: "utf8" },
-    );
+    const mergeShards = (dir, count, report) => spawnSync(process.execPath, [
+      scriptPath, "--project", context.project, "--merge-runner-shards", dir,
+      "--shard-count", String(count), "--report", report,
+    ], { encoding: "utf8" });
+    const mergeCli = mergeShards(shardsDir, 3, mergedPath);
     assert.equal(mergeCli.status, 0, `${mergeCli.stdout}\n${mergeCli.stderr}`);
     const mergedReport = JSON.parse(readFileSync(mergedPath, "utf8"));
     assert.equal(mergedReport.scope, "full");
@@ -1158,6 +1153,16 @@ test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheck
       }).mode,
       "complete",
     );
+
+    const workflow = parseYaml(readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"));
+    const application = workflow.jobs.typecheck.steps.find((step) => step.id === "application-typecheck");
+    const webArgs = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts["typecheck:web"].split(/\s+/u).slice(2);
+    assert.equal(parseArguments(webArgs, application.env).engine, "tsc");
+    const resumed = spawnSync(process.execPath, [scriptPath, ...webArgs, "--project", context.project, "--report", mergedPath], {
+      encoding: "utf8", env: { ...process.env, CI: "true", ...application.env },
+    });
+    assert.equal(resumed.status, 0, `${resumed.stdout}\n${resumed.stderr}`);
+    assert.equal(JSON.parse(readFileSync(mergedPath, "utf8")).cacheReuse?.mode, "complete");
 
     // 2) complete 캐시 HIT 상태에서 runnerShard 실행 시 reusedComplete: true 기록 및 즉시 종료
     const cachedDir = join(context.root, "cached-shards");
@@ -1185,17 +1190,7 @@ test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheck
     }
 
     const reusedMergedPath = join(context.root, "reused-merged.json");
-    const reusedMergeCli = spawnSync(
-      process.execPath,
-      [
-        scriptPath,
-        "--project", context.project,
-        "--merge-runner-shards", cachedDir,
-        "--shard-count", "2",
-        "--report", reusedMergedPath,
-      ],
-      { encoding: "utf8" },
-    );
+    const reusedMergeCli = mergeShards(cachedDir, 2, reusedMergedPath);
     assert.equal(reusedMergeCli.status, 0, `${reusedMergeCli.stdout}\n${reusedMergeCli.stderr}`);
     const reusedMerged = JSON.parse(readFileSync(reusedMergedPath, "utf8"));
     assert.equal(reusedMerged.reusedComplete, undefined);
@@ -1232,17 +1227,7 @@ test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheck
     }
     assert.ok(statuses.includes(1), `진단 오류 샤드가 exit 1을 반환해야 합니다: ${JSON.stringify(statuses)}`);
     const errMergedPath = join(context.root, "err-merged.json");
-    const errMergeCli = spawnSync(
-      process.execPath,
-      [
-        scriptPath,
-        "--project", context.project,
-        "--merge-runner-shards", errShardsDir,
-        "--shard-count", "2",
-        "--report", errMergedPath,
-      ],
-      { encoding: "utf8" },
-    );
+    const errMergeCli = mergeShards(errShardsDir, 2, errMergedPath);
     assert.equal(errMergeCli.status, 1, `${errMergeCli.stdout}\n${errMergeCli.stderr}`);
     const errMerged = JSON.parse(readFileSync(errMergedPath, "utf8"));
     assert.equal(errMerged.scope, "full");
@@ -1776,34 +1761,38 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
   }
 });
 
-test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-tsgo-guarded CLI 래퍼를 검증한다", () => {
-  const fullLocal = resolveTsgoRuntimeBudget({
-    env: {},
-    isCi: false,
-    totalMemoryBytes: 32 * GIB,
-    availableMemoryBytes: 12 * GIB,
-    cpuCount: 12,
-    scope: "full",
-  });
-  assert.deepEqual(
-    {
-      gomemlimit: fullLocal.gomemlimit,
-      gogc: fullLocal.gogc,
-      gomaxprocs: fullLocal.gomaxprocs,
-      checkers: fullLocal.checkers,
-      singleThreaded: fullLocal.singleThreaded,
-    },
-    { gomemlimit: "4608MiB", gogc: "75", gomaxprocs: "4", checkers: 2, singleThreaded: false },
-  );
+test("16GiB CI의 tsgo는 상속한 Go 설정과 무관하게 단일 체커와 가용 메모리 상한을 적용한다", () => {
+  const runner = { isCi: true, totalMemoryBytes: 16 * GIB, availableMemoryBytes: 14.3 * GIB, env: {} };
+  const budget = resolveTsgoRuntimeBudget(runner);
+  assert.equal(budget.gomemlimit, "3072MiB");
+  assert.equal(budget.checkers, 1);
+  assert.equal(budget.singleThreaded, true);
+  assert.equal(resolveTsgoRuntimeBudget({ ...runner, availableMemoryBytes: 2 * GIB }).gomemlimit, "921MiB");
+  assert.equal(resolveTsgoRuntimeBudget({ ...runner, totalMemoryBytes: 18 * GIB }).singleThreaded, true);
+  assert.equal(resolveTsgoRuntimeBudget({ ...runner, totalMemoryBytes: 32 * GIB }).checkers, 2);
 
-  const changedLocal = resolveTsgoRuntimeBudget({
-    env: {},
-    isCi: false,
-    totalMemoryBytes: 32 * GIB,
-    availableMemoryBytes: 12 * GIB,
-    cpuCount: 12,
-    scope: "changed-only",
+  const env = { CI: "true", GOMEMLIMIT: "6144MiB", GOGC: "75", GOMAXPROCS: "4", TOONSTUDIO_TSGO_CHECKERS: "2" };
+  const inherited = resolveTsgoRuntimeBudget({ ...runner, env });
+  assert.deepEqual(inherited, budget);
+  runTsgoTypecheck({ project: "/tmp/example/tsconfig.json" }, {
+    executable: "/tmp/fake-tsgo", env, budget: inherited,
+    spawnSyncFn: (_exe, args, opts) => {
+      assert.ok(args.includes("--singleThreaded") && !args.includes("--checkers"));
+      assert.deepEqual(opts.env, { ...env, GOMEMLIMIT: "3072MiB", GOGC: "50", GOMAXPROCS: "2" });
+      return { status: 0 };
+    },
   });
+});
+
+test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-tsgo-guarded CLI 래퍼를 검증한다", () => {
+  const local = { env: {}, isCi: false, totalMemoryBytes: 32 * GIB, availableMemoryBytes: 12 * GIB, cpuCount: 12 };
+  const fullLocal = resolveTsgoRuntimeBudget({ ...local, scope: "full" });
+  assert.deepEqual(fullLocal, {
+    gomemlimit: "4608MiB", gogc: "75", gomaxprocs: "4", checkers: 2, singleThreaded: false,
+    totalMb: 32 * 1024, availableMb: 12 * 1024,
+  });
+
+  const changedLocal = resolveTsgoRuntimeBudget({ ...local, scope: "changed-only" });
   assert.equal(changedLocal.gomemlimit, "2048MiB");
   assert.equal(changedLocal.singleThreaded, true);
 
