@@ -26,6 +26,7 @@ import { HeroBlock } from "@/shared/components/layout";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("business-plan", ko, en);
@@ -63,9 +64,13 @@ function PlanTableBlock({ table }: { table: PlanTable }) {
 }
 
 export function BusinessPlanPage() {
+  const activeLang: "ko" | "en" = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
   useDocumentTitle(bi("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴", "ToonStudio business plan · webtoon production collaboration tool"));
   useMetaDescription(
-    "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
+    bi(
+      "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
+      "The ToonStudio business plan: problem, feasibility, growth strategy and future plans (PSST), with measurements dated 2026-11-22 and core-engine milestones dated 2026-11-25. The plan body is the Korean submission text.",
+    ),
   );
   const [sectionFilter, setSectionFilter] = useState<BusinessPlanSectionFilter>(() =>
     readWindowBusinessPlanSection(),
@@ -148,7 +153,7 @@ export function BusinessPlanPage() {
         />
 
         <p className="mt-3 text-sm text-fg-2">
-          {BUSINESS_PLAN_DOCUMENT_BASIS} · 페이지 라이브 실측 기준일 {IR_SHARED_VERIFIED_DATE} · 핵심 엔진 구현 동기화 2026-11-25
+          {BUSINESS_PLAN_DOCUMENT_BASIS} · {bi("페이지 라이브 실측 기준일", "Live measurement date")} {IR_SHARED_VERIFIED_DATE} · {bi("핵심 엔진 구현 동기화", "Core-engine sync")} 2026-11-25
         </p>
 
         <section
@@ -259,25 +264,25 @@ export function BusinessPlanPage() {
             href="#psst-wave-milestones"
             className="inline-flex min-h-11 items-center rounded-xl border border-accent/50 bg-accent-soft px-3.5 py-2 text-sm font-bold text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            2026-11-25 구현 마일스톤
+            {bi("2026-11-25 구현 마일스톤", "2026-11-25 milestones")}
           </a>
           <a
             href="#psst-live-proof"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            실측 위젯 · 분광·₩0 원가
+            {bi("실측 위젯 · 분광·₩0 원가", "Live widgets · spectral & ₩0 cost")}
           </a>
           <a
             href="#psst-defense-qa"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            상용 라이선스 · 심사 Q&amp;A
+            {bi("상용 라이선스 · 심사 Q&A", "Commercial licences · review Q&A")}
           </a>
           <a
             href="/compare/studio"
             className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            제작 도구 비교 자료
+            {bi("제작 도구 비교 자료", "Production-tool comparison")}
           </a>
         </nav>
 
@@ -310,7 +315,7 @@ export function BusinessPlanPage() {
         </div>
 
         <div className="mt-6 grid gap-5">
-          <IrVerifiedSnapshotStrip surface="site" lang="ko" />
+          <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
 
           <section
             id="psst-wave-milestones"
@@ -321,28 +326,28 @@ export function BusinessPlanPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="ir-moat-pill" data-tone="current">
-                  현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)
+                  {bi("현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)", "Current milestones (2026-11-25 · core engine)")}
                 </span>
                 <span className="ir-moat-pill" data-tone="target">
-                  운영 매출·고객 검증 목표와 별개
+                  {bi("운영 매출·고객 검증 목표와 별개", "Separate from revenue and customer-validation goals")}
                 </span>
               </div>
               <a
                 href="/compare/studio"
                 className="ir-moat-btn inline-flex min-h-11 items-center ir-print-hide"
               >
-                제작 도구 비교 자료 (/compare/studio)
+                {bi("제작 도구 비교 자료 (/compare/studio)", "Production-tool comparison (/compare/studio)")}
               </a>
             </div>
             <h2
               id="psst-wave-milestones-title"
               className="break-keep text-lg font-bold text-fg sm:text-xl"
             >
-              소스·계산 예제 기록과 남은 검증
+              {bi("소스·계산 예제 기록과 남은 검증", "Source and calculation records, and remaining verification")}
             </h2>
             <ul className="grid gap-3 md:grid-cols-2">
-              {WAVE_IMPLEMENTATION_MILESTONES.map(({ id, ko: milestone }) => (
-                <li key={id} className="ir-moat-subpanel grid content-start gap-2">
+              {WAVE_IMPLEMENTATION_MILESTONES.map((item) => { const milestone = bi(item.ko, item.en); return (
+                <li key={item.id} className="ir-moat-subpanel grid content-start gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="break-keep text-sm text-fg">{milestone.title}</strong>
                     <span className="ir-moat-pill" data-tone="current">
@@ -353,7 +358,7 @@ export function BusinessPlanPage() {
                     {milestone.detail}
                   </p>
                 </li>
-              ))}
+              ); })}
             </ul>
             <p className="break-keep border-t border-line/70 pt-3 text-xs leading-5 text-fg-2">
               위 항목은 소스·계산 예제 기록입니다. 실제 장면 적용·저장·권한·기기·운영 GPU·보안 검증과 운영 배포를 뜻하지 않습니다. 베타 사용자 수·유료 전환율·매출은 기존 Q3·붙임 표의 가정 및 미달성 목표로 유지합니다.
@@ -409,10 +414,10 @@ export function BusinessPlanPage() {
           className="mt-12 scroll-mt-24 border-t border-line/70 pt-8"
         >
           <p className="text-xs font-bold tracking-wider text-accent">
-            PSST 실현가능성 · 성장전략 라이브 검증
+            {bi("PSST 실현가능성 · 성장전략 라이브 검증", "PSST feasibility · growth-strategy live verification")}
           </p>
           <h2 id="psst-live-proof-title" className="mt-1.5 break-keep text-2xl font-bold text-fg">
-            말로만 적지 않고, 브라우저에서 직접 돌려 보는 기술·원가 근거
+            {bi("말로만 적지 않고, 브라우저에서 직접 돌려 보는 기술·원가 근거", "Technology and cost evidence you can run in the browser")}
           </h2>
           <p className="mt-2 max-w-4xl break-keep text-sm leading-7 text-fg-2">
             Q2(실현가능성)의 자체 WebGPU 7밴드 KM 분광 안료 물리 엔진과 Q3(성장전략)의 브라우저 로컬
@@ -420,7 +425,7 @@ export function BusinessPlanPage() {
             시뮬레이션은 라벨로 엄격히 분리한다.
           </p>
           <div className="mt-5">
-            <IrInteractiveMoatShowcase mode="full" surface="site" lang="ko" />
+            <IrInteractiveMoatShowcase mode="full" surface="site" lang={activeLang} />
           </div>
         </section>
 
@@ -430,14 +435,14 @@ export function BusinessPlanPage() {
           className="mt-12 scroll-mt-24 border-t border-line/70 pt-8"
         >
           <p className="text-xs font-bold tracking-wider text-accent">
-            PSST · VC 심사 방어 &amp; 상용 라이선스 무결성
+            {bi("PSST · VC 심사 방어 & 상용 라이선스 무결성", "PSST · VC review defence & commercial licence integrity")}
           </p>
           <h2 id="psst-defense-qa-title" className="mt-1.5 break-keep text-2xl font-bold text-fg">
-            1인 기업 상용 준비 실측과 심사위원 5대 핵심 질문 답변
+            {bi("1인 기업 상용 준비 실측과 심사위원 5대 핵심 질문 답변", "Solo-founder commercial readiness and answers to five reviewer questions")}
           </h2>
           <div className="mt-5 grid gap-5">
-            <IrSoloLicenseIntegrityCard surface="site" lang="ko" />
-            <IrDefenseQaAccordion surface="site" lang="ko" />
+            <IrSoloLicenseIntegrityCard surface="site" lang={activeLang} />
+            <IrDefenseQaAccordion surface="site" lang={activeLang} />
           </div>
         </section>
       </Container>

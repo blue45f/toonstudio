@@ -285,7 +285,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
       ko: "비출력 레드라인 첨삭, 7단계 결재 보드, 자동 QA 리포트로 회차를 점검해요.",
       en: "Aligns episode quality with non-printing redlines, 7-stage approvals, and automated QA gates.",
     },
-    primaryCta: { ko: "연재 관리 열기", en: "Open Production Hub" },
+    primaryCta: { ko: "연재 관리 열기", en: "Open series management" },
     primaryHref: "/production",
     features: [
       { label: { ko: "7단계 회차 결재 보드", en: "7-Stage Episode Board" }, detail: { ko: "각본~출고 담당·마감 상태 추적", en: "Track owners & sign-offs per stage" }, href: "/production" },

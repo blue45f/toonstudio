@@ -113,7 +113,7 @@ export const COMPETITOR_PROFILES: readonly CompetitorProfile[] = [
     role: bi("브라우저 네이티브 웹툰 제작 OS", "Browser-native webtoon production OS"),
     pricingModel: bi(
       "베타 전 기능 ₩0 (결제 비활성 · 정식 요금 개인 9,900원·팀 5석 29,000원·팀 15석 79,000원·제작사 990,000원(부가세 별도), 과금은 2027년 6월부터)",
-      "KRW 0 during beta (billing off · future tiers announced later)",
+      "KRW 0 during beta (Billing off in beta; formal pricing ₩9,900 personal / ₩29,000 team 5 seats / ₩79,000 team 15 seats / ₩990,000 studio (VAT separate), billing from June 2027)",
     ),
     platform: bi("데스크톱·태블릿·모바일 웹 (설치 불필요)", "Desktop, tablet & mobile web (no install)"),
     primaryStrength: bi(

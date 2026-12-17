@@ -138,7 +138,7 @@ export const PRODUCTION_WORKFLOW_STAGES: readonly ProductionStageSpec[] = [
       { label: t("라이선스·권리 기준", "Licenses & Rights"), href: "/about/technology/licenses" },
     ],
     bottleneckHint: t(
-      "상업 라이선스 미확인 폰트나 3D 에셋을 납품 직전에 발견하면 회차 전체가 밀립니다. Rights BOM 검수를 6단계에서 미리 통과시키세요.",
+      "상업 라이선스 미확인 폰트나 3D 소재를 납품 직전에 발견하면 회차 전체가 밀립니다. Rights BOM 검수를 검수·연재 협업 단계에서 미리 통과시키세요.",
       "Catching unlicensed fonts or 3D models at release delays the whole episode. Clear the Rights BOM gate at stage 6.",
     ),
   },
@@ -181,7 +181,7 @@ export const WORKFLOW_ROLES: readonly WorkflowRoleSpec[] = [
     id: "solo",
     label: t("1인 작가", "Solo Creator"),
     summary: t(
-      "기획부터 납품까지 8단계 전체를 혼자 이끌되, 반복 배경·권리 검수·일정 관리를 자동화 도구로 압축합니다.",
+      "기획부터 납품까지, 정본 5단계 안의 세부 공정 8개를 혼자 이끌되, 반복 배경·권리 검수·일정 관리를 자동화 도구로 압축합니다.",
       "Leads all 8 stages end-to-end while compressing repetitive 3D sets, Rights BOM checks, and scheduling.",
     ),
     activeStages: ["plan", "script", "storyboard", "art3d", "collab", "reviewBom", "lettering", "delivery"],
@@ -251,8 +251,8 @@ export const WORKFLOW_ROLES: readonly WorkflowRoleSpec[] = [
     id: "pd",
     label: t("PD·운영", "PD · Ops"),
     summary: t(
-      "회차별 8단계 진척률과 D-14 마감 버퍼를 모니터링하고, 인력 소싱·권리 검수·SHA-256 납품까지 연재 리스크를 통제합니다.",
-      "Monitors 8-stage progress and the D-14 buffer, coordinating staffing, Rights BOM clearance, and SHA-256 delivery.",
+      "회차별 세부 공정 진척률과 D-14 마감 버퍼를 모니터링하고, 인력 소싱·권리 검수·SHA-256 납품까지 연재 리스크를 통제합니다.",
+      "Monitors sub-step progress and the D-14 buffer, coordinating staffing, Rights BOM clearance, and SHA-256 delivery.",
     ),
     activeStages: ["plan", "collab", "reviewBom", "delivery"],
     handoffChecklist: [

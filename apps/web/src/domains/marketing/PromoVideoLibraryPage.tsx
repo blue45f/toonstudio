@@ -96,7 +96,7 @@ const COPY = {
     clearAspectPrefix: "비율 해제",
     reaBenchmarkTitle:
       "웹툰·창작 서비스의 구성과 사용 흐름 참고 자료",
-    pipelineLabel: "창작·예고편·배포 6단계 통합 동선",
+    pipelineLabel: "창작·예고편·배포 동선",
     discoveryPresetsLabel: "경쟁사 표준 탐색·랭킹 바로가기",
     relatedMenu: "홍보 메뉴",
     conceptNotice: "생성형 AI 개념 영상이에요. 실제 제품 화면과 다를 수 있어요.",
@@ -157,7 +157,7 @@ const COPY = {
     clearAspectPrefix: "Clear ratio",
     reaBenchmarkTitle:
       "Reference material on webtoon and creator service workflows",
-    pipelineLabel: "6-Step Creator-to-Promotion Pipeline",
+    pipelineLabel: "Creator-to-promotion flow",
     discoveryPresetsLabel: "Competitor-Standard Discovery & Ranking Presets",
     relatedMenu: "Promo menu",
     conceptNotice: "AI-generated concept clips. They may differ from the actual product.",
