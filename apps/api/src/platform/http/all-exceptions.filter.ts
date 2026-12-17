@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
 
 import { ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from "@nestjs/common";
 
@@ -52,6 +54,52 @@ function safe5xxMetadata(exception: unknown): Record<string, unknown> {
   };
 }
 
+// 모듈 위치에서 정규화하므로 소스 실행과 컴파일된 API 모두 같은 범위를 갖는다.
+const STACK_SOURCE_ROOT = resolve(__dirname, "../..");
+const STACK_ERROR_NAMES = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "AggregateError"]);
+const STACK_LOCAL_SOURCE = /^(?:[a-zA-Z0-9_-]+\/){1,8}[a-zA-Z0-9_.-]+\.(?:[cm]?js|tsx?)$/u;
+
+function localFrameLocation(line: string): string | undefined {
+  if (line.length > 512 || !/^ {4}at /u.test(line)) return undefined;
+  const candidate = line.endsWith(")") ? line.slice(line.lastIndexOf("(") + 1, -1) : line.slice(7);
+  const position = /^(.+):(\d{1,7}):(\d{1,5})$/u.exec(candidate);
+  if (!position) return undefined;
+  const [,, row, column] = position;
+  const path = position[1]!;
+  if (!path.startsWith(STACK_SOURCE_ROOT + sep)) return undefined;
+  const source = path.slice(STACK_SOURCE_ROOT.length + 1);
+  if (!STACK_LOCAL_SOURCE.test(source) || !existsSync(path)) return undefined;
+  return `${source}:${row}:${column}`;
+}
+
+/** 원본 오류 메시지나 절대 경로 대신, 검증한 로컬 코드 위치만 한정해 기록한다. */
+function collectErrorStack(exception: unknown): string | undefined {
+  const sections: string[] = [];
+  const seen = new Set<unknown>();
+  let current: unknown = exception;
+  while (current instanceof Error && !seen.has(current) && sections.length < 5) {
+    seen.add(current);
+    const name = STACK_ERROR_NAMES.has(current.name) ? current.name : "Error";
+    const header = `${current.name}${current.message ? `: ${current.message}` : ""}\n`;
+    const stack = current.stack;
+    const frames = typeof stack === "string" && stack.length <= 16_384 && stack.startsWith(header)
+      ? stack.slice(header.length).split("\n").slice(0, 8).flatMap((line) => localFrameLocation(line) ?? [])
+      : [];
+    sections.push([name, ...frames].join("\n"));
+    current = current.cause;
+  }
+  return sections.length > 0 ? sections.join("\nCaused by: ") : undefined;
+}
+
+function errorStackForLog(exception: unknown): string | undefined {
+  try {
+    return collectErrorStack(exception);
+  } catch {
+    // 진단 속성을 읽지 못해도 원래 5xx 응답은 그대로 전달한다.
+    return undefined;
+  }
+}
+
 function requestId(request: RequestWithId): string {
   const loggerId = request.id;
   if (typeof loggerId === "string" && SAFE_MACHINE_TOKEN.test(loggerId)) return loggerId;
@@ -69,6 +117,7 @@ function requestId(request: RequestWithId): string {
  * - 5xx는 비밀이 될 수 있는 message/details를 제거하되, 클라이언트가 안전하게 분기할 수 있는
  *   code/capability/retryable/retryAfterSeconds/incidentId만 허용 목록으로 보존한다.
  * - 모든 오류 응답에 path/timestamp/requestId를 추가하고 5xx는 공유 캐시에 저장하지 않는다.
+ * - 5xx 서버 로그에는 원본 예외의 원인 체인 스택 프레임을 남겨 근본 원인을 추적할 수 있게 한다.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -109,6 +158,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (retryAfterSeconds) response.setHeader("Retry-After", String(retryAfterSeconds));
       const incidentId = safeToken(metadata.incidentId);
       if (incidentId) response.setHeader("X-Incident-Id", incidentId);
+      // 정규화된 예외가 아닌 원본을 기록해야 DB 장애처럼 치환된 경우에도 근본 원인이 남는다.
+      const stack = errorStackForLog(exception);
       this.logger.error(JSON.stringify({
         event: "http_request_failed",
         method: request.method,
@@ -118,6 +169,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ...(metadata.code ? { code: metadata.code } : {}),
         ...(metadata.capability ? { capability: metadata.capability } : {}),
         ...(incidentId ? { incidentId } : {}),
+        ...(stack ? { stack } : {}),
       }));
     }
 
