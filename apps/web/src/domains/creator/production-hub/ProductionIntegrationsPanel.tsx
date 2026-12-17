@@ -38,6 +38,7 @@ import { useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { hubText } from "./production-hub-text";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const FIELD_CLASS =
   "min-h-10 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
 
@@ -96,6 +97,7 @@ export function ProductionIntegrationsPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [messageBody, setMessageBody] = useState(`${aggregate.title} 제작 프로젝트의 최신 일정과 검토 항목을 확인해 주세요.`);
   const [notificationChannel, setNotificationChannel] = useState<NotificationChannel>("web-push");
   const [driveArtifact, setDriveArtifact] = useState<ProductionGoogleDriveArtifact>("project-backup");
@@ -104,6 +106,7 @@ export function ProductionIntegrationsPanel({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [signerName, setSignerName] = useState("");
   const [signerEmail, setSignerEmail] = useState("");
+  const [signerEmailTouched, setSignerEmailTouched] = useState(false);
   const [distribute, setDistribute] = useState(false);
   const firstInvoice = aggregate.invoices[0] ?? null;
   const [invoiceId, setInvoiceId] = useState(firstInvoice?.id ?? "");
@@ -273,8 +276,12 @@ export function ProductionIntegrationsPanel({
             {hubText("받는 사람")}
             <input
               type="email"
+              required
+              autoComplete="off"
+              aria-invalid={emailTouched && !EMAIL_RE.test(email.trim())}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              onBlur={() => setEmailTouched(true)}
               placeholder="collaborator@example.com"
               className={`${FIELD_CLASS} mt-1`}
             />
@@ -291,7 +298,7 @@ export function ProductionIntegrationsPanel({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={!email.trim() || busy !== null}
+              disabled={!EMAIL_RE.test(email.trim()) || busy !== null}
               onClick={() => run("mailto", "로컬 메일 앱에서 초안을 열었어요.", async () => {
                 const result = await createProductionMailtoDraft(aggregate.projectId, emailInput);
                 globalThis.location.href = result.url;
@@ -302,7 +309,7 @@ export function ProductionIntegrationsPanel({
             </button>
             <button
               type="button"
-              disabled={!email.trim() || !capabilities?.email.googleConnected || busy !== null}
+              disabled={!EMAIL_RE.test(email.trim()) || !capabilities?.email.googleConnected || busy !== null}
               onClick={() => run("gmail", "Gmail 초안을 만들었어요.", async () => {
                 await createProductionGmailDraft(aggregate.projectId, emailInput);
               })}
@@ -331,6 +338,7 @@ export function ProductionIntegrationsPanel({
             <label className="text-xs font-bold text-fg-2">
               {hubText("선택 폴더 ID · 선택 사항")}
               <input
+                autoComplete="off" autoCapitalize="none" spellCheck={false}
                 value={driveFolderId}
                 onChange={(event) => setDriveFolderId(event.target.value)}
                 placeholder={hubText("비우면 내 드라이브 최상위")}
@@ -451,11 +459,11 @@ export function ProductionIntegrationsPanel({
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <label className="text-xs font-bold text-fg-2">
               {hubText("서명자 이름")}
-              <input value={signerName} onChange={(event) => setSignerName(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
+              <input required autoComplete="off" value={signerName} onChange={(event) => setSignerName(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
             </label>
             <label className="text-xs font-bold text-fg-2">
               {hubText("서명자 이메일")}
-              <input type="email" value={signerEmail} onChange={(event) => setSignerEmail(event.target.value)} className={`${FIELD_CLASS} mt-1`} />
+              <input type="email" required autoComplete="off" aria-invalid={signerEmailTouched && !EMAIL_RE.test(signerEmail.trim())} value={signerEmail} onChange={(event) => setSignerEmail(event.target.value)} onBlur={() => setSignerEmailTouched(true)} className={`${FIELD_CLASS} mt-1`} />
             </label>
           </div>
           <label className="min-h-11 mt-3 flex items-center gap-2 text-xs font-semibold text-fg-2">
@@ -465,7 +473,7 @@ export function ProductionIntegrationsPanel({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={!capabilities?.signatures.documensoConfigured || !pdfFile || !signerName.trim() || !signerEmail.trim() || busy !== null}
+              disabled={!capabilities?.signatures.documensoConfigured || !pdfFile || !signerName.trim() || !EMAIL_RE.test(signerEmail.trim()) || busy !== null}
               onClick={() => run("documenso", distribute ? "서명 요청을 만들고 배포했어요." : "서명 문서 초안을 만들었어요.", async () => {
                 if (!pdfFile) return;
                 await createProductionDocumensoEnvelope(aggregate.projectId, {
@@ -557,9 +565,9 @@ export function ProductionIntegrationsPanel({
                 </select>
               </label>
               <div className="grid gap-2 sm:grid-cols-3">
-                <input value={paymentKey} onChange={(event) => setPaymentKey(event.target.value)} placeholder="paymentKey" className={FIELD_CLASS} aria-label="Toss paymentKey" />
-                <input value={orderId} onChange={(event) => setOrderId(event.target.value)} placeholder="orderId" className={FIELD_CLASS} aria-label="Toss orderId" />
-                <input type="number" min={1} value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} placeholder="amount" className={FIELD_CLASS} aria-label="Toss amount" />
+                <input autoComplete="off" autoCapitalize="none" spellCheck={false} value={paymentKey} onChange={(event) => setPaymentKey(event.target.value)} placeholder="paymentKey" className={FIELD_CLASS} aria-label="Toss paymentKey" />
+                <input autoComplete="off" autoCapitalize="none" spellCheck={false} value={orderId} onChange={(event) => setOrderId(event.target.value)} placeholder="orderId" className={FIELD_CLASS} aria-label="Toss orderId" />
+                <input type="number" min={1} step={1} inputMode="numeric" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} placeholder="amount" className={FIELD_CLASS} aria-label="Toss amount" />
               </div>
               <button
                 type="button"

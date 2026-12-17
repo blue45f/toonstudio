@@ -79,6 +79,15 @@ describe("notification preferences", () => {
     expect((screen.getByRole("checkbox", { name: "기한 초과" }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole("checkbox", { name: "멘션" }) as HTMLInputElement).checked).toBe(true);
   });
+  it("lets hour thresholds be cleared while retyping instead of snapping to 0", () => {
+    fixture(policy());
+    const dueSoon = screen.getByLabelText("마감 전 알림 시간") as HTMLInputElement;
+    fireEvent.change(dueSoon, { target: { value: "" } });
+    expect(dueSoon.value).toBe("");
+    fireEvent.change(dueSoon, { target: { value: "12" } });
+    expect(dueSoon.value).toBe("12");
+    expect(dueSoon.getAttribute("inputmode")).toBe("numeric");
+  });
   it("does not submit after management rights are removed", () => {
     const { execute, props, rerender } = fixture(); confirm();
     rerender(<ProductionNotificationPolicyEditor {...props} canManage={false} />); save(); expect(execute).not.toHaveBeenCalled();

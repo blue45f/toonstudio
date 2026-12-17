@@ -166,16 +166,28 @@ export function CompareSourcePoolStrip({
 
       {!readOnly ? (
         <form
+          noValidate
           className="mt-2 flex flex-wrap gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
             const url = urlDraft.trim();
-            if (url) { onAddUrl(url, rightsDraft.trim()); setUrlDraft(""); setRightsDraft(""); }
+            if (!url) return;
+            let valid: boolean;
+            try { const parsed = new URL(url); valid = parsed.protocol === "https:" || parsed.protocol === "http:"; } catch { valid = false; }
+            onAddUrl(url, rightsDraft.trim());
+            // 형식이 틀리면 입력값을 지우지 않는다(오류 안내는 부모 상태가 보여준다).
+            if (valid) { setUrlDraft(""); setRightsDraft(""); }
           }}
         >
           <label className="sr-only" htmlFor="compare-pool-url">{bt("공개 이미지 URL", "Public image URL")}</label>
           <input
             id="compare-pool-url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
             value={urlDraft}
             onChange={(event) => setUrlDraft(event.target.value)}
             placeholder={bt("공개 이미지 URL 붙여넣기", "Paste a public image URL")}

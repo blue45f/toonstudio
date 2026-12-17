@@ -1,5 +1,5 @@
 import { BarChart3, LockKeyhole, Plus, Vote } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ProcessCompareItem } from "./process-compare-model";
 import { ProductionPill } from "./production-ui";
@@ -60,6 +60,8 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
   const [pickedCompareIds, setPickedCompareIds] = useState<readonly string[]>([]);
   const [anonymous, setAnonymous] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const optionsRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const next = loadSessions(storageKey);
@@ -94,10 +96,12 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
     const validation = validateTeamVoteOptions(options);
     if (!title.trim()) {
       setFormError(bt("투표 주제를 입력하세요.", "Enter a vote topic."));
+      titleRef.current?.focus();
       return;
     }
     if (!validation.ok) {
       setFormError(validation.reason);
+      optionsRef.current?.focus();
       return;
     }
     const session = createTeamVoteSession({
@@ -240,13 +244,17 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
       ) : null}
 
       {canEdit && !loaded.broken ? (
-        <div className="mt-3 rounded-xl border border-line bg-card p-3">
+        <form noValidate className="mt-3 rounded-xl border border-line bg-card p-3" onSubmit={(event) => { event.preventDefault(); createSession(); }}>
           <h4 className="text-xs font-bold text-fg">{bt("새 투표 열기", "Open a new vote")}</h4>
           <label className="mt-2 block text-xs font-bold text-fg-2">
             {bt("주제", "Topic")}
             <input
+              ref={titleRef}
+              required
+              aria-invalid={Boolean(formError) && !title.trim()}
+              aria-describedby={formError ? "team-vote-form-error" : undefined}
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => { setTitle(event.target.value); setFormError(null); }}
               placeholder={bt("예: 표지 시안 결정", "e.g. Cover draft decision")}
               className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg"
             />
@@ -280,8 +288,11 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
           <label className="mt-3 block text-xs font-bold text-fg-2">
             {bt("직접 입력 선택지 (한 줄에 하나)", "Custom options (one per line)")}
             <textarea
+              ref={optionsRef}
+              aria-invalid={Boolean(formError) && Boolean(title.trim())}
+              aria-describedby={formError ? "team-vote-form-error" : undefined}
               value={customOptions}
-              onChange={(event) => setCustomOptions(event.target.value)}
+              onChange={(event) => { setCustomOptions(event.target.value); setFormError(null); }}
               rows={3}
               placeholder={bt("시안 A\n시안 B", "Draft A\nDraft B")}
               className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg"
@@ -292,13 +303,13 @@ export function TeamVotePanel({ projectId, episodeId, currentUserId, canEdit, co
             {bt("익명 투표 (누가 어디에 표를 던졌는지 숨김)", "Anonymous (hide who voted for what)")}
           </label>
           {formError ? (
-            <p className="mt-2 text-xs font-bold text-bad" role="alert">{formError}</p>
+            <p id="team-vote-form-error" className="mt-2 text-xs font-bold text-bad" role="alert">{formError}</p>
           ) : null}
-          <button type="button" onClick={createSession} className={buttonClass({ size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
+          <button type="submit" className={buttonClass({ size: "sm", className: "mt-2 min-h-11 gap-1.5" })}>
             <Plus className="size-4" aria-hidden="true" />
             {bt("투표 열기", "Open vote")}
           </button>
-        </div>
+        </form>
       ) : null}
     </section>
   );

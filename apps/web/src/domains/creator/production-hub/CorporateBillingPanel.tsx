@@ -167,7 +167,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
         <button type="button" className={`${outlineButtonClass} inline-flex items-center`} aria-label={bt("이전 달", "Previous month")} onClick={() => setPeriod((value) => shiftPeriod(value, -1))} disabled={loading}><ChevronLeft className="size-4" aria-hidden="true" /></button>
         <label className="flex items-center gap-2 text-sm font-semibold">
           {bt("보고 월", "Report month")}
-          <input type="month" className={inputClass} value={period} onChange={(event) => setPeriod(event.target.value)} />
+          <input type="month" className={inputClass} value={period} onChange={(event) => { if (event.target.value) setPeriod(event.target.value); }} />
         </label>
         <button type="button" className={`${outlineButtonClass} inline-flex items-center`} aria-label={bt("다음 달", "Next month")} onClick={() => setPeriod((value) => shiftPeriod(value, 1))} disabled={loading}><ChevronRight className="size-4" aria-hidden="true" /></button>
         <button type="button" className={outlineButtonClass} onClick={() => setPeriod(currentPeriod())}>{bt("이번 달", "This month")}</button>
@@ -231,20 +231,20 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
               </select>
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("근거 번호 (청구 주문번호 또는 법인 결제 ID)", "Source ID (charge order ID or payment ID)")}
-              <input className={inputClass} value={sourceId} onChange={(event) => setSourceId(event.target.value)} placeholder={sourceType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
+              <input className={inputClass} value={sourceId} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(event) => setSourceId(event.target.value)} placeholder={sourceType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("상호", "Company name")}
-                <input className={inputClass} value={companyName} onChange={(event) => setCompanyName(event.target.value)} required />
+                <input className={inputClass} value={companyName} autoComplete="organization" onChange={(event) => setCompanyName(event.target.value)} required />
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("사업자등록번호 (10자리)", "Business registration number (10 digits)")}
-                <input className={inputClass} value={businessNumber} onChange={(event) => setBusinessNumber(event.target.value)} placeholder="123-45-67891" required />
+                <input className={inputClass} value={businessNumber} inputMode="numeric" autoComplete="off" pattern="[0-9-]{10,12}" onChange={(event) => setBusinessNumber(event.target.value)} placeholder="123-45-67891" required />
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("대표자명", "Representative")}
                 <input className={inputClass} value={representativeName} onChange={(event) => setRepresentativeName(event.target.value)} required />
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("주소", "Address")}
-                <input className={inputClass} value={address} onChange={(event) => setAddress(event.target.value)} required />
+                <input className={inputClass} value={address} autoComplete="street-address" onChange={(event) => setAddress(event.target.value)} required />
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("업태", "Business type")}
                 <input className={inputClass} value={businessType} onChange={(event) => setBusinessType(event.target.value)} />
@@ -288,7 +288,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
                 </select>
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("금액 (원)", "Amount (KRW)")}
-                <input type="number" min={1} className={inputClass} value={payAmount} onChange={(event) => setPayAmount(event.target.value)} required />
+                <input type="number" min={1} step={1} inputMode="numeric" className={inputClass} value={payAmount} onChange={(event) => setPayAmount(event.target.value)} required />
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold">{bt("귀속 월", "Billing month")}
                 <input type="month" className={inputClass} value={payPeriod} onChange={(event) => setPayPeriod(event.target.value)} required />
@@ -305,7 +305,7 @@ export function CorporateBillingPanel({ organizationId, myRole }: { organization
                     <input className={inputClass} value={payAccountHolder} onChange={(event) => setPayAccountHolder(event.target.value)} required />
                   </label>
                   <label className="flex flex-col gap-2 text-sm font-semibold">{bt("계좌 뒤 4자리", "Last 4 digits of account")}
-                    <input className={inputClass} value={payAccountLast4} onChange={(event) => setPayAccountLast4(event.target.value)} inputMode="numeric" maxLength={4} placeholder="1234" required />
+                    <input className={inputClass} value={payAccountLast4} onChange={(event) => setPayAccountLast4(event.target.value)} inputMode="numeric" autoComplete="off" pattern="[0-9]{4}" maxLength={4} placeholder="1234" required />
                   </label>
                 </>
               )}

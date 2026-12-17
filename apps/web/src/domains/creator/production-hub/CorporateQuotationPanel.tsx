@@ -226,16 +226,16 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
           <h3 className="inline-flex items-center gap-1.5 text-base font-bold"><FileSpreadsheet className="size-4 text-accent" aria-hidden="true" />{editing ? bt("견적서 초안 수정", "Edit quotation draft") : bt("견적서 초안 만들기", "Create quotation draft")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("상호", "Company name")}
-              <input className={inputClass} value={companyName} onChange={(event) => setCompanyName(event.target.value)} required />
+              <input className={inputClass} value={companyName} autoComplete="organization" onChange={(event) => setCompanyName(event.target.value)} required />
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("사업자등록번호 (10자리)", "Business registration number (10 digits)")}
-              <input className={inputClass} value={businessNumber} onChange={(event) => setBusinessNumber(event.target.value)} placeholder="123-45-67891" required={editing === null} />
+              <input className={inputClass} value={businessNumber} inputMode="numeric" autoComplete="off" pattern="[0-9-]{10,12}" onChange={(event) => setBusinessNumber(event.target.value)} placeholder="123-45-67891" required />
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("대표자명", "Representative")}
               <input className={inputClass} value={representativeName} onChange={(event) => setRepresentativeName(event.target.value)} required />
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("주소", "Address")}
-              <input className={inputClass} value={address} onChange={(event) => setAddress(event.target.value)} required />
+              <input className={inputClass} value={address} autoComplete="street-address" onChange={(event) => setAddress(event.target.value)} required />
             </label>
             <label className="flex flex-col gap-2 text-sm font-semibold">{bt("업태", "Business type")}
               <input className={inputClass} value={businessType} onChange={(event) => setBusinessType(event.target.value)} />
@@ -268,10 +268,10 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                     <input className={inputClass} value={item.description} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} placeholder={hubText("팀 5석 12개월")} required />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("수량", "Quantity")}
-                    <input type="number" min={1} max={10000} className={inputClass} value={item.quantity} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, quantity: event.target.value } : row))} required />
+                    <input type="number" min={1} max={10000} step={1} inputMode="numeric" className={inputClass} value={item.quantity} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, quantity: event.target.value } : row))} required />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-semibold">{bt("단가 (원)", "Unit price (KRW)")}
-                    <input type="number" min={1} className={inputClass} value={item.unitPriceKrw} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, unitPriceKrw: event.target.value } : row))} required />
+                    <input type="number" min={1} step={1} inputMode="numeric" className={inputClass} value={item.unitPriceKrw} onChange={(event) => setItems((rows) => rows.map((row, i) => i === index ? { ...row, unitPriceKrw: event.target.value } : row))} required />
                   </label>
                   <button type="button" className={`${outlineButtonClass} self-end`} onClick={() => setItems((rows) => rows.filter((_, i) => i !== index))} disabled={items.length <= 1}>{bt("삭제", "Remove")}</button>
                 </li>
@@ -357,7 +357,7 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                       </select>
                     </label>
                     <label className="flex flex-col gap-1 text-xs font-semibold">{bt("대상 번호 (청구 주문번호 또는 법인 결제 ID)", "Target ID (charge order ID or payment ID)")}
-                      <input className={inputClass} value={convertTargetId} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
+                      <input className={inputClass} value={convertTargetId} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(event) => setConvertTargetId(event.target.value)} placeholder={convertTargetType === "team_subscription_charge" ? "TS_TEAM_LEDGER_…" : hubText("결제 ID")} required />
                     </label>
                     <button type="submit" className={buttonClass} disabled={busy}>{bt("전환 기록", "Record conversion")}</button>
                   </form>
