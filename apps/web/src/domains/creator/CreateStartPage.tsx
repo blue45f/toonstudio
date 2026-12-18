@@ -276,7 +276,7 @@ export function CreateStartPage() {
                   <strong>{recentProject.title}</strong>
                   {recentTarget.summary && <span>{recentTarget.summary}</span>}
                 </span>
-                <span className="create-start-recent-action">{recovery ?? bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
+                <span className="create-start-recent-action inline-flex min-h-11 min-w-11 items-center gap-1 whitespace-nowrap">{recovery ?? bt("이어서", "Continue")}<ArrowRight size={15} strokeWidth={1.6} aria-hidden /></span>
               </Link>
             ) : null)}
             {!recentWorkError && recentProject && recentProjects.length > 1 ? (

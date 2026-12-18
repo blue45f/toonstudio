@@ -58,17 +58,34 @@
   pointer-events: none;
 }
 
-/* 오프라인 상태 배지는 홈/스튜디오의 하단 주요 컨트롤과 겹치지 않도록 콤팩트하게 배치하고 모바일 에디터에서는 도구 막대 위로 띄운다. */
+/* 오프라인 상태 배지는 홈/스튜디오의 하단 주요 컨트롤·카드 미리보기와 겹치지 않도록 상단 여백 또는 도구 막대 위로 콤팩트하게 배치한다. */
 .pwa-pulse[data-state="offline"] {
   z-index: 90;
-  padding: 0.45rem 0.9rem;
-  font-size: 0.8125rem;
-  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.375rem 0.8rem;
+  font-size: 0.75rem;
+  max-width: min(19rem, calc(100vw - 2rem));
+  bottom: calc(max(1rem, var(--immersive-dock-clearance, 0px)) + env(safe-area-inset-bottom, 0px));
+  opacity: 0.92;
+}
+
+@media (min-width: 768px) {
+  :root:has(.create-start-choice-grid, [data-testid="create-start-persona-guide"]) .pwa-pulse[data-state="offline"] {
+    bottom: auto;
+    top: calc(4.75rem + env(safe-area-inset-top, 0px));
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right, 0px));
+  }
 }
 
 @media (max-width: 767px) {
   :root:has([data-studio-canvas-feedback="true"]) .pwa-pulse[data-state="offline"] {
-    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+    max-width: calc(100vw - 1.5rem);
+  }
+  :root:has(.create-start-choice-grid) .pwa-pulse[data-state="offline"] {
+    bottom: auto;
+    top: calc(4.25rem + env(safe-area-inset-top, 0px));
     left: 0.75rem;
     max-width: calc(100vw - 1.5rem);
   }
