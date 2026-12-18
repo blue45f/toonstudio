@@ -5,6 +5,8 @@ import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } from "../..
 import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT } from "../../src/domains/creator/live/studio-live-sync-safety";
 import { StudioDraftOperationSyncAssistant } from "../../src/domains/creator/StudioDraftOperationSyncAssistant";
 import "../../src/app/styles/globals.css";
+// Use the route’s real dock offset and floating status rules, not a fixture position.
+import "../../src/domains/creator/studio-cuttoon-editor/studio-chrome-layout.css";
 
 // 실제 UI만 검증하는 로컬 상태 픽스처이며 계정·원고·서버를 변경하지 않는다.
 function Harness() {
