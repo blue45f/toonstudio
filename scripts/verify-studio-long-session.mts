@@ -40,6 +40,15 @@ const FILTERS = ["가우시안 블러", "모션 블러", "노이즈 추가", "�
 const ADJUSTMENTS = ["명도 / 대비", "레이어 보정 · 레벨", "레이어 보정 · 톤 커브", "색상 커브"];
 const TRANSFORMS = ["선택 좌우 반전", "선택 상하 반전", "레이어 복제", "아래 레이어와 결합"];
 
+interface SlowFrame {
+  readonly durationMs: number;
+  readonly blockingDurationMs: number;
+  readonly startTimeMs: number;
+  readonly action: string;
+  readonly cycle: number;
+  readonly scripts: readonly { source: string; functionName: string; durationMs: number; styleLayoutMs: number }[];
+}
+
 interface Event {
   readonly at: number;
   readonly cycle: number;
@@ -105,6 +114,28 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
       });
       observerLong.observe({ type: "longtask", buffered: false });
     } catch {}
+    const frames = window.__soakSlowFrames = [];
+    if (PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) {
+      new PerformanceObserver((list) => {
+        for (const frame of list.getEntries()) {
+          const scripts = frame.scripts
+            .map((script) => ({
+              source: script.sourceURL ? new URL(script.sourceURL, location.origin).pathname : "",
+              functionName: script.sourceFunctionName,
+              durationMs: Math.round(script.duration),
+              styleLayoutMs: Math.round(script.forcedStyleAndLayoutDuration),
+            }))
+            .sort((a, b) => b.durationMs - a.durationMs).slice(0, 6);
+          const marks = performance.getEntriesByName("studio-soak-action", "mark");
+          const mark = marks.findLast((entry) => entry.startTime <= frame.startTime);
+          frames.push({
+            durationMs: Math.round(frame.duration), blockingDurationMs: Math.round(frame.blockingDuration),
+            startTimeMs: Math.round(frame.startTime), action: mark?.detail.action ?? "load",
+            cycle: mark?.detail.cycle ?? 0, scripts,
+          });
+        }
+      }).observe({ type: "long-animation-frame", buffered: false });
+    }
     const gpu = navigator.gpu;
     if (gpu && gpu.requestAdapter) {
       const requestAdapter = gpu.requestAdapter.bind(gpu);
@@ -278,6 +309,13 @@ await page.waitForSelector('[data-studio-editor="true"]', { timeout: 90_000 });
 await page.waitForTimeout(2_500);
 await drainInPage(page, events, state);
 
+const markAction = async (action: string): Promise<void> => {
+  state.action = action;
+  await page.evaluate((detail) => { performance.mark("studio-soak-action", { detail }); }, {
+    action, cycle: state.cycle,
+  });
+};
+
 const deadline = Date.now() + MINUTES * 60_000;
 const actions = { strokes: 0, brushSwitches: 0, filters: 0, adjustments: 0, transforms: 0, undos: 0, commandMisses: [] as string[] };
 const screenshots = new Map<string, string>();
@@ -299,7 +337,7 @@ while (Date.now() < deadline) {
     ? erasers[Math.floor(random() * erasers.length)]!
     : brushes[Math.floor(random() * brushes.length)]!;
   await clearModals(page);
-  state.action = `select ${brush.id}`;
+  await markAction(`select ${brush.id}`);
   const selected = await selectBrush(page, brush).catch((error: unknown) => {
     events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
     return false;
@@ -314,15 +352,14 @@ while (Date.now() < deadline) {
   }
   const strokes = 1 + Math.floor(random() * 3);
   for (let index = 0; index < strokes; index += 1) {
-    state.action = `stroke ${brush.id}`;
-    await stroke(page, random).catch((error: unknown) => {
+    await markAction(`stroke ${brush.id}`);
+    await stroke(page, random).then(() => { actions.strokes += 1; }).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
     });
-    actions.strokes += 1;
   }
   if (cycle % 3 === 0) {
     const label = FILTERS[Math.floor(random() * FILTERS.length)]!;
-    state.action = `filter ${label}`;
+    await markAction(`filter ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -331,7 +368,7 @@ while (Date.now() < deadline) {
   }
   if (cycle % 4 === 0) {
     const label = ADJUSTMENTS[Math.floor(random() * ADJUSTMENTS.length)]!;
-    state.action = `adjust ${label}`;
+    await markAction(`adjust ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -342,7 +379,7 @@ while (Date.now() < deadline) {
     await page.keyboard.press("Meta+a").catch(() => {});
     await page.waitForTimeout(150);
     const label = TRANSFORMS[Math.floor(random() * TRANSFORMS.length)]!;
-    state.action = `transform ${label}`;
+    await markAction(`transform ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -351,7 +388,7 @@ while (Date.now() < deadline) {
     await page.keyboard.press("Escape").catch(() => {});
   }
   if (random() < 0.35) {
-    state.action = "undo/redo";
+    await markAction("undo/redo");
     const count = 1 + Math.floor(random() * 3);
     for (let index = 0; index < count; index += 1) { await page.keyboard.press("Meta+z"); await page.waitForTimeout(90); }
     if (random() < 0.5) { await page.keyboard.press("Meta+Shift+z"); await page.waitForTimeout(90); }
@@ -367,6 +404,7 @@ while (Date.now() < deadline) {
 }
 
 await drainInPage(page, events, state);
+const slowFrames = await page.evaluate("window.__soakSlowFrames ?? []") as SlowFrame[];
 await browser.close();
 child?.kill();
 
@@ -382,6 +420,7 @@ const longTasks = events.filter((event) => event.kind === "longtask").map((event
 const report = {
   origin, seed: SEED, minutes: MINUTES, cycles: state.cycle, actions,
   longTasks: { count: longTasks.length, worstMs: Math.max(0, ...longTasks) },
+  slowFrames: slowFrames.sort((a, b) => b.blockingDurationMs - a.blockingDurationMs),
   distinct: [...distinct.values()].sort((left, right) => right.count - left.count),
   screenshots: Object.fromEntries(screenshots),
 };
