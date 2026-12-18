@@ -194,6 +194,7 @@ import {
 import { resolveStudioCalligraphyRenderTip } from "./studio-calligraphy-nib-profile";
 import { planStudioCalligraphyRibbon } from "./studio-calligraphy-ribbon";
 import {
+  StudioOilRibbonCarrierPlanner,
   planStudioOilRibbonCarrier,
   studioOilRibbonProgramsForBrush,
 } from "./studio-oil-ribbon-carrier";
@@ -442,15 +443,18 @@ function outlineProbe(id: string, brushId: string): LaneProbe {
   return {
     id,
     brushId,
-    path: "whole-prefix-replan",
-    entry: "captureOutlineContract -> planStudioPerfectFreehandRender",
+    path: "live-incremental",
+    entry: "StudioDrawNode draft -> createStudioIncrementalPerfectFreehandRenderPlanner",
     makeStroke: () => {
-      // The contract is snapshotted at pointer DOWN and replayed unchanged for the whole stroke.
+      // `StudioDrawNode` active drafts route through `planStudioPerfectFreehandRenderIncremental`,
+      // which now incrementally checkpoints both `getStrokePoints` and `getStrokeOutlinePoints` +
+      // `pathData` past the volatile end-taper horizon with bit-exact parity against `getStroke`.
       const contract: StudioOutlineStrokeContractV1 | null =
         captureStudioOutlineStrokeContractV1({ brushId, pressureSource: "recorded" });
       if (!contract) throw new Error(`${brushId}: no outline stroke contract`);
+      const planner = createStudioIncrementalPerfectFreehandRenderPlanner();
       return wholePrefixStepper((stroke) => {
-        const plan = planStudioPerfectFreehandRender({
+        const plan = planner.plan({
           contract,
           stroker: perfectStroker,
           points: stroke.points,
@@ -883,12 +887,15 @@ const LANE_PROBES: readonly LaneProbe[] = Object.freeze([
     id: "oil-ribbon",
     brushId: "oil--flat-ribbon",
     path: "live-incremental",
-    entry: "FxOilDabPlanner.plan -> planStudioOilRibbonCarrier",
+    entry: "FxOilDabPlanner.plan -> StudioOilRibbonCarrierPlanner.plan (fixed-anchor-v2)",
     makeStroke: () => {
       const brushId = "oil--flat-ribbon";
-      // One planner per stroke, held across moves — the live overlay creates it in `begin()`.
+      // Both `StudioLiveRetainedMediaOverlayRenderer` and `StudioDrawNode` active drafts hold one
+      // `FxOilDabPlanner` + `StudioOilRibbonCarrierPlanner` with `bristleBanding: "fixed-anchor-v2"`.
       const planner = new FxOilDabPlanner();
-      const programs = studioOilRibbonProgramsForBrush(brushId, SEED);
+      const carrierPlanner = new StudioOilRibbonCarrierPlanner();
+      const basePrograms = studioOilRibbonProgramsForBrush(brushId, SEED);
+      const programs = { ...basePrograms, bristleBanding: "fixed-anchor-v2" as const };
       return wholePrefixStepper((stroke) => {
         const dabs = planner.plan({
           points: freehandPath(stroke),
@@ -899,7 +906,7 @@ const LANE_PROBES: readonly LaneProbe[] = Object.freeze([
           paintBody: studioOilPaintBodyForBrush(brushId),
           tipProfile: studioOilTipProfileForBrush(brushId),
         });
-        return planStudioOilRibbonCarrier(dabs, programs).sourceStationCount;
+        return carrierPlanner.plan(dabs, programs).sourceStationCount;
       });
     },
   },
@@ -1146,17 +1153,9 @@ const DOCUMENTED_GLOBAL_REPLAN_LANES: ReadonlyMap<
   { readonly reason: string; readonly maxGrowth: number; readonly maxMoveMs: number }
 > = new Map([
   ["oil-ribbon", {
-    reason: "observed-span alpha aggregation — flat path is the quality-gated fixed-anchor v2"
-      + " carrier (roadmap 2026-08-22 §3-3)",
-    maxGrowth: 26,
-    // 절대 이동 비용은 머신 편차가 크다(CI 39.8ms, 스로틀된 로컬 컨테이너 88.8ms) — 기계
-    // 정규화된 성장비가 하중을 지고, 절대 상한은 자릿수 회귀만 잡는다.
-    maxMoveMs: 140,
-  }],
-  ["perfect-outline", {
-    reason: "perfect-freehand global taper — whole-array external stroker (roadmap §4)",
-    maxGrowth: 11,
-    maxMoveMs: 9,
+    reason: "fixed-anchor-v2 lane bucket fold walks retained run refs across 3925 stations",
+    maxGrowth: 8,
+    maxMoveMs: 25,
   }],
   ["particle-fx", {
     reason: "station lattice LOD-refits the whole arc at the particle budget (oil-cap"
