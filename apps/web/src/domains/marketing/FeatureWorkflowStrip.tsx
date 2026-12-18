@@ -10,7 +10,8 @@ import Link from "@/shared/navigation/router-link";
 import { WORKFLOW_STAGES, type WorkflowStageId } from "./public/workflow-stages";
 
 const STAGE_GLYPHS: Record<WorkflowStageId, string> = {
-  plan: "learn", world: "bg3d", art: "studio", review: "community", release: "production",
+  plan: "learn", script: "comic", world: "bg3d", art: "studio",
+  save: "personal", review: "community", release: "production",
 };
 
 /** 기능 이름을 모르면 한 화를 그리는 순서로 찾는다. 선택한 장면만 불러온다. */
