@@ -392,19 +392,26 @@ export function useLiveDraftFlushSlice({
         // frame of latency from every retained G-pen/highlighter/material brush without letting
         // high-Hz pointer events render more than once per rAF.
         const autoDrawEnabled = KonvaRuntime.autoDrawEnabled;
+        const previewStore = draftPreviewStoreRef.current;
+        const willPublishPreview = previewStore.active !== pending;
         try {
           KonvaRuntime.autoDrawEnabled = false;
           flushSync(() => {
-            draftPreviewStoreRef.current.setActive(pending);
+            previewStore.setActive(pending);
           });
         } finally {
           KonvaRuntime.autoDrawEnabled = autoDrawEnabled;
         }
-        const activeLane = resolveStudioDraftPreviewActiveLane(pending);
-        if (activeLane === "dynamic") {
-          draftPreviewDynamicLayerRef.current?.drawScene();
-        } else if (activeLane === "normal") {
-          draftPreviewNormalLayerRef.current?.drawScene();
+        // A changed preview paints its layer in StudioDraftPreviewLayers' layout effect during
+        // flushSync. Only repaint imperatively when the store retained an in-place draft and
+        // did not publish a new snapshot. Drawing in both paths clears and rasterizes twice.
+        if (!willPublishPreview) {
+          const activeLane = resolveStudioDraftPreviewActiveLane(pending);
+          if (activeLane === "dynamic") {
+            draftPreviewDynamicLayerRef.current?.drawScene();
+          } else if (activeLane === "normal") {
+            draftPreviewNormalLayerRef.current?.drawScene();
+          }
         }
       } else {
         draftPreviewStoreRef.current.setActive(pending);
