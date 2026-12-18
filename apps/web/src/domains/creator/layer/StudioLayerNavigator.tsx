@@ -1214,7 +1214,7 @@ export function StudioLayerNavigator({
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/15" aria-hidden>
             <Layers3 size={16} />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1" data-studio-layer-list-stats={filterActive || filterOpen || mobileMultiSelect || selectionCount > 1 ? "active" : "idle"}>
             <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <h3 className="whitespace-nowrap text-xs font-bold tracking-tight text-fg">
                 레이어 {stats.total.toLocaleString("ko-KR")}

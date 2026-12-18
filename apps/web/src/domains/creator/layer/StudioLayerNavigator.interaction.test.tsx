@@ -43,6 +43,25 @@ function row(name: RegExp): HTMLElement {
 afterEach(cleanup);
 
 describe("StudioLayerNavigator selection interaction", () => {
+  it("compacts only idle layer statistics while leaving result status accessible", () => {
+    const { container } = render(<Harness />);
+    const stats = () => container.querySelector("[data-studio-layer-list-stats]");
+    expect(stats()?.getAttribute("data-studio-layer-list-stats")).toBe("idle");
+    expect(screen.getByText("결과 3")?.getAttribute("role")).toBe("status");
+    const search = screen.getByRole("searchbox", { name: /레이어 이름/u });
+    fireEvent.change(search, { target: { value: "인물" } });
+    expect(stats()?.getAttribute("data-studio-layer-list-stats")).toBe("active");
+    expect(screen.getByText("결과 1").getAttribute("role")).toBe("status");
+    fireEvent.change(search, { target: { value: "" } });
+    const select = screen.getByRole("button", { name: "다중 선택" });
+    fireEvent.click(select);
+    expect(stats()?.getAttribute("data-studio-layer-list-stats")).toBe("active");
+    fireEvent.click(select);
+    expect(stats()?.getAttribute("data-studio-layer-list-stats")).toBe("idle");
+    fireEvent.click(screen.getByRole("button", { name: "필터" }));
+    expect(stats()?.getAttribute("data-studio-layer-list-stats")).toBe("active");
+  });
+
   it("closes only the layer action popover on the first Escape inside a mobile sheet", () => {
     const dismissSheet = vi.fn();
     const { container } = render(
