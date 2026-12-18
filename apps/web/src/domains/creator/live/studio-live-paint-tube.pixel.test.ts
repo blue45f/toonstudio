@@ -2,6 +2,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { studioCoreBrushCatalogSelection } from "../brush/studio-brush-selection";
 import { BRUSH_PRESETS } from "../brush/brush";
+import { resetStudioRebelleEnvironmentForTests, setStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
+import { resetStudioTactileReliefRuntimeForTests, setStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import { planStudioDynamicBrushCoverageAndLegacyMarks, renderStudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 
@@ -138,4 +140,63 @@ describe("paint-tube live and committed pixels", () => {
       renderer.attach(null);
     },
   );
+
+  it("정착면이 비고 같은 질감의 표시가 완료됐을 때만 정확히 재사용한다", () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("devicePixelRatio", 1);
+      const scratch = surface(320, 320);
+      const reads = vi.spyOn(scratch.raw, "getImageData");
+      vi.stubGlobal("document", { createElement: () => scratch });
+      const { width, height } = SURFACE;
+      const preset = BRUSH_PRESETS.find((item) => item.id === "paint-tube");
+      if (!preset) throw new Error("튜브물감 프리셋이 없습니다.");
+      const brush = studioCoreBrushCatalogSelection(preset);
+      const brushDynamics = brush.brushDynamics;
+      if (!brushDynamics) throw new Error("튜브물감의 브러시 동작 설정이 없습니다.");
+      const elementAt = (id: string, count: number, offset = 0) => drawElement(id,
+        [20, 24 + offset, 55, 32 + offset, 83, 47 + offset, 140, 60 + offset].slice(0, count * 2),
+        { brush: brush.runtimeBrushId, brushCatalogId: brush.catalogId, brushDynamics },
+      );
+      for (const condition of ["exact", "stacked", "light-changed", "pending"] as const) {
+        resetStudioRebelleEnvironmentForTests();
+        setStudioTactileReliefMode("sculpted");
+        const active = surface(width, height), preview = surface(width, height), settled = surface(width, height);
+        const renderer = new StudioLiveDynamicBrushOverlayRenderer();
+        renderer.setSurface(SURFACE);
+        // 이미 크기가 같은 교체 표면은 resize되지 않는다. 소유권을 붙일 때 빈 FIFO와 픽셀을 일치시킨다.
+        settled.raw.fillRect(0, 0, 4, 4);
+        renderer.attach({
+          activeCanvas: active as unknown as HTMLCanvasElement,
+          presentationCanvas: preview as unknown as HTMLCanvasElement,
+          settledCanvas: settled as unknown as HTMLCanvasElement,
+        });
+        expect(settled.raw.getImageData(0, 0, 1, 1).data[3]).toBe(0);
+        if (condition === "stacked") {
+          expect(renderer.begin(elementAt("old", 1, -12)).status).toBe("started");
+          expect(renderer.appendFrom(elementAt("old", 4, -12)).status).toBe("appended");
+          expect(renderer.end(elementAt("old", 4, -12)).status).toBe("settled");
+        }
+        expect(renderer.begin(elementAt("current", 1)).status).toBe("started");
+        expect(renderer.appendFrom(elementAt("current", 4)).status).toBe("appended");
+        if (condition !== "pending") vi.advanceTimersByTime(49);
+        if (condition === "light-changed") setStudioRebelleEnvironment({ lightAzimuthDeg: 115 });
+        const presented = preview.raw.getImageData(0, 0, width, height).data;
+        const before = reads.mock.calls.length;
+        expect(renderer.end(elementAt("current", 4)).status).toBe("settled");
+        if (condition === "exact") {
+          expect(before).toBeGreaterThan(0);
+          expect(reads.mock.calls.length).toBe(before);
+          expect(settled.raw.getImageData(0, 0, width, height).data).toEqual(presented);
+        } else {
+          expect(reads.mock.calls.length, condition).toBeGreaterThan(before);
+        }
+        renderer.attach(null);
+      }
+    } finally {
+      vi.useRealTimers();
+      resetStudioRebelleEnvironmentForTests();
+      resetStudioTactileReliefRuntimeForTests();
+    }
+  });
 });

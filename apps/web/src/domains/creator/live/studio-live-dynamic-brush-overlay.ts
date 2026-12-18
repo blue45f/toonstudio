@@ -104,6 +104,7 @@ import {
   sliceStudioDynamicDabsForLiveFrame,
 } from "../workspace/web-drawing-stroke-bridge";
 
+import { recordStudioReliefTiles, studioClipReliefPreviewTile, studioCopyExactReliefPreview, studioLiveReliefPreviewKey } from "./studio-live-dynamic-relief-preview-receipt";
 import type { StudioPaperMediumV1 } from "../brush/studio-paper-media-profile";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
@@ -913,6 +914,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private pendingBeginElement: DrawEl | null = null;
   private pendingBeginRaf = 0;
   private pendingReliefTimer: ReturnType<typeof setTimeout> | null = null;
+  private paintedReliefPreviewKey: string | null = null;
   private pendingReliefTiles = new Map<string, PresentationPixelRect>();
   private settleFlattenUnionRect: PresentationPixelRect | null = null;
   private contactPlaceholderRect: PresentationPixelRect | null = null;
@@ -945,6 +947,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       : null;
     this.applySurface();
     if (this.active || this.settled.length > 0) this.replay();
+    else this.clearSettledRect();
     this.parkCoverageBackingStoreIfIdle();
   }
 
@@ -2179,6 +2182,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (!markRect) return true;
     const rect = this.contactPlaceholderRect ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect) : markRect;
     this.contactPlaceholderRect = null;
+    this.paintedReliefPreviewKey = null;
     this.cancelReliefDebounce();
     try {
       context.save();
@@ -2190,25 +2194,13 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       context.restore();
       const brushId = this.active?.style.brushId;
       if (brushId && getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(brushId) !== "none") {
-        this.recordPendingReliefTiles(rect, destination.width, destination.height);
+        recordStudioReliefTiles(this.pendingReliefTiles, rect, destination.width, destination.height);
         this.scheduleReliefDebounce(opacity);
       }
       return true;
     } catch {
       try { context.restore(); } catch { /* noop */ }
       return false;
-    }
-  }
-
-  private recordPendingReliefTiles(rect: PresentationPixelRect, maxW: number, maxH: number): void {
-    const T = 256, tx0 = Math.floor(rect.x / T), ty0 = Math.floor(rect.y / T);
-    const tx1 = Math.floor(Math.max(rect.x, rect.x + rect.width - 1) / T), ty1 = Math.floor(Math.max(rect.y, rect.y + rect.height - 1) / T);
-    for (let ty = ty0; ty <= ty1; ty += 1) {
-      for (let tx = tx0; tx <= tx1; tx += 1) {
-        const x = Math.max(0, tx * T), y = Math.max(0, ty * T);
-        const w = Math.min(maxW - x, (tx + 1) * T - x), h = Math.min(maxH - y, (ty + 1) * T - y);
-        if (w > 0 && h > 0) this.pendingReliefTiles.set(`${tx}:${ty}`, { x, y, width: w, height: h });
-      }
     }
   }
 
@@ -2220,11 +2212,15 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       const worldOriginX = surface.left / Math.max(1e-4, surface.documentScale);
       const worldOriginY = surface.top / Math.max(1e-4, surface.documentScale);
       const worldScale = this.dpr * surface.documentScale;
+      const exactBounds = this.active?.paintTubeCache ? this.settleFlattenUnionRect : null;
+      let exact = exactBounds !== null;
       for (const tile of this.pendingReliefTiles.values()) {
-        drawCanvasRectWithStudioTactileRelief(context, source, tile, {
+        const target = exactBounds ? studioClipReliefPreviewTile(tile, exactBounds) : tile;
+        if (target && !drawCanvasRectWithStudioTactileRelief(context, source, target, {
           brushIdOrFamily: brushId, opacity, worldOriginX, worldOriginY, worldScale, clearDestinationRect: true,
-        });
+        })) exact = false;
       }
+      if (exact) this.paintedReliefPreviewKey = studioLiveReliefPreviewKey(opacity, brushId);
       this.pendingReliefTiles.clear();
     }, 48);
   }
@@ -2252,6 +2248,12 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     try {
       const targetRect = crop ?? { x: 0, y: 0, width: canvas.width, height: canvas.height };
       const surface = this.surface, brushId = this.active?.style.brushId;
+      // 기존 획 위에서의 합성 반올림은 바꾸지 않는다. 최신 질감이 완성된 빈 정착 표면에서만 재사용한다.
+      if (crop && brushId && this.active?.paintTubeCache && this.settled.length === 0 && this.presentationCanvas
+        && this.paintedReliefPreviewKey === studioLiveReliefPreviewKey(opacity, brushId)) {
+        studioCopyExactReliefPreview(context, this.presentationCanvas, crop);
+        return true;
+      }
       if (surface && targetRect.width > 0 && targetRect.height > 0 && getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(brushId) !== "none") {
         const T = 256, tx0 = Math.floor(targetRect.x / T), ty0 = Math.floor(targetRect.y / T);
         const tx1 = Math.floor((targetRect.x + targetRect.width - 1) / T), ty1 = Math.floor((targetRect.y + targetRect.height - 1) / T);
@@ -2615,6 +2617,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   }
 
   private clearActiveRect(): void {
+    this.paintedReliefPreviewKey = null;
     clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
     clearStudioLiveOverlayCanvas(this.presentationContext, this.presentationCanvas);
     this.settleFlattenUnionRect = null;
