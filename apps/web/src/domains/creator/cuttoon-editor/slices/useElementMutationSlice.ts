@@ -66,7 +66,7 @@ export function useElementMutationSlice({
 }: ElementMutationSliceDeps) {
   const {
     setError, studioAuthUserId, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, maybeRecordMacroFromPatch,
-    collaborationAccessRef, authorizedWorkAssetScopeId, studioCrdtOperationSyncReady,
+    collaborationAccessRef, authorizedWorkAssetScopeId, isRealtimeTeamSession, studioCrdtOperationSyncReady,
     studioRevisionProjectGenerationRef, editorMountedRef, pagesHistoryRef, pagesHiRef, pages,
     setHasPendingOverlayCommit, masterEditMode, activePage, activePageMutationLocked, pendingStrokeCommitsRef,
     drawingRef, flushPendingStrokeCommitsRef
@@ -137,6 +137,52 @@ export function useElementMutationSlice({
     return forwardSlots.rejectElementSourceReplacement(...args);
   }
 
+  // 다중 참여자 실시간 공동 드로잉 시 양방향 TSCR 바이너리 WebSocket 리시버를 지연 부팅해
+  // 원격 동료의 확정 획·Undo Tombstone을 로컬 WebGPU·64KB CoW 타일 캐시에 증분 합류시킨다.
+  useEffect(() => {
+    if (
+      !isRealtimeTeamSession ||
+      !authorizedWorkAssetScopeId ||
+      !studioAuthUserId ||
+      !studioCrdtOperationSyncReady
+    ) {
+      return;
+    }
+    const roomId = authorizedWorkAssetScopeId;
+    const actorKey = studioAuthUserId;
+    const pageId = activePage.id;
+    let cancelled = false;
+    void import("../../live/studio-tscr-bidirectional-stream")
+      .then(({ ensureStudioLiveTscrBidirectionalStream }) => {
+        if (cancelled) return;
+        ensureStudioLiveTscrBidirectionalStream({
+          roomId,
+          actorKey,
+          activePageId: pageId,
+          isLocalPenDown: () => drawingRef.current !== null || gpuLiveInkPinnedRef.current,
+          getWebGpuCanvasHandle: () => webGpuCanvasHandleRef.current,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      void import("../../live/studio-tscr-bidirectional-stream")
+        .then(({ closeSharedStudioTscrBidirectionalStream }) => {
+          closeSharedStudioTscrBidirectionalStream(roomId);
+        })
+        .catch(() => undefined);
+    };
+  }, [
+    activePage.id,
+    authorizedWorkAssetScopeId,
+    drawingRef,
+    gpuLiveInkPinnedRef,
+    isRealtimeTeamSession,
+    studioAuthUserId,
+    studioCrdtOperationSyncReady,
+    webGpuCanvasHandleRef,
+  ]);
+
   // 커밋 지연 파이프라인의 동기화/폐기 — 타이머·이벤트 핸들러가 stale 클로저 없이 최신
   // 상태(commit/pages/elements)로 실행되도록 렌더마다 ref 에 재바인딩한다(updateScrollPosRef 패턴).
   useEffect(() => {
@@ -203,6 +249,22 @@ export function useElementMutationSlice({
       // Wrapper also records the streamed-stroke provenance used by offline Undo/Redo.
       expandDeferredStrokeCommitHistory(batch);
       pendingStrokeAdmissionRef.current?.noteCommittedPredecessors(batch.pageId, batch.strokes, previousGeneration);
+      if (authorizedWorkAssetScopeId && studioAuthUserId && studioCrdtOperationSyncReady) {
+        const syncRoomId = authorizedWorkAssetScopeId;
+        const syncActorId = studioAuthUserId;
+        const syncEpoch = collaborationAccessRef.current.accessGeneration;
+        void import("../../live/studio-tscr-bidirectional-stream")
+          .then(({ publishOrEnqueueStudioStrokesTscr }) => {
+            publishOrEnqueueStudioStrokesTscr({
+              roomId: syncRoomId,
+              pageId: batch.pageId,
+              actorKey: syncActorId,
+              strokes: batch.strokes,
+              fencingEpoch: syncEpoch,
+            });
+          })
+          .catch(() => undefined);
+      }
       // 즉시 커밋 경로와 동일한 래스터 승격 — 배치의 각 획을 개별 작업으로 큐잉한다.
       const rasterWorkId = authorizedWorkAssetScopeId;
       const rasterDocument = studioCrdtDocumentRef.current;

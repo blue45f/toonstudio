@@ -477,6 +477,12 @@ export const STUDIO_BRUSH_ICON_BY_ID: Readonly<Record<string, StudioBrushIconId>
   "watercolor--granulating-bake": "waves",
   "ink-wash--dry-brush": "brush",
   "brush--bristle-physics": "brush",
+  "v10-extreme-razor-gpen-ink": "pen-line",
+  "v6:v10-extreme-razor-gpen-ink": "pen-line",
+  "v10-extreme-watercolor-clean-wash": "droplets",
+  "v6:v10-extreme-watercolor-clean-wash": "droplets",
+  "v10-extreme-palette-knife-impasto": "paintbrush",
+  "v6:v10-extreme-palette-knife-impasto": "paintbrush",
   ...STUDIO_PROCEDURAL_BRUSH_ICON_BY_ID,
 };
 
