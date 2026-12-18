@@ -9,6 +9,7 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import type { StudioCommentActor, StudioCommentsDocument } from "../review/comments";
 import { CompareReviewEnergyAndBriefCard } from "./CompareReviewEnergyAndBriefCard";
 import { CompareReviewViewer } from "./CompareReviewViewer";
+import { probeCompareSourceImage } from "./compare-source-image-probe";
 import { CompareSourcePoolStrip, type ComparePoolStatus } from "./CompareSourcePoolStrip";
 import { ProductionShotGridVersionLineageSuite } from "./ProductionShotGridVersionLineageSuite";
 import { ProductionViewerControlsBar } from "./ProductionViewerControlsBar";
@@ -241,43 +242,43 @@ function ScopedCompareReviewRoom({
   );
 
   const handleAddUrl = useCallback(
-    (url: string, rightsNote: string) => {
+    async (url: string, rightsNote: string, signal: AbortSignal): Promise<boolean> => {
       let parsed: URL;
       try {
         parsed = new URL(url);
       } catch {
         setPoolStatus({ state: "error", message: bt("URL 형식이 올바르지 않아요.", "That URL doesn't look valid.") });
-        return;
+        return false;
       }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
         setPoolStatus({ state: "error", message: bt("http 또는 https URL만 넣을 수 있어요.", "Only http or https URLs can be added.") });
-        return;
+        return false;
+      }
+      const item = poolItemFromExternal({
+        assetId: `url-${hashCompareUrl(url)}`,
+        label: urlLabel(url),
+        imageUrl: url,
+        addedBy: actorId,
+        addedAt: new Date().toISOString(),
+        ...(rightsNote ? { rightsNote } : {}),
+      });
+      const sourceKey = compareSourceKey(item.source);
+      if (session.pool.some((candidate) => compareSourceKey(candidate.source) === sourceKey)) {
+        setPoolStatus({ state: "error", message: bt("이미 비교 소스에 있는 이미지예요.", "This image is already in your compare sources.") });
+        return false;
       }
       setPoolStatus({ state: "adding", message: bt("이미지를 확인하는 중…", "Checking the image…") });
-      const probe = new Image();
-      const timer = window.setTimeout(() => {
-        probe.src = "";
+      const loaded = await probeCompareSourceImage(url, signal);
+      if (signal.aborted) return false;
+      if (!loaded) {
         setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했어요. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
-      }, 10_000);
-      probe.onload = () => {
-        window.clearTimeout(timer);
-        setSession((current) => addComparePoolItem(current, poolItemFromExternal({
-          assetId: `url-${hashCompareUrl(url)}`,
-          label: urlLabel(url),
-          imageUrl: url,
-          addedBy: actorId,
-          addedAt: new Date().toISOString(),
-          ...(rightsNote ? { rightsNote } : {}),
-        })));
-        setPoolStatus({ state: "idle" });
-      };
-      probe.onerror = () => {
-        window.clearTimeout(timer);
-        setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했어요. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
-      };
-      probe.src = url;
+        return false;
+      }
+      setSession((current) => addComparePoolItem(current, item));
+      setPoolStatus({ state: "idle" });
+      return true;
     },
-    [actorId, bt],
+    [actorId, bt, session.pool],
   );
 
   const handleApplyPreset = useCallback(

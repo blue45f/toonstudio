@@ -218,6 +218,34 @@ it("records only the affected composite batch rather than replaying the document
   expect(h.pictures.every((picture) => picture.delete.mock.calls.length === 1)).toBe(true);
 });
 
+it("배치 경계를 넘겨 추가해도 기존 배치와 메모리 집계를 재사용한다", async () => {
+  const h = harness();
+  const renderer = createSkiaDocumentRenderer(h.canvas, { loadCanvasKit: async () => h.ck });
+  const items = Array.from({ length: 255 }, (_, index) => ({ id: `ink-${index}`, revision: {}, nodes: [] }));
+  const added = Array.from({ length: 3 }, (_, index) => ({ id: `tail-${index}`, revision: {}, nodes: [] }));
+  await renderer.present({ ...h.frame, items });
+  const stableBatch = h.pictures[items.length]!;
+  const oldTailBatch = h.pictures.at(-1)!;
+  const next = [...items, ...added];
+  expect(await renderer.present({ ...h.frame, items: next })).toMatchObject({ status: "presented", stats: {
+    compiledItems: 3, compiledBatches: 2, cachedBatches: 3, paintedItems: 3,
+    pictureBytes: (258 + 3) * 32, presentation: "append",
+  } });
+  expect(stableBatch.delete).not.toHaveBeenCalled();
+  expect(oldTailBatch.delete).toHaveBeenCalledOnce();
+  const reversed = [...next].reverse();
+  expect(await renderer.present({ ...h.frame, items: reversed })).toMatchObject({ status: "presented", stats: {
+    compiledItems: 0, compiledBatches: 3, paintedItems: 258,
+    pictureBytes: (258 + 3) * 32, presentation: "full",
+  } });
+  expect(stableBatch.delete).toHaveBeenCalledOnce();
+  expect(await renderer.present({ ...h.frame, items: reversed.slice(0, 127) })).toMatchObject({
+    status: "presented", stats: { pictureBytes: (127 + 1) * 32, cachedItems: 127 },
+  });
+  renderer.dispose();
+  expect(h.pictures.every((picture) => picture.delete.mock.calls.length === 1)).toBe(true);
+});
+
 it("bounds retained viewport images and releases GPU resources on repeated camera changes", async () => {
   const h = harness(); const images: Array<{ delete: ReturnType<typeof vi.fn> }> = [];
   h.surface.makeImageSnapshot = () => { const image = { delete: vi.fn(), encodeToBytes: vi.fn(() => Uint8Array.of(1, 2, 3)) }; images.push(image); return image; };

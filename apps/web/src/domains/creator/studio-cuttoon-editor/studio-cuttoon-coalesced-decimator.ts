@@ -5,7 +5,7 @@
  * 일직선 구간의 과밀 중복 포인트만 서브픽셀 허용 오차 안에서 무손실 병합하고:
  * - 배치의 첫 샘플과 마지막 권위 끝점 100% 보존
  * - 방향 전환각 `>= 18°` 코너 포인트 100% 보존
- * - 필압 국소 극값(변곡 피크/밸리) 및 유의미한 압력·기울기 변화점 100% 보존
+ * - 필압 국소 극값(변곡 피크/밸리) 및 유의미한 압력·기울기 변화점과 배럴 회전·접선 필압 변화 보존
  * 규칙을 강제해 프레임 드롭 없이 매끄러운 필감과 날카로운 선화를 유지한다.
  */
 
@@ -26,6 +26,8 @@ export interface StudioCoalescedSampleLike {
   readonly pressure?: number;
   readonly tiltX?: number;
   readonly tiltY?: number;
+  readonly twist?: number;
+  readonly tangentialPressure?: number;
   readonly timeStamp?: number;
   readonly shiftKey?: boolean;
 }
@@ -168,6 +170,15 @@ function isLocalPressureExtrema(
   );
 }
 
+/** 축소가 불필요한 경로는 호출 측에서 컬렉션을 만들지 않고 원본 샘플을 순회할 수 있다. */
+export function studioCoalescedPointerBatchNeedsDecimation(
+  sampleCount: number,
+  tightBudget: boolean,
+  bypass?: boolean,
+): boolean {
+  return !bypass && tightBudget && sampleCount > 2;
+}
+
 /**
  * Coalesced 샘플 배열을 순회하며 일직선 과밀 포인트만 병합 제거하고 코너(`>= 18°`) 및
  * 필압 변곡점을 100% 보존한 엔트리 목록을 반환한다.
@@ -178,7 +189,7 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
   options: StudioCoalescedDecimateOptions,
 ): StudioCoalescedDecimationResult<T> {
   const count = samples.length;
-  if (options.bypass || !options.tightBudget || count <= 2) {
+  if (!studioCoalescedPointerBatchNeedsDecimation(count, options.tightBudget, options.bypass)) {
     return {
       entries: samples.map((sample, originalIndex) => ({
         originalIndex,
@@ -304,7 +315,17 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
       || Math.abs(finiteOr(currSample.tiltY, 0) - finiteOr(anchorSample.tiltY, 0))
         >= TILT_DELTA_PRESERVE_DEG;
 
-    if (isPressureExtrema || hasSignificantPressureShift || hasSignificantTiltShift) {
+    // 직선에서도 배럴 회전과 접선 필압은 브러시 자국을 바꾼다. 변하는 구간의
+    // 양쪽 표본을 그대로 유지해 한 번의 미세 회전이나 양·음 접선 필압도 지우지 않는다.
+    const currTwist = finiteOr(currSample.twist, 0);
+    const currTangential = finiteOr(currSample.tangentialPressure, 0);
+    const hasNibChannelChange =
+      currTwist !== finiteOr(anchorSample.twist, 0)
+      || currTwist !== finiteOr(nextSample.twist, 0)
+      || currTangential !== finiteOr(anchorSample.tangentialPressure, 0)
+      || currTangential !== finiteOr(nextSample.tangentialPressure, 0);
+
+    if (isPressureExtrema || hasSignificantPressureShift || hasSignificantTiltShift || hasNibChannelChange) {
       kept.push({ originalIndex: i, sample: currSample, point: pCurr });
       if (isPressureExtrema) preservedPressureExtremaCount += 1;
       anchorIdx = i;

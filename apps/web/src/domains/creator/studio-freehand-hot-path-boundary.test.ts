@@ -190,11 +190,13 @@ describe("Studio freehand hot-path boundary", () => {
     expect(schedule).toContain('(pending.kind ?? "freehand") === "freehand"');
     expect(schedule).toContain("KonvaRuntime.autoDrawEnabled = false");
     expect(schedule).toContain("flushSync(() => {");
-    expect(schedule).toContain("draftPreviewStoreRef.current.setActive(pending)");
+    expect(schedule).toContain("const willPublishPreview = previewStore.active !== pending");
+    expect(schedule).toContain("previewStore.setActive(pending)");
+    expect(schedule).toContain("if (!willPublishPreview) {");
     expect(schedule).toContain("KonvaRuntime.autoDrawEnabled = autoDrawEnabled");
     expect(schedule).toContain("resolveStudioDraftPreviewActiveLane(pending)");
     expect(schedule).toMatch(
-      /if \(activeLane === "dynamic"\) \{\s*draftPreviewDynamicLayerRef\.current\?\.drawScene\(\);\s*\} else if \(activeLane === "normal"\) \{\s*draftPreviewNormalLayerRef\.current\?\.drawScene\(\);\s*\}/u,
+      /if \(!willPublishPreview\) \{\s*const activeLane = resolveStudioDraftPreviewActiveLane\(pending\);\s*if \(activeLane === "dynamic"\) \{\s*draftPreviewDynamicLayerRef\.current\?\.drawScene\(\);\s*\} else if \(activeLane === "normal"\) \{\s*draftPreviewNormalLayerRef\.current\?\.drawScene\(\);\s*\}/u,
     );
     expect(schedule).not.toContain("const dynamicDraft");
   });

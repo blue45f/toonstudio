@@ -337,6 +337,35 @@ describe("마우스로 카메라 둘러보기", () => {
     expect(pointer("pointerdown", { button: 0, clientX: 0, clientY: 0 }).defaultPrevented).toBe(false);
   });
 
+  it("채팅의 띄어쓰기와 도구 버튼의 Space는 시점을 움직이지 않는다", () => {
+    const { canvas, pointer } = pointerSetup();
+    const chat = document.createElement("textarea");
+    const talk = document.createElement("button");
+    document.body.append(chat, talk);
+    for (const control of [chat, talk]) {
+      const space = new KeyboardEvent("keydown", { code: "Space", bubbles: true, cancelable: true });
+      control.dispatchEvent(space);
+      expect(space.defaultPrevented).toBe(false);
+      expect(canvas.hasAttribute("data-camera-pan-ready")).toBe(false);
+      expect(pointer("pointerdown", { button: 0 }).defaultPrevented).toBe(false);
+    }
+  });
+
+  it("둘러보는 중 HUD로 초점을 옮기면 끌기가 풀리고 Space 자동 반복으로 되살아나지 않는다", () => {
+    const { canvas, store, pointer } = pointerSetup();
+    const talk = document.createElement("button");
+    document.body.append(talk);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    pointer("pointerdown", { button: 0, clientX: 0, clientY: 0 });
+    talk.focus();
+    expect(canvas.hasAttribute("data-camera-pan-ready")).toBe(false);
+    expect(canvas.hasAttribute("data-camera-panning")).toBe(false);
+    pointer("pointermove", { clientX: 30, clientY: 30 });
+    expect(store.drag).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", repeat: true }));
+    expect(canvas.hasAttribute("data-camera-pan-ready")).toBe(false);
+  });
+
   it("창이 초점을 잃으면 Space 상태와 끌던 동작을 놓는다", () => {
     const { canvas, store, pointer } = pointerSetup();
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " " }));

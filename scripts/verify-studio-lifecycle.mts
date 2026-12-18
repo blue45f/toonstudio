@@ -37,7 +37,7 @@ import { DIST_DIR } from "./lib/repo-paths.mjs";
 import { planStudioLifecyclePhysicalCapture } from "./lib/studio-lifecycle-capture-policy.mjs";
 import { captureStableLifecycleArtwork, comparePngPixels } from "./lib/studio-lifecycle-capture.mjs";
 import { isStaticPreviewReadinessResponse, isStaticPreviewReadinessUnavailable } from "./lib/studio-preview-readiness";
-import { openStudioExportPanel, visibleStudioControl } from "./lib/studio-shell-interactions";
+import { openStudioExportPanel, revealStudioExportScale, visibleStudioControl } from "./lib/studio-shell-interactions";
 import {
   enabledStudioHistoryControl,
 } from "./lib/studio-verify-history-controls.mjs";
@@ -446,7 +446,7 @@ async function captureDownload(
   const basic = panel.locator('[data-studio-export-basic="true"]');
   const png = await visibleStudioControl(basic.getByRole("button", { name: "PNG", exact: true }), "PNG 출력 형식");
   invariant(await png.getAttribute("aria-pressed") === "true", "lifecycle verifier requires the selected PNG export format");
-  const scaleButton = await visibleStudioControl(basic.getByRole("button", { name: /^\d+(?:\.\d+)?×$/u, pressed: true }), "선택한 출력 배율");
+  const scaleButton = await revealStudioExportScale(basic);
   const scaleLabel = (await scaleButton.textContent())?.trim() ?? "";
   const scale = Number(scaleLabel.replace(/×$/u, ""));
   invariant(Number.isFinite(scale) && scale > 0, `could not read export scale from: ${scaleLabel}`);

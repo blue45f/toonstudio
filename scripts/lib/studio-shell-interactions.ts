@@ -209,6 +209,17 @@ export async function openStudioMainMenu(page: Page, groupId: string): Promise<L
   return visibleStudioControl(page.locator('[data-studio-main-menu-panel="true"] [role="menu"]'), `Studio ${groupId} 메뉴 항목`);
 }
 
+/** 현재 출력 배율은 사용자와 똑같이 해상도 메뉴를 펼쳐 확인한다. */
+export async function revealStudioExportScale(basic: Locator): Promise<Locator> {
+  const resolution = basic.locator('details[data-studio-export-resolution="true"]');
+  const selectedScale = resolution.getByRole("button", { name: /^\d+(?:\.\d+)?×$/u, pressed: true });
+  if (!(await selectedScale.isVisible())) {
+    const summary = await visibleStudioControl(resolution.locator(":scope > summary"), "출력 해상도 펼치기");
+    await summary.click();
+  }
+  return visibleStudioControl(selectedScale, "선택한 출력 배율");
+}
+
 export async function openStudioExportPanel(page: Page): Promise<Locator> {
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
   if (await panel.filter({ visible: true }).count() === 0) {

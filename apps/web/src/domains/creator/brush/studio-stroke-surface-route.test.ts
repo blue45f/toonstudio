@@ -42,6 +42,7 @@ describe("Studio stroke surface pointer-down route", () => {
       "gpu",
       "live-ink",
       "wet-ink",
+      "retained-media",
       "dynamic",
       "konva",
     ]);
@@ -90,7 +91,8 @@ describe("Studio stroke surface pointer-down route", () => {
         wetInkAdmitted: true,
         dynamicAdmitted: true,
       }],
-      ["wet-ink", { wetInkAdmitted: true, dynamicAdmitted: true }],
+      ["wet-ink", { wetInkAdmitted: true, retainedMediaAdmitted: true, dynamicAdmitted: true }],
+      ["retained-media", { retainedMediaAdmitted: true, dynamicAdmitted: true }],
       ["dynamic", { dynamicAdmitted: true }],
       ["konva", {}],
     ];

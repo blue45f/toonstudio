@@ -324,8 +324,8 @@ export function StudioColorWheelOverlay({
       aria-label="색상 선택"
       data-studio-color-popover="true"
       data-studio-shortcut-boundary="true"
-      style={{ left: popoverPos.left, top: popoverPos.top }}
-      className="fixed z-[180] flex w-[19rem] max-w-[calc(100vw-1.5rem)] flex-col gap-3 rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]"
+      style={{ left: popoverPos.left, top: popoverPos.top, maxHeight: `calc(100dvh - ${Math.max(12, Math.round(popoverPos.top) + 12)}px)` }}
+      className="fixed z-[180] flex max-h-[calc(100dvh-1.5rem)] w-[19rem] max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]"
     >
       <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex items-center gap-2">
@@ -466,7 +466,7 @@ export function StudioColorWheelOverlay({
         {WEBTOON_SWATCH_SECTIONS.map((section) => (
           <div key={section.title}>
             <p className="mb-1 text-xs font-medium text-fg-2">{section.title}</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className={section.swatches.length === 8 ? "grid grid-cols-8 gap-1" : "flex flex-wrap gap-1.5"}>
               {section.swatches.map((swatch) => {
                 const selected = normalizeHex6(swatch) === activeHex;
                 return (
@@ -479,7 +479,7 @@ export function StudioColorWheelOverlay({
                     onClick={() => applyHexLive(swatch)}
                     style={{ backgroundColor: swatch }}
                     className={cx(
-                      "size-8 rounded-lg border transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent",
+                      section.swatches.length === 8 ? "aspect-square w-full rounded-lg border transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent" : "size-8 rounded-lg border transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent",
                       selected ? "scale-105 border-accent ring-2 ring-accent" : "border-line-strong",
                     )}
                   />

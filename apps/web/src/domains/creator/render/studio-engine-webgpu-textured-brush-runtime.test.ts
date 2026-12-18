@@ -1638,8 +1638,9 @@ describe("GPU pressure-LUT and paper-tooth stage (binding 5)", () => {
     const result = await target.execute({ requestSequence: 1, deviceEpoch: 1, plan: texturedPlan() });
     expect(result.status).toBe("completed");
     const uploads = pressureToothUploads(harness);
-    // Constructor identity upload + one per execute, written before the instance stream.
-    expect(uploads).toHaveLength(2);
+    // 항등 상수는 한 번만 전송하고, 프레임은 새 도장만 전송한다.
+    expect(uploads).toHaveLength(1);
+    expect(harness.writeBuffer).toHaveBeenCalledTimes(3);
     for (const upload of uploads) expect([...upload]).toEqual([...packStudioWebGpuPressureToothUniform(null)]);
     const instance = new Float32Array(harness.uploadedBuffers.at(-1)!.buffer);
     expect(instance).toHaveLength(STUDIO_ENGINE_WEBGPU_TEXTURED_BRUSH_INSTANCE_FLOATS);
@@ -1672,8 +1673,14 @@ describe("GPU pressure-LUT and paper-tooth stage (binding 5)", () => {
     expect(result.receipt.sourceFrameFingerprint).toBe(staged.semanticFingerprint);
     expect([...pressureToothUploads(harness).at(-1)!]).toEqual([...packStudioWebGpuPressureToothUniform(response)]);
 
-    // A later plan without the stage resets the shared uniform to identity.
-    expect((await target.execute({ requestSequence: 2, deviceEpoch: 1, plan: plain })).status).toBe("completed");
+    const writes = harness.writeBuffer.mock.calls.length;
+    const equivalent = withStudioWebGpuPressureTooth(plain, { ...response });
+    expect((await target.execute({ requestSequence: 2, deviceEpoch: 1, plan: equivalent })).status).toBe("completed");
+    expect(harness.writeBuffer).toHaveBeenCalledTimes(writes + 1);
+    expect(pressureToothUploads(harness)).toHaveLength(2);
+
+    // 이후 항등 모드로 바뀌면 공유 버퍼를 다시 갱신한다.
+    expect((await target.execute({ requestSequence: 3, deviceEpoch: 1, plan: plain })).status).toBe("completed");
     expect([...pressureToothUploads(harness).at(-1)!]).toEqual([...packStudioWebGpuPressureToothUniform(null)]);
   });
 

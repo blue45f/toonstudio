@@ -37,7 +37,7 @@ import {
 /**
  * V11 strangler gate (ADR 0001 개정): the shadow HybridExecutionPlanner must
  * reproduce the legacy stroke-surface ladder for the ENTIRE admission-snapshot
- * state space before any real routing is delegated. 8,192 exhaustive
+ * state space before any real routing is delegated. 16,384 exhaustive
  * combinations keep this cheap (<1s) and leave no sampled blind spots.
  */
 
@@ -79,57 +79,20 @@ function snapshot(
 }
 
 describe("V11 shadow planner parity (existing studio ladder)", () => {
-  it("agrees with resolveStudioStrokeSurfaceRoute across all 8192 admission states", () => {
+  it("agrees with resolveStudioStrokeSurfaceRoute across all 16384 admission states", () => {
     let total = 0;
     const reached = new Map<StudioStrokeSurfaceRouteKind, number>();
-    for (const eligible of BOOLEANS) {
-      for (const providerState of PROVIDER_STATES) {
-        for (const capabilitiesAccepted of BOOLEANS) {
-          for (const livingAdmitted of BOOLEANS) {
-            for (const hokusaiAdmitted of BOOLEANS) {
-              for (const surface of HOKUSAI_SURFACES) {
-                for (const stampAdmitted of BOOLEANS) {
-                  for (const gpuAdmitted of BOOLEANS) {
-                    for (const liveInkAdmitted of BOOLEANS) {
-                      for (const wetInkAdmitted of BOOLEANS) {
-                        for (const dynamicAdmitted of BOOLEANS) {
-                          const input = snapshot({
-                            livingInk: {
-                              eligible,
-                              providerState,
-                              capabilitiesAccepted,
-                              admitted: livingAdmitted,
-                            },
-                            hokusai: { admitted: hokusaiAdmitted, surface },
-                            stampAdmitted,
-                            gpuAdmitted,
-                            liveInkAdmitted,
-                            wetInkAdmitted,
-                            dynamicAdmitted,
-                          });
-                          const result = planStudioStrokeSurfaceShadow(input);
-                          if (!result.agrees) {
-                            throw new Error(
-                              `parity break: legacy=${result.legacyKind} planner=${result.plannedKind} for ${JSON.stringify(input)}`,
-                            );
-                          }
-                          reached.set(
-                            result.legacyKind,
-                            (reached.get(result.legacyKind) ?? 0) + 1,
-                          );
-                          total += 1;
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+    for (const input of allAdmissionSnapshots()) {
+      const result = planStudioStrokeSurfaceShadow(input);
+      if (!result.agrees) {
+        throw new Error(
+          `parity break: legacy=${result.legacyKind} planner=${result.plannedKind} for ${JSON.stringify(input)}`,
+        );
       }
+      reached.set(result.legacyKind, (reached.get(result.legacyKind) ?? 0) + 1);
+      total += 1;
     }
-    expect(total).toBe(8192);
+    expect(total).toBe(16384);
     // Every lane of the ladder must be reachable in the enumeration —
     // otherwise the parity claim silently shrinks.
     for (const kind of STUDIO_STROKE_SURFACE_ROUTE_PRIORITY) {
@@ -210,7 +173,7 @@ describe("V11 descriptor bridge (backend audit → ProviderDescriptor)", () => {
  * winner cache + kill switch onto the admitted ladder without ever feeding
  * back into the parity verdict. The exhaustive case pins the backwards
  * contract — with pristine tournament state the shadow output is invariant
- * over the full 8,192-state admission space, and the observation reports the
+ * over the full 16,384-state admission space, and the observation reports the
  * admitted ladder unchanged.
  */
 
@@ -226,20 +189,23 @@ function* allAdmissionSnapshots(): Generator<StudioStrokeSurfaceRouteSnapshotInp
                   for (const liveInkAdmitted of BOOLEANS) {
                     for (const wetInkAdmitted of BOOLEANS) {
                       for (const dynamicAdmitted of BOOLEANS) {
-                        yield snapshot({
-                          livingInk: {
-                            eligible,
-                            providerState,
-                            capabilitiesAccepted,
-                            admitted: livingAdmitted,
-                          },
-                          hokusai: { admitted: hokusaiAdmitted, surface },
-                          stampAdmitted,
-                          gpuAdmitted,
-                          liveInkAdmitted,
-                          wetInkAdmitted,
-                          dynamicAdmitted,
-                        });
+                        for (const retainedMediaAdmitted of BOOLEANS) {
+                          yield snapshot({
+                            livingInk: {
+                              eligible,
+                              providerState,
+                              capabilitiesAccepted,
+                              admitted: livingAdmitted,
+                            },
+                            hokusai: { admitted: hokusaiAdmitted, surface },
+                            stampAdmitted,
+                            gpuAdmitted,
+                            liveInkAdmitted,
+                            wetInkAdmitted,
+                            retainedMediaAdmitted,
+                            dynamicAdmitted,
+                          });
+                        }
                       }
                     }
                   }
@@ -271,7 +237,7 @@ describe("V12 §5 tournament probe on the shadow planner (observation only)", ()
     };
   }
 
-  it("empty tournament state leaves the shadow output invariant across all 8192 states", () => {
+  it("empty tournament state leaves the shadow output invariant across all 16384 states", () => {
     const probe = pristineProbe();
     let total = 0;
     for (const input of allAdmissionSnapshots()) {
@@ -311,7 +277,7 @@ describe("V12 §5 tournament probe on the shadow planner (observation only)", ()
       }
       total += 1;
     }
-    expect(total).toBe(8192);
+    expect(total).toBe(16384);
   });
 
   it("a winner probe reorders only the observation; verdict and plan stay legacy", () => {
@@ -371,7 +337,7 @@ describe("V12 §5 tournament probe on the shadow planner (observation only)", ()
  * a workload fingerprint derived from the probe's stroke traits — the only
  * scene signal this seam sees. Receipts must be total (every plan recorded)
  * and deterministic, absent inputs must fail closed, and nothing about the
- * legacy/planned verdict may change (the 8192-state parity above already runs
+ * legacy/planned verdict may change (the 16384-state parity above already runs
  * through the same wired path).
  */
 describe("V13 §2.5 cost shadow receipts (observation only)", () => {
@@ -627,7 +593,7 @@ describe("P-02c full-ladder cost observation (second query, receipt-only)", () =
     expect(receipt.lastFullLadderReceipt).toBeNull();
   });
 
-  it("the 8192-state parity loop stays bounded: one query per admitted-lane set", () => {
+  it("the 16384-state parity loop stays bounded: one query per admitted-lane set", () => {
     const sharedProbe = probe({ pointCount: 40, brushFamily: "wet-ink", canvasScale: 1 });
     let total = 0;
     for (const input of allAdmissionSnapshots()) {
@@ -639,13 +605,13 @@ describe("P-02c full-ladder cost observation (second query, receipt-only)", () =
       }
       total += 1;
     }
-    expect(total).toBe(8192);
+    expect(total).toBe(16384);
     const receipt = readStudioSurfaceCostShadowReceipt();
-    expect(receipt.total).toBe(8192);
-    // 2^7 admitted-lane sets minus the konva-only singleton, one fixed
-    // workload class — the second query ran 127 times for 8192 plans.
-    expect(receipt.fullLadderQueries).toBe(127);
-    expect(receipt.fullLadderAgreed + receipt.fullLadderDisagreed).toBe(127);
+    expect(receipt.total).toBe(16384);
+    // 2^8 admitted-lane sets minus the konva-only singleton, one fixed
+    // workload class — the second query ran 255 times for 16384 plans.
+    expect(receipt.fullLadderQueries).toBe(255);
+    expect(receipt.fullLadderAgreed + receipt.fullLadderDisagreed).toBe(255);
     // The enumeration itself yields real promotion evidence.
     expect(receipt.fullLadderDisagreed).toBeGreaterThan(0);
   });

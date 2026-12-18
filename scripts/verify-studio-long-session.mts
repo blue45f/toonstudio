@@ -14,6 +14,7 @@
  * tasks. Reading it and deciding what is a defect is the next step, not this script's.
  *
  *   TOONSPECTRUM_SOAK_MINUTES=30            wall-clock budget (default 20)
+ *   TOONSPECTRUM_SOAK_MOBILE=1             mobile Chromium viewport and touch context
  *   TOONSPECTRUM_SOAK_SEED=7                deterministic action sequence
  *   TOONSPECTRUM_VERIFY_ORIGIN=http://…     reuse a running server (else spawns vite preview)
  *   TOONSPECTRUM_SOAK_OUT=<dir>             report.json + screenshots
@@ -33,12 +34,22 @@ import {
 const MINUTES = Math.max(1, Number(process.env.TOONSPECTRUM_SOAK_MINUTES ?? "20") || 20);
 const SEED = Number(process.env.TOONSPECTRUM_SOAK_SEED ?? "1") || 1;
 const OUT = process.env.TOONSPECTRUM_SOAK_OUT?.trim() || "/tmp/studio-long-session";
-const VIEWPORT = { width: 1440, height: 1100 } as const;
+const MOBILE = process.env.TOONSPECTRUM_SOAK_MOBILE === "1";
+const VIEWPORT = MOBILE ? { width: 390, height: 844 } : { width: 1440, height: 1100 };
 
 /** Commands driven through the F1 command search, by their Korean label. */
 const FILTERS = ["가우시안 블러", "모션 블러", "노이즈 추가", "모자이크 / 픽셀화", "엠보스", "유화", "시네마 필름 그레인"];
 const ADJUSTMENTS = ["명도 / 대비", "레이어 보정 · 레벨", "레이어 보정 · 톤 커브", "색상 커브"];
 const TRANSFORMS = ["선택 좌우 반전", "선택 상하 반전", "레이어 복제", "아래 레이어와 결합"];
+
+interface SlowFrame {
+  readonly durationMs: number;
+  readonly blockingDurationMs: number;
+  readonly startTimeMs: number;
+  readonly action: string;
+  readonly cycle: number;
+  readonly scripts: readonly { source: string; functionName: string; durationMs: number; styleLayoutMs: number }[];
+}
 
 interface Event {
   readonly at: number;
@@ -77,14 +88,14 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
   // name-keeping, and a serialised arrow function carries `__name(...)` helper calls into a page
   // that never defined them. The smoke run recorded exactly that — "ReferenceError: __name is not
   // defined" at load — as if it were the product's; a plain page load shows no such error.
-  await page.addInitScript(`(() => {
+  await page.addInitScript(String.raw`(() => {
     const push = (kind, text) => { (window.__soak ??= []).push([kind, text]); };
     const seen = new WeakSet();
     const scan = (root) => {
       for (const element of root.querySelectorAll('[role="alert"], [role="status"]')) {
         if (seen.has(element)) continue;
         seen.add(element);
-        const text = (element.textContent ?? "").replace(/\\s+/g, " ").trim();
+        const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
         if (text) push(element.getAttribute("role") === "alert" ? "alert" : "status", text);
       }
     };
@@ -105,6 +116,28 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
       });
       observerLong.observe({ type: "longtask", buffered: false });
     } catch {}
+    const frames = window.__soakSlowFrames = [];
+    if (PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")) {
+      new PerformanceObserver((list) => {
+        for (const frame of list.getEntries()) {
+          const scripts = frame.scripts
+            .map((script) => ({
+              source: script.sourceURL ? new URL(script.sourceURL, location.origin).pathname : "",
+              functionName: script.sourceFunctionName,
+              durationMs: Math.round(script.duration),
+              styleLayoutMs: Math.round(script.forcedStyleAndLayoutDuration),
+            }))
+            .sort((a, b) => b.durationMs - a.durationMs).slice(0, 6);
+          const marks = performance.getEntriesByName("studio-soak-action", "mark");
+          const mark = marks.findLast((entry) => entry.startTime <= frame.startTime);
+          frames.push({
+            durationMs: Math.round(frame.duration), blockingDurationMs: Math.round(frame.blockingDuration),
+            startTimeMs: Math.round(frame.startTime), action: mark?.detail.action ?? "load",
+            cycle: mark?.detail.cycle ?? 0, scripts,
+          });
+        }
+      }).observe({ type: "long-animation-frame", buffered: false });
+    }
     const gpu = navigator.gpu;
     if (gpu && gpu.requestAdapter) {
       const requestAdapter = gpu.requestAdapter.bind(gpu);
@@ -126,6 +159,7 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
         return adapter;
       };
     }
+    window.__soakCollectorInstalled = true;
   })();`);
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") {
@@ -176,7 +210,7 @@ async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<bo
 
 async function stroke(page: Page, random: () => number): Promise<void> {
   const box = await page.locator(".konvajs-content").first().boundingBox();
-  if (!box) return;
+  if (!box) throw new Error("드로잉 캔버스에 표시 영역이 없습니다.");
   const x0 = box.x + box.width * (0.2 + random() * 0.4);
   const y0 = box.y + box.height * (0.2 + random() * 0.4);
   const length = 12 + Math.floor(random() * 40);
@@ -262,14 +296,27 @@ mkdirSync(OUT, { recursive: true });
 log(`origin ${origin} · ${MINUTES} min · seed ${SEED} · ${brushes.length} brushes`);
 
 const browser: Browser = await chromium.launch({ channel: "chromium" });
-const page = await browser.newContext({ viewport: { ...VIEWPORT } }).then((context) => context.newPage());
+const page = await browser.newContext({ viewport: VIEWPORT, isMobile: MOBILE, hasTouch: MOBILE }).then((context) => context.newPage());
 const events: Event[] = [];
 const state = { cycle: 0, action: "load" };
 await installCollectors(page, events, state);
-await page.goto(new URL("/studio", origin).toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
-await page.waitForSelector('[data-studio-editor="true"]', { timeout: 90_000 });
+const editorUrl = new URL("/studio/canvas", origin);
+// 방 ID를 링크로 넘기면 소유자가 아닌 참가자로 열려 협업 잠금이 측정을 오염시킨다.
+editorUrl.searchParams.set("startTool", "draw");
+await page.goto(editorUrl.toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
+if (!(await page.evaluate("window.__soakCollectorInstalled === true"))) {
+  throw new Error("Studio soak collector did not initialize; latency and GPU logs are unavailable");
+}
+await page.waitForSelector('[data-studio-editor="true"] .konvajs-content', { timeout: 90_000 });
 await page.waitForTimeout(2_500);
 await drainInPage(page, events, state);
+
+const markAction = async (action: string): Promise<void> => {
+  state.action = action;
+  await page.evaluate((detail) => { performance.mark("studio-soak-action", { detail }); }, {
+    action, cycle: state.cycle,
+  });
+};
 
 const deadline = Date.now() + MINUTES * 60_000;
 const actions = { strokes: 0, brushSwitches: 0, filters: 0, adjustments: 0, transforms: 0, undos: 0, commandMisses: [] as string[] };
@@ -292,7 +339,7 @@ while (Date.now() < deadline) {
     ? erasers[Math.floor(random() * erasers.length)]!
     : brushes[Math.floor(random() * brushes.length)]!;
   await clearModals(page);
-  state.action = `select ${brush.id}`;
+  await markAction(`select ${brush.id}`);
   const selected = await selectBrush(page, brush).catch((error: unknown) => {
     events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
     return false;
@@ -307,15 +354,14 @@ while (Date.now() < deadline) {
   }
   const strokes = 1 + Math.floor(random() * 3);
   for (let index = 0; index < strokes; index += 1) {
-    state.action = `stroke ${brush.id}`;
-    await stroke(page, random).catch((error: unknown) => {
+    await markAction(selected ? `stroke ${brush.id}` : "stroke (브러시 미확인)");
+    await stroke(page, random).then(() => { actions.strokes += 1; }).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
     });
-    actions.strokes += 1;
   }
   if (cycle % 3 === 0) {
     const label = FILTERS[Math.floor(random() * FILTERS.length)]!;
-    state.action = `filter ${label}`;
+    await markAction(`filter ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -324,7 +370,7 @@ while (Date.now() < deadline) {
   }
   if (cycle % 4 === 0) {
     const label = ADJUSTMENTS[Math.floor(random() * ADJUSTMENTS.length)]!;
-    state.action = `adjust ${label}`;
+    await markAction(`adjust ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -335,7 +381,7 @@ while (Date.now() < deadline) {
     await page.keyboard.press("Meta+a").catch(() => {});
     await page.waitForTimeout(150);
     const label = TRANSFORMS[Math.floor(random() * TRANSFORMS.length)]!;
-    state.action = `transform ${label}`;
+    await markAction(`transform ${label}`);
     const result = await runCommand(page, label).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
       return "not-found" as const;
@@ -344,7 +390,7 @@ while (Date.now() < deadline) {
     await page.keyboard.press("Escape").catch(() => {});
   }
   if (random() < 0.35) {
-    state.action = "undo/redo";
+    await markAction("undo/redo");
     const count = 1 + Math.floor(random() * 3);
     for (let index = 0; index < count; index += 1) { await page.keyboard.press("Meta+z"); await page.waitForTimeout(90); }
     if (random() < 0.5) { await page.keyboard.press("Meta+Shift+z"); await page.waitForTimeout(90); }
@@ -360,6 +406,7 @@ while (Date.now() < deadline) {
 }
 
 await drainInPage(page, events, state);
+const slowFrames = await page.evaluate("window.__soakSlowFrames ?? []") as SlowFrame[];
 await browser.close();
 child?.kill();
 
@@ -373,8 +420,9 @@ for (const event of events) {
 }
 const longTasks = events.filter((event) => event.kind === "longtask").map((event) => Number.parseInt(event.text, 10));
 const report = {
-  origin, seed: SEED, minutes: MINUTES, cycles: state.cycle, actions,
+  origin, viewport: VIEWPORT, mobileEmulation: MOBILE, seed: SEED, minutes: MINUTES, cycles: state.cycle, actions,
   longTasks: { count: longTasks.length, worstMs: Math.max(0, ...longTasks) },
+  slowFrames: slowFrames.sort((a, b) => b.blockingDurationMs - a.blockingDurationMs),
   distinct: [...distinct.values()].sort((left, right) => right.count - left.count),
   screenshots: Object.fromEntries(screenshots),
 };

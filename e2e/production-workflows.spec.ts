@@ -17,6 +17,23 @@ test.beforeEach(async ({ page }) => {
   } }));
 });
 
+test("비로그인 검수 링크는 모바일과 데스크톱에서 예시로 초점을 이동한다", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.goto("about:blank");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/production#review-inbox", { waitUntil: "domcontentloaded" });
+    const destination = page.locator("#review-inbox");
+    await expect(destination).toBeFocused();
+    await expect(destination).toBeInViewport();
+    await expect(destination.getByRole("heading", { name: "내가 처리할 검수" })).toBeVisible();
+    const toggle = page.getByRole("button", { name: "검수", exact: true });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(destination).toBeHidden();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
 async function openHandoff(page: Page) {
   await page.goto("/production/projects/sample-project/handoff", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("division-handoff-queue")).toBeVisible({ timeout: 120_000 });

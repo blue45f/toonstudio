@@ -450,6 +450,15 @@ function StudioWebGpuCanvas({
       });
     };
 
+    // Ink suffixes do not change layout. With an observer installed, reuse the verified
+    // dimensions until the observer, window resize or a new viewport request replaces them.
+    let measuredViewport: {
+      request: LatestCanvasProps;
+      width: number;
+      height: number;
+    } | null = null;
+    const observesResize = typeof ResizeObserver !== "undefined";
+
     const syncViewport = (
       observedWidth?: number,
       observedHeight?: number,
@@ -458,16 +467,21 @@ function StudioWebGpuCanvas({
         readonly render: boolean;
         readonly reason: StudioWebGpuSurfaceFrameRequest["reason"];
         readonly commitRequestId?: boolean;
+        readonly reuseMeasuredSize?: boolean;
       }
     ): StudioWebGpuResizeOutcome => {
       const latest = latestEffectiveRequestRef.current;
-      const measured = measuredCssSize(
-        rootRef.current,
-        latest.surfaceWidth ?? latest.width,
-        latest.surfaceHeight ?? latest.height
-      );
-      const cssWidth = observedWidth && observedWidth > 0 ? observedWidth : measured.width;
-      const cssHeight = observedHeight && observedHeight > 0 ? observedHeight : measured.height;
+      const canUseObservedSize = observedWidth !== undefined && observedWidth > 0
+        && observedHeight !== undefined && observedHeight > 0;
+      const measured = canUseObservedSize
+        ? { width: observedWidth, height: observedHeight }
+        : resizeRequest?.reuseMeasuredSize && observesResize
+          && measuredViewport && sameCanvasViewportRequest(measuredViewport.request, latest)
+          ? measuredViewport
+          : measuredCssSize(rootRef.current, latest.surfaceWidth ?? latest.width,
+            latest.surfaceHeight ?? latest.height);
+      const { width: cssWidth, height: cssHeight } = measured;
+      measuredViewport = { request: latest, width: cssWidth, height: cssHeight };
       return engine.resize(
         {
           logicalWidth: latest.width,
@@ -536,6 +550,7 @@ function StudioWebGpuCanvas({
         command.mode === "reset"
         || (requiresFullValidation && !isStudioWebGpuCanvasActive(latest.strokes))
       ) {
+        measuredViewport = null;
         engine.resetStrokeFeed(requestId);
         engine.releaseSuspendedSurfaceBackingStores();
         return { status: "accepted", requestId };
@@ -547,6 +562,7 @@ function StudioWebGpuCanvas({
         requestId,
         render: false,
         reason: "viewport-change",
+        reuseMeasuredSize: command.mode === "journal-append" || command.mode === "journal-append-batch",
       });
       let journalOutcome: StudioWebGpuJournalFeedOutcome["status"] = "accepted";
       if (command.mode === "append") {
@@ -594,7 +610,7 @@ function StudioWebGpuCanvas({
       });
     }
 
-    const resizeObserver = typeof ResizeObserver === "undefined"
+    const resizeObserver = !observesResize
       ? null
       : new ResizeObserver((entries) => {
           const entry = entries[0];

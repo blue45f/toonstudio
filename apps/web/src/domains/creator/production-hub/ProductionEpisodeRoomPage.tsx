@@ -11,12 +11,14 @@ import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, MoreHorizontal,
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { activeClarificationAssignmentIds } from "./production-clarification-actor";
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
 import { ProductionEpisodeFileBoxDrawer } from "./ProductionEpisodeFileBoxDrawer";
 import { ProductionEpisodeQcChecklist } from "./ProductionEpisodeQcChecklist";
 import { EpisodeCorrectionExample } from "./EpisodeCorrectionExample";
 import { EpisodeCutStrip } from "./EpisodeCutStrip";
+import { currentEpisodeHandoff } from "./handoff-next-process-model";
 import { episodeQuestionAnchor } from "./episode-cut-strip-model";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
@@ -291,7 +293,7 @@ export function ProductionEpisodeRoomPage() {
   const episodeTitle = plan
     ? formatI18nTemplate(bt("{v0}화 · {v1}", "Ep. {v0} · {v1}"), { v0: plan.episodeNumber, v1: plan.title })
     : episodeNumber ? formatI18nTemplate(bt("{v0}화", "Ep. {v0}"), { v0: episodeNumber }) : episode.episodeId;
-  const handoff = aggregate.handoffs.find((entry) => entry.episodeId === episode.episodeId && !["superseded", "cancelled"].includes(entry.status));
+  const handoff = currentEpisodeHandoff(aggregate, episode);
   const clarifications = handoff ? aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id) : [];
   const readiness = handoff ? evaluateHandoffReadiness({ package: handoff, clarifications }) : null;
   const viewerAssignment = aggregate.assignments.find((assignment) =>
@@ -344,9 +346,10 @@ export function ProductionEpisodeRoomPage() {
     ? null
     : flowSteps.find((step) => !step.done) ?? null;
 
+  const clarificationAssignmentIds = activeClarificationAssignmentIds(aggregate, actorId);
   const canAnswer = (thread: ClarificationThread) => project.access.edit && (project.isDemo
     ? roleLens === "story"
-    : viewerAssignment?.id === thread.answerOwnerAssignmentId);
+    : clarificationAssignmentIds.has(thread.answerOwnerAssignmentId));
 
   const approveLane = async (lane: ReviewLane, assignmentId: string) => {
     const policy = aggregate.reviewPolicies.find((entry) => entry.scope.id === episode.episodeId);

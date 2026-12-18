@@ -127,7 +127,9 @@ function oneEuroCentripetalStabilize(
   ensureOneEuroScratch(n);
   for (let i = 0; i < n; i += 1) {
     const s = samples[i]!;
-    if (!Number.isFinite(s.x) || !Number.isFinite(s.y) || !Number.isFinite(s.tMs)) {
+    if (!Number.isFinite(s.x) || !Number.isFinite(s.y) || !Number.isFinite(s.tMs)
+      || !Number.isFinite(s.altitudeDeg) || !Number.isFinite(s.azimuthDeg)
+      || (i > 0 && s.tMs < samples[i - 1]!.tMs)) {
       return [...samples];
     }
     const b = i * 4;
@@ -143,12 +145,24 @@ function oneEuroCentripetalStabilize(
   const firstRaw = samples[0]!;
   const lastRaw = samples[n - 1]!;
   const out = new Array<ModeledSampleIR>(outCount);
+  let orientationIndex = 0;
   for (let i = 0; i < outCount; i += 1) {
     const b = i * 4;
     const x = i === 0 ? firstRaw.x : i === outCount - 1 ? lastRaw.x : oneEuroOutScratch[b]!;
     const y = i === 0 ? firstRaw.y : i === outCount - 1 ? lastRaw.y : oneEuroOutScratch[b + 1]!;
     const tMs = oneEuroOutScratch[b + 2]!;
     const pressure = oneEuroOutScratch[b + 3]!;
+    while (orientationIndex + 1 < n - 1 && samples[orientationIndex + 1]!.tMs <= tMs) {
+      orientationIndex += 1;
+    }
+    const left = samples[orientationIndex]!;
+    const right = samples[orientationIndex + 1]!;
+    const duration = right.tMs - left.tMs;
+    const weight = duration > 0 ? Math.max(0, Math.min(1, (tMs - left.tMs) / duration)) : 0;
+    const turn = ((right.azimuthDeg - left.azimuthDeg + 180) % 360 + 360) % 360 - 180;
+    const altitude = left.altitudeDeg + (right.altitudeDeg - left.altitudeDeg) * weight;
+    const azimuth = ((left.azimuthDeg + turn * weight) % 360 + 360) % 360;
+    const endpoint = i === 0 ? firstRaw : i === outCount - 1 ? lastRaw : undefined;
     let velocity = firstRaw.velocity;
     if (i > 0) {
       const pb = (i - 1) * 4;
@@ -161,8 +175,8 @@ function oneEuroCentripetalStabilize(
       tMs,
       pressure,
       velocity,
-      altitudeDeg: firstRaw.altitudeDeg,
-      azimuthDeg: firstRaw.azimuthDeg,
+      altitudeDeg: endpoint?.altitudeDeg ?? altitude,
+      azimuthDeg: endpoint?.azimuthDeg ?? azimuth,
     };
   }
   return out;

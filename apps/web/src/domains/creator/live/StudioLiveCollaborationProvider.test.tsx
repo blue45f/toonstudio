@@ -16,11 +16,41 @@ import {
   cleanupStudioLiveProviderFixture,
 } from "./studio-live-collaboration-provider.test-support";
 
+const shadowProbe = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
+vi.mock("./merge/stroke-merge-shadow-adapter", () => ({
+  startStrokeMergeShadow: shadowProbe.start,
+}));
+
 describe("StudioLiveCollaborationProvider lifecycle", () => {
   beforeEach(resetStudioLiveProviderFixture);
 
-  afterEach(cleanupStudioLiveProviderFixture);
+  afterEach(() => {
+    cleanupStudioLiveProviderFixture();
+    vi.unstubAllEnvs();
+    shadowProbe.start.mockReset();
+    shadowProbe.stop.mockClear();
+  });
 
+  it.each([undefined, "1"])("섀도우 진단(%s)과 무관하게 정본 동기화를 시작한다", async (value) => {
+    vi.stubEnv("VITE_STUDIO_STROKE_MERGE_SHADOW", value);
+    shadowProbe.start.mockReturnValue({ stop: shadowProbe.stop });
+    lifecycle.roomStart = "resolve";
+    lifecycle.bindingStatusOnStart = { state: "ready", message: "정본 동기화 완료" };
+    const onCrdtDocumentChange = vi.fn();
+    const context = await renderProvider({ onCrdtDocumentChange });
+    expect(context.room?.ready).toBe(true);
+    expect(lifecycle.documents).toHaveLength(1);
+    const [document, runtime] = onCrdtDocumentChange.mock.lastCall ?? [];
+    expect(document).toEqual(expect.objectContaining({ record: lifecycle.documents[0] }));
+    expect(runtime).toEqual(expect.objectContaining({ publish: expect.any(Function) }));
+
+    if (value) expect(shadowProbe.start).toHaveBeenCalledWith(document, {
+      surface: "studio-live-provider",
+    });
+    else expect(shadowProbe.start).not.toHaveBeenCalled();
+    hooks.unmount();
+    expect(shadowProbe.stop).toHaveBeenCalledTimes(value ? 1 : 0);
+  });
 
   it.each([
     ["local", undefined], ["server", "authoritative"], ["server", "mesh"],

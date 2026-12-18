@@ -681,7 +681,17 @@ describe("Studio Engine Worker rich WebGPU brush runtime", () => {
       receipt: { mode: "append", requestSequence: 2 },
     });
 
-    expect(attachment(harness.passes[2]!).loadOp).toBe("load");
+    const view = attachment(harness.passes[0]!).view;
+    expect(attachment(harness.passes[2]!)).toMatchObject({ loadOp: "load", view });
+    expect(attachment(harness.passes[2]!).view).toBe(view);
+    expect(harness.textures[0]?.texture.createView).toHaveBeenCalledTimes(1);
+    // 더 긴 획도 같은 할당 버킷에 있으면 CPU 배열은 그대로 쓴다. 전송 길이는 도장 수만큼이다.
+    const [[, , firstBuffer], [, , nextBuffer]] = harness.writeBuffer.mock.calls;
+    expect(nextBuffer).toBe(firstBuffer);
+    expect(harness.uploaded.map((bytes) => bytes.byteLength)).toEqual([
+      STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES,
+      3 * STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES,
+    ]);
     expect(harness.buffers).toHaveLength(1);
     expect(harness.buffers[0]!.descriptor.size).toBe(4 * STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES);
     expect(runtime.stats()).toMatchObject({
@@ -694,7 +704,7 @@ describe("Studio Engine Worker rich WebGPU brush runtime", () => {
 
   it("rejects malformed coverage and hostile getters before GPU mutation", async () => {
     const harness = fakeGpuHarness();
-    const runtime = await readyRuntime(harness);
+    const runtime = await readyRuntime(harness, { maxDabs: 1 });
     const valid = plan("rebuild");
     const gapped: StudioEngineWebGpuBrushPlan = {
       ...valid,
@@ -716,6 +726,8 @@ describe("Studio Engine Worker rich WebGPU brush runtime", () => {
       status: "rejected",
       reason: "invalid-plan",
     });
+    await expect(runtime.execute(frame(1, plan("rebuild", [analyticDab(), analyticDab()]))))
+      .resolves.toEqual({ status: "rejected", reason: "request-limit" });
     expect(harness.writeBuffer).not.toHaveBeenCalled();
     expect(harness.submit).not.toHaveBeenCalled();
     expect(runtime.stats().status).toBe("ready");

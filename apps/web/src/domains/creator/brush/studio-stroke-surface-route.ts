@@ -16,6 +16,7 @@ export const STUDIO_STROKE_SURFACE_ROUTE_PRIORITY = Object.freeze([
   "gpu",
   "live-ink",
   "wet-ink",
+  "retained-media",
   "dynamic",
   "konva",
 ] as const);
@@ -57,6 +58,7 @@ export interface StudioStrokeSurfaceRouteSnapshotInput {
   readonly gpuAdmitted: boolean;
   readonly liveInkAdmitted: boolean;
   readonly wetInkAdmitted: boolean;
+  readonly retainedMediaAdmitted?: boolean;
   readonly dynamicAdmitted: boolean;
 }
 
@@ -114,6 +116,9 @@ export type StudioStrokeSurfaceRoute =
     }>)
   | (StudioStrokeSurfaceRouteBase<"wet-ink"> & Readonly<{
       readonly reason: LivingInkUnavailableReason | "wet-ink-admitted";
+    }>)
+  | (StudioStrokeSurfaceRouteBase<"retained-media"> & Readonly<{
+      readonly reason: "retained-media-admitted";
     }>)
   | (StudioStrokeSurfaceRouteBase<"dynamic"> & Readonly<{
       readonly reason: "dynamic-admitted";
@@ -218,6 +223,9 @@ export function resolveStudioStrokeSurfaceRoute(
       ...routeBase(input, "wet-ink"),
       reason: livingInkUnavailableReason(input.livingInk) ?? "wet-ink-admitted",
     });
+  }
+  if (input.retainedMediaAdmitted === true) {
+    return Object.freeze({ ...routeBase(input, "retained-media"), reason: "retained-media-admitted" });
   }
   if (input.dynamicAdmitted === true) {
     return Object.freeze({ ...routeBase(input, "dynamic"), reason: "dynamic-admitted" });

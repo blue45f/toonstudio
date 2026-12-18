@@ -289,6 +289,16 @@ function BrushPreviewGlyph({
   );
 }
 
+/** Pan only the quick shelf; revealing a brush must never move the drawing viewport. */
+function revealBrushInTray(tray: HTMLElement, chip: HTMLElement): void {
+  if (tray.clientWidth === 0) return;
+  const left = tray.getBoundingClientRect().left + tray.clientLeft;
+  const right = left + tray.clientWidth;
+  const chipBounds = chip.getBoundingClientRect();
+  if (chipBounds.left < left) tray.scrollLeft += chipBounds.left - left;
+  else if (chipBounds.right > right) tray.scrollLeft += chipBounds.right - right;
+}
+
 export function StudioBrushTray({
   activeBrushId,
   onSelect,
@@ -302,6 +312,7 @@ export function StudioBrushTray({
 }: StudioBrushTrayProps): ReactElement {
   const t = useT();
   const trayRootRef = useRef<HTMLDivElement>(null);
+  const brushListRef = useRef<HTMLDivElement>(null);
   const [focusedBrushId, setFocusedBrushId] = useState<string | null>(null);
   const [deferredCatalogItems, setDeferredCatalogItems] =
     useState<readonly StudioBrushTrayItem[] | null>(null);
@@ -366,6 +377,13 @@ export function StudioBrushTray({
       ? activeBrushId
       : visible[0]?.id ?? null;
 
+  const activeBrushIsListed = visible.some((item) => item.id === activeBrushId);
+  useEffect(() => {
+    const tray = brushListRef.current;
+    const selected = tray?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (tray && selected && activeBrushIsListed && !libraryOpen) revealBrushInTray(tray, selected);
+  }, [activeBrushId, activeBrushIsListed, libraryOpen]);
+
   function restoreFocusToChip(brushId: string): void {
     setFocusedBrushId(brushId);
     const options = trayRootRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]');
@@ -373,7 +391,7 @@ export function StudioBrushTray({
       (btn) => btn.getAttribute("data-studio-brush-chip") === brushId,
     );
     chip?.focus({ preventScroll: true });
-    chip?.scrollIntoView?.({ block: "nearest" });
+    if (chip && brushListRef.current) revealBrushInTray(brushListRef.current, chip);
   }
 
   function invokeOnSelectSafely(item: StudioBrushTrayItem, restoreFocus: boolean): void {
@@ -494,7 +512,7 @@ export function StudioBrushTray({
       .closest('[role="listbox"]')
       ?.querySelectorAll<HTMLButtonElement>('[role="option"]')[nextIndex];
     nextButton?.focus({ preventScroll: true });
-    nextButton?.scrollIntoView?.({ block: "nearest" });
+    if (nextButton && brushListRef.current) revealBrushInTray(brushListRef.current, nextButton);
   }
 
   return (
@@ -525,6 +543,7 @@ export function StudioBrushTray({
         </span>
       ) : null}
       <div
+        ref={brushListRef}
         role="listbox"
         aria-label={ariaLabel}
         className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:thin]"
