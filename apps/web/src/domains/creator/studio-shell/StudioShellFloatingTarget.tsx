@@ -48,7 +48,7 @@ import {
   readStudioShellFloatingViewport as readViewport,
   resolveStudioShellDefaultSafeViewport,
   studioShellLayoutForUserControl,
-  usesStudioShellDefaultSafeViewport,
+  needsStudioShellCanvasBounds,
   type StudioShellCanvasBounds,
 } from "./studio-shell-default-safe-viewport";
 import { useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
@@ -262,13 +262,14 @@ export function StudioShellFloatingTarget({
     constraints,
     definition.defaultLayout,
   ), [constraints, definition.defaultLayout, displayViewport, layout]);
+  const needsCanvasBounds = needsStudioShellCanvasBounds({ definition, viewport, layout, layoutOverride });
   useLayoutEffect(() => {
-    if (!usesStudioShellDefaultSafeViewport(surfaceId)) return;
+    if (!needsCanvasBounds) return;
     return observeStudioShellCanvasBounds((next) => setCanvasBounds((current) => (
       current?.left === next?.left && current?.top === next?.top
       && current?.right === next?.right && current?.bottom === next?.bottom ? current : next
     )));
-  }, [surfaceId]);
+  }, [needsCanvasBounds]);
   const resetRevision = shell.resetRevisions[surfaceId];
   const seenResetRevision = useRef(resetRevision);
 

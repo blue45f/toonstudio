@@ -208,7 +208,7 @@ async function selectBrush(page: Page, item: StudioBrushCatalogItem): Promise<bo
 
 async function stroke(page: Page, random: () => number): Promise<void> {
   const box = await page.locator(".konvajs-content").first().boundingBox();
-  if (!box) return;
+  if (!box) throw new Error("드로잉 캔버스에 표시 영역이 없습니다.");
   const x0 = box.x + box.width * (0.2 + random() * 0.4);
   const y0 = box.y + box.height * (0.2 + random() * 0.4);
   const length = 12 + Math.floor(random() * 40);
@@ -299,13 +299,13 @@ const events: Event[] = [];
 const state = { cycle: 0, action: "load" };
 await installCollectors(page, events, state);
 const editorUrl = new URL("/studio/canvas", origin);
-editorUrl.searchParams.set("room", "work-instant-studio-soak");
+// 방 ID를 링크로 넘기면 소유자가 아닌 참가자로 열려 협업 잠금이 측정을 오염시킨다.
 editorUrl.searchParams.set("startTool", "draw");
 await page.goto(editorUrl.toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
 if (!(await page.evaluate("window.__soakCollectorInstalled === true"))) {
   throw new Error("Studio soak collector did not initialize; latency and GPU logs are unavailable");
 }
-await page.waitForSelector('[data-studio-editor="true"]', { timeout: 90_000 });
+await page.waitForSelector('[data-studio-editor="true"] .konvajs-content', { timeout: 90_000 });
 await page.waitForTimeout(2_500);
 await drainInPage(page, events, state);
 
@@ -352,7 +352,7 @@ while (Date.now() < deadline) {
   }
   const strokes = 1 + Math.floor(random() * 3);
   for (let index = 0; index < strokes; index += 1) {
-    await markAction(`stroke ${brush.id}`);
+    await markAction(selected ? `stroke ${brush.id}` : "stroke (브러시 미확인)");
     await stroke(page, random).then(() => { actions.strokes += 1; }).catch((error: unknown) => {
       events.push({ at: Date.now(), cycle, action: state.action, kind: "harness", text: String(error).split("\n")[0]!.slice(0, 200) });
     });

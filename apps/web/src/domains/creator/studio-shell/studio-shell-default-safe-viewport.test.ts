@@ -9,6 +9,7 @@ import {
 } from "../inspector/floating-surface";
 import {
   observeStudioShellCanvasBounds,
+  needsStudioShellCanvasBounds,
   excludeDockedStudioInspector,
   readStudioShellFloatingViewport,
   resolveStudioShellDefaultSafeViewport,
@@ -94,6 +95,17 @@ describe("저장하지 않은 두 상태 UI의 기본 표시 범위", () => {
     expect(left.x).toBe(12);
     expect(left.y).toBe(before.y);
     expect(studioShellLayoutForUserControl(locked, viewport, viewport, constraints, before)).toBe(locked);
+  });
+
+  it("자동 배치를 실제로 사용하는 화면에서만 캔버스 실측을 구독한다", () => {
+    const input = options();
+    expect(needsStudioShellCanvasBounds(input)).toBe(true);
+    expect(needsStudioShellCanvasBounds({ ...input, viewport: { ...viewport, width: 1024 } })).toBe(true);
+    expect(needsStudioShellCanvasBounds({ ...input, viewport: { ...viewport, width: 1023 } })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layoutOverride: "checking" })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layoutOverride: "present" })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layout: { ...input.layout, sizeLocked: true } })).toBe(false);
+    expect(needsStudioShellCanvasBounds({ ...input, layout: { ...input.layout, dock: "left" } })).toBe(false);
   });
 
   it("기존 drawing-options의 작성된 dock inset 계산을 그대로 유지한다", () => {
