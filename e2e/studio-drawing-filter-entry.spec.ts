@@ -54,7 +54,7 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   await page.mouse.down();
   await page.mouse.move(canvas.x + canvas.width * 0.56, canvas.y + canvas.height * 0.53, { steps: 12 });
   await page.mouse.up();
-  await expect(page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true }).filter({ visible: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true })).toBeEnabled();
 }
 
 for (const width of [1440, 390]) {
@@ -68,16 +68,16 @@ for (const width of [1440, 390]) {
       if (mobile) {
         await page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).click();
         const tasks = page.getByRole("dialog", { name: "원고 도구" });
-        await tasks.locator('[data-drawing-task-category="drawing"]').click();
+        const category = tasks.locator('[data-drawing-task-category="drawing"]');
+        if (!await category.isVisible()) await tasks.getByText("모든 원고 도구", { exact: true }).click();
+        await category.click();
         const list = tasks.getByRole("combobox", { name: "필터 선택" });
         const ids = await list.locator("option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
         expect(ids).toEqual(expect.arrayContaining(singleFilters));
         await expect(list.locator('option[value="mosaic"]')).toBeEnabled();
         await list.selectOption("mosaic");
       } else {
-        const menuBar = page.getByRole("navigation", { name: "원고 빠른 메뉴" });
-        await menuBar.getByRole("menuitem", { name: "필터", exact: true }).click();
-        const list = page.getByRole("menu", { name: "필터", exact: true });
+        const list = await openStudioMainMenu(page, "filter");
         await expect(page.locator("[data-studio-brush-active-pill]").filter({ visible: true })).toContainText("브러시");
         expect(await list.locator("[data-studio-menu-item-id]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-studio-menu-item-id")))).toEqual(expect.arrayContaining(singleFilters));
         await list.locator('[data-studio-menu-item-id="mosaic"]').click();
