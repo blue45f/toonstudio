@@ -1,3 +1,4 @@
+import { sliceRunnerShardGroups } from "./lib/typecheck-runner-shards.mjs";
 import assert from "node:assert/strict";
 import "./typecheck-shards-worker-memory.test.mjs";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -1024,6 +1025,25 @@ test("--runner-shard, --merge-runner-shards, --shard-count 인자 파싱과 상�
     () => parseArguments(["--merge-runner-shards", "dir", "--shard-count", "4", "--changed-only"], { isCi: true, env: { CI: "1" } }),
     /--changed-only/u,
   );
+});
+
+test("러너 간 선언 파일을 고르게 분배하고 활성 파일은 누락 없이 기존 순서를 유지한다", () => {
+  const files = Array.from({ length: 960 }, (_, index) => ({
+    path: `module-${index}.d.ts`, declaration: true, bytes: 10,
+  }));
+  const active = Array.from({ length: 24 }, (_, index) => ({ path: `app-${index}.ts`, bytes: 1000 }));
+  const identity = { options: { skipLibCheck: true }, files: [...files, ...active] };
+  const groups = partitionFiles(identity, 1000, 1);
+  const shards = Array.from({ length: 12 }, (_, index) => sliceRunnerShardGroups(groups, { index: index + 1, count: 12 }, identity));
+  const paths = shards.flat(2);
+  assert.equal(paths.length, identity.files.length);
+  assert.deepEqual(new Set(paths), new Set(identity.files.map((file) => file.path)));
+  for (const groupsForRunner of shards) {
+    assert.equal(groupsForRunner.length, 2);
+    assert.ok(groupsForRunner.every((group) => group.length === 41 && group[0].endsWith(".ts") && !group[0].endsWith(".d.ts")));
+  }
+  const withoutSkip = { ...identity, options: { skipLibCheck: false } };
+  assert.equal(sliceRunnerShardGroups(partitionFiles(withoutSkip, 1000, 1), { index: 1, count: 12 }, withoutSkip).length, 82);
 });
 
 test("runnerShard 라운드로빈 슬라이싱과 빈 할당(0그룹) 엣지 케이스 및 complete 캐시 재사용을 처리한다", async () => {

@@ -196,7 +196,7 @@ function createSemanticSessionState({
     }
     diagnostics.push(effectivePreflight.diagnostics);
     const allGroups = partitionFiles(identity, options.maxBytes, options.maxActiveFiles);
-    pending = runnerShard ? sliceRunnerShardGroups(allGroups, runnerShard) : allGroups;
+    pending = runnerShard ? sliceRunnerShardGroups(allGroups, runnerShard, identity) : allGroups;
     if (runnerShard) {
       expectedFiles = pending.flat();
       report.runnerShard = {
@@ -609,7 +609,7 @@ export async function main(args = process.argv.slice(2)) {
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
       const allGroups = partitionFiles(inventory.identity, runOptions.maxBytes, runOptions.maxActiveFiles);
       const groups = runOptions.runnerShard
-        ? sliceRunnerShardGroups(allGroups, runOptions.runnerShard)
+        ? sliceRunnerShardGroups(allGroups, runOptions.runnerShard, inventory.identity)
         : allGroups;
       groups.forEach((files, index) => process.stdout.write(`${index + 1}: ${files.length}개 파일\n`));
       return 0;

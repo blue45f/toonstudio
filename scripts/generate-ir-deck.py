@@ -4,7 +4,7 @@
 
 웹 발표 정본에서 편집 가능한 24장 PPTX와 PDF를 생성한다.
 
-필요 도구: Node/tsx(저장소 의존성), python-pptx, lxml, PyMuPDF, LibreOffice,
+필요 도구: Node/tsx(저장소 의존성), python-pptx, lxml, PyMuPDF, Pillow, LibreOffice,
 Noto Sans CJK KR 글꼴. --check는 산출물을 바꾸지 않고 정본·산출물 해시를 확인한다.
 """
 
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import re
@@ -23,6 +24,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import fitz
 from lxml import html
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -154,10 +156,17 @@ class Deck:
         path = PUBLIC / source.lstrip("/")
         if not path.is_file():
             raise FileNotFoundError(f"제품 캡처가 없습니다: {path}. 저장소의 해당 파일을 복원해 주세요.")
-        image = fitz.Pixmap(str(path))
-        ratio = min(w / image.width, h / image.height)
-        iw, ih = image.width * ratio, image.height * ratio
-        self.slide.shapes.add_picture(str(path), Inches(x + (w - iw) / 2), Inches(y + (h - ih) / 2), width=Inches(iw), height=Inches(ih))
+        picture = str(path)
+        with Image.open(path) as capture:
+            width, height = capture.size
+            if capture.format == "WEBP":
+                # PowerPoint에 WebP를 그대로 넣지 않고 디코딩한 픽셀을 손실 없이 삽입한다.
+                picture = BytesIO()
+                capture.save(picture, format="PNG")
+                picture.seek(0)
+        ratio = min(w / width, h / height)
+        iw, ih = width * ratio, height * ratio
+        self.slide.shapes.add_picture(picture, Inches(x + (w - iw) / 2), Inches(y + (h - ih) / 2), width=Inches(iw), height=Inches(ih))
 
     def build(self):
         d = self.data
@@ -305,6 +314,31 @@ def normalize_artifacts(pptx: Path, pdf: Path, data: dict):
     normalized_pdf.replace(pdf)
 
 
+def verify_pdf_korean_fonts(document):
+    """문자 추출만 성공하고 실제로는 한글 글리프가 비는 PDF를 차단한다."""
+    embedded_cache: dict[int, bool] = {}
+    for index, page in enumerate(document):
+        text_flags = fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES
+        korean_fonts = {
+            span["font"]
+            for block in page.get_text("dict", flags=text_flags)["blocks"]
+            for line in block["lines"]
+            for span in line["spans"]
+            if re.search(r"[가-힣]", span["text"])
+        }
+        embedded_fonts = set()
+        for xref, _, _, subset, *_ in page.get_fonts():
+            name = subset.split("+")[-1]
+            if not name.startswith("NotoSansCJKkr-"):
+                continue
+            if xref not in embedded_cache:
+                embedded_cache[xref] = bool(document.extract_font(xref)[-1])
+            if embedded_cache[xref]:
+                embedded_fonts.add(name)
+        if not korean_fonts or not korean_fonts <= embedded_fonts:
+            raise ValueError(f"{index + 1}번 장면의 한글 글꼴이 PDF에 내장되지 않았습니다. Noto Sans CJK KR 설치를 확인해 주세요.")
+
+
 def check_output(output: Path, data: dict):
     manifest_path = output / MANIFEST_NAME
     manifest = json.loads(manifest_path.read_text())
@@ -323,6 +357,7 @@ def check_output(output: Path, data: dict):
     with fitz.open(output / "toonstudio-ir-deck.pdf") as pdf:
         if len(pdf) != len(prs.slides):
             raise ValueError("PDF와 PPTX 장면 수가 다릅니다.")
+        verify_pdf_korean_fonts(pdf)
         joined = "\n".join(page.get_text() for page in pdf)
         chapter_times = {c["title"]: c["time"] for c in data["tour"]["chapters"]}
         for token in [data["basis"], "9,900", "29,000", "79,000", chapter_times["AI 보조와 반복 작업"], chapter_times["프로젝트·협업·검토"], "검증", "개념"]:
