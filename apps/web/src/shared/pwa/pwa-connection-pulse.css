@@ -48,6 +48,23 @@
 /* 오프라인·동기화 중에는 같은 칸의 '온라인 기능을 연결하는 중' 칩을 대신한다. */
 :root:has(.pwa-pulse) [data-service-degraded-banner="warming"] { display: none; }
 
+/* 수동 조작이 없는 오프라인 배지는 아래쪽 버튼·스와치 클릭을 가로막지 않는다. */
+.pwa-pulse[data-state="offline"] { pointer-events: none; }
+
+/* 색상 선택기 등 열린 스튜디오 팝오버나 모달 위를 오프라인 배지가 가리지 않게 한다. */
+:root:has([data-studio-color-popover="true"], dialog[open]) .pwa-pulse[data-state="offline"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 모바일 드로잉 에디터 하단 도구 막대(펜·지우개·색·레이어)를 오프라인 배지가 가리지 않게 위로 띄운다. */
+@media (max-width: 767px) {
+  :root:has([data-studio-canvas-feedback="true"]) .pwa-pulse[data-state="offline"] {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .pwa-pulse__spin { animation: pwa-pulse-spin 0.9s linear infinite; }
 
 .pwa-pulse__conflict-button {

@@ -150,6 +150,7 @@ export function StudioCanvasFeedbackLayer({
         className="studio-canvas-zoom-badge"
         data-studio-zoom-badge="true"
         data-tooltip={fitLabel}
+        aria-label={`${Math.max(1, Math.round((Number.isFinite(zoom) ? zoom : 1) * 100))}% · ${fitLabel}`}
         onClick={() => {
           onFitCanvasToViewport();
           if (zoomRef.current) delete zoomRef.current.dataset.visible;
