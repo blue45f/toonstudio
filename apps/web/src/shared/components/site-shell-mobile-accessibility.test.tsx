@@ -36,11 +36,11 @@ const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>
 
 /** Install a controllable mobile `matchMedia` test double. */
 function installMobileMatchMedia(): void {
-  vi.stubGlobal("innerWidth", 1179);
+  vi.stubGlobal("innerWidth", 1023);
   mediaMatches.clear();
   mediaListeners.clear();
-  mediaMatches.set("(max-width: 1179px)", true);
-  mediaMatches.set("(min-width: 1180px)", false);
+  mediaMatches.set("(max-width: 1023px)", true);
+  mediaMatches.set("(min-width: 1024px)", false);
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: vi.fn().mockImplementation((query: string) => {
@@ -76,8 +76,8 @@ function setMediaMatch(query: string, matches: boolean): void {
 function resizeViewport(width: number): void {
   act(() => {
     vi.stubGlobal("innerWidth", width);
-    setMediaMatch("(max-width: 1179px)", width <= 1179);
-    setMediaMatch("(min-width: 1180px)", width >= 1180);
+    setMediaMatch("(max-width: 1023px)", width <= 1023);
+    setMediaMatch("(min-width: 1024px)", width >= 1024);
     window.dispatchEvent(new Event("resize"));
   });
 }
@@ -203,18 +203,20 @@ describe("mobile site shell accessibility", () => {
     expect(grid?.style.getPropertyValue("--tab-count")).toBe("5");
     expect(within(quickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
 
-    resizeViewport(1180);
+    resizeViewport(1024);
     const primaryNavigation = await screen.findByRole("navigation", { name: "주요 메뉴" });
     expect(Array.from(primaryNavigation.querySelectorAll("a[data-navigation-entry]")).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
     expect(primaryNavigation.querySelector('a[data-navigation-entry][href="/about/technology"]')).toBeNull();
     expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
 
-    resizeViewport(1179);
+    resizeViewport(1023);
     expect(container.querySelector('nav[aria-label="주요 메뉴"]')).toBeNull();
     expect(container.querySelector(".site-header__panel")).toBeNull();
     const restoredQuickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
     expect(Array.from(restoredQuickNavigation.querySelectorAll("[data-mobile-tab]")).map((tab) => tab.getAttribute("data-mobile-tab")))
       .toEqual(["home", "make", "studio", "production", "all-menu"]);
+    expect(Array.from(restoredQuickNavigation.querySelectorAll(".site-bottom-tabs__icon")).map((icon) => icon.getAttribute("data-spectrum-domain")))
+      .toEqual(["draw", "character", "3d", "market", "collab"]);
     expect(within(restoredQuickNavigation).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("true");
 
     const trigger = fullMenuTrigger();
@@ -307,7 +309,7 @@ describe("mobile site shell accessibility", () => {
     expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
     expect(document.body.style.overflow).toBe("hidden");
 
-    resizeViewport(1180);
+    resizeViewport(1024);
     // 전체 메뉴는 큰 화면에도 제공된다. 노출된 메뉴를 resize만으로 닫지 않는다.
     expect(screen.getByRole("dialog", { name: "전체 메뉴" })).toBe(dialog);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
@@ -337,8 +339,8 @@ describe("mobile site shell accessibility", () => {
     // S1-3: 푸터도 전체 메뉴·⌘K와 같은 목적지 집합을 쓰므로 "제작 기술"을 더 이상 따로 빼지 않는다.
     expect(screen.getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
     expect(Array.from(footer.classList).filter((className) => className.startsWith("pb-"))).toEqual([mobilePadding]);
-    // 하단 탭이 1179px까지 유지되므로(LAYOUT_SITE_NAVIGATION.desktopMin=1180) 푸터 하단 여백 해제도 1180px에 맞춘다.
-    expect(footer.classList.contains("min-[1180px]:pb-0")).toBe(true);
+    // 하단 탭이 1023px까지 유지되므로(LAYOUT_SITE_NAVIGATION.desktopMin=1024) 푸터 하단 여백 해제도 1024px에 맞춘다.
+    expect(footer.classList.contains("min-[1024px]:pb-0")).toBe(true);
   });
 
   it("closes the mobile full-menu when clicking a link that points to the current pathname", async () => {
@@ -358,7 +360,7 @@ describe("mobile site shell accessibility", () => {
   });
 
   it("reopens a desktop primary nav submenu with ArrowDown after Escape and enforces 44px subnav touch targets", () => {
-    resizeViewport(1180);
+    resizeViewport(1024);
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteHeader />

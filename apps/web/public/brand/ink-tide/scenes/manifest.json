@@ -11,6 +11,12 @@
    "created": "2026-12-18",
    "note": "툰스튜디오 전용 생성 삽화. 실제 제품 화면이 아니며 영상은 없다."
   },
+  "courier-cover": {
+   "kind": "still",
+   "image_model": "Nano Banana 3",
+   "created": "2026-12-18",
+   "note": "Google Flow에서 외부 참고 파일 없이 툰스튜디오 홈 전용 16:9·9:16 생성 삽화 제작. 가로 2720×1530, 세로 1530×2720 원본을 화면 크기에 맞춰 WebP로 변환. 실제 제품 화면이 아니며 영상 없음."
+  },
   "courier": {
    "kind": "hero"
   },

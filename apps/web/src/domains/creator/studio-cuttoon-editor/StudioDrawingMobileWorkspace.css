@@ -643,6 +643,17 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     flex-basis: 100%;
   }
 
+  /* 탭에서 레이어 수를 이미 보여주는 좁은 화면의 기본 상태.
+     검색·다중 선택·필터를 쓰는 동안에는 결과 및 선택 통계를 다시 보여준다. */
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"]:not(:has(input[type="search"]:focus)) [data-studio-layer-list-stats="idle"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-inspector-sticky-header="true"] > [data-ai-assist-mobile-row="true"] {
     top: 0.6875rem;
   }

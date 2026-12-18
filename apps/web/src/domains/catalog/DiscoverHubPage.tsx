@@ -28,7 +28,7 @@ import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { DiscoverCoverReel } from "./DiscoverCoverReel";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
 import { NightMailExcerpt } from "./NightMailExcerpt";
-import { DISCOVER_HOME_SNAPSHOT_URL, type DiscoverHomeSnapshot } from "./discover-home";
+import { DISCOVER_HOME_SNAPSHOT_URL, webtoonDiscoverSnapshot, type DiscoverHomeSnapshot } from "./discover-home";
 import { collectDiscoverLocalMatches } from "./local-catalog-fallback";
 
 /** 장르 조각 수 — 나머지는 "전체"(탐색)로 이어진다. */
@@ -82,20 +82,21 @@ export function DiscoverHubPage() {
     DISCOVER_HOME_SNAPSHOT_URL,
     bt("추천 작품을 불러오지 못했어요.", "Couldn't load story picks."),
   );
+  const webtoonSnapshot = useMemo(() => webtoonDiscoverSnapshot(home.data), [home.data]);
   const hydrated = useHydrated();
   const recentlyViewedIds = useApp((state) => state.recentlyViewed);
   const ratedTitleCount = useApp((state) => Object.keys(state.ratings).length);
   const hasHistory = hydrated && recentlyViewedIds.length > 0;
   // 추천이 비었을 때 빈 목록에 취향 선택을 권하지 않는다.
-  const hasStories = Boolean(home.data && (
-    home.data.spotlight?.id || [
-      home.data.featured, home.data.todayReleases, home.data.topRated, home.data.waitFree, home.data.newest,
+  const hasStories = Boolean(webtoonSnapshot && (
+    webtoonSnapshot.spotlight?.id || [
+      webtoonSnapshot.featured, webtoonSnapshot.todayReleases, webtoonSnapshot.topRated, webtoonSnapshot.waitFree, webtoonSnapshot.newest,
     ].some((titles) => titles?.some((title) => title.id?.trim()))
   ));
   // 조합 중에도 자모를 인식하는 미리보기는 즉시 갱신하고, 주소만 조합 완료 후 갱신한다.
   const localMatches = useMemo(
-    () => (query.trim().length > 0 ? collectDiscoverLocalMatches(home.data, query, 6) : null),
-    [home.data, query],
+    () => (query.trim().length > 0 ? collectDiscoverLocalMatches(webtoonSnapshot, query, 6) : null),
+    [webtoonSnapshot, query],
   );
 
   useDocumentTitle(bt("작품 찾기", "Discover"));
@@ -187,7 +188,7 @@ export function DiscoverHubPage() {
 
         {localMatches ? null : (
           <>
-            <DiscoverCoverReel snapshot={home.data} loading={home.loading} />
+            <DiscoverCoverReel snapshot={webtoonSnapshot} loading={home.loading} />
             <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="discover-hub-genre-row">
               <ul className="discover-hub-quick-genres">
                 {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre, index) => {
@@ -235,7 +236,7 @@ export function DiscoverHubPage() {
         ) : (
           <div className="flex min-w-0 flex-col gap-8">
             <Suspense fallback={<div className="h-[30rem]" role="status" aria-label={bt("작품을 불러오는 중", "Loading stories")} />}>
-              <LazyDiscoverShelves snapshot={home.data} loading={home.loading} error={home.error} onRetry={home.reload} />
+              <LazyDiscoverShelves snapshot={webtoonSnapshot} loading={home.loading} error={home.error} onRetry={home.reload} />
               {hasStories ? (
                 <DiscoverBelowFold reserve="h-[30rem]">
                   <div className="flex min-w-0 flex-col gap-8">
@@ -243,7 +244,7 @@ export function DiscoverHubPage() {
                       <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
                     </Suspense>
                     <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
-                      <LazyDiscoverMoodTempoCurator snapshot={home.data} loading={home.loading} />
+                      <LazyDiscoverMoodTempoCurator snapshot={webtoonSnapshot} loading={home.loading} />
                     </Suspense>
                   </div>
                 </DiscoverBelowFold>
@@ -282,7 +283,7 @@ export function DiscoverHubPage() {
           >
             {moreToolsOpened ? (
               <Suspense fallback={<div role="status" aria-busy="true" className="skeleton h-40 rounded-xl" />}>
-                <LazyDiscoverMoreTools snapshot={home.data} loading={home.loading} />
+                <LazyDiscoverMoreTools snapshot={webtoonSnapshot} loading={home.loading} />
               </Suspense>
             ) : null}
           </SiteDisclosure>

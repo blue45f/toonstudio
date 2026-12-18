@@ -47,6 +47,22 @@ export interface DiscoverHomeSnapshot {
   readonly generatedAt: string;
 }
 
+/** Cache may still contain the old mixed-media recommendations. */
+export function webtoonDiscoverSnapshot(snapshot: DiscoverHomeSnapshot | null): DiscoverHomeSnapshot | null {
+  if (!snapshot) return null;
+  const onlyWebtoons = (titles: readonly Title[] | undefined) =>
+    validShelfTitles(titles).filter((title) => title.type === "webtoon");
+  return {
+    ...snapshot,
+    spotlight: snapshot.spotlight?.type === "webtoon" ? snapshot.spotlight : null,
+    featured: onlyWebtoons(snapshot.featured),
+    topRated: onlyWebtoons(snapshot.topRated),
+    waitFree: onlyWebtoons(snapshot.waitFree),
+    newest: onlyWebtoons(snapshot.newest),
+    todayReleases: onlyWebtoons(snapshot.todayReleases),
+  };
+}
+
 export type DiscoverShelfId = "weekday" | "top-rated" | "free" | "newest";
 
 export interface DiscoverShelf {
@@ -127,8 +143,8 @@ export function buildDiscoverShelves(snapshot: DiscoverHomeSnapshot, now: Date =
   const shelves: DiscoverShelf[] = [
     { id: "weekday", titles: todayReleases, href: "/calendar" },
     { id: "top-rated", titles: topRated, href: "/ranking?axis=rating" },
-    { id: "free", titles: waitFree, href: "/search?pricing=free,wait-free" },
-    { id: "newest", titles: newest, href: "/explore?sort=newest" },
+    { id: "free", titles: waitFree, href: "/search?pricing=free,wait-free&types=webtoon" },
+    { id: "newest", titles: newest, href: "/explore?sort=newest&types=webtoon" },
   ];
   return shelves
     .map((shelf) => ({ ...shelf, titles: shelf.titles.slice(0, DISCOVER_SHELF_LIMIT) }))

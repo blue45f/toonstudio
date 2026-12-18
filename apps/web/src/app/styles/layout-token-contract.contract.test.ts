@@ -74,6 +74,14 @@ const settingsPage = readFileSync(
   new URL("../../domains/account/SettingsPage.tsx", import.meta.url),
   "utf8",
 );
+const settingsTiles = readFileSync(
+  new URL("../../domains/account/SettingsTileTabs.tsx", import.meta.url),
+  "utf8",
+);
+const accountSceneCss = readFileSync(
+  new URL("../../domains/account/account-scene.css", import.meta.url),
+  "utf8",
+);
 const sectionNav = readFileSync(
   new URL("../../shared/components/section-nav.tsx", import.meta.url),
   "utf8",
@@ -407,11 +415,11 @@ describe("학습·설정·매뉴얼 행 레일 계약 (L4)", () => {
     expect(learnSectionShell).not.toMatch(/(?:sm|md):grid-cols-\[13\.5rem/u);
   });
 
-  it("설정(SettingsPage) 레일은 216px·lg(1024px) 전환으로 학습과 동일하다", () => {
-    expect(settingsPage).toContain(RAIL_COLUMNS);
-    expect(settingsPage).toContain("lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6");
-    expect(settingsPage).not.toContain("15rem_minmax");
-    expect(settingsPage).not.toContain("250px");
+  it("설정은 데스크톱에서 다섯 탭을 한 줄에 두고 모바일에서 탭만 스크롤한다", () => {
+    expect(settingsPage).toContain("<SettingsTileTabs");
+    expect(settingsPage).not.toContain(RAIL_COLUMNS);
+    expect(accountSceneCss).toMatch(/\.settings-tiles\s*\{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/u);
+    expect(accountSceneCss).toMatch(/@media \(max-width: 47\.99rem\)\s*\{\s*\.settings-tiles\s*\{[^}]*overflow-x: auto/u);
   });
 
   it("매뉴얼(studio-manual.css) 레일은 250px가 아니라 행 레일 토큰 216px다", () => {
@@ -434,7 +442,10 @@ describe("학습·설정·매뉴얼 행 레일 계약 (L4)", () => {
     expect(sectionNav).toContain("overflow-x-auto");
     expect(sectionNav).toContain("lg:grid");
     expect(learnSectionShell).toContain('<SectionNav mode="links"');
-    expect(settingsPage).toContain('mode="tabs"');
+    expect(settingsTiles).toContain('role="tablist"');
+    expect(settingsTiles).toContain('role="tab"');
+    expect(settingsTiles).toContain("aria-controls={siteTabPanelId(idPrefix, tab.id)}");
+    expect(settingsTiles).toContain("tabIndex={selected ? 0 : -1}");
     // 패턴 2 — <details> 목차: 매뉴얼 모바일 목차가 details/summary 구조다.
     expect(studioManualPage).toContain('<details ref={contentsRef} className="manual-mobile-contents manual-no-print">');
     expect(studioManualCss).toContain(".manual-mobile-contents { display: none; }");
@@ -624,7 +635,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     "sitewide-visual-ux.css": [390],
     "unified-theme-contract.css": [],
     "reference-visual-system.css": [],
-    "public-site-shell.css": [400, 1180, 1360, 1360],
+    "public-site-shell.css": [400, 1360, 1360],
     "site-menu.css": [],
     "mobile-first-shell.css": [],
     "globals.css": [],
@@ -648,7 +659,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
   };
 
   it("일반 셸의 주 메뉴·하단 탭·전체 메뉴·안전 여백이 명시된 한 경계에서 함께 전환한다", () => {
-    expect(navigationDesktop).toBe(1180);
+    expect(navigationDesktop).toBe(1024);
     expect(navigationMobile).toBe(navigationDesktop - 1);
     expect(tsField(navigationBlock, "mobileQuery")).toBe(`(max-width: ${navigationMobile}px)`);
     expect(siteHeader.split("window.matchMedia(LAYOUT_SITE_NAVIGATION.mobileQuery)")).toHaveLength(3);
@@ -656,10 +667,9 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     expect(layoutTokens).toContain('export { LAYOUT_SITE_NAVIGATION } from "./layout-site-navigation"');
     expect(tsBlock(layoutTokens, "export const LAYOUT_SITE_NAVIGATION")).toBe("");
     expect(publicShell).toContain(`@media (width >= ${navigationDesktop}px) {\n  .site-header__primary { display: flex; }`);
-    expect(publicShell).not.toMatch(/@media \(width >= 1024px\)\s*\{\s*\.site-header__primary/u);
     expect(mobileNavigation).toContain(`min-[${navigationDesktop}px]:hidden`);
     expect(mobileNavigation).toContain("isMobileViewport && !hideBottomTabs");
-    // 하단 탭 자리표시 면도 불투명 bg-panel이다(유리 없음). 같은 1180px 경계에서 숨는다.
+    // 하단 탭 자리표시 면도 불투명 bg-panel이다(유리 없음). 같은 1024px 경계에서 숨는다.
     expect(siteHeader).toContain(`bg-panel min-[${navigationDesktop}px]:hidden`);
     expect(siteMenu).toContain(`@media (min-width: ${navigationDesktop}px)`);
     for (const sheet of [sitewide, mobileFirstShell]) {

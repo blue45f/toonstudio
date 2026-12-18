@@ -79,8 +79,8 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
 
     expect(mobileShellCss.split("\n").length).toBeLessThanOrEqual(800);
     expect(mobileShellCss).toContain(".site-header .site-header__notifications { display: none; }");
-    expect(mobileShellCss).toMatch(/@media \(max-width: 1179px\) \{\s*\.site-header \.site-header__search \{ display: none; \}/u);
-    expect(publicShellCss).toMatch(/@media \(width >= 1180px\) \{[^@]*?\.site-header \.site-header__search \{ display: inline-flex; \}/u);
+    expect(mobileShellCss).toMatch(/@media \(max-width: 1023px\) \{\s*\.site-header \.site-header__search \{ display: none; \}/u);
+    expect(publicShellCss).toMatch(/@media \(width >= 1024px\) \{[^@]*?\.site-header \.site-header__search \{ display: inline-flex; \}/u);
     expect(mobileShellCss).not.toMatch(/\.site-header__ink\s*\{/u);
     // 머리는 불투명 면 하나다(유리·반투명 없음).
     expect(publicShellCss).toMatch(/^\.site-header \{[^}]*background: var\(--color-panel\);/mu);
@@ -117,7 +117,7 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(coverCss).toMatch(/\.home-cover__title \{[^}]*white-space: nowrap;/u);
     expect(coverCss).toMatch(/\.home-cover \{[^}]*block-size: calc\(100svh - var\(--home-cover-header\) - var\(--home-cover-tabbar\)\);/u);
     // 넓은 화면에는 하단 탭 막대가 없으니 첫 컷이 화면 끝까지 내려간다.
-    expect(coverCss).toMatch(/@media \(min-width: 48rem\)[^{]*\{\s*\.home-cover \{[^}]*--home-cover-tabbar: 0px;/u);
+    expect(coverCss).toMatch(/@media \(width >= 1024px\)[^{]*\{\s*\.home-cover \{[^}]*--home-cover-tabbar: 0px;/u);
     expect(bandsCss).toMatch(/\.home-cut \{[^}]*clip-path: polygon\(/u);
     // 홈 장면 컷은 컷 전체가 단추다. 누르면 이름표가 그림 쪽으로 눌려 들어간다.
     expect(bandsCss).toMatch(/\.home-cut__link:active \.home-cut__tag \{[^}]*transform: translate\(3px, 3px\)/u);

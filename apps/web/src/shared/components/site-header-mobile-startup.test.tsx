@@ -10,7 +10,7 @@ import { resetSiteBetaNoticeForTest } from "./site-header-beta-notice-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
-let viewportWidth = 1179;
+let viewportWidth = 1023;
 const viewportListeners = new Set<() => void>();
 
 function resizeViewport(width: number) {
@@ -26,18 +26,18 @@ function renderHeader(pathname = "/discover") {
 }
 
 beforeEach(() => {
-  viewportWidth = 1179;
+  viewportWidth = 1023;
   vi.stubGlobal("innerWidth", viewportWidth);
   viewportListeners.clear();
   vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
     get matches() {
-      return (query === "(max-width: 1179px)" && viewportWidth <= 1179) ||
-        (query === "(min-width: 1180px)" && viewportWidth >= 1180);
+      return (query === "(max-width: 1023px)" && viewportWidth <= 1023) ||
+        (query === "(min-width: 1024px)" && viewportWidth >= 1024);
     },
     media: query,
     onchange: null,
     addEventListener: (_event: string, listener: () => void) => {
-      if (query === "(max-width: 1179px)") viewportListeners.add(listener);
+      if (query === "(max-width: 1023px)") viewportListeners.add(listener);
     },
     removeEventListener: (_event: string, listener: () => void) => viewportListeners.delete(listener),
     addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
@@ -78,7 +78,7 @@ describe("모바일 헤더의 첫 진입", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("1179px와 1180px 전환마다 5축·밑줄과 내 작업 하위 메뉴의 키보드 이동을 복원한다", async () => {
+  it("1023px와 1024px 전환마다 5축·밑줄과 내 작업 하위 메뉴의 키보드 이동을 복원한다", async () => {
     let linkLeft = 300;
     const measurePrimary = vi.fn();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -92,7 +92,7 @@ describe("모바일 헤더의 첫 진입", () => {
     const { container } = renderHeader("/production/projects/demo/overview");
     expect(container.querySelector(".site-header__primary")).toBeNull();
     expect(measurePrimary).not.toHaveBeenCalled();
-    resizeViewport(1180);
+    resizeViewport(1024);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("[data-navigation-entry]"), (link) => link.dataset.navigationEntry))
       .toEqual(["studio", "market", "explore", "community", "learn"]);
@@ -108,7 +108,7 @@ describe("모바일 헤더의 첫 진입", () => {
     fireEvent.keyDown(studio, { key: "ArrowDown" });
     const firstChild = studio.parentElement?.querySelector<HTMLAnchorElement>(".site-header__panel a[href]");
     if (!firstChild) throw new Error("내 작업의 하위 메뉴가 없습니다.");
-    expect(firstChild.getAttribute("href")).toBe("/create");
+    expect(firstChild.getAttribute("href")).toBe("/production#review-inbox");
     await waitFor(() => expect(document.activeElement).toBe(firstChild));
     const production = studio.parentElement?.querySelector<HTMLAnchorElement>('.site-header__panel a[href="/production"]');
     expect(production?.getAttribute("aria-current")).toBe("page");
@@ -117,11 +117,11 @@ describe("모바일 헤더의 첫 진입", () => {
     expect(document.activeElement).toBe(studio);
     expect(studio.getAttribute("aria-expanded")).toBe("false");
 
-    resizeViewport(1179);
+    resizeViewport(1023);
     expect(container.querySelector(".site-header__primary")).toBeNull();
     measurePrimary.mockClear();
     linkLeft = 360;
-    resizeViewport(1180);
+    resizeViewport(1024);
     const restored = screen.getByRole("navigation", { name: "주요 메뉴" });
     expect(restored).not.toBe(navigation);
     expect(restored.querySelector<HTMLElement>(".site-header__ink")?.style.getPropertyValue("--ink-x")).toBe("350px");
@@ -131,7 +131,7 @@ describe("모바일 헤더의 첫 진입", () => {
   it.each(["/create", "/studio"])("%s에서도 PC 전환 후 5축 메뉴를 축소하지 않고 내 작업을 현재 구역으로 복원한다", (pathname) => {
     const { container } = renderHeader(pathname);
     expect(container.querySelector(".site-header__primary")).toBeNull();
-    resizeViewport(1180);
+    resizeViewport(1024);
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     const entries = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("[data-navigation-entry]"));
     expect(entries.map((link) => link.dataset.navigationEntry))
@@ -139,7 +139,7 @@ describe("모바일 헤더의 첫 진입", () => {
     expect(entries.filter((link) => link.hasAttribute("aria-current")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio"]);
     expect(container.querySelector("[data-site-creator-hub]")).toBeNull();
-    resizeViewport(1179);
+    resizeViewport(1023);
     expect(container.querySelector(".site-header__primary")).toBeNull();
     expect(container.querySelector(".site-header__panel")).toBeNull();
   });
@@ -153,13 +153,13 @@ describe("모바일 헤더의 첫 진입", () => {
     fireEvent.change(search, { target: { value: "랭킹" } });
     const ranking = within(dialog).getByRole("link", { name: "랭킹" });
     ranking.focus();
-    for (const width of [1180, 1179]) {
+    for (const width of [1024, 1023]) {
       resizeViewport(width);
       expect(screen.getByRole("dialog", { name: "전체 메뉴" })).toBe(dialog);
       expect(within(dialog).getByDisplayValue("랭킹")).toBe(search);
       expect(document.activeElement).toBe(ranking);
       expect(document.body.style.overflow).toBe("hidden");
-      expect(container.querySelector(".site-header__primary") !== null).toBe(width >= 1180);
+      expect(container.querySelector(".site-header__primary") !== null).toBe(width >= 1024);
     }
     fireEvent.keyDown(ranking, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));

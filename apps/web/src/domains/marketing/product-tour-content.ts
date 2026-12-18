@@ -19,6 +19,7 @@ export interface ProductTourChapter {
   readonly id: string;
   readonly image: string;
   readonly visual: ProductTourVisual;
+  readonly filmVisual?: ProductTourVisual;
   readonly ko: string;
   readonly en: string;
   readonly summary: { readonly ko: string; readonly en: string };
@@ -105,7 +106,7 @@ const CHAPTERS = [
     start: 228,
     end: 300,
     id: "three-d",
-    image: "/brand/product-tour/05-3d.png",
+    image: "/brand/feature-captures/character-workbench.webp",
     visual: "capture",
     ko: "캐릭터·포즈·3D 장면",
     en: "Characters, posing and 3D",
@@ -123,9 +124,10 @@ const CHAPTERS = [
     start: 300,
     end: 354,
     id: "space",
-    // 가상 스튜디오 UI 캡처가 준비될 때까지 실제 월드 렌더(시네마틱)를 쓰고 개념 도해로 표기한다.
-    image: "/assets/virtual-studio/cinematic-v9/campus-social-1024.webp",
-    visual: "concept",
+    image: "/brand/feature-captures/virtual-studio-lobby.webp",
+    visual: "capture",
+    // 챕터 카드는 현재 캡처를 쓴다. 기존 MP4 영상에는 같은 2D 캡처가 들어 있지 않다.
+    filmVisual: "concept",
     ko: "가상 스튜디오",
     en: "Virtual studio",
     summary: {
@@ -222,6 +224,11 @@ export const PRODUCT_TOUR = {
   fps: 30,
   chapters: CHAPTERS,
 } as const;
+
+/** 새 카드 캡처가 영상에 이미 들어갔다고 오해하지 않도록 영상 표기는 별도로 읽는다. */
+export function productTourFilmVisual(chapter: ProductTourChapter): ProductTourVisual {
+  return chapter.filmVisual ?? chapter.visual;
+}
 
 export type ProductTourLocale = "ko" | "en";
 export type ProductTourChapterId = (typeof PRODUCT_TOUR.chapters)[number]["id"];

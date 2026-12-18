@@ -184,26 +184,28 @@ function loadTitles(srcGz: string): Title[] {
   return titles as Title[];
 }
 
-// lib/server/home.ts 의 카탈로그 부분 복제 — 리뷰 통계(DB)만 제외(정적은 reviews:0, 런타임은 /api).
-// home.ts 변경 시 함께 갱신할 것.
+// 발견 화면용 정적 추천은 웹툰만 선정한다. 원작·각색 관계와 전체 카탈로그 통계는 유지한다.
 const DAY_IDX_FROM_GETDAY = [6, 0, 1, 2, 3, 4, 5];
-function buildHome() {
-  const featured = TITLES.filter((t) => t.featured);
+function buildHome(currentYear: number) {
+  const webtoons = TITLES.filter((title) => title.type === "webtoon");
+  const featured = webtoons.filter((t) => t.featured);
   const spotlight = [...featured].sort((a, b) => b.stats.views - a.stats.views)[0] ?? null;
-  const topRated = rankBy(TITLES, "rating", { limit: 12 }).map((r) => r.title);
+  const topRated = rankBy(webtoons, "rating", { limit: 12 }).map((r) => r.title);
   const waitFree = sortTitles(
-    TITLES.filter((t) => t.availability.some((a) => a.pricing === "free" || a.pricing === "wait-free")),
+    webtoons.filter((t) => t.availability.some((a) => a.pricing === "free" || a.pricing === "wait-free")),
     "popular"
   ).slice(0, 12);
-  const newest = sortTitles(TITLES, "newest").slice(0, 12);
+  const newest = sortTitles(webtoons.filter(({ releaseYear }) =>
+    Number.isInteger(releaseYear) && releaseYear >= 1900 && releaseYear <= currentYear,
+  ), "newest").slice(0, 12);
   const families = TITLES.filter((t) => t.type === "webnovel" && adaptationsOf(t).length > 0)
     .map((novel) => ({ original: novel, adaptations: adaptationsOf(novel) }))
     .sort((a, b) => b.original.stats.views - a.original.stats.views)
     .slice(0, 3);
   const tags = activeTags().slice(0, 14);
   const todayDay = WEEK_DAYS[DAY_IDX_FROM_GETDAY[kstDayOfWeek()]];
-  const todayReleases = TITLES.filter(
-    (t) => t.type === "webtoon" && t.status === "ongoing" && t.updateDays?.includes(todayDay)
+  const todayReleases = webtoons.filter(
+    (t) => t.status === "ongoing" && t.updateDays?.includes(todayDay)
   )
     .sort((a, b) => b.stats.views - a.stats.views)
     .slice(0, 12);
@@ -517,7 +519,7 @@ export async function runStaticCatalogBuild(
     `  detail/*.json    ${String(DETAIL_SHARD_COUNT).padStart(5)} files (${detailEntryCount} entries, ${(detailBytes / 1024).toFixed(0)} KB)`
   );
   // 파라미터 없는 공통 페이지 — 사전 계산(즉시 로드).
-  writeJson("home.json", buildHome());
+  writeJson("home.json", buildHome(Number(kstDate.slice(0, 4))));
   const calendar = await getCalendarData();
   // 캘린더 항목도 경량 카드로 — CalItem·공용 필터·ICS 내보내기가 읽는 필드만 유지(시놉시스 제외).
   writeJson("calendar.json", {

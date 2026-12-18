@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StudioOilRibbonPaintInput } from "../brush/studio-oil-ribbon-carrier-types";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
 import { paintStudioOilRibbonCarrier } from "../brush/studio-oil-ribbon-carrier";
+import { studioLiveOilOutputBounds } from "./studio-live-oil-output-bounds";
 import { StudioLiveOilUnderlayPainter } from "./studio-live-oil-underlay-paint";
 import { StudioLiveRetainedMediaOverlayRenderer } from "./studio-live-retained-media-overlay";
 
@@ -250,4 +251,33 @@ describe("유화 painter의 스냅샷 타일 수명", () => {
     expect(created[0]?.reads[0]?.revision).toBe(11);
     expect(provider).toHaveBeenCalledTimes(1);
   });
+});
+
+it("안료 영역만 읽되 이전 활성 미리보기 타일과 혼색 호출을 보존한다", () => {
+  const { created, painter, target } = setup();
+  Object.assign(target.context, { getContextAttributes: () => ({ alpha: true }) });
+  Object.assign(target.context, { clearRect: vi.fn() });
+  painter.paint(target.context, paintInput(), "stroke-1", surface, null, true);
+  Object.assign(created[1]?.context ?? {}, { beginPath() {}, rect() {}, clip() {} });
+  vi.mocked(paintStudioOilRibbonCarrier).mockReturnValue({
+    wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false,
+  });
+  painter.paint(target.context, paintInput(), "stroke-1", surface, null, true);
+  expect(created[1]?.reads.at(-1)).toEqual({ x: 17, y: 17, width: 6, height: 6, revision: 11 });
+  expect(target.context.clearRect).toHaveBeenCalledWith(8, 8, 24, 24);
+  expect(target.puts.at(-1)).toMatchObject({ x: 17, y: 17 });
+  expect(paintStudioOilRibbonCarrier).toHaveBeenCalledTimes(2);
+  vi.mocked(paintStudioOilRibbonCarrier).mockReset();
+});
+
+it("반전·고밀도에서 임파스토의 끝과 안티앨리어싱 여유를 보존한다", () => {
+  const input = paintInput();
+  const bounds = studioLiveOilOutputBounds({ ...input, carrier: { ...input.carrier,
+    body: { points: [1, 2, 3, 4] },
+    impastoReliefLanes: [{ kind: "highlight", lineWidth: 4, opacity: 1,
+      runs: [{ points: [10, 12, 20, 19] }] }],
+  } }, { x: 50, y: 44, width: 4, height: 8 }, { ...identity, a: -3, d: 3, e: 100 });
+  expect(bounds).toEqual({ x: 31, y: 27, width: 48, height: 39 });
+  expect(studioLiveOilOutputBounds(input, { x: 1, y: 1, width: 4, height: 4 },
+    { ...identity, b: 0.2 })).toBeNull();
 });

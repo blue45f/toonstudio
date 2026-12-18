@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { sceneMedia } from "@/shared/components/scene/scene-media";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { HomeSceneReelHero } from "./HomeSceneReelHero";
@@ -61,11 +60,18 @@ describe("홈 첫 컷", () => {
     expect(cover()?.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
   });
 
-  it("그림은 쿠리어 장면 한 장이고 장식이라 낭독하지 않는다", () => {
+  it("홈 표지는 뷰포트에 맞는 원본 한 장만 받고 장식이라 낭독하지 않는다", () => {
     mount();
     const images = cover()?.querySelectorAll("img") ?? [];
     expect(images).toHaveLength(1);
-    expect(images[0]?.getAttribute("src")).toBe(sceneMedia("courier").wide.src);
+    expect(images[0]?.getAttribute("src")).toMatch(/^data:image\/gif;/u);
+    const desktop = cover()?.querySelector("picture source:not([media])");
+    expect(desktop?.getAttribute("srcset")).toContain("courier-cover-1280.webp 1280w");
+    expect(desktop?.getAttribute("srcset")).toContain("courier-cover-2720.webp 2720w");
+    expect(images[0]?.getAttribute("fetchpriority")).toBe("high");
+    const mobile = cover()?.querySelector('picture source[media="(width < 768px)"]');
+    expect(mobile?.getAttribute("srcset")).toContain("courier-cover-portrait-450.webp 450w");
+    expect(mobile?.getAttribute("srcset")).toContain("courier-cover-portrait-1422.webp 1422w");
     expect(images[0]?.getAttribute("alt")).toBe("");
     expect(cover()?.querySelector("video")).toBeNull();
   });

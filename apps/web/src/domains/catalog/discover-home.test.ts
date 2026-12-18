@@ -11,6 +11,7 @@ import {
   orderTitlesByIds,
   pickDiscoverSpotlight,
   snapshotDateLabel,
+  webtoonDiscoverSnapshot,
   type DiscoverHomeSnapshot,
 } from "./discover-home";
 
@@ -69,8 +70,8 @@ describe("discover home snapshot helpers", () => {
     expect(shelves.map((shelf) => [shelf.id, shelf.href])).toEqual([
       ["weekday", "/calendar"],
       ["top-rated", "/ranking?axis=rating"],
-      ["free", "/search?pricing=free,wait-free"],
-      ["newest", "/explore?sort=newest"],
+      ["free", "/search?pricing=free,wait-free&types=webtoon"],
+      ["newest", "/explore?sort=newest&types=webtoon"],
     ]);
   });
 
@@ -79,6 +80,23 @@ describe("discover home snapshot helpers", () => {
     const shelves = buildDiscoverShelves(snapshot({ todayReleases: [], topRated: many }));
     expect(shelves.map((shelf) => shelf.id)).toEqual(["top-rated", "free", "newest"]);
     expect(shelves[0]?.titles).toHaveLength(DISCOVER_SHELF_LIMIT);
+  });
+
+  it("keeps unrelated books out of every recommendation in a cached snapshot", () => {
+    const book: Title = { ...title("bookcube-manual", 2026), type: "webnovel" };
+    const comic = title("new-comic", 2026);
+    const input = snapshot({
+      spotlight: book, featured: [book, comic], todayReleases: [book], topRated: [book, comic],
+      waitFree: [book], newest: [book, comic],
+    });
+    const filtered = webtoonDiscoverSnapshot(input);
+    expect(filtered?.spotlight).toBeNull();
+    expect(filtered?.featured).toEqual([comic]);
+    expect(filtered?.todayReleases).toEqual([]);
+    expect(filtered?.topRated).toEqual([comic]);
+    expect(filtered?.waitFree).toEqual([]);
+    expect(filtered?.newest).toEqual([comic]);
+    expect(input.newest).toEqual([book, comic]);
   });
 
   it("keeps parse-error years out of the recently released rail before capping it", () => {

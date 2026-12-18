@@ -2,7 +2,6 @@ import { ArrowRight, Check } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 
 import { StudioPageIntro } from "../../../page-intro/StudioPageIntro";
-import { Studio3dIllustration } from "../../../scene-3d/viewport-ui/Studio3dIllustration";
 import { HERO_FACTS } from "./character-sculpt-landing-copy";
 import { WebGlBlockedNotice } from "../CharacterWebGlNotice";
 
@@ -162,7 +161,19 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               {bt("캐릭터 작업실 미리보기", "Character workshop preview")}
             </span>
           </div>
-          <Studio3dIllustration responsiveCompact />
+          <figure className="m-0">
+            <img
+              src="/brand/feature-captures/character-workbench.webp"
+              srcSet="/brand/feature-captures/character-workbench-720.webp 720w, /brand/feature-captures/character-workbench.webp 1440w"
+              sizes="(max-width: 767px) 100vw, 50vw"
+              alt={bt("샘플 캐릭터 루미와 얼굴·헤어·의상·포즈 편집 도구", "Sample character Lumi and the face, hair, outfit, and pose editing controls")}
+              width={1440}
+              height={900}
+              decoding="async"
+              className="block h-auto w-full"
+            />
+            <figcaption className="px-3 py-2 text-xs text-fg-2">{bt("실제 작업 화면 · 기본 샘플", "Actual workspace · built-in sample")}</figcaption>
+          </figure>
           <nav
             aria-label={bt("작업실에서 하는 일", "What you do in the character studio")}
             className="studio-character-guide__stage-strip"

@@ -87,18 +87,16 @@ describe("CharacterShaperLandingPage", () => {
     expect(screen.getByRole("link", { name: "사용 가이드" }).getAttribute("href")).toBe("#how-to");
     expect(screen.getByText("캐릭터 작업실 미리보기")).toBeTruthy();
     expect(screen.queryByText("CHARACTER SHAPER — PREVIEW")).toBeNull();
-    expect(screen.getByText("캐릭터의 첫 장면을 준비하세요")).toBeTruthy();
-    expect(screen.getByText("창작 영감을 위한 예시 일러스트")).toBeTruthy();
-    expect(document.querySelectorAll(".studio-3d-illustration__portraits img")).toHaveLength(2);
+    expect(screen.getByText("실제 작업 화면 · 기본 샘플")).toBeTruthy();
+    expect(screen.getByRole("img", { name: /샘플 캐릭터 루미/u }).getAttribute("src"))
+      .toBe("/brand/feature-captures/character-workbench.webp");
   });
 
-  it("serves the example portraits in responsive sizes so phones skip the full-size files", () => {
+  it("serves the actual sample workspace at responsive sizes", () => {
     renderPage();
-
-    for (const image of document.querySelectorAll<HTMLImageElement>(".studio-3d-illustration__portraits img")) {
-      expect(image.getAttribute("src")).toMatch(/\/brand\/illustrated-20260928\/character-(pink|blue)\.webp$/u);
-      expect(image.getAttribute("srcset")).toMatch(/-320\.webp 320w, .*-640\.webp 640w, .*-960\.webp 960w$/u);
-    }
+    const image = screen.getByRole("img", { name: /샘플 캐릭터 루미/u });
+    expect(image.getAttribute("srcset")).toMatch(/character-workbench-720\.webp 720w, .*character-workbench\.webp 1440w$/u);
+    expect(image.getAttribute("sizes")).toContain("100vw");
   });
 
   it("summarizes the whole workflow in three steps before any long text", () => {

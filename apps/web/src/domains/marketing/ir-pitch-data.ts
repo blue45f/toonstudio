@@ -113,7 +113,7 @@ export const CAPABILITIES = [
   },
   {
     id: "three-d",
-    image: "/brand/product-tour/05-3d.png",
+    image: "/brand/feature-captures/character-workbench.webp",
     href: "/studio/bg3d",
     chapterStart: productTourChapterById("three-d").start,
     icon: Boxes,

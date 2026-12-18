@@ -77,7 +77,7 @@ function currentPrimaryEntries(): string[] {
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-    matches: query === "(min-width: 1180px)",
+    matches: query === "(min-width: 1024px)",
     media: query,
     onchange: null,
     addEventListener: vi.fn(),

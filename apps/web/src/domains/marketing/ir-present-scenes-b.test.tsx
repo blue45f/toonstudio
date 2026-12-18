@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { GTM_STEPS } from "./ir-pitch-data";
 import { SCENE_NODES_B } from "./ir-present-scenes-b";
-import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourChapterHref } from "./product-tour-content";
+import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourFilmVisual, productTourChapterHref } from "./product-tour-content";
 
 afterEach(cleanup);
 
@@ -18,7 +18,7 @@ describe("IR 발표의 제품 투어 연결", () => {
       expect(link?.getAttribute("href")).toBe(productTourChapterHref(chapter.start));
       expect(link?.textContent).toContain(chapter.ko);
       expect(link?.textContent).toContain(formatProductTourTime(chapter.start));
-      expect(link?.textContent?.includes("개념 도해")).toBe(chapter.visual === "concept");
+      expect(link?.textContent?.includes("개념 도해")).toBe(productTourFilmVisual(chapter) === "concept");
     });
     expect(container.textContent).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "ko"));
     expect(container.textContent).toContain("CH.4·CH.6");

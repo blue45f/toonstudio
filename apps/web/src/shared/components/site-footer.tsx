@@ -61,7 +61,7 @@ export function SiteFooter() {
   const { make, help, allMenu: sitemap } = SITE_NAVIGATION_ITEMS;
   const navigationGroups = resolveNavigationGroupsFor();
   return (
-    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
+    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1024px]:pb-0`}>
       <div className="site-footer__inner">
         <div className="site-footer__line">
           <nav aria-label={bi("이용 정책", "Policies")}>

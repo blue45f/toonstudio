@@ -57,6 +57,7 @@ describe("편집기를 여는 동안의 덮개", () => {
     const node = cover();
     expect(node?.getAttribute("data-studio-editor-opening-cover")).toBe("cover");
     expect(screen.getByRole("status").textContent).toBe("원고를 여는 중");
+    expect(node?.querySelector("[data-studio-editor-opening-paper]")?.getAttribute("aria-hidden")).toBe("true");
     expect(node?.querySelectorAll("button, a, input, select, textarea, [role=button], [tabindex]")).toHaveLength(0);
     // 데스크톱·태블릿: 머리 두 줄(44+44) + 왼쪽 레일(48px) 자리.
     expect(node?.querySelectorAll(".h-11.border-b")).toHaveLength(2);

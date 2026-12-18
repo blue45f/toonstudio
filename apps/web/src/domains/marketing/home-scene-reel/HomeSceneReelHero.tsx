@@ -1,8 +1,9 @@
-import { PenLine } from "lucide-react";
+import { PenLine, UsersRound } from "lucide-react";
 import { useId, useLayoutEffect } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
+import "@/shared/components/scene/scene.css";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { takePublicOpening } from "@/shared/lib/public-opening";
 import { PRODUCT_IDENTITY } from "@/shared/lib/product-identity";
@@ -14,6 +15,8 @@ import "./home-cover.css";
 
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
+const COVER = "/brand/ink-tide/scenes/courier-cover";
+const COVER_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * 홈 첫 컷. 화면을 꽉 채운 장면 한 장, 그 위에 걸친 내레이션 칸 하나, 채운 단추 하나.
@@ -28,7 +31,31 @@ export function HomeSceneReelHero() {
 
   return (
     <section className="home-cover" aria-labelledby="creator-hero-title" data-home-cover="true" data-home-band="hero">
-      <ScenePanel scene="courier" ratio="fill" priority className="home-cover__scene" />
+      <picture className="home-cover__scene">
+        <source
+          media="(width < 768px)"
+          srcSet={`${COVER}-portrait-450.webp 450w, ${COVER}-portrait-810.webp 810w, ${COVER}-portrait-1422.webp 1422w`}
+          sizes="100vw"
+          width={810}
+          height={1440}
+        />
+        <source
+          srcSet={`${COVER}-1280.webp 1280w, ${COVER}-1920.webp 1920w, ${COVER}-2720.webp 2720w`}
+          sizes="100vw"
+          width={1280}
+          height={720}
+        />
+        {/* WebKit은 React가 아직 picture에 붙이지 않은 img의 src도 읽으므로 원격 폴백 요청을 두지 않는다. */}
+        <img
+          className="scene-panel__still"
+          src={COVER_PLACEHOLDER}
+          width={1280}
+          height={720}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
+      </picture>
       <div className="home-cover__narration">
         <h1 id="creator-hero-title" className="home-cover__title" data-script={bi("hangul", "latin")}>
           {headline}
@@ -51,10 +78,11 @@ export function HomeSceneReelHero() {
           onFocus={quickDraw.warm}
           onTouchStart={quickDraw.warm}
         >
-          <PenLine size={20} aria-hidden="true" />
+          <SpectrumNavIcon id="make" href="/create" fallbackIcon={PenLine} size={22} tone="on-accent" bare />
           <span>{bi("그리기", "Draw")}</span>
         </Link>
         <Link className="scene-action home-cover__team" href="/production">
+          <SpectrumNavIcon id="workspace-team" href="/production" fallbackIcon={UsersRound} size={20} bare />
           {bi("팀 협업·승인 시작", "Start team review")}
         </Link>
       </div>

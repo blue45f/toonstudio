@@ -85,7 +85,10 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "three-d",
-    image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
+    // 비로그인 샘플 캐릭터를 실제 편집기에서 연 화면.
+    capture: { src: "/brand/feature-captures/character-workbench.webp", height: 900,
+      ko: "3D 캐릭터 작업실: 왼쪽 캐릭터 목록, 가운데 모델, 오른쪽 얼굴·헤어·의상·포즈 조절",
+      en: "3D character workspace: character list, model viewport, and face, hair, outfit, and pose controls" },
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
     ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 바로 연결해요.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 열기", secondaryCta: "3D 배경" },
@@ -101,7 +104,10 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "virtual-studio",
-    image: "/brand/atelier-editorial/about-manuscript-together.webp",
+    // 비로그인 기본 2D 로비. 특정 사용자의 작업실이나 계정은 표시하지 않는다.
+    capture: { src: "/brand/feature-captures/virtual-studio-lobby.webp", height: 900,
+      ko: "2D 가상 스튜디오 로비: 작업실과 라운지, 아바타, 말하기·몸짓·초대 도구",
+      en: "2D virtual studio lobby with workrooms, a lounge, avatars, and talk, gesture, and invite controls" },
     href: "/studio/space",
     secondary: "/collaborate",
     ko: { tab: "가상 스튜디오", title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며, 같은 공간에서 팀과 이야기하고 함께 작업해요.", points: ["내 캐릭터로 공간을 걸어 다니기", "가까이 다가가면 대화", "팀이 모이는 작업실·회의 공간"], cta: "가상 스튜디오 입장", secondaryCta: "함께할 사람 찾기" },

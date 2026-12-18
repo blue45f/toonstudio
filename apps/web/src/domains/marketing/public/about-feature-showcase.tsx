@@ -23,8 +23,14 @@ export interface AboutFeatureCopy {
 
 export interface AboutFeature {
   readonly id: AboutFeatureId;
-  /** 예시 그림 — 직접 그린 원고 카드 SVG만 쓴다(생성형 그림 금지). 없으면 그림 없이 조작 요소만 그린다. */
+  /** 조작 예시에 들어가는 원고 삽화. 실제 제품 화면은 capture로 구분한다. */
   readonly image?: string;
+  readonly capture?: {
+    readonly src: string;
+    readonly height: number;
+    readonly ko: string;
+    readonly en: string;
+  };
   readonly href: string;
   readonly secondary: string;
   readonly ko: AboutFeatureCopy;
@@ -66,25 +72,6 @@ function DrawingPreview({ image, bi }: { readonly image?: string; readonly bi: L
   );
 }
 
-function ThreeDPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
-  const poses = [bi("기본", "Idle"), bi("걷기", "Walk"), bi("액션", "Action"), bi("감정", "Emote")];
-  return (
-    <div className="afs-stage afs-stage--three-d">
-      {image ? <div className="afs-turntable" aria-hidden="true"><img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /></div> : null}
-      <svg className="afs-gizmo" viewBox="0 0 64 64" aria-hidden="true">
-        <line x1="32" y1="32" x2="58" y2="40" data-axis="x" />
-        <line x1="32" y1="32" x2="32" y2="6" data-axis="y" />
-        <line x1="32" y1="32" x2="12" y2="48" data-axis="z" />
-        <circle cx="32" cy="32" r="4" />
-      </svg>
-      <span className="afs-chip afs-chip--camera" aria-hidden="true">{bi("카메라 35mm · 로우 앵글", "Camera 35mm · low angle")}</span>
-      <div className="afs-poses" aria-hidden="true">
-        {poses.map((pose) => <span key={pose}>{pose}</span>)}
-      </div>
-    </div>
-  );
-}
-
 function CollaborationPreview({ bi }: { readonly bi: Localize }) {
   const columns = [
     { title: bi("할 일", "To do"), cards: [{ name: bi("4화 콘티", "Ep.4 storyboard"), owner: "S", due: "D-5" }] },
@@ -111,18 +98,6 @@ function CollaborationPreview({ bi }: { readonly bi: Localize }) {
   );
 }
 
-function VirtualStudioPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
-  return (
-    <div className="afs-stage afs-stage--virtual-studio" aria-hidden="true">
-      {image ? <img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /> : null}
-      <span className="afs-chip afs-chip--hud"><MapIcon size={12} />{bi("스튜디오 로비 · 예시", "Studio lobby · sample")}</span>
-      <span className="afs-avatar afs-avatar--me">{bi("나", "Me")}</span>
-      <span className="afs-avatar afs-avatar--mate">M</span>
-      <span className="afs-bubble afs-bubble--space">{bi("같이 콘티 볼까요?", "Review the storyboard?")}</span>
-    </div>
-  );
-}
-
 function AiPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
   const suggestions = [bi("장면 구도 3안", "3 framing ideas"), bi("대사 다듬기", "Polish dialogue"), bi("배경 톤 제안", "Background mood")];
   return (
@@ -139,11 +114,19 @@ function AiPreview({ image, bi }: { readonly image?: string; readonly bi: Locali
 }
 
 function FeaturePreview({ feature, bi }: { readonly feature: AboutFeature; readonly bi: Localize }) {
+  if (feature.capture) {
+    const { src, height, ko, en } = feature.capture;
+    return (
+      <div className="afs-stage afs-stage--capture">
+        <img src={src} alt={bi(ko, en)} width={1440} height={height} decoding="async" />
+      </div>
+    );
+  }
   switch (feature.id) {
     case "drawing": return <DrawingPreview image={feature.image} bi={bi} />;
-    case "three-d": return <ThreeDPreview image={feature.image} bi={bi} />;
+    case "three-d":
+    case "virtual-studio": return null;
     case "collaboration": return <CollaborationPreview bi={bi} />;
-    case "virtual-studio": return <VirtualStudioPreview image={feature.image} bi={bi} />;
     case "ai": return <AiPreview image={feature.image} bi={bi} />;
   }
 }
@@ -171,7 +154,9 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
         <article className="afs-panel" data-about-feature={active.id}>
           <figure className="afs-figure" key={active.id}>
             <FeaturePreview feature={active} bi={bi} />
-            <figcaption className="afs-caption">{bi("예시 미리보기 · 실제 화면을 단순화했어요", "Sample preview · a simplified view of the real screen")}</figcaption>
+            <figcaption className="afs-caption">{active.capture
+              ? bi("실제 작업 화면 · 기본 샘플", "Actual workspace · built-in sample")
+              : bi("조작 예시 · 실제 화면과 다를 수 있어요", "Interaction illustration · actual screens may differ")}</figcaption>
           </figure>
           <div className="afs-copy">
             <h3>{copy.title}</h3>

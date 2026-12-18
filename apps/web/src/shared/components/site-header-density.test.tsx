@@ -41,7 +41,7 @@ function HeaderWithAppearance({ pathname = "/" }: { pathname?: string }) {
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-    matches: query === "(min-width: 1180px)",
+    matches: query === "(min-width: 1024px)",
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -103,7 +103,7 @@ describe("단일 창작 헤더", () => {
     let mobile = true;
     const listeners = new Set<() => void>();
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({
-      get matches() { return query === "(max-width: 1179px)" && mobile; },
+      get matches() { return query === "(max-width: 1023px)" && mobile; },
       media: query, onchange: null,
       addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
       removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
@@ -191,7 +191,7 @@ describe("단일 창작 헤더", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "전체 메뉴" })).toBeNull());
   });
 
-  it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드 옆 BETA 칩은 베타 안내를 여는 단추다", () => {
+  it("주 메뉴 1차 표시는 고유한 아이콘과 글자 링크를 두고 브랜드 옆 BETA 칩은 베타 안내를 여는 단추다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");
     const betaBadge = container.querySelector(".site-header__beta");
@@ -216,8 +216,11 @@ describe("단일 창작 헤더", () => {
     // 5축 모두 1차 표시에는 펼침 표시(chevron) 하나만 둔다.
     for (const name of ["내 작업", "소재 마켓", "작품 찾기", "커뮤니티", "배우기"]) {
       const icons = within(navigation).getByRole("link", { name }).querySelectorAll("svg");
-      expect(icons).toHaveLength(1);
-      expect(icons[0]?.classList.contains("site-header__chevron")).toBe(true);
+      expect(icons).toHaveLength(2);
+      expect(icons[0]?.classList.contains("site-header__primary-icon")).toBe(true);
+      expect(icons[0]?.getAttribute("aria-hidden")).toBe("true");
+      expect(icons[0]?.querySelector('[data-duotone-layer="secondary"]')).not.toBeNull();
+      expect(icons[1]?.classList.contains("site-header__chevron")).toBe(true);
     }
     // 가상 스튜디오는 1차 단독 축이 아니고, 내 작업 최상단은 나에게 온 승인 요청이다(결정 1-A·5).
     expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBeNull();
@@ -355,11 +358,11 @@ describe("단일 창작 헤더", () => {
     "/studio",
     "/library?tab=diary",
   ] as const)("%s에도 같은 하단 탭 5칸이 있다", async (pathname) => {
-    const media = window.matchMedia("(max-width: 1179px)");
+    const media = window.matchMedia("(max-width: 1023px)");
     vi.mocked(window.matchMedia).mockImplementation((query) => ({
       ...media,
       media: query,
-      matches: query === "(max-width: 1179px)",
+      matches: query === "(max-width: 1023px)",
     }));
     const { container } = render(<HeaderWithAppearance pathname={pathname} />);
 
@@ -400,12 +403,12 @@ describe("단일 창작 헤더", () => {
     }
   });
 
-  it("1180px부터 검색을 표시하고, 모든 화면에서 알림 동기화·계정 진입과 전체 메뉴를 유지한다", () => {
+  it("1024px부터 검색을 표시하고, 모든 화면에서 알림 동기화·계정 진입과 전체 메뉴를 유지한다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const shellCss = readFileSync(`${process.cwd()}/apps/web/src/app/styles/mobile-first-shell.css`, "utf8");
     const headerCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/public-site-shell.css`, "utf8");
-    expect(shellCss).toMatch(/@media\s*\(max-width:\s*1179px\)\s*\{\s*\.site-header \.site-header__search\s*\{\s*display:\s*none;/u);
-    expect(headerCss).toMatch(/@media\s*\(width >= 1180px\)\s*\{\s*\.site-header__primary\s*\{[^}]*\}\s*\.site-header \.site-header__search\s*\{\s*display:\s*inline-flex;/u);
+    expect(shellCss).toMatch(/@media\s*\(max-width:\s*1023px\)\s*\{\s*\.site-header \.site-header__search\s*\{\s*display:\s*none;/u);
+    expect(headerCss).toMatch(/@media\s*\(width >= 1024px\)\s*\{\s*\.site-header__primary\s*\{[^}]*\}\s*\.site-header \.site-header__search\s*\{\s*display:\s*inline-flex;/u);
     const search = within(screen.getByRole("banner")).getByRole("button", { name: /^검색 ⌘K/u });
     expect(search.classList.contains("site-header__search")).toBe(true);
     expect(search.getAttribute("aria-keyshortcuts")).toBe("Control+K Meta+K");
