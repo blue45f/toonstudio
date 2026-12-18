@@ -20,7 +20,6 @@ import {
   resolveStudioRetainedEraserRenderInputIncremental,
   resolveStudioRetainedHighlighterTapInput,
   resolveStudioRetainedPencilRenderInputIncremental,
-  sameStudioNumberPrefix,
   sameStudioNumberSeries,
   syncCopiedNumberSeries,
   type StudioRetainedPointStreamCursor,
@@ -685,11 +684,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
             bristleBanding: "fixed-anchor-v2" as const,
           }
         : basePrograms;
-      const reusedDabs = active.oilPlanner?.reusedDabs ?? 0;
-      const canPatchDirtyTiles = target === this.activeContext && !finalizeOil && this.oilUnderlay.hasProvider()
-        && active.paintedOilPasses > 0 && prefixKept && reusedDabs > 16 && dabs.length >= reusedDabs
-        && sameStudioNumberPrefix(element.pressures, active.paintedOilPressures);
-      if (target === this.activeContext && !canPatchDirtyTiles) {
+      if (target === this.activeContext) {
         clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
       }
       const carrier = active.oilCarrierPlanner
@@ -700,10 +695,9 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         points: dabs, radiusPx,
         paddingRadiusPx: oilMaxPaddingRadius(dabs, radiusPx),
       };
-      const dirtyPoints = canPatchDirtyTiles ? dabs.slice(Math.max(0, reusedDabs - 16)) : undefined;
       try {
         if (!this.surface || !this.oilUnderlay.paint(context, paintInput, element.id,
-          this.surface, this.settledCanvas, target === this.activeContext, dirtyPoints)) {
+          this.surface, this.settledCanvas, target === this.activeContext)) {
           paintStudioOilRibbonCarrier(context as unknown as StudioOilRibbonPaintContext,
             { ...paintInput, skipDestinationReadback: true });
         }
