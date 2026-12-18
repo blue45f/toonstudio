@@ -78,6 +78,7 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
     const paper = makeImageData(width, height, () => BLUE_CANVAS);
     const destination = paper.slice();
     const reads: Array<readonly [number, number, number, number]> = [];
+    const buffers: Uint8ClampedArray[] = [];
     const native = {
       canvas: { width, height },
       getImageData: (x: number, y: number, w: number, h: number) => {
@@ -96,6 +97,7 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
         x: number,
         y: number,
       ) => {
+        buffers.push(image.data);
         for (let row = 0; row < image.height; row += 1) {
           for (let column = 0; column < image.width; column += 1) {
             destination.set(
@@ -131,6 +133,7 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
       radiusPx: 8,
       incrementalKey: "oil-live",
     });
+    const firstFrame = destination.slice();
     const originalDeposit = pixelAt(destination, width, 24, 14);
     expect(originalDeposit).not.toEqual(BLUE_CANVAS);
     destination.set(paper);
@@ -140,7 +143,9 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
       points: prefixDabs.map((dab) => ({ x: dab.x, y: dab.y })),
       radiusPx: 8, incrementalKey: "oil-live",
     });
-    expect(pixelAt(destination, width, 24, 14)).toEqual(originalDeposit);
+    expect(destination).toEqual(firstFrame);
+    expect(buffers).toHaveLength(2);
+    expect(buffers[1]).toBe(buffers[0]);
 
     const firstReads = reads.length;
     expect(firstReads).toBe(1);
@@ -224,6 +229,20 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
       radiusPx: 6,
       incrementalKey: "oil-reset",
     });
-    expect(getCount).toBe(2);
+    for (const stroke of ["#d030ea", "#ffffff"]) {
+      destination.set(makeImageData(width, height, () => BLUE_CANVAS));
+      const points = other.map((dab) => ({ x: dab.x, y: dab.y }));
+      const carrier = planStudioOilRibbonCarrier(other);
+      paintStudioOilRibbonCarrierIncremental(paintContext(native), {
+        carrier, stroke, opacity: 1, points, radiusPx: 6, incrementalKey: "oil-reset",
+      });
+      const actual = destination.slice();
+      destination.set(makeImageData(width, height, () => BLUE_CANVAS));
+      paintStudioOilRibbonCarrierIncremental(paintContext(native), {
+        carrier, stroke, opacity: 1, points, radiusPx: 6, incrementalKey: `fresh-oil-reset-${stroke}`,
+      });
+      expect(destination).toEqual(actual);
+    }
+    expect(getCount).toBe(6);
   });
 });
