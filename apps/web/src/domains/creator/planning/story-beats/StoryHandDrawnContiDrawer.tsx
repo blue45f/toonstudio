@@ -3,7 +3,7 @@
  */
 import { ArrowDown, ArrowUp, CheckCircle2, FileImage, Merge, Scissors, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { StoryContiBoundaryPreview } from "./StoryContiBoundaryPreview";
+import { StoryContiBoundaryPreview, StoryContiCropThumbnail } from "./StoryContiBoundaryPreview";
 import {
   editContiPageCut,
   synthesizeHandDrawnContiToStory,
@@ -12,6 +12,7 @@ import {
   type HandDrawnContiPageDraft,
   type SynthesizedContiResult,
 } from "./story-hand-drawn-conti-analysis";
+import { adjustContiPageCutRect } from "./story-hand-drawn-conti-geometry";
 import { decodeContiPageToDraft, prepareContiPanelImages } from "./story-hand-drawn-conti-raster";
 import { storyImageText as t } from "./story-image-copy";
 import { readStoryImageFileDetails } from "./story-image-raster";
@@ -74,6 +75,20 @@ export function StoryHandDrawnContiDrawer({
   const editCut = (page: HandDrawnContiPageDraft, cutId: string, operation: Parameters<typeof editContiPageCut>[2]) => {
     setPages((prev) => prev.map((item) => item.pageId === page.pageId ? editContiPageCut(item, cutId, operation) : item));
     setEditedPageIds((prev) => prev.includes(page.pageId) ? prev : [...prev, page.pageId]);
+  };
+  const nudgeBoundary = (axis: "width" | "height", delta: number) => {
+    if (!activePage || !selectedBoundary || disabled || busy || applying) return;
+    setPages((prev) => prev.map((page) => {
+      if (page.pageId !== activePage.pageId) return page;
+      const current = page.cuts.find(({ id }) => id === selectedBoundary.id);
+      if (!current) return page;
+      const edge = axis === "width" ? "x" : "y";
+      return adjustContiPageCutRect(page, current.id, {
+        [edge]: current.rect[edge] - delta / 2,
+        [axis]: current.rect[axis] + delta,
+      });
+    }));
+    setEditedPageIds((prev) => prev.includes(activePage.pageId) ? prev : [...prev, activePage.pageId]);
   };
   const redetectPage = (page: HandDrawnContiPageDraft, sensitivity: number) => {
     setPages((prev) => prev.map((item) => item.pageId === page.pageId ? updateContiPageSensitivity(item, sensitivity) : item));
@@ -272,6 +287,8 @@ export function StoryHandDrawnContiDrawer({
               selectedCutId={selectedBoundary?.id ?? null}
               manuallyEdited={editedPageIds.includes(activePage.pageId)}
               disabled={disabled || busy}
+              onSelectCut={setSelectedCutId}
+              onNudgeBoundary={nudgeBoundary}
               onRedetect={(sensitivity) => redetectPage(activePage, sensitivity)}
             />
 
@@ -281,7 +298,8 @@ export function StoryHandDrawnContiDrawer({
                   <div>
                     <button type="button" aria-pressed={selectedBoundary?.id === cut.id}
                       onClick={() => setSelectedCutId(cut.id)}
-                      className="min-h-11 rounded px-1.5 font-semibold text-fg tabular-nums aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-accent">
+                      className="inline-flex min-h-11 items-center gap-2 rounded px-1.5 font-semibold text-fg tabular-nums aria-pressed:bg-accent-soft focus-visible:outline focus-visible:outline-accent">
+                      <StoryContiCropThumbnail page={activePage} rect={cut.rect} />
                       {t(`컷 ${idx + 1} 경계 보기`, `View panel ${idx + 1} boundary`)}
                     </button>
                     <span className="ml-1.5 text-fg-2 tabular-nums">
