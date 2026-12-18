@@ -80,13 +80,15 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
   }
 });
 
-test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영역이며 확대와 안전 여백에도 서로 가리지 않는다", async ({ page, browserName }, info) => {
+test("휴대폰·태블릿의 핵심 도구 6개는 확대와 안전 여백에서도 서로 가리지 않는다", async ({ page, browserName }, info) => {
   test.setTimeout(160_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/studio/draft/mobile-primary-actions", { waitUntil: "domcontentloaded" });
-  const dock = page.locator('[data-studio-mobile-primary-layout="simple"] [data-studio-mobile-primary-actions]');
-  const brush = dock.getByRole("button", { name: "브러시", exact: true });
-  await expect(brush).toBeVisible({ timeout: 90_000 });
+  await page.goto("/studio/draft/mobile-primary-actions?uiMode=full", { waitUntil: "domcontentloaded" });
+  await page.getByRole("region", { name: /베타 테스트 중/ })
+    .getByRole("button", { name: "확인", exact: true }).click({ timeout: 90_000 });
+  const dock = page.locator('[data-studio-mobile-editing-dock="true"]');
+  const coreActions = dock.locator("[data-studio-mobile-primary-actions]");
+  await expect(coreActions.getByRole("button", { name: "펜", exact: true })).toBeVisible();
   const cdp = browserName === "chromium" ? await page.context().newCDPSession(page) : null;
   try {
     for (const [width, height, doubleText, bottom] of [
@@ -117,7 +119,7 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
           })).toBe(true);
         }
       }
-      await expect.poll(async () => dock.evaluate(node => {
+      await expect.poll(async () => coreActions.evaluate(node => {
         const controls = [...node.querySelectorAll<HTMLElement>("button,summary,select")]
           .map(element => ({ element, rect: element.getBoundingClientRect() })).filter(({ rect }) => rect.width > 0);
         return controls.filter(({ element, rect }) => rect.width >= 44 && rect.height >= 44
@@ -125,7 +127,7 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
           && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).length;
       })).toBe(6);
       if (cdp) {
-        await expect.poll(async () => dock.evaluate(node => Math.max(...[...node.querySelectorAll("button,summary,select")].map(e => e.getBoundingClientRect().bottom))))
+        await expect.poll(async () => coreActions.evaluate(node => Math.max(...[...node.querySelectorAll("button,summary,select")].map(e => e.getBoundingClientRect().bottom))))
           .toBeLessThanOrEqual(height - bottom + 0.5);
       }
       await info.attach(`그리기 도구 ${width}x${height}${doubleText ? " 글꼴 200%" : ""}`, { body: await page.screenshot(), contentType: "image/png" });
@@ -150,25 +152,29 @@ test.describe("작업공간 복원을 지연시킨 모바일 원고", () => {
   // SW 캐시가 응답하면 Playwright가 런타임 요청을 잡을 수 없어 의도한 지연을 재현하지 못한다.
   test.use({ serviceWorkers: "block" });
 
-test("하단 브러시는 관리자를 열고 필터는 단일 효과 또는 스택을 원고에 적용한다", async ({ page }) => {
+test("모바일 도구 메뉴는 복원 중에도 브러시 관리자를 열고 원본 보존 필터를 적용한다", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 390, height: 844 });
   let resumeWorkspace!: () => void;
   const layoutGate = new Promise<void>(resolve => { resumeWorkspace = resolve; });
   let workspaceRequested = false;
-  await page.route(/\/studio-workspace-sqlite-runtime[^/]*\.(?:js|ts)(?:\?|$)/u, async route => {
+  await page.route(/\/(?:studio-)?workspace-sqlite-runtime[^/]*\.(?:js|ts)(?:\?|$)/u, async route => {
     workspaceRequested = true;
     await layoutGate;
     await route.continue();
   });
-  await page.goto("/studio/draft/mobile-dock-brush-and-filter", { waitUntil: "domcontentloaded" });
-  const dock = page.locator('[data-studio-mobile-primary-layout="simple"] [data-studio-mobile-primary-actions]');
-  const brush = dock.getByRole("button", { name: "브러시", exact: true });
+  await page.goto("/studio/draft/mobile-dock-brush-and-filter?uiMode=full", { waitUntil: "domcontentloaded" });
+  const beta = page.getByRole("region", { name: /베타 테스트 중/ });
+  const more = page.getByLabel("더보기 · 도구와 도움말", { exact: true });
+  const taskDialog = page.getByRole("dialog", { name: "원고 도구", exact: true });
   const manager = page.getByRole("dialog", { name: "내 브러시 관리", exact: true });
   try {
-    await expect(brush).toBeVisible({ timeout: 90_000 });
+    await beta.getByRole("button", { name: "확인", exact: true }).click({ timeout: 90_000 });
+    await expect(more).toBeVisible();
     await expect.poll(() => workspaceRequested).toBe(true);
-    await brush.click();
+    await more.click();
+    await taskDialog.getByRole("searchbox", { name: "원고 명령 검색" }).fill("브러시");
+    await taskDialog.getByRole("button", { name: "내 브러시 관리", exact: true }).click();
     await expect(manager).toBeVisible();
   } finally {
     resumeWorkspace();
@@ -176,7 +182,7 @@ test("하단 브러시는 관리자를 열고 필터는 단일 효과 또는 스
   await expect(page.locator("[data-studio-editor]")).toHaveAttribute("data-studio-workspace-layout-source", /^(default|current)$/u, { timeout: 30_000 });
   await expect(manager).toBeVisible();
   await manager.getByRole("button", { name: "브러시 관리 닫기" }).click();
-  await expect(brush).toBeFocused();
+  await expect(more).toBeFocused();
   const canvas = await page.locator("[data-studio-canvas-viewport]").first().boundingBox();
   if (!canvas) throw new Error("원고 캔버스가 표시되지 않았습니다.");
   await page.mouse.move(canvas.x + canvas.width * 0.45, canvas.y + canvas.height * 0.34);
@@ -184,10 +190,10 @@ test("하단 브러시는 관리자를 열고 필터는 단일 효과 또는 스
   await page.mouse.move(canvas.x + canvas.width * 0.58, canvas.y + canvas.height * 0.48, { steps: 12 });
   await page.mouse.up();
   const openMobileFilterSelect = async () => {
-    await dock.getByLabel("더보기 · 도구와 도움말").click();
-    const taskDialog = page.locator("dialog[open][data-studio-drawing-task]");
+    await more.click();
     await expect(taskDialog).toBeVisible();
-    await taskDialog.getByRole("button", { name: /그리기 도구/u }).click();
+    await taskDialog.getByText("모든 원고 도구", { exact: true }).click();
+    await taskDialog.getByRole("button", { name: "그리기 도구", exact: true }).click();
     const select = taskDialog.getByRole("combobox", { name: "필터 선택", exact: true });
     await expect(select).toBeVisible();
     return select;
