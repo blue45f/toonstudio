@@ -2,11 +2,15 @@
 //! `toonstudio-rust-db` 전용 고성능 바이너리 HLC 스트로크 WAL(Write-Ahead Log) 및 `MaterialDomain` B-Tree 저장소.
 //!
 //! - JSON/ORM 직렬화 없이 `TSH1` 2차 평면 `ZigZag-LEB128` 스트로크 프레임을 `TSHS` CRC-32 레코드로 영속화한다.
-//! - 비정상 종료(torn tail write) 시 마지막 불완전 레코드를 자동 절단해 결정론적으로 복구한다.
+//! - `append_tsh1_batch` 그룹 커밋(Group Commit)과 증분 파일 플러시(`flush_to_file`)로 다중 획 배치를 단일 `write_all` + `sync_data`로 영속화한다.
+//! - 비정상 종료(torn tail write) 시 마지막 불완전 레코드를 디스크와 메모리에서 자동 절단해 결정론적으로 복구한다.
 //! - `(material_domain_id, fencing_epoch, creation_hlc, actor_id, stroke_id)` 복합 키 순서로 O(log N + K) 범위 스캔을 제공한다.
 
 use std::collections::BTreeMap;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::ops::Bound;
+use std::path::Path;
 
 use crate::checksum_crypto::crc32_ieee;
 
@@ -24,6 +28,38 @@ pub enum HlcStrokeStoreError {
     InvalidUtf8Identifier,
     TruncatedRecordBody,
     CorruptRecordCrc { offset: usize, expected: u32, actual: u32 },
+    IoError(String),
+}
+
+impl std::fmt::Display for HlcStrokeStoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidSegmentHeader => write!(f, "유효하지 않은 TSHS WAL 세그먼트 헤더입니다."),
+            Self::InvalidTsh1Frame(msg) => write!(f, "유효하지 않은 TSH1 프레임: {msg}"),
+            Self::DomainOrStrokeIdTooLong => {
+                write!(f, "도메인 또는 스트로크 식별자가 65,535바이트를 초과했습니다.")
+            }
+            Self::InvalidUtf8Identifier => write!(f, "식별자가 유효한 UTF-8이 아닙니다."),
+            Self::TruncatedRecordBody => write!(f, "TSHS WAL 레코드 본문이 절단되었습니다."),
+            Self::CorruptRecordCrc {
+                offset,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "TSHS WAL 레코드 CRC-32 불일치(offset={offset}, expected=0x{expected:08x}, actual=0x{actual:08x})"
+            ),
+            Self::IoError(msg) => write!(f, "TSHS WAL 파일 I/O 오류: {msg}"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct HlcStrokeBatchItem<'a> {
+    pub material_domain_id: &'a str,
+    pub fencing_epoch: u64,
+    pub stroke_id: &'a str,
+    pub tsh1_frame: &'a [u8],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -51,6 +87,7 @@ pub struct HlcStrokeWalStore {
     ordered_index: BTreeMap<MaterialDomainOrderKey, StoredHlcStrokeRecord>,
     by_stroke_id: BTreeMap<String, MaterialDomainOrderKey>,
     committed_records: u64,
+    flushed_byte_offset: usize,
 }
 
 impl Default for HlcStrokeWalStore {
@@ -70,6 +107,7 @@ impl HlcStrokeWalStore {
             ordered_index: BTreeMap::new(),
             by_stroke_id: BTreeMap::new(),
             committed_records: 0,
+            flushed_byte_offset: 0,
         }
     }
 
@@ -119,6 +157,49 @@ impl HlcStrokeWalStore {
             sample_count,
             Some(tsh1_frame),
         )
+    }
+
+    /// 다중 `TSH1` 스트로크 배치를 사전 전체 검증 후 단일 메모리 예약(O(1) Group Commit)으로 원자 기록한다.
+    /// 배치 내 단 1개 프레임이라도 손상되었으면 WAL 바이트를 단 1바이트도 변경하지 않는다(All-or-Nothing).
+    pub fn append_tsh1_batch(
+        &mut self,
+        items: &[HlcStrokeBatchItem<'_>],
+    ) -> Result<u32, HlcStrokeStoreError> {
+        if items.is_empty() {
+            return Ok(0);
+        }
+        let mut parsed = Vec::with_capacity(items.len());
+        let mut total_reserve = 0usize;
+        let mut total_samples = 0u32;
+
+        for item in items {
+            let dom_len = item.material_domain_id.len();
+            let sid_len = item.stroke_id.len();
+            if dom_len > u16::MAX as usize || sid_len > u16::MAX as usize {
+                return Err(HlcStrokeStoreError::DomainOrStrokeIdTooLong);
+            }
+            let (flags, creation_hlc, actor_id, sample_count) =
+                Self::verify_tsh1_frame(item.tsh1_frame)?;
+            let body_len = TSHS_RECORD_FIXED_BYTES + dom_len + sid_len + item.tsh1_frame.len();
+            total_reserve = total_reserve.saturating_add(4 + body_len + 4);
+            total_samples = total_samples.saturating_add(sample_count);
+            parsed.push((item, flags, creation_hlc, actor_id, sample_count));
+        }
+
+        self.wal_bytes.reserve(total_reserve);
+        for (item, flags, creation_hlc, actor_id, sample_count) in parsed {
+            self.write_record(
+                item.material_domain_id,
+                item.fencing_epoch,
+                creation_hlc,
+                actor_id,
+                item.stroke_id,
+                flags,
+                sample_count,
+                Some(item.tsh1_frame),
+            )?;
+        }
+        Ok(total_samples)
     }
 
     /// 스트로크 삭제(Undo Tombstone)를 WAL에 기록한다.
@@ -213,8 +294,10 @@ impl HlcStrokeWalStore {
     ) {
         if let Some(prev_key) = self.by_stroke_id.remove(&stroke_id) {
             if let Some(prev) = self.ordered_index.remove(&prev_key) {
-                // 더 오래된 HLC 레코드가 역순으로 들어온 경우 최신 상태 유지
-                if prev.key.creation_hlc > creation_hlc && tsh1_frame.is_some() && prev.tsh1_frame.is_none() {
+                if prev.key.creation_hlc > creation_hlc
+                    && tsh1_frame.is_some()
+                    && prev.tsh1_frame.is_none()
+                {
                     let keep_id = prev.key.stroke_id.clone();
                     self.by_stroke_id.insert(keep_id, prev.key.clone());
                     self.ordered_index.insert(prev.key.clone(), prev);
@@ -255,12 +338,14 @@ impl HlcStrokeWalStore {
         let mut valid_end = cursor;
 
         while cursor + 4 <= raw.len() {
-            let body_len =
-                u32::from_le_bytes([raw[cursor], raw[cursor + 1], raw[cursor + 2], raw[cursor + 3]])
-                    as usize;
+            let body_len = u32::from_le_bytes([
+                raw[cursor],
+                raw[cursor + 1],
+                raw[cursor + 2],
+                raw[cursor + 3],
+            ]) as usize;
             let rec_end = cursor + 4 + body_len + 4;
             if rec_end > raw.len() || body_len < TSHS_RECORD_FIXED_BYTES {
-                // 비정상 종료로 인해 마지막 레코드가 절반만 기록된 torn tail -> 안전 절단
                 break;
             }
             let body = &raw[cursor + 4..cursor + 4 + body_len];
@@ -294,8 +379,10 @@ impl HlcStrokeWalStore {
             if meta_end > body.len() {
                 return Err(HlcStrokeStoreError::TruncatedRecordBody);
             }
-            let dom_str = std::str::from_utf8(&body[TSHS_RECORD_FIXED_BYTES..TSHS_RECORD_FIXED_BYTES + dom_len])
-                .map_err(|_| HlcStrokeStoreError::InvalidUtf8Identifier)?;
+            let dom_str = std::str::from_utf8(
+                &body[TSHS_RECORD_FIXED_BYTES..TSHS_RECORD_FIXED_BYTES + dom_len],
+            )
+            .map_err(|_| HlcStrokeStoreError::InvalidUtf8Identifier)?;
             let sid_str = std::str::from_utf8(&body[TSHS_RECORD_FIXED_BYTES + dom_len..meta_end])
                 .map_err(|_| HlcStrokeStoreError::InvalidUtf8Identifier)?;
             let payload_slice = &body[meta_end..];
@@ -323,8 +410,79 @@ impl HlcStrokeWalStore {
 
         store.wal_bytes.clear();
         store.wal_bytes.extend_from_slice(&raw[..valid_end]);
+        store.flushed_byte_offset = valid_end;
         let truncated_tail_bytes = raw.len() - valid_end;
         Ok((store, truncated_tail_bytes))
+    }
+
+    /// 디스크 상의 `.tshs` WAL 파일을 열거나 생성하고, 비정상 종료 torn tail이 있으면 디스크에서도 안전 절단해 복구한다.
+    pub fn open_or_recover_file(path: &Path) -> Result<(Self, usize), HlcStrokeStoreError> {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+            }
+        }
+        if path.exists() {
+            let raw = fs::read(path).map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+            if !raw.is_empty() {
+                let (store, truncated) = Self::recover_from_wal_bytes(&raw)?;
+                if truncated > 0 {
+                    let file = OpenOptions::new()
+                        .write(true)
+                        .open(path)
+                        .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                    file.set_len(store.wal_bytes.len() as u64)
+                        .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                    file.sync_all()
+                        .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                }
+                return Ok((store, truncated));
+            }
+        }
+        let mut fresh = Self::new();
+        fresh.flush_to_file(path)?;
+        Ok((fresh, 0))
+    }
+
+    /// 마지막 디스크 플러시 이후 새로 추가된 WAL 증분 바이트만 단일 `write_all` + `sync_data`로 영속화한다.
+    pub fn flush_to_file(&mut self, path: &Path) -> Result<usize, HlcStrokeStoreError> {
+        if self.flushed_byte_offset >= self.wal_bytes.len() && path.exists() {
+            return Ok(0);
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+            }
+        }
+        let write_from = if path.exists() && self.flushed_byte_offset > 0 {
+            self.flushed_byte_offset
+        } else {
+            0
+        };
+        let delta = &self.wal_bytes[write_from..];
+        let mut file = if write_from == 0 {
+            OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(path)
+                .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?
+        } else {
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?
+        };
+        file.write_all(delta)
+            .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+        file.sync_data()
+            .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+        let written = delta.len();
+        self.flushed_byte_offset = self.wal_bytes.len();
+        Ok(written)
     }
 
     /// 지정 `MaterialDomain`의 활성 획들을 `(fencing_epoch, creation_hlc, actor_id, stroke_id)` 정본 순서로 O(log N + K) 스캔한다.
@@ -358,6 +516,13 @@ impl HlcStrokeWalStore {
 
     pub fn committed_records(&self) -> u64 {
         self.committed_records
+    }
+
+    pub fn active_stroke_count(&self) -> usize {
+        self.ordered_index
+            .values()
+            .filter(|rec| rec.tsh1_frame.is_some())
+            .count()
     }
 }
 
@@ -404,16 +569,92 @@ mod tests {
         assert_eq!(active[0].key.stroke_id, "st-early");
         assert_eq!(active[1].key.stroke_id, "st-late");
 
-        // 비정상 종료로 인해 마지막에 11바이트 쓰레기(torn write)가 붙은 WAL 시뮬레이션
         let mut crashed_wal = store.wal_bytes().to_vec();
-        crashed_wal.extend_from_slice(&[0x40, 0x00, 0x00, 0x00, 0x01, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]);
+        crashed_wal.extend_from_slice(&[
+            0x40, 0x00, 0x00, 0x00, 0x01, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF,
+        ]);
 
-        let (recovered, truncated) = HlcStrokeWalStore::recover_from_wal_bytes(&crashed_wal).unwrap();
+        let (recovered, truncated) =
+            HlcStrokeWalStore::recover_from_wal_bytes(&crashed_wal).unwrap();
         assert_eq!(truncated, 11);
         assert_eq!(recovered.committed_records(), 4);
         let rec_active = recovered.scan_active_domain_strokes("wet-oil-cut1");
         assert_eq!(rec_active.len(), 2);
         assert_eq!(rec_active[0].key.stroke_id, "st-early");
         assert_eq!(rec_active[1].key.stroke_id, "st-late");
+    }
+
+    #[test]
+    fn group_commit_batch_and_incremental_file_flush_survive_disk_torn_tail_restart() {
+        let tmp_path = std::env::temp_dir().join(format!(
+            "toonstudio-hlc-wal-test-{}.tshs",
+            std::process::id()
+        ));
+        let _ = fs::remove_file(&tmp_path);
+
+        let (mut store, init_trunc) = HlcStrokeWalStore::open_or_recover_file(&tmp_path).unwrap();
+        assert_eq!(init_trunc, 0);
+
+        let f1 = build_valid_tsh1((5_000_u64 << 16) | 1, 11, 10, &[10, 20, 30]);
+        let f2 = build_valid_tsh1((5_010_u64 << 16) | 2, 11, 20, &[40, 50]);
+
+        // 손상 프레임이 섞인 배치는 원자적으로 거부되어야 한다.
+        let mut bad_f2 = f2.clone();
+        bad_f2[24] ^= 0x55;
+        let len_before = store.wal_bytes().len();
+        assert!(store
+            .append_tsh1_batch(&[
+                HlcStrokeBatchItem {
+                    material_domain_id: "cut-99:ink",
+                    fencing_epoch: 1,
+                    stroke_id: "s-ok",
+                    tsh1_frame: &f1,
+                },
+                HlcStrokeBatchItem {
+                    material_domain_id: "cut-99:ink",
+                    fencing_epoch: 1,
+                    stroke_id: "s-bad",
+                    tsh1_frame: &bad_f2,
+                },
+            ])
+            .is_err());
+        assert_eq!(store.wal_bytes().len(), len_before);
+
+        let samples = store
+            .append_tsh1_batch(&[
+                HlcStrokeBatchItem {
+                    material_domain_id: "cut-99:ink",
+                    fencing_epoch: 2,
+                    stroke_id: "s-2",
+                    tsh1_frame: &f2,
+                },
+                HlcStrokeBatchItem {
+                    material_domain_id: "cut-99:ink",
+                    fencing_epoch: 1,
+                    stroke_id: "s-1",
+                    tsh1_frame: &f1,
+                },
+            ])
+            .unwrap();
+        assert_eq!(samples, 30);
+        let written = store.flush_to_file(&tmp_path).unwrap();
+        assert!(written > 60);
+        assert_eq!(store.flush_to_file(&tmp_path).unwrap(), 0);
+
+        // 디스크 파일 끝에 9바이트 torn tail 강제 주입 후 재오픈 복구 검증
+        {
+            let mut file = OpenOptions::new().append(true).open(&tmp_path).unwrap();
+            file.write_all(&[0x99, 0x00, 0x00, 0x00, 1, 2, 3, 4, 5])
+                .unwrap();
+            file.sync_all().unwrap();
+        }
+        let (reopened, disk_trunc) = HlcStrokeWalStore::open_or_recover_file(&tmp_path).unwrap();
+        assert_eq!(disk_trunc, 9);
+        let active = reopened.scan_active_domain_strokes("cut-99:ink");
+        assert_eq!(active.len(), 2);
+        assert_eq!(active[0].key.stroke_id, "s-1");
+        assert_eq!(active[1].key.stroke_id, "s-2");
+
+        let _ = fs::remove_file(&tmp_path);
     }
 }

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use studio_crdt_sync_kernel::{
-    CrdtElementOp, LayerDomainKind, StudioCrdtDocument, TSH1_WIRE_MAGIC,
+    CrdtElementOp, LayerDomainKind, StudioCrdtDocument, TSH1_WIRE_MAGIC, TSHB_WIRE_MAGIC,
 };
 use toonstudio_rust_db::checksum_crypto::crc32_ieee;
 
@@ -448,6 +448,24 @@ fn extract_optional_sv_or_ops(
     kernel: &mut StudioCrdtDocument,
     wall_ms: u64,
 ) -> YjsStateVector {
+    // 무JSON 패스트패스: TSHB 멀티 스트로크 바이너리 배치 직접 병합
+    if payload.len() >= 16 && payload[0..4] == TSHB_WIRE_MAGIC {
+        if let Ok(batch) = kernel.ingest_binary_tshb_batch(
+            "tscr-default-domain",
+            LayerDomainKind::Coloring,
+            payload,
+            wall_ms,
+        ) {
+            let mut sv = YjsStateVector::default();
+            for (hdr, _) in batch {
+                sv.clocks
+                    .entry(u64::from(hdr.actor_id))
+                    .and_modify(|prev| *prev = (*prev).max(hdr.hlc_packed))
+                    .or_insert(hdr.hlc_packed);
+            }
+            return sv;
+        }
+    }
     // 무JSON 패스트패스: TSH1 64-bit HLC 2차 평면 ZigZag-LEB128 바이너리 스트로크 프레임 직접 병합
     if payload.len() >= 28 && payload[0..4] == TSH1_WIRE_MAGIC {
         if let Ok((hdr, _)) = kernel.ingest_binary_tsh1_stroke(

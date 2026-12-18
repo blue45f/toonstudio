@@ -14,9 +14,11 @@ pub mod tsh1_wire;
 pub mod wasm_c_abi;
 
 pub use tsh1_wire::{
-    crc32_ieee_tsh1, derive_tsh1_stroke_id, encode_raw_tsh1_frame, verify_and_parse_tsh1_wire,
-    Tsh1WireHeader, TSH1_CRC_BYTES, TSH1_HEADER_BYTES, TSH1_MIN_FRAME_BYTES, TSH1_WIRE_MAGIC,
-    TSH1_WIRE_VERSION,
+    crc32_ieee_tsh1, derive_tsh1_stroke_id, encode_raw_tsh1_frame, encode_tshb_wire_batch,
+    verify_and_decode_tshb_wire_batch, verify_and_parse_tsh1_wire, Tsh1WireHeader,
+    TshbBatchEntryInput, TshbBatchEntryRef, TSH1_CRC_BYTES, TSH1_HEADER_BYTES,
+    TSH1_MIN_FRAME_BYTES, TSH1_WIRE_MAGIC, TSH1_WIRE_VERSION, TSHB_ENTRY_HEADER_BYTES,
+    TSHB_HEADER_BYTES, TSHB_MIN_FRAME_BYTES, TSHB_WIRE_MAGIC, TSHB_WIRE_VERSION,
 };
 
 use serde::{Deserialize, Serialize};

@@ -203,6 +203,22 @@ export function useElementMutationSlice({
       // Wrapper also records the streamed-stroke provenance used by offline Undo/Redo.
       expandDeferredStrokeCommitHistory(batch);
       pendingStrokeAdmissionRef.current?.noteCommittedPredecessors(batch.pageId, batch.strokes, previousGeneration);
+      if (authorizedWorkAssetScopeId && studioAuthUserId && studioCrdtOperationSyncReady) {
+        const syncRoomId = authorizedWorkAssetScopeId;
+        const syncActorId = studioAuthUserId;
+        const syncEpoch = collaborationAccessRef.current.accessGeneration;
+        void import("../../live/studio-tsh1-stroke-sync-service")
+          .then(({ enqueueStudioCommittedStrokesTsh1Sync }) => {
+            enqueueStudioCommittedStrokesTsh1Sync({
+              roomId: syncRoomId,
+              pageId: batch.pageId,
+              actorKey: syncActorId,
+              strokes: batch.strokes,
+              fencingEpoch: syncEpoch,
+            });
+          })
+          .catch(() => undefined);
+      }
       // 즉시 커밋 경로와 동일한 래스터 승격 — 배치의 각 획을 개별 작업으로 큐잉한다.
       const rasterWorkId = authorizedWorkAssetScopeId;
       const rasterDocument = studioCrdtDocumentRef.current;

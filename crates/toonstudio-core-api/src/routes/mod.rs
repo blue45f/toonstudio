@@ -56,6 +56,7 @@ mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
+pub mod studio_strokes_tsh1;
 mod studio_team_trash;
 pub mod studio_uploads;
 pub mod supporter_payment;
@@ -107,6 +108,7 @@ pub struct CoreState {
     pub episodes: TitleEpisodesStore,
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
+    pub stroke_tsh1: Arc<studio_strokes_tsh1::StudioStrokeTsh1Service>,
     pub outbound: Arc<dyn OutboundHttpClient>,
     pub trusted_upstream_outbound: Arc<dyn OutboundHttpClient>,
     pub learning: Arc<learning::LearningState>,
@@ -159,6 +161,7 @@ impl CoreState {
         };
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
+        let stroke_tsh1 = Arc::new(studio_strokes_tsh1::StudioStrokeTsh1Service::open_from_env()?);
         let outbound = Arc::new(SystemOutboundHttpClient::new());
         let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
@@ -187,6 +190,7 @@ impl CoreState {
             episodes: TitleEpisodesStore::default(),
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
+            stroke_tsh1,
             outbound,
             trusted_upstream_outbound,
             learning: Arc::new(learning::LearningState::new()),
@@ -481,6 +485,14 @@ fn route_request(
             return Ok(res);
         }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = studio_strokes_tsh1::handle(
+            req,
+            ctx,
+            &state.stroke_tsh1,
+            state.realtime_plane.as_ref(),
+        )? {
             return Ok(res);
         }
         if let Some(res) = studio_uploads::handle(req, ctx, db)? {
