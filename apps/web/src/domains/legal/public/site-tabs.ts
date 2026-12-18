@@ -36,7 +36,7 @@ export function useSiteTabs<T extends string>({
   readonly param?: string;
   /** 목록 화면과 기본 편집 탭을 주소로 구분해야 할 때 기본값도 명시한다. */
   readonly serializeFallback?: boolean;
-  /** Opt in to browser history for individual tab selections. */
+  /** 탭을 고를 때마다 브라우저 기록에 남겨 뒤로·앞으로 가기로 탭을 오가게 한다. */
   readonly pushHistory?: boolean;
 }): SiteTabsState<T> {
   const [params, setParams] = useSearchParams();
