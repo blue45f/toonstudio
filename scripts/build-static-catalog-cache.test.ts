@@ -103,6 +103,12 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       expect(first.skipped).toBe(false);
       expect(first.titleCount).toBe(2);
       expect(newsCalls).toBe(1);
+      const home = JSON.parse(readFileSync(path.join(outDir, "home.json"), "utf8")) as {
+        newest: Title[]; topRated: Title[]; waitFree: Title[];
+      };
+      expect(home.newest.map(({ id }) => id)).toEqual(["t-1"]);
+      expect(home.topRated.map(({ id }) => id)).toEqual(["t-1"]);
+      expect(home.waitFree.map(({ id }) => id)).toEqual(["t-1"]);
       expect(existsSync(path.join(outDir, "catalog/manifest.json"))).toBe(true);
       expect(existsSync(path.join(publicDir, "sitemap.xml"))).toBe(true);
 
