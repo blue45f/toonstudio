@@ -51,6 +51,11 @@
 | `velato-lottie`<br>Velato (Vello Lottie) | lab (제품 호출부 0) | — | — | `packages/studio-engine-vello/src/lottie.ts`<br>`crates/studio-engine-vello/Cargo.toml` | `E14` | Rust `lottie` feature 가 Lottie JSON 을 Vello scene 으로 낮추고 TS 가 `renderLottieToPixelsGpu()` 를 export 하지만, 비테스트 `apps/web/src/`·`apps/` 에 호출부가 0건이다. 현재 Studio Lottie 표면은 Velato 를 쓰지 않는다. |
 | `wesl`<br>WESL shader linker | lab (제품 호출부 0) | — | — | `packages/studio-engine-registry/src/wesl-compile.ts` | — | `compileWeslVariant()` 가 `*.wesl?raw`, `link()`, `@if`, virtual schedule module 로 WGSL variant 를 만들지만 비테스트 `apps/web/src/` 호출부가 0건이다. 제품 shader 기본은 정적 WGSL / 기존 생성기다. |
 
+### 브러시 GPU 제출 경계
+
+- 현재: WebGPU 분석형 브러시는 작업 표면의 뷰와 도장 업로드용 배열을 재사용한다. 생산자가 검증·동결한 동일 실행 환경의 계획만 복사 없이 넘긴다. 외부 요청·Worker에서 복제된 계획에는 기존 입력 검증과 도장 수 제한을 그대로 적용한다. 텍스처형 셰이더는 뷰포트와 필압·종이결 상수가 바뀔 때만 다시 전송한다.
+- 목표: 입력 정리와 획 생성은 Rust/Wasm SIMD, 픽셀 합성과 상태는 GPU 타일에 두는 구조다. 유화·수채처럼 앞 도장에서 물감을 머금는 브러시는 동시 실행만으로 대체하지 않는다. 기존 저장·재생과 픽셀을 비교하고 실기기에서 지연을 측정하기 전에는 GPU를 기본값으로 전환하지 않는다.
+
 ## 권위별 단독 소유자
 
 | 권위 | primary 소유자 |

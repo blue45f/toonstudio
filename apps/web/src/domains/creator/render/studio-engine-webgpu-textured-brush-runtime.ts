@@ -1,3 +1,4 @@
+import { StudioWebGpuResidentUniform } from "./studio-webgpu-resident-uniform";
 import {
   normalizeStudioBrushR8TextureGrainSource,
   serializeStudioBrushR8TextureGrainSourceCanonical,
@@ -711,6 +712,8 @@ export class StudioEngineWebGpuTexturedBrushRuntime {
   readonly #surfaceView: GPUTextureView | null;
   readonly #uniformBuffer: GPUBuffer;
   readonly #pressureToothBuffer: GPUBuffer;
+  readonly #viewportUniform = new StudioWebGpuResidentUniform();
+  readonly #pressureUniform = new StudioWebGpuResidentUniform();
   readonly #pressureToothScratch = new Float32Array(STUDIO_WEBGPU_PRESSURE_TOOTH_UNIFORM_BYTES / 4);
   readonly #tipSampler: GPUSampler;
   readonly #grainSampler: GPUSampler;
@@ -787,23 +790,19 @@ export class StudioEngineWebGpuTexturedBrushRuntime {
       size: 32,
       usage: GPU_BUFFER_UNIFORM | GPU_BUFFER_COPY_DST,
     });
-    this.#device.queue.writeBuffer(
-      this.#uniformBuffer,
-      0,
+    this.#viewportUniform.upload(this.#device.queue, this.#uniformBuffer,
       packStudioEngineWebGpuTexturedBrushViewportUniform(
         this.#width,
         this.#height,
       ),
     );
-    // Identity pressure LUT and tooth-off by default; execute() rewrites it from each plan.
+    // 초기값은 항등 필압과 종이결 꺼짐. 이후 바뀐 상수만 업로드한다.
     this.#pressureToothBuffer = this.#device.createBuffer({
       label: "Studio textured brush pressure-tooth uniform",
       size: STUDIO_WEBGPU_PRESSURE_TOOTH_UNIFORM_BYTES,
       usage: GPU_BUFFER_UNIFORM | GPU_BUFFER_COPY_DST,
     });
-    this.#device.queue.writeBuffer(
-      this.#pressureToothBuffer,
-      0,
+    this.#pressureUniform.upload(this.#device.queue, this.#pressureToothBuffer,
       packStudioWebGpuPressureToothUniform(null, this.#pressureToothScratch),
     );
     this.#tipSampler = this.#device.createSampler({
@@ -1322,18 +1321,14 @@ export class StudioEngineWebGpuTexturedBrushRuntime {
         this.#device.pushErrorScope(filter);
         errorScopeDepth += 1;
       }
-      this.#device.queue.writeBuffer(
-        this.#uniformBuffer,
-        0,
+      this.#viewportUniform.upload(this.#device.queue, this.#uniformBuffer,
         packStudioEngineWebGpuTexturedBrushViewportUniform(
           targetWidth,
           targetHeight,
           documentToSurface,
         ),
       );
-      this.#device.queue.writeBuffer(
-        this.#pressureToothBuffer,
-        0,
+      this.#pressureUniform.upload(this.#device.queue, this.#pressureToothBuffer,
         packStudioWebGpuPressureToothUniform(
           frame.plan.gpuPressureTooth,
           this.#pressureToothScratch,
