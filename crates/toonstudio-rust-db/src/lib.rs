@@ -13,6 +13,7 @@ pub mod checksum_crypto;
 pub mod crash_device;
 pub mod decimal;
 pub mod fk_constraint;
+pub mod hlc_stroke_store;
 pub mod foreign_key_enforce;
 pub mod hybrid_rag_bridge;
 pub mod index_planner;

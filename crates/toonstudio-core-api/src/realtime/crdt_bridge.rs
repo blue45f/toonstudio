@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use studio_crdt_sync_kernel::{CrdtElementOp, StudioCrdtDocument};
+use studio_crdt_sync_kernel::{
+    CrdtElementOp, LayerDomainKind, StudioCrdtDocument, TSH1_WIRE_MAGIC,
+};
 use toonstudio_rust_db::checksum_crypto::crc32_ieee;
 
 pub const TSCR_MAGIC: u32 = 0x5453_4352;
@@ -446,6 +448,21 @@ fn extract_optional_sv_or_ops(
     kernel: &mut StudioCrdtDocument,
     wall_ms: u64,
 ) -> YjsStateVector {
+    // 무JSON 패스트패스: TSH1 64-bit HLC 2차 평면 ZigZag-LEB128 바이너리 스트로크 프레임 직접 병합
+    if payload.len() >= 28 && payload[0..4] == TSH1_WIRE_MAGIC {
+        if let Ok((hdr, _)) = kernel.ingest_binary_tsh1_stroke(
+            None,
+            "tscr-default-domain".to_string(),
+            LayerDomainKind::Coloring,
+            0,
+            payload,
+            wall_ms,
+        ) {
+            let mut sv = YjsStateVector::default();
+            sv.clocks.insert(u64::from(hdr.actor_id), hdr.hlc_packed);
+            return sv;
+        }
+    }
     if let Ok(ops) = serde_json::from_slice::<Vec<CrdtElementOp>>(payload) {
         let _ = kernel.apply_remote_delta_batch(&ops, wall_ms);
         let mut sv = YjsStateVector::default();
@@ -536,5 +553,30 @@ mod tests {
             YjsSyncMessage::SyncStep2(diff) => assert_eq!(diff, b"stroke-a"),
             other => panic!("unexpected sync msg: {other:?}"),
         }
+    }
+
+    #[test]
+    fn tscr_ingests_binary_tsh1_hlc_stroke_zero_json() {
+        let tsh1 = studio_crdt_sync_kernel::encode_raw_tsh1_frame(
+            (2_500_u64 << 16) | 3,
+            77,
+            1,
+            24,
+            &[0x04, 0x08, 0x10],
+        );
+        let env = encode_tscr_envelope(TscrKind::Update, &tsh1).unwrap();
+        let mut room_a = CrdtRoomState::new(1);
+        let mut room_b = CrdtRoomState::new(2);
+        assert!(room_a.record_tscr_update(&env, 2_510).unwrap().is_none());
+        assert!(room_b.record_tscr_update(&env, 2_512).unwrap().is_none());
+        assert_eq!(room_a.state_vector.clocks.get(&77), Some(&((2_500_u64 << 16) | 3)));
+        assert_eq!(
+            room_a.kernel.canonical_state_digest_fnv1a64(),
+            room_b.kernel.canonical_state_digest_fnv1a64()
+        );
+        assert_eq!(
+            room_a.kernel.ordered_material_domain_strokes("tscr-default-domain").len(),
+            1
+        );
     }
 }

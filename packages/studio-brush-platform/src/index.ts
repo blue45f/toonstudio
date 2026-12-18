@@ -15,3 +15,7 @@ export * from "./wasm64-brush-kernel-bridge";
 export * from "./wasm64-natural-media-accelerator";
 export * from "./lab-to-service-promotion";
 export * from "./pressure-stabilization-presets";
+export * from "./pigment/spectral-38band-km";
+export * from "./pigment/spectral-38band-km-wgsl";
+export * from "./extreme-brush-hotpath";
+export * from "./extreme-brush-cow-hlc";

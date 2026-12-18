@@ -180,6 +180,9 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
     let mut content_length: usize = 0;
     let mut content_type = String::new();
     let mut token = String::new();
+    let mut room_header = String::new();
+    let mut material_domain_header = String::new();
+    let mut fencing_epoch_header: u64 = 0;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line).unwrap_or(0) == 0 {
@@ -202,6 +205,12 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                     .unwrap_or(val)
                     .trim()
                     .to_string();
+            } else if key == "x-toonstudio-room-id" {
+                room_header = val.to_string();
+            } else if key == "x-toonstudio-material-domain" {
+                material_domain_header = val.to_string();
+            } else if key == "x-toonstudio-fencing-epoch" {
+                fencing_epoch_header = val.parse::<u64>().unwrap_or(0);
             }
         }
     }
@@ -491,6 +500,54 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 }
                 Err(msg) => {
                     let _ = write_json(&mut writer, 422, &json!({"ok": false, "error": msg}));
+                }
+            }
+        }
+        ("POST", "/v1/crdt/strokes/tsh1") => {
+            let room_id = if room_header.is_empty() {
+                "default-room".to_string()
+            } else {
+                room_header
+            };
+            let domain_id = if material_domain_header.is_empty() {
+                "default-material-domain".to_string()
+            } else {
+                material_domain_header
+            };
+            let shard_idx = RealtimeDataPlaneState::shard_index(&room_id);
+            let Ok(mut shard) = state.crdt_shards[shard_idx].lock() else {
+                return;
+            };
+            let doc = shard
+                .entry(room_id.clone())
+                .or_insert_with(|| StudioCrdtDocument::new(1));
+            match doc.ingest_binary_tsh1_stroke(
+                None,
+                domain_id.clone(),
+                LayerDomainKind::Coloring,
+                fencing_epoch_header,
+                &body,
+                0,
+            ) {
+                Ok((hdr, op)) => {
+                    let digest = doc.canonical_state_digest_fnv1a64();
+                    let _ = write_json(
+                        &mut writer,
+                        200,
+                        &json!({
+                            "roomId": room_id,
+                            "shardIndex": shard_idx,
+                            "materialDomainId": domain_id,
+                            "strokeId": op.stroke_id,
+                            "actorId": hdr.actor_id,
+                            "hlcPacked": hdr.hlc_packed,
+                            "sampleCount": hdr.sample_count,
+                            "canonicalDigestHex": format!("{digest:016x}")
+                        }),
+                    );
+                }
+                Err(msg) => {
+                    let _ = write_json(&mut writer, 422, &json!({"error":"invalid_tsh1_frame","message": msg}));
                 }
             }
         }
