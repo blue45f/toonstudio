@@ -11,6 +11,7 @@ import { ArrowLeft, Compass, Download, Layers3, Link2, ListPlus, MoreHorizontal,
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { activeClarificationAssignmentIds } from "./production-clarification-actor";
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionCollabInboxSection } from "./ProductionCollabInboxSection";
 import { ProductionEpisodeFileBoxDrawer } from "./ProductionEpisodeFileBoxDrawer";
@@ -344,9 +345,10 @@ export function ProductionEpisodeRoomPage() {
     ? null
     : flowSteps.find((step) => !step.done) ?? null;
 
+  const clarificationAssignmentIds = activeClarificationAssignmentIds(aggregate, actorId);
   const canAnswer = (thread: ClarificationThread) => project.access.edit && (project.isDemo
     ? roleLens === "story"
-    : viewerAssignment?.id === thread.answerOwnerAssignmentId);
+    : clarificationAssignmentIds.has(thread.answerOwnerAssignmentId));
 
   const approveLane = async (lane: ReviewLane, assignmentId: string) => {
     const policy = aggregate.reviewPolicies.find((entry) => entry.scope.id === episode.episodeId);

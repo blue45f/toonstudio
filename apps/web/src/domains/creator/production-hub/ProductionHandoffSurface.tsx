@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { evaluateHandoffReadiness, type CreativeInstructionPriority, type HandoffStatus, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 
+import { activeClarificationAssignmentIds } from "./production-clarification-actor";
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionDivisionHandoffTriageSuite } from "./ProductionDivisionHandoffTriageSuite";
 import type { ProductionCommandExecutor } from "./production-command-execution";
@@ -115,10 +116,7 @@ export function ProductionHandoffSurface({
   }
   const clarifications = aggregate.clarifications.filter((entry) => entry.handoffId === handoff.id);
   const readiness = evaluateHandoffReadiness({ package: handoff, clarifications });
-  const viewerPartyId = userId ? aggregate.parties.find((party) => party.accountUserId === userId)?.id : undefined;
-  const viewerAssignmentIds = new Set(aggregate.assignments
-    .filter((assignment) => assignment.partyId === viewerPartyId && assignment.status === "active")
-    .map((assignment) => assignment.id));
+  const viewerAssignmentIds = activeClarificationAssignmentIds(aggregate, userId);
   const episodeName = episodeNameFor(handoff.episodeId);
   const statusLabel = HANDOFF_STATUS_LABELS[handoff.status];
   const nextProcess = handoffNextProcess(aggregate, handoff.episodeId);
