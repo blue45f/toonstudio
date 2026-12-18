@@ -13,6 +13,8 @@
  * explicit cancellation or next-operation decision.
  */
 
+import { unionPresentationPixelRects, type PresentationPixelRect } from "./studio-live-presentation-pixel-rect";
+
 import {
   isStudioDynamicBrushCausalDepositPipeline,
   normalizeStudioBrushDynamicsSettings,
@@ -325,13 +327,6 @@ interface DryMediaUnionAccumulator {
   readonly entries: DryMediaUnionAccumulatorEntry[];
 }
 
-interface PresentationPixelRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 function dryMediaUnionPolygonBounds(
   polygons: readonly (readonly number[])[],
 ): Readonly<{
@@ -603,21 +598,6 @@ function presentationRectForMarks(
         height,
       }
     : null;
-}
-
-function unionPresentationPixelRects(
-  left: PresentationPixelRect | null,
-  right: PresentationPixelRect,
-): PresentationPixelRect {
-  if (!left) return right;
-  const minimumX = Math.min(left.x, right.x);
-  const minimumY = Math.min(left.y, right.y);
-  return {
-    x: minimumX,
-    y: minimumY,
-    width: Math.max(left.x + left.width, right.x + right.width) - minimumX,
-    height: Math.max(left.y + left.height, right.y + right.height) - minimumY,
-  };
 }
 
 function detachedSymmetry(value: DrawEl["symmetry"]): StudioBrushSymmetrySpec {
@@ -1886,7 +1866,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       const roleIdx = st?.role === "highlight" ? 1 : st?.role === "shadow" ? 2 : 0;
       cache.roles[roleIdx].push(ribbon.polygons[i]!);
     }
-    this.clearActiveRect();
+    // 합집합 재래스터화는 이전 획의 안티앨리어싱도 바꿀 수 있다. 내부 원본만 비우고
+    // 획의 누적 경계 안에서 표시와 정착을 같은 최신 픽셀로 갱신한다.
+    clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
     const context = this.preparedActive();
     if (!context) return false;
     this.accumulateSettleFlattenUnion([suffixMark]);
@@ -1906,7 +1888,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         context.fill();
       }
     } catch { return false; } finally { context.restore(); }
-    return this.presentActiveRect([suffixMark], active.style.opacity);
+    return this.presentActiveRect([suffixMark], active.style.opacity, this.settleFlattenUnionRect);
   }
 
   private appendCanonicalFrom(element: DrawEl, active: ActiveDynamicStroke, total: number): StudioLiveDynamicBrushAppendResult {
@@ -2189,10 +2171,11 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private presentActiveRect(
     marks: readonly StudioDynamicBrushCoverageMark[],
     opacity: number,
+    coverageRect?: PresentationPixelRect | null,
   ): boolean {
     const context = this.presentationContext, source = this.activeCanvas, destination = this.presentationCanvas, surface = this.surface;
     if (!context || !source || !destination || !surface) return false;
-    const markRect = presentationRectForMarks(marks, surface, this.dpr, destination);
+    const markRect = coverageRect ?? presentationRectForMarks(marks, surface, this.dpr, destination);
     if (!markRect) return true;
     const rect = this.contactPlaceholderRect ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect) : markRect;
     this.contactPlaceholderRect = null;

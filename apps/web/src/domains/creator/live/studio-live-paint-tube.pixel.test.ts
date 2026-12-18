@@ -73,6 +73,10 @@ describe("paint-tube live and committed pixels", () => {
       const presentation = surface(width, height);
       const settled = surface(width, height);
       const expected = surface(width, height);
+      const expectedPresentation = surface(width, height);
+      const imageBytes = (value: typeof expected) => value.raw.getImageData(0, 0, width, height).data;
+      const mismatchedBytes = (left: Uint8ClampedArray, right: Uint8ClampedArray) =>
+        left.reduce((different, byte, index) => different + Number(byte !== right[index]), 0);
       const renderer = new StudioLiveDynamicBrushOverlayRenderer();
       renderer.attach({
         activeCanvas: active as unknown as HTMLCanvasElement,
@@ -120,9 +124,17 @@ describe("paint-tube live and committed pixels", () => {
           }
         }
         expect(mismatched, `prefix ${count}, maxDelta=${maxDelta}, first=${JSON.stringify(firstDifferences)}`).toBe(0);
+        const previewReference = expectedPresentation.getContext();
+        previewReference.clearRect(0, 0, width, height);
+        previewReference.globalAlpha = element.opacity ?? 1;
+        previewReference.drawImage(expected as unknown as HTMLCanvasElement, 0, 0);
+        expect(mismatchedBytes(imageBytes(presentation), imageBytes(expectedPresentation)),
+          `visible preview lost stroke prefix ${count}`).toBe(0);
         if (count === 4) renderer.setSurface({ ...SURFACE, flipX });
       }
       expect(renderer.end(elementAt(points.length / 2)).status).toBe("settled");
+      expect(mismatchedBytes(imageBytes(settled), imageBytes(expectedPresentation)),
+        "settled coverage must include the whole displayed stroke").toBe(0);
       renderer.attach(null);
     },
   );
