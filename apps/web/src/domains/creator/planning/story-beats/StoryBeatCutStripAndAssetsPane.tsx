@@ -1,11 +1,14 @@
 /**
- * 컷 스트립 · 장면별 시각 프롬프트 일괄 생성 · AI/로컬 이미지 생성 ·
- * 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
+ * 컷 스트립 · 장면별 시각 프롬프트 일괄 생성 · AI/로컬 이미지 생성 · 1클릭 선화 채색 ·
+ * 무비 타임라인 · 선택 개수 반응형 프롬프트 바 · 말풍선/효과선 · 텐션 곡선 · 그림체 패널.
+ *
+ * - 아직 나뉜 컷이 0개인 초기 상태에서는 후반 편집·출력 패널을 자동 은닉해 첫 화면 인지 부하를 낮춘다.
  */
 import {
   AlertTriangle,
   Image as ImageIcon,
   MessageSquare,
+  Paintbrush,
   Play,
   Sparkles,
 } from "lucide-react";
@@ -29,6 +32,7 @@ import type {
   PlotrCutCard,
   PlotrDocumentState,
   PlotrLightingMoodId,
+  StoryWorkflowStageFilter,
 } from "./story-beat-types";
 import { PlotrCharacterConsistencySheet } from "./StoryBeatCharacterConsistencySheet";
 import { PlotrConsistencyAssetStrip } from "./StoryBeatConsistencyAssetStrip";
@@ -44,6 +48,8 @@ import { StoryCutSketchImport } from "./StoryCutSketchImport";
 import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
 import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
+import { StoryMovieTimelinePanel } from "./StoryMovieTimelinePanel";
+import { colorizeCutLineartOnDevice } from "./story-cut-canvas-edit-engine";
 import { createStoryPromptCut, storyPromptReferences } from "./story-prompt-cut";
 import type { StoryCutImageOptions } from "./story-image-generation";
 import type { DerivedThreeDBlockingSpec } from "./story-atelier-presets-and-blocking";
@@ -59,6 +65,7 @@ import { StoryCutCardItem } from "./StoryCutCardItem";
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
+  readonly stageFilter?: StoryWorkflowStageFilter;
   readonly initialSceneId?: string;
   readonly readOnly?: boolean;
   readonly readCurrent?: () => PlotrDocumentState;
@@ -79,6 +86,7 @@ export function PlotrCutStripAndAssetsPane(props: PlotrCutStripAndAssetsPaneProp
 function ProjectCutStripAndAssetsPane({
   document,
   expertMode,
+  stageFilter = "all",
   initialSceneId,
   readOnly = false,
   onUpdateDocument,
@@ -90,6 +98,10 @@ function ProjectCutStripAndAssetsPane({
   const [promptInput, setPromptInput] = useState("");
   const [multiSelectCuts, setMultiSelectCuts] = useState(false);
   const [aiPromptBusyCutId, setAiPromptBusyCutId] = useState<string | null>(null);
+  const [aiPromptError, setAiPromptError] = useState<{
+    readonly cutId: string;
+    readonly messageKo: string;
+  } | null>(null);
   const promptRewriteAbortRef = useRef<AbortController | null>(null);
   useEffect(() => () => {
     promptRewriteAbortRef.current?.abort();
@@ -109,6 +121,15 @@ function ProjectCutStripAndAssetsPane({
     setPendingCut(null);
     void generateCut(pendingCut.id, pendingCut.options);
   }, [pendingCut, document.cuts, generateCut]);
+
+  const prevHasCutsRef = useRef(document.cuts.length > 0);
+  useEffect(() => {
+    const nowHasCuts = document.cuts.length > 0;
+    if (!prevHasCutsRef.current && nowHasCuts && document.cuts[0]) {
+      setSelectedCutIds([document.cuts[0].id]);
+    }
+    prevHasCutsRef.current = nowHasCuts;
+  }, [document.cuts]);
 
   const validSelectedIds = useMemo(() => {
     const existing = new Set(document.cuts.map((c) => c.id));
@@ -260,12 +281,24 @@ function ProjectCutStripAndAssetsPane({
     }, `빈 컷 ${targets.length}건에 장면 프롬프트 기반 로컬 콘티 이미지를 일괄 렌더링했어요.`);
   };
 
+  const handleBatchAutoColorAllCuts = () => {
+    if (readOnly || images.busy || document.cuts.length === 0) return;
+    onUpdateDocument((prev) => {
+      let current = populateDocumentScenePrompts(prev, { overwriteEdited: false });
+      for (const cut of current.cuts) {
+        current = colorizeCutLineartOnDevice(current, cut.id);
+      }
+      return current;
+    }, `전체 ${document.cuts.length}컷에 인물 팔레트·조명 무드 셀 채색을 일괄 반영했어요.`);
+  };
+
   const handleAiRewriteCutPrompt = async (cutId: string) => {
     if (readOnly || aiPromptBusyCutId) return;
     promptRewriteAbortRef.current?.abort();
     const controller = new AbortController();
     promptRewriteAbortRef.current = controller;
     setAiPromptBusyCutId(cutId);
+    setAiPromptError(null);
     try {
       const latest = readCurrent ? readCurrent() : document;
       const rewritten = await requestAiCutScenePromptRewrite(latest, cutId, controller.signal);
@@ -279,8 +312,16 @@ function ProjectCutStripAndAssetsPane({
         }),
         "장면 프롬프트를 구체 시각 묘사로 다듬었어요.",
       );
-    } catch {
-      // 취소 시 유지
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setAiPromptError({
+          cutId,
+          messageKo:
+            err instanceof Error && err.message.trim()
+              ? err.message
+              : "AI 프롬프트 다듬기에 실패했어요. 잠시 후 다시 시도해 주세요.",
+        });
+      }
     } finally {
       if (promptRewriteAbortRef.current === controller) {
         promptRewriteAbortRef.current = null;
@@ -293,86 +334,136 @@ function ProjectCutStripAndAssetsPane({
   const emptyCutCount = storyEmptyCutsForBatch(document.cuts).length;
   const selectedEmptyCutCount = storyEmptyCutsForBatch(document.cuts, validSelectedIds).length;
   const activeRefCount = selectedAssetIds.length;
+  const hasCuts = document.cuts.length > 0;
+  const hasAssets = document.assets.length > 0;
+
+  const showAssetsSection =
+    stageFilter === "assets" ||
+    (stageFilter === "all" && (hasAssets || hasCuts)) ||
+    stageFilter === "cuts";
+  const showBibleAndStyleSection =
+    stageFilter === "assets" || (stageFilter === "all" && hasCuts);
+  const showCutsSection = stageFilter === "all" || stageFilter === "cuts";
+  const showOutputAndColorSection =
+    stageFilter === "output" || (stageFilter === "all" && hasCuts);
+
+  if (stageFilter === "script") return null;
 
   return (
     <div className="space-y-4">
-      <PlotrConsistencyAssetStrip
-        document={document}
-        primaryCut={primaryCut}
-        onUpdateDocument={onUpdateDocument}
-        onGenerateAsset={(id) => { void images.generateAsset(id); }}
-        imageBusy={images.busy}
-      />
-      <PlotrCharacterConsistencySheet document={document} audit={characterAudit} onUpdateDocument={onUpdateDocument} />
-      <StoryContiPerspectivesReviewCard document={document} />
+      {showAssetsSection ? (
+        <PlotrConsistencyAssetStrip
+          document={document}
+          primaryCut={primaryCut}
+          onUpdateDocument={onUpdateDocument}
+          onGenerateAsset={(id) => { void images.generateAsset(id); }}
+          imageBusy={images.busy}
+        />
+      ) : null}
 
-      <section aria-label="컷 일괄 작업 도구" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3">
-        {document.cuts.length > 0 ? (
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
-            <span className="font-semibold text-fg">생성에 쓸 화풍</span>
-            <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
-            <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
-          </div>
-        ) : null}
+      {showBibleAndStyleSection ? (
+        <>
+          <PlotrCharacterConsistencySheet document={document} audit={characterAudit} onUpdateDocument={onUpdateDocument} />
+          <StoryContiPerspectivesReviewCard document={document} />
+        </>
+      ) : null}
 
-        <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy || document.cuts.length === 0} title={document.cuts.length === 0 ? "먼저 대본을 컷으로 나눠 주세요" : undefined} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
-          <Sparkles className="size-3.5" aria-hidden="true" />
-          <span className="tabular-nums">장면별 프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
-        </button>
+      {showCutsSection && hasCuts ? (
+        <>
+          <section aria-label="컷 일괄 작업 도구" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+              <span className="font-semibold text-fg">생성에 쓸 화풍</span>
+              <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
+              <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+            </div>
 
-        <button type="button" data-testid="plotr-batch-assemble-btn" onClick={() => { void images.generateAll(); }} disabled={readOnly || images.busy || emptyCutCount === 0} title={document.cuts.length === 0 ? "먼저 대본을 컷으로 나눠 주세요" : undefined} className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}>
-          <Play className="size-3.5" aria-hidden="true" />
-          <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
-        </button>
+            <button type="button" data-testid="story-batch-scene-prompts-btn" onClick={handleBatchGenerateScenePrompts} disabled={readOnly || images.busy} className={`${BTN} border-accent/50 bg-accent-soft text-accent disabled:opacity-40`}>
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              <span className="tabular-nums">장면별 프롬프트 일괄 생성 ({document.cuts.length}컷)</span>
+            </button>
 
-        <button type="button" data-testid="story-batch-local-render-btn" onClick={handleBatchRenderEmptyLocalConti} disabled={readOnly || images.busy || emptyCutCount === 0} title={emptyCutCount === 0 ? "렌더링할 빈 컷이 없어요" : undefined} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-          <ImageIcon className="size-3.5 text-accent" aria-hidden="true" />
-          <span className="tabular-nums">빈 컷 로컬 콘티 렌더링 ({emptyCutCount}컷)</span>
-        </button>
+            <button type="button" data-testid="plotr-batch-assemble-btn" onClick={() => { void images.generateAll(); }} disabled={readOnly || images.busy || emptyCutCount === 0} className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}>
+              <Play className="size-3.5" aria-hidden="true" />
+              <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
+            </button>
 
-        {document.cuts.length > 1 ? (
-          <button type="button" aria-pressed={multiSelectCuts} onClick={() => { if (multiSelectCuts) setSelectedCutIds((ids) => ids.slice(0, 1)); setMultiSelectCuts(!multiSelectCuts); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft`}>
-            여러 컷 선택
-          </button>
-        ) : null}
-        {validSelectedIds.length > 0 ? (
-          <button type="button" onClick={() => { void images.generateEmptyCuts(validSelectedIds); }} disabled={readOnly || images.busy || selectedEmptyCutCount === 0} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-            <Play className="size-3.5" aria-hidden="true" />
-            선택한 빈 컷만 생성 ({selectedEmptyCutCount}컷)
-          </button>
-        ) : null}
+            <button type="button" data-testid="story-batch-local-render-btn" onClick={handleBatchRenderEmptyLocalConti} disabled={readOnly || images.busy || emptyCutCount === 0} title={emptyCutCount === 0 ? "렌더링할 빈 컷이 없어요" : undefined} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+              <ImageIcon className="size-3.5 text-accent" aria-hidden="true" />
+              <span className="tabular-nums">빈 컷 로컬 콘티 렌더링 ({emptyCutCount}컷)</span>
+            </button>
 
-        <button type="button" data-testid="plotr-batch-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, true) }), "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지돼요).")} disabled={document.cuts.length === 0} title={document.cuts.length === 0 ? "먼저 컷을 만들어 주세요" : undefined} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
-          <MessageSquare className="size-3.5" aria-hidden="true" />
-          <span>말풍선 올리기</span>
-        </button>
+            <button type="button" data-testid="story-batch-autocolor-btn" onClick={handleBatchAutoColorAllCuts} disabled={readOnly || images.busy} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+              <Paintbrush className="size-3.5 text-accent" aria-hidden="true" />
+              <span className="tabular-nums">전체 컷 선화 셀 채색</span>
+            </button>
 
-        <button type="button" data-testid="plotr-clear-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, false) }), "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존돼요).")} disabled={document.cuts.length === 0} title={document.cuts.length === 0 ? "지울 컷이 없어요" : undefined} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40`}>
-          말풍선 지우기
-        </button>
+            {document.cuts.length > 1 ? (
+              <button type="button" aria-pressed={multiSelectCuts} onClick={() => { if (multiSelectCuts) setSelectedCutIds((ids) => ids.slice(0, 1)); setMultiSelectCuts(!multiSelectCuts); }} className={`${BTN} border-line bg-card text-fg hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft`}>
+                여러 컷 선택
+              </button>
+            ) : null}
+            {validSelectedIds.length > 0 ? (
+              <button type="button" onClick={() => { void images.generateEmptyCuts(validSelectedIds); }} disabled={readOnly || images.busy || selectedEmptyCutCount === 0} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+                <Play className="size-3.5" aria-hidden="true" />
+                선택한 빈 컷만 생성 ({selectedEmptyCutCount}컷)
+              </button>
+            ) : null}
 
-        {expertMode ? (
-          <label className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-3 text-xs text-fg-2">
-            <input type="checkbox" checked={document.panelBorderEnabled} onChange={(e) => onUpdateDocument((prev) => ({ ...prev, panelBorderEnabled: e.target.checked, cuts: applyGlobalPanelBorder(prev.cuts, e.target.checked, prev.panelBorderWidthPx) }))} />
-            <span>컷선</span>
-            <input type="range" min={1} max={8} value={document.panelBorderWidthPx} aria-label="컷선 굵기" onChange={(e) => { const widthPx = Number(e.target.value); onUpdateDocument((prev) => ({ ...prev, panelBorderWidthPx: widthPx, cuts: applyGlobalPanelBorder(prev.cuts, prev.panelBorderEnabled, widthPx) })); }} className="w-16 accent-accent" />
-            <span className="tabular-nums">{document.panelBorderWidthPx}px</span>
-          </label>
-        ) : null}
-      </section>
+            <button type="button" data-testid="plotr-batch-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, true) }), "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지돼요).")} className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}>
+              <MessageSquare className="size-3.5" aria-hidden="true" />
+              <span>말풍선 올리기</span>
+            </button>
 
-      <StorySceneBatchControls
-        document={document}
-        initialSceneId={initialSceneId}
-        selectedCutIds={validSelectedIds}
-        disabled={readOnly || images.busy}
-        onAssign={(sceneId) => onUpdateDocument((previous) => (previous.projectId !== document.projectId ? previous : assignStoryCutsToScene(previous, validSelectedIds, sceneId)))}
-        onGenerate={(sceneId) => { void images.generateScene(sceneId); }}
-      />
+            <button type="button" data-testid="plotr-clear-bubbles-btn" onClick={() => onUpdateDocument((prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, false) }), "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존돼요).")} className={`${BTN} border-line bg-card text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40`}>
+              말풍선 지우기
+            </button>
+
+            {expertMode ? (
+              <label className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-3 text-xs text-fg-2">
+                <input type="checkbox" checked={document.panelBorderEnabled} onChange={(e) => onUpdateDocument((prev) => ({ ...prev, panelBorderEnabled: e.target.checked, cuts: applyGlobalPanelBorder(prev.cuts, e.target.checked, prev.panelBorderWidthPx) }))} />
+                <span>컷선</span>
+                <input type="range" min={1} max={8} value={document.panelBorderWidthPx} aria-label="컷선 굵기" onChange={(e) => { const widthPx = Number(e.target.value); onUpdateDocument((prev) => ({ ...prev, panelBorderWidthPx: widthPx, cuts: applyGlobalPanelBorder(prev.cuts, prev.panelBorderEnabled, widthPx) })); }} className="w-16 accent-accent" />
+                <span className="tabular-nums">{document.panelBorderWidthPx}px</span>
+              </label>
+            ) : null}
+          </section>
+
+          <StorySceneBatchControls
+            document={document}
+            initialSceneId={initialSceneId}
+            selectedCutIds={validSelectedIds}
+            disabled={readOnly || images.busy}
+            onAssign={(sceneId) => onUpdateDocument((previous) => (previous.projectId !== document.projectId ? previous : assignStoryCutsToScene(previous, validSelectedIds, sceneId)))}
+            onGenerate={(sceneId) => { void images.generateScene(sceneId); }}
+          />
+        </>
+      ) : null}
 
       <StoryImageGenerationStatus status={images.status} busy={images.busy} onCancel={images.cancel} onRetry={() => { void images.retryFailed(); }} disabled={readOnly} />
 
-      {reverseShotWarnings.length > 0 ? (
+      {aiPromptError ? (
+        <div role="alert" data-testid="story-ai-prompt-error" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-bad/45 bg-bad/10 px-3 py-2.5 text-xs text-fg">
+          <span>{aiPromptError.messageKo}</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => { void handleAiRewriteCutPrompt(aiPromptError.cutId); }}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              다시 시도
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiPromptError(null)}
+              className={`${BTN} border-line bg-panel text-fg-2 hover:text-fg`}
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {showCutsSection && reverseShotWarnings.length > 0 ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/45 bg-warn/10 px-3 py-2.5 text-xs text-warn">
           <span className="inline-flex items-center gap-1.5">
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
@@ -384,94 +475,112 @@ function ProjectCutStripAndAssetsPane({
         </div>
       ) : null}
 
-      {primaryCut && !primaryCut.generatedImage ? (
+      {showCutsSection && primaryCut && !primaryCut.generatedImage ? (
         <StoryCutSketchImport key={`sketch:${primaryCut.id}`} projectId={document.projectId} cut={primaryCut} disabled={readOnly || images.busy} onUpdateDocument={onUpdateDocument} />
       ) : null}
-      {primaryCut?.generatedImage ? (
+      {showCutsSection && primaryCut?.generatedImage ? (
         <StoryCutImageAnalysisPanel document={document} cutId={primaryCut.id} disabled={readOnly || images.busy} onUpdateDocument={onUpdateDocument} />
       ) : null}
-      {primaryCut ? (
+      {showCutsSection && primaryCut ? (
         <StoryNativeStageCutControl document={document} cut={primaryCut} readOnly={readOnly} busy={images.busy} readCurrent={readCurrent} onUpdateDocument={onUpdateDocument} />
       ) : null}
 
-      <StoryThreeDBlockingStrip
-        key={`blocking:${primaryCut?.id ?? "empty"}`}
-        activeCut={primaryCut}
-        disabled={readOnly || images.busy}
-        previousBlocking={previousBlocking}
-        actorALabel={characterAssets[0]?.name ?? "주인공 A"}
-        actorBLabel={characterAssets[1]?.name ?? "상대역 B"}
-        onApplyBlocking={handleApplyThreeDBlocking}
-      />
-
-      {document.cuts.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-xs text-fg-2">
-          아직 나뉜 컷이 없어요. 위에서 장르 샘플을 고르거나 대본·손그림 콘티를 넣어 컷을 나눠 보세요.
-        </p>
-      ) : (
-        <ol aria-label="스토리보드 컷 목록" data-testid="plotr-cut-strip-list" className="grid gap-3 md:grid-cols-2">
-          {document.cuts.map((cut, index) => (
-            <StoryCutCardItem
-              key={cut.id}
-              document={document}
-              cut={cut}
-              index={index}
-              isSelected={validSelectedIds.includes(cut.id)}
-              multiSelectCuts={multiSelectCuts}
-              expertMode={expertMode}
-              readOnly={readOnly}
-              imagesBusy={images.busy}
-              aiPromptBusy={aiPromptBusyCutId === cut.id}
-              sceneName={cut.productionSceneId ? sceneNames.get(cut.productionSceneId) : undefined}
-              characterProfiles={characterAudit.profiles}
-              hasReverseShotWarning={reverseShotWarningCutIds.has(cut.id)}
-              onToggleSelection={handleToggleCutSelection}
-              onChangeFraming={handleChangeCutFraming}
-              onChangeLightingMood={handleChangeCutLightingMood}
-              onGenerateAiImage={(cutId) => { void images.generateCut(cutId, { mode: "generate" }); }}
-              onRenderLocalConti={handleRenderLocalContiForCut}
-              onAiRewritePrompt={(cutId) => { void handleAiRewriteCutPrompt(cutId); }}
-              onUpdateDocument={onUpdateDocument}
-            />
-          ))}
-        </ol>
-      )}
-
-      <fieldset disabled={images.busy || readOnly} className="min-w-0 border-0 p-0">
-        <StoryContextPromptBar
-          mode={promptMode.mode}
-          badgeKo={promptMode.badgeKo}
-          labelKo={promptMode.labelKo}
-          hintKo={promptMode.hintKo}
-          buttonLabelKo={promptMode.buttonLabelKo}
-          activeRefCount={activeRefCount}
-          artStyleLabelKo={document.artStyle.labelKo}
-          promptInput={promptInput}
-          canRestyleOnly={promptMode.mode === "edit" && Boolean(primaryCut?.generatedImage)}
-          onPromptInputChange={setPromptInput}
-          onSubmit={handleContextPromptSubmit}
-          onRestyleOnly={handleStyleOnlyRestyle}
+      {showCutsSection && hasCuts ? (
+        <StoryThreeDBlockingStrip
+          key={`blocking:${primaryCut?.id ?? "empty"}`}
+          activeCut={primaryCut}
+          disabled={readOnly || images.busy}
+          previousBlocking={previousBlocking}
+          actorALabel={characterAssets[0]?.name ?? "주인공 A"}
+          actorBLabel={characterAssets[1]?.name ?? "상대역 B"}
+          onApplyBlocking={handleApplyThreeDBlocking}
         />
-      </fieldset>
-      <StoryStyleReferencePanel
-        document={document}
-        readCurrent={readCurrent}
-        onChange={(next, guard) => onUpdateDocument((current) => ({ ...current, artStyle: next.artStyle, updatedAtIso: next.updatedAtIso }), undefined, guard)}
-        disabled={images.busy || readOnly}
-      />
-      <StoryColorControls document={document} disabled={images.busy || readOnly} />
-      <StoryProductionControls
-        document={document}
-        readCurrent={readCurrent ?? (() => document)}
-        readOnly={readOnly}
-        onUpdateDocument={onUpdateDocument}
-        selectedCutIds={validSelectedIds}
-        primaryCutId={primaryCut?.id ?? null}
-        generationBusy={images.busy}
-        onGenerateCut={images.generateCut}
-        onCancelGeneration={images.cancel}
-      />
-      <PlotrTensionAndStylePanel document={document} expertMode={expertMode} onUpdateDocument={onUpdateDocument} />
+      ) : null}
+
+      {showCutsSection ? (
+        !hasCuts ? (
+          <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-xs text-fg-2">
+            아직 나뉜 컷이 없어요. 위에서 장르 샘플을 고르거나 대본·손그림 콘티를 넣어 컷을 나눠 보세요.
+          </p>
+        ) : (
+          <ol aria-label="스토리보드 컷 목록" data-testid="plotr-cut-strip-list" className="grid gap-3 md:grid-cols-2">
+            {document.cuts.map((cut, index) => (
+              <StoryCutCardItem
+                key={cut.id}
+                document={document}
+                cut={cut}
+                index={index}
+                isSelected={validSelectedIds.includes(cut.id)}
+                isDetailOpen={validSelectedIds.includes(cut.id) || primaryCut?.id === cut.id}
+                multiSelectCuts={multiSelectCuts}
+                expertMode={expertMode}
+                readOnly={readOnly}
+                imagesBusy={images.busy}
+                aiPromptBusy={aiPromptBusyCutId === cut.id}
+                sceneName={cut.productionSceneId ? sceneNames.get(cut.productionSceneId) : undefined}
+                characterProfiles={characterAudit.profiles}
+                hasReverseShotWarning={reverseShotWarningCutIds.has(cut.id)}
+                onToggleSelection={handleToggleCutSelection}
+                onChangeFraming={handleChangeCutFraming}
+                onChangeLightingMood={handleChangeCutLightingMood}
+                onGenerateAiImage={(cutId) => { void images.generateCut(cutId, { mode: "generate" }); }}
+                onRenderLocalConti={handleRenderLocalContiForCut}
+                onAiRewritePrompt={(cutId) => { void handleAiRewriteCutPrompt(cutId); }}
+                onUpdateDocument={onUpdateDocument}
+              />
+            ))}
+          </ol>
+        )
+      ) : null}
+
+      {showCutsSection ? (
+        <fieldset disabled={images.busy || readOnly} className="min-w-0 border-0 p-0">
+          <StoryContextPromptBar
+            mode={promptMode.mode}
+            badgeKo={promptMode.badgeKo}
+            labelKo={promptMode.labelKo}
+            hintKo={promptMode.hintKo}
+            buttonLabelKo={promptMode.buttonLabelKo}
+            activeRefCount={activeRefCount}
+            artStyleLabelKo={document.artStyle.labelKo}
+            promptInput={promptInput}
+            canRestyleOnly={promptMode.mode === "edit" && Boolean(primaryCut?.generatedImage)}
+            onPromptInputChange={setPromptInput}
+            onSubmit={handleContextPromptSubmit}
+            onRestyleOnly={handleStyleOnlyRestyle}
+          />
+        </fieldset>
+      ) : null}
+
+      {showBibleAndStyleSection ? (
+        <>
+          <StoryStyleReferencePanel
+            document={document}
+            readCurrent={readCurrent}
+            onChange={(next, guard) => onUpdateDocument((current) => ({ ...current, artStyle: next.artStyle, updatedAtIso: next.updatedAtIso }), undefined, guard)}
+            disabled={images.busy || readOnly}
+          />
+          <PlotrTensionAndStylePanel document={document} expertMode={expertMode} onUpdateDocument={onUpdateDocument} />
+        </>
+      ) : null}
+
+      {showOutputAndColorSection ? (
+        <>
+          <StoryColorControls document={document} disabled={images.busy || readOnly} />
+          <StoryMovieTimelinePanel document={document} disabled={images.busy || readOnly} />
+          <StoryProductionControls
+            document={document}
+            readCurrent={readCurrent ?? (() => document)}
+            readOnly={readOnly}
+            onUpdateDocument={onUpdateDocument}
+            selectedCutIds={validSelectedIds}
+            primaryCutId={primaryCut?.id ?? null}
+            generationBusy={images.busy}
+            onGenerateCut={images.generateCut}
+            onCancelGeneration={images.cancel}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

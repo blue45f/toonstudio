@@ -34,11 +34,19 @@ export interface StoryThreeDBlockingActor {
   readonly z: number;
 }
 
+export type StoryThreeDRoomPresetId = "none" | "room-studio" | "corridor" | "rooftop";
+
+export type StoryThreeDCutawaySurface = "ceiling" | "south" | "west" | "east" | "north";
+
+export type StoryWorkflowStageFilter = "all" | "script" | "assets" | "cuts" | "output";
+
 export interface StoryThreeDBlockingState {
   readonly actors: readonly [StoryThreeDBlockingActor, StoryThreeDBlockingActor];
   readonly cameraAzimuthDeg: number;
   readonly cameraElevationDeg: number;
   readonly focalLengthMm: number;
+  readonly roomPreset?: StoryThreeDRoomPresetId;
+  readonly hiddenSurfaces?: readonly StoryThreeDCutawaySurface[];
 }
 
 export type PlotrInputMode = "script" | "webnovel-story";

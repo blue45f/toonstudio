@@ -380,8 +380,53 @@ export function PlotrSpatialBoardView({
   const stageWidth = Math.max(760, ...boardNodes.map((n) => n.x + n.width + 80));
   const stageHeight = Math.max(400, ...boardNodes.map((n) => n.y + n.height + 80));
 
+  const boardSectionRef = useRef<HTMLElement>(null);
+  const keyActionRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  keyActionRef.current = (event: KeyboardEvent) => {
+    if (event.isComposing) return;
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+      event.preventDefault();
+      handleUndo();
+      return;
+    }
+    if (event.key === "Escape") {
+      if (connectFromId) {
+        event.preventDefault();
+        setConnectFromId(null);
+        setStatusNote("화살표 연결 모드를 취소했어요.");
+      } else if (preview) {
+        event.preventDefault();
+        setPreview(null);
+      }
+      return;
+    }
+    if (!selectedNode) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      commitWithUndo(deleteSpatialMindmapNode(latestDocRef.current, selectedNode.id));
+      setSelectedNodeId(null);
+      setStatusNote("선택한 마인드맵 카드와 연결 화살표를 지웠어요.");
+      return;
+    }
+    const step = event.shiftKey ? 48 : 20;
+    if (event.key === "ArrowLeft") { event.preventDefault(); handleNudgeSelected(-step, 0); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); handleNudgeSelected(step, 0); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); handleNudgeSelected(0, -step); }
+    else if (event.key === "ArrowDown") { event.preventDefault(); handleNudgeSelected(0, step); }
+  };
+  useEffect(() => {
+    const el = boardSectionRef.current;
+    if (!el) return;
+    const listener = (e: KeyboardEvent) => keyActionRef.current(e);
+    el.addEventListener("keydown", listener);
+    return () => el.removeEventListener("keydown", listener);
+  }, []);
+
   return (
     <section
+      ref={boardSectionRef}
       aria-label="자유 공간 스토리보드"
       data-testid="plotr-spatial-board-view"
       className="space-y-3 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all]"
@@ -569,34 +614,9 @@ export function PlotrSpatialBoardView({
             ({Math.round(selectedNode.x)}, {Math.round(selectedNode.y)})
           </span>
           <div className="ml-auto flex flex-wrap gap-1">
-            <button
-              type="button"
-              onClick={() => handleNudgeSelected(-32, 0)}
-              className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}
-            >
-              왼쪽 이동
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNudgeSelected(32, 0)}
-              className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}
-            >
-              오른쪽 이동
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNudgeSelected(0, -28)}
-              className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}
-            >
-              위로 이동
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNudgeSelected(0, 28)}
-              className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}
-            >
-              아래 이동
-            </button>
+            {([["왼쪽 이동", -32, 0], ["오른쪽 이동", 32, 0], ["위로 이동", 0, -28], ["아래 이동", 0, 28]] as const).map(([lbl, dx, dy]) => (
+              <button key={lbl} type="button" onClick={() => handleNudgeSelected(dx, dy)} className={`${BTN_BASE} border-line bg-panel text-fg hover:bg-raised`}>{lbl}</button>
+            ))}
           </div>
         </div>
       ) : null}
@@ -615,31 +635,11 @@ export function PlotrSpatialBoardView({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              {activeGuides.map((guide, idx) =>
-                guide.axis === "x" ? (
-                  <line
-                    key={`gx-${idx}`}
-                    x1={guide.positionPx}
-                    y1={0}
-                    x2={guide.positionPx}
-                    y2={stageHeight}
-                    stroke="var(--color-accent)"
-                    strokeDasharray="4 4"
-                    strokeWidth={1.5}
-                  />
-                ) : (
-                  <line
-                    key={`gy-${idx}`}
-                    x1={0}
-                    y1={guide.positionPx}
-                    x2={stageWidth}
-                    y2={guide.positionPx}
-                    stroke="var(--color-accent)"
-                    strokeDasharray="4 4"
-                    strokeWidth={1.5}
-                  />
-                ),
-              )}
+              {activeGuides.map((g, idx) => g.axis === "x" ? (
+                <line key={`gx-${idx}`} x1={g.positionPx} y1={0} x2={g.positionPx} y2={stageHeight} stroke="var(--color-accent)" strokeDasharray="4 4" strokeWidth={1.5} />
+              ) : (
+                <line key={`gy-${idx}`} x1={0} y1={g.positionPx} x2={stageWidth} y2={g.positionPx} stroke="var(--color-accent)" strokeDasharray="4 4" strokeWidth={1.5} />
+              ))}
               {resolvedArrows.map(({ arrow, geom }) => {
                 if (!geom) return null;
                 const bezier = buildCubicBezierEdgePath(

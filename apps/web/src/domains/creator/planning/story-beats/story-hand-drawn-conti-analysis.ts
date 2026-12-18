@@ -1,11 +1,4 @@
-/**
- * 대본 2단계(간결·정밀 글콘티) 분석 및 다중 손그림 콘티 페이지 통합 분석 엔진.
- *
- * - 손그림 콘티 이미지(1~12쪽)의 회색조 Otsu + XY-cut 여백 분할을 기기 안에서 즉시 수행하고,
- *   각 컷의 종횡비·잉크 밀도로 컷 유형(공간 설정·눈 클로즈업·세로 연속 액션·보통 컷)과 구도를 추론한다.
- * - 함께 입력한 대본 텍스트와 캐릭터 시트 이미지를 순서·이름 기준으로 결합해
- *   `PlotrCutCard[]`, `PlotrConsistencyAsset[]`, 그리고 각 컷의 `scenePrompt`까지 한 번에 조립한다.
- */
+/** 대본 2단계(간결·정밀 글콘티) 및 다중 손그림 콘티 페이지(Otsu + XY-cut) 통합 분석 엔진. */
 import {
   detectSketchCuts,
   mergeSketchCuts,
@@ -253,6 +246,26 @@ export function editContiPageCut(
   return { ...page, cuts: nextCuts };
 }
 
+export function adjustContiPageCutRect(
+  page: HandDrawnContiPageDraft,
+  cutId: string,
+  patch: Partial<{ readonly x: number; readonly y: number; readonly width: number; readonly height: number }>,
+): HandDrawnContiPageDraft {
+  return {
+    ...page,
+    cuts: Object.freeze(
+      page.cuts.map((cut) => {
+        if (cut.id !== cutId) return cut;
+        const x = Math.max(0, Math.min(0.92, patch.x ?? cut.rect.x));
+        const y = Math.max(0, Math.min(0.94, patch.y ?? cut.rect.y));
+        const width = Math.max(0.08, Math.min(1 - x, patch.width ?? cut.rect.width));
+        const height = Math.max(0.06, Math.min(1 - y, patch.height ?? cut.rect.height));
+        return Object.freeze({ ...cut, source: "manual" as const, rect: Object.freeze({ x, y, width, height }) });
+      }),
+    ),
+  };
+}
+
 /**
  * 검수를 마친 다중 손그림 콘티 페이지 + 선택 대본 + 캐릭터 시트를 통합해
  * 컷 카드 목록, 일관성 소재, 장면별 프롬프트를 한 번에 합성한다.
@@ -419,21 +432,13 @@ export function synthesizeHandDrawnContiToStory(options: {
   };
 }
 
-function STORY_CUT_LABEL_BY_TYPE(panelType: StoryCutPanelType): string {
-  switch (panelType) {
-    case "establishing":
-      return "와이드 공간 설정";
-    case "scroll-action":
-      return "세로 스크롤 액션";
-    case "eye-closeup":
-      return "고밀도 클로즈업";
-    case "sd":
-      return "SD 데포르메";
-    case "gag-face":
-      return "표정 강조";
-    case "montage":
-      return "몽타주";
-    default:
-      return "표준 구도";
-  }
-}
+const PANEL_TYPE_SHORT_KO: Readonly<Record<StoryCutPanelType, string>> = Object.freeze({
+  normal: "표준 구도",
+  establishing: "와이드 공간 설정",
+  "scroll-action": "세로 스크롤 액션",
+  "eye-closeup": "고밀도 클로즈업",
+  sd: "SD 데포르메",
+  "gag-face": "표정 강조",
+  montage: "몽타주",
+});
+const STORY_CUT_LABEL_BY_TYPE = (panelType: StoryCutPanelType): string => PANEL_TYPE_SHORT_KO[panelType];

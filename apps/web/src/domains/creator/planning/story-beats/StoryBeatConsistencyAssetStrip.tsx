@@ -28,6 +28,7 @@ import {
   type PlotrDocumentState,
 } from "./story-beat-types";
 
+import { STORY_ASSET_DRAG_MIME } from "./StoryCutCardItem";
 import { StoryAssetImageInput } from "./StoryAssetImageInput";
 import { StoryAssetImageImport } from "./StoryAssetImageImport";
 import { StoryProjectAssetImport } from "./StoryProjectAssetImport";
@@ -178,7 +179,7 @@ export function PlotrConsistencyAssetStrip({
             1. 인물 · 배경 · 소품 일관성 고정
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            소재를 눌러 현재 컷({primaryCut?.sceneTitle ?? "선택 없음"})에 참조를 걸어 이미지 생성에 전달해요. 결과의 얼굴·배경은 직접 확인해 주세요.
+            소재를 누르거나 아래 컷 카드로 끌어다 놓아 현재 컷({primaryCut?.sceneTitle ?? "선택 없음"}) 참조를 연결해요. 결과의 얼굴·배경은 직접 확인해 주세요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -313,6 +314,13 @@ export function PlotrConsistencyAssetStrip({
             return (
               <div
                 key={asset.id}
+                draggable={!isEmpty}
+                onDragStart={(e) => {
+                  if (isEmpty) return;
+                  e.dataTransfer.setData(STORY_ASSET_DRAG_MIME, asset.id);
+                  e.dataTransfer.setData("text/plain", `story-asset:${asset.id}`);
+                  e.dataTransfer.effectAllowed = "copyLink";
+                }}
                 data-testid={`plotr-asset-chip-${asset.id}`}
                 data-empty={isEmpty ? "true" : "false"}
                 data-protected={isProtected ? "true" : "false"}

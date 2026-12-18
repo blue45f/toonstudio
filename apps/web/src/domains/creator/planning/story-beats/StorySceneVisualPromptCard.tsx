@@ -30,6 +30,7 @@ import {
 export interface StorySceneVisualPromptCardProps {
   readonly document: PlotrDocumentState;
   readonly cut: PlotrCutCard;
+  readonly flatChrome?: boolean;
   readonly disabled?: boolean;
   readonly aiRewriteBusy?: boolean;
   readonly onChangeCutFields: (
@@ -59,6 +60,7 @@ const PANEL_TYPE_ORDER: readonly StoryCutPanelType[] = Object.freeze([
 export function StorySceneVisualPromptCard({
   document,
   cut,
+  flatChrome = false,
   disabled = false,
   aiRewriteBusy = false,
   onChangeCutFields,
@@ -91,7 +93,9 @@ export function StorySceneVisualPromptCard({
     <section
       aria-label={`${cut.sceneTitle} 장면별 시각 프롬프트`}
       data-testid={`story-scene-prompt-card-${cut.id}`}
-      className="space-y-2 rounded-xl border border-line bg-panel p-2.5 text-xs [word-break:keep-all]"
+      className={`space-y-2 text-xs [word-break:keep-all] ${
+        flatChrome ? "" : "rounded-xl border border-line bg-panel p-2.5"
+      }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-bold text-fg">

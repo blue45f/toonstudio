@@ -1,11 +1,10 @@
 /**
- * 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 탑다운 SVG 무대.
+ * 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 탑다운 SVG 무대 + 실내 벽·천장 숨기기(컷어웨이) 프리셋.
  *
  * - 인물 A · 인물 B 토큰을 드래그하거나 방향 버튼으로 옮기고,
- *   카메라 방위각·고도·초점거리(24mm 광각~85mm 망원) 화각 콘과 180° 대화 축을 실시간 점검한다.
- * - 확정된 3D 구도를 현재 선택 컷에 즉시 반영하거나 `/studio/bg3d` · `/studio/poser`로 1클릭 인계한다.
+ *   실내 방 프리셋과 벽·천장 숨기기(컷어웨이), 카메라 화각 콘, 180° 대화 축을 실시간 점검한다.
  */
-import { Box, Camera, Check, ExternalLink, Move, PersonStanding } from "lucide-react";
+import { Box, Camera, Check, ExternalLink, EyeOff, Move, PersonStanding } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,8 +13,12 @@ import type {
   PlotrCutCard,
   StoryThreeDBlockingActor,
   StoryThreeDBlockingState,
+  StoryThreeDCutawaySurface,
+  StoryThreeDRoomPresetId,
 } from "./story-beat-types";
 import {
+  STORY_3D_CUTAWAY_LABELS,
+  STORY_3D_ROOM_PRESETS,
   deriveBlockingToCutSpec,
   type DerivedThreeDBlockingSpec,
 } from "./story-atelier-presets-and-blocking";
@@ -35,22 +38,11 @@ const BTN =
   "plotr-btn-tactile inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const AXIS_STATUS = {
-  unavailable: {
-    ko: "180° 축 비교 불가",
-    en: "180° axis comparison unavailable",
-    className: "bg-panel text-fg-2",
-  },
-  safe: {
-    ko: "180° 안전 반구",
-    en: "180° axis: same side",
-    className: "bg-accent-soft text-accent",
-  },
-  crossed: {
-    ko: "180° 축 교차 주의",
-    en: "180° axis crossing warning",
-    className: "bg-warn/15 text-warn",
-  },
+  unavailable: { ko: "180° 축 비교 불가", en: "180° axis comparison unavailable", className: "bg-panel text-fg-2" },
+  safe: { ko: "180° 안전 반구", en: "180° axis: same side", className: "bg-accent-soft text-accent" },
+  crossed: { ko: "180° 축 교차 주의", en: "180° axis crossing warning", className: "bg-warn/15 text-warn" },
 };
+const CUTAWAY_KEYS: readonly StoryThreeDCutawaySurface[] = Object.freeze(["ceiling", "south", "west", "east"]);
 
 const clampCoord = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Math.round(value)));
@@ -74,30 +66,14 @@ function buildInitialBlocking(
         : activeCut?.framingPreset === "full"
           ? 24
           : 50,
+    roomPreset: "none",
+    hiddenSurfaces: [],
   };
 }
 
-function StageHandoffLink({
-  inRouter,
-  href,
-  testId,
-  children,
-}: {
-  readonly inRouter: boolean;
-  readonly href: string;
-  readonly testId: string;
-  readonly children: ReactNode;
-}) {
+function StageHandoffLink({ inRouter, href, testId, children }: { readonly inRouter: boolean; readonly href: string; readonly testId: string; readonly children: ReactNode }) {
   const cls = `${BTN} border-line bg-card text-fg hover:bg-raised`;
-  return inRouter ? (
-    <Link href={href} data-testid={testId} className={cls}>
-      {children}
-    </Link>
-  ) : (
-    <a href={href} data-testid={testId} className={cls}>
-      {children}
-    </a>
-  );
+  return inRouter ? <Link href={href} data-testid={testId} className={cls}>{children}</Link> : <a href={href} data-testid={testId} className={cls}>{children}</a>;
 }
 
 export function StoryThreeDBlockingStrip({
@@ -132,6 +108,17 @@ export function StoryThreeDBlockingStrip({
     [effectiveState, previousBlocking],
   );
   const axisStatus = AXIS_STATUS[derived.axisComparison];
+  const activeRoom = state.roomPreset ?? "none";
+  const hiddenSet = useMemo(() => new Set(state.hiddenSurfaces ?? []), [state.hiddenSurfaces]);
+
+  const toggleCutaway = (surface: StoryThreeDCutawaySurface) => {
+    setState((prev) => {
+      const curr = prev.hiddenSurfaces ?? [];
+      const next = curr.includes(surface) ? curr.filter((s) => s !== surface) : [...curr, surface];
+      const nextRoom = (prev.roomPreset ?? "none") === "none" && next.length > 0 ? "room-studio" : prev.roomPreset;
+      return { ...prev, roomPreset: nextRoom, hiddenSurfaces: next };
+    });
+  };
 
   const [actorA, actorB] = effectiveState.actors;
   const midX = (actorA.x + actorB.x) / 2;
@@ -179,8 +166,12 @@ export function StoryThreeDBlockingStrip({
     updateActorPos(selectedActor, target.x + deltaX, target.z + deltaZ);
   };
 
-  const bg3dHref = `/studio/bg3d?focalMm=${state.focalLengthMm}&azimuth=${state.cameraAzimuthDeg}&elevation=${state.cameraElevationDeg}`;
+  const bg3dHref = `/studio/bg3d?focalMm=${state.focalLengthMm}&azimuth=${state.cameraAzimuthDeg}&elevation=${state.cameraElevationDeg}&room=${activeRoom}`;
   const poserHref = `/studio/poser?framing=${derived.framingPreset}&cut=${encodeURIComponent(activeCut?.sceneTitle ?? "1컷")}`;
+
+  const roomBox = activeRoom === "corridor"
+    ? { x: 46, y: 44, w: 268, h: 92 }
+    : { x: 34, y: 20, w: 292, h: 140 };
 
   return (
     <section
@@ -192,10 +183,10 @@ export function StoryThreeDBlockingStrip({
         <div>
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
             <Box className="size-3.5 text-accent" aria-hidden="true" />
-            <span>3D 구도 선행 배치 (3D 콘티)</span>
+            <span>3D 구도 선행 배치 · 실내 벽·천장 숨기기</span>
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            인물 A·B 위치와 카메라 화각(24~85mm)을 미리 잡아 180° 시선 축을 확인하고 현재 컷에 바로 적용해요.
+            좁은 실내에서는 벽이나 천장을 숨겨 카메라 거리를 확보하고, 180° 시선 축을 확인한 뒤 현재 컷에 바로 반영해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -210,182 +201,209 @@ export function StoryThreeDBlockingStrip({
         </div>
       </div>
 
-      <fieldset aria-label="3D 구도 조정" disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="space-y-2">
-          <svg
-            ref={svgRef}
-            role="img"
-            aria-label={`3D 구도 탑다운 무대: ${actorA.labelKo}, ${actorB.labelKo}, 초점거리 ${state.focalLengthMm}mm, 방위각 ${state.cameraAzimuthDeg}도`}
-            data-testid="story-3d-blocking-svg"
-            viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
-            onPointerMove={handleStagePointerMove}
-            onPointerUp={() => setDraggingActor(null)}
-            onPointerLeave={() => setDraggingActor(null)}
-            className="block aspect-[2/1] w-full touch-none rounded-xl border border-line bg-card"
-          >
-            <g stroke="var(--color-line)" strokeWidth={0.8} opacity={0.55}>
-              {[60, 120, 180, 240, 300].map((gx) => (
-                <line key={gx} x1={gx} y1={0} x2={gx} y2={STAGE_H} />
-              ))}
-              {[45, 90, 135].map((gy) => (
-                <line key={gy} x1={0} y1={gy} x2={STAGE_W} y2={gy} />
-              ))}
-            </g>
-            <line
-              x1={actorA.x - ux * 160}
-              y1={actorA.z - uz * 160}
-              x2={actorB.x + ux * 160}
-              y2={actorB.z + uz * 160}
-              stroke={derived.axisCrossedWarning ? "var(--color-warn)" : "var(--color-accent)"}
-              strokeWidth={1.6}
-              strokeDasharray="6 4"
-            />
-            <polygon
-              points={`${camX},${camZ} ${frustumLeftX},${frustumLeftY} ${frustumRightX},${frustumRightY}`}
-              fill="var(--color-accent)"
-              fillOpacity={0.22}
-              stroke="var(--color-accent)"
-              strokeWidth={1.2}
-            />
-            <g transform={`translate(${camX} ${camZ})`}>
-              <rect x={-11} y={-8} width={22} height={16} rx={4} fill="var(--color-accent)" />
-              <circle cx={0} cy={0} r={3.5} fill="var(--color-card)" />
-            </g>
-            {(
-              [
-                { actor: actorA, tag: "A", fill: "oklch(0.50 0.17 340)", testId: "story-3d-actor-a" },
-                { actor: actorB, tag: "B", fill: "oklch(0.48 0.16 250)", testId: "story-3d-actor-b" },
-              ] as const
-            ).map(({ actor, tag, fill, testId }) => {
-              const label = actor.labelKo.slice(0, 8);
-              const labelWidth = Math.max(44, label.length * 10 + 12);
-              const labelX = clampCoord(actor.x, labelWidth / 2 + 3, STAGE_W - labelWidth / 2 - 3) - actor.x;
-              const labelY = actor.z > STAGE_H - 32 ? -22 : 28;
-              return (
-                <g
-                  key={actor.id}
-                  data-testid={testId}
-                  transform={`translate(${actor.x} ${actor.z})`}
-                  onPointerDown={(e) => {
-                    if (disabled) return;
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    setSelectedActor(actor.id);
-                    setDraggingActor(actor.id);
-                  }}
-                  className="cursor-grab"
-                >
-                  <circle
-                    r={15}
-                    fill={fill}
-                    stroke={selectedActor === actor.id ? "var(--color-fg)" : "var(--color-card)"}
-                    strokeWidth={selectedActor === actor.id ? 2.5 : 1.5}
-                  />
-                  <text y={4} textAnchor="middle" fill="var(--plotr-svg-overlay-fg)" fontSize={10} fontWeight={700}>
-                    {tag}
-                  </text>
-                  <rect x={labelX - labelWidth / 2} y={labelY - 12} width={labelWidth} height={18} rx={4} fill="var(--color-card)" />
-                  <text data-role="actor-name" x={labelX} y={labelY} textAnchor="middle" fill="var(--color-fg)" fontSize={9.5} fontWeight={700}>
-                    {label}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold text-fg-3">
-              <Move className="size-3.5" aria-hidden="true" />
-              <span>이동 대상</span>
-            </span>
-            {(["actor-a", "actor-b"] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selectedActor === id}
-                onClick={() => setSelectedActor(id)}
-                className={`${BTN} ${selectedActor === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}
-              >
-                {id === "actor-a" ? `A · ${actorA.labelKo}` : `B · ${actorB.labelKo}`}
+      <fieldset aria-label="3D 구도 조정" disabled={disabled} className="m-0 space-y-2.5 border-0 p-0">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <select aria-label="3D 공간 구조 프리셋" data-testid="story-3d-room-preset" value={activeRoom} onChange={(e) => setState((prev) => ({ ...prev, roomPreset: e.target.value as StoryThreeDRoomPresetId }))} className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg">
+            {STORY_3D_ROOM_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.labelKo}</option>)}
+          </select>
+          {CUTAWAY_KEYS.map((surface) => {
+            const hidden = hiddenSet.has(surface);
+            return (
+              <button key={surface} type="button" data-testid={`story-3d-cutaway-${surface}`} aria-pressed={hidden} onClick={() => toggleCutaway(surface)} className={`${BTN} ${hidden ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:text-fg"}`}>
+                <EyeOff className="size-3.5" aria-hidden="true" />
+                <span>{STORY_3D_CUTAWAY_LABELS[surface]}</span>
               </button>
-            ))}
-            {(
-              [
-                ["story-3d-nudge-left", "선택 인물 왼쪽 이동", -18, 0, "←"],
-                ["story-3d-nudge-right", "선택 인물 오른쪽 이동", 18, 0, "→"],
-                ["story-3d-nudge-up", "선택 인물 안쪽 이동", 0, -14, "↑"],
-                ["story-3d-nudge-down", "선택 인물 앞쪽 이동", 0, 14, "↓"],
-              ] as const
-            ).map(([tid, aria, dxStep, dzStep, sym]) => (
-              <button
-                key={tid}
-                type="button"
-                data-testid={tid}
-                aria-label={aria}
-                onClick={() => nudgeSelectedActor(dxStep, dzStep)}
-                className={`${BTN} border-line bg-card text-fg`}
-              >
-                {sym}
-              </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-line bg-card p-3 text-xs">
+        <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-fg">
-                <Camera className="size-3.5 text-accent" aria-hidden="true" />
-                <span>카메라 · 180° 축 점검</span>
+            <svg
+              ref={svgRef}
+              role="img"
+              aria-label={`3D 구도 탑다운 무대: ${actorA.labelKo}, ${actorB.labelKo}, 초점거리 ${state.focalLengthMm}mm, 방위각 ${state.cameraAzimuthDeg}도`}
+              data-testid="story-3d-blocking-svg"
+              viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={() => setDraggingActor(null)}
+              onPointerLeave={() => setDraggingActor(null)}
+              className="block aspect-[2/1] w-full touch-none rounded-xl border border-line bg-card"
+            >
+              <g stroke="var(--color-line)" strokeWidth={0.8} opacity={0.55}>
+                {[60, 120, 180, 240, 300].map((gx) => (
+                  <line key={gx} x1={gx} y1={0} x2={gx} y2={STAGE_H} />
+                ))}
+                {[45, 90, 135].map((gy) => (
+                  <line key={gy} x1={0} y1={gy} x2={STAGE_W} y2={gy} />
+                ))}
+              </g>
+
+              {activeRoom !== "none" ? (
+                <g>
+                  <line x1={roomBox.x} y1={roomBox.y} x2={roomBox.x + roomBox.w} y2={roomBox.y} stroke="var(--color-fg-2)" strokeWidth={hiddenSet.has("north") ? 1.2 : 3} strokeDasharray={hiddenSet.has("north") ? "4 4" : undefined} />
+                  <line x1={roomBox.x} y1={roomBox.y + roomBox.h} x2={roomBox.x + roomBox.w} y2={roomBox.y + roomBox.h} stroke="var(--color-fg-2)" strokeWidth={hiddenSet.has("south") ? 1.2 : 3} strokeDasharray={hiddenSet.has("south") ? "4 4" : undefined} />
+                  <line x1={roomBox.x} y1={roomBox.y} x2={roomBox.x} y2={roomBox.y + roomBox.h} stroke="var(--color-fg-2)" strokeWidth={hiddenSet.has("west") ? 1.2 : 3} strokeDasharray={hiddenSet.has("west") ? "4 4" : undefined} />
+                  <line x1={roomBox.x + roomBox.w} y1={roomBox.y} x2={roomBox.x + roomBox.w} y2={roomBox.y + roomBox.h} stroke="var(--color-fg-2)" strokeWidth={hiddenSet.has("east") ? 1.2 : 3} strokeDasharray={hiddenSet.has("east") ? "4 4" : undefined} />
+                </g>
+              ) : null}
+
+              <line
+                x1={actorA.x - ux * 160}
+                y1={actorA.z - uz * 160}
+                x2={actorB.x + ux * 160}
+                y2={actorB.z + uz * 160}
+                stroke={derived.axisCrossedWarning ? "var(--color-warn)" : "var(--color-accent)"}
+                strokeWidth={1.6}
+                strokeDasharray="6 4"
+              />
+              <polygon
+                points={`${camX},${camZ} ${frustumLeftX},${frustumLeftY} ${frustumRightX},${frustumRightY}`}
+                fill="var(--color-accent)"
+                fillOpacity={0.22}
+                stroke="var(--color-accent)"
+                strokeWidth={1.2}
+              />
+              <g transform={`translate(${camX} ${camZ})`}>
+                <rect x={-11} y={-8} width={22} height={16} rx={4} fill="var(--color-accent)" />
+                <circle cx={0} cy={0} r={3.5} fill="var(--color-card)" />
+              </g>
+              {(
+                [
+                  { actor: actorA, tag: "A", fill: "oklch(0.50 0.17 340)", testId: "story-3d-actor-a" },
+                  { actor: actorB, tag: "B", fill: "oklch(0.48 0.16 250)", testId: "story-3d-actor-b" },
+                ] as const
+              ).map(({ actor, tag, fill, testId }) => {
+                const label = actor.labelKo.slice(0, 8);
+                const labelWidth = Math.max(44, label.length * 10 + 12);
+                const labelX = clampCoord(actor.x, labelWidth / 2 + 3, STAGE_W - labelWidth / 2 - 3) - actor.x;
+                const labelY = actor.z > STAGE_H - 32 ? -22 : 28;
+                return (
+                  <g
+                    key={actor.id}
+                    data-testid={testId}
+                    transform={`translate(${actor.x} ${actor.z})`}
+                    onPointerDown={(e) => {
+                      if (disabled) return;
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      setSelectedActor(actor.id);
+                      setDraggingActor(actor.id);
+                    }}
+                    className="cursor-grab"
+                  >
+                    <circle
+                      r={15}
+                      fill={fill}
+                      stroke={selectedActor === actor.id ? "var(--color-fg)" : "var(--color-card)"}
+                      strokeWidth={selectedActor === actor.id ? 2.5 : 1.5}
+                    />
+                    <text y={4} textAnchor="middle" fill="var(--plotr-svg-overlay-fg)" fontSize={10} fontWeight={700}>
+                      {tag}
+                    </text>
+                    <rect x={labelX - labelWidth / 2} y={labelY - 12} width={labelWidth} height={18} rx={4} fill="var(--color-card)" />
+                    <text data-role="actor-name" x={labelX} y={labelY} textAnchor="middle" fill="var(--color-fg)" fontSize={9.5} fontWeight={700}>
+                      {label}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="inline-flex items-center gap-1 font-semibold text-fg-3">
+                <Move className="size-3.5" aria-hidden="true" />
+                <span>이동 대상</span>
               </span>
-              <span
-                data-testid="story-3d-axis-status"
-                className={`rounded-md px-2 py-0.5 text-xs font-bold [word-break:keep-all] ${axisStatus.className}`}
-              >
-                {bt(axisStatus.ko, axisStatus.en)}
-              </span>
-            </div>
-            {(
-              [
-                ["카메라 방위각", "story-3d-azimuth-slider", -160, 160, 4, state.cameraAzimuthDeg, `${state.cameraAzimuthDeg}°`, (v: number) => setState((p) => ({ ...p, cameraAzimuthDeg: v }))],
-                ["카메라 고도 (로우↔하이)", "story-3d-elevation-slider", -30, 60, 2, state.cameraElevationDeg, `${state.cameraElevationDeg}°`, (v: number) => setState((p) => ({ ...p, cameraElevationDeg: v }))],
-                ["렌즈 초점거리 (광각 24mm ~ 망원 85mm)", "story-3d-focal-slider", 24, 85, 1, state.focalLengthMm, `${state.focalLengthMm}mm`, (v: number) => setState((p) => ({ ...p, focalLengthMm: v }))],
-              ] as const
-            ).map(([label, tid, min, max, step, val, formatted, onVal]) => (
-              <label key={tid} className="block space-y-1">
-                <span className="flex justify-between text-fg-2 tabular-nums">
-                  <span>{label}</span>
-                  <strong>{formatted}</strong>
-                </span>
-                <input
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={step}
+              {(["actor-a", "actor-b"] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={selectedActor === id}
+                  onClick={() => setSelectedActor(id)}
+                  className={`${BTN} ${selectedActor === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}
+                >
+                  {id === "actor-a" ? `A · ${actorA.labelKo}` : `B · ${actorB.labelKo}`}
+                </button>
+              ))}
+              {(
+                [
+                  ["story-3d-nudge-left", "선택 인물 왼쪽 이동", -18, 0, "←"],
+                  ["story-3d-nudge-right", "선택 인물 오른쪽 이동", 18, 0, "→"],
+                  ["story-3d-nudge-up", "선택 인물 안쪽 이동", 0, -14, "↑"],
+                  ["story-3d-nudge-down", "선택 인물 앞쪽 이동", 0, 14, "↓"],
+                ] as const
+              ).map(([tid, aria, dxStep, dzStep, sym]) => (
+                <button
+                  key={tid}
+                  type="button"
                   data-testid={tid}
-                  aria-label={label}
-                  value={val}
-                  onChange={(e) => onVal(Number(e.target.value))}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </label>
-            ))}
+                  aria-label={aria}
+                  onClick={() => nudgeSelectedActor(dxStep, dzStep)}
+                  className={`${BTN} border-line bg-card text-fg`}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="space-y-2 border-t border-line pt-2">
-            <p className="text-xs text-fg-2 tabular-nums">
-              예상 샷: <strong className="text-fg">{derived.cameraShot}</strong>
-            </p>
-            <button
-              type="button"
-              data-testid="story-3d-apply-cut-btn"
-              disabled={disabled || !activeCut}
-              title={!activeCut ? "먼저 컷을 생성해 주세요" : undefined}
-              onClick={() => !disabled && activeCut && onApplyBlocking(activeCut.id, derived)}
-              className={`${BTN} w-full border-accent bg-accent text-on-accent disabled:opacity-40`}
-            >
-              <Check className="size-3.5" aria-hidden="true" />
-              <span>{activeCut ? `${activeCut.sceneTitle}에 3D 구도 반영` : "선택된 컷 없음"}</span>
-            </button>
+          <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-line bg-card p-3 text-xs">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-fg">
+                  <Camera className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>카메라 · 180° 축 점검</span>
+                </span>
+                <span
+                  data-testid="story-3d-axis-status"
+                  className={`rounded-md px-2 py-0.5 text-xs font-bold [word-break:keep-all] ${axisStatus.className}`}
+                >
+                  {bt(axisStatus.ko, axisStatus.en)}
+                </span>
+              </div>
+              {(
+                [
+                  ["카메라 방위각", "story-3d-azimuth-slider", -160, 160, 4, state.cameraAzimuthDeg, `${state.cameraAzimuthDeg}°`, (v: number) => setState((p) => ({ ...p, cameraAzimuthDeg: v }))],
+                  ["카메라 고도 (로우↔하이)", "story-3d-elevation-slider", -30, 60, 2, state.cameraElevationDeg, `${state.cameraElevationDeg}°`, (v: number) => setState((p) => ({ ...p, cameraElevationDeg: v }))],
+                  ["렌즈 초점거리 (광각 24mm ~ 망원 85mm)", "story-3d-focal-slider", 24, 85, 1, state.focalLengthMm, `${state.focalLengthMm}mm`, (v: number) => setState((p) => ({ ...p, focalLengthMm: v }))],
+                ] as const
+              ).map(([label, tid, min, max, step, val, formatted, onVal]) => (
+                <label key={tid} className="block space-y-1">
+                  <span className="flex justify-between text-fg-2 tabular-nums">
+                    <span>{label}</span>
+                    <strong>{formatted}</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={step}
+                    data-testid={tid}
+                    aria-label={label}
+                    value={val}
+                    onChange={(e) => onVal(Number(e.target.value))}
+                    className="min-h-11 w-full accent-accent"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="space-y-2 border-t border-line pt-2">
+              <p className="text-xs text-fg-2 tabular-nums">
+                예상 샷: <strong className="text-fg">{derived.cameraShot}</strong>
+              </p>
+              <button
+                type="button"
+                data-testid="story-3d-apply-cut-btn"
+                disabled={disabled || !activeCut}
+                title={!activeCut ? "먼저 컷을 생성해 주세요" : undefined}
+                onClick={() => !disabled && activeCut && onApplyBlocking(activeCut.id, derived)}
+                className={`${BTN} w-full border-accent bg-accent text-on-accent disabled:opacity-40`}
+              >
+                <Check className="size-3.5" aria-hidden="true" />
+                <span>{activeCut ? `${activeCut.sceneTitle}에 3D 구도 반영` : "선택된 컷 없음"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </fieldset>

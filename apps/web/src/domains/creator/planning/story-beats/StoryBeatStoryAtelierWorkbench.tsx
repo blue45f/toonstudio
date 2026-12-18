@@ -33,6 +33,7 @@ import type {
   PlotrGenreTemplateId,
   PlotrInputMode,
   StoryScriptAnalysisDepth,
+  StoryWorkflowStageFilter,
 } from "./story-beat-types";
 import { PlotrCutStripAndAssetsPane } from "./StoryBeatCutStripAndAssetsPane";
 import { PlotrIdeaToWebtoonBar } from "./StoryPremiseToWebtoonBar";
@@ -98,6 +99,15 @@ export interface PlotrStoryAtelierWorkbenchProps {
 const BTN =
   "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
+const WORKFLOW_STAGES: readonly { readonly id: StoryWorkflowStageFilter; readonly labelKo: string }[] =
+  Object.freeze([
+    { id: "all", labelKo: "전체 흐름" },
+    { id: "script", labelKo: "01 대본 · 콘티" },
+    { id: "assets", labelKo: "02 소재 · 화풍" },
+    { id: "cuts", labelKo: "03 컷 · 부분편집" },
+    { id: "output", labelKo: "04 채색 · 무비 · 출력" },
+  ]);
+
 function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   readonly stepLabel: string;
   readonly messageKo: string;
@@ -105,7 +115,7 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   if (!doc.rawScript.trim() && doc.cuts.length === 0) {
     return {
       stepLabel: "1단계 · 시작하기",
-      messageKo: "장르 샘플을 누르거나 대본·손그림 콘티·마인드맵 중 편한 방식으로 바로 시작하세요.",
+      messageKo: "장르 샘플을 누르거나 대본·손그림 콘티·마인드맵 중 편한 방식으로 바로 시작해 보세요.",
     };
   }
   if (doc.cuts.length === 0) {
@@ -120,19 +130,19 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   if (emptyAssets > 0) {
     return {
       stepLabel: "3단계 · 인물·소품 고정",
-      messageKo: `비어 있는 소재(+) ${emptyAssets}개를 채우거나 ‘빈 컷 이미지 생성’을 눌러 일관성을 맞추세요.`,
+      messageKo: `비어 있는 소재(+) ${emptyAssets}개를 채우거나 컷 카드로 끌어다 놓아 일관성을 맞춰 보세요.`,
     };
   }
   const unreadyCuts = doc.cuts.filter((c) => !c.generatedImage).length;
   if (unreadyCuts > 0) {
     return {
       stepLabel: "4단계 · 장면별 이미지 생성",
-      messageKo: `장면별 프롬프트를 확인하고 남은 빈 컷 ${unreadyCuts}개를 AI 또는 로컬 콘티로 생성하세요.`,
+      messageKo: `장면별 프롬프트를 확인하고 남은 빈 컷 ${unreadyCuts}개를 AI 또는 로컬 콘티로 생성해 보세요.`,
     };
   }
   return {
     stepLabel: "5단계 · 원고 인계 준비 완료",
-    messageKo: "제작 파일을 내려받거나 기존 원고를 선택해 이미지와 대사를 2D 편집기로 넘기세요.",
+    messageKo: "채색·무비·제작 파일을 내보내거나 기존 원고를 골라 2D 편집기로 넘겨 보세요.",
   };
 }
 
@@ -188,6 +198,7 @@ export function PlotrStoryAtelierWorkbench({
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
+  const [stageFilter, setStageFilter] = useState<StoryWorkflowStageFilter>("all");
   const [analysisDepth, setAnalysisDepth] = useState<StoryScriptAnalysisDepth>("detailed");
   const [showHandDrawnContiDrawer, setShowHandDrawnContiDrawer] = useState(false);
   const [sceneEntryId, setSceneEntryId] = useState<string>();
@@ -480,21 +491,51 @@ export function PlotrStoryAtelierWorkbench({
             ) : null}
           </div>
 
-          <PlotrIdeaToWebtoonBar
-            initialIdea={doc.helper.logline}
-            cutCount={doc.cuts.length}
-            busy={scriptAi.busy}
-            onGenerateFromIdea={handleGenerateFourCutFromIdea}
-            onAttachManuscript={handleAttachManuscript}
-            onAttachReferenceImage={handleAttachReferenceImage}
-            attachmentScope={trashScope}
-            captureAttachmentTarget={() => {
-              const fingerprint = storyDocumentContentKey(read());
-              return () => storyDocumentContentKey(read()) === fingerprint;
-            }}
-            onVoiceTranscript={handleVoiceTranscript}
-            speechPreviewText={speechPreviewText}
-          />
+          {(!expertMode || activeTab === "cuts") ? (
+            <nav
+              aria-label="콘티 제작 단계 집중 보기"
+              data-testid="story-workflow-stage-bar"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {WORKFLOW_STAGES.map((st) => {
+                const active = stageFilter === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    data-testid={`story-stage-filter-${st.id}`}
+                    aria-pressed={active}
+                    onClick={() => setStageFilter(st.id)}
+                    className={`${BTN} tabular-nums ${
+                      active
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
+                    }`}
+                  >
+                    {st.labelKo}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : null}
+
+          {(stageFilter === "all" || stageFilter === "script") ? (
+            <PlotrIdeaToWebtoonBar
+              initialIdea={doc.helper.logline}
+              cutCount={doc.cuts.length}
+              busy={scriptAi.busy}
+              onGenerateFromIdea={handleGenerateFourCutFromIdea}
+              onAttachManuscript={handleAttachManuscript}
+              onAttachReferenceImage={handleAttachReferenceImage}
+              attachmentScope={trashScope}
+              captureAttachmentTarget={() => {
+                const fingerprint = storyDocumentContentKey(read());
+                return () => storyDocumentContentKey(read()) === fingerprint;
+              }}
+              onVoiceTranscript={handleVoiceTranscript}
+              speechPreviewText={speechPreviewText}
+            />
+          ) : null}
 
           <StoryScriptCandidatePanel
             candidate={scriptAi.candidate}
@@ -510,6 +551,7 @@ export function PlotrStoryAtelierWorkbench({
             document={doc}
             readCurrent={read}
             expertMode={expertMode}
+            stageFilter={stageFilter}
             readOnlyOrBusy={story.readOnly || replacement.busy}
             scriptAiBusy={scriptAi.busy}
             analysisDepth={analysisDepth}
@@ -603,6 +645,7 @@ export function PlotrStoryAtelierWorkbench({
               document={doc}
               initialSceneId={sceneEntryId}
               expertMode={expertMode}
+              stageFilter={stageFilter}
               onUpdateDocument={commitDocument}
               readOnly={story.readOnly || replacement.busy}
               readCurrent={read}
