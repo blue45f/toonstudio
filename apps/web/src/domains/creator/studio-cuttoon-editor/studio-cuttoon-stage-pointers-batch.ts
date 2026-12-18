@@ -88,6 +88,7 @@ export function bindStudioCuttoonStagePointersBatch(
     startSample,
   ) => api.publishAuthoritativeFreehandSuffix(startSample);
   const coalescedBudgetTracker = createStudioCoalescedFrameBudgetTracker();
+  const sampleTimeScratch: number[] = [];
 
   function appendDrawingCrdtSampleSuffix(drawing: DrawEl, startSample: number): void {
     const crdtDocument = studioCrdtDocumentRef.current;
@@ -132,15 +133,20 @@ export function bindStudioCuttoonStagePointersBatch(
     if (batch.authoritative.length === 0 && batch.predicted.length === 0) return false;
     const batchStartNowMs = globalThis.performance?.now?.() ?? pointerEvent.timeStamp;
     const sampleClock = drawingFixedRateSampleClockRef.current;
-    const sampleClockTransition = sampleClock && batch.authoritative.length > 0
-      ? normalizeFixedRateStrokeSampleTimeStamps(
-          sampleClock,
-          batch.authoritative.map((sample) => (
-            typeof sample.timeStamp === "number" ? sample.timeStamp : pointerEvent.timeStamp
-          )),
-          batchStartNowMs,
-        )
-      : null;
+    let sampleClockTransition = null;
+    if (sampleClock && batch.authoritative.length > 0) {
+      const authLen = batch.authoritative.length;
+      sampleTimeScratch.length = authLen;
+      for (let i = 0; i < authLen; i += 1) {
+        const sample = batch.authoritative[i]!;
+        sampleTimeScratch[i] = typeof sample.timeStamp === "number" ? sample.timeStamp : pointerEvent.timeStamp;
+      }
+      sampleClockTransition = normalizeFixedRateStrokeSampleTimeStamps(
+        sampleClock,
+        sampleTimeScratch,
+        batchStartNowMs,
+      );
+    }
     if (sampleClockTransition) {
       drawingFixedRateSampleClockRef.current = sampleClockTransition.state;
     }
@@ -208,11 +214,11 @@ export function bindStudioCuttoonStagePointersBatch(
       const ownsBatchArrays = current.points === drawingFixedRateOwnedPointsRef.current;
       const reuseOrCloneBatch = <T,>(values: T[] | undefined): T[] | undefined => {
         if (!values) return values;
-        return ownsBatchArrays ? values : [...values];
+        return ownsBatchArrays ? values : values.slice();
       };
       const batchDraft: DrawEl = {
         ...current,
-        points: ownsBatchArrays ? current.points : [...current.points],
+        points: ownsBatchArrays ? current.points : current.points.slice(),
         pressures: reuseOrCloneBatch(current.pressures),
         tiltXs: reuseOrCloneBatch(current.tiltXs),
         tiltYs: reuseOrCloneBatch(current.tiltYs),
@@ -230,10 +236,17 @@ export function bindStudioCuttoonStagePointersBatch(
       drawingImmediateBatchMutationRef.current = true;
     }
     try {
-      for (const [sampleIndex, sample] of batch.authoritative.entries()) {
-        if (!decimatedAuthoritative.keptIndices.has(sampleIndex)) continue;
+      const authSamples = batch.authoritative;
+      const authCount = authSamples.length;
+      const allKept = decimatedAuthoritative.allKept === true || decimatedAuthoritative.droppedCount === 0;
+      const keptIndices = decimatedAuthoritative.keptIndices;
+      const pointsByIndex = decimatedAuthoritative.pointsByIndex;
+      const transitionTimeStamps = sampleClockTransition?.timeStamps;
+      for (let sampleIndex = 0; sampleIndex < authCount; sampleIndex += 1) {
+        if (!allKept && !keptIndices.has(sampleIndex)) continue;
+        const sample = authSamples[sampleIndex]!;
         const point =
-          decimatedAuthoritative.pointsByIndex.get(sampleIndex)
+          (pointsByIndex.size > 0 ? pointsByIndex.get(sampleIndex) : undefined)
           ?? coordinateMapper.pointFor(sample);
         if (point) {
           drawingLastAuthoritativePointerRef.current = sample;
@@ -241,7 +254,7 @@ export function bindStudioCuttoonStagePointersBatch(
             point,
             sample,
             sample === pointerEvent ? options.dispatchedPressureOverride : undefined,
-            sampleClockTransition?.timeStamps[sampleIndex],
+            transitionTimeStamps?.[sampleIndex],
           );
         }
       }

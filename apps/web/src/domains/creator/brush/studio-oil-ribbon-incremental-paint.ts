@@ -32,6 +32,7 @@ interface OilIncrementalCache {
   transform: AffineTransform;
   rect: DeviceRect;
   data: Uint8ClampedArray;
+  imageData: ImageData | { data: Uint8ClampedArray; width: number; height: number };
   points: readonly { readonly x: number; readonly y: number }[];
 }
 
@@ -171,86 +172,122 @@ export function paintStudioOilRibbonCarrierIncremental(
   try {
     let mixed: Uint8ClampedArray;
     let mixedRect = rect;
+    let image: ImageData | { data: Uint8ClampedArray; width: number; height: number };
+    let needsPutImageData = true;
     if (
       previous
       && sameTransform(previous.transform, transform)
       && isPointPrefix(previous.points, input.points)
     ) {
-      const union = {
-        x: Math.min(previous.rect.x, rect.x),
-        y: Math.min(previous.rect.y, rect.y),
-        width: Math.max(previous.rect.x + previous.rect.width, rect.x + rect.width)
-          - Math.min(previous.rect.x, rect.x),
-        height: Math.max(previous.rect.y + previous.rect.height, rect.y + rect.height)
-          - Math.min(previous.rect.y, rect.y),
-      };
-      mixedRect = union;
-      mixed = new Uint8ClampedArray(union.width * union.height * 4);
-      copyRect(
-        previous.data,
-        previous.rect.width,
-        mixed,
-        union.width,
-        previous.rect.width,
-        previous.rect.height,
-        0,
-        0,
-        previous.rect.x - union.x,
-        previous.rect.y - union.y,
+      const prevRect = previous.rect;
+      const unionX = Math.min(prevRect.x, rect.x);
+      const unionY = Math.min(prevRect.y, rect.y);
+      const unionW = Math.max(prevRect.x + prevRect.width, rect.x + rect.width) - unionX;
+      const unionH = Math.max(prevRect.y + prevRect.height, rect.y + rect.height) - unionY;
+      const sameBounds = (
+        unionX === prevRect.x
+        && unionY === prevRect.y
+        && unionW === prevRect.width
+        && unionH === prevRect.height
       );
-      for (const strip of newDestinationStrips(previous.rect, union)) {
-        const grown = native.getImageData(strip.x, strip.y, strip.width, strip.height);
+      const suffixStart = previous.points.length;
+      const suffixLen = input.points.length - suffixStart;
+
+      if (sameBounds) {
+        // Fast path: stroke stayed inside retained bbox — mutate in place with zero buffer copy or getImageData.
+        mixedRect = prevRect;
+        mixed = previous.data;
+        image = previous.imageData;
+        if (suffixLen === 0) {
+          needsPutImageData = false;
+        }
+      } else {
+        mixedRect = { x: unionX, y: unionY, width: unionW, height: unionH };
+        mixed = new Uint8ClampedArray(unionW * unionH * 4);
         copyRect(
-          grown.data,
-          strip.width,
+          previous.data,
+          prevRect.width,
           mixed,
-          union.width,
-          strip.width,
-          strip.height,
+          unionW,
+          prevRect.width,
+          prevRect.height,
           0,
           0,
-          strip.x - union.x,
-          strip.y - union.y,
+          prevRect.x - unionX,
+          prevRect.y - unionY,
         );
+        for (const strip of newDestinationStrips(prevRect, mixedRect)) {
+          const grown = native.getImageData(strip.x, strip.y, strip.width, strip.height);
+          copyRect(
+            grown.data,
+            strip.width,
+            mixed,
+            unionW,
+            strip.width,
+            strip.height,
+            0,
+            0,
+            strip.x - unionX,
+            strip.y - unionY,
+          );
+        }
+        image = typeof ImageData === "function"
+          ? new ImageData(mixed as unknown as ImageDataArray, unionW, unionH)
+          : { data: mixed, width: unionW, height: unionH };
       }
-      const suffix = input.points.slice(previous.points.length);
-      if (suffix.length > 0) {
+      if (suffixLen > 0) {
+        const mappedSuffix = new Array<{ x: number; y: number }>(suffixLen);
+        for (let i = 0; i < suffixLen; i += 1) {
+          const point = input.points[suffixStart + i]!;
+          const mapped = mapPoint(transform, point.x, point.y);
+          mappedSuffix[i] = { x: mapped.x - mixedRect.x, y: mapped.y - mixedRect.y };
+        }
         applyStudioOilWetIntoWetStroke(
           mixed,
-          union.width,
-          union.height,
-          suffix.map((point) => {
-            const mapped = mapPoint(transform, point.x, point.y);
-            return { x: mapped.x - union.x, y: mapped.y - union.y };
-          }),
+          mixedRect.width,
+          mixedRect.height,
+          mappedSuffix,
           settings,
         );
       }
     } else {
-      const image = native.getImageData(rect.x, rect.y, rect.width, rect.height);
-      mixed = image.data;
+      const read = native.getImageData(rect.x, rect.y, rect.width, rect.height);
+      mixed = read.data;
+      const pointCount = input.points.length;
+      const mappedPoints = new Array<{ x: number; y: number }>(pointCount);
+      for (let i = 0; i < pointCount; i += 1) {
+        const point = input.points[i]!;
+        const mapped = mapPoint(transform, point.x, point.y);
+        mappedPoints[i] = { x: mapped.x - rect.x, y: mapped.y - rect.y };
+      }
       applyStudioOilWetIntoWetStroke(
         mixed,
         rect.width,
         rect.height,
-        input.points.map((point) => {
-          const mapped = mapPoint(transform, point.x, point.y);
-          return { x: mapped.x - rect.x, y: mapped.y - rect.y };
-        }),
+        mappedPoints,
         settings,
       );
+      image = typeof ImageData === "function"
+        ? new ImageData(mixed as unknown as ImageDataArray, mixedRect.width, mixedRect.height)
+        : { data: mixed, width: mixedRect.width, height: mixedRect.height };
     }
 
-    const image = typeof ImageData === "function"
-      ? new ImageData(mixed as unknown as ImageDataArray, mixedRect.width, mixedRect.height)
-      : { data: mixed, width: mixedRect.width, height: mixedRect.height };
-    native.putImageData(image, mixedRect.x, mixedRect.y);
+    if (needsPutImageData) {
+      native.putImageData(image, mixedRect.x, mixedRect.y);
+    }
+    const nextPointCount = input.points.length;
+    const savedPoints = new Array<{ x: number; y: number }>(nextPointCount);
+    for (let i = 0; i < nextPointCount; i += 1) {
+      const point = input.points[i]!;
+      savedPoints[i] = { x: point.x, y: point.y };
+    }
     remember({
       key: input.incrementalKey,
       transform,
       rect: mixedRect,
       data: mixed,
-      points: input.points.map((point) => ({ x: point.x, y: point.y })),
+      imageData: image,
+      points: savedPoints,
     });
     paintStudioOilRibbonCarrierOverlay(context, input, true);
     return { wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false };
