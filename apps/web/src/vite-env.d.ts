@@ -29,6 +29,8 @@ interface ImportMetaEnv {
   // Cloudflare Durable Objects 기반 presence·댓글 invalidation·화면공유 signaling origin.
   // 경로·쿼리·인증정보 없는 정확한 HTTPS origin만 허용하며 미설정/오류 시 기존 transport를 유지한다.
   readonly VITE_STUDIO_REALTIME_ORIGIN?: string;
+  // 별도 Rust 스트로크 HTTP·WebSocket과 영속 WAL을 함께 운영할 때만 활성화한다.
+  readonly VITE_STUDIO_TSH1_STROKE_SYNC_ENABLED?: "true";
   // API와 Worker에 설정한 provider id가 기본값과 다를 때만 설정한다.
   readonly VITE_STUDIO_REALTIME_PROVIDER_ID?: string;
   // DeskCloud 네이티브 통합(@heejun/deskcloud) — 각 desk 의 API 베이스 URL.

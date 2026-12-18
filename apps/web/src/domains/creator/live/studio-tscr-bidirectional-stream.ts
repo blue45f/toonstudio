@@ -10,6 +10,7 @@
  *   React 문서 상태 반영 콜백은 펜을 떼는 순간(`flushDeferredPenUpPatches`) 일괄 실행해 프레임 드롭을 원천 차단한다.
  */
 
+import { studioBinaryStrokeSyncEnabled } from "./studio-binary-stroke-sync-feature";
 import {
   encodeTscrStrokeEnvelope,
   encodeTshtStrokeTombstone,
@@ -404,7 +405,8 @@ let activeSharedStream: StudioTscrBidirectionalStream | null = null;
 
 export function ensureStudioLiveTscrBidirectionalStream(
   options: StudioTscrBidirectionalStreamOptions,
-): StudioTscrBidirectionalStream {
+): StudioTscrBidirectionalStream | null {
+  if (!studioBinaryStrokeSyncEnabled()) return null;
   if (
     activeSharedStream &&
     (activeSharedStream.roomId !== options.roomId ||
@@ -436,7 +438,7 @@ export function closeSharedStudioTscrBidirectionalStream(expectedRoomId?: string
 }
 
 export function publishOrEnqueueStudioStrokesTscr(input: StudioStrokeSyncBatchInput): void {
-  if (input.strokes.length === 0) return;
+  if (!studioBinaryStrokeSyncEnabled() || input.strokes.length === 0) return;
   if (
     activeSharedStream &&
     activeSharedStream.roomId === input.roomId &&
