@@ -236,7 +236,7 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.getByTestId("benchmark-peer-domain-card-automation").getAttribute("data-stage-highlighted")).toBe("false");
 
     for (const link of container.querySelectorAll("a[href]")) {
-      expect(link.className, link.textContent ?? "").toContain("min-h-11");
+      expect(link.className, link.textContent ?? "").toMatch(/\bmin-h-(?:11|20)\b/);
     }
   });
 

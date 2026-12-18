@@ -43,8 +43,12 @@ describe("상품별 장바구니 화면", () => {
     fireEvent.click(screen.getByRole("button", { name: "3D 교실 장바구니 담기" }));
     fireEvent.click(screen.getByRole("link", { name: "3D 교실 담김 · 장바구니 보기" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("장바구니1개");
-    const navigation = screen.getByRole("navigation", { name: "마켓 주요 내비게이션" });
-    expect(within(navigation).getByRole("link", { name: "장바구니" }).getAttribute("aria-current")).toBe("page");
+    const navigation = screen.getByRole("navigation", { name: "마켓" });
+    fireEvent.keyDown(within(navigation).getByRole("button", { name: "장바구니 1, 마켓" }), { key: "Enter" });
+    const current = within(screen.getByRole("menu")).getByRole("menuitem", { name: "장바구니 1" });
+    expect(current.getAttribute("aria-current")).toBe("page");
+    expect(current.getAttribute("href")).toBe("/market/cart");
+    fireEvent.keyDown(current, { key: "Escape" });
     expect(screen.getByTestId("cart-resource").textContent).toContain(id(1));
     expect(screen.queryByRole("button", { name: /전체 결제|일괄 구매/ })).toBeNull();
     expect(screen.queryByText(/합계|총액/)).toBeNull();
