@@ -1,4 +1,4 @@
-import { runStudioClarityAction, visibleStudioControl } from "./studio-shell-interactions";
+import { runStudioClarityAction, runStudioClarityDrawerQuickAction, visibleStudioControl } from "./studio-shell-interactions";
 
 import type { Locator, Page } from "playwright";
 
@@ -75,7 +75,7 @@ export async function openStudioAllTools(page: Page): Promise<Locator> {
       .or(page.locator('[data-studio-tool-rail-settings="true"]').getByRole("button", { name: "전체 도구", exact: true }))
       .filter({ visible: true });
     if (await trigger.count() > 0) await (await visibleStudioControl(trigger, "전체 도구 열기")).click();
-    else await runStudioClarityAction(page, "all");
+    else if (!await runStudioClarityDrawerQuickAction(page, "all-tools")) await runStudioClarityAction(page, "all");
   }
   return visibleStudioControl(catalog, "전체 도구 카탈로그");
 }
