@@ -57,9 +57,9 @@ import { StoryContextPromptBar } from "./StoryVisualControlCards";
 import { renderLocalContiCutImage } from "./story-local-conti-rasterizer";
 import {
   populateDocumentScenePrompts,
-  applyAiCutScenePromptRewrite,
   requestAiCutScenePromptRewrite,
 } from "./story-scene-visual-prompt";
+import { applyAiCutScenePromptRewrite } from "./story-ai-cut-prompt-rewrite";
 import { StoryContiPerspectivesReviewCard } from "./StorySceneVisualPromptCard";
 import { StoryCutCardItem } from "./StoryCutCardItem";
 
