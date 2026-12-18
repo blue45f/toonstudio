@@ -99,6 +99,7 @@ const QUALITY_TOOL_ANCHOR_IDS: ReadonlySet<string> = new Set([
   "quality-tools-settings",
 ]);
 
+const REVIEW_INBOX_ID = "review-inbox";
 const SAMPLE_BASE = "/production/projects/sample-project";
 /** 예전 /production 쪽 안 앵커 → 옮긴 자리. */
 const MOVED_ANCHORS: Readonly<Record<string, string>> = {
@@ -180,7 +181,7 @@ function PortfolioSection({
           {[0, 1, 2].map((index) => <div key={index} className="h-24 rounded-2xl bg-raised motion-reduce:animate-none" />)}
         </div>
       ) : error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad/35 bg-bad/10 p-4">
+        <div id={REVIEW_INBOX_ID} tabIndex={-1} role="alert" className="scroll-mt-24 flex flex-wrap items-center gap-3 rounded-xl border border-bad/35 bg-bad/10 p-4">
           <p className="min-w-0 flex-1 text-sm text-fg">{error}</p>
           <button type="button" onClick={onRetry} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
             <RefreshCw size={13} aria-hidden="true" /> {bt("다시 불러오기", "Retry")}
@@ -199,9 +200,9 @@ function PortfolioSection({
             {formatI18nTemplate(bt("선택한 작품 {v0}개 · 미배정 작업 {v1}건", "{v0} series selected · {v1} unassigned tasks"), { v0: visibleProjects.length, v1: unassigned })}
           </p>
           {/* 헤더의 검수 요청 진입점이 이 앵커로 온다. */}
-          <div id="review-inbox" className="scroll-mt-24">
+          <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-base font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
+              <h3 id={REVIEW_INBOX_ID} tabIndex={-1} className="scroll-mt-24 text-base font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
               <span className="flex flex-wrap items-center gap-2">
                 {reviewTaskCount > 0 ? (
                   <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("승인 {v0}", "{v0} to approve"), { v0: reviewTaskCount })}</ProductionPill>
@@ -289,7 +290,7 @@ export function ProductionLandingPage() {
 
 function SeriesHome({ userId }: { readonly userId: string | null }) {
   const t = useT();
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, key: locationKey } = useLocation();
   const navigate = useNavigate();
   const directoryMode = trimTrailingSlashes(pathname) === "/production/projects";
   const hasCollabDeepLink = /(?:^|[?&])(?:cut|revision|episode)=/u.test(search);
@@ -310,6 +311,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [openPanel, setOpenPanel] = useState<ExtraPanelId | null>(hasCollabDeepLink ? "pins" : qualityToolAnchorId !== null ? "quality" : null);
   // 품질 도구는 처음 열 때 그리고, 닫았다 열어도 쓰던 값이 남게 둔다.
   const [qualityToolsMounted, setQualityToolsMounted] = useState(qualityToolAnchorId !== null);
+  const handledReviewAnchor = useRef<{ key: string; target: HTMLElement } | null>(null);
   const scrolledQualityAnchorRef = useRef<string | null>(null);
   // 다시 시도는 새 지연 컴포넌트로 갈아 끼운다. 실패한 lazy는 같은 오류를 캐시해 청크를 다시 받지 않는다.
   const [LazyProductionQualityGapsPanel, setLazyProductionQualityGapsPanel] = useState(createLazyProductionQualityGapsPanel);
@@ -336,10 +338,25 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     if (moved) navigate(moved, { replace: true });
   }, [hash, navigate]);
 
-  // 머리의 "검수 요청"(#review-inbox)으로 왔는데 내 작품이 없으면 맨 아래 검수 예시를 펼친다.
+  // 서버 목록 확인이 끝나면 실제 작업함, 오류 안내 또는 예시 중 보이는 곳으로 이동한다.
   useEffect(() => {
-    if (hash === "#review-inbox" && !projectsLoading && projects.length === 0) setOpenPanel("review");
-  }, [hash, projectsLoading, projects.length]);
+    if (hash !== `#${REVIEW_INBOX_ID}`) {
+      handledReviewAnchor.current = null;
+      return;
+    }
+    if (projectsLoading) return;
+    const handled = handledReviewAnchor.current;
+    const target = document.getElementById(REVIEW_INBOX_ID);
+    if (handled?.key === locationKey && (handled.target === target || target === null)) return;
+    if (!projectsError && projects.length === 0 && openPanel !== "review") {
+      setOpenPanel("review");
+      return;
+    }
+    if (!target) return;
+    handledReviewAnchor.current = { key: locationKey, target };
+    target.scrollIntoView({ block: "start" });
+    target.focus({ preventScroll: true });
+  }, [hash, locationKey, openPanel, projectsError, projectsLoading, projects.length]);
 
   // 해시가 품질 도구 자리로 바뀌면 연다. 사용자가 닫은 뒤에는 해시가 그대로라 다시 열리지 않는다.
   useEffect(() => {
@@ -525,7 +542,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       showProjectTitle
     />
   ) : userId && (projectsLoading || projectsError || projects.length > 0) ? null : (
-    <div className="space-y-2">
+    <div id={openPanel === "review" ? REVIEW_INBOX_ID : undefined} data-review-inbox-example tabIndex={-1} className="scroll-mt-24 space-y-2">
       <ProductionSampleBadge label={bt("예시", "Example")} />
       <ProductionMyReviewTriageSection aggregates={[demoAggregate]} roleLens="art" showProjectTitle />
     </div>

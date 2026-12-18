@@ -219,7 +219,18 @@ for (const { theme, width, height } of saveNoticeViewports) {
       if (!hit) throw new Error("저장 상태 버튼의 터치 영역이 없습니다.");
       expect(hit.width).toBeGreaterThanOrEqual(44);
       expect(hit.height).toBeGreaterThanOrEqual(44);
-      for (const [label, expected] of [[retry, retryMessage], [notice, message]] as const) {
+      const compactRetryLabel = await page.evaluate(() => matchMedia("(max-width: 639px)").matches);
+      if (compactRetryLabel) {
+        await expect(retry).toHaveText(retryMessage);
+        await expect(retry).toHaveCSS("position", "absolute");
+        const compactLabel = await retry.boundingBox();
+        expect(compactLabel?.width).toBeLessThanOrEqual(1);
+        expect(compactLabel?.height).toBeLessThanOrEqual(1);
+      }
+      const visibleLabels = compactRetryLabel
+        ? [[notice, message]] as const
+        : [[retry, retryMessage], [notice, message]] as const;
+      for (const [label, expected] of visibleLabels) {
         await expect(label).toHaveText(expected);
         await expect(label).toBeVisible();
         const lines = await label.evaluate(node => {

@@ -162,17 +162,30 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
 
   useEffect(() => {
     if (!open) return undefined;
+    // A dialog owned by a drawer control can be portaled outside the drawer's DOM.
+    const openOwnedDialog = () => {
+      const controls = drawerRef.current?.querySelectorAll(
+        '[aria-haspopup="dialog"][aria-expanded="true"][aria-controls]',
+      );
+      for (const control of controls ?? []) {
+        const id = control.getAttribute("aria-controls");
+        const dialog = id ? document.getElementById(id) : null;
+        if (dialog?.getAttribute("role") === "dialog") return dialog;
+      }
+      return null;
+    };
     const onPointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        (toggleRef.current?.contains(event.target) || drawerRef.current?.contains(event.target))
+        (toggleRef.current?.contains(event.target) || drawerRef.current?.contains(event.target) ||
+          openOwnedDialog()?.contains(event.target))
       ) {
         return;
       }
       setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || openOwnedDialog()) return;
       event.preventDefault();
       event.stopPropagation();
       closeAndFocusToggle();

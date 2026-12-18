@@ -345,7 +345,7 @@ function StudioDrawingClarityDesktopBar({
         {/* 되돌리기·다시는 모든 화면 구성에서 제목 오른쪽 같은 자리 */}
         <StudioDrawingClarityHistory session={s} />
       </div>
-      {/* 1180px 아래 및 1280~1599px(5단계 스위처 우선 노출 구간)에서는 같은 `메뉴` 단추가 7대 메뉴 입구가 된다(CSS로만 드러남). */}
+      {/* 1240px 아래 및 1280~1999px(5단계 스위처 우선 노출 구간)에서는 같은 `메뉴` 단추가 7대 메뉴 입구가 된다(CSS로만 드러남). */}
       {working ? <StudioDrawingClarityMenuPopover groups={standardSevenGroups} ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} onFocusFileTrigger={onExportTrigger} narrowOnly={menusInline} quick={menuQuick} /> : null}
       {menusInline ? <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" data-studio-header-zone="menubar" onFocusCapture={(event) => {
         if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onExportTrigger(event.target);

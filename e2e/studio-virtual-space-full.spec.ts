@@ -9,26 +9,6 @@ import {
 
 import type { ConsoleMessage, Page } from "@playwright/test";
 
-const HERO_BG_THEME_IDS = [
-  "hero-bg-kr-modern-apartment-living",
-  "hero-bg-kr-atelier-cafe-interior",
-  "hero-bg-kr-highschool-classroom-corridor",
-  "hero-bg-kr-school-rooftop-hero",
-  "hero-bg-kr-seoul-alley-street-hero",
-  "hero-bg-rofan-imperial-palace-hall-balcony",
-] as const;
-
-const HERO_VRM_OPTION_IDS = [
-  "hero-v1-romance-female",
-  "hero-v1-romance-male",
-  "hero-v1-academy-female",
-  "hero-v1-academy-male",
-  "hero-v1-rofan-empress",
-  "hero-v1-rofan-duke",
-  "hero-v1-action-hunter",
-  "hero-v1-chibi-mascot",
-] as const;
-
 interface ErrorCollector {
   readonly pageErrors: string[];
   readonly consoleErrors: string[];
@@ -57,6 +37,13 @@ function attachRuntimeErrorCollector(page: Page): ErrorCollector {
  */
 async function ensureWorkToolsDrawerOpen(page: Page): Promise<void> {
   const toggle = page.getByTestId("space-work-tools-toggle");
+  const more = page.getByRole("navigation", { name: "공간 도구" })
+    .getByRole("button", { name: "더보기", exact: true });
+  await expect(toggle.or(more).first()).toBeVisible();
+  if (!(await toggle.isVisible())) {
+    await more.click();
+    await page.getByText("화면 도구 모두 보기", { exact: true }).click();
+  }
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
     await toggle.click();
@@ -133,7 +120,8 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(stageRoot).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole("dialog", { name: /로그인|입장 로비/u })).toHaveCount(0);
 
-    // 마감 카운트다운 위젯 확인
+    // 마감과 프로필은 데스크톱에서도 작업 도구 안에서 확인한다.
+    await ensureWorkToolsDrawerOpen(page);
     const countdown = page.getByTestId("space-deadline-countdown");
     await expect(countdown).toBeVisible();
     await expect(countdown).toContainText(/D-(?:DAY|\d+)|D\+\d+/u);
@@ -157,110 +145,40 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
 
     const profilePopover = page.getByTestId("space-inline-profile-popover");
     await expect(profilePopover).toBeVisible();
-    const nicknameInput = profilePopover.locator("#space-inline-nickname");
-    await nicknameInput.fill("아틀리에작가");
-    await profilePopover.getByRole("button", { name: "저장" }).click();
-    await expect(profileBtn).toContainText("아틀리에작가");
     await page.keyboard.press("Escape");
     await expect(profilePopover).toHaveCount(0);
+    await expect(profileBtn).toBeFocused();
+    await profileBtn.click();
+    const nicknameInput = profilePopover.locator("#space-inline-nickname");
+    await nicknameInput.fill("아틀리에작가");
+    await nicknameInput.click();
+    await profilePopover.getByRole("button", { name: "저장" }).click();
+    await expect(page.getByTestId("space-work-tools-toggle")).toHaveAttribute("aria-expanded", "true");
+    await expect(profileBtn).toContainText("아틀리에작가");
 
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
 
-  test("2. 3D 무대: Hero 3D BG 6씬 전환, 3모드 카메라, 자동 컷어웨이 상태, 포토부스 버튼 (WebGL/Console Error 0건)", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await installVirtualSpaceEnvironment(page);
-    const errors = attachRuntimeErrorCollector(page);
+  // 3D 배경·VRM 선택기, 카메라, 컷어웨이는 three/ 아래의 독립 컴포넌트 테스트 범위다.
+  // 공개 제품 진입에서는 이전 링크의 정규화와 실제 2D 무대 사용 가능 여부를 검증한다.
+  for (const stage of ["3d", "legacy"] as const) {
+    test(`구버전 ${stage} 링크: 쿼리만 제거하고 게스트가 2D 작업실을 이용할 수 있다`, async ({ page }) => {
+      await installVirtualSpaceEnvironment(page);
+      const errors = attachRuntimeErrorCollector(page);
 
-    await page.goto("/studio/space?stage=3d", { waitUntil: "domcontentloaded" });
+      await page.goto(`/studio/space?stage=${stage}&source=old-link`, { waitUntil: "domcontentloaded" });
+      await expect(page).toHaveURL(/\/studio\/space\?source=old-link$/u);
+      await expect(page.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-office2d-stage="ready"]')).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-three-stage="active"]')).toHaveCount(0);
+      await ensureWorkToolsDrawerOpen(page);
+      await expect(page.getByTestId("space-deadline-countdown")).toBeVisible();
 
-    await expect(page.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
-    const threeStage = page.locator('[data-three-stage="active"]');
-    await expect(threeStage).toBeVisible({ timeout: 60_000 });
-
-    // 3모드 카메라 전환 (quarter -> third-person -> first-person -> quarter)
-    const quarterBtn = page.getByTestId("three-camera-mode-quarter");
-    const thirdPersonBtn = page.getByTestId("three-camera-mode-third-person");
-    const firstPersonBtn = page.getByTestId("three-camera-mode-first-person");
-    await expect(quarterBtn).toBeVisible();
-    await expect(thirdPersonBtn).toBeVisible();
-    await expect(firstPersonBtn).toBeVisible();
-
-    await thirdPersonBtn.click();
-    await expect(thirdPersonBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(threeStage).toHaveAttribute("data-three-camera-mode", "third-person");
-
-    await firstPersonBtn.click();
-    await expect(firstPersonBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(threeStage).toHaveAttribute("data-three-camera-mode", "first-person");
-
-    await quarterBtn.click();
-    await expect(quarterBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(threeStage).toHaveAttribute("data-three-camera-mode", "quarter");
-
-    // 컷어웨이 상태 배지 노출 및 수치 속성 확인
-    const cutawayState = page.getByTestId("three-hud-cutaway-state");
-    await expect(cutawayState).toBeVisible();
-    const hiddenCountAttr = await cutawayState.getAttribute("data-cutaway-hidden-count");
-    expect(hiddenCountAttr).not.toBeNull();
-    expect(Number(hiddenCountAttr)).toBeGreaterThanOrEqual(0);
-
-    // 포토부스 2D 컷 촬영 버튼 확인 및 클릭 무오류
-    const photoBtn = page.getByTestId("three-photo-capture-cut-btn");
-    await expect(photoBtn).toBeVisible();
-    await photoBtn.click();
-
-    // 3D HUD 원클릭 '3D 룸·아바타' 버튼으로 꾸미기 패널 열어 Hero 3D BG 6씬 노출 및 아틀리에 카페 전환·자동 컷어웨이 검증
-    const openCustomizeBtn = page.getByTestId("three-open-customize-btn");
-    await expect(openCustomizeBtn).toBeVisible();
-    await openCustomizeBtn.click();
-    await expect(page.getByTestId("three-theme-group-hero")).toBeVisible({ timeout: 20_000 });
-    for (const themeId of HERO_BG_THEME_IDS) {
-      await expect(page.getByTestId(`three-theme-option-${themeId}`)).toBeVisible();
-    }
-    const cafeThemeBtn = page.getByTestId("three-theme-option-hero-bg-kr-atelier-cafe-interior");
-    await cafeThemeBtn.click();
-    await expect(cafeThemeBtn).toHaveAttribute("aria-pressed", "true");
-    // Hero 룸 진입 후 쿼터뷰에서 자동 컷어웨이가 활성화되고 1인칭에서는 전체 벽 표시로 복원되어야 한다.
-    await expect(cutawayState).toHaveAttribute("data-cutaway-hidden-count", /^[1-9]\d*$/u, { timeout: 25_000 });
-    await firstPersonBtn.click();
-    await expect(cutawayState).toHaveAttribute("data-cutaway-hidden-count", "0", { timeout: 10_000 });
-    await quarterBtn.click();
-
-    expect(errors.pageErrors).toEqual([]);
-    expect(errors.consoleErrors).toEqual([]);
-  });
-
-  test("3. Hero VRM 1.0 8종 아바타 노출 및 전환 무오류", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await installVirtualSpaceEnvironment(page);
-    const errors = attachRuntimeErrorCollector(page);
-
-    await page.goto("/studio/space?stage=3d", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('[data-three-stage="active"]')).toBeVisible({ timeout: 45_000 });
-
-    await page.getByRole("button", { name: "꾸미기" }).click();
-    const heroGroup = page.getByTestId("three-avatar-group-hero");
-    await expect(heroGroup).toBeVisible({ timeout: 25_000 });
-
-    for (const optionId of HERO_VRM_OPTION_IDS) {
-      await expect(page.getByTestId(`three-avatar-option-${optionId}`)).toBeVisible();
-    }
-
-    for (const targetOption of [
-      "hero-v1-romance-female",
-      "hero-v1-rofan-empress",
-      "hero-v1-chibi-mascot",
-    ] as const) {
-      const btn = page.getByTestId(`three-avatar-option-${targetOption}`);
-      await btn.click();
-      await expect(btn).toHaveAttribute("aria-pressed", "true");
-    }
-
-    expect(errors.pageErrors).toEqual([]);
-    expect(errors.consoleErrors).toEqual([]);
-  });
+      expect(errors.pageErrors).toEqual([]);
+      expect(errors.consoleErrors).toEqual([]);
+    });
+  }
 
   test("4. 멀티컨텍스트 협업, 오펀 승격 도구(화이트보드·포스트잇·공유커서·'/'커서챗·초대시트), BroadcastChannel 동기화 & guest-voice 경계", async ({ browser, context }) => {
     // 4-A. 동일 오리진 2탭 간 Yjs BroadcastChannel 동기화 + 오펀 승격 도구 검증
@@ -290,6 +208,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(cursorChatInput).toBeHidden();
 
     // 초대 시트 노출 확인
+    await ensureWorkToolsDrawerOpen(pageA);
     await pageA.getByTestId("space-inline-profile-btn").click();
     await pageA.getByTestId("space-inline-open-invite-btn").click();
     const inviteSheet = pageA.getByTestId("space-invite-sheet");
@@ -334,6 +253,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await enterButton.click();
 
     await expect(guestPage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 30_000 });
+    await ensureWorkToolsDrawerOpen(guestPage);
     const guestProfileBtn = guestPage.getByTestId("space-inline-profile-btn");
     await expect(guestProfileBtn).toContainText("초대 게스트");
     await guestProfileBtn.click();
@@ -360,6 +280,10 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await installVirtualSpaceEnvironment(desktopPage);
     await desktopPage.goto("/studio/space", { waitUntil: "domcontentloaded" });
     await expect(desktopPage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
+    await expect(desktopPage.getByRole("navigation", { name: "공간 도구" })).toBeVisible();
+    await assertNoHorizontalOverflow(desktopPage);
+    await expectNoBlockingWcagViolations(desktopPage, "데스크톱 기본 도크");
+    await ensureWorkToolsDrawerOpen(desktopPage);
     await expect(desktopPage.getByRole("toolbar", { name: "가상 스튜디오 도구" })).toBeVisible();
     await assertNoHorizontalOverflow(desktopPage);
     await expectNoBlockingWcagViolations(desktopPage, "데스크톱 1440×900 /studio/space");
@@ -379,6 +303,10 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await mobilePage.goto("/studio/space", { waitUntil: "domcontentloaded" });
     await expect(mobilePage.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 30_000 });
 
+    await expect(mobilePage.getByRole("navigation", { name: "공간 도구" })).toBeVisible();
+    await assertNoHorizontalOverflow(mobilePage);
+    await expectNoBlockingWcagViolations(mobilePage, "모바일 기본 도크");
+    await ensureWorkToolsDrawerOpen(mobilePage);
     const mobileDock = mobilePage.getByTestId("space-mobile-dock");
     const joystickPad = mobilePage.getByTestId("space-joystick-pad");
     await expect(mobileDock).toBeVisible();
@@ -421,10 +349,11 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await assertNoHorizontalOverflow(mobilePage);
     await expectNoBlockingWcagViolations(mobilePage, "모바일 390×844 /studio/space");
 
-    // 5-C. 모바일 390×844 3D 무대 진입, HUD 노출, 가로 오버플로 0 확인
+    // 5-C. 모바일에서도 기존 3D 링크가 무대와 도구를 갖춘 현재 2D 작업실로 열린다.
     await mobilePage.goto("/studio/space?stage=3d", { waitUntil: "domcontentloaded" });
-    await expect(mobilePage.locator('[data-three-stage="active"]')).toBeVisible({ timeout: 45_000 });
-    await expect(mobilePage.getByTestId("three-open-customize-btn")).toBeVisible({ timeout: 20_000 });
+    await expect(mobilePage).toHaveURL(/\/studio\/space$/u);
+    await expect(mobilePage.locator('[data-office2d-stage="ready"]')).toBeVisible({ timeout: 45_000 });
+    await expect(mobilePage.getByRole("navigation", { name: "공간 도구" })).toBeVisible();
     await assertNoHorizontalOverflow(mobilePage);
 
     expect(mobileErrors.pageErrors).toEqual([]);
@@ -432,7 +361,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await mobileContext.close();
   });
 
-  test("6. 전 기능 1건씩 실동작 검증: 12종 프리셋, 5종 업무 상태+새로고침, 집중 완료 축하, 모션/발소리 음소거, 화이트보드 그리기·포스트잇·P2P 주석 보드, 룸/미니맵·고스트·2D↔3D 동기화", async ({ page }) => {
+  test("6. 전 기능 1건씩 실동작 검증: 12종 프리셋, 5종 업무 상태+새로고침, 집중 완료 축하, 모션/발소리 음소거, 화이트보드 그리기·포스트잇·P2P 주석 보드, 룸/미니맵·고스트·구버전 링크 복원", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await installVirtualSpaceEnvironment(page);
     const errors = attachRuntimeErrorCollector(page);
@@ -441,7 +370,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(page.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('[data-office2d-stage="ready"]')).toBeVisible({ timeout: 45_000 });
 
-    // 6-A. 웹툰 업무 상태 5종 1탭 전환 · 새로고침 유지 · 참가자 로스터 반영
+    // 6-A. 개인 작업실 업무 상태 5종 전환 · 내 상태 표시 · 새로고침 유지
     await ensureWorkToolsDrawerOpen(page);
     const workBar = page.getByTestId("space-work-status-bar");
     await expect(workBar).toBeVisible();
@@ -460,10 +389,8 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await page.getByTestId("work-status-btn-inking").click();
     await expect(workBar).toHaveAttribute("data-active-work-status", "inking");
 
-    // 참가자 로스터 내 카드에 업무 상태 반영 확인 후 Escape로 닫기
-    await page.getByRole("button", { name: "참가자" }).click();
-    await expect(page.getByTestId("space-self-card-work-status")).toContainText("선화 집중");
-    await page.keyboard.press("Escape");
+    // 개인 공간에는 참가자 로스터가 없다. 현재 상태는 내 상태 버튼에 반영된다.
+    await expect(page.getByRole("button", { name: /내 상태:.*집중 작업 중/u })).toBeVisible();
 
     // 새로고침 후에도 업무 상태가 localStorage에서 그대로 복원되어야 한다.
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -499,6 +426,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(emoteDialog).toHaveCount(0);
 
     const office2dSoundBtn = page.getByTestId("office2d-toggle-sound-btn");
+    await page.getByRole("button", { name: "공정 보기", exact: true }).click();
     await expect(office2dSoundBtn).toBeVisible();
     await expect(office2dSoundBtn).toHaveAttribute("aria-pressed", "true");
     await office2dSoundBtn.click();
@@ -550,18 +478,15 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await ghostOffBtn.click();
     await expect(ghostOffBtn).toHaveCount(0);
 
-    // 6-G. 2D -> 3D -> 2D 왕복 전환 시 업무 상태 & 음소거 상태 동기화 유지
-    await page.getByRole("button", { name: /3D 스튜디오 공간으로 전환/u }).click();
-    await expect(page.locator('[data-three-stage="active"]')).toBeVisible({ timeout: 60_000 });
-    await ensureWorkToolsDrawerOpen(page);
-    await expect(page.getByTestId("work-status-btn-inking")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("three-toggle-sound-btn")).toHaveAttribute("aria-pressed", "false");
-
-    await page.getByRole("button", { name: /2D 캠퍼스로 전환/u }).click();
+    // 6-G. 구버전 링크로 다시 들어와도 업무 상태와 음소거 설정은 복원된다.
+    await page.goto("/studio/space?stage=3d", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/studio\/space$/u);
     await expect(page.locator('[data-office2d-stage="ready"]')).toBeVisible({ timeout: 45_000 });
     await ensureWorkToolsDrawerOpen(page);
     await expect(page.getByTestId("work-status-btn-inking")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("office2d-toggle-sound-btn")).toHaveAttribute("aria-pressed", "false");
+    const restoredSound = page.getByTestId("office2d-toggle-sound-btn");
+    if (!await restoredSound.isVisible()) await page.getByRole("button", { name: "공정 보기", exact: true }).click();
+    await expect(restoredSound).toHaveAttribute("aria-pressed", "false");
 
     // 2D 7단계 공정 바·도구 행·업무 상태 바 겹침 0 확인
     const workBarOverlaps = await page.evaluate(() => {
@@ -587,7 +512,7 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     expect(errors.consoleErrors).toEqual([]);
   });
 
-  test("7. 말풍선 채팅 × 공정 브리지 원클릭 인계 등록 및 2탭 실시간 Yjs 컷 인계 검색·브리핑·완료 정리 동기화", async ({ context }) => {
+  test("7. 말풍선 채팅 × 공정 브리지 원클릭 인계 등록 및 개인 작업실 2탭 Yjs 컷 인계 검색·브리핑·완료 정리 동기화", async ({ context }) => {
     const pageA = await context.newPage();
     const pageB = await context.newPage();
     await pageA.setViewportSize({ width: 1440, height: 900 });
@@ -602,8 +527,8 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await expect(pageA.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
     await expect(pageB.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
 
-    // 탭 A: 말풍선 채팅 열기 -> [채색] 공정 호출 칩 -> 메시지 전송 -> 말풍선 내 '#18 인계 등록' 클릭
-    await pageA.getByRole("button", { name: /말 걸기/u }).click();
+    // 탭 A: 말풍선 채팅 열기 -> [채색] 공정 호출 칩 -> 메시지 전송 -> 말풍선 내 '#18컷 인계 등록' 클릭
+    await pageA.getByRole("navigation", { name: "공간 도구" }).getByRole("button", { name: "말하기", exact: true }).click();
     await pageA.getByTestId("chat-stage-tag-color").click();
     const chatInput = pageA.getByLabel("채팅 입력");
     await expect(chatInput).toHaveValue("[채색] ");
@@ -611,14 +536,14 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await chatInput.press("Enter");
 
     await expect(pageA.getByRole("button", { name: "채색실 이동" })).toBeVisible();
-    const captureBtn = pageA.getByRole("button", { name: "#18 인계 보드 등록" });
+    const captureBtn = pageA.getByRole("button", { name: "#18컷 인계 보드 등록" });
     await expect(captureBtn).toBeVisible();
     await captureBtn.click();
 
     // 탭 A에서 즉시 컷 인계 보드 모달이 열리고 EP.12 · #18 항목이 표시되어야 한다.
     const boardA = pageA.getByTestId("space-cut-handoff-board");
     await expect(boardA).toBeVisible();
-    await expect(boardA).toContainText("EP.12 · #18");
+    await expect(boardA).toContainText("EP.12 · #18컷");
     await expect(boardA).toContainText("긴급");
 
     // 탭 B: 작업 도구 -> '컷 인계' 빠른 버튼 클릭 시 Yjs 실시간 동기화로 동일 항목이 즉시 보인다.
@@ -626,22 +551,22 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     await pageB.getByTestId("space-quick-handoffs-btn").click();
     const boardB = pageB.getByTestId("space-cut-handoff-board");
     await expect(boardB).toBeVisible();
-    await expect(boardB).toContainText("EP.12 · #18", { timeout: 10_000 });
+    await expect(boardB).toContainText("EP.12 · #18컷", { timeout: 10_000 });
 
     // 탭 B: 실시간 검색 필터링 및 Escape 초기화, 마크다운 브리핑 복사 검증
     const searchInput = boardB.getByTestId("space-cut-search-input");
     await searchInput.fill("#999");
     await expect(boardB).toContainText("현재 조건에 해당하는 컷 인계 내역이 없습니다");
     await searchInput.press("Escape");
-    await expect(boardB).toContainText("EP.12 · #18");
+    await expect(boardB).toContainText("EP.12 · #18컷");
     await boardB.getByTestId("space-cut-copy-brief-btn").click();
 
     // 탭 B: 수락 후 완료 단계까지 전진 -> 탭 A에도 실시간 반영 -> 완료 정리 (1) 일괄 정리 동기화
-    await boardB.getByRole("button", { name: "#18 수락" }).click();
+    await boardB.getByRole("button", { name: "#18컷 수락" }).click();
     await expect(boardA).toContainText("진행 중", { timeout: 10_000 });
 
     for (let step = 0; step < 4; step += 1) {
-      await boardB.getByRole("button", { name: "#18 다음 공정 넘기기" }).click();
+      await boardB.getByRole("button", { name: "#18컷 다음 공정 넘기기" }).click();
     }
     const clearDoneBtn = boardB.getByTestId("space-cut-clear-done-btn");
     await expect(clearDoneBtn).toBeVisible();

@@ -14,12 +14,13 @@ import { useLocalCatalogFallback } from "./local-catalog-fallback";
 
 /** 현재 기기에 남은 방문 기록만 사용하며, 읽기 진도로 해석하지 않는다. */
 export const DISCOVER_RECENT_LIMIT = 10;
+const DISCOVER_RECENT_LOOKUP_LIMIT = 24;
 
 export function DiscoverRecentShelf() {
   const bt = useBilingual("DiscoverRecentShelf");
   const hydrated = useHydrated();
   const recentlyViewed = useApp((state) => state.recentlyViewed);
-  const ids = hydrated ? recentlyViewed.slice(0, DISCOVER_RECENT_LIMIT) : [];
+  const ids = hydrated ? recentlyViewed.slice(0, DISCOVER_RECENT_LOOKUP_LIMIT) : [];
   const key = ids.join(",");
   const recentPath = key ? `/api/titles?ids=${encodeURIComponent(key)}` : null;
   const apiState = useApiResource<{ readonly items?: readonly Title[] }>(
@@ -27,8 +28,10 @@ export function DiscoverRecentShelf() {
     bt("최근 본 작품을 불러오지 못했어요.", "Couldn't load recently viewed stories."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback(recentPath, apiState);
-  const titles = orderTitlesByIds(ids, data?.items ?? []);
-  if (ids.length === 0) return null;
+  const visitedTitles = orderTitlesByIds(ids, data?.items ?? []);
+  // 이 화면의 추천과 같은 웹툰 범위만 적용한다. 내 서재와 기기 방문 이력은 그대로 둔다.
+  const titles = visitedTitles.filter(title => title.type === "webtoon").slice(0, DISCOVER_RECENT_LIMIT);
+  if (ids.length === 0 || (!loading && !error && visitedTitles.length > 0 && titles.length === 0)) return null;
 
   const heading = bt("최근 본 작품", "Recently viewed");
   return (

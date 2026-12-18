@@ -302,6 +302,7 @@ test.describe("Studio 데이터 영속성 실제 브라우저 통합 검증 (dat
     });
     expect(result.quotaAndWriteFailure).toEqual({
       quotaImportErrorCode: "QuotaExceededError",
+      rejectedImportAutosaveRemoved: true,
       originalProjectPreserved: true,
       lastKnownGoodAutosavePreserved: true,
       streamWriteErrorName: "QuotaExceededError",
@@ -314,7 +315,8 @@ test.describe("Studio 데이터 영속성 실제 브라우저 통합 검증 (dat
     });
     expect(result.staleAndVersionChecks).toEqual({
       staleDidNotOverwrite: true,
-      upgradedFromV1Version: 2,
+      // 구형 컨테이너 안에 최신 브러시 데이터가 있는 픽스처는 손실 없이 V7로 복원된다.
+      upgradedFromV1Version: 7,
       upgradedFromV1Title: "구버전 V1 원고",
       futureVersionErrorDetected: true,
       futureRawPreservedInStorage: true,
