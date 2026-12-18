@@ -492,6 +492,7 @@ fn route_request(
             ctx,
             &state.stroke_tsh1,
             state.realtime_plane.as_ref(),
+            Some(&state.realtime_hub),
         )? {
             return Ok(res);
         }
@@ -582,6 +583,8 @@ pub fn dispatch_websocket_upgrade(
                 request_id: &request_id,
                 stop,
                 active_ws,
+                stroke_tsh1: Some(&state.stroke_tsh1),
+                realtime_plane: state.realtime_plane.as_ref(),
             },
         );
     } else {

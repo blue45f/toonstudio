@@ -20,3 +20,4 @@ export * from "./pigment/spectral-38band-km-wgsl";
 export * from "./extreme-brush-hotpath";
 export * from "./extreme-brush-cow-hlc";
 export * from "./extreme-brush-tshb-batch";
+export * from "./extreme-brush-tscr-stream";

@@ -24,6 +24,11 @@ pub const TSHB_ENTRY_HEADER_BYTES: usize = 16;
 pub const TSHB_MIN_FRAME_BYTES: usize = TSHB_HEADER_BYTES + TSH1_CRC_BYTES;
 pub const TSHB_MAX_BATCH_FRAMES: u32 = 4_096;
 
+pub const TSHT_WIRE_MAGIC: [u8; 4] = *b"TSHT";
+pub const TSHT_WIRE_VERSION: u16 = 1;
+pub const TSHT_HEADER_BYTES: usize = 32;
+pub const TSHT_MIN_FRAME_BYTES: usize = TSHT_HEADER_BYTES + TSH1_CRC_BYTES;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tsh1WireHeader {
     pub flags: u16,
@@ -48,6 +53,16 @@ pub struct TshbBatchEntryRef<'a> {
     pub fencing_epoch: u64,
     pub header: Tsh1WireHeader,
     pub tsh1_bytes: &'a [u8],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TshtTombstoneRef<'a> {
+    pub flags: u16,
+    pub fencing_epoch: u64,
+    pub hlc_packed: u64,
+    pub actor_id: u32,
+    pub material_domain_id: &'a str,
+    pub stroke_id: &'a str,
 }
 
 const fn build_crc32_lut() -> [[u32; 256]; 8] {
@@ -306,6 +321,91 @@ pub fn verify_and_decode_tshb_wire_batch(
     Ok((flags, entries))
 }
 
+/// Undo 삭제 Tombstone을 무JSON 바이너리 `TSHT` 프레임으로 인코딩한다.
+pub fn encode_tsht_tombstone_wire(
+    flags: u16,
+    fencing_epoch: u64,
+    hlc_packed: u64,
+    actor_id: u32,
+    material_domain_id: &str,
+    stroke_id: &str,
+) -> Result<Vec<u8>, &'static str> {
+    let dom_b = material_domain_id.as_bytes();
+    let sid_b = stroke_id.as_bytes();
+    if dom_b.is_empty() || sid_b.is_empty() {
+        return Err("TSHT 도메인 및 스트로크 식별자는 비어 있을 수 없습니다.");
+    }
+    if dom_b.len() > u16::MAX as usize || sid_b.len() > u16::MAX as usize {
+        return Err("TSHT 식별자 길이가 65,535바이트를 초과했습니다.");
+    }
+    let mut out = Vec::with_capacity(TSHT_HEADER_BYTES + dom_b.len() + sid_b.len() + TSH1_CRC_BYTES);
+    out.extend_from_slice(&TSHT_WIRE_MAGIC);
+    out.extend_from_slice(&TSHT_WIRE_VERSION.to_le_bytes());
+    out.extend_from_slice(&flags.to_le_bytes());
+    out.extend_from_slice(&fencing_epoch.to_le_bytes());
+    out.extend_from_slice(&hlc_packed.to_le_bytes());
+    out.extend_from_slice(&actor_id.to_le_bytes());
+    out.extend_from_slice(&(dom_b.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(sid_b.len() as u16).to_le_bytes());
+    out.extend_from_slice(dom_b);
+    out.extend_from_slice(sid_b);
+    let crc = crc32_ieee_tsh1(&out);
+    out.extend_from_slice(&crc.to_le_bytes());
+    Ok(out)
+}
+
+/// `TSHT` 바이너리 Undo Tombstone 프레임을 CRC-32 검증과 함께 제로카피 디코딩한다.
+pub fn verify_and_decode_tsht_tombstone_wire(
+    bytes: &[u8],
+) -> Result<TshtTombstoneRef<'_>, &'static str> {
+    if bytes.len() < TSHT_MIN_FRAME_BYTES {
+        return Err("TSHT 프레임이 최소 36바이트보다 짧습니다.");
+    }
+    if bytes[0..4] != TSHT_WIRE_MAGIC {
+        return Err("유효하지 않은 TSHT 매직 헤더입니다.");
+    }
+    let version = u16::from_le_bytes([bytes[4], bytes[5]]);
+    if version != TSHT_WIRE_VERSION {
+        return Err("지원하지 않는 TSHT 포맷 버전입니다.");
+    }
+    let flags = u16::from_le_bytes([bytes[6], bytes[7]]);
+    let fencing_epoch = u64::from_le_bytes([
+        bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15],
+    ]);
+    let hlc_packed = u64::from_le_bytes([
+        bytes[16], bytes[17], bytes[18], bytes[19], bytes[20], bytes[21], bytes[22], bytes[23],
+    ]);
+    let actor_id = u32::from_le_bytes([bytes[24], bytes[25], bytes[26], bytes[27]]);
+    let dom_len = u16::from_le_bytes([bytes[28], bytes[29]]) as usize;
+    let sid_len = u16::from_le_bytes([bytes[30], bytes[31]]) as usize;
+    let body_end = bytes.len() - TSH1_CRC_BYTES;
+    if TSHT_HEADER_BYTES.saturating_add(dom_len).saturating_add(sid_len) != body_end {
+        return Err("TSHT 식별자 길이 합계가 프레임 크기와 일치하지 않습니다.");
+    }
+    let expected_crc = u32::from_le_bytes([
+        bytes[body_end],
+        bytes[body_end + 1],
+        bytes[body_end + 2],
+        bytes[body_end + 3],
+    ]);
+    if crc32_ieee_tsh1(&bytes[..body_end]) != expected_crc {
+        return Err("TSHT 프레임 CRC-32 무결성 검증에 실패했습니다.");
+    }
+    let dom_end = TSHT_HEADER_BYTES + dom_len;
+    let material_domain_id = std::str::from_utf8(&bytes[TSHT_HEADER_BYTES..dom_end])
+        .map_err(|_| "TSHT 도메인 식별자가 유효한 UTF-8이 아닙니다.")?;
+    let stroke_id = std::str::from_utf8(&bytes[dom_end..body_end])
+        .map_err(|_| "TSHT 스트로크 식별자가 유효한 UTF-8이 아닙니다.")?;
+    Ok(TshtTombstoneRef {
+        flags,
+        fencing_epoch,
+        hlc_packed,
+        actor_id,
+        material_domain_id,
+        stroke_id,
+    })
+}
+
 impl StudioCrdtDocument {
     /// 원격/로컬 `TSH1` 바이너리 스트로크 청크를 무JSON으로 즉시 검증·병합한다 (`D07`/`T26`).
     pub fn ingest_binary_tsh1_stroke(
@@ -378,6 +478,31 @@ impl StudioCrdtDocument {
         }
         self.apply_remote_stroke_batch(&ops, wall_ms)?;
         Ok(headers.into_iter().zip(ops).collect())
+    }
+
+    /// `TSHT` 바이너리 Undo Tombstone 프레임을 무JSON으로 검증·병합한다.
+    pub fn ingest_binary_tsht_tombstone(
+        &mut self,
+        layer_kind: LayerDomainKind,
+        tsht_bytes: &[u8],
+        wall_ms: u64,
+    ) -> Result<HlcStrokeChunkOp, String> {
+        let tomb = verify_and_decode_tsht_tombstone_wire(tsht_bytes).map_err(str::to_string)?;
+        let ts = HlcTimestamp {
+            packed: tomb.hlc_packed,
+            actor_id: tomb.actor_id,
+        };
+        let op = HlcStrokeChunkOp {
+            stroke_id: tomb.stroke_id.to_string(),
+            material_domain_id: tomb.material_domain_id.to_string(),
+            layer_kind,
+            fencing_epoch: tomb.fencing_epoch,
+            creation_hlc: ts,
+            mutation_hlc: ts,
+            payload_leb128: None,
+        };
+        self.apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms)?;
+        Ok(op)
     }
 }
 

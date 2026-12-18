@@ -159,7 +159,13 @@ export class StudioStrokeWashCowTileArena {
     return tile;
   }
 
-  stampWashDab(cxPx: number, cyPx: number, radiusPx: number, flow01: number): void {
+  stampWashDab(
+    cxPx: number,
+    cyPx: number,
+    radiusPx: number,
+    flow01: number,
+    allowedTileKeys?: ReadonlySet<number>,
+  ): void {
     if (!this.activeStroke || radiusPx <= 0 || flow01 <= 0) return;
     const minX = Math.floor(cxPx - radiusPx);
     const maxX = Math.ceil(cxPx + radiusPx);
@@ -175,6 +181,7 @@ export class StudioStrokeWashCowTileArena {
     for (let ty = minTy; ty <= maxTy; ty += 1) {
       for (let tx = minTx; tx <= maxTx; tx += 1) {
         const key = packTileKey(tx, ty);
+        if (allowedTileKeys && !allowedTileKeys.has(key)) continue;
         let wash = this.strokeWash64K.get(key);
         if (!wash) {
           wash = new Uint8Array(COW_TILE_PIXELS);
@@ -269,6 +276,21 @@ export class StudioStrokeWashCowTileArena {
 
   hasPredictedScratch(): boolean {
     return this.predictedScratchTiles.size > 0;
+  }
+
+  /** 원격 Undo Tombstone 또는 역순 HLC 패킷 도착 시 교차하는 더티 타일만 선택적으로 초기화한다. */
+  evictCanonicalTiles(tileKeys: Iterable<number>): number {
+    let evicted = 0;
+    for (const key of tileKeys) {
+      if (this.canonicalTiles.delete(key)) {
+        evicted += 1;
+      }
+    }
+    return evicted;
+  }
+
+  getCanonicalTilePage(tileKey: number): ImmutableCowTilePage | undefined {
+    return this.canonicalTiles.get(tileKey);
   }
 
   readCanonicalPixelRgba8(px: number, py: number): readonly [number, number, number, number] {

@@ -61,6 +61,7 @@ struct EioSessionState {
 
 pub struct RealtimeHub {
     inner: Mutex<HubInner>,
+    pub stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker,
 }
 
 impl Default for RealtimeHub {
@@ -76,6 +77,7 @@ impl RealtimeHub {
                 next_actor_seed: 1,
                 ..HubInner::default()
             }),
+            stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker::new(),
         }
     }
 
@@ -270,9 +272,9 @@ impl RealtimeHub {
             "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => {
                 Self::on_signal_locked(guard, &conn_id, event_name, &payload, outgoing)
             }
-            "studio:crdt:binary:update" | "studio:crdt:binary:sync" => Self::on_crdt_binary_locked(
-                guard, &conn_id, event_name, &payload, binaries, outgoing,
-            ),
+            "studio:crdt:binary:update" | "studio:crdt:binary:sync" | "studio:strokes:tscr" => {
+                self.on_crdt_binary_locked(guard, &conn_id, event_name, &payload, binaries, outgoing)
+            }
             _ => json!({ "ok": false, "error": "UNKNOWN_EVENT" }),
         };
 
@@ -565,6 +567,7 @@ impl RealtimeHub {
     }
 
     fn on_crdt_binary_locked(
+        &self,
         guard: &mut HubInner,
         conn_id: &str,
         event_name: &str,
@@ -660,8 +663,46 @@ impl RealtimeHub {
                     ));
                 }
             }
+            if event_name == crate::realtime::tscr_stroke_stream::STUDIO_STROKES_TSCR_EVENT {
+                let _ = self.stroke_stream.fanout_raw_ws_tscr(work_id, &raw_bytes, None);
+            }
         }
         json!({ "ok": true, "stateVersion": state_version })
+    }
+
+    /// HTTP 또는 순수 WebSocket 스트로크 경로에서 확정된 `TSCR` 바이너리 프레임을 모든 룸 피어에 즉시 팬아웃한다.
+    pub fn fanout_external_tscr_stroke(
+        &self,
+        work_id: &str,
+        sender_actor: &str,
+        tscr_bytes: &[u8],
+        except_raw_session: Option<&str>,
+    ) -> usize {
+        let raw_cnt = self.stroke_stream.fanout_raw_ws_tscr(work_id, tscr_bytes, except_raw_session);
+        let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
+        if let Ok(mut guard) = self.inner.lock() {
+            let room_key = room_key_for_work(work_id);
+            if let Some(room) = guard.rooms.get_mut(&room_key) {
+                let _ = room.crdt.record_tscr_update(tscr_bytes, unix_timestamp_ms());
+                let sv = room.crdt.state_version;
+                let members: Vec<String> = room.members.iter().cloned().collect();
+                for pid in &members {
+                    if let Some(peer) = guard.connections.get(pid) {
+                        let hdr = SioPacket {
+                            kind: crate::realtime::sio::packet::SioPacketKind::BinaryEvent,
+                            attachments: 1,
+                            nsp: peer.nsp.clone(),
+                            id: None,
+                            data: Some(json!(["studio:strokes:tscr", { "workId": work_id, "senderActorId": sender_actor, "stateVersion": sv, "data": { "_placeholder": true, "num": 0 } }])),
+                        }.encode();
+                        outgoing.push((peer.sink.clone(), vec![OutboundFrame::BinaryEventWithAttachment { header_sio_text: hdr, binary: tscr_bytes.to_vec() }]));
+                    }
+                }
+            }
+        }
+        let sio_cnt = outgoing.len();
+        flush_outgoing(&outgoing);
+        raw_cnt + sio_cnt
     }
 
     fn queue_room_except(

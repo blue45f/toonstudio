@@ -1,0 +1,309 @@
+#![forbid(unsafe_code)]
+//! 실시간 양방향 `TSCR` (`TSHB` · `TSH1` · `TSHT`) 바이너리 스트로크 브로드캐스트 브로커.
+//!
+//! - 순수 RFC 6455 바이너리 WebSocket(`/api/studio/strokes/ws?roomId=...`, `OpCode::Binary` 제로 JSON 헤더) 구독자와
+//!   Socket.IO v5(`/studio-live`, `studio:strokes:tscr` 바이너리 첨부 이벤트) 피어를 단일 팬아웃 경로로 통합한다.
+//! - 발신자 자신(`except_session_id`)에 대한 에코를 서버 단에서 차단해 대역폭 낭비와 중복 타일 디코딩을 방지한다.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Mutex;
+
+use crate::realtime::crdt_bridge::{unwrap_tscr_stroke_wire, wrap_stroke_wire_in_tscr_envelope};
+use crate::realtime::sio::sink::{ClientSink, OutboundFrame};
+
+pub const STUDIO_STROKES_TSCR_EVENT: &str = "studio:strokes:tscr";
+pub const STUDIO_STROKES_WS_PATH: &str = "/api/studio/strokes/ws";
+
+#[derive(Clone)]
+struct RawWsSubscriber {
+    session_id: String,
+    work_id: String,
+    actor_id: String,
+}
+
+#[derive(Default)]
+struct BrokerInner {
+    by_session: HashMap<String, RawWsSubscriber>,
+    by_room: HashMap<String, BTreeMap<String, ClientSink>>,
+}
+
+pub struct TscrStrokeStreamBroker {
+    inner: Mutex<BrokerInner>,
+}
+
+impl Default for TscrStrokeStreamBroker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TscrStrokeStreamBroker {
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(BrokerInner::default()),
+        }
+    }
+
+    pub fn register_raw_ws_subscriber(
+        &self,
+        session_id: &str,
+        work_id: &str,
+        actor_id: &str,
+        sink: ClientSink,
+    ) {
+        let trimmed_work = work_id.trim();
+        if session_id.is_empty() || trimmed_work.is_empty() {
+            return;
+        }
+        let Ok(mut guard) = self.inner.lock() else {
+            return;
+        };
+        if let Some(prev) = guard.by_session.remove(session_id) {
+            if let Some(room_map) = guard.by_room.get_mut(&prev.work_id) {
+                room_map.remove(session_id);
+                if room_map.is_empty() {
+                    guard.by_room.remove(&prev.work_id);
+                }
+            }
+        }
+        guard.by_session.insert(
+            session_id.to_string(),
+            RawWsSubscriber {
+                session_id: session_id.to_string(),
+                work_id: trimmed_work.to_string(),
+                actor_id: actor_id.to_string(),
+            },
+        );
+        guard
+            .by_room
+            .entry(trimmed_work.to_string())
+            .or_default()
+            .insert(session_id.to_string(), sink);
+    }
+
+    pub fn unregister_raw_ws_subscriber(&self, session_id: &str) {
+        let Ok(mut guard) = self.inner.lock() else {
+            return;
+        };
+        if let Some(sub) = guard.by_session.remove(session_id) {
+            if let Some(room_map) = guard.by_room.get_mut(&sub.work_id) {
+                room_map.remove(&sub.session_id);
+                if room_map.is_empty() {
+                    guard.by_room.remove(&sub.work_id);
+                }
+            }
+        }
+    }
+
+    pub fn subscriber_work_and_actor(&self, session_id: &str) -> Option<(String, String)> {
+        let guard = self.inner.lock().ok()?;
+        let sub = guard.by_session.get(session_id)?;
+        Some((sub.work_id.clone(), sub.actor_id.clone()))
+    }
+
+    pub fn room_raw_subscriber_count(&self, work_id: &str) -> usize {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|g| g.by_room.get(work_id.trim()).map(BTreeMap::len))
+            .unwrap_or(0)
+    }
+
+    /// 지정 `work_id`에 연결된 모든 순수 바이너리 WebSocket 피어(발신 세션 제외)에게 `OpCode::Binary` `TSCR` 프레임을 전송한다.
+    pub fn fanout_raw_ws_tscr(
+        &self,
+        work_id: &str,
+        tscr_bytes: &[u8],
+        except_session_id: Option<&str>,
+    ) -> usize {
+        let targets: Vec<ClientSink> = {
+            let Ok(guard) = self.inner.lock() else {
+                return 0;
+            };
+            let Some(room_map) = guard.by_room.get(work_id.trim()) else {
+                return 0;
+            };
+            room_map
+                .iter()
+                .filter(|(sid, _)| except_session_id != Some(sid.as_str()))
+                .map(|(_, sink)| sink.clone())
+                .collect()
+        };
+        if targets.is_empty() {
+            return 0;
+        }
+        let frame = [OutboundFrame::RawBinary(tscr_bytes.to_vec())];
+        let mut delivered = 0usize;
+        for sink in targets {
+            if sink.send_frames(&frame) {
+                delivered += 1;
+            }
+        }
+        delivered
+    }
+}
+
+/// 원시 스트로크 바이트(`TSHB` · `TSH1` · `TSHT`) 또는 이미 포장된 `TSCR` 바이트를 정규화해
+/// `(tscr_envelope_bytes, inner_stroke_wire_bytes)` 쌍으로 반환한다.
+pub fn normalize_to_tscr_and_inner(raw: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
+    if raw.len() >= 24 && &raw[0..4] == b"TSCR" {
+        let inner = unwrap_tscr_stroke_wire(raw).map_err(|e| e.to_string())?;
+        Ok((raw.to_vec(), inner))
+    } else {
+        let tscr = wrap_stroke_wire_in_tscr_envelope(raw).map_err(|e| e.to_string())?;
+        Ok((tscr, raw.to_vec()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bytes::Bytes;
+    use serde_json::json;
+    use std::collections::VecDeque;
+    use std::sync::Arc;
+    use studio_crdt_sync_kernel::{
+        encode_raw_tsh1_frame, encode_tshb_wire_batch, verify_and_decode_tshb_wire_batch,
+        verify_and_decode_tsht_tombstone_wire, TshbBatchEntryInput, TSHB_WIRE_MAGIC,
+        TSHT_WIRE_MAGIC,
+    };
+
+    use crate::aes_gcm::sign_session_jwt;
+    use crate::config::ServerConfig;
+    use crate::crypto::unix_timestamp_ms;
+    use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, ResponseBody};
+    use crate::realtime::sio::packet::SioPacket;
+    use crate::routes::{dispatch_request, CoreState};
+
+    fn make_polling_sink() -> ClientSink {
+        ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())))
+    }
+
+    fn authed_req(method: HttpMethod, target: &str, body: Vec<u8>, state: &CoreState) -> HttpRequest {
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
+        let token = sign_session_jwt(
+            "demo-artist-01",
+            1,
+            &state.config.auth_session_secret,
+            unix_timestamp_ms(),
+        );
+        let mut headers = vec![
+            ("x-user-id".to_string(), token),
+            ("content-type".to_string(), "application/octet-stream".to_string()),
+        ];
+        if method.is_csrf_protected() {
+            headers.push(("origin".to_string(), "http://localhost:5173".to_string()));
+        }
+        HttpRequest {
+            method,
+            raw_target: target.to_string(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers,
+            body: Bytes::from(body),
+        }
+    }
+
+    #[test]
+    fn bidirectional_tscr_broadcast_fans_out_tshb_and_tsht_to_raw_ws_and_socketio_peers() {
+        let config = ServerConfig::from_env_map(|_| None).unwrap();
+        let state = CoreState::new(config);
+
+        // 피어 B: 순수 바이너리 WebSocket(`/api/studio/strokes/ws`) 구독자
+        let sink_b = make_polling_sink();
+        state
+            .realtime_hub
+            .stroke_stream
+            .register_raw_ws_subscriber("ws_peer_b", "work-collab-99", "artist-b", sink_b.clone());
+
+        // 피어 C: Socket.IO `/studio-live` 룸 참여자
+        let sink_c = make_polling_sink();
+        state.realtime_hub.open_eio_session("eio_peer_c", sink_c.clone());
+        state.realtime_hub.handle_sio_packet(
+            "eio_peer_c",
+            SioPacket::connect("/studio-live", Some(json!({ "userId": "artist-c" }))),
+            &[],
+        );
+        state.realtime_hub.handle_sio_packet(
+            "eio_peer_c",
+            SioPacket::event(
+                "/studio-live",
+                Some(1),
+                "studio:join",
+                vec![json!({ "workId": "work-collab-99", "userName": "채색담당C" })],
+            ),
+            &[],
+        );
+        let _ = sink_c.drain_raw_binary_frames();
+
+        // 작가 A가 확정 획 배치를 커밋하면 WAL 영속화와 동시에 피어 B(Raw WS)와 피어 C(Socket.IO)에 TSCR 바이너리가 즉시 브로드캐스트됨
+        let f1 = encode_raw_tsh1_frame((12_000_u64 << 16) | 1, 77, 2, 16, &[0x04, 0x08, 0x0c]);
+        let tshb = encode_tshb_wire_batch(
+            0,
+            &[TshbBatchEntryInput {
+                material_domain_id: "cut-05:km38-material",
+                stroke_id: "st-live-1",
+                fencing_epoch: 3,
+                tsh1_bytes: &f1,
+            }],
+        )
+        .unwrap();
+
+        let post_res = dispatch_request(
+            &authed_req(
+                HttpMethod::Post,
+                "/api/studio/strokes/tsh1?roomId=work-collab-99&materialDomainId=cut-05:km38-material",
+                tshb,
+                &state,
+            ),
+            &state,
+        );
+        assert_eq!(post_res.status, 200);
+        let post_body: serde_json::Value = match post_res.body {
+            ResponseBody::Bytes(b) => serde_json::from_slice(&b).unwrap(),
+            _ => panic!("expected json receipt"),
+        };
+        assert_eq!(post_body["broadcastPeers"], 2);
+
+        // 피어 B 수신 검증: 순수 TSCR[TSHB] 바이너리 프레임
+        let frames_b = sink_b.drain_raw_binary_frames().unwrap();
+        assert_eq!(frames_b.len(), 1);
+        assert_eq!(&frames_b[0][0..4], b"TSCR");
+        let inner_b = unwrap_tscr_stroke_wire(&frames_b[0]).unwrap();
+        assert_eq!(&inner_b[0..4], &TSHB_WIRE_MAGIC);
+        let (_, entries_b) = verify_and_decode_tshb_wire_batch(&inner_b).unwrap();
+        assert_eq!(entries_b.len(), 1);
+        assert_eq!(entries_b[0].stroke_id, "st-live-1");
+
+        // 피어 C 수신 검증: Socket.IO 바이너리 첨부 프레임도 동일한 TSCR[TSHB] 바이트
+        let frames_c = sink_c.drain_raw_binary_frames().unwrap();
+        assert_eq!(frames_c.len(), 1);
+        assert_eq!(frames_c[0], frames_b[0]);
+
+        // 작가 A가 Undo(DELETE) 실행 시 무JSON TSCR[TSHT] 바이너리 Tombstone이 피어 B·C 모두에게 브로드캐스트됨
+        let del_res = dispatch_request(
+            &authed_req(
+                HttpMethod::Delete,
+                &format!(
+                    "/api/studio/strokes/tsh1?roomId=work-collab-99&materialDomainId=cut-05:km38-material&strokeId=st-live-1&fencingEpoch=3&actorId=77&hlc={}",
+                    (12_500_u64 << 16) | 2
+                ),
+                Vec::new(),
+                &state,
+            ),
+            &state,
+        );
+        assert_eq!(del_res.status, 200);
+
+        let tomb_frames_b = sink_b.drain_raw_binary_frames().unwrap();
+        assert_eq!(tomb_frames_b.len(), 1);
+        let inner_tomb = unwrap_tscr_stroke_wire(&tomb_frames_b[0]).unwrap();
+        assert_eq!(&inner_tomb[0..4], &TSHT_WIRE_MAGIC);
+        let parsed_tomb = verify_and_decode_tsht_tombstone_wire(&inner_tomb).unwrap();
+        assert_eq!(parsed_tomb.stroke_id, "st-live-1");
+        assert_eq!(parsed_tomb.material_domain_id, "cut-05:km38-material");
+        assert_eq!(parsed_tomb.fencing_epoch, 3);
+    }
+}

@@ -7,9 +7,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use studio_realtime_data_plane::RealtimeDataPlaneState;
+
 use crate::crypto::random_uuid_v4;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
-use crate::realtime::crdt_bridge::decode_tscr_envelope;
+use crate::realtime::crdt_bridge::{decode_tscr_envelope, unwrap_tscr_stroke_wire};
 use crate::realtime::sio::eio::{
     EioOpenHandshake, EioPacket, EIO_MAX_PAYLOAD_BYTES, EIO_PING_INTERVAL_MS, EIO_PING_TIMEOUT_MS,
 };
@@ -20,6 +22,14 @@ use crate::realtime::ws::frame::{
     encode_close_payload, write_server_frame, BufferedWsReader, OpCode, WsCodecError, WsMessage,
 };
 use crate::realtime::ws::handshake::base64_std_decode;
+use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
+
+#[derive(Default)]
+pub struct WsStrokeSessionDeps<'a> {
+    pub raw_tscr_room: Option<(String, String)>,
+    pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
+    pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
+}
 
 struct ActiveWsGuard {
     counter: Arc<AtomicUsize>,
@@ -46,6 +56,29 @@ pub fn run_websocket_session(
     stop: &Arc<AtomicBool>,
     active_ws: Arc<AtomicUsize>,
 ) {
+    run_websocket_session_with_strokes(
+        hub,
+        stream,
+        buffered_tail,
+        is_eio,
+        default_nsp,
+        stop,
+        active_ws,
+        WsStrokeSessionDeps::default(),
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn run_websocket_session_with_strokes(
+    hub: &Arc<RealtimeHub>,
+    stream: TcpStream,
+    buffered_tail: &[u8],
+    is_eio: bool,
+    default_nsp: &str,
+    stop: &Arc<AtomicBool>,
+    active_ws: Arc<AtomicUsize>,
+    stroke_deps: WsStrokeSessionDeps<'_>,
+) {
     let _ws_guard = ActiveWsGuard { counter: active_ws };
     let _ = stream.set_read_timeout(Some(Duration::from_millis(250)));
     let Ok(read_stream) = stream.try_clone() else {
@@ -54,7 +87,13 @@ pub fn run_websocket_session(
     let writer_mtx = Arc::new(Mutex::new(stream));
     let mut reader = BufferedWsReader::new(read_stream, buffered_tail, true);
     let eio_sid = format!("eio_{}", random_uuid_v4());
-    hub.open_eio_session(&eio_sid, ClientSink::WebSocket(Arc::clone(&writer_mtx)));
+    let ws_sink = ClientSink::WebSocket(Arc::clone(&writer_mtx));
+    hub.open_eio_session(&eio_sid, ws_sink.clone());
+
+    if let Some((ref room_id, ref actor_id)) = stroke_deps.raw_tscr_room {
+        hub.stroke_stream
+            .register_raw_ws_subscriber(&eio_sid, room_id, actor_id, ws_sink);
+    }
 
     if is_eio {
         let open = EioPacket::Open(EioOpenHandshake {
@@ -66,6 +105,7 @@ pub fn run_websocket_session(
         })
         .encode_text();
         if send_ws_text(&writer_mtx, &open).is_err() {
+            hub.stroke_stream.unregister_raw_ws_subscriber(&eio_sid);
             hub.close_eio_session(&eio_sid);
             return;
         }
@@ -94,6 +134,25 @@ pub fn run_websocket_session(
                         hub.handle_sio_packet(&eio_sid, pending.packet, &pending.buffers);
                     } else {
                         pending_bin = Some(pending);
+                    }
+                } else if let Some((work_id, actor_id)) =
+                    hub.stroke_stream.subscriber_work_and_actor(&eio_sid)
+                {
+                    if let Ok(inner_wire) = unwrap_tscr_stroke_wire(&bytes) {
+                        if let Some(svc) = stroke_deps.stroke_tsh1 {
+                            let _ = svc.ingest_raw_binary_wire(
+                                &work_id,
+                                "default-canvas-domain",
+                                &inner_wire,
+                                stroke_deps.realtime_plane,
+                            );
+                        }
+                        let _ = hub.fanout_external_tscr_stroke(
+                            &work_id,
+                            &actor_id,
+                            &bytes,
+                            Some(&eio_sid),
+                        );
                     }
                 } else if decode_tscr_envelope(&bytes).is_ok() {
                     let _ = send_ws_binary(&writer_mtx, &bytes);
@@ -124,6 +183,7 @@ pub fn run_websocket_session(
         }
     }
 
+    hub.stroke_stream.unregister_raw_ws_subscriber(&eio_sid);
     hub.close_eio_session(&eio_sid);
 }
 

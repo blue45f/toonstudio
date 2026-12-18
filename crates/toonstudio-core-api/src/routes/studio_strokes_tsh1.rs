@@ -10,16 +10,18 @@ use std::sync::Mutex;
 
 use serde_json::json;
 use studio_crdt_sync_kernel::{
-    derive_tsh1_stroke_id, encode_tshb_wire_batch, verify_and_decode_tshb_wire_batch,
+    derive_tsh1_stroke_id, encode_tshb_wire_batch, encode_tsht_tombstone_wire,
+    verify_and_decode_tshb_wire_batch, verify_and_decode_tsht_tombstone_wire,
     verify_and_parse_tsh1_wire, HlcStrokeChunkOp, HlcTimestamp, LayerDomainKind,
-    TshbBatchEntryInput, TSH1_WIRE_MAGIC, TSHB_WIRE_MAGIC,
+    TshbBatchEntryInput, TSH1_WIRE_MAGIC, TSHB_WIRE_MAGIC, TSHT_WIRE_MAGIC,
 };
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 use toonstudio_rust_db::hlc_stroke_store::{HlcStrokeBatchItem, HlcStrokeWalStore};
 
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::realtime::crdt_bridge::CrdtRoomState;
+use crate::realtime::crdt_bridge::{wrap_stroke_wire_in_tscr_envelope, CrdtRoomState};
+use crate::realtime::sio::server::RealtimeHub;
 use crate::security_middleware::{ApiError, RequestContext};
 
 const STROKE_API_PATH: &str = "/api/studio/strokes/tsh1";
@@ -95,6 +97,55 @@ impl StudioStrokeTsh1Service {
     fn scoped_domain_key(room_id: &str, domain_id: &str) -> String {
         format!("{room_id}::{domain_id}")
     }
+
+    /// 순수 바이너리 WebSocket(`TSCR` 내부 `TSHB`·`TSHT`) 프레임을 WAL 및 16-샤드 CRDT에 즉시 반영한다.
+    pub fn ingest_raw_binary_wire(
+        &self,
+        room_id: &str,
+        default_domain: &str,
+        wire_bytes: &[u8],
+        realtime_plane: Option<&RealtimeDataPlaneState>,
+    ) -> Result<(), String> {
+        let wall_ms = unix_timestamp_ms();
+        if wire_bytes.len() >= 36 && wire_bytes[0..4] == TSHT_WIRE_MAGIC {
+            let t = verify_and_decode_tsht_tombstone_wire(wire_bytes).map_err(str::to_string)?;
+            let scoped = Self::scoped_domain_key(room_id, t.material_domain_id);
+            {
+                let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
+                wal.append_tombstone(&scoped, t.fencing_epoch, t.hlc_packed, t.actor_id, t.stroke_id).map_err(|e| e.to_string())?;
+                if let Some(p) = self.wal_path.as_deref() { wal.flush_to_file(p).map_err(|e| e.to_string())?; }
+            }
+            let ts = HlcTimestamp { packed: t.hlc_packed, actor_id: t.actor_id };
+            let op = HlcStrokeChunkOp { stroke_id: t.stroke_id.to_string(), material_domain_id: t.material_domain_id.to_string(), layer_kind: LayerDomainKind::Coloring, fencing_epoch: t.fencing_epoch, creation_hlc: ts, mutation_hlc: ts, payload_leb128: None };
+            if let Ok(mut shard) = self.room_shards[Self::room_shard_index(room_id)].lock() {
+                let room = shard.entry(room_id.to_string()).or_insert_with(|| CrdtRoomState::new(1));
+                let _ = room.kernel.apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms);
+                room.state_version += 1;
+            }
+            if let Some(p) = realtime_plane { let _ = p.mirror_stroke_ops(room_id, std::slice::from_ref(&op), wall_ms); }
+        } else if wire_bytes.len() >= 16 && wire_bytes[0..4] == TSHB_WIRE_MAGIC {
+            let (_, entries) = verify_and_decode_tshb_wire_batch(wire_bytes).map_err(str::to_string)?;
+            let mut scoped_keys = Vec::with_capacity(entries.len());
+            let mut sids = Vec::with_capacity(entries.len());
+            for e in &entries {
+                let dom = if e.material_domain_id.is_empty() { default_domain } else { e.material_domain_id };
+                scoped_keys.push(Self::scoped_domain_key(room_id, dom));
+                sids.push(if e.stroke_id.is_empty() { derive_tsh1_stroke_id(&e.header) } else { e.stroke_id.to_string() });
+            }
+            {
+                let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
+                let items: Vec<HlcStrokeBatchItem<'_>> = entries.iter().enumerate().map(|(i, e)| HlcStrokeBatchItem { material_domain_id: scoped_keys[i].as_str(), fencing_epoch: e.fencing_epoch, stroke_id: sids[i].as_str(), tsh1_frame: e.tsh1_bytes }).collect();
+                wal.append_tsh1_batch(&items).map_err(|e| e.to_string())?;
+                if let Some(p) = self.wal_path.as_deref() { wal.flush_to_file(p).map_err(|e| e.to_string())?; }
+            }
+            if let Ok(mut shard) = self.room_shards[Self::room_shard_index(room_id)].lock() {
+                let room = shard.entry(room_id.to_string()).or_insert_with(|| CrdtRoomState::new(1));
+                let _ = room.kernel.ingest_binary_tshb_batch(default_domain, LayerDomainKind::Coloring, wire_bytes, wall_ms);
+                room.state_version += 1;
+            }
+        }
+        Ok(())
+    }
 }
 
 pub fn handle(
@@ -102,14 +153,15 @@ pub fn handle(
     ctx: &RequestContext,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
+    realtime_hub: Option<&RealtimeHub>,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if req.path != STROKE_API_PATH {
         return Ok(None);
     }
     match req.method {
-        HttpMethod::Post => post_strokes(req, ctx, service, realtime_plane).map(Some),
+        HttpMethod::Post => post_strokes(req, ctx, service, realtime_plane, realtime_hub).map(Some),
         HttpMethod::Get => get_strokes(req, ctx, service).map(Some),
-        HttpMethod::Delete => delete_stroke_tombstone(req, ctx, service, realtime_plane).map(Some),
+        HttpMethod::Delete => delete_stroke_tombstone(req, ctx, service, realtime_plane, realtime_hub).map(Some),
         _ => Ok(None),
     }
 }
@@ -220,8 +272,9 @@ fn post_strokes(
     ctx: &RequestContext,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
+    realtime_hub: Option<&RealtimeHub>,
 ) -> Result<HttpResponse, ApiError> {
-    let _uid = require_authenticated_user(ctx)?;
+    let uid = require_authenticated_user(ctx)?;
     if req.body.len() > MAX_TSH1_WIRE_BODY_BYTES {
         return Err(ApiError::new(
             413,
@@ -385,12 +438,15 @@ fn post_strokes(
         (room.state_version, room.kernel.canonical_state_digest_fnv1a64())
     };
 
-    // 3) RealtimeDataPlaneState 인메모리 미러링
+    // 3) RealtimeDataPlaneState 인메모리 미러링 + WebSocket TSCR 실시간 바이너리 브로드캐스트
     if let Some(plane) = realtime_plane {
         if !ops.is_empty() {
             let _ = plane.mirror_stroke_ops(&room_id, &ops, wall_ms);
         }
     }
+    let broadcast_peers = realtime_hub
+        .and_then(|hub| wrap_stroke_wire_in_tscr_envelope(body_bytes).ok().map(|tscr| hub.fanout_external_tscr_stroke(&room_id, uid, &tscr, None)))
+        .unwrap_or(0);
 
     Ok(private_json(
         200,
@@ -405,6 +461,7 @@ fn post_strokes(
             "stateVersion": state_version,
             "canonicalDigestHex": format!("{canonical_digest:016x}"),
             "durableFileBacked": service.wal_path.is_some(),
+            "broadcastPeers": broadcast_peers,
         }),
     ))
 }
@@ -480,8 +537,9 @@ fn delete_stroke_tombstone(
     ctx: &RequestContext,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
+    realtime_hub: Option<&RealtimeHub>,
 ) -> Result<HttpResponse, ApiError> {
-    let _uid = require_authenticated_user(ctx)?;
+    let uid = require_authenticated_user(ctx)?;
     let (room_id, domain_id) = resolve_room_and_domain(req)?;
     let stroke_id = req
         .query_first("strokeId")
@@ -546,6 +604,14 @@ fn delete_stroke_tombstone(
     if let Some(plane) = realtime_plane {
         let _ = plane.mirror_stroke_ops(&room_id, std::slice::from_ref(&tomb_op), wall_ms);
     }
+    let broadcast_peers = realtime_hub
+        .and_then(|hub| {
+            encode_tsht_tombstone_wire(0, fencing_epoch, hlc_packed, actor_id, &domain_id, stroke_id)
+                .ok()
+                .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
+                .map(|tscr| hub.fanout_external_tscr_stroke(&room_id, uid, &tscr, None))
+        })
+        .unwrap_or(0);
 
     Ok(private_json(
         200,
@@ -557,6 +623,7 @@ fn delete_stroke_tombstone(
             "remainingActiveCount": remaining_active,
             "committedWalRecords": committed_wal_records,
             "canonicalDigestHex": format!("{canonical_digest:016x}"),
+            "broadcastPeers": broadcast_peers,
         }),
     ))
 }

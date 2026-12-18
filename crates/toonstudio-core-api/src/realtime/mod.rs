@@ -4,6 +4,7 @@
 pub mod crdt_bridge;
 pub mod signal;
 pub mod sio;
+pub mod tscr_stroke_stream;
 pub mod ws;
 
 use std::collections::BTreeSet;
@@ -13,12 +14,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use serde_json::json;
+use studio_realtime_data_plane::RealtimeDataPlaneState;
 
 use crate::config::ServerConfig;
 use crate::http_types::{HttpRequest, HttpResponse};
+use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 use crate::security_middleware::{apply_security_headers, ApiError};
 use sio::server::RealtimeHub;
-use sio::transport::{handle_eio_polling_request, run_websocket_session};
+use sio::transport::{handle_eio_polling_request, run_websocket_session_with_strokes, WsStrokeSessionDeps};
+use tscr_stroke_stream::STUDIO_STROKES_WS_PATH;
 use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
 
 pub const MAX_NATIVE_WS_CONNECTIONS: usize = 512;
@@ -28,7 +32,10 @@ fn matches_segment(path: &str, prefix: &str) -> bool {
 }
 
 pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
-    if matches_segment(path, "/studio-live") || matches_segment(path, "/studio-live-collab") {
+    if matches_segment(path, "/studio-live")
+        || matches_segment(path, "/studio-live-collab")
+        || path == STUDIO_STROKES_WS_PATH
+    {
         return true;
     }
     if matches_segment(path, "/socket.io") {
@@ -61,6 +68,8 @@ pub struct WsUpgradeContext<'a> {
     pub request_id: &'a str,
     pub stop: &'a Arc<AtomicBool>,
     pub active_ws: &'a Arc<AtomicUsize>,
+    pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
+    pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
 }
 
 pub fn handle_websocket_upgrade(
@@ -119,9 +128,30 @@ pub fn handle_websocket_upgrade(
         return;
     }
 
-    let is_eio = req.query.contains_key("EIO")
-        || matches_segment(&req.normalized_lower_path, "/socket.io")
-        || req.query_first("transport") == Some("websocket");
+    let is_raw_tscr_ws = req.normalized_lower_path == STUDIO_STROKES_WS_PATH
+        || req.query_first("stream") == Some("tscr");
+    let raw_tscr_room = if is_raw_tscr_ws {
+        req.query_first("roomId")
+            .or_else(|| req.query_first("workId"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 160)
+            .map(|room| {
+                let actor = req
+                    .query_first("actorId")
+                    .map(str::trim)
+                    .filter(|a| !a.is_empty() && a.len() <= 160)
+                    .unwrap_or("ws-peer")
+                    .to_string();
+                (room.to_string(), actor)
+            })
+    } else {
+        None
+    };
+
+    let is_eio = !is_raw_tscr_ws
+        && (req.query.contains_key("EIO")
+            || matches_segment(&req.normalized_lower_path, "/socket.io")
+            || req.query_first("transport") == Some("websocket"));
     let default_nsp = if matches_segment(&req.normalized_lower_path, "/studio-live-collab") {
         "/studio-live-collab"
     } else if matches_segment(&req.normalized_lower_path, "/studio-live") {
@@ -130,7 +160,7 @@ pub fn handle_websocket_upgrade(
         "/"
     };
 
-    run_websocket_session(
+    run_websocket_session_with_strokes(
         hub,
         stream,
         buffered_tail,
@@ -138,6 +168,11 @@ pub fn handle_websocket_upgrade(
         default_nsp,
         stop,
         Arc::clone(active_ws),
+        WsStrokeSessionDeps {
+            raw_tscr_room,
+            stroke_tsh1: ws_ctx.stroke_tsh1,
+            realtime_plane: ws_ctx.realtime_plane,
+        },
     );
 }
 
