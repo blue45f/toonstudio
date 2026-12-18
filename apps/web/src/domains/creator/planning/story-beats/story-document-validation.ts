@@ -34,6 +34,9 @@ const cut = z.object({
   emotionBeat: text, tensionScore: number.min(0).max(100), effectLine: z.enum(["none", "focus", "speed", "fall", "flash"]),
   sfxText: text, referencedAssetIds: ids, bubblesApplied: z.boolean(), panelBorderEnabled: z.boolean(),
   panelBorderWidthPx: number.min(0).max(100), renderReady: z.boolean(), compositionBrief: text,
+  scenePrompt: text.optional(), originalScenePrompt: text.optional(), sceneEnvironment: text.optional(),
+  panelType: z.enum(["normal", "sd", "gag-face", "eye-closeup", "montage", "establishing", "scroll-action"]).optional(),
+  isFlashback: z.boolean().optional(), contiSketchDataUrl: image.optional(),
   framingPreset: z.enum(["closeup", "bust", "full", "high-angle"]).optional(),
   lightingMood: z.enum(["sunny", "sunset", "rain", "neon-night"]).optional(),
   durationSec: number.positive().max(3_600).optional(), foreshadowTag: text.optional(),
@@ -87,6 +90,7 @@ const board = z.object({
   boards: z.record(id, z.object({ id, parentBoardId: id.nullable(), titleKo: text, summaryKo: text })),
   nodes: z.array(z.object({ id, boardId: id, kind: z.enum(["scene-card", "character-note", "reference-image", "sub-board", "sticky"]),
     titleKo: text, bodyKo: text, x: number, y: number, width: number, height: number, tags: z.array(text).max(200), targetSubBoardId: id.optional(),
+    imageDataUrl: image.optional(), assetCategory: z.enum(["character", "location", "prop"]).optional(), lensTag: text.optional(),
   })).max(10_000),
   arrows: z.array(z.object({ id, boardId: id, fromNodeId: id, toNodeId: id, labelKo: text.optional(), curveOffsetPx: number.optional() })).max(20_000),
 });

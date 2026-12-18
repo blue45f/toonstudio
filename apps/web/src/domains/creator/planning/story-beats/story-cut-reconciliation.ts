@@ -74,6 +74,7 @@ function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard, previous
     cameraMoveCue,
     framingPreset: previous.framingPreset ?? parsed.framingPreset,
     blocking3d: previous.blocking3d ?? parsed.blocking3d,
+    contiSketchDataUrl: previous.contiSketchDataUrl ?? parsed.contiSketchDataUrl,
     compositionBrief,
     generatedImage: undefined,
     renderReady: false,
@@ -181,6 +182,12 @@ export function reconcileStoryCuts(previous: readonly PlotrCutCard[], parsed: re
     if (old && sameSource) {
       return {
         ...next, ...old,
+        scenePrompt: old.scenePrompt ?? next.scenePrompt,
+        originalScenePrompt: old.originalScenePrompt ?? next.originalScenePrompt,
+        sceneEnvironment: old.sceneEnvironment ?? next.sceneEnvironment,
+        panelType: old.panelType ?? next.panelType,
+        isFlashback: old.isFlashback ?? next.isFlashback,
+        contiSketchDataUrl: old.contiSketchDataUrl ?? next.contiSketchDataUrl,
         scriptSource: next.scriptSource,
         scriptNumber: next.scriptNumber,
         parsedCamera: old.parsedCamera,
