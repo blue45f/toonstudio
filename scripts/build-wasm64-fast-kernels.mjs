@@ -78,7 +78,7 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_halftone_rot_screen_u8",
 ]);
 
-const MAX_WASM_BYTE_LENGTH = 192 * 1024;
+const MAX_WASM_BYTE_LENGTH = 128 * 1024;
 
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 

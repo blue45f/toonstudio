@@ -22,11 +22,6 @@ mod free_list_validation;
 pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
-pub mod hybrid_stroke_dab_kernel;
-pub mod luminous_ribbon_kernel;
-pub mod media_dab_modulation_kernel;
-pub mod oil_bristle_banding_kernel;
-pub mod pigment_and_dynamics_kernel;
 pub mod kernels;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
@@ -40,29 +35,6 @@ pub use extended_kernels::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
-};
-pub use hybrid_stroke_dab_kernel::{
-    hybrid_stroke_emit_packed_dabs_f32, HybridStrokeConfig, OneEuroState2D, PackedDabInstance,
-    SparseDirtyTileBounds, DIRTY_TILE_SIZE_PX, INPUT_POINT_STRIDE_F32, PACKED_DAB_STRIDE_F32,
-};
-pub use luminous_ribbon_kernel::{
-    luminous_emit_round_cap_f32, luminous_extrude_section_quad_f32,
-    luminous_extrude_sections_batch_f32, normalize_ccw_in_place_f32, quantize_luminous_f32,
-    signed_polygon_area_f32, LUMINOUS_QUAD_FLOATS, LUMINOUS_ROUND_CAP_FLOATS,
-    LUMINOUS_ROUND_COS_24, LUMINOUS_ROUND_SIN_24, LUMINOUS_ROUND_STEPS,
-};
-pub use media_dab_modulation_kernel::{
-    fbm_2d, hash2_u32, media_dab_modulate_batch_f32, media_dab_modulate_sample, value_noise_2d,
-    MediaDabModulation, MEDIA_DAB_INPUT_STRIDE_F32, MEDIA_DAB_OUTPUT_STRIDE_F32,
-};
-pub use oil_bristle_banding_kernel::{
-    oil_band_runs_i8, oil_wet_into_wet_envelope_f32, OIL_FIXED_MAX_LOAD, OIL_WIDTH_BUCKETS,
-    OIL_WIDTH_BUCKET_SIZE,
-};
-pub use pigment_and_dynamics_kernel::{
-    build_monotone_pressure_lut_256, eval_tactile_dynamics_batch_f32, fast_sqrt_f32,
-    km_ks_to_reflectance, km_wet_mix_rgba_batch_f32, mix_km_rgb_linear, reflectance_to_km_ks,
-    LINEAR_RGBA_STRIDE_F32, STUDIO_DYNAMICS_LUT_SIZE,
 };
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,

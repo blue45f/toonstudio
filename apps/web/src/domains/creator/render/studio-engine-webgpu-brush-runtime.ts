@@ -1,7 +1,3 @@
-import {
-  createStudioWebGpuMediaDabBackend,
-  type StudioWebGpuMediaDabBackend,
-} from "./studio-webgpu-media-dab-wgsl";
 import { studioHighBitSrgbToLinear } from "../workspace/highbit-transfer";
 
 import type {
@@ -359,7 +355,6 @@ interface RuntimeResources {
   readonly erasePipeline: GPURenderPipeline;
   readonly presentationPipeline: GPURenderPipeline;
   readonly presentationBindGroupLayout: GPUBindGroupLayout;
-  readonly mediaDabBackend: StudioWebGpuMediaDabBackend;
 }
 
 interface ValidPlan {
@@ -1046,16 +1041,11 @@ function createResources(
     },
     primitive: { topology: "triangle-list" },
   });
-  const mediaDabBackend = createStudioWebGpuMediaDabBackend(
-    device,
-    STUDIO_ENGINE_WEBGPU_BRUSH_TEXTURE_FORMAT,
-  );
   return {
     normalPipeline,
     erasePipeline,
     presentationPipeline,
     presentationBindGroupLayout,
-    mediaDabBackend,
   };
 }
 
@@ -1447,37 +1437,9 @@ export class StudioEngineWebGpuBrushRuntime {
     }
   }
 
-  public getMediaDabBackend(): StudioWebGpuMediaDabBackend {
-    return this.resources.mediaDabBackend;
-  }
-
-  /**
-   * Drains a zero-copy `StudioPackedDabSpscRing` directly into the runtime's WGSL media dab backend
-   * using the runtime's current surface dimensions (0 B/move steady-state).
-   */
-  public flushPackedDabRing(
-    brushId: string | null | undefined,
-    ring: Parameters<StudioWebGpuMediaDabBackend["flushPackedDabRing"]>[1],
-    docScaleX = 1,
-    docScaleY = 1,
-    seed = 101,
-  ): number {
-    if (this.status !== "ready") return 0;
-    return this.resources.mediaDabBackend.flushPackedDabRing(
-      brushId,
-      ring,
-      this.width,
-      this.height,
-      docScaleX,
-      docScaleY,
-      seed,
-    );
-  }
-
   public dispose(): void {
     if (this.status === "disposed") return;
     this.status = "disposed";
-    this.resources.mediaDabBackend.dispose();
     this.releaseResources();
     safeUnconfigure(this.context);
     safeDestroyDevice(this.device, this.ownsDevice);

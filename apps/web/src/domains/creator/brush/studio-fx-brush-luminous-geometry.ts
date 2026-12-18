@@ -101,13 +101,6 @@ const FX_LUMINOUS_MAX_FLATTENED_SEGMENTS = 262_144;
 const FX_LUMINOUS_MAX_SUBDIVISIONS = 16;
 const FX_LUMINOUS_ROUND_STEPS = 24;
 const FX_LUMINOUS_QUANTIZE_SCALE = 10_000;
-const FX_LUMINOUS_ROUND_COS = new Float64Array(FX_LUMINOUS_ROUND_STEPS);
-const FX_LUMINOUS_ROUND_SIN = new Float64Array(FX_LUMINOUS_ROUND_STEPS);
-for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
-  const angle = TAU * step / FX_LUMINOUS_ROUND_STEPS;
-  FX_LUMINOUS_ROUND_COS[step] = Math.cos(angle);
-  FX_LUMINOUS_ROUND_SIN[step] = Math.sin(angle);
-}
 
 function quantizeFxLuminous(value: number): number {
   const result = Math.round(value * FX_LUMINOUS_QUANTIZE_SCALE)
@@ -326,7 +319,7 @@ export function appendFxLuminousSections(
         0,
         4,
       );
-      sections.push({
+      sections.push(Object.freeze({
         from,
         to,
         fromRadius: clamp(
@@ -340,7 +333,7 @@ export function appendFxLuminousSections(
           2048,
         ),
         opacityScale,
-      });
+      }));
       const length = Math.hypot(to.x - from.x, to.y - from.y);
       state.weightedOpacity += opacityScale * length;
       state.totalLength += length;
@@ -359,24 +352,16 @@ function fxLuminousPolygonSignedArea(points: readonly number[]): number {
 }
 
 function sameWindingFxLuminousPolygon(
-  points: number[],
+  points: readonly number[],
 ): readonly number[] {
   if (fxLuminousPolygonSignedArea(points) >= 0) {
-    return points;
+    return Object.freeze([...points]);
   }
-  let left = 0;
-  let right = points.length - 2;
-  while (left < right) {
-    const lx = points[left]!;
-    const ly = points[left + 1]!;
-    points[left] = points[right]!;
-    points[left + 1] = points[right + 1]!;
-    points[right] = lx;
-    points[right + 1] = ly;
-    left += 2;
-    right -= 2;
+  const reversed: number[] = [];
+  for (let index = points.length - 2; index >= 0; index -= 2) {
+    reversed.push(points[index]!, points[index + 1]!);
   }
-  return points;
+  return Object.freeze(reversed);
 }
 
 function fxLuminousBodyPolygon(
@@ -403,12 +388,13 @@ function fxLuminousRoundPolygon(
   center: FxLuminousPoint,
   radius: number,
 ): readonly number[] {
-  const points = new Array<number>(FX_LUMINOUS_ROUND_STEPS * 2);
-  const cx = center.x;
-  const cy = center.y;
+  const points: number[] = [];
   for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
-    points[step * 2] = quantizeFxLuminous(cx + FX_LUMINOUS_ROUND_COS[step]! * radius);
-    points[step * 2 + 1] = quantizeFxLuminous(cy + FX_LUMINOUS_ROUND_SIN[step]! * radius);
+    const angle = TAU * step / FX_LUMINOUS_ROUND_STEPS;
+    points.push(
+      quantizeFxLuminous(center.x + Math.cos(angle) * radius),
+      quantizeFxLuminous(center.y + Math.sin(angle) * radius),
+    );
   }
   return sameWindingFxLuminousPolygon(points);
 }
@@ -419,14 +405,14 @@ function pushFxLuminousRunCaps(
   last: FxLuminousSection,
 ): void {
   polygons.push(
-    {
+    Object.freeze({
       points: fxLuminousRoundPolygon(first.from, first.fromRadius),
       role: "start-cap" as const,
-    },
-    {
+    }),
+    Object.freeze({
       points: fxLuminousRoundPolygon(last.to, last.toRadius),
       role: "end-cap" as const,
-    },
+    }),
   );
 }
 
@@ -443,18 +429,18 @@ export function appendFxLuminousRunPolygons(
       pushFxLuminousRunCaps(polygons, sections[state.openRunStart]!, previous);
       state.openRunStart = index;
     }
-    polygons.push({
+    polygons.push(Object.freeze({
       points: fxLuminousBodyPolygon(section),
       role: "body" as const,
-    });
+    }));
     if (previous && index > state.openRunStart) {
-      polygons.push({
+      polygons.push(Object.freeze({
         points: fxLuminousRoundPolygon(
           previous.to,
           Math.max(previous.toRadius, section.fromRadius),
         ),
         role: "join" as const,
-      });
+      }));
     }
     state.bodyJoinCount = polygons.length;
   }
