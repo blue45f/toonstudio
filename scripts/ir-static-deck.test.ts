@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import manifest from "../apps/web/public/brand/toonstudio-ir-deck.manifest.json";
 import { IR_DECK_SLIDE_COUNT, IR_DECK_STATUS, IR_DECK_UPDATED_AT } from "../apps/web/src/domains/marketing/ir-pitch-data";
 import { SCENE_META } from "../apps/web/src/domains/marketing/ir-present-scene-data";
-import { PRODUCT_TOUR } from "../apps/web/src/domains/marketing/product-tour-content";
+import { PRODUCT_TOUR, productTourFilmVisual } from "../apps/web/src/domains/marketing/product-tour-content";
 
 const root = new URL("../", import.meta.url);
 const brand = new URL("apps/web/public/brand/", root);
@@ -24,8 +24,14 @@ describe("배포하는 정적 IR 덱의 최신성", () => {
     expect(manifest.tour).toEqual({
       durationSeconds: PRODUCT_TOUR.duration,
       chapterCount: PRODUCT_TOUR.chapters.length,
-      conceptChapters: PRODUCT_TOUR.chapters.flatMap((chapter, index) => chapter.visual === "concept" ? [index + 1] : []),
+      conceptChapters: PRODUCT_TOUR.chapters.flatMap((chapter, index) => productTourFilmVisual(chapter) === "concept" ? [index + 1] : []),
     });
+  });
+
+  it("챕터 카드가 실제 화면으로 바뀌어도 현재 영상의 개념 도해 표시를 유지한다", () => {
+    const spaceChapter = PRODUCT_TOUR.chapters.findIndex((chapter) => chapter.id === "space");
+    expect(PRODUCT_TOUR.chapters[spaceChapter]?.visual).toBe("capture");
+    expect(manifest.tour.conceptChapters).toContain(spaceChapter + 1);
   });
 
   it("문안·대본·캡처·생성기 입력이 바뀌면 재생성을 요구한다", () => {
