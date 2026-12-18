@@ -74,7 +74,31 @@ export function applyCollaborationGraphCommand(
       if (!aggregate.handoffs.some((handoff) => handoff.id === clarification.handoffId)) {
         throw new BadRequestException("질문이 참조하는 인수인계 패키지가 없어요.");
       }
-      assertAssignmentCanAct(aggregate, actorUserId, clarification.askedByAssignmentId);
+      const current = aggregate.clarifications.find((thread) => thread.id === clarification.id);
+      if (clarification.status === "decision-recorded" || clarification.status === "answered") {
+        if (!current || current.handoffId !== clarification.handoffId) {
+          throw new BadRequestException("답변을 기록할 기존 인계 질문이 없어요.");
+        }
+        assertAssignmentCanAct(aggregate, actorUserId, current.answerOwnerAssignmentId);
+        if (current.status === clarification.status && current.answer === clarification.answer
+          && current.decisionRecordId === clarification.decisionRecordId) return { aggregate };
+        if (current.status !== "open" && current.status !== "answered") {
+          throw new BadRequestException("이미 결정된 질문은 다시 답변할 수 없어요.");
+        }
+        if (!clarification.answer?.trim() || (clarification.status === "decision-recorded" && !clarification.decisionRecordId)) {
+          throw new BadRequestException("답변과 결정 근거를 확인해 주세요.");
+        }
+        // The stored thread is authoritative for identity, scope, and blocking status.
+        const recorded = {
+          ...current,
+          status: clarification.status,
+          answer: clarification.answer,
+          decisionRecordId: clarification.decisionRecordId,
+          updatedAt: clarification.updatedAt,
+        };
+        return { aggregate: { ...aggregate, clarifications: upsertById(aggregate.clarifications, recorded) } };
+      }
+      assertAssignmentCanAct(aggregate, actorUserId, current?.askedByAssignmentId ?? clarification.askedByAssignmentId);
       return {
         aggregate: {
           ...aggregate,
