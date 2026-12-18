@@ -138,21 +138,50 @@ pub unsafe extern "C" fn wasm_fast_hybrid_stroke_emit_dabs_f32(
     if point_count == 0 || max_dabs == 0 {
         return 0;
     }
-    let in_len = (point_count as usize).saturating_mul(crate::INPUT_POINT_STRIDE_F32);
-    let out_len = (max_dabs as usize).saturating_mul(crate::PACKED_DAB_STRIDE_F32);
+    let Some(in_len) = (point_count as usize).checked_mul(crate::INPUT_POINT_STRIDE_F32) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let Some(out_len) = (max_dabs as usize).checked_mul(crate::PACKED_DAB_STRIDE_F32) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let (Some(in_bytes), Some(out_bytes)) = (
+        in_len.checked_mul(mem::size_of::<f32>()),
+        out_len.checked_mul(mem::size_of::<f32>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let dirty_bytes = 5usize * mem::size_of::<i32>();
     if input_ptr.is_null() || out_dabs_ptr.is_null() {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !ffi_range_valid(input_ptr, in_len) || !ffi_range_valid(out_dabs_ptr, out_len) {
+    if !ffi_range_valid(input_ptr as usize, in_bytes)
+        || !ffi_range_valid(out_dabs_ptr as usize, out_bytes)
+    {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     if ranges_overlap(
-        input_ptr as *const u8,
-        in_len * mem::size_of::<f32>(),
-        out_dabs_ptr as *const u8,
-        out_len * mem::size_of::<f32>(),
+        input_ptr as usize,
+        in_bytes,
+        out_dabs_ptr as usize,
+        out_bytes,
     ) {
         return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let write_dirty = !out_dirty_bounds_ptr.is_null();
+    if write_dirty {
+        if !ffi_range_valid(out_dirty_bounds_ptr as usize, dirty_bytes) {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(out_dirty_bounds_ptr as usize, dirty_bytes, input_ptr as usize, in_bytes)
+            || ranges_overlap(
+                out_dirty_bounds_ptr as usize,
+                dirty_bytes,
+                out_dabs_ptr as usize,
+                out_bytes,
+            )
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
     }
     let cfg = crate::HybridStrokeConfig {
         base_radius,
@@ -171,7 +200,7 @@ pub unsafe extern "C" fn wasm_fast_hybrid_stroke_emit_dabs_f32(
     let mut dirty = crate::SparseDirtyTileBounds::new();
     match crate::hybrid_stroke_emit_packed_dabs_f32(input, point_count as usize, &cfg, out_dabs, &mut dirty) {
         Ok(emitted) => {
-            if !out_dirty_bounds_ptr.is_null() && ffi_range_valid(out_dirty_bounds_ptr, 5) {
+            if write_dirty {
                 let bounds = unsafe { slice::from_raw_parts_mut(out_dirty_bounds_ptr, 5) };
                 if dirty.has_dirty {
                     bounds[0] = dirty.min_tx;
@@ -211,18 +240,28 @@ pub unsafe extern "C" fn wasm_fast_km_wet_mix_rgba_f32(
         return 0;
     }
     let px = pixel_count as usize;
-    let rgba_len = px.saturating_mul(crate::LINEAR_RGBA_STRIDE_F32);
+    let Some(rgba_len) = px.checked_mul(crate::LINEAR_RGBA_STRIDE_F32) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    let (Some(rgba_bytes), Some(mask_bytes)) = (
+        rgba_len.checked_mul(mem::size_of::<f32>()),
+        px.checked_mul(mem::size_of::<f32>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
     if canvas_rgba_ptr.is_null() || mask_ptr.is_null() {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !ffi_range_valid(canvas_rgba_ptr, rgba_len) || !ffi_range_valid(mask_ptr, px) {
+    if !ffi_range_valid(canvas_rgba_ptr as usize, rgba_bytes)
+        || !ffi_range_valid(mask_ptr as usize, mask_bytes)
+    {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     if ranges_overlap(
-        canvas_rgba_ptr as *const u8,
-        rgba_len * mem::size_of::<f32>(),
-        mask_ptr as *const u8,
-        px * mem::size_of::<f32>(),
+        canvas_rgba_ptr as usize,
+        rgba_bytes,
+        mask_ptr as usize,
+        mask_bytes,
     ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -253,7 +292,8 @@ pub unsafe extern "C" fn wasm_fast_build_pressure_lut_256(
     if out_lut_ptr.is_null() {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !ffi_range_valid(out_lut_ptr, crate::STUDIO_DYNAMICS_LUT_SIZE) {
+    let lut_bytes = crate::STUDIO_DYNAMICS_LUT_SIZE * mem::size_of::<f32>();
+    if !ffi_range_valid(out_lut_ptr as usize, lut_bytes) {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     let slice_mut = unsafe { slice::from_raw_parts_mut(out_lut_ptr, crate::STUDIO_DYNAMICS_LUT_SIZE) };
@@ -286,14 +326,22 @@ pub unsafe extern "C" fn wasm_fast_luminous_extrude_section_f32(
     let Some(out_len) = section_count.checked_mul(crate::LUMINOUS_QUAD_FLOATS) else {
         return FFI_ERR_INVALID_DIMENSIONS;
     };
-    if !ffi_range_valid(sections_ptr, in_len) || !ffi_range_valid(out_quads_ptr, out_len) {
+    let (Some(in_bytes), Some(out_bytes)) = (
+        in_len.checked_mul(mem::size_of::<f32>()),
+        out_len.checked_mul(mem::size_of::<f32>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(sections_ptr as usize, in_bytes)
+        || !ffi_range_valid(out_quads_ptr as usize, out_bytes)
+    {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     if ranges_overlap(
-        sections_ptr as *const u8,
-        in_len * mem::size_of::<f32>(),
-        out_quads_ptr as *const u8,
-        out_len * mem::size_of::<f32>(),
+        sections_ptr as usize,
+        in_bytes,
+        out_quads_ptr as usize,
+        out_bytes,
     ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -319,7 +367,8 @@ pub unsafe extern "C" fn wasm_fast_luminous_round_cap_f32(
     if out_cap_ptr.is_null() {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !ffi_range_valid(out_cap_ptr, crate::LUMINOUS_ROUND_CAP_FLOATS) {
+    let cap_bytes = crate::LUMINOUS_ROUND_CAP_FLOATS * mem::size_of::<f32>();
+    if !ffi_range_valid(out_cap_ptr as usize, cap_bytes) {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     let out_slice = unsafe { slice::from_raw_parts_mut(out_cap_ptr, crate::LUMINOUS_ROUND_CAP_FLOATS) };
@@ -359,19 +408,24 @@ pub unsafe extern "C" fn wasm_fast_oil_band_runs_i8(
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !ffi_range_valid(loads_ptr, count)
-        || !ffi_range_valid(widths_ptr, count)
-        || !ffi_range_valid(out_bands_ptr, count)
-        || !ffi_range_valid(out_buckets_ptr, count)
+    let (Some(f_bytes), Some(i8_bytes)) = (
+        count.checked_mul(mem::size_of::<f32>()),
+        count.checked_mul(mem::size_of::<i8>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(loads_ptr as usize, f_bytes)
+        || !ffi_range_valid(widths_ptr as usize, f_bytes)
+        || !ffi_range_valid(out_bands_ptr as usize, i8_bytes)
+        || !ffi_range_valid(out_buckets_ptr as usize, i8_bytes)
     {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
-    let f_bytes = count * mem::size_of::<f32>();
-    if ranges_overlap(out_bands_ptr as *const u8, count, loads_ptr as *const u8, f_bytes)
-        || ranges_overlap(out_bands_ptr as *const u8, count, widths_ptr as *const u8, f_bytes)
-        || ranges_overlap(out_buckets_ptr as *const u8, count, loads_ptr as *const u8, f_bytes)
-        || ranges_overlap(out_buckets_ptr as *const u8, count, widths_ptr as *const u8, f_bytes)
-        || ranges_overlap(out_bands_ptr as *const u8, count, out_buckets_ptr as *const u8, count)
+    if ranges_overlap(out_bands_ptr as usize, i8_bytes, loads_ptr as usize, f_bytes)
+        || ranges_overlap(out_bands_ptr as usize, i8_bytes, widths_ptr as usize, f_bytes)
+        || ranges_overlap(out_buckets_ptr as usize, i8_bytes, loads_ptr as usize, f_bytes)
+        || ranges_overlap(out_buckets_ptr as usize, i8_bytes, widths_ptr as usize, f_bytes)
+        || ranges_overlap(out_bands_ptr as usize, i8_bytes, out_buckets_ptr as usize, i8_bytes)
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -424,14 +478,22 @@ pub unsafe extern "C" fn wasm_fast_media_dab_modulate_batch_f32(
     let Some(out_len) = sample_count.checked_mul(crate::MEDIA_DAB_OUTPUT_STRIDE_F32) else {
         return FFI_ERR_INVALID_DIMENSIONS;
     };
-    if !ffi_range_valid(inputs_ptr, in_len) || !ffi_range_valid(out_ptr, out_len) {
+    let (Some(in_bytes), Some(out_bytes)) = (
+        in_len.checked_mul(mem::size_of::<f32>()),
+        out_len.checked_mul(mem::size_of::<f32>()),
+    ) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(inputs_ptr as usize, in_bytes)
+        || !ffi_range_valid(out_ptr as usize, out_bytes)
+    {
         return FFI_ERR_OUT_OF_BOUNDS;
     }
     if ranges_overlap(
-        inputs_ptr as *const u8,
-        in_len * mem::size_of::<f32>(),
-        out_ptr as *const u8,
-        out_len * mem::size_of::<f32>(),
+        inputs_ptr as usize,
+        in_bytes,
+        out_ptr as usize,
+        out_bytes,
     ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
