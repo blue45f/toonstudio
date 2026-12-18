@@ -52,8 +52,12 @@ describe("내보내기 코치의 로컬 이미지 규격 확인", () => {
     await waitFor(() => expect(fetchImpl.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
     const post = fetchImpl.mock.calls.find(([, init]) => init?.method === "POST");
     const body = JSON.parse(String(post?.[1]?.body));
-    expect(body).toMatchObject({ mode: "export-preflight-coach", inputText: brief.value });
-    expect(Object.keys(body).sort()).toEqual(["allowZeroBillCascade", "inputText", "mode"]);
+    expect(body).toEqual({
+      mode: "export-preflight-coach",
+      inputText: brief.value,
+      dataClass: "unknown",
+      allowZeroBillCascade: true,
+    });
     expect(JSON.stringify(body)).not.toContain("비공개");
   });
 
