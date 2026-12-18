@@ -1,5 +1,5 @@
 import { FilePlus2, Link2, Pin, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -25,7 +25,7 @@ export interface CompareSourcePoolStripProps {
   readonly paneSourceKeys: readonly string[];
   readonly onTogglePane: (item: ComparePoolItem) => void;
   readonly onAddFiles: (files: readonly File[]) => void;
-  readonly onAddUrl: (url: string, rightsNote: string) => void;
+  readonly onAddUrl: (url: string, rightsNote: string, signal: AbortSignal) => Promise<boolean>;
   readonly onRemove: (item: ComparePoolItem) => void;
   /** 핀 모드: 켜면 페인 클릭이 핀 작성으로 동작한다(뷰어 상태와 공유). */
   readonly pinMode: boolean;
@@ -54,20 +54,39 @@ export function CompareSourcePoolStrip({
 }: CompareSourcePoolStripProps) {
   const bt = useBilingual("CompareReview");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [urlDraft, setUrlDraft] = useState("");
-  const [rightsDraft, setRightsDraft] = useState("");
+  const [draft, setDraft] = useState({ url: "", rights: "" });
+  const [urlPending, setUrlPending] = useState(false);
+  const urlRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => { urlRequest.current?.abort(); }, []);
   const [dragOver, setDragOver] = useState(false);
-  const adding = status?.state === "adding";
+  const adding = status?.state === "adding" || urlPending;
+
+  async function addUrl() {
+    const url = draft.url.trim();
+    if (!url || adding || urlRequest.current) return;
+    const request = new AbortController();
+    urlRequest.current = request;
+    setUrlPending(true);
+    try {
+      if (await onAddUrl(url, draft.rights.trim(), request.signal) && !request.signal.aborted) {
+        // 첫 요청이 끝나는 동안 사용자가 새로 입력한 URL이나 메모를 덮어쓰지 않는다.
+        setDraft((current) => current === draft ? { url: "", rights: "" } : current);
+      }
+    } finally {
+      if (urlRequest.current === request) urlRequest.current = null;
+      if (!request.signal.aborted) setUrlPending(false);
+    }
+  }
 
   return (
     <div
       data-compare-source-pool="true"
-      onDragOver={(event) => { event.preventDefault(); if (!readOnly) setDragOver(true); }}
+      onDragOver={(event) => { event.preventDefault(); if (!readOnly && !adding) setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(event) => {
         event.preventDefault();
         setDragOver(false);
-        if (!readOnly && event.dataTransfer.files.length) onAddFiles(Array.from(event.dataTransfer.files));
+        if (!readOnly && !adding && event.dataTransfer.files.length) onAddFiles(Array.from(event.dataTransfer.files));
       }}
       className={cn("rounded-2xl border bg-panel p-3", dragOver ? "border-accent" : "border-line")}
     >
@@ -109,7 +128,7 @@ export function CompareSourcePoolStrip({
           multiple
           className="hidden"
           onChange={(event) => {
-            if (event.target.files?.length) onAddFiles(Array.from(event.target.files));
+            if (!adding && event.target.files?.length) onAddFiles(Array.from(event.target.files));
             event.target.value = "";
           }}
         />
@@ -170,13 +189,7 @@ export function CompareSourcePoolStrip({
           className="mt-2 flex flex-wrap gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
-            const url = urlDraft.trim();
-            if (!url) return;
-            let valid: boolean;
-            try { const parsed = new URL(url); valid = parsed.protocol === "https:" || parsed.protocol === "http:"; } catch { valid = false; }
-            onAddUrl(url, rightsDraft.trim());
-            // 형식이 틀리면 입력값을 지우지 않는다(오류 안내는 부모 상태가 보여준다).
-            if (valid) { setUrlDraft(""); setRightsDraft(""); }
+            void addUrl();
           }}
         >
           <label className="sr-only" htmlFor="compare-pool-url">{bt("공개 이미지 URL", "Public image URL")}</label>
@@ -188,16 +201,16 @@ export function CompareSourcePoolStrip({
             autoCapitalize="none"
             spellCheck={false}
             required
-            value={urlDraft}
-            onChange={(event) => setUrlDraft(event.target.value)}
+            value={draft.url}
+            onChange={(event) => setDraft({ ...draft, url: event.target.value })}
             placeholder={bt("공개 이미지 URL 붙여넣기", "Paste a public image URL")}
             className="min-h-11 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           />
           <label className="sr-only" htmlFor="compare-pool-rights">{bt("출처 메모", "Source note")}</label>
           <input
             id="compare-pool-rights"
-            value={rightsDraft}
-            onChange={(event) => setRightsDraft(event.target.value)}
+            value={draft.rights}
+            onChange={(event) => setDraft({ ...draft, rights: event.target.value })}
             placeholder={bt("출처 메모 (예: 클라이언트 시안 3차)", "Source note (e.g. client brief v3)")}
             className="min-h-11 min-w-40 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           />
