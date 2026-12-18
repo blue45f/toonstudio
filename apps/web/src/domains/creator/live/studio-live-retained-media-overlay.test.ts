@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as oilRibbon from "../brush/studio-oil-ribbon-carrier";
 import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
 import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
 
@@ -180,6 +181,36 @@ describe("studioLiveRetainedMediaOverlaySupportsElement", () => {
 });
 
 describe("StudioLiveRetainedMediaOverlayRenderer", () => {
+  it.each(["oil--filbert-ribbon", "oil--impasto-ribbon"] as const)(
+    "replays settled %s with the bristle program used before handoff",
+    (brush) => {
+      const draftPlan = vi.spyOn(oilRibbon.StudioOilRibbonCarrierPlanner.prototype, "plan");
+      const replayPlan = vi.spyOn(oilRibbon, "planStudioOilRibbonCarrier");
+      try {
+        const { renderer } = attachedRenderer();
+        const stroke = drawElement("oil-reattach", "oil", [8, 12, 35, 25, 92, 62, 158, 73, 183, 82], {
+          brush, pressures: [0.22, 0.67, 0.38, 0.76, 0.89],
+        });
+        expect(renderer.begin(stroke).status).toBe("started");
+        expect(renderer.end(stroke).status).toBe("settled");
+        const livePrograms = draftPlan.mock.calls.at(-1)?.[1];
+        expect(livePrograms).toMatchObject({
+          bristleBanding: "fixed-anchor-v2",
+          bristlePhysics: { restRadiusAnchor: "settled-prefix-v2" },
+        });
+        replayPlan.mockClear();
+        renderer.attach({ activeCanvas: mockCanvas().canvas, settledCanvas: mockCanvas().canvas });
+        expect(renderer.settledStrokeCount).toBe(1);
+        expect(replayPlan).toHaveBeenCalledTimes(1);
+        expect(replayPlan.mock.calls[0]?.[1]).toEqual(livePrograms);
+      } finally {
+        draftPlan.mockRestore();
+        replayPlan.mockRestore();
+      }
+    },
+  );
+
+
   it.each(["resize", "pan", "zoom", "reattach"] as const)(
     "rebuilds active material ink after %s and continues only the new suffix through commit",
     (change) => {

@@ -28,6 +28,7 @@ import { resolveStudioBrushRuntimeProgramSet } from "../brush/studio-brush-compo
 import { resolveStudioCalligraphyRenderTip } from "../brush/studio-calligraphy-nib-profile";
 import { planStudioCalligraphyRibbon } from "../brush/studio-calligraphy-ribbon";
 import { studioOilFamilyPlanFields } from "../brush/studio-fluid-paint-reference";
+import { resolveStudioOilRetainedPrograms } from "../brush/studio-oil-commit-cache";
 import { studioLiveVisibleTapDocumentRadius } from "../brush/studio-live-visible-tap";
 import {
   StudioOilRibbonCarrierPlanner,
@@ -664,26 +665,13 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         : planOilBrushDabs(planInput);
       if (dabs.length === 0) return true;
       const radiusPx = oilRadiusMean(dabs);
-      const basePrograms = studioOilRibbonProgramsForBrush(
+      // Rebuilding pending oil strokes must use the same stable bristle geometry as their
+      // flattened previews and the canonical document. Reattach/replay is not a new stroke.
+      const programs = resolveStudioOilRetainedPrograms(studioOilRibbonProgramsForBrush(
         brush,
         fxBrushSeedFromKey(element.id),
         runtimeEnginePrograms?.oil,
-      );
-      // Use fixed-anchor banding and frozen rest-radius anchor during live draft appends so prior runs remain stable.
-      const programs = target === this.activeContext
-        ? {
-            ...basePrograms,
-            ...(basePrograms?.bristlePhysics?.enabled
-              ? {
-                  bristlePhysics: {
-                    ...basePrograms.bristlePhysics,
-                    restRadiusAnchor: "settled-prefix-v2" as const,
-                  },
-                }
-              : {}),
-            bristleBanding: "fixed-anchor-v2" as const,
-          }
-        : basePrograms;
+      ));
       if (target === this.activeContext) {
         clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
       }
