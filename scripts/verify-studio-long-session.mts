@@ -77,14 +77,14 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
   // name-keeping, and a serialised arrow function carries `__name(...)` helper calls into a page
   // that never defined them. The smoke run recorded exactly that — "ReferenceError: __name is not
   // defined" at load — as if it were the product's; a plain page load shows no such error.
-  await page.addInitScript(`(() => {
+  await page.addInitScript(String.raw`(() => {
     const push = (kind, text) => { (window.__soak ??= []).push([kind, text]); };
     const seen = new WeakSet();
     const scan = (root) => {
       for (const element of root.querySelectorAll('[role="alert"], [role="status"]')) {
         if (seen.has(element)) continue;
         seen.add(element);
-        const text = (element.textContent ?? "").replace(/\\s+/g, " ").trim();
+        const text = (element.textContent ?? "").replace(/\s+/g, " ").trim();
         if (text) push(element.getAttribute("role") === "alert" ? "alert" : "status", text);
       }
     };
@@ -126,6 +126,7 @@ async function installCollectors(page: Page, sink: Event[], state: { cycle: numb
         return adapter;
       };
     }
+    window.__soakCollectorInstalled = true;
   })();`);
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") {
@@ -266,7 +267,13 @@ const page = await browser.newContext({ viewport: { ...VIEWPORT } }).then((conte
 const events: Event[] = [];
 const state = { cycle: 0, action: "load" };
 await installCollectors(page, events, state);
-await page.goto(new URL("/studio", origin).toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
+const editorUrl = new URL("/studio/canvas", origin);
+editorUrl.searchParams.set("room", "work-instant-studio-soak");
+editorUrl.searchParams.set("startTool", "draw");
+await page.goto(editorUrl.toString(), { waitUntil: "domcontentloaded", timeout: 90_000 });
+if (!(await page.evaluate("window.__soakCollectorInstalled === true"))) {
+  throw new Error("Studio soak collector did not initialize; latency and GPU logs are unavailable");
+}
 await page.waitForSelector('[data-studio-editor="true"]', { timeout: 90_000 });
 await page.waitForTimeout(2_500);
 await drainInPage(page, events, state);
