@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -67,6 +68,33 @@ function renderDrawer(overrides?: Partial<SpaceTopLeftWorkDrawerProps>) {
 }
 
 describe("SpaceTopLeftWorkDrawer (좌상단 단일 접이식 작업 도구 드로어)", () => {
+  it("자기 포털 대화상자의 조작은 바깥 클릭으로 처리하지 않고 Escape를 자식에 넘긴다", () => {
+    const onChildKey = vi.fn();
+    renderDrawer({
+      drawerTools: <>
+        <button type="button" aria-haspopup="dialog" aria-expanded="true" aria-controls="test-owned-profile">
+          프로필
+        </button>
+        {createPortal(
+          <section id="test-owned-profile" role="dialog" aria-label="프로필 설정">
+            <button type="button" onKeyDown={onChildKey}>닉네임 저장</button>
+          </section>,
+          document.body,
+        )}
+      </>,
+    });
+    const toggle = screen.getByTestId("space-work-tools-toggle");
+    fireEvent.click(toggle);
+    const save = screen.getByRole("button", { name: "닉네임 저장" });
+    fireEvent.pointerDown(save);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(save, { key: "Escape" });
+    expect(onChildKey).toHaveBeenCalledOnce();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerDown(document.body);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("가로로 겹치는 채팅의 실제 윗변을 보호하고 재배치·닫힘 때 점유 높이를 갱신·정리한다", async () => {
     vi.stubGlobal("innerHeight", 390);
     let chatBounds = new DOMRect(8, 279, 90, 44);
