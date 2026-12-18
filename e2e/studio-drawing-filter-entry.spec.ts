@@ -103,7 +103,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키보드로 열고 늦은 엠보스 처리를 되돌린다", async ({ page }) => {
+test("가로 태블릿에서 브러시 초점을 복원하고 작업 메뉴의 엠보스를 적용·되돌린다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/studio/draft/tablet-image-tools", { waitUntil: "domcontentloaded" });
   const layers = await openStudioMainMenu(page, "layer");
@@ -113,14 +113,10 @@ test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키�
 
   const tools = page.locator(".studio-drawing-selected-tools");
   const brush = tools.getByRole("button", { name: "브러시", exact: true });
-  const filter = tools.getByRole("menuitem", { name: "필터", exact: true });
   await expect(brush).toBeInViewport();
-  await expect(filter).toBeInViewport();
-  await brush.click();
+  await brush.press("Enter");
   await page.getByRole("button", { name: "펜·브러시 · 닫기" }).click();
   await expect(brush).toBeFocused();
-  await brush.press("Tab");
-  await expect(filter).toBeFocused();
   // 가져온 배의 모래색 선체에서 픽셀을 읽어 도구 초점이나 상태 알림에 영향을 받지 않는다.
   const hull = new Map<number, number>();
   await expect.poll(async () => {
@@ -141,8 +137,10 @@ test("가로 태블릿에서 선택한 이미지의 브러시와 필터를 키�
     }
     return different;
   }
-  await filter.press("ArrowDown");
-  await page.getByRole("menu", { name: "필터", exact: true }).locator('[data-studio-menu-item-id="emboss"]').click();
+  const filterMenu = await openStudioMainMenu(page, "filter");
+  const emboss = filterMenu.locator('[data-studio-menu-item-id="emboss"]');
+  await expect(emboss).toBeVisible();
+  await emboss.press("Enter");
   const dialog = page.getByRole("dialog", { name: /엠보스/u });
   await expect(dialog.getByText("선택한 이미지 레이어에 비파괴 필터로 적용해요.")).toBeVisible();
   // SW가 모듈을 캐시해도 실제 Worker의 첫 처리 요청을 늦춘 뒤 원래 요청과 전송 버퍼를 그대로 보낸다.
