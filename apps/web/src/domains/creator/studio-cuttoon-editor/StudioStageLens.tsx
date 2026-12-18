@@ -81,18 +81,20 @@ export function StudioStageLens({
       <nav aria-label={isKo ? "5단계 작업 흐름" : "5-stage workflow"} className="studio-stage-lens">
         {STUDIO_FIVE_WORKFLOW_STAGES.map((step) => {
           const isCurrent = step.id === activeStageId;
+          const label = isKo ? step.labelKo : step.labelEn;
           return (
             <button
               key={step.id}
               type="button"
               aria-current={isCurrent ? "step" : undefined}
               data-studio-stage-step={step.id}
+              data-tooltip={label}
               disabled={isDrawingStroke}
               onClick={() => onSelectWorkMode(step.workMode)}
               className="studio-stage-lens-step"
             >
               <span className="tabular-nums opacity-75">{step.code}</span>
-              <span>{isKo ? step.labelKo : step.labelEn}</span>
+              <span>{label}</span>
             </button>
           );
         })}
@@ -105,6 +107,7 @@ export function StudioStageLens({
           aria-expanded={proofOpen}
           aria-controls={proofOpen ? popoverId : undefined}
           data-studio-save-proof-chip="true"
+          data-tooltip={proof.chipLabel}
           data-save-state={proof.state}
           onClick={() => setProofOpen((prev) => !prev)}
           className="studio-save-proof-chip"

@@ -5,6 +5,10 @@ import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 작업 면적을 확보한다", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/draft/mobile-workspace-size?uiMode=full", { waitUntil: "domcontentloaded" });
+  // 시작 안내를 읽고 닫은 뒤 실제 작업 상태에서 면적을 측정한다.
+  const betaNotice = page.getByRole("region", { name: /베타 테스트 중/ });
+  await betaNotice.getByRole("button", { name: "확인", exact: true }).click();
+  await expect(betaNotice).toBeHidden();
   const editor = page.locator('[data-studio-editor][data-studio-drawing-clarity-mobile="true"]');
   const header = editor.locator(".studio-drawing-clarity-mobile-header");
   const dock = editor.locator('[data-studio-mobile-editing-dock="true"]');
@@ -37,9 +41,22 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
   await expect(page.getByRole("button", { name: "모든 명령에서 찾기", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(quickRow).toBeHidden();
-  for (const label of ["펜", "지우개", "되돌리기", "다시 하기"]) {
+  for (const label of ["펜", "지우개", "되돌리기"]) {
     await expect(editor.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
+  const redo = dock.getByRole("button", { name: "다시 하기", exact: true });
+  await expect(redo).toBeHidden();
+  const viewport = editor.locator("[data-studio-canvas-viewport]");
+  await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready");
+  const canvas = await viewport.boundingBox();
+  if (!canvas) throw new Error("원고 작업 영역이 없습니다.");
+  await page.mouse.move(canvas.x + canvas.width * 0.48, canvas.y + canvas.height * 0.43);
+  await page.mouse.down();
+  await page.mouse.move(canvas.x + canvas.width * 0.56, canvas.y + canvas.height * 0.53, { steps: 12 });
+  await page.mouse.up();
+  const undo = dock.getByRole("button", { name: "되돌리기", exact: true });
+  await undo.click();
+  await expect(redo).toBeVisible();
   const normal = await read();
   expect(normal.usable).toBeGreaterThanOrEqual(0.82);
   expect(normal.buttonCount).toBeGreaterThanOrEqual(10);
@@ -47,6 +64,9 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
   expect(normal.minimumHeight).toBeGreaterThanOrEqual(44);
   expect(normal.leftmost).toBeGreaterThanOrEqual(0);
   expect(normal.rightmost).toBeLessThanOrEqual(390);
+  await redo.click();
+  await expect(redo).toBeHidden();
+  await expect(undo).toBeEnabled();
   if (browserName === "chromium") {
     const cdp = await page.context().newCDPSession(page);
     try {
@@ -191,13 +211,18 @@ test("하단 브러시는 관리자를 열고 필터는 단일 효과 또는 스
 
 test("휴대폰 가로에서 창 메뉴의 캔버스만 보기를 열어 그리고 복원 버튼으로 같은 원고에 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto("/studio/draft/mobile-canvas-only", { waitUntil: "domcontentloaded" });
+  await page.goto("/studio/draft/mobile-canvas-only?uiMode=full", { waitUntil: "domcontentloaded" });
   const editor = page.locator("[data-studio-editor]");
   const dock = editor.locator("[data-studio-mobile-editing-dock]");
   await expect(dock).toBeVisible({ timeout: 100_000 });
   const pen = dock.getByRole("button", { name: "펜", exact: true });
   if (await pen.getAttribute("aria-pressed") !== "true") await pen.click();
   const url = page.url();
+  const stage = editor.locator("[data-studio-canvas-viewport] .konvajs-content");
+  const canvasPixels = () => stage.evaluate(node =>
+    [...node.querySelectorAll("canvas")].map(canvas => canvas.toDataURL()).join("|"),
+  );
+  const normalBlank = await canvasPixels();
 
   const windowMenu = await openStudioMainMenu(page, "window");
   await windowMenu.locator('[data-studio-menu-item-id="canvas-only"]').click();
@@ -210,7 +235,6 @@ test("휴대폰 가로에서 창 메뉴의 캔버스만 보기를 열어 그리�
   expect(hit?.width).toBeGreaterThanOrEqual(44);
   const viewport = editor.locator("[data-studio-canvas-viewport]");
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready");
-  const stage = viewport.locator(".konvajs-content");
   const canvas = await viewport.boundingBox();
   const paper = await stage.boundingBox();
   if (!canvas || !paper) throw Error("캔버스만 보기에서 원고를 찾을 수 없습니다.");
@@ -237,14 +261,16 @@ test("휴대폰 가로에서 창 메뉴의 캔버스만 보기를 열어 그리�
   await expect(page.locator("html")).not.toHaveAttribute("data-studio-canvas-only", "true");
   await expect(editor.locator("[data-studio-drawing-clarity-header]")).toBeVisible();
   await expect(dock).toBeVisible();
-  const undo = editor.getByRole("button", { name: "되돌리기 · 실행취소", exact: true });
-  if (!await undo.isVisible()) await editor.getByRole("button", { name: "편집", exact: true }).click();
+  const undo = dock.getByRole("button", { name: "되돌리기", exact: true });
   await expect(undo).toBeEnabled();
+  await expect.poll(canvasPixels).not.toBe(normalBlank);
+  const normalDrawn = await canvasPixels();
   await undo.click();
-  await expect.poll(async () => (await strokePixels()).equals(blank)).toBe(true);
-  const redo = editor.getByRole("button", { name: "다시 · 다시실행", exact: true });
+  // 캔버스만 보기 전후는 각각 레이아웃이 다르므로, 도구가 복원된 상태끼리 픽셀을 비교한다.
+  await expect.poll(canvasPixels).toBe(normalBlank);
+  const redo = dock.getByRole("button", { name: "다시 하기", exact: true });
   await expect(redo).toBeEnabled();
   await redo.click();
-  await expect.poll(async () => (await strokePixels()).equals(blank)).toBe(false);
+  await expect.poll(canvasPixels).toBe(normalDrawn);
   expect(page.url()).toBe(url);
 });
