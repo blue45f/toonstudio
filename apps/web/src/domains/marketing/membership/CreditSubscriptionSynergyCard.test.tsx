@@ -90,7 +90,9 @@ describe("CreditSubscriptionSynergyCard & 계산 로직", () => {
     expect(screen.getByTestId("synergy-total-credits").textContent).toBe("5,100 크레딧");
     expect(screen.getByTestId("synergy-plan-team").getAttribute("data-recommended")).toBe("true");
 
-    expect(screen.getByTestId("synergy-rule-monthly-included-grant").textContent).toContain("다음 달로 넘어가지 않아요");
+    const monthlyGrant = screen.getByTestId("synergy-rule-monthly-included-grant");
+    expect(monthlyGrant.textContent).toContain("베타 월 포함분은 그달이 끝나면 사라지고 이월되지 않아요");
+    expect(monthlyGrant.textContent).toContain("정식 구독 포함분은 90일 이월 후 만료돼요");
     expect(screen.getByTestId("synergy-rule-purchased-topup-pack").textContent).toContain("기한 없이 계속 남아요");
     expect(screen.getByTestId("synergy-ranking-fairness-note").textContent).toContain("순위와 검색 결과에 영향을 주지 않아요");
     expect(screen.getByTestId("synergy-action-costs-disclosure").textContent).toContain(
