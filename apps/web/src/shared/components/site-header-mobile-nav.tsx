@@ -13,7 +13,7 @@ import {
   siteNavigationText,
 } from "./site-navigation";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
-import { resolveSpectrumNavDomain } from "./icons/spectrum-nav-domain";
+import { resolveSpectrumNavDomain, type SpectrumNavDomain } from "./icons/spectrum-nav-domain";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { SiteMenuUtilities } from "./SiteMenuUtilities";
@@ -21,6 +21,7 @@ import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
 import {
   SITE_MOBILE_BOTTOM_TABS,
+  type SiteMobileBottomTabId,
   siteMobileBottomTabIdForPath,
   siteTabInputIsKeyboard,
   useSiteTabInputModality,
@@ -51,6 +52,11 @@ function scrollCurrentPageToTop(): void {
   window.scrollTo({ top: 0, behavior });
   document.querySelectorAll<HTMLElement>(".workspace-task-content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
+
+/** 전역 하단 탭에서는 아이콘의 실루엣과 안료가 함께 다섯 목적지를 구별한다. */
+const TAB_ICON_PIGMENT: Readonly<Partial<Record<string, SpectrumNavDomain>>> = {
+  home: "draw", make: "character", studio: "3d", production: "market", "all-menu": "collab",
+} satisfies Record<SiteMobileBottomTabId, SpectrumNavDomain>;
 
 const BOTTOM_BAR_SELECTOR = ".site-bottom-tabs, [data-workspace-mobile-tabs]";
 /** 닫힘 움직임 길이. 이 동안 판은 눌리지 않고 접근성 트리에서도 빠진다. */
@@ -482,7 +488,7 @@ export function MobileHeaderNavigation({
           hidden={menuOpen}
           data-site-product={navigationContext}
           data-journey-stage={currentRole.stageNumber}
-          className="site-bottom-tabs fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel min-[1180px]:hidden"
+          className="site-bottom-tabs fixed inset-x-0 bottom-0 z-50 border-t border-line bg-panel min-[1024px]:hidden"
         >
           <div
             className="site-bottom-tabs__grid relative mx-auto grid max-w-md grid-cols-[repeat(5,minmax(0,1fr))] px-1 md:max-w-2xl md:px-4"
@@ -499,7 +505,7 @@ export function MobileHeaderNavigation({
                     : item.id === "production" ? bi("연재 관리", "Series")
                       : siteNavigationText(item.label, locale);
               const tabRole = resolvePageRoleJourney(item.href);
-              const tabDomain = resolveSpectrumNavDomain(item.id, item.href);
+              const tabDomain = TAB_ICON_PIGMENT[item.id] ?? resolveSpectrumNavDomain(item.id, item.href);
               const className = cx(
                 "site-bottom-tabs__link relative flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden px-0.5 py-2 text-xs font-medium break-keep outline-none transition-[color,transform] duration-150 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100",
                 active ? "font-semibold text-accent" : "text-fg-2 hover:text-fg"

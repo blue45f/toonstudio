@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { GTM_STEPS } from "./ir-pitch-data";
 import { IrInteractiveMoatShowcase } from "./IrInteractiveMoatShowcase";
 import { IrDefenseQaAccordion, IrSoloLicenseIntegrityCard } from "./IrQaAndLicenseSection";
-import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourChapterById, productTourChapterHref } from "./product-tour-content";
+import { formatProductTourDuration, formatProductTourTime, PRODUCT_TOUR, productTourFilmVisual, productTourChapterById, productTourChapterHref } from "./product-tour-content";
 
 export const SCENE_NODES_B: ReactNode[] = [
   /* 13 크레코 비교 */
@@ -134,7 +134,7 @@ export const SCENE_NODES_B: ReactNode[] = [
       <h2 className="headline rv">구도는 3D로 잡고,<br />협업은 <em>작품 안에</em> 남겨요</h2>
       <div className="deep-grid">
         <article className="deep-card rv">
-          <div className="thumb"><img src="/brand/product-tour/05-3d.png" alt="캐릭터·포즈·3D 장면 실제 제품 화면" loading="lazy" width="1440" height="1000" style={{ objectPosition: "bottom right" }} /></div>
+          <div className="thumb"><img src="/brand/feature-captures/character-workbench.webp" alt="3D 캐릭터 작업실의 샘플 모델과 외형·포즈 조절 화면" loading="lazy" width="1440" height="900" /></div>
           <div className="body">
             <div className="no">DEEP 03 · CHARACTER · POSE · 3D</div>
             <h3>구도는 3D로 탐색하고, 제작은 2D로</h3>
@@ -171,13 +171,13 @@ export const SCENE_NODES_B: ReactNode[] = [
               </span>
             </a>
           </div>
-          <p className="shot-caption"><b>제품 투어</b> — 제작 시점의 제품 화면이며, {PRODUCT_TOUR.chapters.flatMap((chapter, index) => chapter.visual === "concept" ? [`CH.${index + 1}`] : []).join("·")}은 기능 구성을 설명하는 개념 도해입니다.</p>
+          <p className="shot-caption"><b>제품 투어</b> — 제작 시점의 제품 화면이며, {PRODUCT_TOUR.chapters.flatMap((chapter, index) => productTourFilmVisual(chapter) === "concept" ? [`CH.${index + 1}`] : []).join("·")}은 기능 구성을 설명하는 개념 도해입니다.</p>
         </div>
         <div className="chapter-list rv">
           {PRODUCT_TOUR.chapters.map((chapter, index) => (
             <a className="chapter-row" key={chapter.id} href={productTourChapterHref(chapter.start)} target="_blank" rel="noopener">
               <span className="no">CH.{index + 1}</span>
-              <span className="t">{chapter.ko}<small>{chapter.feature.ko}{chapter.visual === "concept" ? " · 개념 도해" : ""}</small></span>
+              <span className="t">{chapter.ko}<small>{chapter.feature.ko}{productTourFilmVisual(chapter) === "concept" ? " · 개념 도해" : ""}</small></span>
               <span className="time">{formatProductTourTime(chapter.start)}</span>
             </a>
           ))}

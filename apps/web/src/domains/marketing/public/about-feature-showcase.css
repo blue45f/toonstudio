@@ -34,6 +34,8 @@
   height: 100%;
   object-fit: cover;
 }
+/* 화면 캡처는 양옆 조작 영역이 잘리지 않도록 전체를 보여 준다. */
+.afs-stage--capture img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .afs-caption {
   margin-top: 0.5rem;
   color: var(--color-fg-3);
@@ -213,48 +215,6 @@
 .afs-layers span[data-active] { background: var(--color-accent-soft); color: var(--color-fg); }
 .afs-layers i { color: var(--color-fg-3); font-style: normal; font-variant-numeric: tabular-nums; }
 
-/* 3D: 캐릭터가 천천히 돌고 포즈 탭이 차례로 바뀐다. */
-.afs-turntable { position: absolute; inset: 0; z-index: -1; perspective: 900px; }
-.afs-turntable .afs-art { object-position: center 22%; animation: afs-sway 7s ease-in-out infinite alternate; }
-.afs-gizmo {
-  position: absolute;
-  bottom: 3.5rem;
-  left: 0.75rem;
-  z-index: 2;
-  width: 3.25rem;
-  height: 3.25rem;
-  animation: afs-spin 12s linear infinite;
-}
-.afs-gizmo line { stroke-width: 3; stroke-linecap: round; }
-.afs-gizmo [data-axis="x"] { stroke: var(--color-bad); }
-.afs-gizmo [data-axis="y"] { stroke: var(--color-good); }
-.afs-gizmo [data-axis="z"] { stroke: var(--color-cool); }
-.afs-gizmo circle { fill: var(--color-fg); }
-.afs-chip--camera { top: 0.75rem; right: 0.75rem; }
-.afs-poses {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  left: 0.75rem;
-  z-index: 2;
-  display: flex;
-  justify-content: center;
-  gap: 0.375rem;
-}
-.afs-poses span {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--color-canvas) 80%, transparent);
-  color: var(--color-fg-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-  animation: afs-pose 8s linear infinite;
-}
-.afs-poses span:nth-child(2) { animation-delay: 2s; }
-.afs-poses span:nth-child(3) { animation-delay: 4s; }
-.afs-poses span:nth-child(4) { animation-delay: 6s; }
-
 /* 협업: 작업 카드가 '작업 중'에서 '검토'로 넘어가고 알림이 뜬다. */
 .afs-stage--collaboration { padding: 0.75rem; }
 .afs-board {
@@ -318,25 +278,6 @@
 }
 .afs-chip--toast { bottom: 0.75rem; left: 50%; transform: translateX(-50%); animation: afs-toast 6s ease-in-out infinite both; }
 
-/* 가상 스튜디오: 두 캐릭터가 가까워지면 말을 건다. */
-.afs-avatar {
-  position: absolute;
-  z-index: 2;
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  place-items: center;
-  border: 2px solid var(--color-fg);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 900;
-  box-shadow: 0 0 0 0.3rem color-mix(in oklch, var(--color-accent) 28%, transparent);
-}
-.afs-avatar--me { bottom: 20%; left: 16%; background: var(--color-accent); color: var(--color-on-accent); animation: afs-walk-me 6s ease-in-out infinite; }
-.afs-avatar--mate { right: 16%; bottom: 30%; background: var(--color-cool); color: var(--color-canvas); animation: afs-walk-mate 6s ease-in-out infinite; }
-.afs-bubble--space { bottom: 46%; left: 50%; animation-duration: 6s; translate: -50% 0; }
-.afs-chip--hud { top: 0.75rem; left: 0.75rem; }
-
 /* AI: 요청 → 입력 중 → 제안 세 개, 적용은 사람이 고른다. */
 .afs-stage--ai { display: grid; grid-template-columns: 38% minmax(0, 1fr); }
 .afs-stage--ai .afs-art { position: relative; z-index: 0; object-position: center 18%; }
@@ -392,20 +333,12 @@
 
 @keyframes afs-draw { 0% { stroke-dashoffset: 520; opacity: 1; } 55%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes afs-pop { 0%, 42% { opacity: 0; transform: scale(0.82); } 52%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-@keyframes afs-sway { from { transform: rotateY(-7deg) scale(1.05); } to { transform: rotateY(7deg) scale(1.05); } }
-@keyframes afs-spin { to { transform: rotate(360deg); } }
-@keyframes afs-pose {
-  0%, 24% { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
-  25%, 100% { border-color: var(--color-line); background: color-mix(in oklch, var(--color-canvas) 80%, transparent); color: var(--color-fg-2); }
-}
 @keyframes afs-move {
   0%, 22% { transform: translate(0, 0); }
   45%, 86% { transform: translate(calc(100% + 1.5rem + 2px), calc(100% + 0.4rem)); }
   100% { transform: translate(0, 0); }
 }
 @keyframes afs-toast { 0%, 44% { opacity: 0; translate: 0 0.5rem; } 50%, 86% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
-@keyframes afs-walk-me { 0%, 8% { transform: translate(0, 0); } 42%, 86% { transform: translate(20cqi, -4cqi); } 100% { transform: translate(0, 0); } }
-@keyframes afs-walk-mate { 0%, 8% { transform: translate(0, 0); } 42%, 86% { transform: translate(-20cqi, 3cqi); } 100% { transform: translate(0, 0); } }
 @keyframes afs-dot { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
 @keyframes afs-suggest { 0%, 18% { opacity: 0; transform: translateY(6px); } 28%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 
@@ -413,8 +346,6 @@
   .afs-layers { display: none; }
   .afs-stroke { inset: 10% 12% 16% 18%; width: 70%; }
   .afs-stage--drawing .afs-bubble { left: 22%; }
-  .afs-poses span { padding-inline: 0.55rem; }
-  .afs-chip--camera { display: none; }
   .afs-stage--ai { grid-template-columns: 34% minmax(0, 1fr); }
   .afs-chat { padding: 0.625rem; }
   .afs-chat small { display: none; }
@@ -424,10 +355,9 @@
   .afs-stage *,
   .afs-stage *::before,
   .afs-stage *::after { animation: none !important; }
-  .afs-poses span:first-child { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
 }
 
 @media (forced-colors: active) {
-  .afs-stage, .afs-chip, .afs-tools, .afs-layers, .afs-column, .afs-card, .afs-poses span { border-color: CanvasText; }
+  .afs-stage, .afs-chip, .afs-tools, .afs-layers, .afs-column, .afs-card { border-color: CanvasText; }
   .afs-primary { border: 2px solid ButtonText; }
 }

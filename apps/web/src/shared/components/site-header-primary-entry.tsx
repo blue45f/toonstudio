@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, PanelTop } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
@@ -109,6 +109,7 @@ export function HeaderPrimaryNavigationEntry({
         }
       } : undefined}
     >
+      <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={PanelTop} size={18} className="site-header__primary-icon" bare />
       <span>{label}</span>
       {hasPanel ? (
         <ChevronDown size={13} aria-hidden="true" className="site-header__chevron" data-open={open || undefined} />

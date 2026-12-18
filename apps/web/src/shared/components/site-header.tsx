@@ -96,7 +96,7 @@ function MobileNavigationFallback() {
   return (
     <nav
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-panel min-[1180px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-panel min-[1024px]:hidden"
     />
   );
 }

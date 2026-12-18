@@ -5,13 +5,21 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: space-between;
+  justify-items: start;
+  row-gap: 1rem;
+  box-sizing: border-box;
+  padding: 1rem;
   inline-size: 100%;
   block-size: calc(100svh - var(--home-cover-header) - var(--home-cover-tabbar));
   min-block-size: 30rem;
   background: var(--color-scrim);
 }
 
-.home-cover .home-cover__scene {
+.home-cover__scene {
+  --scene-focus: 52% 42%;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -19,11 +27,10 @@
 
 /* 만화의 내레이션 칸. 종이와 먹은 테마와 무관하게 원고 색을 쓴다. */
 .home-cover__narration {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  inset-block-start: 1rem;
-  inset-inline-start: 1rem;
-  max-inline-size: calc(100% - 2rem);
+  grid-row: 1;
+  max-inline-size: 100%;
   padding: 0.5rem 0.875rem 0.625rem;
   border: 2px solid var(--color-scrim);
   background: var(--color-on-scrim);
@@ -51,10 +58,11 @@
 }
 
 .home-cover__dock {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  inset-inline: 1rem;
-  inset-block-end: 1rem;
+  grid-row: 3;
+  inline-size: 100%;
+  align-self: end;
   display: grid;
   gap: 0.625rem;
 }
@@ -136,15 +144,17 @@
 .home-reel__release:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 
 @media (min-width: 48rem) {
+  .home-cover__scene { --scene-focus: 65% 48%; }
+
   .home-cover {
-    --home-cover-tabbar: 0px;
     min-block-size: 34rem;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    row-gap: 1rem;
+    padding: 1rem clamp(1.5rem, 6vw, 6rem) calc(3rem + 4svh);
   }
 
   .home-cover__narration {
-    inset-block-start: auto;
-    inset-block-end: calc(9.5rem + 4svh);
-    inset-inline-start: clamp(1.5rem, 6vw, 6rem);
+    grid-row: 2;
     padding: 0.75rem 1.25rem 0.875rem;
     box-shadow: 8px 8px 0 0 var(--color-scrim);
   }
@@ -153,12 +163,19 @@
   .home-cover__title[data-script="latin"] { max-inline-size: 12em; font-size: clamp(2.25rem, 4vw, 3.75rem); }
 
   .home-cover__dock {
-    inset-inline: clamp(1.5rem, 6vw, 6rem) auto;
-    inset-block-end: calc(3rem + 4svh);
     inline-size: min(24rem, 40vw);
   }
 
   .home-cover__notice { inset-inline: clamp(1.5rem, 6vw, 6rem) auto; inset-block-end: 1.25rem; max-inline-size: 30rem; }
+}
+
+@media (width >= 1024px) {
+  .home-cover { --home-cover-tabbar: 0px; }
+  .home-cover__dock {
+    grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr);
+    inline-size: min(32rem, 46vw);
+  }
+  .home-cover__dock .home-reel__resume { grid-column: 1 / -1; }
 }
 
 @media (forced-colors: active) {

@@ -129,6 +129,7 @@
   transition: color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), background-color var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 :root .site-header[data-site-chrome] .site-header__primary-link { border-radius: 0; }
+.site-header__primary-icon { margin-inline-end: 1px; width: 16px; height: 16px; }
 .site-header__primary-link:hover { color: var(--color-fg); background: color-mix(in oklch, var(--color-fg) 5%, transparent); }
 /* 현재 구역은 상자 대신 굵은 글자색과 아래 잉크 밑줄 하나로 명확히 표시한다(밑줄은 .site-header__ink 공용). */
 .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) { color: var(--color-fg); font-weight: 700; }
@@ -330,16 +331,16 @@
 
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }
 
-/* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1180px에서 같은 목적의 상단 주 메뉴와 데스크톱 간격을 함께 시작한다. */
-@media (width >= 1180px) {
+/* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1024px에서 같은 목적의 상단 주 메뉴와 데스크톱 간격을 함께 시작한다. */
+@media (width >= 1024px) {
   .site-header__primary { display: flex; }
   .site-header .site-header__search { display: inline-flex; }
-  .site-header__inner { gap: clamp(12px, 2vw, 32px); }
+  .site-header__inner { gap: clamp(10px, 2vw - 10.48px, 32px); }
   .site-header__primary { gap: 2px; }
-  .site-header__primary-link { padding: 8px 9px; }
+  .site-header__primary-link { padding: 8px clamp(6px, 2vw - 14px, 9px); }
 }
 
-@media (768px <= width < 1180px) {
+@media (768px <= width < 1024px) {
   .site-header [data-auth-trigger="signed-out"] { width: auto; padding-inline: 12px; gap: 6px; }
   .site-header [data-auth-trigger="signed-out"] > span:last-child { display: inline-block; white-space: nowrap; }
 }

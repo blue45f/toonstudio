@@ -100,7 +100,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
   }
   await check(`내 작업에서 연재 관리까지 한 번에 이동 ${width}`, () =>
     checkSeriesNavigation({ browser, origin, output, width, height }));
-  if (width < 1180) {
+  if (width < 1024) {
     await check("모바일 메뉴와 화면 폭 전환 후 PC 메뉴·밑줄·키보드 복원", () =>
       checkResponsivePrimaryNavigation({ browser, origin, width, height }));
   }
@@ -120,11 +120,14 @@ async function checkResponsivePrimaryNavigation({ browser, origin, width, height
     await dismissBetaEvent(page);
     const primary = page.locator(".site-header__primary");
     await expect(primary).toHaveCount(0);
-    await page.setViewportSize({ width: 1179, height });
+    await page.setViewportSize({ width: 1023, height });
     await expect(primary).toHaveCount(0);
-    await page.setViewportSize({ width: 1180, height });
+    await page.setViewportSize({ width: 1024, height });
     await expect(primary).toBeVisible();
     await expect(primary.locator("a.site-header__primary-link")).toHaveCount(5);
+    await expect(primary.locator('svg.site-header__primary-icon[aria-hidden="true"]')).toHaveCount(5);
+    await expect(page.locator(".site-bottom-tabs")).toHaveCount(0);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "1024px 상단 탐색 가로 넘침");
     await expect(primary.locator('[data-navigation-entry="explore"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => primary.locator(".site-header__ink").evaluate((ink) =>
       Number(ink.style.getPropertyValue("--ink-w")) > 0 && getComputedStyle(ink).opacity === "1"),
@@ -134,7 +137,7 @@ async function checkResponsivePrimaryNavigation({ browser, origin, width, height
     const studio = primary.locator('[data-navigation-entry="studio"]');
     await studio.focus();
     await studio.press("ArrowDown");
-    await expect(primary.locator('.site-header__panel a[href="/create"]')).toBeFocused();
+    await expect(primary.locator('.site-header__panel a[href="/production#review-inbox"]')).toBeFocused();
     await expect(primary.locator('.site-header__panel a[href="/production"]')).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(studio).toBeFocused();
@@ -170,7 +173,7 @@ async function checkSeriesNavigation({ browser, origin, output, width, height })
     await expect.poll(() => cover.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
     await dismissBetaEvent(page);
     await page.evaluate(() => document.fonts.ready);
-    const mobile = width < 1180;
+    const mobile = width < 1024;
     const menu = page.getByRole("navigation", { name: mobile ? "빠른 이동" : "주요 메뉴", exact: true });
     const links = menu.locator(mobile ? "a[data-mobile-tab]" : "a.site-header__primary-link");
     await expect(links).toHaveCount(mobile ? 4 : 5);

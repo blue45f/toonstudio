@@ -66,7 +66,7 @@ describe("서비스 소개의 반응형 안내 동선", () => {
   it("다섯 기능 탭을 반복 전환해도 해당 작업공간 연결과 해요체 어투를 보존한다", () => {
     renderPage();
     const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
-    const expected = [["3D", "3D 캐릭터 만들기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["가상 스튜디오", "가상 스튜디오 입장", "/studio/space"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
+    const expected = [["3D", "3D 캐릭터 열기", "/studio/assets/characters/new"], ["협업", "연재 관리 열기", "/production"], ["가상 스튜디오", "가상 스튜디오 입장", "/studio/space"], ["AI 보조", "AI 도구 보기", "/studio/ai-lab"], ["드로잉", "캔버스 열기", "/studio/canvas"]] as const;
     for (const [tab, label, href] of expected) {
       fireEvent.click(tabs.getByRole("tab", { name: tab }));
       expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
@@ -94,7 +94,7 @@ describe("서비스 소개의 반응형 안내 동선", () => {
 
     const tabs = within(screen.getByRole("tablist", { name: "핵심 기능" }));
     fireEvent.click(tabs.getByRole("tab", { name: "3D" }));
-    expect(document.querySelector('img[src="/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp"]')).toBeTruthy();
+    expect(document.querySelector('img[src="/brand/feature-captures/character-workbench.webp"]')).toBeTruthy();
 
     const pipeline = screen.getByTestId("about-workflow-pipeline");
     expect(pipeline.querySelectorAll("img[src^='/brand/toonstudio-premium-icons/']")).toHaveLength(5);
@@ -104,5 +104,19 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     const bridge = screen.getByTestId("about-collab-proof-bridge");
     expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
     expect(bridge.querySelector('a[href="/production#team-pilot-demand"]')).toBeTruthy();
+  });
+});
+
+describe("핵심 기능의 실제 화면 캡처", () => {
+  it.each([
+    ["3D", "character-workbench.webp", /모델.*포즈 조절/u],
+    ["가상 스튜디오", "virtual-studio-lobby.webp", /2D 가상 스튜디오 로비.*초대/u],
+  ] as const)("%s는 실제 도구가 담긴 샘플 화면을 설명과 함께 표시한다", (tab, file, alt) => {
+    renderPage();
+    fireEvent.click(within(screen.getByRole("tablist", { name: "핵심 기능" })).getByRole("tab", { name: tab }));
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByRole("img", { name: alt }).getAttribute("src"))
+      .toBe(`/brand/feature-captures/${file}`);
+    expect(within(panel).getByText("실제 작업 화면 · 기본 샘플")).toBeTruthy();
   });
 });

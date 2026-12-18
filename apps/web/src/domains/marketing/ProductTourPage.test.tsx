@@ -40,7 +40,8 @@ const HANGUL = /[ㄱ-ㆎ가-힣]/u;
 
 /** 영상 제작 시점의 실제 제품 화면 캡처만 capture로 부를 수 있다. 그 밖의 그림·SVG 도해는 concept이다. */
 function isProductCapture(src: string): boolean {
-  return /^\/?brand\/product-tour\/[^/]+\.png$/u.test(src);
+  return /^\/?brand\/product-tour\/[^/]+\.png$/u.test(src)
+    || /^\/?brand\/feature-captures\/(character-workbench|virtual-studio-lobby)\.webp$/u.test(src);
 }
 
 function pathnameOf(href: string): string {
@@ -218,7 +219,7 @@ describe("long-form product tour contracts", () => {
       "product-tour/01-overview.png",
       "product-tour/02-plan.png",
       "product-tour/03-draw.png",
-      "product-tour/05-3d.png",
+      "feature-captures/character-workbench.webp",
       "product-tour/06-ai.png",
       "product-tour/07-production.png",
       "product-tour/07-review.png",

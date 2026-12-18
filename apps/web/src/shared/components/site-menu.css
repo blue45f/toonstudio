@@ -216,7 +216,7 @@
 }
 
 /* 일반 셸의 상단 주 메뉴와 같은 경계에서 별도의 우측 메뉴로 전환한다. */
-@media (min-width: 1180px) {
+@media (min-width: 1024px) {
   [data-site-menu-overlay] [data-site-menu-panel],
   [data-site-menu-overlay][data-menu-origin="bottom"] [data-site-menu-panel] {
     inset: 12px 24px auto auto;
