@@ -21,13 +21,21 @@ function contributeRectangle(
     let source = sourceOffset + row * sourceWidth * 4;
     let target = targetOffset + row * targetWidth * 4;
     for (let column = 0; column < width; column += 1, source += 4, target += 4) {
-      const a = before[source + 3]! / 255;
-      const b = after[target + 3]! / 255;
-      if (before[source] === after[target] && before[source + 1] === after[target + 1]
-        && before[source + 2] === after[target + 2] && a === b) {
-        after.fill(0, target, target + 4);
+      const beforeAlpha = before[source + 3]!;
+      const afterAlpha = after[target + 3]!;
+      // 뷰포트 타일에서 획 바깥의 픽셀은 대부분 그대로다. 혼색 수식을 돌리지 않는다.
+      if (beforeAlpha === afterAlpha && before[source] === after[target]
+        && before[source + 1] === after[target + 1] && before[source + 2] === after[target + 2]) {
+        after[target] = 0;
+        after[target + 1] = 0;
+        after[target + 2] = 0;
+        after[target + 3] = 0;
         continue;
       }
+      // 완전히 불투명한 바닥과 결과의 기여분은 기존 수식에서 alpha=1, RGB=결과와 같다.
+      if (beforeAlpha === 255 && afterAlpha === 255) continue;
+      const a = beforeAlpha / 255;
+      const b = afterAlpha / 255;
       // 알파가 254→254여도 바뀐 RGB를 표현할 수 있는 최소 알파를 보존한다.
       let alpha = a === 1 ? 1 : Math.max(0, Math.min(1, (b - a) / (1 - a)));
       for (let channel = 0; channel < 3; channel += 1) {

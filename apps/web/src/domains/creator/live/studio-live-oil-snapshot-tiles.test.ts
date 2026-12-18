@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { StudioOilDeviceRect } from "../brush/studio-oil-readback-plan";
-import { StudioLiveOilSnapshotTiles } from "./studio-live-oil-snapshot-tiles";
+import { StudioLiveOilSnapshotTiles, studioOilSourceOverContribution } from "./studio-live-oil-snapshot-tiles";
 
 function pixels(width: number, height: number, seed: number) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -105,6 +105,23 @@ describe("유화 고정 바닥의 필요한 타일만 읽기", () => {
     }
     expect(read).toHaveBeenCalledTimes(4);
     expect(frozen.data.some(value => value !== 0)).toBe(true);
+  });
+
+  it("불투명 바닥은 변경된 색만 남기고 같은 픽셀과 알파 254 경계를 구별한다", () => {
+    const before = new Uint8ClampedArray([
+      212, 178, 128, 255, 212, 178, 128, 255, 200, 16, 4, 254, 3, 27, 101, 255,
+    ]);
+    const after = new Uint8ClampedArray([
+      212, 178, 128, 255, 16, 127, 240, 255, 32, 240, 17, 254, 9, 150, 55, 254,
+    ]);
+    const unchanged = before.slice();
+
+    studioOilSourceOverContribution(before, after);
+
+    expect(after).toEqual(new Uint8ClampedArray([
+      0, 0, 0, 0, 16, 127, 240, 255, 20, 255, 18, 238, 9, 149, 55, 255,
+    ]));
+    expect(before).toEqual(unchanged);
   });
 
   it("다른 snapshot 인스턴스는 같은 좌표여도 앞 획의 캐시를 공유하지 않는다", () => {
