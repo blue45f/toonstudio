@@ -22,10 +22,8 @@ import {
   splitMovieClipAtMidpoint,
   totalMovieTimelineDurationSec,
 } from "./story-movie-timeline";
-import {
-  adjustContiPageCutRect,
-  type HandDrawnContiPageDraft,
-} from "./story-hand-drawn-conti-analysis";
+import type { HandDrawnContiPageDraft } from "./story-hand-drawn-conti-analysis";
+import { adjustContiPageCutRect } from "./story-hand-drawn-conti-geometry";
 import { encodeProceduralContiPngDataUrl } from "./story-local-conti-rasterizer";
 import { deriveBlockingToCutSpec } from "./story-atelier-presets-and-blocking";
 import { STORY_ASSET_DRAG_MIME } from "./StoryCutCardItem";

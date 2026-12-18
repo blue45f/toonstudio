@@ -326,12 +326,17 @@ export function PlotrStoryAtelierWorkbench({
   };
 
   const handleApplySynthesizedHandDrawnConti = (synthesized: SynthesizedContiResult) => {
-    void replacement.replace((prev) => ({
-      ...prev,
-      rawScript: synthesized.compiledScript || prev.rawScript,
-      assets: synthesized.assets,
-      cuts: synthesized.cuts,
-    })).then((applied) => {
+    void replacement.replace((prev) => {
+      if (storyDocumentContentKey(prev) !== synthesized.sourceContentKey) {
+        throw new Error("콘티를 준비하는 동안 원고가 바뀌었어요. 최신 원고에서 다시 적용해 주세요.");
+      }
+      return {
+        ...prev,
+        rawScript: prev.rawScript.trim() ? prev.rawScript : synthesized.companionScript || synthesized.compiledScript,
+        assets: synthesized.assets,
+        cuts: synthesized.cuts,
+      };
+    }).then((applied) => {
       if (applied) {
         setShowHandDrawnContiDrawer(false);
         setNoticeKo(synthesized.summaryKo);

@@ -59,6 +59,7 @@ import {
   populateDocumentScenePrompts,
   requestAiCutScenePromptRewrite,
 } from "./story-scene-visual-prompt";
+import { applyAiCutScenePromptRewrite } from "./story-ai-cut-prompt-rewrite";
 import { StoryContiPerspectivesReviewCard } from "./StorySceneVisualPromptCard";
 import { StoryCutCardItem } from "./StoryCutCardItem";
 
@@ -303,14 +304,10 @@ function ProjectCutStripAndAssetsPane({
       const latest = readCurrent ? readCurrent() : document;
       const rewritten = await requestAiCutScenePromptRewrite(latest, cutId, controller.signal);
       if (controller.signal.aborted) return;
-      onUpdateDocument(
-        (prev) => ({
-          ...prev,
-          cuts: prev.cuts.map((c) =>
-            c.id === cutId ? { ...c, scenePrompt: rewritten, originalScenePrompt: c.originalScenePrompt ?? rewritten } : c,
-          ),
-        }),
+      await onUpdateDocument(
+        (prev) => applyAiCutScenePromptRewrite(prev, latest, cutId, rewritten),
         "장면 프롬프트를 구체 시각 묘사로 다듬었어요.",
+        () => !controller.signal.aborted,
       );
     } catch (err) {
       if (!controller.signal.aborted) {

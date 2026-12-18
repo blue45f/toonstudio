@@ -1,4 +1,11 @@
-/** 대본 2단계(간결·정밀 글콘티) 및 다중 손그림 콘티 페이지(Otsu + XY-cut) 통합 분석 엔진. */
+/**
+ * 대본 2단계(간결·정밀 글콘티) 분석 및 다중 손그림 콘티 페이지 통합 분석 엔진.
+ *
+ * - 손그림 콘티 이미지(1~12쪽)의 회색조 Otsu + XY-cut 여백 분할을 기기 안에서 즉시 수행하고,
+ *   각 컷의 종횡비·잉크 밀도로 컷 유형(공간 설정·눈 클로즈업·세로 연속 액션·보통 컷)과 구도를 추론한다.
+ * - 함께 입력한 대본 텍스트와 캐릭터 시트 이미지를 순서·이름 기준으로 결합해
+ *   `PlotrCutCard[]`, `PlotrConsistencyAsset[]`, 그리고 각 컷의 `scenePrompt`까지 한 번에 조립한다.
+ */
 import {
   detectSketchCuts,
   mergeSketchCuts,
@@ -12,6 +19,7 @@ import { createConsistencyAsset } from "./story-beat-consistency-and-batch";
 import { extractConsistencyAssetsFromScript } from "./story-beat-genre-templates";
 import { parseScriptToPlotrCuts, retimeStoryCuts } from "./story-beat-script-cut-engine";
 import { composeConcreteSceneVisualPrompt } from "./story-scene-visual-prompt";
+import { storyDocumentContentKey } from "./story-document-validation";
 import { isStoryRasterDataUrl } from "./story-image-model";
 import { storyImageFingerprint } from "./story-image-generation";
 import type {
@@ -45,6 +53,8 @@ export interface SynthesizedContiResult {
   readonly cuts: readonly PlotrCutCard[];
   readonly assets: readonly PlotrConsistencyAsset[];
   readonly compiledScript: string;
+  readonly companionScript: string;
+  readonly sourceContentKey: string;
   readonly summaryKo: string;
 }
 
@@ -246,36 +256,22 @@ export function editContiPageCut(
   return { ...page, cuts: nextCuts };
 }
 
-export function adjustContiPageCutRect(
-  page: HandDrawnContiPageDraft,
-  cutId: string,
-  patch: Partial<{ readonly x: number; readonly y: number; readonly width: number; readonly height: number }>,
-): HandDrawnContiPageDraft {
-  return {
-    ...page,
-    cuts: Object.freeze(
-      page.cuts.map((cut) => {
-        if (cut.id !== cutId) return cut;
-        const x = Math.max(0, Math.min(0.92, patch.x ?? cut.rect.x));
-        const y = Math.max(0, Math.min(0.94, patch.y ?? cut.rect.y));
-        const width = Math.max(0.08, Math.min(1 - x, patch.width ?? cut.rect.width));
-        const height = Math.max(0.06, Math.min(1 - y, patch.height ?? cut.rect.height));
-        return Object.freeze({ ...cut, source: "manual" as const, rect: Object.freeze({ x, y, width, height }) });
-      }),
-    ),
-  };
-}
-
 /**
  * 검수를 마친 다중 손그림 콘티 페이지 + 선택 대본 + 캐릭터 시트를 통합해
  * 컷 카드 목록, 일관성 소재, 장면별 프롬프트를 한 번에 합성한다.
  */
+export interface HandDrawnContiCrop {
+  readonly dataUrl: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 export function synthesizeHandDrawnContiToStory(options: {
   readonly doc: PlotrDocumentState;
   readonly pages: readonly HandDrawnContiPageDraft[];
   readonly companionScript: string;
   readonly characterSheets: readonly CharacterSheetAttachment[];
-  readonly cropCutImageDataUrl: (page: HandDrawnContiPageDraft, cut: SketchCutCandidate) => string | null;
+  readonly cropCutImageDataUrl: (page: HandDrawnContiPageDraft, cut: SketchCutCandidate) => HandDrawnContiCrop | string | null;
   readonly attachSketchAsCutImage?: boolean;
 }): SynthesizedContiResult {
   const {
@@ -336,15 +332,15 @@ export function synthesizeHandDrawnContiToStory(options: {
     }
   });
 
-  const defaultLocation =
-    workingAssets.find((a) => a.category === "location")?.name ??
+  const defaultLocation = workingAssets.find((a) => a.category === "location")?.name ??
     (doc.helper.worldSettingNote.trim().slice(0, 18) || "주요 무대");
 
   const synthesizedCuts: PlotrCutCard[] = flatDetected.map((entry, globalIdx) => {
     const geom = classifySketchCutGeometry(entry.candidate, entry.page.width, entry.page.height);
     const pairedBeat = scriptBeats[globalIdx];
     const croppedRaw = cropCutImageDataUrl(entry.page, entry.candidate);
-    const validCropped = croppedRaw && isStoryRasterDataUrl(croppedRaw) ? croppedRaw : undefined;
+    const croppedUrl = typeof croppedRaw === "string" ? croppedRaw : croppedRaw?.dataUrl;
+    const validCropped = croppedUrl && isStoryRasterDataUrl(croppedUrl) ? croppedUrl : undefined;
 
     const actionSummary =
       pairedBeat?.actionSummary ??
@@ -356,8 +352,8 @@ export function synthesizeHandDrawnContiToStory(options: {
         ? pairedBeat.referencedAssetIds
         : Object.freeze(charIds.slice(0, 2));
 
-    const cropPixelW = Math.max(16, Math.round(entry.candidate.rect.width * entry.page.width));
-    const cropPixelH = Math.max(16, Math.round(entry.candidate.rect.height * entry.page.height));
+    const cropPixelW = typeof croppedRaw === "object" && croppedRaw ? croppedRaw.width : Math.max(1, Math.round(entry.candidate.rect.width * entry.page.width));
+    const cropPixelH = typeof croppedRaw === "object" && croppedRaw ? croppedRaw.height : Math.max(1, Math.round(entry.candidate.rect.height * entry.page.height));
 
     const draftCut: PlotrCutCard = {
       id: `conti-cut-${entry.pageIndex + 1}-${globalIdx + 1}`,
@@ -399,23 +395,22 @@ export function synthesizeHandDrawnContiToStory(options: {
         : {}),
     };
 
-    const promptPack = composeConcreteSceneVisualPrompt({
-      cut: draftCut,
-      assets: workingAssets,
-      worldSettingNote: doc.helper.worldSettingNote,
-      docMood: doc.helper.mood,
-    });
-
-    return Object.freeze({
-      ...draftCut,
-      scenePrompt: promptPack.scenePrompt,
-      originalScenePrompt: promptPack.scenePrompt,
-      sceneEnvironment: promptPack.sceneEnvironment,
-      isFlashback: promptPack.isFlashback,
-    });
+    return draftCut;
   });
 
-  const compiledScript = synthesizedCuts
+  // 그림 없는 대본 컷도 남기고 모든 컷에 동일한 프롬프트 규칙을 적용한다.
+  const uncoveredBeats = scriptBeats.slice(flatDetected.length);
+  const allCuts = synthesizedCuts.concat(uncoveredBeats.map((beat, index) => {
+    const orderIndex = flatDetected.length + index;
+    return { ...beat, id: `conti-script-only-${orderIndex + 1}`, orderIndex, renderReady: false };
+  })).map((cut) => {
+    const { scenePrompt, sceneEnvironment, isFlashback } = composeConcreteSceneVisualPrompt({
+      cut, assets: workingAssets, worldSettingNote: doc.helper.worldSettingNote, docMood: doc.helper.mood,
+    });
+    return Object.freeze({ ...cut, scenePrompt, originalScenePrompt: scenePrompt, sceneEnvironment, isFlashback });
+  });
+
+  const compiledScript = allCuts
     .map((cut) => {
       const dlgLines = cut.dialogues.map((d) =>
         d.kind === "narration" ? `(나레이션) ${d.text}` : `${d.speaker || "화자"}: "${d.text}"`,
@@ -425,20 +420,30 @@ export function synthesizeHandDrawnContiToStory(options: {
     .join("\n\n");
 
   return {
-    cuts: retimeStoryCuts(synthesizedCuts, false),
+    cuts: retimeStoryCuts(allCuts, false),
     assets: workingAssets,
     compiledScript,
-    summaryKo: `손그림 콘티 ${pages.length}쪽에서 ${synthesizedCuts.length}컷을 추출하고 장면별 시각 프롬프트와 소재 ${workingAssets.length}건을 연결했어요.`,
+    companionScript,
+    sourceContentKey: storyDocumentContentKey(doc),
+    summaryKo: `손그림 콘티 ${pages.length}쪽에서 ${flatDetected.length}컷을 추출했고, 그림 없는 대본 컷 ${uncoveredBeats.length}건도 보존했어요.`,
   };
 }
 
-const PANEL_TYPE_SHORT_KO: Readonly<Record<StoryCutPanelType, string>> = Object.freeze({
-  normal: "표준 구도",
-  establishing: "와이드 공간 설정",
-  "scroll-action": "세로 스크롤 액션",
-  "eye-closeup": "고밀도 클로즈업",
-  sd: "SD 데포르메",
-  "gag-face": "표정 강조",
-  montage: "몽타주",
-});
-const STORY_CUT_LABEL_BY_TYPE = (panelType: StoryCutPanelType): string => PANEL_TYPE_SHORT_KO[panelType];
+function STORY_CUT_LABEL_BY_TYPE(panelType: StoryCutPanelType): string {
+  switch (panelType) {
+    case "establishing":
+      return "와이드 공간 설정";
+    case "scroll-action":
+      return "세로 스크롤 액션";
+    case "eye-closeup":
+      return "고밀도 클로즈업";
+    case "sd":
+      return "SD 데포르메";
+    case "gag-face":
+      return "표정 강조";
+    case "montage":
+      return "몽타주";
+    default:
+      return "표준 구도";
+  }
+}
