@@ -44,4 +44,30 @@ describe("wet ribbon native path reuse", () => {
       { path: created[1], alpha: 0.375 },
     ]);
   });
+  it("measures shared geometry once while including all distinct polygons in the baked bounds", () => {
+    const boundsReads = vi.fn();
+    const makePolygon = (points: readonly number[]) => ({
+      get points() { boundsReads(); return points; },
+    });
+    const shared = makePolygon([1, 2, 8, 2, 8, 8]);
+    const distinct = makePolygon([12, 11, 16, 11, 16, 18]);
+    const bakedDimensions = vi.fn();
+    class TestSurface {
+      constructor(width: number, height: number) {
+        bakedDimensions(width, height, boundsReads.mock.calls.length);
+      }
+      getContext() { return null; } // The fallback still paints the original geometry.
+    }
+    vi.stubGlobal("OffscreenCanvas", TestSurface);
+    const context = {
+      fillStyle: "", globalAlpha: 1, beginPath() {}, moveTo() {},
+      lineTo() {}, closePath() {}, fill() {}, drawImage() {},
+    };
+    const batches: readonly StudioWetRibbonCarrierBatch[] = Object.freeze([
+      { layer: "core", coverageCeiling: 0.25, opacity: 0.25, polygons: [shared, distinct] },
+      { layer: "core", coverageCeiling: 0.5, opacity: 0.5, polygons: [shared] },
+    ]);
+    paintStudioWetRibbonPlanFast(context as unknown as CanvasRenderingContext2D, batches, "#123456", 1, false);
+    expect(bakedDimensions).toHaveBeenCalledExactlyOnceWith(19, 20, 2);
+  });
 });

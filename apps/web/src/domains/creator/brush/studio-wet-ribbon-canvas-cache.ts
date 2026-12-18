@@ -56,8 +56,12 @@ function measureBatchesBounds(
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
+  const measuredPolygons = new Set<StudioWetRibbonPolygon>();
   for (const batch of batches) {
     for (const poly of batch.polygons) {
+      // Opacity bands can reference the same polygon, which cannot extend the union twice.
+      if (measuredPolygons.has(poly)) continue;
+      measuredPolygons.add(poly);
       const pts = poly.points;
       for (let i = 0; i + 1 < pts.length; i += 2) {
         const x = pts[i]!;
