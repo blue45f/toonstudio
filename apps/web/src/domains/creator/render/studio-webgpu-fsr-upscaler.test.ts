@@ -130,7 +130,7 @@ describe("WebGPU FSR EASU+RCAS upscaler, expanded WGSL brush coverage & honest h
   });
 
   it("expands WGSL media brush coverage across fluid, oil, crayon, and pencil families", () => {
-    expect(STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES).toEqual(["fluid", "oil", "crayon", "pencil", "marker", "airbrush"]);
+    expect(STUDIO_WEBGPU_EXPANDED_MEDIA_FAMILIES).toEqual(["fluid", "oil", "crayon", "pencil"]);
     expect(STUDIO_WEBGPU_MEDIA_DAB_SHADER).toContain("fn fs_main");
 
     const watercolor = resolveStudioWebGpuMediaDabSpec("watercolor--curtis-bake");

@@ -435,10 +435,8 @@ export function studioPerfectFreehandOutlineToPathIR(
 export function studioPerfectFreehandOutlineToPathData(
   outline: readonly (readonly number[])[]
 ): string {
-  const len = outline.length;
-  if (len < 3) return "";
-  for (let i = 0; i < len; i += 1) {
-    const vertex = outline[i]!;
+  if (outline.length < 3) return "";
+  for (const vertex of outline) {
     if (
       vertex.length < 2
       || !Number.isFinite(vertex[0])
@@ -448,21 +446,17 @@ export function studioPerfectFreehandOutlineToPathData(
     }
   }
   const first = outline[0]!;
-  const fx = first[0]!;
-  const fy = first[1]!;
-  let cx = fx;
-  let cy = fy;
-  let out = "M" + round2(fx) + " " + round2(fy);
-  for (let index = 0; index < len - 1; index += 1) {
-    const next = outline[index + 1]!;
-    const nx = next[0]!;
-    const ny = next[1]!;
-    out += " Q" + round2(cx) + " " + round2(cy) + " " + round2((cx + nx) * 0.5) + " " + round2((cy + ny) * 0.5);
-    cx = nx;
-    cy = ny;
+  const parts: string[] = [`M${round2(first[0]!)} ${round2(first[1]!)}`];
+  for (let index = 0; index < outline.length; index++) {
+    const current = outline[index]!;
+    const next = outline[(index + 1) % outline.length]!;
+    parts.push(
+      `Q${round2(current[0]!)} ${round2(current[1]!)} ` +
+        `${round2((current[0]! + next[0]!) / 2)} ${round2((current[1]! + next[1]!) / 2)}`
+    );
   }
-  out += " Q" + round2(cx) + " " + round2(cy) + " " + round2((cx + fx) * 0.5) + " " + round2((cy + fy) * 0.5) + " Z";
-  return out;
+  parts.push("Z");
+  return parts.join(" ");
 }
 
 // ---------------------------------------------------------------------------

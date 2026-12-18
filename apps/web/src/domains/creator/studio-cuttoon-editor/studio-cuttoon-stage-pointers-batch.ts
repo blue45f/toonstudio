@@ -88,27 +88,6 @@ export function bindStudioCuttoonStagePointersBatch(
     startSample,
   ) => api.publishAuthoritativeFreehandSuffix(startSample);
   const coalescedBudgetTracker = createStudioCoalescedFrameBudgetTracker();
-  const sampleTimeScratch: number[] = [];
-  const predictionScratch = {
-    points: [] as number[],
-    pressures: [] as number[],
-    tiltXs: [] as number[],
-    tiltYs: [] as number[],
-    twists: [] as number[],
-    speeds: [] as number[],
-    tangentialPressures: [] as number[],
-    altitudeAngles: [] as number[],
-    azimuthAngles: [] as number[],
-    contactWidths: [] as number[],
-    contactHeights: [] as number[],
-    sampleTimeOffsets: [] as number[],
-  };
-  const copyIntoScratch = (src: readonly number[], dst: number[]): number[] => {
-    const len = src.length;
-    dst.length = len;
-    for (let i = 0; i < len; i += 1) dst[i] = src[i]!;
-    return dst;
-  };
 
   function appendDrawingCrdtSampleSuffix(drawing: DrawEl, startSample: number): void {
     const crdtDocument = studioCrdtDocumentRef.current;
@@ -153,20 +132,15 @@ export function bindStudioCuttoonStagePointersBatch(
     if (batch.authoritative.length === 0 && batch.predicted.length === 0) return false;
     const batchStartNowMs = globalThis.performance?.now?.() ?? pointerEvent.timeStamp;
     const sampleClock = drawingFixedRateSampleClockRef.current;
-    let sampleClockTransition = null;
-    if (sampleClock && batch.authoritative.length > 0) {
-      const authLen = batch.authoritative.length;
-      sampleTimeScratch.length = authLen;
-      for (let i = 0; i < authLen; i += 1) {
-        const sample = batch.authoritative[i]!;
-        sampleTimeScratch[i] = typeof sample.timeStamp === "number" ? sample.timeStamp : pointerEvent.timeStamp;
-      }
-      sampleClockTransition = normalizeFixedRateStrokeSampleTimeStamps(
-        sampleClock,
-        sampleTimeScratch,
-        batchStartNowMs,
-      );
-    }
+    const sampleClockTransition = sampleClock && batch.authoritative.length > 0
+      ? normalizeFixedRateStrokeSampleTimeStamps(
+          sampleClock,
+          batch.authoritative.map((sample) => (
+            typeof sample.timeStamp === "number" ? sample.timeStamp : pointerEvent.timeStamp
+          )),
+          batchStartNowMs,
+        )
+      : null;
     if (sampleClockTransition) {
       drawingFixedRateSampleClockRef.current = sampleClockTransition.state;
     }
@@ -234,11 +208,11 @@ export function bindStudioCuttoonStagePointersBatch(
       const ownsBatchArrays = current.points === drawingFixedRateOwnedPointsRef.current;
       const reuseOrCloneBatch = <T,>(values: T[] | undefined): T[] | undefined => {
         if (!values) return values;
-        return ownsBatchArrays ? values : values.slice();
+        return ownsBatchArrays ? values : [...values];
       };
       const batchDraft: DrawEl = {
         ...current,
-        points: ownsBatchArrays ? current.points : current.points.slice(),
+        points: ownsBatchArrays ? current.points : [...current.points],
         pressures: reuseOrCloneBatch(current.pressures),
         tiltXs: reuseOrCloneBatch(current.tiltXs),
         tiltYs: reuseOrCloneBatch(current.tiltYs),
@@ -256,17 +230,10 @@ export function bindStudioCuttoonStagePointersBatch(
       drawingImmediateBatchMutationRef.current = true;
     }
     try {
-      const authSamples = batch.authoritative;
-      const authCount = authSamples.length;
-      const allKept = decimatedAuthoritative.allKept === true || decimatedAuthoritative.droppedCount === 0;
-      const keptIndices = decimatedAuthoritative.keptIndices;
-      const pointsByIndex = decimatedAuthoritative.pointsByIndex;
-      const transitionTimeStamps = sampleClockTransition?.timeStamps;
-      for (let sampleIndex = 0; sampleIndex < authCount; sampleIndex += 1) {
-        if (!allKept && !keptIndices.has(sampleIndex)) continue;
-        const sample = authSamples[sampleIndex]!;
+      for (const [sampleIndex, sample] of batch.authoritative.entries()) {
+        if (!decimatedAuthoritative.keptIndices.has(sampleIndex)) continue;
         const point =
-          (pointsByIndex.size > 0 ? pointsByIndex.get(sampleIndex) : undefined)
+          decimatedAuthoritative.pointsByIndex.get(sampleIndex)
           ?? coordinateMapper.pointFor(sample);
         if (point) {
           drawingLastAuthoritativePointerRef.current = sample;
@@ -274,7 +241,7 @@ export function bindStudioCuttoonStagePointersBatch(
             point,
             sample,
             sample === pointerEvent ? options.dispatchedPressureOverride : undefined,
-            transitionTimeStamps?.[sampleIndex],
+            sampleClockTransition?.timeStamps[sampleIndex],
           );
         }
       }
@@ -351,58 +318,44 @@ export function bindStudioCuttoonStagePointersBatch(
             : null;
           const predictionStartSampleIndex = suffixDraft?.draftPredictionStartSampleIndex
             ?? authoritativePointCount;
-          // When prediction is consumed synchronously on the direct overlay lane, reuse scratch arrays
-          // so we avoid cloning up to 12 stroke arrays per pointermove. Deferred rAF drafts use .slice().
-          const canReusePredictionScratch =
-            !suffixDraft
-            && liveDraftDirectRef.current
-            && (causalPostCorrectionStateRef.current !== null || predictedInkTailStateRef.current !== null);
-          const clonePred = (
-            values: readonly number[] | undefined,
-            scratch: number[],
-          ): number[] | undefined => {
-            if (!values) return undefined;
-            return canReusePredictionScratch ? copyIntoScratch(values, scratch) : values.slice();
-          };
           drawingRef.current = {
             ...authoritativeDrawing,
-            points: suffixDraft?.points
-              ?? (canReusePredictionScratch
-                ? copyIntoScratch(authoritativeDrawing.points, predictionScratch.points)
-                : authoritativeDrawing.points.slice()),
+            points: suffixDraft?.points ?? [...authoritativeDrawing.points],
             pressures: suffixDraft
               ? suffixDraft.pressures
-              : clonePred(authoritativeDrawing.pressures, predictionScratch.pressures),
+              : authoritativeDrawing.pressures ? [...authoritativeDrawing.pressures] : undefined,
             tiltXs: suffixDraft
               ? suffixDraft.tiltXs
-              : clonePred(authoritativeDrawing.tiltXs, predictionScratch.tiltXs),
+              : authoritativeDrawing.tiltXs ? [...authoritativeDrawing.tiltXs] : undefined,
             tiltYs: suffixDraft
               ? suffixDraft.tiltYs
-              : clonePred(authoritativeDrawing.tiltYs, predictionScratch.tiltYs),
+              : authoritativeDrawing.tiltYs ? [...authoritativeDrawing.tiltYs] : undefined,
             twists: suffixDraft
               ? suffixDraft.twists
-              : clonePred(authoritativeDrawing.twists, predictionScratch.twists),
+              : authoritativeDrawing.twists ? [...authoritativeDrawing.twists] : undefined,
             speeds: suffixDraft
               ? suffixDraft.speeds
-              : clonePred(authoritativeDrawing.speeds, predictionScratch.speeds),
+              : authoritativeDrawing.speeds ? [...authoritativeDrawing.speeds] : undefined,
             tangentialPressures: suffixDraft
               ? suffixDraft.tangentialPressures
-              : clonePred(authoritativeDrawing.tangentialPressures, predictionScratch.tangentialPressures),
+              : authoritativeDrawing.tangentialPressures
+                ? [...authoritativeDrawing.tangentialPressures]
+                : undefined,
             altitudeAngles: suffixDraft
               ? suffixDraft.altitudeAngles
-              : clonePred(authoritativeDrawing.altitudeAngles, predictionScratch.altitudeAngles),
+              : authoritativeDrawing.altitudeAngles ? [...authoritativeDrawing.altitudeAngles] : undefined,
             azimuthAngles: suffixDraft
               ? suffixDraft.azimuthAngles
-              : clonePred(authoritativeDrawing.azimuthAngles, predictionScratch.azimuthAngles),
+              : authoritativeDrawing.azimuthAngles ? [...authoritativeDrawing.azimuthAngles] : undefined,
             contactWidths: suffixDraft
               ? suffixDraft.contactWidths
-              : clonePred(authoritativeDrawing.contactWidths, predictionScratch.contactWidths),
+              : authoritativeDrawing.contactWidths ? [...authoritativeDrawing.contactWidths] : undefined,
             contactHeights: suffixDraft
               ? suffixDraft.contactHeights
-              : clonePred(authoritativeDrawing.contactHeights, predictionScratch.contactHeights),
+              : authoritativeDrawing.contactHeights ? [...authoritativeDrawing.contactHeights] : undefined,
             sampleTimeOffsets: suffixDraft
               ? suffixDraft.sampleTimeOffsets
-              : clonePred(authoritativeDrawing.sampleTimeOffsets, predictionScratch.sampleTimeOffsets),
+              : authoritativeDrawing.sampleTimeOffsets ? [...authoritativeDrawing.sampleTimeOffsets] : undefined,
           };
           drawingPredictionBatchMutationRef.current = true;
           for (const sample of batch.predicted) {

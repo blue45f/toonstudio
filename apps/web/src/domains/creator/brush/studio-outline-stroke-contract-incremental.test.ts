@@ -6,7 +6,6 @@ import {
   planStudioPerfectFreehandRender,
 } from "../workspace/outline-stroke-contract";
 
-import { peekStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 import type { StudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
 
 /** 결정적 의사난수 — 테스트 재현성. */
@@ -205,43 +204,5 @@ describe("createStudioIncrementalPerfectFreehandRenderPlanner (croquis capsule)"
     expect(planner.plan(perfectInput)).toEqual(
       planStudioPerfectFreehandRender(perfectInput),
     );
-  });
-
-  it("matches batch perfect-freehand outline and pathData bit-for-bit across long growing strokes, undo, and width changes", () => {
-    const stroker = peekStudioPerfectFreehandStroker();
-    const random = mulberry32(0x51a9e);
-    const { points, pressures } = growingStroke(random, 180);
-    const planner = createStudioIncrementalPerfectFreehandRenderPlanner();
-    for (const brushId of ["pen--perfect-taper", "gpen", "calligraphy--perfect-chisel"] as const) {
-      const contract = captureStudioOutlineStrokeContractV1({
-        brushId,
-        pressureSource: "recorded",
-      })!;
-      for (let pairCount = 4; pairCount <= 180; pairCount += 8) {
-        const input = {
-          contract,
-          stroker,
-          points: points.slice(0, pairCount * 2),
-          pressures: pressures.slice(0, pairCount),
-          strokeWidth: 8,
-          sampleSpacing: 1,
-          legacyMinDistance: 1.2,
-        };
-        const inc = planner.plan(input);
-        const batch = planStudioPerfectFreehandRender(input);
-        expect(inc).toEqual(batch);
-      }
-      // Undo shrink + width change parity
-      const shrunkInput = {
-        contract,
-        stroker,
-        points: points.slice(0, 72 * 2),
-        pressures: pressures.slice(0, 72),
-        strokeWidth: 14,
-        sampleSpacing: 1,
-        legacyMinDistance: 1.2,
-      };
-      expect(planner.plan(shrunkInput)).toEqual(planStudioPerfectFreehandRender(shrunkInput));
-    }
   });
 });

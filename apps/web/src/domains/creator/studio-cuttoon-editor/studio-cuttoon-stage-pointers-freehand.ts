@@ -363,12 +363,11 @@ export function bindStudioCuttoonStagePointersFreehand(
       targetX = filtered.x;
       targetY = filtered.y;
     }
-    let cachedStylus: ReturnType<typeof applyStudioStylusTiltHandedness> | null = null;
     if (
       drawingImmediateCausalInputRef.current
       || drawingFixedRateFilterRef.current !== null
     ) {
-      const stylus = (cachedStylus = applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)));
+      const stylus = applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample));
       const quantized = quantizeFixedRateStrokeSample({
         x: targetX,
         y: targetY,
@@ -756,23 +755,19 @@ export function bindStudioCuttoonStagePointersFreehand(
     const captureMotionChannels =
       capturePointerDynamics || captureInkSensorChannels;
     const previousPointCount = Math.floor(current.points.length / 2);
-    const stylus = captureStylus
-      ? (cachedStylus ?? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)))
-      : null;
-    const tangentialPressure = captureMotionChannels && Number.isFinite(pointerSample.tangentialPressure)
+    const stylus = captureStylus ? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)) : null;
+    const tangentialPressure = Number.isFinite(pointerSample.tangentialPressure)
       ? Math.min(1, Math.max(-1, pointerSample.tangentialPressure))
       : 0;
-    const persistedPointerChannels = captureExtendedInkSensorChannels
-      ? normalizeStudioPersistedPointerChannels(
-          pointerSample,
-          {
-            timeOriginMilliseconds:
-              drawingInkTimeOriginRef.current ?? pointerSample.timeStamp,
-            previousTimeOffsetMilliseconds: current.sampleTimeOffsets?.at(-1) ?? 0,
-            sourceTimeMilliseconds: pointerSample.timeStamp,
-          },
-        )
-      : null;
+    const persistedPointerChannels = normalizeStudioPersistedPointerChannels(
+      pointerSample,
+      {
+        timeOriginMilliseconds:
+          drawingInkTimeOriginRef.current ?? pointerSample.timeStamp,
+        previousTimeOffsetMilliseconds: current.sampleTimeOffsets?.at(-1) ?? 0,
+        sourceTimeMilliseconds: pointerSample.timeStamp,
+      },
+    );
     const appendMutableStylusValue = (
       values: number[] | undefined,
       value: number,
@@ -824,10 +819,10 @@ export function bindStudioCuttoonStagePointersFreehand(
     if (canAppendDirectly) {
       current.points.push(targetX, targetY);
       if (!current.pressures) {
-        const fallback = studioInkFallbackPressure(current.pressureModel);
-        const pressures = new Array<number>(previousPointCount);
-        for (let i = 0; i < previousPointCount; i += 1) pressures[i] = fallback;
-        current.pressures = pressures;
+        current.pressures = Array.from(
+          { length: previousPointCount },
+          () => studioInkFallbackPressure(current.pressureModel)
+        );
       }
       current.pressures.push(pressure);
       if (stylus) {
@@ -842,7 +837,7 @@ export function bindStudioCuttoonStagePointersFreehand(
           tangentialPressure
         );
       }
-      if (captureExtendedInkSensorChannels && persistedPointerChannels) {
+      if (captureExtendedInkSensorChannels) {
         current.altitudeAngles = appendMutableStylusValue(
           current.altitudeAngles,
           persistedPointerChannels.altitudeAngle,
@@ -882,13 +877,9 @@ export function bindStudioCuttoonStagePointersFreehand(
       fallback = 0,
     ): number[] => {
       if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);
-      const aligned = new Array<number>(previousPointCount + 1);
-      if (values && values.length >= previousPointCount) {
-        for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values[index]!;
-      } else {
-        for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;
-      }
-      aligned[previousPointCount] = value;
+      const aligned: number[] = [];
+      for (let index = 0; index < previousPointCount; index += 1) aligned.push(values?.[index] ?? fallback);
+      aligned.push(value);
       return aligned;
     };
     const nextPoints = ownsDraftArrays
@@ -908,19 +899,19 @@ export function bindStudioCuttoonStagePointersFreehand(
       tangentialPressures: captureMotionChannels
         ? appendDraftChannel(current.tangentialPressures, tangentialPressure)
         : current.tangentialPressures,
-      altitudeAngles: persistedPointerChannels
+      altitudeAngles: captureExtendedInkSensorChannels
         ? appendDraftChannel(current.altitudeAngles, persistedPointerChannels.altitudeAngle)
         : current.altitudeAngles,
-      azimuthAngles: persistedPointerChannels
+      azimuthAngles: captureExtendedInkSensorChannels
         ? appendDraftChannel(current.azimuthAngles, persistedPointerChannels.azimuthAngle)
         : current.azimuthAngles,
-      contactWidths: persistedPointerChannels
+      contactWidths: captureExtendedInkSensorChannels
         ? appendDraftChannel(current.contactWidths, persistedPointerChannels.contactWidth)
         : current.contactWidths,
-      contactHeights: persistedPointerChannels
+      contactHeights: captureExtendedInkSensorChannels
         ? appendDraftChannel(current.contactHeights, persistedPointerChannels.contactHeight)
         : current.contactHeights,
-      sampleTimeOffsets: persistedPointerChannels
+      sampleTimeOffsets: captureExtendedInkSensorChannels
         ? appendDraftChannel(current.sampleTimeOffsets, persistedPointerChannels.timeOffsetMilliseconds)
         : current.sampleTimeOffsets,
     };

@@ -24,34 +24,22 @@ export function studioOilDeviceBounds(
   let minY = points[0]!.y;
   let maxX = minX;
   let maxY = minY;
-  for (let i = 1; i < points.length; i += 1) {
-    const point = points[i]!;
-    if (point.x < minX) minX = point.x;
-    else if (point.x > maxX) maxX = point.x;
-    if (point.y < minY) minY = point.y;
-    else if (point.y > maxY) maxY = point.y;
+  for (const point of points) {
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
   }
-  const lx = minX - padding;
-  const ly = minY - padding;
-  const rx = maxX + padding;
-  const ry = maxY + padding;
-  const { a, b, c, d, e, f } = transform;
-  const c0x = a * lx + c * ly + e;
-  const c0y = b * lx + d * ly + f;
-  const c1x = a * rx + c * ly + e;
-  const c1y = b * rx + d * ly + f;
-  const c2x = a * lx + c * ry + e;
-  const c2y = b * lx + d * ry + f;
-  const c3x = a * rx + c * ry + e;
-  const c3y = b * rx + d * ry + f;
-  const minCx = Math.min(c0x, c1x, c2x, c3x);
-  const maxCx = Math.max(c0x, c1x, c2x, c3x);
-  const minCy = Math.min(c0y, c1y, c2y, c3y);
-  const maxCy = Math.max(c0y, c1y, c2y, c3y);
-  const x = Math.max(0, Math.floor(minCx));
-  const y = Math.max(0, Math.floor(minCy));
-  const width = Math.min(canvasWidth, Math.ceil(maxCx)) - x;
-  const height = Math.min(canvasHeight, Math.ceil(maxCy)) - y;
+  const corners = [
+    studioOilMapPoint(transform, minX - padding, minY - padding),
+    studioOilMapPoint(transform, maxX + padding, minY - padding),
+    studioOilMapPoint(transform, minX - padding, maxY + padding),
+    studioOilMapPoint(transform, maxX + padding, maxY + padding),
+  ];
+  const x = Math.max(0, Math.floor(Math.min(...corners.map(point => point.x))));
+  const y = Math.max(0, Math.floor(Math.min(...corners.map(point => point.y))));
+  const width = Math.min(canvasWidth, Math.ceil(Math.max(...corners.map(point => point.x)))) - x;
+  const height = Math.min(canvasHeight, Math.ceil(Math.max(...corners.map(point => point.y)))) - y;
   return width > 0 && height > 0 ? { x, y, width, height } : null;
 }
 
@@ -59,12 +47,10 @@ export function studioOilWetSettings(input: Pick<StudioOilRibbonPaintInput, "rad
   const parsed = parseStudioGpuColor(input.stroke);
   return {
     radiusPx: Number.isFinite(input.radiusPx) && input.radiusPx > 0 ? input.radiusPx : 8,
-    hardness: 0.58, strength: 0.88, wetness: 0.65, pickup: 0.55,
+    hardness: 0.55, strength: 0.88, wetness: 0.65, pickup: 0.55,
     paintColor: parsed ? { r: Math.round(parsed[0] * 255), g: Math.round(parsed[1] * 255), b: Math.round(parsed[2] * 255) }
       : { r: 0, g: 0, b: 0 },
     loadDepletion: 0, mixModel: input.mixModel ?? "spectral-wgm",
-    bristleStreak: 0.22,
-    paperGrainDepth: 0.14,
     spectralBands: 7,
   };
 }
